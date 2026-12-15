@@ -42,6 +42,7 @@ fun main() = runBlocking {
     println("  buffer(Channel.UNLIMITED):"); println("    collector got ${burst(200).buffer(Channel.UNLIMITED).take(200).count()}")
     println("  conflate():"); println("    collector got ${burst(200).conflate().take(2).toList()}")
     println("  buffer(10, DROP_OLDEST):"); println("    collector got ${burst(200).buffer(10, BufferOverflow.DROP_OLDEST).take(11).toList()}")
+    println("  buffer(10, DROP_LATEST):"); println("    collector got ${burst(200).buffer(10, BufferOverflow.DROP_LATEST).take(11).toList()}")
 
     println("== 2. the probe's own thread, collector takes 2 ms per reading (REAL time, numbers vary)")
     for (blocking in listOf(false, true)) {

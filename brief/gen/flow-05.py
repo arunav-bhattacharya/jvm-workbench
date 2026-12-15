@@ -1,461 +1,522 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
+"""Lesson flow-05, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/flow-05.py
+
+Each number and each output in this lesson comes from a run of a lab demo on the test Mac (Apple M2 Max,
+12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, kotlinx.coroutines 1.11.0, Reactor 3.8.8). The runs are
+listed in brief/retrofit/flow-05.md. The scene of part 1 is in brief/gen/iso/flow-05.js.
+"""
+import json, pathlib, sys
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, figure, iso
+
 lab = "labs/flows/src"
 P = "kotlin/workbench/flows/l05"
 J = "java/workbench/flows/l05"
 read = lambda p: (ROOT / p).read_text()
-demo = lambda name: f"{lab}/demo/{P}/{name}"
-jdemo = lambda name: f"{lab}/demo/{J}/{name}"
-run = lambda cls, extra="": f"./gradlew :flows:demo -Pmain=workbench.flows.l05.{cls}{extra}"
-API = "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/"
-RAW = "https://raw.githubusercontent.com/Kotlin/kotlinx.coroutines/1.11.0/kotlinx-coroutines-core/common/src/flow/"
+run = lambda cls: f"./gradlew :flows:demo -Pmain=workbench.flows.l05.{cls}"
+def demo(name):
+    """A Kotlin demo Foo.kt (class FooKt) and its Java twin FooJava.java, read from the lab files."""
+    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{P}/{name}.kt"), "run": run(name + "Kt"),
+            "file": f"{lab}/demo/{P}/{name}.kt",
+            "alt": {"lang": "java", "title": f"{name}Java.java", "src": read(f"{lab}/demo/{J}/{name}Java.java"),
+                    "run": run(name + "Java"), "file": f"{lab}/demo/{J}/{name}Java.java"}}
+def pair(kotlin, java):
+    """A Kotlin fence and its Java twin, side by side, as the validator expects."""
+    return f"```kotlin\n{kotlin}\n```\n\n```java\n{java}\n```"
 
+# Two helpers that the kit (fig2.py) does not have.
+def marks(wide, label, rows, top_ms, scale, name_w=0):
+    """Rows of marks on one time scale. rows: (name, text at the right, hue, [ms, ...] or [(ms, text), ...], index of the accent or None).
+    A mark with a text is a card of 24 units. A mark with no text is a tick of 12 units. scale: the ms values under the rows."""
+    if wide:
+        W, x0, x1, row, first = 700, 24 + name_w, 616, 40, 8
+    else:
+        W, x0, x1, row, first = 340, 22, 318, 56, 4
+    x = lambda ms: x0 + (x1 - x0) * ms / top_ms
+    s = Svg(W, first + len(rows) * row + 24, label)
+    for i, (name, right, hue, at, acc) in enumerate(rows):
+        y = first + i * row
+        if wide:
+            s.text(10, y + 23, name, "lbl", "start")
+            s.text(690, y + 23, right, "lbl num", "end")
+            base = y + 18
+        else:
+            s.text(10, y + 15, name, "lbl", "start")
+            s.text(330, y + 15, right, "lbl num", "end")
+            base = y + 36
+        s.line(x(0), base, x(top_ms), base, "axis")
+        for n, m in enumerate(at):
+            ms, txt = m if isinstance(m, tuple) else (m, None)
+            h = "acc" if n == acc else hue
+            if txt:
+                s.card(x(ms) - 12, base - 12, 24, 24, txt, h)
+            else:
+                s.rect(x(ms) - 6, base - 10, 12, 20, "card " + h, rx=3)
+    y = first + len(rows) * row + 16
+    for ms in scale:
+        t = f"{ms} ms" if ms else "0"
+        if x(ms) + len(t) * 3.8 > W - 4:
+            s.text(W - 8, y, t, "cap sm mute", "end")
+        else:
+            s.text(x(ms), y, t, "cap sm mute")
+    return s.svg()
 
-def tryit(kt, java):
-    k, j = kt.replace(".kt", ""), java.replace(".java", "")
-    return {"lang": "kotlin", "title": kt, "src": read(demo(kt)), "run": run(k + "Kt"), "file": demo(kt),
-            "alt": {"lang": "java", "title": java, "src": read(jdemo(java)), "run": run(j), "file": jdemo(java)}}
+def fails(wide):
+    """One flow of three fails: the scope cancels the other flow, and the caller gets the exception."""
+    label = ("merge joins a table flow and a phone flow. At 210 ms the phone flow throws IllegalStateException. "
+             "The scope of merge cancels the table flow: it ends with JobCancellationException at 210 ms. "
+             "The caller gets the IllegalStateException of the phone flow.")
+    if wide:
+        s = Svg(700, 214, label)
+        s.card(20, 16, 240, 50, "Table flow", "mint", sub="ended at 210 ms: cancelled")
+        s.card(440, 16, 240, 50, "Phone flow", "acc", sub="threw at 210 ms")
+        s.card(230, 96, 240, 46, "merge", "sky", sub="one scope for the two flows")
+        s.card(200, 172, 300, 34, "Caller: IllegalStateException", "stone")
+        s.line(560, 66, 476, 104, "ln", head=True)
+        s.text(592, 92, "1 throws", "cap sm")
+        s.line(230, 104, 148, 70, "ln", head=True)
+        s.text(116, 92, "2 cancels", "cap sm")
+        s.line(350, 142, 350, 168, "ln", head=True)
+        s.text(410, 160, "3 throws again", "cap sm")
+        return s.svg()
+    s = Svg(340, 268, label)
+    s.card(6, 8, 160, 50, "Table flow", "mint", sub="cancelled at 210 ms")
+    s.card(174, 8, 160, 50, "Phone flow", "acc", sub="threw at 210 ms")
+    s.card(50, 116, 240, 46, "merge", "sky", sub="one scope for the two flows")
+    s.card(30, 224, 280, 34, "Caller: IllegalStateException", "stone")
+    s.line(255, 58, 255, 112, "ln", head=True)
+    s.text(292, 90, "1 throws", "cap sm")
+    s.line(85, 116, 85, 62, "ln", head=True)
+    s.text(124, 90, "2 cancels", "cap sm")
+    s.line(170, 162, 170, 220, "ln", head=True)
+    s.text(232, 196, "3 throws again", "cap sm")
+    return s.svg()
 
-
-# ---- the figure: the three timelines (virtual ms), one row per operator ----
-X = lambda t: 165 + t * 0.54          # 0 ms -> 165, 800 ms -> 597
-rows = [
-    ("flatMapConcat", 70, [0, 300, 600], [(50, "1a"), (200, "1b"), (350, "2a"), (500, "2b"), (650, "3a"), (800, "3b")], [], 800),
-    ("flatMapMerge", 160, [0, 100, 200], [(50, "1a"), (150, "2a"), (200, "1b"), (250, "3a"), (300, "2b"), (400, "3b")], [], 400),
-    ("flatMapLatest", 250, [0, 100, 200], [(50, "1a"), (150, "2a"), (250, "3a"), (400, "3b")], [(100, "cut 1"), (200, "cut 2")], 400),
-]
-body = ""
-for name, y, outers, inners, cuts, end in rows:
-    body += f'<text class="t t-code" x="20" y="{y + 5}">{name}</text>'
-    body += f'<line class="ln" x1="{X(0)}" y1="{y}" x2="{X(end) + 6:.0f}" y2="{y}"/>'
-    body += f'<text class="t-s t-m" x="{X(end) + 12:.0f}" y="{y + 4}">done {end}</text>'
-    for i, t in enumerate(outers):
-        body += f'<circle class="box-a" cx="{X(t):.0f}" cy="{y - 18}" r="10"/>'
-        body += f'<text class="t-s" x="{X(t):.0f}" y="{y - 14}" text-anchor="middle">{i + 1}</text>'
-        body += f'<line class="ln-d" x1="{X(t):.0f}" y1="{y - 8}" x2="{X(t):.0f}" y2="{y}"/>'
-    for t, label in inners:
-        body += f'<rect class="box-b" x="{X(t) - 13:.0f}" y="{y + 6}" width="26" height="18" rx="4"/>'
-        body += f'<text class="t-s" x="{X(t):.0f}" y="{y + 19}" text-anchor="middle">{label}</text>'
-    for t, label in cuts:
-        body += f'<text class="t-s t-bad" x="{X(t):.0f}" y="{y + 40}" text-anchor="middle">{label}</text>'
-body += f'<line class="ln-d" x1="{X(0)}" y1="38" x2="{X(300):.0f}" y2="38"/>'
-body += f'<text class="t-s t-m" x="{X(150):.0f}" y="32" text-anchor="middle">outer paused inside emit</text>'
-axis = f'<line class="ln" x1="{X(0)}" y1="300" x2="{X(800) + 10:.0f}" y2="300" marker-end="url(#arr)"/>'
-for t in (0, 200, 400, 600, 800):
-    axis += f'<line class="ln" x1="{X(t):.0f}" y1="296" x2="{X(t):.0f}" y2="304"/>'
-    axis += f'<text class="t-s t-m" x="{X(t):.0f}" y="320" text-anchor="middle">{t} ms</text>'
-FIG = ('<svg viewBox="0 0 680 335" role="img" aria-label="Virtual-time timeline of three flattening operators. The outer flow, three orders, '
-       'tries to emit 1, 2 and 3 a hundred milliseconds apart, and each inner flow emits part a after 50 ms and part b 150 ms later. flatMapConcat: '
-       'the outer is paused inside emit, so order 2 comes at 300 and order 3 at 600, and it ends at 800. flatMapMerge: orders at 0, 100 and 200, '
-       'inner values interleave by the time they are ready, done at 400. flatMapLatest: each new order cuts the previous inner, so 1b and '
-       '2b never arrive, done at 400.">' + body + axis + '</svg>')
-
-OPENING = """A table orders ten dishes on one ticket. Each dish has a small recipe card of its own. At the pass, the counter where orders come in, the head cook reads the ticket one line at a time and hands each dish to a helper at a free burner. The stove has four burners, so four dishes cook at once, and ten dishes take three rounds.
-
-Kotlin has an operator for exactly this kitchen, `flatMapMerge`, and the first version people write looks right and cooks one dish at a time. It takes more than three times as long. The trap is a single line: the head cook cooks each dish herself before she hands it over, while four helpers stand at four warm burners with empty pans.
-
-In Buffering, each value travelled on its own across one shelf. Here each value opens a whole flow of its own. In this lesson, we'll find the line that makes the burners take turns, draw the three ways to run those flows, join two flows with `zip` and `combine`, and watch a slow screen make `combine` skip. Before we start, make a guess, and keep it in mind."""
-
-S1 = r"""Start with the ticket in code. A flow is a recipe card for values: it does nothing until a collector, the code that calls `collect`, asks for them. Each dish name on the ticket is one value of a flow, and `stove.cook(dish)` is a suspend call that takes 100 ms, a call that pauses its coroutine (a light piece of work that can wait without holding a thread, the worker that runs the code) and lets others run. A helper wrote this to cook the order four dishes at a time:
-
-```kotlin
-dishes.flatMapMerge(concurrency = 4) { dish ->
+# ------------------------------------------------------------------ part 1
+K_BUG = """dishes.flatMapMerge(concurrency = 4) { dish ->
     val plate = stove.cook(dish)        // a suspend call, 100 ms
     flowOf(plate)
-}
-```
-
-```java
-// Closest Java equivalent: Reactor's flatMap with a blocking call in the mapper
+}"""
+J_BUG = """// Java equivalent with Reactor: flatMap with a blocking call in the mapper
 dishes.flatMap(dish -> {
-    Plate plate = stove.cookBlocking(dish);   // 100 ms on the calling thread
+    Plate plate = stove.cookNow(dish);  // blocks for 100 ms
     return Mono.just(plate);
-}, 4);
-```
-
-`flatMapMerge` is an operator, a helper on the way from the cook to the diner: a function that takes a flow and returns a new one. It is a **flattening** operator. For each value of the outer flow (the ticket), your lambda returns an **inner flow**, a flow of its own, and the operator collects all those inner flows into one stream of plates. `concurrency` is how many inner flows it collects at the same time: the number of burners. So ten dishes of 100 ms should take 300 ms. The kitchen log says 1,000 ms, with one dish on the stove at a time.
-
-To see why, build the operator yourself. It needs three parts: one coroutine that reads the outer flow, a semaphore with one permit per burner (a counter of permits: `acquire` takes one and waits while none is left, `release` gives it back), and one coroutine per inner flow. All of them send into one hatch, the small window with a shelf between the kitchen and the dining room. That is `channelFlow` from lesson 3 of this track, several cooks sharing one hatch:
-
-```kotlin
-fun <T, R> Flow<T>.mergeLanes(lanes: Int, transform: suspend (T) -> Flow<R>): Flow<R> = channelFlow {
+}, 4);"""
+K_LANES = """fun <T, R> Flow<T>.mergeLanes(lanes: Int, transform: suspend (T) -> Flow<R>): Flow<R> = channelFlow {
     val permits = Semaphore(lanes)
     collect { value ->
-        val inner = transform(value)          // runs here, one value at a time
-        permits.acquire()                     // wait for a free burner
+        val inner = transform(value)          // runs here, for one value at a time
+        permits.acquire()                     // wait for a free lane
         launch { try { inner.collect { send(it) } } finally { permits.release() } }
     }
-}
-```
-
-```java
-// Closest Java equivalent: one loop builds each task, a semaphore caps the lanes, one virtual thread per lane
+}"""
+J_LANES = """// Java equivalent: one loop builds each task, a semaphore limits the lanes, and each lane is a virtual thread
 static void mergeLanes(List<String> dishes, int lanes, BlockingQueue<Plate> out) throws InterruptedException {
     Semaphore permits = new Semaphore(lanes);
     for (String dish : dishes) {
-        Callable<Plate> inner = () -> stove.cookBlocking(dish);   // built here, one dish at a time
-        permits.acquire();                                       // wait for a free burner
+        Callable<Plate> inner = () -> stove.cookNow(dish);   // built here, for one dish at a time
+        permits.acquire();                                   // wait for a free lane
         Thread.ofVirtual().start(() -> {
             try { out.put(inner.call()); } catch (Exception e) { /* omitted */ } finally { permits.release(); }
         });
     }
-}
-```
+}"""
+K_FIX = """dishes.flatMapMerge(concurrency = 4) { dish -> flow { emit(stove.cook(dish)) } }"""
+J_FIX = """// Java equivalent with Reactor: the wait is inside the returned Mono
+dishes.flatMap(dish -> stove.cook(dish), 4);   // cook returns a lazy Mono"""
 
-Read it in order. The `collect` loop takes one dish, calls `transform`, waits for a permit, and launches a coroutine, a lane, that collects the inner flow onto the hatch. Then it takes the next dish. The tricky line is the first one in the loop. `transform` runs inside the one coroutine that reads the outer flow, before it even asks for a permit.
+S0 = """A ticket has ten dishes, and each dish cooks for 100 ms. The stove has four burners. How long does this order take? Write a number before you read on.
 
-That one coroutine is our head cook at the pass. She reads a line, does whatever the lambda says, and only then hands the result to a burner. If the lambda cooks the dish, she cooks it, alone, while the helpers wait. Only the flow the lambda returns gets a burner of its own. So the slow call has to live inside that flow:
+""" + pair(K_BUG, J_BUG) + """
 
-```kotlin
-dishes.flatMapMerge(concurrency = 4) { dish -> flow { emit(stove.cook(dish)) } }
-```
+`Burners` printed 1,000 ms, with one dish on the burners at most. That is the time of a plain `map`. The demo runs in virtual time: the test clock of `runTest` skips each `delay`. So the output was the same in three runs on the test Mac (Apple M2 Max, 12 cores, JDK 25, kotlinx.coroutines 1.11.0).
 
-```java
-// Closest Java equivalent: the wait lives inside the returned Mono
-dishes.flatMap(dish -> stove.cook(dish), 4);   // cook returns a lazy Mono
-```
+`flatMapMerge` is a flattening operator. For each value of the outer flow (the ticket), the lambda returns an inner flow. The operator collects the inner flows into one flow of plates. `concurrency` is the number of inner flows that it collects at the same time.
 
-The Try it runs a smaller order on two burners: soup 300 ms, salad 100, roast 200, bread 50 and pie 150. The fixed version ends at 450 ms with two dishes on the stove at the busiest moment. The lambda version ends at 800 ms with one, the sum of all five, exactly what a plain `map { stove.cook(it) }` would take.
+The cause of the 1,000 ms is the place of the lambda. Build the operator by hand, and you see it:
 
-The library's `flatMapMerge` is `map(transform).flattenMerge(concurrency)`, and `flattenMerge` has the same shape as `mergeLanes`: a producer coroutine, a `Semaphore(concurrency)`, a `launch` per inner flow, and one output channel, a queue between coroutines, with 64 slots. Its KDoc, the documentation in the library's source, says it "calls transform sequentially". Plates leave in completion order, the order they are ready: salad, soup, roast, bread, pie.
+""" + pair(K_LANES, J_LANES) + """
 
-**The lambda only builds the inner flow. Put the slow work inside it.**
+One coroutine reads the ticket. For each dish, it calls `transform`, takes a permit, and starts a coroutine that collects the inner flow. That coroutine is a lane. The call of `transform` is in the one coroutine that reads the ticket, before the permit. The library has the same form: `flatMapMerge` is `map(transform).flattenMerge(concurrency)`, and its documentation says that it "calls transform sequentially".
 
-Without a `concurrency` argument you get `DEFAULT_CONCURRENCY`, which is 16, read once from the system property `kotlinx.coroutines.flow.defaultConcurrency`. Reactor's `flatMap` defaults to 256. Set the number from what the stove can take, never from the default. In kotlinx.coroutines 1.11.0, `flatMapMerge` is `@ExperimentalCoroutinesApi` and `DEFAULT_CONCURRENCY` is `@FlowPreview`; without an opt-in you get a compiler warning, not an error.
+That one coroutine is the head cook at the pass. If the lambda cooks the dish, the head cook cooks it alone, and the four burners stay empty. Only the returned flow gets a burner. So put the slow call there:
 
-Check yourself: in the fixed version with two burners, when does the lambda run for roast, and when does roast start cooking? `flatMapMerge` runs inner flows side by side. It's one of three ways to run them, and the other two make different promises about time."""
+""" + pair(K_FIX, J_FIX) + """
 
-ASIDE = {
- "title": "Do I need a flatMap operator at all?",
- "body": "Often you don't. If each dish gives exactly one plate and the dishes may cook one after another, `dishes.map { stove.cook(it) }` does the job, and it's easier to read. The KDoc of `flatMapMerge` and `flatMapConcat` says the same: they are discouraged in ordinary application flows, because a suspend call in `map` is enough and straight-line code is easier to reason about. Reach for `flatMapMerge` when you need several at once with a cap, and for the other two when each value really opens a stream of its own."
-}
+With this version, `Burners` printed 300 ms, with four dishes on the burners. The Reactor twin runs in real time. The blocking mapper took 1,041 to 1,066 ms, and the lazy `Mono` took 312 to 322 ms.
 
-S2 = r"""Now give each order a sub-recipe that takes a while. A table keeps changing its mind and sends three orders, 100 ms apart. Each order opens an inner flow in two parts: part a is ready after 50 ms and part b 150 ms later. The run uses **virtual time**, the fake clock of `runTest` that skips over waits, so the numbers come out the same on every run. With `flatMapConcat`, at what time does order 2 come in?
+With no `concurrency` argument, the limit is `DEFAULT_CONCURRENCY`. The demo printed 16 for it, and the ten dishes were done at 100 ms. The default of Reactor's `flatMap` is 256. Not measured on the test Mac. Source: `Queues.SMALL_BUFFER_SIZE` in reactor-core 3.8. Write the number that the stove can take.
 
-```kotlin
-orders().flatMapConcat { n -> dish(n) }     // also try flatMapMerge and flatMapLatest
-```
+**The lambda only builds the inner flow. Put the slow work in the inner flow.**
 
-```java
-// Closest Java equivalent: concatMap (and flatMap, switchMap) on the same Flux timeline
+Next action: do the box below, and write the time of `lambda called for roast` and of `start cooking roast` before you run the demo."""
+
+ISO0 = iso("flow-05", "pass")   # the scene is in brief/gen/iso/flow-05.js
+FIG0 = figure("The head cook runs the lambda for one dish at a time, and only the returned flow gets a burner",
+              "A kitchen with a head cook at the pass, two helpers at two burners, and one table: `flatMapMerge(2)`.",
+              ISO0["svg"], ISO0["phone"],
+              "From `Burners` on the test Mac. With two burners, the lambda ran for soup, salad and roast at 0 ms, and the roast started to cook at 100 ms.",
+              legend=ISO0["legend"])
+
+# ------------------------------------------------------------------ part 2
+K_TRIO = """orders().flatMapConcat { n -> dish(n) }     // one order at a time
+orders().flatMapMerge { n -> dish(n) }      // each order in its own lane
+orders().flatMapLatest { n -> dish(n) }     // only the newest order"""
+J_TRIO = """// Java equivalent with Reactor: the same three operators
 orders().concatMap(n -> dish(n));
+orders().flatMap(n -> dish(n));
+orders().switchMap(n -> dish(n));"""
+
+S1 = """A table sends three orders, 100 ms apart. Each order opens an inner flow with two parts: part a comes after 50 ms, and part b comes 150 ms later. With `flatMapConcat`, when does order 2 come in?
+
+""" + pair(K_TRIO, J_TRIO) + """
+
+Most persons say 100 ms. `FlatMapTrio` printed 300 ms, and the run ended at 800 ms. The source of `flattenConcat` is one line: `collect { value -> emitAll(value) }`. It has no second coroutine and no channel. The inner flow runs inside the `emit` of the outer flow. So the `delay(100)` before the next order starts only when the two parts are done.
+
+Put `buffer()` before `flatMapConcat`, and the outer flow runs in its own coroutine. The orders came at 0, 100 and 200 ms, and the run ended at 600 ms.
+
+`flatMapMerge` gives each order its own lane. The orders came at 0, 100 and 200 ms. The parts came in the order of completion: part 2-a at 150 ms, before part 1-b at 200 ms. The run ended at 400 ms.
+
+`flatMapLatest` keeps only the newest order. A new order cancels the inner flow that is in work. The demo printed these lines:
+
+```text
+  100 ms  outer emits 2
+  100 ms    inner 1 cancelled: ChildCancelledException: Child of the scoped flow was cancelled
 ```
 
-Most people say 100. It is 300, and the whole run takes 800 ms. `flatMapConcat` is `map(transform).flattenConcat()`, and `flattenConcat` is one line: `collect { value -> emitAll(value) }`. There is no second coroutine and no channel. The inner flow runs inside the outer's `emit`, which lesson 1 of this track showed is the cook carrying a plate over and standing there while the diner eats. So the waiter who brings the orders stands at the pass until both parts of the dish are done, and his `delay(100)` before the next order starts only after that.
+Parts 1-b and 2-b never came, and the run ended at 400 ms. This is the operator for a search box, where each new letter makes the old search of no use. Its source is `transformLatest`, the operator below `collectLatest`. So it also waits for the cleanup of the cancelled flow.
 
-Put `buffer()` in front, and the waiter runs in his own coroutine and leaves orders on a shelf, the shelf from Buffering. The run drops to 600 ms. Reactor's `concatMap` on the same timeline also finishes at 600 ms. It asks for one order at a time too, but the timers in its source kept running while nobody was asking. A `flow { }` body can't do that, because it is suspended in `emit`.
+The Reactor twin runs in real time. `flatMap` ended after 415 to 431 ms and `switchMap` after 424 to 428 ms, the same as Flow. `concatMap` is different: order 2 came at 208 to 218 ms, and the run ended after 631 to 641 ms. The timer of the Reactor source ran while the first dish cooked. A `flow { }` block cannot do that, because it waits inside `emit`.
 
-`flatMapMerge` gives each order its own burner. The orders come in at 0, 100 and 200, the parts arrive in completion order (part 1b at 200 comes after part 2a at 150), and the run ends at 400.
+Next action: do the box below, and draw the three rows of the figure on paper before you run the demo."""
 
-`flatMapLatest` throws the old dish away. It is `transformLatest { emitAll(transform(it)) }`, from the same family as `collectLatest` in Buffering. Each new order cancels the inner flow in flight with `ChildCancelledException` ("Child of the scoped flow was cancelled"), waits for it to finish, and starts the next one. So parts 1b and 2b never arrive, and the run ends at 400. The table changed its mind twice, and the kitchen binned two half-made dishes without a word. Reactor's `switchMap` gives the same timeline. This is the shape for a search box that searches as you type, where a new letter makes the old search worthless. Keep the cancelled flow's cleanup short, because the next one waits for it.
+def trio(wide):
+    label = ("The times at which the outer flow emitted orders 1, 2 and 3, on one scale from 0 to 800 milliseconds. "
+             "flatMapConcat: 0, 300 and 600 ms, done at 800 ms. buffer() before flatMapConcat: 0, 100 and 200 ms, done at 600 ms. "
+             "flatMapMerge: 0, 100 and 200 ms, done at 400 ms. flatMapLatest: 0, 100 and 200 ms, done at 400 ms.")
+    fast = [(0, "1"), (100, "2"), (200, "3")]
+    rows = [("flatMapConcat", "800 ms", "sky", [(0, "1"), (300, "2"), (600, "3")], 1),
+            ("buffer().flatMapConcat" if wide else "buffer(), then flatMapConcat", "600 ms", "sky", fast, None),
+            ("flatMapMerge", "400 ms", "sky", fast, None),
+            ("flatMapLatest", "400 ms", "sky", fast, None)]
+    return marks(wide, label, rows, 800, (0, 300, 600, 800), name_w=196)
 
-The figure draws all three from the Try it's output.
+FIG1 = figure("With flatMapConcat, order 2 came at 300 ms and not at 100 ms: the outer flow waits inside emit",
+              "The time at which the outer flow emitted each of three orders, and the time at which the run ended, in `FlatMapTrio`.",
+              trio(True), trio(False),
+              "From `FlatMapTrio` in virtual time, the same in three runs on the test Mac. Each inner flow takes 200 ms.")
 
-The kitchen picture holds up well here, and it breaks in one useful place. A real waiter can walk back to the table while a dish cooks. In `flatMapConcat` he can't, because the inner flow runs inside his `emit`, so even his own walking waits.
-
-Check yourself: the outer is `for (n in 1..3) { emit(n); delay(100) }`, and each inner is one value after 200 ms. How long does `flatMapConcat` take? All three operators start from one outer flow. Often there are two flows, each with its own clock."""
-
-S3 = r"""The oven door has a small screen that shows how far the oven still has to climb. Two flows feed it. The thermometer sends a reading every 100 ms, starting at 100 ms: 150, 152, 154 and so on up to 160 °C. The dial sends a value only when someone turns it: 180 at 250 ms, and 200 at 550 ms. A helper joins them with `zip`:
-
-```kotlin
-readings.zip(dial) { c, d -> "$c of $d" }          // a zipper
-combine(readings, dial) { c, d -> "$c of $d" }     // a slate with the latest of each
-merge(tableOrders, takeawayOrders)                 // two queues into one door
-```
-
-```java
-// Closest Java equivalent: the same three Reactor operators
+# ------------------------------------------------------------------ part 3
+K_JOIN = """readings.zip(dial) { c, d -> "$c of $d" }          // pairs by position
+combine(readings, dial) { c, d -> "$c of $d" }     // the newest value of each flow"""
+J_JOIN = """// Java equivalent with Reactor: the same two operators
 Flux.zip(readings, dial, (c, d) -> c + " of " + d);
-Flux.combineLatest(readings, dial, (c, d) -> c + " of " + d);
-Flux.merge(tableOrders, takeawayOrders);
-```
+Flux.combineLatest(readings, dial, (c, d) -> c + " of " + d);"""
 
-`zip` shows two lines: "150 of 180" at 250 ms and "152 of 200" at 550 ms. Then it ends. `zip` pairs the first value of one flow with the first of the other, the second with the second, and stops at the end of the shorter flow, like the teeth of a zipper. The readings' `onCompletion`, a hook that runs once when a flow ends (the next lesson takes it apart), reports `AbortFlowException: Flow was aborted, no more elements needed`, the signed "no more, thanks" note from lesson 2 of this track.
+S2 = """Use `combine` when each value of one flow needs the newest value of the other flow. Use `zip` only when value n of one flow belongs to value n of the other.
 
-Something else happened too: reading 152 came at 350 ms, not 200. `zip` collects its receiver, `readings`, in the caller's coroutine with no shelf at all. Only the other flow gets a producer coroutine, with a rendezvous channel between them, a hand-over where both hands must meet. So each reading's `emit` waits until there is a dial value to pair it with, and the slower side sets the pace. Reactor's `zip` produced the same two pairs, but its thermometer kept ticking every 100 ms, because Reactor asks its sources for values ahead of time. And Flow has only this two-flow `zip`.
+The oven door has a screen that shows the reading and the target. Two flows feed it. The thermometer sends a reading each 100 ms: 150, 152, and up to 160 degrees. A person turns the dial to 180 at 250 ms, and to 200 at 550 ms.
 
-Pairing the second reading with the second turn of the dial is the wrong question. The screen needs each reading against the latest dial setting. That is **combine**. Picture a slate with one line per flow. `combine` starts one coroutine per source, and each one writes its newest value on its own line. Nothing comes out until every line has a value. After that, every update produces one output.
+""" + pair(K_JOIN, J_JOIN) + """
 
-So the first line is "152 of 180" at 250 ms: reading 150 had already been wiped off the slate by 152 before the dial had a value. Then come 154, 156 and 158 of 180, then "158 of 200" the moment the dial moves at 550, then "160 of 200" at 600. A source that never emits means no output at all, and `combine` completes when all its sources have completed.
+`zip` pairs by position: the first value with the first value, then the second with the second. `OvenDial` printed two lines for it: `150 of 180` at 250 ms and `152 of 200` at 550 ms. Then the dial flow ended, and `zip` stopped the readings with `AbortFlowException`. That is the exception that `take` uses.
 
-`merge` is the third way to join flows: values come out as they arrive, from either source, like two queues sharing one door. Table orders every 100 ms and takeaway orders every 70 ms come out as takeaway-0 at 70, table-0 at 100, takeaway-1 at 140, and so on. The merged flow ends when the last source ends, and one source that fails cancels the others.
+`zip` also held the thermometer: reading 152 came at 350 ms, and not at 200 ms. The source of `zip` collects the first flow in the coroutine of the caller, with no buffer. Only the second flow gets its own coroutine, with a rendezvous channel. So the `emit` of a reading waits for a dial value.
 
-**Pair by number with zip only when the n-th of one belongs with the n-th of the other. For "the latest of each", use combine.**
+The screen needs each reading with the newest dial value. That is `combine`. It starts one coroutine for each flow and keeps the newest value of each. It emits nothing before each flow has a value. After that, each new value from the two flows gives one output.
 
-Check yourself: what does `combine` show if the dial sends 180 at 0 ms, before the first reading? So far the screen drew each line at once. A slow screen changes what `combine` hands it."""
+`OvenDial` printed six lines for `combine`. The first line is `152 of 180` at 250 ms: reading 152 replaced reading 150 before the dial had a value. The dial change at 550 ms gave `158 of 200` at once. With a dial that is never turned, `combine` printed no line.
 
-S4 = r"""Put a slow screen behind `combine`. The thermometer ticks every 10 ms, ten times, and is combined with one dial value, 180. The screen needs 100 ms to draw each update. What does it show?
+Reactor has the same two operators. `Flux.zip` gave the same two pairs, but its thermometer was not held: reading 152 came at 208 to 216 ms. `Flux.combineLatest` gave the same six lines as `combine`.
 
-```kotlin
-combine(ticks, flowOf(180)) { i, d -> "$i/$d" }
-    .collect { screen.draw(it); delay(100) }        // the screen is slow
-```
+Next action: do the box below, and write the first line of `zip` and of `combine` before you run the demo."""
 
-```java
-// Closest Java equivalent: combineLatest in front of a subscriber that takes one at a time
+def joins(wide):
+    label = ("Five rows on one time scale from 0 to 650 milliseconds. The dial has values at 250 and 550 ms. "
+             "With zip, the thermometer emitted readings at 100 and 350 ms, and the screen got lines at 250 and 550 ms: 2 lines. "
+             "With combine, the thermometer emitted readings at 100, 200, 300, 400, 500 and 600 ms, "
+             "and the screen got lines at 250, 300, 400, 500, 550 and 600 ms: 6 lines.")
+    rows = [("Dial", "2 values", "peach", [250, 550], None),
+            ("Readings with zip", "2 readings", "peach", [100, 350], 1),
+            ("Lines with zip", "2 lines", "sky", [250, 550], None),
+            ("Readings with combine", "6 readings", "peach", [100, 200, 300, 400, 500, 600], None),
+            ("Lines with combine", "6 lines", "mint", [250, 300, 400, 500, 550, 600], None)]
+    return marks(wide, label, rows, 650, (0, 250, 550), name_w=190)
+
+FIG2 = figure("zip gave the screen 2 lines and held reading 152 until 350 ms, and combine gave it 6 lines",
+              "The time of each value of the dial, of each reading and of each line on the screen, in `OvenDial`.",
+              joins(True), joins(False),
+              "From `OvenDial` in virtual time, the same in three runs on the test Mac. With no operator, a reading comes each 100 ms.")
+
+# ------------------------------------------------------------------ part 4
+K_SLOW = """combine(ticks, flowOf(180)) { i, d -> "$i/$d" }
+    .collect { screen.draw(it); delay(100) }        // the screen is slow"""
+J_SLOW = """// Java equivalent with Reactor: combineLatest before a subscriber that takes one value at a time
 Flux.combineLatest(ticks, Flux.just(180), (i, d) -> i + "/" + d)
-    .concatMap(v -> screen.draw(v).delayElement(Duration.ofMillis(100)), 1);
+    .concatMap(v -> screen.draw(v).delayElement(Duration.ofMillis(100)), 1);"""
+
+S3 = """A slow collector behind `combine` does not get each value. The thermometer sends 10 readings, one each 10 ms. `combine` joins them with one dial value, 180. The screen needs 100 ms for each line. Which readings does it show?
+
+""" + pair(K_SLOW, J_SLOW) + """
+
+`SlowBoard` printed readings 1, 3, 5, 7, 9 and 10, at 10, 110, 210, 310, 410 and 510 ms. The thermometer also became slow. It sent reading 4 at 40 ms and reading 5 at 120 ms. It sent reading 10 at 330 ms, and not at 100 ms.
+
+The cause is in the source of `combine`. Each flow has a coroutine that sends its updates into one channel. The capacity of that channel is the number of flows, which is 2 here. A loop takes the updates in batches. It reads until it gets a second update from the same flow, and then it calls your lambda one time.
+
+While the screen draws, the updates wait in the channel. When the channel is full, the `send` of the thermometer waits.
+
+So `combine` with a slow collector skips values and slows its sources. It does not keep only the newest value, as `conflate()` does. Write the operator that you want after `combine`:
+
+| After `combine(...)` | The screen showed |
+|---|---|
+| no operator | 1, 3, 5, 7, 9, 10 |
+| `.conflate()` | 1 and 10 |
+| `.buffer(3)` | 8 values: 1 to 5, 7, 9, 10 |
+| `.buffer(10)` | all 10, done at 1,010 ms |
+
+`buffer(Channel.UNLIMITED)` gave the same result as `buffer(10)`. For a screen, a skipped reading is no loss. A log that needs each reading next to its dial value must get each pair.
+
+Reactor's `combineLatest` kept each pair. The Java twin printed all 10 lines, the last after 1,096 to 1,108 ms.
+
+Do not build on the pairs of two flows that never suspend. For the flows `a0, a1, a2` and `b0, b1, b2`, Flow gave `a0b0, a1b1, a2b2`. Reactor gave `a2b0, a2b1, a2b2`.
+
+Next action: do the box below, and write the readings of the first block before you run the demo."""
+
+def slow(wide):
+    label = ("The number of the 10 readings that a slow screen showed behind combine. combine with no operator: 6. With conflate(): 2. "
+             "With buffer(3): 8. With buffer(10): 10. Reactor's combineLatest: 10.")
+    rows = [("combine", 6, "6", "sky"), ("combine, then conflate()", 2, "2", "sky"), ("combine, then buffer(3)", 8, "8", "sky"),
+            ("combine, then buffer(10)", 10, "10", "mint"), ("Reactor: combineLatest", 10, "10", "stone")]
+    return bars(rows, 10, label, accent=0, wide=wide)
+
+FIG3 = figure("Behind combine, a screen that needs 100 ms showed 6 of 10 readings: 1, 3, 5, 7, 9 and 10",
+              "The number of readings that the screen showed, of 10 that came 10 ms apart, in `SlowBoard`.",
+              slow(True), slow(False),
+              "From `SlowBoard` on the test Mac, the same counts in three runs. The row for Reactor is from `SlowBoardJava`.")
+
+# ------------------------------------------------------------------ part 5
+K_MERGE = """merge(tableOrders, phoneOrders)                    // each order when it comes"""
+J_MERGE = """// Java equivalent with Reactor
+Flux.merge(tableOrders, phoneOrders);"""
+
+S4 = """`merge` joins flows of one type and makes no pairs: each value goes out when it comes. The kitchen gets orders through two doors. An order from a table comes each 100 ms, and an order by phone comes each 70 ms.
+
+""" + pair(K_MERGE, J_MERGE) + """
+
+`OneFails` printed `phone-0` at 70 ms, `table-0` at 100 ms and `phone-1` at 140 ms. The run was done at 300 ms, when the last flow ended. The source of `merge` is a `channelFlow` with one `launch` for each flow, and it has no limit for the number of flows.
+
+Now the phone line fails at 210 ms. What occurs with the table flow?
+
+```text
+  200 ms      kitchen got table-1
+  210 ms    table ended: JobCancellationException: Parent job is Cancelling
+  210 ms  the caller caught IllegalStateException: the phone line is down
 ```
 
-Flow shows 1, 3, 5, 7, 9 and 10, at 10, 110, 210, 310, 410 and 510 ms. Reactor's `combineLatest` shows all ten, about 100 ms apart, the last at about 1,050 ms on a busy machine. And there is a second effect in Flow: the thermometer itself slowed down. It needed 330 ms to send its ten readings, not 100. The thermometer has never been slow in its life, and now it waits.
+The table flow was cancelled at 210 ms, and the caller got the exception of the phone flow. The third order of the table never came. The demo printed the same two last lines for `combine`, and for `flatMapMerge` with an inner flow that fails.
 
-The mechanism is a small tray in front of the slate. Each source coroutine puts its update into a channel whose capacity equals the number of flows, here 2, and then calls `yield()`, a suspension point that lets other coroutines run. The loop that fills the slate takes updates in batches. It reads until it sees a second update from a source it already updated in this batch, rewriting that source's line each time, and then calls your lambda once for the batch.
+The cause is the same for each operator of this lesson. The operator starts its coroutines in one scope. The lesson on exceptions showed the rule of a scope: a child that fails cancels its parent, and the parent cancels the other children.
 
-While the screen is busy, updates pile up, and 2 is rewritten by 3 before anyone copies the slate. Once the tray is full, the thermometer's next `send` suspends: in the log, reading 4 is sent at 40 ms and reading 5 not until 120. So `combine` skips values and slows its sources, both at once. Reactor's screen keeps every state of the slate in a queue and draws them all.
+So one burnt dish stops the full ticket. The place of a `catch` sets what stays. A `catch` in the inner flow ends one lane, and the other lanes continue. A `catch` after the operator gets the failure when the other lanes are cancelled. The worked example runs the two places.
 
-It isn't plain **conflation** (keeping only the newest waiting value) either. Pure latest-only would show 1 and then 10. If you care, say which one you want:
+Reactor does the same. The Java twin printed `table ended: cancelled` and the same exception for `Flux.merge`, `Flux.combineLatest` and `flatMap`.
 
-| After `combine(...)` | The screen shows |
-|---|---|
-| nothing | 1, 3, 5, 7, 9, 10, and the thermometer slows |
-| `.conflate()` | 1 at 10 ms, then 10 at 110 ms |
-| `.buffer(Channel.UNLIMITED)` | all ten, the last at 1,010 ms |
+The lesson on errors, completion, retries and timeouts starts at this point. It shows what `catch` sees and what a `retry` runs again.
 
-For a screen, skipping is fine: nobody misses a temperature that was already old. For a cooking log, where every reading must be written next to its dial setting, every combination counts, and an unlimited buffer is a memory bill you size yourself.
+Next action: do the box below, and write the last two lines of the second block before you run the demo."""
 
-One more thing not to rely on. Two flows with no waits at all, `combine(flowOf("a0", "a1", "a2"), flowOf("b0", "b1", "b2"))`, give `a0b0, a1b1, a2b2` in Flow and `a2b0, a2b1, a2b2` in Reactor. With sources that never suspend, which pairs you get depends on scheduling.
+FIG4 = figure("When the phone flow failed at 210 ms, merge cancelled the table flow, and the caller got the exception",
+              "The three events of the second block of `OneFails`, in their order.",
+              fails(True), fails(False),
+              "From `OneFails` in virtual time, the same in three runs on the test Mac. `combine` and `flatMapMerge` printed the same two events.")
 
-Check yourself: with the screen at 100 ms per update, would `buffer(10)` instead of `UNLIMITED` keep all ten? Every operator in this lesson also shares one weakness: a single failing source or inner flow cancels all the others, and the whole flow ends."""
-
-CLOSING = """We started with a ticket of ten dishes and a head cook who cooked each one before handing it over. `flatMapMerge` runs only the returned flows side by side, `flatMapConcat` holds the outer inside `emit`, and `flatMapLatest` bins the old dish. `zip` pairs by number, `combine` keeps the latest of each, and a slow screen makes it skip.
-
-Now look in your own code for a `flatMapMerge` whose lambda calls a suspend function before it returns `flowOf(...)`. That call runs one value at a time.
-
-Next, we'll drop a plate on purpose. When a flow fails halfway, which `catch` hears it, and what does a retry cook again?"""
-
+# ------------------------------------------------------------------ the record
+DOC = "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/"
+SRC = "https://github.com/Kotlin/kotlinx.coroutines/blob/1.11.0/kotlinx-coroutines-core/common/src/flow/"
+RSRC = "https://github.com/reactor/reactor-core/blob/3.8.x/reactor-core/src/main/java/reactor/"
 L = {
  "id": "flow-05",
+ "format": 2,
  "title": "Flattening and combining: flatMap, zip and combine",
- "minutes": 35,
- "goal": "By the end you can draw the timelines of flatMapConcat, flatMapMerge and flatMapLatest, put the slow call where flatMapMerge runs it side by side, and choose between zip, combine and merge for two flows with their own clocks, including what combine drops for a slow collector.",
- "opening": OPENING,
+ "minutes": 70,
+ "goal": "By the end, you can put the slow call of a `flatMapMerge` where it runs on more than one lane. You can say when `flatMapConcat`, `flatMapMerge` and `flatMapLatest` take the next value. You can select `zip`, `combine` or `merge` for two flows, and say what one failure does to the other flow.",
+ "before": [
+  {"id": "flow-01", "idea": "In a plain flow, `emit` is a call into the collector. It returns when the collector is done with the value."},
+  {"id": "flow-03", "idea": "In a `channelFlow`, more than one coroutine sends into one channel, and the collector takes the values from it."},
+  {"id": "co-06", "idea": "In a scope, a child that fails cancels its parent, and the parent cancels the other children."}
+ ],
  "warmup": {
-  "q": "`dishes.flatMapMerge(concurrency = 4) { d -> val plate = stove.cook(d); flowOf(plate) }` runs over 10 dishes. Each `cook` call suspends for 100 ms. How long does the order take?",
-  "options": [
-   "100 ms: all ten at once",
-   "300 ms: three rounds of 4, 4 and 2",
-   "1,000 ms: one dish at a time",
-   "It doesn't compile: the lambda must not suspend"
-  ],
+  "q": "`dishes.flatMapMerge(concurrency = 4) { d -> val plate = stove.cook(d); flowOf(plate) }` gets 10 dishes. Each `cook` call suspends for 100 ms. How long does the order take?",
+  "options": ["100 ms: the ten dishes cook at the same time", "300 ms: three rounds of 4, 4 and 2 dishes", "1,000 ms", "No time: the code does not compile"],
   "answer": 2,
-  "why": "`flatMapMerge` calls the lambda in the one coroutine that reads the outer flow, one dish at a time, before a burner is taken. Cooking inside the lambda therefore adds up. Only the returned flows run side by side, so `flow { emit(stove.cook(d)) }` would give the 300 ms you expected."
+  "why": "`Burners` printed 1,000 ms for this line, with one dish on the burners at most. `flatMapMerge` calls the lambda in the one coroutine that reads the outer flow, for one dish at a time. Only the returned flows run at the same time. With `flow { emit(stove.cook(d)) }` in the lambda, the demo printed 300 ms."
  },
  "sections": [
-  {
-   "h": "The flatMapMerge lambda runs one dish at a time, before a burner is free",
-   "body": S1,
-   "aside": ASIDE,
-   "try": {
-    "title": "Watch the burners fill",
-    "minutes": 5,
-    "steps": [
-     "Open `Burners.kt`. It runs on virtual time. For the first scenario, predict when `lambda called for roast` prints and when `start cooking roast` prints.",
-     "Run it. Compare the second scenario's total and `most on the burners` with the first.",
-     "The third scenario is `mergeLanes`, the hand-made version from this section. Check that its timeline is the same as the library's, line for line.",
-     "Run the Reactor twin, `BurnersJava`, in real time. Find the same trap there."
-    ],
-    "code": tryit("Burners.kt", "BurnersJava.java"),
-    "expect": "First scenario: the lambda runs for soup, salad and roast at 0 ms, but roast starts cooking only at 100 ms, when salad frees a burner. Plates arrive salad, soup, roast, bread, pie, and the run ends at 450 ms with 2 on the burners. The lambda version ends at 800 ms with 1. `mergeLanes` matches the first scenario exactly. Reactor gives about 450 ms with `Mono.delay` inside the returned `Mono` (a little more on a busy machine), and about 800 ms when the mapper blocks before returning `Mono.just`."
-   },
-   "refs": [
-    {"title": "flatMapMerge (kotlinx.coroutines API)", "url": API + "flat-map-merge.html", "kind": "docs"},
-    {"title": "DEFAULT_CONCURRENCY (kotlinx.coroutines API)", "url": API + "-d-e-f-a-u-l-t_-c-o-n-c-u-r-r-e-n-c-y.html", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "One at a time, side by side, or only the newest: flatMapConcat, flatMapMerge and flatMapLatest",
-   "body": S2,
-   "figure": {"svg": FIG, "caption": "The same three orders and the same sub-recipes under the three flattening operators, from the virtual-time run in the Try it."},
-   "try": {
-    "title": "Draw the three timelines",
-    "minutes": 4,
-    "steps": [
-     "Before you run `FlatMapTrio.kt`, sketch the three rows of the figure on paper from the section alone, then cover the figure.",
-     "Run it and check your sketch. Then read the fourth block, `buffer()` before `flatMapConcat`.",
-     "Run the Reactor twin, `FlatMapTrioJava`. Which of its three timelines differs from Flow's?"
-    ],
-    "code": tryit("FlatMapTrio.kt", "FlatMapTrioJava.java"),
-    "expect": "`flatMapConcat`: the outer emits at 0, 300 and 600, done at 800. `flatMapMerge`: the outer at 0, 100 and 200, done at 400. `flatMapLatest`: inners 1 and 2 are cancelled at 100 and 200 with `ChildCancelledException`, 1-b and 2-b never arrive, done at 400. With `buffer()` in front, the outer emits at 0, 100 and 200 and `flatMapConcat` ends at 600. Reactor's `flatMap` and `switchMap` match Flow, and its `concatMap` ends at about 600 ms, like Flow with the buffer."
-   },
-   "refs": [
-    {"title": "flatMapConcat (kotlinx.coroutines API)", "url": API + "flat-map-concat.html", "kind": "docs"},
-    {"title": "flatMapLatest (kotlinx.coroutines API)", "url": API + "flat-map-latest.html", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "Pairs by number with zip, the latest of each with combine",
-   "body": S3,
-   "try": {
-    "title": "Feed the oven screen two ways",
-    "minutes": 4,
-    "steps": [
-     "Open `OvenDial.kt`. Predict how many lines `zip` shows, and at what time the thermometer sends its second reading.",
-     "Run it. Then predict the first line `combine` shows, and when.",
-     "Read the third block: a dial that is never turned. Then run the Reactor twin, `OvenDialJava`, and compare when its thermometer ticks under `zip`."
-    ],
-    "code": tryit("OvenDial.kt", "OvenDialJava.java"),
-    "expect": "`zip`: `150 of 180` at 250 and `152 of 200` at 550, with the second reading sent at 350, and the readings ending with `AbortFlowException`. `combine`: `152 of 180` at 250 first, then one line per update, ending with `160 of 200` at 600. With a dial that is never turned, `combine` shows nothing and completes at 600. Reactor's `zip` gives the same two pairs, but its readings keep coming every 100 ms; its `combineLatest` matches Flow's `combine`."
-   },
-   "refs": [
-    {"title": "zip (kotlinx.coroutines API)", "url": API + "zip.html", "kind": "docs"},
-    {"title": "combine (kotlinx.coroutines API)", "url": API + "combine.html", "kind": "docs"},
-    {"title": "merge (kotlinx.coroutines API)", "url": API + "merge.html", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "A slow screen makes combine skip values and slow the thermometer",
-   "body": S4,
-   "try": {
-    "title": "Draw from a busy slate",
-    "minutes": 4,
-    "steps": [
-     "Open `SlowBoard.kt`. Predict which values the slow screen shows in the first block, and when the thermometer sends 5.",
-     "Run it. Then read the `conflate()` and `buffer(UNLIMITED)` blocks.",
-     "Change `Channel.UNLIMITED` to `10` and run again, then to `3`. Predict each count first.",
-     "Run `SlowBoardJava`, the `combineLatest` twin, in real time. Count its updates."
-    ],
-    "code": tryit("SlowBoard.kt", "SlowBoardJava.java"),
-    "expect": "Flow's screen shows 1, 3, 5, 7, 9 and 10, at 10, 110, 210, 310, 410 and 510 ms. The thermometer sends 4 at 40 ms and then waits: 5 comes at 120 and 10 at 330. With `conflate()` the screen shows 1 at 10 and 10 at 110. With `buffer(UNLIMITED)` it gets all ten, done at 1,010 ms. `buffer(10)` also keeps all ten, since ten values fit in 10 slots plus one in hand, while `buffer(3)` delivers eight (1 to 5, 7, 9, 10): once its slots are full, `combine` has a slow collector again. Reactor's `combineLatest` delivers all ten, about 100 ms apart, the last at about 1,050 ms."
-   },
-   "refs": [
-    {"title": "internal/Combine.kt at tag 1.11.0 (how combine and zip are built)", "url": RAW + "internal/Combine.kt", "kind": "read"}
-   ]
-  }
+  {"h": "The `flatMapMerge` lambda runs for one dish at a time, before a burner is free", "body": S0, "figure": FIG0,
+   "refs": [{"title": "flatMapMerge (kotlinx.coroutines API)", "url": DOC + "flat-map-merge.html", "kind": "docs"}],
+   "try": {"title": "Find the place of the lambda", "minutes": 5,
+    "steps": ["Read `Burners.kt`. For the block with five dishes on two burners, write the time of `lambda called for roast` and of `start cooking roast`.",
+              "Run the command of the box from the `labs` folder, and compare.",
+              "Compare the block `the cooking is IN the lambda` with the block before it: the end time and the dishes on the burners.",
+              "Run the Reactor twin. Its times are real."],
+    "code": demo("Burners"),
+    "expect": "The first block prints 1,000 ms for `map` and for the cooking in the lambda. It prints 300 ms for the cooking in the returned flow, and 100 ms with the default limit of 16. `flatMapMerge(1)` prints 1,000 ms.\n\nWith five dishes on two burners, the lambda runs for soup, salad and roast at 0 ms. The roast starts to cook at 100 ms. That block ends at 450 ms with 2 dishes on the burners. With the cooking in the lambda, the block ends at 800 ms with 1 dish. `mergeLanes` prints the same lines as the first of the two blocks. The output was the same in three runs on the test Mac.\n\nThe Reactor twin took 1,041 to 1,066 ms and 312 to 322 ms for the ten dishes. Its two blocks ended after 464 to 479 ms and 817 to 838 ms. Your times are different."}},
+  {"h": "One at a time, in lanes, or only the newest: `flatMapConcat`, `flatMapMerge` and `flatMapLatest`", "body": S1, "figure": FIG1,
+   "refs": [{"title": "flatMapConcat (kotlinx.coroutines API)", "url": DOC + "flat-map-concat.html", "kind": "docs"},
+            {"title": "flatMapLatest (kotlinx.coroutines API)", "url": DOC + "flat-map-latest.html", "kind": "docs"}],
+   "try": {"title": "Draw the three time lines", "minutes": 5,
+    "steps": ["Read `FlatMapTrio.kt`. For each of the three operators, write the times of `outer emits` and the end time.",
+              "Run the command of the box, and compare. Then read the block with `buffer()`.",
+              "Read the last block: the outer flow emits and then waits 100 ms, and each inner flow takes 200 ms. Write its three end times.",
+              "Run the Reactor twin, and find the operator with different times."],
+    "code": demo("FlatMapTrio"),
+    "expect": "`flatMapConcat`: the outer flow emits at 0, 300 and 600 ms, and the run ends at 800 ms. `flatMapMerge` and `flatMapLatest`: the outer flow emits at 0, 100 and 200 ms, and the run ends at 400 ms. With `flatMapLatest`, parts 1-b and 2-b do not come. With `buffer()` before `flatMapConcat`, the run ends at 600 ms. The last block prints 900 ms, 600 ms and 400 ms. The output was the same in three runs on the test Mac.\n\nIn the Reactor twin, `concatMap` emitted order 2 at 208 to 218 ms and ended after 631 to 641 ms. `flatMap` ended after 415 to 431 ms, and `switchMap` after 424 to 428 ms. Your times are different."}},
+  {"h": "`zip` pairs by position, and `combine` uses the newest value of each flow", "body": S2, "figure": FIG2,
+   "refs": [{"title": "zip (kotlinx.coroutines API)", "url": DOC + "zip.html", "kind": "docs"},
+            {"title": "combine (kotlinx.coroutines API)", "url": DOC + "combine.html", "kind": "docs"}],
+   "try": {"title": "Feed the oven screen in two ways", "minutes": 4,
+    "steps": ["Read `OvenDial.kt`. Write the number of lines that `zip` shows, and the time of the second reading.",
+              "Run the command of the box, and compare. Then write the first line of `combine`.",
+              "Read the third block: a dial that is never turned.",
+              "Run the Reactor twin, and find the time of reading 152 with `Flux.zip`."],
+    "code": demo("OvenDial"),
+    "expect": "`zip` shows `150 of 180` at 250 ms and `152 of 200` at 550 ms. Reading 152 comes at 350 ms, and the readings end with `AbortFlowException: Flow was aborted, no more elements needed`. `combine` shows six lines, from `152 of 180` at 250 ms to `160 of 200` at 600 ms. With a dial that is never turned, `combine` shows no line and is done at 600 ms. The output was the same in three runs on the test Mac.\n\nReactor's `zip` gave the same two pairs, at 251 to 260 ms and at 555 to 571 ms. Its reading 152 came at 208 to 216 ms. `combineLatest` gave the same six lines. Your times are different."}},
+  {"h": "A slow collector makes `combine` skip values and slow its sources", "body": S3, "figure": FIG3,
+   "refs": [{"title": "Combine.kt at the tag 1.11.0: combineInternal and zipImpl (kotlinx.coroutines source)", "url": SRC + "internal/Combine.kt", "kind": "read"}],
+   "try": {"title": "Draw from a busy source", "minutes": 4,
+    "steps": ["Read the first block of `SlowBoard.kt`. Write the readings that the screen shows, and the time at which the thermometer emits 5.",
+              "Run the command of the box, and compare.",
+              "Read the four blocks with `conflate()` and `buffer`. Write the number of readings for each one, and compare.",
+              "Run the Java twin, and count its lines."],
+    "code": demo("SlowBoard"),
+    "expect": "The screen shows 1, 3, 5, 7, 9 and 10, at 10, 110, 210, 310, 410 and 510 ms. The thermometer emits 4 at 40 ms, 5 at 120 ms and 10 at 330 ms. With `conflate()`, the screen shows 1 at 10 ms and 10 at 110 ms. With `buffer(UNLIMITED)` and with `buffer(10)`, it gets all 10 values at 1,010 ms. With `buffer(3)`, it gets 8 values at 810 ms.\n\nThe last block prints `[a0b0, a1b1, a2b2]`. The output was the same in three runs on the test Mac.\n\nThe Java twin prints 10 lines, the first after 126 to 127 ms and the last after 1,096 to 1,108 ms. Its last block prints `[a2b0, a2b1, a2b2]`. Your times are different."}},
+  {"h": "`merge` gives each value when it comes, and one failure cancels the other flows", "body": S4, "figure": FIG4,
+   "refs": [{"title": "merge (kotlinx.coroutines API)", "url": DOC + "merge.html", "kind": "docs"}],
+   "try": {"title": "Let the phone line fail", "minutes": 4,
+    "steps": ["Read `OneFails.kt`. Write the order of the first four lines of the first block.",
+              "Run the command of the box, and compare.",
+              "In the second block, find the line of the table flow at 210 ms. Compare the last two lines of blocks 2, 3 and 4.",
+              "Run the Reactor twin."],
+    "code": demo("OneFails"),
+    "expect": "The first block prints `phone-0` at 70 ms, `table-0` at 100 ms, `phone-1` at 140 ms and `table-1` at 200 ms. It is done at 300 ms. Blocks 2, 3 and 4 end with `table ended: JobCancellationException: Parent job is Cancelling` and `the caller caught IllegalStateException: the phone line is down`, at 210 ms. The output was the same in three runs on the test Mac.\n\nThe Reactor twin prints `table ended: cancelled` and the same exception in its three blocks with a failure, at 210 to 220 ms. Your times are different."}}
  ],
+ "analogy": "A table orders ten dishes on one ticket. The head cook stands at the pass, the counter where the orders come in. The head cook reads the ticket, one line at a time, and gives each dish to a helper at a free burner. The stove has four burners, so four dishes cook at the same time. The helpers put the plates on one table when they are ready. If the head cook cooks each dish at the pass, the helpers stand at empty burners.\n\nThe picture breaks at `flatMapConcat`. A real waiter goes back to the table while a dish cooks. In `flatMapConcat`, the outer flow waits inside `emit` until the dish is done.",
+ "in_your_world": "You meet this where one request starts more requests: a list of order ids, and one HTTP call for each id. Find each `flatMapMerge` in your code, and read its lambda. A suspend call before the returned flow runs for one value at a time.\n\nFirst ask if you need the operator. The documentation of `flatMapMerge` and of `flatMapConcat` says: \"we discourage its usage in a regular application-specific flows\". If one call after the other is sufficient, `map` with a suspend call does the work. Use `flatMapMerge` for a limit on calls at the same time, and `flatMapLatest` for a search box.\n\nFor two flows, ask the question of the screen: pairs by position, or the newest of each? Most screens need `combine`.",
+ "mistake": "The usual mistake is the slow call in the lambda: `flatMapMerge(4) { dish -> val plate = stove.cook(dish); flowOf(plate) }`. It reads as four calls at the same time. In `Burners`, ten dishes took 1,000 ms with it, with one dish on the burners. The lambda runs in the one coroutine that reads the outer flow. Return `flow { emit(stove.cook(dish)) }`: the demo then printed 300 ms.",
  "compare": {
   "title": "Flattening and combining in Kotlin Flow and in Reactor",
-  "java": {
-   "title": "Reactor",
-   "src": "Flux<Plate> plates   = dishes.flatMap(d -> stove.cook(d), 4);          // default concurrency 256\nFlux<Plate> inOrder  = dishes.concatMap(d -> stove.cook(d));           // the source keeps its own timers\nFlux<Plate> ordered  = dishes.flatMapSequential(d -> stove.cook(d), 4);\nFlux<Hit> hits       = letters.switchMap(q -> recipes.search(q));\nFlux<Gap> byNumber   = Flux.zip(readings, dial, Gap::of);              // asks both sides ahead of time\nFlux<Gap> latest     = Flux.combineLatest(readings, dial, Gap::of);    // keeps every combination\nFlux<Order> orders   = Flux.merge(tableOrders, takeawayOrders);"
-  },
-  "kotlin": {
-   "title": "Kotlin Flow",
-   "src": "@OptIn(ExperimentalCoroutinesApi::class)\nfun pipelines() {\n    val plates   = dishes.flatMapMerge(4) { d -> flow { emit(stove.cook(d)) } }   // default 16\n    val inOrder  = dishes.flatMapConcat { d -> flow { emit(stove.cook(d)) } }  // outer paused in emit\n    // no flatMapSequential: see the worked example\n    val hits     = letters.flatMapLatest { q -> recipes.search(q) }             // waits for the old inner\n    val byNumber = readings.zip(dial) { c, d -> Gap.of(c, d) }                  // the receiver has no shelf\n    val latest   = combine(readings, dial) { c, d -> Gap.of(c, d) }             // may skip when slow\n    val orders   = merge(tableOrders, takeawayOrders)\n}"
-  },
-  "note": "The operators line up one for one, and the virtual-time demos give the same timelines for `flatMap` and `flatMapMerge`, and for `switchMap` and `flatMapLatest`. The differences come from how each library moves values. In Flow, a value moves by a suspend call, so whatever is upstream of an `emit` waits for it: `flatMapConcat` pauses the outer's code (800 ms against Reactor's 600 on the same timeline), and `zip` slows its receiver to the other side's pace. Reactor moves values on demand and asks ahead of time, so its sources keep their own timers. The defaults differ too: 16 lanes against 256. And with a slow subscriber, `combineLatest` queues every state of the slate while `combine` skips some and makes its sources wait. Flow has no built-in `flatMapSequential`."
+  "java": {"title": "Reactor", "src": "Flux<Plate> plates  = dishes.flatMap(d -> stove.cook(d), 4);          // 312 to 322 ms for ten dishes\nFlux<Plate> inOrder = dishes.concatMap(d -> stove.cook(d));           // order 2 at 208 to 218 ms\nFlux<Plate> ordered = dishes.flatMapSequential(d -> stove.cook(d), 4);\nFlux<Hit> hits      = letters.switchMap(q -> recipes.search(q));\nFlux<Gap> byNumber  = Flux.zip(readings, dial, Gap::of);              // the readings are not held\nFlux<Gap> latest    = Flux.combineLatest(readings, dial, Gap::of);    // a slow subscriber got 10 of 10\nFlux<Order> orders  = Flux.merge(tableOrders, phoneOrders);"},
+  "kotlin": {"title": "Kotlin Flow", "src": "@OptIn(ExperimentalCoroutinesApi::class)\nfun pipelines() {\n    val plates   = dishes.flatMapMerge(4) { d -> flow { emit(stove.cook(d)) } }   // 300 ms for ten dishes\n    val inOrder  = dishes.flatMapConcat { d -> flow { emit(stove.cook(d)) } }  // order 2 at 300 ms\n    // no flatMapSequential: see the worked example\n    val hits     = letters.flatMapLatest { q -> recipes.search(q) }\n    val byNumber = readings.zip(dial) { c, d -> Gap.of(c, d) }                  // reading 152 at 350 ms\n    val latest   = combine(readings, dial) { c, d -> Gap.of(c, d) }             // a slow collector got 6 of 10\n    val orders   = merge(tableOrders, phoneOrders)\n}"},
+  "note": "Each operator has a twin, and the demos gave the same order of values for `flatMap` and `flatMapMerge`, and for `switchMap` and `flatMapLatest`. The differences come from the way a value moves.\n\nIn Flow, a value moves with a suspend call. So the code above an `emit` waits for it. `flatMapConcat` held the outer flow: order 2 came at 300 ms, and in Reactor at 208 to 218 ms. `zip` held the thermometer: reading 152 came at 350 ms, and in Reactor at 208 to 216 ms.\n\nA slow collector is the second difference. `combine` showed 6 of 10 readings and slowed the thermometer. `combineLatest` showed all 10.\n\nThe defaults are also different: 16 lanes in Flow, and 256 in Reactor. The 256 is from the source of Reactor, and not from a run. Flow has no `flatMapSequential`."
  },
  "worked": {
   "title": "Cook a ticket on four burners",
   "steps": [
-   {"say": "The stove has four burners. Put the cooking inside the returned flow, so each dish gets a lane, and set the cap from the stove. Ten dishes of 100 ms are ready at 300 ms.",
-    "code": "@OptIn(ExperimentalCoroutinesApi::class)\nfun cookAll(dishes: Flow<String>): Flow<Plate> =\n    dishes.flatMapMerge(concurrency = 4) { dish ->   // 1. the lambda only builds the inner flow\n        flow { emit(stove.cook(dish)) }               // 2. the slow cooking runs in the lane\n    }",
-    "lang": "kotlin", "alt_lang": "java",
-    "alt_code": "// Closest Java equivalent: flatMap with a cap, the wait inside the returned Mono\nFlux<Plate> cookAll(Flux<String> dishes) {\n    return dishes.flatMap(dish -> stove.cook(dish), 4);   // cook returns a lazy Mono\n}"},
-   {"say": "The salad burns. Catch it inside that dish's own inner flow, so only that lane ends with a substitute. With soup at 300 ms, salad at 100 (burnt) and roast at 200, the plates are the salad's substitute at 100, roast at 200 and soup at 300.",
-    "code": "dishes.flatMapMerge(concurrency = 4) { dish ->\n    flow { emit(stove.cook(dish)) }\n        .catch { e -> if (e is Burnt) emit(substitute(dish)) else throw e }   // 3. per lane\n}",
-    "lang": "kotlin", "alt_lang": "java",
-    "alt_code": "// Closest Java equivalent: handle the error inside each inner Mono\ndishes.flatMap(dish -> stove.cook(dish)\n        .onErrorResume(Burnt.class, e -> Mono.just(substitute(dish))), 4);"},
-   {"say": "Compare a `catch` placed after `flatMapMerge`. The burnt lane cancels its siblings first: soup and roast end with a `JobCancellationException`, and the `catch` sees `Burnt: burnt: salad` at 100 ms. A caught error still ends the upstream, so this `catch` can only send out a stand-in after every other dish was thrown away.",
-    "code": "dishes.flatMapMerge(concurrency = 4) { dish -> flow { emit(stove.cook(dish)) } }\n    .catch { emit(Plate(\"bread basket\", \"substitute\")) }   // too late: the other dishes are already off the stove",
-    "lang": "kotlin", "alt_lang": "java",
-    "alt_code": "// Closest Java equivalent: onErrorResume after flatMap ends the whole stream\ndishes.flatMap(dish -> stove.cook(dish), 4)\n        .onErrorResume(e -> Mono.just(new Plate(\"bread basket\", \"substitute\")));"},
-   {"say": "The cooking log wants the plates in ticket order. Flow has no `flatMapSequential`. Start each dish with `async`, keep up to n of them in flight with a buffer, and wait for them in order. The `buffer(n - 2)` counts the buffer's slots plus one dish being awaited and one being started, so n must be at least 2. Twenty dishes of 100 ms take 1,000, 700, 500 and 300 ms for n = 2, 3, 4 and 8, always in ticket order.",
-    "code": "fun <T, R> Flow<T>.mapConcurrentOrdered(n: Int, f: suspend (T) -> R): Flow<R> = flow {\n    coroutineScope {\n        this@mapConcurrentOrdered\n            .map { value -> async { f(value) } }   // 4. start cooking\n            .buffer(n - 2)                          // 5. at most n started and not yet emitted\n            .collect { emit(it.await()) }           // 6. emit in ticket order\n    }\n}",
-    "lang": "kotlin", "alt_lang": "java",
-    "alt_code": "// Closest Java equivalent: Reactor has it built in\nFlux<Plate> ordered = dishes.flatMapSequential(dish -> stove.cook(dish), 4);"}
+   {"say": "The stove has four burners. The lambda builds the inner flow, and the cooking runs in the lane. `Ticket` printed 10 plates for ten dishes of 100 ms, done at 300 ms, with 4 dishes on the burners at most.",
+    "code": "@OptIn(ExperimentalCoroutinesApi::class)\nfun cookAll(dishes: Flow<String>, hob: Hob): Flow<String> =\n    dishes.flatMapMerge(concurrency = 4) { dish ->   // 1. the lambda only builds the inner flow\n        flow { emit(hob.cook(dish)) }                 // 2. the cooking runs in the lane\n    }", "lang": "kotlin",
+    "alt_code": "// Java equivalent with Reactor: flatMap with a limit, and the wait inside the returned Mono\nFlux<String> cookAll(Flux<String> dishes) {\n    return dishes.flatMap(dish -> cook(dish), 4);     // cook returns a lazy Mono\n}", "alt_lang": "java"},
+   {"say": "Soup takes 300 ms, salad 100 ms and roast 200 ms, and the salad burns. Catch the failure in the inner flow of that dish, so only that lane ends. `Ticket` printed `bread for salad at 100, roast at 200, soup at 300`.",
+    "code": "dishes.flatMapMerge(concurrency = 4) { dish ->\n    flow { emit(hob.cook(dish)) }\n        .catch { e -> if (e is BurntDish) emit(\"bread for $dish\") else throw e }   // 3. in the lane\n}", "lang": "kotlin",
+    "alt_code": "// Java equivalent with Reactor: the error operator is on the inner Mono\ndishes.flatMap(dish -> cook(dish)\n        .onErrorResume(BurntDish.class, e -> Mono.just(\"bread for \" + dish)), 4);", "alt_lang": "java"},
+   {"say": "Compare a `catch` after `flatMapMerge`. `Ticket` printed one plate: `bread basket at 100`. The soup and the roast ended with `JobCancellationException` at 100 ms. A `catch` at this place can only replace the full order.",
+    "code": "dishes.flatMapMerge(concurrency = 4) { dish -> flow { emit(hob.cook(dish)) } }\n    .catch { e -> if (e is BurntDish) emit(\"bread basket\") else throw e }   // the other dishes are cancelled", "lang": "kotlin",
+    "alt_code": "// Java equivalent with Reactor: an error operator after flatMap gets the error of the full stream\ndishes.flatMap(dish -> cook(dish), 4)\n        .onErrorResume(BurntDish.class, e -> Mono.just(\"bread basket\"));", "alt_lang": "java"},
+   {"say": "The kitchen log needs the plates in the order of the ticket. Flow has no `flatMapSequential`. Start each dish with `async`, and await the dishes in order. The buffer has n - 2 places, because one dish is in `await` and one is in `async`.",
+    "code": "fun <T, R> Flow<T>.mapConcurrentOrdered(n: Int, f: suspend (T) -> R): Flow<R> = flow {\n    coroutineScope {\n        this@mapConcurrentOrdered\n            .map { value -> async { f(value) } }   // 4. start the dish\n            .buffer(n - 2)                          // 5. n dishes at most are started and not yet emitted\n            .collect { emit(it.await()) }           // 6. emit in the order of the ticket\n    }\n}", "lang": "kotlin",
+    "alt_code": "// Java equivalent with Reactor: the operator is in the library\nFlux<String> ordered = dishes.flatMapSequential(dish -> cook(dish), 4);", "alt_lang": "java"},
+   {"say": "Check it with a run. The ticket has 20 dishes of 100 ms. `Ticket` printed 1,000, 700, 500 and 300 ms for n = 2, 3, 4 and 8. It had n dishes on the burners at most. Reactor's `flatMapSequential` took 1,050 to 1,065 ms, 535 to 540 ms and 316 to 329 ms for 2, 4 and 8. Run the demo with `./gradlew :flows:demo -Pmain=workbench.flows.l05.TicketKt`.",
+    "code": "val plates = dishes.asFlow().mapConcurrentOrdered(4) { hob.cook(it) }.toList()\n// done at 500 ms, most on the burners = 4, in the order of the ticket: true", "lang": "kotlin",
+    "alt_code": "Flux.fromIterable(twenty).flatMapSequential(d -> cook(d, Set.of()), 4).doOnNext(plates::add).blockLast();\n// done after 535 to 540 ms, most on the burners = 4, in the order of the ticket: true", "alt_lang": "java"}
   ]
  },
  "lab": {
   "title": "Cook a ticket on four burners and feed the oven screen",
-  "minutes": 12,
-  "files": [
-   "labs/flows/src/main/kotlin/workbench/flows/l05/FanOut.kt",
-   "labs/flows/src/main/kotlin/workbench/flows/l05/OvenScreen.kt",
-   "labs/flows/src/main/kotlin/workbench/flows/l05/Model.kt"
-  ],
+  "minutes": 15,
+  "files": [f"{lab}/main/{P}/FanOut.kt", f"{lab}/main/{P}/OvenScreen.kt", f"{lab}/main/{P}/Model.kt"],
   "run": "./gradlew :flows:test --tests 'workbench.flows.l05.*'",
   "steps": [
-   "Run the tests once. All 8 fail. The `cookAll` tests print the evidence: 1 dish on the burners at the busiest moment instead of 4, and plates at 300, 400 and 600 ms instead of 100, 200 and 300.",
-   "Fix `cookAll` in `FanOut.kt` without changing the cap. Ask yourself which coroutine runs the lambda.",
-   "Write `cookAllOrSubstitute`: the same fan-out, but a `Burnt` from one dish becomes `substitute(dish)` for that dish only. Rethrow anything else; one test checks that a gas failure still reaches the caller.",
-   "Write `ovenGaps` in `OvenScreen.kt`. Before you run it, use the test's two flows to predict the first line and its time.",
-   "Run the tests until all 8 pass."
+   "Run the tests: all 8 fail. Two failures of `cookAll` show `expected: 4 but was: 1` for the dishes on the burners.",
+   "In `FanOut.kt`, correct `cookAll`, and keep the limit of 4. Run the tests: on the test Mac, 5 failed.",
+   "Write `cookAllOrSubstitute`: a `Burnt` from one dish becomes `substitute(dish)` for that dish only. Throw each other failure again.",
+   "In `OvenScreen.kt`, write `ovenGaps`. Use the two flows of the test, and write the first line and its time before you run the tests.",
+   "Run the tests two times."
   ],
   "hints": [
-   "In `cookAll`, the lambda should return `flow { emit(stove.cook(dish)) }` and do nothing else.",
-   "In `cookAllOrSubstitute`, a `catch` after `flatMapMerge` is too late: by then the burnt lane has cancelled the other lanes. Put it on the inner flow.",
-   "`ovenGaps` wants the latest of each, not pairs by number. The test that expects six lines catches a `zip`.",
-   "`flatMapMerge` needs `@OptIn(ExperimentalCoroutinesApi::class)` in 1.11.0. Without it you only get a warning."
+   "In `cookAll`, the lambda returns `flow { emit(stove.cook(dish)) }` and does no other work.",
+   "A `catch` after `flatMapMerge` is too late. With such a version, the test got one plate, `(?, substitute, 100)`, in place of three. Put the `catch` on the inner flow.",
+   "`ovenGaps` needs the newest value of each flow. With `zip`, the test showed two lines: `[(250, 150/180), (550, 152/200)]`. `flatMapMerge` needs `@OptIn(ExperimentalCoroutinesApi::class)`."
   ],
-  "done_when": "All 8 tests in `FlatteningTest` pass."
+  "done_when": "All 8 tests in `FlatteningTest` pass in two runs in sequence."
  },
  "drill": {
-  "title": "Write a capped fan-out from memory",
+  "title": "Write a fan-out with a limit from memory",
   "minutes": 5,
-  "prompt": "Close this page. Write `fun <T, R> Flow<T>.mergeLanes(lanes: Int, transform: suspend (T) -> Flow<R>): Flow<R>` with `channelFlow`, a `Semaphore` and `launch`. Then answer: in your version, which line runs one value at a time, and why must the slow call not be in `transform`?",
-  "answer": {
-   "lang": "kotlin",
-   "src": "fun <T, R> Flow<T>.mergeLanes(lanes: Int, transform: suspend (T) -> Flow<R>): Flow<R> = channelFlow {\n    val permits = Semaphore(lanes)\n    collect { value ->                          // 1. one coroutine reads the outer flow\n        val inner = transform(value)            // 2. ONE VALUE AT A TIME, before a permit\n        permits.acquire()                       // 3. wait for a free lane\n        launch {                                // 4. one coroutine per lane\n            try { inner.collect { send(it) } }  //    results go into one shared channel\n            finally { permits.release() }\n        }\n    }\n}\n// transform runs in the reading coroutine, so a slow call there stops the next value from\n// being read at all. Only the flow it returns is collected inside a lane.",
-   "alt": {
-    "lang": "java",
-    "src": "// Closest Java equivalent: a reading loop, a Semaphore, and a virtual thread per lane\nstatic <T, R> void mergeLanes(Iterable<T> outer, int lanes, Function<T, Callable<R>> transform,\n                              BlockingQueue<R> out) throws InterruptedException {\n    Semaphore permits = new Semaphore(lanes);\n    for (T value : outer) {                       // 1. one thread reads the outer source\n        Callable<R> inner = transform.apply(value); // 2. one value at a time, before a permit\n        permits.acquire();                        // 3. wait for a free lane\n        Thread.ofVirtual().start(() -> {          // 4. one thread per lane\n            try { out.put(inner.call()); }\n            catch (Exception e) { Thread.currentThread().interrupt(); }\n            finally { permits.release(); }\n        });\n    }\n}"
-   }
-  }
+  "prompt": "Close this page and the lab. Write `fun <T, R> Flow<T>.mergeLanes(lanes: Int, transform: suspend (T) -> Flow<R>): Flow<R>` with `channelFlow`, a `Semaphore` and `launch`. Then answer: which line of your code runs for one value at a time? Why must the slow call not be in `transform`?",
+  "answer": {"lang": "kotlin", "src": "fun <T, R> Flow<T>.mergeLanes(lanes: Int, transform: suspend (T) -> Flow<R>): Flow<R> = channelFlow {\n    val permits = Semaphore(lanes)\n    collect { value ->                          // 1. one coroutine reads the outer flow\n        val inner = transform(value)            // 2. FOR ONE VALUE AT A TIME, before a permit\n        permits.acquire()                       // 3. wait for a free lane\n        launch {                                // 4. one coroutine for each lane\n            try { inner.collect { send(it) } }  //    each result goes into the one channel\n            finally { permits.release() }\n        }\n    }\n}\n// transform runs in the coroutine that reads the outer flow. A slow call there stops the read of the next value.\n// Only the flow that transform returns is collected in a lane. Burners printed the same lines for mergeLanes(2)\n// and for flatMapMerge(2).",
+             "alt": {"lang": "java", "title": "Java equivalent", "src": "static <T, R> void mergeLanes(Iterable<T> outer, int lanes, Function<T, Callable<R>> transform,\n                              BlockingQueue<R> out) throws InterruptedException {\n    Semaphore permits = new Semaphore(lanes);\n    for (T value : outer) {                         // 1. one thread reads the outer source\n        Callable<R> inner = transform.apply(value); // 2. for one value at a time, before a permit\n        permits.acquire();                          // 3. wait for a free lane\n        Thread.ofVirtual().start(() -> {            // 4. one virtual thread for each lane\n            try { out.put(inner.call()); }\n            catch (Exception e) { Thread.currentThread().interrupt(); }\n            finally { permits.release(); }\n        });\n    }\n}"}}
  },
  "recap": [
-  "`flatMapMerge` calls your lambda one value at a time, in the one coroutine that reads the outer flow, before it takes a lane. Only the returned flows run side by side, so the slow call belongs inside them.",
-  "The cap defaults to 16 (`DEFAULT_CONCURRENCY`), against Reactor's 256. Set it from what the slow resource can take. Results come out in completion order.",
-  "`flatMapConcat` runs each inner inside the outer's `emit`, so the outer's own code pauses. `buffer()` in front lets it run ahead, which gives Reactor's `concatMap` timeline. `flatMapLatest` cancels the old inner, waits for it and starts the new one.",
-  "`zip` pairs by number, slows its receiver to the other side's pace and ends with the shorter flow. `combine` keeps the latest of each and emits once every source has a value. A reading against the latest dial setting is `combine`.",
-  "With a slow collector, `combine` skips some values and suspends its sources. Add `conflate()` or `buffer()` to choose; Reactor's `combineLatest` keeps them all.",
-  "The limit: one failing inner flow or source cancels all the others and ends the whole flow. Choosing what a failure costs is the next lesson's job."
+  "`flatMapMerge` calls the lambda for one value at a time, in the coroutine that reads the outer flow. With the cooking in the lambda, ten dishes took 1,000 ms. With the cooking in the returned flow, they took 300 ms.",
+  "`flatMapConcat` runs each inner flow inside the `emit` of the outer flow: order 2 came at 300 ms. `flatMapMerge` gives each inner flow a lane, and `flatMapLatest` cancels the old inner flow.",
+  "`zip` pairs by position and holds its first flow: 2 lines, and reading 152 at 350 ms. `combine` uses the newest value of each flow: 6 lines.",
+  "Behind `combine`, a slow collector got 6 of 10 readings, and the thermometer became slow. `conflate()` or `buffer(n)` after `combine` sets the behaviour.",
+  "`merge` gives each value when it comes. In `merge`, `combine` and `flatMapMerge`, one flow that fails cancels the other flows, and the caller gets its exception."
  ],
- "closing": CLOSING,
  "quiz": [
-  {"q": "Which call runs with up to 4 at once?\n\n```kotlin\ndishes.flatMapMerge(4) { d ->\n    val card = cookbook.open(d)                // suspends 50 ms\n    flow { emit(stove.cook(d, card)) }         // suspends 100 ms\n}\n```",
-   "options": ["Both: flatMapMerge makes the whole lambda run side by side", "Only `stove.cook`; `cookbook.open` runs one dish at a time", "Only `cookbook.open`; the inner flow is collected later, one at a time", "Neither, because `flow { }` inside a lambda is cold"],
+  {"q": "Which call runs for up to 4 dishes at the same time?\n\n```kotlin solo\ndishes.flatMapMerge(4) { d ->\n    val card = cookbook.open(d)                // suspends for 50 ms\n    flow { emit(stove.cook(d, card)) }         // suspends for 100 ms\n}\n```",
+   "options": ["The two calls: the full lambda runs in a lane", "Only `stove.cook`", "Only `cookbook.open`: the inner flows run in sequence", "No call: a `flow { }` in a lambda is cold"],
    "answer": 1,
-   "why": "The lambda runs in the one coroutine that reads the outer flow, one dish at a time and before a lane is taken. Only the returned flow gets a lane. So the 50 ms `open` calls add up one after another, while the cooking overlaps. Move `open` into the inner flow if it should overlap too."},
-  {"q": "The outer is `flow { for (n in 1..3) { emit(n); delay(100) } }` and each inner is one value after 200 ms. `flatMapConcat` takes 900 ms. How long with `.buffer()` before `flatMapConcat`?",
-   "options": ["600 ms", "300 ms", "800 ms", "900 ms: buffer doesn't change a concat"],
-   "answer": 0,
-   "why": "Without the buffer, each inner runs inside the outer's `emit`, so the outer's `delay(100)` waits for it: 3 x (200 + 100). With the buffer, the outer runs ahead in its own coroutine and the three inners run back to back: 3 x 200 = 600 ms."},
-  {"q": "The oven screen shows each thermometer reading against the latest dial setting. Readings come every second; the dial changes now and then. Which operator fits?",
+   "why": "The lambda runs in the one coroutine that reads the outer flow, for one dish at a time. Only the returned flow gets a lane. So the 50 ms of `open` add up, and the cooking runs on four lanes. In `Burners`, the cooking in the lambda took 1,000 ms for ten dishes."},
+  {"q": "`merge(tableOrders, phoneOrders)` runs, and the phone flow throws `IllegalStateException` at 210 ms. The table flow has one more order at 300 ms. What does the kitchen get?",
+   "options": ["The last table order at 300 ms, and then the exception", "The exception at 210 ms, and no more orders", "The last table order, and no exception", "A `JobCancellationException` at 210 ms"],
+   "answer": 1,
+   "why": "`OneFails` printed `table ended: JobCancellationException: Parent job is Cancelling` at 210 ms, and the caller caught the `IllegalStateException`. The flows of `merge` run in one scope. A child that fails cancels the scope, and the scope cancels the other flows."},
+  {"q": "The oven screen shows each reading of the thermometer with the newest dial value. Readings come each 100 ms, and the dial changes two times. Which operator is correct?",
    "options": ["`readings.zip(dial)`", "`merge(readings, dial)`", "`readings.flatMapLatest { dial }`", "`combine(readings, dial)`"],
    "answer": 3,
-   "why": "`combine` keeps the latest value of each flow and emits on every update of either, once both have a value. `zip` would pair the n-th reading with the n-th turn of the dial and hold the thermometer until the dial moves again. `merge` doesn't pair values at all. The `flatMapLatest` version restarts the dial flow on every reading and emits dial values, not readings against the dial."},
-  {"q": "`combine(ticks, flowOf(180))` feeds a screen that needs 100 ms per update. The ticks are 1 to 10, 10 ms apart. What happens?",
-   "options": ["The screen shows all ten, 100 ms apart", "The screen shows only 1 and 10", "The screen shows 1, 3, 5, 7, 9, 10, and the ticks themselves slow down", "combine fails with an overflow error"],
+   "why": "`combine` keeps the newest value of each flow. In `OvenDial`, it printed six lines, one for each update after 250 ms. `zip` printed two lines, and it held reading 152 until 350 ms. `merge` makes no pairs."},
+  {"q": "`combine(ticks, flowOf(180))` feeds a screen that needs 100 ms for each line. The ticks are 1 to 10, 10 ms apart. What does the screen show?",
+   "options": ["All ten values, 100 ms apart", "Only 1 and 10", "1, 3, 5, 7, 9 and 10", "1, and then an overflow error"],
    "answer": 2,
-   "why": "`combine`'s tray holds one update per source. While the screen is busy, updates in the same batch overwrite each other, and once the tray is full the ticking source's `send` suspends. So it both skips and slows its source. All ten is Reactor's `combineLatest`, or Flow with `buffer(UNLIMITED)`. Only 1 and 10 is `conflate()`."},
-  {"q": "From the reactive track: on the same timeline, Reactor's `concatMap` finished at 600 ms and Kotlin's `flatMapConcat` at 800 ms. Why?",
-   "options": ["Reactor's concatMap asks its source for 32 items ahead", "Flow's outer code is suspended inside `emit` while each inner runs, so its own delays start late; Reactor's source timers kept running", "flatMapConcat runs the inners on Dispatchers.Default", "Flow's flatMapConcat runs two inners at once"],
-   "answer": 1,
-   "why": "`flatMapConcat` is `collect { emitAll(it) }`: no coroutine and no channel, so the outer's body waits in `emit`. Reactor 3.8's `concatMap` asks for one at a time too, but its source's `Mono.delay` timers ran while no request was outstanding. `buffer()` before `flatMapConcat` gives Flow the same 600 ms.",
-   "from": "rx-03"}
+   "why": "`SlowBoard` printed 1, 3, 5, 7, 9 and 10. The channel of `combine` has one place for each flow. While the screen draws, a newer update replaces an older one in the batch, and a full channel makes the thermometer wait. All ten is the result of Reactor's `combineLatest`, or of `buffer(10)` after `combine`. Only 1 and 10 is the result of `conflate()`."},
+  {"q": "The lesson on a flow from scratch measured that `emit` returns when the collector is done. Three orders come 100 ms apart, and each inner flow takes 200 ms. With `flatMapConcat`, when does the outer flow emit order 3?",
+   "options": ["At 200 ms", "At 400 ms", "At 600 ms", "At 800 ms"],
+   "answer": 2,
+   "why": "`FlatMapTrio` printed `outer emits 3` at 600 ms. `flatMapConcat` collects each inner flow inside the `emit` of the outer flow. So each order costs 200 ms for the inner flow and 100 ms for the `delay` after it. The answer 200 ms is the time with `flatMapMerge`.",
+   "from": "flow-01"}
  ],
  "flashcards": [
-  {"front": "In `flatMapMerge`, does the lambda run side by side for several values?", "back": "No. It runs one value at a time, in the one coroutine that reads the outer flow, before a lane is taken. Only the flows it returns run side by side."},
-  {"front": "Default concurrency of `flatMapMerge`, and of Reactor's `flatMap`?", "back": "16 (`DEFAULT_CONCURRENCY`, from the property `kotlinx.coroutines.flow.defaultConcurrency`). Reactor: 256."},
-  {"front": "What happens to the outer flow while a `flatMapConcat` inner runs?", "back": "Its code is paused inside `emit`: there is no extra coroutine or channel. `buffer()` before `flatMapConcat` lets it run ahead."},
-  {"front": "`flatMapLatest` gets a new value while an inner is running. What happens?", "back": "It cancels the inner with `ChildCancelledException`, waits for it to finish, then starts the inner for the new value."},
-  {"front": "How does `zip` pair values, and when does it end?", "back": "By number: first with first, second with second. It ends when the shorter flow ends and cancels the other. Its receiver has no buffer, so it waits for the other side."},
-  {"front": "When does `combine` emit its first value?", "back": "When every source has emitted at least once. After that, once per update of any source."},
-  {"front": "`combine` with a slow collector: what happens to fast updates?", "back": "Some are skipped (overwritten on the slate) and the sources are suspended, since the tray holds one update per source. Reactor's `combineLatest` delivers them all."}
+  {"front": "In `flatMapMerge`, does the lambda run for more than one value at the same time?", "back": "No. It runs for one value at a time, in the coroutine that reads the outer flow. Only the returned flows run at the same time."},
+  {"front": "What is the default `concurrency` of `flatMapMerge`?", "back": "16: `DEFAULT_CONCURRENCY`. With it, ten dishes of 100 ms were done at 100 ms."},
+  {"front": "Where does the outer flow wait while an inner flow of `flatMapConcat` runs?", "back": "Inside its `emit`. The operator has no second coroutine and no channel. `buffer()` before it lets the outer flow continue."},
+  {"front": "`flatMapLatest` gets a new value while an inner flow runs. What occurs?", "back": "It cancels the inner flow with `ChildCancelledException`, and starts the inner flow of the new value."},
+  {"front": "How does `zip` make its pairs, and when does it end?", "back": "By position: value n with value n. It ends with the shorter flow. It holds its first flow until the other flow has a value."},
+  {"front": "When does `combine` emit its first value?", "back": "When each flow has a value. After that, it emits one output for each new value."},
+  {"front": "One flow of a `merge` fails. What occurs with the other flows?", "back": "They are cancelled: `JobCancellationException: Parent job is Cancelling`. The caller gets the exception of the flow that failed."}
  ],
  "terms": [
-  {"term": "Flattening", "plain": "Turning a flow of flows (one inner flow per outer value) into one flow of values."},
-  {"term": "Inner flow", "plain": "The flow your `flatMap*` lambda returns for one outer value: a dish's own sub-recipe."},
-  {"term": "Lane", "plain": "One inner flow being collected in its own coroutine. `concurrency` is the number of lanes, the burners on the stove."},
-  {"term": "Completion order", "plain": "Results leave in the order they are ready, not the order their inputs arrived."},
-  {"term": "zip", "plain": "Pairs the n-th value of one flow with the n-th value of another, and ends with the shorter."},
-  {"term": "combine", "plain": "Keeps the latest value of each flow and emits a combination whenever any of them changes."},
-  {"term": "merge", "plain": "Passes on values from several flows in the order they arrive, and ends when the last one ends."}
+  {"term": "Flattening", "plain": "To change a flow of flows into one flow of values. Each outer value gives one inner flow."},
+  {"term": "Inner flow", "plain": "The flow that the lambda of a `flatMap` operator returns for one outer value. In the kitchen, the recipe of one dish."},
+  {"term": "Lane", "plain": "One coroutine that collects one inner flow. `concurrency` is the number of lanes: the burners of the stove."},
+  {"term": "Order of completion", "plain": "The results go out when they are ready, and not in the order of their inputs."},
+  {"term": "zip", "plain": "An operator that pairs value n of one flow with value n of a second flow, and ends with the shorter flow."},
+  {"term": "combine", "plain": "An operator that keeps the newest value of each flow, and emits one output for each new value."},
+  {"term": "merge", "plain": "An operator that gives the values of two or more flows in the order in which they come."}
  ],
  "explain_back": {
-  "prompt": "A helper's order uses `flatMapMerge(concurrency = 8)`, yet the kitchen log shows one dish on the stove at a time. Explain why, how you'd fix it, and how you'd keep one burnt dish from ruining the rest. Use the head cook at the pass.",
-  "answer": "`flatMapMerge` has one head cook at the pass: a single coroutine reads the dishes and calls the lambda for each one, one at a time, before it hands the result to a burner. The burners are the 8 lanes, and only the flow the lambda returns is collected on a burner. The helper cooks the dish in the lambda itself and returns `flowOf(plate)`, so the head cook cooks every dish herself and the burners stay empty: one dish at a time. The fix is to return `flow { emit(stove.cook(dish)) }`, so the cooking runs in the lane. To keep one burnt dish from taking the others down, put `catch` on that dish's inner flow and emit a substitute there. A `catch` after `flatMapMerge` comes too late, because the burnt lane has already cancelled all the other lanes."
+  "prompt": "A helper uses `flatMapMerge(concurrency = 8)`, and the kitchen log shows one dish on the stove at a time. Say why, give the correction, and say how one burnt dish does not stop the other dishes. Use the head cook at the pass.",
+  "answer": "`flatMapMerge` has one head cook at the pass: one coroutine reads the dishes and calls the lambda, for one dish at a time. The 8 burners are the lanes, and only the flow that the lambda returns is collected on a burner. The helper cooks the dish in the lambda and returns `flowOf(plate)`. So the head cook cooks each dish, and the burners stay empty. In the demo, ten dishes of 100 ms took 1,000 ms. The correction is `flow { emit(stove.cook(dish)) }` in the lambda: the demo then printed 300 ms with four burners. For a burnt dish, put `catch` on the inner flow of that dish and emit a substitute there. A `catch` after `flatMapMerge` comes too late: the lane that failed cancelled the other lanes, and the demo printed one plate."
  },
  "deeper": {
-  "minutes": 10,
-  "body": "How far does `flatMapMerge` run ahead of a slow collector? With 500 one-value inners and a collector stuck on its first value, 82 outer values had been pulled. A likely split (my inference, not measured) is 64 results in the output channel, about 16 inners suspended on a full channel, and a couple in hand. With `.buffer(0)` after it the count was 18, and with `flatMapConcat` it was 1. So budget memory for up to 64 finished results plus `concurrency` inners. A `buffer` or `flowOn` after `flatMapMerge` fuses into the same channel: `flatMapMerge(4) { }.buffer(0)` prints as `ChannelFlowMerge[concurrency=4, capacity=0]`.\n\nEdge cases: `flatMapMerge(1)` returns plain `flattenConcat()`. `flatMapMerge(0)` throws `IllegalArgumentException: Expected positive concurrency level, but had 0` when you build the flow. Setting `-Dkotlinx.coroutines.flow.defaultConcurrency=0` makes the first read of `DEFAULT_CONCURRENCY` throw `ExceptionInInitializerError`, caused by `IllegalStateException: System property 'kotlinx.coroutines.flow.defaultConcurrency' should be in range 1..2147483647, but is '0'`. With `=4`, 40 dishes of 100 ms took 1,000 ms instead of 300.\n\n`flattenConcat()` and `flattenMerge()` are the same operators for a `Flow<Flow<T>>` you already have; `flatMapX(f)` is literally `map(f).flattenX()`.\n\n`combineTransform` is `combine` with a `FlowCollector` receiver, so the lambda can emit zero or several values per update of the slate. Failure works the same way in `combine` and `merge`: one source that throws cancels the others (they end with `JobCancellationException: Parent job is Cancelling`) and the caller gets the original exception."
+  "minutes": 8,
+  "body": "The facts of this box are from the source of kotlinx.coroutines 1.11.0, in [`operators/Merge.kt`](" + SRC + "operators/Merge.kt) and [`internal/Merge.kt`](" + SRC + "internal/Merge.kt). Only the first has a run in this lesson.\n\n`flattenMerge(1)` returns `flattenConcat()`. In `Burners`, `flatMapMerge(1)` took 1,000 ms for ten dishes, with one dish on the burners. A limit of 0 fails in a `require`, with the message \"Expected positive concurrency level, but had 0\".\n\n`DEFAULT_CONCURRENCY` reads the system property `kotlinx.coroutines.flow.defaultConcurrency`, with the default 16. The property and the constant have the annotation `@FlowPreview`. The three `flatMap` operators have `@ExperimentalCoroutinesApi`. The two annotations ask for an opt-in at the level of a warning.\n\n`flattenMerge` with a limit above 1 is a channel flow, as `buffer` is. Its documentation says that it is \"buffered by default\". A `buffer` or a `flowOn` directly after it changes the one channel: this is the fusion from the lesson on buffers.\n\n`flatMapX(f)` is `map(f).flattenX()`. If you have a `Flow<Flow<T>>`, use `flattenConcat()` or `flattenMerge()` directly.\n\n`combine` is a short form of `combineTransform`. With `combineTransform`, the lambda has a collector, so it can emit no value or more than one value for an update. `combine` and `zip` are in [`operators/Zip.kt`](" + SRC + "operators/Zip.kt), and their work is in [`internal/Combine.kt`](" + SRC + "internal/Combine.kt)."
  },
  "sources": [
-  {"title": "flatMapMerge (kotlinx.coroutines API)", "url": API + "flat-map-merge.html"},
-  {"title": "flatMapConcat (kotlinx.coroutines API)", "url": API + "flat-map-concat.html"},
-  {"title": "zip (kotlinx.coroutines API)", "url": API + "zip.html"},
-  {"title": "combine (kotlinx.coroutines API)", "url": API + "combine.html"},
-  {"title": "operators/Merge.kt at tag 1.11.0 (flatMapConcat, flatMapMerge, flatMapLatest)", "url": RAW + "operators/Merge.kt"}
+  {"title": "flatMapMerge (kotlinx.coroutines API)", "url": DOC + "flat-map-merge.html"},
+  {"title": "combine (kotlinx.coroutines API)", "url": DOC + "combine.html"},
+  {"title": "operators/Merge.kt at the tag 1.11.0: flatMapConcat, flatMapMerge, flatMapLatest, merge (kotlinx.coroutines source)", "url": SRC + "operators/Merge.kt"},
+  {"title": "internal/Combine.kt at the tag 1.11.0: combineInternal and zipImpl (kotlinx.coroutines source)", "url": SRC + "internal/Combine.kt"},
+  {"title": "Queues.java in reactor-core 3.8: SMALL_BUFFER_SIZE, the default concurrency of flatMap", "url": RSRC + "util/concurrent/Queues.java"}
  ]
 }
 out = ROOT / "content/lessons/flow-05.json"

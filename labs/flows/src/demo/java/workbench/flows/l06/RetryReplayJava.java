@@ -35,7 +35,7 @@ public class RetryReplayJava {
         AtomicInteger calls = new AtomicInteger();
         Flux<String> bakery = Flux.defer(() -> {
             long ms = (System.nanoTime() - t0) / 1_000_000;
-            String line = String.format("  call %d at about %d ms", calls.incrementAndGet(), Math.round(ms / 50.0) * 50);
+            String line = String.format("  call %d at %d ms", calls.incrementAndGet(), ms);
             if (!quiet) System.out.println(line);
             return Flux.error(new IOException("line dropped"));
         });

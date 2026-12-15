@@ -1,5 +1,6 @@
 package workbench.flows.l08
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -17,6 +18,7 @@ import org.reactivestreams.Subscription
 import reactor.core.publisher.BaseSubscriber
 import reactor.core.publisher.Flux
 import reactor.util.context.Context
+import kotlin.concurrent.thread
 
 // Faces for Java callers (the Java twin uses them): Java can't collect a Flow, so it gets a Flux.
 object PlateFaces {
@@ -24,6 +26,8 @@ object PlateFaces {
 
     @JvmStatic fun platesTracked(returned: MutableList<Int>): Flux<Int> =
         flow { for (i in 1..10) { emit(i); returned += i } }.asFlux()
+
+    @JvmStatic fun probeEvents(probe: DemoProbe): Flux<ProbeEvent> = probe.events().asFlux()
 }
 
 // Flux -> Flow: log every request(n) that the Flow side sends up to a 300-item Flux.
@@ -69,8 +73,25 @@ fun main() {
     }
     threads.asFlux().map { "$it | onNext on " + Thread.currentThread().name }.collectList().block()!!.forEach { println("  $it") }
 
+    println("  with asFlux(Dispatchers.IO):")
+    threads.asFlux(Dispatchers.IO).collectList().block()!!.forEach { println("  " + it.replace(Regex("worker-\\d+"), "worker-N")) }
+
     println("== 4. context: a Reactor Context reaches the flow as ReactorContext")
     val table = flow { emit(currentCoroutineContext()[ReactorContext]?.context?.getOrDefault("table", "none") ?: "no ReactorContext") }
     println("  with contextWrite: " + table.asFlux().contextWrite(Context.of("table", "table-7")).blockFirst())
     println("  without:           " + table.asFlux().blockFirst())
+
+    println("== 5. a probe behind asFlux(): the first request registers the listener")
+    val probe = DemoProbe()
+    val slow = object : BaseSubscriber<ProbeEvent>() {
+        override fun hookOnSubscribe(s: Subscription) {}             // no request yet
+        override fun hookOnNext(v: ProbeEvent) { println("  onNext($v) on thread " + Thread.currentThread().name) }
+    }
+    PlateFaces.probeEvents(probe).subscribe(slow)
+    println("  after subscribe: listeners=${probe.listeners.size}")
+    slow.request(2)
+    println("  after request(2): listeners=${probe.listeners.size}")
+    thread(name = "probe-io") { probe.fire(ProbeEvent(1, 62)) }.join()
+    slow.cancel()
+    println("  after cancel: listeners=${probe.listeners.size}")
 }

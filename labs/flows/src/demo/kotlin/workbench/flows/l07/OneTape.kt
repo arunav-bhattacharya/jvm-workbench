@@ -58,4 +58,8 @@ fun main() {
     rendezvous()
     println("== a late subscriber, replay=1, extra=10")
     late()
+    println("== five values and no subscriber, replay=2, extra=10")
+    val nobody = MutableSharedFlow<Int>(replay = 2, extraBufferCapacity = 10)
+    (1..5).forEach { nobody.tryEmit(it) }
+    println("  replayCache = ${nobody.replayCache}")
 }

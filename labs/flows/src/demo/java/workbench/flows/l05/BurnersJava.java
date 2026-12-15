@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 // Closest Java equivalent of flatMapMerge(2): Reactor's flatMap with concurrency 2.
-// Real time, so the printed times drift by a few ms; the rounded column is the model.
+// Real time: the printed times change from run to run.
 public class BurnersJava {
     static final Map<String, Long> COOKING_MS = new LinkedHashMap<>();
     static {
@@ -24,7 +24,7 @@ public class BurnersJava {
 
     static void log(String msg) {
         long ms = (System.nanoTime() - t0) / 1_000_000;
-        String line = String.format("%5d ms (about %3d)  %s", ms, Math.round(ms / 50.0) * 50, msg);
+        String line = String.format("%5d ms  %s", ms, msg);
         if (!quiet) System.out.println(line);
     }
 
@@ -64,7 +64,24 @@ public class BurnersJava {
         }
     }
 
+    // The first block: a ticket of ten dishes, 100 ms each, with one line for each row.
+    static void ticket(String title, Flux<String> plates) {
+        mostOnBurners.set(0);
+        boolean wasQuiet = quiet;
+        quiet = true;                                   // no line for each dish
+        t0 = System.nanoTime();
+        Long count = plates.count().block();
+        long ms = (System.nanoTime() - t0) / 1_000_000;
+        quiet = wasQuiet;
+        if (!quiet) System.out.printf("%-44s %2d plates, done after %4d ms, most on the burners = %d%n", title, count, ms, mostOnBurners.get());
+    }
+
     static void run() {
+        if (!quiet) System.out.println("== a ticket of ten dishes, 100 ms each");
+        COOKING_MS.put("dish", 100L);
+        ticket("flatMap(d -> Mono.just(cookNow(d)), 4)", Flux.range(1, 10).flatMap(d -> Mono.just(cookNow("dish")), 4));
+        ticket("flatMap(d -> cook(d), 4)", Flux.range(1, 10).flatMap(d -> cook("dish"), 4));
+        COOKING_MS.remove("dish");
         scenario("flatMap(cook, 2): the wait is inside the returned Mono",
                 Flux.fromIterable(COOKING_MS.keySet()).flatMap(BurnersJava::cook, 2));
         scenario("flatMap(d -> Mono.just(cookNow(d)), 2): the wait is in the mapper",

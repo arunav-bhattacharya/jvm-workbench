@@ -1,422 +1,484 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
+"""Lesson flow-07, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/flow-07.py
+
+Each number and each output in this lesson comes from a run of a lab demo on the test Mac (Apple M2 Max,
+12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, kotlinx.coroutines 1.11.0, Reactor 3.8.8). The runs are
+listed in brief/retrofit/flow-07.md. The scene of part 1 is in brief/gen/iso/flow-07.js.
+"""
+import json, pathlib, sys
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, figure, iso
+
 lab = "labs/flows/src"
 P = "kotlin/workbench/flows/l07"
 J = "java/workbench/flows/l07"
+DOC = "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/"
+SRC = "https://github.com/Kotlin/kotlinx.coroutines/blob/1.11.0/kotlinx-coroutines-core/common/src/flow/"
 read = lambda p: (ROOT / p).read_text()
-demo = lambda name: f"{lab}/demo/{P}/{name}"
-jdemo = lambda name: f"{lab}/demo/{J}/{name}"
-run = lambda cls, extra="": f"./gradlew :flows:demo -Pmain=workbench.flows.l07.{cls}{extra}"
+run = lambda cls: f"./gradlew :flows:demo -Pmain=workbench.flows.l07.{cls}"
+def demo(name):
+    """A Kotlin demo Foo.kt (class FooKt) and its Java twin FooJava.java, read from the lab files."""
+    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{P}/{name}.kt"), "run": run(name + "Kt"),
+            "file": f"{lab}/demo/{P}/{name}.kt",
+            "alt": {"lang": "java", "title": f"{name}Java.java", "src": read(f"{lab}/demo/{J}/{name}Java.java"),
+                    "run": run(name + "Java"), "file": f"{lab}/demo/{J}/{name}Java.java"}}
+def pair(kotlin, java):
+    """A Kotlin fence and its Java twin, side by side, as the validator expects."""
+    return f"```kotlin\n{kotlin}\n```\n\n```java\n{java}\n```"
 
-
-def tryit(kt, java, extra_kt="", extra_java=""):
-    k, j = kt.replace(".kt", ""), java.replace(".java", "")
-    return {"lang": "kotlin", "title": kt, "src": read(demo(kt)), "run": run(k + "Kt", extra_kt), "file": demo(kt),
-            "alt": {"lang": "java", "title": java, "src": read(jdemo(java)), "run": run(j, extra_java), "file": jdemo(java)}}
-
-
-# ---- the figure: WhileSubscribed(5_000) as a cook who stops 5 s after the last diner leaves ----
-def x(ms):
-    return round(100 + ms * 0.03625, 1)
-
-
-def bar(cls, a, b, y, h=28):
-    return f'<rect class="{cls}" x="{x(a)}" y="{y}" width="{round(x(b) - x(a), 1)}" height="{h}" rx="8"/>'
-
-
-ticks = ""
-for ms, label in [(0, "0"), (2500, "2.5 s"), (4000, "4 s"), (6000, "6 s"), (11000, "11 s"), (14000, "14 s")]:
-    ticks += f'<line class="ln" x1="{x(ms)}" y1="224" x2="{x(ms)}" y2="232"/><text class="t-s t-m" x="{x(ms)}" y="248" text-anchor="middle">{label}</text>'
-
-FIG = (
-    '<svg viewBox="0 0 700 270" role="img" aria-label="Timeline of stateIn with WhileSubscribed 5000. Screen A is subscribed from 0 to 2.5 s, '
-    'from 4 s to 6 s and again from 14 s. The upstream run 1 lasts from 0 to 11 s: the stop timer that started at 2.5 s was cancelled when A came back at 4 s, '
-    'and the timer that started at 6 s ran for 5 s and stopped the upstream at 11 s. At 4 s A gets 104 from the same run. At 14 s A first gets the stale 111, '
-    'then run 2 starts and sends 200.">'
-    '<text class="t-s t-code" x="15" y="22">stateIn(scope, WhileSubscribed(5_000), initialValue = -1)</text>'
-    '<text class="t-s t-m" x="15" y="76">screen A</text>'
-    '<text class="t-s t-m" x="15" y="134">upstream run</text>'
-    '<text class="t-s t-m" x="15" y="186">stop timer</text>'
-    '<text class="t-s" x="281" y="48" text-anchor="middle">back at 4 s: gets 104</text>'
-    '<text class="t-s" x="690" y="48" text-anchor="end">back at 14 s: stale 111, then 200</text>'
-    + bar("box-b", 0, 2500, 58) + bar("box-b", 4000, 6000, 58) + bar("box-b", 14000, 15500, 58)
-    + bar("box-a", 0, 11000, 116)
-    + f'<text class="t-s" x="{x(5500)}" y="135" text-anchor="middle">run #1: 100, 101, 102 ... 111</text>'
-    + bar("box-a", 14000, 15500, 116)
-    + f'<text class="t-s" x="{x(14750)}" y="135" text-anchor="middle">#2</text>'
-    + f'<line class="ln-d" x1="{x(2500)}" y1="182" x2="{x(4000)}" y2="182"/>'
-    + f'<text class="t-s t-ok" x="{x(3250)}" y="202" text-anchor="middle">cancelled</text>'
-    + f'<line class="ln-d" x1="{x(6000)}" y1="182" x2="{x(11000)}" y2="182" marker-end="url(#arr)"/>'
-    + f'<text class="t-s t-bad" x="{x(8500)}" y="202" text-anchor="middle">5 s, then STOP</text>'
-    + f'<line class="ln-bad" x1="{x(11000)}" y1="146" x2="{x(11000)}" y2="182"/>'
-    + '<line class="ln" x1="100" y1="228" x2="685" y2="228" marker-end="url(#arr)"/>'
-    + ticks
-    + '<text class="t-s t-m" x="15" y="248">virtual time</text>'
-    '</svg>'
-)
-
-OPENING = """The busy house from the coroutines track has two ways to tell people things. In the hall hangs the menu board, which always shows the latest choice. In the kitchen hangs the house bell, which the cook rings for each announcement: soup's ready, the bread is here, clear the table. Tonight the bell has a small slate beside it, and the cook chalks each announcement on it, so that a listener who was busy can catch up. Two people listen: the waiter, who is quick, and the diary keeper, who copies every announcement into the kitchen diary by hand.
-
-The diary keeper falls behind, and the waiter starts missing announcements, though he was never slow at all. The easy trap is to picture a slate for each listener.
-
-In Errors, completion, retries and timeouts, every collector cooked its own recipe. Hot flows share. In this lesson, we'll find who decides when the slate is full, write the exact rule for `emit` and `tryEmit`, read the menu board closely, and share one cooking session among many diners. Before we start, make a guess, and keep it in mind."""
-
-S1 = r"""A cold flow is a recipe card: every collector, the code that calls `collect` to receive its values, cooks it again from the top. A **hot flow** runs whether or not anyone collects it, and shares each value with whoever is listening at that moment. A `MutableSharedFlow` is a hot flow that you send values into by hand with `emit`, and it is the house bell. Each collector of a hot flow is a subscriber.
-
-A helper wired up the bell like this, with one coroutine (a light piece of work that can pause without holding a thread) per listener. The waiter is quick. The diary keeper needs a full second per line, so the helper picked `DROP_LATEST`: when the diary keeper falls behind, the bell should drop announcements while the waiter carries on.
-
-```kotlin
-val bell = MutableSharedFlow<Int>(extraBufferCapacity = 2, onBufferOverflow = BufferOverflow.DROP_LATEST)
-backgroundScope.launch { bell.collect { waiter += it } }                // quick
-backgroundScope.launch { bell.collect { diary += it; delay(1_000) } }   // 1 s per line
-for (announcement in 1..6) { bell.emit(announcement); delay(10) }
-```
-
-```java
-// Java equivalent: a Reactor multicast sink; the diary subscriber requests one item, then stalls
+# ------------------------------------------------------------------ part 1
+K_BELL = """val bell = MutableSharedFlow<Int>(extraBufferCapacity = 2, onBufferOverflow = BufferOverflow.DROP_LATEST)
+backgroundScope.launch { bell.collect { waiter += it } }                // fast
+backgroundScope.launch { bell.collect { diary += it; delay(1_000) } }   // 1 s for each line
+for (announcement in 1..6) { bell.emit(announcement); delay(10) }"""
+J_BELL = """// Java equivalent with Reactor: a multicast sink, and a diary subscriber that requests one item
 Sinks.Many<Integer> bell = Sinks.many().multicast().directAllOrNothing();
-bell.asFlux().subscribe(waiter::add);          // quick: unbounded demand
-bell.asFlux().subscribe(diaryThatRequestsOne); // slow: request(1), then nothing
-for (int a = 1; a <= 6; a++) bell.tryEmitNext(a);
-```
+bell.asFlux().subscribe(waiter::add);          // fast: no limit on its demand
+bell.asFlux().subscribe(diaryThatRequestsOne); // slow: request(1), and then nothing
+for (int a = 1; a <= 6; a++) bell.tryEmitNext(a);"""
 
-`extraBufferCapacity = 2` gives the slate room for two announcements, and `onBufferOverflow` says what to do when it is full. Predict what the waiter receives. Here is the output in virtual time, the fake clock of `runTest` that skips over waits, with the other two choices for comparison:
+S0 = """Two persons listen to the house bell. The waiter is fast. The diary keeper needs one second for each line. The helper selects `DROP_LATEST`, so that only the diary keeper loses announcements. What does the waiter get?
 
-```text
-DROP_LATEST   waiter got [1, 2, 3]            diary got [1, 2, 3]
-SUSPEND       waiter got [1, 2, 3, 4, 5, 6]   diary got [1, 2, 3, 4, 5, 6]   emit(4), (5), (6) returned at t=1000, 2000, 3000
-DROP_OLDEST   waiter got [1, 2, 3, 4, 5, 6]   diary got [1, 5, 6]
-```
+""" + pair(K_BELL, J_BELL) + """
 
-The waiter lost 4, 5 and 6, and he was never slow. To see why, look at the slate. There is **one slate** beside the bell, and every subscriber reads it at their own pace, keeping their place with a finger. A line can be wiped only when every listener has read it. So the slowest listener decides when the slate is full, for everyone. There is no slate per listener.
+`FastAndSlow` printed these results in virtual time on the test Mac (Apple M2 Max, 12 cores, JDK 25, kotlinx.coroutines 1.11.0):
 
-Walk through it. The diary keeper takes 1 and starts a line that takes a second. Announcements 2 and 3 go onto the slate, which has room for exactly two. The waiter reads them at once, but that wipes nothing, because the diary keeper still needs them. Announcement 4 finds the slate full, and the overflow policy, what a full buffer does with a new value, decides what happens:
-
-- `SUSPEND`, the default: `emit(4)` waits until the diary keeper takes 2, at t=1000. The waiter has nothing new to read, so he waits as well.
-- `DROP_LATEST`: 4 is never chalked up. Nobody hears it, the waiter included.
-- `DROP_OLDEST`: 4 is chalked over 2, and the diary keeper's finger is pushed past the wiped line. Only the slow listener skips.
-
-That makes the overflow policy a choice about every subscriber at once. When no announcement may be lost and the waiter must not wait, keep `SUSPEND` and give the slow listener a shelf of its own. `bell.buffer(64).collect { ... }` puts a channel, a queue between coroutines, between the slate and the slow work (the shelf from Buffering), so the diary keeper copies each line off the slate at once. In the Try it, that version delivers all six to both, and every `emit` returns by t=50. The shelf has a size: once its 64 spots fill, the diary keeper stops taking from the slate, and everyone waits again.
-
-**A SharedFlow has one buffer for all its subscribers. Give a slow subscriber a buffer of its own.**
-
-The picture breaks at the cook's hand. A real cook would just ring louder and carry on. With `SUSPEND`, she stands with the chalk raised until the slowest listener has read a line. The exact rule behind all this is short enough to fit in two lines, and it also says when `tryEmit` answers no."""
-
-S2 = r"""`emit` is two steps in the source: `if (tryEmit(value)) return`, and only then suspend. `tryEmit` is the version that never waits: it returns `true` if it handled the value, and `false` if it would have had to wait. So one rule answers both questions, when `emit` waits and when `tryEmit` says no.
-
-1. With no subscribers, every call succeeds. The value goes into the **replay cache** if `replay > 0`, the last few values kept for subscribers who arrive later, and nowhere otherwise. `extraBufferCapacity` plays no part: with `replay = 2, extraBufferCapacity = 10`, five emits to nobody leave `replayCache = [4, 5]`.
-2. With subscribers, the slate holds `replay + extraBufferCapacity` values, and it is full when the slowest subscriber has that many values it has not taken yet. Then `SUSPEND` makes `tryEmit` return `false` and `emit` wait, while the two drop policies return `true` and drop.
-
-"Taken" has an exact meaning. A subscriber takes a value when it reads it off the slate, before your `collect` lambda runs. A value that a busy subscriber is still working on no longer counts. That is why the diary keeper held only 2 and 3 against the slate in the first section, and not 1.
-
-Now the default, `MutableSharedFlow()`, with no replay and no extra buffer. There is no slate at all, so a value can only pass hand to hand. That is a **rendezvous**, the hand-over from Buffering where both hands must meet: `emit` holds the note out until every listener has a hand on it. `tryEmit` can't wait, so it lets go of the note, and the note falls. It therefore returns `false` whenever there is a subscriber, even an idle one, as lesson 8 of the coroutines track said. And `emit` returns the moment the subscriber takes the value, before the subscriber has done anything with it: with 100 ms of work per value, `emit(1)`, `emit(2)` and `emit(3)` return at t=0, 100 and 200.
-
-Here is the rule at work. One subscriber has subscribed and waits, and then `tryEmit(1)` to `tryEmit(6)` run back to back (T is `true`, f is `false`):
-
-| Flow | `tryEmit(1..6)` | The subscriber gets |
+| Policy, 2 places | The waiter got | The diary keeper got |
 |---|---|---|
-| `MutableSharedFlow()`, no subscriber | T T T T T T | (nobody there) |
-| `MutableSharedFlow()` | f f f f f f | nothing |
-| `extraBufferCapacity = 2` | T T f f f f | 1, 2 |
-| `replay = 2` | T T f f f f | 1, 2 |
-| `replay = 1, extraBufferCapacity = 2` | T T T f f f | 1, 2, 3 |
-| `extraBufferCapacity = 2, DROP_OLDEST` | T T T T T T | 5, 6 |
-| `extraBufferCapacity = 2, DROP_LATEST` | T T T T T T | 1, 2 |
+| `DROP_LATEST` | 1, 2, 3 | 1, 2, 3 |
+| `SUSPEND` | 1 to 6 | 1 to 6 |
+| `DROP_OLDEST` | 1 to 6 | 1, 5, 6 |
 
-Two rows deserve a second look. While someone is subscribed, `replay = 2` behaves exactly like `extraBufferCapacity = 2`: both are lines on the one slate. And three idle subscribers give the same row as one, because they share the slate.
+The waiter lost 4, 5 and 6, and he was never slow. A `MutableSharedFlow` is a hot flow: it gives each value to the collectors of that time, its **subscribers**. It has one buffer for all of them.
 
-The slate also explains a subscriber who arrives late. Someone who walks into the kitchen late reads the lines kept for latecomers, the replay cache, and then hears new announcements. They never see the lines that the slow diary keeper is still working through. With `replay = 1, extraBufferCapacity = 10`, a subscriber stuck on value 1 while 1 to 5 are emitted works through all five, and a second subscriber who joins after 5 gets only `[5]`.
+Think of one slate with two lines. Each listener reads it at his own pace. A line is free again only when every listener has taken it. So the slowest listener decides when the slate is full.
 
-**Count what the slowest subscriber hasn't taken. That number decides every emit.**
+The diary keeper took 1, and started to write. Announcements 2 and 3 filled the two lines. The waiter read them at once, but the diary keeper did not. For 4 there was no line, and the policy decides for all listeners:
 
-Check yourself: with `extraBufferCapacity = 3`, `SUSPEND` and one waiting subscriber, which call is the first `tryEmit` to return `false`? The bell keeps every line until the slowest reader is done. The menu board keeps one."""
+- `DROP_LATEST`: 4 does not go on the slate, and nobody gets it.
+- `SUSPEND`, the default: `emit(4)` waits. It returned at 1,000 ms, `emit(5)` at 2,000 ms and `emit(6)` at 3,000 ms. The waiter waits also.
+- `DROP_OLDEST`: 4 takes the line of 2. Only the slow listener misses a value.
 
-S3 = r"""A **StateFlow** is a hot flow that always holds exactly one current value, `.value`. Setting it replaces the old value, and collectors get the new one. It is the menu board in the hall: one slot. Two rules follow, and both compare with `equals`, the type's own idea of "the same".
+When no announcement can be lost and the waiter must not wait, give the slow listener its own buffer. With `bell.buffer(64).collect { ... }` on the diary side, both got all six values. Each `emit` returned by 50 ms.
 
-Pinning up an equal card does nothing. The setter checks the new value against the current one and returns early when they are equal: no collector wakes up, and the old object stays on the board. After `board.value = MenuItem("soup of the day", BigDecimal("4.50"))` on a board that holds an equal item, `board.value === first` is still `true`. Equality is whatever your type says, so `BigDecimal("4.500")` counts as a new price, because `BigDecimal.equals` compares the number of decimal places too.
+Next action: do the box below, and write the two lists for each policy before you run the demo."""
+ISO0 = iso("flow-07", "slate")
+FIG0 = figure("One slate for all: the diary keeper still needs 2 and 3, so announcement 4 has no place",
+              "The slate after announcement 3. The cook writes, and two listeners read at their own pace.",
+              ISO0["svg"], ISO0["phone"],
+              "From `FastAndSlow` with `DROP_LATEST`: the waiter and the diary keeper each got `[1, 2, 3]`.",
+              legend=ISO0["legend"])
 
-Each reader remembers the last card they read. A collector that wakes up reads the slot, and it emits only if the value differs from the one it emitted last. A busy collector skips everything in between, even a value that went away and came back:
+# ------------------------------------------------------------------ part 2
+K_TRY = """val bell = MutableSharedFlow<Int>(replay = 1, extraBufferCapacity = 2)   // 3 places
+val results = (1..6).map { bell.tryEmit(it) }    // one subscriber waits for a value
+// true, true, true, false, false, false"""
+J_TRY = """// Java equivalent with Reactor: a subscriber asks for items first, so a sink can give it one directly
+Sinks.Many<Integer> bell = Sinks.many().multicast().directAllOrNothing();
+EmitResult first = bell.tryEmitNext(1);          // OK: the subscriber has requested 1
+EmitResult second = bell.tryEmitNext(2);         // FAIL_OVERFLOW"""
 
-```kotlin
-val soup = MutableStateFlow("tomato")
-launch { soup.collect { log += it; delay(100) } }   // 100 ms of work per value
+S1 = """`emit` can wait, and `tryEmit` cannot. `tryEmit` returns `true` if the flow took the value, and `false` if `emit` has to wait. One rule gives the two answers: count the values that the slowest subscriber has not taken.
+
+""" + pair(K_TRY, J_TRY) + """
+
+The buffer has `replay + extraBufferCapacity` places. `OneTape` called `tryEmit` six times in sequence, with one subscriber that waits:
+
+| Flow | `true` | The subscriber got |
+|---|---|---|
+| `MutableSharedFlow()`, no subscriber | 6 of 6 | nobody there |
+| `MutableSharedFlow()` | 0 of 6 | nothing |
+| `extraBufferCapacity = 2` | 2 of 6 | 1, 2 |
+| `replay = 2` | 2 of 6 | 1, 2 |
+| `replay = 1, extraBufferCapacity = 2` | 3 of 6 | 1, 2, 3 |
+| 2 places, `DROP_OLDEST` | 6 of 6 | 5, 6 |
+| 2 places, `DROP_LATEST` | 6 of 6 | 1, 2 |
+
+Read the second row again. `MutableSharedFlow()` has no place. A value can go only from a waiting `emit` to a subscriber, hand to hand. `tryEmit` cannot wait, so it says no, also to a subscriber that does nothing. With three subscribers, the row was the same.
+
+A subscriber takes a value when it reads it, before your lambda runs. The demo has a subscriber with 100 ms of work for each value. `emit(1)`, `emit(2)` and `emit(3)` returned at 0, 100 and 200 ms, each at the time of `subscriber took`.
+
+With no subscriber, each call succeeds. The last `replay` values stay for a later subscriber. With `replay = 2` and ten more places, five values to nobody left `replayCache = [4, 5]`.
+
+A late subscriber gets those values, and then new ones. It does not get the values that a slow subscriber still needs. With `replay = 1`, a subscriber that came after value 5 got `[5]`, while the first one worked through 1 to 5.
+
+A drop policy returns `true` for a value that it drops. So `true` does not mean that each subscriber gets the value.
+
+Next action: do the box below, and fill the second column from the rule before you run the demo."""
+
+def accepted(wide):
+    label = ("The number of the 6 tryEmit calls that returned true. No subscriber: 6. MutableSharedFlow() with a subscriber: 0. "
+             "extraBufferCapacity 2: 2. replay 2: 2. replay 1 and extraBufferCapacity 2: 3. DROP_OLDEST with 2 places: 6.")
+    rows = [("no subscriber", 6, "6", "stone"), ("no place", 0, "0", "sky"), ("extra = 2", 2, "2", "sky"),
+            ("replay = 2", 2, "2", "sky"), ("replay = 1, extra = 2", 3, "3", "sky"), ("extra = 2, DROP_OLDEST", 6, "6", "mint")]
+    return bars(rows, 6, label, accent=4, wide=wide)
+
+FIG1 = figure("With replay = 1 and extraBufferCapacity = 2, tryEmit took 3 of 6 values: the two numbers add up",
+              "The number of `tryEmit` calls that returned `true`, of 6 in sequence. One subscriber waits, but not in the first row.",
+              accepted(True), accepted(False),
+              "From `OneTape`, the same in three runs on the test Mac. A drop policy returns `true` for each call.")
+
+# ------------------------------------------------------------------ part 3
+K_SOUP = """val soup = MutableStateFlow("tomato")
+launch { soup.collect { log += it; delay(100) } }   // 100 ms of work for each value
 delay(10); soup.value = "leek"
 delay(10); soup.value = "tomato"
-// log is [tomato]: the board changed twice, and the busy reader saw nothing new
-```
-
-```java
-// Java equivalent: Reactor skips repeats and in-between values only when you add both operators
+// log is [tomato]"""
+J_SOUP = """// Java equivalent with Reactor: the two operators make a replay sink work as a StateFlow
 Sinks.Many<String> soup = Sinks.many().replay().latestOrDefault("tomato");
 soup.asFlux().onBackpressureLatest().distinctUntilChanged().subscribe(busyReader);
 soup.tryEmitNext("leek");
 soup.tryEmitNext("tomato");
-// busyReader got [tomato]; without the two operators it gets all three
-```
+// busyReader got [tomato]; with no operator it got all three"""
 
-The busy reader looked up, saw tomato, and concluded that nothing had happened. As far as the board knows, nothing had. A diary built on a StateFlow loses exactly these changes. Use a StateFlow for state, and a SharedFlow for events.
+S2 = """Use a `StateFlow` for the state of a thing, and not for a list of its changes. It is the menu board in the hall, with a place for one card. This reader is busy while the soup changes two times:
 
-Writes go through **compare-and-set**, an update that succeeds only if nobody changed the value since you read it. `update { it + 1 }` is a loop: read the value, compute the next one, call `compareAndSet(prev, next)`, and go round again if another writer got in first. With 8 coroutines on `Dispatchers.Default`, which runs them on real threads, one per core, each adding 1 a hundred thousand times, the value ends at exactly 800,000, and the lambda ran more than that: 807,072 times in one run here, 1,405,098 in another. Any side effect inside `update { }`, such as a log line or a call, can run more than once. Compute inside the lambda and act after it.
+""" + pair(K_SOUP, J_SOUP) + """
 
-`compareAndSet` compares with `equals` as well, which gives one odd case: `compareAndSet(11, 11)` on a board that holds 11 returns `true`, changes nothing and wakes nobody. Java's `AtomicReference.compareAndSet` compares references instead, so a fresh `BigDecimal("10")` fails against the stored one.
+`NoticeBoard` printed `[t=0 tomato]`. The reader looked at the board after its work, and saw tomato. Its last value was also tomato, so it got nothing. A diary on this flow has no line for the leek. Use a `SharedFlow` when each change counts.
 
-One counter does not skip anything: `subscriptionCount`, the number of current subscribers, as a StateFlow of its own. It works like a tally sheet by the hall door that marks every person coming and going. A subscriber that walks in and straight out still leaves +1 and -1 on the sheet. An observer saw `[0, 1, 0]` for such a visitor, where a plain StateFlow set to 1 and back to 0 showed only `[0]`. Sharing is built on this count.
+The flow compares with `equals`, in two places:
 
-**A StateFlow keeps state, not history. When every change counts, use a SharedFlow.**
+- A write. An equal value changes nothing. After a write of an equal menu item, the board still had the first object.
+- A read. A collector gets a value only if it is different from its last one.
 
-Check yourself: a busy collector last saw tomato, and the soup goes leek, then pea. What does it see when it's free? Both kinds of hot flow so far were filled by hand. Most hot flows in real programs are a cold flow, shared."""
+The type decides what is equal. `BigDecimal("4.50")` and `BigDecimal("4.500")` are not equal, so the collector got the two prices.
 
-S4 = r"""`stateIn` and `shareIn` read like conversions, but each one launches a coroutine. `shareIn(scope, started, replay)` creates a `MutableSharedFlow` with that `replay`, an extra buffer that brings it up to at least 64 slots, and `SUSPEND`. Then it launches one coroutine in `scope`, the owner that cancels all its coroutines when it is cancelled, and that coroutine collects the upstream, the cold flow above it, into the shared flow. `stateIn` does the same with a `MutableStateFlow(initialValue)`.
+A write from more than one coroutine needs `update { it + 1 }`. It reads the value, runs your lambda, and calls `compareAndSet`. If a different writer was faster, it starts again. Eight coroutines added 1 a hundred thousand times each on real threads. The value was 800,000 in each run.
 
-Picture one cook and many diners. The **sharing coroutine** is the cook: she cooks the recipe once and serves every diner at the table. `started`, a `SharingStarted` value, decides when she works. `Eagerly` starts her at opening time, diners or not. `Lazily` lets the first diner get her started, and she never stops. `WhileSubscribed(5_000)` keeps her cooking while anyone is at the table and stops her 5 s after the last diner leaves, in case someone just stepped out.
+The lambda ran 950,198 to 1,019,285 times. So do not write a log line or call a service in that lambda.
 
-Inside, `WhileSubscribed` watches `subscriptionCount`. When the count drops to 0, it waits for the **stop timeout** and then sends STOP, which cancels the upstream collection. A subscriber who comes back first cancels that pending wait, so the cook never stopped. The figure shows an exact virtual-time run for the oven thermometer, which sends `run * 100 + i` every second (made-up readings that show which run sent them). Screen A switches off at 2.5 s and is back at 4 s: it gets 104, from the same run. A goes off again at 6 s, and STOP comes at 11 s. When A comes back at 14 s, it gets the stale 111 first, and then 200 from run #2.
+`compareAndSet` also uses `equals`. `compareAndSet(11, 11)` on a board with 11 returned `true`, and no collector got a value. Java's `AtomicReference` compares references. The same call with a new `BigDecimal("10")` returned `false`.
 
-Three facts in that run catch people out:
+One counter in the library keeps each change: `subscriptionCount`, the number of subscribers. A visitor came and left before the observer ran. The observer got `[0, 1, 0]`. A plain `StateFlow` with the same writes gave `[0]`. The next part uses that counter.
 
-- The upstream restarts from the top, because it is a cold flow collected again. Run #2 counts from 200, and a running total built with `runningFold` would start over.
-- The returning subscriber sees the stale value first. `replayExpirationMillis = 0` resets the StateFlow to its initial value when the cook stops, so the returning A gets -1 instead of 111.
-- With `WhileSubscribed()`, whose stop timeout is 0, every flicker of a screen is a STOP and a new START.
+Next action: do the box below, and write what the busy collector gets before you run the demo."""
 
-```kotlin
-val live: StateFlow<Reading?> = thermometer.stateIn(
-    houseScope, SharingStarted.WhileSubscribed(5_000, replayExpirationMillis = 0), initialValue = null)
-```
+def board(wide):
+    label = ("The menu board got three values: tomato at 0 ms, leek at 10 ms, tomato at 20 ms. The busy reader got one value: tomato at 0 ms. "
+             "At 100 ms, the board had tomato again, which is equal to its last value, so the reader got nothing.")
+    if wide:
+        s = Svg(700, 122, label)
+        s.text(10, 37, "The board", "lbl", "start"); s.text(10, 91, "The busy reader got", "lbl", "start")
+        for x, t, c, hue in ((188, "tomato", "0 ms", "sky"), (358, "leek", "10 ms", "acc"), (528, "tomato", "20 ms", "sky")):
+            s.card(x, 10, 160, 44, t, hue, sub=c)
+        s.card(188, 64, 160, 44, "tomato", "mint", sub="0 ms")
+        s.text(366, 91, "at 100 ms: tomato again, no new value", "cap sm", "start")
+        return s.svg()
+    s = Svg(340, 168, label)
+    s.text(10, 16, "The board", "lbl", "start"); s.text(10, 98, "The busy reader got", "lbl", "start")
+    for x, t, c, hue in ((10, "tomato", "0 ms", "sky"), (120, "leek", "10 ms", "acc"), (230, "tomato", "20 ms", "sky")):
+        s.card(x, 24, 100, 44, t, hue, sub=c)
+    s.card(10, 106, 100, 44, "tomato", "mint", sub="0 ms")
+    s.text(122, 132, "100 ms: no new value", "cap sm", "start")
+    return s.svg()
 
-```java
-// Java equivalent: connect with the first subscriber, disconnect 5 s after the last.
-// After a disconnect Reactor reconnects with an empty replay cache, so no stale reading is shown.
-Flux<Reading> live = thermometer.replay(1).refCount(1, Duration.ofSeconds(5));
-```
+FIG2 = figure("The soup was leek for 10 ms, and the busy reader never saw it",
+              "The values of the board, and the values that a reader with 100 ms of work got.",
+              board(True), board(False),
+              "From block B of `NoticeBoard` in virtual time, the same in three runs on the test Mac.")
 
-Reading `.value` is not a subscription. It is glancing at the hall board from the doorway, and it doesn't call the cook. A hall board built with `Lazily` or `WhileSubscribed` and read only through `.value` never starts: in the Try it, three glances at 3.5 s read `[null, null, null]`, and the thermometer was read 0 times. With `Eagerly` they read `[180, 180, 180]` after 4 readings.
+# ------------------------------------------------------------------ part 4
+K_SHARE = """val live: StateFlow<Reading?> = thermometer.stateIn(
+    houseScope, SharingStarted.WhileSubscribed(5_000, replayExpirationMillis = 0), initialValue = null)"""
+J_SHARE = """// Java equivalent with Reactor: connect with the first subscriber, disconnect 5 s after the last one
+Flux<Reading> live = thermometer.replay(1).refCount(1, Duration.ofSeconds(5));"""
 
-**Pick `started` by who reads. Code that only reads `.value` needs `Eagerly`.**
+S3 = """`stateIn` starts a coroutine in the scope that you give. That coroutine collects the cold flow one time, and writes each value into a `StateFlow`. `shareIn` does the same with a `SharedFlow`. Think of one cook who cooks for all the diners.
 
-Two more ways the sharing goes wrong. If the upstream throws, the sharing coroutine dies, and the exception goes to the scope's handler. The subscribers are not told. They sit at the table and wait for ever, so put `retry` or `retryWhen` above `shareIn`, as in the last lesson. And `shareIn` inside a function that each request calls starts a new cook per call: 50 calls that each read one value left 50 sharing coroutines and 500 upstream reads after 10 s. Fifty cooks, each one cooking for a diner who left after the first bite. Build the shared flow once, in a field, in a scope that you cancel when the program stops.
+""" + pair(K_SHARE, J_SHARE) + """
 
-Check yourself: a screen goes off at 10 s and comes back at 13 s under `WhileSubscribed(5_000)`. Does the thermometer restart? Everything here happens inside one Kotlin program, where every value arrives through `emit`. The outside world calls you back instead."""
+`started` sets when the cook works. `Eagerly` starts her at once. `Lazily` starts her with the first diner, and she never stops. `WhileSubscribed(5_000)` stops her 5 seconds after the last diner leaves.
 
-CLOSING = """We started with a bell, a slate, a quick waiter and a slow diary keeper. A SharedFlow has one slate for every subscriber, so the slowest one sets the pace or the losses, and the default flow has no slate at all. A StateFlow is the menu board: one slot, compared with `equals`. `shareIn` and `stateIn` give a shared cooking session one cook, started and stopped by `SharingStarted`.
+`SharingTimeline` ran `WhileSubscribed(5_000)` with one screen, A. The thermometer sends `run * 100 + i` each second, so the first digit is the number of the run:
 
-Now search your own code for `stateIn(` and check who reads the result. If nothing collects it, `WhileSubscribed` never starts.
+| Time | Event | A got |
+|---|---|---|
+| 0 | A opens, run 1 starts | -1, then 100 |
+| 2.5 s, 4 s | A leaves, A comes back | 104, from run 1 |
+| 6 s | A leaves | |
+| 11 s | run 1 stops | |
+| 14 s | A comes back, run 2 starts | 111, then 200 |
 
-Next, we'll connect flows to the world outside. How do you turn an old probe that calls you back into a flow, without losing readings or leaving its listener behind?"""
+`WhileSubscribed` watches `subscriptionCount`. At 2.5 s the count went to 0, and the wait of 5 s started. A came back at 4 s, and the wait ended with no stop.
 
+Three things in this run cause errors:
+
+1. Run 2 starts at the top, because the source is a cold flow.
+2. A got 111 at 14 s. That value was 3 seconds old. With `replayExpirationMillis = 0`, A got -1, the initial value, in its place.
+3. `WhileSubscribed()` has a wait of 0. With it, each short absence of A gave a stop and a new start: 3 runs in place of 2.
+
+Reactor's `refCount` with a wait made the same timeline, ten times faster and in real time. A got 104 from run 1. Run 1 stopped 510 ms after A left. After the new start, A got 200 at once, with no old value.
+
+Next action: do the box below, and write the lines at 4, 11 and 14 seconds before you run the demo."""
+
+def timeline(wide):
+    label = ("One time scale from 0 to 16 seconds. Screen A is open from 0 to 2.5 s, from 4 to 6 s and from 14 s. "
+             "Run 1 of the upstream goes from 0 to 11 s: it stops 5 s after A left at 6 s. Run 2 starts at 14 s.")
+    W, x0, x1 = (700, 130, 686) if wide else (340, 12, 328)
+    x = lambda t: x0 + (x1 - x0) * t / 16
+    ys = (10, 60) if wide else (24, 82)
+    s = Svg(W, (126 if wide else 144), label)
+    for name, y in (("Screen A", ys[0]), ("The upstream", ys[1])):
+        if wide: s.text(10, y + 21, name, "lbl", "start")
+        else: s.text(10, y - 8, name, "lbl", "start")
+        s.line(x(0), y + 16, x(16), y + 16, "axis")
+    for a, b in ((0, 2.5), (4, 6), (14, 15.5)):
+        s.rect(x(a), ys[0] + 1, x(b) - x(a), 30, "card sky", rx=4)
+    s.card(x(0), ys[1] + 1, x(11) - x(0), 30, "run 1: stops 5 s after A left" if wide else "run 1: stops at 11 s", "acc")
+    s.rect(x(14), ys[1] + 1, x(15.5) - x(14), 30, "card mint", rx=4)
+    for t in ((0, 2.5, 4, 6, 11, 14) if wide else (0, 4, 6, 11, 14)):
+        s.text(x(t), ys[1] + 50, "0" if t == 0 else f"{t:g} s", "cap sm mute")
+    return s.svg()
+
+FIG3 = figure("A came back after 1.5 s to the same run, and after 8 s to a new run",
+              "The times at which screen A collects, and the times at which the upstream runs, in seconds.",
+              timeline(True), timeline(False),
+              "From `SharingTimeline` with `WhileSubscribed(5_000)` in virtual time, the same in three runs on the test Mac.")
+
+# ------------------------------------------------------------------ part 5
+K_RETRY = """val readings = thermometer
+    .retry { e -> (e is IOException).also { if (it) delay(1_000) } }    // above shareIn
+    .shareIn(houseScope, SharingStarted.Eagerly, replay = 1)           // one time, in a field"""
+J_RETRY = """// Java equivalent with Reactor: here each subscriber hears the error of the source
+Flux<Integer> readings = thermometer
+    .retryWhen(Retry.fixedDelay(Long.MAX_VALUE, Duration.ofSeconds(1)).filter(e -> e instanceof IOException))
+    .replay(1).refCount(1);"""
+
+S4 = """Check three things each time you write `stateIn` or `shareIn`: who reads, what a failure does, and how many times the line runs. `SharingTraps` has a run for each one.
+
+Who reads. A read of `.value` is not a subscription. Three persons looked at a hall board with `.value` after 3.5 seconds:
+
+| `started` | They read | Readings taken |
+|---|---|---|
+| `WhileSubscribed(5_000)` | null, null, null | 0 |
+| `Lazily` | null, null, null | 0 |
+| `Eagerly` | 180, 180, 180 | 4 |
+
+So code that only reads `.value` needs `Eagerly`.
+
+What a failure does. The upstream runs in the sharing coroutine, and not in its subscribers.
+
+The thermometer threw an `IOException` at 200 ms. The handler of the scope got it. The screen got `[100, 101]`, and at 3,000 ms it was still in `collect`, with no error. No new value can come. Put the retry above `shareIn`:
+
+""" + pair(K_RETRY, J_RETRY) + """
+
+With that `retry`, the screen got `[100, 101, 200, 201]`. In Reactor, each subscriber hears the error: `A heard IOException`, `B heard IOException`.
+
+How many times the line runs. Each call of `shareIn` starts one more coroutine. A function had `shareIn` in its body, and 50 callers each took one reading. After 10 seconds, the scope had 50 coroutines, and the thermometer had 500 reads. With one shared flow in a field, it had 1 coroutine and 10 reads. Reactor gave the same numbers for a `replay(1)` in each call.
+
+So write `shareIn` in a field, with a scope that you cancel at the end of the program.
+
+Next action: do the box below, and then search your code for a function that returns `shareIn(...)` or `stateIn(...)`."""
+
+def trap(wide):
+    label = ("The upstream throws an IOException. The sharing coroutine ends. The handler of the scope gets the exception. "
+             "The screen gets no error and is still in collect.")
+    if wide:
+        s = Svg(700, 128, label)
+        s.card(8, 38, 180, 50, "The upstream", "peach", sub="throws IOException")
+        s.card(238, 38, 180, 50, "Sharing coroutine", "sky", sub="ends")
+        s.card(466, 6, 226, 50, "Handler of the scope", "mint", sub="gets the IOException")
+        s.card(466, 70, 226, 50, "The screen", "acc", sub="still in collect: no error")
+        s.line(190, 63, 232, 63, "ln", head=True)
+        s.line(420, 56, 460, 37, "ln", head=True)
+        s.line(420, 72, 462, 91, "ln-b")
+        return s.svg()
+    s = Svg(340, 232, label)
+    s.card(60, 6, 220, 46, "The upstream", "peach", sub="throws IOException")
+    s.card(60, 82, 220, 46, "Sharing coroutine", "sky", sub="ends")
+    s.card(6, 172, 160, 50, "The handler", "mint", sub="gets the exception")
+    s.card(174, 172, 160, 50, "The screen", "acc", sub="still in collect")
+    s.line(170, 54, 170, 78, "ln", head=True)
+    s.line(110, 130, 92, 168, "ln", head=True)
+    s.line(230, 130, 250, 170, "ln-b")
+    return s.svg()
+
+FIG4 = figure("After a failure of the upstream, the handler got the exception, and the screen got nothing",
+              "The events at 200 ms. The dotted line has no message.",
+              trap(True), trap(False),
+              "From block B of `SharingTraps`, the same in three runs on the test Mac. At 3,000 ms the screen was still in `collect`.")
+
+# ------------------------------------------------------------------ record
+API = DOC
 L = {
  "id": "flow-07",
+ "format": 2,
  "title": "Hot flows in depth: SharedFlow, StateFlow and sharing",
- "minutes": 40,
- "goal": "By the end you can predict when a SharedFlow's emit waits, when tryEmit fails and which subscribers lose values under each overflow policy, say what a busy StateFlow collector will see, and pick a SharingStarted strategy from its exact start, stop and restart timeline.",
- "opening": OPENING,
+ "minutes": 70,
+ "goal": "By the end, you can say when `emit` of a `SharedFlow` waits, when `tryEmit` says no, and who loses a value. You can say what a busy collector of a `StateFlow` gets. You can select `started` for `stateIn` from the code that reads the flow, and keep the shared flow alive after a failure.",
+ "before": [
+  {"id": "co-08", "idea": "A `StateFlow` always has a value, and a `SharedFlow` gives each value to the collectors of that time."},
+  {"id": "flow-04", "idea": "A full buffer has three policies: `SUSPEND`, `DROP_OLDEST` and `DROP_LATEST`. `buffer(n)` puts a second coroutine and a channel in front of a slow collector."},
+  {"id": "flow-06", "idea": "A `retry` collects the flow again from the top, and it gets only the failures from above it."}
+ ],
  "warmup": {
-  "q": "The house bell is `MutableSharedFlow<Int>(extraBufferCapacity = 2, onBufferOverflow = DROP_LATEST)`. A quick waiter and a diary keeper who needs 1 s per line both subscribe. Six announcements are emitted 10 ms apart. What does the quick waiter receive?",
-  "options": ["All six: `DROP_LATEST` only drops values for the slow subscriber", "1, 2 and 3: announcements 4, 5 and 6 are dropped for everyone", "1 and 2: the buffer holds two values", "4, 5 and 6: the newest values win"],
+  "q": "The house bell is `MutableSharedFlow<Int>(extraBufferCapacity = 2, onBufferOverflow = DROP_LATEST)`. A fast waiter and a diary keeper who needs 1 s for each line listen. Six announcements come, 10 ms apart. What does the waiter get?",
+  "options": ["All six: `DROP_LATEST` drops only the values of the slow subscriber", "1, 2 and 3", "1 and 2: the buffer has two places", "4, 5 and 6: the newest values stay"],
   "answer": 1,
-  "why": "Every subscriber reads from one shared buffer. The diary keeper took 1 and is busy, so 2 and 3 fill the two slots it still needs. When 4 arrives the buffer is full, and `DROP_LATEST` throws 4 away before anyone can read it, the waiter included. The same happens to 5 and 6."
+  "why": "`FastAndSlow` printed `[1, 2, 3]` for the waiter and for the diary keeper. All subscribers read from one buffer. The diary keeper took 1, and 2 and 3 filled the two places that it still needed. For 4, 5 and 6 there was no place, and `DROP_LATEST` dropped them for all subscribers."
  },
  "sections": [
-  {
-   "h": "One slow subscriber decides what the quick one gets",
-   "body": S1,
-   "try": {
-    "title": "Six announcements, two listeners, four setups",
-    "minutes": 4,
-    "steps": [
-     "Read `FastAndSlow.kt`. For each of the four setups, predict what the waiter and the diary keeper receive, and when each `emit` returns.",
-     "Run it.",
-     "Change `extraBufferCapacity = 2` to `3` and run again. Predict first: what does the waiter get under `DROP_LATEST`, and which `emit` is the first to wait under `SUSPEND`?"
-    ],
-    "code": tryit("FastAndSlow.kt", "FastAndSlowJava.java"),
-    "expect": "`DROP_LATEST`: both get `[1, 2, 3]`, and every `emit` returns at once. `SUSPEND`: both get all six, but `emit(4)`, `emit(5)` and `emit(6)` return at t=1000, 2000 and 3000, so the quick waiter waits for the diary keeper. `DROP_OLDEST`: the waiter gets all six and the diary keeper `[1, 5, 6]`. With `bell.buffer(64)` on the diary side, both get all six and every `emit` returns by t=50. With a buffer of 3, `DROP_LATEST` gives both `[1, 2, 3, 4]`, and under `SUSPEND` the first to wait is `emit(5)`, which returns at t=1000. The Java twin shows the same choices with Reactor sinks: `directAllOrNothing()` refuses 2 to 6 for both subscribers (`FAIL_OVERFLOW`), a one-slot `onBackpressureBuffer` holds the waiter at `[1]` while the diary keeper is stuck, `directBestEffort()` drops only for the stalled subscriber (a setting Kotlin's SharedFlow doesn't have), and `onBackpressureBuffer(64)` on the diary side frees the waiter."
-   },
-   "refs": [
-    {"title": "MutableSharedFlow (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/-mutable-shared-flow.html", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "The exact rule: count what the slowest subscriber hasn't taken",
-   "body": S2,
-   "try": {
-    "title": "Fill in the tryEmit table",
-    "minutes": 5,
-    "steps": [
-     "Cover the table above. Read `OneTape.kt` and write down the six results and the received values for each line before you run it.",
-     "Run it. In the `emit` timeline, compare when each `emit` returns with when the subscriber takes the value.",
-     "Run the Java twin. Predict first: a Reactor subscriber that has called `request(1)` is idle too. Does the first `tryEmitNext` succeed?"
-    ],
-    "code": tryit("OneTape.kt", "OneTapeJava.java"),
-    "expect": "The lines match the table, and three subscribers give the same line as one. Each `emit` returns at the same virtual time as `subscriber took`, so it waits for the take, not for the 100 ms of work. The late subscriber gets `[5]` while the first one works through `[1, 2, 3, 4, 5]`. In the Java twin the first `tryEmitNext` to an idle subscriber returns `OK` and the rest `FAIL_OVERFLOW`: a Reactor subscriber announces its demand with `request(1)` before anything is emitted, so the sink can hand one item straight over. With no subscriber Reactor answers `FAIL_ZERO_SUBSCRIBER`, where Kotlin answers `true` and the value goes nowhere. A `replay().limit(2)` sink accepts all six, and the stalled subscriber still gets all six once it asks: the limit only decides what a late subscriber gets, and the late subscriber to `limit(1)` gets `[5]`, as in Kotlin."
-   },
-   "refs": [
-    {"title": "MutableSharedFlow.tryEmit (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/-mutable-shared-flow/try-emit.html", "kind": "docs"},
-    {"title": "SharedFlow.kt at the 1.11.0 tag (the rule is in tryEmitLocked)", "url": "https://raw.githubusercontent.com/Kotlin/kotlinx.coroutines/1.11.0/kotlinx-coroutines-core/common/src/flow/SharedFlow.kt", "kind": "read"}
-   ]
-  },
-  {
-   "h": "StateFlow is the menu board in the hall: one slot, compared with equals",
-   "body": S3,
-   "try": {
-    "title": "Read the menu board",
-    "minutes": 4,
-    "steps": [
-     "Read `NoticeBoard.kt`. Predict each part: which prices the collector sees, what the busy collector logs, the three `compareAndSet` results, the final value in part D, and the two lists in part E.",
-     "Run it. Part D runs on real threads, so its lambda count changes from run to run.",
-     "Run the Java twin, then explain part C: why does Java's `compareAndSet` fail where Kotlin's would succeed?"
-    ],
-    "code": tryit("NoticeBoard.kt", "NoticeBoardJava.java"),
-    "expect": "A: the board still holds the first object after the equal set, and the collector sees `[4.50, 4.500]`. B: only `[t=0 tomato]`. C: `true`, `false`, `true`, with the value still 11. D: exactly 800000, with the lambda run more than 800,000 times (807,072 in one run here). E: `[0, 1, 0]` against `[0]`. In the Java twin, `BigDecimal.equals` says 4.50 and 4.500 differ while `compareTo` says they are equal. The plain replay sink delivers all three soups, and the one with `onBackpressureLatest().distinctUntilChanged()` delivers only `[tomato]`. `AtomicReference.compareAndSet` fails because it compares references, and the expected `BigDecimal` is a different object. `updateAndGet` runs its lambda again on a conflict in the same way. `currentSubscriberCount()` is a plain number, 0 before and after the visitor, with no record of the visit."
-   },
-   "refs": [
-    {"title": "MutableStateFlow (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/-mutable-state-flow/", "kind": "docs"},
-    {"title": "update (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/update.html", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "One cook for many diners: shareIn, stateIn and when the cook starts and stops",
-   "body": S4,
-   "figure": {"svg": FIG, "caption": "WhileSubscribed(5_000): a return within 5 s cancels the stop timer, so run #1 keeps going; after a real stop, the next subscriber gets the stale value and then a new run from the top."},
-   "try": {
-    "title": "Watch the cook start, stop and start again",
-    "minutes": 5,
-    "steps": [
-     "Read `SharingTimeline.kt`. Before running it, write down when `upstream START` and `STOP` print, and what A gets each time it comes back.",
-     "Run it. Then run it with `-Pargs=expire` and with `-Pargs=stop0`, predicting each first.",
-     "Run the Java twin, the same script ten times faster on Reactor's `replay(1).refCount`. Compare the lines after A's second return."
-    ],
-    "code": tryit("SharingTimeline.kt", "SharingTimelineJava.java"),
-    "expect": "The default run: START #1 at 0, A gets 104 at 4000 with no restart, STOP #1 at 11000, and at 14000 A gets 111, then START #2 and 200, for 2 starts in all. In the `.value` part, `WhileSubscribed` and `Lazily` read `[null, null, null]` with 0 readings taken, and `Eagerly` reads `[180, 180, 180]` after 4. With `expire`, A gets -1 instead of 111 at 14000. With `stop0`, STOP #1 comes at 2500 and START #2 at 4000, where A gets the stale 102 and then 200; STOP #2 at 6000 and START #3 at 14000 make three starts. The Java twin keeps run #1 through the first return (A gets 104), stops about 500 ms after A leaves the second time, and on the late return prints START #2 and then 200 with no stale value, because Reactor's `replay(1)` begins a fresh cache for the new connection. Its times vary by a few ms."
-   },
-   "refs": [
-    {"title": "shareIn (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/share-in.html", "kind": "docs"},
-    {"title": "SharingStarted (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/-sharing-started/", "kind": "docs"}
-   ]
-  }
+  {"h": "One slow subscriber decides what the fast one gets", "body": S0, "figure": FIG0,
+   "refs": [{"title": "MutableSharedFlow (kotlinx.coroutines API)", "url": API + "-mutable-shared-flow.html", "kind": "docs"}],
+   "try": {"title": "Ring the bell for a fast and a slow listener", "minutes": 5,
+    "steps": ["Read `FastAndSlow.kt`. For the first four blocks, write the two lists and the time at which `emit(4)` returns.",
+              "Run the command of the box from the `labs` folder, and compare.",
+              "Read the two blocks with 3 places. Write which `emit` is the first one that waits, and compare.",
+              "Run the Reactor twin, and find the sink that drops values only for the slow subscriber."],
+    "code": demo("FastAndSlow"),
+    "expect": "`DROP_LATEST`: each listener gets `[1, 2, 3]`. `SUSPEND`: each one gets all six, and `emit(4)`, `emit(5)` and `emit(6)` return at 1,000, 2,000 and 3,000 ms. `DROP_OLDEST`: the waiter gets all six, and the diary keeper gets `[1, 5, 6]`. With `bell.buffer(64)`, each one gets all six, and the last `emit` returns at 50 ms.\n\nWith 3 places, `DROP_LATEST` gives `[1, 2, 3, 4]`, and `emit(5)` is the first one that waits. The output was the same in three runs on the test Mac.\n\nIn Reactor, `directAllOrNothing()` gives each listener `[1]`. `directBestEffort()` gives the waiter all six and the diary keeper `[1]`. `SharedFlow` has no such policy."}},
+  {"h": "Count what the slowest subscriber did not take: that number decides each `emit`", "body": S1, "figure": FIG1,
+   "refs": [{"title": "tryEmit (kotlinx.coroutines API)", "url": API + "-mutable-shared-flow/try-emit.html", "kind": "docs"}],
+   "try": {"title": "Fill the buffer with tryEmit", "minutes": 5,
+    "steps": ["Read `OneTape.kt`. For each of the eight flows, write the six results and the values that the subscriber gets.",
+              "Run the command of the box, and compare.",
+              "In the block with `emit`, compare the time of `subscriber took` with the time of `returned`.",
+              "Run the Reactor twin. Find the first result of `directAllOrNothing()` with one subscriber."],
+    "code": demo("OneTape"),
+    "expect": "The rows are the rows of the table, and three subscribers give the same row as one. `emit(1)`, `emit(2)` and `emit(3)` return at 0, 100 and 200 ms, each at the time of `subscriber took`. The late subscriber gets `[5]`. The last line is `replayCache = [4, 5]`. The output was the same in three runs on the test Mac.\n\nIn Reactor, the first call is `OK`, because the subscriber asked for one item before. The next calls are `FAIL_OVERFLOW`. With no subscriber, Reactor returns `FAIL_ZERO_SUBSCRIBER`, and Kotlin returns `true`. `onBackpressureBuffer(2)` and `replay().limit(2)` took all six values."}},
+  {"h": "`StateFlow` has one place, and it compares values with `equals`", "body": S2, "figure": FIG2,
+   "refs": [{"title": "StateFlow (kotlinx.coroutines API)", "url": API + "-state-flow/", "kind": "docs"}],
+   "try": {"title": "Change the soup two times", "minutes": 4,
+    "steps": ["Read `NoticeBoard.kt`. For blocks A and B, write the values that the collector gets.",
+              "Write the three results of `compareAndSet` in block C.",
+              "Run the command of the box, and compare. Block D uses real threads, so its second number changes.",
+              "Run the Java twin, and say why its `compareAndSet` returns `false`."],
+    "code": demo("NoticeBoard"),
+    "expect": "A: the board still has the first object, and the collector gets `[4.50, 4.500]`. B: `[t=0 tomato]`. C: `true`, `false` and `true`, and the value is 11. D: the value is 800,000 in each run, and the lambda ran 950,198 to 1,019,285 times in three runs on the test Mac. E: `[0, 1, 0]` and `[0]`. Your numbers for D are different.\n\nIn the Java twin, the plain sink gives all three soups, and the sink with the two operators gives `[tomato]`. `updateAndGet` ran its lambda 3,674,799 to 4,469,291 times. `AtomicReference` compares references, and the new `BigDecimal(\"10\")` is a different object."}},
+  {"h": "`stateIn` starts one coroutine, and `started` sets its start and its stop", "body": S3, "figure": FIG3,
+   "refs": [{"title": "SharingStarted.WhileSubscribed (kotlinx.coroutines API)", "url": API + "-sharing-started/-companion/-while-subscribed.html", "kind": "docs"}],
+   "try": {"title": "Switch a screen off and on", "minutes": 5,
+    "steps": ["Read `SharingTimeline.kt`. Write the times of each `upstream START` and `upstream STOP`.",
+              "Run the command of the box, and compare. Find the value that A gets first at 14,000 ms.",
+              "Run it again with `-Pargs=expire`, and then with `-Pargs=stop0`. Write the number of starts before each run.",
+              "Run the Reactor twin, and compare its lines after the second return of A."],
+    "code": demo("SharingTimeline"),
+    "expect": "START 1 at 0, and A gets 104 at 4,000 ms with no new start. STOP 1 at 11,000 ms. At 14,000 ms, A gets 111, then START 2 comes, and then 200. With `expire`, A gets -1 in place of 111. With `stop0`, the upstream starts at 0, 4,000 and 14,000 ms: 3 starts. The output was the same in three runs on the test Mac.\n\nIn the Reactor twin, A got 104 after 432 to 437 ms. Run 1 stopped 510 ms after A left. After the second return, A got 200 with no old value. Your times are different."}},
+  {"h": "Three traps of a shared flow: a read of `.value`, a failure, and a new share in each call", "body": S4, "figure": FIG4,
+   "refs": [{"title": "shareIn (kotlinx.coroutines API)", "url": API + "share-in.html", "kind": "docs"}],
+   "try": {"title": "Find the three traps", "minutes": 4,
+    "steps": ["Read block A of `SharingTraps.kt`. Write what three readers of `.value` get for each `started`.",
+              "Read block B. Write what the screen gets, with and without the `retry`.",
+              "Run the command of the box, and compare. Then read the two lines of block C.",
+              "Run the Reactor twin, and find who hears the error."],
+    "code": demo("SharingTraps"),
+    "expect": "A: `[null, null, null]` with 0 readings for `WhileSubscribed` and `Lazily`, and `[180, 180, 180]` with 4 readings for `Eagerly`. B: the handler gets the `IOException` at 200 ms, and the screen is still in `collect` at 3,000 ms with `[100, 101]`. With the `retry`, it has `[100, 101, 200, 201]`. C: 50 coroutines and 500 reads, and then 1 coroutine and 10 reads. D: the `stateIn` with no `started` returns at 300 ms. The output was the same in three runs on the test Mac.\n\nThe Reactor twin prints `A heard IOException` and `B heard IOException`. Its block C also gives 50 connections with 500 reads, and then 1 with 10."}}
  ],
+ "analogy": "The cook rings the house bell for each announcement, and writes it on one slate with two lines. The waiter reads each line at once. The diary keeper copies each line into a book with a slow pen. A line is free again only when the two have read it. So the slow pen decides if the next announcement has a place.\n\nIn the hall hangs the menu board, with a place for one card. Each reader sees the card of this time, and not the cards before it. And one cook can cook one dish for all the diners. She starts with the first diner, and stops five seconds after the last one leaves.\n\nThe picture breaks at the cook with a full slate. A real cook rings and continues. With `SUSPEND`, she stands still until the slowest listener has read a line.",
+ "in_your_world": "You meet this in each program with one source and more than one reader: prices, readings, events on a screen. Look at three places in your code.\n\nFirst, find each `MutableSharedFlow()` with no arguments and a `tryEmit` on it. That pair loses each value while a subscriber is there.\n\nSecond, find a slow subscriber: one that writes to a disk or calls a service. Give it its own `buffer`, or it slows all the other subscribers.\n\nThird, read the `started` of each `stateIn`. A value that code reads only with `.value` needs `Eagerly`. A screen that a person opens and closes needs `WhileSubscribed(5_000)`.",
+ "mistake": "The usual mistake is a hot event flow with no buffer: `val events = MutableSharedFlow<Event>()`, and `events.tryEmit(e)` in a callback. It works in a test with no subscriber, because each call then returns `true`. In `OneTape`, the same call with one subscriber returned `false` six times, and the subscriber got nothing. Give the flow places, `MutableSharedFlow(extraBufferCapacity = 64)`, and use the result of `tryEmit`.",
  "compare": {
-  "title": "One oven thermometer, shared for the hall board and for the kitchen screens",
-  "java": {"title": "OvenBoard.java (Reactor)", "src": "final class OvenBoard implements AutoCloseable {\n    private final AtomicReference<Reading> latest = new AtomicReference<>();\n    private final Disposable boardConnection;\n    final Flux<Reading> live;\n\n    OvenBoard(Flux<Reading> thermometer) {\n        // for the hall board: connect now, retry after a second, keep the latest in a field\n        this.boardConnection = thermometer\n            .retryWhen(Retry.fixedDelay(Long.MAX_VALUE, Duration.ofSeconds(1))\n                .filter(e -> e instanceof IOException))\n            .subscribe(latest::set);\n        // for the screens: connect with the first, disconnect 5 s after the last\n        this.live = thermometer.replay(1).refCount(1, Duration.ofSeconds(5));\n    }\n\n    Reading current() { return latest.get(); }\n\n    @Override public void close() { boardConnection.dispose(); }\n}"},
-  "kotlin": {"title": "OvenBoard.kt (StateFlow)", "src": "class OvenBoard(thermometer: Flow<Reading>, scope: CoroutineScope) {\n    // for the hall board: .value is not a subscription, so start now\n    val board: StateFlow<Reading?> = thermometer\n        .retry { e -> (e is IOException).also { if (it) delay(1_000) } }\n        .stateIn(scope, SharingStarted.Eagerly, null)\n\n    // for the screens: survive a 5 s flicker, then stop and forget the old reading\n    val live: StateFlow<Reading?> = thermometer\n        .stateIn(scope, SharingStarted.WhileSubscribed(5_000, replayExpirationMillis = 0), null)\n\n    fun current(): Reading? = board.value\n}\n// cancelling `scope` stops both"},
-  "note": "The Kotlin side needs no `AtomicReference`, because a StateFlow is both the holder and the stream: `.value` reads it at once, and collectors get the same value with equality checks built in. Lifetime differs too. Both Kotlin flows live in `scope`, so cancelling that one scope stops both upstream collections; in Reactor the board lives as long as its `Disposable`, and the screen connection as long as it has subscribers. The two sides also forget differently. After a disconnect, `replay(1).refCount` reconnects with an empty cache, and Kotlin needs `replayExpirationMillis = 0` for the same effect. Errors are where they differ most. In Reactor an error in the thermometer reaches every subscriber as `onError`. In Kotlin it ends the sharing coroutine, goes to the scope, and leaves the subscribers waiting, which is why the `retry` sits above `stateIn`. Both versions open two connections to the thermometer, one per view."
+  "title": "One oven thermometer for the hall board and for the kitchen screens",
+  "java": {"title": "Reactor", "src": "final class OvenBoard implements AutoCloseable {\n    private final AtomicReference<Reading> latest = new AtomicReference<>();\n    private final Disposable boardConnection;\n    final Flux<Reading> live;\n\n    OvenBoard(Flux<Reading> thermometer) {\n        // the hall board: connect now, retry after a second, keep the newest reading in a field\n        this.boardConnection = thermometer\n            .retryWhen(Retry.fixedDelay(Long.MAX_VALUE, Duration.ofSeconds(1))\n                .filter(e -> e instanceof IOException))\n            .subscribe(latest::set);\n        // the screens: connect with the first one, disconnect 5 s after the last one\n        this.live = thermometer.replay(1).refCount(1, Duration.ofSeconds(5));\n    }\n\n    Reading current() { return latest.get(); }\n\n    @Override public void close() { boardConnection.dispose(); }\n}"},
+  "kotlin": {"title": "Kotlin Flow", "src": "class OvenBoard(thermometer: Flow<Reading>, scope: CoroutineScope) {\n    // the hall board: code reads only .value, so start now\n    val board: StateFlow<Reading?> = thermometer\n        .retry { e -> (e is IOException).also { if (it) delay(1_000) } }\n        .stateIn(scope, SharingStarted.Eagerly, null)\n\n    // the screens: an absence of less than 5 s gives no new start, and a stop removes the old reading\n    val live: StateFlow<Reading?> = thermometer\n        .stateIn(scope, SharingStarted.WhileSubscribed(5_000, replayExpirationMillis = 0), null)\n\n    fun current(): Reading? = board.value\n}\n// cancel `scope`, and the two sharing coroutines stop"},
+  "note": "The two classes open two connections to the thermometer, one for each view.\n\nA `StateFlow` is the value and the stream in one object. Reactor needs an `AtomicReference` for the value.\n\nThe lifetime is different. In Kotlin, one `scope` owns the two sharing coroutines. In Reactor, the board lives as long as its `Disposable`.\n\nAfter a stop, Reactor starts with an empty cache: the demo gave 200 with no old value. Kotlin keeps the old value, 111 in the demo, if you do not set `replayExpirationMillis = 0`.\n\nThe largest difference is a failure. In Reactor, each subscriber heard the `IOException`. In Kotlin, the handler of the scope heard it, and the screen waited. So the `retry` above `stateIn` is not optional in Kotlin."
  },
  "worked": {
   "title": "Share one order rail between the grill and the dessert station",
   "steps": [
-   {"say": "Orders arrive on a rail and are read off it one by one. Two stations need every order, the grill and the dessert station. Reading the rail twice would take every ticket twice, so the reading is shared with `shareIn` and `replay = 0`. The grill starts work at 250 ms and the dessert station at 500 ms. Predict what each has received by 800 ms.",
-    "code": "var next = 0\nval orders = flow { while (true) { delay(100); emit(\"order-${next++}\") } }   // stands in for reading the rail\nval shared = orders.shareIn(houseScope, SharingStarted.Eagerly)               // replay = 0\n// the grill subscribes at t=250, desserts at t=500",
-    "lang": "kotlin",
-    "alt_code": "// Java equivalent: one connection, multicast to whoever is subscribed when an order arrives\nFlux<String> orders = Flux.interval(Duration.ofMillis(100)).map(i -> \"order-\" + i);\nFlux<String> shared = orders.publish().autoConnect(0);   // connect now, like Eagerly\n// the grill subscribes at t=250, desserts at t=500",
-    "alt_lang": "java"},
-   {"say": "The virtual-time run. With `Eagerly`, `order-0` and `order-1` were read before anyone listened, and the dessert station also missed everything up to `order-4`. `WhileSubscribed()` helps the first station and not the second. With `replay = 0`, the slate keeps nothing for a late subscriber.",
-    "code": "Eagerly:            grill=[order-2, order-3, order-4, order-5, order-6]  desserts=[order-5, order-6]\nWhileSubscribed():  grill=[order-0, order-1, order-2, order-3, order-4]  desserts=[order-2, order-3, order-4]",
-    "lang": "text"},
-   {"say": "Start reading only when both stations are there. `SharingStarted` is a `fun interface` that turns the subscriber count into START and STOP commands, so the gate is one line. In the same run, both stations now get `[order-0, order-1]` by 800 ms.",
-    "code": "// 1. a strategy built on subscriptionCount\nval bothStations = SharingStarted { count ->\n    count.map { if (it >= 2) SharingCommand.START else SharingCommand.STOP }\n}\n// 2. the same shareIn, gated\nval shared = orders.shareIn(houseScope, bothStations)",
-    "lang": "kotlin",
-    "alt_code": "// 1. and 2.: connect once two subscribers are there (Reactor's version never disconnects)\nFlux<String> shared = orders.publish().autoConnect(2);",
-    "alt_lang": "java"},
-   {"say": "Self-check: the dessert station needs 50 ms per order and the grill needs 5 ms. With `shareIn`'s default `SUSPEND`, which one sets the pace of reading the rail, and is that what you want here? (The dessert station. The slate is full once the slowest station has 64 orders it hasn't taken, and then `emit`, the reading, waits. For orders that must all be cooked, that is exactly the waiting you want. A drop policy would lose orders with no error.)",
-    "code": "", "lang": ""}
+   {"say": "An order leaves the rail when a station reads it. The grill and the dessert station both need each order. So read the rail one time, and share it. The grill starts at 250 ms and the dessert station at 520 ms. Write the orders that each one has at 760 ms.",
+    "code": "var next = 0\nval orders = flow { while (true) { delay(100); emit(\"order-${next++}\") } }   // one order each 100 ms\nval shared = orders.shareIn(houseScope, SharingStarted.Eagerly)               // 1. replay = 0\n// the grill subscribes at 250 ms, the dessert station at 520 ms", "lang": "kotlin",
+    "alt_code": "// Java equivalent with Reactor: one connection that starts now\nFlux<String> orders = Flux.interval(Duration.ofMillis(100)).map(i -> \"order-\" + i);\nFlux<String> shared = orders.publish().autoConnect(0);                         // 1.\n// the grill subscribes at 250 ms, the dessert station at 520 ms", "alt_lang": "java"},
+   {"say": "`OrderRail` printed these lists. With `Eagerly`, order-0 and order-1 came before a station listened, and they are lost. `WhileSubscribed()` helps the grill, but the dessert station still misses two orders. With `replay = 0`, a late subscriber gets no old value.",
+    "code": "Eagerly            grill=[order-2, order-3, order-4, order-5, order-6]  desserts=[order-5, order-6]\nWhileSubscribed()  grill=[order-0, order-1, order-2, order-3, order-4]  desserts=[order-2, order-3, order-4]", "lang": "text"},
+   {"say": "Start the read only when the two stations are there. `SharingStarted` is an interface with one function. It gets the number of subscribers as a flow, and gives start and stop commands. With this strategy, each station had `[order-0, order-1]`.",
+    "code": "// 2. a strategy that counts the subscribers\nval bothStations = SharingStarted { count ->\n    count.map { if (it >= 2) SharingCommand.START else SharingCommand.STOP }\n}\n// 3. the same shareIn with the new strategy\nval shared = orders.shareIn(houseScope, bothStations)", "lang": "kotlin",
+    "alt_code": "// Java equivalent with Reactor: connect when two subscribers are there\nFlux<String> shared = orders.publish().autoConnect(2);   // 2. and 3.: [order-0, order-1] for each station", "alt_lang": "java"},
+   {"say": "Ask which station sets the pace. `shareIn` has a buffer of 64 places and the policy `SUSPEND`. With a station that stayed on its first order, 65 calls of `emit` returned, and then the rail waited. With 5 ms for the grill and 50 ms for the desserts, the rail gave 464 orders in 20 seconds, and the desserts had 399. \n\nThe slow station sets the pace of the grill also. For orders, that is correct: no order is lost. Run the demo with `./gradlew :flows:demo -Pmain=workbench.flows.l07.OrderRailKt`.",
+    "code": "backgroundScope.launch { shared.collect { delay(5); grill++ } }\nbackgroundScope.launch { shared.collect { delay(50); desserts++ } }\n// after 20 s: orders read=464, grill=464, desserts=399", "lang": "kotlin solo"}
   ]
  },
  "lab": {
-  "title": "Predict the slate, then share the oven thermometer two ways",
+  "title": "Predict the slate, and share the oven thermometer in two ways",
   "minutes": 15,
-  "files": [
-   f"{lab}/main/{P}/SharedFlowRule.kt",
-   f"{lab}/main/{P}/OvenBoard.kt",
-   f"{lab}/main/{P}/Reading.kt"
-  ],
+  "files": [f"{lab}/main/{P}/SharedFlowRule.kt", f"{lab}/main/{P}/OvenBoard.kt", f"{lab}/main/{P}/Reading.kt"],
   "run": "./gradlew :flows:test --tests 'workbench.flows.l07.*'",
   "steps": [
-   "Run the tests. 24 of 25 fail: every `SharedFlowRuleTest` case and five of the six `OvenBoardTest` cases.",
-   "In `SharedFlowRule.kt`, write `predictTryEmits` from the rule in the second section, without creating a flow. For each row, the test runs a real `MutableSharedFlow` and compares. Then write `predictReceived`.",
-   "In `OvenBoard.kt`, fix `hallBoard`. People only read `.value`, so pick the `SharingStarted` that doesn't wait for a subscriber, and add a retry above `stateIn` that waits 1,000 ms after an `IOException`.",
-   "Fix `screenFeed`: survive a flicker within 5 s, stop 5 s after the last screen goes off, and reset to `null` when it stops.",
-   "Run the tests until all 25 pass. Then read how `OvenBoardTest` counts feed starts and stops in virtual time, and why it never calls `advanceUntilIdle()`."
+   "Run the tests: 24 of 25 fail. The test of `screenFeed` with no open screen passes.",
+   "In `SharedFlowRule.kt`, write `predictTryEmits` and `predictReceived` from the rule of part 2. The test compares your answer with a real flow. On the test Mac, 5 tests failed after this step.",
+   "In `OvenBoard.kt`, correct `hallBoard`, which code reads only with `.value`. After an `IOException`, wait 1,000 ms and collect the feed again. On the test Mac, 3 tests failed after this step.",
+   "Correct `screenFeed`. It stops 5 s after the last screen goes off, and an absence of less than 5 s gives no new start. After the stop, its value is `null`.",
+   "Run the tests until all 25 pass."
   ],
   "hints": [
-   "The rule has three cases: no subscribers, a drop policy, and `SUSPEND`. In the last one the answer depends only on the number of the call and `replay + extraBufferCapacity`.",
-   "`predictReceived`: `SUSPEND` and `DROP_LATEST` keep the first values that fit, and `DROP_OLDEST` keeps the last ones.",
-   "`retry { e -> ... }` takes a suspending predicate, so it can `delay(1_000)` before it returns `true`. It must sit before `stateIn`: once the sharing coroutine has died, nothing restarts it.",
-   "If the late-screen test sees the old reading first, you need the second parameter of `WhileSubscribed`."
+   "The rule has three cases: no subscriber, a drop policy, and `SUSPEND`. For `predictReceived`, `SUSPEND` and `DROP_LATEST` keep the first values, and `DROP_OLDEST` keeps the last ones.",
+   "The lambda of `retry { e -> ... }` can call `delay(1_000)` before it returns `true`. Put the `retry` before `stateIn`.",
+   "With only `WhileSubscribed(5_000)`, one test failed: the late screen showed 107, the old reading, and then 200. The second parameter of `WhileSubscribed` removes the old reading."
   ],
   "done_when": "All 25 tests in `SharedFlowRuleTest` and `OvenBoardTest` pass."
  },
  "drill": {
-  "title": "A kitchen bell, from memory",
+  "title": "Write a kitchen bell from memory",
   "minutes": 5,
-  "prompt": "Close this page. Write `class KitchenBell` with `fun ring(a: Announcement): Boolean`, called from a callback that can't suspend (an old timer's callback, say), and `val announcements: SharedFlow<Announcement>`. A burst of up to 64 announcements must not be refused, no announcement may be dropped by a policy, and a slow diary keeper must not hold back a quick waiter. Write the diary keeper's collection too, and say in a comment when `ring` returns `false`.",
-  "answer": {"lang": "kotlin", "src": "class KitchenBell {\n    private val bell = MutableSharedFlow<Announcement>(extraBufferCapacity = 64)   // SUSPEND, the default\n    val announcements: SharedFlow<Announcement> = bell.asSharedFlow()\n\n    // false only when some subscriber already has 64 announcements it hasn't taken;\n    // the caller must not treat the announcement as delivered then. With no subscriber\n    // it is always true, and the announcement goes nowhere.\n    fun ring(a: Announcement): Boolean = bell.tryEmit(a)\n}\n\n// the diary keeper copies values off the shared buffer at once, into a channel of its own\nsuspend fun keepDiary(bell: KitchenBell, diary: Diary) =\n    bell.announcements.buffer(1_000).collect { diary.write(it) }",
-             "alt": {"lang": "java", "title": "Java equivalent", "src": "// Java equivalent: a buffered multicast sink, and a buffer of its own on the diary side\nclass KitchenBell {\n    private final Sinks.Many<Announcement> bell = Sinks.many().multicast().onBackpressureBuffer(64, false);\n\n    Flux<Announcement> announcements() { return bell.asFlux(); }\n\n    // false when the buffer is full (FAIL_OVERFLOW); synchronized because a Reactor sink\n    // refuses concurrent emits with FAIL_NON_SERIALIZED\n    synchronized boolean ring(Announcement a) { return bell.tryEmitNext(a).isSuccess(); }\n}\n\nDisposable keepDiary(KitchenBell bell, Diary diary) {\n    return bell.announcements()\n        .onBackpressureBuffer(1_000)\n        .publishOn(Schedulers.boundedElastic())\n        .subscribe(diary::write);\n}"}}
+  "prompt": "Close this page and the lab. Write `class KitchenBell` with `fun ring(a: Announcement): Boolean`, for a callback that cannot suspend, and `val announcements: SharedFlow<Announcement>`. It takes 64 announcements in sequence, and no policy drops one. Write the collection of the diary keeper, so that it does not slow the waiter. Then say in a comment when `ring` returns `false`.",
+  "answer": {"lang": "kotlin", "src": "class KitchenBell {\n    private val bell = MutableSharedFlow<Announcement>(extraBufferCapacity = 64)   // SUSPEND is the default\n    val announcements: SharedFlow<Announcement> = bell.asSharedFlow()\n\n    // false only when one subscriber has 64 announcements that it did not take.\n    // With no subscriber it is true, and nobody gets the announcement.\n    fun ring(a: Announcement): Boolean = bell.tryEmit(a)\n}\n\n// the diary keeper takes each value from the shared buffer at once, into a channel of its own\nsuspend fun keepDiary(bell: KitchenBell, diary: Diary) =\n    bell.announcements.buffer(1_000).collect { diary.write(it) }",
+             "alt": {"lang": "java", "title": "Java equivalent", "src": "// With Reactor: a multicast sink with a buffer, and one more buffer on the diary side\nclass KitchenBell {\n    private final Sinks.Many<Announcement> bell = Sinks.many().multicast().onBackpressureBuffer(64, false);\n\n    Flux<Announcement> announcements() { return bell.asFlux(); }\n\n    // false when the sink has no place; synchronized, because a sink takes one caller at a time\n    synchronized boolean ring(Announcement a) { return bell.tryEmitNext(a).isSuccess(); }\n}\n\nDisposable keepDiary(KitchenBell bell, Diary diary) {\n    return bell.announcements()\n        .onBackpressureBuffer(1_000)\n        .publishOn(Schedulers.boundedElastic())\n        .subscribe(diary::write);\n}"}}
  },
  "recap": [
-  "A `MutableSharedFlow` is one buffer of `replay + extraBufferCapacity` slots shared by every subscriber. It is full when the slowest subscriber has that many values it hasn't taken, and a subscriber takes a value before its `collect` lambda runs.",
-  "When it is full, `SUSPEND` makes `emit` wait and `tryEmit` return `false`, `DROP_LATEST` drops the new value for everyone, and `DROP_OLDEST` makes only the slow subscriber skip. With no subscribers nothing ever waits. The default `MutableSharedFlow()` is a rendezvous: `tryEmit` fails whenever anyone is subscribed.",
-  "A StateFlow compares with `equals` when you set it and again in each collector. A busy collector sees only the latest value, so A, B, A while it is busy shows nothing. `update { }` may run its lambda many times.",
-  "`shareIn` and `stateIn` launch one coroutine in your scope. `WhileSubscribed(5_000)` survives a return within 5 s; after a stop the upstream restarts from the top, behind the stale value unless `replayExpirationMillis = 0`.",
-  "Reading `.value` is not a subscription, an upstream failure leaves subscribers waiting, and `shareIn` per call leaks a coroutine per call. Use `Eagerly` for values that are only read, `retry` above the share, and one shared flow per program.",
-  "The limit: every value here arrives through `emit` inside Kotlin. A library that calls you back on its own thread needs a bridge, which is the next lesson."
+  "A `SharedFlow` has one buffer for all subscribers, so with `DROP_LATEST` one slow subscriber made the fast one lose 4, 5 and 6.",
+  "`tryEmit` says no when the slowest subscriber has `replay + extraBufferCapacity` values that it did not take, and `MutableSharedFlow()` has no place.",
+  "A `StateFlow` keeps one value and compares with `equals`, so a busy collector missed the change from tomato to leek and back.",
+  "`WhileSubscribed(5_000)` kept run 1 for an absence of 1.5 s, and after a stop the next subscriber first got the old value 111.",
+  "A read of `.value` starts nothing, a failure of the upstream does not reach the subscribers, and each call of `shareIn` starts one more coroutine."
  ],
- "closing": CLOSING,
  "quiz": [
-  {"q": "Three subscribers have subscribed to `MutableSharedFlow<Int>(replay = 1, extraBufferCapacity = 2)` and are waiting. Code calls `tryEmit(1)` to `tryEmit(5)` back to back, so no subscriber runs in between. What do the five calls return?",
-   "options": ["true, true, true, false, false", "true five times: replay keeps values, so the flow never refuses one", "true, true, false, false, false: only `extraBufferCapacity` counts", "true five times: each subscriber has its own three slots, nine in all"],
+  {"q": "Three subscribers wait on `MutableSharedFlow<Int>(replay = 1, extraBufferCapacity = 2)`. Code calls `tryEmit(1)` to `tryEmit(5)` in sequence, and no subscriber runs between the calls. What do the calls return?",
+   "options": ["true, true, true, false, false", "true five times, because `replay` keeps the values", "true, true, false, false, false, because only `extraBufferCapacity` counts", "true five times, because each subscriber has three places"],
    "answer": 0,
-   "why": "The buffer has `replay + extraBufferCapacity` = 3 slots, and all three subscribers share them. None of them can take a value between the calls, so the fourth call finds the slowest subscriber with 3 untaken values, and `SUSPEND` refuses it. While anyone is subscribed, replay slots are ordinary buffer slots, and there is no queue per subscriber."},
-  {"q": "A dish's `StateFlow<Status>` goes READY, then SENT_BACK, then READY again within 5 ms, while its only collector is inside a 50 ms write to the kitchen diary that started after it got READY. What does the collector get when the write finishes?",
-   "options": ["SENT_BACK, then READY", "READY a second time", "Nothing new: the current value equals the last one it got", "SENT_BACK only"],
+   "why": "The buffer has 1 + 2 = 3 places, and all subscribers share them. `OneTape` printed `T T T f f f` for this flow with one subscriber. Three subscribers give the same row as one, as the demo showed for the flow with no place."},
+  {"q": "A `StateFlow<Status>` goes from READY to SENT_BACK and to READY in 5 ms. Its one collector got READY, and then works for 50 ms. What does it get after its work?",
+   "options": ["SENT_BACK, and then READY", "READY a second time", "Nothing new", "Only SENT_BACK"],
    "answer": 2,
-   "why": "A waking collector reads the one slot and emits only if the value differs from the one it emitted last. The slot holds READY, equal to what it last saw, so nothing is emitted. If every change matters, the stream should be a SharedFlow with a buffer."},
-  {"q": "The kitchen screens share the oven thermometer. A screen that flickers off and on must not reconnect to the thermometer, and a screen switched on after the feed has stopped must never show an old reading. Which `started` fits `stateIn(scope, started, null)`?",
-   "options": ["`SharingStarted.Eagerly`", "`SharingStarted.Lazily`", "`SharingStarted.WhileSubscribed(5_000)`", "`SharingStarted.WhileSubscribed(5_000, replayExpirationMillis = 0)`"],
+   "why": "The flow has one place, and after 50 ms it has READY. That is equal to the last value of the collector, so the collector gets nothing. `NoticeBoard` showed this with tomato, leek and tomato. Use a `SharedFlow` with a buffer when each change counts."},
+  {"q": "The kitchen screens share the oven thermometer. A screen that goes off for a second must not start it again. A screen that comes after the stop must not show an old reading. Which `started` is correct for `stateIn(scope, started, null)`?",
+   "options": ["`SharingStarted.Eagerly`", "`SharingStarted.Lazily`", "`SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000)`, with the default expiration", "`WhileSubscribed(5_000, replayExpirationMillis = 0)`"],
    "answer": 3,
-   "why": "The 5 s stop timeout covers the flicker: a subscriber that comes back cancels the pending stop. The second parameter resets the StateFlow to `null` when the feed stops, so a later screen sees `null`, then a fresh reading. Plain `WhileSubscribed(5_000)` shows the stale reading first, and `Eagerly` and `Lazily` never stop at all."},
-  {"q": "`readings.shareIn(houseScope, SharingStarted.Eagerly, replay = 1)` has two subscribers. The upstream sends two readings, then throws `IOException(\"thermometer lost\")`. What happens next?",
-   "options": ["Both subscribers' `collect` calls throw the `IOException`", "The sharing coroutine fails, the scope's handler gets the exception, and the subscribers keep waiting with no error", "`shareIn` restarts the upstream on its own", "Both subscribers' `collect` calls return normally"],
+   "why": "The wait of 5 seconds is for the short absence. The second parameter sets the flow back to its initial value after the stop. With `-Pargs=expire`, `SharingTimeline` gave -1 in place of the old 111. `Eagerly` and `Lazily` never stop the thermometer."},
+  {"q": "`readings.shareIn(houseScope, SharingStarted.Eagerly, replay = 1)` has two subscribers. The upstream sends two readings, and then throws an `IOException`. What occurs?",
+   "options": ["The `collect` calls of the two subscribers throw the `IOException`", "The handler of the scope gets the exception, and the subscribers wait", "`shareIn` starts the upstream again after a short wait", "The `collect` calls of the two subscribers return normally"],
    "answer": 1,
-   "why": "The upstream runs in the sharing coroutine, not in the subscribers. Its exception ends that coroutine and goes to the scope, and the subscribers are never told: in the measured run the subscriber had `[1, 2]` and was still waiting a second later. Put `retry` or `retryWhen` above `shareIn`."},
-  {"q": "From lesson 4 of this track: `plates.buffer(10).collect { ... }`, and the collector is stuck on its first plate. How many of the producer's `emit` calls have returned?",
-   "options": ["10", "11", "1", "64"],
-   "answer": 1,
-   "why": "Ten plates wait in the buffer and one is in the collector's hands, so 11 calls returned and the 12th is suspended. `shareIn` follows the same arithmetic: with its default 64-slot buffer, the upstream ran 65 emits ahead of a stuck subscriber.",
+   "why": "The upstream runs in the sharing coroutine. In `SharingTraps`, the handler got the exception at 200 ms. The screen had `[100, 101]`, and it was still in `collect` at 3,000 ms. The first answer is the result in Reactor. Put a `retry` above `shareIn`."},
+  {"q": "The lesson on buffers measured how far a producer goes ahead of a collector. Orders go through `shareIn` with its default buffer of 64 places, and the one station stays on its first order. How many `emit` calls of the rail return?",
+   "options": ["1", "16", "64", "65"],
+   "answer": 3,
+   "why": "`OrderRail` printed 65. The station took one order, and 64 orders filled the places. The next `emit` waits. It is the same count as `buffer(n)`, which lets the producer go n + 1 values ahead.",
    "from": "flow-04"}
  ],
  "flashcards": [
-  {"front": "Default `MutableSharedFlow()` with one idle subscriber: what does `tryEmit` return?", "back": "`false`. There is no buffer, so a value can only pass from a suspended `emit` to a subscriber taking it (a rendezvous). With no subscriber at all it returns `true` and the value goes nowhere."},
-  {"front": "When is a MutableSharedFlow's buffer full?", "back": "When the slowest subscriber has `replay + extraBufferCapacity` values it hasn't taken yet. With no subscribers it is never full."},
-  {"front": "One subscriber stalls under `DROP_LATEST`. Does the quick subscriber lose values too?", "back": "Yes. The dropped value was never stored, so nobody gets it. Only `DROP_OLDEST` limits the skipping to the slow subscriber."},
-  {"front": "What does a subscriber that joins a SharedFlow late receive?", "back": "The replay cache, then live values. Never the backlog that slower subscribers are still working through."},
-  {"front": "A StateFlow goes A, then B, then A while its collector is busy. What does the collector see when it is free?", "back": "Nothing new. It reads the current value (A), which equals the last one it emitted, so it emits nothing."},
-  {"front": "Does reading `stateFlow.value` start a `Lazily` or `WhileSubscribed` upstream?", "back": "No. `.value` is not a subscription. A value that is only read through `.value` needs `Eagerly` (or the suspend `stateIn(scope)`)."},
-  {"front": "`WhileSubscribed(5_000)`: the last subscriber leaves and a new one arrives 2 s later. Does the upstream restart?", "back": "No: the pending stop is cancelled and the same run continues. After more than 5 s it restarts from the top, and the newcomer first sees the stale value unless `replayExpirationMillis = 0`."}
+  {"front": "`MutableSharedFlow()` with one subscriber that does nothing: what does `tryEmit` return?", "back": "`false`. The flow has no place, so a value can go only from a waiting `emit` to the subscriber. With no subscriber, it returns `true`."},
+  {"front": "When is the buffer of a `MutableSharedFlow` full?", "back": "When the slowest subscriber has `replay + extraBufferCapacity` values that it did not take. With no subscriber, it is never full."},
+  {"front": "One subscriber is slow, and the policy is `DROP_LATEST`. Does the fast subscriber lose values?", "back": "Yes. A dropped value is never in the buffer, so nobody gets it. With `DROP_OLDEST`, only the slow one loses values."},
+  {"front": "What does a late subscriber of a `SharedFlow` get first?", "back": "The last `replay` values, and then new values. It does not get the values that a slow subscriber still needs."},
+  {"front": "A `StateFlow` goes A, B, A, and its collector is busy. What does the collector get?", "back": "Nothing. The value is equal to its last one."},
+  {"front": "Does a read of `stateFlow.value` start a `Lazily` or `WhileSubscribed` upstream?", "back": "No. A read is not a subscription. Use `Eagerly` for code that only reads `.value`."},
+  {"front": "The upstream of `shareIn` throws. Who gets the exception?", "back": "The scope and its handler. The subscribers stay in `collect` with no error. Put a `retry` above `shareIn`."}
  ],
  "terms": [
-  {"term": "Hot flow", "plain": "A flow that runs whether or not anyone collects it, and shares what it produces with whoever is subscribed. SharedFlow and StateFlow are hot."},
-  {"term": "Shared buffer", "plain": "The one slate of `replay + extraBufferCapacity` slots that every subscriber of a MutableSharedFlow reads from, each at its own place. There is no queue per subscriber."},
-  {"term": "Rendezvous", "plain": "A hand-over with no buffer: the value passes only while the sender waits and the receiver takes it. The default `MutableSharedFlow()` works this way."},
-  {"term": "Taking a value", "plain": "The moment a subscriber reads a value off the shared buffer, before its `collect` lambda runs. Only values not yet taken count against the buffer."},
-  {"term": "Equality conflation", "plain": "StateFlow ignores a set that equals the current value, and a waking collector skips a value equal to the last one it emitted."},
-  {"term": "Sharing coroutine", "plain": "The one coroutine that `shareIn` or `stateIn` launches in your scope to collect the upstream: the cook who serves every diner. It lives as long as the scope, whatever the subscribers do."},
-  {"term": "Stop timeout", "plain": "How long `WhileSubscribed` waits after the last subscriber leaves before it cancels the upstream. A subscriber who returns sooner cancels the stop."}
+  {"term": "Hot flow", "plain": "A flow that has its values with or without a collector, and gives each value to the collectors of that time."},
+  {"term": "Subscriber", "plain": "A coroutine that collects a hot flow. Each one has its own position in the shared buffer."},
+  {"term": "replay", "plain": "The number of last values that a `SharedFlow` keeps for a later subscriber. They use places of the one buffer."},
+  {"term": "tryEmit", "plain": "The form of `emit` that does not wait. It returns `false` if `emit` has to wait."},
+  {"term": "compareAndSet", "plain": "A write that succeeds only if the value is still equal to the one that you expected."},
+  {"term": "Sharing coroutine", "plain": "The one coroutine that `shareIn` or `stateIn` starts. It collects the cold flow for all subscribers."},
+  {"term": "WhileSubscribed", "plain": "A `started` value: run while a subscriber is there, and stop after a wait when the last one leaves."}
  ],
  "explain_back": {
-  "prompt": "A friend asks two things: why did the quick waiter lose announcements under `DROP_LATEST` when only the diary keeper was slow, and why does `tryEmit` on a default `MutableSharedFlow()` fail while the subscriber is idle? Answer both with the slate picture, in a few sentences.",
-  "answer": "A MutableSharedFlow keeps one slate of replay + extraBufferCapacity values, and every subscriber reads it at their own place. A line can be wiped only once the slowest subscriber has taken it, so the slowest subscriber decides when the slate is full, for everyone. Under DROP_LATEST a value that finds the slate full is never written down, so the quick waiter never sees it either. The default flow has no slate at all. A value can only pass from an emit that is suspended and waiting to a subscriber that takes it, hand to hand. tryEmit can't wait, so with any subscriber present it returns false, idle or not. With no subscriber it returns true, and the value goes nowhere."
+  "prompt": "A friend asks two things. Why did the fast waiter lose announcements with `DROP_LATEST`, when only the diary keeper was slow? And why does `tryEmit` on `MutableSharedFlow()` return `false`, when the subscriber does nothing? Answer with the slate.",
+  "answer": "A `MutableSharedFlow` has one slate for all listeners, with `replay + extraBufferCapacity` lines. Each listener has its own position on it. A line is free again only when the slowest listener has taken it. The diary keeper wrote announcement 1, so 2 and 3 filled the two lines. Announcement 4 had no line. With `DROP_LATEST`, it never came on the slate, so the waiter did not see it. `MutableSharedFlow()` has a slate with no lines. A value can go only from hand to hand, from an `emit` that waits to a listener that takes it. `tryEmit` cannot wait, so it returns `false`, also for a listener that does nothing. With no listener it returns `true`, and the value is lost."
  },
  "deeper": {
-  "minutes": 10,
-  "body": "The internals, for a curious day. The field names here are private and may change in any release, so don't build on them.\n\nEvery collector of a shared flow gets a slot object from an array that starts at size 2 and doubles when full: 2 for one or two subscribers, 4 for three or four, 8 for five. A SharedFlow slot holds the index of the next value its collector will read, plus that collector's suspended continuation. The slate is a ring buffer, also allocated lazily and doubled when needed, and it holds the buffered values followed by the suspended `emit` calls as placeholder objects. Its start, `head`, is the smaller of the slowest collector's index and the start of the replay cache. When the slowest collector moves on, `head` moves, the old cells are cleared, and waiting emitters are resumed as their values move onto the slate. Every change happens under one lock, and the coroutines to resume are collected and resumed after the lock is released. The KDoc puts the cost of an emit at O(N) in the number of subscribers.\n\nA StateFlow slot is one atomic field: free, waiting, pending, or a suspended continuation. An update marks every slot pending and copies nothing, which is why the KDoc calls StateFlow allocation-free. Updates that race each other use a sequence number that is odd while an update is being delivered. A second writer that arrives in the middle only bumps it, and the first writer loops round to deliver the newest value.\n\nTwo APIs in this area are experimental in 1.11.0 and need `@OptIn(ExperimentalCoroutinesApi::class)`. `resetReplayCache()` empties the replay cache for new subscribers, while existing ones keep what they had; on a `MutableStateFlow` it throws `UnsupportedOperationException: MutableStateFlow.resetReplayCache is not supported`. `SharedFlow.asFlow()`, new in 1.11.0, hides the hot type from callers.\n\nThe suspend overload `stateIn(scope)` has no `started`. It launches the upstream in `scope`, suspends until the first value, and returns a StateFlow holding it: in one run, a settings flow whose first value took 300 ms made `stateIn` return at t=300. That fits a setting loaded once at start-up. An empty upstream throws `NoSuchElementException: Flow is empty`. An upstream that fails before its first value rethrows to the caller and also cancels the scope you passed, so choose that scope knowing it goes down with a failed load."
+  "minutes": 6,
+  "body": "The facts of this box are from the source of kotlinx.coroutines 1.11.0, in [`SharedFlow.kt`](" + SRC + "SharedFlow.kt), [`StateFlow.kt`](" + SRC + "StateFlow.kt) and [`operators/Share.kt`](" + SRC + "operators/Share.kt). Only the last one has a run in this lesson.\n\nThe `emit` of a `SharedFlow` is two steps: it calls `tryEmit`, and it suspends only if that returns `false`. Each subscriber has a small object with one number, the index of the next value that it reads. The start of the buffer is the index of the slowest subscriber, or the start of the replay values if that is lower. The documentation says that an `emit` has a cost in proportion to the number of subscribers.\n\n`shareIn` creates a `SharedFlow` with the `replay` that you give. It adds places up to 64 in total. A `buffer(b)` directly above `shareIn` sets `extraBufferCapacity` to b in its place.\n\n`resetReplayCache()` removes the replay values for later subscribers. A `MutableStateFlow` does not support it: it throws an `UnsupportedOperationException`.\n\n`stateIn(scope)` with no `started` is a suspend function. It starts the upstream, waits for the first value, and returns a `StateFlow` with that value. Block D of `SharingTraps` has a source with a first value after 300 ms, and the call returned at 300 ms. Use it for a setting that the program loads one time at its start. The documentation says that an upstream with no value gives a `NoSuchElementException`."
  },
  "sources": [
-  {"title": "MutableSharedFlow (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/-mutable-shared-flow.html"},
-  {"title": "StateFlow (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/-state-flow/"},
-  {"title": "SharingStarted.WhileSubscribed (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/-sharing-started/-companion/-while-subscribed.html"},
-  {"title": "SharedFlow.kt at the 1.11.0 tag", "url": "https://raw.githubusercontent.com/Kotlin/kotlinx.coroutines/1.11.0/kotlinx-coroutines-core/common/src/flow/SharedFlow.kt"},
-  {"title": "Asynchronous Flow (Kotlin docs), including hot flows", "url": "https://kotlinlang.org/docs/coroutines-flow.html"}
+  {"title": "MutableSharedFlow (kotlinx.coroutines API)", "url": API + "-mutable-shared-flow.html"},
+  {"title": "StateFlow (kotlinx.coroutines API)", "url": API + "-state-flow/"},
+  {"title": "SharingStarted.WhileSubscribed (kotlinx.coroutines API)", "url": API + "-sharing-started/-companion/-while-subscribed.html"},
+  {"title": "SharedFlow.kt at the tag 1.11.0: the shared buffer, tryEmit and the slots (kotlinx.coroutines source)", "url": SRC + "SharedFlow.kt"},
+  {"title": "operators/Share.kt at the tag 1.11.0: shareIn and stateIn (kotlinx.coroutines source)", "url": SRC + "operators/Share.kt"}
  ]
 }
-
 out = ROOT / "content/lessons/flow-07.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
-print("wrote", out)
+print(out)

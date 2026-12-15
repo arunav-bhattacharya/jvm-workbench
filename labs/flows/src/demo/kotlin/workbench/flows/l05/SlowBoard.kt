@@ -33,10 +33,14 @@ fun main() {
         combine(ticks(verbose = false), flowOf(180)) { i, d -> "$i/$d" }.conflate()
             .collect { log("-> $it"); delay(100) }
     }
-    runTest {
-        println("== combine(...).buffer(UNLIMITED), slow collector")
+    for ((name, places) in listOf("UNLIMITED" to Channel.UNLIMITED, "10" to 10, "3" to 3)) runTest {
+        println("== combine(...).buffer($name), slow collector")
         val got = combine(ticks(verbose = false), flowOf(180)) { i, d -> "$i/$d" }
-            .buffer(Channel.UNLIMITED).onEach { delay(100) }.toList()
+            .buffer(places).onEach { delay(100) }.toList()
         log("got ${got.size}: $got")
+    }
+    runTest {
+        println("== combine of two flows that never suspend")
+        println("        " + combine(flowOf("a0", "a1", "a2"), flowOf("b0", "b1", "b2")) { a, b -> a + b }.toList())
     }
 }

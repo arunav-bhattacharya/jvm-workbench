@@ -3,6 +3,7 @@ package workbench.flows.l06
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.retry
 import kotlinx.coroutines.flow.retryWhen
@@ -38,6 +39,15 @@ fun main() {
             .catch { e -> log("  gave up: ${e.message}"); emit("PHONE THE GROCER") }
             .toList()
         log("collector saw $r after $calls collections")
+        calls = 0
+        flow { calls++; emit("flour"); throw IOException("dropped") }
+            .retry(2) { it is IllegalStateException }.catch { }.toList()
+        log("retry(2) for IllegalStateException only, on an IOException: $calls collection")
+        calls = 0
+        val failure = runCatching {
+            flow { calls++; emit("flour") }.retry(2).collect { error("the pantry shelf broke") }
+        }.exceptionOrNull()
+        log("retry(2) when the collector throws: $calls collection, the caller saw ${failure!!::class.simpleName}: ${failure.message}")
         try { flow { emit(1) }.retry(0) } catch (e: IllegalArgumentException) { println("  retry(0): ${e.message}") }
     }
     runTest {

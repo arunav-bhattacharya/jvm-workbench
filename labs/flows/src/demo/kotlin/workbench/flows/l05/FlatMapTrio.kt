@@ -44,4 +44,15 @@ fun main() {
     timeline("flatMapMerge") { it.flatMapMerge { n -> dish(n) } }
     timeline("flatMapLatest") { it.flatMapLatest { n -> dish(n) } }
     timeline("buffer() then flatMapConcat") { it.buffer().flatMapConcat { n -> dish(n) } }
+    quickCheck()
+}
+
+// A second pair of flows: the outer flow emits and then waits 100 ms, three times. Each inner flow gives one value after 200 ms.
+private fun quickCheck() {
+    val outer = flow { for (n in 1..3) { emit(n); delay(100) } }
+    fun inner(n: Int) = flow { delay(200); emit(n) }
+    println("== emit, then delay(100), three times; each inner flow takes 200 ms")
+    runTest { outer.flatMapConcat { inner(it) }.collect { }; log("flatMapConcat: done") }
+    runTest { outer.buffer().flatMapConcat { inner(it) }.collect { }; log("buffer() then flatMapConcat: done") }
+    runTest { outer.flatMapMerge { inner(it) }.collect { }; log("flatMapMerge: done") }
 }

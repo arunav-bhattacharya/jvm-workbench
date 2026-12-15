@@ -10,7 +10,8 @@ import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 
 // Closest Java equivalent of the flaky-bakery pattern: Reactor's timeout, retryWhen(Retry.backoff) and
-// onErrorResume. Case B: the corner bakery always takes 1000 ms. Real time, so expect a few ms of drift.
+// onErrorResume. Cases B and E of the Kotlin demo: the corner bakery always takes 1000 ms; E adds a limit of 1 s on all calls.
+// Real time: the printed times change from run to run.
 public class FlakyBakeryJava {
     static long t0;
     static boolean quiet;
@@ -18,7 +19,7 @@ public class FlakyBakeryJava {
 
     static void log(String msg) {
         long ms = (System.nanoTime() - t0) / 1_000_000;
-        String line = String.format("%5d ms (about %4d)  %s", ms, Math.round(ms / 50.0) * 50, msg);
+        String line = String.format("%5d ms  %s", ms, msg);
         if (!quiet) System.out.println(line);
     }
 
@@ -42,19 +43,24 @@ public class FlakyBakeryJava {
 
     public static void main(String[] args) {
         quiet = true;
-        run();              // a silent first round loads the classes, so the timings below are clean
+        run(null);              // a silent first round loads the classes, so the timings below are clean
         quiet = false;
-        run();
+        System.out.println("== B: 300 ms for each call");
+        run(null);
+        System.out.println("== E: B again, with a limit of 1 s on all calls");
+        run(Duration.ofSeconds(1));
     }
 
-    static void run() {
+    static void run(Duration budget) {
         cornerCalls.set(0);
         t0 = System.nanoTime();
-        String loaf = corner()
+        Mono<String> calls = corner()
                 .timeout(Duration.ofMillis(300))                                                   // per attempt
-                .retryWhen(Retry.backoff(3, Duration.ofMillis(100)).jitter(0).filter(FlakyBakeryJava::transientError))
+                .retryWhen(Retry.backoff(3, Duration.ofMillis(100)).jitter(0).filter(FlakyBakeryJava::transientError));
+        if (budget != null) calls = calls.timeout(budget);
+        String loaf = calls
                 .onErrorResume(e -> Exceptions.isRetryExhausted(e) || transientError(e), e -> {
-                    log("    the corner bakery gave up: " + e.getMessage() + " (cause: " + e.getCause().getClass().getSimpleName() + ")");
+                    log("    the corner bakery gave up: " + e.getClass().getSimpleName() + ": " + e.getMessage());
                     return backup();
                 })
                 .block();

@@ -43,6 +43,15 @@ fun main() = runBlocking {
     yield()                  // give the collector a turn to print what it got
     j0.cancelAndJoin()
 
+    println("== 0b. the same, but wait for the registration first")
+    val probe0b = DemoProbe()
+    val j0b = launch { probe0b.events().collect { println("  got $it") } }
+    probe0b.awaitRegistered()
+    println("  fired with listeners=${probe0b.listeners.size}")
+    probe0b.fire(ProbeEvent(0, 61))
+    yield()
+    j0b.cancelAndJoin()
+
     println("== 1. callbackFlow without awaitClose")
     try { DemoProbe().eventsWithoutAwaitClose().collect { } }
     catch (e: IllegalStateException) { println("  ${e::class.qualifiedName}: ${e.message}") }

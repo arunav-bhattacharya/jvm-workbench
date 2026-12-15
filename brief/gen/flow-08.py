@@ -1,85 +1,55 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
+"""Lesson flow-08, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/flow-08.py
+
+Each number and each output in this lesson comes from a run of a lab demo on the test Mac (Apple M2 Max,
+12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, kotlinx.coroutines 1.11.0, Reactor 3.8.8). The runs are
+listed in brief/retrofit/flow-08.md. The scene of part 1 is in brief/gen/iso/flow-08.js.
+"""
+import json, pathlib, sys
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, figure, iso
+
 lab = "labs/flows/src"
 P = "kotlin/workbench/flows/l08"
 J = "java/workbench/flows/l08"
+DOC = "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/"
+SRC = "https://github.com/Kotlin/kotlinx.coroutines/blob/1.11.0/kotlinx-coroutines-core/common/src/flow/"
 read = lambda p: (ROOT / p).read_text()
-demo = lambda name: f"{lab}/demo/{P}/{name}"
-jdemo = lambda name: f"{lab}/demo/{J}/{name}"
-run = lambda cls, extra="": f"./gradlew :flows:demo -Pmain=workbench.flows.l08.{cls}{extra}"
+run = lambda cls: f"./gradlew :flows:demo -Pmain=workbench.flows.l08.{cls}"
+def demo(name, twin=True):
+    """A Kotlin demo Foo.kt (class FooKt) and its Java twin FooJava.java, read from the lab files."""
+    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{P}/{name}.kt"), "run": run(name + "Kt"),
+            "file": f"{lab}/demo/{P}/{name}.kt",
+            "alt": twin and {"lang": "java", "title": f"{name}Java.java", "src": read(f"{lab}/demo/{J}/{name}Java.java"),
+                    "run": run(name + "Java"), "file": f"{lab}/demo/{J}/{name}Java.java"}}
+def pair(kotlin, java):
+    """A Kotlin fence and its Java twin, side by side, as the validator expects."""
+    return f"```kotlin\n{kotlin}\n```\n\n```java\n{java}\n```"
 
+KDOC = "https://kotlinlang.org/api/kotlinx.coroutines/"
+TEST = "https://github.com/Kotlin/kotlinx.coroutines/blob/1.11.0/kotlinx-coroutines-test/README.md"
+TURBINE = "https://github.com/cashapp/turbine/blob/trunk/README.md"
+def tour():
+    """The two test classes of part 5: Turbine for Kotlin, StepVerifier for Java."""
+    k, j = f"{lab}/test/{P}/TurbineTourTest.kt", f"{lab}/test/{J}/StepVerifierTourTest.java"
+    cmd = "./gradlew :flows:test --tests 'workbench.flows.l08.%s'"
+    return {"lang": "kotlin", "title": "TurbineTourTest.kt", "src": read(k), "run": cmd % "TurbineTourTest", "file": k,
+            "alt": {"lang": "java", "title": "StepVerifierTourTest.java", "src": read(j), "run": cmd % "StepVerifierTourTest", "file": j}}
 
-def tryit(kt, java, extra_kt="", extra_java=""):
-    k, j = kt.replace(".kt", ""), java.replace(".java", "")
-    return {"lang": "kotlin", "title": kt, "src": read(demo(kt)), "run": run(k + "Kt", extra_kt), "file": demo(kt),
-            "alt": {"lang": "java", "title": java, "src": read(jdemo(java)), "run": run(j, extra_java), "file": jdemo(java)}}
-
-
-turbine_kt = f"{lab}/test/{P}/TurbineTourTest.kt"
-stepv_java = f"{lab}/test/{J}/StepVerifierTourTest.java"
-
-# ---- the figure: where runCurrent, advanceTimeBy and advanceUntilIdle stop ----
-def x(ms):
-    return round(130 + ms * 1.6, 1)
-
-
-ticks = ""
-for ms in (0, 100, 200, 300):
-    ticks += f'<line class="ln" x1="{x(ms)}" y1="146" x2="{x(ms)}" y2="154"/><text class="t-s t-m" x="{x(ms)}" y="168" text-anchor="middle">{ms}</text>'
-
-FIG = (
-    '<svg viewBox="0 0 700 262" role="img" aria-label="Timeline of the test scheduler in runTest. The test body has tasks due at 100 and 200 ms, '
-    'and backgroundScope has a poll due at 300 ms. advanceTimeBy(100) moves the clock to 100 but runs only the tasks due before 100. '
-    'runCurrent then runs the task due at 100. advanceUntilIdle runs on to 200 and stops there, because only background work is left, '
-    'so the poll at 300 never runs.">'
-    '<text class="t-s t-m" x="15" y="22">virtual time inside runTest (ms)</text>'
-    '<text class="t-s t-m" x="15" y="72">test body</text>'
-    '<text class="t-s t-m" x="15" y="122">background</text>'
-    f'<rect class="box-a" x="{x(100) - 45}" y="52" width="90" height="28" rx="8"/>'
-    f'<text class="t-s t-code" x="{x(100)}" y="71" text-anchor="middle">delay(100)</text>'
-    f'<rect class="box-a" x="{x(200) - 45}" y="52" width="90" height="28" rx="8"/>'
-    f'<text class="t-s t-code" x="{x(200)}" y="71" text-anchor="middle">delay(200)</text>'
-    f'<rect class="box-dim" x="{x(300) - 50}" y="102" width="100" height="28" rx="8"/>'
-    f'<text class="t-s t-code" x="{x(300)}" y="121" text-anchor="middle">poll at 300</text>'
-    '<line class="ln" x1="130" y1="150" x2="670" y2="150" marker-end="url(#arr)"/>'
-    + ticks +
-    f'<line class="ln-d" x1="{x(100)}" y1="44" x2="{x(100)}" y2="210"/>'
-    f'<rect class="box-b" x="{x(0)}" y="180" width="{x(100) - x(0)}" height="24" rx="8"/>'
-    f'<text class="t-s t-code" x="{x(50)}" y="196" text-anchor="middle">advanceTimeBy(100)</text>'
-    f'<rect class="box-b" x="{x(100)}" y="180" width="{x(200) - x(100)}" height="24" rx="8"/>'
-    f'<text class="t-s t-code" x="{x(150)}" y="196" text-anchor="middle">advanceUntilIdle()</text>'
-    f'<text class="t-s" x="{x(50)}" y="224" text-anchor="middle">clock at 100, task not run</text>'
-    f'<text class="t-s t-ok" x="{x(100)}" y="246" text-anchor="middle">runCurrent() runs the task at 100</text>'
-    f'<text class="t-s" x="{x(200)}" y="224" text-anchor="middle">stops at 200</text>'
-    f'<text class="t-s t-bad" x="{x(300)}" y="224" text-anchor="middle">poll at 300 never runs</text>'
-    '</svg>'
-)
-
-OPENING = """The old wireless oven probe from the coroutines track is still in the kitchen drawer. You push it into the roast, and it calls you. Its library has a **listener**: you register a function, and the probe calls it on its own thread (a worker that runs code) with every new reading, until you unregister it. Next door, the neighbour's kitchen runs on Reactor, a line of stations where each one asks the one before it for a number of items at a time. And before a big dinner, the house holds a rehearsal on a fake clock.
-
-A flow fits none of these. It waits to be collected, it hands values over by suspending, and its delays take real time. The easy trap is to wrap the probe in a few lines that work in a demo, and then lose readings, or leave the listener behind, in the first busy hour.
-
-Hot flows in depth shared values inside one program. In this lesson, we'll bridge the probe with `callbackFlow`, survive the burst it sends on connect, cross into Reactor and back, and rehearse it all on virtual time. Before we start, make a guess, and keep it in mind."""
-
-S1 = r"""Here is a first bridge from the probe's listener to a flow, a recipe card for values that a collector receives by calling `collect`. The caller starts collecting in a coroutine (a light piece of work that can pause without holding a thread), gives way once with `yield()`, a pause that lets other coroutines run, and then the probe fires a reading:
-
-```kotlin
-fun DemoProbe.events(): Flow<ProbeEvent> = callbackFlow {
+# ------------------------------------------------------------------ part 1
+K_BRIDGE = """fun DemoProbe.events(): Flow<ProbeEvent> = callbackFlow {
     val registration = register(object : ProbeEventListener {
-        override fun onEvent(event: ProbeEvent) { trySend(event) }   // on the probe's thread
-        override fun onError(error: Throwable) { close(error) }
-        override fun onClosed() { close() }
+        override fun onEvent(event: ProbeEvent) { trySend(event) }   // on the thread of the probe
+        override fun onError(error: Throwable) { close(error) }      // the flow fails
+        override fun onClosed() { close() }                          // the flow completes
     })
     awaitClose { registration.unregister() }
 }
 
 launch { probe.events().collect { println("got $it") } }
 yield()
-probe.fire(ProbeEvent(0, 61))   // fired with listeners=0
-```
-
-```java
-// Java equivalent: Flux.create runs its lambda inside subscribe(), so the listener is there at once
+probe.fire(ProbeEvent(0, 61))   // no listener is there"""
+J_BRIDGE = """// Java equivalent with Reactor: Flux.create runs its lambda in subscribe(), so the listener is there
 Flux<ProbeEvent> events = Flux.create(sink -> {
     ProbeRegistration registration = probe.register(new ProbeEventListener() {
         public void onEvent(ProbeEvent e) { sink.next(e); }
@@ -89,409 +59,451 @@ Flux<ProbeEvent> events = Flux.create(sink -> {
     sink.onDispose(registration::unregister);
 });
 events.subscribe(e -> System.out.println("got " + e));
-probe.fire(new ProbeEvent(0, 61));   // got ProbeEvent(seq=0, celsius=61)
-```
+probe.fire(new ProbeEvent(0, 61));   // got ProbeEvent(seq=0, celsius=61)"""
 
-**callbackFlow** is a flow builder for listener APIs. Its block registers a listener that drops each value into a channel, a queue between coroutines, and the collector takes the values out on the other side. The Kotlin reading is lost. `collect` on a `callbackFlow` starts a producer coroutine, and your block, with its `register` call, runs inside that coroutine only when it is first scheduled. `launch` and one `yield()` got the collector going, but not its producer. Reactor's `Flux.create` runs its lambda inside `subscribe()`, on the calling thread, so the Java version has no gap. In Kotlin, collecting does not mean registered. A test must wait for the registration, and real code must not count on it.
+S0 = """Some libraries call you. The oven probe of this lesson has a listener, and it calls `onEvent` for each reading. Here a `callbackFlow` makes a flow from that listener. The collector starts, gives one turn to other coroutines with `yield()`, and then the probe sends a reading. Does the collector get it?
 
-Picture the bridge as the hatch with a shelf from Context and threads, fitted to the probe. The probe's thread puts each reading on the shelf with `trySend`, which never waits. `send` would wait for room, so it is a suspend function, one that can pause its coroutine, and calling it from a plain listener method doesn't compile: "suspension functions can only be called within coroutine body". `awaitClose { }` is you standing at the hatch until you're told to leave, and then taking the hatch down. It suspends until the channel closes and runs its block in a `finally`, so the listener goes away whatever ended the flow: `take(2)`, a cancelled collector, `close(error)` from `onError` (the collector's `collect` throws that error), or `close()` from `onClosed` (the flow completes normally).
+""" + pair(K_BRIDGE, J_BRIDGE) + """
 
-Forget `awaitClose`, and the library sounds an alarm as soon as the block returns with the channel still open. It is quite insistent:
+No. `ProbeBridge` printed these lines on the test Mac (Apple M2 Max, 12 cores, JDK 25, kotlinx.coroutines 1.11.0):
 
 ```text
-java.lang.IllegalStateException: 'awaitClose { yourCallbackOrListener.cancel() }' should be used in the end of callbackFlow block.
-Otherwise, a callback/listener may leak in case of external cancellation.
-See callbackFlow API documentation for the details.
+fired with listeners=0
+[probe] registered (listeners=1)
 ```
 
-Reactor has no such check. A `Flux.create` without `onDispose` still has its listener registered after `take(1)` has finished, and nothing tells you. For your own coroutines feeding one flow, such as two thermometers that you `launch` yourself, use `channelFlow` from lesson 3 of this track: the same machinery without the check, and it completes when the block and all its children are done. For a callback that fires only once, use `suspendCancellableCoroutine`.
+Think of a hatch with a shelf between the probe and the collector. `collect` starts one more coroutine, and your block runs in that coroutine. The block opens the hatch with `register`. One `yield()` started the collector, but the second coroutine did not run yet. So the reading found no hatch. When the demo first waited for the registration, the collector got the reading.
 
-**Collecting is not registering. End every callbackFlow with awaitClose.**
+The bridge has three rules:
 
-Check yourself: the collector is cancelled while it waits for a reading. Which line of the bridge runs, and on which ending of the flow would it not run? The listener is now in place and goes away cleanly. The probe's first act on connect is to send everything it stored."""
+1. Put a value on the shelf with `trySend`. It never waits. `send` is a suspend function, and a plain listener method cannot call it.
+2. Call `close(error)` for a failure, and `close()` for the end.
+3. End the block with `awaitClose`. It waits until the flow ends, and then removes the listener.
 
-S2 = r"""The probe keeps its readings while nobody listens, and on connect it replays them in one burst, from its own thread, one callback after another. Fire 200 readings into a default `callbackFlow` while its collector waits in `receive()`, and 135 `trySend` calls fail. The other 65 got through: 64 onto the shelf (`Channel.BUFFERED`), and one handed straight to the receiver that was already waiting, before the shelf was touched. So a shelf of 64 takes 65 when someone is waiting at the hatch. Better to know that before a test counts it for you.
+The demo ended the flow in four ways: `take(2)`, a cancel, an error and a close. The probe printed `unregistered` each time.
 
-`trySend` returns a `ChannelResult` that says whether it worked. Ignore it, and the 135 failures are silent losses. After the channel is closed it fails too, with `isClosed=true`. The fix is a policy you choose on purpose. A `buffer(...)` or `conflate()` right after `callbackFlow { }` fuses into its one channel (the shelves snapping together from Buffering), so it changes that channel instead of adding a second one:
+Without `awaitClose`, the collector gets an `IllegalStateException`. Its text starts with `'awaitClose { yourCallbackOrListener.cancel() }' should be used in the end of callbackFlow block`. Reactor has no such check. After `take(1)` on a `Flux.create` with no `onDispose`, the probe still had one listener, and there was no message.
 
-| After `callbackFlow { }` | `trySend` failures | The collector got |
-|---|---|---|
-| nothing (64, `SUSPEND`) | 135 | 65 accepted |
-| `.buffer(Channel.UNLIMITED)` | 0 | all 200 |
-| `.conflate()` | 0 | `[0, 199]`: the first went to the waiting receiver, the last stayed in the one spot |
-| `.buffer(10, DROP_OLDEST)` | 0 | `[0, 190, 191, ..., 199]` |
+For a callback that comes only one time, use `suspendCancellableCoroutine`. For two coroutines of your own that feed one flow, use `channelFlow`.
 
-```kotlin
-fun FakeProbe.readings(): Flow<ProbeReading> = callbackFlow { /* register, trySend, awaitClose */ }
-    .buffer(500)   // fused: the bridge's own channel now holds the 500 stored readings
-```
+Next action: do the box below, and write the first two `[probe]` lines before you run the demo."""
+ISO0 = iso("flow-08", "hatch")
+FIG0 = figure("Each reading goes through the hatch, and the hatch opens later than `collect` starts",
+              "The way of one reading after the registration. The waiter at the hatch is the listener of the `callbackFlow`.",
+              ISO0["svg"], ISO0["phone"],
+              "From `ProbeBridge`: a reading before the registration went nowhere. After the registration, the collector got it.",
+              legend=ISO0["legend"])
 
-```java
-// Java equivalent: Flux.create buffers without limit by default (OverflowStrategy.BUFFER);
-// onBackpressureBuffer(500) caps it and fails with an overflow error past 500
+# ------------------------------------------------------------------ part 2
+K_BURST = """fun FakeProbe.readings(): Flow<ProbeReading> = callbackFlow { /* register, trySend, awaitClose */ }
+    .buffer(500)   // the same channel, now with 500 places"""
+J_BURST = """// Java equivalent with Reactor: Flux.create has a buffer with no limit, so set one
 Flux<ProbeReading> readings = Flux.create(sink -> { /* register, sink.next, onDispose */ })
-    .onBackpressureBuffer(500);
-```
+    .onBackpressureBuffer(500);"""
 
-`trySendBlocking(e)` looks like the safe version. It is `trySend` with a fallback of `runBlocking { send(e) }`, so when the shelf is full it blocks the probe's own thread until there is room. With the probe's thread pushing 200 readings and a collector that takes 2 ms each, `trySend` let the thread finish in about 1 ms and lost 135, while `trySendBlocking` lost none and held the probe's thread for about 340 ms. (That run uses the real clock, so your numbers will differ.) Use it only when the library runs your callback on a worker thread of its own, and making that thread wait is how you slow it down. Pick `UNLIMITED` only when the producer is known to stop. For a feed where only the latest value matters, `conflate()` drops readings in a way you can explain.
+S1 = """`trySend` does not wait, so it can fail. The channel of a `callbackFlow` has 64 places. The probe keeps its old readings, and sends all of them at once when you connect. `ProbeBurst` sent 200 readings to a collector that waited for the first one. How many came through?
 
-**A failed trySend is a lost reading. Size the shelf for the burst, or choose what to drop.**
+65. One reading went directly to the waiting collector, and 64 filled the places. The other 135 calls of `trySend` returned a failure, and nobody read that result.
 
-Check yourself: what does the collector get from the same burst after `.buffer(10, DROP_LATEST)`? The probe now feeds a flow without losing anything. The neighbour wants the readings too, and her kitchen speaks Reactor."""
+So select the buffer yourself. A `buffer` or a `conflate` directly after `callbackFlow` changes its one channel:
 
-S3 = r"""Reactor follows **Reactive Streams**, a small standard set of Java interfaces for streams, and it makes the subscriber say how much it can take, with `request(n)`. That number is called **demand**. A Flow has no such call: it suspends. The bridges in the kotlinx-coroutines-reactive and kotlinx-coroutines-reactor modules translate one into the other.
+| After `callbackFlow { }` | Failures | The collector got |
+|---|---|---|
+| nothing | 135 | 65 readings |
+| `.buffer(Channel.UNLIMITED)` | 0 | 200 readings |
+| `.conflate()` | 0 | 0 and 199 |
+| `.buffer(10, DROP_OLDEST)` | 0 | 0, and 190 to 199 |
+| `.buffer(10, DROP_LATEST)` | 0 | 0 to 10 |
 
-`Publisher.asFlow()` works like a diner with an order pad, sitting at the end of the neighbour's line of stations. It orders 64, eats them, and orders 64 more after every 64 it has passed on. (A `Flux` is a `Publisher`, so `flux.asFlow()` is this same function.) The items wait in a channel of that size, and `buffer` sets the size of the order:
+The last three rows also lose readings, but `trySend` reports no failure. You made that selection, so you know which ones are lost.
 
-| Flow side | Requests sent to a 300-item `Flux` |
-|---|---|
-| `asFlow()` | 64 after 0, 64, 128, 192 and 256 |
-| `asFlow().buffer(10)` | 10 every 10 |
-| `asFlow().buffer(0)` | 1 every 1 |
-| `asFlow().conflate()` or `.buffer(UNLIMITED)` | `Long.MAX_VALUE`, once |
-| `asFlow().take(3)` | 64, then cancel: the 61 extra already in the channel are thrown away |
+""" + pair(K_BURST, J_BURST) + """
 
-That is a refill in batches. Reactor's own operators top up earlier: `publishOn` asked a Flow-backed Flux for 256 and then 192 at a time, and `limitRate(10)` for 10 and then 8.
+`trySendBlocking` looks like a safe form. With a full channel, it holds the thread of the probe until there is a place. In the demo, a thread of the probe sent 200 readings, and the collector needed 2 ms for each one. With `trySend`, the thread ended in less than 1 ms, and 135 readings were lost. With `trySendBlocking`, no reading was lost, and the thread was blocked for 339 to 351 ms. That run uses real time, so your numbers are different.
 
-`Flow.asFlux()` and `asPublisher()` go the other way. Nothing runs until the first `request(n)`. Then each `emit` calls `onNext` right there, inside `emit`, and counts the demand down. When it reaches 0, the flow suspends inside that `emit`, and a later `request` resumes it. After `request(2)` the subscriber had `[1, 2]`, and `emit` had returned only for 1: the flow was parked inside `emit(2)`. Cancelling the subscription cancels the flow's coroutine, so a `callbackFlow` underneath runs its `awaitClose`.
+Use `trySendBlocking` only if the library calls you on a thread that can wait. Use `UNLIMITED` only if the source stops.
 
-Two details bite in real programs. The bridge runs the flow on `Dispatchers.Unconfined` unless you pass a dispatcher (the part that picks the thread a coroutine runs on), so the flow and every Reactor operator after it run on whichever thread resumed it: the subscriber's thread at first, `kotlinx.coroutines.DefaultExecutor` after a `delay`, and the probe's own thread under a probe bridge. Pass `asFlux(dispatcher)`, or add `publishOn` before anything slow downstream. And Reactor's `Context`, a small map of values that travels with a subscription, crosses in both directions. Through `asFlux()`, a table number written with `contextWrite` was visible inside the flow as a `ReactorContext` element. The other way, a `ReactorContext` in the coroutine reaches a publisher collected with `asFlow()` only when kotlinx-coroutines-reactor is on the classpath, the list of libraries the program can see, because that module supplies the piece that injects it, found with `ServiceLoader`.
+Next action: do the box below, and write the five results before you run the demo."""
 
-Java can't call `Flow.collect`, which it sees as `Object collect(FlowCollector, Continuation)`. Give Java a face built in Kotlin:
+def burst(wide):
+    label = ("The number of readings that the collector got from a burst of 200. Default buffer of 64: 65. buffer(UNLIMITED): 200. "
+             "conflate: 2. buffer(10, DROP_OLDEST): 11.")
+    rows = [("default, 64 places", 65, "65", "stone"), ("buffer(UNLIMITED)", 200, "200", "mint"), ("conflate()", 2, "2", "sky"),
+            ("buffer(10, DROP_OLDEST)", 11, "11", "sky")]
+    return bars(rows, 200, label, accent=0, wide=wide)
 
-```kotlin
-class ProbeApi(private val probe: FakeProbe) {
+FIG1 = figure("A default callbackFlow kept 65 of 200 readings: 64 places, and one for the waiting collector",
+              "The readings that the collector got from a burst of 200, for four buffers.",
+              burst(True), burst(False),
+              "From `ProbeBurst`, part 1, the same in three runs on the test Mac. Only the first row has failures of `trySend`.")
+
+# ------------------------------------------------------------------ part 3
+K_FACE = """class ProbeApi(private val probe: FakeProbe) {
     fun readings(): Flow<ProbeReading> = probe.readings()          // for Kotlin callers
-    fun readingsFlux(): Flux<ProbeReading> = readings().asFlux()   // for Java and Reactor callers
-}
-```
+    fun readingsFlux(): Flux<ProbeReading> = readings().asFlux()   // for Java callers
+}"""
+J_FACE = """// The Java caller sees only Reactor types
+List<ProbeReading> firstTwo = new ProbeApi(probe).readingsFlux().take(2).collectList().block();"""
 
-```java
-// Java caller: only Reactor types, no Flow and no Continuation
-List<ProbeReading> firstTwo = new ProbeApi(probe).readingsFlux().take(2).collectList().block();
-```
+S2 = """Java code cannot call `collect` of a flow, because `collect` is a suspend function. Give Java a `Flux`, and not a `Flow`:
 
-For a single result, a `CompletableFuture` built with `scope.future { }` is the better face, as lesson 11 of the coroutines track showed.
+""" + pair(K_FACE, J_FACE) + """
 
-**Give Java a Flux or a future, never a Flow.**
+The two libraries slow a source in different ways. A Reactor subscriber says how many items it can take, with `request(n)`. That number is the **demand**. A flow has no such call: it suspends. Two functions change one into the other.
 
-Check yourself: how many requests does `asFlow().buffer(10)` send to a 300-item `Flux`, and why one more than 30? Every bridge in this lesson has a timing story, and testing timing on a real clock is slow and flaky. So the house rehearses."""
+`asFlux()` gives a flow to Reactor. Nothing runs before the first request. In `ReactorDemand`, the probe had 0 listeners after `subscribe`, and 1 after `request(2)`.
 
-S4 = r"""`runTest` is the rehearsal dinner from lesson 10 of the coroutines track. It replaces the clock with a scheduler that jumps from one due task to the next, so a `delay` takes no real time: that fake clock is **virtual time**. Three calls move it along, and each one stops in a different place:
+Each `emit` calls the subscriber, and uses one unit of the demand. At 0, the flow waits in `emit`. After `request(2)`, the subscriber had 1 and 2, but only `emit(1)` had a return. A cancel of the subscription removed the listener.
 
-- `runCurrent()` runs everything that is due now.
-- `advanceTimeBy(n)` runs ahead up to, but not including, `now + n`. With tasks due at 100 and 200, `advanceTimeBy(100)` leaves the clock at 100 with `fired=[]`. Only `runCurrent()` then runs the task at 100.
-- `advanceUntilIdle()` runs ahead until only background work is left. With nothing but a poller in `backgroundScope`, it leaves `t=0 polls=0`, while `advanceTimeBy(5000)` plus `runCurrent()` gives `t=5000 polls=5`.
+`asFlow()` gives a `Flux` to Kotlin. It asks for items in groups, and the `buffer` after it sets the size of a group. The source here has 300 items:
 
-`backgroundScope` is a scope inside `runTest` for coroutines that never end on their own; they are cancelled when the test body ends. A test that collects a hot flow there should drive the clock with `advanceTimeBy(...)` and `runCurrent()`, as this track's labs do. Reactor's virtual clock puts the edge elsewhere:
+| Kotlin side | Requests to the `Flux` |
+|---|---|
+| `asFlow()` | 64, and 64 more after each 64 items |
+| `asFlow().buffer(10)` | 10 each time, 31 in all |
+| `asFlow().conflate()` | one time, with no limit |
+| `asFlow().take(3)` | 64, and then a cancel |
 
-```kotlin
-@Test
-fun `the task due at 100 needs runCurrent`() = runTest {
+Look at the thread also. `asFlux()` with no argument runs the flow on the thread that calls it or wakes it. The demo printed `main` before a `delay`, and `kotlinx.coroutines.DefaultExecutor` after it.
+
+With the probe, the subscriber ran on the thread of the probe, `probe-io`. So a slow subscriber holds the probe. Use `asFlux(Dispatchers.IO)`, or `publishOn` in Reactor. With `Dispatchers.IO`, the two lines were from a worker thread.
+
+The `Context` of Reactor also comes through. The flow read `table-7` from `contextWrite` in its `ReactorContext`.
+
+Next action: do the box below, and write the two lines of part 2 before you run the demo."""
+
+def demand(wide):
+    label = ("After request(2): emit(1) returned, emit(2) waits, and emit(3) did not start. The subscriber has the items 1 and 2.")
+    if wide:
+        s = Svg(700, 122, label)
+        s.text(10, 37, "The flow", "lbl", "start"); s.text(10, 91, "The subscriber has", "lbl", "start")
+        for x, t, c, hue in ((188, "emit(1)", "returned", "sky"), (358, "emit(2)", "waits for a request", "acc"), (528, "emit(3)", "not started", "stone")):
+            s.card(x, 10, 160, 44, t, hue, sub=c)
+        for x, t in ((188, "1"), (358, "2")): s.card(x, 64, 160, 44, t, "mint")
+        s.text(608, 91, "demand: 0", "cap sm")
+        return s.svg()
+    s = Svg(340, 160, label)
+    s.text(10, 16, "The flow", "lbl", "start"); s.text(10, 98, "The subscriber has", "lbl", "start")
+    for x, t, c, hue in ((10, "emit(1)", "returned", "sky"), (120, "emit(2)", "waits", "acc"), (230, "emit(3)", "not started", "stone")):
+        s.card(x, 24, 100, 44, t, hue, sub=c)
+    for x, t in ((10, "1"), (120, "2")): s.card(x, 106, 100, 44, t, "mint")
+    s.text(280, 132, "demand: 0", "cap sm")
+    return s.svg()
+
+FIG2 = figure("After request(2), the subscriber has 1 and 2, and the flow waits in emit(2)",
+              "The calls of `emit` in the flow, and the items of a Reactor subscriber that asked for two.",
+              demand(True), demand(False),
+              "From part 2 of `ReactorDemand`, the same in three runs on the test Mac. `request(3)` then woke the flow.")
+
+# ------------------------------------------------------------------ part 4
+K_CLOCK = """@Test
+fun `the task at 100 needs runCurrent`() = runTest {
     val fired = mutableListOf<Long>()
     launch { delay(100); fired += currentTime }
     advanceTimeBy(100)
-    assertThat(fired).isEmpty()               // runs only what is due BEFORE now + 100
+    assertThat(fired).isEmpty()
     runCurrent()
-    assertThat(fired).containsExactly(100L)   // runs what is due now
-}
-```
-
-```java
-// Java equivalent: Reactor's VirtualTimeScheduler includes the end point
+    assertThat(fired).containsExactly(100L)
+}"""
+J_CLOCK = """// Java equivalent with reactor-test: this clock includes the end point
 @Test
-void taskDueAt100RunsWithAdvanceTimeBy() {
-    VirtualTimeScheduler clock = VirtualTimeScheduler.create();
-    List<Long> fired = new ArrayList<>();
-    clock.schedule(() -> fired.add(100L), 100, TimeUnit.MILLISECONDS);
-    clock.advanceTimeBy(Duration.ofMillis(100));
-    assertThat(fired).containsExactly(100L);  // already ran, no extra step
-}
-```
+void theTaskAtTenSecondsRuns() {
+    StepVerifier.withVirtualTime(() -> Mono.delay(Duration.ofSeconds(10)).map(tick -> "late"))
+        .expectSubscription()
+        .thenAwait(Duration.ofSeconds(10))
+        .expectNext("late")
+        .expectComplete()
+        .verify(Duration.ofSeconds(1));
+}"""
 
-The test dispatcher decides what a StateFlow collector sees. A dish tracker's `cookAndServe()` sets COOKING and then SERVED, with no suspension between them. A collector on the default `StandardTestDispatcher` runs only when the test lets the clock move, so it saw `[ORDERED, SERVED]`. One launched with `UnconfinedTestDispatcher(testScheduler)`, which runs a coroutine at once, inside the call that wakes it, saw all three. That dispatcher is experimental. A real collector on `Dispatchers.Default`, which runs coroutines on real threads, can see either. So the Unconfined test shows the most a collector can see, and the Standard one shows the menu board skipping a value. Assert on the final state and on the changes that matter. If every change matters, the type shouldn't be a StateFlow.
+S3 = """A test of a flow with real waits is slow. `runTest` has a clock of its own, **virtual time**. The clock goes directly to the next task, so a `delay` takes no real time. Three calls move that clock, and each one stops at a different point. `TestClock` has one task at 100 ms and one at 200 ms:
 
-Two failures come with exact messages. `async { status.take(3).toList() }` waits for a third value that the board skipped, and with `runTest(timeout = 500.milliseconds)` it ends in `UncompletedCoroutinesError: After waiting for 500ms, the test body did not run to completion`. (The default timeout is 60 s, and the 20 s JUnit timeout in these labs fires first.) A hot flow collected in the test scope itself, or `stateIn(this, WhileSubscribed(), 0)`, fails with `there were active child jobs`, followed by the advice to use `TestScope.backgroundScope`.
+| Call | Clock | Tasks that ran |
+|---|---|---|
+| `advanceTimeBy(100)` | 100 | none |
+| then `runCurrent()` | 100 | 100 |
+| then `advanceUntilIdle()` | 200 | 100, 200 |
 
-**advanceTimeBy(n) stops just before n. Follow it with runCurrent().**
+`advanceTimeBy(100)` runs each task before 100, and not the task at 100. With `advanceTimeBy(101)`, the task ran. So write `runCurrent()` after `advanceTimeBy(n)`. The clock of Reactor includes the end point:
 
-Check yourself: change `advanceTimeBy(100)` to `advanceTimeBy(101)` in the first part of the Try it. What does its first line print? Driving the clock by hand is precise and a little tedious. A library can read the flow for you, and its one blind spot is worth knowing."""
+""" + pair(K_CLOCK, J_CLOCK) + """
 
-S5 = r"""**Turbine** 1.2.1 (`app.cash.turbine`, a test dependency of this lab module) is a test library that turns a flow into a list of events you read one by one:
+`advanceUntilIdle()` does not wait for `backgroundScope`. That scope is for a coroutine with no end, and `runTest` cancels it when the test ends. With only a thermometer in that scope, `advanceUntilIdle()` stopped at 0 with 0 readings. `advanceTimeBy(5_000)` and `runCurrent()` gave 5 readings. Use those two calls for a hot flow.
 
-```kotlin
-probe.readings().test {          // collects before the block runs: the listener is registered
+The coroutine of a test waits for its turn. That is also the repair for the reading of part 1. Start the collector, call `runCurrent()` for the registration, and then send the reading.
+
+Two mistakes end in an `UncompletedCoroutinesError`:
+
+- A wait for a value that cannot come. `take(3)` waited for a third value of a `StateFlow` that gave only two. The text was `After waiting for 500ms, the test body did not run to completion`.
+- A sharing coroutine in the scope of the test. `stateIn(this, WhileSubscribed(), 0)` never ends. The text was `there were active child jobs`, and it named `TestScope.backgroundScope` as the correct scope.
+
+The demo sets a timeout of 500 ms, in real time. The documentation gives 60 seconds as the default.
+
+Next action: do the box below, and write the four lines of part 1 before you run the demo."""
+
+def clock(wide):
+    label = ("One time scale with a task at 100 ms and a task at 200 ms. advanceTimeBy(100) goes from 0 to 100 and runs no task. "
+             "runCurrent at 100 runs the task at 100. advanceUntilIdle goes from 100 to 200 and runs the task at 200.")
+    W, x0, x1 = (700, 170, 560) if wide else (340, 16, 250)
+    x = lambda t: x0 + (x1 - x0) * t / 200
+    step, top = (40, 8) if wide else (52, 22)
+    rows = (("advanceTimeBy(100)", 0, 100, "no task", "acc"), ("runCurrent()", 100, 100, "task at 100", "sky"), ("advanceUntilIdle()", 100, 200, "task at 200", "sky"))
+    s = Svg(W, top + step * 3 + (22 if wide else 14), label)
+    for i, (name, a, b, ran, hue) in enumerate(rows):
+        y = top + i * step
+        s.text(10 if wide else x0, y + 19 if wide else y - 6, name, "lbl", "start")
+        s.line(x(0), y + 14, x(200), y + 14, "axis")
+        if a == b: s.rect(x(a) - 5, y + 1, 10, 26, "card " + hue, rx=4)
+        else: s.rect(x(a), y + 1, x(b) - x(a) - 3, 26, "card " + hue, rx=4)
+        s.text(W - 10, y + 19, ran, "cap sm", "end")
+    for t in (0, 100, 200): s.text(x(t), top + step * 3 + (8 if wide else 2), "0" if t == 0 else f"{t} ms", "cap sm mute")
+    return s.svg()
+
+FIG3 = figure("advanceTimeBy(100) stops at 100 and does not run the task at 100",
+              "Three calls in sequence on the virtual clock, and the task that each one ran.",
+              clock(True), clock(False),
+              "From part 1 of `TestClock`, the same in three runs on the test Mac.")
+
+# ------------------------------------------------------------------ part 5
+K_TURB = """probe.readings().test {                    // the listener is registered before the block runs
     probe.fire(first)
     assertThat(awaitItem()).isEqualTo(first)
     probe.fail(IOException("probe connection lost"))
     assertThat(awaitError()).hasMessage("probe connection lost")
-}
-```
-
-```java
-// Java equivalent: StepVerifier subscribes, then runs each step in order
+}"""
+J_TURB = """// Java equivalent: StepVerifier subscribes, and then runs each step in sequence
 StepVerifier.create(api.readingsFlux())
     .then(() -> probe.fire(first))
     .expectNext(first)
     .then(() -> probe.fail(new IOException("probe connection lost")))
     .expectErrorMessage("probe connection lost")
-    .verify(Duration.ofSeconds(5));
-```
+    .verify(Duration.ofSeconds(5));"""
 
-Picture the rehearsal's note-taker. `test { }` runs the flow up to its first suspension before your block starts, so a SharedFlow is subscribed and a `callbackFlow` listener is registered by then, which removes the race from the first section. Every event goes into her notebook, an unlimited channel, in order. You read it with `awaitItem()`, `awaitComplete()` and `awaitError()`, which hands you the error as an event instead of throwing it. An event you never read fails the test with `Unconsumed events found`, unless you end with `cancelAndIgnoreRemainingEvents()`. If no new event arrives within 3 s of real time, the test fails with `No value produced in 3s`. The flow's own `delay` calls stay virtual inside `runTest`; only Turbine's wait is real. To follow two flows at once, call `testIn(backgroundScope)` inside `turbineScope { }`. Outside it, `testIn` compiles and then fails at run time with `Turbine can only collect flows within a TurbineContext`.
+S4 = """Turbine is a library for tests of flows. It collects the flow, writes each event in a list, and you read the list one event at a time:
 
-The note-taker hears everything, and that is her blind spot. Turbine collects on `UnconfinedTestDispatcher`, so it takes each value the instant it is sent. It saw COOKING, which the Standard collector of the last section never got. It also took all 500 readings of a burst through a 64-spot `callbackFlow`, where a Standard collector got 65. She never misses a word, which makes her a poor witness to what a slower listener would miss.
+""" + pair(K_TURB, J_TURB) + """
 
-So use Turbine to check what a flow emits and in what order. Don't use it to test skipped values, buffer sizes or a slow collector. For those, collect with a Standard collector in `backgroundScope` and drive the clock yourself, as the lab's burst test does. And on a SharedFlow with no replay, a value emitted before `test { }` starts is gone, so the test fails with `No value produced`.
+`test { }` starts the collection before your block runs. So the listener is there, and the problem of part 1 is gone. The eight tests of `TurbineTourTest` show the rules:
 
-**Turbine shows what a flow says, not what a slow listener hears. Test buffers with a Standard collector.**
+- An event that you do not read fails the test with `Unconsumed events found`.
+- An error is an event: `awaitError()` returns it, and does not throw it.
+- A wait of the flow is virtual, and the timeout of Turbine is real. A `delay` of 10 s passed with a timeout of 200 ms.
+- A value of a `SharedFlow` before `test { }` is lost. The test failed with `No value produced in 500ms`.
 
-Check yourself: which test in the lab would still pass with a 64-spot buffer if you rewrote it with Turbine, and why? Every bridge in this lesson sits on top of something that waits: a probe's thread, a Reactor line, a clock. Underneath them all is the place where waiting really happens."""
+But Turbine takes each value at once. It is a writer who never misses a word. A real collector can be slow, and Turbine does not show that:
 
-CLOSING = """We started with an old probe that calls you, a neighbour who speaks Reactor, and a rehearsal on a fake clock. `callbackFlow` fits a hatch to the probe: `trySend` fills a shelf sized for the burst, and `awaitClose` takes the listener down. `asFlow` and `asFlux` turn `request(n)` into suspension and back, and `runTest` and Turbine rehearse it all.
+| Test | Turbine got | A standard collector got |
+|---|---|---|
+| A `StateFlow` with two writes in sequence | ORDERED, COOKING, SERVED | ORDERED, SERVED |
+| A burst of 500 through 64 places | 500 readings | 65 readings |
 
-Now search your own code for `callbackFlow`, and check two lines in each: the `awaitClose`, and what happens to a failed `trySend`.
+The cause is the dispatcher, the part that selects when a coroutine runs. Turbine uses `UnconfinedTestDispatcher`, which runs the collector inside the call that wakes it. The default of `runTest` is `StandardTestDispatcher`. There, the collector waits for `runCurrent()`.
 
-That ends the Flow track. Next, we'll go underneath, to the sockets where all this waiting happens. Why does a server with one thread per client run out of threads long before it runs out of work?"""
+So use Turbine for the values of a flow and their sequence. Use a standard collector in `backgroundScope` for a lost value or a full buffer. In the first row, the `StateFlow` has only one place, so a collector that waits gets only the last value.
 
+Next action: do the box below, and then find the test of the lab that does not use Turbine."""
+
+def two(wide):
+    label = ("A StateFlow got ORDERED, COOKING and SERVED. Turbine got the three values. A standard collector got ORDERED and SERVED, and not COOKING.")
+    vals = ("ORDERED", "COOKING", "SERVED")
+    if wide:
+        s = Svg(700, 122, label)
+        for y, name in ((10, "Turbine got"), (64, "A standard collector got")): s.text(10, y + 27, name, "lbl", "start")
+        for x, t in zip((220, 380, 540), vals):
+            s.card(x, 10, 150, 44, t, "acc" if t == "COOKING" else "mint")
+            if t != "COOKING": s.card(x, 64, 150, 44, t, "sky")
+        s.text(455, 91, "not seen", "cap sm")
+        return s.svg()
+    s = Svg(340, 160, label)
+    for y, name in ((24, "Turbine got"), (106, "A standard collector got")): s.text(10, y - 8, name, "lbl", "start")
+    for x, t in zip((10, 120, 230), vals):
+        s.card(x, 24, 100, 44, t, "acc" if t == "COOKING" else "mint")
+        if t != "COOKING": s.card(x, 106, 100, 44, t, "sky")
+    s.text(170, 132, "not seen", "cap sm")
+    return s.svg()
+
+FIG4 = figure("Turbine got COOKING, and a standard collector of the same flow did not",
+              "The code wrote COOKING and then SERVED with no wait between them.",
+              two(True), two(False),
+              "From test 4 of `TurbineTourTest` and part 3 of `TestClock`, the same in three runs on the test Mac.")
+
+# ------------------------------------------------------------------ record
 L = {
  "id": "flow-08",
+ "format": 2,
  "title": "Bridges and tests: callbackFlow, Reactor and runTest",
- "minutes": 40,
- "goal": "By the end you can wrap a listener API in callbackFlow without leaking the listener or losing values, predict how Reactor demand and Flow suspension map onto each other, give Java callers a Flux, and test flows on virtual time knowing what runCurrent, advanceTimeBy, advanceUntilIdle and Turbine show and hide.",
- "opening": OPENING,
+ "minutes": 75,
+ "goal": "By the end, you can make a flow from a listener, remove the listener at the end, and lose no reading in a burst. You can give the flow to Java as a `Flux`. You can test a flow on virtual time, and select Turbine or a standard collector for each test.",
+ "before": [
+  {"id": "flow-03", "idea": "`channelFlow` runs your block in its own coroutine, with a channel between it and the collector."},
+  {"id": "flow-04", "idea": "A `buffer` directly after such a flow changes its one channel. The default has 64 places."},
+  {"id": "co-10", "idea": "`runTest` runs coroutines on a virtual clock, so a `delay` takes no real time."}
+ ],
  "warmup": {
-  "q": "A test runs `backgroundScope.launch { probe.readings().collect { got += it } }`, where `readings()` is a correct `callbackFlow` that registers a listener, and on the very next line calls `probe.fire(reading)`. Then it calls `runCurrent()`. What is in `got`?",
-  "options": ["`[reading]`: `launch` started the collection", "Nothing: the listener wasn't registered when the reading fired", "`[reading]` twice, once per dispatch", "It throws `IllegalStateException`"],
+  "q": "A test runs `backgroundScope.launch { probe.readings().collect { got += it } }`. `readings()` is a correct `callbackFlow`. The next line is `probe.fire(reading)`, and then comes `runCurrent()`. What is in `got`?",
+  "options": ["`[reading]`, because `launch` started the collection", "Nothing: the listener came after the reading", "`[reading]` two times, one for each turn", "Nothing, because `collect` throws an exception"],
   "answer": 1,
-  "why": "On the default `StandardTestDispatcher`, `launch` only queues the collector. The `callbackFlow` block that calls `register` runs in a producer coroutine when the scheduler next runs, which is at `runCurrent()`, after the fire. The reading found no listener and went nowhere. Real code has the same gap."
+  "why": "In `runTest`, `launch` puts the collector in a queue. The block with `register` runs at `runCurrent()`, after the reading. `ProbeBridge` shows the same gap with no test library: `fired with listeners=0`, and then `registered`."
  },
  "sections": [
-  {
-   "h": "A callbackFlow is a hatch between the probe and your flow",
-   "body": S1,
-   "try": {
-    "title": "Bridge the probe five ways",
-    "minutes": 5,
-    "steps": [
-     "Read `ProbeBridge.kt`. For parts 0 to 5, predict each `[probe]` line and what the collector gets.",
-     "Run it, then run the Java twin, which bridges the same probe with `Flux.create`.",
-     "In part 0, replace the first `yield()` with `probe0.awaitRegistered()` and run again. Predict first."
-    ],
-    "code": tryit("ProbeBridge.kt", "ProbeBridgeJava.java"),
-    "expect": "Part 0 prints `fired with listeners=0`, and `registered` only after it, so the collector gets nothing. Part 1 throws the `IllegalStateException` above, right after `registered`. Parts 2 to 4 each print `unregistered`: after `take(2)` with the first two readings, before the collector catches `IOException: probe connection lost`, and when the flow completes with the last reading. Part 5 shows `trySend` on a closed channel: `isSuccess=false isClosed=true`. With `awaitRegistered()`, part 0 prints `registered`, then `fired with listeners=1` and `got ProbeEvent(seq=0, celsius=61)`. The Java twin registers inside `subscribe()`, so its part 0 gets the reading at once, and its part 1 still has `listeners=1` after `take(1)`, with no error at all."
-   },
-   "refs": [
-    {"title": "callbackFlow (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/callback-flow.html", "kind": "docs"},
-    {"title": "awaitClose (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.channels/await-close.html", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "A burst of 200 on connect: 64 spots and one waiting hand",
-   "body": S2,
-   "try": {
-    "title": "Count what a burst leaves behind",
-    "minutes": 4,
-    "steps": [
-     "Read `ProbeBurst.kt`. For each of the four buffers in part 1, predict the `trySend` failures and what the collector gets.",
-     "Run it. Part 2 runs on real threads, so its numbers change from run to run.",
-     "Run the Java twin. Which Reactor overflow strategy behaves like `conflate()`, and what does Reactor do by default?"
-    ],
-    "code": tryit("ProbeBurst.kt", "ProbeBurstJava.java"),
-    "expect": "Part 1 matches the table: 135 failures with 64 collected before `take(64)` cancels, then 0 failures and 200, then `[0, 199]`, then `[0, 190, ..., 199]`. In part 2, `trySend` lets the probe's thread finish almost at once with about 135 failures, and the collector receives about 65. `trySendBlocking` holds the probe's thread for about 300 ms or more and loses nothing. In the Java twin, `BUFFER`, the default, keeps all 200 because it has no limit; `LATEST` gives `[0, 199]`, the same as `conflate()`; `DROP` keeps only `[0]`; and `ERROR` delivers reading 0 and then fails with `OverflowException`."
-   },
-   "refs": [
-    {"title": "trySendBlocking (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.channels/try-send-blocking.html", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "Across the Reactor bridge, demand becomes suspension",
-   "body": S3,
-   "try": {
-    "title": "Watch request(n) cross the bridge",
-    "minutes": 5,
-    "steps": [
-     "Read `ReactorDemand.kt`. Predict the request lines in part 1 and the two lines of part 2.",
-     "Run it. Then run the Java twin, which consumes the same Kotlin flows through `PlateFaces` and sees only Reactor types.",
-     "In part 3, change `asFlux()` to `asFlux(Dispatchers.IO)` (import `kotlinx.coroutines.Dispatchers`) and predict the thread names."
-    ],
-    "code": tryit("ReactorDemand.kt", "ReactorDemandJava.java"),
-    "expect": "Part 1 matches the table, and `buffer(10)` sends 31 requests, the last one after the Flux has already finished. Part 2: after `request(2)` the subscriber has `[1, 2]` while `emit` has returned only for `[1]`; after `request(3)` it is `[1, 2, 3, 4, 5]` and `[1, 2, 3, 4]`. Part 3: `main` before the delay and `kotlinx.coroutines.DefaultExecutor` after it, for the flow and for `onNext` alike. With `Dispatchers.IO` both lines name a `DefaultDispatcher-worker` thread. Part 4: `table-7` with `contextWrite` and `no ReactorContext` without it. The Java twin shows Reactor's own demand on a Flow-backed Flux: `blockLast()` asks for `MAX`, `limitRate(10)` for 10 and then 8 at a time, `publishOn` and `flatMap` for 256 and then 192. It prints the same two lines for `request(2)` and `request(3)`."
-   },
-   "refs": [
-    {"title": "Publisher.asFlow (kotlinx-coroutines-reactive API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-reactive/kotlinx.coroutines.reactive/as-flow.html", "kind": "docs"},
-    {"title": "Flow.asFlux (kotlinx-coroutines-reactor API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-reactor/kotlinx.coroutines.reactor/as-flux.html", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "The test clock has edges: where runCurrent, advanceTimeBy and advanceUntilIdle stop",
-   "body": S4,
-   "figure": {"svg": FIG, "caption": "advanceTimeBy(n) runs what is due before now + n, runCurrent() runs what is due now, and advanceUntilIdle() stops once only backgroundScope work is left."},
-   "try": {
-    "title": "Find the edges of the test clock",
-    "minutes": 4,
-    "steps": [
-     "Read `TestClock.kt`. Predict every line before you run it, the two error messages included.",
-     "Run it. Parts 4 and 5 each wait 500 ms of real time for the `runTest` timeout.",
-     "In part 1, change `advanceTimeBy(100)` to `advanceTimeBy(101)`. What does the first line print now?"
-    ],
-    "code": {"lang": "kotlin", "title": "TestClock.kt", "src": read(demo("TestClock.kt")), "run": run("TestClockKt"), "file": demo("TestClock.kt"), "solo": True},
-    "expect": "Part 1: `t=100 fired=[]`, then `fired=[100]` after `runCurrent()`, then `t=200 fired=[100, 200]`. Part 2: `t=0 polls=0`, then `t=5000 polls=5`. Part 3: `[ORDERED, SERVED]` for the Standard collector and `[ORDERED, COOKING, SERVED]` for the Unconfined one. Part 4: `UncompletedCoroutinesError: After waiting for 500ms, the test body did not run to completion`. Part 5 prints `saw 3, test body done` and then fails with `there were active child jobs`, because the `WhileSubscribed` sharing coroutine never ends. With `advanceTimeBy(101)` the clock stops at 101 and the task at 100 has already run, so the first line reads `t=101 fired=[100]`. (Reactor's virtual clock has no Java twin here: it lives in reactor-test, which only the tests can use.)"
-   },
-   "refs": [
-    {"title": "TestCoroutineScheduler.advanceTimeBy (kotlinx-coroutines-test API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-test/kotlinx.coroutines.test/-test-coroutine-scheduler/advance-time-by.html", "kind": "docs"},
-    {"title": "UnconfinedTestDispatcher (kotlinx-coroutines-test API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-test/kotlinx.coroutines.test/-unconfined-test-dispatcher.html", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "Turbine writes down every value, and that is its blind spot",
-   "body": S5,
-   "try": {
-    "title": "A tour of Turbine",
-    "minutes": 5,
-    "steps": [
-     "Read `TurbineTourTest.kt`. For each of the eight tests, predict the commented line before you run anything.",
-     "Run the class with the command below. All eight pass; test 6 waits half a second of real time.",
-     "In test 4, delete the line that awaits `SERVED` and run again. Predict the failure message first."
-    ],
-    "code": {"lang": "kotlin", "title": "TurbineTourTest.kt", "src": read(turbine_kt),
-             "run": "./gradlew :flows:test --tests 'workbench.flows.l08.TurbineTourTest'", "file": turbine_kt,
-             "alt": {"lang": "java", "title": "StepVerifierTourTest.java", "src": read(stepv_java),
-                     "run": "./gradlew :flows:test --tests 'workbench.flows.l08.StepVerifierTourTest'", "file": stepv_java}},
-    "expect": "All eight pass. Turbine reads items and completion in order, reports an unread event as `Unconsumed events found`, and hands the error over as an event. It sees all three StateFlow values where the Standard collector sees `[ORDERED, SERVED]`, and takes all 500 burst readings where the Standard collector gets 65. It misses the value emitted before `test { }`, with `No value produced in 500ms`, and a virtual 10 s delay passes inside a 200 ms timeout. With the `SERVED` line gone, test 4 fails with `Unconsumed events found`, listing `Item(SERVED)`. The Java twin passes six StepVerifier tests: an unexpected signal fails with `actual: onNext(two)`, a Kotlin StateFlow through `asFlux()` delivers all three values as Turbine does, a hot item emitted before anyone subscribed is lost and `verify` times out, and `thenAwait` of 10 s runs the task due at exactly +10 s."
-   },
-   "refs": [
-    {"title": "Turbine README", "url": "https://raw.githubusercontent.com/cashapp/turbine/trunk/README.md", "kind": "read"},
-    {"title": "Testing Kotlin flows (Android developers): the StateFlow conflation warning", "url": "https://developer.android.com/kotlin/flow/test", "kind": "read"}
-   ]
-  }
+  {"h": "`collect` starts, and the listener comes later: the first reading is lost", "body": S0, "figure": FIG0,
+   "refs": [{"title": "callbackFlow (kotlinx.coroutines API)", "url": DOC + "callback-flow.html", "kind": "docs"},
+            {"title": "awaitClose (kotlinx.coroutines API)", "url": KDOC + "kotlinx-coroutines-core/kotlinx.coroutines.channels/await-close.html", "kind": "docs"}],
+   "try": {"title": "Connect the probe", "minutes": 5,
+    "steps": ["Read `ProbeBridge.kt`. For each block, write the `[probe]` lines and the values of the collector.",
+              "Run the command of the box from the `labs` folder, and compare.",
+              "Find the line of the exception that tells you the repair.",
+              "Run the Reactor twin, and compare its blocks 0 and 1 with the Kotlin blocks."],
+    "code": demo("ProbeBridge"),
+    "expect": "Block 0 prints `fired with listeners=0` before `registered`, and the collector gets nothing. Block 0b waits for the registration, and the collector gets the reading. Block 1 throws the `IllegalStateException`. Blocks 2 to 4 each print `unregistered`: after `take(2)`, after the `IOException` and after the close. Block 5 shows a `trySend` on a closed channel: `isSuccess=false isClosed=true`. The output was the same in three runs on the test Mac.\n\nThe Java twin gets the reading in block 0. In block 1, it still has `listeners=1` after `take(1)`, with no error."}},
+  {"h": "A full channel makes `trySend` fail, so select the buffer for the burst", "body": S1, "figure": FIG1,
+   "refs": [{"title": "ProducerScope and the buffer of callbackFlow (kotlinx.coroutines API)", "url": DOC + "callback-flow.html", "kind": "docs"}],
+   "try": {"title": "Send 200 readings at once", "minutes": 5,
+    "steps": ["Read `ProbeBurst.kt`. For each of the five buffers, write the number of failures and the values of the collector.",
+              "Run the command of the box, and compare. Part 2 uses real threads, so its times change.",
+              "Run the Reactor twin. Find the strategy that gives the same result as `conflate()`."],
+    "code": demo("ProbeBurst"),
+    "expect": "135 failures for the default buffer, and then the values of the table. The first block prints 64, because its `take(64)` stops there: 65 calls succeeded. In part 2, `trySend` gives 135 failures and 65 readings. `trySendBlocking` gives 0 failures and 200 readings, and the thread of the probe needed 339 to 351 ms in six runs on the test Mac. Your time is different.\n\nIn Reactor, `BUFFER` is the default, and it kept all 200. `LATEST` gives `[0, 199]`, the same as `conflate()`. `DROP` gives `[0]`. `ERROR` gives 0, and then an `OverflowException`."}},
+  {"h": "`asFlux()` gives the flow to Java, and a missing request makes `emit` wait", "body": S2, "figure": FIG2,
+   "refs": [{"title": "Flow.asFlux (kotlinx-coroutines-reactor API)", "url": KDOC + "kotlinx-coroutines-reactor/kotlinx.coroutines.reactor/as-flux.html", "kind": "docs"},
+            {"title": "Publisher.asFlow (kotlinx-coroutines-reactive API)", "url": KDOC + "kotlinx-coroutines-reactive/kotlinx.coroutines.reactive/as-flow.html", "kind": "docs"}],
+   "try": {"title": "Count the requests", "minutes": 5,
+    "steps": ["Read `ReactorDemand.kt`. Write the requests of each line in part 1, and the two lines of part 2.",
+              "Run the command of the box, and compare.",
+              "In part 5, find the thread of `onNext`, and say who waits if the subscriber is slow.",
+              "Run the Java twin. It sees only Reactor types."],
+    "code": demo("ReactorDemand"),
+    "expect": "Part 1 has the requests of the table. `buffer(0)` asks for one item each time. Part 2: after `request(2)`, the subscriber has `[1, 2]`, and `emit` returned for `[1]`. After `request(3)`, the two lists are `[1, 2, 3, 4, 5]` and `[1, 2, 3, 4]`.\n\nPart 4: `table-7`, and `no ReactorContext` without it. Part 5: 0 listeners, then 1, and 0 after the cancel. `onNext` runs on `probe-io`. The output was the same in three runs on the test Mac.\n\nIn the Java twin, the operators of Reactor make the requests. `limitRate(10)` asks for 10 and then 8 each time. `publishOn` and `flatMap` ask for 256 and then 192."}},
+  {"h": "`advanceTimeBy(n)` stops before the task at `n`, so call `runCurrent()` after it", "body": S3, "figure": FIG3,
+   "refs": [{"title": "kotlinx-coroutines-test: README at the tag 1.11.0", "url": TEST, "kind": "docs"}],
+   "try": {"title": "Move the test clock", "minutes": 5,
+    "steps": ["Read `TestClock.kt`. Write each line before you run it, also the two errors.",
+              "Run the command of the box, and compare. Parts 4 and 5 each need 500 ms of real time.",
+              "Read the last line of part 5, and find the scope that it names."],
+    "code": {**{k: v for k, v in demo("TestClock", twin=False).items() if v}, "solo": True},
+    "expect": "Part 1: `t=100 fired=[]`, `t=100 fired=[100]`, `t=200 fired=[100, 200]`, and then `t=101 fired=[100]` for `advanceTimeBy(101)`. Part 2: `t=0 polls=0`, and then `t=5000 polls=5`. Part 3: `[ORDERED, SERVED]` for the standard collector, and the three values for the unconfined one. Parts 4 and 5 each end in an `UncompletedCoroutinesError`. The output was the same in three runs on the test Mac.\n\nThis demo has no Java twin. The virtual clock of Reactor is in `reactor-test`, and only the tests of this lab have it: see test 6 of `StepVerifierTourTest`."}},
+  {"h": "Turbine gets each value, so it does not show what a slow collector loses", "body": S4, "figure": FIG4,
+   "refs": [{"title": "Turbine: README", "url": TURBINE, "kind": "docs"}],
+   "try": {"title": "Read the flow with Turbine", "minutes": 5,
+    "steps": ["Read `TurbineTourTest.kt`. For each test, cover the `assertThat` line and say what it checks.",
+              "Run the command of the box. The eight tests pass.",
+              "In tests 4 and 5, compare the values of Turbine with the values of the standard collector.",
+              "Run `StepVerifierTourTest`, and find the test for the end point of the clock."],
+    "code": tour(),
+    "expect": "The eight tests pass. Turbine gets ORDERED, COOKING and SERVED, and the standard collector gets ORDERED and SERVED. Turbine gets 500 readings through 64 places, and the standard collector gets 65. Test 6 waits 500 ms of real time. The six tests of `StepVerifierTourTest` pass also. The results were the same in three runs on the test Mac."}}
  ],
+ "analogy": "A wireless probe is in the roast, in the oven. It calls, and it does not wait for an answer. So the house puts a hatch with a shelf between the probe and the diary keeper. A waiter at the hatch takes each call and puts the reading on the shelf. The diary keeper takes the readings from the shelf at her own pace.\n\nThree things can go wrong. The probe calls before the waiter opens the hatch, and nobody hears it. The shelf has 64 places, and the probe brings 200 readings. Or the dinner ends, and nobody closes the hatch, so the probe calls on.\n\nThe picture breaks at the full shelf. A real waiter sees the reading fall. `trySend` only returns a failure, and you see it only if your code reads the result.",
+ "in_your_world": "You meet this with each library that calls you: a message client, a file watcher, a socket, a sensor. Look at three things in such a bridge.\n\nFirst, find the result of `trySend`. If nobody reads it, the code needs a buffer for the largest burst, or a drop policy that you selected.\n\nSecond, find the public functions that return a `Flow`. If Java code calls them, add one that returns a `Flux`.\n\nThird, find the tests with Turbine. They do not prove that a buffer is large enough. One test with a standard collector does.",
+ "mistake": "The usual mistake is a test that sends the value too early. The test starts a collector with `launch`, and the next line calls `probe.fire(...)`. The listener is not there, and the test fails or waits. Many people then add a `delay`. Use `runCurrent()` after the `launch`, or Turbine's `test { }`. In the code of the program, do not expect the first value: ask the library for its current state after the registration.",
  "compare": {
-  "title": "A probe bridge: Flux.create next to callbackFlow",
-  "java": {"title": "ProbeReadings.java (Reactor)", "src": "static Flux<ProbeReading> readings(FakeProbe probe) {\n    return Flux.<ProbeReading>create(sink -> {\n        Registration registration = probe.register(new ProbeListener() {\n            @Override public void onReading(ProbeReading r) { sink.next(r); }  // runs the subscriber inline\n            @Override public void onError(Throwable t) { sink.error(t); }\n            @Override public void onClosed() { sink.complete(); }\n        });\n        sink.onDispose(registration::unregister);   // optional: nothing complains if it is missing\n    })\n    .onBackpressureBuffer(500);                    // the default buffer has no limit\n}"},
-  "kotlin": {"title": "ProbeReadings.kt (callbackFlow)", "src": "fun FakeProbe.readings(): Flow<ProbeReading> = callbackFlow {\n    val registration = register(object : ProbeListener {\n        override fun onReading(reading: ProbeReading) { trySend(reading) }   // never blocks the probe's thread\n        override fun onError(error: Throwable) { close(error) }\n        override fun onClosed() { close() }\n    })\n    awaitClose { registration.unregister() }   // required: collecting throws without it\n}.buffer(500)                                  // fused into the bridge's channel; the default is 64"},
-  "note": "The shapes match line for line, and four things differ. Registration time: `Flux.create` registers inside `subscribe()`, while `callbackFlow` registers when its producer coroutine first runs, so a reading fired right after `collect` starts can be lost. Cleanup: `callbackFlow` throws when its block returns without `awaitClose`, and Reactor lets a missing `onDispose` leak the listener with no message. Buffering: Kotlin's channel holds 64 (65 with a waiting receiver) and makes you look at `trySend`'s result; Reactor buffers without limit unless you add a policy. Threads: `sink.next` calls the subscriber's `onNext` on the probe's thread, while the Kotlin collector runs on its own dispatcher and the probe's thread only drops the reading into the channel. That holds until you turn the flow into a Flux with plain `asFlux()`, whose `Unconfined` default puts the subscriber back on the probe's thread."
+  "title": "One bridge for the probe: Flux.create and callbackFlow",
+  "java": {"title": "ProbeReadings.java (Reactor)", "src": "static Flux<ProbeReading> readings(FakeProbe probe) {\n    return Flux.<ProbeReading>create(sink -> {\n        Registration registration = probe.register(new ProbeListener() {\n            @Override public void onReading(ProbeReading r) { sink.next(r); }  // runs the subscriber here\n            @Override public void onError(Throwable t) { sink.error(t); }\n            @Override public void onClosed() { sink.complete(); }\n        });\n        sink.onDispose(registration::unregister);   // there is no message if you forget it\n    })\n    .onBackpressureBuffer(500);                    // the default buffer has no limit\n}"},
+  "kotlin": {"title": "ProbeReadings.kt (callbackFlow)", "src": "fun FakeProbe.readings(): Flow<ProbeReading> = callbackFlow {\n    val registration = register(object : ProbeListener {\n        override fun onReading(reading: ProbeReading) { trySend(reading) }   // never blocks the probe\n        override fun onError(error: Throwable) { close(error) }\n        override fun onClosed() { close() }\n    })\n    awaitClose { registration.unregister() }   // without it, collect throws\n}.buffer(500)                                  // the default is 64 places"},
+  "note": "The two bridges have the same lines, and four things are different.\n\nThe time of the registration: `Flux.create` registers in `subscribe()`. `callbackFlow` registers when its coroutine runs.\n\nThe end: without `awaitClose`, Kotlin throws an exception. Without `onDispose`, Reactor keeps the listener, with no message.\n\nThe buffer: `callbackFlow` has 64 places, and `trySend` fails after that. `Flux.create` kept all 200 readings, because its buffer has no limit. A source that does not stop can then fill the memory.\n\nThe thread: the Kotlin collector runs on its own dispatcher, and the probe only puts a reading in the channel. After a plain `asFlux()`, the subscriber runs on the thread of the probe, as in Reactor."
  },
  "worked": {
-  "title": "Hand the probe to Java, and test it from both sides",
+  "title": "Give the probe to Java, and test the two sides",
   "steps": [
-   {"say": "Start from the Kotlin bridge, the lab's solution. It registers per collector, never blocks the probe's thread, closes the channel on `onError` and `onClosed`, and has room for the 500 stored readings.",
-    "code": "fun FakeProbe.readings(): Flow<ProbeReading> = callbackFlow {\n    val registration = register(object : ProbeListener {\n        override fun onReading(reading: ProbeReading) { trySend(reading) }   // 1. hand over, never block\n        override fun onError(error: Throwable) { close(error) }              // 2. fail the flow\n        override fun onClosed() { close() }                                  // 3. complete it\n    })\n    awaitClose { registration.unregister() }                                 // 4. clean up on any ending\n}.buffer(500)",
-    "lang": "kotlin",
-    "alt_code": "// Java equivalent of the same four steps\nstatic Flux<ProbeReading> readings(FakeProbe probe) {\n    return Flux.<ProbeReading>create(sink -> {\n        Registration registration = probe.register(new ProbeListener() {\n            @Override public void onReading(ProbeReading r) { sink.next(r); }  // 1.\n            @Override public void onError(Throwable t) { sink.error(t); }      // 2.\n            @Override public void onClosed() { sink.complete(); }               // 3.\n        });\n        sink.onDispose(registration::unregister);                               // 4.\n    }).onBackpressureBuffer(500);\n}",
-    "alt_lang": "java"},
-   {"say": "Give Java a face. `asFlux()` starts the flow at the first `request(n)`, so registration happens then and not at `subscribe()`. A cancelled subscription cancels the flow, so `awaitClose` unregisters.",
-    "code": "class ProbeApi(private val probe: FakeProbe) {\n    fun readings(): Flow<ProbeReading> = probe.readings()\n    fun readingsFlux(): Flux<ProbeReading> = probe.readings().asFlux()   // Unconfined: pass a dispatcher if operators after it are slow\n}",
-    "lang": "kotlin",
-    "alt_code": "// what the Java caller writes: Reactor types only\nList<ProbeReading> firstTwo = new ProbeApi(probe).readingsFlux().take(2).collectList().block();",
-    "alt_lang": "java"},
-   {"say": "Test the content with Turbine and the buffer with a Standard collector. Turbine registers before its block runs and reads events in order. The burst test needs a collector that can't run during the burst, so it uses the default dispatcher and `runCurrent()`.",
-    "code": "@Test\nfun `a probe error fails the flow`() = runTest {\n    probe.readings().test {\n        probe.fire(first)\n        assertThat(awaitItem()).isEqualTo(first)\n        probe.fail(IOException(\"probe connection lost\"))\n        assertThat(awaitError()).hasMessage(\"probe connection lost\")\n    }\n}\n\n@Test\nfun `a 500-reading burst arrives in full`() = runTest {\n    val got = mutableListOf<ProbeReading>()\n    backgroundScope.launch { probe.readings().collect { got += it } }\n    runCurrent()       // registered and waiting\n    probe.burst(500)   // 500 synchronous callbacks\n    runCurrent()\n    assertThat(got).hasSize(500)\n}",
-    "lang": "kotlin",
-    "alt_code": "// the Java side, with StepVerifier: no demand at first, so nothing is registered yet\nStepVerifier.create(api.readingsFlux(), 0)\n    .then(() -> assertThat(probe.getListenerCount()).isZero())\n    .thenRequest(1)\n    .then(() -> probe.fire(first))\n    .expectNext(first)\n    .thenCancel()\n    .verify(Duration.ofSeconds(5));\nassertThat(probe.getListenerCount()).isZero();   // cancel reached awaitClose",
-    "alt_lang": "java"},
-   {"say": "Self-check: why does the burst test avoid Turbine, which would make it shorter? (Turbine collects on `UnconfinedTestDispatcher`, so every `trySend` wakes it at once and the reading leaves the channel immediately. The buffer never fills, and a 64-spot version would pass with all 500 readings. In the tour test, a Standard collector got 65.)",
-    "code": "", "lang": ""}
+   {"say": "Start with the bridge of the lab. It registers one listener for each collector, and never blocks the probe. It closes the channel on an error and at the end. It has 500 places, because the probe sends up to 500 old readings at the start.",
+    "code": "fun FakeProbe.readings(): Flow<ProbeReading> = callbackFlow {\n    val registration = register(object : ProbeListener {\n        override fun onReading(reading: ProbeReading) { trySend(reading) }   // 1. put it on the shelf\n        override fun onError(error: Throwable) { close(error) }              // 2. fail the flow\n        override fun onClosed() { close() }                                  // 3. complete it\n    })\n    awaitClose { registration.unregister() }                                 // 4. remove the listener\n}.buffer(500)", "lang": "kotlin",
+    "alt_code": "// Java equivalent of the same four steps\nstatic Flux<ProbeReading> readings(FakeProbe probe) {\n    return Flux.<ProbeReading>create(sink -> {\n        Registration registration = probe.register(new ProbeListener() {\n            @Override public void onReading(ProbeReading r) { sink.next(r); }  // 1.\n            @Override public void onError(Throwable t) { sink.error(t); }      // 2.\n            @Override public void onClosed() { sink.complete(); }               // 3.\n        });\n        sink.onDispose(registration::unregister);                               // 4.\n    }).onBackpressureBuffer(500);\n}", "alt_lang": "java"},
+   {"say": "Give Java a `Flux`. The flow starts at the first request, so the listener comes then, and not at `subscribe()`. A cancel of the subscription cancels the flow, and `awaitClose` removes the listener.",
+    "code": "class ProbeApi(private val probe: FakeProbe) {\n    fun readings(): Flow<ProbeReading> = probe.readings()\n    fun readingsFlux(): Flux<ProbeReading> = probe.readings().asFlux()\n}", "lang": "kotlin",
+    "alt_code": "// The Java test: no request at first, so there is no listener\nStepVerifier.create(api.readingsFlux(), 0)\n    .then(() -> assertThat(probe.getListenerCount()).isZero())\n    .thenRequest(1)\n    .then(() -> probe.fire(first))\n    .expectNext(first)\n    .thenCancel()\n    .verify(Duration.ofSeconds(5));\nassertThat(probe.getListenerCount()).isZero();   // the cancel came to awaitClose", "alt_lang": "java"},
+   {"say": "Test the burst with a standard collector. It cannot run during the burst, so the channel fills. With the default of 64 places, this test failed with `Expected size: 500 but was: 65`. With `.buffer(500)`, it passed. With Turbine, the test of the tour got 500 readings through 64 places, so Turbine does not find this error.",
+    "code": "@Test\nfun `a 500-reading burst arrives in full`() = runTest {\n    val got = mutableListOf<ProbeReading>()\n    backgroundScope.launch { probe.readings().collect { got += it } }\n    runCurrent()       // the listener is there, and the collector waits\n    probe.burst(500)   // 500 calls on this thread\n    runCurrent()\n    assertThat(got).hasSize(500)\n}", "lang": "kotlin solo"}
   ]
  },
  "lab": {
-  "title": "Bridge the probe's listener, hand it to Java, test it both ways",
+  "title": "Connect the listener of the probe, give it to Java, and test the two sides",
   "minutes": 15,
-  "files": [
-   f"{lab}/main/{P}/ProbeReadings.kt",
-   f"{lab}/main/{P}/ProbeApi.kt",
-   f"{lab}/main/{P}/Probe.kt"
-  ],
+  "files": [f"{lab}/main/{P}/ProbeReadings.kt", f"{lab}/main/{P}/ProbeApi.kt", f"{lab}/main/{P}/Probe.kt"],
   "run": "./gradlew :flows:test --tests 'workbench.flows.l08.*'",
   "steps": [
-   "Run the tests. The five `ProbeReadingsTest` cases and the three in `ProbeFluxTest` (a Java test) fail. `TurbineTourTest` and `StepVerifierTourTest` already pass: they are this lesson's Try it. Read one failure: it is the `awaitClose` message from the first section.",
-   "In `ProbeReadings.kt`, keep the `Registration` that `register` returns, close the channel from `onError` and `onClosed`, and end the block with `awaitClose`. Run `ProbeReadingsTest`. One test still fails, with a number you have seen in this lesson.",
-   "Size the bridge's channel for the 500 stored readings that the KDoc promises, without blocking the probe's thread.",
-   "In `ProbeApi.kt`, write `readingsFlux()`. Run `ProbeFluxTest`, which sees only Reactor types.",
-   "Run all the l08 tests. Then read `ProbeReadingsTest` and say, for each test, why it uses Turbine, an Unconfined collector or a Standard one."
+   "Run the tests: 8 of 22 fail. The 14 tests of the two tours pass. Read one failure: it is the message of `awaitClose`.",
+   "In `ProbeReadings.kt`, keep the `Registration`, close the channel from `onError` and `onClosed`, and end the block with `awaitClose`. On the test Mac, 4 tests failed after this step.",
+   "Give the channel places for the 500 old readings of the probe. Do not block the thread of the probe. On the test Mac, 3 tests failed after this step.",
+   "In `ProbeApi.kt`, write `readingsFlux()`. Its three tests are Java code.",
+   "Run the tests until all 22 pass."
   ],
   "hints": [
-   "`close(error)` and `close()` belong to the `ProducerScope` the block runs in, so you can call them from inside the listener object.",
-   "`Expected size: 500 but was: 65` is the default 64 spots plus the one reading handed to the waiting collector. A `buffer(...)` right after `callbackFlow { }` is fused into its channel. `Channel.UNLIMITED` passes too; a number states how much memory you allow.",
-   "Don't reach for `trySendBlocking`. In the burst test the probe's thread is the test's only thread, the one the collector needs in order to run.",
-   "`asFlux()` is in `kotlinx.coroutines.reactor`. It starts the flow at the first `request(n)` and cancels it when the subscription is cancelled, which is what the Java tests check."
+   "You can call `close(error)` and `close()` from the listener object, because they are functions of the block.",
+   "`Expected size: 500 but was: 65` is the 64 places and the one reading for the waiting collector. Put a `buffer(...)` directly after `callbackFlow { }`. Do not use `trySendBlocking`: the burst and the collector have the same thread in this test.",
+   "`asFlux()` is in the package `kotlinx.coroutines.reactor`."
   ],
-  "done_when": "All tests in `workbench.flows.l08` pass: `ProbeReadingsTest`, `ProbeFluxTest` and the two tours."
+  "done_when": "All 22 tests in `workbench.flows.l08` pass."
  },
  "drill": {
-  "title": "A listener bridge, from memory",
+  "title": "Write a bridge for a kitchen scale",
   "minutes": 5,
-  "prompt": "Close this page. A made-up kitchen scale library has `fun subscribe(onWeight: (Weight) -> Unit, onFailure: (Throwable) -> Unit): Cancellable`. Write `fun KitchenScale.weights(): Flow<Weight>` that never blocks the scale's thread, fails the flow on `onFailure`, holds a burst of 1,000 weights, and cancels the subscription whatever ends the collection. Then say in a comment what happens if you leave out the cleanup line.",
-  "answer": {"lang": "kotlin", "src": "fun KitchenScale.weights(): Flow<Weight> = callbackFlow {\n    val subscription = subscribe(\n        onWeight = { weight -> trySend(weight) },      // never blocks the scale's thread\n        onFailure = { error -> close(error) },         // collect throws this error\n    )\n    awaitClose { subscription.cancel() }               // on take(n), cancellation, close and error\n}.buffer(1_000)                                        // fused into the callbackFlow's channel\n\n// Without awaitClose the block returns with the channel open, and collecting throws\n// IllegalStateException: 'awaitClose { yourCallbackOrListener.cancel() }' should be used\n// in the end of callbackFlow block.",
-             "alt": {"lang": "java", "title": "Java equivalent", "src": "// Java equivalent, for a library whose Java API is subscribe(Consumer<Weight>, Consumer<Throwable>)\nFlux<Weight> weights(KitchenScale scale) {\n    return Flux.<Weight>create(sink -> {\n        Cancellable subscription = scale.subscribe(sink::next, sink::error);\n        sink.onDispose(subscription::cancel);   // leave it out and the subscription leaks, silently\n    }).onBackpressureBuffer(1_000);              // caps the default unlimited buffer\n}"}}
+  "prompt": "Close this page and the lab. A library for a kitchen scale has `fun subscribe(onWeight: (Weight) -> Unit, onFailure: (Throwable) -> Unit): Cancellable`. Write `fun KitchenScale.weights(): Flow<Weight>`. It never blocks the scale, fails on `onFailure`, holds a burst of 1,000 weights, and cancels the subscription at each end of the flow. Then say in a comment what occurs without the last line of the block.",
+  "answer": {"lang": "kotlin", "src": "fun KitchenScale.weights(): Flow<Weight> = callbackFlow {\n    val subscription = subscribe(\n        onWeight = { weight -> trySend(weight) },      // never blocks the thread of the scale\n        onFailure = { error -> close(error) },         // collect throws this error\n    )\n    awaitClose { subscription.cancel() }               // after take(n), a cancel, an error and a close\n}.buffer(1_000)                                        // the channel of the callbackFlow has 1,000 places\n\n// Without awaitClose, the block returns and the channel is open. Then collect throws an\n// IllegalStateException that names awaitClose.",
+             "alt": {"lang": "java", "title": "Java equivalent", "src": "// For a library with subscribe(Consumer<Weight>, Consumer<Throwable>)\nFlux<Weight> weights(KitchenScale scale) {\n    return Flux.<Weight>create(sink -> {\n        Cancellable subscription = scale.subscribe(sink::next, sink::error);\n        sink.onDispose(subscription::cancel);   // without it, the subscription stays, with no message\n    }).onBackpressureBuffer(1_000);              // the default buffer has no limit\n}"}}
  },
  "recap": [
-  "`callbackFlow` registers when its producer coroutine first runs, after `collect` starts, so a value fired in between is lost. Tests wait for the registration; Turbine's `test { }` does it for you. Reactor's `Flux.create` registers inside `subscribe()`.",
-  "`awaitClose { unregister() }` runs on `take(n)`, cancellation, `close(error)` and `close()`. Without it, collecting throws the exact `IllegalStateException` shown in the lesson. Use `channelFlow` for your own coroutines and `suspendCancellableCoroutine` for a callback that fires once.",
-  "The bridge holds 64 by default plus one handed to a waiting receiver, so 65 of a 200-reading burst got in. Check `trySend`'s result, and choose a fused `buffer(n)`, `conflate()` or `UNLIMITED` (for a producer known to stop) on purpose. `trySendBlocking` blocks the library's thread.",
-  "`Publisher.asFlow()` requests 64, then 64 more after each 64; `buffer(n)` makes it `request(n)`. `asFlux()` starts at the first request, calls `onNext` inside `emit` and suspends there when demand runs out, on `Unconfined` unless you pass a dispatcher. Give Java a `Flux` or a `CompletableFuture`, never a `Flow`.",
-  "`advanceTimeBy(n)` runs what is due before `now + n`, `runCurrent()` what is due now, and `advanceUntilIdle()` stops when only `backgroundScope` work is left. Turbine reads a flow in order with a 3 s real-time timeout, but it collects on `UnconfinedTestDispatcher`, so test skipped values and buffer sizes with a Standard collector.",
-  "The limit: these bridges and tests live inside one program, on top of threads and sockets that do the real waiting. How that waiting scales is the next track's subject."
+  "A `callbackFlow` registers its listener when its own coroutine runs, so a reading directly after `launch` was lost; `awaitClose` removes the listener at each end.",
+  "The default channel took 65 of 200 readings, and 135 calls of `trySend` failed with no message.",
+  "`asFlux()` starts at the first request and waits in `emit` when the demand is 0; `asFlow()` asks for 64 items each time.",
+  "`advanceTimeBy(100)` did not run the task at 100, and `runCurrent()` did.",
+  "Turbine got each value of a `StateFlow` and all 500 readings of a burst, and a standard collector lost COOKING and 435 readings."
  ],
- "closing": CLOSING,
  "quiz": [
-  {"q": "A `callbackFlow` with the default buffer is followed by `.conflate()`. Its collector is suspended, waiting for the first value, when the probe fires readings 0 to 199 one after another on its own thread. What does the collector get?",
-   "options": ["`[0, 199]`: the first went straight to the waiting collector, the last stayed in the one spot", "`[199]`: conflate keeps only the latest", "`[0]`: the rest were dropped", "All 200, delivered more slowly"],
+  {"q": "A default `callbackFlow` is followed by `.conflate()`. The collector waits for its first value. The probe sends the readings 0 to 199 in sequence. What does the collector get?",
+   "options": ["0 and 199", "Only 199, because `conflate` keeps the last value", "Only 0, because the other readings have no place", "All 200 readings, but more slowly"],
    "answer": 0,
-   "why": "`conflate()` is fused into the callbackFlow's channel and turns it into one spot that a new value overwrites. Reading 0 was handed directly to the receiver that was already waiting, so it never touched the spot; the spot then ended up holding 199. Lesson 4's `conflate()` works the same way."},
-  {"q": "A test runs `backgroundScope.launch { probe.readings().collect { got += it } }`, then `probe.fire(r)` on the next line, then `runCurrent()`. `readings()` is a correct `callbackFlow` with `awaitClose`. What are `got` and the listener count afterwards?",
-   "options": ["`[r]` and 1", "`[]` and 1: the listener registered after the fire", "`[]` and 0", "`[r, r]` and 1"],
-   "answer": 1,
-   "why": "The default `StandardTestDispatcher` only queues the collector. Its producer coroutine, which calls `register`, runs at `runCurrent()`, after the fire, so the reading found no listener; from then on one listener is registered. Call `runCurrent()` before firing, or use Turbine's `test { }`."},
-  {"q": "Reactor code subscribes to `plates.asFlux()`, where `plates = flow { for (i in 1..10) { emit(i); log += i } }`, with a subscriber that calls `request(2)` and nothing more. What has the subscriber received, and what is in `log`?",
-   "options": ["`[1, 2]` and `[1, 2]`", "`[1..10]` in both: `asFlux` runs 64 ahead", "Nothing yet: the flow waits for `request(64)`", "`[1, 2]` and `[1]`: the flow is suspended inside `emit(2)`"],
+   "why": "`conflate()` gives the channel one place, and a new value replaces the old one. Reading 0 went directly to the waiting collector. The place then had 199 at the end. `ProbeBurst` printed `[0, 199]`."},
+  {"q": "A subscriber of `plates.asFlux()` calls `request(2)`, and no more. The flow is `flow { for (i in 1..10) { emit(i); log += i } }`. What does the subscriber have, and what is in `log`?",
+   "options": ["`[1, 2]` and `[1, 2]`", "`[1..10]` and `[1..10]`, because `asFlux` reads 64 items", "Nothing, because the flow waits for a request of 64", "`[1, 2]` and `[1]`"],
    "answer": 3,
-   "why": "`asFlux()` calls `onNext` inside `emit` and then counts the demand down. After the second `onNext` the demand is 0, so the flow suspends inside `emit(2)` before `log += 2` runs. A later `request(n)` resumes it. The 64 is the other direction: `Publisher.asFlow()` requests 64 at a time."},
-  {"q": "`cookAndServe()` sets a StateFlow to COOKING and then SERVED with no suspension between. Which test setup can show that a collector misses COOKING?",
-   "options": ["Turbine's `status.test { }`", "`backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { status.toList(seen) }`", "`backgroundScope.launch { status.toList(seen) }` on the default dispatcher, with `runCurrent()` before and after", "`async { status.take(3).toList() }`"],
+   "why": "Each `emit` calls the subscriber and uses one unit of the demand. After the second item, the demand is 0, so the flow waits in `emit(2)`. The line `log += 2` did not run. The 64 is for the other function, `asFlow()`."},
+  {"q": "`cookAndServe()` sets a `StateFlow` to COOKING and then to SERVED, with no wait between them. Which collector in a test shows that COOKING can be lost?",
+   "options": ["`status.test { }` of Turbine", "A collector on `UnconfinedTestDispatcher(testScheduler)`", "A collector from `backgroundScope.launch`, with `runCurrent()` before and after", "`async { status.take(3).toList() }`, with no other call"],
    "answer": 2,
-   "why": "Only a Standard collector waits for its turn, so it wakes to SERVED and records `[ORDERED, SERVED]`. Turbine and the Unconfined collector run inside each set and see all three. `take(3)` waits for a third value that never comes and fails with `UncompletedCoroutinesError`."},
-  {"q": "From lesson 7 of this track: people glance at `board.value`, where `board = readings.stateIn(houseScope, SharingStarted.WhileSubscribed(5_000), null)`, and nobody ever collects it. What do they read?",
-   "options": ["The latest reading", "`null` for ever: reading `.value` is not a subscription, so the feed never starts", "The first reading, and never an update", "An `IllegalStateException`, because nobody subscribed"],
+   "why": "A collector on the default dispatcher waits for `runCurrent()`. It then finds SERVED. `TestClock` printed `[ORDERED, SERVED]`. Turbine and the unconfined collector run inside each write, so they got the three values. `take(3)` ended in an `UncompletedCoroutinesError`."},
+  {"q": "A test has a task with `delay(5_000)` in `backgroundScope`. It calls `advanceTimeBy(5_000)`, and then checks the result of the task. The check fails. What is the best repair?",
+   "options": ["Use `advanceUntilIdle()` in place of `advanceTimeBy`", "Add `runCurrent()` before the check", "Add `delay(5_000)` before the check, and a longer timeout", "Start the task in the scope of the test"],
    "answer": 1,
-   "why": "`WhileSubscribed` starts the upstream from `subscriptionCount`, and `.value` doesn't count as a subscriber. Nothing ever starts the feed. A value that is only read through `.value` needs `Eagerly` or the suspend `stateIn(scope)`.",
+   "why": "`advanceTimeBy(n)` runs each task before n, and not the task at n. In `TestClock`, `fired` was empty after `advanceTimeBy(100)`, and it had 100 after `runCurrent()`. `advanceUntilIdle()` does not wait for `backgroundScope`: it stopped at 0 with 0 readings."},
+  {"q": "The lesson on hot flows shares a feed: `board = readings.stateIn(houseScope, SharingStarted.WhileSubscribed(5_000), null)`. People read only `board.value`, and nobody collects it. What do they read?",
+   "options": ["The last reading of the feed", "`null` each time", "The first reading, with no later change", "An `IllegalStateException`, because there is no subscriber"],
+   "answer": 1,
+   "why": "`WhileSubscribed` starts the feed for the first subscriber, and a read of `.value` is not a subscription. `SharingTraps` printed `[null, null, null]` with 0 readings. Use `Eagerly` for a value that code only reads.",
    "from": "flow-07"}
  ],
  "flashcards": [
-  {"front": "When does a `callbackFlow` register its listener?", "back": "When its producer coroutine first runs, after collection starts. A value fired before that is lost. Reactor's `Flux.create` registers inside `subscribe()`."},
-  {"front": "What happens when a `callbackFlow` block returns without `awaitClose`?", "back": "Collecting throws `IllegalStateException: 'awaitClose { yourCallbackOrListener.cancel() }' should be used in the end of callbackFlow block.`"},
-  {"front": "A collector waits on a default `callbackFlow`, and the probe fires 200 readings one after another. How many `trySend` calls succeed?", "back": "65: 64 buffered, plus 1 handed straight to the waiting receiver. The other 135 fail, and are lost unless you check the result."},
-  {"front": "How does `Publisher.asFlow()` request from the publisher?", "back": "`request(64)`, then 64 more after every 64 collected. `buffer(n)` makes it `request(n)`; `conflate()` and `UNLIMITED` request `Long.MAX_VALUE`."},
-  {"front": "With `asFlux()`, where does the flow suspend when the subscriber's demand runs out?", "back": "Inside `emit`, right after the `onNext` that used the last of the demand. A later `request(n)` resumes it."},
-  {"front": "Tasks are due at +100 and +200 ms. What does `advanceTimeBy(100)` run?", "back": "Nothing: it runs tasks due before now + 100 and leaves the clock at 100. `runCurrent()` then runs the task at 100."},
-  {"front": "Why can't a Turbine test show a StateFlow skipping a value, or a buffer that is too small?", "back": "Turbine collects on `UnconfinedTestDispatcher` and takes every value the instant it is sent, so it sees all values and the buffer never fills."}
+  {"front": "When does a `callbackFlow` register its listener?", "back": "When its own coroutine runs, after `collect` starts. A value before that is lost. `Flux.create` registers in `subscribe()`."},
+  {"front": "The block of a `callbackFlow` ends without `awaitClose`. What occurs?", "back": "`collect` throws an `IllegalStateException` that names `awaitClose`."},
+  {"front": "A collector waits on a default `callbackFlow`, and 200 readings come in sequence. How many calls of `trySend` succeed?", "back": "65: one reading for the waiting collector, and 64 places. The other 135 fail."},
+  {"front": "How many items does `asFlow()` request from a `Flux`?", "back": "64, and 64 more after each 64 items. `buffer(n)` sets the number."},
+  {"front": "A flow runs behind `asFlux()`, and the demand is 0. Where does it wait?", "back": "In `emit`, after the last item that the subscriber asked for. A later `request(n)` wakes it."},
+  {"front": "There is a task at 100 ms. Does `advanceTimeBy(100)` run it?", "back": "No. It runs only the tasks before 100. `runCurrent()` then runs it."},
+  {"front": "Why does a Turbine test not find a buffer that is too small?", "back": "Turbine takes each value at once, so the buffer never fills. Use a standard collector and `runCurrent()`."}
  ],
  "terms": [
-  {"term": "callbackFlow", "plain": "A flow builder for listener APIs. Its block registers a listener that sends into a channel, and `awaitClose` removes the listener when the flow ends."},
-  {"term": "awaitClose", "plain": "Suspends the `callbackFlow` block until its channel is closed, then runs your cleanup, whatever ended the flow."},
-  {"term": "Demand", "plain": "In Reactive Streams, the number of items a subscriber has asked for with `request(n)` and not yet received."},
-  {"term": "Fusion", "plain": "A `buffer`, `conflate` or `flowOn` placed right after a channel-based flow changes that flow's own channel instead of adding a second one."},
-  {"term": "Virtual time", "plain": "The test scheduler's clock in `runTest`. It jumps to the next due task, so a `delay` takes no real time."},
-  {"term": "backgroundScope", "plain": "A scope inside `runTest` for coroutines that never end. They are cancelled when the test body ends, and `advanceUntilIdle()` doesn't wait for them."},
-  {"term": "Turbine", "plain": "A test library (`app.cash.turbine`) that collects a flow into a queue you read with `awaitItem`, `awaitComplete` and `awaitError`."}
+  {"term": "callbackFlow", "plain": "A flow builder for a library that calls you. Its block registers a listener, and a channel is between the listener and the collector."},
+  {"term": "awaitClose", "plain": "The last line of the block. It waits for the end of the flow, and then runs your lambda to remove the listener."},
+  {"term": "trySend", "plain": "A send that does not wait. It returns a failure if the channel is full or closed."},
+  {"term": "Demand", "plain": "The number of items that a Reactor subscriber asked for with `request(n)` and did not get yet."},
+  {"term": "Virtual time", "plain": "The clock of `runTest`. It goes directly to the next task, so a wait takes no real time."},
+  {"term": "backgroundScope", "plain": "The scope in `runTest` for coroutines with no end. `runTest` cancels them when the test ends."},
+  {"term": "Turbine", "plain": "A test library that collects a flow and gives you its events one at a time."}
  ],
  "explain_back": {
-  "prompt": "Explain to a friend why `probe.fire(r)` right after `backgroundScope.launch { probe.readings().collect { ... } }` loses the reading in a test, why rewriting the test with Turbine fixes that, and why Turbine would then hide a buffer that is too small.",
-  "answer": "On the default StandardTestDispatcher, launch only queues the collector. The callbackFlow's producer coroutine, which calls register, runs the next time the scheduler runs, so the fire happens with no listener and the reading goes nowhere. Turbine's test { } runs the flow up to its first suspension before the block starts, so by then the listener is registered. But Turbine collects on UnconfinedTestDispatcher. Each trySend wakes it at once and the reading leaves the channel right away, so the channel never fills, and a 64-spot buffer passes a 500-reading burst. To test the buffer, collect with a Standard collector that can't run during the burst: launch it, call runCurrent() so it registers, fire the burst, call runCurrent() again and count."
+  "prompt": "A friend has a test that starts `backgroundScope.launch { probe.readings().collect { ... } }` and then calls `probe.fire(r)`. The reading is lost. Say why. Then say why Turbine repairs this test, and why Turbine does not find a buffer that is too small.",
+  "answer": "In `runTest`, `launch` only puts the collector in a queue. The block of the `callbackFlow`, with its `register`, runs when the test gives it a turn. So the reading comes before the listener. Turbine's `test { }` starts the collection before its block runs, so the listener is there. But Turbine uses `UnconfinedTestDispatcher`. Each `trySend` wakes the collector at once, and the reading leaves the channel. The channel never fills, so a burst of 500 goes through 64 places. To test the buffer, start a standard collector in `backgroundScope`, and call `runCurrent()`. Then send the burst, call `runCurrent()` again, and count the readings."
  },
  "deeper": {
-  "minutes": 10,
-  "body": "The JDK has its own Reactive Streams interfaces, `java.util.concurrent.Flow`, with `Publisher`, `Subscriber` and `Subscription`. kotlinx.coroutines bridges them in a separate artifact, `org.jetbrains.kotlinx:kotlinx-coroutines-jdk9:1.11.0`. It is a thin wrapper over the reactive module: `asFlow()`, `asPublisher()` and `collect` for the JDK types, with the same demand mapping (a JDK publisher over 150 items saw `request(64)` three times). You don't need the extra artifact. reactive-streams 1.0.4, already on this lab's classpath through kotlinx-coroutines-reactive, has `org.reactivestreams.FlowAdapters`, and `FlowAdapters.toPublisher(jdkPublisher).asFlow()` does the same job.\n\nThe JDK `HttpClient` shows why that matters. `client.sendAsync(request, BodyHandlers.ofPublisher())` is two bridges in one call. The `CompletableFuture` completes once, when the headers arrive, so it belongs to `await()`. The body is a JDK `Flow.Publisher<List<ByteBuffer>>` that delivers chunks as they come off the socket, so it belongs to `asFlow()`. In one run against a local server that wrote five lines 50 ms apart, the chunks arrived about 50 ms apart too. Wrapping the future in `callbackFlow` would be the wrong tool: a single result is a `suspendCancellableCoroutine` or `await()` job.\n\nA few facts about the Reactor modules themselves. The README of kotlinx-coroutines-reactive calls `asPublisher` TCK-compliant, meaning it passes the official Reactive Streams compatibility tests. The subscription it creates has no parent job, so its lifetime belongs to the subscription and not to any scope. Element types must be non-null (`T : Any`), because Reactive Streams forbids `null` items. And the 1.11.0 reactor module declares reactor-core 3.4.1 in its pom; this course pins 3.8.8, and Gradle picks the higher version."
+  "minutes": 7,
+  "body": "The JDK has its own stream types in `java.util.concurrent.Flow`. You need no more libraries to collect one. `FlowAdapters` of Reactive Streams changes a JDK publisher into the type that `asFlow()` takes, and it is in this lab. The demo is `./gradlew :flows:demo -Pmain=workbench.flows.l08.JdkPublisherKt`, with a Java twin.\n\nA JDK publisher with 150 items got three requests of 64, the same as a `Flux`. The second part uses the `HttpClient` of the JDK and a local server. The server writes five lines, 50 ms apart. `sendAsync` returns a future, which completes one time: use `await()`. The body is a JDK publisher with many parts: use `asFlow()`. \n\nIn three runs on the test Mac, the first line came after 16 to 21 ms, and the last one after 203 to 207 ms. So the flow got each part when it came, and not all parts at the end. Your times are different.\n\nTwo facts are from the source code of kotlinx.coroutines 1.11.0, and have no run here. In [`ReactiveFlow.kt`](https://github.com/Kotlin/kotlinx.coroutines/blob/1.11.0/reactive/kotlinx-coroutines-reactive/src/ReactiveFlow.kt), `asFlow()` finds a `ContextInjector` with the `ServiceLoader` of Java. The reactor module gives one. So a `ReactorContext` of your coroutine goes to a publisher only if that module is in the program. The types of the two functions are `T : Any`, so an item cannot be `null`.\n\nOne fact is from the source code of Turbine 1.2.1: `test { }` collects on `UnconfinedTestDispatcher` when it runs in `runTest`. Tests 4 and 5 of the tour show the effect."
  },
  "sources": [
-  {"title": "callbackFlow (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/callback-flow.html"},
-  {"title": "kotlinx-coroutines-reactor (API reference)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-reactor/"},
-  {"title": "kotlinx-coroutines-test README at the 1.11.0 tag", "url": "https://raw.githubusercontent.com/Kotlin/kotlinx.coroutines/1.11.0/kotlinx-coroutines-test/README.md"},
-  {"title": "Turbine README", "url": "https://raw.githubusercontent.com/cashapp/turbine/trunk/README.md"},
-  {"title": "Testing Kotlin flows (Android developers)", "url": "https://developer.android.com/kotlin/flow/test"}
+  {"title": "callbackFlow (kotlinx.coroutines API)", "url": DOC + "callback-flow.html"},
+  {"title": "kotlinx-coroutines-reactor (API reference)", "url": KDOC + "kotlinx-coroutines-reactor/"},
+  {"title": "ReactiveFlow.kt at the tag 1.11.0: asFlow and asPublisher (kotlinx.coroutines source)", "url": "https://github.com/Kotlin/kotlinx.coroutines/blob/1.11.0/reactive/kotlinx-coroutines-reactive/src/ReactiveFlow.kt"},
+  {"title": "kotlinx-coroutines-test: README at the tag 1.11.0", "url": TEST},
+  {"title": "Turbine: README", "url": TURBINE}
  ]
 }
-
 out = ROOT / "content/lessons/flow-08.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
-print("wrote", out)
+print(out)

@@ -22,7 +22,7 @@ public class ReactorDemandJava {
         System.out.printf("  %-34s requests %s%n", label, shown);
     }
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws InterruptedException {
         System.out.println("== 1. how much Reactor operators ask a Flow-backed Flux for");
         probe("blockLast()", f -> f);
         probe("limitRate(10)", f -> f.limitRate(10));
@@ -41,5 +41,21 @@ public class ReactorDemandJava {
         subscriber.request(3);
         System.out.println("  after request(3): received=" + received + ", emit() returned for " + returned);
         subscriber.dispose();
+
+        System.out.println("== 3. a probe behind asFlux(): the first request registers the listener");
+        DemoProbe probe = new DemoProbe();
+        BaseSubscriber<ProbeEvent> slow = new BaseSubscriber<>() {
+            @Override protected void hookOnSubscribe(Subscription s) { }   // no request yet
+            @Override protected void hookOnNext(ProbeEvent v) { System.out.println("  onNext(" + v + ") on thread " + Thread.currentThread().getName()); }
+        };
+        PlateFaces.probeEvents(probe).subscribe(slow);
+        System.out.println("  after subscribe: listeners=" + probe.getListeners().size());
+        slow.request(2);
+        System.out.println("  after request(2): listeners=" + probe.getListeners().size());
+        Thread io = new Thread(() -> probe.fire(new ProbeEvent(1, 62)), "probe-io");
+        io.start();
+        io.join();
+        slow.cancel();
+        System.out.println("  after cancel: listeners=" + probe.getListeners().size());
     }
 }
