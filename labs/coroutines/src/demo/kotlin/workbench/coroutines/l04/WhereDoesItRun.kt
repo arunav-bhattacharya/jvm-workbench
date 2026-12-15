@@ -22,11 +22,20 @@ fun main() {
             delay(10) // resumes on whatever thread finishes the delay
             println("Unconfined, after     ${here()}")
         }
+        try {
+            withContext(Dispatchers.Main) { println("Main                  ${here()}") }
+        } catch (e: IllegalStateException) {
+            println("Main                  IllegalStateException: ${e.message?.take(90)}")
+        }
         Executors.newSingleThreadExecutor { r -> Thread(r, "oven") }.asCoroutineDispatcher().use { single ->
             withContext(single + CoroutineName("roast")) { println("single-thread exec    ${here()}") }
         }
         Executors.newVirtualThreadPerTaskExecutor().asCoroutineDispatcher().use { vt ->
-            withContext(vt) { println("virtual-thread exec   ${here()}") }
+            withContext(vt) {
+                println("virtual-thread exec   ${here()}")
+                delay(10) // the executor gets a new task for the code after the pause
+                println("virtual-thread, after ${here()}")
+            }
         }
     }
 }

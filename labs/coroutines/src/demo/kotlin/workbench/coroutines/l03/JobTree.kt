@@ -18,12 +18,14 @@ fun Job.printTree(indent: String = "") {
     children.forEach { it.printTree("$indent    ") }
 }
 
-fun main() = runBlocking(CoroutineName("dinner")) {
+/** No argument: each dish takes 300 ms. "short": the gravy takes 50 ms, so it ends before the print. */
+fun main(args: Array<String>) = runBlocking(CoroutineName("dinner")) {
+    val gravyMs = if (args.firstOrNull() == "short") 50L else 300L
     val course = launch(CoroutineName("main-course")) {
         coroutineScope {
             async(CoroutineName("roast")) { delay(300) }
             async(CoroutineName("potatoes")) { delay(300) }
-            launch(CoroutineName("gravy")) { delay(300) }
+            launch(CoroutineName("gravy")) { delay(gravyMs) }
             delay(100) // give the children time to start
             println("tree at 100 ms, seen from the dinner coroutine:")
             this@runBlocking.coroutineContext.job.printTree()

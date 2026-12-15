@@ -1,446 +1,587 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
+"""Lesson co-04, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/co04.py
+
+Each number and each output in this lesson comes from a run of a lab demo on the test Mac (Apple M2 Max,
+12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, kotlinx.coroutines 1.11.0). The runs are listed in
+brief/retrofit/co-04.md.
+"""
+import json, pathlib, sys
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, figure, tw
+
 lab = "labs/coroutines/src"
 P = "kotlin/workbench/coroutines/l04"
 J = "java/workbench/coroutines/l04"
 read = lambda p: (ROOT / p).read_text()
-run = lambda cls, extra="": f"./gradlew :coroutines:demo -Pmain=workbench.coroutines.l04.{cls}{extra}"
-
-
-def demo(kt, java):
-    """A Kotlin demo and its runnable Java twin, read from disk so the lesson never drifts."""
-    k, j = kt.replace(".kt", ""), java.replace(".java", "")
-    return {"lang": "kotlin", "title": kt, "src": read(f"{lab}/demo/{P}/{kt}"), "run": run(k + "Kt"),
-            "file": f"{lab}/demo/{P}/{kt}",
-            "alt": {"lang": "java", "title": java, "src": read(f"{lab}/demo/{J}/{java}"), "run": run(j),
-                    "file": f"{lab}/demo/{J}/{java}"}}
-
-
+run = lambda cls: f"./gradlew :coroutines:demo -Pmain=workbench.coroutines.l04.{cls}"
+def demo(name):
+    """A Kotlin demo Foo.kt (class FooKt) and its Java twin FooJava.java, read from the lab files."""
+    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{P}/{name}.kt"), "run": run(name + "Kt"),
+            "file": f"{lab}/demo/{P}/{name}.kt",
+            "alt": {"lang": "java", "title": f"{name}Java.java", "src": read(f"{lab}/demo/{J}/{name}Java.java"),
+                    "run": run(name + "Java"), "file": f"{lab}/demo/{J}/{name}Java.java"}}
 def pair(kotlin, java):
     """A Kotlin fence and its Java twin, side by side, as the validator expects."""
     return f"```kotlin\n{kotlin}\n```\n\n```java\n{java}\n```"
 
+# A helper that the kit (fig2.py) does not have.
+def pbars(rows, top, label, accent, ref=None):
+    """Phone bars with a mark. The kit draws the mark as one line through the names of the rows when the
+    mark is near the left edge, so this helper draws a short mark next to each bar only."""
+    valw = max(tw(r[2], "lbl num") for r in rows)
+    span = 340 - 20 - valw - 12
+    s = Svg(340, 26 + len(rows) * 46 + 4, label)
+    xr = 10 + span * ref[0] / top
+    s.text(max(tw(ref[1], "cap sm") / 2 + 4, xr), 13, ref[1], "cap sm mute")
+    for i, (name, val, txt, hue) in enumerate(rows):
+        y = 26 + i * 46
+        s.text(10, y + 15, name, "lbl", "start")
+        s.rect(10, y + 20, max(2, span * val / top), 18, "bar " + ("acc" if i == accent else hue), rx=3)
+        s.line(xr, y + 19, xr, y + 42, "ln-r")
+        s.text(330, y + 34, txt, "lbl num", "end")
+    return s.svg()
 
-FIG = (
-    '<svg viewBox="0 0 700 300" role="img" aria-label="One shared pool of worker threads. Default, the counter, takes one thread per core for CPU work. '
-    'IO, the bench by the door, allows 64 blocking tasks. Two views over IO, bakery with 20 and recipe-copy with 100, add their own budgets on top, so up to 184 blocking tasks can run at peak.">'
-    '<rect class="box" x="15" y="16" width="670" height="46" rx="8"/>'
-    '<text class="t" x="350" y="37" text-anchor="middle">one shared pool of worker threads</text>'
-    '<text class="t-s t-m" x="350" y="54" text-anchor="middle">threads are created as the budgets below need them</text>'
-    '<line class="ln" x1="95" y1="62" x2="95" y2="120"/>'
-    '<line class="ln" x1="265" y1="62" x2="265" y2="120"/>'
-    '<line class="ln-d" x1="435" y1="62" x2="435" y2="120"/>'
-    '<line class="ln-d" x1="605" y1="62" x2="605" y2="120"/>'
-    '<rect class="box-a" x="15" y="120" width="160" height="70" rx="8"/>'
-    '<text class="t t-code" x="95" y="145" text-anchor="middle">Default</text>'
-    '<text class="t-s" x="95" y="165" text-anchor="middle">the counter: CPU work</text>'
-    '<text class="t-s" x="95" y="181" text-anchor="middle">one per core (min 2)</text>'
-    '<rect class="box-b" x="185" y="120" width="160" height="70" rx="8"/>'
-    '<text class="t t-code" x="265" y="145" text-anchor="middle">IO</text>'
-    '<text class="t-s" x="265" y="165" text-anchor="middle">the bench: blocking</text>'
-    '<text class="t-s" x="265" y="181" text-anchor="middle">up to 64 at once</text>'
-    '<rect class="box-ok" x="355" y="120" width="160" height="70" rx="8"/>'
-    '<text class="t t-code" x="435" y="145" text-anchor="middle">"bakery"</text>'
-    '<text class="t-s t-code" x="435" y="165" text-anchor="middle">IO.limited(20)</text>'
-    '<text class="t-s" x="435" y="181" text-anchor="middle">adds up to 20</text>'
-    '<rect class="box-ok" x="525" y="120" width="160" height="70" rx="8"/>'
-    '<text class="t t-code" x="605" y="145" text-anchor="middle">"recipe-copy"</text>'
-    '<text class="t-s t-code" x="605" y="165" text-anchor="middle">IO.limited(100)</text>'
-    '<text class="t-s" x="605" y="181" text-anchor="middle">adds up to 100</text>'
-    '<text class="t-s t-a" x="95" y="214" text-anchor="middle">never blocked by IO</text>'
-    '<text class="t-s t-ok" x="520" y="214" text-anchor="middle">views over IO are elastic: they add to the 64</text>'
-    '<rect class="box-dim" x="185" y="232" width="500" height="44" rx="8"/>'
-    '<text class="t" x="435" y="259" text-anchor="middle">peak blocking tasks: 64 + 20 + 100 = 184</text>'
-    '<text class="t-s t-m" x="95" y="250" text-anchor="middle">a view over Default</text>'
-    '<text class="t-s t-m" x="95" y="266" text-anchor="middle">stays within its cores</text>'
-    '</svg>'
-)
-
-# ---------------------------------------------------------------- opening
-OPENING = """On a big night, friends come to help, and the kitchen has two kinds of places to work. There's the counter, with one cutting board for each pair of hands that can chop. And there's the bench by the front door, where a helper sits when a delivery needs someone to sign for it. Chopping is work. Waiting at the door is only waiting, but somebody has to be there.
-
-Now a helper takes a cutting board and stands at it, watching the door. The board does nothing. Four helpers do that, and nobody in the house can chop.
-
-A coroutine can do the same, and nothing warns you. It's tempting to think a call inside a coroutine can't hold a thread, the worker that runs the code. But Suspend functions from zero showed that only a suspending call lets go. In Structured concurrency, the context carried a coroutine's job. Today it also says where the work runs. In this lesson, we'll see which thread runs a coroutine, move blocking calls to the bench, give a slow shop its own budget, and read the note every coroutine carries. Before we start, make a guess, and keep it in mind."""
-
-# ---------------------------------------------------------------- section 0
+# ------------------------------------------------------------------ part 1
 K_CARD = """suspend fun printCard(dish: String): ByteArray {
     val steps = withContext(Dispatchers.IO) { book.loadSteps(dish) }   // a blocking database call
-    return withContext(Dispatchers.Default) { printer.render(steps) }  // CPU-heavy layout
+    return withContext(Dispatchers.Default) { printer.render(steps) }  // a long calculation
 }"""
 J_CARD = """// Java equivalent: CompletableFuture stages, each with its own executor
 CompletableFuture<byte[]> printCard(String dish) {
     return CompletableFuture.supplyAsync(() -> book.loadSteps(dish), ioPool)  // a blocking database call
-        .thenApplyAsync(printer::render, cpuPool);                            // CPU-heavy layout
+        .thenApplyAsync(printer::render, cpuPool);                            // a long calculation
 }"""
 
-S0 = """`suspend` says nothing about threads, as lesson 1 of this track showed. The **dispatcher** in a coroutine's context does. It decides which thread runs the coroutine each time it starts or resumes. In the kitchen, it's the station a dish is worked at. kotlinx.coroutines ships four:
+S0 = """The dispatcher in the context of a coroutine chooses the thread that runs it. `withContext` moves one block to a different dispatcher, and then gives the result to the caller.
 
-- `Dispatchers.Default` is a pool, a group of threads kept ready for work. It has one thread per **core**, a part of the processor that runs one thread at a time, and at least two threads. `launch` and `async` use it when the context names no dispatcher. It's the counter, one cutting board per core.
-- `Dispatchers.IO` is for calls that block a thread. Think of a database driver, the library a program uses to talk to a database, or an old library that waits on the network. Up to 64 of them run at once. It's the bench by the door.
-- `Dispatchers.Main` is the thread that draws the screen in a desktop or Android app. It needs a module for that kind of app on the classpath, the list of libraries the program runs with (for Android, JavaFX or Swing). A plain program has none, and using it throws `IllegalStateException`.
-- `Dispatchers.Unconfined` has no thread of its own. The coroutine starts on the caller's thread, and after its first pause it carries on wherever it was resumed. The docs say it shouldn't be used in general code.
+The library has four dispatchers:
 
-`runBlocking` is the odd one out: it runs its coroutine on the thread that called it.
+- `Dispatchers.Default` is a pool with one thread for each core, and two threads at minimum. `launch` and `async` use it when the context has no dispatcher.
+- `Dispatchers.IO` is for calls that block a thread, such as a database driver. Its limit is 64 calls at the same time.
+- `Dispatchers.Main` is the thread that draws the screen of a desktop app or an Android app.
+- `Dispatchers.Unconfined` has no thread. The coroutine starts on the thread of the caller, and the documentation tells you not to use it in usual code.
 
-To run one piece of work somewhere else, use `withContext`. Here a recipe card is printed in two steps, one of each kind. First the steps are read from a recipe book kept in a database, with a driver that blocks. Then they're laid out for printing, which is pure calculation:
+`runBlocking` is different: it runs its coroutine on the thread that called it.
+
+A recipe card needs two steps. The first step reads the recipe from a database with a driver that blocks. The second step is a long calculation:
 
 """ + pair(K_CARD, J_CARD) + """
 
-`withContext` suspends the caller, runs the block on the other dispatcher, and then resumes the caller on its own dispatcher with the block's result. Carry this step to the bench, then come back to the counter with the answer. The code still reads from top to bottom. In the Java version, every stage names its executor, the JDK's word for a pool that runs submitted tasks. Whatever you chain next runs where the last stage left off, not back where you started.
+`withContext` pauses the caller, and runs the block on the other dispatcher. Then the caller goes on, on its own dispatcher, with the result of the block. The code still reads from top to bottom. `withContext` is also a scope: it waits for the children that start in its block.
 
-`withContext` is also a scope, like `coroutineScope` in Builders. It waits for any children launched inside the block, and a failure inside it comes out as an exception in the caller.
-
-`WhereDoesItRun`, in the Try it below, prints the thread for each dispatcher. It turns on debug mode, which adds the coroutine's name to thread names:
+`WhereDoesItRun` prints the thread for each dispatcher. It sets the debug mode of the library, which adds the name of the coroutine to the name of the thread. One run on the test Mac (Apple M2 Max, 12 cores, JDK 25, kotlinx.coroutines 1.11.0) printed these first lines:
 
 ```text
-runBlocking           Thread[#1,main @dinner#1,5,main]
-Default               Thread[#19,DefaultDispatcher-worker-1 @dinner#1,5,main]
-IO                    Thread[#19,DefaultDispatcher-worker-1 @dinner#1,5,main]
-Unconfined, before    Thread[#1,main @dinner#1,5,main]
-Unconfined, after     Thread[#21,kotlinx.coroutines.DefaultExecutor @dinner#1,5,main]
+runBlocking           Thread[#3,main @dinner#1,5,main]
+Default               Thread[#22,DefaultDispatcher-worker-1 @dinner#1,5,main]
+IO                    Thread[#22,DefaultDispatcher-worker-1 @dinner#1,5,main]
+Unconfined, before    Thread[#3,main @dinner#1,5,main]
+Unconfined, after     Thread[#24,kotlinx.coroutines.DefaultExecutor @dinner#1,5,main]
+Main                  IllegalStateException: Dispatchers.Main was accessed when [...]
 ```
 
-Two lines deserve a second look. Default and IO printed the same thread, `worker-1`: the two share one pool, and the next section explains why that's on purpose. And Unconfined started on `main`, then woke up on `DefaultExecutor`, the library's timer thread, because that's the thread that ended the `delay`. Unconfined goes wherever it's carried, like a dish that ends up with whoever happened to hear the timer.
+Default and IO printed the same thread. In ten runs, IO printed the thread of Default six times, and `DefaultDispatcher-worker-2` four times. The two dispatchers share one pool of threads, and the next part explains the reason.
 
-A switch is cheap but not free: the library queues a task on the other dispatcher, and the coroutine's state machine resumes there. Values you wrote before the switch are visible after it, even on another thread, so a coroutine's own locals don't need `@Volatile`.
+Unconfined started on `main`. After its `delay`, it went on with the thread that ended the `delay`. That was the timer thread `DefaultExecutor` in eight of ten runs, and `main` in two. A lab program has no screen, so `Dispatchers.Main` threw an exception.
 
-**The dispatcher picks the thread. `withContext` sends one step elsewhere and brings the answer back.**
+Next action: do the box below, and write the thread that you expect for each line."""
 
-So we can send work to the counter or to the bench. Which one does a blocking call belong on, and what happens when it lands on the wrong one?"""
+def threads(wide):
+    label = ("Which thread ran each line of the demo. runBlocking ran on the thread main. Unconfined ran on main before its delay, "
+             "and on the timer thread DefaultExecutor after it. Default and IO ran on the same thread, DefaultDispatcher-worker-1.")
+    if wide:
+        s = Svg(700, 222, label)
+        left = (("runBlocking", None), ("Unconfined", "before and after delay"), ("Default", None), ("IO", None))
+        for i, (name, sub) in enumerate(left):
+            s.card(10, 8 + i * 54, 200, 40, name, "sky", sub=sub)
+        s.card(440, 35, 250, 40, "main", "stone")
+        s.card(440, 89, 250, 40, "DefaultExecutor", "stone", sub="the timer thread")
+        s.card(440, 156, 250, 40, "DefaultDispatcher-worker-1", "acc")
+        for (y1, y2, cls) in ((28, 50, "ln"), (78, 60, "ln"), (86, 109, "ln-r"), (136, 170, "ln"), (190, 182, "ln")):
+            s.line(210, y1, 434, y2, cls, head=True)
+        return s.svg()
+    s = Svg(340, 178, label)
+    s.card(10, 6, 320, 48, "main", "stone", sub="runBlocking, Unconfined before the delay")
+    s.card(10, 64, 320, 48, "DefaultExecutor", "stone", sub="Unconfined after the delay")
+    s.card(10, 122, 320, 48, "DefaultDispatcher-worker-1", "acc", sub="Default and IO")
+    return s.svg()
 
-# ---------------------------------------------------------------- section 1
-S1 = """`Dispatchers.Default` has as many threads as the machine has cores. On a 4-core machine, that's 4. Run a 200 ms blocking call there, and you hold one of those 4 threads for 200 ms while it does nothing: the helper at the cutting board, watching the door. Four coroutines doing that at once take every thread, and all the CPU work in the program waits in the queue.
+FIG0 = figure("Default and IO ran on the same thread of one pool, and Unconfined changed its thread",
+              "The dispatcher of each line of `WhereDoesItRun`, and the thread that the line printed. A dashed arrow is the line after the `delay`.",
+              threads(True), threads(False),
+              "One run on the test Mac. In ten runs, IO printed the thread of Default six times, and a second thread of the same pool four times.")
 
-`BlockingOnDefault`, in the Try it below, does it on purpose. It starts 32 blocking calls of 200 ms on Default, then asks Default to run a task that takes a microsecond. Predict how long the tiny task waits to start. On this 4-core machine:
+# ------------------------------------------------------------------ part 2
+K_BLOCK = """repeat(32) { launch(Dispatchers.Default) { Thread.sleep(200) } }   // wrong: 32 blocking calls on Default
+val heartbeat = async(Dispatchers.Default) { System.nanoTime() }   // one microsecond of calculation
+
+repeat(32) { launch(Dispatchers.IO) { Thread.sleep(200) } }        // correct: blocking calls on IO"""
+J_BLOCK = """// Java equivalent: blocking calls on a pool with one thread for each core, and then on their own pool
+for (int i = 0; i < 32; i++) cpuPool.submit(() -> sleep(200));     // wrong: the CPU pool is full
+Future<Long> heartbeat = cpuPool.submit(System::nanoTime);         // waits for a free thread
+
+for (int i = 0; i < 32; i++) ioPool.submit(() -> sleep(200));      // correct: a pool of 64 threads for blocking calls"""
+
+S1 = """Never block a thread of `Dispatchers.Default`. Put each blocking call on `Dispatchers.IO`, and keep Default for calculations.
+
+Default has one thread for each core: 12 on the test Mac. A blocking call of 200 ms holds one of these threads for 200 ms, and the thread does no work. `BlockingOnDefault` starts 32 such calls. Then it asks Default for a task of one microsecond:
+
+""" + pair(K_BLOCK, J_BLOCK) + """
+
+One run on the test Mac printed:
 
 ```text
-32 blocking calls on Dispatchers.Default (4 cores): 1626 ms
-a tiny CPU task on Default waited 1570 ms to start
+32 blocking calls on Dispatchers.Default (12 cores): 634 ms
+a tiny CPU task on Default waited 389 ms to start
 ```
 
-A microsecond of work waited a second and a half. The 32 calls ran four at a time, in eight rounds, and the tiny task queued behind all of them. With `-Pargs=io`, the same calls go to the bench:
+The 32 calls ran 12 at a time, in three rounds. The small task was number 33 in the queue, and it waited 383 to 389 ms in three runs. With the argument `io`, the same calls go to `Dispatchers.IO`:
 
 ```text
-32 blocking calls on Dispatchers.IO (4 cores): 255 ms
-a tiny CPU task on Default waited 4 ms to start
+32 blocking calls on Dispatchers.IO (12 cores): 224 ms
+a tiny CPU task on Default waited 1 ms to start
 ```
 
-All 32 ran at once, and the counter stayed free.
+All 32 calls ran at the same time, and the small task waited 0 to 1 ms. The times change with the number of cores and with the load of the computer.
 
-A blocking call belongs on `Dispatchers.IO`. Its limit is 64, or the number of cores if that's larger, and the system property `kotlinx.coroutines.io.parallelism`, a setting you pass on the command line with `-D`, changes it. IO threads spend most of their time waiting for something outside the program, a disk or another computer, so 64 of them on 4 cores is fine.
+Why are 64 threads on 12 cores no problem? A thread in a blocking call waits for a disk or for a different computer, so it uses no core. The limit of IO is 64, or the number of cores if that number is larger.
 
-IO and Default share one pool of worker threads. When code on Default calls `withContext(Dispatchers.IO)`, the docs say it "typically does not lead to an actual switching to another thread". The same worker keeps going, and the library counts it against IO's limit instead of Default's. That's why `WhereDoesItRun` printed one worker for both. In the kitchen, the helper stays the same person: she walks from the counter to the bench, and her cutting board is free for somebody else. What the split buys you is two separate budgets. Blocking work can fill the bench, and Default still has a thread for every core.
+IO and Default share one pool of threads, and each has its own limit. The documentation says that a switch from Default to IO "typically does not lead to an actual switching to another thread". The library counts that thread against the limit of IO, and Default gets a thread back.
 
-Here the kitchen picture breaks. A helper on the bench could get up and chop for a minute while the doorbell is quiet. A blocked thread can't: it's stuck until the call returns. That's why only blocking calls need the bench at all. A coroutine that suspends gives its thread back at once, wherever it is.
+Three rules follow:
 
-Three rules follow.
+1. Put `withContext(Dispatchers.IO)` around each blocking call, inside the class that makes the call.
+2. Put a long calculation on Default. A calculation of some microseconds needs no switch.
+3. Do not put `withContext(Dispatchers.IO)` around a call that pauses, such as `delay`. It holds no thread.
 
-Never block on Default. Put `withContext(Dispatchers.IO)` around each blocking call at the lowest level, inside the class that makes the call, so callers don't need to know it blocks.
+No keyword marks a blocking call, so the correct dispatcher is your decision.
 
-Put long CPU work on Default: laying out a whole recipe book for printing, or resizing a hundred photos. A few microseconds of work need no switch at all.
+Java has the same problem. The twin of the demo fills a pool with one thread for each core, and its small task waited 385 to 388 ms. The common `ForkJoinPool` also has a size for calculations, so keep blocking calls away from it.
 
-Don't wrap calls that already suspend. `delay`, a suspending network client or a coroutine-aware queue never holds a thread while it waits, so `withContext(Dispatchers.IO)` around them only adds a hop.
+Next action: do the box below, and calculate the wait of the small task for your number of cores."""
 
-**Nothing marks a call as blocking. Put each blocking call on IO yourself.**
+rows1 = [("32 calls on Default", 389, "389 ms", "sky"), ("32 calls on IO", 1, "1 ms", "mint")]
+aria1 = ("Bars: with 32 blocking calls on Dispatchers.Default, a task of one microsecond waited 389 milliseconds to start. "
+         "With the same calls on Dispatchers.IO, it waited 1 millisecond.")
+FIG1 = figure("With 32 blocking calls on Default, a task of one microsecond waited 389 ms to start",
+              "The wait of one small task on `Dispatchers.Default`, in milliseconds. The dashed mark is the time of one blocking call: 200 ms.",
+              bars(rows1, 450, aria1, accent=0, ref=(200, "one blocking call: 200 ms")),
+              pbars(rows1, 450, aria1, 0, (200, "one blocking call: 200 ms")),
+              "One run of each mode of `BlockingOnDefault` on the test Mac (12 cores). Three runs: 383 to 389 ms, and 0 to 1 ms. With 4 cores, the wait is longer.")
 
-Java has the same split under other names. The common `ForkJoinPool` is sized for CPU work, and blocking in it starves `parallelStream()` and every `CompletableFuture.supplyAsync` that names no executor. Sizing a pool, in the executors track, built one pool for each kind of work. Here the library hands you both pools ready-made, and your job is to put each call in the right one.
-
-But one bench for every blocking call in the program has a problem of its own, as soon as one shop is slow."""
-
-# ---------------------------------------------------------------- section 2
-K_VIEW = """val bakery = Dispatchers.IO.limitedParallelism(20, "bakery")        // at most 20 bakery calls at once
-val copier = Dispatchers.IO.limitedParallelism(100, "recipe-copy")  // a nightly copy job with its own budget"""
-J_VIEW = """// Java equivalent: a separate pool per resource, often called a bulkhead
+# ------------------------------------------------------------------ part 3
+K_VIEW = """val bakery = Dispatchers.IO.limitedParallelism(20, "bakery")        // at most 20 bakery calls at the same time
+val copier = Dispatchers.IO.limitedParallelism(100, "recipe-copy")  // a copy job with its own limit"""
+J_VIEW = """// Java equivalent: a pool for each resource (a bulkhead)
 ExecutorService bakery = Executors.newFixedThreadPool(20, Thread.ofPlatform().name("bakery-", 0).factory());
 ExecutorService copier = Executors.newFixedThreadPool(100, Thread.ofPlatform().name("recipe-copy-", 0).factory());"""
 
-S2 = """IO's 64 is one budget for every blocking call in the JVM, the program that runs your code. That hurts when one resource is slow. Say the bakery from lesson 1 still has an old ordering client that blocks, and the bakery has 20 phone lines. When the bakery slows down, 64 coroutines can pile into bakery calls. Twenty of them get a line, and 44 hold an IO thread while they wait for one. Every other blocking call in the program, such as the recipe book's, queues behind them.
+S2 = """Give a slow resource its own limit with `limitedParallelism`. Then its calls cannot take all the threads of `Dispatchers.IO`.
 
-`limitedParallelism` makes a **view** of a dispatcher, with a limit of its own:
+The limit of IO, 64, is one limit for all the blocking calls of the JVM. A bakery has an old client that blocks, and the bakery has 20 phone lines. When the bakery is slow, 64 coroutines can be in bakery calls. Each other blocking call of the program, such as a call of the recipe book, waits behind them.
+
+`limitedParallelism` makes a view of a dispatcher, with a limit of its own:
 
 """ + pair(K_VIEW, J_VIEW) + """
 
-A view owns no threads and needs no closing. It's a sign over part of the bench that says "bakery calls: 20 seats". At most 20 coroutines from the bakery view run at the same moment, and the rest wait in the view's queue without holding a thread. The name is optional. It arrived in kotlinx.coroutines 1.9, when the API became stable, and it's what `toString()` returns, which helps in logs.
+A view owns no threads, and you do not close it. At most 20 coroutines of the bakery view run at the same time. The others wait in the queue of the view, and they hold no thread. The name is optional, and `toString()` returns it.
 
-Views over IO are **elastic**: they don't take a share of IO's 64, they add to it. The library's own docs give an example with a view of 100 for one database and 60 for another. The program, they say, may then run up to 64 + 100 + 60 blocking tasks at peak. So the view protects the bakery both ways. Bakery calls can't take more than 20 threads, and a burst of other blocking work can't starve the bakery either.
-
-`BlockingBudgets`, in the Try it below, runs 400 blocking calls of 200 ms three ways. Predict each before you read on:
+`BakeryBudget` measures the problem. It starts 100 bakery calls of 400 ms on IO. After 50 ms, one call of the recipe book asks for a thread of IO. One run on the test Mac printed:
 
 ```text
-Dispatchers.IO                    1446 ms, peak  64 calls at once
-IO.limitedParallelism(400)         576 ms, peak 265 calls at once
-virtual-thread executor            228 ms, peak 400 calls at once
+the recipe book waited 325 ms for a thread of Dispatchers.IO
+bakery calls on Dispatchers.IO: peak 64 at once, all 100 done after 845 ms
 ```
 
-Plain IO capped the run at 64 calls at once, so 400 calls took seven rounds. The view of 400 went far past 64, as promised, though not all the way to 400. The shared pool had to create a few hundred new threads, and on this busy machine it couldn't create them fast enough; a second run peaked at 237. The virtual-thread executor, the one from the virtual threads track, ran all 400 at once, because a virtual thread costs almost nothing to start.
+The recipe book waited 325 to 346 ms in three runs, until the first bakery calls ended. With the argument `view`, the bakery calls run on the view of 20:
 
-Views over Default are different. A view can never go beyond its parent's limit, so `Dispatchers.Default.limitedParallelism(400)` still runs one task per core. Swap it into the demo, and the 400 calls take 20 seconds, four at a time. And `limitedParallelism(1)` gives a view that runs one task at a time, which is not the same as a lock. Lesson 10 of this track shows why.
+```text
+the recipe book waited 2 ms for a thread of Dispatchers.IO
+bakery calls on bakery: peak 20 at once, all 100 done after 2056 ms
+```
 
-When you need a dispatcher that isn't one of these, wrap an executor: `executor.asCoroutineDispatcher()`. That includes `Executors.newVirtualThreadPerTaskExecutor().asCoroutineDispatcher()`, which the demo used. kotlinx.coroutines 1.11 has no built-in virtual-thread dispatcher, so this is the supported route. A wrapped executor is yours to close: the dispatcher is `AutoCloseable`, and `close()` shuts the executor down.
+The recipe book waited 0 to 2 ms. The cost is on the side of the bakery: 100 calls in five rounds of 20 took 2,041 to 2,056 ms. That is correct for a shop with 20 phone lines, because call number 21 can only wait.
 
-**A slow resource needs a budget of its own. Give it a view over IO.**
+Which number do you give to the view? The limit of the resource: the phone lines of the shop, or the connections of the database pool.
 
-The dispatcher is only one of the things a coroutine carries with it."""
+Next action: run the box below in its two modes, and compare the wait of the recipe book."""
 
-# ---------------------------------------------------------------- section 3
+rows2 = [("Bakery on Dispatchers.IO", 325, "325 ms", "sky"), ("Bakery on a view of 20", 2, "2 ms", "mint")]
+aria2 = ("Bars: with 100 slow bakery calls on Dispatchers.IO, one call of the recipe book waited 325 milliseconds for a thread. "
+         "With the bakery calls on a view of 20, it waited 2 milliseconds.")
+FIG2 = figure("With the bakery on a view of 20, the recipe book waited 2 ms for a thread, and not 325 ms",
+              "The wait of one call of the recipe book for a thread of `Dispatchers.IO`, in milliseconds. The dashed mark is the time of one bakery call.",
+              bars(rows2, 450, aria2, accent=0, ref=(400, "one bakery call: 400 ms")),
+              pbars(rows2, 450, aria2, 0, (400, "one bakery call: 400 ms")),
+              "One run of each mode of `BakeryBudget` on the test Mac. Three runs: 325 to 346 ms, and 0 to 2 ms. The recipe book asks 50 ms after the bakery calls start.")
+
+# ------------------------------------------------------------------ part 4
+K_ELASTIC = """launch(Dispatchers.IO) { blockingCall() }                              // shares the 64 of IO
+launch(Dispatchers.IO.limitedParallelism(400)) { blockingCall() }      // 400 more, added to the 64
+launch(Dispatchers.Default.limitedParallelism(400)) { blockingCall() } // still one for each core"""
+J_ELASTIC = """// Java equivalent: each pool has its own threads, so the limits add up
+ExecutorService fixed = Executors.newFixedThreadPool(64);              // 64 threads
+ExecutorService cached = Executors.newCachedThreadPool();              // grows with the number of calls
+ExecutorService virtual = Executors.newVirtualThreadPerTaskExecutor(); // one virtual thread for each call"""
+
+S3 = """A view over `Dispatchers.IO` does not take a part of the 64. It adds its own limit. A view over `Dispatchers.Default` cannot go above the number of cores.
+
+""" + pair(K_ELASTIC, J_ELASTIC) + """
+
+The documentation of `Dispatchers.IO` gives an example with a view of 100 for one database and a view of 60 for a second database. The program can then run 64 + 100 + 60 blocking calls at peak. So a view protects in two directions. The bakery cannot take more than its 20 threads, and other blocking work cannot take threads from the bakery.
+
+`BlockingBudgets` runs 400 blocking calls of 200 ms in three ways. One run on the test Mac printed:
+
+```text
+Dispatchers.IO                    1452 ms, peak  64 calls at once
+IO.limitedParallelism(400)         251 ms, peak 400 calls at once
+virtual-thread executor            217 ms, peak 400 calls at once
+```
+
+IO stopped at 64 calls, so 400 calls needed seven rounds: 1,447 to 1,453 ms in three runs. The view of 400 ran all 400 calls at the same time, in 246 to 251 ms.
+
+With the argument `default`, the demo uses a view of 400 over Default:
+
+```text
+cores: 12
+Default.limitedParallelism(400)   6976 ms, peak  12 calls at once
+```
+
+The peak was 12 in each of three runs, and the 400 calls took about seven seconds. A view never gets more threads than its parent has.
+
+The third line of the first output uses an executor of the JDK. `executor.asCoroutineDispatcher()` makes a dispatcher from an executor, here from `Executors.newVirtualThreadPerTaskExecutor()`. It ran 400 calls at the same time, in 217 to 224 ms. Such a dispatcher is yours to close: `close()` stops the executor.
+
+A view with `limitedParallelism(1)` runs one task at a time. That is not the same as a lock, and the lesson on shared state explains the difference.
+
+Next action: run the box below, and write the peak that you expect for each line."""
+
+rows3 = [("Dispatchers.IO", 64, "64", "sky"), ("View of 400 over IO", 400, "400", "mint"),
+         ("View of 400 over Default", 12, "12", "stone"), ("Virtual-thread executor", 400, "400", "lilac")]
+aria3 = ("Bars: the largest number of blocking calls at the same time, of 400 calls. Dispatchers.IO: 64. A view of 400 over IO: 400. "
+         "A view of 400 over Dispatchers.Default: 12, the number of cores. A virtual-thread executor: 400.")
+FIG3 = figure("A view of 400 over IO ran 400 calls at the same time, and the same view over Default ran 12",
+              "The peak number of blocking calls in progress, of 400 calls. The dashed mark is the limit of `Dispatchers.IO`: 64.",
+              bars(rows3, 420, aria3, accent=2, ref=(64, "the limit of IO: 64")),
+              pbars(rows3, 420, aria3, 2, (64, "the limit of IO: 64")),
+              "From `BlockingBudgets` on the test Mac (12 cores), the same peaks in three runs. The times: 1,452 ms, 251 ms, 6,976 ms and 217 ms.")
+
+# ------------------------------------------------------------------ part 5
+K_CTX = """val ctx = Dispatchers.IO + CoroutineName("soup")
+val renamed = ctx + CoroutineName("salad")
+renamed[CoroutineName]             // CoroutineName(salad): the right side won
+renamed[ContinuationInterceptor]   // Dispatchers.IO: no change"""
+J_CTX = """// Java equivalent: no context goes with a task, so an immutable record does the same work by hand
+record TaskContext(Executor executor, String name) {
+    TaskContext withName(String newName) { return new TaskContext(executor, newName); }   // a new object
+}
+TaskContext ctx = new TaskContext(ioPool, "soup");
+TaskContext renamed = ctx.withName("salad");   // ctx still has the name soup"""
+
+S4 = """The context of a coroutine is a set of elements, with one element at most for each key. `+` joins two contexts, and the right side wins when the two have the same key.
+
+You know most of the elements. The `Job` is the place of the coroutine in the tree. The dispatcher chooses the thread. `CoroutineName` gives a name, and `CoroutineExceptionHandler` is a subject of the lesson on exceptions.
+
+""" + pair(K_CTX, J_CTX) + """
+
+A context cannot change. `+` makes a new context each time, and the old one stays as it was.
+
+How does a new coroutine get its context? In three steps:
+
+1. It starts from the context of its scope.
+2. The argument of the builder replaces the elements with the same key.
+3. It gets a new `Job`, which is a child of the job of the scope.
+
+`ContextElements` shows the steps. Inside `withContext(Dispatchers.IO + CoroutineName("soup"))`, it calls `launch(CoroutineName("salad"))`. The child printed these lines, the same in three runs on the test Mac:
+
+```text
+child: name            = CoroutineName(salad)
+child: dispatcher      = Dispatchers.IO
+child: has its own Job = true
+child: Job is a child of the Job of the block = true
+```
+
+So a child gets the dispatcher, the name and each other element of its scope, and its own job. `withContext(ctx)` makes the context of its block in the same way.
+
+In a suspend function, read an element with `currentCoroutineContext()[Key]`. The key is usually the companion object of the element class, so `ctx[CoroutineName]` is correct code. For the dispatcher, the key is `ContinuationInterceptor`, as in the code above.
+
+You can write an element of your own: a class that extends `AbstractCoroutineContextElement`, with a companion object as its key. The task of this lesson has one, `ForGuest`. It tells each coroutine of a dish which guest the dish is for.
+
+Next action: run the box below, and write the three names that you expect in the first four lines."""
+
+def ctxfig(wide):
+    label = ("Three cards. The context of the scope has Dispatchers.IO, the name soup and the Job of the block. The argument of launch has "
+             "the name salad. The context of the child has Dispatchers.IO from the scope, the name salad from the argument, and a new Job.")
+    if wide:
+        s = Svg(700, 150, label)
+        s.card(10, 10, 320, 52, "1. the context of the scope", "sky", sub="Dispatchers.IO, soup, Job of the block")
+        s.card(10, 88, 320, 52, "2. the argument of launch", "peach", sub="CoroutineName(salad)")
+        s.card(420, 49, 270, 52, "3. the context of the child", "acc", sub="Dispatchers.IO, salad, a new Job")
+        s.line(330, 36, 414, 66, "ln", head=True).line(330, 114, 414, 84, "ln", head=True)
+        return s.svg()
+    s = Svg(340, 222, label)
+    s.card(10, 6, 320, 50, "1. the context of the scope", "sky", sub="Dispatchers.IO, soup, Job of the block")
+    s.card(10, 84, 320, 50, "2. the argument of launch", "peach", sub="CoroutineName(salad)")
+    s.card(10, 164, 320, 50, "3. the context of the child", "acc", sub="Dispatchers.IO, salad, a new Job")
+    s.line(170, 56, 170, 80, "ln", head=True).line(170, 134, 170, 160, "ln", head=True)
+    return s.svg()
+
+FIG4 = figure("The child got the dispatcher of its scope, the name from its builder, and a new Job",
+              "How `launch(CoroutineName(\"salad\"))` made the context of its coroutine, inside a block with `Dispatchers.IO` and the name soup.",
+              ctxfig(True), ctxfig(False),
+              "From the output of `ContextElements` on the test Mac, the same in three runs. The new `Job` is a child of the job of the block.")
+
+# ------------------------------------------------------------------ part 6
 K_TL = """guest.set("ana")
-withContext(Dispatchers.Default) { guest.get() }                            // null: another thread
+withContext(Dispatchers.Default) { guest.get() }                            // null: a different thread
 withContext(Dispatchers.Default + guest.asContextElement()) { guest.get() } // ana"""
-J_TL = """// Java equivalent: copy the ThreadLocal into the task by hand
+J_TL = """// Java equivalent: copy the value of the ThreadLocal into the task by hand
 String captured = GUEST.get();
 pool.submit(() -> {
     GUEST.set(captured);
     try { work(); } finally { GUEST.remove(); }
 });"""
 
-S3 = """Picture a note clipped to every dish in the kitchen. It says which station the dish is worked at, what the dish is called and which course it belongs to. It can also hold anything else the cook wants to remember, such as which guest the dish is for. When a dish is split into parts, each part gets a copy of the note.
+S5 = """A `ThreadLocal` does not go with a coroutine to a different thread. Put its value into the context with `asContextElement()`.
 
-That note is the **coroutine context**: a small set of elements, with at most one for each **key**, the label an element is filed under. You've met most of the elements already: the `Job`, which is the coroutine's place in the tree from Structured concurrency; the dispatcher; `CoroutineName`; and `CoroutineExceptionHandler`, which lesson 6 of this track covers. `+` combines two contexts, and when both have an element with the same key, the right side wins:
-
-```kotlin solo
-val ctx = Dispatchers.IO + CoroutineName("soup")
-val renamed = ctx + CoroutineName("salad")
-renamed[CoroutineName]             // CoroutineName(salad): the right side won
-renamed[ContinuationInterceptor]   // Dispatchers.IO: untouched
-```
-
-The picture breaks in one place. A paper note can be scribbled on. A context can't be changed in place: `+` always makes a new one, and the old one stays as it was.
-
-A new coroutine's context is built in three steps: the scope's context, then the context you pass to the builder, which overrides it, then a fresh `Job` that is a child of the scope's job. So children inherit the dispatcher, the name and anything else you add, but every child gets its own job, its own place in the tree. `withContext(ctx)` builds the context of its block the same way.
-
-Inside a suspend function, read an element with `currentCoroutineContext()[Key]`. The key is usually the element's companion object, which is why `ctx[CoroutineName]` reads so naturally. One change in kotlinx.coroutines 1.11: using `CoroutineDispatcher` as the key is deprecated, and later versions will reject it. Look the dispatcher up with `ContinuationInterceptor`, as the snippet does.
-
-You can define your own element by extending `AbstractCoroutineContextElement` and giving it a companion `Key`. The lab does that with `ForGuest`, a note that says which guest a dish is for, so every coroutine working on that dish can read it.
-
-What doesn't follow a coroutine is a plain `ThreadLocal`, a variable with a separate value for each thread. It's a note pinned to the cook's apron instead of clipped to the dish: when another cook picks up the dish, the note stays with the first cook. A coroutine that resumes on another thread sees that thread's value. `asContextElement()` turns a `ThreadLocal` into a context element. The library then sets the value on whichever thread runs the coroutine, and puts the old value back when the coroutine leaves:
+A `ThreadLocal` is a variable with one value for each thread. A coroutine that goes on with a different thread reads the value of that thread:
 
 """ + pair(K_TL, J_TL) + """
 
-`ContextElements`, in the Try it below, prints all three: `ana` on the main thread, `null` on Default with the plain `ThreadLocal`, and `ana` again with `asContextElement`.
+`ContextElements` sets the value `ana` on the thread `main`. Its last three lines were the same in three runs on the test Mac:
 
-**A `ThreadLocal` stays with the thread, not with the coroutine. Carry it in the context.**
+```text
+main thread sees              ana
+on Default, plain ThreadLocal  null
+on Default, asContextElement  ana
+```
 
-Real programs need this most for logging. Many logging libraries keep an id for the current piece of work in a `ThreadLocal`, so that every log line can show it. For the widely used SLF4J library, the `kotlinx-coroutines-slf4j` module has a ready-made element, `MDCContext`; it isn't on this lab's classpath. And `CoroutineName` shows up in thread names when the JVM runs with `-Dkotlinx.coroutines.debug` (running with `-ea`, which turns on assertions, does it too). That costs little, and it makes a thread dump, a snapshot of every thread and what it's doing, readable."""
+The block on Default ran on a thread that had no value, so it read `null`. No exception showed the problem.
 
-# ---------------------------------------------------------------- closing
-CLOSING = """We started in a kitchen with a counter for chopping and a bench for waiting. Coroutines have the same two places: Default for CPU work, one thread per core, and IO for blocking calls. `withContext` carries one step across and brings the answer back. A view gives a slow resource its own bench, and the context is the note clipped to every coroutine.
+`asContextElement()` makes a context element from a `ThreadLocal`. The library then sets the value on each thread that runs the coroutine. When the coroutine leaves the thread, the library puts the old value back.
 
-Now search your own code for blocking calls, such as database queries or `Thread.sleep`, in coroutines on Default. Each one is a cutting board nobody can use.
+Where does this problem show in real programs? In logs. Many logging libraries keep the id of the current request in a `ThreadLocal`, and each log line prints it. After a switch of the dispatcher, the log lines of the request lose that id. For the library SLF4J, the module `kotlinx-coroutines-slf4j` has an element for this purpose, `MDCContext`. The lab does not have this module.
 
-Next, we'll call a dinner off halfway. What does a coroutine do when it's cancelled in the middle of a long loop, or inside a blocking call that won't let go?"""
+The names of coroutines help in the same place. `CoroutineName` shows in the names of the threads when the JVM runs with `-Dkotlinx.coroutines.debug`. The option `-ea`, which turns on assertions, does the same. A thread dump then shows which coroutine each thread runs.
 
+The Java twin copies the value by hand around each task. JDK 25 has a different tool for this job, `ScopedValue`, and the lesson on structured concurrency and scoped values explains it.
+
+Next action: run the box below, and compare the last three lines with the Java twin."""
+
+def tlfig(wide):
+    label = ("Three reads of the same ThreadLocal. On the thread main, it reads ana. On a thread of Dispatchers.Default with no context element, "
+             "it reads null. On a thread of Dispatchers.Default with asContextElement, it reads ana.")
+    rows = (("the thread main", "guest.set(\"ana\")", "ana", "stone"),
+            ("a thread of Default", "plain ThreadLocal", "null", "acc"),
+            ("a thread of Default", "with asContextElement()", "ana", "mint"))
+    if wide:
+        s = Svg(700, 96, label)
+        for i, (thread, how, value, hue) in enumerate(rows):
+            x = 10 + i * 233
+            s.card(x, 8, 214, 50, thread, hue, sub=how)
+            s.text(x + 107, 82, "reads " + value, "lbl")
+        return s.svg()
+    s = Svg(340, 190, label)
+    for i, (thread, how, value, hue) in enumerate(rows):
+        y = 6 + i * 62
+        s.card(24, y, 200, 50, thread, hue, sub=how)
+        s.text(284, y + 30, "reads " + value, "lbl")
+    return s.svg()
+
+FIG5 = figure("On a thread of Default, the plain ThreadLocal read null, and with asContextElement it read ana",
+              "Three reads of one `ThreadLocal` in `ContextElements`. The code sets the value on the thread `main` only.",
+              tlfig(True), tlfig(False),
+              "From the output of `ContextElements` on the test Mac, the same in three runs. The Java twin printed the same three values.")
+
+# ------------------------------------------------------------------ the record
 L = {
  "id": "co-04",
+ "format": 2,
  "title": "Dispatchers and the coroutine context",
- "minutes": 35,
- "goal": "By the end you can say which thread a coroutine runs on and why, move blocking and CPU work to the right dispatcher with withContext, give a slow resource its own budget with limitedParallelism, and read and extend a coroutine context with +.",
- "opening": OPENING,
+ "minutes": 70,
+ "goal": "By the end, you can say which thread runs a coroutine, and why. You can move a blocking call and a long calculation to the correct dispatcher. You can give a slow resource its own limit, and join context elements with `+`.",
+ "before": [
+  {"id": "co-01", "idea": "Only a call that pauses frees its thread. A blocking call holds the thread."},
+  {"id": "co-03", "idea": "The context of a coroutine holds its job, and a child gets the context of its scope."},
+  {"id": "exec-03", "idea": "A pool for calculations has one thread for each core, and a pool for blocking calls is larger."}
+ ],
  "warmup": {
-  "q": "A coroutine launched on `Dispatchers.Default` calls a database driver that blocks for 300 ms. The machine has 4 cores. What does that call cost the rest of the program while it runs?",
-  "options": [
-   "Nothing: a coroutine suspends while the query runs, so the thread is free",
-   "One of the 4 Default threads is stuck for 300 ms, so other CPU work queues behind it",
-   "Nothing: kotlinx.coroutines moves blocking calls to `Dispatchers.IO` by itself",
-   "The call fails, because blocking calls aren't allowed in a coroutine"
-  ],
-  "answer": 1,
-  "why": "A coroutine frees its thread only at a suspension point, and a blocking driver call isn't one: it holds the thread. Default has one thread per core, so on 4 cores, four such calls stop all CPU work, like four helpers standing at the cutting boards watching the door. Nothing detects or moves the call for you. You move it yourself, with `withContext(Dispatchers.IO)`."
+  "q": "A computer has 12 cores. A program starts 32 blocking calls of 200 ms on `Dispatchers.Default`. Then it asks Default for a task of one microsecond. About how long does that task wait to start?",
+  "options": ["About 0 ms: a coroutine frees its thread during the wait", "About 200 ms: after the first round of calls", "About 400 ms: after two rounds of 12 calls", "About 6,400 ms: after all 32 calls in sequence"],
+  "answer": 2,
+  "why": "On the test Mac, `BlockingOnDefault` printed a wait of 383 to 389 ms in three runs. Default has one thread for each core, so 12 calls run at a time. The small task is number 33 in the queue: 24 calls end before it gets a thread. A blocking call holds its thread, and no part of the library moves the call to `Dispatchers.IO`. On IO, the same task waited 0 to 1 ms."
  },
  "sections": [
-  {
-   "h": "A dispatcher picks the thread, and withContext moves one step",
-   "body": S0,
-   "try": {
-    "title": "Print where each step runs",
-    "minutes": 4,
-    "steps": [
-     "Read `WhereDoesItRun.kt`. It turns on debug mode, which adds the coroutine's name and number to thread names. Predict the thread for each line.",
-     "Run it. Look closely at the two Unconfined lines.",
-     "Run it two or three times. Do Default and IO always print different workers?",
-     "Run the Java twin and match each line to its Kotlin counterpart."
-    ],
-    "code": demo("WhereDoesItRun.kt", "WhereDoesItRunJava.java"),
-    "expect": "`runBlocking` prints `main @dinner#1`. Default and IO print `DefaultDispatcher-worker-N` threads, and on many runs IO prints the same worker as Default: the two share one pool. Unconfined starts on `main` and, after `delay`, resumes on `kotlinx.coroutines.DefaultExecutor`, the thread that fired the timer. The single-thread executor prints `oven @roast#1` (the new name replaced the old one), and the virtual-thread executor prints a `VirtualThread`. In the Java twin, the `thenAccept` stage runs on whichever thread completed the timer stage, which is Java's version of Unconfined."
-   },
-   "refs": [
-    {"title": "Coroutine context and dispatchers (Kotlin docs)", "url": "https://kotlinlang.org/docs/coroutine-context-and-dispatchers.html", "kind": "read"}
-   ]
-  },
-  {
-   "h": "Default is for CPU work, IO is for blocking calls",
-   "body": S1,
-   "try": {
-    "title": "Starve Default with blocking calls",
-    "minutes": 4,
-    "steps": [
-     "Read `BlockingOnDefault.kt`. It starts 32 blocking calls of 200 ms, then asks Default to run a task that takes a microsecond. Predict how long that tiny task waits to start on your machine.",
-     "Run it.",
-     "Run it with `-Pargs=io`, which puts the blocking calls on IO. Predict first.",
-     "Run the Java twin both ways."
-    ],
-    "code": demo("BlockingOnDefault.kt", "BlockingOnDefaultJava.java"),
-    "expect": "On 4 cores, the 32 calls take about 1,600 ms on Default (8 rounds of 4), and the tiny task waits about 1,500 ms (1,626 and 1,570 ms here), because every Default thread is asleep in `Thread.sleep`. With `-Pargs=io` the calls take about 220 ms, all 32 at once (255 ms here), and the tiny task starts within a few milliseconds. Scale the numbers to your core count. The Java twin shows the same starvation with a `ForkJoinPool` sized like Default (1,628 and 1,588 ms here)."
-   }
-  },
-  {
-   "h": "A limitedParallelism view gives one slow resource its own budget",
-   "body": S2,
-   "figure": {"svg": FIG, "caption": "Default and IO share one pool of threads but keep separate budgets. Views over IO add their own budgets on top of IO's 64."},
-   "try": {
-    "title": "Three budgets for 400 blocking calls",
-    "minutes": 4,
-    "steps": [
-     "Read `BlockingBudgets.kt`. It runs 400 blocking calls of 200 ms on plain IO, on a view of 400 over IO, and on a virtual-thread executor. Predict the time and the peak for each.",
-     "Run it.",
-     "Change the view to `Dispatchers.Default.limitedParallelism(400)` and run it again. Predict first.",
-     "Run the Java twin."
-    ],
-    "code": demo("BlockingBudgets.kt", "BlockingBudgetsJava.java"),
-    "expect": "Plain IO peaks at 64 calls at once, so 400 calls take 7 rounds, about 1,400 ms (1,446 ms here). The view of 400 goes far beyond 64 because it adds to IO's budget instead of sharing it. On an idle machine it gets close to 400 at once in about 300 ms; on this busy one it peaked at 265 and 237 calls in two runs, taking about 600 ms, because the shared pool couldn't create new threads fast enough. The virtual-thread executor peaks at 400 (228 ms here). The view over Default peaks at your core count (at least 2) and takes far longer: 20 seconds on 4 cores, because a view can't exceed its parent. The Java twin shows the same pattern with a fixed pool of 64, a cached pool that grows and a virtual thread per task (1,424, 647 and 225 ms here)."
-   },
-   "refs": [
-    {"title": "limitedParallelism (API reference)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/-coroutine-dispatcher/limited-parallelism.html", "kind": "docs"},
-    {"title": "Dispatchers.IO (API reference: the 64 limit and elastic views)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/-dispatchers/-i-o.html", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "The context is a set of elements, and + merges them",
-   "body": S3,
-   "try": {
-    "title": "Merge contexts and lose a ThreadLocal",
-    "minutes": 3,
-    "steps": [
-     "Read `ContextElements.kt`. Predict the three lines about `guest`.",
-     "Run it.",
-     "Add `+ CoroutineName(\"late\")` to the end of the `renamed` line and run again. Which name wins now?",
-     "Run the Java twin, which copies the value by hand, the way a logging library's executor wrapper does."
-    ],
-    "code": demo("ContextElements.kt", "ContextElementsJava.java"),
-    "expect": "The name lookups print `CoroutineName(soup)`, then `CoroutineName(salad)`, and the dispatcher lookup prints `Dispatchers.IO`. The main thread sees `ana`, the plain `ThreadLocal` on Default prints `null`, and the `asContextElement` version prints `ana`. After your change, the rightmost name, `late`, wins. The Java twin prints the same three `guest` lines."
-   },
-   "refs": [
-    {"title": "asContextElement (API reference)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/as-context-element.html", "kind": "docs"}
-   ]
-  }
+  {"h": "A dispatcher picks the thread, and `withContext` moves one step", "body": S0, "figure": FIG0,
+   "refs": [{"title": "Coroutine context and dispatchers (Kotlin documentation)", "url": "https://kotlinlang.org/docs/coroutine-context-and-dispatchers.html", "kind": "read"}],
+   "try": {"title": "Print the thread of each step", "minutes": 4,
+    "steps": ["Read `WhereDoesItRun.kt`, and write the thread that you expect for each line.",
+              "Run the command of the box from the `labs` folder.",
+              "Run it three more times, and compare the lines `Default` and `IO` in each run.",
+              "Run the Java twin, and find the Kotlin line for each of its lines."],
+    "code": demo("WhereDoesItRun"),
+    "expect": "`runBlocking` prints `main @dinner#1`. Default and IO print threads with the name `DefaultDispatcher-worker-N`: the same thread in six of ten runs on the test Mac. Unconfined starts on `main`, and goes on with `kotlinx.coroutines.DefaultExecutor` in most runs. `Main` throws `IllegalStateException`.\n\nThe executor with one thread prints `oven @roast#1`, with the new name. The two lines of the virtual-thread executor print two different virtual threads, #27 and #30 in each run. In the Java twin, the `thenAccept` stage runs on the thread that completed the stage before it."}},
+  {"h": "A blocking call on Default stops the CPU work", "body": S1, "figure": FIG1,
+   "refs": [{"title": "Dispatchers.IO (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/-dispatchers/-i-o.html", "kind": "docs"}],
+   "try": {"title": "Fill Default with blocking calls", "minutes": 4,
+    "steps": ["Read `BlockingOnDefault.kt`, and calculate the wait of the small task for your number of cores.",
+              "Run the command of the box.",
+              "Add `-Pargs=io` to the command, and write the two numbers that you expect. Then run it.",
+              "Run the Java twin in the two modes."],
+    "code": demo("BlockingOnDefault"),
+    "expect": "On the test Mac (12 cores), the 32 calls took 624 to 634 ms on Default: three rounds. The small task waited 383 to 389 ms. With `io`, the calls took 217 to 224 ms, and the small task waited 0 to 1 ms. With fewer cores, Default needs more rounds, and the wait is longer.\n\nThe Java twin shows the same result with a pool of one thread for each core. The calls took 634 to 648 ms, and the wait was 385 to 388 ms. With a pool of 64 threads, the wait was 4 to 6 ms."}},
+  {"h": "A `limitedParallelism` view gives one slow resource its own limit", "body": S2, "figure": FIG2,
+   "refs": [{"title": "limitedParallelism (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/-coroutine-dispatcher/limited-parallelism.html", "kind": "docs"}],
+   "try": {"title": "Protect the recipe book from a slow bakery", "minutes": 4,
+    "steps": ["Read `BakeryBudget.kt`, and write how long the recipe book waits for a thread.",
+              "Run the command of the box.",
+              "Run it with `-Pargs=view`, and compare the wait and the peak.",
+              "Run the Java twin in the two modes."],
+    "code": demo("BakeryBudget"),
+    "expect": "With the bakery on `Dispatchers.IO`, the peak is 64 bakery calls, and the recipe book waited 325 to 346 ms on the test Mac. With `view`, the peak is 20, and the recipe book waited 0 to 2 ms. The 100 bakery calls then took about 2,050 ms, and not about 830 ms.\n\nThe Java twin shows the same two results. The wait was 347 to 353 ms on one pool of 64 threads. With a pool of 20 for the bakery, it was 3 to 6 ms."}},
+  {"h": "A view over IO adds to the 64, and a view over Default does not", "body": S3, "figure": FIG3,
+   "refs": [{"title": "Dispatchers.IO: elasticity for limited parallelism (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/-dispatchers/-i-o.html", "kind": "docs"}],
+   "try": {"title": "Run 400 blocking calls with four limits", "minutes": 5,
+    "steps": ["Read `BlockingBudgets.kt`, and write the time and the peak that you expect for each of its three lines.",
+              "Run the command of the box.",
+              "Run it with `-Pargs=default`. This run takes about seven seconds on 12 cores.",
+              "Run the Java twin."],
+    "code": demo("BlockingBudgets"),
+    "expect": "On the test Mac, `Dispatchers.IO` had a peak of 64 and took 1,447 to 1,453 ms. The view of 400 over IO had a peak of 400 and took 246 to 251 ms. The virtual-thread executor had a peak of 400 and took 217 to 224 ms. With `default`, the peak was 12, the number of cores, and the run took 6,976 to 7,013 ms.\n\nThe Java twin: a fixed pool of 64 took 1,454 to 1,486 ms. A cached pool and a virtual thread for each task had a peak of 400, in 230 to 277 ms and 215 to 238 ms. On a computer with more load, the pools make threads more slowly, and a peak can be below 400."}},
+  {"h": "The context is a set of elements, and `+` joins them", "body": S4, "figure": FIG4,
+   "refs": [{"title": "CoroutineContext (Kotlin API)", "url": "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.coroutines/-coroutine-context/", "kind": "docs"}],
+   "try": {"title": "Join contexts, and read the context of a child", "minutes": 4,
+    "steps": ["Read block 1 and block 2 of `ContextElements.kt`, and write the eight lines that you expect.",
+              "Run the command of the box, and compare the first eight lines.",
+              "For each of the four child lines, find the step of the text that explains it."],
+    "code": demo("ContextElements"),
+    "expect": "The name lines print `CoroutineName(soup)`, then `CoroutineName(salad)`, and the dispatcher line prints `Dispatchers.IO`. With one more name on the right, the name is `CoroutineName(late)`. The child prints the name `salad`, the dispatcher `Dispatchers.IO`, and `true` for the two lines about its job. The name comes from the argument of the builder, the dispatcher comes from the scope, and the job is new."}},
+  {"h": "A `ThreadLocal` stays with its thread", "body": S5, "figure": FIG5,
+   "refs": [{"title": "asContextElement (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/as-context-element.html", "kind": "docs"}],
+   "try": {"title": "Lose a ThreadLocal, and carry it", "minutes": 3,
+    "steps": ["Read block 3 and block 4 of `ContextElements.kt`, and write the three lines about `guest`.",
+              "Run the command of the box, and read the last three lines.",
+              "Run the Java twin. It copies the value by hand around the task."],
+    "code": demo("ContextElements"),
+    "expect": "The thread `main` reads `ana`. The plain `ThreadLocal` on Default reads `null`, and the version with `asContextElement()` reads `ana`. The Java twin prints the same three values: `ana` on `main`, `null` on a pool thread, and `ana` with the copy by hand."}}
  ],
+ "analogy": "On a large evening, friends help in the kitchen. The counter has one cutting board for each person who can chop. A bench is next to the front door, for a helper who waits for a delivery. A helper who stands at a cutting board and looks at the door blocks the board. That is a blocking call on `Dispatchers.Default`.\n\n`Dispatchers.IO` is the bench, and `withContext` sends one step to the bench and brings the answer back. The context is a note on each dish, with its name and its station. The picture breaks at the bench. A helper there can chop between two deliveries, but a blocked thread can do no other work.",
+ "in_your_world": "You meet this in each service that uses a blocking library from coroutines: a JDBC driver, a file API, an old HTTP client. On Default, such a call makes unrelated requests slow, and no error shows the cause. A view with `limitedParallelism` is the usual tool to give one database or one partner service its own limit. The context is the place for the id of a request. With `asContextElement()` or `MDCContext`, each log line of the request shows the same id after a switch of the thread.",
+ "mistake": "The usual mistake is a blocking call in a coroutine with no dispatcher, such as `scope.launch { repository.find(id) }` with a blocking driver. The code is correct in a test with one request. Under load, each slow query holds a thread of Default, and the full program waits. Put `withContext(Dispatchers.IO)` around the blocking call inside the repository class, so no caller can forget it. The opposite mistake is `withContext(Dispatchers.IO)` around a suspend call, which adds a switch and frees no thread.",
  "compare": {
-  "title": "One job, two kinds of work: executors vs dispatchers",
-  "java": {"title": "RecipeCardService.java", "src": "class RecipeCardService {\n    private final ExecutorService io;     // sized for blocking database calls\n    private final ExecutorService cpu;    // sized to the cores\n\n    RecipeCardService(ExecutorService io, ExecutorService cpu) { this.io = io; this.cpu = cpu; }\n\n    CompletableFuture<byte[]> printCard(String dish) {\n        return CompletableFuture\n            .supplyAsync(() -> book.loadSteps(dish), io)   // 1. block on an IO thread\n            .thenApplyAsync(printer::render, cpu);         // 2. lay out on a CPU thread\n        // the caller gets a future; whatever it chains next runs on a cpu thread\n    }\n}"},
-  "kotlin": {"title": "RecipeCardService.kt", "src": "class RecipeCardService(\n    private val io: CoroutineDispatcher = Dispatchers.IO,\n    private val cpu: CoroutineDispatcher = Dispatchers.Default,\n) {\n    suspend fun printCard(dish: String): ByteArray {\n        val steps = withContext(io) { book.loadSteps(dish) }   // 1. block on an IO thread\n        return withContext(cpu) { printer.render(steps) }      // 2. lay out on a CPU thread\n    }   // the caller resumes on its own dispatcher with the bytes\n}"},
-  "note": "Both versions keep the blocking call off the CPU threads, and both take the pools as constructor arguments, so a test can pass its own. The difference is where the caller ends up. With `CompletableFuture`, the result is delivered on the thread of the last stage, and the caller either blocks on `join()` or keeps chaining callbacks that run who knows where. With `withContext`, the caller suspends, and when the block finishes it resumes on its own dispatcher, as if the call had been an ordinary one. You also own less. `Dispatchers.IO` and `Dispatchers.Default` are shared pools that live as long as the program and that you never create or shut down, while the Java version needs two executors with a life of their own."
+  "title": "One job with two types of work: executors and dispatchers",
+  "java": {"title": "RecipeCardService.java", "src": "class RecipeCardService {\n    private final ExecutorService io;     // for blocking database calls\n    private final ExecutorService cpu;    // one thread for each core\n\n    RecipeCardService(ExecutorService io, ExecutorService cpu) { this.io = io; this.cpu = cpu; }\n\n    CompletableFuture<byte[]> printCard(String dish) {\n        return CompletableFuture\n            .supplyAsync(() -> book.loadSteps(dish), io)   // 1. block on an IO thread\n            .thenApplyAsync(printer::render, cpu);         // 2. calculate on a CPU thread\n        // the caller gets a future; the next stage of the caller runs on a cpu thread\n    }\n}"},
+  "kotlin": {"title": "RecipeCardService.kt", "src": "class RecipeCardService(\n    private val io: CoroutineDispatcher = Dispatchers.IO,\n    private val cpu: CoroutineDispatcher = Dispatchers.Default,\n) {\n    suspend fun printCard(dish: String): ByteArray {\n        val steps = withContext(io) { book.loadSteps(dish) }   // 1. block on an IO thread\n        return withContext(cpu) { printer.render(steps) }      // 2. calculate on a CPU thread\n    }   // the caller goes on, on its own dispatcher, with the bytes\n}"},
+  "note": "The two versions keep the blocking call away from the CPU threads. The two get their pools as constructor arguments, so a test can give its own.\n\nThe difference is the place where the caller goes on. With `CompletableFuture`, the result comes on the thread of the last stage. In the Java twin of `WhereDoesItRun`, the `thenAccept` stage ran on the thread that completed the stage before it. With `withContext`, the caller pauses, and then goes on with its own dispatcher. The lab test `printCard hands the result back on the caller's thread` checks this.\n\nYou also own less. `Dispatchers.IO` and `Dispatchers.Default` live as long as the program, and you never close them. The Java version needs two executors that some code must shut down."
  },
  "worked": {
-  "title": "Give the bakery's blocking client a budget of its own",
+  "title": "Give the blocking client of a bakery its own limit",
   "steps": [
-   {"say": "An app orders bread through the bakery's old blocking client, inside `launch` on Default, on a 4-core machine. When the bakery slows to 2 seconds a call, orders pile up, and unrelated work in the app stalls.",
-    "code": "class BreadOrders(private val bakery: BlockingBakeryClient, private val scope: CoroutineScope) {\n    fun onOrder(order: BreadOrder) {\n        scope.launch {                                  // scope uses Dispatchers.Default\n            val ticket = bakery.order(order)            // blocks a Default thread for up to 2 s\n            pantry.expect(ticket)\n        }\n    }\n}", "lang": "kotlin",
-    "alt_code": "// Java equivalent of the bug: blocking calls on the common pool, which is sized for CPU work\nclass BreadOrders {\n    void onOrder(BreadOrder order) {\n        CompletableFuture.supplyAsync(() -> bakery.order(order))   // no executor: ForkJoinPool.commonPool()\n            .thenAccept(pantry::expect);\n    }\n}", "alt_lang": "java"},
-   {"say": "First, get the blocking call off Default. Put the switch inside a small suspend wrapper around the client, so that no caller can forget it.",
-    "code": "class SuspendingBakery(private val client: BlockingBakeryClient) {\n    // 1. the only place that knows this client blocks\n    suspend fun order(order: BreadOrder): Ticket =\n        withContext(Dispatchers.IO) { client.order(order) }\n}", "lang": "kotlin",
-    "alt_code": "// Java equivalent: the wrapper picks the executor, so callers can't forget\nclass AsyncBakery {\n    private final ExecutorService io = Executors.newCachedThreadPool();\n    // 1. the only place that knows this client blocks\n    CompletableFuture<Ticket> order(BreadOrder order) {\n        return CompletableFuture.supplyAsync(() -> client.order(order), io);\n    }\n}", "alt_lang": "java"},
-   {"say": "IO allows 64 calls, but the bakery has 20 phone lines. A slow bakery would let 64 coroutines take IO threads, and 44 of them would only be waiting for a line, while other blocking calls queue for IO threads. Give the bakery a view sized to its lines, and pass it in, so a test can pass a test dispatcher.",
-    "code": "class SuspendingBakery(\n    private val client: BlockingBakeryClient,\n    // 2. a budget sized to the bakery's 20 lines, on top of IO's 64\n    private val dispatcher: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(20, \"bakery\"),\n) {\n    suspend fun order(order: BreadOrder): Ticket =\n        withContext(dispatcher) { client.order(order) }\n}", "lang": "kotlin",
-    "alt_code": "// Java equivalent: a pool of exactly 20 threads for the bakery\nclass AsyncBakery implements AutoCloseable {\n    // 2. a budget sized to the bakery's 20 lines\n    private final ExecutorService bakeryPool =\n        Executors.newFixedThreadPool(20, Thread.ofPlatform().name(\"bakery-\", 0).factory());\n\n    CompletableFuture<Ticket> order(BreadOrder order) {\n        return CompletableFuture.supplyAsync(() -> client.order(order), bakeryPool);\n    }\n\n    @Override public void close() { bakeryPool.shutdown(); }\n}", "alt_lang": "java"},
-   {"say": "The app's own code no longer cares where the bakery call runs. Its other work, such as a suspending pantry call, stays on Default.",
-    "code": "fun onOrder(order: BreadOrder) {\n    scope.launch {\n        val ticket = bakery.order(order)   // 3. suspends; no Default thread is held\n        pantry.expect(ticket)              // back on Default\n    }\n}", "lang": "kotlin",
-    "alt_code": "void onOrder(BreadOrder order) {\n    bakery.order(order)                 // 3. runs on the bakery pool\n        .thenAccept(pantry::expect);    //    and so does this stage, unless you pass an executor\n}", "alt_lang": "java"},
-   {"say": "Self-check: why not `Executors.newFixedThreadPool(20).asCoroutineDispatcher()` instead of the view? (It works, but it's a pool you must close, with 20 threads that sit idle between rushes. The view has no life of its own to manage, borrows threads from the shared pool only while calls run, and still caps the bakery at 20.)",
-    "code": "", "lang": ""}
+   {"say": "An app orders bread with the old client of the bakery, inside `launch` on Default. The client blocks. When the bakery is slow, each order holds a thread of Default, and unrelated work in the app waits. `BlockingOnDefault` measured this effect: a small task waited 383 to 389 ms behind 32 blocking calls.",
+    "code": "class BreadOrders(private val bakery: BlockingBakeryClient, private val scope: CoroutineScope) {\n    fun onOrder(order: BreadOrder) {\n        scope.launch {                                  // the scope uses Dispatchers.Default\n            val ticket = bakery.order(order)            // blocks a thread of Default\n            pantry.expect(ticket)\n        }\n    }\n}", "lang": "kotlin",
+    "alt_code": "// Java equivalent of the bug: blocking calls on the common pool, which has one thread for each core\nclass BreadOrders {\n    void onOrder(BreadOrder order) {\n        CompletableFuture.supplyAsync(() -> bakery.order(order))   // no executor: ForkJoinPool.commonPool()\n            .thenAccept(pantry::expect);\n    }\n}", "alt_lang": "java"},
+   {"say": "Move the blocking call away from Default. Put the switch in a small suspend class around the client, so no caller can forget it.",
+    "code": "class SuspendingBakery(private val client: BlockingBakeryClient) {\n    // 1. the only place that knows that this client blocks\n    suspend fun order(order: BreadOrder): Ticket =\n        withContext(Dispatchers.IO) { client.order(order) }\n}", "lang": "kotlin",
+    "alt_code": "// Java equivalent: the class chooses the executor, so no caller can forget it\nclass AsyncBakery {\n    private final ExecutorService io = Executors.newCachedThreadPool();\n    // 1. the only place that knows that this client blocks\n    CompletableFuture<Ticket> order(BreadOrder order) {\n        return CompletableFuture.supplyAsync(() -> client.order(order), io);\n    }\n}", "alt_lang": "java"},
+   {"say": "IO permits 64 calls, but the bakery has 20 phone lines. A slow bakery can fill IO, and other blocking calls wait. In `BakeryBudget`, the recipe book waited 325 to 346 ms for a thread. Give the bakery a view with the number of its lines. The dispatcher is a parameter, so a test can give a test dispatcher.",
+    "code": "class SuspendingBakery(\n    private val client: BlockingBakeryClient,\n    // 2. a limit of 20 for the bakery, added to the 64 of IO\n    private val dispatcher: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(20, \"bakery\"),\n) {\n    suspend fun order(order: BreadOrder): Ticket =\n        withContext(dispatcher) { client.order(order) }\n}", "lang": "kotlin",
+    "alt_code": "// Java equivalent: a pool of 20 threads for the bakery only\nclass AsyncBakery implements AutoCloseable {\n    // 2. a limit of 20 for the bakery\n    private final ExecutorService bakeryPool =\n        Executors.newFixedThreadPool(20, Thread.ofPlatform().name(\"bakery-\", 0).factory());\n\n    CompletableFuture<Ticket> order(BreadOrder order) {\n        return CompletableFuture.supplyAsync(() -> client.order(order), bakeryPool);\n    }\n\n    @Override public void close() { bakeryPool.shutdown(); }\n}", "alt_lang": "java"},
+   {"say": "The code of the app does not change its dispatcher. The bakery call pauses the coroutine and holds no thread of Default. With the view, the recipe book in `BakeryBudget` waited 0 to 2 ms.",
+    "code": "fun onOrder(order: BreadOrder) {\n    scope.launch {\n        val ticket = bakery.order(order)   // 3. pauses here; no thread of Default waits\n        pantry.expect(ticket)              // on Default again\n    }\n}", "lang": "kotlin",
+    "alt_code": "void onOrder(BreadOrder order) {\n    bakery.order(order)                 // 3. runs on the bakery pool\n        .thenAccept(pantry::expect);    //    this stage also runs there, if you give no executor\n}", "alt_lang": "java"},
+   {"say": "Why not `Executors.newFixedThreadPool(20).asCoroutineDispatcher()` in the place of the view? It gives the same limit. But it is a pool that your code must close, and its 20 threads stay when the bakery has no orders. The view owns no threads and needs no close.", "code": "", "lang": ""}
   ]
  },
  "lab": {
-  "title": "Put each call on the right dispatcher",
-  "minutes": 12,
+  "title": "Put each call on the correct dispatcher",
+  "minutes": 15,
   "files": [f"{lab}/main/{P}/RecipeCardService.kt", f"{lab}/main/{P}/BakeryDispatcher.kt", f"{lab}/main/{P}/GuestContext.kt",
             f"{lab}/main/{P}/KitchenModel.kt"],
   "run": "./gradlew :coroutines:test --tests 'workbench.coroutines.l04.*'",
   "steps": [
-   "Read `KitchenModel.kt` first. `BlockingRecipeBook.loadSteps` reads a recipe from a database and blocks; `CardPrinter.render` lays out a printable recipe card, which is pure CPU work; and `ForGuest` is a context element, a note that says which guest a dish is for. Run the tests: all eight fail.",
-   "In `RecipeCardService.printCard`, run `loadSteps` inside `withContext(io)` and `render` inside `withContext(cpu)`. The tests pass two single-thread dispatchers named `test-io` and `test-cpu`, so they can see where each call ran.",
-   "Write `bakeryDispatcher()`: a view over `Dispatchers.IO` that allows exactly 20 calls at once and is named `bakery`. Don't create a thread pool.",
-   "Write `withGuest`: run the block in `withContext` with a `ForGuest(guest)` and a `CoroutineName(\"for-$guest\")`, combined with `+`.",
-   "Write `currentGuest()`: read the `ForGuest` element from the current context by its key.",
-   "Run the tests until all eight pass."
+   "Read `KitchenModel.kt`: `loadSteps` blocks, `render` is a calculation, and `ForGuest` is a context element. Run the tests: on the test Mac, all eight failed.",
+   "In `RecipeCardService.printCard`, call `loadSteps` in `withContext(io)` and `render` in `withContext(cpu)`.",
+   "Write `bakeryDispatcher()`: a view over `Dispatchers.IO` with a limit of 20 and the name `bakery`. Make no thread pool.",
+   "Write `withGuest` with `withContext` and two elements. Then write `currentGuest()`, which reads `ForGuest` from the current context.",
+   "Run the tests two times, and write the result of each run."
   ],
   "hints": [
-   "`withContext(io) { book.loadSteps(dish) }` returns the steps. You don't need `async`, because the two steps depend on each other.",
-   "`limitedParallelism` takes an optional second argument, the view's name. The name is what `toString()` returns.",
-   "`withContext(context, block)` accepts the block parameter as it is. `ForGuest(guest) + CoroutineName(\"for-$guest\")` is a `CoroutineContext`.",
-   "`currentCoroutineContext()` (from `kotlinx.coroutines`) returns the context of the calling coroutine. The companion object `ForGuest` is the key, so `ctx[ForGuest]` gives you a `ForGuest?`."
+   "`withContext(io) { book.loadSteps(dish) }` returns the steps. You need no `async`, because the second step needs the result of the first step.",
+   "`limitedParallelism` has an optional second argument, the name of the view. `toString()` returns that name.",
+   "`withContext(ForGuest(guest) + CoroutineName(\"for-$guest\"), block)` runs the block with the two elements. `currentCoroutineContext()[ForGuest]?.name` reads the guest."
   ],
-  "done_when": "All eight tests in `DispatchersTest` pass."
+  "done_when": "All eight tests in `DispatchersTest` pass in two runs in sequence."
  },
  "drill": {
-  "title": "Two dispatchers and a budget, from memory",
+  "title": "Write two dispatchers and a limit from memory",
   "minutes": 4,
-  "prompt": "Close this page. Write `suspend fun weeklyMenu(family: String): Menu` that loads recipes with a blocking `repo.load(family)` and plans the week with a CPU-heavy `planner.plan(recipes)`, each on the right dispatcher. Then declare a dispatcher for a butcher's blocking ordering client, where the butcher has 8 phone lines, without creating a thread pool.",
-  "answer": {"lang": "kotlin", "src": "suspend fun weeklyMenu(family: String): Menu {\n    val recipes = withContext(Dispatchers.IO) { repo.load(family) }      // blocking: IO\n    return withContext(Dispatchers.Default) { planner.plan(recipes) }   // CPU: Default\n}\n\nval butcher: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(8, \"butcher\")",
-             "alt": {"lang": "java", "title": "Java equivalent", "src": "// Java equivalent: one executor per kind of work, plus a pool sized to the butcher\nCompletableFuture<Menu> weeklyMenu(String family) {\n    return CompletableFuture.supplyAsync(() -> repo.load(family), ioPool)  // blocking: IO pool\n        .thenApplyAsync(planner::plan, cpuPool);                          // CPU: CPU pool\n}\n\nExecutorService butcher = Executors.newFixedThreadPool(8, Thread.ofPlatform().name(\"butcher-\", 0).factory());"}}
+  "prompt": "Close this page. Write `suspend fun weeklyMenu(family: String): Menu`. It loads recipes with a blocking `repo.load(family)`, and it plans the week with a long calculation, `planner.plan(recipes)`. Put each call on the correct dispatcher.\n\nThen declare a dispatcher for the blocking client of a butcher with 8 phone lines. Make no thread pool. Compare your code with the answer.",
+  "answer": {"lang": "kotlin", "src": "suspend fun weeklyMenu(family: String): Menu {\n    val recipes = withContext(Dispatchers.IO) { repo.load(family) }      // blocks: IO\n    return withContext(Dispatchers.Default) { planner.plan(recipes) }   // calculates: Default\n}\n\nval butcher: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(8, \"butcher\")",
+             "alt": {"lang": "java", "title": "Java equivalent", "src": "// Java equivalent: one executor for each type of work, and a pool of 8 for the butcher\nCompletableFuture<Menu> weeklyMenu(String family) {\n    return CompletableFuture.supplyAsync(() -> repo.load(family), ioPool)  // blocks: the IO pool\n        .thenApplyAsync(planner::plan, cpuPool);                          // calculates: the CPU pool\n}\n\nExecutorService butcher = Executors.newFixedThreadPool(8, Thread.ofPlatform().name(\"butcher-\", 0).factory());"}}
  },
  "recap": [
-  "The dispatcher in a coroutine's context picks its thread. `launch` and `async` use `Dispatchers.Default` when none is given: one thread per core, at least 2.",
-  "Blocking calls go on `Dispatchers.IO` (64 at once by default), wrapped in `withContext` inside the function that blocks. CPU work goes on Default. Calls that already suspend need no switch.",
-  "`withContext` runs a block on another dispatcher and resumes the caller on its own, with the result. IO and Default share threads, so the switch is cheap.",
-  "`Dispatchers.IO.limitedParallelism(n, name)` is a budget for one resource. Views over IO add to the 64; views over Default never exceed the core count.",
-  "A context is a set of elements filed by key. `+` merges them, the right side wins, and children inherit everything except the `Job`. A plain `ThreadLocal` doesn't follow; carry it with `asContextElement()`.",
-  "The limit: a dispatcher only decides where a coroutine runs. A blocking call on IO still holds its thread until it returns, and nothing here can stop it early."
+  "The dispatcher in the context chooses the thread. With no dispatcher, `launch` and `async` use `Dispatchers.Default`: one thread for each core.",
+  "A blocking call goes on `Dispatchers.IO`, in `withContext`, inside the class that blocks. A long calculation goes on Default.",
+  "`withContext` runs one block on a different dispatcher, and the caller then goes on with its own dispatcher.",
+  "`Dispatchers.IO.limitedParallelism(n, name)` is a limit for one resource. A view over IO adds to the 64, and a view over Default stays at the number of cores.",
+  "A context has one element for each key. `+` joins contexts, the right side wins, and a child gets all elements but the `Job`.",
+  "A `ThreadLocal` stays with its thread. `asContextElement()` puts its value into the context."
  ],
- "closing": CLOSING,
  "quiz": [
-  {"q": "A program handles 10 orders at once on a 4-core machine. Each one runs `launch { recipes.load(id) }`, a blocking 300 ms database call, in a scope whose dispatcher is Default. At that moment a coroutine on Default needs 1 ms of CPU to resize a photo. When does it run?",
-   "options": ["At once, because Default and IO are separate thread pools", "Only once a Default thread finishes its blocking call, roughly 300 ms later", "At once, because kotlinx.coroutines moves blocking calls to IO for you", "Never: Default throws `IllegalStateException` when a thread blocks for too long"],
+  {"q": "On a computer with 4 cores, four coroutines on `Dispatchers.Default` each make a blocking database call of 300 ms. A fifth coroutine on Default needs 1 ms of calculation. When does it start?",
+   "options": ["At once, because Default and IO are two separate thread pools", "After about 300 ms, when the first blocking call returns", "At once, because the library moves a blocking call to IO", "Never: Default throws `IllegalStateException` when a thread blocks"],
    "answer": 1,
-   "why": "All 4 Default threads are blocked inside database calls, so the photo task waits in the queue until one returns. Nothing moves a blocking call for you, and nothing throws. Wrapping the query in `withContext(Dispatchers.IO)` keeps Default free."},
-  {"q": "A nightly job makes 300 blocking calls to copy the recipe book into a backup database, whose pool has 100 connections. It must not slow down the program's other blocking calls. Which dispatcher fits?",
+   "why": "All four threads of Default are in blocking calls, so the fifth task waits in the queue until one call returns. No part of the library moves or stops a blocking call. `BlockingOnDefault` showed the same effect on 12 cores: a small task waited 383 to 389 ms. With the calls on `Dispatchers.IO`, it waited 0 to 1 ms."},
+  {"q": "A copy job makes 300 blocking calls to a backup database with a pool of 100 connections. It must not slow down the other blocking calls of the program. Which dispatcher fits?",
    "options": ["`Dispatchers.IO`", "`Dispatchers.Default.limitedParallelism(100)`", "`Dispatchers.IO.limitedParallelism(100, \"recipe-copy\")`", "`Dispatchers.Unconfined`"],
    "answer": 2,
-   "why": "A view over IO caps the copy at 100, and because IO views are elastic, it adds to IO's 64 instead of using them up. Plain IO would let the copy take all 64 threads. A view over Default can't exceed the core count, and Default must never block anyway."},
-  {"q": "What does this print?\n\n```kotlin\nval ctx = CoroutineName(\"a\") + Dispatchers.IO + CoroutineName(\"b\")\nprintln(ctx[CoroutineName]?.name)\n```",
+   "why": "A view over IO stops the copy at 100 calls, and it adds to the 64 of IO. On plain IO, the copy can take all 64 threads: in `BakeryBudget`, a different call then waited 325 to 346 ms. A view over Default stays at the number of cores: 12 of 400 calls at a time in `BlockingBudgets`."},
+  {"q": "What does this code print?\n\n```kotlin\nval ctx = CoroutineName(\"a\") + Dispatchers.IO + CoroutineName(\"b\")\nprintln(ctx[CoroutineName]?.name)\n```",
    "options": ["`b`", "`a`", "`a, b`", "`null`, because the dispatcher replaced the name"],
    "answer": 0,
-   "why": "A context holds at most one element per key, and `+` lets the right side win. `CoroutineName(\"b\")` replaces `a`. The dispatcher has a different key, so it sits beside the name without touching it."},
-  {"q": "Inside `withContext(Dispatchers.IO + CoroutineName(\"soup\")) { ... }` you call `launch(CoroutineName(\"salad\")) { ... }`. What does the child coroutine's context contain?",
-   "options": ["Default and `salad`, because `launch` uses Default unless told otherwise", "IO and `soup`, because the parent's context always wins", "IO and `salad`, and the same `Job` as the `withContext` block", "IO and `salad`, and a new `Job` that is a child of the block's job"],
+   "why": "A context has one element at most for each key, and the right side of `+` wins. `CoroutineName(\"b\")` replaces `a`. The dispatcher has a different key, so it does not change the name. `ContextElements` printed `CoroutineName(late)` for the name that came last."},
+  {"q": "Inside `withContext(Dispatchers.IO + CoroutineName(\"soup\")) { ... }`, the code calls `launch(CoroutineName(\"salad\")) { ... }`. Which context does the child have?",
+   "options": ["Default and `salad`, because `launch` uses Default", "IO and `soup`, because the context of the parent wins", "IO and `salad`, and the same `Job` as the block", "IO and `salad`, and a new `Job` that is a child of the job of the block"],
    "answer": 3,
-   "why": "A child starts from its scope's context (IO and `soup`), then the builder's argument overrides it (`salad`), then it gets a fresh `Job` that is a child of the scope's job. The \"Default unless told\" rule applies only when the context has no dispatcher at all."},
-  {"q": "From the executors track: each bakery call holds one of the bakery's 20 phone lines. You give bakery calls their own pool of 64 threads. How many bakery calls can really make progress at once?",
-   "options": ["64", "20", "84", "One per core"],
+   "why": "A child starts from the context of its scope, IO and `soup`. The argument of the builder replaces the name with `salad`. Then the child gets a new `Job`, a child of the job of the scope. `ContextElements` printed these four facts. `launch` uses Default only when the context has no dispatcher."},
+  {"q": "Each bakery call holds one of the 20 phone lines of the bakery. The bakery calls get a pool of 64 threads. How many bakery calls can make progress at the same time?",
+   "options": ["64", "20", "84", "One for each core"],
    "answer": 1,
-   "why": "The smallest limit on the path is the real ceiling. The other 44 threads sit waiting for a line. That's why the bakery's dispatcher in this lesson is a view of exactly 20.",
+   "why": "The smallest limit on the path decides. The other 44 threads only wait for a phone line. That is why the bakery dispatcher of this lesson is a view of 20, and not of 64.",
    "from": "exec-03"}
  ],
  "flashcards": [
-  {"front": "How many threads does `Dispatchers.Default` have?", "back": "One per CPU core, and at least two."},
-  {"front": "What is `Dispatchers.IO`'s default limit?", "back": "64 blocking tasks at once, or the core count if that's larger. The `kotlinx.coroutines.io.parallelism` property changes it."},
-  {"front": "Does `Dispatchers.IO.limitedParallelism(100)` take 100 of IO's 64 threads?", "back": "No. Views over IO are elastic and add to IO's budget: IO and the view together can run 64 + 100 blocking tasks."},
-  {"front": "What does `withContext(Dispatchers.IO) { load() }` do to the calling coroutine?", "back": "It suspends the caller, runs `load()` on IO, then resumes the caller on its own dispatcher with the result."},
-  {"front": "`ctx` holds `CoroutineName(\"a\")`. What name does `ctx + CoroutineName(\"b\")` hold?", "back": "`b`. One element per key, and the right side of `+` wins."},
-  {"front": "Why does a `ThreadLocal` read `null` after `withContext(Dispatchers.Default)`?", "back": "The block runs on another thread, which has its own value. Pass `threadLocal.asContextElement()` in the context to carry the value along."},
-  {"front": "In kotlinx.coroutines 1.11, which key looks up the dispatcher in a context?", "back": "`ContinuationInterceptor`. Using `CoroutineDispatcher` as the key is deprecated."}
+  {"front": "How many threads does `Dispatchers.Default` have?", "back": "One for each core, and two at minimum. The test Mac has 12."},
+  {"front": "What is the limit of `Dispatchers.IO`?", "back": "64 blocking calls at the same time, or the number of cores if that is larger. The property `kotlinx.coroutines.io.parallelism` changes it."},
+  {"front": "Does `Dispatchers.IO.limitedParallelism(100)` take 100 of the 64 threads of IO?", "back": "No. A view over IO adds its limit: IO and the view together can run 64 + 100 blocking calls."},
+  {"front": "What does `withContext(Dispatchers.IO) { load() }` do with the caller?", "back": "It pauses the caller, runs `load()` on IO, and then the caller goes on with its own dispatcher and the result."},
+  {"front": "`ctx` has `CoroutineName(\"a\")`. Which name does `ctx + CoroutineName(\"b\")` have?", "back": "`b`. One element for each key, and the right side of `+` wins."},
+  {"front": "Why does a `ThreadLocal` read `null` after `withContext(Dispatchers.Default)`?", "back": "The block runs on a different thread, which has its own value. Add `threadLocal.asContextElement()` to the context."},
+  {"front": "Which key reads the dispatcher from a context?", "back": "`ContinuationInterceptor`: `ctx[ContinuationInterceptor]`."}
  ],
  "terms": [
-  {"term": "Dispatcher", "plain": "The context element that decides which thread runs a coroutine each time it starts or resumes. In the kitchen, the station a dish is worked at."},
-  {"term": "Dispatchers.Default", "plain": "The shared pool for CPU work: one thread per core, at least two."},
-  {"term": "Dispatchers.IO", "plain": "The shared pool for blocking calls: up to 64 at once by default, using the same threads as Default."},
-  {"term": "limitedParallelism view", "plain": "A dispatcher in front of another one that lets at most n of its tasks run at the same time. It owns no threads."},
-  {"term": "withContext", "plain": "Runs a block with a changed context, often another dispatcher, and returns its result to the caller."},
-  {"term": "Coroutine context", "plain": "The set of elements a coroutine carries: job, dispatcher, name, exception handler and your own elements. The note clipped to the dish."},
-  {"term": "Context element", "plain": "One entry in a context, found by its key, usually the element class's companion object."}
+  {"term": "Dispatcher", "plain": "The context element that chooses the thread for a coroutine, each time the coroutine starts or goes on."},
+  {"term": "Dispatchers.Default", "plain": "The pool for calculations: one thread for each core, and two at minimum."},
+  {"term": "Dispatchers.IO", "plain": "The dispatcher for blocking calls: 64 at the same time, on the threads of the same pool as Default."},
+  {"term": "View (limitedParallelism)", "plain": "A dispatcher on top of a different dispatcher. It lets n of its tasks run at the same time, and it owns no threads."},
+  {"term": "withContext", "plain": "Runs one block with a changed context, usually a different dispatcher, and returns the result to the caller."},
+  {"term": "Coroutine context", "plain": "The set of elements that go with a coroutine: job, dispatcher, name, exception handler and your own elements."},
+  {"term": "Context element", "plain": "One entry of a context. Code finds it by its key, usually the companion object of the element class."},
+  {"term": "ThreadLocal", "plain": "A variable with one value for each thread."}
  ],
  "explain_back": {
-  "prompt": "A friend's recipe app got slow when many people used it, and so did unrelated screens. You find `repo.findRecipe(id)`, a blocking database call, inside a coroutine on Default. Explain what was happening, and the two changes you would make.",
-  "answer": "Default has one thread per core, so on a 4-core machine only 4 coroutines can run on it at once. The database call doesn't suspend, it blocks, so each slow query held a Default thread for its whole length. A few slow queries took every Default thread, and all the CPU work in the program, including other screens, waited in the queue. First, I'd wrap the call in `withContext` inside the repository, so it runs on IO and nobody calling `findRecipe` has to remember. Second, I'd give the database a budget of its own, such as `Dispatchers.IO.limitedParallelism(20, \"recipes\")` to match a pool of 20 connections, so a slow database can't use up IO threads that other blocking calls need. That view adds to IO's 64 instead of taking from them, and it needs no closing."
+  "prompt": "The recipe app of a friend is slow when many persons use it, also on screens with no database call. You find `repo.findRecipe(id)`, a blocking database call, in a coroutine on Default. Tell the friend the cause, and the two changes that you make.",
+  "answer": "Default has one thread for each core. The database call does not pause, it blocks, so each slow query holds a thread of Default for its full time. Some slow queries take each thread of Default, and all the calculations of the program wait in the queue, also for other screens. First, I put `withContext(Dispatchers.IO)` around the call inside the repository, so no caller must remember it. Second, I give the database its own limit, such as `Dispatchers.IO.limitedParallelism(20, \"recipes\")` for a pool of 20 connections. Then a slow database cannot take the IO threads that other blocking calls need. The view adds to the 64 of IO, and it needs no close."
  },
  "deeper": {
   "minutes": 10,
-  "body": "Default and IO are two faces of one scheduler. On the JVM, kotlinx.coroutines runs a single pool of worker threads, and each task is marked as CPU work or blocking work. A worker running a blocking task doesn't count against Default's limit, so the scheduler can start another worker for CPU work. That's how a switch from Default to IO can stay on the same thread: the worker just changes which budget it's counted against. IO itself is a view of 64 over an unlimited budget for blocking work, which is why further views over IO can add to it.\n\nThe docs say `Dispatchers.IO.limitedParallelism(n)` can safely replace the older `newFixedThreadPoolContext(n)`. The old function creates n threads of its own, which you must close and which sit idle between rushes. If you find it in a code base, a view is almost always the better choice.\n\n`Dispatchers.Unconfined` has one fair niche: code that must react at once, on whatever thread delivered an event, such as some of the library's own operators. To avoid overflowing the stack, nested unconfined coroutines form an event loop instead of calling each other directly, which makes the order of execution surprising. Treat it as a tool for library writers.\n\nA virtual-thread dispatcher (`Executors.newVirtualThreadPerTaskExecutor().asCoroutineDispatcher()`) is an interesting option for code that blocks a lot, because each task gets a cheap virtual thread instead of an IO worker. It isn't a free win. A virtual thread pinned by `synchronized` on JDK 21 to 23 still holds a carrier (JEP 491 removed most pinning in JDK 24). Each time the coroutine resumes, the executor starts a new virtual thread for it, so you lose the scheduler's habit of keeping a coroutine on the same worker. And cancelling a coroutine that's blocked inside it still needs `runInterruptible`, which lesson 5 of this track covers. Lesson 11 of this track compares the options for a whole program."
+  "body": "Default and IO are two sides of one scheduler. The documentation of [`Dispatchers.IO`](https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/-dispatchers/-i-o.html) says that the two share threads. It also says that IO is itself a view of 64 over a pool with no limit. That is the reason why more views over IO can add to it.\n\nThe documentation of [`limitedParallelism`](https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/-coroutine-dispatcher/limited-parallelism.html) names it as the replacement for the older function `newFixedThreadPoolContext(n)`. The old function makes n threads of its own, and your code must close them.\n\n`Dispatchers.Unconfined` has one correct use: code that must react at once, on the thread that brought an event. Its [documentation](https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/-dispatchers/-unconfined.html) says that nested unconfined coroutines make an event loop, which changes the order of the work. It is a tool for persons who write libraries.\n\nA virtual-thread dispatcher gives each task a virtual thread and not an IO thread. It has costs. In `WhereDoesItRun`, the code after a `delay` ran on a new virtual thread: #27 before the pause, and #30 after it, in each run. So the coroutine does not stay on one thread.\n\nA cancel of a coroutine that blocks there still needs `runInterruptible`, which the lesson on cancellation explains. On JDK 21 to 23, a virtual thread in a `synchronized` block also held its carrier thread. [JEP 491](https://openjdk.org/jeps/491) removed most of that in JDK 24."
  },
  "sources": [
-  {"title": "Coroutine context and dispatchers (Kotlin docs)", "url": "https://kotlinlang.org/docs/coroutine-context-and-dispatchers.html"},
+  {"title": "Coroutine context and dispatchers (Kotlin documentation)", "url": "https://kotlinlang.org/docs/coroutine-context-and-dispatchers.html"},
   {"title": "Dispatchers.IO (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/-dispatchers/-i-o.html"},
   {"title": "CoroutineDispatcher.limitedParallelism (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/-coroutine-dispatcher/limited-parallelism.html"},
-  {"title": "withContext (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/with-context.html"}
+  {"title": "withContext (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/with-context.html"},
+  {"title": "asContextElement (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/as-context-element.html"}
  ]
 }
 out = ROOT / "content/lessons/co-04.json"
