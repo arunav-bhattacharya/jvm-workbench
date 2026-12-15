@@ -2,12 +2,12 @@
 
 Each number and each output in this lesson comes from a run of a lab demo on the test Mac (Apple M2 Max,
 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, kotlinx.coroutines 1.11.0). The runs are listed in
-brief/retrofit/co-10.md. The isometric scene of part 2 is in brief/gen/iso/co-10.js.
+brief/retrofit/co-10.md.
 """
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, iso, tw
+from fig2 import Svg, bars, figure, tw
 
 lab = "labs/coroutines/src"
 P = "kotlin/workbench/coroutines/l10"
@@ -143,12 +143,7 @@ The Java twin shows the same order. One thread runs the tasks, and an async step
 
 Next action: use the simulator below, and then run the box."""
 
-ISO1 = iso("co-10", "pen")   # the scene is in brief/gen/iso/co-10.js
-FIG1 = figure("Helper A paused at the recipe book, so helper B read the same 200 g",
-              "Two helpers and one shopping list on a view with one thread. The numbers give the order of the events, and 200 g is an example.",
-              ISO1["svg"], ISO1["phone"],
-              "The order is from `NotAMutex`: each helper read before the first one wrote, in three runs on the test Mac. With 100 helpers, `FlourList` printed 100 g of 10,000 g.",
-              legend=ISO1["legend"])
+NO1 = "The simulator of this part is its figure: it shows the two helpers that read the same amount before one of them writes."
 
 def helper(name):
     return {"name": name, "steps": [
@@ -585,7 +580,7 @@ L = {
               "Run the Java twin, which has 8 threads and a `ReentrantLock`."],
     "code": demo("SharedCounter"),
     "expect": "The plain and the `@Volatile` counter end below 1,000,000, with a different number in each run. On the test Mac they counted 215,532 to 378,793 and 150,972 to 323,180. `AtomicLong`, `Mutex.withLock` and the view counted 1,000,000 each time, in 36 to 51 ms, 215 to 260 ms, and 445 to 580 ms.\n\nThe Java twin: 121,316 to 336,043 for the plain field, and 171,559 to 204,065 for the volatile field. Its `AtomicLong` took 36 to 39 ms, and its `ReentrantLock` 16 to 20 ms. Your numbers differ."}},
-  {"h": "A view with one thread is not a lock", "body": S1, "figure": FIG1, "sim": SIM,
+  {"h": "A view with one thread is not a lock", "body": S1, "no_figure": NO1, "sim": SIM,
    "refs": [{"title": "limitedParallelism (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/-coroutine-dispatcher/limited-parallelism.html", "kind": "docs"}],
    "try": {"title": "Let three helpers read before one writes", "minutes": 3,
     "steps": ["Read `NotAMutex.kt`, and write the order of the six lines that you expect for the view.",

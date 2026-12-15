@@ -6,7 +6,7 @@ macOS 27.0.1, OpenJDK 25.0.5, Reactor 3.8.8). The runs are listed in brief/retro
 import json, pathlib, sys, textwrap
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, tw
+from fig2 import Svg, bars, compare, figure, tw
 
 lab = "labs/reactive/src"
 P = "java/workbench/reactive/l05"
@@ -272,13 +272,26 @@ A retried `Flux` starts again from its first item. In run 4, an oven failed afte
 
 Next action: run the box below, and write the number of calls for each of the four runs before you read the output."""
 
-ROWS2 = [("Eager client: subscriptions", 4, "4", "stone"), ("Eager client: calls to the mill", 1, "1", "sky"),
-         ("Mono.defer: subscriptions", 3, "3", "stone"), ("Mono.defer: calls to the mill", 3, "3", "mint")]
-L2 = ("With retry(3) on an eager client, 4 subscriptions made 1 call to the mill. With the same client in Mono.defer, "
-      "3 subscriptions made 3 calls, and the third call was confirmed.")
-FIG2 = figure("Four subscriptions to an eager client made one call to the mill",
-              "The number of subscriptions and the number of calls to the mill, for `retry(3)` on each client.",
-              bars(ROWS2, 4, L2, 1), bars(ROWS2, 4, L2, 1, wide=False),
+L2 = ("Two panels with the same three cards: retry(3), the Mono and the mill. With the eager client, 4 subscriptions go from retry(3) to a "
+      "Mono that holds the stored error mill busy, and 1 call goes to the mill. With Mono.defer, 3 subscriptions go to the Mono, and each one "
+      "makes a call to the mill. The third call gives CONFIRMED.")
+def retries(subs, calls, result, mono, sub, hue, mill):
+    """retry(3), the Mono and the mill, with one arrow for each subscription and for each call."""
+    def draw(s, x, y):
+        s.card(x, y, 320, 48, "retry(3)", "sky", sub=result)
+        s.card(x, y + 92, 320, 48, mono, hue, sub=sub)
+        s.card(x, y + 184, 320, 48, "The mill", "peach", sub=mill)
+        for n, word, y0 in ((subs, "subscription", y + 52), (calls, "call", y + 144)):
+            for i in range(n):
+                cx = x + 80 + (i - (n - 1) / 2) * 24
+                s.line(cx, y0, cx, y0 + 35, "ln", True)
+            s.text(x + 160, y0 + 22, f"{n} {word}" + ("s" if n > 1 else ""), "lbl", "start")
+    return draw
+EAGER2 = ("Eager client", retries(4, 1, "gets the error 4 times", "Mono that holds \u201cmill busy\u201d", "a stored error", "acc", "call 1: busy"))
+DEFER2 = ("The same client in Mono.defer", retries(3, 3, "gets CONFIRMED", "Mono.defer", "runs the client each time", "mint", "calls 1 and 2: busy, call 3: OK"))
+FIG2 = figure("Four subscriptions to an eager client reached a stored error, and only one call reached the mill",
+              "One arrow is one subscription or one call to the mill. The two versions use `retry(3)`.",
+              compare(L2, 236, EAGER2, DEFER2), compare(L2, 236, EAGER2, DEFER2, wide=False),
               "`RetryDemo` on the test Mac. The mill is busy for the first two calls. Three runs in Java and one run in Kotlin printed the same numbers.")
 
 # ------------------------------------------------------------------ part 4

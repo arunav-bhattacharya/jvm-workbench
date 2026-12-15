@@ -2,12 +2,12 @@
 
 Each number and each output in this lesson comes from a run of a lab demo on the test Mac (Apple M2 Max,
 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, kotlinx.coroutines 1.11.0, Reactor 3.8.8). The runs
-are listed in brief/retrofit/co-11.md. The isometric scene of part 2 is in brief/gen/iso/co-11.js.
+are listed in brief/retrofit/co-11.md.
 """
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, iso, tw
+from fig2 import Svg, bars, sequence, figure, tw
 
 lab = "labs/coroutines/src"
 P = "kotlin/workbench/coroutines/l11"
@@ -160,12 +160,19 @@ The door owns its scope, as each class that starts coroutines does. `close()` ca
 
 Next action: run the Java twin in the box below, with the limit of 50 ms and then with `-Pargs=500`."""
 
-ISO1 = iso("co-11", "door")   # the scene is in brief/gen/iso/co-11.js
-FIG1 = figure("The Java caller cancelled its ticket after 50 ms, and the Kotlin coroutine stopped",
-              "A Java caller, the door `cookAsync()`, and the coroutine that cooks leek soup for 200 ms. The numbers give the order of the events.",
-              ISO1["svg"], ISO1["phone"],
-              "From case 3 of `FutureBridge` on the test Mac: `[kotlin] cooking leek was cancelled`, and `future cancelled: true`, in three runs.",
-              legend=ISO1["legend"])
+LABEL1 = ("Three parties: the Java caller, the CompletableFuture, and the coroutine that cooks leek soup for 200 milliseconds. The caller calls cookAsync "
+          "for leek, and gets the future at once. After 50 milliseconds the caller cancels the future. The future cancels the coroutine, and the "
+          "coroutine prints that cooking leek was cancelled.")
+PARTIES1 = [(("Java caller", "Caller"), "sky"), (("CompletableFuture", "Future"), "lilac"), (("Coroutine: 200 ms", "Coroutine"), "mint")]
+ROWS1 = [("call", 0, 2, ("cookAsync(\u201cleek\u201d)", "cookAsync(\u201cleek\u201d)")),
+         ("reply", 1, 0, ("the future, at once", "at once")),
+         ("call", 0, 1, ("cancel(true) after 50 ms", "cancel: 50 ms")),
+         ("call*", 1, 2, "cancel"),
+         ("note", 2, ("cooking leek was cancelled", "stops"), "stone")]
+FIG1 = figure("The Java caller cancelled its future after 50 ms, and the Kotlin coroutine stopped",
+              "The caller cancels the future, and the future takes that cancel to the coroutine. The coroutine cooks leek soup for 200 ms.",
+              sequence(LABEL1, PARTIES1, ROWS1), sequence(LABEL1, PARTIES1, ROWS1, wide=False),
+              "From case 3 of `FutureBridge` on the test Mac: `[kotlin] cooking leek was cancelled`, and `future cancelled: true`, in three runs.")
 
 # ------------------------------------------------------------------ part 3
 K_MONO = """fun recipeMono(book: RecipeBook, dish: String): Mono<Recipe> = mono { book.recipe(dish) }   // suspend code as a Mono

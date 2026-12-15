@@ -119,19 +119,28 @@ A source that obeys the requests makes fewer items when no one asks. `Flux.range
 
 Next action: run the box below, and write the requests of each of the six chains before you read the output."""
 
-L0 = ("The requests that the source saw in six chains of DemandDemo. With blockLast alone: one request for 9223372036854775807 items. "
-      "With take(3): 3. With limitRate(10): 10, and then 8 five times. With publishOn: 256, and then 192 three times. "
-      "With flatMap and a limit of 4: 4, and then 1 four times. With concatMap: 1 four times.")
-ROWS0 = [("blockLast() alone", [("9223372036854775807", "no limit", "acc")]),
-         ("take(3)", [("3", None, "sky")]),
-         ("limitRate(10)", [("10, 8, 8, 8, 8, 8", None, "sky")]),
-         ("publishOn(single())", [("256, 192, 192, 192", None, "sky")]),
-         ("flatMap(call, 4)", [("4, 1, 1, 1, 1", None, "sky")]),
-         ("concatMap(call)", [("1, 1, 1, 1", None, "sky")])]
-FIG0 = figure("With no operator, the source got one request for 9223372036854775807 items",
-              "One row for each chain of `DemandDemo`. The card has the requests that arrived at the source, in sequence.",
-              tgrid(True, ROWS0, L0, (480, 320)), tgrid(False, ROWS0, L0, (480, 320)),
-              "`DemandDemo` on the test Mac, with Reactor 3.8.8. 9223372036854775807 is `Long.MAX_VALUE`. Three runs in Java and one run in Kotlin printed the same lines.")
+L0 = ("The chain of three parts, with arrows that go up to the source. blockLast() asks for all items with no limit. limitRate(10) changes "
+      "the request. The source sees a request for 10 items and then five requests for 8 items.")
+def upward(wide):
+    """The source, limitRate(10) and blockLast(), in the order of the code. The requests go up, to the source."""
+    cards = (("The source sees", "10, 8, 8, 8, 8, 8", "peach"), ("limitRate(10)", "changes the request", "acc"), ("blockLast()", "asks for all items", "sky"))
+    if wide:
+        s = Svg(700, 84, L0)
+        for i, (t, sub, hue) in enumerate(cards):
+            s.card(10 + i * 260, 14, 160, 56, t, hue, sub=sub)
+        s.line(265, 42, 175, 42, "ln", True).line(525, 42, 435, 42, "ln", True)
+        s.text(220, 32, "10, then 8", "cap").text(480, 32, "no limit", "cap")
+        return s.svg()
+    s = Svg(340, 252, L0)
+    for i, (t, sub, hue) in enumerate(cards):
+        s.card(10, 4 + i * 96, 320, 52, t, hue, sub=sub)
+    s.line(170, 96, 170, 61, "ln", True).line(170, 192, 170, 157, "ln", True)
+    s.text(186, 83, "10, then 8", "lbl", "start").text(186, 179, "no limit", "lbl", "start")
+    return s.svg()
+FIG0 = figure("The subscriber asked for no limit, and limitRate(10) changed the request to 10 and then 8",
+              "Chain 4 of `DemandDemo`, in the order of the code. Each arrow is a request, and it goes up to the source.",
+              upward(True), upward(False),
+              "`DemandDemo` on the test Mac, with Reactor 3.8.8. The request with no limit is the number 9223372036854775807, `Long.MAX_VALUE`. Three runs in Java and one run in Kotlin printed the same lines.")
 
 # ------------------------------------------------------------------ part 2
 J_REPORT = """Flux<OrderRow> report = orderBook.rows(day)

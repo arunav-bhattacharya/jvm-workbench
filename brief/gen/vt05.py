@@ -7,7 +7,7 @@ brief/retrofit/vt-05.md. The facts about JDK 26, 27 and 28 come from JEP 525, JE
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure
+from fig2 import Svg, bars, sequence, figure
 
 lab = "labs/vthreads/src"
 P = "java/workbench/vthreads/l05"
@@ -129,29 +129,19 @@ The limit: an interrupt is a request. It stops a thread that waits in `sleep`, a
 
 Next action: do the box below, and write the two times before you read the result."""
 
-STEPS = (("fork 2 tasks", "0 ms", "sky"), ("stock fails", "100 ms", "stone"), ("bank stops", "111 ms", "acc"),
-         ("join() throws", "123 ms", "sky"), ("close() ends", "123 ms", "sky"))
-def timeline(wide):
-    label = ("Timeline of the checkout in a scope. At 0 milliseconds the scope forks two subtasks. At 100 milliseconds the "
-             "stock subtask fails. At 111 milliseconds the bank subtask stops, because the scope interrupted it. At 123 "
-             "milliseconds join throws the stock failure, and close returns.")
-    if wide:
-        s = Svg(700, 112, label)
-        for i, (name, at, hue) in enumerate(STEPS):
-            s.card(6 + i * 140, 14, 128, 46, name, hue, sub=at)
-        s.line(6, 78, 694, 78, "ln", head=True)
-        s.text(350, 100, "time", "cap mute")
-        return s.svg()
-    s = Svg(340, 270, label)
-    for i, (name, at, hue) in enumerate(STEPS):
-        s.card(78, 6 + i * 52, 220, 46, name, hue, sub=at)
-    s.line(42, 6, 42, 260, "ln", head=True)
-    return s.svg()
-
-FIG1 = figure("The stock failure stops the bank call, and the block ends after 123 ms",
-              "The steps of the checkout in a `FailFastScope`, in the order of time. The orange step is the interrupt of the bank subtask.",
-              timeline(True), timeline(False),
-              "One run with the lab solution on the test Mac. Three runs ended after 123 to 127 ms. The cards are not drawn to scale.")
+LABEL1 = ("Three parties: the bank subtask, the checkout with its scope, and the stock subtask. The scope forks the bank subtask and "
+          "the stock subtask. After 100 milliseconds the stock subtask fails and tells the scope. The scope interrupts the bank "
+          "subtask, and the bank subtask stops at 111 milliseconds. At 123 milliseconds join throws the stock failure and close returns.")
+PARTIES1 = [(("Bank subtask", "Bank call"), "mint"), (("Checkout with scope", "Scope"), "sky"), (("Stock subtask", "Stock call"), "mint")]
+ROWS1 = [("call", 1, 0, "fork"), ("call", 1, 2, "fork"),
+         ("reply", 2, 1, ("fails after 100 ms", "fails: 100 ms")),
+         ("call*", 1, 0, "interrupt"),
+         ("note", 0, "stops at 111 ms", "stone"),
+         ("note", 1, ("join() throws: 123 ms", "join() throws"), "stone", ("close() returns: 123 ms", "close(): 123 ms"))]
+FIG1 = figure("The stock failure makes the scope stop the bank call, and the block ends after 123 ms",
+              "The messages of the checkout in a `FailFastScope`, from the top to the bottom. The scope starts the two subtasks, and it gets the failure first.",
+              sequence(LABEL1, PARTIES1, ROWS1), sequence(LABEL1, PARTIES1, ROWS1, wide=False),
+              "One run with the lab solution on the test Mac. Three runs ended after 123 to 127 ms. The bank call needs 2 s when nothing stops it. The distances are not drawn to scale.")
 
 # ------------------------------------------------------------------ part 3
 WRAP = pair("""future = executor.submit(() -> {

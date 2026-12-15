@@ -7,7 +7,7 @@ brief/retrofit/co-03.md.
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, tw
+from fig2 import Svg, bars, sequence, figure, tw
 
 lab = "labs/coroutines/src"
 P = "kotlin/workbench/coroutines/l03"
@@ -203,14 +203,18 @@ Why is this the default? If one dish of a course is ruined, the course is off, a
 
 Next action: run the box below, and write the lines that you expect before each run."""
 
-rows1 = [("coroutineScope", 130, "130 ms", "sky"), ("Java executor", 1029, "1,029 ms", "stone"), ("Java executor, cancel in catch", 149, "149 ms", "mint")]
-aria1 = ("Bars: after the roast failed at about 125 milliseconds, coroutineScope gave the exception to its caller at 130 milliseconds. "
-         "The Java executor closed at 1,029 milliseconds, after the potatoes ended. With a cancel in the catch block, it closed at 149 milliseconds.")
-FIG1 = figure("After the failure at about 125 ms, coroutineScope ended at 130 ms, and the Java executor at 1,029 ms",
-              "The time at which the work was stopped and the caller went on, in milliseconds. The dashed mark is the failure of the roast.",
-              bars(rows1, 1100, aria1, accent=0, ref=(125, "the roast fails: about 125 ms")),
-              pbars(rows1, 1100, aria1, 0, (125, "the roast fails: about 125 ms")),
-              "One run of each mode of `FailureSpreads` and of its Java twin on the test Mac. Three runs: 126 to 130 ms, 1,026 to 1,029 ms, and 138 to 154 ms. Your times will be different.")
+LABEL1 = ("Four parties: the roast, the coroutineScope, the potatoes and the caller. The roast fails at 127 milliseconds and gives its "
+          "BurnedException to the scope. The scope cancels the potatoes. The finally block of the potatoes runs at 128 milliseconds. Then the "
+          "scope throws the BurnedException to the caller at 130 milliseconds.")
+PARTIES1 = [("Roast", "peach"), (("coroutineScope", "Scope"), "sky"), ("Potatoes", "mint"), ("Caller", "stone")]
+ROWS1 = [("call", 0, 1, ("fails at 127 ms", "fails: 127 ms")),
+         ("call*", 1, 2, "cancel"),
+         ("reply", 2, 1, ("finally ran: 128 ms", "ends: 128 ms")),
+         ("call", 1, 3, "BurnedException: 130 ms")]
+FIG1 = figure("The failure of the roast went up to the scope, the scope cancelled the potatoes, and then the caller got the exception",
+              "The four steps of the tree, from the top to the bottom. An arrow to the scope goes up the tree, and an arrow to the potatoes goes across to the sibling.",
+              sequence(LABEL1, PARTIES1, ROWS1), sequence(LABEL1, PARTIES1, ROWS1, wide=False),
+              "One run of `FailureSpreads` on the test Mac. Three runs ended at 126 to 130 ms. The Java executor ended at 1,026 to 1,029 ms with no cancel, and at 138 to 154 ms with `potatoes.cancel(true)`.")
 
 # ------------------------------------------------------------------ part 3
 K_DOWN = """val gravy = launch { cook("gravy") }

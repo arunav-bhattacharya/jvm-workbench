@@ -2,12 +2,12 @@
 
 Each number and each output in this lesson comes from a run of a lab demo on the test Mac (Apple M2 Max,
 12 cores, macOS 27.0, OpenJDK 25.0.5, Kotlin 2.4.21, kotlinx.coroutines 1.11.0). The runs are listed in
-brief/retrofit/co-05.md. The scene of part 1 is in brief/gen/iso/co-05.js.
+brief/retrofit/co-05.md.
 """
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, iso, tw
+from fig2 import Svg, bars, sequence, figure, tw
 
 lab = "labs/coroutines/src"
 P = "kotlin/workbench/coroutines/l05"
@@ -85,18 +85,27 @@ After `cancel()`, the job is cancelled, but it is not completed: the `finally` b
 
 How fast is the stop? In `CancelABusyLoop`, a coroutine in `delay` stopped 1 to 2 ms after `cancel()`. A loop with no suspension point ran 911 to 1,005 ms more, to its end.
 
-The figure shows who sets the mark and who reads it. Your code sets it with `cancel()`. A timer of `withTimeout` sets the same mark, and the part on timeouts uses it.
+The figure shows the order: `cancel()` sets the mark first, and the coroutine stops when `delay` reads it. A timer of `withTimeout` sets the same mark, and the part on timeouts uses it.
 
 Java has the same idea with a different mark. `Future.cancel(true)` sets the interrupt flag of a thread, and `Thread.sleep` reads that flag and throws `InterruptedException`. A cancel is a mark on a job. An interrupt is a flag on a thread, and `delay` does not read it.
 
 Next action: do the box below, and write the three values of the line `after cancel()` before you run it."""
 
-ISO0 = iso("co-05", "mark")   # the scene is in brief/gen/iso/co-05.js
-FIG0 = figure("cancel() only set a mark on the job, and the coroutine in delay read it and stopped in 1 ms",
-              "A kitchen: the note in the centre is the job. Two things can set its cancel mark, and two coroutines can read it.",
-              ISO0["svg"], ISO0["phone"],
-              "The times are from one run of `CancelABusyLoop` on the test Mac. Three runs: 1 to 2 ms for the coroutine in `delay`, and 911 to 1,005 ms for the loop.",
-              legend=ISO0["legend"])
+LABEL0 = ("Three parties: the main code, the job, and the cook in delay. The main code calls cancel(), and the job has isCancelled true and "
+          "isCompleted false. The delay of the cook reads the mark on the job, and it gets a CancellationException. The finally block of the cook "
+          "runs, and the job has isCompleted true. Then join() returns to the main code.")
+PARTIES0 = [("Main code", "sky"), ("The job", "lilac"), (("Cook in delay(10_000)", "Cook: delay"), "mint")]
+ROWS0 = [("call", 0, 1, "cancel()"),
+         ("note", 1, ("isCancelled = true", "cancelled"), "lilac", ("isCompleted = false", "not completed")),
+         ("call*", 2, 1, ("delay reads the mark", "reads the mark")),
+         ("reply", 1, 2, ("CancellationException", "exception")),
+         ("call", 2, 1, ("finally ran", "finally ran")),
+         ("note", 1, ("isCompleted = true", "completed"), "lilac"),
+         ("reply", 1, 0, "join() returns")]
+FIG0 = figure("cancel() only sets a mark on the job, and the coroutine stops when delay reads the mark",
+              "The steps of `HearACancel`, from the top to the bottom. The main code calls `cancel()` after 100 ms.",
+              sequence(LABEL0, PARTIES0, ROWS0), sequence(LABEL0, PARTIES0, ROWS0, wide=False),
+              "From the output of `HearACancel` on the test Mac, the same in three runs. In `CancelABusyLoop`, the coroutine in `delay` stopped 1 to 2 ms after `cancel()`.")
 
 # ------------------------------------------------------------------ part 2
 K_NAIVE = """// wrong: the loop never reads its job

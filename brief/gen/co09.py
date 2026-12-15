@@ -7,7 +7,7 @@ brief/retrofit/co-09.md. The isometric scene of part 1 is in brief/gen/iso/co-09
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, iso, tw
+from fig2 import Svg, bars, sequence, figure, iso, tw
 
 lab = "labs/coroutines/src"
 P = "kotlin/workbench/coroutines/l09"
@@ -197,14 +197,7 @@ The Java twin uses a pool of N threads, with the same peaks: 1, 4 and 10. With a
 
 Next action: run the box below with `-Pargs=2`, and write the time that you expect."""
 
-rows2 = [("1 helper", 2344, "2,344 ms, peak 1", "stone"), ("4 helpers", 576, "576 ms, peak 4", "mint"),
-         ("10 helpers", 344, "344 ms, peak 10", "mint"), ("async for each dish", 191, "191 ms, peak 20", "sky")]
-aria2 = ("Bars: the time for 20 dishes, and the largest number of dishes in work at the same time. One helper: 2,344 milliseconds, peak 1. "
-         "Four helpers: 576 milliseconds, peak 4. Ten helpers: 344 milliseconds, peak 10. One async for each dish: 191 milliseconds, peak 20.")
-FIG2 = figure("Four helpers on one channel cooked 20 dishes in 576 ms, with never more than 4 in work",
-              "The time for 20 dishes of 50 to 150 ms each, in milliseconds, and the largest number of dishes in work at the same time.",
-              bars(rows2, 2500, aria2, accent=1), pbars(rows2, 2500, aria2, 1),
-              "One run of each mode of `FanOutFanIn` on the test Mac. Three runs: 2,212 to 2,344 ms, 576 to 671 ms, 292 to 344 ms, and 164 to 191 ms. The peaks were the same in each run.")
+NO2 = "The table of the part compares the same four runs with their times and their peaks, and the figure of the next part shows the team on a channel."
 
 # ------------------------------------------------------------------ part 4
 K_TEAM = """suspend fun cookAll(dishes: List<String>, helpers: Int, cook: suspend (String) -> String): Map<String, String> =
@@ -350,14 +343,19 @@ To join streams, use the Flow operators `merge` and `combine`. Keep `select` for
 
 Next action: run the box below, and write the answer that you expect for a limit of 100 ms."""
 
-rows4 = [("Kotlin: the losing coroutine", 123, "cancel at 123 ms", "sky"), ("Java: the losing call", 302, "ran to 302 ms", "stone")]
-aria4 = ("Bars: the time when the losing call to the corner bakery ended. In Kotlin, the cancel ended the coroutine at 123 milliseconds. "
-         "In Java, the call behind the cancelled future ran to its end at 302 milliseconds. The corner bakery answers after 300 milliseconds.")
-FIG4 = figure("The cancel ended the losing coroutine at 123 ms, and the losing Java call ran to 302 ms",
-              "The end of the call to the corner bakery, in milliseconds after the start of round 2. The dashed mark is the answer time of that bakery.",
-              bars(rows4, 340, aria4, accent=0, ref=(300, "the corner bakery answers: 300 ms")),
-              pbars(rows4, 340, aria4, 0, (300, "the corner bakery answers: 300 ms")),
-              "Round 2 of one run of `SelectFirst` and of its Java twin on the test Mac. Three runs: 123 to 130 ms, and 301 to 306 ms.")
+LABEL4 = ("Three parties: the corner bakery, the cook with select, and the market bakery. The cook asks the corner bakery, which needs 300 milliseconds, "
+          "and the market bakery, which needs 120 milliseconds. The market bakery answers first, at 123 milliseconds, and select returns that answer. "
+          "Then the code cancels the call to the corner bakery.")
+PARTIES4 = [(("Corner bakery", "Corner"), "mint"), (("Cook with select", "Cook"), "sky"), (("Market bakery", "Market"), "mint")]
+ROWS4 = [("call", 1, 0, ("ask: it needs 300 ms", "ask: 300 ms")),
+         ("call", 1, 2, ("ask: it needs 120 ms", "ask: 120 ms")),
+         ("reply*", 2, 1, ("answers first: 123 ms", "first: 123 ms")),
+         ("note", 1, ("select returns the answer", "select returns"), "sky"),
+         ("call", 1, 0, "cancel")]
+FIG4 = figure("The market bakery answered first, so select took its answer, and the code cancelled the call to the corner bakery",
+              "Round 2 of `SelectFirst`, from the top to the bottom. The cook asks the two bakeries at the same time.",
+              sequence(LABEL4, PARTIES4, ROWS4), sequence(LABEL4, PARTIES4, ROWS4, wide=False),
+              "One run on the test Mac. Three runs: 123 to 130 ms. `onTimeout(500)` did not run. In the Java twin, the cancelled call to the corner bakery ran to its end, at 301 to 306 ms.")
 
 # ------------------------------------------------------------------ part 6
 K_PROBE = """fun OvenProbe.readings(): Flow<Reading> = callbackFlow {
@@ -572,7 +570,7 @@ L = {
               "Run the Java twin, and find the marker value in its code."],
     "code": demo("LastPlate"),
     "expect": "The line `no close()` says that the helper still waited after 1,009 to 1,017 ms on the test Mac. The lines `close()` and `produce { }` end after 314 to 325 ms. The line with three plates that wait ends after 0 or 1 ms, with all three plates served. Then come `ClosedSendChannelException`, `ClosedReceiveChannelException`, and `isClosed = true`.\n\nThe Java twin: with no marker, the helper still waited after 1,001 to 1,007 ms. With a marker, the loop ended after 311 to 318 ms."}},
-  {"h": "A team on one channel limits the work to the size of the team", "body": S2, "figure": FIG2,
+  {"h": "A team on one channel limits the work to the size of the team", "body": S2, "no_figure": NO2,
    "refs": [{"title": "Channels: fan-out and fan-in (Kotlin documentation)", "url": "https://kotlinlang.org/docs/channels.html#fan-out", "kind": "read"}],
    "try": {"title": "Give 20 dishes to a team", "minutes": 4,
     "steps": ["Read `FanOutFanIn.kt`, and write the time and the peak that you expect for 4 helpers.",

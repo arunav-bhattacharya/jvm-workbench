@@ -98,19 +98,46 @@ What happens when each subscriber leaves? `refCount` closes the connection, and 
 
 Next action: run the box below, and write the connections and the readings of screen B for each chain before you read the output."""
 
-L0 = ("Five chains on one thermometer that sends the readings 200 to 204. Screen B subscribes 250 ms after screen A. "
-      "Cold: 2 connections, and B got 200 to 204. share(): 1 connection, and B got 202, 203 and 204. "
-      "replay(1).refCount(): 1 connection, and B got 201 to 204. cache(): 1 connection, and B got 200 to 204. "
-      "publish().autoConnect(2): 1 connection, and B got 200 to 204.")
-ROWS0 = [("Cold", [("2 connections", None, "stone"), ("200 to 204", "its own copy", "sky")]),
-         ("share()", [("1 connection", None, "mint"), ("202, 203, 204", ("only the new readings", "only new readings"), "acc")]),
-         ("replay(1).refCount()", [("1 connection", None, "mint"), ("201 to 204", ("the last reading first", "the last one first"), "sky")]),
-         ("cache()", [("1 connection", None, "mint"), ("200 to 204", "each reading", "sky")]),
-         ("publish().autoConnect(2)", [("1 connection", None, "mint"), ("200 to 204", ("it connected when B came", "when B came"), "sky")])]
-FIG0 = figure("With share(), screen B got only the three readings that came after it subscribed",
-              "One row for each chain of `HotColdDemo`. The first card is the number of connections to the thermometer. The second card is what screen B got.",
-              tgrid(True, ROWS0, L0, (226, 157), left=224, heads=("connections", "screen B got")), tgrid(False, ROWS0, L0, (226, 157)),
-              "`HotColdDemo` on the test Mac. Screen B subscribed 250 ms after screen A. Three runs in Java and one run in Kotlin printed the same lines.")
+L0 = ("A time line. The thermometer sends 200, 201, 202, 203 and 204, one each 100 ms. Screen B subscribes at 250 ms. With share(), B gets 202, "
+      "203 and 204. With replay(1), B gets 201 at 250 ms and then 202, 203 and 204. With cache(), B gets 200 and 201 at 250 ms and then 202, 203 and 204.")
+def starts(wide):
+    """The readings of the thermometer, and what screen B gets with three operators. A dashed line marks the subscription of B."""
+    live = [(300, "202"), (400, "203"), (500, "204")]
+    rows = [("Thermometer", (), [(100, "200"), (200, "201")] + live), ("share()", (), live), ("replay(1)", ("201",), live), ("cache()", ("200", "201"), live)]
+    if wide:
+        s, X, w, h, y = Svg(700, 254, L0), (lambda ms: 180 + (ms - 70) * 1.14), 44, 28, 34
+    else:
+        s, X, w, h, y = Svg(340, 326, L0), (lambda ms: 30 + (ms - 100) * 0.7), 40, 26, 26
+    xb, word = X(250), "B subscribes: 250 ms"
+    s.text(xb, 14, word, "lbl" if wide else "cap")
+    last = 22
+    for i, (name, old, new) in enumerate(rows):
+        name = name if i == 0 else "B with " + name
+        if wide:
+            s.text(10, y + (h * max(1, len(old)) + 6 * (len(old) > 1)) / 2 + 4.5, name, "lbl", "start")
+        else:
+            s.text(10, y + 14, name, "lbl", "start")
+            y += 22
+        s.line(xb, last, xb, y - 3 if old else y + h, "ln-r")
+        for k, t in enumerate(old):
+            # wide: one above the other; phone: side by side, above the new readings
+            cx, cy = (xb, y + k * (h + 6)) if wide else (xb + (k - (len(old) - 1) / 2) * (w + 4), y)
+            s.rect(cx - w / 2, cy, w, h, "card lilac")
+            s.text(cx, cy + h / 2 + 4.5, t, "cap sm num")
+        if old and not wide:
+            y += h + 6
+        for ms, t in new:
+            hot = i == 1 and t == "202"
+            s.rect(X(ms) - w / 2, y, w, h, "card " + ("acc" if hot else "peach" if i == 0 else "sky"))
+            s.text(X(ms), y + h / 2 + 4.5, t, "cap sm num" + (" on-acc" if hot else ""))
+        y += (max(1, len(old)) if wide else 1) * (h + 6) - 6
+        last = y + 3 if old else y
+        y += 22 if wide else 12
+    return s.svg()
+FIG0 = figure("Screen B subscribed at 250 ms, and each operator gave it a different start",
+              "The time goes from left to right, with one reading each 100 ms. A reading on the dashed line is an old one that B got at once.",
+              starts(True), starts(False),
+              "The readings are from `HotColdDemo` on the test Mac, with `replay(1).refCount()` for the third lane. The times are the waits in the code. Three runs in Java and one run in Kotlin printed the same lines.")
 
 # ------------------------------------------------------------------ part 2
 J_BELL = """Sinks.Many<OrderEvent> bell = Sinks.many().multicast().directBestEffort();
@@ -261,16 +288,7 @@ Why not `block()` in a test? `block()` gives you one value. It cannot check the 
 
 Next action: run the box below, and write the result of each of the five tests before you read the output."""
 
-L3 = ("Four tests of StepVerifierDemo. With no verify(): 0 subscriptions, so the wrong value was not seen. With virtual time: a delay of one day passed in 14 ms. "
-      "With expectNoEvent as the first step: the test failed, because onSubscribe is an event. With a chain made before the supplier: the test timed out after 1 second.")
-ROWS3 = [("No verify()", [("0 subscriptions", ("the test did not see the wrong value", "it did not see the wrong value"), "acc")]),
-         ("Virtual time", [("one day in 14 ms", "passed", "mint")]),
-         ("expectNoEvent first", [("failed", "onSubscribe is an event", "stone")]),
-         ("Chain made too early", [("timed out after 1 second", "the delay used the real clock", "stone")])]
-FIG3 = figure("With no verify(), the test made 0 subscriptions and did not see the wrong value",
-              "One row for each of the first four tests of `StepVerifierDemo`. The card is the result of the test.",
-              tgrid(True, ROWS3, L3, (480, 320)), tgrid(False, ROWS3, L3, (480, 320)),
-              "`StepVerifierDemo` on the test Mac. Test 2 took 14 or 15 ms in three runs in Java and one run in Kotlin. Your time will be different.")
+NO3 = "The tests break different rules, and the numbered list of the four rules gives each result with its reason."
 
 # ------------------------------------------------------------------ part 5
 J_CP = """Mono<Integer> price = priceRow(cake).checkpoint("price-row");   // a name for this place
@@ -356,17 +374,7 @@ Two pages of the bakery show the difference. The first page reads one order from
 
 Next action: write the four questions for one service of your own, and name the tool for each endpoint."""
 
-L5 = ("The tool that fits four kinds of job. One request and one reply: virtual threads, with plain code that blocks. A stream with slow readers: Reactor, "
-      "with demand or a loss policy. Many calls that are joined: Reactor or coroutines. A service that is reactive from end to end: stay with Reactor.")
-ROWS5 = [("One request, one reply", [("Virtual threads", "plain code that blocks", "sky")]),
-         ("A stream, slow readers", [("Reactor", "demand or a loss policy", "acc")]),
-         ("Many calls, joined", [("Reactor or coroutines", "timeouts, retries, fan-out", "sky")]),
-         ("Reactive end to end", [("Stay with Reactor", ("blocking calls on boundedElastic", "blocking calls: boundedElastic"), "stone")])]
-FIG5 = figure("Virtual threads fit one request and one reply, and Reactor fits a stream",
-              "Four kinds of job, and the tool that fits each one.",
-              tgrid(True, ROWS5, L5, (470, 320), left=210), tgrid(False, ROWS5, L5, (470, 320)),
-              "Row 1 follows `WaitingCallsDemo` on the test Mac: 1,000 calls took 134 to 140 ms on virtual threads and 168 to 174 ms with Reactor. Rows 2 to 4 are advice, and no run of this lesson measured them.")
-
+NO5 = "The numbered list of the four questions gives each job with its tool, and there is no order and no number to show."
 
 # ------------------------------------------------------------------ compare, worked, drill
 CJ = ("// One connection to the thermometer for all screens, and a bell that 8 tills can ring\n"
@@ -450,7 +458,7 @@ L = {
               "Run the command again, and compare the two numbers of run 1."],
     "code": jv("SinkRaceDemo"),
     "expect": "Runs 2 and 3 print 80,000 of 80,000. On the test Mac, run 1 printed 6,193 to 13,170 orders in six runs, and each other call got `FAIL_NON_SERIALIZED`. Run 4 printed 10,154 to 10,581 orders, and 7 of 8 threads stopped with an `EmissionException`. Your numbers of runs 1 and 4 will be different in each run."}},
-  {"h": "StepVerifier checks each signal, and virtual time moves the clock", "body": S3, "figure": FIG3,
+  {"h": "StepVerifier checks each signal, and virtual time moves the clock", "body": S3, "no_figure": NO3,
    "refs": [{"title": "Reactor reference: testing (source, 3.8.x)", "url": TESTING, "kind": "docs"},
             {"title": "StepVerifier source, reactor-test 3.8.x", "url": SV, "kind": "docs"}],
    "try": {"title": "Break the rules of StepVerifier", "minutes": 5,
@@ -467,7 +475,7 @@ L = {
               "In chain 4, remove `.take(2)`, and run the demo again."],
     "code": jv("DebugDemo"),
     "expect": "The three errors print `Source emitted more than one item`, the top frame `MonoSingle.java:135` and `false` for a frame in `priceRow()`. Chain 2 adds `checkpoint -> price-row`, and chain 3 adds `DebugDemo.main(DebugDemo.java:37)`. The log prints `request(2)`, two `onNext` lines and `cancel()`. With no `take(2)`, a copy of the demo on the test Mac printed `request(unbounded)`, `onNext(1)` to `onNext(5)` and `onComplete()`."}},
-  {"h": "Choose Reactor for a stream, and plain code on virtual threads for one request and one reply", "body": S5, "figure": FIG5,
+  {"h": "Choose Reactor for a stream, and plain code on virtual threads for one request and one reply", "body": S5, "no_figure": NO5,
    "refs": [{"title": "Spring Framework reference: WebFlux overview, Applicability", "url": SPRING, "kind": "docs"}]}
  ],
  "analogy": "A cold `Flux` is a recording of a radio show: each person who presses play gets it from the first word. A hot `Flux` is the live show: a person who comes late gets what comes after that moment. `replay(1)` is a show that repeats its last message for each new person.\n\nThe picture breaks at the empty room. A radio station sends its show to an empty room. With `refCount`, the show stops when the last subscriber leaves, and the next subscriber starts it again.",

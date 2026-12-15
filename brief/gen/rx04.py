@@ -103,16 +103,52 @@ Read the four lines with the two questions:
 
 Next action: run the box below, and write the number of items for each operator before you read the output."""
 
-ROWS0 = [("merge: each item when it arrives", 6, "6 items", "sky"), ("concat: the first source, then the second", 6, "6 items", "sky"),
-         ("zip: one pair for each position", 3, "3 items", "mint"), ("combineLatest: a new pair after each change", 5, "5 items", "mint")]
-ROWS0P = [("merge: by arrival", 6, "6 items", "sky"), ("concat: one source, then the next", 6, "6 items", "sky"),
-          ("zip: pairs by position", 3, "3 items", "mint"), ("combineLatest: after each change", 5, "5 items", "mint")]
-L0 = ("The number of items that four operators sent for the same two sources of three orders each. merge sent 6 items. "
-      "concat sent 6. zip sent 3. combineLatest sent 5.")
-FIG0 = figure("The same six orders gave 6 items with merge and concat, 3 with zip and 5 with combineLatest",
-              "Each bar is the number of items that one operator sent. The input was three orders from each of two sources.",
-              bars(ROWS0, 6, L0, 2), bars(ROWS0P, 6, L0, 2, wide=False),
-              "`FourWaysDemo` on the test Mac, with Reactor 3.8.8. Three runs in Java and one run in Kotlin printed the same four lists.")
+L0 = ("A time line with four lanes. The counter sends c0, c1 and c2 at 30, 60 and 90 ms. The website sends w0, w1 and w2 at 40, 80 and 120 ms. "
+      "merge sends each order at its arrival: c0, w0, c1, w1, c2, w2. zip sends c0 with w0 at 40 ms, c1 with w1 at 80 ms and c2 with w2 "
+      "at 120 ms: each pair comes with the website order.")
+COUNTER, WEBSITE = ((30, "c0"), (60, "c1"), (90, "c2")), ((40, "w0"), (80, "w1"), (120, "w2"))
+def arrivals(wide):
+    """Four lanes on one scale in ms, with a thin line at each arrival, so that an item of merge or zip is below its order.
+    In the lane of zip, a dashed line is the counter order that waits. On the phone, merge has two rows: the cards are too near."""
+    hue = lambda t: "peach" if t[0] == "c" else "sky"
+    if wide:
+        s, X, h, w1, w2, y = Svg(700, 226, L0), (lambda ms: 150 + (ms - 30) * 5.1), 30, 36, 72, 30
+    else:
+        s, X, h, w1, w2, y = Svg(340, 288, L0), (lambda ms: 22 + (ms - 30) * 2.8), 28, 32, 60, 22
+    def card(x, y, w, t, hue):
+        s.rect(x, y, w, h, "card " + hue)
+        s.text(x + w / 2, y + h / 2 + 4.5, t, "cap sm" + (" on-acc" if hue == "acc" else ""))
+    names, ys = ("Counter", "Website", "merge", "zip"), []
+    for name in names:
+        if wide:
+            s.text(10, y + h / 2 + 4.5, name, "lbl", "start")
+        else:
+            s.text(10, y + 14, name, "lbl", "start")
+            y += 20
+        ys.append(y)
+        y += h + (20 if wide else 10) + (h + 4 if name == "merge" and not wide else 0)
+    for ms, _ in COUNTER + WEBSITE:
+        s.text(X(ms), 14, str(ms), "cap sm mute")
+        top = 20
+        for name, yl in zip(names, ys):              # on the phone, the line stops at the name of a lane
+            if not wide and X(ms) < 12 + tw(name):
+                if yl - 20 > top:
+                    s.line(X(ms), top, X(ms), yl - 18, "axis")
+                top = yl
+        s.line(X(ms), top, X(ms), ys[3] + h, "axis")
+    s.text(690 if wide else 334, 14, "ms", "cap sm mute", "end")
+    for ms, t in COUNTER + WEBSITE:
+        card(X(ms) - w1 / 2, ys[t[0] == "w"], w1, t, hue(t))
+        card(X(ms) - w1 / 2, ys[2] + (h + 4 if t[0] == "w" and not wide else 0), w1, t, hue(t))
+    for i, ((c, _), (w, _)) in enumerate(zip(COUNTER, WEBSITE)):
+        start = max(X(c), X(WEBSITE[i - 1][0]) + w2 + 4) if i else X(c)      # no line under the card of the pair before it
+        s.line(start, ys[3] + h / 2, X(w) - 3, ys[3] + h / 2, "ln-r")
+        card(X(w), ys[3], w2, f"c{i}+w{i}", "mint" if i else "acc")
+    return s.svg()
+FIG0 = figure("merge sends each order when it arrives, and zip waits for the partner",
+              "Each thin line is the time of one arrival, in ms. In the lane of `zip`, a dashed line is an order that waits.",
+              arrivals(True), arrivals(False),
+              "The times of the orders are the waits in `FourWaysDemo`. On the test Mac, `merge` sent 6 items in 130 ms, and `zip` sent 3 items in 134 ms.")
 
 # ------------------------------------------------------------------ part 2
 J_MC = """Flux<String> screen   = Flux.merge(counterOrders, webOrders);   // the two at once, by arrival
@@ -195,16 +231,34 @@ With `Mono.zip`, the quote was ready with the slowest lookup, and not after the 
 
 Next action: run the box below, and write the two times before you read the output."""
 
-ROWS2 = [("Price lookup", 100, "100 ms", "stone"), ("Delivery fee lookup", 300, "300 ms", "stone"), ("Tax rate lookup", 200, "200 ms", "stone"),
-         ("Quote, one lookup after the other", 634, "634 ms", "peach"), ("Quote with Mono.zip", 303, "303 ms", "mint")]
-ROWS2P = [("Price lookup", 100, "100 ms", "stone"), ("Delivery fee lookup", 300, "300 ms", "stone"), ("Tax rate lookup", 200, "200 ms", "stone"),
-          ("Quote, one after the other", 634, "634 ms", "peach"), ("Quote with Mono.zip", 303, "303 ms", "mint")]
-L2 = ("Times in ms. The price lookup is set to 100 ms, the delivery fee lookup to 300 ms and the tax rate lookup to 200 ms. "
-      "The quote took 634 ms with one lookup after the other, and 303 ms with Mono.zip.")
-FIG2 = figure("Three lookups took 634 ms one after the other, and 303 ms with Mono.zip",
-              "The first three bars are the waits in the code, in ms. The last two bars are the measured times to the quote.",
-              bars(ROWS2, 634, L2, 4), bars(ROWS2P, 634, L2, 4, wide=False),
-              "One run of `FanOutDemo` on the test Mac. Three runs gave 634 to 635 ms and 303 to 306 ms. The times change with the load.")
+L2 = ("A time line with two groups. One after the other: the price lookup starts at 1 ms, the delivery fee lookup at 113 ms and the tax rate "
+      "lookup at 429 ms, and the quote comes at 634 ms. Mono.zip: the three lookups start at 0 ms and need 100, 300 and 200 ms, and the "
+      "quote comes at 303 ms.")
+def fan_out(wide):
+    """Two groups of three lookups on one scale in ms. A dashed line marks the time of the quote."""
+    k, row, h = (680 / 640 if wide else 320 / 640), 34, 28
+    s = Svg(700 if wide else 340, 290, L2)
+    X = lambda ms: 10 + ms * k
+    groups = (("One after the other", ((1, 113, "price"), (113, 429, "delivery fee"), (429, 634, "tax rate")), 634, "stone"),
+              ("Mono.zip", ((0, 100, "price"), (0, 300, "delivery fee"), (0, 200, "tax rate")), 303, "acc"))
+    for g, (name, spans, quote, hue) in enumerate(groups):
+        y0 = g * 146
+        s.text(10, y0 + 16, name, "lbl", "start")
+        for i, (a, b, t) in enumerate(spans):
+            y = y0 + 28 + i * row
+            s.rect(X(a) + 1, y, (b - a) * k - 2, h, "card sky")
+            s.text((X(a) + X(b)) / 2, y + h / 2 + 4.5, t, "cap sm")
+        s.line(X(quote) + 4, y0 + 24, X(quote) + 4, y0 + 28 + 3 * row, "ln-r")
+        if g == 0:
+            s.card(X(quote) - 138, y0 + 28, 130, h, f"quote: {quote} ms", hue)
+        else:
+            s.card(X(quote) + 12, y0 + 28 + row, 130, h, f"quote: {quote} ms", hue)
+    s.line(10, 137, 690 if wide else 330, 137, "axis")
+    return s.svg()
+FIG2 = figure("Mono.zip starts the three lookups at once, so the quote comes after 303 ms and not after 634 ms",
+              "Each bar is one lookup, and its left edge is its start. The two groups have the same scale.",
+              fan_out(True), fan_out(False),
+              "One run of `FanOutDemo` on the test Mac. The lengths below `Mono.zip` are the waits in the code: 100, 300 and 200 ms. Three runs gave 634 to 635 ms and 303 to 306 ms. The times change with the load.")
 
 # ------------------------------------------------------------------ part 4
 J_EMPTY = """Mono<String> safeDiscount = discount.defaultIfEmpty("0.00");            // empty means "no discount"
