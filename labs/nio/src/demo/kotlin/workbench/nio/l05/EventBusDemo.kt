@@ -10,7 +10,7 @@ import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
-/** Point-to-point, publish/subscribe and the three ways a request can fail. */
+/** One consumer or each consumer, and the three ways a request can fail. Argument: the timeout of the last request in ms (default 300). */
 private val greeterIds = AtomicInteger()
 
 private class KtGreeter : VerticleBase() {
@@ -21,13 +21,14 @@ private class KtGreeter : VerticleBase() {
         eb.consumer<String>("greet") { m -> m.reply("hello ${m.body()} from instance#$id on ${Thread.currentThread().name}") }
         eb.consumer<String>("news") { m -> println("   [news] instance#$id got '${m.body()}'") }
         eb.consumer<String>("fail") { m -> m.fail(42, "boom from instance#$id") }
-        return eb.consumer<String>("silent") { /* never replies */ }.completion()
+        return eb.consumer<String>("silent") { /* no reply */ }.completion()
     }
 }
 
 private fun <T> Future<T>.await5(): T = toCompletionStage().toCompletableFuture().get(5, TimeUnit.SECONDS)
 
-fun main() {
+fun main(args: Array<String>) {
+    val timeoutMs = args.getOrNull(0)?.toLong() ?: 300L
     val vertx = Vertx.vertx()
     val eb = vertx.eventBus()
     // a bare lambda is ambiguous here: Deployable is itself a single-method interface
@@ -40,19 +41,20 @@ fun main() {
     Thread.sleep(200)
 
     for (address in listOf("nobody", "fail")) {
+        val t0 = System.nanoTime()
         try {
             eb.request<Any>(address, "x").await5()
         } catch (e: ExecutionException) {
             val re = e.cause as ReplyException
-            println("request $address -> ${re.failureType()} code=${re.failureCode()} message=${re.message}")
+            println("request $address -> ${re.failureType()} code=${re.failureCode()} message=${re.message}, after ${(System.nanoTime() - t0) / 1_000_000} ms")
         }
     }
     val t0 = System.nanoTime()
     try {
-        eb.request<Any>("silent", "x", DeliveryOptions().setSendTimeout(300)).await5()
+        eb.request<Any>("silent", "x", DeliveryOptions().setSendTimeout(timeoutMs)).await5()
     } catch (e: ExecutionException) {
         val re = e.cause as ReplyException
-        println("request silent (timeout 300 ms) -> ${re.failureType()} after ${(System.nanoTime() - t0) / 1_000_000} ms")
+        println("request silent (timeout $timeoutMs ms) -> ${re.failureType()}, after ${(System.nanoTime() - t0) / 1_000_000} ms")
     }
     println("default request timeout: ${DeliveryOptions.DEFAULT_TIMEOUT} ms")
     vertx.close().await5()

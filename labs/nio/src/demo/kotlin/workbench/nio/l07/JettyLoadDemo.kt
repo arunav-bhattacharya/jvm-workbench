@@ -18,7 +18,10 @@ import java.net.http.HttpResponse
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
-/** 40 concurrent requests to a handler that blocks 300 ms, on three kinds of thread pool. */
+/**
+ * 40 requests at the same moment to a handler that blocks for 300 ms, on three kinds of thread pool.
+ * Argument: the permits of the VirtualThreadPool (default 8).
+ */
 private val loadClient = HttpClient.newBuilder().proxy(HttpClient.Builder.NO_PROXY).version(HttpClient.Version.HTTP_1_1).build()
 
 private class KtSlowPriceDesk : Handler.Abstract() {
@@ -28,7 +31,7 @@ private class KtSlowPriceDesk : Handler.Abstract() {
     override fun handle(request: Request, response: Response, callback: Callback): Boolean {
         max.accumulateAndGet(inFlight.incrementAndGet()) { a, b -> maxOf(a, b) }
         try {
-            Thread.sleep(300)                                       // the slow "database lookup"
+            Thread.sleep(300)                                       // the slow lookup in a database
         } finally {
             inFlight.decrementAndGet()
         }
@@ -48,14 +51,17 @@ private fun runLoad(label: String, pool: ThreadPool) {
     val t0 = System.nanoTime()
     val calls = List(40) { loadClient.sendAsync(HttpRequest.newBuilder(uri).build(), HttpResponse.BodyHandlers.ofString()) }
     calls.forEach { it.get(30, TimeUnit.SECONDS) }
-    println("%-38s 40 x 300 ms -> %,5d ms, at most %d in the handler at once".format(label, (System.nanoTime() - t0) / 1_000_000, desk.max.get()))
+    println("%-34s selectors=%d, 40 x 300 ms -> %,5d ms, at most %2d in the handler at once".format(
+        label, connector.selectorManager.selectorCount, (System.nanoTime() - t0) / 1_000_000, desk.max.get()))
     server.stop()
 }
 
-fun main() {
-    runLoad("QueuedThreadPool(max=12)", QueuedThreadPool(12))
+fun main(args: Array<String>) {
+    System.setProperty("org.slf4j.simpleLogger.defaultLogLevel", "warn")   // no INFO lines of Jetty
+    runLoad("QueuedThreadPool(12)", QueuedThreadPool(12))
     val withVirtual = QueuedThreadPool(12)
     withVirtual.virtualThreadsExecutor = VirtualThreads.getNamedVirtualThreadsExecutor("jetty-vt-")
-    runLoad("QueuedThreadPool(max=12) + virtual", withVirtual)
-    runLoad("VirtualThreadPool(maxThreads=8)", VirtualThreadPool(8))
+    runLoad("QueuedThreadPool(12) + virtual", withVirtual)
+    val permits = args.getOrNull(0)?.toInt() ?: 8
+    runLoad("VirtualThreadPool($permits)", VirtualThreadPool(permits))
 }

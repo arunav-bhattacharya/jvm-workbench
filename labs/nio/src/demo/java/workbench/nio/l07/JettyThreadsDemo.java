@@ -16,8 +16,12 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 
-/** What does a default Jetty 12 server start, and which thread runs a blocking vs a non-blocking handler? */
+/**
+ * The threads of a Jetty 12 server. First: the acceptors, the selectors and the pool, for three sizes of the pool.
+ * Then: the thread that runs a handler, for the two labels, with and without a virtual threads executor.
+ */
 public class JettyThreadsDemo {
+    static { System.setProperty("org.slf4j.simpleLogger.defaultLogLevel", "warn"); }   // no INFO lines of Jetty
     static final HttpClient CLIENT = HttpClient.newBuilder().proxy(HttpClient.Builder.NO_PROXY).build();
 
     static String where() {
@@ -57,25 +61,25 @@ public class JettyThreadsDemo {
     }
 
     public static void main(String[] args) throws Exception {
-        QueuedThreadPool defaults = new QueuedThreadPool();
-        Server server = start(defaults, new Blocking());
-        ServerConnector c = (ServerConnector) server.getConnectors()[0];
-        System.out.println("cpus=" + Runtime.getRuntime().availableProcessors() + " acceptors=" + c.getAcceptors()
-                + " selectors=" + c.getSelectorManager().getSelectorCount());
-        System.out.println("QueuedThreadPool min=" + defaults.getMinThreads() + " max=" + defaults.getMaxThreads()
-                + " started=" + defaults.getThreads() + " leased=" + defaults.getLeasedThreads());
-        System.out.println("[platform pool] BLOCKING handler     -> " + get(server));
-        server.stop();
-        server = start(new QueuedThreadPool(), new NonBlocking());
-        System.out.println("[platform pool] NON_BLOCKING handler -> " + get(server));
-        server.stop();
-
-        for (boolean blocking : new boolean[] {true, false}) {
-            QueuedThreadPool pool = new QueuedThreadPool();
-            pool.setVirtualThreadsExecutor(VirtualThreads.getNamedVirtualThreadsExecutor("jetty-vt-"));
-            server = start(pool, blocking ? new Blocking() : new NonBlocking());
-            System.out.println("[pool + virtual threads] " + (blocking ? "BLOCKING handler     -> " : "NON_BLOCKING handler -> ") + get(server));
+        System.out.println("cpus=" + Runtime.getRuntime().availableProcessors());
+        for (int max : new int[] {200, 64, 12}) {
+            QueuedThreadPool pool = max == 200 ? new QueuedThreadPool() : new QueuedThreadPool(max);
+            Server server = start(pool, new Blocking());
+            ServerConnector c = (ServerConnector) server.getConnectors()[0];
+            System.out.printf("QueuedThreadPool min=%d max=%-3d -> acceptors=%d selectors=%d, threads started=%d, leased=%d%n",
+                    pool.getMinThreads(), pool.getMaxThreads(), c.getAcceptors(), c.getSelectorManager().getSelectorCount(),
+                    pool.getThreads(), pool.getLeasedThreads());
             server.stop();
+        }
+        for (boolean virtual : new boolean[] {false, true}) {
+            for (boolean blocking : new boolean[] {true, false}) {
+                QueuedThreadPool pool = new QueuedThreadPool();
+                if (virtual) pool.setVirtualThreadsExecutor(VirtualThreads.getNamedVirtualThreadsExecutor("jetty-vt-"));
+                Server server = start(pool, blocking ? new Blocking() : new NonBlocking());
+                System.out.println((virtual ? "[pool + virtual threads] " : "[platform pool]          ")
+                        + (blocking ? "BLOCKING handler     -> " : "NON_BLOCKING handler -> ") + get(server));
+                server.stop();
+            }
         }
     }
 }

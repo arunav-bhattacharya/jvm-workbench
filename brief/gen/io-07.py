@@ -1,464 +1,528 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
+"""Lesson io-07, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/io-07.py
+
+Each number in this lesson comes from a run on the test Mac (Apple M2 Max, 12 cores, macOS 27.0.1,
+OpenJDK 25.0.5, Jetty 12.1.14). The runs are listed in brief/retrofit/io-07.md.
+"""
+import json, pathlib, sys
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, figure, iso
+
 lab = "labs/nio/src"
 P = "java/workbench/nio/l07"
 K = "kotlin/workbench/nio/l07"
 read = lambda p: (ROOT / p).read_text()
+demo = lambda name: f"./gradlew -q :nio:demo -Pmain=workbench.nio.l07.{name} --offline"
+def kt(name):
+    """The Kotlin twin of a Java demo: Foo.kt with a top-level main, class FooKt."""
+    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{K}/{name}.kt"),
+            "run": demo(f"{name}Kt"), "file": f"{lab}/demo/{K}/{name}.kt"}
+def jv(name):
+    return {"lang": "java", "title": f"{name}.java", "src": read(f"{lab}/demo/{P}/{name}.java"),
+            "run": demo(name), "file": f"{lab}/demo/{P}/{name}.java", "alt": kt(name)}
+def pair(java, kotlin):
+    """A Java fence and its Kotlin twin, side by side, as the validator expects."""
+    return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+def has(path, *lines):
+    """Stop when a line that the text shows is not in the lab file."""
+    src = read(f"{lab}/{path}")
+    for line in lines:
+        assert line in src, (path, line)
+def cut(path, first):
+    """The block of a lab file from the line that starts with `first` to the `}` at the same indent, with no indent."""
+    lines = read(f"{lab}/{path}").split("\n")
+    i = next(n for n, l in enumerate(lines) if l.strip().startswith(first))
+    pad = len(lines[i]) - len(lines[i].lstrip())
+    j = next(n for n in range(i + 1, len(lines)) if lines[n] == " " * pad + "}")
+    return "\n".join(l[pad:] for l in lines[i:j + 1])
 
-def box(x, y, w, h, cls, lines, first_cls="t-s"):
-    out = [f'<rect class="{cls}" x="{x}" y="{y}" width="{w}" height="{h}" rx="8"/>']
-    for i, line in enumerate(lines):
-        c = first_cls if i == 0 else "t-s t-m"
-        out.append(f'<text class="{c}" x="{x + w // 2}" y="{y + 20 + i * 17}" text-anchor="middle">{line}</text>')
-    return "".join(out)
+DOCS = "https://raw.githubusercontent.com/jetty/jetty.project/jetty-12.1.14/documentation/jetty/modules/programming-guide/pages"
+THREADS, HTTP, IO, MIG = f"{DOCS}/arch/threads.adoc", f"{DOCS}/server/http.adoc", f"{DOCS}/arch/io.adoc", f"{DOCS}/migration/11-to-12.adoc"
+SRC = "https://raw.githubusercontent.com/jetty/jetty.project/jetty-12.1.14/jetty-core"
+AES = f"{SRC}/jetty-util/src/main/java/org/eclipse/jetty/util/thread/strategy/AdaptiveExecutionStrategy.java"
+SEL = f"{SRC}/jetty-io/src/main/java/org/eclipse/jetty/io/SelectorManager.java"
 
-FIG = (
-    '<svg viewBox="0 0 680 300" role="img" aria-label="Jetty 12 as a post office branch: an acceptor, the doorman, hands connections to managed selectors, '
-    'the light-watchers. The adaptive execution strategy then runs non-blocking tasks on the selector thread, runs blocking tasks on the '
-    'selector thread while a reserved thread takes over selecting, or dispatches them to the pool or to a virtual thread. '
-    'One QueuedThreadPool, the staff room, provides all these threads">'
-    + box(20, 16, 150, 44, "box", ["acceptor: doorman", "1 thread"])
-    + '<line class="ln" x1="170" y1="38" x2="206" y2="38" marker-end="url(#arr)"/>'
-    + box(210, 16, 230, 44, "box", ["ManagedSelector x 2", "light-watchers, epoll"])
-    + '<line class="ln" x1="440" y1="38" x2="476" y2="38" marker-end="url(#arr)"/>'
-    + box(480, 16, 180, 44, "box-b", ["AdaptiveExecution", "Strategy"])
-    + '<line class="ln-a" x1="570" y1="60" x2="120" y2="106" marker-end="url(#arr)"/>'
-    + '<line class="ln-a" x1="570" y1="60" x2="340" y2="106" marker-end="url(#arr)"/>'
-    + '<line class="ln-a" x1="570" y1="60" x2="560" y2="106" marker-end="url(#arr)"/>'
-    + box(20, 110, 200, 92, "box-ok", ["PC: Produce-Consume", "NON_BLOCKING task:", "runs on the selector", "thread itself"])
-    + box(240, 110, 200, 92, "box-a", ["EPC: Execute-Produce-Consume", "BLOCKING, reserved thread", "free: selector thread runs", "it, reserved one selects"])
-    + box(460, 110, 200, 92, "box", ["PEC: Produce-Execute-Consume", "BLOCKING, none reserved:", "dispatched to the pool", "or to a virtual thread"])
-    + box(20, 232, 640, 56, "box-dim", ["QueuedThreadPool, the staff room: min 8, max 200, unbounded queue",
-                                        "it leases threads to the acceptor, the selectors and the reserved threads"])
-    + '</svg>'
-)
-
-echo_java = """public class EchoHandler extends Handler.Abstract.NonBlocking {
-    @Override
-    public boolean handle(Request request, Response response, Callback callback) {
-        Content.Source.asStringAsync(request, UTF_8).whenComplete((body, failure) -> {
-            if (failure != null) {
-                Response.writeError(request, response, callback, failure);
-                return;
-            }
-            Content.Sink.write(response, true, "echo: " + body, callback);   // completes the callback
-        });
-        return true;   // "this request is mine"; the response finishes later
-    }
-}"""
-echo_kotlin = """class EchoHandler : Handler.Abstract.NonBlocking() {
-    override fun handle(request: Request, response: Response, callback: Callback): Boolean {
-        Content.Source.asStringAsync(request, UTF_8).whenComplete { body, failure ->
-            if (failure != null) {
-                Response.writeError(request, response, callback, failure)
-            } else {
-                Content.Sink.write(response, true, "echo: $body", callback)  // completes the callback
-            }
-        }
-        return true   // "this request is mine"; the response finishes later
-    }
-}"""
-
-# ---------------------------------------------------------------- opening
-OPENING = """Picture the busiest branch of our post office. At the door, a doorman lets customers in and shows each to a box. Two light-watchers each mind a section of the wall. When a light comes on, the watcher reads the label on the job. A quick job, he does on the spot. A long one, he does himself only after a standby clerk takes over the lights. With no standby free, he hands it to the pool of clerks. Doormen, watchers and clerks all come from one staff room.
-
-That branch is Jetty 12, one of the oldest Java web servers, often embedded inside other programs. Unlike Vert.x and Quarkus, it has its own select loops on `java.nio`, not Netty's.
-
-Its trap is the label again. Mark a slow handler "quick" because that sounds faster, and a light-watcher serves it while his section of the wall goes dark. Quarkus on Vert.x: IO threads, workers and virtual threads showed a framework that trusts labels. In this lesson, we'll count Jetty's staff, write handlers both ways, see who served each customer, and hire helpers for the slow jobs. Before we start, make a guess, and keep it in mind."""
-
-# ---------------------------------------------------------------- section 0
-S0 = """Jetty's documentation describes a `Server` as the component that links a collection of `Connector`s and a collection of `Handler`s, with threads from one `ThreadPool` doing all the work. A **connector** accepts connections and turns their bytes into requests. A **handler** is your code: the object that answers a request. Every thread you'll see in this lesson comes from that one pool, the staff room.
-
-The connector you'll use is the `ServerConnector`, and it has two kinds of threads. **Acceptors**, one by default, call `accept()` and hand each new connection on: they're the doormen. A `SelectorManager` owns several `ManagedSelector`s, and each `ManagedSelector` is one thread running a `java.nio` `Selector`. That's the select loop from lesson 2, which uses `epoll`, Linux's way of watching many connections at once, and each one is a light-watcher with a section of the wall.
-
-By default there are `max(1, min(cpus / 2, maxThreads / 16))` selectors, and the docs' rule of thumb is that one selector manages 1,000 to 5,000 connections. Inside, each connection becomes an `EndPoint` that moves bytes and a `Connection` that understands a protocol, such as HTTP/1.1, HTTP/2 or WebSocket.
-
-Here is a branch with one connector and the price desk as its handler:
-
-```java
-Server server = new Server(new QueuedThreadPool());   // one pool for everything
-ServerConnector connector = new ServerConnector(server);
+# ------------------------------------------------------------------ part 1
+START_J = """Server server = new Server(pool);                  // one pool for acceptors, selectors and requests
+ServerConnector connector = new ServerConnector(server);   // default acceptors and selectors
 connector.setHost("127.0.0.1");
-connector.setPort(8080);
+connector.setPort(0);
 server.addConnector(connector);
-server.setHandler(new PriceHandler(300));
-server.start();
-```
-
-```kotlin
-val server = Server(QueuedThreadPool())                // one pool for everything
-val connector = ServerConnector(server).apply { host = "127.0.0.1"; port = 8080 }
+server.setHandler(handler);
+server.start();"""
+START_K = """val server = Server(pool)                           // one pool for acceptors, selectors and requests
+val connector = ServerConnector(server).apply { host = "127.0.0.1"; port = 0 }
 server.addConnector(connector)
-server.handler = PriceHandler(300)
-server.start()
-```
+server.handler = desk
+server.start()"""
+has(f"solution/{P}/BranchServer.java", *START_J.split("\n"))
+has(f"demo/{K}/JettyLoadDemo.kt", "    val server = Server(pool)", '    val connector = ServerConnector(server).apply { host = "127.0.0.1"; port = 0 }',
+    "    server.addConnector(connector)", "    server.handler = desk", "    server.start()")
+S0 = f"""Count the threads that a Jetty server takes before the first request arrives. They come out of the same pool that runs your handlers.
 
-`PriceHandler` is this lesson's lab class: it answers each request after a 300 ms "database lookup". The default pool is a `QueuedThreadPool` with at least 8 and at most 200 threads. The connector leases some of them for good, which means it takes them out of the pool for as long as the server runs. `JettyThreadsDemo` starts a default server on 4 CPUs and counts:
+Jetty is a Java web server that programs often start inside their own process. The lab has Jetty 12.1.14. Jetty has its own select loops on `java.nio`, with no Netty below it. Its documentation describes three parts:
+
+- A `Server` links a collection of connectors and a collection of handlers.
+- A connector accepts connections and reads requests from them.
+- A handler is your code. Threads from one `ThreadPool` do all the work.
+
+This is the server of the lab, with one connector and one handler:
+
+{pair(START_J, START_K)}
+
+A `ServerConnector` uses two kinds of threads. An acceptor is a thread that accepts new TCP connections. A selector is a thread with a `java.nio` `Selector`: the select loop of lesson io-02. For each connection, an `EndPoint` reads and writes the bytes, and a `Connection` turns the bytes into requests.
+
+`JettyThreadsDemo` starts a server with the default pool, and then with two smaller pools. On the test Mac (an Apple M2 Max with 12 cores, macOS and JDK 25), the first four lines were:
 
 ```text
-cpus=4 acceptors=1 selectors=2
-QueuedThreadPool min=8 max=200 started=8 leased=3
+cpus=12
+QueuedThreadPool min=8 max=200 -> acceptors=1 selectors=6, threads started=8, leased=7
+QueuedThreadPool min=8 max=64  -> acceptors=1 selectors=4, threads started=8, leased=5
+QueuedThreadPool min=8 max=12  -> acceptors=1 selectors=1, threads started=8, leased=2
 ```
 
-One doorman and two light-watchers make three leased threads. The pool must have room for those plus at least one thread for requests. The docs suggest sizing `maxThreads` as the leased threads plus the threads you want for handlers.
+The default pool is a `QueuedThreadPool` with 8 to 200 threads. The connector leases one thread for the acceptor and one for each selector. A leased thread does not run handlers. The source of Jetty gives the number of selectors as `max(1, min(cpus / 2, maxThreads / 16))`, and the three lines fit: 6, 4 and 1.
 
-Two pool rules surprise people. First, the pool's queue must be unbounded. Jetty sometimes needs to run its own tasks to make progress; HTTP/2, for example, must write in order to read. The docs warn that a rejected task can make the server grind to a halt. Limit load with a QoS handler instead, one of Jetty's handlers that caps how many requests run at once (QoS stands for quality of service). Second, a platform thread, an ordinary thread of the operating system, costs about 1 MiB of memory outside the heap, so a pool of 200 is a real amount of memory.
+The documentation gives three rules for the pool:
 
-**One pool staffs the whole branch. Size it as leased threads plus request threads, and never bound its queue.**
+- Set `maxThreads` to the leased threads plus a generous number of threads for the handlers.
+- Keep the queue of the pool unbounded. Jetty runs its own tasks there, and a rejected task can stop the server.
+- To limit the load, use the `QoSHandler`. It limits the number of requests that run at the same moment.
 
-The staff are in place. The next question is what your handler promises them."""
+Next action: run the box below, and write the number of selectors that you expect for each pool."""
 
-# ---------------------------------------------------------------- section 1
-S1 = """Jetty 12 rewrote the API at its center. In Jetty 11 a handler had a blocking signature built on Servlet types, the classic Java web API. In Jetty 12 it is `boolean handle(Request request, Response response, Callback callback)`, and the migration guide spells out the new contract. Return `true` to say "this request is mine", and then complete the `Callback`, by succeeding or failing it, possibly long after `handle` has returned. Return `false`, and Jetty shrugs and moves on; with no other handler, the client gets a 404 (not found).
+ISO0 = iso("io-07", "branch")   # the scene is in brief/gen/iso/io-07.js
+FIG0 = figure("A default Jetty server on 12 cores leased 7 threads of its pool: 1 acceptor and 6 selectors",
+              "The post office of this lesson: the door, the wall of boxes with its watcher, the price desk and the staff room.",
+              ISO0["svg"], ISO0["phone"],
+              "`JettyThreadsDemo` on the test Mac printed `acceptors=1 selectors=6` and `leased=7` for the default pool of 8 to 200 threads. A pool of 12 threads gave 1 selector and 2 leased threads.",
+              legend=ISO0["legend"])
 
-A **callback**, here, is the object you complete when the work is done, so Jetty knows the response is finished. A blocking handler is the simple case. Do the work, write the response with `Content.Sink.write(response, true, text, callback)`, which completes the callback once the bytes are written, and return `true`.
+# ------------------------------------------------------------------ part 2
+ECHO_J = cut(f"demo/{P}/HandlerContractDemo.java", "static class Echo extends Handler.Abstract.NonBlocking {")
+ECHO_K = cut(f"demo/{K}/HandlerContractDemo.kt", "private class KtEcho : Handler.Abstract.NonBlocking() {")
+has(f"solution/{P}/EchoHandler.java", "Content.Source.asStringAsync(request,", "Response.writeError(request, response, callback, failure);")
+S1 = f"""Complete the callback on each path of a handler that returns `true`. The return value and the callback are the contract of a Jetty 12 handler.
 
-A non-blocking handler reads the body without waiting for it. Here is the return-to-sender desk from lesson 1 as a Jetty handler that answers `echo: <body>`:
+The method is `boolean handle(Request request, Response response, Callback callback)`. The migration guide of Jetty says that the `handle` of Jetty 11 was a blocking method with Servlet types. The method of Jetty 12 is asynchronous: it can return before the response is done. The contract has two parts:
 
-```java
-public class EchoHandler extends Handler.Abstract.NonBlocking {
-    @Override
-    public boolean handle(Request request, Response response, Callback callback) {
-        Content.Source.asStringAsync(request, UTF_8).whenComplete((body, failure) -> {
-            if (failure != null) {
-                Response.writeError(request, response, callback, failure);
-                return;
-            }
-            Content.Sink.write(response, true, "echo: " + body, callback);   // completes the callback
-        });
-        return true;   // "this request is mine"; the response finishes later
+- Return `true` to take the request. Then you must complete the callback: succeed it or fail it, in `handle` or later.
+- Return `false` to refuse the request. If no handler takes it, Jetty sends the status 404.
+
+A callback is the object that tells Jetty that the response is done. `Content.Sink.write(response, true, text, callback)` writes the last piece of the body and completes the callback. `HandlerContractDemo` has five handlers, and its client waits 1 second for each response. On the test Mac, it printed:
+
+```text
+true, callback complete in handle          -> 200 "written in handle on qtp-47", after 71 ms
+false                                      -> 404, after 5 ms
+true, callback complete 200 ms later       -> 200 "handle on qtp-59, written on ForkJoinPool.commonPool-worker-1", after 208 ms
+true, callback never complete              -> no response: HttpTimeoutException, after 1,000 ms
+true, body of a POST read with no block    -> 200 "echo: letter-42", after 3 ms
+```
+
+Look at the third line. `handle` returned at once on a pool thread, and a different thread wrote the response 200 ms later. No thread waited in between. The fourth handler returned `true` and did nothing more. Jetty sent no response, and the client stopped after its own limit of 1,000 ms.
+
+The fifth handler reads the body of a request with no blocking call:
+
+{pair(ECHO_J, ECHO_K)}
+
+`asStringAsync` returns a future of the full body. `handle` returns `true` before the body is there. When the future completes, the code writes the answer or the error, and each of the two completes the callback.
+
+The request is a `Content.Source`, and you can also read it in chunks. The documentation gives the rule: release each chunk that `read()` returns, and read to the last chunk or fail the source. A source that you leave half read can leak. A helper such as `asStringAsync` does this work.
+
+Next action: run the box below, and write the five results that you expect."""
+
+rows1 = [("true, callback complete in handle: status 200", 71, "71 ms", "mint"), ("false: status 404", 5, "5 ms", "stone"),
+         ("true, callback complete 200 ms later: status 200", 208, "208 ms", "mint"), ("true, callback never complete: no response", 1000, "1,000 ms", "sky")]
+rows1p = [("true, callback in handle: 200", 71, "71 ms", "mint"), ("false: 404", 5, "5 ms", "stone"),
+          ("true, callback 200 ms later: 200", 208, "208 ms", "mint"), ("true, no callback: no response", 1000, "1,000 ms", "sky")]
+aria1 = ("Bars: the time until the client had an answer, for four handlers. A handler that returns true and completes the callback in handle: "
+         "status 200 after 71 ms. A handler that returns false: status 404 after 5 ms. A handler that returns true and completes the callback "
+         "200 ms later: status 200 after 208 ms. A handler that returns true and never completes the callback: no response, and the client "
+         "stopped after its limit of 1,000 ms.")
+FIG1 = figure("A handler that returned true and never completed the callback gave no response in 1,000 ms",
+              "The time until the client of `HandlerContractDemo` had an answer, in ms. The client waits 1,000 ms at the most.",
+              bars(rows1, 1000, aria1, accent=3), bars(rows1p, 1000, aria1, accent=3, wide=False),
+              "One run on the test Mac. In three runs: 56 to 79 ms, 3 to 5 ms, 208 to 213 ms, and 1,000 to 1,005 ms. The first bar is also the first request of the run. A fifth handler in the same run answered in 3 to 6 ms.")
+
+# ------------------------------------------------------------------ part 3 (the video is on this part)
+S2 = """Extend `Handler.Abstract` for code that can wait, and `Handler.Abstract.NonBlocking` only for code that never waits. Jetty reads this label, and it selects the thread from it.
+
+When a selector finds a connection with data, it produces a task: read the request and call the handler. Which thread runs the task? The `AdaptiveExecutionStrategy` of Jetty decides for each task. The documentation names three modes:
+
+- Produce-Consume (PC): the thread that produced the task runs it. No other thread is necessary, and the data is still in the cache of that CPU. But the next task waits until this one is done.
+- Produce-Execute-Consume (PEC): the task goes to a different thread of the pool. No task waits behind it, but the documentation names a queue, more latency and a cold cache.
+- Execute-Produce-Consume (EPC): the thread that produced the task runs it, and a second thread continues to produce. This needs a thread that is free at once. Jetty keeps reserved threads for that.
+
+The label of the handler is its invocation type. A handler that extends `Handler.Abstract` has the type `BLOCKING`, and `Handler.Abstract.NonBlocking` gives `NON_BLOCKING`. The documentation gives the rule:
+
+- A `NON_BLOCKING` task runs in PC mode.
+- A `BLOCKING` task runs in EPC mode when a reserved thread is free, and in PEC mode when none is.
+
+`StrategyDemo` lets each handler read the mode from its own stack trace, in five setups. On the test Mac, it printed:
+
+```text
+default pool, BLOCKING          -> qtp2131670196-36 :: AdaptiveExecutionStrategy.epcRunTask
+default pool, NON_BLOCKING      -> qtp2106165633-48 :: AdaptiveExecutionStrategy.pcRunTask
+reservedThreads=0, BLOCKING     -> qtp1052212904-64 :: no strategy frame: dispatched to the pool
+reservedThreads=0, NON_BLOCKING -> qtp1201466784-67 :: AdaptiveExecutionStrategy.pcRunTask
+virtual threads, BLOCKING       -> jetty-vt-1 :: VirtualThread.run
+```
+
+A `qtp` thread is a thread of the `QueuedThreadPool`. The blocking handler ran in EPC mode, and the non-blocking handler in PC mode. With no reserved thread, the blocking task went to the pool, so its stack has no frame of the strategy. The non-blocking task needed no reserved thread. The last line is for the last part of this lesson.
+
+The documentation compares PC mode with the event loop of Netty. So Jetty is an event loop for a handler with the label `NON_BLOCKING`, and a thread pool for a handler with the label `BLOCKING`. A handler that contains other handlers usually gets its label from them.
+
+Next action: run the box below, and write the mode of each of the five setups before you look."""
+
+def modes(wide):
+    label = ("The label of a handler and the mode that Jetty selects. NON_BLOCKING: Produce-Consume, the thread that found the task runs it. "
+             "BLOCKING with a reserved thread free: Execute-Produce-Consume, the same thread runs it, and a reserved thread selects. "
+             "BLOCKING with no reserved thread: Produce-Execute-Consume, a pool thread or a virtual thread runs it.")
+    if wide:
+        rows = [("NON_BLOCKING", "Produce-Consume", "the thread that found the task", "", "sky"),
+                ("BLOCKING, a reserved thread is free", "Execute-Produce-Consume", "the same thread, a reserved one selects", "", "acc"),
+                ("BLOCKING, no reserved thread", "Produce-Execute-Consume", "a pool thread or a virtual thread", "", "mint")]
+        s = Svg(700, 3 * 50 + 2 * 12 + 8, label)
+        for i, (lab_, mode, sub, hue, to) in enumerate(rows):
+            y = 4 + i * 62
+            s.card(10, y, 320, 50, lab_, hue)
+            s.line(336, y + 25, 364, y + 25, "ln", head=True)
+            s.card(370, y, 320, 50, mode, to, sub=sub)
+        return s.svg()
+    rows = [("NON_BLOCKING", "PC: the thread that found the task", "sky"), ("BLOCKING, a reserved thread is free", "EPC: the same thread runs the task", "acc"),
+            ("BLOCKING, no reserved thread", "PEC: a pool thread or a virtual thread", "mint")]
+    s = Svg(340, 3 * 50 + 2 * 12 + 8, label)
+    for i, (lab_, sub, hue) in enumerate(rows):
+        s.card(10, 4 + i * 62, 320, 50, lab_, hue, sub=sub)
+    return s.svg()
+
+FIG2 = figure("A blocking handler ran in EPC mode while a reserved thread was free, and in PEC mode with none",
+              "The rule of the `AdaptiveExecutionStrategy`: the label of the handler, and the mode that runs its task.",
+              modes(True), modes(False),
+              "In `StrategyDemo` on the test Mac, the stack of the handler had `pcRunTask` for row 1 and `epcRunTask` for row 2. For row 3 it had no frame of the strategy, or the virtual thread `jetty-vt-1`.")
+
+# ------------------------------------------------------------------ part 4
+LABEL_J = """static class Honest extends Handler.Abstract {                 // the label BLOCKING
+static class Wrong extends Handler.Abstract.NonBlocking {      // the label NON_BLOCKING, and the body still sleeps"""
+LABEL_K = """private class KtHonest : Handler.Abstract() {                      // the label BLOCKING
+private class KtWrong : Handler.Abstract.NonBlocking() {           // the label NON_BLOCKING, and the body still sleeps"""
+has(f"demo/{P}/WrongLabelDemo.java", *LABEL_J.split("\n"))
+has(f"demo/{K}/WrongLabelDemo.kt", *LABEL_K.split("\n"))
+has(f"demo/{P}/WrongLabelDemo.java", "new ServerConnector(server, 1, 1);")
+S3 = f"""Search your handlers for `Handler.Abstract.NonBlocking`, and check that none of them waits. Jetty trusts the label and never tests it.
+
+What happens when the label is wrong? `WrongLabelDemo` gives one body two labels. The body is a price lookup that sleeps for 300 ms. The server has one selector, and four price requests arrive at the same moment, each on its own connection. After 50 ms, a request to `/status` arrives, and that request does not sleep. On the test Mac, the demo printed:
+
+```text
+Handler.Abstract             4 x 300 ms ->   372 ms on 4 thread(s), /status waited    10 ms
+Handler.Abstract.NonBlocking 4 x 300 ms -> 1,223 ms on 1 thread(s), /status waited 1,168 ms
+```
+
+With the honest label, four threads ran the four lookups, and the status request waited 10 ms. With the label `NON_BLOCKING`, Jetty used PC mode. The selector thread ran the four lookups one after the other: 1,223 ms. The status request did no slow work, and it waited 1,168 ms for the selector.
+
+The two handlers are different in one line:
+
+{pair(LABEL_J, LABEL_K)}
+
+The documentation says that the code of a non-blocking handler must truly be non-blocking. It names the risk: a lock-up of the server, or requests that wait. The post office picture breaks here. A real watcher sees that a job is long and calls for help. Jetty does not look at the job.
+
+This is the trap of lesson io-06 again, with a different label. In Quarkus, the label was the return type `Uni`. In Jetty, it is the superclass.
+
+Next action: run the box below with eight requests, and write the two times of the second line before you look."""
+
+rows3 = [("BLOCKING: four price lookups", 372, "372 ms", "mint"), ("BLOCKING: the /status request", 10, "10 ms", "mint"),
+         ("NON_BLOCKING: four price lookups", 1223, "1,223 ms", "stone"), ("NON_BLOCKING: the /status request", 1168, "1,168 ms", "sky")]
+aria3 = ("Bars: the time for four price lookups of 300 ms and for one status request, on a server with one selector, for two labels of the "
+         "same handler. With the label BLOCKING: 372 ms for the four lookups, and the status request waited 10 ms. With the label "
+         "NON_BLOCKING: 1,223 ms for the four lookups, and the status request waited 1,168 ms.")
+FIG3 = figure("With the label NON_BLOCKING on a lookup of 300 ms, a status request waited 1,168 ms for the selector",
+              "The times of `WrongLabelDemo`, in ms: four price lookups at the same moment, and one `/status` request that does no slow work.",
+              bars(rows3, 1223, aria3, accent=3), bars(rows3, 1223, aria3, accent=3, wide=False),
+              "One run on the test Mac. In three runs: 368 to 372 ms and 8 to 10 ms with `BLOCKING`, 1,211 to 1,234 ms and 1,152 to 1,183 ms with `NON_BLOCKING`.")
+
+# ------------------------------------------------------------------ part 5
+VT_J = """QueuedThreadPool withVirtual = new QueuedThreadPool(12);
+withVirtual.setVirtualThreadsExecutor(VirtualThreads.getNamedVirtualThreadsExecutor("jetty-vt-"));"""
+VT_K = """val withVirtual = QueuedThreadPool(12)
+withVirtual.virtualThreadsExecutor = VirtualThreads.getNamedVirtualThreadsExecutor("jetty-vt-")"""
+has(f"demo/{P}/JettyLoadDemo.java", *VT_J.split("\n"))
+has(f"demo/{K}/JettyLoadDemo.kt", *VT_K.split("\n"))
+S4 = f"""Give the `QueuedThreadPool` a virtual threads executor when your handlers wait in blocking code. Jetty then runs each blocking handler on a new virtual thread.
+
+Jetty 12 has two ways to use virtual threads. The first way keeps the pool:
+
+{pair(VT_J, VT_K)}
+
+The documentation says what changes. A task that the strategy runs in PEC mode now goes to the virtual threads executor, and the reserved threads are zero by default. So each blocking task takes that way. The acceptor, the selectors and the non-blocking tasks stay on platform threads. On the test Mac, the last four lines of `JettyThreadsDemo` were:
+
+```text
+[platform pool]          BLOCKING handler     -> qtp519492428-71 virtual=false
+[platform pool]          NON_BLOCKING handler -> qtp807328355-73 virtual=false
+[pool + virtual threads] BLOCKING handler     -> jetty-vt-0 virtual=true
+[pool + virtual threads] NON_BLOCKING handler -> qtp914942811-94 virtual=false
+```
+
+The second way is `VirtualThreadPool`, which replaces the pool. The documentation says that it does not pool virtual threads. It starts a virtual thread for each task, and a semaphore limits the number of tasks at the same moment.
+
+`JettyLoadDemo` sends 40 requests at the same moment to a handler that blocks for 300 ms. On the test Mac, it printed:
+
+```text
+QueuedThreadPool(12)               selectors=1, 40 x 300 ms -> 1,608 ms, at most 10 in the handler at once
+QueuedThreadPool(12) + virtual     selectors=1, 40 x 300 ms ->   323 ms, at most 40 in the handler at once
+VirtualThreadPool(8)               selectors=6, 40 x 300 ms -> 2,488 ms, at most  7 in the handler at once
+```
+
+The pool of 12 threads leased 2, so at most 10 handlers ran at the same moment. With the executor, all 40 handlers waited at the same moment: one round of 300 ms. The `VirtualThreadPool` with 8 permits was the slowest, and its time changed from 2,488 to 3,690 ms between three runs. Its limit is for all tasks of the server, and the demo printed 6 selectors for it.
+
+Two warnings stay. The documentation says that up to Java 23, a selector on a virtual thread pins its carrier thread. The first way keeps the selectors on platform threads. And 40 handlers at the same moment are 40 calls to the database at the same moment, so put a limit before the database.
+
+Next action: run the box below with 64 permits, and write the time of the third line before you look."""
+
+rows4 = [("QueuedThreadPool(12): 10 handlers at once", 1608, "1,608 ms", "stone"), ("QueuedThreadPool(12) and virtual threads: 40 at once", 323, "323 ms", "sky"),
+         ("VirtualThreadPool(8): 7 at once", 2488, "2,488 ms", "mint")]
+rows4p = [("QueuedThreadPool(12): 10 at once", 1608, "1,608 ms", "stone"), ("With a virtual executor: 40 at once", 323, "323 ms", "sky"),
+          ("VirtualThreadPool(8): 7 at once", 2488, "2,488 ms", "mint")]
+aria4 = ("Bars: the time for 40 requests at the same moment to a handler that blocks for 300 ms, on three thread pools. QueuedThreadPool "
+         "with 12 threads: 1,608 ms, at most 10 handlers at the same moment. The same pool with a virtual threads executor: 323 ms, 40 "
+         "handlers at the same moment. VirtualThreadPool with 8 permits: 2,488 ms, at most 7 handlers at the same moment.")
+FIG4 = figure("With a virtual threads executor, 40 blocking requests took 323 ms, and 1,608 ms on a pool of 12 threads",
+              "The time until 40 requests of 300 ms had a response in `JettyLoadDemo`, in ms, and the most handlers that ran at the same moment.",
+              bars(rows4, 2488, aria4, accent=1), bars(rows4p, 2488, aria4, accent=1, wide=False),
+              "One run on the test Mac. In three runs: 1,604 to 1,612 ms, 319 to 327 ms, and 2,488 to 3,690 ms. With `VirtualThreadPool(64)`, the third bar was 309 to 322 ms.")
+
+# ------------------------------------------------------------------ the worked example
+has(f"demo/{P}/JettyLoadDemo.java", 'run("QueuedThreadPool(12)", new QueuedThreadPool(12));', 'run("QueuedThreadPool(12) + virtual", withVirtual);')
+has(f"demo/{K}/JettyLoadDemo.kt", 'runLoad("QueuedThreadPool(12)", QueuedThreadPool(12))', 'runLoad("QueuedThreadPool(12) + virtual", withVirtual)')
+W1_J = """run("QueuedThreadPool(12)", new QueuedThreadPool(12));
+
+QueuedThreadPool(12)               selectors=1, 40 x 300 ms -> 1,608 ms, at most 10 in the handler at once"""
+W1_K = """runLoad("QueuedThreadPool(12)", QueuedThreadPool(12))
+
+QueuedThreadPool(12)               selectors=1, 40 x 300 ms -> 1,598 ms, at most 10 in the handler at once"""
+W2_J = VT_J + """
+run("QueuedThreadPool(12) + virtual", withVirtual);
+
+QueuedThreadPool(12) + virtual     selectors=1, 40 x 300 ms ->   323 ms, at most 40 in the handler at once"""
+W2_K = VT_K + """
+runLoad("QueuedThreadPool(12) + virtual", withVirtual)
+
+QueuedThreadPool(12) + virtual     selectors=1, 40 x 300 ms ->   326 ms, at most 40 in the handler at once"""
+W3_J = """private final Semaphore dbSlots = new Semaphore(20);          // the database gives 20 connections
+
+String lookup(String parcel) throws Exception {
+    if (!dbSlots.tryAcquire(500, TimeUnit.MILLISECONDS)) {     // wait for a permit, with a time limit
+        throw new IllegalStateException("price book busy");
     }
-}
-```
-
-```kotlin
-class EchoHandler : Handler.Abstract.NonBlocking() {
-    override fun handle(request: Request, response: Response, callback: Callback): Boolean {
-        Content.Source.asStringAsync(request, UTF_8).whenComplete { body, failure ->
-            if (failure != null) {
-                Response.writeError(request, response, callback, failure)
-            } else {
-                Content.Sink.write(response, true, "echo: $body", callback)  // completes the callback
-            }
-        }
-        return true   // "this request is mine"; the response finishes later
+    try {
+        return priceBook.find(parcel);                          // blocks: the virtual thread waits
+    } finally {
+        dbSlots.release();                                      // give the permit back on each path
     }
-}
-```
+}"""
+W3_K = """private val dbSlots = Semaphore(20)                           // the database gives 20 connections
 
-The plan takes three steps. First, ask for the whole body as a future. Then return `true` at once, before any of the body has arrived. Finally, when the future completes, on whatever thread delivered the last bytes, write the answer or the error; either one completes the callback. No thread waited for the body.
+fun lookup(parcel: String): String {
+    if (!dbSlots.tryAcquire(500, TimeUnit.MILLISECONDS)) {     // wait for a permit, with a time limit
+        throw IllegalStateException("price book busy")
+    }
+    try {
+        return priceBook.find(parcel)                           // blocks: the virtual thread waits
+    } finally {
+        dbSlots.release()                                       // give the permit back on each path
+    }
+}"""
+W4_J = """public class StatusHandler extends Handler.Abstract.NonBlocking {   // a promise to Jetty: this never blocks
 
-The request body is a `Content.Source`, which you read in `Content.Chunk`s: slices of Jetty's network buffers, passed up without copying. The rule echoes Netty's reference counting from lesson 4. Every chunk you `read()` must be released, except failure chunks, and a source must be read to the end or failed, or Jetty can leak its buffers. Helpers such as `asStringAsync` do the reading and the releasing for you.
+[pool + virtual threads] NON_BLOCKING handler -> qtp914942811-94 virtual=false"""
+W4_K = """class StatusHandler : Handler.Abstract.NonBlocking() {              // a promise to Jetty: this never blocks
 
-The superclass is a declaration, the label on the job. `Handler.Abstract` says "I may block", which Jetty calls the `BLOCKING` invocation type. `Handler.Abstract.NonBlocking` says "I never block", and Jetty uses that promise to pick a thread, as the next section shows.
+[pool + virtual threads] NON_BLOCKING handler -> qtp1830190936-94 virtual=false"""
+has(f"solution/{P}/StatusHandler.java", "public class StatusHandler extends Handler.Abstract.NonBlocking {   // a promise to Jetty: this never blocks")
 
-The Servlet API still exists, as a layer on top of this core. Jetty 12 ships it in separate environments named after versions of Jakarta EE, the family of standard Java server APIs: `ee8`, `ee9`, `ee10`, and since 12.1, `ee11`, which brings Servlet 6.1. The docs list the core API's strengths as simple, minimal and asynchronous, with low overhead because you only configure what you use.
+NOTE = "\n// The superclass is Handler.Abstract.NonBlocking: this code never blocks.\n// handle returns true at once. Content.Sink.write or Response.writeError completes the callback later."
 
-**Returning `true` is a promise to finish the response exactly once. Complete the callback on every path.**
-
-Finishing is one promise. The other, blocking or not, decides who does the work."""
-
-# ---------------------------------------------------------------- section 2
-S2 = """When a selector finds a lit box, a readable connection, it produces a task: "run this connection's `onFillable`", which parses the request and calls your handler. Jetty's `AdaptiveExecutionStrategy` then decides which thread consumes that task. It has three main modes, named in the Jetty docs:
-
-- Produce-Consume (PC): the selector thread runs the task itself. There's no hand-off, and the CPU's caches, its small fast memories, still hold the connection's data. But every other connection on that selector waits. The docs say this mode is equivalent to the event loop of Node.js (a JavaScript server) or Netty.
-- Produce-Execute-Consume (PEC): the task goes to the thread pool. Nothing waits behind it, but there's a hand-off, a queue, and cold caches on another core.
-- Execute-Produce-Consume (EPC): the selector thread runs the task, and a **reserved thread**, one the pool keeps idle and ready, takes over the selecting. Warm caches, and no stall.
-
-In the branch, PC is the watcher serving a quick job on the spot. PEC is the watcher handing a long job to the pool. EPC is the watcher waving a standby over to the lights and serving the long job himself.
-
-The choice follows the task's invocation type. A `NON_BLOCKING` task runs in PC mode. A `BLOCKING` task runs in EPC mode when a reserved thread is available, and in PEC mode when none is. Jetty's source notes that this strategy used to be called "Eat What You Kill": the hunter eats what it caught. `StrategyDemo` reads the mode from each handler's own stack trace, in four setups:
-
-```text
-default pool, BLOCKING       -> qtp1636182655-25 :: AdaptiveExecutionStrategy.epcRunTask
-default pool, NON_BLOCKING   -> qtp2106165633-37 :: AdaptiveExecutionStrategy.pcRunTask
-reservedThreads=0, BLOCKING  -> qtp1090541608-50 :: no strategy frame: dispatched to the pool
-virtual threads, BLOCKING    -> jetty-vt-1 :: VirtualThread.run
-```
-
-`qtp` threads belong to the `QueuedThreadPool`. The blocking handler ran in EPC mode, and the non-blocking one in PC mode. With no reserved threads, nobody could take over the lights, so the blocking task went to the pool, and its stack has no strategy frame at all. The fourth line waits for the next section.
-
-Now you can see why the handler's declaration matters. `NonBlocking` is a promise that lets Jetty run your code on the selector thread, exactly like a Netty event loop. Break the promise with a database call, and every connection on that selector stalls; the docs call it a risk of server lock-up. In the branch, the watcher is busy with a long job, and his whole section of the wall goes unwatched.
-
-Containers, handlers that hold other handlers, combine their children's types. So one blocking handler anywhere in a handler tree makes the whole tree blocking, which is safe, but it costs the PC fast path.
-
-Compare that with the other servers you know. Netty-based servers, including Vert.x and Quarkus, run every handler in PC mode on the event loop, and moving work off it is your job. Tomcat, another widely used Java web server, watches connections with a poller thread and runs each request on its executor's threads, 200 by default. Jetty sits in between: it chooses per task, from what your handler declares.
-
-**A handler's superclass decides which thread runs it. Declare `NonBlocking` only for code that never waits.**
-
-The fourth line of the demo ran on a virtual thread. Jetty 12 offers two ways to get there."""
-
-# ---------------------------------------------------------------- section 3
-S3 = """A **virtual thread** is a cheap thread that the JDK parks while it waits, on top of a few **carrier** threads from the operating system. In the branch, it's a temporary helper hired for one job. Jetty 12 offers virtual threads in two ways, and they behave very differently.
-
-The first way keeps the `QueuedThreadPool` and gives it a virtual threads executor:
-
-```java
-QueuedThreadPool pool = new QueuedThreadPool(12);
-pool.setVirtualThreadsExecutor(VirtualThreads.getNamedVirtualThreadsExecutor("price-vt-"));
-```
-
-```kotlin
-val pool = QueuedThreadPool(12)
-pool.virtualThreadsExecutor = VirtualThreads.getNamedVirtualThreadsExecutor("price-vt-")
-```
-
-When the strategy picks PEC for a blocking task, it now sends the task to a virtual thread instead of a pool thread. Turning this on sets the reserved threads to zero by default, so blocking tasks always take that path. Acceptors, selectors and non-blocking tasks stay on platform threads. `JettyThreadsDemo` shows it: with the executor set, the blocking handler ran on `jetty-vt-0` and the non-blocking one on a `qtp` thread.
-
-The second way is `VirtualThreadPool`, which replaces the pool. Despite its name, it doesn't pool virtual threads. It starts a new virtual thread for each task, and limits how many tasks run at once with a semaphore, a counter of permits, 200 of them by default. With it there are no `qtp` threads at all: the acceptor and the selectors run on virtual threads too.
-
-`JettyLoadDemo` sends 40 requests at once to a handler that blocks for 300 ms, on three pools. Before you read on, predict with Little's law how many handlers each pool can run at once. One run on a busy 4-core machine printed:
-
-```text
-QueuedThreadPool(max=12)               40 x 300 ms -> 1,786 ms, at most 9 in the handler at once
-QueuedThreadPool(max=12) + virtual     40 x 300 ms ->   410 ms, at most 40 in the handler at once
-VirtualThreadPool(maxThreads=8)        40 x 300 ms -> 1,853 ms, at most 7 in the handler at once
-```
-
-Twelve platform threads, minus the leased ones and a reserved thread, left nine for requests, so 40 requests took five rounds of 300 ms. The virtual executor let all 40 wait at once: one round, plus the cost of starting. The `VirtualThreadPool` with 8 permits was slowest, because its permits cap concurrency below even the platform pool. Only 7 ever reached the handler at once, so at least one permit was busy with something else.
-
-One version note from the Jetty docs. Jetty dedicates a thread to each `Selector`, and up to Java 23, calling `Selector.select()` from a virtual thread pins its carrier: the carrier can't run anyone else while the selector waits. From Java 24 it doesn't. On 21 to 23, then, a server that runs everything on virtual threads loses one carrier per selector.
-
-That's one more reason to prefer the first way. `QueuedThreadPool` plus the virtual threads executor keeps the light-watchers on platform threads and gives only the blocking jobs to temporary helpers. And as in every lesson of this track, helpers don't protect what's behind them: 40 handlers at once means 40 database calls at once.
-
-**Give blocking handlers virtual threads through the `QueuedThreadPool`'s executor. Then put a real limit in front of the database.**"""
-
-# ---------------------------------------------------------------- closing
-CLOSING = """We started in a busy branch with a doorman, two light-watchers and one staff room. Jetty 12 names them acceptors, managed selectors and a `QueuedThreadPool`, and its adaptive strategy reads each handler's label to decide who serves the customer.
-
-Now search your own Jetty handlers for `Handler.Abstract.NonBlocking`, and check that none of them waits on a database, a lock or a slow web service.
-
-Next, we'll go under all these servers, down to the kernel. How does a file travel to a socket without passing through your program, and what are epoll and io_uring really doing?"""
-
+# ------------------------------------------------------------------ the record
 L = {
  "id": "io-07",
+ "format": 2,
  "title": "Jetty 12: acceptors, selectors and thread pools",
- "minutes": 38,
- "goal": "By the end you can describe how a Jetty 12 server turns a connection into a handler call, write blocking and non-blocking core handlers, predict which thread the adaptive execution strategy uses for each, and move blocking handlers onto virtual threads.",
- "opening": OPENING,
+ "minutes": 60,
+ "goal": "By the end, you can say which threads a Jetty 12 server starts and which of them run handlers. You can write a blocking and a non-blocking core handler, and say which thread the execution strategy selects for each. You can move blocking handlers to virtual threads.",
+ "before": [
+  {"id": "io-02", "idea": "A selector tells one thread which connections are ready, and that thread runs the select loop."},
+  {"id": "io-06", "idea": "A framework selects the thread of your code from a label, and it does not look at the body."}
+ ],
  "warmup": {
-  "q": "A Jetty 12 server uses its default thread pool. A handler that extends `Handler.Abstract` (so it declares itself blocking) makes a 300 ms database call. Which thread usually runs it?",
-  "options": [
-   "A worker thread taken from the pool's queue, the way many servers run every request",
-   "The selector thread that read the request, while a spare reserved thread takes over the selecting",
-   "A virtual thread, because Jetty 12 enables them by default",
-   "The acceptor thread that accepted the connection"
-  ],
+  "q": "A Jetty 12 server has its default pool. A handler extends `Handler.Abstract`, so its label is `BLOCKING`, and it makes a database call of 300 ms. Which thread runs it in the usual case?",
+  "options": ["A thread that takes the task from the queue of the pool, as in a server with one thread for each request",
+              "The thread that found the request, while a reserved thread continues to select",
+              "A virtual thread, because Jetty 12 uses them by default", "The acceptor thread that accepted the connection"],
   "answer": 1,
-  "why": "Jetty's adaptive execution strategy prefers to run a task on the thread that produced it, while its data is still in that CPU's cache. For a blocking task it does that only when a reserved thread is free to take over selecting: the Execute-Produce-Consume mode. The demo in this lesson shows `epcRunTask` in the handler's stack. Virtual threads are off unless you configure them."
+  "why": "For a blocking task, the strategy of Jetty uses Execute-Produce-Consume when a reserved thread is free. In `StrategyDemo`, the stack of the handler had the frame `epcRunTask`. With `setReservedThreads(0)`, the task went to the pool. Virtual threads are off until you set an executor."
  },
  "sections": [
-  {
-   "h": "Doormen, light-watchers and one staff room: the parts of a Jetty server",
-   "body": S0,
-   "try": {
-    "title": "Count what a default server starts",
-    "minutes": 3,
-    "steps": [
-     "Open `JettyThreadsDemo.java` (or `JettyThreadsDemo.kt`). From the formula above, predict the selector count on your machine with the default pool of 200.",
-     "Run it and compare. Then predict the selectors for `new QueuedThreadPool(12)` on 4 CPUs.",
-     "Leave the last two lines for now; the last section explains them."
-    ],
-    "code": {"lang": "java", "title": "JettyThreadsDemo.java", "src": read(f"{lab}/demo/{P}/JettyThreadsDemo.java"),
-             "run": "./gradlew :nio:demo -Pmain=workbench.nio.l07.JettyThreadsDemo",
-             "file": f"{lab}/demo/{P}/JettyThreadsDemo.java",
-             "alt": {"lang": "kotlin", "title": "JettyThreadsDemo.kt", "src": read(f"{lab}/demo/{K}/JettyThreadsDemo.kt"),
-                     "run": "./gradlew :nio:demo -Pmain=workbench.nio.l07.JettyThreadsDemoKt",
-                     "file": f"{lab}/demo/{K}/JettyThreadsDemo.kt"}},
-    "expect": "On 4 CPUs: `acceptors=1 selectors=2` and `QueuedThreadPool min=8 max=200 started=8 leased=3` (one acceptor, two selectors). With a 12-thread pool the formula gives `max(1, min(2, 12 / 16 = 0))` = 1 selector. Jetty also logs a few INFO lines when servers start and stop."
-   },
-   "refs": [
-    {"title": "Jetty 12.1 programming guide: HTTP server (connectors, acceptors, selectors)", "url": "https://github.com/jetty/jetty.project/blob/jetty-12.1.14/documentation/jetty/modules/programming-guide/pages/server/http.adoc", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "Returning true is a promise: the asynchronous core Handler API",
-   "body": S1,
-   "try": {
-    "title": "Break the handler contract",
-    "minutes": 3,
-    "steps": [
-     "In `JettyThreadsDemo`, change the `Blocking` handler's body to just `return false;` (delete the `Content.Sink.write` line). Predict what the first GET prints.",
-     "Put it back. Now think it through without running it: what does a client see if a handler returns `true` and never completes the callback?"
-    ],
-    "expect": "With `return false` the request finds no handler, and Jetty answers with a 404 page, which the demo prints as the body. A handler that returns `true` and never completes the callback leaves the request open: the client waits until its own timeout or Jetty's idle timeout ends the connection. Returning `true` is a promise to finish the response exactly once."
-   },
-   "refs": [
-    {"title": "Jetty 11 to 12 migration guide (Handler API)", "url": "https://github.com/jetty/jetty.project/blob/jetty-12.1.14/documentation/jetty/modules/programming-guide/pages/migration/11-to-12.adoc", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "Who serves the customer: one strategy, three modes",
-   "body": S2,
-   "figure": {"svg": FIG, "caption": "A selector produces a task per ready connection; the adaptive strategy runs it in place, runs it in place while a reserved thread selects, or hands it off."},
-   "try": {
-    "title": "Read the mode from the stack",
-    "minutes": 4,
-    "steps": [
-     "Open `StrategyDemo.java` (or `StrategyDemo.kt`). For each of the four setups, predict the mode: PC, EPC, PEC, or a virtual thread.",
-     "Run it with the command below.",
-     "Explain the third line: why does `setReservedThreads(0)` change the mode for a blocking handler?"
-    ],
-    "code": {"lang": "java", "title": "StrategyDemo.java", "src": read(f"{lab}/demo/{P}/StrategyDemo.java"),
-             "run": "./gradlew :nio:demo -Pmain=workbench.nio.l07.StrategyDemo",
-             "file": f"{lab}/demo/{P}/StrategyDemo.java",
-             "alt": {"lang": "kotlin", "title": "StrategyDemo.kt", "src": read(f"{lab}/demo/{K}/StrategyDemo.kt"),
-                     "run": "./gradlew :nio:demo -Pmain=workbench.nio.l07.StrategyDemoKt",
-                     "file": f"{lab}/demo/{K}/StrategyDemo.kt"}},
-    "expect": "Blocking on the default pool: `epcRunTask`. Non-blocking: `pcRunTask`, on the selector's own thread. With no reserved threads, a blocking task can't use EPC, because nobody could take over selecting, so it is dispatched to the pool and the handler's stack has no strategy frame at all (PEC). With virtual threads, the PEC path hands the task to a virtual thread, `jetty-vt-1`."
-   },
-   "refs": [
-    {"title": "Jetty 12.1 programming guide: threading architecture", "url": "https://github.com/jetty/jetty.project/blob/jetty-12.1.14/documentation/jetty/modules/programming-guide/pages/arch/threads.adoc", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "Temporary helpers again: virtual threads in Jetty 12",
-   "body": S3,
-   "try": {
-    "title": "Three pools, one load",
-    "minutes": 4,
-    "steps": [
-     "Open `JettyLoadDemo.java` (or `JettyLoadDemo.kt`). Predict the time and the concurrency for each pool. Use Little's law: 40 requests, 300 ms each, and the number of threads that can run handlers.",
-     "Run it.",
-     "Change `new VirtualThreadPool(8)` to `new VirtualThreadPool(64)` and predict again before running."
-    ],
-    "code": {"lang": "java", "title": "JettyLoadDemo.java", "src": read(f"{lab}/demo/{P}/JettyLoadDemo.java"),
-             "run": "./gradlew :nio:demo -Pmain=workbench.nio.l07.JettyLoadDemo",
-             "file": f"{lab}/demo/{P}/JettyLoadDemo.java",
-             "alt": {"lang": "kotlin", "title": "JettyLoadDemo.kt", "src": read(f"{lab}/demo/{K}/JettyLoadDemo.kt"),
-                     "run": "./gradlew :nio:demo -Pmain=workbench.nio.l07.JettyLoadDemoKt",
-                     "file": f"{lab}/demo/{K}/JettyLoadDemo.kt"}},
-    "expect": "About 1.7 s with at most 9 or 10 at once on the 12-thread pool (four or five rounds), about 350 to 410 ms with all 40 at once with the virtual executor, and about 1.9 to 2.1 s with at most 7 at once on `VirtualThreadPool(8)`. Runs for this lesson measured 1,681 to 1,786 ms, 326 to 410 ms and 1,853 to 2,122 ms. With 64 permits, the virtual pool lets all 40 requests run at once and finishes in about the same time as the virtual executor."
-   }
-  }
+  {"h": "A Jetty server is connectors, handlers and one thread pool", "body": S0, "figure": FIG0,
+   "refs": [{"title": "Jetty 12.1.14 programming guide: HTTP server (source)", "url": HTTP, "kind": "docs"},
+            {"title": "SelectorManager at Jetty 12.1.14: the default number of selectors (source)", "url": SEL, "kind": "read"}],
+   "try": {"title": "Count the threads of a server", "minutes": 3,
+    "steps": ["Find the number of CPUs of your computer. Use the formula of the text for a pool of 200, 64 and 12 threads.",
+              "Write the three numbers of selectors that you expect.",
+              "Run the command of the box from the `labs` folder, and read the first four lines."],
+    "code": jv("JettyThreadsDemo"),
+    "expect": "On the 12 cores of the test Mac: 6, 4 and 1 selectors, and 7, 5 and 2 leased threads. Each pool started 8 threads. The output was the same in three Java runs and one Kotlin run. On 8 cores, the formula gives 4, 4 and 1. The last four lines are for the last part."}},
+  {"h": "Return true, and complete the callback one time", "body": S1, "figure": FIG1,
+   "refs": [{"title": "Jetty 11 to 12 migration guide (source)", "url": MIG, "kind": "docs"},
+            {"title": "Jetty 12.1.14 programming guide: I/O architecture, Content.Source (source)", "url": IO, "kind": "docs"}],
+   "try": {"title": "Keep and break the contract", "minutes": 3,
+    "steps": ["Open `HandlerContractDemo`, and read the five handlers.",
+              "Write the status and the time that you expect for each handler.",
+              "Run the command of the box. It takes about 4 seconds."],
+    "code": jv("HandlerContractDemo"),
+    "expect": "Status 200, status 404, status 200 after about 200 ms, no response after 1,000 ms, and `echo: letter-42`. On the test Mac: 56 to 79 ms, 3 to 5 ms, 208 to 213 ms, 1,000 to 1,005 ms and 3 to 6 ms. Your times are different."}},
+  {"h": "The label of a handler selects the thread that runs it", "body": S2, "figure": FIG2,
+   "refs": [{"title": "Jetty 12.1.14 programming guide: threading architecture (source)", "url": THREADS, "kind": "docs"}],
+   "try": {"title": "Read the mode from the stack", "minutes": 4,
+    "steps": ["Open `StrategyDemo`, and read the five setups in `main`.",
+              "Write the mode that you expect for each setup: PC, EPC, PEC or a virtual thread.",
+              "Run the command of the box.",
+              "Say why line 4 needs no reserved thread."],
+    "code": jv("StrategyDemo"),
+    "expect": "`epcRunTask`, `pcRunTask`, no strategy frame, `pcRunTask`, and `jetty-vt-1 :: VirtualThread.run`. The five lines were the same in three Java runs and one Kotlin run, apart from the numbers in the thread names. A non-blocking task runs on the thread that produced it, so no second thread is necessary."}},
+  {"h": "A wrong label stops a selector", "body": S3, "figure": FIG3,
+   "try": {"title": "Give one body two labels", "minutes": 3,
+    "steps": ["Write the two times that you expect for each label, with four price requests.",
+              "Run the command of the box.",
+              "Add `-Pargs=8` to the command, and run it again with eight price requests."],
+    "code": jv("WrongLabelDemo"),
+    "expect": "With four requests on the test Mac, `Handler.Abstract` gave 368 to 372 ms and 8 to 10 ms. `NonBlocking` gave 1,211 to 1,234 ms and 1,152 to 1,183 ms. With eight requests, the second line was 2,443 to 2,469 ms, and the status request waited 1,778 to 2,408 ms. Your times are different."}},
+  {"h": "A virtual threads executor runs each blocking handler on a virtual thread", "body": S4, "figure": FIG4,
+   "refs": [{"title": "Jetty 12.1.14 programming guide: virtual threads (source)", "url": THREADS, "kind": "docs"}],
+   "try": {"title": "Three pools and one load", "minutes": 3,
+    "steps": ["Write the time and the most handlers at the same moment that you expect for each pool.",
+              "Run the command of the box. It takes about 6 seconds.",
+              "Add `-Pargs=64` to the command. The `VirtualThreadPool` then has 64 permits."],
+    "code": jv("JettyLoadDemo"),
+    "expect": "On the test Mac, line 1 was 1,604 to 1,612 ms with at most 10, and line 2 was 319 to 327 ms with 40. Line 3 was 2,488 to 3,690 ms with at most 6 or 7. With 64 permits, the third line was 309 to 322 ms with 40 handlers at the same moment. Your times are different, and the third line changes most."}}
  ],
+ "analogy": "The busiest post office has a doorman, who lets each customer in. A watcher looks at a wall of boxes with lights, and a light shows a customer with a job. The watcher reads the label of the job: a quick job, he does at once. For a long job, a standby clerk takes the wall, and the watcher does the job. With no standby, the job goes to the staff room. The picture breaks at the label: a real watcher sees that a job is long, and Jetty does not.",
+ "in_your_world": "You meet Jetty as a server of its own and inside other programs. In a review, search for `Handler.Abstract.NonBlocking`, and read each body for a database call, a lock or a slow service. Compare `maxThreads` with the leased threads: `JettyThreadsDemo` shows how to count them. Check that nobody gave the pool a bounded queue. Before you add a virtual threads executor, find the limit of the service behind the handlers.",
+ "mistake": "The usual mistake is to give a slow handler the superclass `Handler.Abstract.NonBlocking`, because the name sounds fast. A test with one request passes. Under load, the selector thread runs each slow call. In `WrongLabelDemo`, four lookups of 300 ms took 1,223 ms, and a status request waited 1,168 ms. Extend `Handler.Abstract`: 372 ms and 10 ms in the same demo.",
  "compare": {
-  "title": "The return-to-sender desk as an asynchronous Jetty handler",
-  "java": {"title": "EchoHandler.java", "src": echo_java},
-  "kotlin": {"title": "EchoHandler.kt", "src": echo_kotlin},
-  "note": "The two are the same handler at run time. The Kotlin version shows two small differences. The `BiConsumer` passed to `whenComplete` becomes a two-parameter lambda, and `if`/`else` replaces the early `return`, because a bare `return` inside a Kotlin lambda would return from `handle` itself and doesn't compile here (you'd need `return@whenComplete`). Kotlin also lets you write Jetty's setters as properties (`server.handler = ...`, `pool.virtualThreadsExecutor = ...`). The threading is identical: the lambda runs on whichever thread completes the body future, which can be a different thread from the one that called `handle`."
+  "title": "A handler that reads the body with no blocking call",
+  "java": {"title": "HandlerContractDemo.java", "src": ECHO_J},
+  "kotlin": {"title": "HandlerContractDemo.kt", "src": ECHO_K},
+  "note": "The two versions are the same handler. Java leaves the lambda with an early `return`, and Kotlin uses `if` and `else`. Kotlin writes the setters of Jetty as properties, for example `server.handler = desk`.\n\n`javac` 25 gives a warning for this code: `asStringAsync` is deprecated and marked for removal in Jetty 12.1.14. The class file of `Content.Source` has the same mark on its other methods that return a `CompletableFuture`. `Content.Source.asString(source, charset, promise)` has no mark. The lab uses `asStringAsync`, and its tests pass."
  },
  "worked": {
-  "title": "Move a blocking price service onto virtual threads",
+  "title": "Move a blocking price desk to virtual threads",
   "steps": [
-   {"say": "A Jetty branch serves prices with a 300 ms database lookup per request, on a pool of 50. Under a burst of 400 requests the slowest answers take seconds. Little's law: about 45 threads can run handlers, so 400 requests need 400 / 45 x 0.3 s, about 2.7 s, to drain, while the CPU is nearly idle.",
-    "code": "QueuedThreadPool pool = new QueuedThreadPool(50);       // about 45 left after leasing\nServer server = new Server(pool);\nserver.setHandler(new PriceHandler(300));",
-    "lang": "java", "alt_lang": "kotlin",
-    "alt_code": "val pool = QueuedThreadPool(50)                         // about 45 left after leasing\nval server = Server(pool)\nserver.handler = PriceHandler(300)"},
-   {"say": "Keep the handler and give blocking tasks virtual threads. The pool keeps its platform threads for the doorman and the light-watchers; every blocking handler gets a temporary helper, so the burst no longer queues for threads.",
-    "code": "QueuedThreadPool pool = new QueuedThreadPool(50);\npool.setVirtualThreadsExecutor(VirtualThreads.getNamedVirtualThreadsExecutor(\"price-vt-\"));",
-    "lang": "java", "alt_lang": "kotlin",
-    "alt_code": "val pool = QueuedThreadPool(50)\npool.virtualThreadsExecutor = VirtualThreads.getNamedVirtualThreadsExecutor(\"price-vt-\")"},
-   {"say": "Now the queue has moved to the database. 400 handlers all ask for one of its 20 connections. That's the right place for the wait, but give it a timeout, so a slow database turns into fast errors instead of 400 stuck requests. A database connection pool library has the same two settings, a maximum size and a connection timeout; here they are with a plain `Semaphore`.",
-    "code": "private final Semaphore dbSlots = new Semaphore(20);          // the database allows 20 connections\n\nString lookup(String parcel) throws Exception {\n    if (!dbSlots.tryAcquire(500, TimeUnit.MILLISECONDS)) {     // 1. wait for a slot, but not forever\n        throw new IllegalStateException(\"price book busy\");\n    }\n    try {\n        return priceBook.find(parcel);                          // 2. blocks: parks the virtual thread\n    } finally {\n        dbSlots.release();                                      // 3. always give the slot back\n    }\n}",
-    "lang": "java", "alt_lang": "kotlin",
-    "alt_code": "private val dbSlots = Semaphore(20)                           // the database allows 20 connections\n\nfun lookup(parcel: String): String {\n    if (!dbSlots.tryAcquire(500, TimeUnit.MILLISECONDS)) {     // 1. wait for a slot, but not forever\n        throw IllegalStateException(\"price book busy\")\n    }\n    try {\n        return priceBook.find(parcel)                           // 2. blocks: parks the virtual thread\n    } finally {\n        dbSlots.release()                                       // 3. always give the slot back\n    }\n}"},
-   {"say": "Check that the health check is still cheap. It extends `Handler.Abstract.NonBlocking`, so it keeps running on platform threads in Produce-Consume mode, which the lab's last test asserts. If someone later adds a database ping to it, change its superclass in the same change.", "code": "", "lang": ""}
+   {"say": "The price desk blocks for 300 ms, and its server has a pool of 12 threads. 40 requests arrive at the same moment. `JettyLoadDemo` measured 1,608 ms, with at most 10 requests in the handler. The pool leased 2 threads, for the acceptor and the one selector.",
+    "code": W1_J, "lang": "java", "alt_lang": "kotlin", "alt_code": W1_K},
+   {"say": "Keep the handler, and give the pool a virtual threads executor. Each blocking request gets a new virtual thread, so no request waits for a thread: 323 ms, with 40 requests in the handler. The acceptor and the selector stay on platform threads.",
+    "code": W2_J, "lang": "java", "alt_lang": "kotlin", "alt_code": W2_K},
+   {"say": "The wait is at the database now. Put a semaphore before it, with as many permits as the database has connections. In `VirtualVsWorkerDemo` of lesson io-06, a semaphore of 20 permits kept 200 virtual threads at 20 calls. The time limit of `tryAcquire` makes a full database a fast error. This code has no run in the lab.",
+    "code": W3_J, "lang": "java", "alt_lang": "kotlin", "alt_code": W3_K},
+   {"say": "Check the status handler. It extends `Handler.Abstract.NonBlocking`, so it stays on a platform thread: the last line of `JettyThreadsDemo`. The last test of the lab checks the same thing. If somebody adds a database call to it, change its superclass in the same change. The Kotlin class is an example with no file in the lab.",
+    "code": W4_J, "lang": "java", "alt_lang": "kotlin", "alt_code": W4_K}
   ]
  },
  "lab": {
-  "title": "Build Jetty core handlers and give blocking ones virtual threads",
+  "title": "Write Jetty core handlers, and give the blocking handlers virtual threads",
   "minutes": 15,
   "files": [f"{lab}/main/{P}/BranchServer.java", f"{lab}/main/{P}/PriceHandler.java", f"{lab}/main/{P}/StatusHandler.java", f"{lab}/main/{P}/EchoHandler.java"],
-  "run": "./gradlew :nio:test --tests 'workbench.nio.l07.*'",
+  "run": "./gradlew :nio:test --tests 'workbench.nio.l07.*' --offline",
   "steps": [
-   "Run the tests. All five fail. `BranchServer` starts one branch, a Jetty server, per test; `PriceHandler` is the slow price desk, `StatusHandler` a health check, and `EchoHandler` the return-to-sender desk.",
-   "Fix `StatusHandler`'s superclass so it declares itself non-blocking. Write `PriceHandler.serve`: sleep `delayMs`, write the body from its Javadoc with `Content.Sink.write`, return `true`. The invocation-type test should pass.",
-   "Write `BranchServer.start`: `new Server(pool)`, a `ServerConnector` on host 127.0.0.1 and port 0, `setHandler`, `start()`. The platform-pool test should pass: read its assertion on `maxConcurrent()`.",
-   "Write `EchoHandler.handle` with `Content.Source.asStringAsync`, and return `true` right away.",
-   "Write `BranchServer.virtualQueuedThreadPool`. Run all five tests. The last one shows that `StatusHandler` stays on platform threads even with virtual threads enabled."
+   "Run the tests. All five fail: four with `UnsupportedOperationException`, and one with `expected: NON_BLOCKING but was: BLOCKING`.",
+   "Change the superclass of `StatusHandler` to `Handler.Abstract.NonBlocking`. Run the tests. One passes.",
+   "Write `PriceHandler.serve` and `BranchServer.start`. Run the tests. Two pass, and the echo test gets the status 500.",
+   "Write `EchoHandler.handle` with `Content.Source.asStringAsync`, and return `true` at once. Three tests pass.",
+   "Write `BranchServer.virtualQueuedThreadPool`. Run the tests until all five pass."
   ],
   "hints": [
-   "`Thread.currentThread().isVirtual()` gives the `virtual=` part of the price desk's body.",
-   "If the echo test hangs and then fails, check that every path through the `whenComplete` lambda completes the callback, either with `Content.Sink.write(..., callback)` or with `Response.writeError(...)`.",
-   "With `QueuedThreadPool(12)` the connector leases one acceptor and one selector thread, and one more is kept as a reserved thread, so fewer than 12 handlers ever run at once.",
-   "If the last test fails with `virtual=true`, `StatusHandler` still extends `Handler.Abstract`, so Jetty treats it as blocking and sends it to a virtual thread."
+   "`Thread.currentThread().isVirtual()` gives the `virtual=` part of the body of the price desk. `Content.Sink.write(response, true, body, callback)` completes the callback.",
+   "If the echo test fails with `asyncEcho() timed out after 30 seconds`, one path of `handle` does not complete the callback. Use `Content.Sink.write` on one path and `Response.writeError` on the other.",
+   "If the last test shows `UP thread=price-vt-1 virtual=true`, `StatusHandler` still extends `Handler.Abstract`. Jetty then gives it a virtual thread."
   ],
-  "done_when": "All five tests in `JettyTest` pass."
+  "done_when": "All five tests in `JettyTest` pass in two runs, and you saw the status 500 of the echo test in step 3."
  },
  "drill": {
-  "title": "Write an asynchronous Jetty handler from memory",
+  "title": "Write an asynchronous handler from memory",
   "minutes": 4,
-  "prompt": "Close the lab. Write a Jetty 12 core handler that reads the whole request body without blocking and answers `echo: <body>`. Which superclass, what does `handle` return, and who completes the callback?",
-  "answer": {"lang": "java", "src": echo_java + "\n// Superclass: Handler.Abstract.NonBlocking (it never blocks).\n// handle returns true at once; Content.Sink.write or Response.writeError completes the callback later.",
-             "alt": {"lang": "kotlin", "src": echo_kotlin + "\n// Superclass: Handler.Abstract.NonBlocking (it never blocks).\n// handle returns true at once; Content.Sink.write or Response.writeError completes the callback later."}}
+  "prompt": "Close this page. Write a Jetty 12 core handler that reads the full body of a request with no blocking call and answers `echo: <body>`. Then answer three questions. Which superclass does it have? What does `handle` return? Which code completes the callback?",
+  "answer": {"lang": "java", "src": ECHO_J + NOTE, "alt": {"lang": "kotlin", "src": ECHO_K + NOTE}}
  },
  "recap": [
-  "A Jetty `Server` links connectors and handlers to one `ThreadPool`. A `ServerConnector` runs acceptors (1 by default) and `ManagedSelector`s, one thread each, `max(1, min(cpus / 2, maxThreads / 16))` by default.",
-  "`QueuedThreadPool` defaults to 8 to 200 threads; connectors lease some for good, and its queue must stay unbounded. Shed load with a QoS handler.",
-  "The core API is `boolean handle(Request, Response, Callback)`: return `true` and complete the callback exactly once, maybe later. Read bodies as `Content.Source` chunks and release them, or use helpers like `asStringAsync`.",
-  "`AdaptiveExecutionStrategy` runs `NON_BLOCKING` tasks on the selector thread (PC), runs `BLOCKING` ones on the selector thread while a reserved thread takes over (EPC), or hands them off (PEC).",
-  "`setVirtualThreadsExecutor` sends only blocking tasks to virtual threads; `VirtualThreadPool` runs everything virtually and caps tasks with a semaphore. Before Java 24, selectors on virtual threads pin carriers.",
-  "The limit: Jetty trusts the declaration. A `NonBlocking` handler that waits stalls its whole selector, and virtual threads still limit nothing behind the handler."
+  "A Jetty server leases one pool thread for the acceptor and one for each selector: 7 threads on the 12 cores of the test Mac.",
+  "A handler that returns `true` must complete the callback, and one that did not gave the client no response in 1,000 ms.",
+  "The strategy runs a `NON_BLOCKING` task in PC mode, and a `BLOCKING` task in EPC mode or, with no reserved thread, in PEC mode.",
+  "A slow handler with the label `NON_BLOCKING` kept the selector for 1,223 ms, and a status request waited 1,168 ms.",
+  "A virtual threads executor ran 40 blocking handlers at the same moment in 323 ms, where a pool of 12 threads needed 1,608 ms."
  ],
- "closing": CLOSING,
  "quiz": [
-  {"q": "A Jetty 12 handler extends `Handler.Abstract.NonBlocking` and calls a slow web service that takes 200 ms, the blocking way. What happens under load?",
-   "options": ["Nothing special: Jetty moves it to a worker because the call blocks", "It runs on a selector thread in Produce-Consume mode, so other connections on that selector wait behind each call", "Jetty throws an exception because non-blocking handlers can't block", "It runs on a virtual thread, so blocking is free"],
+  {"q": "A Jetty 12 handler extends `Handler.Abstract.NonBlocking`, and it calls a slow web service that takes 200 ms, with a blocking client. What happens under load?",
+   "options": ["Jetty moves the handler to a pool thread, because it sees that the call blocks",
+               "The selector thread runs it in PC mode, so each other connection of that selector waits",
+               "Jetty throws an exception, because a non-blocking handler cannot block", "It runs on a virtual thread, so the wait is cheap"],
    "answer": 1,
-   "why": "`NonBlocking` is a declaration Jetty trusts. It runs the task on the selector thread with no hand-off, like a Netty event loop. Jetty can't see that the call blocks, and only blocking tasks ever go to virtual threads."},
-  {"q": "A team gives Jetty's `QueuedThreadPool` a bounded queue of 1,000 tasks, so that it rejects work under overload. What do the Jetty docs say?",
-   "options": ["Good practice: a bounded queue protects the heap", "Fine, as long as the bound is above maxThreads", "The queue must be unbounded: Jetty needs its own tasks to run to make progress, and rejecting one can stall the server; use a QoS handler instead", "Only HTTP/1.1 connectors support bounded queues"],
+   "why": "Jetty trusts the label, and a `NON_BLOCKING` task runs on the thread that produced it. In `WrongLabelDemo`, four lookups of 300 ms took 1,223 ms on one thread, and a status request waited 1,168 ms. Only blocking tasks go to a virtual threads executor."},
+  {"q": "A team gives the `QueuedThreadPool` of Jetty a bounded queue of 1,000 tasks, so that it rejects work under load. What does the Jetty documentation say?",
+   "options": ["That is correct: a bounded queue protects the heap, and the pool then rejects only the tasks of slow handlers",
+               "It is correct if the bound is above `maxThreads`",
+               "The queue must be unbounded, and the `QoSHandler` is the tool that limits the load",
+               "Only a connector for HTTP/1.1 can use a bounded queue"],
    "answer": 2,
-   "why": "Jetty submits its own tasks to the same pool; for example, HTTP/2 must be able to write in order to read. A rejected internal task can stall connections. Limit load with a QoS handler, which works at the level of requests."},
-  {"q": "On a 4-CPU machine, `new Server(new QueuedThreadPool(64))` with one default `ServerConnector`. How many selector threads?",
-   "options": ["1", "2", "4", "8"],
+   "why": "Jetty runs its own tasks on the same pool. The documentation says that the queue must be unbounded, because a rejected task can make the server stop. The `QoSHandler` limits the requests that run at the same moment."},
+  {"q": "A computer has 12 CPUs. A server uses `new QueuedThreadPool(64)` and one default `ServerConnector`. How many selector threads does it start?",
+   "options": ["1", "4", "6: half of the CPUs", "12: one for each CPU"],
    "answer": 1,
-   "why": "`max(1, min(cpus / 2, maxThreads / 16))` = `max(1, min(2, 4))` = 2. The selector count follows CPUs and pool size, not the number of connections."},
-  {"q": "From lesson 2: a Jetty `ManagedSelector` wraps a `java.nio.channels.Selector`. Why does it run on its own dedicated thread?",
-   "options": ["A selector's selected-key set isn't safe for use by several threads, so one thread owns each selector and its loop", "`Selector.select()` must run on the main thread", "Selectors are faster on platform threads", "The JDK allows only one selector per thread"],
-   "answer": 0,
-   "why": "The `Selector` Javadoc says the selector itself is thread-safe but its key sets are not. One owner thread per selector is the pattern every framework uses: Netty's event loop, Vert.x's event loop, Jetty's `ManagedSelector`.",
-   "from": "io-02"},
-  {"q": "You enable `QueuedThreadPool.setVirtualThreadsExecutor(...)` on JDK 21. Which of these runs on a virtual thread?",
-   "options": ["The acceptor", "The `ManagedSelector` loops", "A `Handler.Abstract.NonBlocking` health check", "A `Handler.Abstract` handler that calls a database"],
+   "why": "The source gives `max(1, min(cpus / 2, maxThreads / 16))`, which is `max(1, min(6, 4))`. `JettyThreadsDemo` printed `selectors=4` and `leased=5` for this pool on the test Mac."},
+  {"q": "A Netty event loop runs each handler of its channels on one thread, one after the other. Which mode of the Jetty strategy is the same model?",
+   "options": ["Produce-Execute-Consume: the task goes to a pool thread, and the selector thread continues to select",
+               "Execute-Produce-Consume", "Produce-Consume", "The `VirtualThreadPool`"],
+   "answer": 2,
+   "why": "In Produce-Consume mode, the thread that produced the task runs it, and the next task waits. The Jetty documentation compares this mode with the event loop of Netty. Jetty uses it only for a task with the label `NON_BLOCKING`.",
+   "from": "io-03"},
+  {"q": "You call `setVirtualThreadsExecutor(...)` on a `QueuedThreadPool`. Which of these then runs on a virtual thread?",
+   "options": ["The acceptor", "The selector loops, one virtual thread for each selector of the connector", "A `Handler.Abstract.NonBlocking` status check",
+               "A `Handler.Abstract` handler that calls a database"],
    "answer": 3,
-   "why": "Only tasks the strategy runs in PEC mode, which are blocking tasks, go to the virtual threads executor. Acceptors, selectors and non-blocking handlers stay on platform threads, which also keeps selectors from pinning carriers before Java 24."}
+   "why": "Only a task that the strategy runs in PEC mode goes to the executor, and that is a blocking task. In `JettyThreadsDemo`, the blocking handler ran on `jetty-vt-0`, and the non-blocking handler ran on a `qtp` thread with `virtual=false`."}
  ],
  "flashcards": [
-  {"front": "What does a Jetty 12 `ServerConnector` run on threads?", "back": "Acceptors (1 by default) that accept connections, and `ManagedSelector`s, one thread each, each running a `java.nio` select loop."},
-  {"front": "Default number of selectors in a Jetty 12 `ServerConnector`?", "back": "`max(1, min(cpus / 2, maxThreads / 16))`: 2 on 4 CPUs with the default 200-thread pool."},
-  {"front": "The Jetty 12 core handler contract?", "back": "`boolean handle(Request, Response, Callback)`: return `true` if you take the request, then complete the callback exactly once, possibly after `handle` returns. `false` means \"not mine\"."},
-  {"front": "PC, EPC, PEC in one line each?", "back": "PC: the selector thread runs the task. EPC: the selector thread runs it while a reserved thread takes over selecting. PEC: the task is handed to the pool (or a virtual thread)."},
-  {"front": "When does Jetty run a task in Produce-Consume mode?", "back": "When the task is `NON_BLOCKING`, for example a handler that extends `Handler.Abstract.NonBlocking`."},
-  {"front": "`QueuedThreadPool.setVirtualThreadsExecutor` vs `VirtualThreadPool`?", "back": "The first sends only blocking tasks to virtual threads and keeps selectors on platform threads. The second runs everything on new virtual threads with a semaphore cap (200 by default)."},
-  {"front": "Why must Jetty's thread pool queue be unbounded?", "back": "Jetty submits its own tasks to the pool to make progress (HTTP/2 must write to read); rejecting one can stall the server. Use a QoS handler to limit load."}
+  {"front": "Which threads does a Jetty 12 `ServerConnector` use?", "back": "Acceptors, which accept new connections (1 by default), and selectors, each with a `java.nio` select loop. The pool leases one thread to each."},
+  {"front": "The default number of selectors of a `ServerConnector`?", "back": "`max(1, min(cpus / 2, maxThreads / 16))`: 6 on 12 CPUs with the default pool of 200, and 1 with a pool of 12."},
+  {"front": "The contract of a Jetty 12 core handler?", "back": "`boolean handle(Request, Response, Callback)`. `true` takes the request, and you must then complete the callback, in `handle` or later. `false` refuses it, and Jetty sends 404 if no handler takes it."},
+  {"front": "PC, EPC and PEC in one line each?", "back": "PC: the thread that produced the task runs it. EPC: the same thread runs it, and a reserved thread continues to produce. PEC: a different thread of the pool, or a virtual thread, runs it."},
+  {"front": "Which mode does Jetty use for a `BLOCKING` task?", "back": "EPC when a reserved thread is free (`epcRunTask` in the stack), and PEC when none is. A `NON_BLOCKING` task runs in PC mode each time."},
+  {"front": "`setVirtualThreadsExecutor` and `VirtualThreadPool`: the difference?", "back": "The executor sends only blocking tasks to virtual threads, and the selectors stay on platform threads. `VirtualThreadPool` runs each task on a new virtual thread, with a semaphore as the limit."},
+  {"front": "Why must the queue of the Jetty thread pool be unbounded?", "back": "Jetty runs its own tasks on the pool, and a rejected task can make the server stop. Limit the load with the `QoSHandler`."}
  ],
  "terms": [
-  {"term": "Connector", "plain": "The Jetty component that accepts connections and turns their bytes into requests."},
-  {"term": "Acceptor", "plain": "A thread that calls `accept()` and hands each new connection to a selector."},
-  {"term": "ManagedSelector", "plain": "Jetty's wrapper around one `java.nio` `Selector`, run by one thread."},
-  {"term": "Leased thread", "plain": "A pool thread that a connector takes for good, for an acceptor or a selector."},
-  {"term": "Invocation type", "plain": "A task's or handler's declaration: `BLOCKING`, `NON_BLOCKING` or `EITHER`."},
-  {"term": "Reserved thread", "plain": "An idle pool thread kept ready, so a selector thread can hand off selecting and run a task itself."},
-  {"term": "AdaptiveExecutionStrategy", "plain": "Jetty's per-task choice between running a task in place and handing it off (once called Eat What You Kill)."},
-  {"term": "Callback", "plain": "The object a Jetty handler completes, by success or failure, when its response is done."}
+  {"term": "Connector", "plain": "The part of Jetty that accepts connections and reads requests from them."},
+  {"term": "Acceptor", "plain": "A thread that accepts new TCP connections and gives each one to a selector."},
+  {"term": "Selector", "plain": "A thread with a `java.nio` `Selector` that finds the connections with data."},
+  {"term": "Leased thread", "plain": "A thread of the pool that the connector keeps for an acceptor or a selector. It runs no handler."},
+  {"term": "Invocation type", "plain": "The label of a task or a handler: `BLOCKING`, `NON_BLOCKING` or `EITHER`."},
+  {"term": "Reserved thread", "plain": "A thread of the pool that waits with no task, so that it can continue to select at once."},
+  {"term": "AdaptiveExecutionStrategy", "plain": "The part of Jetty that decides, for each task, which thread runs it."},
+  {"term": "Callback", "plain": "The object that a handler completes, with success or failure, when its response is done."}
  ],
  "explain_back": {
-  "prompt": "A colleague says \"Jetty is just a server that runs every request on a thread from its pool\". Explain what Jetty 12 actually does between reading a connection and calling a handler, and why a handler's superclass matters.",
-  "answer": "A Jetty connector has an acceptor thread that accepts connections, the doorman, and selector threads that each run a java.nio select loop, the light-watchers. When a selector sees a readable connection, it produces a task that parses the request and calls the handler, and the adaptive execution strategy decides who runs that task. If the handler declares itself non-blocking (`Handler.Abstract.NonBlocking`), the selector thread runs it directly, like an event loop, with no hand-off. If it declares itself blocking (`Handler.Abstract`), the selector thread still runs it when a reserved thread is free to take over selecting, which keeps caches warm; otherwise the task goes to the thread pool, or to a virtual thread if that executor is configured. So Jetty is neither purely a thread per request nor purely an event loop: it chooses per task, from the declaration. That's why the superclass matters. A handler that claims to be non-blocking and then calls a database stalls every connection on its selector, while an honest blocking declaration costs at most a hand-off to another thread."
+  "prompt": "A colleague says that Jetty is a server that runs each request on a thread from its pool. Explain what Jetty 12 does between a connection with data and the call of a handler, and why the superclass of a handler is important.",
+  "answer": "A Jetty connector has an acceptor thread for new connections and selector threads, each with a select loop. When a selector finds a connection with data, it produces a task that reads the request and calls the handler. The execution strategy then selects the thread from the label of the handler. A handler that extends `Handler.Abstract.NonBlocking` runs on the thread that produced the task, as on an event loop. A handler that extends `Handler.Abstract` also runs there if a reserved thread can continue to select, and it goes to the pool or to a virtual thread if none can. So a slow handler with the label `NON_BLOCKING` stops its selector, and each connection of that selector waits."
  },
  "deeper": {
-  "minutes": 10,
-  "body": """Three details from the Jetty 12.1 sources and docs round out the picture.
-
-There is a fourth mode. `AdaptiveExecutionStrategy`'s Javadoc names Produce-Invoke-Consume for tasks whose invocation type is `EITHER`: they are run with `Invocable.invokeNonBlocking`, which asks the task to proceed in a non-blocking way if it can. The selection order is PC for a non-blocking task, EPC if a reserved thread is available, PIC for `EITHER`, and PEC otherwise. Strategies also nest: the selector's strategy produces connection tasks, and an HTTP/2 connection runs its own strategy over its streams.
-
-Jetty also has the mirror image of a declared handler. `Request.demand(Runnable)`, which asks Jetty to call you back when more body content is available, treats a plain lambda as blocking. If your callback really is non-blocking, pass an `Invocable.Task` that says so, or Jetty may hand it to another thread for nothing.
-
-On sizing: each connector leases a thread per acceptor and per selector, and `ReservedThreadExecutor` leases its reserved threads, by default `max(1, ceilToNextPowerOfTwo(min(cpus, maxThreads / 8)))`, or 0 once a virtual threads executor is set. The docs suggest `maxThreads` = leased threads + threads you want for handlers, and remind you that idle threads shrink back according to `idleTimeout`. Raising `maxThreads` into the thousands is the old fix for blocking handlers; on JDK 21 or newer, the virtual threads executor is the cheaper one.
-
-HTTP/3 shows how far the connector idea stretches. Jetty implements HTTP/3 in Java but uses the native Quiche library for QUIC, the network protocol under HTTP/3, through JNA, with a connector that has zero acceptors and a single selector over a `DatagramChannel`."""
+  "minutes": 8,
+  "body": "Four details of the documents and the source of Jetty 12.1.14.\n\nThe strategy has a fourth mode. The [source](" + AES + ") names Produce-Invoke-Consume for a task with the invocation type `EITHER`: the producer runs it with `Invocable.invokeNonBlocking`. The same file says that the old name of the strategy was EatWhatYouKill. A hunter eats what it killed, and a thread runs the task that it produced. In PEC mode, the method `pecRunTask` gives the task to the executor. That explains the missing frame in the third line of `StrategyDemo`.\n\nThe documentation gives numbers for the size of a server. One selector can manage 1,000 to 5,000 sockets, and the number changes much with the application. A platform thread usually takes 1 MiB of native memory. The example of the documentation has 6 leased threads, so its `maxThreads` must be 7 or more.\n\nThe `QoSHandler` limits the requests that run at the same moment, for the full server or for the requests that match a condition. Jetty rejects a request above the limit after a timeout that you can set.\n\nUp to Java 23, a selector on a virtual thread pins its carrier thread. The documentation says that the number of selectors must be less than the number of carrier threads, or the system can lock up. It names the system property `jdk.virtualThreadScheduler.parallelism` for the number of carrier threads. The test Mac runs JDK 25, so this lesson did not see pinning. For a pool with no fixed size, the source gives `max(1, cpus / 2)` selectors. That is the 6 that `JettyLoadDemo` printed for the `VirtualThreadPool`."
  },
  "sources": [
-  {"title": "Jetty 12.1 programming guide: threading architecture", "url": "https://github.com/jetty/jetty.project/blob/jetty-12.1.14/documentation/jetty/modules/programming-guide/pages/arch/threads.adoc"},
-  {"title": "Jetty 12.1 programming guide: I/O architecture (EndPoint, Connection, Content.Source)", "url": "https://github.com/jetty/jetty.project/blob/jetty-12.1.14/documentation/jetty/modules/programming-guide/pages/arch/io.adoc"},
-  {"title": "Jetty 12.1 programming guide: HTTP server", "url": "https://github.com/jetty/jetty.project/blob/jetty-12.1.14/documentation/jetty/modules/programming-guide/pages/server/http.adoc"},
-  {"title": "Jetty 11 to 12 migration guide", "url": "https://github.com/jetty/jetty.project/blob/jetty-12.1.14/documentation/jetty/modules/programming-guide/pages/migration/11-to-12.adoc"},
-  {"title": "Tomcat 11 HTTP connector configuration (docs source)", "url": "https://raw.githubusercontent.com/apache/tomcat/11.0.x/webapps/docs/config/http.xml"}
+  {"title": "Jetty 12.1.14 programming guide: threading architecture (source)", "url": THREADS},
+  {"title": "Jetty 12.1.14 programming guide: HTTP server (source)", "url": HTTP},
+  {"title": "Jetty 12.1.14 programming guide: I/O architecture (source)", "url": IO},
+  {"title": "Jetty 11 to 12 migration guide (source)", "url": MIG},
+  {"title": "AdaptiveExecutionStrategy at Jetty 12.1.14", "url": AES}
  ]
 }
-
 out = ROOT / "content/lessons/io-07.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

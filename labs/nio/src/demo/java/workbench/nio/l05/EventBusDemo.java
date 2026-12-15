@@ -13,7 +13,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/** Point-to-point, publish/subscribe and the three ways a request can fail. */
+/** One consumer or each consumer, and the three ways a request can fail. Argument: the timeout of the last request in ms (default 300). */
 public class EventBusDemo {
     static final AtomicInteger IDS = new AtomicInteger();
 
@@ -27,11 +27,12 @@ public class EventBusDemo {
                     + " on " + Thread.currentThread().getName()));
             eb.<String>consumer("news", m -> System.out.println("   [news] instance#" + id + " got '" + m.body() + "'"));
             eb.<String>consumer("fail", m -> m.fail(42, "boom from instance#" + id));
-            return eb.<String>consumer("silent", m -> { /* never replies */ }).completion();
+            return eb.<String>consumer("silent", m -> { /* no reply */ }).completion();
         }
     }
 
     public static void main(String[] args) throws Exception {
+        long timeoutMs = args.length > 0 ? Long.parseLong(args[0]) : 300;
         Vertx vertx = Vertx.vertx();
         EventBus eb = vertx.eventBus();
         await(vertx.deployVerticle(Greeter::new, new DeploymentOptions().setInstances(2)));
@@ -43,19 +44,21 @@ public class EventBusDemo {
         Thread.sleep(200);
 
         for (String address : List.of("nobody", "fail")) {
+            long t0 = System.nanoTime();
             try {
                 await(eb.request(address, "x"));
             } catch (ExecutionException e) {
                 ReplyException re = (ReplyException) e.getCause();
-                System.out.println("request " + address + " -> " + re.failureType() + " code=" + re.failureCode() + " message=" + re.getMessage());
+                System.out.println("request " + address + " -> " + re.failureType() + " code=" + re.failureCode()
+                        + " message=" + re.getMessage() + ", after " + (System.nanoTime() - t0) / 1_000_000 + " ms");
             }
         }
         long t0 = System.nanoTime();
         try {
-            await(eb.request("silent", "x", new DeliveryOptions().setSendTimeout(300)));
+            await(eb.request("silent", "x", new DeliveryOptions().setSendTimeout(timeoutMs)));
         } catch (ExecutionException e) {
             ReplyException re = (ReplyException) e.getCause();
-            System.out.println("request silent (timeout 300 ms) -> " + re.failureType() + " after "
+            System.out.println("request silent (timeout " + timeoutMs + " ms) -> " + re.failureType() + ", after "
                     + (System.nanoTime() - t0) / 1_000_000 + " ms");
         }
         System.out.println("default request timeout: " + DeliveryOptions.DEFAULT_TIMEOUT + " ms");
