@@ -2,7 +2,7 @@
  "id": "rx-08",
  "format": 2,
  "title": "Hot and cold publishers, Sinks, and StepVerifier",
- "minutes": 60,
+ "minutes": 65,
  "goal": "By the end, you can share one source between many subscribers and choose what a late subscriber gets. You can send values to a sink from many threads with no loss. You can test a chain that waits with `StepVerifier`, and find a failed operator with `checkpoint`.",
  "before": [
   {
@@ -250,6 +250,24 @@
     },
     "expect": "The three errors print `Source emitted more than one item`, the top frame `MonoSingle.java:135` and `false` for a frame in `priceRow()`. Chain 2 adds `checkpoint -> price-row`, and chain 3 adds `DebugDemo.main(DebugDemo.java:37)`. The log prints `request(2)`, two `onNext` lines and `cancel()`. With no `take(2)`, a copy of the demo on the test Mac printed `request(unbounded)`, `onNext(1)` to `onNext(5)` and `onComplete()`."
    }
+  },
+  {
+   "h": "Choose Reactor for a stream, and plain code on virtual threads for one request and one reply",
+   "body": "Use plain code on virtual threads for one request and one reply. Use Reactor when the problem is a stream, or when the service is reactive from end to end.\n\nThe runs of this track give the reason. `WaitingCallsDemo` started 1,000 calls that each wait 120 ms. On the test Mac, blocking code on virtual threads took 134 to 140 ms, and Reactor took 168 to 174 ms. Reactor did not make the calls faster. Its gain is in the operators:\n\n- Demand: with no limit in `flatMap`, the courier refused 180 of 200 bookings.\n- A loss policy for a slow reader, such as `onBackpressureLatest`.\n- A cancel signal that reaches the source, as with `switchMap`.\n- A timeout, or a retry with backoff, in one line.\n\nThe [Spring reference](https://docs.spring.io/spring-framework/reference/web/webflux/new-framework.html) gives the same advice for a web service. A Spring MVC application that works needs no change. A service with blocking database calls, such as JDBC or JPA, fits Spring MVC best. For a large team, the reference names the steep learning curve. It tells you to start small and to measure the gain.\n\nChoose with four questions:\n\n1. Is the job one request and one reply, with clients that block? Use virtual threads.\n2. Is the job a stream with readers of different speeds? Use Reactor.\n3. Does the job join many calls with timeouts, retries and fan-out? Reactor fits. Coroutines are the alternative that reads from top to bottom.\n4. Is the service reactive from end to end? Stay reactive, and keep each blocking call on `boundedElastic`.\n\nIn Kotlin, the library `kotlinx-coroutines-reactor` joins the two styles. `ReactorBridge.kt` in the coroutines lab uses its `mono { }` and `awaitSingle()`.\n\nTwo pages of the bakery show the difference. The first page reads one order from the database and shows it. One virtual thread waits for the one reply, and that wait is cheap. The second page sends the oven temperature to browsers that read at different speeds. Only demand or a loss policy stops the readings from growing in memory for a slow browser.\n\nNext action: write the four questions for one service of your own, and name the tool for each endpoint.",
+   "figure": {
+    "title": "Virtual threads fit one request and one reply, and Reactor fits a stream",
+    "lead": "Four kinds of job, and the tool that fits each one.",
+    "svg": "<svg viewBox=\"0 0 700 224\" role=\"img\" aria-label=\"The tool that fits four kinds of job. One request and one reply: virtual threads, with plain code that blocks. A stream with slow readers: Reactor, with demand or a loss policy. Many calls that are joined: Reactor or coroutines. A service that is reactive from end to end: stay with Reactor.\"><text class=\"lbl\" x=\"10\" y=\"34.5\">One request, one reply</text><rect class=\"card sky\" x=\"210\" y=\"8\" width=\"470\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"445\" y=\"28\" text-anchor=\"middle\">Virtual threads</text><text class=\"cap sm\" x=\"445\" y=\"44\" text-anchor=\"middle\">plain code that blocks</text><text class=\"lbl\" x=\"10\" y=\"88.5\">A stream, slow readers</text><rect class=\"card acc\" x=\"210\" y=\"62\" width=\"470\" height=\"44\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"445\" y=\"82\" text-anchor=\"middle\">Reactor</text><text class=\"cap sm on-acc\" x=\"445\" y=\"98\" text-anchor=\"middle\">demand or a loss policy</text><text class=\"lbl\" x=\"10\" y=\"142.5\">Many calls, joined</text><rect class=\"card sky\" x=\"210\" y=\"116\" width=\"470\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"445\" y=\"136\" text-anchor=\"middle\">Reactor or coroutines</text><text class=\"cap sm\" x=\"445\" y=\"152\" text-anchor=\"middle\">timeouts, retries, fan-out</text><text class=\"lbl\" x=\"10\" y=\"196.5\">Reactive end to end</text><rect class=\"card stone\" x=\"210\" y=\"170\" width=\"470\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"445\" y=\"190\" text-anchor=\"middle\">Stay with Reactor</text><text class=\"cap sm\" x=\"445\" y=\"206\" text-anchor=\"middle\">blocking calls on boundedElastic</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 294\" role=\"img\" aria-label=\"The tool that fits four kinds of job. One request and one reply: virtual threads, with plain code that blocks. A stream with slow readers: Reactor, with demand or a loss policy. Many calls that are joined: Reactor or coroutines. A service that is reactive from end to end: stay with Reactor.\"><text class=\"lbl\" x=\"10\" y=\"20\">One request, one reply</text><rect class=\"card sky\" x=\"10\" y=\"28\" width=\"320\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"47\" text-anchor=\"middle\">Virtual threads</text><text class=\"cap sm\" x=\"170\" y=\"63\" text-anchor=\"middle\">plain code that blocks</text><text class=\"lbl\" x=\"10\" y=\"92\">A stream, slow readers</text><rect class=\"card acc\" x=\"10\" y=\"100\" width=\"320\" height=\"42\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"119\" text-anchor=\"middle\">Reactor</text><text class=\"cap sm on-acc\" x=\"170\" y=\"135\" text-anchor=\"middle\">demand or a loss policy</text><text class=\"lbl\" x=\"10\" y=\"164\">Many calls, joined</text><rect class=\"card sky\" x=\"10\" y=\"172\" width=\"320\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"191\" text-anchor=\"middle\">Reactor or coroutines</text><text class=\"cap sm\" x=\"170\" y=\"207\" text-anchor=\"middle\">timeouts, retries, fan-out</text><text class=\"lbl\" x=\"10\" y=\"236\">Reactive end to end</text><rect class=\"card stone\" x=\"10\" y=\"244\" width=\"320\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"263\" text-anchor=\"middle\">Stay with Reactor</text><text class=\"cap sm\" x=\"170\" y=\"279\" text-anchor=\"middle\">blocking calls: boundedElastic</text></svg>",
+    "caption": "Row 1 follows `WaitingCallsDemo` on the test Mac: 1,000 calls took 134 to 140 ms on virtual threads and 168 to 174 ms with Reactor. Rows 2 to 4 are advice, and no run of this lesson measured them."
+   },
+   "refs": [
+    {
+     "title": "Spring Framework reference: WebFlux overview, Applicability",
+     "url": "https://docs.spring.io/spring-framework/reference/web/webflux/new-framework.html",
+     "kind": "docs"
+    }
+   ]
   }
  ],
  "analogy": "A cold `Flux` is a recording of a radio show: each person who presses play gets it from the first word. A hot `Flux` is the live show: a person who comes late gets what comes after that moment. `replay(1)` is a show that repeats its last message for each new person.\n\nThe picture breaks at the empty room. A radio station sends its show to an empty room. With `refCount`, the show stops when the last subscriber leaves, and the next subscriber starts it again.",
@@ -339,7 +357,8 @@
   "A sink sends values from your code to subscribers, and its kind decides who gets an item: multicast, replay or unicast.",
   "A sink refuses a call that overlaps a call from a different thread. Use `emitNext` with `busyLooping`, or a lock.",
   "A `StepVerifier` checks nothing before `verify()`. `withVirtualTime` tests a long wait in milliseconds when the supplier makes the chain.",
-  "`checkpoint(name)` adds a name of a place in your code to an error, and `log()` prints each signal at one place."
+  "`checkpoint(name)` adds a name of a place in your code to an error, and `log()` prints each signal at one place.",
+  "Use plain code on virtual threads for one request and one reply. Use Reactor for a stream, or in a service that is reactive from end to end."
  ],
  "quiz": [
   {
