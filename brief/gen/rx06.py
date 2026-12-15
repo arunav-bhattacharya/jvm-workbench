@@ -6,7 +6,7 @@ macOS 27.0.1, OpenJDK 25.0.5, Reactor 3.8.8). The runs are listed in brief/retro
 import json, pathlib, sys, textwrap
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, tw
+from fig2 import Svg, bars, compare, figure, tw
 
 lab = "labs/reactive/src"
 P = "java/workbench/reactive/l06"
@@ -236,12 +236,22 @@ The timer waited for a thread. In that time, each timeout and each wait of a bac
 
 Next action: run the box below, and write the two times of run 3 before you read the output."""
 
-ROWS2 = [("parallel is free", 13, "13 ms", "stone"), ("parallel is blocked", 183, "183 ms", "sky")]
-L2 = ("The time until a timer of 10 ms sent its item. With the threads of parallel free, the timer came after 13 ms. With a blocking "
-      "call of 200 ms on each of the 12 threads of parallel, the timer came after 183 ms.")
-FIG2 = figure("With all 12 threads of parallel blocked, a timer of 10 ms came after 183 ms",
-              "The time from the start of a `Mono.delay` of 10 ms to its item, in milliseconds.",
-              bars(ROWS2, 200, L2, 1), bars(ROWS2, 200, L2, 1, wide=False),
+L2 = ("Two panels with the 12 threads of parallel and a timer of 10 ms. When parallel is free, the timer gets a free thread, and it comes after "
+      "13 ms. When each of the 12 threads is in a blocking call of 200 ms, the timer waits for a thread, and it comes after 183 ms.")
+def timer_needs(blocked):
+    """The 12 threads of parallel, and the timer that needs one of them."""
+    def draw(s, x, y):
+        s.text(x + 160, y + 12, "12 threads in a blocking call" if blocked else "12 free threads", "cap")
+        for i in range(12):
+            s.rect(x + i * 27, y + 22, 23, 30, "card peach" if blocked else "card", rx=4)
+        s.line(x + 160, y + 84, x + 160, y + 58, "ln", True)
+        s.card(x + 30, y + 88, 260, 50, "Timer of 10 ms: " + ("183 ms" if blocked else "13 ms"), "acc" if blocked else "sky",
+               sub="waits for a thread" if blocked else "gets a free thread")
+    return draw
+FREE2, BLOCKED2 = ("parallel is free", timer_needs(False)), ("parallel is blocked", timer_needs(True))
+FIG2 = figure("A timer needs a thread of parallel, so 12 blocking calls made a timer of 10 ms come after 183 ms",
+              "Each square is one thread of `parallel`. A square with a colour is in a blocking call of 200 ms.",
+              compare(L2, 144, FREE2, BLOCKED2), compare(L2, 144, FREE2, BLOCKED2, wide=False),
               "`SchedulersDemo` on the test Mac. In three runs in Java and one run in Kotlin, the free timer came after 12 to 16 ms. The blocked timer came after 172 to 186 ms. Your times will be different.")
 
 # ------------------------------------------------------------------ part 4

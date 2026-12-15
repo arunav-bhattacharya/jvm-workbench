@@ -2,12 +2,12 @@
 
 Each number and each output in this lesson comes from a run of a lab demo on the test Mac (Apple M2 Max,
 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, kotlinx.coroutines 1.11.0, Reactor 3.8.8). The runs
-are listed in brief/retrofit/co-08.md. The isometric scene of part 3 is in brief/gen/iso/co-08.js.
+are listed in brief/retrofit/co-08.md.
 """
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, iso
+from fig2 import Svg, bars, sequence, figure
 
 lab = "labs/coroutines/src"
 P = "kotlin/workbench/coroutines/l08"
@@ -221,12 +221,19 @@ The documentation of `SharedFlow` gives one more rule that the two types share: 
 
 Next action: do the box below, and write the two lists that you expect."""
 
-ISO2 = iso("co-08", "bell")   # the scene is in brief/gen/iso/co-08.js
-FIG2 = figure("The listener who came after ring `e2` got `e3` only",
-              "The bell of `LateListener` as a kitchen. The cook rings three times. One listener is there from ring `e1`, and one comes through the door after ring `e2`.",
-              ISO2["svg"], ISO2["phone"],
-              "From `LateListener` with no argument on the test Mac, the same in three runs. With the argument `replay`, the late listener got `e2` and `e3`.",
-              legend=ISO2["legend"])
+LABEL2 = ("Three parties: listener 1, the bell, and the late listener. The bell rings e0 and no listener is there. Listener 1 starts to collect, and gets e1 "
+          "and then e2. Then the late listener starts to collect. The bell rings e3, and the two listeners get it.")
+PARTIES2 = [("Listener 1", "sky"), (("The bell, replay = 0", "The bell"), "butter"), (("The late listener", "Listener 2"), "sky")]
+ROWS2 = [("note", 1, ("ring e0: nobody gets it", "e0: nobody"), "stone"),
+         ("note", 0, ("starts to collect", "starts"), ""),
+         ("call", 1, 0, ("rings e1 and e2", "e1 and e2")),
+         ("note", 2, ("starts to collect", "starts"), ""),
+         ("call", 1, 0, ("ring e3", "e3")),
+         ("call*", 1, 2, ("ring e3", "e3"))]
+FIG2 = figure("The listener who came after ring `e2` got `e3` only, and nobody got `e0`",
+              "The four rings of `LateListener`, from the top to the bottom. A ring goes to each listener that collects at that time.",
+              sequence(LABEL2, PARTIES2, ROWS2), sequence(LABEL2, PARTIES2, ROWS2, wide=False),
+              "From `LateListener` with no argument on the test Mac, the same in three runs. With the argument `replay`, the late listener got `e2` and `e3`.")
 
 # ------------------------------------------------------------------ part 4
 K_BUF = """val events = MutableSharedFlow<String>(

@@ -143,14 +143,29 @@ The limit is the time. The producer and the collector take turns, so their times
 
 Next action: do the box below, and write the time that you expect for each `emit`."""
 
-rows1 = [("emit(apples)", 126, "126 ms", "sky"), ("emit(bananas)", 110, "110 ms", "sky"), ("emit(cherries)", 104, "104 ms", "sky")]
-aria1 = ("Bars: the time of each emit call of the producer. emit of apples: 126 milliseconds. emit of bananas: 110 milliseconds. "
-         "emit of cherries: 104 milliseconds. The collector takes 100 milliseconds for each item.")
-FIG1 = figure("Each `emit` took 104 to 126 ms, because the collector took 100 ms for each item",
-              "The time from the call of `emit` to its return, in milliseconds. The dashed mark is the work of the collector for one item.",
-              bars(rows1, 140, aria1, accent=0, ref=(100, "the collector: 100 ms")),
-              bars(rows1, 140, aria1, accent=0, wide=False, ref=(100, "the collector: 100 ms")),
-              "One run of `EmitWaits` on the test Mac. Four runs: 100 to 128 ms. The first `emit` of a run was the slowest one each time.")
+def turns(wide):
+    """Two rounds of emit. The card of the producer is as tall as the time in emit, next to the work of the collector."""
+    label = ("The producer calls emit for the apples at 11 milliseconds, and waits in emit for 126 milliseconds while the collector weighs the apples "
+             "for 100 milliseconds. emit returns at 138 milliseconds. Then the producer calls emit for the bananas, waits 110 milliseconds, and emit returns at 248 milliseconds.")
+    if wide:
+        s, cw, ax, bx, c1, c2, c3 = Svg(700, 318, label), 230, 60, 410, "emit(apples)", "emit(bananas)", "emit returns"
+    else:
+        s, cw, ax, bx, c1, c2, c3 = Svg(340, 318, label), 116, 8, 216, "apples", "bananas", "returns"
+    am, bm = ax + cw / 2, bx + cw / 2
+    s.card(ax, 8, cw, 38, "Producer", "sky").card(bx, 8, cw, 38, "Collector", "mint")
+    s.line(bm, 46, bm, 78, "axis").line(bm, 166, bm, 194, "axis")
+    for y, t in ((66, "11 ms"), (184, "138 ms"), (302, "248 ms")):
+        s.text(am, y, t, "cap num")
+    for y, item, word, ms, hue in ((78, c1, "apples", "126 ms", "acc"), (196, c2, "bananas", "110 ms", "stone")):
+        s.card(ax, y, cw, 88, ("waits in emit" if wide else "in emit"), hue, sub=ms)
+        s.card(bx, y, cw, 88, ("weighs the " if wide else "") + word, "mint", sub="100 ms")
+        s.line(ax + cw + 4, y + 26, bx - 5, y + 26, "ln", True).text(ax + cw + (bx - ax - cw) / 2, y + 18, item, "cap")
+        s.line(bx - 4, y + 74, ax + cw + 5, y + 74, "ln-r", True).text(ax + cw + (bx - ax - cw) / 2, y + 66, c3, "cap")
+    return s.svg()
+FIG1 = figure("`emit` returns only after the collector is done with the value",
+              "The producer and the collector of `EmitWaits`, from the top to the bottom. The times on the left are from the start of the run.",
+              turns(True), turns(False),
+              "One run of `EmitWaits` on the test Mac. Its third `emit`, for the cherries, took 104 ms. Four runs: 100 to 128 ms. The first `emit` of a run was the slowest one each time.")
 
 # ------------------------------------------------------------------ part 3
 K_OPS = """val bargains: Flow<String> = aisleItems(shop, "fruit")    // no code runs here
@@ -524,7 +539,7 @@ def endfig(wide):
         s.card(10, 6 + i * 56, 320, 48, end, "stone" if hue != "acc" else "acc", sub="cause: " + cause)
     return s.svg()
 
-FIG6 = figure("`onCompletion` got `null` after the normal end only, and an exception after each other end",
+FIG6 = figure("With no `catch` above it, `onCompletion` got `null` after the normal end only, and an exception after each other end",
               "Four ends of the flow of `Endings`, and the cause that `onCompletion` printed for each end.",
               endfig(True), endfig(False),
               "From the output of `Endings` on the test Mac, the same in three runs. Below a `catch` that handled the exception, the cause was also `null`.")

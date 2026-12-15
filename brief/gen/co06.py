@@ -2,12 +2,12 @@
 
 Each number and each output in this lesson comes from a run of a lab demo on the test Mac (Apple M2 Max,
 12 cores, macOS 27.0, OpenJDK 25.0.5, Kotlin 2.4.21, kotlinx.coroutines 1.11.0). The runs are listed in
-brief/retrofit/co-06.md. The scene of part 3 is in brief/gen/iso/co-06.js.
+brief/retrofit/co-06.md.
 """
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, iso, tw
+from fig2 import Svg, bars, compare, figure, tw
 
 lab = "labs/coroutines/src"
 P = "kotlin/workbench/coroutines/l06"
@@ -245,12 +245,37 @@ A scope decides one time, when your code makes it. Each child of a supervisor fa
 
 Next action: run the box below in its two modes, and write when the cookies end in each mode."""
 
-ISO2 = iso("co-06", "trays")   # the scene is in brief/gen/iso/co-06.js
-FIG2 = figure("With supervisorScope, the scones burned, and the muffins and the cookies were baked at 122 and 322 ms",
-              "A kitchen: the cook is the `supervisorScope`, the three plates are its `launch` children, and the notebook is the handler.",
-              ISO2["svg"], ISO2["phone"],
-              "The times are from one run of `SupervisorDemo` with the argument `supervisor` on the test Mac. Three runs: the handler at 75 to 102 ms, the muffins at 114 to 144 ms, the cookies at 317 to 345 ms.",
-              legend=ISO2["legend"])
+LABEL2 = ("Two panels, each with one scope above the cookies, the scones and the muffins. With coroutineScope, the failure of the scones goes up to "
+          "the scope, the scope cancels the cookies at 65 ms and the muffins at 80 ms, and the caller gets the exception at 81 ms. With "
+          "supervisorScope, the scones burn and nothing goes to the siblings: the muffins are baked at 122 ms and the cookies at 322 ms, and the scope returns normally.")
+def trays(supervisor):
+    """One scope above its three trays. The arrows are the failure that goes up and the cancels that go down."""
+    def draw(s, x, y):
+        if supervisor:
+            s.card(x, y, 320, 52, "supervisorScope", "acc", sub="returns normally: 322 ms")
+        else:
+            s.card(x, y, 320, 52, "coroutineScope", "sky", sub="throws to the caller: 81 ms")
+        for i, name in enumerate(("cookies", "scones", "muffins")):
+            cx = x + i * 109 + 51
+            scones = i == 1
+            if supervisor:
+                s.line(cx, y + 58, cx, y + 94, "ln-b")
+            elif scones:
+                s.line(cx, y + 96, cx, y + 58, "ln", True)
+            else:
+                s.line(cx, y + 56, cx, y + 94, "ln", True)
+            s.card(cx - 51, y + 100, 102, 52, name, "peach" if scones else "mint" if supervisor else "stone",
+                   sub="burned" if scones else "baked" if supervisor else "cancelled")
+            if not scones:
+                s.text(cx, y + 170, {"cookies": ("65 ms", "322 ms"), "muffins": ("80 ms", "122 ms")}[name][supervisor], "cap num")
+        if not supervisor:
+            s.text(x + 106, y + 80, "cancel", "cap", "middle").text(x + 214, y + 80, "cancel", "cap", "middle")
+    return draw
+USUAL2, SUPER2 = ("With coroutineScope", trays(False)), ("With supervisorScope", trays(True))
+FIG2 = figure("With coroutineScope, the burned scones stopped the other two trays, and with supervisorScope they failed alone",
+              "One scope and its three `launch` children. A solid arrow is the failure that goes up or a cancel that goes down. A dotted line only says: child of.",
+              compare(LABEL2, 176, USUAL2, SUPER2), compare(LABEL2, 176, USUAL2, SUPER2, wide=False),
+              "One run of each mode of `SupervisorDemo` on the test Mac. With the supervisor, the handler got the exception at 76 ms. Three runs: the handler at 75 to 102 ms, the muffins at 114 to 144 ms, the cookies at 317 to 345 ms.")
 
 # ------------------------------------------------------------------ part 4
 K_AWAIT = """suspend fun bakeAll(order: String): Map<Tray, Outcome> = supervisorScope {

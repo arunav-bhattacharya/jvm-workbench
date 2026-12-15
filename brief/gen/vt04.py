@@ -7,7 +7,7 @@ brief/retrofit/vt-04.md.
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure
+from fig2 import Svg, bars, compare, figure
 
 lab = "labs/vthreads/src"
 P = "java/workbench/vthreads/l04"
@@ -345,13 +345,32 @@ How long is too long? The other requests wait as long as the calculation takes. 
 
 Next action: run the box below, and guess the wait of each line first."""
 
-rows5 = [("Calculations on virtual threads", 970, "970 ms", "peach"), ("Calculations on a platform pool", 3, "3 ms", "peach")]
-aria5 = ("Bars: the wait of a small request. With 12 calculations of 1,000 milliseconds on virtual threads, it waited 970 "
-         "milliseconds. With the same calculations on a pool of 12 platform threads, it waited 3 milliseconds.")
-FIG5 = figure("Behind 12 calculations on virtual threads, a small request waited 970 ms",
-              "The time before the first line of a small request ran. It started 20 ms after 12 calculations of 1,000 ms each, on 12 cores.",
-              bars(rows5, 970, aria5, accent=0), bars(rows5, 970, aria5, accent=0, wide=False),
-              "One run of `BusyCarriersDemo` on the test Mac. Six runs gave 954 to 974 ms for the first line and 0 to 30 ms for the second line.")
+def carriers(pool):
+    """The pool, the 12 carriers and the small request. pool: the calculations run on the platform pool."""
+    def draw(s, x, y):
+        def row(y0, busy):
+            for i in range(12):
+                s.rect(x + i * 27, y0, 23, 26, "card mint" if busy else "card", rx=4)
+        if pool:
+            s.text(x + 160, y + 12, "12 platform threads calculate", "cap")
+            row(y + 20, True)
+        else:
+            s.text(x + 160, y + 37, "no pool", "cap mute")
+        s.text(x + 160, y + 74, "12 carriers are free" if pool else "12 carriers calculate", "cap")
+        row(y + 82, not pool)
+        s.line(x + 160, y + 138, x + 160, y + 113, "ln", head=True)
+        s.card(x + 30, y + 141, 260, 50, "Small request: 3 ms" if pool else "Small request: 970 ms", "sky" if pool else "acc",
+               sub="gets a free carrier" if pool else "waits for a carrier")
+    return draw
+LABEL5 = ("Two panels. On the left, 12 calculations on virtual threads hold all 12 carriers, and a small request waits 970 milliseconds "
+          "for a carrier. On the right, 12 platform threads of a pool do the calculations, the 12 carriers are free, and the small "
+          "request gets a carrier after 3 milliseconds.")
+VIRT5 = ("Calculations on virtual threads", carriers(False))
+POOL5 = ("Calculations on a platform pool", carriers(True))
+FIG5 = figure("12 calculations on virtual threads held all 12 carriers, so a small request waited 970 ms",
+              "Each square is a thread, and a green square calculates. The small request starts 20 ms after 12 calculations of 1,000 ms each.",
+              compare(LABEL5, 197, VIRT5, POOL5), compare(LABEL5, 197, VIRT5, POOL5, wide=False),
+              "One run of `BusyCarriersDemo` on the test Mac, with 12 cores. Six runs gave 954 to 974 ms with no pool, and 0 to 30 ms with the pool. With the pool, the 12 virtual threads wait in `get()`, and they hold no carrier.")
 
 # ------------------------------------------------------------------ the record
 JFR_BOX = ("java -XX:StartFlightRecording=filename=pin.jfr \\\n"

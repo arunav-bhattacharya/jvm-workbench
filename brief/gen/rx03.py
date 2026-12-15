@@ -121,15 +121,31 @@ To skip an item, use `handle` in place of `map`. The Kotlin twin of the demo doe
 
 Next action: run the box below, and write the number of requests before you read the output."""
 
-ROWS0 = [("Loaves that take(2) requested", 2, "2", "sky"), ("Loaves that the oven sent", 6, "6", "peach"),
-         ("Loaves that filter removed", 4, "4", "stone"), ("Loaves that the subscriber got", 2, "2", "mint")]
-ROWS0P = [("Requested by take(2)", 2, "2", "sky"), ("Sent by the oven", 6, "6", "peach"),
-          ("Removed by filter", 4, "4", "stone"), ("Got by the subscriber", 2, "2", "mint")]
-L0 = ("Four counts of loaves from one run of MapFilterDemo. take(2) requested 2 loaves. The oven sent 6. "
-      "filter removed 4. The subscriber got 2.")
+L0 = ("The chain from left to right: the oven, filter and take(2). take(2) sends one request for 2 loaves up to the oven. The oven sends "
+      "the loaves 1 to 6. filter removes the loaves 1, 2, 4 and 5. take(2) gets the loaves 3 and 6.")
+def loaves(wide):
+    """The loaves go down the chain (solid arrows), and the one request goes up around filter (dashed arrow)."""
+    cards = (("Oven sends 6", "loaves 1, 2, 3, 4, 5, 6", "peach"), ("filter removes 4", "loaves 1, 2, 4, 5", "acc"),
+             ("take(2) gets 2", "loaves 3, 6", "mint"))
+    if wide:
+        s = Svg(700, 124, L0)
+        for i, (t, sub, hue) in enumerate(cards):
+            s.card(10 + i * 240, 8, 200, 56, t, hue, sub=sub)
+        s.line(214, 36, 245, 36, "ln", True).line(454, 36, 485, 36, "ln", True)
+        s.line(590, 70, 590, 98, "ln-r").line(590, 98, 434, 98, "ln-r").line(266, 98, 110, 98, "ln-r").line(110, 98, 110, 70, "ln-r", True)
+        s.text(350, 102.5, "request(2), one time", "lbl")
+        return s.svg()
+    s = Svg(340, 268, L0)
+    for i, (t, sub, hue) in enumerate(cards):
+        s.card(40, 8 + i * 100, 240, 52, t, hue, sub=sub)
+    s.line(110, 64, 110, 103, "ln", True).line(110, 164, 110, 203, "ln", True)
+    s.line(284, 234, 310, 234, "ln-r").line(310, 234, 310, 34, "ln-r").line(310, 34, 286, 34, "ln-r", True)
+    s.text(302, 188, "request(2), one time", "cap", "end")
+    return s.svg()
+
 FIG0 = figure("One request for 2 loaves made the oven send 6, because filter removed 4",
-              "Four counts of loaves from one run. The first is the only request that the oven got.",
-              bars(ROWS0, 6, L0, 1), bars(ROWS0P, 6, L0, 1, wide=False),
+              "The loaves go down the chain from the oven, and the request goes up to the oven. The `map` step changes no count, so it is not here.",
+              loaves(True), loaves(False),
               "One run of `MapFilterDemo` on the test Mac, with a counter after the oven in a copy of the demo. The Kotlin twin printed the same three lines.")
 
 # ------------------------------------------------------------------ part 2

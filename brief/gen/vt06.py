@@ -221,33 +221,7 @@ Three searches find the first candidates for changes 1, 2 and 4. In the lab code
 
 Next action: run the three searches of the box below on the lab code."""
 
-CH = (("1. JDK 24+", "no monitor pin", "no pin in synchronized", "sky"), ("2. Executor", "one per task", "one thread per task", "sky"),
-      ("3. Limits", "one Semaphore", "one Semaphore each", "acc"), ("4. ThreadLocal", "no cache", "no cache per thread", "sky"),
-      ("5. Calculations", "on a pool", "stay on a pool", "sky"))
-def changes(wide):
-    label = ("Five changes in order. 1: JDK 24 or later, so a wait in synchronized does not pin. 2: an executor that starts one "
-             "virtual thread for each task. 3: one semaphore for each resource that the pool protected; this is the change "
-             "that tests with a low load do not check. 4: no ThreadLocal cache. 5: calculations stay on a pool of platform threads.")
-    if wide:
-        s = Svg(700, 76, label)
-        for i, (name, sub, _, hue) in enumerate(CH):
-            x = 2 + i * 140
-            s.card(x, 14, 132, 46, name, hue, cls="lbl sm", sub=sub)
-            if i < 4:
-                s.line(x + 133, 37, x + 139, 37, "ln")
-        return s.svg()
-    s = Svg(340, 270, label)
-    for i, (name, _, sub, hue) in enumerate(CH):
-        y = 6 + i * 52
-        s.card(50, y, 240, 46, name, hue, sub=sub)
-        if i < 4:
-            s.line(170, y + 47, 170, y + 51, "ln")
-    return s.svg()
-
-FIG3 = figure("Tests with a low load pass without the third change, so it is the one that people skip",
-              "The five changes of the move, in order. The orange card is the limit that the old pool gave with no line of code.",
-              changes(True), changes(False),
-              "The order comes from this lesson. On the test Mac, a burst of 40 requests lost 0 requests without the semaphore, and a burst of 300 lost 250.")
+NO3 = "The numbered list at the start of the part gives the five changes in their order, and a drawing would only repeat it."
 
 # ------------------------------------------------------------------ part 5
 S4 = """After the move, do not read the thread count. Count the requests in flight, and the requests that wait at each semaphore.
@@ -367,7 +341,7 @@ L = {
               "Guess the number of quotes for a deadline of 1,000 ms. Then run the command with `-Pargs='300 1000'`."],
     "code": jv("DeadlineDemo"),
     "expect": "With `acquire()`, all 300 requests get a quote, and the slowest one takes about 1.7 s. With the deadline of 200 ms, about 40 requests get a quote. On the test Mac, the slowest quote took 331 to 386 ms, and the slowest \"busy\" answer took 217 to 230 ms. With 1,000 ms, 190 requests got a quote in each of three runs, and the slowest quote took 1,125 to 1,135 ms."}},
-  {"h": "Five changes, in the order to do them", "body": S3, "figure": FIG3,
+  {"h": "Five changes, in the order to do them", "body": S3, "no_figure": NO3,
    "refs": [{"title": "JEP 491: Synchronize Virtual Threads without Pinning", "url": "https://openjdk.org/jeps/491", "kind": "read"}],
    "try": {"title": "Search a codebase for the candidates", "minutes": 4,
     "steps": ["From the `labs` folder, run the three searches of the box.",

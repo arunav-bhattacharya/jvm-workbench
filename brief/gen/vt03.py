@@ -6,7 +6,7 @@ OpenJDK 25.0.5). The runs are listed in brief/retrofit/vt-03.md.
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure
+from fig2 import Svg, bars, compare, figure
 
 lab = "labs/vthreads/src"
 P = "java/workbench/vthreads/l03"
@@ -92,34 +92,7 @@ All five ways give a normal `Thread` object, so `join`, `interrupt` and `isAlive
 
 Next action: run the box below, and guess which lines show a name."""
 
-NEEDS = (("One thread with a name", "Thread.ofVirtual().name(..).start(..)", "ofVirtual().name(..).start(..)"),
-         ("A ThreadFactory for a library", "Thread.ofVirtual().factory()", "ofVirtual().factory()"),
-         ("One thread for each task", "newVirtualThreadPerTaskExecutor()", "newVirtualThreadPerTaskExecutor()"))
-def ways(wide):
-    label = ("Three needs and the call for each. For one thread with a name, use Thread.ofVirtual, name and start. "
-             "For a library that wants a ThreadFactory, use Thread.ofVirtual and factory. For one thread for each task, "
-             "use Executors.newVirtualThreadPerTaskExecutor: this is the call for most code.")
-    if wide:
-        s = Svg(700, 186, label)
-        s.text(155, 18, "What you need", "cap mute").text(510, 18, "The call", "cap mute")
-        for i, (need, call, _) in enumerate(NEEDS):
-            y = 30 + i * 52
-            s.card(20, y, 270, 40, need, "sky")
-            s.card(340, y, 340, 40, call, "acc" if i == 2 else "stone", cls="code")
-            s.line(294, y + 20, 335, y + 20, "ln", head=True)
-        return s.svg()
-    s = Svg(340, 322, label)
-    for i, (need, _, call) in enumerate(NEEDS):
-        y = 8 + i * 110                      # 18 units between a pair, 28 between two pairs
-        s.card(10, y, 320, 32, need, "sky")
-        s.line(170, y + 32, 170, y + 46, "ln", head=True)
-        s.card(10, y + 50, 320, 32, call, "acc" if i == 2 else "stone", cls="code")
-    return s.svg()
-
-FIG0 = figure("For tasks, use the executor that starts one virtual thread for each task",
-              "Three needs, and the call for each one. The last row is the call for most code.",
-              ways(True), ways(False),
-              "The calls are from the `Thread` and `Executors` API of JDK 21. `BuildersDemo` runs each of them.")
+NO0 = "The five ways have no relation between them: the comments in the code and the list below it give the need and the call of each one."
 
 # ------------------------------------------------------------------ part 2
 SAVEALL = pair("""List<Receipt> saveAll(List<Order> orders) throws InterruptedException, ExecutionException {
@@ -360,12 +333,31 @@ With `acquire()` before the `try`, step 4 does not occur: the exception leaves t
 
 Next action: run the box below, and guess the three numbers first."""
 
-rows4 = [("One shared semaphore", 20, "20", "mint"), ("A new semaphore for each order", 1000, "1,000", "mint")]
-aria4 = ("Bars: with one shared semaphore of 20 permits, at most 20 saves were in the database at one time. "
-         "With a new semaphore of 20 permits for each order, 1,000 saves were in the database at one time.")
+def gates(own):
+    """Three of the 1,000 orders, the semaphore or semaphores, and the database. own: each order makes its own semaphore."""
+    def draw(s, x, y):
+        cols = [x + i * 109 for i in range(3)]
+        for cx, name in zip(cols, ("order 1", "order 2", "order 1,000")):
+            s.card(cx, y, 102, 34, name, "peach", cls="cap sm")
+            s.line(cx + 51, y + 38, cx + 51, y + 56, "ln", head=True)
+        if own:
+            s.rect(x, y + 60, 320, 58, "card acc")
+            for cx in cols:
+                s.card(cx + 5, y + 71, 92, 36, "20 permits", "butter", cls="cap sm")
+        else:
+            s.card(x, y + 60, 320, 58, "One Semaphore(20)", "butter", sub="the other orders wait")
+        for cx in (cols if own else cols[1:2]):
+            s.line(cx + 51, y + 122, cx + 51, y + 140, "ln", head=True)
+        s.card(x, y + 144, 320, 50, "1,000 saves at one time" if own else "20 saves at one time", "lilac", sub="in the database")
+    return draw
+LABEL4 = ("Two panels with the same parts: the orders 1 to 1,000, the permits and the database. On the left, all orders go to one "
+          "shared semaphore with 20 permits, and 20 saves are in the database at one time. On the right, each order goes to its own "
+          "new semaphore with 20 permits, so no order waits, and 1,000 saves are in the database at one time.")
+SHARED4 = ("One shared semaphore", gates(False))
+OWN4 = ("A new semaphore for each order", gates(True))
 FIG4 = figure("A new Semaphore(20) for each order let all 1,000 saves into the database at one time",
-              "The most saves inside the fake database at one time, for 1,000 orders.",
-              bars(rows4, 1000, aria4, accent=1), bars(rows4, 1000, aria4, accent=1, wide=False),
+              "The way of 1,000 orders through the permits to the database. The drawing shows three of the orders.",
+              compare(LABEL4, 200, SHARED4, OWN4), compare(LABEL4, 200, SHARED4, OWN4, wide=False),
               "`LimitMistakesDemo` on the test Mac, the same result in three runs. The two versions call `acquire()` and `release()` correctly; only the place of the semaphore is different.")
 
 # ------------------------------------------------------------------ part 6
@@ -424,7 +416,7 @@ L = {
   "why": "On the test Mac, the pool took 4,038 to 4,079 ms, and the semaphore version took 720 to 747 ms. In the pool, each order holds one of 20 threads for the stock check too. With the semaphore, all 1,000 stock checks overlap, and only the saves wait."
  },
  "sections": [
-  {"h": "Five ways to start a virtual thread, and the one for most code", "body": S0, "figure": FIG0,
+  {"h": "Five ways to start a virtual thread, and the one for most code", "body": S0, "no_figure": NO0,
    "try": {"title": "Start one thread of each type", "minutes": 3,
     "steps": ["Guess which lines show a name, and what `daemon` says in each line.",
               "Run the command of the box from the `labs` folder.",

@@ -314,32 +314,39 @@ Some code also keeps a virtual thread on its platform thread during a wait. The 
 
 Next action: run the box below, and compare the two lines below the wall."""
 
-def grid(wide):
-    label = ("Grid with four cases. One request: 111 milliseconds on the fixed pool and 109 on a virtual thread. 100 requests: 120 "
-             "and 111. 2,000 requests: 2,159 on the pool and 122 on virtual threads. 48 tasks that only calculate: 1,745 and 1,763.")
-    data = [("1 request", "sleeps 100 ms", "111 ms", "109 ms"), ("100 requests", "pool of 100 threads", "120 ms", "111 ms"),
-            ("2,000 requests", "pool of 100 threads", "2,159 ms", "122 ms"), ("48 CPU tasks", "pool of 12 threads", "1,745 ms", "1,763 ms")]
+CASES = (("1 request", "pool of 100 threads", 111, 109), ("100 requests", "pool of 100 threads", 120, 111),
+         ("2,000 requests", "pool of 100 threads", 2159, 122), ("48 CPU tasks", "pool of 12 threads", 1745, 1763))
+def pairs(wide):
+    """Two bars for each case, on one scale in ms: the fixed pool above, the virtual threads below."""
+    label = ("Four pairs of bars on one scale. One request: 111 milliseconds on the fixed pool and 109 on a virtual thread. "
+             "100 requests: 120 and 111. 2,000 requests on a pool of 100 threads: 2,159 on the pool and 122 on virtual threads. "
+             "48 tasks that only calculate: 1,745 and 1,763. Only the third pair has two different lengths.")
     if wide:
-        s = Svg(700, 238, label)
-        cols, w, jw, h, step = (125, 350, 575), 170, 210, 42, 52
-        heads = ("Fixed pool", "The case", "Virtual threads")
+        step, left, span = 62, 226, 390
+        s = Svg(700, 4 * step + 4, label)
+        s.line(left, 4, left, 4 * step - 4, "axis")
     else:
-        s = Svg(340, 206, label)
-        cols, w, jw, h, step = (48, 170, 292), 86, 146, 36, 44
-        heads = ("Fixed pool", "The case", "Virtual")
-    for x, t in zip(cols, heads):
-        s.text(x, 18, t, "cap mute" if wide else "cap sm mute")
-    for i, (case, sub, pool, virt) in enumerate(data):
-        y = 30 + i * step
-        s.card(cols[0] - w / 2, y, w, h, pool, "", "lbl num")
-        s.card(cols[1] - jw / 2, y, jw, h, case, "stone", sub=sub if wide else None)
-        s.card(cols[2] - w / 2, y, w, h, virt, "acc" if i == 2 else "", "lbl num")
+        step, left, span = 82, 72, 186
+        s = Svg(340, 4 * step + 2, label)
+    for i, (case, sub, pool, virt) in enumerate(CASES):
+        y = 6 + i * step
+        if wide:
+            s.text(10, y + 18, case, "lbl", "start").text(10, y + 36, sub, "cap sm mute", "start")
+        else:
+            s.text(10, y + 12, f"{case}, {sub}", "cap sm", "start")
+            y += 20
+        for k, (name, ms) in enumerate((("pool", pool), ("virtual", virt))):
+            yb = y + k * 23
+            hue = "stone" if k == 0 else "acc" if i == 2 else "mint"
+            s.text(left - 8, yb + 14, name, "cap sm mute", "end")
+            s.rect(left, yb, span * ms / 2159, 19, "bar " + hue, rx=3)
+            s.text(left + span * ms / 2159 + 8, yb + 14.5, f"{ms:,} ms", "lbl num" if i == 2 else "cap num", "start")
     return s.svg()
 
 FIG5 = figure("Virtual threads were faster in one case of four: more waiting requests than pool threads",
-              "The time of each case on a fixed pool and on one virtual thread for each task, in milliseconds.",
-              grid(True), grid(False),
-              "The middle run of three for each case, on the test Mac. The requests sleep, and the CPU tasks only calculate.")
+              "The time of each case, in milliseconds. The upper bar is a fixed pool, and the lower bar is one virtual thread for each task.",
+              pairs(True), pairs(False),
+              "The middle run of three for each case, on the test Mac. The requests sleep for 100 ms, and the CPU tasks only calculate.")
 
 # ------------------------------------------------------------------ the record
 L = {

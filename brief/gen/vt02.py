@@ -6,7 +6,7 @@ OpenJDK 25.0.5). The runs are listed in brief/retrofit/vt-02.md.
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure
+from fig2 import Svg, bars, compare, figure
 
 lab = "labs/vthreads/src"
 P = "java/workbench/vthreads/l02"
@@ -190,35 +190,28 @@ A thread dump hides virtual threads too. On the test Mac, `jcmd <pid> Thread.pri
 
 Next action: run the box below, and predict the time of 8 sleeps on one carrier."""
 
-BEFORE = (1, 2, 3, 4, 6, 5, 7, 8)     # run 1 of CarrierDemo: the carrier of checkout-0 .. checkout-7 before the sleep
-AFTER = (6, 8, 4, 1, 3, 2, 7, 5)      # and the carrier where each one woke
-def moves(wide):
-    label = ("Eight virtual threads, checkout-0 to checkout-7, with the carrier before the sleep and the carrier after it. "
-             + " ".join(f"checkout-{i} slept on worker-{b} and woke on worker-{a}." for i, (b, a) in enumerate(zip(BEFORE, AFTER)))
-             + " Seven of the eight threads moved.")
-    if wide:
-        s = Svg(700, 290, label)
-        lx, lw, rx, rw, h, step, y0 = 50, 220, 430, 220, 26, 32, 30
-        s.text(lx + lw / 2, 18, "Before the sleep", "cap mute").text(rx + rw / 2, 18, "After the sleep", "cap mute")
-        name = lambda i: f"checkout-{i} on worker-{BEFORE[i]}"
-    else:
-        s = Svg(340, 270, label)
-        lx, lw, rx, rw, h, step, y0 = 10, 120, 220, 110, 26, 30, 26
-        s.text(lx + lw / 2, 16, "Before the sleep", "cap sm mute").text(rx + rw / 2, 16, "After the sleep", "cap sm mute")
-        name = lambda i: f"{i}: worker-{BEFORE[i]}"
-    for i in range(8):
-        y = y0 + i * step
-        s.card(lx, y, lw, h, name(i), "sky")
-        s.card(rx, y, rw, h, f"worker-{i + 1}", "acc" if i + 1 == AFTER[0] else "stone")
-    for i in range(8):
-        y1, y2 = y0 + i * step + h / 2, y0 + (AFTER[i] - 1) * step + h / 2
-        s.line(lx + lw + 4, y1, rx - 5, y2, "ln" if i == 0 else "ln-b", head=True)
-    return s.svg()
+def state(on_1, on_6, hot=None):
+    """Three carriers at fixed places, each with the virtual thread that it carries, and what the code of checkout-0 sees."""
+    def draw(s, x, y):
+        for i, (thread, carrier) in enumerate(((on_1, "worker-1"), (on_6, "worker-6"), ("checkout-6", "worker-7"))):
+            cx = x + i * 108
+            mine = thread == "checkout-0"
+            s.rect(cx, y, 104, 34, "card " + ("acc" if thread == hot else "sky" if mine else "ghost"))
+            s.text(cx + 52, y + 21.5, thread, "cap sm" + (" on-acc" if thread == hot else "" if mine else " mute"))
+            s.card(cx, y + 46, 104, 36, carrier, "mint")
+            s.line(cx + 52, y + 35, cx + 52, y + 45, "ln-b")
+        s.card(x, y + 102, 320, 44, "checkout-0", "", sub="what currentThread() gives")
+    return draw
+LABEL2 = ("Two panels with the same three carriers. Before the sleep, worker-1 carries checkout-0, worker-6 carries checkout-4 and "
+          "worker-7 carries checkout-6. After the sleep, worker-6 carries checkout-0, worker-1 carries checkout-3 and worker-7 "
+          "carries checkout-6 again. In the two panels, Thread.currentThread() gives checkout-0 to the code of checkout-0.")
+BEFORE2 = ("Before the sleep", state("checkout-0", "checkout-4"))
+AFTER2 = ("After the sleep", state("checkout-3", "checkout-0", hot="checkout-0"))
 
-FIG2 = figure("7 of 8 virtual threads woke on a different carrier",
-              "One run of `CarrierDemo`. Left: each virtual thread (`checkout-0` to `checkout-7`) with its carrier before the sleep. Right: the carrier where it woke.",
-              moves(True), moves(False),
-              "Run 1 of three on the test Mac. The solid arrow is `checkout-0`, from `worker-1` to `worker-6`. In runs 2 and 3, 5 and 8 of the 8 threads moved.")
+FIG2 = figure("`checkout-0` slept on `worker-1` and woke on `worker-6`, and its code saw the same thread",
+              "Three carriers (`worker-1`, `worker-6`, `worker-7`), and above each one the virtual thread that it carries. The last row is what the code of `checkout-0` sees.",
+              compare(LABEL2, 152, BEFORE2, AFTER2), compare(LABEL2, 152, BEFORE2, AFTER2, wide=False),
+              "Run 1 of three of `CarrierDemo` on the test Mac. In this run, 7 of the 8 threads woke on a different carrier, and `checkout-6` came back to `worker-7`. In runs 2 and 3, 5 and 8 threads moved.")
 
 # ------------------------------------------------------------------ part 4
 S3 = """A virtual thread leaves its carrier only at a blocking call of the JDK. Code that calculates keeps the carrier until it blocks or ends.

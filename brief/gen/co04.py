@@ -309,26 +309,32 @@ You can write an element of your own: a class that extends `AbstractCoroutineCon
 Next action: run the box below, and write the three names that you expect in the first four lines."""
 
 def ctxfig(wide):
-    label = ("Three cards. The context of the scope has Dispatchers.IO, the name soup and the Job of the block. The argument of launch has "
-             "the name salad. The context of the child has Dispatchers.IO from the scope, the name salad from the argument, and a new Job.")
+    """One card, the context of the child, with one row for each key: the key, the element, and where the element comes from."""
+    label = ("One card with three rows: the context of the child. The dispatcher is Dispatchers.IO, from the scope. The CoroutineName is salad: the "
+             "argument of launch replaced the name soup. The Job is a new one, and it is a child of the Job of the block.")
+    rows = (("dispatcher", "Dispatchers.IO", "from the scope", "stone"), ("CoroutineName", "salad", "launch replaced soup", "acc"),
+            ("Job", "a new Job", "child of the block\u2019s Job", "stone"))
     if wide:
-        s = Svg(700, 150, label)
-        s.card(10, 10, 320, 52, "1. the context of the scope", "sky", sub="Dispatchers.IO, soup, Job of the block")
-        s.card(10, 88, 320, 52, "2. the argument of launch", "peach", sub="CoroutineName(salad)")
-        s.card(420, 49, 270, 52, "3. the context of the child", "acc", sub="Dispatchers.IO, salad, a new Job")
-        s.line(330, 36, 414, 66, "ln", head=True).line(330, 114, 414, 84, "ln", head=True)
+        s = Svg(700, 190, label)
+        for x, t, a in ((198, "The key of the element", "end"), (350, "The context of the child", "middle"), (502, "Where it comes from", "start")):
+            s.text(x, 18, t, "lbl" if x == 350 else "cap mute", a)
+        for i, (key, value, source, hue) in enumerate(rows):
+            y = 30 + i * 50
+            s.card(210, y, 280, 50, value, hue)
+            s.text(198, y + 29.5, key, "lbl", "end").text(502, y + 29.5, source, "cap", "start")
         return s.svg()
-    s = Svg(340, 222, label)
-    s.card(10, 6, 320, 50, "1. the context of the scope", "sky", sub="Dispatchers.IO, soup, Job of the block")
-    s.card(10, 84, 320, 50, "2. the argument of launch", "peach", sub="CoroutineName(salad)")
-    s.card(10, 164, 320, 50, "3. the context of the child", "acc", sub="Dispatchers.IO, salad, a new Job")
-    s.line(170, 56, 170, 80, "ln", head=True).line(170, 134, 170, 160, "ln", head=True)
+    s = Svg(340, 238, label)
+    s.text(170, 16, "The context of the child", "lbl")
+    for i, (key, value, source, hue) in enumerate(rows):
+        y = 28 + i * 70
+        s.text(10, y + 16, key, "cap sm", "start").text(330, y + 16, source, "cap sm mute", "end")
+        s.card(10, y + 24, 320, 38, value, hue)
     return s.svg()
 
 FIG4 = figure("The child got the dispatcher of its scope, the name from its builder, and a new Job",
-              "How `launch(CoroutineName(\"salad\"))` made the context of its coroutine, inside a block with `Dispatchers.IO` and the name soup.",
+              "The context of the coroutine that `launch(CoroutineName(\"salad\"))` started, with one row for each key. The block has `Dispatchers.IO` and the name soup.",
               ctxfig(True), ctxfig(False),
-              "From the output of `ContextElements` on the test Mac, the same in three runs. The new `Job` is a child of the job of the block.")
+              "From the output of `ContextElements` on the test Mac, the same in three runs.")
 
 # ------------------------------------------------------------------ part 6
 K_TL = """guest.set("ana")
