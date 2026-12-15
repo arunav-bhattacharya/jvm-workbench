@@ -21,8 +21,8 @@ public record PoolPlan(int threads, int queueCapacity) {
      *       {@code maxQueueWait}.</li>
      * </ul>
      * Round both up and never go below 1. Compute in nanoseconds with {@code long} arithmetic and
-     * {@code Math.ceilDiv(..., 1_000_000_000L)}: floating point can turn 8.0 into 8.000000000000002,
-     * which rounds up to 9.
+     * {@code Math.ceilDiv(..., 1_000_000_000L)}: floating point can give a little too much
+     * ({@code 0.1 * 3 * 10} is 3.0000000000000004), and {@code Math.ceil} then rounds up to 4.
      */
     public static PoolPlan fromLittlesLaw(int perSecond, Duration timePerTransfer, Duration maxQueueWait) {
         throw new UnsupportedOperationException("TODO: threads = rate x time per transfer, queue = rate x max wait");
