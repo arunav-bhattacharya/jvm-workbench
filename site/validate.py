@@ -6,7 +6,7 @@ Usage:
   python3 site/validate.py --track conc          # every lesson in a track, plus its track file
   python3 site/validate.py --all                 # everything that exists so far
 """
-import json, pathlib, re, sys
+import json, pathlib, re, subprocess, sys, tempfile
 import xml.etree.ElementTree as ET
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -21,6 +21,11 @@ BANNED = ["delve", "crucial", "pivotal", "leverage", "seamless", "tapestry", "la
           "let's dive", "dive in", "here's the thing", "in conclusion", "in today's", "it's worth noting", "embark"]
 SVG_CLASSES = {"box", "box-a", "box-b", "box-ok", "box-bad", "box-dim", "t", "t-s", "t-m", "t-a", "t-b", "t-ok", "t-bad", "t-code",
                "ln", "ln-d", "ln-a", "ln-bad"}
+# Format 2 (lessons redone with the lesson-writer method, see brief/LESSON2.md): figures are flat, follow the
+# page theme, and use one accent. Hue roles: sky = your code, mint = a worker or the good path, peach = input,
+# lilac = stored data, butter = cache and memory, stone = ground. "acc" marks the one thing the text talks about.
+SVG2_CLASSES = {"card", "sky", "mint", "peach", "lilac", "butter", "stone", "acc", "bad", "ghost",
+                "lbl", "cap", "num", "code", "sm", "mute", "on-acc", "ln", "ln-r", "ln-b", "axis", "bar", "ah"}
 OPS = {"read", "add", "write", "set", "lock", "unlock", "check", "note"}
 CODE_KEYS = {"src", "code", "svg", "run", "file", "files", "url", "lang", "id", "op", "alt_code", "alt_lang"}
 
@@ -118,7 +123,7 @@ def check_mcq(q, where, r, n_opts=(3, 4)):
         r.err(f"{where}: duplicate options")
 
 
-def check_svg(svg, where, r):
+def check_svg(svg, where, r, classes=SVG_CLASSES):
     try:
         root = ET.fromstring(svg)
     except ET.ParseError as e:
@@ -142,7 +147,7 @@ def check_svg(svg, where, r):
             if attr == "style" and v:
                 r.err(f"{where}: <{tag} style=...> is not allowed; use a class")
         for c in el.attrib.get("class", "").split():
-            if c not in SVG_CLASSES:
+            if c not in classes:
                 r.err(f"{where}: unknown SVG class '{c}'")
 
 
@@ -183,6 +188,40 @@ def need(d, keys, where, r):
             r.err(f"{where}: missing '{k}'")
 
 
+def to_record(L):
+    """The lesson as a lesson-writer record (assets/lesson-record.json), so site/lessoncheck.py can read it:
+    warmup -> guess, quiz -> check, lab -> task, figure -> fig. Drawings and code are left out."""
+    secs = []
+    for s in L.get("sections", []):
+        f = s.get("figure") or ({"title": s["sim"].get("title", ""), "caption": s["sim"].get("intro", "")} if s.get("sim") else None)
+        t = s.get("try") or {}
+        secs.append({"h": s.get("h", ""), "body": s.get("body", ""),
+                     "fig": {k: f.get(k, "") for k in ("title", "lead", "caption")} if f else None,
+                     "try": {"title": t.get("title", ""), "steps": t.get("steps", []), "expect": t.get("expect", "")} if t else None})
+    lab = L.get("lab") or {}
+    rec = {"goal": L.get("goal", ""), "before": [b.get("idea", "") for b in L.get("before", [])], "guess": L.get("warmup"),
+           "terms": L.get("terms", []), "sections": secs, "analogy": L.get("analogy", ""),
+           "worked": {"title": (L.get("worked") or {}).get("title", ""), "steps": [{"say": w.get("say", "")} for w in (L.get("worked") or {}).get("steps", [])]},
+           "mistake": L.get("mistake", ""), "tie_in": L.get("in_your_world", ""),
+           "compare_note": (L.get("compare") or {}).get("note", ""),
+           "task": {"title": lab.get("title", ""), "steps": lab.get("steps", []), "hints": lab.get("hints", []), "done_when": lab.get("done_when", "")},
+           "drill": {"title": (L.get("drill") or {}).get("title", ""), "prompt": (L.get("drill") or {}).get("prompt", "")},
+           "explain_back": L.get("explain_back", {}), "recap": L.get("recap", []), "check": L.get("quiz", []),
+           "cards": [[c.get("front", ""), c.get("back", "")] for c in L.get("flashcards", [])],
+           "deeper": {"body": (L.get("deeper") or {}).get("body", "")}}
+    return rec
+
+
+def lessoncheck(L):
+    """Run the lesson-writer word and structure check. Returns its problem lines and its info line."""
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+        json.dump(to_record(L), f, ensure_ascii=False)
+    out = subprocess.run([sys.executable, str(ROOT / "site/lessoncheck.py"), f.name], capture_output=True, text=True).stdout.splitlines()
+    pathlib.Path(f.name).unlink()
+    info = next((x for x in out if x.startswith("info ")), "")
+    return [x for x in out if x and not x.startswith("info ") and not re.fullmatch(r"\d+ problems?", x)], info
+
+
 def check_lesson(path):
     r = Report(str(path.relative_to(ROOT)) if path.is_absolute() else str(path))
     try:
@@ -203,7 +242,18 @@ def check_lesson(path):
     num = lid.split("-")[1]
     # Book-voice lessons (with an `opening`, see brief/VOICE.md) weave the analogy, the link to the
     # learner's services and the common mistake into the prose, so those three callouts become optional there.
+    F2 = L.get("format") == 2
     callouts = [] if L.get("opening") else ["analogy", "in_your_world", "mistake"]
+    if F2:
+        callouts.append("before")
+        for k in ("opening", "closing"):
+            if L.get(k):
+                r.err(f"a format 2 lesson has no '{k}': the first part starts with the action or the answer")
+        if not (1 <= len(L.get("before", [])) <= 3) and ORDER.index(lid) > 0:
+            r.err("before needs 1-3 ideas from earlier lessons")
+        for i, b in enumerate(L.get("before", [])):
+            if b.get("id") not in ORDER or ORDER.index(b["id"]) >= ORDER.index(lid) or not b.get("idea"):
+                r.err(f"before[{i}]: needs the id of an earlier lesson and its idea in one sentence")
     need(L, ["minutes", "goal", "warmup", "sections", *callouts, "worked", "lab", "drill",
              "recap", "quiz", "flashcards", "terms", "explain_back", "sources"], "lesson", r)
     if L.get("opening"):
@@ -217,13 +267,17 @@ def check_lesson(path):
             need(s["aside"], ["title", "body"], f"sections[{i}].aside", r)
     if sum(1 for s in L.get("sections", []) if s.get("aside")) > 1:
         r.warn("more than one aside; keep at most one per lesson")
-    if not (25 <= L.get("minutes", 0) <= 45):
+    if F2:   # the minutes are an estimate: read time at 130 words a minute + try boxes + task + questions + videos
+        if not (25 <= L.get("minutes", 0) <= 90):
+            r.warn("minutes should be 25-90")
+    elif not (25 <= L.get("minutes", 0) <= 45):
         r.warn("minutes should be 30-40")
     check_mcq(L.get("warmup", {}), "warmup", r)
 
     secs = L.get("sections", [])
-    if not (3 <= len(secs) <= 5):
-        r.err(f"needs 3-5 sections, has {len(secs)}")
+    lo, hi = (4, 8) if F2 else (3, 5)
+    if not (lo <= len(secs) <= hi):
+        r.err(f"needs {lo}-{hi} sections, has {len(secs)}")
     no_try = 0
     visuals = 0
     words = 0
@@ -231,6 +285,12 @@ def check_lesson(path):
         w = f"sections[{i}]"
         need(s, ["h", "body"], w, r)
         words += len(strip_code(s.get("body", "")).split())
+        if F2:
+            n = len(strip_code(s.get("body", "")).split())
+            if not (150 <= n <= 420):
+                r.warn(f"{w}: {n} words of prose; a part has 250-400 (one concept)")
+            if "figure" not in s and "sim" not in s:
+                r.err(f"{w}: a part needs one figure (or a sim) that answers a question of its text")
         first = (s.get("h") or " ").split()[0]
         if first[0].islower() and first.isalpha() and first not in ("synchronized", "volatile", "wait", "final", "out", "in", "suspend", "reified", "where", "flatMap", "map", "publishOn", "subscribeOn", "launch", "async", "inline"):
             r.warn(f"{w}.h: headings start with a capital (unless it is a keyword)")
@@ -238,8 +298,19 @@ def check_lesson(path):
             r.warn(f"{w}.h: looks like Title Case; use sentence case")
         if "figure" in s:
             visuals += 1
-            need(s["figure"], ["svg", "caption"], f"{w}.figure", r)
-            check_svg(s["figure"].get("svg", "<x/>"), f"{w}.figure.svg", r)
+            if F2:
+                need(s["figure"], ["title", "lead", "svg", "phone", "caption"], f"{w}.figure", r)
+                for kind, width in (("svg", 700), ("phone", 340)):
+                    v = s["figure"].get(kind, "<x/>")
+                    check_svg(v, f"{w}.figure.{kind}", r, SVG2_CLASSES)
+                    if not re.search(rf'viewBox="0 0 {width} \d+"', v):
+                        r.err(f"{w}.figure.{kind}: viewBox must be 0 0 {width} <height>")
+                    n_acc = len(re.findall(r'class="(?:[^"]* )?acc(?: [^"]*)?"', v))
+                    if n_acc != 1:
+                        r.err(f"{w}.figure.{kind}: the accent appears {n_acc} times; it marks one thing")
+            else:
+                need(s["figure"], ["svg", "caption"], f"{w}.figure", r)
+                check_svg(s["figure"].get("svg", "<x/>"), f"{w}.figure.svg", r)
         if "sim" in s:
             visuals += 1
             check_sim(s["sim"], f"{w}.sim", r)
@@ -266,9 +337,11 @@ def check_lesson(path):
         r.err(f"{no_try} sections have no 'try'; at most one may skip it")
     if visuals == 0:
         r.err("add at least one figure or sim")
-    if words < 800:
+    if F2:
+        pass
+    elif words < 800:
         r.warn(f"section prose is short ({words} words); aim for 1,000-1,800")
-    if words > 2400:
+    if not F2 and words > 2400:
         r.warn(f"section prose is long ({words} words); trim to fit 35 minutes")
 
     if not L.get("compare"):
@@ -360,6 +433,14 @@ def check_lesson(path):
         if not str(s.get("url", "")).startswith("https://"):
             r.err(f"sources[{i}]: url must start with https://")
     check_prose(L, r)
+    if F2:
+        if len(lb.get("steps", [])) > 5:
+            r.err(f"lab has {len(lb['steps'])} steps; a task has 5 or fewer")
+        problems, info = lessoncheck(L)
+        for p in problems:
+            r.err("lessoncheck: " + p)
+        if info:
+            r.warn(info)
     return r
 
 

@@ -146,6 +146,18 @@
   "flow05-lanes",
   "flow06-upstream",
   "flow07-pump",
-  "flow08-mailbox"
+  "flow08-mailbox",
+  "ksp01-cards",
+  "ksp02-first-processor",
+  "ksp03-labels",
+  "ksp04-kotlinpoet",
+  "ksp05-errors",
+  "ksp06-rounds",
+  "ksp07-incremental",
+  "ksp08-testing",
+  "ksp09-choosing",
+  "cap5-component",
+  "cap5-mistakes",
+  "cap5-payoff"
  ]
 }

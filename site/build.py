@@ -76,6 +76,8 @@ def md(text):
     # external links open in a new tab
     out = re.sub(r'<a href="(https?://[^"]+)"', r'<a href="\1" target="_blank" rel="noopener"', out)
     out = out.replace("<table>", '<div class="tablewrap"><table>').replace("</table>", "</table></div>")
+    # format 2 lessons end each part with one next action; the page sets it apart
+    out = re.sub(r"<p>Next action: (.)", lambda m: f'<p class="nextact"><span class="label">Next action</span>{m.group(1).upper()}', out)
     return out
 
 
@@ -106,7 +108,9 @@ def lesson(L, n, track):
         t = s.get("try")
         secs.append({
             "h": inline(s["h"]), "html": md(s.get("body", "")),
-            "figure": {"svg": s["figure"]["svg"], "caption": inline(s["figure"].get("caption", ""))} if s.get("figure") else None,
+            "figure": {"svg": s["figure"]["svg"], "caption": inline(s["figure"].get("caption", "")),
+                       **({"title": inline(s["figure"]["title"]), "lead": inline(s["figure"].get("lead", "")),
+                           "phone": s["figure"].get("phone", "")} if s["figure"].get("title") else {})} if s.get("figure") else None,
             "sim": s.get("sim"),
             "try": {"title": inline(t.get("title", "")), "minutes": t.get("minutes", 3),
                     "steps": [inline(x) for x in t.get("steps", [])], "code": code(t.get("code")),
@@ -119,6 +123,8 @@ def lesson(L, n, track):
     lab = L.get("lab") or {}
     return {
         "id": L["id"], "track": track["id"], "n": n, "title": L["title"], "ready": True,
+        **({"format": 2, "before": [{"id": b["id"], "title": validate.TITLES.get(b["id"], ""), "idea": inline(b["idea"])}
+                                    for b in L.get("before", [])]} if L.get("format") == 2 else {}),
         "minutes": L.get("minutes", 35), "goal": inline(L.get("goal", "")),
         "warmup": mcq(L["warmup"]) if L.get("warmup") else None,
         # optional book-style framing: a story that opens the lesson, and a bridge to the next one
@@ -168,6 +174,22 @@ def compile_course():
                            if (ROOT / "web/vvoice" / k / f"{v['slug']}.m4a").exists()}}
         else:
             print(f"video {v['slug']} is listed but not rendered yet", file=sys.stderr)
+    # The second version of a video, in the Spotlight style (flat frames, one calm highlight on the object
+    # that the voice names). Its files are in web/video/spot/. The Manim version stays next to it.
+    spot_p = ROOT / "content/videos/_spotlight.json"
+    for v in (json.loads(spot_p.read_text())["videos"] if spot_p.exists() else []):
+        meta = ROOT / "web/video/spot" / f"{v['slug']}.json"
+        if not ((ROOT / "web/video/spot" / f"{v['slug']}.mp4").exists() and meta.exists()):
+            print(f"spotlight video {v['slug']} is listed but not rendered yet", file=sys.stderr)
+            continue
+        # a Spotlight video has its captions in the picture, so it has no caption track
+        sp = {"src": f"video/spot/{v['slug']}.mp4", "poster": f"video/spot/{v['slug']}.jpg",
+              "secs": json.loads(meta.read_text())["secs"], "title": inline(v["title"])}
+        cur = vids.setdefault(v["lesson"], {}).get(v["section"])
+        if cur:
+            cur["spot"] = sp
+        else:
+            vids[v["lesson"]][v["section"]] = dict(sp, voices={}, only="spot")
     for t in C["tracks"]:
         tp = ROOT / "content/tracks" / f"{t['id']}.json"
         T = json.loads(tp.read_text()) if tp.exists() and not validate.check_track(t["id"]).errors else {}
@@ -255,7 +277,7 @@ def page(course, mode, data=None):
 CORE = {"id", "track", "n", "title", "ready", "minutes", "goal", "quiz", "cards", "terms", "vid"}
 
 
-SKIP_KEYS = {"svg", "src", "url", "poster", "vtt", "voices", "sim", "secs", "lang", "answer", "from", "id", "track", "n", "ready", "minutes"}
+SKIP_KEYS = {"svg", "phone", "spot", "src", "url", "poster", "vtt", "voices", "sim", "secs", "lang", "answer", "from", "id", "track", "n", "ready", "minutes"}
 
 
 def plain(x):
