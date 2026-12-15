@@ -34,6 +34,7 @@ const page = (theme) => `<!doctype html><html data-theme="${theme}" style="--fon
     await p.setContent(page(theme));
     await p.addScriptTag({ path: path.join(ROOT, "site/kit/characters.js") });
     await p.addScriptTag({ path: path.join(ROOT, "site/kit/origin.js") });
+    await p.addScriptTag({ path: path.join(ROOT, "site/kit/things.js") });   // O.things: the objects from real life
     await p.evaluate(async () => { await Promise.all([400, 500, 600, 700].map((w) => document.fonts.load(`${w} 13px Inter`))); await document.fonts.ready; });
     const got = await p.evaluate(({ src, id }) => {
       const figures = {}, O = window.Origin;
