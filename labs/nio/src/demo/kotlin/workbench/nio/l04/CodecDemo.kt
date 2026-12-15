@@ -35,7 +35,7 @@ private class CodecStamper : SimpleChannelInboundHandler<CodecFrame>() {
     }
 }
 
-fun main() {
+fun main(args: Array<String>) {
     val encoder = EmbeddedChannel(CodecFrameEncoder())
     encoder.writeOutbound(CodecFrame(1, "note-1"), CodecFrame(7, "parcel-1"))
     val wire = Unpooled.buffer()
@@ -49,7 +49,8 @@ fun main() {
     val ch = EmbeddedChannel(LengthFieldBasedFrameDecoder(1024, 0, 4, 0, 4),
         CodecFrameDecoder(), CodecFrameEncoder(), CodecStamper())
     var from = 0
-    for (to in listOf(3, 9, 14, wire.readableBytes())) {   // inside the length, inside body 1, across the boundary, the rest
+    val cuts = (if (args.isNotEmpty()) args.map { it.toInt() } else listOf(3, 9, 14)) + wire.readableBytes()
+    for (to in cuts) {                                      // default: in the length, in body 1, across the two letters
         ch.writeInbound(wire.retainedSlice(from, to - from))
         val replies = buildList {
             while (true) {

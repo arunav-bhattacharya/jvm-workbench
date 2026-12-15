@@ -2,6 +2,7 @@ package workbench.nio.l03;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
+import io.netty.channel.ChannelHandler;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
 import io.netty.channel.ChannelOutboundHandlerAdapter;
@@ -16,7 +17,10 @@ import java.util.List;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 
-/** Feeds bytes into a pipeline in fragments and prints what each stage sees, inbound and outbound. */
+/**
+ * Feeds bytes into a pipeline in fragments and prints what each handler sees, inbound and outbound.
+ * Args: [moved], to put the outbound tap after the encoder.
+ */
 public class PipelineDemo {
     static String describe(Object msg) {
         String text = msg instanceof ByteBuf b ? b.toString(UTF_8) : msg.toString();
@@ -25,28 +29,32 @@ public class PipelineDemo {
     }
 
     public static void main(String[] args) {
-        EmbeddedChannel ch = new EmbeddedChannel(
-                new LineBasedFrameDecoder(64),                       // inbound: bytes -> one ByteBuf per line
-                new ChannelInboundHandlerAdapter() {                 // inbound tap
-                    @Override public void channelRead(ChannelHandlerContext ctx, Object msg) {
-                        System.out.println("   in,  after framing : " + describe(msg));
-                        ctx.fireChannelRead(msg);                    // pass it on (ownership moves with it)
-                    }
-                },
-                new StringDecoder(UTF_8),                            // inbound: ByteBuf -> String
-                new ChannelOutboundHandlerAdapter() {                // outbound tap, nearer the head than the encoder
-                    @Override public void write(ChannelHandlerContext ctx, Object msg, ChannelPromise promise) {
-                        System.out.println("   out, to the wire   : " + describe(msg));
-                        ctx.write(msg, promise);
-                    }
-                },
-                new StringEncoder(UTF_8),                            // outbound: String -> ByteBuf
-                new SimpleChannelInboundHandler<String>() {          // business logic, last
-                    @Override protected void channelRead0(ChannelHandlerContext ctx, String line) {
-                        System.out.println("   in,  business sees : String \"" + line + "\"");
-                        ctx.writeAndFlush(line.toUpperCase() + "\n");   // travels toward the head
-                    }
-                });
+        ChannelHandler framer = new LineBasedFrameDecoder(64);               // inbound: bytes -> one ByteBuf per line
+        ChannelHandler inTap = new ChannelInboundHandlerAdapter() {          // inbound tap
+            @Override public void channelRead(ChannelHandlerContext ctx, Object msg) {
+                System.out.println("   in,  after framing : " + describe(msg));
+                ctx.fireChannelRead(msg);                                    // pass it on (ownership moves with it)
+            }
+        };
+        ChannelHandler decoder = new StringDecoder(UTF_8);                   // inbound: ByteBuf -> String
+        ChannelHandler outTap = new ChannelOutboundHandlerAdapter() {        // outbound tap
+            @Override public void write(ChannelHandlerContext ctx, Object msg, ChannelPromise promise) {
+                System.out.println("   out, the tap sees  : " + describe(msg));
+                ctx.write(msg, promise);
+            }
+        };
+        ChannelHandler encoder = new StringEncoder(UTF_8);                   // outbound: String -> ByteBuf
+        ChannelHandler business = new SimpleChannelInboundHandler<String>() { // business logic, last
+            @Override protected void channelRead0(ChannelHandlerContext ctx, String line) {
+                System.out.println("   in,  business sees : String \"" + line + "\"");
+                ctx.writeAndFlush(line.toUpperCase() + "\n");                // goes toward the head
+            }
+        };
+        boolean moved = args.length > 0 && args[0].equals("moved");          // "moved": the tap comes after the encoder
+        EmbeddedChannel ch = moved
+                ? new EmbeddedChannel(framer, inTap, decoder, encoder, outTap, business)
+                : new EmbeddedChannel(framer, inTap, decoder, outTap, encoder, business);
+        System.out.println("order of addLast: framer, tap, decoder, " + (moved ? "encoder, tap" : "tap, encoder") + ", business");
 
         for (String fragment : List.of("hel", "lo\nwor", "ld\n")) {
             System.out.println("writeInbound(\"" + fragment.replace("\n", "\\n") + "\")");

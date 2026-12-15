@@ -6,14 +6,19 @@ import io.netty.buffer.ByteBufUtil;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
 import io.netty.channel.embedded.EmbeddedChannel;
+import io.netty.util.ReferenceCountUtil;
 import io.netty.util.ResourceLeakDetector;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-/** A handler drops every message without releasing it. PARANOID leak detection reports it. */
+/**
+ * A handler drops every message and does not release it. PARANOID leak detection reports it.
+ * Args: [fixed], to release each message in the handler.
+ */
 public class LeakDemo {
     public static void main(String[] args) throws Exception {
+        boolean fixed = args.length > 0 && args[0].equals("fixed");
         ResourceLeakDetector.setLevel(ResourceLeakDetector.Level.PARANOID);   // track every buffer
         List<String> leaks = new CopyOnWriteArrayList<>();
         ByteBufUtil.setLeakListener((type, records) -> leaks.add(type));
@@ -21,7 +26,8 @@ public class LeakDemo {
         EmbeddedChannel ch = new EmbeddedChannel(new ChannelInboundHandlerAdapter() {
             @Override
             public void channelRead(ChannelHandlerContext ctx, Object msg) {
-                // BUG: neither released nor passed on with ctx.fireChannelRead(msg)
+                if (fixed) ReferenceCountUtil.release(msg);
+                // BUG with no "fixed": neither released nor passed on with ctx.fireChannelRead(msg)
             }
         });
         for (int i = 0; i < 10; i++) {
@@ -39,6 +45,6 @@ public class LeakDemo {
             ByteBufAllocator.DEFAULT.buffer(8).release();
         }
         Thread.sleep(100);
-        System.out.println("10 buffers leaked; the listener saw " + leaks.size() + " report(s): " + leaks);
+        System.out.println((fixed ? "10 buffers released" : "10 buffers leaked") + "; the listener saw " + leaks.size() + " report(s): " + leaks);
     }
 }

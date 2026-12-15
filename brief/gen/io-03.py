@@ -1,66 +1,36 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
+"""Lesson io-03, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/io-03.py
+
+Each number in this lesson comes from a run on the test Mac (Apple M2 Max, 12 cores, macOS 27.0.1,
+OpenJDK 25.0.5, Netty 4.2.20.Final). The runs are listed in brief/retrofit/io-03.md.
+"""
+import json, pathlib, sys
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, figure
+
 lab = "labs/nio/src"
 P = "java/workbench/nio/l03"
 K = "kotlin/workbench/nio/l03"
 read = lambda p: (ROOT / p).read_text()
+demo = lambda name: f"./gradlew :nio:demo -Pmain=workbench.nio.l03.{name}"
+def kt(name):
+    """The Kotlin twin of a Java demo: Foo.kt with a top-level main, class FooKt."""
+    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{K}/{name}.kt"),
+            "run": demo(f"{name}Kt"), "file": f"{lab}/demo/{K}/{name}.kt"}
+def jv(name):
+    return {"lang": "java", "title": f"{name}.java", "src": read(f"{lab}/demo/{P}/{name}.java"),
+            "run": demo(name), "file": f"{lab}/demo/{P}/{name}.java", "alt": kt(name)}
+def pair(java, kotlin):
+    """A Java fence and its Kotlin twin, side by side, as the validator expects."""
+    return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+def has(name, ext, *lines):
+    """Stop when a line that the text shows is not in the demo file."""
+    src = read(f"{lab}/demo/{P if ext == 'java' else K}/{name}.{ext}")
+    for line in lines:
+        assert line in src, (name, line)
 
-boxes = [  # x, width, class, line1, line2
-    (24, 60, "box", "head", "socket"),
-    (100, 116, "box-a", "frame lines", "inbound"),
-    (232, 116, "box-a", "decode UTF-8", "inbound"),
-    (364, 116, "box-b", "encode UTF-8", "outbound"),
-    (496, 116, "box-a", "QuoteHandler", "inbound"),
-    (628, 60, "box", "tail", ""),
-]
-parts = []
-for x, w, cls, l1, l2 in boxes:
-    parts.append(f'<rect class="{cls}" x="{x}" y="88" width="{w}" height="52" rx="8"/>')
-    parts.append(f'<text class="t-s" x="{x + w // 2}" y="{110 if l2 else 119}" text-anchor="middle">{l1}</text>')
-    if l2:
-        parts.append(f'<text class="t-s t-m" x="{x + w // 2}" y="128" text-anchor="middle">{l2}</text>')
-FIG = (
-    '<svg viewBox="0 0 712 262" role="img" aria-label="A Netty pipeline from head to tail: frame decoder, string decoder, '
-    'string encoder and the business handler. Inbound reads flow from head to tail, writes flow from the handler back to the head, '
-    'and one event-loop thread runs all of it">'
-    '<text class="t-s t-a" x="356" y="40" text-anchor="middle">inbound: bytes in, channelRead flows head to tail</text>'
-    '<line class="ln-a" x1="54" y1="56" x2="654" y2="56" marker-end="url(#arr)"/>'
-    + "".join(parts)
-    + '<line class="ln" x1="554" y1="176" x2="58" y2="176" marker-end="url(#arr)"/>'
-    '<text class="t-s t-b" x="306" y="198" text-anchor="middle">outbound: ctx.writeAndFlush flows toward the head, through the encoder</text>'
-    '<rect class="box-dim" x="24" y="216" width="664" height="32" rx="8"/>'
-    '<text class="t-s" x="356" y="237" text-anchor="middle">one event-loop thread runs every handler of this channel, one event at a time</text>'
-    '</svg>'
-)
-
-# ---------------------------------------------------------------- opening
-OPENING = """Our post office has outgrown its single clerk, so it hires a team. Each clerk gets a row of boxes in the wall and keeps it for good. Letters from those boxes pass along a line of stations: one cuts the stream of pages into whole letters, one reads the handwriting, one writes the answer. Replies travel back through a packing station. One house rule matters more than the rest: a clerk never stops to make a phone call, because every box in the row waits while the clerk is on the phone.
-
-That post office is Netty, a Java library for network servers and clients, and the base under Vert.x (lesson 5) and many other tools. It's the select loop from NIO: buffers, channels and selectors, written once and written well. The trap is that it makes waiting look harmless. A handler that waits "only a few milliseconds" passes its tests, then stalls hundreds of connections at once.
-
-In this lesson, we'll start a Netty server, see which thread serves each connection, follow a line through the pipeline, and break the house rule on purpose. Before we start, make a guess, and keep it in mind."""
-
-TABLE = """| Our loop in lesson 2 | Netty | What it fixes |
-|---|---|---|
-| one thread running `select()` | `EventLoop`, several in an `EventLoopGroup` | one loop per core instead of one per server |
-| the `Conn` card on each key | `Channel` and its `ChannelPipeline` of handlers | per-connection state and logic in small pieces |
-| `flip()` and `compact()` by hand | `ByteBuf`, with separate read and write indexes | no mode to get wrong (lesson 4) |
-| pending bytes and arming `OP_WRITE` | the channel's outbound buffer | Netty sets and clears `OP_WRITE` for you |
-| dropping `OP_READ` when full | auto-read and writability | backpressure as a setting (lesson 4) |
-| nothing: only the loop could touch its keys | a task queue on every loop | any thread can hand the loop work safely |"""
-
-# ---------------------------------------------------------------- section 0
-S0 = """Netty keeps the shape of the select loop we wrote by hand. Each piece from the last lesson has a Netty name, and each one fixes something we had to get right ourselves:
-
-""" + TABLE + """
-
-A few names first. A **channel** is Netty's object for one connection, with its socket (its end of the network connection) and its handlers. A **handler** is a small object that reacts to that connection's events, such as "a message arrived". An **event loop** is one thread that runs a selector (the JDK object from lesson 2 that reports which connections are ready) over many channels, plus a queue of tasks that other threads can hand it. It's the clerk, the row of boxes, and the clerk's in-tray. An **event loop group** is the team of clerks.
-
-Our running example in this lesson is the post office's price desk. A client sends a line describing a letter or a parcel, and the server answers with a line of its own. In Netty 4.2 you build each group by naming its **IO handler**, the part that talks to the operating system:
-
-```java
-EventLoopGroup boss = new MultiThreadIoEventLoopGroup(1, NioIoHandler.newFactory());   // accepts connections
-EventLoopGroup workers = new MultiThreadIoEventLoopGroup(NioIoHandler.newFactory());  // serves them
+BOOT_J = """EventLoopGroup boss = new MultiThreadIoEventLoopGroup(1, NioIoHandler.newFactory());     // accepts
+EventLoopGroup workers = new MultiThreadIoEventLoopGroup(2, NioIoHandler.newFactory());  // serves
 Channel server = new ServerBootstrap()
         .group(boss, workers)
         .channel(NioServerSocketChannel.class)
@@ -71,12 +41,9 @@ Channel server = new ServerBootstrap()
                         new StringEncoder(UTF_8), new QuoteHandler());
             }
         })
-        .bind(8080).sync().channel();
-```
-
-```kotlin
-val boss = MultiThreadIoEventLoopGroup(1, NioIoHandler.newFactory())     // accepts connections
-val workers = MultiThreadIoEventLoopGroup(NioIoHandler.newFactory())    // serves them
+        .bind(8080).sync().channel();"""
+BOOT_K = """val boss = MultiThreadIoEventLoopGroup(1, NioIoHandler.newFactory())      // accepts
+val workers = MultiThreadIoEventLoopGroup(2, NioIoHandler.newFactory())   // serves
 val server = ServerBootstrap()
     .group(boss, workers)
     .channel(NioServerSocketChannel::class.java)
@@ -86,232 +53,396 @@ val server = ServerBootstrap()
                 StringEncoder(UTF_8), QuoteHandler())
         }
     })
-    .bind(8080).sync().channel()
-```
+    .bind(8080).sync().channel()"""
 
-The boss group only accepts connections and hands each one to a worker loop, so one boss thread is plenty for one port. `ServerBootstrap`, Netty's helper for starting a server, wires the rest: which groups, which kind of channel, and a `ChannelInitializer` that sets up the stations for each new connection. We'll walk those stations in the next section.
+# ------------------------------------------------------------------ part 1
+has("EventLoopDemo", "java", "EventLoopGroup boss = new MultiThreadIoEventLoopGroup(1, NioIoHandler.newFactory());",
+    ".group(boss, workers)", ".channel(NioServerSocketChannel.class)")
+has("EventLoopDemo", "kt", "val boss = MultiThreadIoEventLoopGroup(1, NioIoHandler.newFactory())", ".group(boss, workers)")
+S0 = f"""Give each connection to one event loop, and expect only that one thread in its handlers. Netty is a Java library for network servers and clients. It keeps the select loop of `java.nio` and gives each piece a name:
 
-If you learned Netty 4.1, you wrote `new NioEventLoopGroup()`. Netty 4.2 deprecated it, along with its epoll and kqueue cousins. Ask the compiler (`javac -Xlint:deprecation`), and it says so without hesitation: `warning: [deprecation] NioEventLoopGroup in io.netty.channel.nio has been deprecated`. The replacement is always `MultiThreadIoEventLoopGroup` plus a factory: `NioIoHandler`, `EpollIoHandler`, `KQueueIoHandler` or `IoUringIoHandler`. The bootstrap still names the matching channel class.
+- An event loop (`EventLoop`) is one thread with a selector and a queue of tasks.
+- An event loop group (`EventLoopGroup`) is a set of event loops.
+- A channel (`Channel`) is the object for one connection.
+- A handler is a small object that reacts to the events of one channel.
+- A `ByteBuf` is the buffer of Netty. It has an index for reads and an index for writes, so it needs no `flip()`.
 
-Small servers often pass one group to `.group(group)`, so the same loops accept and serve. The lab does that, with a single loop, so you can watch a blocked loop clearly.
+In Netty 4.2, you make a group from an IO handler factory. The IO handler is the part of a loop that talks to the operating system.
 
-Without a thread count, a group gets two loops per core. `EventLoopDemo`, in the Try it below, prints 8 on a 4-core machine. Then it connects four clients, one after another, to a group of two worker loops. One run printed (the `bytes from` lines left out):
+{pair(BOOT_J, BOOT_K)}
 
-```text
-default loop count: 8 (availableProcessors=4)
-client port 46484 registered on multiThreadIoEventLoopGroup-4-1, inEventLoop=true
-client port 46488 registered on multiThreadIoEventLoopGroup-4-2, inEventLoop=true
-client port 46490 registered on multiThreadIoEventLoopGroup-4-1, inEventLoop=true
-client port 46498 registered on multiThreadIoEventLoopGroup-4-2, inEventLoop=true
-```
+The group `boss` only accepts connections, and the group `workers` serves them. `ServerBootstrap` connects the groups, the channel class and a `ChannelInitializer`. The initializer adds the handlers of each new connection. A small server can pass one group to `.group(group)`. Then the same loops accept and serve, as in the lab.
 
-Each new connection is registered with one loop, in turn, and stays there for life. That lifelong seat is why Netty handlers rarely need locks: every event for a channel runs on its loop's one thread, one after another. It's also why one slow handler hurts. Every other channel on that loop waits behind it, like every box in a row waiting for its one clerk.
-
-**A channel belongs to one event loop for life. Its handlers never run at once, and they share the loop's one thread.**
-
-A clerk with a row of boxes still needs a way to handle each letter. That's the pipeline."""
-
-# ---------------------------------------------------------------- section 1
-S1 = """Every channel has a `ChannelPipeline`: a list of handlers between a head, next to the socket, and a tail. It's the line of stations each letter passes. Two kinds of traffic move along it, in opposite directions.
-
-Each handler gets a `ChannelHandlerContext`, usually called `ctx`. It's the handler's own place on the line, with methods to pass an event to the next station or to start a write from there.
-
-**Inbound** events start at the head and move toward the tail. The main ones are `channelActive` when the connection opens, `channelRead` for each message, `channelReadComplete` after a batch of reads, and `exceptionCaught` when something fails. Inbound handlers change the message on its way. At the price desk, `LineBasedFrameDecoder` turns the stream of bytes into one `ByteBuf` (Netty's buffer, lesson 4) per line, and `StringDecoder` turns that into a `String`. The last handler only ever sees whole lines.
-
-**Outbound** operations go the other way. `write`, `flush` and `close` start where you call them and move toward the head. `StringEncoder` sits on that path and turns your `String` back into bytes. So the order of `addLast` is the order inbound events see the handlers, and the reverse of the order writes see them.
-
-One detail decides which handlers a write passes. `ctx.writeAndFlush(msg)` starts at the current handler and goes toward the head, skipping everything after it. `ctx.channel().writeAndFlush(msg)` starts at the tail and passes every outbound handler. Inside a handler, use `ctx` unless you really want the whole line.
-
-`PipelineDemo` puts taps between the stations, handlers that print whatever passes, and feeds two lines in three pieces. Its last handler is the shout-back desk: it answers each line in upper case.
+`EventLoopDemo` connects four clients, one after the other, to two worker loops. On the test Mac, it printed these lines (the lines with `bytes from` are left out):
 
 ```text
+default loop count: 24 (availableProcessors=12)
+client port 56174 registered on multiThreadIoEventLoopGroup-4-1, inEventLoop=true
+client port 56175 registered on multiThreadIoEventLoopGroup-4-2, inEventLoop=true
+client port 56176 registered on multiThreadIoEventLoopGroup-4-1, inEventLoop=true
+client port 56177 registered on multiThreadIoEventLoopGroup-4-2, inEventLoop=true
+```
+
+A group with no thread count gets two loops for each core: 24 on the 12 cores of the test Mac. The group gave the clients to its two loops in turn, and each client stayed on its loop. So the handlers of one channel never run at the same time, and they seldom need a lock.
+
+Next action: run the box below, and write the thread name of the third client before you look."""
+
+def lanes(wide):
+    label = ("Two event loops and four clients. Loop 4-1 owns client 1 and client 3. Loop 4-2 owns client 2 and client 4. "
+             "The third client went to the first loop again.")
+    if wide:
+        s = Svg(700, 124, label)
+        for r, (loop, a, b) in enumerate([("loop 4-1", "client 1", "client 3"), ("loop 4-2", "client 2", "client 4")]):
+            y = 8 + r * 60
+            s.card(85, y, 160, 46, loop, "sky", sub="one thread")
+            s.line(247, y + 23, 293, y + 23, "ln", head=True)
+            s.card(295, y, 150, 46, a, "stone", sub="port 5617" + a[-1:].translate(str.maketrans("12", "45")))
+            s.card(465, y, 150, 46, b, "acc" if b == "client 3" else "stone", sub="port 5617" + ("6" if b == "client 3" else "7"))
+        return s.svg()
+    s = Svg(340, 196, label)
+    for r, (loop, a, b) in enumerate([("loop 4-1", "client 1", "client 3"), ("loop 4-2", "client 2", "client 4")]):
+        y = 6 + r * 98
+        s.card(90, y, 160, 38, loop, "sky")
+        s.line(170, y + 40, 170, y + 50, "ln", head=True)
+        s.card(20, y + 52, 145, 38, a, "stone")
+        s.card(175, y + 52, 145, 38, b, "acc" if b == "client 3" else "stone")
+    return s.svg()
+
+FIG0 = figure("Two loops took four clients in turn, and each client stayed on its loop",
+              "The channels of `EventLoopDemo`, by the event loop that owns them. The clients connected in the sequence 1, 2, 3, 4.",
+              lanes(True), lanes(False),
+              "From the output of `EventLoopDemo` on the test Mac, the same in three runs. The third client went to the first loop again.")
+
+# ------------------------------------------------------------------ part 2 (the video is on this part)
+S1 = """Add the handlers in the order that a read passes them, and expect a write to pass them in the opposite order. Each channel has a `ChannelPipeline`: a list of handlers between a head, next to the socket, and a tail.
+
+Two kinds of traffic move through the list:
+
+- Inbound events start at the head and go toward the tail. Examples are `channelActive`, `channelRead` and `exceptionCaught`.
+- Outbound operations (`write`, `flush`, `close`) start where you call them and go toward the head.
+
+Each handler gets a `ChannelHandlerContext`, in short `ctx`. It is the place of the handler in the list. With `ctx`, a handler passes an event to the next handler or starts a write.
+
+The price desk of this lesson answers each line of text with one line. Its pipeline has four handlers:
+
+1. `LineBasedFrameDecoder` cuts the bytes into one `ByteBuf` for each line.
+2. `StringDecoder` changes that `ByteBuf` to a `String`.
+3. `StringEncoder` changes an outbound `String` to bytes.
+4. The business handler makes the answer.
+
+`PipelineDemo` puts two taps in this pipeline. A tap is a handler that prints each message that passes. The demo sends two lines in three pieces, and its business handler answers in upper case. On the test Mac, it printed:
+
+```text
+order of addLast: framer, tap, decoder, tap, encoder, business
 writeInbound("hel")
 writeInbound("lo\\nwor")
    in,  after framing : ByteBuf "hello"
    in,  business sees : String "hello"
-   out, to the wire   : ByteBuf "HELLO\\n"
+   out, the tap sees  : ByteBuf "HELLO\\n"
 writeInbound("ld\\n")
-   ...
-100-byte line -> TooLongFrameException: frame length (100) exceeds the allowed maximum (64)
-finish() = false
+   in,  after framing : ByteBuf "world"
+   in,  business sees : String "world"
+   out, the tap sees  : ByteBuf "WORLD\\n"
 ```
 
-The first piece produced nothing. The decoder kept the bytes and waited for the end of the line: last lesson's framing problem, solved once on the line. The 64-byte limit matters as much. Without it, a client that never sends a newline makes the decoder keep its bytes forever. With it, the 100-byte line fails at once.
+The first piece gave no output: the frame decoder kept `hel` and waited for the end of the line. The business handler got only complete lines, as `String` objects. Its answer went back toward the head and passed the encoder first, so the tap near the head saw bytes.
 
-Here the post office picture breaks. On a real sorting line, each station has its own worker, and they all work at the same time. In Netty, one clerk carries each letter through every station, start to finish, before picking up the next. That's exactly why one slow station stops the whole row.
+The post office picture breaks here. A real sorting line has one worker at each station. In Netty, one thread takes a message through all the handlers before it takes the next message.
 
-The demo runs on an `EmbeddedChannel`, a channel with no socket and no real event loop. `writeInbound` pushes bytes in at the head, `readOutbound` returns what reached the head on the way out, and `finish()` says whether anything was left over. It's the fastest way to test a handler, and this lesson's lab uses it.
+Next action: run the box below with the argument `moved`, and write what the tap prints before you look."""
 
-**Reads flow from head to tail, and writes flow from where you start them toward the head. The order of `addLast` decides what each handler sees.**
+def pipe(wide):
+    label = ("A pipeline of five boxes from the head to the business handler: head at the socket, frame decoder, string decoder, "
+             "string encoder, business handler. An arrow for inbound reads goes from the head to the business handler. "
+             "An arrow for outbound writes goes from the business handler back to the head, through the encoder.")
+    boxes = [("head", "socket", "stone"), ("framing", "in: one line", "sky"), ("decoder", "in: a String", "sky"),
+             ("encoder", "out: bytes", "acc"), ("business", "the answer", "sky")]
+    if wide:
+        s = Svg(700, 150, label)
+        w, gap = 132, 10
+        s.text(350, 16, "inbound: a read goes from the head to the tail", "cap sm mute")
+        s.line(40, 28, 660, 28, "ln", head=True)
+        for i, (t, sub, hue) in enumerate(boxes):
+            s.card(i * (w + gap), 44, w, 50, t, hue, sub=sub)
+        s.line(660, 112, 40, 112, "ln", head=True)
+        s.text(350, 136, "outbound: a write goes back to the head", "cap sm mute")
+        return s.svg()
+    s = Svg(340, 5 * 50 + 4 * 10 + 30, label)
+    s.text(42, 14, "in", "cap sm mute")
+    s.text(298, 14, "out", "cap sm mute")
+    for i, (t, sub, hue) in enumerate(boxes):
+        s.card(85, 24 + i * 60, 170, 50, t, hue, sub=sub)
+    s.line(42, 26, 42, 310, "ln", head=True)
+    s.line(298, 310, 298, 26, "ln", head=True)
+    return s.svg()
 
-Every one of those stations runs on the clerk's one thread. So what happens when a station has to wait?"""
+FIG1 = figure("A read goes from the head to the tail, and a write goes back through the encoder",
+              "The pipeline of the price desk, in the order of `addLast`. The upper arrow is a line that arrives. The lower arrow is the answer.",
+              pipe(True), pipe(False),
+              "In `PipelineDemo` on the test Mac, the business handler saw `String \"hello\"`, and a tap between the head and the encoder saw `ByteBuf \"HELLO\\n\"`.")
 
-# ---------------------------------------------------------------- section 2
-S2 = """Handlers run on the event loop's thread. A handler that sleeps, waits for a lock, or calls a database the blocking way holds that thread, and every other channel on the loop waits with it. That's the **golden rule** of event loops: never block the loop. In the post office, it's the clerk who stops to phone the back office about a price while the whole row of boxes fills up.
+# ------------------------------------------------------------------ part 3
+has("WriteStartDemo", "java", "ctx.channel().writeAndFlush(reply) : ctx.writeAndFlush(reply)")
+has("WriteStartDemo", "kt", "ctx.channel().writeAndFlush(reply) else ctx.writeAndFlush(reply)")
+S2 = """Use `ctx.writeAndFlush` in a handler, and know which handlers that write skips. A write from `ctx` starts at the current handler and goes toward the head. A write from `ctx.channel()` starts at the tail and passes each outbound handler.
 
-`BlockingLoopDemo` breaks the rule on purpose, with one event loop and two clients. Client A asks for `SLOW`, which sleeps 1 s to stand in for a slow call. Client B asks for `FAST` 50 ms later. FAST needs no work, so it should come back in a few milliseconds. One run on a busy 4-core machine printed:
+`WriteStartDemo` shows the difference. Its pipeline has a tap near the head, the encoder, the business handler, and a logger after the business handler. On the test Mac, it printed:
+
+```text
+ctx.writeAndFlush            passed: [tap near the head (ByteBuf)]
+ctx.channel().writeAndFlush  passed: [logger after the handler (String), tap near the head (ByteBuf)]
+```
+
+The write from `ctx` never arrived at the logger, because the logger is on the tail side of the business handler. So put a handler that must see each write nearer the head than the handlers that write.
+
+The same rule can make a write fail. The second half of the demo adds `StringEncoder` after the business handler, on a real socket:
+
+```text
+StringEncoder added after the business handler, on a socket:
+   ctx.writeAndFlush            failed, UnsupportedOperationException: unsupported message type: String (expected: ByteBuf, FileRegion)
+   ctx.channel().writeAndFlush  sent, the client read "HELLO"
+```
+
+The write from `ctx` did not pass the encoder, so a `String` arrived at the head. The head of a socket channel accepts only bytes. The client got nothing.
+
+Where does the error show? The demo found it in the future that `writeAndFlush` returns, because it added a listener there. The handler itself continued with no exception.
+
+Why not use `ctx.channel()` each time? A write from `ctx` does not go through the handlers on the tail side, so it does less work. Use `ctx.channel()` when a handler nearer the tail must see the write.
+
+Next action: run the box below, and name the handlers that each write passes before you look."""
+
+def paths(wide):
+    label = ("Two writes from the business handler, across four handlers: tap near the head, encoder, business handler, logger. "
+             "The write from ctx passes the encoder and the tap, and it skips the logger. "
+             "The write from ctx.channel passes the logger, the encoder and the tap.")
+    heads = ("tap", "encoder", "business", "logger")
+    rows = [("ctx.writeAndFlush", ("passes", "passes", "starts", "skipped")),
+            ("ctx.channel().writeAndFlush", ("passes", "passes", "inbound", "passes"))]
+    hue = {"passes": "mint", "starts": "sky", "skipped": "acc", "inbound": "stone"}
+    if wide:
+        s = Svg(700, 124, label)
+        x0, w, gap = 250, 104, 8
+        for i, h in enumerate(heads):
+            s.text(x0 + i * (w + gap) + w / 2, 16, h, "cap sm mute")
+        for r, (name, cells) in enumerate(rows):
+            y = 28 + r * 52
+            s.text(10, y + 25, name, "lbl", "start")
+            for i, c in enumerate(cells):
+                s.card(x0 + i * (w + gap), y, w, 40, c, hue[c])
+        return s.svg()
+    s = Svg(340, 196, label)
+    x0, w, gap = 5, 78, 6
+    for r, (name, cells) in enumerate(rows):
+        y = 6 + r * 94
+        s.text(10, y + 12, name, "lbl", "start")
+        for i, h in enumerate(heads):
+            s.text(x0 + i * (w + gap) + w / 2, y + 32, h, "cap sm mute")
+        for i, c in enumerate(cells):
+            s.card(x0 + i * (w + gap), y + 40, w, 38, c, hue[c])
+    return s.svg()
+
+FIG2 = figure("A write from ctx skipped the logger, and a write from the channel passed it",
+              "The handlers that each write passed in `WriteStartDemo`. The columns are in the order of `addLast`, with the head on the left.",
+              paths(True), paths(False),
+              "From the first two lines of `WriteStartDemo` on the test Mac. The logger is on the tail side of the business handler. The business handler is an inbound handler, so no write passes through it.")
+
+# ------------------------------------------------------------------ part 4
+has("FrameLimitDemo", "java", "int held() { return actualReadableBytes(); }")
+has("FrameLimitDemo", "kt", "fun held(): Int = actualReadableBytes()")
+S3 = """Test a pipeline on an `EmbeddedChannel`, and give each frame decoder a limit. An `EmbeddedChannel` is a channel with no socket and no thread of its own. It has three methods for a test:
+
+- `writeInbound` puts a message in at the head.
+- `readOutbound` returns a message that arrived at the head on its way out.
+- `finish()` tells if a message is left.
+
+`PipelineDemo` runs on such a channel, and so do two of the lab tests. `FrameLimitDemo` tests the line pipeline of the price desk in the same way. On the test Mac, it printed:
+
+```text
+2 lines in 1 write             -> 2 replies
+a line of 100 bytes, limit 64  -> TooLongFrameException: frame length (100) exceeds the allowed maximum (64)
+replies after the long line    -> 0, finish() = false
+1,000,000 bytes, no newline, limit        64 -> the decoder holds 0 bytes, 0 exceptions
+   then a newline -> TooLongFrameException: frame length (1000000) exceeds the allowed maximum (64)
+1,000,000 bytes, no newline, limit 2,000,000 -> the decoder holds 1,000,000 bytes, 0 exceptions
+   then a newline -> 1 reply
+```
+
+Read three results:
+
+- Two lines in one write gave two replies. The decoder makes one frame for each line, not one for each read.
+- A line of 100 bytes failed, because `LineBasedFrameDecoder(64)` accepts 64 bytes at the most.
+- A client sent 1,000,000 bytes with no newline. With the limit of 64, the decoder held 0 bytes. With the limit of 2,000,000, it held all the bytes.
+
+The last result is the reason for the limit. A frame decoder keeps the bytes of a frame that is not complete. With no useful limit, one client that never sends a newline fills the memory of the server. With the limit, the decoder discards the bytes, and it reports the error when the line ends.
+
+Next action: run the box below, and write the number of replies for two lines in one write before you look."""
+
+rows3 = [("Limit 64", 0, "0 bytes", "mint"), ("Limit 2,000,000", 1_000_000, "1,000,000 bytes", "sky")]
+aria3 = ("Bars: bytes that the line decoder holds after a client sent 1,000,000 bytes with no newline. "
+         "With a limit of 64 bytes: 0. With a limit of 2,000,000 bytes: 1,000,000.")
+FIG3 = figure("With a limit of 64 bytes, the decoder held 0 of 1,000,000 bytes that had no newline",
+              "Bytes in the buffer of `LineBasedFrameDecoder` after a client sent 1,000,000 bytes and no newline.",
+              bars(rows3, 1_000_000, aria3, accent=1), bars(rows3, 1_000_000, aria3, accent=1, wide=False),
+              "`FrameLimitDemo` on the test Mac, the same in two runs and in the Kotlin run. With the limit of 64, the error came when the newline arrived.")
+
+# ------------------------------------------------------------------ part 5
+has("BlockingLoopDemo", "java", 'if (line.equals("SLOW")) Thread.sleep(1_000);', "blockingPool.execute(() -> {", 'ctx.writeAndFlush(reply + "\\n");')
+S4 = """Never wait in a handler. A handler runs on the thread of its event loop, and that thread serves each channel of the loop. A sleep, a lock or a blocking database call in one handler stops them all.
+
+`BlockingLoopDemo` breaks this rule on purpose. It has one event loop and two clients. Client A sends `SLOW`, and the handler sleeps 1 s for it, in the place of a slow call. Client B sends `FAST` 50 ms later, and `FAST` needs no work. On the test Mac, one run printed:
 
 ```text
 [blocking in the handler]
-   event-loop lag probe: 995 ms
-   FAST reply after 996 ms: FAST on multiThreadIoEventLoopGroup-2-1
+   event-loop lag probe: 984 ms
+   FAST reply after 985 ms: FAST on multiThreadIoEventLoopGroup-2-1
+   SLOW reply: SLOW on multiThreadIoEventLoopGroup-2-1
 [dispatch to the back office]
    event-loop lag probe: 0 ms
-   FAST reply after 3 ms: FAST on back-office
+   FAST reply after 1 ms: FAST on back-office
+   SLOW reply: SLOW on back-office
 ```
 
-With the handler blocking, FAST took 996 ms: it waited for the clerk to hang up. With the slow part handed off, it took 3 ms.
+In the first half, `FAST` waited 985 ms for a reply that needs no work. The loop thread was in the sleep for client A. In the second half, a pool with the name `back-office` did the sleep, and `FAST` got its reply after 1 ms. In four runs, the first time was 975 to 986 ms, and the second time was 1 to 2 ms.
 
-The **lag probe** in that output is a trick worth keeping. Slip an empty task into the loop's in-tray and time how long it waits to run. On a healthy loop, it's close to 0.
+Keep the lag probe as a tool. Give the loop an empty task, and measure the time until the task runs. On a free loop, the time is near 0 ms. Here it was 984 ms.
 
-Netty 4.1 offered a shortcut: `pipeline.addLast(executorGroup, "name", handler)` ran one handler on a separate group of threads. Netty 4.2 deprecated those versions of `addLast`, and compiling the old call prints `warning: [deprecation] addLast(EventExecutorGroup,String,ChannelHandler) in ChannelPipeline has been deprecated`. The commit that did it (d64340b) says per-handler executors caused more problems than they solved, and that it's "much better to dispatch it manually".
+How many clients does one blocked handler stop? All the channels of its loop. A server with 24 loops and 2,400 connections has about 100 channels on each loop. This number is a calculation, not a run.
 
-Manual dispatch is three lines. Hand the slow part to a pool of your own, the back office, and write the reply from there:
+Next action: run the box below, and write the two reply times of `FAST` that you expect."""
 
-```java
-@Override
+rows4 = [("Sleep in the handler", 985, "985 ms", "sky"), ("Sleep in a pool", 1, "1 ms", "mint")]
+aria4 = ("Bars: the time until the client got the reply to FAST while another client waited for SLOW on the same event loop. "
+         "With the sleep in the handler: 985 milliseconds. With the sleep in a pool: 1 millisecond.")
+FIG4 = figure("A sleep of 1 s in one handler made a second client wait 985 ms",
+              "The time for the reply to `FAST` in `BlockingLoopDemo`. A different client waits for `SLOW` on the same loop.",
+              bars(rows4, 985, aria4, accent=0), bars(rows4, 985, aria4, accent=0, wide=False),
+              "One run on the test Mac. In four runs, the first bar was 975 to 986 ms, and the second was 1 to 2 ms.")
+
+# ------------------------------------------------------------------ part 6
+has("HopBackDemo", "java", "ctx.executor().execute(() -> {", "served++;")
+has("HopBackDemo", "kt", "ctx.executor().execute {", "served++")
+S5 = f"""Give the slow call to a pool of your own, and write the reply from the pool thread. Netty 4.1 had a shortcut: `pipeline.addLast(executorGroup, name, handler)` ran one handler on other threads. Netty 4.2 deprecated it. The commit message says that it is much better to dispatch the work manually.
+
+{pair('''@Override
 protected void channelRead0(ChannelHandlerContext ctx, String line) {
-    backOffice.execute(() -> {                     // 1. leave the event loop
-        String quote = priceBook.lookup(line);     // 2. wait here: a database, a slow web service
-        ctx.writeAndFlush(quote + "\\n");           // 3. safe from any thread
+    blockingPool.execute(() -> {             // 1. leave the event loop
+        String reply = work(line);           // 2. wait here: a database, a slow service
+        ctx.writeAndFlush(reply + "\\n");     // 3. safe on a pool thread
     });
-}
-```
-
-```kotlin
-override fun channelRead0(ctx: ChannelHandlerContext, line: String) {
-    backOffice.execute {                           // 1. leave the event loop
-        val quote = priceBook.lookup(line)         // 2. wait here: a database, a slow web service
-        ctx.writeAndFlush("$quote\\n")              // 3. safe from any thread
+}''', '''override fun channelRead0(ctx: ChannelHandlerContext, line: String) {
+    blockingPool.execute {                   // 1. leave the event loop
+        val reply = work(line)               // 2. wait here: a database, a slow service
+        ctx.writeAndFlush("$reply\\n")        // 3. safe on a pool thread
     }
-}
+}''')}
+
+Why is step 3 safe on a pool thread? Each write asks `inEventLoop()`. On a different thread, Netty puts the write in the task queue of the loop of that channel. So the handlers still run on one thread.
+
+The state of the handler needs more care. `HopBackDemo` counts the requests of one connection in a field, `served`, with no lock. A pool of 4 threads does the work. In the version `pool`, the pool thread changes the field. In the version `hop-back`, the pool thread gives the change to the loop with `ctx.executor().execute(...)`. On the test Mac, one run printed:
+
+```text
+pool    : served = 99,350 after 100,000 requests (650 lost), 12,840 replies came after a later reply
+hop-back: served = 100,000 after 100,000 requests (0 lost), 624 replies came after a later reply
 ```
 
-Step 3 works because Netty asks `inEventLoop()`, "am I on this channel's loop?", on every write. Called from another thread, the write becomes a task in the channel's own in-tray, so the pipeline still runs on one thread. If code in the pool needs the handler's own fields, hop back first with `ctx.executor().execute(...)`, so that state stays with the clerk. Size the back office like any blocking pool: with Little's law and the limits of the service you call, from lesson 1, or with virtual threads.
+Four pool threads changed one field, and 650 counts were lost. In four runs, the version `pool` lost 650 to 1,848 counts, and the version `hop-back` lost 0. So do the wait in the pool, and change the state on the loop.
 
-**The event loop serves everyone, so it must never wait for anyone. Hand the waiting to another thread.**
+The two versions lost the order of the replies. Four threads finish in any sequence, so 624 to 12,840 replies came after a later reply. If the order is important, give each request a number. A second solution is one request in work for each connection.
 
-The threading rules are the heart of Netty, and 4.2 left them alone. A few other things did change."""
+Next action: run the box below, and write the lost counts that you expect for each version."""
 
-# ---------------------------------------------------------------- section 3
-S3 = """Netty 4.2 changed a few things that 4.1 code and older blog posts get wrong.
+def hop(wide):
+    label = ("Flow in three steps. Step 1, on the event loop: channelRead0 gives the request to the pool. Step 2, on a pool thread: "
+             "the slow lookup. Step 3, on the event loop again: the handler changes its state and writes the reply.")
+    boxes = [("event loop", "channelRead0", "sky"), ("pool thread", "the slow lookup", "stone"), ("event loop", "state, then write", "acc")]
+    if wide:
+        s = Svg(700, 66, label)
+        w, gap = 200, 50
+        for i, (t, sub, hue) in enumerate(boxes):
+            x = i * (w + gap)
+            s.card(x, 10, w, 46, t, hue, sub=sub)
+            if i < 2:
+                s.line(x + w + 2, 33, x + w + gap - 3, 33, "ln", head=True)
+        return s.svg()
+    s = Svg(340, 3 * 46 + 2 * 26 + 12, label)
+    for i, (t, sub, hue) in enumerate(boxes):
+        y = 6 + i * 72
+        s.card(70, y, 200, 46, t, hue, sub=sub)
+        if i < 2:
+            s.line(170, y + 48, 170, y + 68, "ln", head=True)
+    return s.svg()
 
-The default allocator, the part that hands out buffers, is new. `ByteBufAllocator.DEFAULT` is now an `AdaptiveByteBufAllocator`, and a plain `buffer(16)` comes back as a direct `AdaptiveByteBuf`. The migration guide says most workloads should see less memory use, and that it was designed to work well with virtual threads. `-Dio.netty.allocator.type=pooled` brings back the old pooled allocator if you need it. Lesson 4 looks inside these buffers.
+FIG5 = figure("The wait runs on a pool thread, and the state changes on the event loop",
+              "The path of one request in the version `hop-back` of `HopBackDemo`. The first arrow is `pool.execute`, and the second is `ctx.executor().execute`.",
+              hop(True), hop(False),
+              "On the test Mac, this version counted 100,000 of 100,000 requests in four runs. The version that changed the field on the pool threads lost 650 to 1,848 counts.")
 
-io_uring, a newer Linux interface for IO that lesson 8 compares with epoll, graduated from Netty's incubator to a full transport. Its package is now `io.netty.channel.uring`, its classes start with `IoUring`, and you use it like the others: `MultiThreadIoEventLoopGroup` with `IoUringIoHandler.newFactory()` and the `IoUring` channel classes.
+# ------------------------------------------------------------------ part 7
+S6 = """Check old Netty code for the names that Netty 4.2 changed. `Netty42Demo` asks the library itself. On the test Mac, it printed these lines (four `WARNING` lines of the JVM about a native library are left out):
 
-TLS clients (TLS is the encryption behind https) now check by default that the server's certificate matches its host name. A test that connected to a server with a mismatched certificate will start failing its handshake.
+```text
+Netty 4.2.20.Final
+default allocator: AdaptiveByteBufAllocator, buffer(16) -> AdaptiveByteBuf, isDirect=true
+NioEventLoopGroup is deprecated: true
+addLast(EventExecutorGroup, String, ChannelHandler) is deprecated: true
+NIO handler + NIO channel class       -> bound, loop thread multiThreadIoEventLoopGroup-2-1 (virtual=false)
+kqueue handler + kqueue channel class -> bound, loop thread multiThreadIoEventLoopGroup-3-1 (virtual=false)
+kqueue handler + NIO channel class    -> IllegalStateException: incompatible event loop type: io.netty.channel.SingleThreadIoEventLoop
+```
 
-The `netty-codec` module was split into smaller ones, and the minimum Java version is now 8. And Netty 4.1 and 4.2 can't share a classpath. That one matters in practice. Vert.x 5.2.3 pins Netty 4.2.20.Final, so a library that drags Netty 4.1 jars in next to it fails at run time in confusing ways, instead of with a clear version conflict. Check `./gradlew dependencies` for mixed `io.netty` versions before you debug anything else.
+Read the output as four facts:
 
-What didn't change is the part this lesson is about. A channel still belongs to one loop, handlers still run on it, and blocking it is still the most common way to make a Netty server slow."""
+- `NioEventLoopGroup` is deprecated. Use `MultiThreadIoEventLoopGroup` with a factory such as `NioIoHandler.newFactory()`.
+- The channel class must agree with the factory. A kqueue factory with the NIO channel class failed at the bind.
+- The default allocator is the adaptive allocator. The property `-Dio.netty.allocator.type=pooled` selects the old one.
+- A loop is a platform thread (`virtual=false`), so a blocking call still holds it.
 
-# ---------------------------------------------------------------- closing
-CLOSING = """We started with a team of clerks, each with a row of boxes, a line of stations and one house rule. Netty names them: an event loop owns its channels for life, a pipeline carries reads in and writes out, and a handler that waits stalls every channel on its loop.
+The migration guide of Netty 4.2 lists more changes. Three of them give errors that are hard to read:
 
-Now search your own handlers, or any callback that runs on an event loop, for a call that waits: a database query, `Thread.sleep`, `future.get()`. Each one is a phone call on the clerk's time.
+- A TLS client now checks that the certificate agrees with the host name.
+- The module `netty-codec` is split into smaller modules.
+- Netty 4.1 and Netty 4.2 cannot be on one classpath.
 
-Next, we'll put Netty to work on real bytes. How does a pipeline cut a byte stream into whole messages, who hands each buffer back, and what stops a slow client from filling your memory?"""
+The last change has an effect on this course. Vert.x 5.2.3 uses Netty 4.2.20.Final, so a library that brings Netty 4.1 files is a conflict.
 
-L = {
- "id": "io-03",
- "title": "Netty: the event loop and the channel pipeline",
- "minutes": 35,
- "goal": "By the end you can build a Netty 4.2 server with MultiThreadIoEventLoopGroup, explain which thread runs your handlers and in what order, test a pipeline with EmbeddedChannel, and move blocking work off the event loop.",
- "opening": OPENING,
- "warmup": {
-  "q": "A Netty server runs 2 worker event loops: two threads that each serve a share of the connections. Six clients connect. The handler for client 3 calls a database the blocking way, and the call takes 500 ms. Which clients notice?",
-  "options": [
-   "Only client 3",
-   "The clients that share client 3's event loop, roughly half of them",
-   "All six clients, because Netty serializes the whole server",
-   "None of them: Netty runs each read on a fresh thread"
-  ],
-  "answer": 1,
-  "why": "Netty gives each new channel to one loop of the group, in turn, and keeps it there for life, like a clerk who keeps the same row of boxes. Every handler call for those channels runs on that loop's one thread. Clients 1, 3 and 5 share a loop, so 1 and 5 wait behind client 3's query. The clients on the other loop never notice."
- },
- "sections": [
-  {
-   "h": "One clerk per row of boxes: the event loop and its group",
-   "body": S0,
-   "try": {
-    "title": "See which loop owns each connection",
-    "minutes": 4,
-    "steps": [
-     "Open `EventLoopDemo.java` (or `EventLoopDemo.kt`). It starts a server with one accepting loop and two worker loops, then connects four clients one after another.",
-     "Predict the thread name for the third and fourth client, and what `inEventLoop()` returns inside the handler.",
-     "Run it. Then change the worker group to `new MultiThreadIoEventLoopGroup(1, ...)` and run it again."
-    ],
-    "code": {"lang": "java", "title": "EventLoopDemo.java", "src": read(f"{lab}/demo/{P}/EventLoopDemo.java"),
-             "run": "./gradlew :nio:demo -Pmain=workbench.nio.l03.EventLoopDemo",
-             "file": f"{lab}/demo/{P}/EventLoopDemo.java",
-             "alt": {"lang": "kotlin", "title": "EventLoopDemo.kt", "src": read(f"{lab}/demo/{K}/EventLoopDemo.kt"),
-                     "run": "./gradlew :nio:demo -Pmain=workbench.nio.l03.EventLoopDemoKt",
-                     "file": f"{lab}/demo/{K}/EventLoopDemo.kt"}},
-    "expect": "The default group reports 8 loops on a 4-core machine. The four clients alternate between `multiThreadIoEventLoopGroup-4-1` and `-4-2`, and each client's bytes are handled on the same thread that registered it, with `inEventLoop=true`. With one worker loop, all four land on the same thread: one clerk, the whole wall."
-   }
-  },
-  {
-   "h": "The sorting line: reads flow in, writes flow out",
-   "body": S1,
-   "figure": {"svg": FIG, "caption": "The line of stations: reads travel from the head through the decoders to your handler, and your writes travel back through the encoder to the head. One thread, the clerk, carries every message the whole way."},
-   "try": {
-    "title": "Move the tap past the encoder",
-    "minutes": 4,
-    "steps": [
-     "Run `PipelineDemo` (or `PipelineDemoKt`) and match each printed line to a station in the figure.",
-     "In the `EmbeddedChannel` constructor, move the outbound tap so it comes right after `new StringEncoder(UTF_8)` instead of before it.",
-     "Predict what `out, to the wire` prints now, then run it again."
-    ],
-    "code": {"lang": "java", "title": "PipelineDemo.java", "src": read(f"{lab}/demo/{P}/PipelineDemo.java"),
-             "run": "./gradlew :nio:demo -Pmain=workbench.nio.l03.PipelineDemo",
-             "file": f"{lab}/demo/{P}/PipelineDemo.java",
-             "alt": {"lang": "kotlin", "title": "PipelineDemo.kt", "src": read(f"{lab}/demo/{K}/PipelineDemo.kt"),
-                     "run": "./gradlew :nio:demo -Pmain=workbench.nio.l03.PipelineDemoKt",
-                     "file": f"{lab}/demo/{K}/PipelineDemo.kt"}},
-    "expect": "Before the move, the tap prints `ByteBuf \"HELLO\\n\"`: the write passed the encoder first. After the move it prints `String \"HELLO\\n\"`, because the write now reaches the tap before the encoder. Writes travel from the business handler toward the head, so a handler's place on the line decides what it sees."
-   }
-  },
-  {
-   "h": "The golden rule: the clerk never makes a phone call",
-   "body": S2,
-   "try": {
-    "title": "Block the loop, then free it",
-    "minutes": 4,
-    "steps": [
-     "Open `BlockingLoopDemo.java` (or `BlockingLoopDemo.kt`). Predict the lag probe and the FAST reply time in both runs.",
-     "Run it with the command below.",
-     "In the blocking run, which thread produced the SLOW reply? In the dispatch run? Find the line in the code that decides it."
-    ],
-    "code": {"lang": "java", "title": "BlockingLoopDemo.java", "src": read(f"{lab}/demo/{P}/BlockingLoopDemo.java"),
-             "run": "./gradlew :nio:demo -Pmain=workbench.nio.l03.BlockingLoopDemo",
-             "file": f"{lab}/demo/{P}/BlockingLoopDemo.java",
-             "alt": {"lang": "kotlin", "title": "BlockingLoopDemo.kt", "src": read(f"{lab}/demo/{K}/BlockingLoopDemo.kt"),
-                     "run": "./gradlew :nio:demo -Pmain=workbench.nio.l03.BlockingLoopDemoKt",
-                     "file": f"{lab}/demo/{K}/BlockingLoopDemo.kt"}},
-    "expect": "Blocking: both the probe and the FAST reply wait about a second (995 and 996 ms in one run, 1,005 and 1,006 ms for the Kotlin twin), and every reply comes from the event-loop thread. Dispatch: the probe reads 0 to a few ms, FAST answers in a few ms, and both replies come from `back-office`. The work is the same; only the thread that waits changed."
-   },
-   "refs": [
-    {"title": "Netty commit d64340b: deprecate ChannelPipeline.add*(EventExecutorGroup, ...)", "url": "https://github.com/netty/netty/commit/d64340b", "kind": "read"}
-   ]
-  },
-  {
-   "h": "What else changed in Netty 4.2",
-   "body": S3,
-   "try": {
-    "title": "Switch the transport",
-    "minutes": 3,
-    "steps": [
-     "In `EventLoopDemo`, change both groups to `EpollIoHandler.newFactory()` and the channel class to `EpollServerSocketChannel.class` (on macOS use `KQueueIoHandler` and `KQueueServerSocketChannel`). Run it. Predict first: do the thread names or the turn-taking change?",
-     "Now put the channel class back to `NioServerSocketChannel.class` but keep the epoll (or kqueue) factory. Predict what happens before you run it."
-    ],
-    "expect": "With matching factory and channel class, the output looks the same: same thread names, same turn-taking, because the threading model doesn't depend on the transport. With a mismatch, the bind fails at once with `IllegalStateException: incompatible event loop type: io.netty.channel.SingleThreadIoEventLoop`: an NIO channel can only register with a loop whose IO handler is NIO. That's why the 4.2 migration guide reminds you to set the channel class as well as the factory."
-   }
-  }
- ],
- "compare": {
-  "title": "Handing a slow lookup from a Netty handler to the back office",
-  "java": {"title": "QuoteHandler.java", "src": """final class QuoteHandler extends SimpleChannelInboundHandler<String> {
+The io_uring transport moved from the incubator to the package `io.netty.channel.uring`, and its class names start with `IoUring`. It is for Linux, and this lesson has no run of it.
+
+The rules for threads did not change. A channel has one loop, its handlers run on that loop, and a handler must not wait.
+
+Next action: run the box below, and find the line that fails."""
+
+def names(wide):
+    label = ("Three names in Netty 4.1 and in Netty 4.2. The event loop group: NioEventLoopGroup in 4.1, MultiThreadIoEventLoopGroup "
+             "with an IO handler factory in 4.2. The default allocator: pooled in 4.1, adaptive in 4.2. A slow handler: addLast with "
+             "an executor group in 4.1, your own pool in 4.2.")
+    rows = [("the group", "NioEventLoopGroup", "MultiThreadIoEventLoopGroup", "acc"),
+            ("the allocator", "pooled", "adaptive", "mint"),
+            ("a slow handler", "addLast(group, ...)", "your own pool", "mint")]
+    if wide:
+        s = Svg(700, 180, label)
+        s.text(100, 18, "The subject", "cap mute")
+        s.text(315, 18, "Netty 4.1", "cap mute")
+        s.text(555, 18, "Netty 4.2", "cap mute")
+        for i, (job, old, new, hue) in enumerate(rows):
+            y = 30 + i * 50
+            s.card(15, y, 170, 38, job, "stone")
+            s.card(215, y, 200, 38, old, "stone", "lbl num")
+            s.card(425, y, 260, 38, new, hue, "lbl num")
+        return s.svg()
+    s = Svg(340, 3 * 118, label)
+    for i, (job, old, new, hue) in enumerate(rows):
+        y = i * 118
+        s.text(10, y + 16, job + ": 4.1, then 4.2", "cap sm mute", "start")
+        s.card(10, y + 24, 320, 36, old, "stone", "lbl num")
+        s.card(10, y + 66, 320, 36, new, hue, "lbl num")
+    return s.svg()
+
+FIG6 = figure("Netty 4.2 has a new name for the group, a new default allocator and no executor for one handler",
+              "Three subjects, with the Netty 4.1 name and the Netty 4.2 name. `Netty42Demo` printed the 4.2 column from the library.",
+              names(True), names(False),
+              "On the test Mac with Netty 4.2.20.Final: `NioEventLoopGroup` is deprecated, the default allocator is `AdaptiveByteBufAllocator`, and `addLast` with an executor group is deprecated.")
+
+QH_J = """final class QuoteHandler extends SimpleChannelInboundHandler<String> {
     private final Executor backOffice;
     private final Function<String, String> lookup;
 
@@ -324,60 +455,16 @@ L = {
     protected void channelRead0(ChannelHandlerContext ctx, String line) {
         backOffice.execute(() -> ctx.writeAndFlush(lookup.apply(line) + "\\n"));
     }
-}"""},
-  "kotlin": {"title": "QuoteHandler.kt", "src": """class QuoteHandler(
+}"""
+QH_K = """class QuoteHandler(
     private val backOffice: Executor,
     private val lookup: (String) -> String,
 ) : SimpleChannelInboundHandler<String>() {
     override fun channelRead0(ctx: ChannelHandlerContext, line: String) {
         backOffice.execute { ctx.writeAndFlush(lookup(line) + "\\n") }
     }
-}"""},
-  "note": "At run time these are the same class: Netty sees a `SimpleChannelInboundHandler<String>`, and the Kotlin lambda becomes a `Runnable` through SAM conversion. Kotlin saves the constructor boilerplate and takes a function type where Java needs `Function<String, String>`. One Kotlin-only temptation is worth naming: calling `runBlocking { }` inside `channelRead0` to use a suspend function. That blocks the event loop just like `Thread.sleep`. If you want coroutines, launch on a scope with its own dispatcher and call `ctx.writeAndFlush` from the coroutine. That's the same manual dispatch, with a different back office."
- },
- "worked": {
-  "title": "Hand off a slow lookup without racing on the handler's state",
-  "steps": [
-   {"say": "A handler counts the requests it has served on each connection and looks up each price in a price book that takes 120 ms to answer. It blocks the loop. The field `served` is safe only because one thread touches it.",
-    "code": "final class PriceHandler extends SimpleChannelInboundHandler<PriceRequest> {\n    private int served;                                 // per-connection state\n\n    @Override\n    protected void channelRead0(ChannelHandlerContext ctx, PriceRequest req) {\n        Price price = priceBook.lookup(req);            // 120 ms, on the event loop\n        served++;\n        ctx.writeAndFlush(price.withNumber(served));\n    }\n}",
-    "lang": "java", "alt_lang": "kotlin",
-    "alt_code": "class PriceHandler : SimpleChannelInboundHandler<PriceRequest>() {\n    private var served = 0                              // per-connection state\n\n    override fun channelRead0(ctx: ChannelHandlerContext, req: PriceRequest) {\n        val price = priceBook.lookup(req)               // 120 ms, on the event loop\n        served++\n        ctx.writeAndFlush(price.withNumber(served))\n    }\n}"},
-   {"say": "Moving everything into the back office frees the loop but breaks the counter. Two requests on the same connection can now run on two pool threads at once, and `served++` is a read-modify-write race on a plain field.",
-    "code": "backOffice.execute(() -> {\n    Price price = priceBook.lookup(req);\n    served++;                                           // two pool threads, one field: lost updates\n    ctx.writeAndFlush(price.withNumber(served));\n});",
-    "lang": "java", "alt_lang": "kotlin",
-    "alt_code": "backOffice.execute {\n    val price = priceBook.lookup(req)\n    served++                                            // two pool threads, one field: lost updates\n    ctx.writeAndFlush(price.withNumber(served))\n}"},
-   {"say": "Do only the slow call in the back office, then hop back to the channel's loop for everything that touches the handler's state. The loop is the lock.",
-    "code": "@Override\nprotected void channelRead0(ChannelHandlerContext ctx, PriceRequest req) {\n    backOffice.execute(() -> {\n        Price price = priceBook.lookup(req);            // 1. wait off the loop\n        ctx.executor().execute(() -> {                  // 2. back on the channel's loop\n            served++;                                   // 3. confined state, no lock needed\n            ctx.writeAndFlush(price.withNumber(served));\n        });\n    });\n}",
-    "lang": "java", "alt_lang": "kotlin",
-    "alt_code": "override fun channelRead0(ctx: ChannelHandlerContext, req: PriceRequest) {\n    backOffice.execute {\n        val price = priceBook.lookup(req)               // 1. wait off the loop\n        ctx.executor().execute {                        // 2. back on the channel's loop\n            served++                                    // 3. confined state, no lock needed\n            ctx.writeAndFlush(price.withNumber(served))\n        }\n    }\n}"},
-   {"say": "One thing the loop no longer gives you is order. Two requests on one connection can finish in either order, so replies can overtake each other. Either give each request a number that the client matches its reply with, or keep one request in flight per connection by turning off auto-read until the reply is written. Lesson 4 shows auto-read.",
-    "code": "", "lang": ""}
-  ]
- },
- "lab": {
-  "title": "Build the price desk on Netty 4.2 and keep its loop free",
-  "minutes": 14,
-  "files": [f"{lab}/main/{K}/QuoteServer.kt"],
-  "run": "./gradlew :nio:test --tests 'workbench.nio.l03.*'",
-  "steps": [
-   "Run the tests. All four fail with `NotImplementedError`. `QuoteServer` is the price desk: each line in gets a reply line from `lookup`, a function that may be slow.",
-   "Write `QuotePipeline.handlers`: `LineBasedFrameDecoder(MAX_LINE)`, `StringDecoder(UTF_8)`, `StringEncoder(UTF_8)`, then `business`. Write `UpperCaseHandler.channelRead0`, the shout-back desk. The two `EmbeddedChannel` tests should now pass.",
-   "Build `QuoteServer` as its KDoc describes: a one-thread `MultiThreadIoEventLoopGroup` with `NioIoHandler.newFactory()`, a `ServerBootstrap` with `NioServerSocketChannel`, and a `ChannelInitializer` that adds `QuotePipeline.handlers(QuoteHandler(blocking, lookup))`. Run the tests: three pass, and the slow-lookup test reports an event-loop lag near a second.",
-   "Fix `QuoteHandler`: run the lookup on `blocking`, the lab's back office, and call `ctx.writeAndFlush` from there. Run the tests until all four pass."
-  ],
-  "hints": [
-   "`ch.pipeline().addLast(*QuotePipeline.handlers(...))` uses Kotlin's spread operator to pass the array as varargs.",
-   "Create a new `QuoteHandler` inside `initChannel`. A handler without `@Sharable` may sit in only one pipeline, and the server has many channels.",
-   "`bind(InetAddress.getLoopbackAddress(), 0)` picks a free port; `port()` reads it back from the channel.",
-   "The test's lag probe is `server.group.next().submit(Callable { ... })`. With one loop in the group, `next()` is always that loop."
-  ],
-  "done_when": "All four tests in `QuoteServerTest` pass."
- },
- "drill": {
-  "title": "Write a Netty 4.2 bootstrap from memory",
-  "minutes": 5,
-  "prompt": "Close the lab. Write the code that starts a Netty 4.2 echo server on port 9000 with one accepting loop, the default number of worker loops, and a handler that echoes each message back. Which class replaces `NioEventLoopGroup`, and why doesn't the echo handler release the message?",
-  "answer": {"lang": "java", "src": """EventLoopGroup boss = new MultiThreadIoEventLoopGroup(1, NioIoHandler.newFactory());
+}"""
+DRILL_J = """EventLoopGroup boss = new MultiThreadIoEventLoopGroup(1, NioIoHandler.newFactory());
 EventLoopGroup workers = new MultiThreadIoEventLoopGroup(NioIoHandler.newFactory());
 Channel server = new ServerBootstrap()
         .group(boss, workers)
@@ -388,14 +475,15 @@ Channel server = new ServerBootstrap()
                 ch.pipeline().addLast(new ChannelInboundHandlerAdapter() {
                     @Override
                     public void channelRead(ChannelHandlerContext ctx, Object msg) {
-                        ctx.writeAndFlush(msg);   // the write takes ownership and releases it once sent
+                        ctx.writeAndFlush(msg);   // echo
                     }
                 });
             }
         })
         .bind(9000).sync().channel();
-// MultiThreadIoEventLoopGroup + NioIoHandler.newFactory() replaces NioEventLoopGroup.""",
-             "alt": {"lang": "kotlin", "src": """val boss = MultiThreadIoEventLoopGroup(1, NioIoHandler.newFactory())
+// MultiThreadIoEventLoopGroup with NioIoHandler.newFactory() replaces NioEventLoopGroup.
+// The channel class NioServerSocketChannel agrees with the NIO factory."""
+DRILL_K = """val boss = MultiThreadIoEventLoopGroup(1, NioIoHandler.newFactory())
 val workers = MultiThreadIoEventLoopGroup(NioIoHandler.newFactory())
 val server = ServerBootstrap()
     .group(boss, workers)
@@ -404,89 +492,204 @@ val server = ServerBootstrap()
         override fun initChannel(ch: SocketChannel) {
             ch.pipeline().addLast(object : ChannelInboundHandlerAdapter() {
                 override fun channelRead(ctx: ChannelHandlerContext, msg: Any) {
-                    ctx.writeAndFlush(msg)   // the write takes ownership and releases it once sent
+                    ctx.writeAndFlush(msg)   // echo
                 }
             })
         }
     })
     .bind(9000).sync().channel()
-// MultiThreadIoEventLoopGroup + NioIoHandler.newFactory() replaces NioEventLoopGroup."""}}
+// MultiThreadIoEventLoopGroup with NioIoHandler.newFactory() replaces NioEventLoopGroup.
+// The channel class NioServerSocketChannel agrees with the NIO factory."""
+has("EventLoopDemo", "java", "ctx.writeAndFlush(msg);")
+
+# ------------------------------------------------------------------ the record
+L = {
+ "id": "io-03",
+ "format": 2,
+ "title": "Netty: the event loop and the channel pipeline",
+ "minutes": 65,
+ "goal": "By the end, you can start a Netty 4.2 server and say which thread runs each handler, and in which order. You can test a pipeline with `EmbeddedChannel` and move a blocking call off the event loop.",
+ "before": [
+  {"id": "io-02", "idea": "One thread asks a selector which channels are ready, and it asks for `OP_WRITE` only while bytes wait."},
+  {"id": "io-01", "idea": "An event loop serves many sockets on one thread, so it must never block."}
+ ],
+ "warmup": {
+  "q": "A Netty server has 2 worker event loops, and six clients connect one after the other. The handler of client 3 makes a blocking database call of 500 ms. Which clients wait?",
+  "options": ["Only client 3", "Clients 1, 3 and 5: the clients on the loop of client 3", "All six clients", "No client: each read gets a new thread"],
+  "answer": 1,
+  "why": "A group gives its new channels to its loops in turn, and a channel stays on its loop. On the test Mac, `EventLoopDemo` with 2 loops and 6 clients put clients 1, 3 and 5 on the first loop. Each handler of those channels runs on that one thread, so clients 1 and 5 wait behind client 3."
+ },
+ "sections": [
+  {"h": "An event loop owns its channels for life", "body": S0, "figure": FIG0,
+   "try": {"title": "See which loop owns each connection", "minutes": 3,
+    "steps": ["Open `EventLoopDemo`. Write the thread name that you expect for the third client.",
+              "Run the command of the box from the `labs` folder, and compare.",
+              "Add `-Pargs=1` to the command, and run it again. The argument is the number of worker loops."],
+    "code": jv("EventLoopDemo"),
+    "expect": "On the test Mac, the default group has 24 loops for 12 processors. The four clients go to `multiThreadIoEventLoopGroup-4-1` and `-4-2` in turn, and the bytes of each client are handled on the thread that registered it. With `-Pargs=1`, all four clients are on `-4-1`. Your port numbers and your loop count are different."}},
+  {"h": "Reads go from head to tail, and writes go back", "body": S1, "figure": FIG1,
+   "try": {"title": "Move the tap to the tail side of the encoder", "minutes": 3,
+    "steps": ["Run the command of the box, and find each printed line in the figure.",
+              "The argument `moved` puts the outbound tap after `StringEncoder`. Write what the tap prints then.",
+              "Add `-Pargs=moved` to the command, and run it again."],
+    "code": jv("PipelineDemo"),
+    "expect": "With no argument, the tap prints `ByteBuf \"HELLO\\n\"`: the write passed the encoder first. With `moved`, the first line is `order of addLast: framer, tap, decoder, encoder, tap, business`, and the tap prints `String \"HELLO\\n\"`. The write goes from the business handler toward the head, so it passes the tap before the encoder."}},
+  {"h": "A write from ctx starts at the current handler", "body": S2, "figure": FIG2,
+   "try": {"title": "Start a write at two places", "minutes": 3,
+    "steps": ["Open `WriteStartDemo`, and find the one line that is different between the two writes.",
+              "Write which of the two taps each write passes.",
+              "Run the command of the box, and read the five lines."],
+    "code": jv("WriteStartDemo"),
+    "expect": "The write from `ctx` passes only the tap near the head. The write from `ctx.channel()` passes the logger as a `String` and then the tap as a `ByteBuf`. With the encoder after the business handler, the write from `ctx` fails with `UnsupportedOperationException: unsupported message type: String (expected: ByteBuf, FileRegion)`."}},
+  {"h": "Test with EmbeddedChannel, and set a frame limit", "body": S3, "figure": FIG3,
+   "refs": [{"title": "ChannelPipeline (Netty 4.2 source and Javadoc)", "url": "https://github.com/netty/netty/blob/netty-4.2.20.Final/transport/src/main/java/io/netty/channel/ChannelPipeline.java", "kind": "docs"}],
+   "try": {"title": "Send a line that never ends", "minutes": 3,
+    "steps": ["Open `FrameLimitDemo`. Write the number of replies for two lines in one `writeInbound`.",
+              "Write how many bytes the decoder holds after 1,000,000 bytes with no newline, for each limit.",
+              "Run the command of the box, and compare."],
+    "code": jv("FrameLimitDemo"),
+    "expect": "Two lines give 2 replies. The line of 100 bytes fails with `TooLongFrameException: frame length (100) exceeds the allowed maximum (64)`. With the limit of 64, the decoder holds 0 bytes, and the exception comes with the newline. With the limit of 2,000,000, it holds 1,000,000 bytes."}},
+  {"h": "A handler that waits stops each channel of its loop", "body": S4, "figure": FIG4,
+   "try": {"title": "Block the loop, and then free it", "minutes": 3,
+    "steps": ["Open `BlockingLoopDemo`. Write the reply time of `FAST` that you expect in each half.",
+              "Run the command of the box.",
+              "Find the thread that made the `SLOW` reply in each half, and the line of code that decides it."],
+    "code": jv("BlockingLoopDemo"),
+    "expect": "On the test Mac, the first half printed a lag of 974 to 985 ms and a `FAST` reply after 975 to 986 ms. The reply came from the thread `multiThreadIoEventLoopGroup-2-1`. The second half printed a lag of 0 ms and a `FAST` reply after 1 to 2 ms, from the thread `back-office`. The line `blockingPool.execute` decides the thread."}},
+  {"h": "Give the wait to a pool, and change state on the loop", "body": S5, "figure": FIG5,
+   "refs": [{"title": "Netty commit d64340b: deprecate ChannelPipeline.add*(EventExecutorGroup, ...)", "url": "https://github.com/netty/netty/commit/d64340b", "kind": "read"}],
+   "try": {"title": "Lose counts on the pool threads", "minutes": 3,
+    "steps": ["Open `HopBackDemo`, and find the two places with `served++`.",
+              "Write the number of lost counts that you expect for each version.",
+              "Run the command of the box three times."],
+    "code": jv("HopBackDemo"),
+    "expect": "The version `hop-back` prints `served = 100,000` and `0 lost` in each run. The version `pool` loses counts, and the number changes: 650 to 1,848 in four runs on the test Mac. In the two versions, hundreds or thousands of replies come after a later reply."}},
+  {"h": "Netty 4.2 changed the group and the allocator", "body": S6, "figure": FIG6,
+   "refs": [{"title": "Netty 4.2 Migration Guide", "url": "https://github.com/netty/netty/wiki/Netty-4.2-Migration-Guide", "kind": "docs"}],
+   "try": {"title": "Ask the library what changed", "minutes": 3,
+    "steps": ["Run the first command of the box, and find the line that fails.",
+              "Run the second command. It lists each `netty-common` in the dependencies of the lab.",
+              "Check that each line has the same version."],
+    "code": {"lang": "bash", "title": "terminal", "src": "./gradlew :nio:demo -Pmain=workbench.nio.l03.Netty42Demo\n./gradlew :nio:dependencies --configuration runtimeClasspath | grep netty-common\n"},
+    "expect": "On macOS, the last line of the demo fails with `IllegalStateException: incompatible event loop type`: the kqueue factory does not agree with the NIO channel class. On a computer with no kqueue, the demo prints that the kqueue transport is not available. In the second output on the test Mac, each `netty-common` line has the version `4.2.20.Final`, also below `vertx-core:5.2.3`."}}
+ ],
+ "analogy": "A post office hires a team of clerks. Each clerk gets a row of boxes in the wall and keeps that row. A letter from a box passes a line of stations: one cuts the pages into letters, one reads the text, one writes the answer. The house rule is that a clerk never stops for a phone call, because each box of the row waits. The picture breaks at the stations: in Netty, one clerk takes a letter through all the stations.",
+ "in_your_world": "Netty is below Vert.x, gRPC for Java, Reactor Netty in Spring WebFlux, and many database drivers. You seldom write a bootstrap there. You often write code that runs on an event loop: a Vert.x handler, a WebFlux operator, a gRPC interceptor. The same rule applies in each of them. Search these callbacks for a call that waits: a JDBC query, `Thread.sleep`, `future.get()`.",
+ "mistake": "The usual mistake is a blocking call in a handler, because the call takes only some milliseconds in a test. With one test client, nothing waits behind it. In production, each other channel of that loop waits. In `BlockingLoopDemo`, a sleep of 1 s for one client delayed a second client by 985 ms. Give the call to a pool of your own, and measure the loop with a lag probe.",
+ "compare": {
+  "title": "A slow lookup from a Netty handler, in Java and Kotlin",
+  "java": {"title": "QuoteHandler.java", "src": QH_J},
+  "kotlin": {"title": "QuoteHandler.kt", "src": QH_K},
+  "note": "Netty sees the same class in the two versions: a `SimpleChannelInboundHandler<String>`. Kotlin puts the constructor in the class header, and it takes a function type where Java needs `Function<String, String>`. One Kotlin trap: `runBlocking { }` in `channelRead0`, to call a suspend function. The API page says that `runBlocking` blocks the current thread until the block completes, and the current thread here is the event loop. Start a coroutine on a dispatcher of your own, and call `ctx.writeAndFlush` in it."
+ },
+ "worked": {
+  "title": "Move a slow lookup off the loop and keep a correct count",
+  "steps": [
+   {"say": "A handler counts the requests of its connection and gets each price from a price book that takes 120 ms. The code blocks the loop. The field `served` is safe, because only the loop thread changes it.",
+    "code": "final class PriceHandler extends SimpleChannelInboundHandler<String> {\n    private int served;                                 // state of one connection\n\n    @Override\n    protected void channelRead0(ChannelHandlerContext ctx, String req) {\n        String price = priceBook.lookup(req);           // 120 ms, on the event loop\n        served++;\n        ctx.writeAndFlush(price + \" #\" + served + \"\\n\");\n    }\n}",
+    "lang": "java", "alt_lang": "kotlin",
+    "alt_code": "class PriceHandler : SimpleChannelInboundHandler<String>() {\n    private var served = 0                              // state of one connection\n\n    override fun channelRead0(ctx: ChannelHandlerContext, req: String) {\n        val price = priceBook.lookup(req)               // 120 ms, on the event loop\n        served++\n        ctx.writeAndFlush(\"$price #$served\\n\")\n    }\n}"},
+   {"say": "The first idea is to move all the lines into the pool. The loop is free, and the count is wrong: two requests of one connection run on two pool threads. `HopBackDemo` lost 650 to 1,848 counts of 100,000 in this way.",
+    "code": "backOffice.execute(() -> {\n    String price = priceBook.lookup(req);\n    served++;                                           // pool threads change one field: lost counts\n    ctx.writeAndFlush(price + \" #\" + served + \"\\n\");\n});",
+    "lang": "java", "alt_lang": "kotlin",
+    "alt_code": "backOffice.execute {\n    val price = priceBook.lookup(req)\n    served++                                            // pool threads change one field: lost counts\n    ctx.writeAndFlush(\"$price #$served\\n\")\n}"},
+   {"say": "Do only the slow call in the pool. Then go back to the loop of the channel for each line that uses the state of the handler. `HopBackDemo` lost 0 counts in this way.",
+    "code": "@Override\nprotected void channelRead0(ChannelHandlerContext ctx, String req) {\n    backOffice.execute(() -> {\n        String price = priceBook.lookup(req);           // 1. wait off the loop\n        ctx.executor().execute(() -> {                  // 2. back on the loop of the channel\n            served++;                                   // 3. one thread, no lock\n            ctx.writeAndFlush(price + \" #\" + served + \"\\n\");\n        });\n    });\n}",
+    "lang": "java", "alt_lang": "kotlin",
+    "alt_code": "override fun channelRead0(ctx: ChannelHandlerContext, req: String) {\n    backOffice.execute {\n        val price = priceBook.lookup(req)               // 1. wait off the loop\n        ctx.executor().execute {                        // 2. back on the loop of the channel\n            served++                                    // 3. one thread, no lock\n            ctx.writeAndFlush(\"$price #$served\\n\")\n        }\n    }\n}"},
+   {"say": "The loop no longer gives you the order. Two requests of one connection can finish in each sequence, so a reply can come before the reply to an earlier request. Give each request a number, or keep one request in work for each connection. The names `PriceHandler` and `priceBook` are an example and not a file of the lab.", "code": "", "lang": ""}
+  ]
+ },
+ "lab": {
+  "title": "Make the price desk on Netty 4.2, and keep its loop free",
+  "minutes": 15,
+  "files": [f"{lab}/main/{K}/QuoteServer.kt"],
+  "run": "./gradlew :nio:test --tests 'workbench.nio.l03.*'",
+  "steps": [
+   "Run the tests. All four fail with `NotImplementedError`. `QuoteServer` answers each line with `lookup(line)`, and `lookup` can be slow.",
+   "Write `QuotePipeline.handlers`: `LineBasedFrameDecoder(MAX_LINE)`, `StringDecoder(UTF_8)`, `StringEncoder(UTF_8)`, then `business`. Write `UpperCaseHandler.channelRead0`. The two `EmbeddedChannel` tests pass now.",
+   "Make `QuoteServer` as its KDoc says: one loop with `NioIoHandler.newFactory()`, a `ServerBootstrap`, and a `ChannelInitializer`. Run the tests: three pass. The test with the slow lookup fails with a lag near 1 s.",
+   "Correct `QuoteHandler`: run `lookup` on the executor `blocking`, and call `ctx.writeAndFlush` there. Run the tests until all four pass."
+  ],
+  "hints": [
+   "`ch.pipeline().addLast(*QuotePipeline.handlers(...))` passes the array as separate arguments. Make a new `QuoteHandler` in `initChannel` for each channel.",
+   "`bind(InetAddress.getLoopbackAddress(), 0)` selects a free port, and `port()` reads it from the channel.",
+   "The lag probe of the test is `server.group.next().submit(Callable { ... })`. With one loop in the group, `next()` is that loop."
+  ],
+  "done_when": "All four tests in `QuoteServerTest` pass in two runs in sequence."
+ },
+ "drill": {
+  "title": "Write a Netty 4.2 bootstrap from memory",
+  "minutes": 5,
+  "prompt": "Close the lab. Write the code that starts a Netty 4.2 echo server on port 9000. It has one loop that accepts, the default number of worker loops, and a handler that sends each message back. Then say which class replaces `NioEventLoopGroup`, and which two names must agree.",
+  "answer": {"lang": "java", "src": DRILL_J, "alt": {"lang": "kotlin", "src": DRILL_K}}
  },
  "recap": [
-  "An `EventLoop` is one thread with a selector and a task queue. A channel is registered with one loop for life, so its handlers never run at the same time.",
-  "Netty 4.2 builds groups as `new MultiThreadIoEventLoopGroup(n, NioIoHandler.newFactory())`; `NioEventLoopGroup` and its cousins are deprecated. The default size is 2 × cores.",
-  "Inbound events flow from head to tail through decoders to your handler. Writes flow toward the head through encoders, starting at the current handler when you use `ctx`.",
-  "`EmbeddedChannel` runs a pipeline without a socket: `writeInbound`, `readOutbound` and `finish()` make handlers easy to test.",
-  "Never block a handler. Hand the slow part to your own pool and call `ctx.writeAndFlush` from there; the per-handler `EventExecutorGroup` versions of `addLast` are deprecated in 4.2.",
-  "The limit: Netty can't stop a handler from blocking. The golden rule is yours to keep, and a lag probe is how you check it."
+  "An event loop is one thread with a selector and a task queue. A channel stays on one loop, so its handlers never run at the same time.",
+  "Netty 4.2 makes a group with `MultiThreadIoEventLoopGroup` and an IO handler factory. With no count, the test Mac got 24 loops for 12 cores.",
+  "Inbound events go from the head to the tail. A write goes toward the head, and a write from `ctx` starts at the current handler.",
+  "`EmbeddedChannel` runs a pipeline with no socket. A frame decoder needs a limit, or it holds each byte of a line that never ends.",
+  "A handler that waits stops each channel of its loop: 985 ms of delay for a second client in `BlockingLoopDemo`.",
+  "Give the wait to your own pool, write the reply from there, and change handler state on the loop with `ctx.executor().execute`."
  ],
- "closing": CLOSING,
  "quiz": [
-  {"q": "A Netty server's worker group has 2 loops, and 6 clients connect one after another. Client 3's handler calls `Thread.sleep(500)`. Which clients are delayed?",
-   "options": ["Only client 3", "Clients 1, 3 and 5, which share an event loop", "All 6 clients", "None: Netty gives each read its own thread"],
+  {"q": "A worker group has 2 loops, and 6 clients connect one after the other. The handler of client 3 calls `Thread.sleep(500)`. Which clients have a delay?",
+   "options": ["Only client 3", "Clients 1, 3 and 5, which are on one event loop", "All 6 clients", "No client: Netty gives each read a thread of its own"],
    "answer": 1,
-   "why": "Channels are handed to the loops in turn and stay on their loop for life, so clients 1, 3 and 5 share one thread. While client 3's handler sleeps, the other two wait. Clients 2, 4 and 6 run on the other loop and are not affected."},
-  {"q": "A pipeline is built with `addLast(frameDecoder, stringDecoder, handlerA, stringEncoder, handlerB)`. `handlerA` calls `ctx.writeAndFlush(\"ok\\n\")` with a `String`. What happens?",
-   "options": ["The string is encoded and sent", "The write fails: `ctx` starts at handlerA and goes toward the head, so it never passes the encoder", "Netty reorders handlers so encoders always run last", "handlerB receives the string as an inbound message"],
+   "why": "The group gives the channels to its loops in turn, and a channel stays on its loop. `EventLoopDemo` with `-Pargs='2 6'` put clients 1, 3 and 5 on the first loop. While the handler of client 3 sleeps, the other two wait. Clients 2, 4 and 6 are on the second loop."},
+  {"q": "A pipeline has `addLast(frameDecoder, stringDecoder, handlerA, stringEncoder, handlerB)`. `handlerA` calls `ctx.writeAndFlush(\"ok\\n\")` with a `String`. What is the result on a socket channel?",
+   "options": ["The encoder changes the string to bytes, and the client gets it", "The future of the write fails: the write goes from handlerA toward the head and does not pass the encoder", "Netty moves each encoder to the tail, so the write passes it", "handlerB gets the string as an inbound message"],
    "answer": 1,
-   "why": "`ctx.writeAndFlush` travels from handlerA toward the head, and the encoder sits on the other side of handlerA. The head only accepts `ByteBuf` and `FileRegion`, so the write's future fails. `ctx.channel().writeAndFlush` would start at the tail and pass the encoder."},
-  {"q": "What is the Netty 4.2 way to run a blocking database query (say, through JDBC, Java's standard database API) from a handler?",
-   "options": ["`pipeline.addLast(new DefaultEventExecutorGroup(16), \"jdbc\", handler)`", "Call it directly: Netty 4.2 event loops are virtual threads", "Hand the query to your own pool and call `ctx.writeAndFlush` with the result from there", "Wrap the call in `synchronized` so only one loop blocks at a time"],
+   "why": "A write from `ctx` starts at handlerA and goes toward the head. The encoder is on the tail side of handlerA. In `WriteStartDemo`, this write failed with `UnsupportedOperationException: unsupported message type: String`. A write from `ctx.channel()` starts at the tail and passes the encoder."},
+  {"q": "A Netty 4.2 handler must run a blocking JDBC query. Which solution is correct?",
+   "options": ["`pipeline.addLast(new DefaultEventExecutorGroup(16), \"jdbc\", handler)`", "Call the query in the handler: the loops of Netty 4.2 are virtual threads", "Give the query to a pool of your own, and call `ctx.writeAndFlush` with the result there", "Put the call in a `synchronized` block, so that only one loop blocks"],
    "answer": 2,
-   "why": "4.2 deprecated the per-handler executor versions of `addLast` and recommends dispatching by hand. Netty's loops are platform threads, and a `synchronized` block still blocks the thread that runs it."},
-  {"q": "From lesson 2: Netty's NIO transport only asks the selector for `OP_WRITE` while a channel has bytes it couldn't write yet. Why?",
-   "options": ["Linux selectors are level-triggered, so a socket with free send-buffer space would be reported on every select and the loop would spin", "OP_WRITE is slower than OP_READ", "Edge-triggered epoll would lose the event", "The JDK forbids registering OP_WRITE together with OP_READ"],
+   "why": "Netty 4.2 deprecated `addLast` with an executor group, and its commit message recommends manual dispatch. `Netty42Demo` printed `virtual=false` for a loop thread. A `synchronized` block still blocks the thread that runs it."},
+  {"q": "The NIO transport of Netty asks the selector for `OP_WRITE` only after a write that did not send all its bytes. Why?",
+   "options": ["A socket with room in its send buffer is writable, so a permanent `OP_WRITE` makes each `select()` return at once", "A write with `OP_WRITE` is slower than a read with `OP_READ`", "An edge-triggered selector loses the event", "The JDK does not permit `OP_WRITE` together with `OP_READ`"],
    "answer": 0,
-   "why": "A socket is writable almost all the time. With level-triggered `epoll`, a permanent `OP_WRITE` makes every `select()` return at once: the light that never goes out. Netty sets it after an incomplete write and clears it when the outbound buffer drains, which is the rule from lesson 2.",
+   "why": "The selector of the JDK is level-triggered, and an idle socket is writable. `SpinDemo` counted more than 580,000 wakeups in 300 ms for one idle connection with `OP_WRITE`. In `AbstractNioByteChannel`, Netty sets the write interest after a write that is not complete, and clears it later.",
    "from": "io-02"},
-  {"q": "A test writes `\"parcel 1kg\\nparcel 2kg\\n\"` in one `writeInbound` call into an `EmbeddedChannel` holding `LineBasedFrameDecoder`, `StringDecoder`, `StringEncoder` and a handler that replies once per line. How many messages does `readOutbound()` return?",
-   "options": ["1", "0 until you call `finish()`", "It depends on how the network splits the bytes", "2"],
+  {"q": "A test writes `\"parcel 1kg\\nparcel 2kg\\n\"` with one `writeInbound` into an `EmbeddedChannel`. The pipeline has `LineBasedFrameDecoder`, `StringDecoder`, `StringEncoder` and a handler that answers each line. How many messages does `readOutbound()` give?",
+   "options": ["1", "0 before a call of `finish()`", "The number changes with the network", "2"],
    "answer": 3,
-   "why": "The frame decoder emits one frame per line, even when both lines arrive in one buffer, and the handler replies to each. `EmbeddedChannel` runs everything on the calling thread, with no network involved, so the answer is always 2."}
+   "why": "The frame decoder makes one frame for each line, also when two lines arrive in one buffer. `FrameLimitDemo` printed `2 lines in 1 write -> 2 replies`. An `EmbeddedChannel` has no network, so the answer is 2 each time."}
  ],
  "flashcards": [
-  {"front": "Netty 4.2 replacement for `new NioEventLoopGroup()`?", "back": "`new MultiThreadIoEventLoopGroup(NioIoHandler.newFactory())`, optionally with a thread count. The same pattern works with `EpollIoHandler`, `KQueueIoHandler` and `IoUringIoHandler`."},
-  {"front": "Default number of event loops in a Netty group?", "back": "2 × available processors (property `io.netty.eventLoopThreads`): 8 on a 4-core machine."},
-  {"front": "How long does a channel stay on its event loop?", "back": "For its whole life. All its events run on that one thread, one after another."},
-  {"front": "`ctx.writeAndFlush(msg)` vs `ctx.channel().writeAndFlush(msg)`?", "back": "`ctx` starts at the current handler and goes toward the head. `channel()` starts at the tail and passes every outbound handler."},
-  {"front": "Is `ctx.writeAndFlush` safe to call from a thread that isn't the event loop?", "back": "Yes. Netty sees `inEventLoop()` is false and queues the write as a task on the channel's own loop."},
-  {"front": "Why did Netty 4.2 deprecate `addLast(EventExecutorGroup, ...)`?", "back": "Per-handler executors caused more problems than they solved. Netty now says to dispatch blocking work by hand to your own pool."},
-  {"front": "What is an event-loop lag probe?", "back": "Submit an empty task to the loop and time how long it waits to run. Near 0 ms on a healthy loop; about the block time when a handler blocks."}
+  {"front": "What replaces `new NioEventLoopGroup()` in Netty 4.2?", "back": "`new MultiThreadIoEventLoopGroup(NioIoHandler.newFactory())`, with a thread count if you want one. The channel class must agree with the factory."},
+  {"front": "How many event loops does a group get with no thread count?", "back": "Two for each available processor (property `io.netty.eventLoopThreads`): 24 on the 12 cores of the test Mac."},
+  {"front": "How long does a channel stay on its event loop?", "back": "For its life. Each event of the channel runs on that one thread, one after the other."},
+  {"front": "`ctx.writeAndFlush(msg)` or `ctx.channel().writeAndFlush(msg)`?", "back": "A write from `ctx` starts at the current handler and goes toward the head. A write from the channel starts at the tail and passes each outbound handler."},
+  {"front": "Is `ctx.writeAndFlush` safe on a thread that is not the event loop?", "back": "Yes. Netty finds that `inEventLoop()` is false and puts the write in the task queue of the loop of the channel."},
+  {"front": "Why does a frame decoder need a limit?", "back": "It keeps the bytes of a frame that is not complete. With a limit of 2,000,000, `LineBasedFrameDecoder` held all 1,000,000 bytes of a line with no newline. With a limit of 64, it held 0."},
+  {"front": "What is a lag probe of an event loop?", "back": "An empty task that you give to the loop, with the time until it runs. Near 0 ms on a free loop, and 984 ms while a handler slept for 1 s."}
  ],
  "terms": [
-  {"term": "Channel (Netty)", "plain": "Netty's object for one connection: its socket, its pipeline and the event loop it belongs to."},
-  {"term": "EventLoop", "plain": "One thread that runs a selector over its channels plus a queue of tasks."},
-  {"term": "EventLoopGroup", "plain": "A set of event loops; new channels are spread over them in turn."},
-  {"term": "IoHandler", "plain": "Netty 4.2's transport-specific engine inside a loop: NIO, epoll, kqueue or io_uring."},
-  {"term": "ChannelPipeline", "plain": "The ordered list of handlers every event and write of a channel passes through."},
-  {"term": "Inbound handler", "plain": "A handler for events coming from the socket, such as `channelRead`."},
-  {"term": "Outbound handler", "plain": "A handler for operations going to the socket, such as `write` and `flush`."},
-  {"term": "EmbeddedChannel", "plain": "A channel with no socket, for testing a pipeline on the calling thread."}
+  {"term": "Channel (Netty)", "plain": "The Netty object for one connection: its socket, its pipeline and its event loop."},
+  {"term": "EventLoop", "plain": "One thread that runs a selector for its channels and a queue of tasks."},
+  {"term": "EventLoopGroup", "plain": "A set of event loops. New channels go to the loops in turn."},
+  {"term": "IoHandler", "plain": "The part of a Netty 4.2 loop that talks to the operating system: NIO, epoll, kqueue or io_uring."},
+  {"term": "ChannelPipeline", "plain": "The list of handlers that each event and each write of a channel passes."},
+  {"term": "Inbound handler", "plain": "A handler for events that come from the socket, such as `channelRead`."},
+  {"term": "Outbound handler", "plain": "A handler for operations that go to the socket, such as `write` and `flush`."},
+  {"term": "EmbeddedChannel", "plain": "A channel with no socket, to test a pipeline on the thread of the test."}
  ],
  "explain_back": {
-  "prompt": "Explain why a Netty handler that runs a 200 ms database query slows down clients that never send that query, and how you would fix it in Netty 4.2.",
-  "answer": "Each channel is registered with one event loop for its whole life, and a loop is a single thread that runs the handlers of all its channels, one event at a time. While the handler waits 200 ms for the database, that thread can't read, decode or write for any other channel on the same loop, so their requests queue behind the query. The fix in 4.2 is manual dispatch: in the handler, hand the query to a pool of your own sized for blocking work (or to virtual threads), and call `ctx.writeAndFlush` with the result from that pool. Netty queues the write back onto the channel's loop. If the code needs the handler's state, hop back with `ctx.executor().execute` first. The deprecated `addLast(EventExecutorGroup, ...)` is not the answer any more."
+  "prompt": "Explain why a Netty handler with a database query of 200 ms makes clients slow that never send that query. Then say how you correct it in Netty 4.2.",
+  "answer": "A channel stays on one event loop, and a loop is one thread that runs the handlers of all its channels, one event at a time. While the handler waits 200 ms for the database, that thread reads and writes for no other channel of the loop. Their requests wait behind the query. In Netty 4.2, the handler gives the query to a pool of your own, or to virtual threads, and calls `ctx.writeAndFlush` with the result in the pool. Netty puts the write in the queue of the loop of the channel. Code that uses the state of the handler goes back first with `ctx.executor().execute`."
  },
  "deeper": {
   "minutes": 10,
-  "body": """Two details make manual dispatch work, and both are worth reading in Netty's source.
-
-First, every outbound call checks where it runs. `AbstractChannelHandlerContext.write` asks `executor.inEventLoop()`. On the loop, it calls the next handler directly. Off the loop, it wraps the write in a task and puts it in the loop's queue. That's why `ctx.writeAndFlush` from your pool is safe, and also why it isn't free: each one is a task hand-off and a wake-up of the selector.
-
-Second, the loop takes turns between IO and tasks. A Netty 4.2 loop is a `SingleThreadIoEventLoop`: it runs the IO handler (select, then process the ready channels), then drains its task queue, then selects again. Tasks from other threads, writes from your pool and timers all share the thread with IO. The 4.2 migration guide mentions hooks that measure how long IO processing and task processing take per loop run, for exactly this kind of tuning.
-
-When you dispatch, think about the order of replies on a connection, as the worked example showed, and about backpressure: if the pool is slower than the requests arrive, its queue grows without limit unless something stops reading. Lesson 4 covers auto-read and writability, Netty's tools for that.
-
-To catch accidental blocking in tests, Netty ships an integration for BlockHound (`Hidden$NettyBlockHoundIntegration` in `netty-common`). BlockHound itself is a separate library, a Java agent that watches method calls. Installed in a test, it throws when code on a Netty event-loop thread calls a known blocking method such as `Thread.sleep` or a socket read."""
+  "body": "Three details from the source of Netty 4.2.20 explain the rules of this lesson.\n\nA group has two loops for each core, because [MultithreadEventLoopGroup](https://github.com/netty/netty/blob/netty-4.2.20.Final/transport/src/main/java/io/netty/channel/MultithreadEventLoopGroup.java) reads the property `io.netty.eventLoopThreads`. Its default is `NettyRuntime.availableProcessors() * 2`. To register a channel, the group calls `next().register(channel)`: the next loop in turn.\n\nEach outbound call checks its thread. The method `write` of `AbstractChannelHandlerContext` finds the next outbound handler and asks `executor.inEventLoop()`. On the loop, it calls that handler. On a different thread, it makes a `WriteTask` and gives it to the executor of the loop. So a write from your pool is safe, and it costs one task for each write.\n\nA loop does IO and tasks in turn. The `run()` method of `SingleThreadIoEventLoop` calls `runIo()` and then `runAllTasks(...)` with a time budget, in a loop. The writes from your pool, the tasks of `ctx.executor().execute` and the IO share the one thread. The migration guide says that a subclass of the loop can measure the time of the IO and the time of the tasks.\n\nNetty also keeps the `OP_WRITE` rule for you. In [AbstractNioByteChannel](https://github.com/netty/netty/blob/netty-4.2.20.Final/transport/src/main/java/io/netty/channel/nio/AbstractNioByteChannel.java), the method `incompleteWrite` sets the write interest after a write that did not send all bytes, and `clearOpWrite` removes it.\n\nA pool behind a loop needs a limit too. If the requests arrive faster than the pool works, its queue grows. Size the pool with Little's law and with the limits of the service that it calls.\n\nTo find a blocking call in a test, Netty has an integration for the BlockHound library: the class `Hidden.NettyBlockHoundIntegration` in `netty-common`. It tells BlockHound that the threads of Netty must not block. BlockHound is a separate library, and this lesson has no run of it."
  },
  "sources": [
-  {"title": "Netty 4.2 Migration Guide (Netty wiki)", "url": "https://raw.githubusercontent.com/wiki/netty/netty/Netty-4.2-Migration-Guide.md"},
-  {"title": "MultiThreadIoEventLoopGroup source, Netty 4.2 branch", "url": "https://raw.githubusercontent.com/netty/netty/4.2/transport/src/main/java/io/netty/channel/MultiThreadIoEventLoopGroup.java"},
-  {"title": "ChannelPipeline source and Javadoc, Netty 4.2 branch", "url": "https://raw.githubusercontent.com/netty/netty/4.2/transport/src/main/java/io/netty/channel/ChannelPipeline.java"},
-  {"title": "Netty commit d64340b: deprecate the EventExecutorGroup overloads", "url": "https://github.com/netty/netty/commit/d64340b"}
+  {"title": "Netty 4.2 Migration Guide (Netty wiki)", "url": "https://github.com/netty/netty/wiki/Netty-4.2-Migration-Guide"},
+  {"title": "ChannelPipeline (Netty 4.2.20 source and Javadoc)", "url": "https://github.com/netty/netty/blob/netty-4.2.20.Final/transport/src/main/java/io/netty/channel/ChannelPipeline.java"},
+  {"title": "MultithreadEventLoopGroup (Netty 4.2.20 source)", "url": "https://github.com/netty/netty/blob/netty-4.2.20.Final/transport/src/main/java/io/netty/channel/MultithreadEventLoopGroup.java"},
+  {"title": "Netty commit d64340b: deprecate ChannelPipeline.add*(EventExecutorGroup, ...)", "url": "https://github.com/netty/netty/commit/d64340b"},
+  {"title": "runBlocking (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/run-blocking.html"}
  ]
 }
-
 out = ROOT / "content/lessons/io-03.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

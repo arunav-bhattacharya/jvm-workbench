@@ -1,35 +1,33 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
+"""Lesson io-02, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/io-02.py
+
+Each number in this lesson comes from a run on the test Mac (Apple M2 Max, 12 cores, macOS 27.0.1,
+OpenJDK 25.0.5). The runs are listed in brief/retrofit/io-02.md.
+"""
+import json, pathlib, sys
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, figure
+
 lab = "labs/nio/src"
 P = "java/workbench/nio/l02"
 K = "kotlin/workbench/nio/l02"
 read = lambda p: (ROOT / p).read_text()
-
-
-def row(y, label, cells, kinds, pos, lim, mode):
-    x0, w = 200, 36
-    out = [f'<text class="t-s t-code" x="16" y="{y + 22}">{label}</text>']
-    for i in range(8):
-        out.append(f'<rect class="{kinds[i]}" x="{x0 + i * w}" y="{y}" width="{w}" height="34" rx="4"/>')
-        if cells[i]:
-            out.append(f'<text class="t t-code" x="{x0 + i * w + w // 2}" y="{y + 22}" text-anchor="middle">{cells[i]}</text>')
-    for name, idx, cls in (("pos", pos, "t-a"), ("lim", lim, "t-b")):
-        x = x0 + idx * w
-        out.append(f'<line class="ln-a" x1="{x}" y1="{y + 36}" x2="{x}" y2="{y + 44}"/>')
-        dy = 56 if name == "pos" else 68 if pos == lim else 56
-        out.append(f'<text class="t-s {cls}" x="{x}" y="{y + dy}" text-anchor="middle">{name}</text>')
-    out.append(f'<text class="t-s t-m" x="510" y="{y + 22}">{mode}</text>')
-    return "".join(out)
-
-
-FIG = (
-    '<svg viewBox="0 0 660 290" role="img" aria-label="A ByteBuffer of capacity 8 after put hello, after flip, '
-    'and after reading two bytes and calling compact, with the position and limit marks under each row">'
-    + row(30, 'put("hello")', list("hello") + ["", "", ""], ["box-a"] * 5 + ["box"] * 3, 5, 8, "write mode")
-    + row(120, "flip()", list("hello") + ["", "", ""], ["box-ok"] * 5 + ["box-dim"] * 3, 0, 5, "read mode: 0 to lim")
-    + row(210, "get(2); compact()", list("llo") + [""] * 5, ["box-a"] * 3 + ["box"] * 5, 3, 8, "write mode, llo kept")
-    + '</svg>'
-)
+demo = lambda name: f"./gradlew :nio:demo -Pmain=workbench.nio.l02.{name}"
+def kt(name):
+    """The Kotlin twin of a Java demo: Foo.kt with a top-level main, class FooKt."""
+    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{K}/{name}.kt"),
+            "run": demo(f"{name}Kt"), "file": f"{lab}/demo/{K}/{name}.kt"}
+def jv(name):
+    return {"lang": "java", "title": f"{name}.java", "src": read(f"{lab}/demo/{P}/{name}.java"),
+            "run": demo(name), "file": f"{lab}/demo/{P}/{name}.java", "alt": kt(name)}
+def pair(java, kotlin):
+    """A Java fence and its Kotlin twin, side by side, as the validator expects."""
+    return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+def has(name, ext, *lines):
+    """Stop when a line that the text shows is not in the demo file."""
+    src = read(f"{lab}/demo/{P if ext == 'java' else K}/{name}.{ext}")
+    for line in lines:
+        assert line in src, (name, line)
 
 serve_java = """private void serve(SelectionKey key) throws IOException {
     SocketChannel ch = (SocketChannel) key.channel();
@@ -60,20 +58,16 @@ serve_kotlin = """private fun serve(key: SelectionKey) {
     key.interestOps(ops)
 }"""
 
+# ------------------------------------------------------------------ part 1
+has("BufferDemo", "java", "b.flip();", "b.compact();", "c.clear();")
+has("BufferDemo", "kt", "b.flip()", "b.compact()", "c.clear()")
+S0 = """Call `flip()` before you read from a `ByteBuffer`, and call `compact()` before you write more into it. The package `java.nio` moves each byte through a `ByteBuffer`: a block of memory of a fixed size, with three numbers.
 
-# ---------------------------------------------------------------- opening
-OPENING = """Last lesson's post office gave every customer a clerk. Picture it rebuilt. Each customer now gets a box in the wall, with a small light above it. A customer drops a form through the slot whenever it's ready, and the light comes on. Behind the wall sits one clerk, who looks at the lights, serves only the boxes that are lit, and dozes when none are.
+- `capacity` is the size of the block.
+- `position` is the index of the next `put` or `get`.
+- `limit` is the index where a `put` or a `get` must stop.
 
-That's the plan Blocking IO, threads and the C10K problem ended on, and Java has shipped the parts since Java 1.4: buffers, channels and a selector. Build the echo server on them, and it passes a quick test. Then, under load, it quietly loses bytes, with no exception at all. Leave it idle overnight, and one core runs at 100% while nobody sends a thing.
-
-Both bugs come from small details that look harmless, which is why nearly everyone writes them once. In this lesson, we'll fill a buffer by hand, send bytes that don't all fit, wire up a selector, and switch off the light that never goes out. Before we start, make a guess, and keep it in mind."""
-
-# ---------------------------------------------------------------- section 0
-S0 = """Start with the tray. Everything in `java.nio`, Java's package for non-blocking input and output, moves bytes through a `ByteBuffer`. In the post office, it's the tray behind each box: a fixed number of slots, a cursor that marks the next slot to fill or empty, and a stop line.
-
-In Java, those are three numbers. `capacity` is the tray's size. `position` is the cursor: where the next `put` or `get` happens. `limit` is the stop line: where reading or writing must stop. Most NIO bugs are one of these three numbers being wrong.
-
-A fresh buffer is ready for filling, which we'll call write mode: `position` at 0 and `limit` at `capacity`. Each `put` moves `position` forward. Before you can read what you wrote, `flip()` draws the stop line where filling ended (`limit` becomes `position`) and moves the cursor back to the start (`position` becomes 0). `BufferDemo`, in the Try it below, walks a 16-byte buffer through the whole cycle:
+A new buffer is in write mode: `position` is 0, and `limit` is the capacity. `BufferDemo` takes a buffer of 16 bytes through one cycle. On the test Mac, it printed:
 
 ```text
 allocate(16)         pos=0  lim=16 cap=16 remaining=16
@@ -86,381 +80,529 @@ flip()               pos=0  lim=5  cap=16 remaining=5
 readable content: "lloXY"
 ```
 
-After `get(2)` took `he`, where should new bytes go? `compact()` answers that. It slides the unread bytes (`llo`) to the front of the tray and puts the buffer back in write mode right after them, so new data lands behind what you haven't used yet. That's why the content ends as `lloXY`. `clear()` looks similar and does something else: it resets both marks and forgets everything, read or not.
+`flip()` changes the buffer to read mode: `limit` gets the value of `position`, and `position` gets 0. A `get` then reads only the bytes that you put.
 
-Forget `flip()` and nothing complains. A buffer of 8 with 2 bytes put has `remaining()` 6, so a write sends the 6 bytes after your data, whatever happens to sit in those slots. The buffer will hand over garbage without a murmur, as long as the numbers say so.
+After `get(2)` took `he`, where do new bytes go? `compact()` moves the unread bytes `llo` to the front and sets `position` after them. So the content at the end is `lloXY`.
 
-There are two kinds of buffer. `allocate` gives a heap buffer, backed by a `byte[]` on the Java heap, the memory where Java keeps its objects. `allocateDirect` gives memory outside the heap. The kernel, the core of the operating system, reads and writes memory by address during a system call (a request a program makes to the kernel), and the garbage collector is allowed to move a `byte[]` around. So the JDK copies a heap buffer through a temporary direct buffer on every channel read and write (`sun.nio.ch.IOUtil` does it).
+`clear()` is different. It sets the two numbers back, and it forgets the unread bytes. The demo runs the same steps with `clear()`:
 
-Direct buffers skip that copy, but the `ByteBuffer` Javadoc says they have "somewhat higher allocation and deallocation costs" and recommends them for large, long-lived buffers. So allocate direct buffers once and reuse them. Netty's allocators, lesson 4, do exactly that.
-
-**A buffer's mode lives in two numbers the compiler can't see. Flip before you read, and compact to keep what's unread.**
-
-A tray is only half the story. The other half is what the kernel does with it."""
-
-# ---------------------------------------------------------------- section 1
-S1 = """A **socket** is a program's handle on one end of a network connection, and TCP is the protocol that carries its bytes in order. Every TCP socket has two buffers inside the kernel. The receive buffer holds bytes that arrived from the network and that your program hasn't read yet. The send buffer holds bytes your program wrote that the kernel hasn't delivered yet. In the post office, they're the box's street-side slot and its pick-up shelf: letters waiting to come in, and replies waiting to be collected.
-
-`read` and `write` never touch the network themselves. They copy between your `ByteBuffer` and these two kernel buffers.
-
-A **channel** is `java.nio`'s handle on something bytes move through, such as a socket or a file. Put a `SocketChannel` in non-blocking mode with `configureBlocking(false)`, and its copies stop waiting. They do what the kernel buffers allow right now, and return.
-
-`read(buf)` copies whatever sits in the receive buffer. That can be one byte, half a line, three lines, or nothing at all, in which case it returns 0. It returns -1 when the other side has closed its end.
-
-`write(buf)` is the call that bites. Its Javadoc says a socket channel in non-blocking mode "cannot write any more bytes than are free in the socket's output buffer". When the client reads slowly, the send buffer fills up, and `write` sends part of your buffer, or none of it. That's a **partial write**, a reply that only half fits on the shelf.
-
-So every connection needs its own buffer for the bytes it hasn't sent yet. The pattern that handles both directions is four lines:
-
-```java
-int n = ch.read(buf);    // append whatever arrived, maybe 0 bytes; -1 means the client is done
-buf.flip();              // switch to reading what we hold
-ch.write(buf);           // send what the kernel accepts, maybe only part of it
-buf.compact();           // keep the unsent tail at the front, back to write mode
+```text
+clear(), not compact pos=0  lim=16 cap=16 remaining=16
+readable content: "XY"
 ```
 
-```kotlin
-val n = ch.read(buf)     // append whatever arrived, maybe 0 bytes; -1 means the client is done
-buf.flip()               // switch to reading what we hold
-ch.write(buf)            // send what the kernel accepts, maybe only part of it
-buf.compact()            // keep the unsent tail at the front, back to write mode
+The bytes `llo` are gone, and no call reported an error. A missing `flip()` is as silent: the demo prints `no flip(): remaining()=6, so a write sends the 6 empty bytes after your 2 bytes`. The mode of a buffer is two numbers, and the compiler does not check them.
+
+Next action: run the box below, and write `pos` and `lim` after `compact()` before you look at the output."""
+
+def cells(wide):
+    """Three moments of one buffer of 16 bytes. One accent: the three unread bytes that compact() kept."""
+    label = ("A buffer of 16 bytes at three moments. After put hello: the bytes h, e, l, l, o are in cells 0 to 4, the position is 5 "
+             "and the limit is 16. After flip: the position is 0 and the limit is 5. After get 2 and compact: the unread bytes "
+             "l, l, o are in cells 0 to 2, the position is 3 and the limit is 16.")
+    cw, x0, W = (30, 190, 700) if wide else (20, 10, 340)
+    rh = 78 if wide else 96
+    s = Svg(W, 3 * rh + 4, label)
+    rows = [('put("hello")', "hello", 5, 16, False), ("flip()", "hello", 0, 5, False), ("get(2), compact()", "llo", 3, 16, True)]
+    for r, (name, data, pos, lim, acc) in enumerate(rows):
+        y = r * rh + (8 if wide else 26)
+        if wide:
+            s.text(10, y + 21, name, "lbl", "start")
+        else:
+            s.text(10, y - 8, name, "lbl", "start")
+        if acc:
+            s.rect(x0, y, cw * len(data), 30, "card acc", rx=3)
+        for i in range(16):
+            if not (acc and i < len(data)):
+                s.rect(x0 + i * cw, y, cw, 30, "card sky" if i < len(data) else "card stone", rx=3)
+            if i < len(data):
+                s.text(x0 + i * cw + cw / 2, y + 20, data[i], "lbl on-acc" if acc else "lbl")
+        for word, idx in (("pos", pos), ("lim", lim)):
+            x = x0 + idx * cw
+            s.line(x, y + 32, x, y + 40, "ln")
+            t = f"{word} = {idx}"
+            anchor = "start" if idx == 0 else "end" if idx == 16 else "middle"
+            s.text(x, y + 55, t, "cap sm", anchor)
+    return s.svg()
+
+FIG0 = figure("compact() keeps the unread bytes llo at the front, and the position moves to 3",
+              "One buffer of 16 bytes at three moments of `BufferDemo`. The marks show the position and the limit.",
+              cells(True), cells(False),
+              "The values of `pos` and `lim` are from the output of `BufferDemo` on the test Mac. With `clear()` in the place of `compact()`, the position is 0 and the bytes `llo` are lost.")
+
+# ------------------------------------------------------------------ part 2
+has("PartialDemo", "java", "ch.configureBlocking(false);", "client.shutdownOutput();")
+has("PartialDemo", "kt", "ch.configureBlocking(false)", "client.shutdownOutput()")
+S1 = """Do not expect that one call moves all your bytes. A non-blocking `read` or `write` moves only the bytes that the kernel buffers allow now, and then it returns.
+
+A channel is the `java.nio` handle for a thing that bytes move through, for example a socket. `configureBlocking(false)` puts a `SocketChannel` in non-blocking mode. The kernel keeps two buffers for each socket. The receive buffer holds the bytes that arrived, and the send buffer holds the bytes that wait to go out. A `read` and a `write` only copy between your `ByteBuffer` and these two buffers.
+
+`PartialDemo` shows each case on one connection. On the test Mac, three runs printed the same lines:
+
+```text
+read, and the client sent nothing     -> 0
+the client sent 2 lines in 2 writes   -> one read of 18 bytes
+the client sent 1 line in 3 writes    -> three reads of 4 4 3 bytes
+write of 1,048,576 bytes            -> sent 8,192
+16 more writes, the client reads nothing -> sent 122,880, and the last write sent 0
+bytes that stay in your buffer        -> 917,504
+write after the client read 65,536    -> sent 8,192
+read after the client closed its side -> -1
 ```
 
-First we read, appending to whatever the tray already holds. Then we flip, write what the kernel takes, and compact, so the unsent tail moves to the front. After `compact()`, `buf.position() > 0` means bytes are still waiting to go. One run for this track echoed 8 MiB to a client with a 4 KiB receive buffer and counted 8 partial writes. With `clear()` in place of `compact()`, each of them would have dropped bytes.
+Read the output as four rules:
 
-The read side has a twin rule: one `read` is not one message. TCP is a byte stream. A line sent with one `write` can arrive in three reads, and two lines can arrive in one. Here the post office picture breaks. A real letter arrives whole, but bytes arrive in whatever pieces the network made. Anything beyond a raw echo needs **framing**, a way to tell where one message ends, such as a newline at the end or a length at the front. Lessons 3 and 4 let Netty do it.
+- A `read` with no bytes returns 0. It does not wait.
+- One `read` is not one message. Two lines came in one read, and one line came in three reads.
+- A `write` can send a part of the buffer, or nothing. Of 1,048,576 bytes, the kernel took 131,072, and then a write returned 0.
+- A `read` returns -1 after the client closed its side.
 
-One trap lives in the client, too. If a test client writes 8 MiB and only then starts reading, the echo stalls. The server can't send because the client isn't reading, so the server stops reading, so the client's write blocks. Clients of an echo server must read and write at the same time, and the lab's tests use a writer thread for exactly that reason.
+A write that sends only a part of the buffer is a partial write. The Javadoc of `WritableByteChannel` gives the reason. In non-blocking mode, a socket channel writes no more bytes than the free space in the output buffer of the socket.
 
-**Non-blocking calls move only what fits. Keep the rest per connection, and frame what you read.**
+Two things follow for a server. It needs a buffer for each connection, for the bytes that did not go out. It also needs framing: a rule that says where a message ends, such as a newline or a length before the message. The lessons on Netty use framing.
 
-We can read and write without waiting now. What's missing is someone to tell the clerk which boxes to look at."""
+Next action: run the box below, and find the write that sent 0 bytes."""
 
-# ---------------------------------------------------------------- section 2
-S2 = """A `Selector` is the wall of lights. It watches many channels at once. You register each channel with an **interest set**, the events you want to hear about: `OP_ACCEPT` (a new client is waiting), `OP_READ` (bytes arrived) and `OP_WRITE` (there's room to send). Then `select()` blocks until at least one of them is ready.
+rows1 = [("The first write sent", 8_192, "8,192", "mint"), ("16 more writes sent", 122_880, "122,880", "mint"),
+         ("Stay in your buffer", 917_504, "917,504", "sky")]
+aria1 = ("Bars: one buffer of 1,048,576 bytes and a client that does not read. The first write sent 8,192 bytes. "
+         "16 more writes sent 122,880 bytes. 917,504 bytes stay in the buffer of the program.")
+FIG1 = figure("Of 1,048,576 bytes, the kernel took 131,072, and 917,504 stayed in the buffer of the program",
+              "Bytes of one buffer of 1,048,576 bytes that a server writes to a client that does not read.",
+              bars(rows1, 1_048_576, aria1, accent=2), bars(rows1, 1_048_576, aria1, accent=2, wide=False),
+              "`PartialDemo` on the test Mac, the same numbers in three runs. The server socket has a send buffer of 8 KiB, and the last write returned 0.")
 
-Each registration is a `SelectionKey`. It carries the interest set, the ready set that the selector fills in, and an attachment, a slot where you keep that connection's state, like a card pinned to the box. Here is the clerk's day:
-
-```java
-while (true) {
-    selector.select();                                  // sleep until something is ready
+# ------------------------------------------------------------------ part 3 (the video is on this part)
+LOOP_J = '''while (true) {
+    selector.select();                                  // waits until a channel is ready
     Iterator<SelectionKey> it = selector.selectedKeys().iterator();
     while (it.hasNext()) {
         SelectionKey key = it.next();
-        it.remove();                                    // you must remove handled keys yourself
+        it.remove();                                    // the selector does not remove a handled key
         if (key.isAcceptable()) {
             SocketChannel ch = server.accept();
             ch.configureBlocking(false);
             ch.register(selector, SelectionKey.OP_READ, new Conn());
         } else {
-            serve(key);                                 // read, write, update the interest set
+            serve(key);                                 // read, write, set the interest set
         }
     }
-}
-```
-
-```kotlin
-while (true) {
-    selector.select()                                   // sleep until something is ready
+}'''
+LOOP_K = '''while (true) {
+    selector.select()                                   // waits until a channel is ready
     val it = selector.selectedKeys().iterator()
     while (it.hasNext()) {
         val key = it.next()
-        it.remove()                                     // you must remove handled keys yourself
+        it.remove()                                     // the selector does not remove a handled key
         if (key.isAcceptable) {
             val ch = server.accept()
             ch.configureBlocking(false)
             ch.register(selector, SelectionKey.OP_READ, Conn())
         } else {
-            serve(key)                                  // read, write, update the interest set
+            serve(key)                                  // read, write, set the interest set
         }
     }
-}
-```
+}'''
+has("EchoLoopDemo", "java", "it.remove();", "ch.register(selector, SelectionKey.OP_READ, new Conn());", "serve(key);")
+has("EchoLoopDemo", "kt", "it.remove()", "ch.register(selector, SelectionKey.OP_READ, Conn())", "serve(key)")
+S2 = f"""Let one thread ask a `Selector` which channels are ready, and remove each key that you handle. The selector does not remove a key for you.
 
-First, `select()` sleeps until a light comes on. Then we walk the list of lit boxes, `selectedKeys()`. A lit accept key means a new customer, so we accept the channel, make it non-blocking and give it a box of its own, with a fresh `Conn` card. Any other key is a box with something to do, and `serve` handles it.
+A `Selector` watches many channels. You register a channel with an interest set, the events that you want:
 
-The `it.remove()` line looks like housekeeping, and it isn't. The selector adds keys to the selected set and never takes them out. Leave a key in, and the next pass handles it again, with its old ready set. It's a list of lit boxes that nobody crosses off. `StaleKeyDemo`, in the Try it below, sends exactly one 6-byte message and loops for 300 ms:
+- `OP_ACCEPT`: a new client waits.
+- `OP_READ`: bytes arrived.
+- `OP_WRITE`: the send buffer has room.
+
+Each registration is a `SelectionKey`. The key holds the interest set, the ready set that the selector fills, and an attachment. The attachment is one object of yours, for the state of the connection. This is the loop of the thread:
+
+{pair(LOOP_J, LOOP_K)}
+
+`select()` waits until one channel or more is ready. `selectedKeys()` is the set of the keys that are ready. An accept key means a new client: accept the channel, make it non-blocking, and register it with a new `Conn` object. For each other key, `serve` reads and writes.
+
+Why `it.remove()`? The Javadoc of `Selector` says that a selection operation adds keys to the selected-key set. Only your code removes them. `StaleKeyDemo` sends one message of 6 bytes and runs the loop for 300 ms. On the test Mac, three runs printed:
 
 ```text
 remove handled keys=true  loops=7, handled as readable 1 times, bytes read 6
 remove handled keys=false loops=7, handled as readable 7 times, bytes read 6
+accept key not removed: isAcceptable()=true, first accept() -> a channel, second accept() -> null
 ```
 
-Seven visits to a box that held one letter. For an accept key, the same mistake means calling `accept()` again and getting `null` back.
+With no `remove`, the loop handled the one message in each of its 7 passes, and 6 reads found no bytes. For an accept key the result is worse: the second `accept()` returned `null`, and the loop above then calls `configureBlocking` on `null`.
 
-The selector comes with a threading rule, too. Its Javadoc says a selector is safe for use by several threads, but its selected-key set is not. The simple way to obey that is the one every library uses: one thread, one path of work through the program, owns a selector, runs its loop, and does all the work for its channels. Netty, in the next lesson, calls that thread an event loop.
+One thread owns a selector. The Javadoc says that a selector is safe for use by many threads, and that its selected-key set is not. So the thread of the loop does all the work for its channels. Netty names this thread an event loop.
 
-On Linux, `Selector.open()` returns `sun.nio.ch.EPollSelectorImpl`, a wrapper around `epoll`, the Linux system call from lesson 1 that reports ready sockets. On macOS you get a `kqueue` selector. The JDK registers sockets with `epoll` in **level-triggered** mode: as long as a socket is readable or writable, every `select()` reports it again, like a light that stays on while there's mail in the box. The other mode, edge-triggered, is more like a bell that rings once when a letter arrives. A light that stays on is forgiving for reads. For writes, it's the bug in the next section.
+Next action: run the box below, and write the two counts that you expect before the run."""
 
-**The selector never crosses a box off your list. Remove every key you handle.**"""
+rows2 = [("With it.remove()", 1, "1 time", "mint"), ("With no it.remove()", 7, "7 times", "sky")]
+aria2 = ("Bars: how many times the loop handled one message of 6 bytes as readable in 300 milliseconds. "
+         "With it.remove: 1 time. With no it.remove: 7 times, one time in each pass of the loop.")
+FIG2 = figure("With no it.remove(), the loop handled one message 7 times",
+              "The number of times that the loop of `StaleKeyDemo` handled its channel as readable. The client sent one message of 6 bytes.",
+              bars(rows2, 7, aria2, accent=1), bars(rows2, 7, aria2, accent=1, wide=False),
+              "Three runs on the test Mac. The loop made 7 passes in 300 ms, and each version read 6 bytes.")
 
-# ---------------------------------------------------------------- section 3
-S3 = """A socket is writable whenever its send buffer has free space, which is nearly always. Put that next to a level-triggered selector, and you get the classic NIO bug. Register `OP_WRITE` on every connection, and its "room for a reply" light never goes out. `select()` returns at once, reports every idle connection as writable, and the loop goes around again.
+# ------------------------------------------------------------------ part 4
+S3 = f"""Ask for `OP_WRITE` only while you have bytes to send. A socket is writable while its send buffer has room, and that is almost always.
 
-`SpinDemo` measures it on one idle connection for 300 ms. One run on a busy 4-core machine printed:
+A selector reports a channel in each `select()` while the channel is ready. This is level-triggered readiness: the selector reports a state and not a change. For a read, that is safe, because bytes that you did not read are reported again. For a write, it is a trap. An idle socket is writable, so a loop with `OP_WRITE` in each interest set never waits.
+
+`SpinDemo` counts the returns of `select()` on one idle connection for 300 ms. On the test Mac, one run printed:
 
 ```text
-Selector implementation: sun.nio.ch.EPollSelectorImpl
-idle 300 ms, interest OP_READ           : 0 wakeups
-idle 300 ms, interest OP_READ | OP_WRITE: 374510 wakeups
+Selector implementation: sun.nio.ch.KQueueSelectorImpl
+idle 300 ms, interest OP_READ           : 0 wakeups, 0 ms of processor time
+idle 300 ms, interest OP_READ | OP_WRITE: 867,090 wakeups, 299 ms of processor time
 ```
 
-Zero against 374,510, on a connection that sent nothing. That's the clerk walking to a box, finding room for a reply nobody wrote, and walking back, more than a thousand times a millisecond. Under `strace`, a Linux tool that lists a program's system calls, the shape is just as clear: thousands of `epoll_wait` calls and a handful of `epoll_ctl`. On a real server, it shows up as one core at 100% with no traffic at all.
+No client sent a byte. With `OP_WRITE`, the loop used 299 ms of processor time in 300 ms, which is one full core. In six runs, the count was 583,497 to 869,556 wakeups, and the processor time was 230 to 299 ms. These numbers change with the load of the computer.
 
-The fix is to register `OP_READ` by default and add `OP_WRITE` only while the connection has unsent bytes. When a write leaves bytes behind, arm it. When a later write drains them, drop it:
+On a server, this bug shows as one busy core with no traffic.
 
-```java
-boolean pending = conn.buf.position() > 0;   // after compact(): unsent bytes at the front
-int ops = 0;
-if (!conn.eof && conn.buf.hasRemaining()) ops |= SelectionKey.OP_READ;   // room left: keep reading
-if (pending) ops |= SelectionKey.OP_WRITE;                                // only while bytes wait
-key.interestOps(ops);
+The fix has two steps. Register a new channel for `OP_READ` only. Then set the interest set again after each write:
+
+{pair('''boolean pending = conn.buf.position() > 0;   // after compact(): bytes that did not go out
+key.interestOps(pending ? SelectionKey.OP_READ | SelectionKey.OP_WRITE : SelectionKey.OP_READ);''', '''val pending = conn.buf.position() > 0        // after compact(): bytes that did not go out
+key.interestOps(if (pending) SelectionKey.OP_READ or SelectionKey.OP_WRITE else SelectionKey.OP_READ)''')}
+
+`OP_WRITE` is on only between a partial write and the write that sends the rest.
+
+Next action: run the box below, and write the two wakeup counts that you expect before the run."""
+
+rows3 = [("OP_READ", 0, "0 wakeups", "mint"), ("OP_READ | OP_WRITE", 867_090, "867,090 wakeups", "sky")]
+aria3 = ("Bars: returns of select on one idle connection in 300 milliseconds. With the interest OP_READ: 0 wakeups. "
+         "With the interest OP_READ and OP_WRITE: 867,090 wakeups.")
+FIG3 = figure("An idle connection with OP_WRITE woke the loop 867,090 times in 300 ms",
+              "The number of times that `select()` returned in 300 ms for one connection that sent nothing.",
+              bars(rows3, 867_090, aria3, accent=1), bars(rows3, 867_090, aria3, accent=1, wide=False),
+              "One run of `SpinDemo` on the test Mac, with the kqueue selector. In six runs, the second count was 583,497 to 869,556.")
+
+# ------------------------------------------------------------------ part 5
+has("EchoLoopDemo", "java", "conn.buf.flip();", "else conn.buf.compact();", "boolean pending = conn.buf.position() > 0;")
+has("EchoLoopDemo", "kt", "conn.buf.flip()", "else conn.buf.compact()", "val pending = conn.buf.position() > 0")
+S4 = f"""Call `compact()` after each write, so that the bytes that did not go out stay in the buffer. This is the middle of `serve` for one ready key:
+
+{pair('''int n = ch.read(buf);    // 1. add the new bytes; n can be 0, and -1 is the end
+buf.flip();              // 2. read mode: the bytes that we hold
+ch.write(buf);           // 3. send the bytes that the kernel accepts
+buf.compact();           // 4. the rest moves to the front; write mode again''', '''val n = ch.read(buf)     // 1. add the new bytes; n can be 0, and -1 is the end
+buf.flip()               // 2. read mode: the bytes that we hold
+ch.write(buf)            // 3. send the bytes that the kernel accepts
+buf.compact()            // 4. the rest moves to the front; write mode again''')}
+
+After step 4, `buf.position()` is the number of bytes that wait. If it is above 0, the interest set gets `OP_WRITE`, and the selector reports the key when the send buffer has room again.
+
+`EchoLoopDemo` is an echo server with this step and with counters. A client sends 4 MiB (4,194,304 bytes) and reads the echo. On the test Mac, the correct version and a version with `clear()` in step 4 printed:
+
+```text
+correct     : 4,194,304 of 4,194,304 bytes came back. 1,011 selects, 1,009 partial writes, OP_WRITE on after 1,009 passes, OP_READ off after 497 passes
+clear       : 81,060 of 4,194,304 bytes came back (not the same bytes). 261 selects, 258 partial writes, OP_WRITE on after 0 passes, OP_READ off after 0 passes
 ```
 
-```kotlin
-val pending = conn.buf.position() > 0        // after compact(): unsent bytes at the front
-var ops = 0
-if (!conn.eof && conn.buf.hasRemaining()) ops = ops or SelectionKey.OP_READ   // room left: keep reading
-if (pending) ops = ops or SelectionKey.OP_WRITE                                // only while bytes wait
-key.interestOps(ops)
+Almost each write was a partial write: 1,009 in 1,011 passes. With `compact()`, each byte came back. With `clear()`, 81,060 bytes came back, and the server threw no exception. In seven runs with `clear()`, 65,536 to 90,112 bytes came back.
+
+Why do so many writes stay partial? The demo gives the server socket a send buffer of 8 KiB, and one read can bring 16 KiB. A real server has larger buffers and fewer partial writes. It still has them when a client reads slowly, so the code must be the same.
+
+Next action: run the box below, and compare the bytes that came back for each version."""
+
+rows4 = [("compact() after the write", 4_194_304, "4,194,304", "mint"), ("clear() after the write", 81_060, "81,060", "sky")]
+aria4 = ("Bars: bytes of 4,194,304 that came back from the echo server. With compact after the write: 4,194,304. "
+         "With clear after the write: 81,060.")
+FIG4 = figure("With clear() after the write, 81,060 of 4,194,304 bytes came back",
+              "Bytes that the client of `EchoLoopDemo` got back. It sent 4,194,304 bytes.",
+              bars(rows4, 4_194_304, aria4, accent=1), bars(rows4, 4_194_304, aria4, accent=1, wide=False),
+              "One run on the test Mac. In seven runs with `clear()`, 65,536 to 90,112 bytes came back. With `compact()`, each run returned all bytes.")
+
+# ------------------------------------------------------------------ part 6
+has("EchoLoopDemo", "java", "if (!conn.eof && conn.buf.hasRemaining()) ops |= SelectionKey.OP_READ;")
+has("EchoLoopDemo", "kt", "if (!conn.eof && conn.buf.hasRemaining()) ops = ops or SelectionKey.OP_READ")
+S5 = f"""When your buffer is full, take `OP_READ` out of the interest set. Then the server reads no bytes that it cannot keep.
+
+{pair('''int ops = 0;
+if (!conn.eof && conn.buf.hasRemaining()) ops |= SelectionKey.OP_READ;   // room in the buffer: read
+if (pending) ops |= SelectionKey.OP_WRITE;                                // bytes wait: write
+key.interestOps(ops);''', '''var ops = 0
+if (!conn.eof && conn.buf.hasRemaining()) ops = ops or SelectionKey.OP_READ   // room in the buffer: read
+if (pending) ops = ops or SelectionKey.OP_WRITE                                // bytes wait: write
+key.interestOps(ops)''')}
+
+Why is the first `if` necessary? The buffer of a connection in `EchoLoopDemo` has 16 KiB. The bytes come in faster than they go out, so the buffer fills. A full buffer with `OP_READ` on gives a second spin: the socket is readable, the read has no room, and `select()` returns again at once.
+
+With `OP_READ` off, the bytes of the sender stay in the receive buffer of the kernel. When that buffer is full too, the sender gets no room for its next write. `PartialDemo` showed this from the side of the writer: a write returned 0. The chain has a name, backpressure: a slow receiver makes the sender slow.
+
+In the run of `EchoLoopDemo` above, the server took `OP_READ` off after 497 of its 1,011 passes, and each byte came back. In seven runs, the count was 398 to 504 passes.
+
+Backpressure protects the memory of the server: each connection has one buffer of a fixed size. It does not make a slow client faster. The data waits at the sender.
+
+Next action: do the box below, and write the count that you expect for a client that does not sleep."""
+
+def chain(wide):
+    label = ("Flow of bytes through five boxes, from the sender to a slow client. The sender: its write gets no room. "
+             "The receive buffer of the kernel: full. Your buffer of 16 KiB: full, so the server takes OP_READ off. "
+             "The send buffer of the kernel: full. The client: it reads slowly.")
+    boxes = [("sender", "write gets 0", "peach"), ("kernel", "receive: full", "stone"),
+             ("your buffer", "OP_READ off", "acc"), ("kernel", "send: full", "stone"), ("client", "reads slowly", "peach")]
+    if wide:
+        s = Svg(700, 66, label)
+        w, gap = 124, 20
+        for i, (t, sub, hue) in enumerate(boxes):
+            x = i * (w + gap)
+            s.card(x, 10, w, 46, t, hue, sub=sub)
+            if i < 4:
+                s.line(x + w + 1, 33, x + w + gap - 2, 33, "ln", head=True)
+        return s.svg()
+    s = Svg(340, 5 * 46 + 4 * 26 + 12, label)
+    for i, (t, sub, hue) in enumerate(boxes):
+        y = 6 + i * 72
+        s.card(80, y, 180, 46, t, hue, sub=sub)
+        if i < 4:
+            s.line(170, y + 48, 170, y + 68, "ln", head=True)
+    return s.svg()
+
+FIG5 = figure("A full buffer with OP_READ off holds the bytes back to the sender",
+              "The path of the bytes of one connection, from the sender to a client that reads slowly. Each arrow is the direction of the bytes.",
+              chain(True), chain(False),
+              "In one run of `EchoLoopDemo` on the test Mac, the server took `OP_READ` off after 497 of 1,011 passes, and all 4,194,304 bytes came back.")
+
+# ------------------------------------------------------------------ part 7
+has("EchoLoopDemo", "java", "if (key.isReadable() && ch.read(conn.buf) < 0) conn.eof = true;", "ch.close();")
+has("EchoLoopDemo", "kt", "if (key.isReadable && ch.read(conn.buf) < 0) conn.eof = true", "ch.close()")
+S6 = f"""Close a channel only after `read` returned -1 and the buffer is empty. A client can close only its sending side with `shutdownOutput()`. This is a half-close: the client sends no more bytes, and it still reads.
+
+The server then gets -1 from `read`. The value -1 is the end of the stream, in short EOF. The client still waits for the rest of its echo, so the server must not close at that moment:
+
+{pair('''if (key.isReadable() && ch.read(conn.buf) < 0) conn.eof = true;   // record the EOF
+// ... flip, write, compact ...
+if (conn.eof && !pending) { ch.close(); return; }                 // close when no bytes wait''', '''if (key.isReadable && ch.read(conn.buf) < 0) conn.eof = true      // record the EOF
+// ... flip, write, compact ...
+if (conn.eof && !pending) { ch.close(); return }                  // close when no bytes wait''')}
+
+After the EOF, the interest set has no `OP_READ`. The server only writes until `pending` is false, and then it closes.
+
+The third version of `EchoLoopDemo` closes at the EOF, with bytes in the buffer. On the test Mac, it printed:
+
+```text
+close-at-eof: 4,186,112 of 4,194,304 bytes came back. 1,023 selects, 1,022 partial writes, OP_WRITE on after 1,021 passes, OP_READ off after 510 passes
 ```
 
-The `OP_READ` line is the other half of the same idea. When the tray is full because the client reads slowly, stop reading from that client. Its bytes pile up in the kernel's receive buffer, and TCP tells the client how much room is left there (the TCP window). As the window shrinks to zero, the client's own writes stop. That's **backpressure**, a slow receiver slowing the sender down, in two lines. Lesson 4 shows Netty's version of it. In the 8 MiB run from earlier, the server armed `OP_WRITE` only 4 times in 537 selects.
+The client lost the last 8,192 bytes. Ten runs of ten lost the same number of bytes, and the server reported no error in any run.
 
-Closing follows the same logic. A client can **half-close** a connection with `shutdownOutput()`: it says it will send nothing more, but it keeps reading. Your `read` then returns -1, the end-of-stream mark (EOF, short for end of file), yet the client still wants the rest of its echo. Close only once nothing is pending.
+This bug is hard to find in a test with small messages: a small echo is out of the buffer before the EOF arrives. The lab test `flushesBeforeClosing` sends 1 MiB and reads slowly to make the case occur.
 
-**A writable socket is the normal case, not news. Ask for OP_WRITE only while bytes are waiting.**"""
+Next action: run the box below, and calculate the bytes that the client lost."""
 
-# ---------------------------------------------------------------- closing
-CLOSING = """We rebuilt the post office around a wall of lights: one thread, a selector, and a tray behind every box. The echo server now keeps the bytes a write couldn't send, crosses every key off its list, closes only when nothing is pending, and asks for the "room for a reply" light only while a reply is waiting.
+def grid(wide):
+    label = ("Comparison of two servers after the client sent 4,194,304 bytes and closed its sending side. The server that closes at the "
+             "EOF returned 4,186,112 bytes, and the client lost 8,192. The server that closes when its buffer is empty returned "
+             "4,194,304 bytes, and the client lost 0.")
+    if wide:
+        s = Svg(700, 128, label)
+        cols, w, jw = (125, 350, 575), 190, 190
+        heads = ("Close at the EOF", "The client", "Close when the buffer is empty")
+    else:
+        s = Svg(340, 128, label)
+        cols, w, jw = (58, 170, 282), 100, 104
+        heads = ("At the EOF", "The client", "When empty")
+    for x, t in zip(cols, heads):
+        s.text(x, 18, t, "cap mute" if wide else "cap sm mute")
+    rows = [("got back", "4,186,112", "4,194,304"), ("lost", "8,192", "0")]
+    for i, (job, a, b) in enumerate(rows):
+        y = 30 + i * 50
+        s.card(cols[0] - w / 2, y, w, 38, a, "acc" if i == 1 else "stone", "lbl num")
+        s.card(cols[1] - jw / 2, y, jw, 38, job, "stone")
+        s.card(cols[2] - w / 2, y, w, 38, b, "mint" if i == 1 else "stone", "lbl num")
+    return s.svg()
 
-Now search any selector loop you can find, in your own code or a library's, for `OP_WRITE`. Then find the line that turns it off again. If there isn't one, that loop spins.
+FIG6 = figure("A server that closes at the EOF lost the last 8,192 bytes of the echo",
+              "Bytes of an echo of 4,194,304 bytes, for two rules to close the channel after the client closed its sending side.",
+              grid(True), grid(False),
+              "`EchoLoopDemo` on the test Mac. The version `close-at-eof` lost 8,192 bytes in ten runs of ten. The version `correct` lost 0.")
 
-Next, we'll hand this loop to Netty. Which of today's rules does a library follow for you, and which one can it never follow on your behalf?"""
-
+# ------------------------------------------------------------------ the record
 L = {
  "id": "io-02",
+ "format": 2,
  "title": "NIO: buffers, channels and selectors",
- "minutes": 35,
- "goal": "By the end you can write a single-threaded NIO server that survives partial reads and writes, keeps unsent bytes, and registers OP_WRITE only while it has something to send.",
- "opening": OPENING,
+ "minutes": 65,
+ "goal": "By the end, you can write an NIO server on one thread that keeps the bytes of a partial write. The server closes a channel only when its buffer is empty. You can explain why `OP_WRITE` on an idle connection makes the loop spin.",
+ "before": [
+  {"id": "io-01", "idea": "An event loop is one thread that asks the kernel which sockets are ready, and it must never block."},
+  {"id": "conc-01", "idea": "A thread is one path of work in a program."}
+ ],
  "warmup": {
-  "q": "An NIO server (one built on `java.nio`, Java's non-blocking IO package) registers every connection for `OP_READ | OP_WRITE`, asking to hear whenever a connection can be read or written, so it can write \"whenever it needs to\". One client connects and sends nothing. What does the server's loop do for the next second?",
-  "options": [
-   "Sleeps in `select()` until the client sends something",
-   "Wakes once, sees nothing to write, and goes back to sleep",
-   "Wakes up again and again, hundreds of thousands of times, because the socket is always writable",
-   "Throws a `CancelledKeyException`"
-  ],
-  "answer": 2,
-  "why": "A socket with free space in its send buffer counts as writable, and on Linux the selector reports a ready socket on every check for as long as it stays ready, like a light that stays on. So every `select()` returns at once. The demo in this lesson counted 0 wakeups with `OP_READ` alone and 374,510 in 300 ms with `OP_WRITE` added."
+  "q": "An NIO server registers each connection for `OP_READ | OP_WRITE`. One client connects and sends nothing. How many times does `select()` return in the next 300 ms?",
+  "options": ["0 times: no byte arrived", "1 time: the socket became writable one time", "About 6 times: one time for each time limit of 50 ms", "Hundreds of thousands of times"],
+  "answer": 3,
+  "why": "On the test Mac, `SpinDemo` counted 0 wakeups with `OP_READ` and 583,497 to 869,556 wakeups in 300 ms with `OP_WRITE` added. A socket with room in its send buffer is writable, and the selector reports a ready channel in each `select()`. Your count will be different."
  },
  "sections": [
-  {
-   "h": "The tray behind each box: a ByteBuffer's position and limit",
-   "body": S0,
-   "figure": {"svg": FIG, "caption": "Three moments of one tray: after writing hello, after flip() the readable bytes run from pos to lim, and compact() slides the unread llo to the front."},
-   "try": {
-    "title": "Predict the marks",
-    "minutes": 4,
-    "steps": [
-     "Open `BufferDemo.java` (or `BufferDemo.kt`). Cover the output above and predict `pos` and `lim` after `compact()`.",
-     "Run it with the command below and check your prediction.",
-     "Change `b.compact()` to `b.clear()` and run it again. What does `readable content` print now, and which bytes are gone?"
-    ],
-    "code": {"lang": "java", "title": "BufferDemo.java", "src": read(f"{lab}/demo/{P}/BufferDemo.java"),
-             "run": "./gradlew :nio:demo -Pmain=workbench.nio.l02.BufferDemo",
-             "file": f"{lab}/demo/{P}/BufferDemo.java",
-             "alt": {"lang": "kotlin", "title": "BufferDemo.kt", "src": read(f"{lab}/demo/{K}/BufferDemo.kt"),
-                     "run": "./gradlew :nio:demo -Pmain=workbench.nio.l02.BufferDemoKt",
-                     "file": f"{lab}/demo/{K}/BufferDemo.kt"}},
-    "expect": "With `compact()`: `pos=3 lim=16`, and the content ends as `lloXY`. With `clear()`: `pos=0 lim=16` after the call, `XY` overwrites the first two bytes, and `readable content` prints just `XY`. The unread `llo` was dropped without an error. That's the bug in this lesson's lab."
-   }
-  },
-  {
-   "h": "Non-blocking reads and writes move only what fits",
-   "body": S1,
-   "try": {
-    "title": "Count the lost bytes",
-    "minutes": 3,
-    "steps": [
-     "Before you fix anything, run the lab tests with the command below.",
-     "Read the failure for `echoesEverything`: how many of the 4,194,304 bytes came back?",
-     "Run it twice more. Predict first: will the number be the same?"
-    ],
-    "code": {"lang": "bash", "title": "terminal", "src": "./gradlew :nio:test --tests 'workbench.nio.l02.*'", "run": ""},
-    "expect": "The echo comes back short, by a different amount every run: 73,728 bytes in one run on the busy machine here, around 3.4 million in others. How much gets lost depends on timing: how often the send buffer was full when the server wrote, and when the client's half-close arrived. The idle test fails too, with a wakeup count in the hundreds of thousands."
-   },
-   "refs": [
-    {"title": "WritableByteChannel.write Javadoc (JDK 25 source)", "url": "https://raw.githubusercontent.com/openjdk/jdk25u/master/src/java.base/share/classes/java/nio/channels/WritableByteChannel.java", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "The wall of lights: a Selector tells one thread which channels are ready",
-   "body": S2,
-   "try": {
-    "title": "Forget it.remove()",
-    "minutes": 3,
-    "steps": [
-     "Open `StaleKeyDemo.java` (or `StaleKeyDemo.kt`). A client sends exactly one 6-byte message, and the loop runs for 300 ms, once removing handled keys and once not.",
-     "Predict how many times each version treats the channel as readable.",
-     "Run it with the command below."
-    ],
-    "code": {"lang": "java", "title": "StaleKeyDemo.java", "src": read(f"{lab}/demo/{P}/StaleKeyDemo.java"),
-             "run": "./gradlew :nio:demo -Pmain=workbench.nio.l02.StaleKeyDemo",
-             "file": f"{lab}/demo/{P}/StaleKeyDemo.java",
-             "alt": {"lang": "kotlin", "title": "StaleKeyDemo.kt", "src": read(f"{lab}/demo/{K}/StaleKeyDemo.kt"),
-                     "run": "./gradlew :nio:demo -Pmain=workbench.nio.l02.StaleKeyDemoKt",
-                     "file": f"{lab}/demo/{K}/StaleKeyDemo.kt"}},
-    "expect": "With `it.remove()`: handled once, 6 bytes read. Without it: handled 7 times in 7 loop passes, still 6 bytes in total. The six extra passes each called `read` and got 0 bytes back, because the key stayed in the selected set and `isReadable()` kept answering from the old ready set."
-   },
-   "refs": [
-    {"title": "Selector Javadoc (JDK 25 source)", "url": "https://raw.githubusercontent.com/openjdk/jdk25u/master/src/java.base/share/classes/java/nio/channels/Selector.java", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "The light that never goes out: arm OP_WRITE only while bytes wait",
-   "body": S3,
-   "try": {
-    "title": "Watch the spin",
-    "minutes": 3,
-    "steps": [
-     "Run `SpinDemo` (or `SpinDemoKt`) with the command below. Predict both numbers first.",
-     "On Linux with `strace` installed, run it outside Gradle to count system calls: `strace -f -c -e trace=epoll_wait,epoll_ctl java -cp nio/build/classes/java/demo workbench.nio.l02.SpinDemo`."
-    ],
-    "code": {"lang": "java", "title": "SpinDemo.java", "src": read(f"{lab}/demo/{P}/SpinDemo.java"),
-             "run": "./gradlew :nio:demo -Pmain=workbench.nio.l02.SpinDemo",
-             "file": f"{lab}/demo/{P}/SpinDemo.java",
-             "alt": {"lang": "kotlin", "title": "SpinDemo.kt", "src": read(f"{lab}/demo/{K}/SpinDemo.kt"),
-                     "run": "./gradlew :nio:demo -Pmain=workbench.nio.l02.SpinDemoKt",
-                     "file": f"{lab}/demo/{K}/SpinDemo.kt"}},
-    "expect": "0 wakeups with `OP_READ`, and hundreds of thousands with `OP_WRITE` added (374,510 and 421,702 for the Java and Kotlin versions on a busy 4-core Linux machine; the exact number depends on processor speed and load). Under `strace` the loop slows down a lot, because strace stops the program on every system call, but the table still shows thousands of `epoll_wait` calls (4,315 in one run) against 5 `epoll_ctl`. On macOS the first line names the kqueue selector."
-   }
-  }
+  {"h": "A ByteBuffer has a position and a limit", "body": S0, "figure": FIG0,
+   "try": {"title": "Follow the position and the limit", "minutes": 3,
+    "steps": ["Open `BufferDemo` in the labs project. Write `pos` and `lim` after `compact()` on paper.",
+              "Run the command of the box from the `labs` folder, and compare.",
+              "Find the two lines for `clear()` in the output, and write which bytes are lost."],
+    "code": jv("BufferDemo"),
+    "expect": "After `compact()`, the demo prints `pos=3  lim=16`, and the content at the end is `lloXY`. After `clear()`, it prints `pos=0  lim=16`, and the content is `XY`: the unread bytes `llo` are lost. The last two lines show a heap buffer and a direct buffer. \"Go deeper\" explains the difference."}},
+  {"h": "A non-blocking call moves only the bytes that fit", "body": S1, "figure": FIG1,
+   "refs": [{"title": "WritableByteChannel (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/channels/WritableByteChannel.html", "kind": "docs"}],
+   "try": {"title": "Find the write that sent nothing", "minutes": 3,
+    "steps": ["Read `PartialDemo`, and write what you expect from a read on a socket with no bytes.",
+              "Run the command of the box, and compare the first line.",
+              "Add the bytes of the first write and of the 16 more writes."],
+    "code": jv("PartialDemo"),
+    "expect": "The first read returns 0. On the test Mac, the first write sent 8,192 bytes and the 16 more writes sent 122,880 bytes. That is 131,072 bytes in total, and 917,504 stayed in the buffer. Then a write sent 0. Your byte counts can be different, because the buffers of the kernel have other sizes on another computer."}},
+  {"h": "A Selector tells one thread which channels are ready", "body": S2, "figure": FIG2,
+   "refs": [{"title": "Selector (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/channels/Selector.html", "kind": "docs"}],
+   "try": {"title": "Leave a handled key in the set", "minutes": 3,
+    "steps": ["Open `StaleKeyDemo`. A client sends one message of 6 bytes, and the loop runs for 300 ms.",
+              "Write how many times each version handles the channel as readable.",
+              "Run the command of the box, and read the three lines."],
+    "code": jv("StaleKeyDemo"),
+    "expect": "With `it.remove()`: handled 1 time, 6 bytes read. With no `it.remove()`: handled 7 times in 7 passes, and still 6 bytes in total. The key stayed in the selected set, and `isReadable()` gave the old answer. The third line shows the accept key: the second `accept()` returned `null`."}},
+  {"h": "OP_WRITE on an idle socket makes the loop spin", "body": S3, "figure": FIG3,
+   "try": {"title": "Count the wakeups of an idle connection", "minutes": 3,
+    "steps": ["Write the wakeup count that you expect for each of the two interest sets.",
+              "Run the command of the box, and read the three lines.",
+              "Run it two more times, and write the range of the second count."],
+    "code": jv("SpinDemo"),
+    "expect": "The first count is 0, with 0 or 1 ms of processor time. On the test Mac, the second count was 583,497 to 869,556 in six runs, with 230 to 299 ms of processor time. On Linux, the first line names an epoll selector. This lesson has no run on Linux."}},
+  {"h": "Keep the bytes that a write did not send", "body": S4, "figure": FIG4,
+   "try": {"title": "Lose bytes with clear()", "minutes": 4,
+    "steps": ["Open `EchoLoopDemo`, and find the line with `clear()` in `serve`.",
+              "Run the command of the box. It runs the three versions in sequence.",
+              "Add `-Pargs=clear` to the command, and run it three times."],
+    "code": jv("EchoLoopDemo"),
+    "expect": "The version `correct` returns 4,194,304 of 4,194,304 bytes. The version `clear` returns a small part, and the number changes between runs: 65,536 to 90,112 bytes in seven runs on the test Mac. The third version is for the last part of this lesson."}},
+  {"h": "A full buffer stops the reads", "body": S5, "figure": FIG5,
+   "try": {"title": "Make the client fast", "minutes": 3,
+    "steps": ["In the output of the last box, find `OP_READ off after` for the version `correct`.",
+              "The client sleeps 1 ms after each read. Write the count that you expect with no sleep.",
+              "Run the command of the box. The argument `fast` removes the sleep."],
+    "code": {"lang": "bash", "title": "terminal", "src": "./gradlew :nio:demo -Pmain=workbench.nio.l02.EchoLoopDemo -Pargs='correct fast'\n"},
+    "expect": "The count stays in the same range. On the test Mac, three runs with `fast` printed `OP_READ off after` 454, 495 and 498 passes. Seven runs with the sleep printed 398 to 504. A probable cause: the send buffer of 8 KiB limits each write, so the buffer of 16 KiB fills with a fast client too."}},
+  {"h": "Close only when the buffer is empty", "body": S6, "figure": FIG6,
+   "try": {"title": "Close too early", "minutes": 2,
+    "steps": ["Run the command of the box three times.",
+              "For each run, subtract the bytes that came back from 4,194,304."],
+    "code": {"lang": "bash", "title": "terminal", "src": "./gradlew :nio:demo -Pmain=workbench.nio.l02.EchoLoopDemo -Pargs=close-at-eof\n"},
+    "expect": "On the test Mac, each run printed `4,186,112 of 4,194,304 bytes came back`: the client lost 8,192 bytes. The server closed the channel at the EOF, and its buffer still held bytes."}}
  ],
+ "analogy": "A post office has a wall of boxes with a light on each box, and one clerk. The selector is the wall: the clerk asks which lights are on and serves only those boxes. A `ByteBuffer` is the tray behind a box, with a mark for the next free slot. The selected-key set is the list of boxes with a light, and nobody removes a box from that list for the clerk. The picture breaks at the letters: a letter arrives complete, and the bytes of a socket arrive in the pieces that the network made.",
+ "in_your_world": "You meet these rules below each event-loop server: Netty, Vert.x, Jetty, and the HTTP client of the JDK. You do not write `flip()` and `interestOps` there, and the library keeps the same rules for you. You meet the rules directly in a custom protocol server, a proxy, or an old code base on `java.nio`. In a review of such code, search for `OP_WRITE` and for `clear()`, and find the line that turns `OP_WRITE` off.",
+ "mistake": "The usual mistake is to register each channel for `OP_READ | OP_WRITE`, so that the server can write at any time. The server passes each test, and in production one core is busy with no traffic. On the test Mac, one idle connection woke the loop more than 580,000 times in 300 ms. Register `OP_READ` only. Add `OP_WRITE` after a partial write, and remove it when the buffer is empty.",
  "compare": {
   "title": "The serve step in Java and Kotlin",
   "java": {"title": "serve, Java", "src": serve_java},
   "kotlin": {"title": "serve, Kotlin", "src": serve_kotlin},
-  "note": "Both call the same JDK classes, so they behave the same: same partial writes, same level-triggered selector. The differences are on the surface, and they still trip people up. Kotlin has no `|=` for bit flags, so you write `ops = ops or SelectionKey.OP_READ`. Kotlin reads `isReadable()` and `isAcceptable()` as properties (`key.isReadable`), and the attachment is an untyped `Any?` that you cast with `as Conn`, just as Java casts from `Object`. Neither language helps with the buffer's mode: `flip()` and `compact()` change numbers at run time, not types, so neither compiler can stop you from writing a buffer that is still in write mode."
+  "note": "The two versions call the same JDK classes, so they have the same partial writes and the same selector. Kotlin has no `|=` for bit flags: write `ops = ops or SelectionKey.OP_READ`. Kotlin reads `isReadable()` as a property (`key.isReadable`), and the attachment has the type `Any?`, so you cast it with `as Conn`. The mode of a buffer is two numbers at run time. Neither compiler stops a write from a buffer that is in write mode."
  },
  "worked": {
-  "title": "Trace one connection through a partial write",
+  "title": "Follow one connection through a partial write",
   "steps": [
-   {"say": "The client sends 20 KiB and reads slowly. The server's tray holds 16 KiB. First `select()`: readable. The server reads 16 KiB, flips, and the kernel accepts only 6 KiB of the write.",
-    "code": "read 16384      -> pos=16384 lim=16384   (buffer full)\nflip()          -> pos=0     lim=16384\nwrite -> 6144   -> pos=6144  lim=16384   (10240 bytes not sent)\ncompact()       -> pos=10240 lim=16384   (pending: 10240, room: 6144)\ninterest        =  OP_READ | OP_WRITE",
+   {"say": "This example uses numbers by hand, not a run. The client sends 20 KiB and reads slowly. The buffer of the connection has 16 KiB. First `select()`: the key is readable. The server reads 16 KiB and flips, and the kernel accepts only 6 KiB of the write. Calculate `pos` after `compact()` before you read the block.",
+    "code": "read 16384      -> pos=16384 lim=16384   (the buffer is full)\nflip()          -> pos=0     lim=16384\nwrite -> 6144   -> pos=6144  lim=16384   (10240 bytes did not go)\ncompact()       -> pos=10240 lim=16384   (pending: 10240, room: 6144)\ninterest        =  OP_READ | OP_WRITE",
     "lang": "text"},
-   {"say": "Second `select()`: readable (the other 4 KiB arrived) and writable (the client read some). The server appends 4 KiB behind the pending bytes, then sends everything it holds.",
-    "code": "read 4096       -> pos=14336 lim=16384\nflip()          -> pos=0     lim=14336\nwrite -> 14336  -> pos=14336 lim=14336   (all sent)\ncompact()       -> pos=0     lim=16384   (pending: 0)\ninterest        =  OP_READ               (OP_WRITE dropped: nothing to send)",
+   {"say": "Second `select()`: the key is readable (the other 4 KiB arrived) and writable (the client read some bytes). The server adds 4 KiB after the pending bytes. Then it sends all the bytes that it holds.",
+    "code": "read 4096       -> pos=14336 lim=16384\nflip()          -> pos=0     lim=14336\nwrite -> 14336  -> pos=14336 lim=14336   (all sent)\ncompact()       -> pos=0     lim=16384   (pending: 0)\ninterest        =  OP_READ               (no OP_WRITE: no bytes wait)",
     "lang": "text"},
-   {"say": "Now the client half-closes while the server still holds bytes. `read` returns -1, so stop reading, but keep `OP_WRITE` until the tail is gone. Close in the pass where `pending` reaches zero.",
-    "code": "// 1. remember EOF, don't close yet\nif (key.isReadable() && ch.read(conn.buf) < 0) conn.eof = true;\n// 2. send what we can, keep the rest\nconn.buf.flip();\nif (conn.buf.hasRemaining()) ch.write(conn.buf);\nconn.buf.compact();\n// 3. close only when drained; otherwise ask for exactly what we need\nboolean pending = conn.buf.position() > 0;\nif (conn.eof && !pending) { ch.close(); return; }\nkey.interestOps((conn.eof ? 0 : SelectionKey.OP_READ) | (pending ? SelectionKey.OP_WRITE : 0));",
+   {"say": "Now the client closes its sending side while the server still holds bytes. `read` returns -1, so the server stops the reads and keeps `OP_WRITE` until the buffer is empty. It closes in the pass where `pending` is false.",
+    "code": "// 1. record the EOF, and do not close\nif (key.isReadable() && ch.read(conn.buf) < 0) conn.eof = true;\n// 2. send the bytes that the kernel accepts, keep the rest\nconn.buf.flip();\nif (conn.buf.hasRemaining()) ch.write(conn.buf);\nconn.buf.compact();\n// 3. close when the buffer is empty; if not, ask for the events that you need\nboolean pending = conn.buf.position() > 0;\nif (conn.eof && !pending) { ch.close(); return; }\nkey.interestOps((conn.eof ? 0 : SelectionKey.OP_READ) | (pending ? SelectionKey.OP_WRITE : 0));",
     "lang": "java", "alt_lang": "kotlin",
-    "alt_code": "// 1. remember EOF, don't close yet\nif (key.isReadable && ch.read(conn.buf) < 0) conn.eof = true\n// 2. send what we can, keep the rest\nconn.buf.flip()\nif (conn.buf.hasRemaining()) ch.write(conn.buf)\nconn.buf.compact()\n// 3. close only when drained; otherwise ask for exactly what we need\nval pending = conn.buf.position() > 0\nif (conn.eof && !pending) { ch.close(); return }\nkey.interestOps((if (conn.eof) 0 else SelectionKey.OP_READ) or (if (pending) SelectionKey.OP_WRITE else 0))"},
-   {"say": "The lab's version adds one more condition: drop `OP_READ` while the tray has no room left. Without it, a full tray and a readable socket make the same spin as a stray `OP_WRITE`: `select()` says readable, `read()` copies 0 bytes into the full buffer, and the loop goes around again.",
-    "code": "", "lang": ""}
+    "alt_code": "// 1. record the EOF, and do not close\nif (key.isReadable && ch.read(conn.buf) < 0) conn.eof = true\n// 2. send the bytes that the kernel accepts, keep the rest\nconn.buf.flip()\nif (conn.buf.hasRemaining()) ch.write(conn.buf)\nconn.buf.compact()\n// 3. close when the buffer is empty; if not, ask for the events that you need\nval pending = conn.buf.position() > 0\nif (conn.eof && !pending) { ch.close(); return }\nkey.interestOps((if (conn.eof) 0 else SelectionKey.OP_READ) or (if (pending) SelectionKey.OP_WRITE else 0))"},
+   {"say": "The version of the lab adds one condition: no `OP_READ` while the buffer has no room. In step 1 of this example, the buffer had room for 6,144 bytes after `compact()`, so `OP_READ` stayed on.", "code": "", "lang": ""}
   ]
  },
  "lab": {
-  "title": "Fix an NIO echo server that loses bytes and burns a core",
-  "minutes": 12,
+  "title": "Fix an NIO echo server that loses bytes and spins",
+  "minutes": 15,
   "files": [f"{lab}/main/{P}/NioEchoServer.java"],
   "run": "./gradlew :nio:test --tests 'workbench.nio.l02.*'",
   "steps": [
-   "Run the tests. All three fail: the 4 MiB echo comes back short, the half-close test loses its tail, and an idle connection wakes the selector hundreds of thousands of times.",
+   "Run the tests, and read the three failures. On the test Mac, 81,920 to 90,112 of 4,194,304 bytes came back, and the idle test counted 937,420 wakeups.",
    "In `accept()`, register the new channel for `OP_READ` only.",
-   "In `serve()`, replace `clear()` with `compact()` so unsent bytes stay at the front, and only call `write` when the flipped buffer `hasRemaining()`.",
-   "Close the channel only when `conn.eof` is true and nothing is pending (`buf.position() == 0` after `compact()`).",
-   "End `serve()` by setting the interest set: `OP_READ` while not at EOF and the buffer has room, `OP_WRITE` only while bytes are pending. Run the tests three times."
+   "In `serve()`, replace `clear()` with `compact()`. Call `write` only when the flipped buffer `hasRemaining()`.",
+   "Close the channel only when `conn.eof` is true and `buf.position()` is 0 after `compact()`.",
+   "At the end of `serve()`, set the interest set: `OP_READ` with no EOF and room in the buffer, `OP_WRITE` with pending bytes. Run the tests three times."
   ],
   "hints": [
-   "After `compact()`, `position()` is exactly the number of bytes still waiting to be sent.",
-   "The tests give the client a 4 KiB receive buffer, and the server's sockets an 8 KiB send buffer, so partial writes happen early and often. Your code must not depend on those sizes.",
-   "If `idleConnectionDoesNotSpin` still fails, look for any path through `serve()` that returns with `OP_WRITE` still set after the buffer drained.",
-   "The half-close test reads slowly on purpose. If it fails with a few kilobytes missing, you close on EOF before the pending bytes are written."
+   "After `compact()`, `position()` is the number of bytes that still wait for a write.",
+   "The client of the tests has a receive buffer of 4 KiB, and each server socket has a send buffer of 8 KiB. So partial writes come early. The test client writes on a second thread while it reads.",
+   "If `idleConnectionDoesNotSpin` still fails, find a path through `serve()` that returns with `OP_WRITE` on and an empty buffer."
   ],
-  "done_when": "All three tests in `NioEchoServerTest` pass, three runs in a row."
+  "done_when": "All three tests in `NioEchoServerTest` pass in three runs in sequence."
  },
  "drill": {
   "title": "Write the serve step from memory",
   "minutes": 5,
-  "prompt": "Close the lab. Write `serve(SelectionKey key)` for an echo server whose per-connection state is a `ByteBuffer buf` and a `boolean eof`: read, flip, write, compact, close on EOF only when drained, and set the interest ops. Then check: which line stops the busy spin, and which one applies backpressure?",
-  "answer": {"lang": "java", "src": serve_java + "\n// busy spin: OP_WRITE only if pending\n// backpressure: OP_READ only if the buffer has room",
-             "alt": {"lang": "kotlin", "src": serve_kotlin + "\n// busy spin: OP_WRITE only if pending\n// backpressure: OP_READ only if the buffer has room"}}
+  "prompt": "Close this page and the lab. Write `serve(SelectionKey key)` for an echo server. The state of a connection is a `ByteBuffer buf` and a `boolean eof`. The method reads, flips, writes, compacts, closes when the EOF came and the buffer is empty, and sets the interest set. Then mark the line that stops the spin and the line that gives backpressure.",
+  "answer": {"lang": "java", "src": serve_java + "\n// the spin stops: OP_WRITE only with pending bytes\n// backpressure: OP_READ only with room in the buffer",
+             "alt": {"lang": "kotlin", "src": serve_kotlin + "\n// the spin stops: OP_WRITE only with pending bytes\n// backpressure: OP_READ only with room in the buffer"}}
  },
  "recap": [
-  "A `ByteBuffer` has `position`, `limit` and `capacity`. `flip()` switches to reading, `compact()` keeps unread bytes and switches back, `clear()` forgets everything.",
-  "A non-blocking `read` returns what is there (maybe 0, or -1 at EOF), and `write` may send only part of the buffer. Keep unsent bytes per connection.",
-  "One read is not one message. Frame your protocol with a delimiter or a length prefix.",
-  "Remove every handled key from `selectedKeys()`. One thread owns a selector and does all the work for its channels.",
-  "Linux selectors are level-triggered `epoll`, so `OP_WRITE` on an idle socket fires forever. Arm it only while bytes are pending, drop `OP_READ` while your buffer is full, and close only when drained.",
-  "The limit: all of this bookkeeping is yours, and one slow step in `serve` holds up every connection on the selector's thread."
+  "A `ByteBuffer` has a position and a limit. `flip()` changes to read mode, `compact()` keeps the unread bytes, and `clear()` forgets them.",
+  "A non-blocking `read` returns the bytes that are there, and a `write` can send a part of the buffer or nothing.",
+  "A selector tells one thread which channels are ready. Remove each key that you handle from `selectedKeys()`.",
+  "An idle socket is writable, so `OP_WRITE` in each interest set makes the loop spin. Ask for it only with pending bytes.",
+  "Call `compact()` after each write. With `clear()`, the echo server returned 81,060 of 4,194,304 bytes.",
+  "Take `OP_READ` off while the buffer is full, and close only after the EOF came and the buffer is empty."
  ],
- "closing": CLOSING,
  "quiz": [
-  {"q": "A buffer of capacity 16 holds `hello` after five `put` calls. You call `flip()`, then `get()` twice, then `compact()`. Where are `position` and `limit`?",
+  {"q": "A buffer with a capacity of 16 holds `hello` after five `put` calls. You call `flip()`, then `get()` two times, then `compact()`. What are `position` and `limit`?",
    "options": ["position 0, limit 3", "position 3, limit 16", "position 2, limit 5", "position 5, limit 16"],
    "answer": 1,
-   "why": "`compact()` moves the 3 unread bytes (`llo`) to the front, sets `position` right after them (3) and `limit` back to `capacity` (16), ready for more filling. Position 2, limit 5 is the state just before `compact()`."},
-  {"q": "A non-blocking `ch.write(buf)` returns 4,096, and `buf.remaining()` was 16,384 before the call. What should the server do?",
-   "options": ["Call `write` in a loop until everything is sent", "Throw an `IOException`: the client is broken", "Keep the 12,288 bytes with `compact()`, arm `OP_WRITE`, and go back to `select()`", "`clear()` the buffer and read the next message"],
+   "why": "`compact()` moves the 3 unread bytes `llo` to the front. It sets `position` after them (3) and `limit` to the capacity (16), so the buffer is in write mode again. Position 2 and limit 5 is the state before `compact()`."},
+  {"q": "A non-blocking `ch.write(buf)` returns 4,096. Before the call, `buf.remaining()` was 16,384. What does the server do next?",
+   "options": ["It calls `write` in a loop until all bytes are sent", "It throws an `IOException`, because the client is broken", "It keeps the 12,288 bytes with `compact()` and adds `OP_WRITE`", "It calls `clear()` and reads the next message"],
    "answer": 2,
-   "why": "The kernel's send buffer is full. Looping would spin (later writes return 0) and hold up every other connection on this thread. Keep the bytes, ask the selector to say when the socket is writable again, and serve other connections meanwhile."},
-  {"q": "Your NIO server uses one core at 100% with no traffic. Profiles show the loop thread in `EPollSelectorImpl.doSelect` over and over. What is the most likely cause?",
-   "options": ["`OP_WRITE` stays in the interest set of idle connections", "The `ByteBuffer` is a heap buffer, not a direct one", "One selector has too many connections", "The JIT compiled the loop badly"],
+   "why": "The send buffer of the kernel is full. A loop of writes spins and stops all other connections of this thread. Keep the bytes, ask the selector for `OP_WRITE`, and go back to `select()`."},
+  {"q": "An NIO server uses one core fully with no traffic. A profile shows the loop thread in `select` again and again. What is the probable cause?",
+   "options": ["`OP_WRITE` stays in the interest set of idle connections", "The `ByteBuffer` is a heap buffer and not a direct buffer", "One selector has too many connections", "The JIT compiler made slow code for the loop"],
    "answer": 0,
-   "why": "A level-triggered selector reports a writable socket on every call, and idle sockets are writable. Heap buffers cost a copy per read or write, not a spin, and a busy selector would show real traffic."},
-  {"q": "From lesson 1: 5,000 parcel lockers keep connections open, and each sends a 100 ms request every 10 s. How many threads sit blocked in `read()` on a single-selector NIO server, and on a thread-per-connection server?",
-   "options": ["0 on the NIO server, about 5,000 on the other", "About 5,000 on both", "50 on both: Little's law decides", "1 on the NIO server, 50 on the other"],
+   "why": "A level-triggered selector reports a writable socket in each call, and an idle socket is writable. A heap buffer costs one copy for each read or write. It does not make a loop spin."},
+  {"q": "5,000 parcel lockers keep a connection open, and each locker sends a request of 100 ms each 10 s. How many threads wait in a blocking `read()` on an NIO server with one selector, and on a thread-per-connection server?",
+   "options": ["0 on the NIO server, about 5,000 on the other server", "About 5,000 on each server", "50 on each server, by Little's law", "1 on the NIO server, 50 on the other server"],
    "answer": 0,
-   "why": "NIO reads never block: the one loop thread waits in `select()`, not in `read()`. Thread-per-connection parks one thread per open socket. Little's law gives 50 requests in flight, but that only sets the thread count for thread-per-request designs.",
+   "why": "An NIO read does not block: the one loop thread waits in `select()`. Thread-per-connection holds one thread for each open socket. Little's law gives 50 requests in service, and that number is the thread count only for thread-per-request.",
    "from": "io-01"},
-  {"q": "A handler calls `ch.read(buf)` and then parses one message from `buf`. Under load, parsing sometimes fails on a cut-off message. What is wrong?",
-   "options": ["The selector is edge-triggered and lost an event", "The buffer must be direct", "`read` must only be called while `OP_WRITE` is armed", "It assumes one read returns one whole message; TCP can split or merge messages, so it needs framing"],
-   "answer": 3,
-   "why": "TCP delivers a byte stream. One read can hold part of a message or several messages. A delimiter or a length prefix tells the parser when a message is complete; until then, keep the bytes and wait for the next read."}
+  {"q": "A handler calls `ch.read(buf)` one time and then parses one message from `buf`. With many clients, the parser sometimes fails on half a message. What is wrong?",
+   "options": ["The selector lost an event", "The code expects one message for each read", "The buffer must be a direct buffer", "The read needs `OP_WRITE` in the interest set"],
+   "answer": 1,
+   "why": "TCP gives a stream of bytes. One read can hold a part of a message or more than one message: `PartialDemo` got one line in three reads. Use framing, keep the bytes, and wait for the next read."}
  ],
  "flashcards": [
-  {"front": "What does `flip()` do to a ByteBuffer?", "back": "Sets `limit` to the current `position` and `position` to 0: it switches from writing into the buffer to reading out of it."},
-  {"front": "`compact()` vs `clear()`?", "back": "`compact()` moves unread bytes to the front and continues writing after them. `clear()` resets both marks and forgets unread bytes."},
-  {"front": "A non-blocking `write(buf)` sent fewer bytes than `buf.remaining()`. Why, and what next?", "back": "The socket's send buffer had less free space. Keep the rest (`compact()`), arm `OP_WRITE`, and write again when the selector says the socket is writable."},
-  {"front": "What happens if you never remove keys from `selectedKeys()`?", "back": "They stay selected with their old ready set, so the loop handles the same event on every pass: 7 times in 300 ms for one message in this lesson's demo."},
-  {"front": "Why does a permanently registered `OP_WRITE` make a selector spin?", "back": "Linux `epoll` selectors are level-triggered, and a socket with send-buffer space is always writable, so every `select()` returns at once."},
-  {"front": "How does an NIO server push back on a client that sends faster than it reads?", "back": "It drops `OP_READ` while its buffer is full. Unread bytes fill the kernel buffer, the TCP window shrinks, and the client's writes slow down."},
-  {"front": "Heap or direct ByteBuffer for socket IO?", "back": "Direct, allocated once and reused. The JDK copies a heap buffer through a temporary direct buffer on every channel read or write, and direct buffers are costly to allocate."}
+  {"front": "What does `flip()` do to a ByteBuffer?", "back": "It sets `limit` to the position and `position` to 0. The buffer changes from write mode to read mode."},
+  {"front": "`compact()` or `clear()`?", "back": "`compact()` moves the unread bytes to the front, and the next `put` goes after them. `clear()` sets the two numbers back and forgets the unread bytes."},
+  {"front": "A non-blocking `write(buf)` sent fewer bytes than `buf.remaining()`. Why, and what is next?", "back": "The send buffer of the socket had less room. Keep the rest with `compact()`, add `OP_WRITE`, and write again when the selector reports the key."},
+  {"front": "What occurs if you never remove a key from `selectedKeys()`?", "back": "The key stays in the set with its old ready set, so the loop handles the same event in each pass. `StaleKeyDemo` handled one message 7 times in 300 ms."},
+  {"front": "Why does `OP_WRITE` in each interest set make a selector loop spin?", "back": "A socket with room in its send buffer is writable, and the selector reports a ready channel in each `select()`. So `select()` never waits."},
+  {"front": "How does an NIO server slow a sender that is faster than the receiver?", "back": "It takes `OP_READ` off while its buffer is full. The bytes fill the receive buffer of the kernel, and then the sender gets no room to write."},
+  {"front": "When does an echo server close a channel after a half-close?", "back": "When `read` returned -1 and the buffer is empty. A server that closed at the EOF lost 8,192 bytes of 4,194,304 in `EchoLoopDemo`."}
  ],
  "terms": [
-  {"term": "ByteBuffer", "plain": "A fixed block of memory with a `position`, a `limit` and a `capacity` that NIO reads into and writes from."},
-  {"term": "flip / compact", "plain": "`flip()` switches a buffer from writing to reading; `compact()` keeps unread bytes and switches back."},
-  {"term": "Channel", "plain": "NIO's handle on something bytes move through, such as a socket; it can be made non-blocking."},
-  {"term": "Selector", "plain": "An object that waits until one of many registered channels is ready, so one thread can serve them all."},
-  {"term": "SelectionKey", "plain": "One channel's registration with a selector: interest set, ready set and an attachment."},
-  {"term": "Interest set", "plain": "The events you ask the selector to watch for on a channel: accept, read, write."},
-  {"term": "Level-triggered", "plain": "Readiness is reported on every check for as long as it is true, not once when it changes."},
-  {"term": "Partial write", "plain": "A non-blocking write that sends only part of the buffer because the kernel's send buffer is full."}
+  {"term": "ByteBuffer", "plain": "A block of memory of a fixed size with a position, a limit and a capacity."},
+  {"term": "Channel", "plain": "The `java.nio` handle for a thing that bytes move through, such as a socket."},
+  {"term": "Selector", "plain": "An object that tells one thread which of its registered channels are ready."},
+  {"term": "SelectionKey", "plain": "The registration of one channel with a selector: an interest set, a ready set and an attachment."},
+  {"term": "Interest set", "plain": "The events that you ask the selector to report for a channel: accept, read, write."},
+  {"term": "Level-triggered", "plain": "The selector reports a channel in each call while the channel is ready, not only when its state changes."},
+  {"term": "Partial write", "plain": "A non-blocking write that sends only a part of the buffer, because the send buffer of the kernel is full."},
+  {"term": "Backpressure", "plain": "A slow receiver makes the sender slow, so that no buffer grows with no limit."}
  ],
  "explain_back": {
-  "prompt": "Explain to a friend why an NIO echo server must not keep `OP_WRITE` registered all the time, and what it should do after a write that sent only part of its buffer.",
-  "answer": "On Linux the selector is level-triggered: it reports a channel for as long as the condition holds, like a light that stays on. A socket is writable whenever its send buffer has room, which is almost always, so a permanent `OP_WRITE` makes every `select()` return at once and the loop burns a core doing nothing. After a partial write, the server should keep the unsent bytes (call `compact()` so they move to the front), register `OP_WRITE` so the selector says when the socket can take more, and go back to `select()` to serve other connections. When a later write drains the buffer, it removes `OP_WRITE` again. While the buffer is full it should also drop `OP_READ`, which pushes back on a client that sends faster than it reads."
+  "prompt": "Explain to a teammate why an NIO echo server must not keep `OP_WRITE` in the interest set all the time. Then say what the server does after a write that sent only a part of its buffer.",
+  "answer": "The selector is level-triggered: it reports a channel in each `select()` while the channel is ready. A socket is writable while its send buffer has room, so with `OP_WRITE` on, each `select()` returns at once and the loop uses a full core. After a partial write, the server calls `compact()` to keep the bytes that did not go, adds `OP_WRITE`, and goes back to `select()`. When a later write empties the buffer, the server removes `OP_WRITE` again."
  },
  "deeper": {
   "minutes": 10,
-  "body": """Level-triggered and edge-triggered are the two ways `epoll` can report readiness. Level-triggered, the default, reports a socket on every `epoll_wait` for as long as it is readable or writable: the light that stays on. Edge-triggered (`EPOLLET`) reports it once, when it changes from not ready to ready, and then stays quiet until the next change: the bell. The JDK's `EPollSelectorImpl` never sets `EPOLLET`, so `Selector` is level-triggered on Linux. That is forgiving for reads (leave bytes unread, and the next `select()` tells you again) and unforgiving for `OP_WRITE`.
-
-Edge-triggered code has the opposite trap: after a notification you must read until `read` returns 0, or you never hear about the leftover bytes. The JDK's virtual-thread poller, which lesson 8 looks at, uses a third mode, `EPOLLONESHOT`: report once, then disarm until the socket is registered again. That fits its job, which is to wake one parked thread once.
-
-Two more details from the JDK source. `EPollSelectorImpl` asks `epoll_wait` for at most `min(fdLimit, 1024)` events per call, so a selector with 10,000 ready sockets needs several calls to see them all. And Netty's NIO transport still carries a guard against selectors that return early with nothing selected: after 512 such returns in a row (`io.netty.selectorAutoRebuildThreshold`), it rebuilds the selector. That is the workaround for the old "epoll spin bug", and the reason Netty counts empty wakeups.
-
-To see the system calls yourself on Linux, run any demo that uses only JDK classes outside Gradle with `strace -f -c -e trace=epoll_wait,epoll_ctl java -cp nio/build/classes/java/demo <class>`. `-c` prints a count per system call when the program exits."""
+  "body": "A heap buffer or a direct buffer? `ByteBuffer.allocate` gives a heap buffer on a `byte[]`, and `allocateDirect` gives memory outside the Java heap. `BufferDemo` prints the two classes: `java.nio.HeapByteBuffer` and `java.nio.DirectByteBuffer`. For a channel read or write with a heap buffer, the class `sun.nio.ch.IOUtil` of the JDK copies the bytes through a temporary direct buffer. The [Javadoc of ByteBuffer](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/ByteBuffer.html) recommends direct buffers mainly for large buffers with a long life. So make one direct buffer for a connection, and use it again.\n\nLevel-triggered or edge-triggered? On macOS, [KQueueSelectorImpl](https://github.com/openjdk/jdk/blob/jdk-25-ga/src/java.base/macosx/classes/sun/nio/ch/KQueueSelectorImpl.java), the selector of the JDK, registers a socket with kqueue with the flag `EV_ADD` and no other flag. The manual page of kqueue describes the flag `EV_CLEAR`, which sets the state of an event back after the program got it. The selector does not use `EV_CLEAR`, so kqueue reports a ready socket in each call. The poller of the JDK for virtual threads uses `EV_ADD|EV_ONESHOT`: one report, and then the registration is gone. On Linux, [EPollSelectorImpl](https://github.com/openjdk/jdk/blob/jdk-25-ga/src/java.base/linux/classes/sun/nio/ch/EPollSelectorImpl.java) uses neither `EPOLLET` nor `EPOLLONESHOT`, so the selector is level-triggered there too.\n\nOne call does not return each ready key. `KQueueSelectorImpl` asks for 256 events at the most in one call, and `EPollSelectorImpl` asks for 1,024 at the most. A selector with 10,000 ready sockets needs more than one call.\n\nNetty has a guard against a selector that returns early with no ready key. Its [NioIoHandler](https://github.com/netty/netty/blob/netty-4.2.20.Final/transport/src/main/java/io/netty/channel/nio/NioIoHandler.java) counts these returns. After 512 in sequence, it makes a new selector. The limit is the property `io.netty.selectorAutoRebuildThreshold`."
  },
  "sources": [
-  {"title": "Selector Javadoc (JDK 25 source)", "url": "https://raw.githubusercontent.com/openjdk/jdk25u/master/src/java.base/share/classes/java/nio/channels/Selector.java"},
-  {"title": "SelectionKey Javadoc (JDK 25 source)", "url": "https://raw.githubusercontent.com/openjdk/jdk25u/master/src/java.base/share/classes/java/nio/channels/SelectionKey.java"},
-  {"title": "ByteBuffer Javadoc template, direct vs non-direct buffers (JDK 25 source)", "url": "https://raw.githubusercontent.com/openjdk/jdk25u/master/src/java.base/share/classes/java/nio/X-Buffer.java.template"},
-  {"title": "EPollSelectorImpl (JDK 25 source)", "url": "https://raw.githubusercontent.com/openjdk/jdk25u/master/src/java.base/linux/classes/sun/nio/ch/EPollSelectorImpl.java"},
-  {"title": "Netty commit 06518dc: round up the NIO select timeout to not busy spin", "url": "https://github.com/netty/netty/commit/06518dc"}
+  {"title": "Selector (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/channels/Selector.html"},
+  {"title": "WritableByteChannel (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/channels/WritableByteChannel.html"},
+  {"title": "ByteBuffer (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/ByteBuffer.html"},
+  {"title": "EPollSelectorImpl (JDK 25 source)", "url": "https://github.com/openjdk/jdk/blob/jdk-25-ga/src/java.base/linux/classes/sun/nio/ch/EPollSelectorImpl.java"},
+  {"title": "NioIoHandler (Netty 4.2.20 source)", "url": "https://github.com/netty/netty/blob/netty-4.2.20.Final/transport/src/main/java/io/netty/channel/nio/NioIoHandler.java"}
  ]
 }
-
 out = ROOT / "content/lessons/io-02.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

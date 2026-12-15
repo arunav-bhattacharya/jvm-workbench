@@ -8,10 +8,32 @@ import java.nio.channels.Selector
 import java.nio.channels.ServerSocketChannel
 import java.nio.channels.SocketChannel
 
-/** One message arrives. How many times does the loop think the channel is readable? */
+/** One message arrives. How many times does the loop handle the channel as readable? */
 fun main() {
     staleKeys(removeHandledKeys = true)
     staleKeys(removeHandledKeys = false)
+    staleAcceptKey()
+}
+
+/** One client connects, and the accept key stays in the selected set. What does a second accept() return? */
+private fun staleAcceptKey() {
+    Selector.open().use { selector ->
+        ServerSocketChannel.open().use { server ->
+            server.bind(InetSocketAddress(InetAddress.getLoopbackAddress(), 0))
+            server.configureBlocking(false)
+            server.register(selector, SelectionKey.OP_ACCEPT)
+            SocketChannel.open(server.localAddress).use { _ ->
+                selector.select(50)
+                val first = server.accept()                     // no remove: the key stays in the selected set
+                selector.select(50)
+                val stale = selector.selectedKeys().first().isAcceptable
+                val second = server.accept()
+                println("accept key not removed: isAcceptable()=%s, first accept() -> %s, second accept() -> %s".format(
+                    stale, if (first == null) "null" else "a channel", if (second == null) "null" else "a channel"))
+                first?.close()
+            }
+        }
+    }
 }
 
 private fun staleKeys(removeHandledKeys: Boolean) {
