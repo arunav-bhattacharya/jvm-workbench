@@ -5,37 +5,49 @@ import java.util.concurrent.Executors
 import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
 
-private fun provider(name: String, millis: Long, fails: Boolean) = Callable {
+@Volatile private var t0 = 0L
+
+private fun ms() = (System.nanoTime() - t0) / 1_000_000
+
+private fun service(name: String, millis: Long, fails: Boolean) = Callable {
     try {
         Thread.sleep(millis)
     } catch (e: InterruptedException) {
-        println("  $name: interrupted, cancelled")
+        println("  $name: interrupted after ${ms()} ms")
         throw e
     }
-    if (fails) throw IllegalStateException("$name is down")
+    if (fails) {
+        println("  $name: failed after ${ms()} ms")
+        throw IllegalStateException("$name is down")
+    }
+    println("  $name: answered after ${ms()} ms")
     "$name EUR/USD 1.0842"
 }
 
-/** Three FX-rate providers with different speeds: invokeAny takes the first, invokeAll waits with a deadline. */
+/** Three services for one exchange rate: invokeAny takes the first success, invokeAll waits with a time limit. */
 fun main() {
-    val providers = listOf(
-        provider("alpha", 300, false),
-        provider("beta", 100, true),          // fastest, but fails
-        provider("gamma", 200, false),
+    val names = listOf("alpha", "beta", "gamma")
+    val services = listOf(
+        service("alpha", 300, false),
+        service("beta", 100, true),           // the fastest, and it fails
+        service("gamma", 200, false),
     )
     Executors.newFixedThreadPool(3).use { pool ->
-        println("invokeAny -> " + pool.invokeAny(providers))
+        t0 = System.nanoTime()
+        val first = pool.invokeAny(services)
+        println("invokeAny returned after ${ms()} ms: $first")
         Thread.sleep(50)
 
-        println("invokeAll with a 250 ms deadline:")
-        val all = pool.invokeAll(providers, 250, TimeUnit.MILLISECONDS)
-        for (f in all) {
+        t0 = System.nanoTime()
+        val all = pool.invokeAll(services, 250, TimeUnit.MILLISECONDS)
+        println("invokeAll with a limit of 250 ms returned after ${ms()} ms:")
+        for ((i, f) in all.withIndex()) {
             val detail = when (f.state()) {
-                Future.State.SUCCESS -> ": " + f.resultNow()
-                Future.State.FAILED -> ": " + f.exceptionNow().message
+                Future.State.SUCCESS -> ", " + f.resultNow()
+                Future.State.FAILED -> ", " + f.exceptionNow().message
                 else -> ""
             }
-            println("  ${f.state()}$detail")
+            println("  ${names[i]}: ${f.state()}$detail")
         }
     }
 }

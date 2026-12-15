@@ -7,7 +7,7 @@ import java.util.concurrent.TimeoutException
 private val T0 = System.nanoTime()
 
 private fun log(msg: String) =
-    println("%4d ms  %-12s %s".format((System.nanoTime() - T0) / 1_000_000, Thread.currentThread().name, msg))
+    println("%4d ms  %-15s  %s".format((System.nanoTime() - T0) / 1_000_000, Thread.currentThread().name, msg))
 
 /** get(200 ms) on a call that takes 600 ms. Pass "cancel" to cancel(true) after the timeout. */
 fun main(args: Array<String>) {
