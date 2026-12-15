@@ -4027,13 +4027,400 @@ html[data-code="dark"] :is(.codebox, pre.code, .pi) {
   }
   G.till = function (x, y) { return { x: x, y: y, a: 24, t: 16, hu: 13, hv: 11 }; };
 
+  // Cabinet: a filing cabinet with three drawers on its front face (along U), each with a card and a handle. In this
+  // course: the heap, the store that all threads of a process share.
+  // o: open (the number of the drawer that is pulled out, 1 to 3 from the top; none: all are closed), mat (the body),
+  //    highlight, enter, dim. (x, y) is the top-face centre, floor at y + 56. Outline G.cabinet(x, y).
+  function Cabinet(o) {
+    o = o || {}; var x = o.x, y = o.y, hu = 16, hv = 14, h = 56, s = '';
+    if (o.highlight) s += ring(x, y + h, hu + 8, hv + 8);
+    s += prism(x, y, hu, hv, h, o.mat || 'blue', { sdy: 4 });
+    var face = function (k, full) {
+      return '<rect x="' + n(-hu + 2.5) + '" y="' + n(3.5 + k * 17) + '" width="' + n(2 * hu - 5) + '" height="14.5" rx="1.2" fill="' + (full ? PAPER.top : PAPER.side) + '" stroke="' + INK + '" stroke-width="1"' + NS + '/>' +
+        '<rect x="-5" y="' + n(6 + k * 17) + '" width="10" height="4" rx=".6" fill="#fff" stroke="' + INK + '" stroke-width=".7"' + NS + '/>' +
+        '<path d="M-5,' + n(14 + k * 17) + ' H5" stroke="' + INK + '" stroke-width="1.9" stroke-linecap="round"' + NS + '/>';
+    };
+    s += '<g transform="' + onLeft(x, y, hv) + '">' + face(0) + face(1) + face(2) + '</g>';
+    var k = o.open ? Math.max(1, Math.min(3, o.open)) - 1 : -1;
+    if (k >= 0) {
+      // the open drawer: a low box in front of the face, with the tops of the papers in it
+      var c = Q(x, y, 0, -hv - 7, 0), dy = c[1] + 4 + k * 17;
+      s += prism(c[0], dy, hu - 2.5, 7, 14, { top: '#3d3947', side: PAPER.side }, { shadow: false, sw: 1.2 });
+      for (var i = 0; i < 4; i++) { var q = Q(c[0], dy, -hu + 6.5 + i * 6.4, 0); s += '<path d="' + poly([Q(q[0], q[1], 0, -5), Q(q[0], q[1], 0, 5), Q(q[0], q[1], 0, 5, 5), Q(q[0], q[1], 0, -5, 5)]) + '" fill="#fff" stroke="' + INK + '" stroke-width=".9" stroke-linejoin="round"/>'; }
+      s += '<g transform="' + onLeft(c[0], dy, 7) + '"><rect x="-5" y="3" width="10" height="4" rx=".6" fill="#fff" stroke="' + INK + '" stroke-width=".7"' + NS + '/><path d="M-5,10.5 H5" stroke="' + INK + '" stroke-width="1.9" stroke-linecap="round"' + NS + '/></g>';
+    }
+    return wrapG('ido-cabinet', s, o);
+  }
+  G.cabinet = function (x, y) { return { x: x, y: y, a: 30, t: 56, hu: 16, hv: 14 }; };
+
+  // Adder: an adding machine: keys on a slope, a paper strip at the back and a crank on the side. In this course: a
+  // core of the processor. A thread that works needs one, and a thread that waits needs none.
+  // o: mat (the body, default green), highlight, enter, dim. (x, y) is the top-face centre, floor at y + 14.
+  // Outline G.adder(x, y).
+  function Adder(o) {
+    o = o || {}; var x = o.x, y = o.y, hu = 15, hv = 12, h = 14, s = '';
+    if (o.highlight) s += ring(x, y + h, hu + 7, hv + 7);
+    // the paper strip, behind the keys
+    var b = Q(x, y, -9, 0);
+    s += prism(x, y, hu, hv, h, o.mat || 'green', { sdy: 4 });
+    s += '<path d="' + poly([Q(b[0], b[1], 0, -6), Q(b[0], b[1], 0, 6), Q(b[0], b[1], -2, 6, 25), Q(b[0], b[1], -2, -6, 25)]) + '" fill="' + PAPER.top + '" stroke="' + INK + '" stroke-width="1.2" stroke-linejoin="round"/>';
+    for (var i = 0; i < 3; i++) s += '<path d="M' + P(Q(b[0], b[1], -1, -3.4, 19 - i * 5)) + ' L' + P(Q(b[0], b[1], -1, i === 2 ? 1 : 3.4, 19 - i * 5)) + '" stroke="' + INK + '" stroke-opacity=".6" stroke-width="1.1"/>';
+    s += prism(b[0], b[1] - 4, 3, 9, 4, DARK, { shadow: false, sw: 1.1 });
+    var keys = '';
+    for (var r = 0; r < 3; r++) for (var c = 0; c < 4; c++) keys += '<rect x="' + n(-1.6 + r * 5) + '" y="' + n(-9 + c * 4.8) + '" width="3.6" height="3.4" rx=".8"' + (r === 2 && c === 3 ? ' fill="#f3b47f"' : '') + '/>';
+    s += '<g transform="' + onTop(x, y) + '" fill="' + PAPER.top + '" stroke="' + INK + '" stroke-width=".8">' + keys + '</g>';
+    // the crank on the right side
+    var a = Q(x, y, 2, hv, -5), e = [a[0] + 8, a[1] - 13];
+    s += '<path d="M' + P(a) + ' L' + P([a[0] + 8, a[1] + 1]) + ' L' + P(e) + '" fill="none" stroke="' + INK + '" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="' + n(e[0]) + '" cy="' + n(e[1] - 1) + '" r="3.2" fill="#f3b47f" stroke="' + INK + '" stroke-width="1.2"/>';
+    return wrapG('ido-adder', s, o);
+  }
+  G.adder = function (x, y) { return { x: x, y: y, a: 27, t: 14, hu: 15, hv: 12 }; };
+
+
+  // ---- The kitchen of the track on executors (exec-01 and the lessons after it) ----
+  // Cook: a cook with a white hat behind a station. In this course: a worker thread of a pool.
+  // o: station 'stove' (default: a pan on a hob) | 'board' (a chopping board) | 'none' (no station: a cook who only
+  //    waits or who arrives), state 'idle' (default) | 'work' (flames and steam, or chopped pieces on the board),
+  //    order (the number of the order that the cook makes now, on a ticket at the front of the station, 2 characters at
+  //    most), note (true: a red note on the station: an interrupt), scarf (true: an orange scarf: a temporary cook),
+  //    person (false: only the station, for a person who stands behind it), skin, hair, glasses, face, shirt (default
+  //    green), highlight, enter, dim.
+  // (x, y) is the top-face centre of the station (32 x 32, 22 high); floor at y + 22. The cook stands behind it, so the
+  // hat is at y - 72. Links reach the station. Outline G.cook(x, y).
+  function Cook(o) {
+    o = o || {}; var x = o.x, y = o.y, hu = 16, hv = 16, h = 22, st = o.station || 'stove', work = o.state === 'work', s = '';
+    if (o.highlight) s += st === 'none' ? ring(x, y + 2, 22, 22) : ring(x, y + h - 4, hu + 11, hv + 11);
+    // the cook: the Person of the library, one step behind the station, and the hat
+    var py = y - 38, hx = x + (o.face === 'left' ? -.6 : .6), hy = py - 14.5;
+    if (o.person !== false) {
+    s += D.Person({ x: x, y: py, role: 'person', shirt: o.shirt || 'green', skin: o.skin || 'mid', hair: o.hair || '#3b2a20', glasses: o.glasses, face: o.face, hold: 'none' });
+    var band = hy - 5.4, puff = band - 6.6;
+    s += '<path d="M' + P([hx - 7.4, band]) + ' V' + n(puff + 1) + ' C' + P([hx - 14, puff - 1]) + ' ' + P([hx - 10.5, puff - 9.6]) + ' ' + P([hx - 4.6, puff - 7.4]) + ' C' + P([hx - 2.6, puff - 11.4]) + ' ' + P([hx + 2.6, puff - 11.4]) + ' ' + P([hx + 4.6, puff - 7.4]) +
+      ' C' + P([hx + 10.5, puff - 9.6]) + ' ' + P([hx + 14, puff - 1]) + ' ' + P([hx + 7.4, puff + 1]) + ' V' + n(band) + ' A7.4,2.6 0 0 1 ' + P([hx - 7.4, band]) + ' Z" fill="' + PAPER.top + '" stroke="' + INK + '" stroke-width="1.4" stroke-linejoin="round"/>';
+    s += '<path d="M' + P([hx - 3, band - 2]) + ' V' + n(puff + 1) + ' M' + P([hx + 3, band - 2]) + ' V' + n(puff + 1) + '" stroke="' + INK + '" stroke-opacity=".35" stroke-width="1" stroke-linecap="round"/>';
+    if (o.scarf) s += '<path d="M' + P([x - 6.5, py - 5]) + ' Q' + P([x, py - .6]) + ' ' + P([x + 6.5, py - 5]) + ' L' + P([x + 5.4, py - 1.4]) + ' Q' + P([x + 3, py + .8]) + ' ' + P([x + 1.6, py + 1]) + ' L' + P([x, py + 7]) + ' L' + P([x - 1.6, py + 1]) + ' Q' + P([x - 3, py + .8]) + ' ' + P([x - 5.4, py - 1.4]) + ' Z" fill="#f08a3c" stroke="' + INK + '" stroke-width="1.1" stroke-linejoin="round"/>';
+    }
+    if (st === 'none') return wrapG('ido-cook', s, o);
+    s += prism(x, y, hu, hv, h, st === 'board' ? WOOD : 'slab', { sdy: 3, sw: 1.5 });
+    if (st === 'board') {
+      // a pale board with a knife; chopped pieces when the cook works
+      s += prism(x, y - 2, 11, 12, 2.4, { top: '#f7e8c8', side: '#d9bd8c' }, { shadow: false, sw: 1.1 });
+      var k0 = Q(x, y - 2, 7, -8), k1 = Q(x, y - 2, 7, 1.5), k2 = Q(x, y - 2, 7, 8);
+      s += '<path d="M' + P(k0) + ' L' + P(k1) + '" stroke="' + INK + '" stroke-width="3.6" stroke-linecap="round"/><path d="M' + P(k1) + ' L' + P(k2) + '" stroke="' + INK + '" stroke-width="4.4" stroke-linecap="round"/><path d="M' + P(k1) + ' L' + P(k2) + '" stroke="#dfe6ee" stroke-width="2.4" stroke-linecap="round"/>';
+      (work ? [[-6, -8], [-6, -3.4], [-6, 1.2], [-1, -6], [-1, -1]] : []).forEach(function (q) { var c = Q(x, y - 2, q[0], q[1]); s += '<ellipse cx="' + n(c[0]) + '" cy="' + n(c[1] - .8) + '" rx="2.5" ry="1.5" fill="#f08a3c" stroke="' + INK + '" stroke-width=".8"/>'; });
+      if (!work) { var c0 = Q(x, y - 2, -4, -8), c1 = Q(x, y - 2, -4, 4); s += '<path d="M' + P(c0) + ' L' + P(c1) + '" stroke="' + INK + '" stroke-width="5.4" stroke-linecap="round"/><path d="M' + P(c0) + ' L' + P(c1) + '" stroke="#f08a3c" stroke-width="3.2" stroke-linecap="round"/>'; }
+    } else {
+      // the hob, the flames, the pan with its handle, and the steam
+      s += '<ellipse cx="' + n(x) + '" cy="' + n(y) + '" rx="13" ry="6.5" fill="#3d3947" stroke="' + INK + '" stroke-width="1"/>';
+      if (work) s += '<path d="' + [-9, -4.5, 0, 4.5, 9].map(function (d) { var b = y + 4.6 - Math.abs(d) * .22; return 'M' + P([x + d - 2.2, b]) + ' Q' + P([x + d - 1.6, b - 4]) + ' ' + P([x + d, b - 6]) + ' Q' + P([x + d + 1.6, b - 4]) + ' ' + P([x + d + 2.2, b]) + ' Z'; }).join(' ') + '" fill="#f39a3d" stroke="#b5521b" stroke-width=".9" stroke-linejoin="round"/>';
+      s += '<path d="M' + P([x + 8, y - 6]) + ' L' + P([x + 20, y - 11]) + '" stroke="' + INK + '" stroke-width="4" stroke-linecap="round"/>';
+      s += cyl(x, y - 8, 9.5, 6, DARK, { shadow: false, sw: 1.2 });
+      s += '<ellipse cx="' + n(x) + '" cy="' + n(y - 8) + '" rx="7.2" ry="3.5" fill="' + (work ? '#f3b47f' : '#57525f') + '" stroke="' + INK + '" stroke-width=".9"/>';
+      if (work) s += '<path d="M' + P([x - 3, y - 14]) + ' q-2.6,-3 0,-6 M' + P([x + 3, y - 14]) + ' q-2.6,-3 0,-6" fill="none" stroke="' + INK + '" stroke-opacity=".5" stroke-width="1.5" stroke-linecap="round"/>';
+    }
+    // the front of the station (along U): the ticket of the order, or two knobs
+    var g = '';
+    if (o.order != null && o.order !== '') g += '<rect x="-12" y="3" width="' + (String(o.order).length > 1 ? 20 : 14) + '" height="16" rx="1.2" fill="#fcd4ad" stroke="' + INK + '" stroke-width="1"' + NS + '/>' + txt(String(o.order).length > 1 ? -2 : -5, 15.6, o.order, 12.6, { weight: 800 });
+    else if (st === 'stove') g += [-9, -2, 5].map(function (q) { return '<circle cx="' + q + '" cy="7" r="2.2" fill="' + PAPER.side + '" stroke="' + INK + '" stroke-width=".9"' + NS + '/>'; }).join('');
+    s += '<g transform="' + onLeft(x, y, hv) + '">' + g + '</g>';
+    // the note of the manager, on the other face (along V)
+    if (o.note) s += '<g transform="matrix(1 -.5 0 1 ' + n(x + hu) + ' ' + n(y + hu / 2) + ')"><rect x="-9" y="3" width="18" height="15" rx="1" fill="#e5534b" stroke="#5e1b16" stroke-width="1.2"' + NS + '/><path d="M-5,7.6 H5 M-5,11 H5 M-5,14.4 H1" stroke="#fff" stroke-width="1.5" stroke-linecap="round"' + NS + '/></g>';
+    return wrapG('ido-cook', s, o);
+  }
+  G.cook = function (x, y) { return { x: x, y: y, a: 32, t: 22, hu: 16, hv: 16 }; };
+
+  // Rail: the rail of a kitchen, with the tickets of the orders. In this course: the work queue of a pool.
+  // o: orders [text | {n, kind: 'stop' | 'late'}] (the tickets from the left, the first one leaves the
+  //    rail first; 'stop' is a red ticket with a cross, 'late' has a red edge), slots (the places of the rail, 0 to 6, default
+  //    6; 0 is a rail with no room: a direct handoff), closed (true: a red no-entry sign on the rail), highlight, enter, dim.
+  // (x, y) is the top-face centre of the rail; its face is along U; floor at y + 50. Outline G.rail(x, y).
+  function Rail(o) {
+    o = o || {}; var x = o.x, y = o.y, hu = 36, hv = 2.5, h = 34, s = '', list = o.orders || [];
+    var k = Math.max(0, Math.min(6, o.slots == null ? 6 : o.slots)), step = (2 * hu - 6) / Math.max(1, k), w = Math.min(19, step - 1);
+    if (o.highlight) s += ring(x, y + 50, hu + 7, 17);
+    [-1, 1].forEach(function (e) { var c = Q(x, y + h, e * (hu - 6), 0); s += prism(c[0], c[1] + 12, 4, 8, 4, 'slab', { sdy: 2, sw: 1.2 }) + prism(c[0], c[1], 2, 2, 13, DARK, { shadow: false, sw: 1.1 }); });
+    s += prism(x, y, hu, hv, h, 'slab', { shadow: false, sw: 1.4 });
+    var g = '';
+    for (var i = 0; i < k; i++) {
+      var cx = -hu + 3 + step * (i + .5), it = list[i], has = it != null && it !== '';
+      if (has) {
+        var kind = it.kind, t = it.n != null ? it.n : typeof it === 'object' ? '' : it, stop = kind === 'stop';
+        g += '<rect x="' + n(cx - w / 2) + '" y="8" width="' + n(w) + '" height="20" rx="1.1" fill="' + (stop ? '#e5534b' : '#fcd4ad') + '" stroke="' + (stop ? '#5e1b16' : kind === 'late' ? '#c0392b' : INK) + '" stroke-width="' + (kind === 'late' ? 2 : 1) + '"' + NS + '/>';
+        if (stop) g += '<path d="M' + n(cx - 2.8) + ',15.4 l5.6,5.6 M' + n(cx + 2.8) + ',15.4 l-5.6,5.6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"' + NS + '/>';
+        else if (t !== '') g += txt(cx, 23, t, 12.6, { weight: 800 });
+      } else g += '<rect x="' + n(cx - w / 2) + '" y="9" width="' + n(w) + '" height="18" rx="1.1" fill="none" stroke="' + INK + '" stroke-opacity=".28" stroke-width="1" stroke-dasharray="2 2"' + NS + '/>';
+      }
+    g += '<rect x="' + n(-hu + 1) + '" y="3" width="' + n(2 * hu - 2) + '" height="7" rx="1.5" fill="' + DARK.top + '" stroke="' + INK + '" stroke-width="1"' + NS + '/>';   // the bar that holds the tickets
+    if (o.closed) g += '<path d="M0,-6 V3" stroke="' + INK + '" stroke-width="2"' + NS + '/><circle cx="0" cy="-12" r="9" fill="#d8443b" stroke="' + INK + '" stroke-width="1.3"' + NS + '/><rect x="-5.6" y="-14" width="11.2" height="4" rx="1" fill="#fff"/>';
+    s += '<g transform="' + onLeft(x, y, hv) + '">' + g + '</g>';
+    return wrapG('ido-rail', s, o);
+  }
+  G.rail = function (x, y) { return { x: x, y: y, a: 38.5, t: 50, parts: [{ hu: 36, hv: 2.5, t: 34 }] }; };
+
+  // Waiter: a person of the kitchen who gives work: a waiter with an apron, or the manager with a tie. In this course:
+  // the code that sends tasks to a pool, or that opens and closes the pool.
+  // o: manager (true: a tie and a book, no apron), customer (true: an orange shirt and a phone, no apron), shirt (default
+  //    blue: your code), skin, hair, glasses, bun, face, hold,
+  //    highlight, enter, dim. (x, y) is the outline top of a Person: feet at y + 40. The outline is higher than that of a
+  //    Person, so a name "over" it is clear of the head. Outline G.waiter(x, y).
+  function Waiter(o) {
+    o = o || {}; var x = o.x, y = o.y, tt = y - 5, s = '';
+    if (o.highlight) s += ring(x, y + 40, 22, 22);
+    s += D.Person({ x: x, y: y, role: 'person', shirt: o.shirt || (o.customer ? 'orange' : 'blue'), skin: o.skin || 'mid', hair: o.hair || '#3b2a20', glasses: o.glasses, bun: o.bun, face: o.face, hold: o.hold || (o.manager ? 'book' : o.customer ? 'phone' : 'none') });
+    if (o.manager) s += '<path d="M' + P([x - 2, tt + 3]) + ' h4 l-.8,2.6 l1.6,7 l-2.8,2.4 l-2.8,-2.4 l1.6,-7 Z" fill="#b5304a" stroke="' + INK + '" stroke-width="1" stroke-linejoin="round"/>';
+    else if (!o.customer) s += '<path d="M' + P([x - 5.4, tt + 8]) + ' H' + n(x + 5.4) + ' L' + P([x + 8.2, tt + 14]) + ' V' + n(tt + 30) + ' Q' + P([x, tt + 34]) + ' ' + P([x - 8.2, tt + 30]) + ' V' + n(tt + 14) + ' Z" fill="' + DARK.top + '" stroke="' + INK + '" stroke-width="1.2" stroke-linejoin="round"/>' +
+      '<path d="M' + P([x - 5.4, tt + 8]) + ' L' + P([x - 4.4, tt + 1]) + ' M' + P([x + 5.4, tt + 8]) + ' L' + P([x + 4.4, tt + 1]) + '" stroke="' + INK + '" stroke-width="1.5" stroke-linecap="round"/><path d="M' + P([x - 4, tt + 19]) + ' H' + n(x + 4) + ' V' + n(tt + 24) + ' H' + n(x - 4) + ' Z" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1"/>';
+    return wrapG('ido-waiter', s, o);
+  }
+  G.waiter = function (x, y) { return { x: x, y: y, a: 38, t: 31, parts: [{ hu: 10, hv: 10, t: 40 }] }; };
+
+  // an envelope on a face: w wide and h high, with its top left corner at (a, b) in the local coordinates of the face
+  function letter(a, b, w, h) {
+    return '<rect x="' + n(a) + '" y="' + n(b) + '" width="' + n(w) + '" height="' + n(h) + '" rx=".8" fill="#fff" stroke="' + INK + '" stroke-width="1"' + NS + '/><path d="M' + n(a) + ',' + n(b) + ' L' + n(a + w / 2) + ',' + n(b + h * .58) + ' L' + n(a + w) + ',' + n(b) + '" fill="none" stroke="' + INK + '" stroke-width=".9" stroke-linejoin="round"' + NS + '/>';
+  }
+
+  // MailDesk: the desk of one clerk, long along U, with a place for a note. In this course: the state that a thread
+  // looks at, for example the interrupt flag (a note on the desk: the flag is set).
+  // o: note (a short text on a card, 5 characters or fewer, such as "STOP"; none: the desk has no note), mat (the top),
+  //    highlight, enter, dim. (x, y) is the top-face centre, floor at y + 30. Outline G.mailDesk(x, y).
+  function MailDesk(o) {
+    o = o || {}; var x = o.x, y = o.y, hu = 34, hv = 16, s = '';
+    if (o.highlight) s += ring(x, y + 30, hu + 7, hv + 7);
+    s += prism(x, y + 4, hu - 3, hv - 3, 26, WOOD, { sdy: 4 });
+    s += '<g transform="' + onLeft(x, y + 4, hv - 3) + '"><rect x="-27" y="5" width="24" height="9" rx="1" fill="' + PAPER.side + '" stroke="' + INK + '" stroke-width=".9"' + NS + '/><rect x="3" y="5" width="24" height="9" rx="1" fill="' + PAPER.side + '" stroke="' + INK + '" stroke-width=".9"' + NS + '/><path d="M-18,9.5 H-12 M12,9.5 H18" stroke="' + INK + '" stroke-width="1.6" stroke-linecap="round"' + NS + '/></g>';
+    s += prism(x, y, hu, hv, 4, o.mat || { top: '#f6e3c0', side: '#d6ab72' }, { shadow: false });
+    if (o.note) {
+      var c = Q(x, y, 0, -6);
+      s += prism(c[0], c[1] - 19, 21, 1.2, 19, { top: '#ffe08a', side: '#ffd45e' }, { shadow: false, sw: 1.3 });
+      s += '<g transform="' + onLeft(c[0], c[1] - 19, 1.2) + '">' + txt(0, 14, o.note, 13, { weight: 800, max: 37 }) + '</g>';
+    }
+    return wrapG('ido-maildesk', s, o);
+  }
+  G.mailDesk = function (x, y) { return { x: x, y: y, a: 50, t: 30, hu: 34, hv: 16 }; };
+
+  // LetterTray: a tray with letters on a small stand. In this course: the work that waits for a thread (an outbox).
+  // o: letters (0 to 3, default 3), mat (the tray), highlight, enter, dim. (x, y) is the top of the tray, floor at
+  // y + 30. Outline G.letterTray(x, y).
+  function LetterTray(o) {
+    o = o || {}; var x = o.x, y = o.y, hu = 17, hv = 13, s = '', k = Math.max(0, Math.min(3, o.letters == null ? 3 : o.letters));
+    if (o.highlight) s += ring(x, y + 30, hu + 7, hv + 7);
+    s += prism(x, y + 12, hu - 5, hv - 4, 18, WOOD, { sdy: 4 });
+    s += prism(x, y + 4, hu, hv, 8, o.mat || 'purple', { shadow: false });
+    s += '<g transform="' + onTop(x, y + 4) + '"><rect x="' + (-hu + 2.5) + '" y="' + (-hv + 2.5) + '" width="' + (2 * hu - 5) + '" height="' + (2 * hv - 5) + '" rx="1" fill="#3d3947" fill-opacity=".8"/></g>';
+    for (var i = 0; i < k; i++) s += prism(x, y + 2 - i * 3.6, hu - 4, hv - 4, 2.4, PAPER, { shadow: false, sw: 1 }) + (i === k - 1 ? '<g transform="' + onTop(x, y + 2 - i * 3.6) + '">' + letter(-hu + 4, -hv + 4, 2 * hu - 8, 2 * hv - 8) + '</g>' : '');
+    return wrapG('ido-lettertray', s, o);
+  }
+  G.letterTray = function (x, y) { return { x: x, y: y, a: 30, t: 30, hu: 17, hv: 13 }; };
+
+  // PostBox: a post box with a slot. In this course: the place where finished work goes (a broker, a remote service).
+  // o: mat (the box, default orange), highlight, enter, dim. (x, y) is the top-face centre, floor at y + 46.
+  // Outline G.postBox(x, y).
+  function PostBox(o) {
+    o = o || {}; var x = o.x, y = o.y, hu = 13, hv = 12, h = 46, s = '', m = o.mat || 'orange';
+    if (o.highlight) s += ring(x, y + h, hu + 7, hv + 7);
+    s += prism(x, y + h - 4, hu + 1, hv + 1, 4, DARK, { sdy: 4, sw: 1.2 });
+    s += prism(x, y + 2, hu, hv, h - 6, m, { shadow: false });
+    s += prism(x, y, hu + 2, hv + 2, 4, m, { shadow: false, sw: 1.3 });
+    s += '<g transform="' + onLeft(x, y + 2, hv) + '"><rect x="-8" y="8" width="16" height="3.6" rx="1.6" fill="#3d3947" stroke="' + INK + '" stroke-width=".8"' + NS + '/>' + letter(-7.5, 17, 15, 10) + '</g>';
+    return wrapG('ido-postbox', s, o);
+  }
+  G.postBox = function (x, y) { return { x: x, y: y, a: 28, t: 46, hu: 14, hv: 13 }; };
+
+  // AlarmClock: a clock with two bells on two feet, its face along U. In this course: the end of a timed wait (a sleep,
+  // a timeout). o: ringing (true: the clock makes sound), mat (the case, default green), highlight, enter, dim.
+  // (x, y) is the outline top; the centre of the face is at y + 17, the floor at y + 36. Outline G.alarmClock(x, y).
+  function AlarmClock(o) {
+    o = o || {}; var x = o.x, y = o.y, cy = y + 17, R = 15, s = '', m = o.mat || { top: '#cfe9c9', side: '#9fd28f' };
+    if (o.highlight) s += ring(x, y + 36, 22, 14);
+    s += '<ellipse cx="' + n(x + 1) + '" cy="' + n(y + 36) + '" rx="17" ry="8" fill="' + SHADOW + '" opacity=".22" filter="url(#ido-blur-md)"/>';
+    var face = function (cx, c) { return 'matrix(1 .5 0 1 ' + n(cx) + ' ' + n(c) + ')'; };
+    s += '<g transform="' + face(x, cy) + '"><path d="M-8,11 L-12,19 M8,11 L12,19" stroke="' + INK + '" stroke-width="3.6" stroke-linecap="round"' + NS + '/></g>';
+    s += '<g transform="' + face(x + 4, cy - 2) + '"><circle r="' + R + '" fill="' + m.side + '" stroke="' + INK + '" stroke-width="1.4"' + NS + '/></g>';
+    var g = '<path d="M-4,-17 A5.4,5.4 0 0 0 -13.6,-12 Z M4,-17 A5.4,5.4 0 0 1 13.6,-12 Z" fill="#efb041" stroke="' + INK + '" stroke-width="1.3" stroke-linejoin="round"' + NS + '/><path d="M0,-15 V-21" stroke="' + INK + '" stroke-width="2.4" stroke-linecap="round"' + NS + '/>';
+    g += '<circle r="' + R + '" fill="' + m.top + '" stroke="' + INK + '" stroke-width="1.5"' + NS + '/><circle r="' + (R - 3) + '" fill="#fffdf8" stroke="' + INK + '" stroke-width=".9"' + NS + '/>';
+    for (var i = 0; i < 12; i++) { var a = i * Math.PI / 6; g += '<path d="M' + n(Math.sin(a) * 10.8) + ',' + n(-Math.cos(a) * 10.8) + ' L' + n(Math.sin(a) * 9) + ',' + n(-Math.cos(a) * 9) + '" stroke="' + INK + '" stroke-width=".9"' + NS + '/>'; }
+    g += '<path d="M0,0 V-7.6 M0,0 L5,2.6" stroke="' + INK + '" stroke-width="1.7" stroke-linecap="round"' + NS + '/><circle r="1.6" fill="' + INK + '"/>';
+    if (o.ringing) g += '<path d="M-16.5,-20 Q-21,-16 -20,-10 M-20,-24 Q-26.5,-18 -25,-10 M16.5,-20 Q21,-16 20,-10 M20,-24 Q26.5,-18 25,-10" fill="none" stroke="#d98a1f" stroke-width="1.6" stroke-linecap="round"' + NS + '/>';
+    s += '<g transform="' + face(x, cy) + '">' + g + '</g>';
+    return wrapG('ido-alarmclock', s, o);
+  }
+  G.alarmClock = function (x, y) { return { x: x, y: y, a: 30, t: 36, hu: 15, hv: 6 }; };
+
+  // GlassVault: a vault with glass walls, a door with a handle, one key on a hook, and a balance book on a stand in it.
+  // In this course: shared data behind a monitor. Who takes the key comes in alone; who does not take it can still look
+  // through the glass.
+  // o: key 'in' (default: the key is on its hook) | 'out' (a thread has it), book (a short text on the open page, 5
+  //    characters or fewer; none: lines), highlight, enter, dim. (x, y) is the top-face centre, floor at y + 64.
+  // Outline G.glassVault(x, y).
+  function GlassVault(o) {
+    o = o || {}; var x = o.x, y = o.y, hu = 33, hv = 29, h = 64, s = '';
+    var GLASS = { top: '#dff0f6', side: '#c5e2ee' }, STEEL = { top: '#e9edf2', side: '#bcc6d2' };
+    if (o.highlight) s += ring(x, y + h, hu + 8, hv + 8);
+    s += prism(x, y + h - 5, hu + 2, hv + 2, 5, STEEL, { sdy: 5 });                                  // the floor
+    var at = function (u, v, z) { return Q(x, y + h - 5, u, v, z); }, H = h - 10;
+    var wall = function (a, b, op) { return '<path d="' + poly([at(a[0], a[1], 0), at(b[0], b[1], 0), at(b[0], b[1], H), at(a[0], a[1], H)]) + '" fill="' + GLASS.side + '" fill-opacity="' + op + '" stroke="' + INK + '" stroke-width="1.2" stroke-linejoin="round"/>'; };
+    s += wall([-hu, -hv], [-hu, hv], .5) + wall([-hu, hv], [hu, hv], .5);                            // the two walls at the back
+    // the stand and the open book
+    var c = at(0, 0, 18);
+    s += prism(c[0], c[1], 8, 8, 18, WOOD, { shadow: false, sw: 1.3 });
+    s += prism(c[0], c[1] - 3, 20, 14, 3, 'purple', { shadow: false, sw: 1.3 }) + prism(c[0], c[1] - 5, 18.5, 12.5, 2, PAPER, { shadow: false, sw: 1 });
+    var pg = '<path d="M0,-12.5 V12.5" stroke="' + INK + '" stroke-opacity=".6" stroke-width="1"' + NS + '/>';
+    if (o.book != null && o.book !== '') pg += txt(0, 4.6, o.book, 13, { weight: 800, max: 33 });
+    else [-6.5, -2, 2.5, 7].forEach(function (v) { pg += '<path d="M-15,' + v + ' H-4 M4,' + v + ' H15" stroke="' + INK + '" stroke-opacity=".5" stroke-width="1.1" stroke-linecap="round"' + NS + '/>'; });
+    s += '<g transform="' + onTop(c[0], c[1] - 5) + '">' + pg + '</g>';
+    s += wall([-hu, -hv], [hu, -hv], .28) + wall([hu, -hv], [hu, hv], .28);                          // the two walls in front
+    // light on the glass
+    s += '<path d="M' + P(at(hu, -14, 12)) + ' L' + P(at(hu, 4, 44)) + ' M' + P(at(hu, -4, 12)) + ' L' + P(at(hu, 10, 37)) + '" stroke="#fff" stroke-opacity=".9" stroke-width="2.4" stroke-linecap="round"/>';
+    // the door in the front wall (along U), with its handle
+    s += '<path d="' + poly([at(-24, -hv, 0), at(-2, -hv, 0), at(-2, -hv, 43), at(-24, -hv, 43)]) + '" fill="' + GLASS.top + '" fill-opacity=".45" stroke="' + INK + '" stroke-width="1.6" stroke-linejoin="round"/>';
+    s += '<path d="M' + P(at(-6, -hv, 17)) + ' L' + P(at(-6, -hv, 26)) + '" stroke="' + INK + '" stroke-width="2.6" stroke-linecap="round"/>';
+    // the roof: a steel frame
+    s += prism(x, y, hu + 1.5, hv + 1.5, 5, STEEL, { shadow: false, sw: 1.4 });
+    s += '<g transform="' + onTop(x, y) + '"><rect x="' + n(-hu + 5) + '" y="' + n(-hv + 5) + '" width="' + n(2 * hu - 10) + '" height="' + n(2 * hv - 10) + '" rx="1" fill="' + GLASS.top + '" stroke="' + INK + '" stroke-opacity=".6" stroke-width="1"' + NS + '/></g>';
+    // the hook board next to the door, with the key
+    var k = at(15, -hv - 1, 37);
+    s += '<g transform="matrix(1 .5 0 1 ' + n(k[0]) + ' ' + n(k[1]) + ')"><rect x="-9" y="-8" width="18" height="31" rx="1.6" fill="#ecd2a6" stroke="' + INK + '" stroke-width="1.3"' + NS + '/><path d="M0,-4.5 V-1.4" stroke="' + INK + '" stroke-width="2" stroke-linecap="round"' + NS + '/>';
+    if (o.key !== 'out') s += '<circle cy="3" r="4.6" fill="#efb041" stroke="' + INK + '" stroke-width="1.3"' + NS + '/><circle cy="3" r="1.6" fill="#ecd2a6" stroke="' + INK + '" stroke-width=".9"' + NS + '/><path d="M-1.5,7.4 H1.5 V19.5 H-1.5 Z M1.5,13 H4.6 V15.2 H1.5 Z M1.5,17 H4.6 V19.5 H1.5 Z" fill="#efb041" stroke="' + INK + '" stroke-width="1.1" stroke-linejoin="round"' + NS + '/>';
+    s += '</g>';
+    return wrapG('ido-glassvault' + (o.key === 'out' ? ' ido-glassvault--out' : ''), s, o);
+  }
+  G.glassVault = function (x, y) { return { x: x, y: y, a: 64, t: 64, hu: 35, hv: 31 }; };
+
+  // Bin: an open waste bin with a foot pedal. In this course: work that a pool drops, with no error (a discard policy).
+  // o: ticket (the number of the order that lies in it, 2 characters at most), highlight, enter, dim.
+  // (x, y) is the centre of the rim; floor at y + 26. Outline G.bin(x, y).
+  function Bin(o) {
+    o = o || {}; var x = o.x, y = o.y, s = '';
+    if (o.highlight) s += '<ellipse cx="' + n(x) + '" cy="' + n(y + 27) + '" rx="28" ry="14" fill="#e2f2d7" fill-opacity=".85" stroke="#9fca7f" stroke-width="1.6"/>';
+    s += '<ellipse cx="' + n(x) + '" cy="' + n(y + 27.5) + '" rx="18" ry="8" fill="' + SHADOW + '" opacity=".22" filter="url(#ido-blur-md)"/>';
+    s += cyl(x, y, 14, 26, { top: '#c9d0da', side: '#9aa3b2', round: '#b4bcc9' }, { shadow: false, sw: 1.5 });
+    s += '<ellipse cx="' + n(x) + '" cy="' + n(y) + '" rx="11.4" ry="5.5" fill="#3d3947" stroke="' + INK + '" stroke-width="1"/>';
+    if (o.ticket != null && o.ticket !== '') s += '<g transform="translate(' + n(x) + ' ' + n(y - 9) + ') rotate(-9)"><rect x="-8" y="-10" width="16" height="20" rx="1.2" fill="#fcd4ad" stroke="#c0392b" stroke-width="1.8"/>' + txt(0, 4.4, o.ticket, 12.6, { weight: 800, max: 14 }) + '</g>' +
+      '<path d="M' + P([x - 11.4, y]) + ' A11.4,5.5 0 0 0 ' + P([x + 11.4, y]) + ' L' + P([x + 14, y]) + ' A14,7 0 0 1 ' + P([x - 14, y]) + ' Z" fill="#c9d0da" stroke="' + INK + '" stroke-width="1"/>';
+    return wrapG('ido-bin', s, o);
+  }
+  G.bin = function (x, y) { return { x: x, y: y, a: 18, t: 26 }; };
+
+  // Bell: a brass bell on a post. In this course: a signal to threads that wait (notify, notifyAll, signal).
+  // o: ringing (true: the bell makes sound), highlight, enter, dim. (x, y) is the outline top; the dome is at y + 8, the
+  // floor at y + 40. Outline G.bell(x, y).
+  function Bell(o) {
+    o = o || {}; var x = o.x, y = o.y, s = '', b = y + 15;
+    if (o.highlight) s += ring(x, y + 40, 18, 18);
+    s += '<ellipse cx="' + n(x) + '" cy="' + n(y + 41) + '" rx="14" ry="7" fill="' + SHADOW + '" opacity=".22" filter="url(#ido-blur-md)"/>';
+    s += cyl(x, y + 36, 12, 4, 'slab', { sw: 1.3 }) + cyl(x, b + 2, 4.5, 20, WOOD, { sw: 1.3 }) + cyl(x, b, 17, 3, DARK, { sw: 1.3 });
+    s += '<path d="M' + P([x - 14, b - 1]) + ' C' + P([x - 14, b - 21]) + ' ' + P([x + 14, b - 21]) + ' ' + P([x + 14, b - 1]) + ' A14,7 0 0 1 ' + P([x - 14, b - 1]) + ' Z" fill="#efb041" stroke="' + INK + '" stroke-width="1.5" stroke-linejoin="round"/>';
+    s += '<path d="M' + P([x - 8.5, b - 4]) + ' C' + P([x - 8, b - 12]) + ' ' + P([x - 4, b - 14]) + ' ' + P([x - 1, b - 14.5]) + '" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="2.2" stroke-linecap="round"/>';
+    s += '<circle cx="' + n(x) + '" cy="' + n(b - 18) + '" r="3" fill="#f7d58c" stroke="' + INK + '" stroke-width="1.3"/>';
+    if (o.ringing) s += '<path d="M' + P([x - 19, b - 14]) + ' Q' + P([x - 23, b - 8]) + ' ' + P([x - 20, b - 1]) + ' M' + P([x - 24, b - 18]) + ' Q' + P([x - 30, b - 9]) + ' ' + P([x - 26, b + 2]) + ' M' + P([x + 19, b - 14]) + ' Q' + P([x + 23, b - 8]) + ' ' + P([x + 20, b - 1]) + ' M' + P([x + 24, b - 18]) + ' Q' + P([x + 30, b - 9]) + ' ' + P([x + 26, b + 2]) + '" fill="none" stroke="#d98a1f" stroke-width="1.8" stroke-linecap="round"/>';
+    return wrapG('ido-bell', s, o);
+  }
+  G.bell = function (x, y) { return { x: x, y: y, a: 30, t: 40, parts: [{ hu: 8, hv: 8, t: 40 }] }; };
+
+  // Bench: a bench, long along U, with the people who sit on it. In this course: the wait set of a monitor, the threads
+  // that are in wait().
+  // o: sit (a list of 'cook' | 'waiter' from the left, 4 at most, default none), highlight, enter, dim. (x, y) is the
+  // top-face centre of the seat, floor at y + 18. Outline G.bench(x, y).
+  function Bench(o) {
+    o = o || {}; var x = o.x, y = o.y, hu = 54, hv = 10, s = '', list = (o.sit || []).slice(0, 4);
+    if (o.highlight) s += ring(x, y + 18, hu + 7, hv + 12);
+    [-1, 1].forEach(function (e) { var c = Q(x, y + 4, e * (hu - 10), 0); s += prism(c[0], c[1], 3, hv - 2, 14, 'slab', { sdy: 3, sw: 1.2 }); });
+    s += prism(x, y, hu, hv, 4, WOOD, { shadow: false });
+    list.forEach(function (who, i) {
+      var p = Q(x, y, (i - (list.length - 1) / 2) * 26, 1), px = p[0], py = p[1], cook = who === 'cook', shirt = cook ? '#9fd28f' : '#a9cdf2';
+      // the legs: over the front edge of the seat, and down
+      [5, -3].forEach(function (d) {
+        var a = [px + d * .9, py - 2 + d * .45], k = [a[0] - 9, a[1] + 4.5], f = [k[0], k[1] + 11], pth = 'M' + P(a) + ' L' + P(k) + ' L' + P(f);
+        s += '<path d="' + pth + '" fill="none" stroke="' + INK + '" stroke-width="7.4" stroke-linecap="round" stroke-linejoin="round"/><path d="' + pth + '" fill="none" stroke="#585e72" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="' + n(f[0] - 1.6) + '" cy="' + n(f[1] + 2) + '" rx="4.2" ry="2.3" fill="' + INK + '"/>';
+      });
+      s += '<path d="M' + P([px - 9, py]) + ' L' + P([px - 9, py - 15]) + ' C' + P([px - 9, py - 23]) + ' ' + P([px + 9, py - 23]) + ' ' + P([px + 9, py - 15]) + ' L' + P([px + 9, py]) + ' A9,4 0 0 1 ' + P([px - 9, py]) + ' Z" fill="' + shirt + '" stroke="' + INK + '" stroke-width="1.5" stroke-linejoin="round"/>';
+      if (!cook) s += '<path d="M' + P([px - 6.5, py - 12]) + ' H' + n(px + 4) + ' V' + n(py + 2) + ' H' + n(px - 6.5) + ' Z" fill="' + DARK.top + '" stroke="' + INK + '" stroke-width="1" stroke-linejoin="round"/>';
+      var hx = px - 1, hy = py - 28, skin = i % 2 ? 'url(#ido-skin-light)' : 'url(#ido-skin-deep)';
+      s += '<circle cx="' + n(hx) + '" cy="' + n(hy) + '" r="8" fill="' + skin + '" stroke="' + INK + '" stroke-width="1.4"/><circle cx="' + n(hx - 4.4) + '" cy="' + n(hy + 1.6) + '" r="1" fill="' + INK + '"/><circle cx="' + n(hx + .8) + '" cy="' + n(hy + 1.6) + '" r="1" fill="' + INK + '"/>';
+      if (cook) s += '<path d="M' + P([hx - 6.6, hy - 3.6]) + ' V' + n(hy - 9) + ' C' + P([hx - 13, hy - 12]) + ' ' + P([hx - 8, hy - 19]) + ' ' + P([hx - 3.4, hy - 16.6]) + ' C' + P([hx - 1, hy - 21]) + ' ' + P([hx + 4, hy - 20]) + ' ' + P([hx + 4.6, hy - 16.4]) + ' C' + P([hx + 10, hy - 17.6]) + ' ' + P([hx + 12, hy - 11]) + ' ' + P([hx + 6.6, hy - 9]) + ' V' + n(hy - 3.6) + ' Q' + P([hx, hy - 1.4]) + ' ' + P([hx - 6.6, hy - 3.6]) + ' Z" fill="#fff" stroke="' + INK + '" stroke-width="1.3" stroke-linejoin="round"/>';
+      else s += '<path d="M' + P([hx - 8, hy - .4]) + ' A8,8 0 0 1 ' + P([hx + 8, hy - .4]) + ' Q' + P([hx + 1, hy - 5]) + ' ' + P([hx - 8, hy - .4]) + ' Z" fill="#3b2a20" stroke="' + INK + '" stroke-width="1.2" stroke-linejoin="round"/>';
+    });
+    return wrapG('ido-bench', s, o);
+  }
+  G.bench = function (x, y) { return { x: x, y: y, a: 64, t: 20, hu: 54, hv: 12 }; };
+
+  // Oven: a large oven with a window, a display and two racks. In this course: something that a thread waits for: a slow
+  // service, a database, its connection pool. A cook who waits for the oven needs no chopping board.
+  // o: dishes (the number of the dishes inside, 0 to 10: two racks of five places), count (a short text on the display,
+  //    3 characters at most), limit (a number on a round sign at the side: the largest number of users at one time),
+  //    highlight, enter, dim.
+  // (x, y) is the top-face centre (54 x 34, 54 high); floor at y + 54. Outline G.oven(x, y).
+  function Oven(o) {
+    o = o || {}; var x = o.x, y = o.y, hu = 27, hv = 17, h = 54, s = '', k = Math.max(0, Math.min(10, o.dishes || 0));
+    if (o.highlight) s += ring(x, y + h, hu + 8, hv + 8);
+    s += prism(x, y, hu, hv, h, { top: '#dfe4ea', side: '#b4bcc9' }, { sdy: 4, sw: 1.5 });
+    var g = '<rect x="' + (-hu + 4) + '" y="3.4" width="' + (o.count != null && o.count !== '' ? 26 : 15) + '" height="13" rx="1.6" fill="#2b2833" stroke="' + INK + '" stroke-width="1"' + NS + '/>';
+    if (o.count != null && o.count !== '') g += '<text x="-10" y="14.4" class="ido-t-obj" text-anchor="middle" font-size="12.6" font-weight="800" fill="#ffd27a">' + esc(o.count) + '</text>';
+    else g += '<path d="M' + (-hu + 8) + ',10 h7" stroke="#ffd27a" stroke-width="2" stroke-linecap="round"' + NS + '/>';
+    g += [9.5, 15.5, 21.5].map(function (q) { return '<circle cx="' + q + '" cy="10" r="2.3" fill="' + PAPER.top + '" stroke="' + INK + '" stroke-width="1"' + NS + '/>'; }).join('');
+    g += '<rect x="' + (-hu + 4) + '" y="20" width="' + (2 * hu - 8) + '" height="30" rx="2" fill="#8d96a5" stroke="' + INK + '" stroke-width="1.1"' + NS + '/><path d="M-15,23 H15" stroke="' + INK + '" stroke-width="2.4" stroke-linecap="round"' + NS + '/>';
+    g += '<rect x="' + (-hu + 8) + '" y="26.4" width="' + (2 * hu - 16) + '" height="21" rx="1.6" fill="' + (k ? '#f5a34a' : '#4a4552') + '" stroke="' + INK + '" stroke-width="1"' + NS + '/>';
+    g += '<path d="M' + (-hu + 9) + ',36.4 H' + (hu - 9) + ' M' + (-hu + 9) + ',46 H' + (hu - 9) + '" stroke="' + INK + '" stroke-opacity=".6" stroke-width="1"' + NS + '/>';
+    for (var i = 0; i < k; i++) g += '<path d="M' + n(-18.4 + (i % 5) * 7.5) + ',' + (i < 5 ? 36 : 45.6) + ' a3.3,5 0 0 1 6.6,0 Z" fill="#fbe3c0" stroke="' + INK + '" stroke-width=".9" stroke-linejoin="round"' + NS + '/>';
+    s += '<g transform="' + onLeft(x, y, hv) + '">' + g + '</g>';
+    if (o.limit != null && o.limit !== '') s += '<g transform="matrix(1 -.5 0 1 ' + n(x + hu) + ' ' + n(y + hu / 2) + ')"><circle cx="0" cy="23" r="11.5" fill="#fff" stroke="#d8443b" stroke-width="4"/><circle cx="0" cy="23" r="13.5" fill="none" stroke="' + INK + '" stroke-width="1"' + NS + '/>' + txt(0, 27.8, o.limit, 13.5, { weight: 800, max: 17 }) + '</g>';
+    return wrapG('ido-oven', s, o);
+  }
+  G.oven = function (x, y) { return { x: x, y: y, a: 44, t: 54, hu: 27, hv: 17 }; };
+
+  // Chef: the cook of the object Cook with no station, on the floor level of Person and Waiter. In this course: a consumer
+  // thread next to a Waiter, its producer.
+  // o: shirt, skin, hair, glasses, face, highlight, enter, dim. (x, y) is the centre of the body, floor at y + 40.
+  // Outline G.chef(x, y).
+  function Chef(o) {
+    o = o || {};
+    return wrapG('ido-chef', Cook({ x: o.x, y: o.y + 38, station: 'none', shirt: o.shirt, skin: o.skin, hair: o.hair, glasses: o.glasses, face: o.face, highlight: o.highlight }), o);
+  }
+  G.chef = function (x, y) { return { x: x, y: y, a: 52, t: 31, parts: [{ hu: 10, hv: 10, t: 40 }] }; };
+
+  // OrderScreen: the screen over the counter of a takeaway, with the number of a ticket and one word of state. In this
+  // course: a Future and its state.
+  // o: ticket (2 characters at most), word (the state, 9 characters at most, e.g. 'CANCELLED'), tone ('amber' default |
+  //    'green' | 'red' | 'grey': the colour of the word), highlight, enter, dim.
+  // (x, y) is the top-face centre of the screen; its face is along U; floor at y + 74. Outline G.orderScreen(x, y).
+  function OrderScreen(o) {
+    o = o || {}; var x = o.x, y = o.y, hu = 42, hv = 3, h = 54, s = '';
+    var C = { amber: '#ffd27a', green: '#8be09a', red: '#ff9a8f', grey: '#cfd3dc' };
+    if (o.highlight) s += ring(x, y + 74, hu + 5, 17);
+    [-1, 1].forEach(function (e) { var c = Q(x, y + h, e * (hu - 8), 0); s += prism(c[0], c[1] + 16, 5, 9, 4, 'slab', { sdy: 2, sw: 1.2 }) + prism(c[0], c[1], 2, 2, 17, DARK, { shadow: false, sw: 1.1 }); });
+    s += prism(x, y, hu, hv, h, DARK, { shadow: false, sw: 1.4 });
+    var g = '<rect x="' + (-hu + 3) + '" y="3" width="' + (2 * hu - 6) + '" height="48" rx="2" fill="#1c1a24" stroke="' + INK + '" stroke-width="1"' + NS + '/>';
+    if (o.ticket != null && o.ticket !== '') g += '<text x="0" y="25" class="ido-t-obj" text-anchor="middle" font-size="21" font-weight="800" fill="#fff">' + esc(o.ticket) + '</text>';
+    g += '<path d="M' + (-hu + 8) + ',30.6 H' + (hu - 8) + '" stroke="#fff" stroke-opacity=".3" stroke-width="1"' + NS + '/>';
+    if (o.word) g += '<text x="0" y="43.6" class="ido-t-obj" text-anchor="middle" font-size="12.2" font-weight="800" fill="' + (C[o.tone] || C.amber) + '">' + esc(o.word) + '</text>';
+    s += '<g transform="' + onLeft(x, y, hv) + '">' + g + '</g>';
+    return wrapG('ido-orderscreen', s, o);
+  }
+  G.orderScreen = function (x, y) { return { x: x, y: y, a: 45, t: 74, parts: [{ hu: 42, hv: 3, t: 54 }] }; };
+
   // The catalog of this course: the things above, and what each thing of library.js stands for in the JVM lessons.
   var JVM_CATALOG = [
     { name: 'Tally', geo: 'tally', what: 'a paper tally with its total: one shared variable (a counter, a balance, a list of records)' },
     { name: 'Pen', geo: 'pen', what: 'one pen in a holder: a lock (state in | out); the packet "mine" is the pen on its way to a thread' },
-    { name: 'Till', geo: 'till', what: 'a cash register: the own work of one thread, next to its cashier' }
+    { name: 'Till', geo: 'till', what: 'a cash register: the own work of one thread, next to its cashier' },
+    { name: 'Cabinet', geo: 'cabinet', what: 'a filing cabinet with three drawers: the heap, the store that all threads share (open: the drawer that is out)' },
+    { name: 'Adder', geo: 'adder', what: 'an adding machine: a core of the processor, which a thread needs while it works' },
+    { name: 'Cook', geo: 'cook', what: 'a cook with a white hat behind a stove or a chopping board: a worker thread (state idle | work, order: the task that it runs, note: an interrupt)' },
+    { name: 'Rail', geo: 'rail', what: 'a kitchen rail with order tickets: the work queue of a pool (orders, slots: its capacity, closed: the pool takes no new task; a red ticket is a poison pill)' },
+    { name: 'Waiter', geo: 'waiter', what: 'a waiter with an apron, or the manager with a tie (manager: true): the code that sends tasks to a pool, or that closes the pool' },
+    { name: 'MailDesk', geo: 'mailDesk', what: 'the desk of one clerk, with a place for a note: the interrupt flag of a thread (note: a short text, or none)' },
+    { name: 'LetterTray', geo: 'letterTray', what: 'a tray with letters: the work that waits for a thread, an outbox (letters: 0 to 3)' },
+    { name: 'PostBox', geo: 'postBox', what: 'a post box: the place where finished work goes, a broker or a remote service' },
+    { name: 'AlarmClock', geo: 'alarmClock', what: 'an alarm clock: the end of a timed wait, a sleep or a timeout (ringing: true)' },
+    { name: 'GlassVault', geo: 'glassVault', what: 'a vault with glass walls, one door, one key on a hook and a balance book: shared data behind a monitor (key in | out, book: a short value)' },
+    { name: 'Bin', geo: 'bin', what: 'an open waste bin (ticket: the order in it): work that a pool drops with no error' },
+    { name: 'Bell', geo: 'bell', what: 'a brass bell on a post: a signal to threads that wait, notify or notifyAll (ringing: true)' },
+    { name: 'Bench', geo: 'bench', what: 'a bench with the people who sit on it: the wait set of a monitor (sit: a list of cook | waiter)' },
+    { name: 'Oven', geo: 'oven', what: 'an oven with ten places: a slow service or a connection pool that a thread waits for (dishes: how many are inside, count: a number on the display, limit: a bulkhead)' },
+    { name: 'Chef', geo: 'chef', what: 'a cook with no station, on the same floor level as Waiter: a consumer thread next to its producers' },
+    { name: 'OrderScreen', geo: 'orderScreen', what: 'the screen of a takeaway counter: a Future and its state (ticket, word, tone)' }
   ];
-  Object.assign(D, { Tally: Tally, Pen: Pen, Till: Till });
+  Object.assign(D, { Tally: Tally, Pen: Pen, Till: Till, Cabinet: Cabinet, Adder: Adder, Cook: Cook, Rail: Rail, Waiter: Waiter, MailDesk: MailDesk, LetterTray: LetterTray, PostBox: PostBox, AlarmClock: AlarmClock, GlassVault: GlassVault, Bin: Bin, Bell: Bell, Bench: Bench, Oven: Oven, Chef: Chef, OrderScreen: OrderScreen });
   JVM_CATALOG.forEach(function (c) { c.jvm = true; D.library.push(c); });
 })();
 
