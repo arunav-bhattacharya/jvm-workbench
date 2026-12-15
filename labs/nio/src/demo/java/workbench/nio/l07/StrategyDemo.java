@@ -18,8 +18,9 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/** Which execution-strategy mode ran the handler? Read it from the handler's own stack. */
+/** Which mode of the execution strategy ran the handler? The handler reads it from its own stack, in five setups. */
 public class StrategyDemo {
+    static { System.setProperty("org.slf4j.simpleLogger.defaultLogLevel", "warn"); }   // no INFO lines of Jetty
     static final HttpClient CLIENT = HttpClient.newBuilder().proxy(HttpClient.Builder.NO_PROXY).build();
 
     static String mode() {
@@ -41,7 +42,8 @@ public class StrategyDemo {
     }
 
     public static void main(String[] args) throws Exception {
-        for (String setup : List.of("default pool, BLOCKING", "default pool, NON_BLOCKING", "reservedThreads=0, BLOCKING", "virtual threads, BLOCKING")) {
+        for (String setup : List.of("default pool, BLOCKING", "default pool, NON_BLOCKING", "reservedThreads=0, BLOCKING",
+                "reservedThreads=0, NON_BLOCKING", "virtual threads, BLOCKING")) {
             QueuedThreadPool pool = new QueuedThreadPool();
             if (setup.startsWith("reservedThreads=0")) pool.setReservedThreads(0);
             if (setup.startsWith("virtual")) pool.setVirtualThreadsExecutor(VirtualThreads.getNamedVirtualThreadsExecutor("jetty-vt-"));
@@ -54,7 +56,7 @@ public class StrategyDemo {
             server.start();
             URI uri = URI.create("http://127.0.0.1:" + connector.getLocalPort() + "/");
             CLIENT.send(HttpRequest.newBuilder(uri).build(), HttpResponse.BodyHandlers.ofString());   // warm up the connection
-            System.out.printf("%-28s -> %s%n", setup, CLIENT.send(HttpRequest.newBuilder(uri).build(), HttpResponse.BodyHandlers.ofString()).body());
+            System.out.printf("%-31s -> %s%n", setup, CLIENT.send(HttpRequest.newBuilder(uri).build(), HttpResponse.BodyHandlers.ofString()).body());
             server.stop();
         }
     }

@@ -29,37 +29,69 @@ import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
-/** Sends a 32 MiB file with Netty's DefaultFileRegion over every transport available on this machine. */
+/**
+ * Sends a 32 MiB file with a DefaultFileRegion of Netty on each transport that this computer has.
+ * Args, in any order: the name of one transport (nio, epoll, kqueue, io_uring; default: each one), and the number of rounds (default 3).
+ * nio, epoll and kqueue report readiness. io_uring reports completion. epoll and io_uring are for Linux, and kqueue is for macOS.
+ */
 public class TransportsDemo {
     public static void main(String[] args) throws Exception {
+        String only = null;
+        int rounds = 3;
+        for (String arg : args) {
+            if (arg.matches("\\d+")) rounds = Integer.parseInt(arg);
+            else only = arg;
+        }
+        if (only != null && !List.of("nio", "epoll", "kqueue", "io_uring").contains(only)) {
+            System.out.println("no transport with the name " + only + ": use nio, epoll, kqueue or io_uring");
+            return;
+        }
         long size = 32L << 20;
         Path file = Files.createTempFile("parcel", ".bin");
         try (RandomAccessFile raf = new RandomAccessFile(file.toFile(), "rw")) {
             raf.setLength(size);
         }
+        String os = System.getProperty("os.name");
         try {
-            send("nio", NioIoHandler.newFactory(), NioServerSocketChannel.class, file, size);
-            if (Epoll.isAvailable()) send("epoll", EpollIoHandler.newFactory(), EpollServerSocketChannel.class, file, size);
-            else System.out.println("epoll    unavailable: " + Epoll.unavailabilityCause());
-            if (KQueue.isAvailable()) send("kqueue", KQueueIoHandler.newFactory(), KQueueServerSocketChannel.class, file, size);
-            else System.out.println("kqueue   unavailable: " + KQueue.unavailabilityCause());
-            if (IoUring.isAvailable()) send("io_uring", IoUringIoHandler.newFactory(), IoUringServerSocketChannel.class, file, size);
-            else System.out.println("io_uring unavailable: " + IoUring.unavailabilityCause());
+            System.out.println("os=" + os + ", " + rounds + " rounds of 32 MiB for each transport");
+            if (only == null || only.equals("nio")) {
+                for (int round = 0; round < rounds; round++) send("nio", NioIoHandler.newFactory(), NioServerSocketChannel.class, file, size);
+            }
+            if (only == null || only.equals("epoll")) {
+                if (!Epoll.isAvailable()) System.out.println("epoll    not available on " + os + ": " + root(Epoll.unavailabilityCause()));
+                else for (int round = 0; round < rounds; round++) send("epoll", EpollIoHandler.newFactory(), EpollServerSocketChannel.class, file, size);
+            }
+            if (only == null || only.equals("kqueue")) {
+                if (!KQueue.isAvailable()) System.out.println("kqueue   not available on " + os + ": " + root(KQueue.unavailabilityCause()));
+                else for (int round = 0; round < rounds; round++) send("kqueue", KQueueIoHandler.newFactory(), KQueueServerSocketChannel.class, file, size);
+            }
+            if (only == null || only.equals("io_uring")) {
+                if (!IoUring.isAvailable()) System.out.println("io_uring not available on " + os + ": " + root(IoUring.unavailabilityCause()));
+                else for (int round = 0; round < rounds; round++) send("io_uring", IoUringIoHandler.newFactory(), IoUringServerSocketChannel.class, file, size);
+            }
         } finally {
             Files.delete(file);
         }
     }
 
+    /** The first line of the deepest cause. */
+    static String root(Throwable t) {
+        while (t.getCause() != null) t = t.getCause();
+        String message = String.valueOf(t.getMessage()).lines().findFirst().orElse("");
+        return t.getClass().getSimpleName() + ": " + (message.length() > 90 ? message.substring(0, 90) + "..." : message);
+    }
+
     static void send(String name, IoHandlerFactory factory, Class<? extends ServerChannel> channelClass, Path file, long size) throws Exception {
-        EventLoopGroup group = new MultiThreadIoEventLoopGroup(1, factory);   // same group type, different IoHandler
+        EventLoopGroup group = new MultiThreadIoEventLoopGroup(1, factory);   // the same group type, a different IoHandler
         try {
             Channel server = new ServerBootstrap().group(group).channel(channelClass)
                     .childHandler(new ChannelInboundHandlerAdapter() {
                         @Override
                         public void channelActive(ChannelHandlerContext ctx) {
-                            ctx.writeAndFlush(new DefaultFileRegion(file.toFile(), 0, size))   // zero-copy where the transport can
+                            ctx.writeAndFlush(new DefaultFileRegion(file.toFile(), 0, size))   // the transport sends the file
                                     .addListener(ChannelFutureListener.CLOSE);
                         }
                     })

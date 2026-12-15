@@ -1,446 +1,550 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
+"""Lesson io-06, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/io-06.py
+
+Each number in this lesson comes from a run on the test Mac (Apple M2 Max, 12 cores, macOS 27.0.1,
+OpenJDK 25.0.5, Vert.x 5.2.3 on Netty 4.2.20.Final). The runs are listed in brief/retrofit/io-06.md.
+The lab has no Quarkus library: each rule of Quarkus comes from a document or a source file at 3.40.1,
+and the demos apply the rules on plain Vert.x.
+"""
+import json, pathlib, sys
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, figure, iso
+
 lab = "labs/nio/src"
 P = "java/workbench/nio/l06"
 K = "kotlin/workbench/nio/l06"
 read = lambda p: (ROOT / p).read_text()
+demo = lambda name: f"./gradlew -q :nio:demo -Pmain=workbench.nio.l06.{name} --offline"
+def kt(name):
+    """The Kotlin twin of a Java demo: Foo.kt with a top-level main, class FooKt."""
+    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{K}/{name}.kt"),
+            "run": demo(f"{name}Kt"), "file": f"{lab}/demo/{K}/{name}.kt"}
+def jv(name):
+    return {"lang": "java", "title": f"{name}.java", "src": read(f"{lab}/demo/{P}/{name}.java"),
+            "run": demo(name), "file": f"{lab}/demo/{P}/{name}.java", "alt": kt(name)}
+def pair(java, kotlin):
+    """A Java fence and its Kotlin twin, side by side, as the validator expects."""
+    return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+def has(path, *lines):
+    """Stop when a line that the text shows is not in the lab file."""
+    src = read(f"{lab}/{path}")
+    for line in lines:
+        assert line in src, (path, line)
+def cut(path, first, last):
+    """The lines of a lab file from the line that starts with `first` to the next line that is `last`, with no indent."""
+    lines = read(f"{lab}/{path}").split("\n")
+    i = next(n for n, l in enumerate(lines) if l.strip().startswith(first))
+    j = next(n for n in range(i, len(lines)) if lines[n].strip() == last)
+    pad = len(lines[i]) - len(lines[i].lstrip())
+    return "\n".join(l[pad:] for l in lines[i:j + 1])
 
-rows = [
-    ("@RunOnVirtualThread?", "new virtual thread", "box-ok"),
-    ("explicit @Blocking or @NonBlocking?", "worker / IO thread", "box"),
-    ("@Transactional? (3.40 docs)", "worker thread", "box-a"),
-    ("returns Uni, Multi, CompletionStage, Publisher, suspend?", "IO thread", "box-b"),
-    ("anything else: a plain return value", "worker thread", "box-a"),
-]
-parts = []
-for i, (q, outcome, cls) in enumerate(rows):
-    y = 64 + i * 48
-    parts.append(f'<rect class="box" x="20" y="{y}" width="410" height="34" rx="8"/>')
-    parts.append(f'<text class="t-s" x="225" y="{y + 22}" text-anchor="middle">{q}</text>')
-    parts.append(f'<line class="ln" x1="430" y1="{y + 17}" x2="466" y2="{y + 17}" marker-end="url(#arr)"/>')
-    if i < 4:
-        parts.append(f'<text class="t-s t-m" x="448" y="{y + 11}" text-anchor="middle">yes</text>')
-    parts.append(f'<rect class="{cls}" x="470" y="{y}" width="190" height="34" rx="8"/>')
-    parts.append(f'<text class="t-s" x="565" y="{y + 22}" text-anchor="middle">{outcome}</text>')
-    if i < 4:
-        parts.append(f'<line class="ln-d" x1="50" y1="{y + 34}" x2="50" y2="{y + 44}" marker-end="url(#arr)"/>')
-        parts.append(f'<text class="t-s t-m" x="70" y="{y + 44}">no</text>')
-FIG = (
-    '<svg viewBox="0 0 680 310" role="img" aria-label="How Quarkus REST 3.40 picks the thread for an endpoint, like a rule book reading the label on a job ticket: '
-    'the request arrives on an IO thread, then RunOnVirtualThread, explicit Blocking or NonBlocking, Transactional '
-    'and finally the return type decide between a virtual thread, a worker thread and the IO thread">'
-    '<rect class="box-b" x="20" y="10" width="640" height="34" rx="8"/>'
-    '<text class="t-s" x="340" y="32" text-anchor="middle">every request arrives on an IO thread (a Vert.x event loop), then, first match wins:</text>'
-    + "".join(parts) + '</svg>'
-)
+RULES_J = cut(f"demo/{P}/DispatchDemo.java", "static Target target(Endpoint e) {", "}")
+RULES_K = cut(f"demo/{K}/DispatchDemo.kt", "private fun target(e: Endpoint): Target = when {", "}")
 
-rules_kotlin = """object DispatchRules {
-    private val nonBlockingReturns = setOf(
-        ReturnKind.UNI, ReturnKind.MULTI, ReturnKind.COMPLETION_STAGE, ReturnKind.PUBLISHER, ReturnKind.SUSPEND)
-
-    fun target(e: Endpoint): Target = when {
-        Marker.RUN_ON_VIRTUAL_THREAD in e.markers -> Target.VIRTUAL_THREAD
-        Marker.BLOCKING in e.markers -> Target.WORKER
-        Marker.NON_BLOCKING in e.markers -> Target.IO_THREAD
-        Marker.TRANSACTIONAL in e.markers -> Target.WORKER
-        e.returns in nonBlockingReturns -> Target.IO_THREAD
-        else -> Target.WORKER
-    }
-}"""
-rules_java = """final class DispatchRules {
-    private static final Set<ReturnKind> NON_BLOCKING_RETURNS = EnumSet.of(
-            ReturnKind.UNI, ReturnKind.MULTI, ReturnKind.COMPLETION_STAGE, ReturnKind.PUBLISHER, ReturnKind.SUSPEND);
-
-    static Target target(Endpoint e) {
-        Set<Marker> m = e.markers();
-        if (m.contains(Marker.RUN_ON_VIRTUAL_THREAD)) return Target.VIRTUAL_THREAD;
-        if (m.contains(Marker.BLOCKING)) return Target.WORKER;
-        if (m.contains(Marker.NON_BLOCKING)) return Target.IO_THREAD;
-        if (m.contains(Marker.TRANSACTIONAL)) return Target.WORKER;
-        return NON_BLOCKING_RETURNS.contains(e.returns()) ? Target.IO_THREAD : Target.WORKER;
-    }
-}"""
-
-# ---------------------------------------------------------------- opening
-OPENING = """Picture a company that runs post offices. Every branch puts last lesson's clerks at the counter, and the company gives each branch a rule book for jobs. The rule book reads only the label on each job ticket. A job marked "quick" stays with the counter clerk. An unmarked job goes to the back office, which has a fixed number of workers. A job stamped "helper" gets a temporary helper, hired for that one job, who costs almost nothing while the job waits.
-
-That company is Quarkus, a Java framework for web services that runs its counter on Vert.x. The surprise is how literally it reads the labels. It never looks at the job itself.
-
-So the trap is a relabeled ticket. Mark a slow database job "quick", perhaps in the hope of speeding it up, and the counter clerk takes it while the whole queue waits. In Vert.x: event loops, verticles and the golden rule, we sent slow jobs to the back office by hand. In this lesson, we'll read Quarkus's labels, change them, block a counter clerk with Quarkus's settings, and hire temporary helpers. Before we start, make a guess, and keep it in mind."""
-
-# ---------------------------------------------------------------- section 0
-S0 = """Quarkus is a framework for **web services**: programs that answer requests sent over HTTP, the protocol behind web pages. Its HTTP layer is a Vert.x server, so every request is first read on a Vert.x event loop, which Quarkus calls an **IO thread**. That's the counter clerk. Everything in this lesson is pinned to Quarkus 3.40.
-
-Quarkus REST, its library for writing web endpoints (formerly called RESTEasy Reactive), then decides who runs your code. An **endpoint** is a Java method that answers one kind of request, such as `GET /prices/P-17`. Annotations, the labels that start with `@`, tell Quarkus which requests it answers. The Quarkus reactive architecture guide describes the choice that follows. Quarkus calls your code right there on the IO thread, which saves a thread switch, or on a **worker thread**. A worker thread comes from a bounded pool, and it is allowed to block.
-
-The decision comes from the method's signature: the label on the ticket. A method that returns `Uni`, `Multi`, `CompletionStage` or `Publisher`, or a Kotlin `suspend` function, counts as non-blocking and runs on the IO thread. All of these say "the answer comes later". `Uni`, from the Mutiny library that Quarkus uses, holds one result, and `Multi` holds a stream of them. `CompletionStage` is the JDK's own future, `Publisher` is the Reactive Streams standard's type for a stream of results, and a `suspend` function can pause without holding its thread. Anything else, such as a method that returns a `Price` directly, runs on a worker thread.
-
-Here is the price desk as a Quarkus service, with one endpoint of each kind:
-
-```java
-@Path("/prices")
+# ------------------------------------------------------------------ part 1 (the video is on this part)
+RES_J = """@Path("/prices")
 public class PriceResource {
-    @Inject PriceBook priceBook;              // a database, called the blocking way
-    @Inject LivePrices livePrices;            // a non-blocking client that returns Uni
-
     @GET @Path("/{parcel}")
-    public Price price(@PathParam("parcel") String parcel) {        // plain value: worker thread
-        return priceBook.find(parcel);
+    public Price price(String parcel) {          // a plain value: a worker thread
+        return priceBook.find(parcel);           // a blocking call is correct here
     }
 
     @GET @Path("/{parcel}/live")
-    public Uni<Price> live(@PathParam("parcel") String parcel) {    // Uni: IO thread
-        return livePrices.find(parcel);
+    public Uni<Price> live(String parcel) {      // Uni: the IO thread
+        return liveFeed.latest(parcel);          // must not block
     }
-}
-```
-
-```kotlin
-@Path("/prices")
-class PriceResource(
-    private val priceBook: PriceBook,         // a database, called the blocking way
-    private val livePrices: LivePrices,       // a non-blocking client that returns Uni
-) {
+}"""
+RES_K = """@Path("/prices")
+class PriceResource {
     @GET @Path("/{parcel}")
-    fun price(@PathParam("parcel") parcel: String): Price =         // plain value: worker thread
-        priceBook.find(parcel)
+    fun price(parcel: String): Price =           // a plain value: a worker thread
+        priceBook.find(parcel)                   // a blocking call is correct here
 
     @GET @Path("/{parcel}/live")
-    suspend fun live(@PathParam("parcel") parcel: String): Price =  // suspend: IO thread
-        livePrices.find(parcel).awaitSuspending()
-}
-```
+    fun live(parcel: String): Uni<Price> =       // Uni: the IO thread
+        liveFeed.latest(parcel)                  // must not block
+}"""
+has(f"demo/{P}/DispatchDemo.java", 'new Endpoint("Price price(String parcel)", Returns.PLAIN)', 'new Endpoint("Uni<Price> live(String parcel)", Returns.UNI)')
+S0 = f"""Read the return type of an endpoint first. In Quarkus REST, the return type selects the thread that runs the body.
 
-`@Inject` asks Quarkus to hand the class the objects it needs; in Kotlin, the constructor does the same job. The first endpoint returns a plain `Price`, so Quarkus sends it to the back office. The second promises a result later, so it stays at the counter.
+Quarkus is a Java framework for web services, and it runs on Vert.x. An endpoint is a method that answers one kind of HTTP request, for example the price of a parcel. Each request arrives on an event loop of Vert.x. The Quarkus guide calls an event-loop thread an IO thread.
 
-Read the rule as a promise you make. A `Uni` return type tells Quarkus "this method won't block", so Quarkus skips the hop to a worker and saves its cost. Quarkus believes that promise completely, and never looks inside the method. Break it with a database call inside, and you're back in lesson 5, with every other connection on that event loop waiting.
+The lab has no Quarkus library, because Gradle runs offline. So the rules of this lesson come from the Quarkus REST guide at version 3.40.1, and each demo applies them on plain Vert.x. The guide gives two rules for an endpoint with no annotation:
 
-Here the ticket picture breaks. A real clerk would notice a forty-minute job marked "quick". Quarkus never will.
+- A method that returns `Uni`, `Multi`, `CompletionStage` or `Publisher` runs on the IO thread. A Kotlin `suspend` function does too.
+- A method that returns a plain value runs on a worker thread.
 
-The back office is a bounded pool, like the ones in the executors track. Its size, `quarkus.thread-pool.max-threads`, defaults to the larger of 8 × CPUs and 200 in 3.40: 200 threads on a 4-core machine.
+A `Uni` is the type of the Mutiny library for one result that comes later. This is the price desk as Quarkus code. It has no run in this lab:
 
-**The return type is a promise about blocking, and Quarkus believes it. Return `Uni` only from code that never waits.**
+{pair(RES_J, RES_K)}
 
-When the signature tells the wrong story, you can change the label."""
-
-# ---------------------------------------------------------------- section 1
-S1 = """Changing the label takes one annotation. `@Blocking` (from `io.smallrye.common.annotation`) sends a method to a worker even if it returns `Uni`. `@NonBlocking` keeps a method on the IO thread even if it returns a plain value. Both work on a method, on a class, or on your `jakarta.ws.rs.core.Application` subclass, the class that stands for the whole service, which sets the default for all of it. Filters, small pieces of code that run before or after every endpoint, follow their endpoint: under `@Blocking` they run on the worker, otherwise on the IO thread.
-
-```java
-@Blocking                                          // returns Uni, but the body blocks: use a worker
-@GET @Path("/{parcel}/archive")
-public Uni<Price> archived(@PathParam("parcel") String parcel) {
-    return Uni.createFrom().item(priceBook.find(parcel));   // the database call runs right here
-}
-```
-
-```kotlin
-@Blocking                                          // returns Uni, but the body blocks: use a worker
-@GET @Path("/{parcel}/archive")
-fun archived(@PathParam("parcel") parcel: String): Uni<Price> =
-    Uni.createFrom().item(priceBook.find(parcel))  // the database call runs right here
-```
-
-Look at the line inside. `Uni.createFrom().item(...)` wraps a value that already exists, so `priceBook.find(parcel)` runs while the method builds the `Uni`, on whatever thread runs the method. Without `@Blocking`, that's the counter clerk.
-
-Transactions are where the rule book argues with itself. A **transaction** groups several database changes so that they all happen or none do. JTA, the Jakarta Transactions API, is Java's standard way to run one, and you ask for it with `@Transactional`. JTA blocks the thread that uses it.
-
-The Quarkus REST guide as released with 3.40.1 says a method or class annotated with `jakarta.transaction.Transactional` \"will also be treated as a blocking method\", and that an explicit `@Blocking` or `@NonBlocking` overrides this. The same guide on Quarkus's main branch, its newest code, says the opposite. Since 3.35, it says, `@Transactional` no longer makes a method blocking, the return type decides, and a `Uni` method that uses JTA needs an explicit `@Blocking`. The research for this track couldn't find the code that settles which is right for 3.40.
-
-So don't depend on either reading. Put `@Blocking` on every endpoint that uses JTA and doesn't return a plain value. It costs nothing when the rule already applies and saves you when it doesn't.
-
-When it doesn't, at least the failure is loud. Quarkus's JTA support comes from a library called Narayana, and its interceptor, the code that runs around a `@Transactional` method, checks whether blocking is allowed before it starts a transaction. In 3.40.1, on an IO thread, it throws `BlockingOperationNotAllowedException`: \"@Transactional cannot start a JTA transaction within a reactive pipeline. If the annotated method is intended to be blocking, ensure it is executed on a worker thread, for example by annotating it with @Blocking. ...\"
-
-**When the signature tells the wrong story, change the label. On a `@Transactional` endpoint that returns `Uni`, write `@Blocking`.**
-
-That exception is one way Quarkus catches a blocked counter clerk. Lesson 5's floor manager is the other, and Quarkus gives him new instructions."""
-
-# ---------------------------------------------------------------- section 2
-S2 = """Quarkus configures its Vert.x differently from plain Vert.x, and the differences change what your logs show:
-
-| Setting | Plain Vert.x 5 | Quarkus 3.40 |
-|---|---|---|
-| event loops | 2 × CPUs | CPUs, at least 2, at most one per 10 MB of max heap (the memory for objects) |
-| warn about a blocked loop after | 2 s | 2 s (`quarkus.vertx.max-event-loop-execute-time`) |
-| include the stack trace after | 5 s | 2 s (`quarkus.vertx.warning-exception-time`) |
-| threads for blocking work | worker pool: 20 | `quarkus.thread-pool.max-threads`: max(8 × CPUs, 200) |
-
-A comment in Quarkus's source explains the first row. Twice the number of cores used to be the recommendation, but matching cores one to one seemed more reasonable, and it saves memory. On a 4-core laptop that means 4 event loops instead of 8, so one blocked loop stalls a quarter of your connections instead of an eighth.
-
-The third row is the friendly difference. `QuarkusLikeLoopDemo` builds a plain Vert.x instance with Quarkus's settings and blocks an event loop for 3 seconds. The first warning already carries the stack trace:
+`DispatchDemo` applies the rules to eight signatures. The request arrives on the IO thread, and the body prints the name of its thread. On the test Mac (an Apple M2 Max with 12 cores, macOS and JDK 25), the first four lines were:
 
 ```text
-plain Vert.x default event loops: 8, Quarkus 3.40 default: max(2, min(3420 MB / 10, 4 cpus)) = 4
-[vertx-blocked-thread-checker] WARN io.vertx.core.impl.BlockedThreadChecker - Thread vert.x-eventloop-thread-0 has been blocked for 2681 ms, time limit is 2000 ms
+Price price(String parcel)                     -> WORKER         the body ran on vert.x-worker-thread-0
+Uni<Price> live(String parcel)                 -> IO_THREAD      the body ran on vert.x-eventloop-thread-0
+CompletionStage<Label> label(String id)        -> IO_THREAD      the body ran on vert.x-eventloop-thread-0
+suspend fun track(id: String): Status          -> IO_THREAD      the body ran on vert.x-eventloop-thread-0
+```
+
+Read the return type as a promise. `Uni` says that the method does not block, so Quarkus saves the change of thread. Does Quarkus look inside the method? No. The guide calls the rule a best guess, and only the signature goes into it.
+
+How large is the worker pool? The source of Quarkus 3.40.1 sizes it to the greater of 8 threads for each processor and 200. For the 12 cores of the test Mac, that is 200 threads.
+
+Next action: run the box below, and write the thread of the first four signatures before you look."""
+
+ISO0 = iso("io-06", "dispatch")   # the scene is in brief/gen/iso/io-06.js
+FIG0 = figure("Each request arrives at the IO thread, and the signature selects the thread of the body",
+              "The post office of this lesson: the door, the counter clerk, the rule board, the back office and the temporary helper.",
+              ISO0["svg"], ISO0["phone"],
+              "In `DispatchDemo` on the test Mac, a plain value ran on `vert.x-worker-thread-0`, `Uni` ran on `vert.x-eventloop-thread-0`, and `@RunOnVirtualThread` ran on the virtual thread `vt-endpoint-0`.",
+              legend=ISO0["legend"])
+
+# ------------------------------------------------------------------ part 2
+S1 = f"""Put `@Blocking` on an endpoint that returns `Uni` and calls blocking code. An annotation wins over the return type.
+
+The Quarkus REST guide gives two annotations that change the thread:
+
+- `@Blocking` sends the method to a worker thread, also when it returns `Uni`.
+- `@NonBlocking` keeps the method on the IO thread, also when it returns a plain value.
+
+You can put them on a method, on a class, or on the `jakarta.ws.rs.core.Application` class of the service. On the `Application` class, the annotation is the default for each method that has none. A third annotation, `@RunOnVirtualThread`, runs the method on a new virtual thread. The last part of this lesson measures it.
+
+On the test Mac, the last four lines of `DispatchDemo` were:
+
+```text
+@Blocking Uni<Price> archived(String parcel)   -> WORKER         the body ran on vert.x-worker-thread-1
+@NonBlocking Price cached(String parcel)       -> IO_THREAD      the body ran on vert.x-eventloop-thread-0
+@Transactional Uni<Void> record(Parcel p)      -> WORKER         the body ran on vert.x-worker-thread-2
+@RunOnVirtualThread Report customs(String day) -> VIRTUAL_THREAD the body ran on vt-endpoint-0 (virtual)
+```
+
+The model of the lab applies its rules from the top, and the first rule that matches selects the thread:
+
+{pair(RULES_J, RULES_K)}
+
+Look at the line for `@Transactional`. The annotation starts a JTA transaction, and JTA blocks. Two versions of the guide disagree about it. The guide at the tag 3.40.1 says that a method with `jakarta.transaction.Transactional` is treated as blocking. The guide on the main branch says that this stopped with Quarkus 3.35. The demo follows the text at 3.40.1, and this lesson did not test a Quarkus service.
+
+So do not depend on that rule. Put `@Blocking` on an endpoint that returns `Uni` and uses a JTA transaction. Then the two versions of the guide give the same thread.
+
+Next action: run the box below, and see the thread of line 7 change when you remove one rule."""
+
+def rules(wide):
+    label = ("The five rules of the lab model, from the top. The first rule that matches selects the thread. 1: RunOnVirtualThread, a new virtual "
+             "thread. 2: Blocking, a worker thread. 3: NonBlocking, the IO thread. 4: Transactional, a worker thread, by the guide at 3.40.1. "
+             "5: the return type, the IO thread or a worker thread.")
+    rows = [("1  @RunOnVirtualThread", "a new virtual thread", "", "stone"), ("2  @Blocking", "a worker thread", "", "mint"),
+            ("3  @NonBlocking", "the IO thread", "", "sky"), ("4  @Transactional", "a worker thread (guide at 3.40.1)", "", "mint"),
+            ("5  The return type", "the IO thread or a worker thread", "acc", "")]
+    if wide:
+        s = Svg(700, 5 * 40 + 4 * 10 + 8, label)
+        for i, (rule, thread, hue, to) in enumerate(rows):
+            y = 4 + i * 50
+            s.card(30, y, 250, 40, rule, hue)
+            s.line(286, y + 20, 344, y + 20, "ln", head=True)
+            s.card(350, y, 320, 40, thread, to)
+        return s.svg()
+    s = Svg(340, 5 * 48 + 4 * 10 + 8, label)
+    for i, (rule, thread, hue, to) in enumerate(rows):
+        s.card(30, 4 + i * 58, 280, 48, rule, hue or to, sub=thread)
+    return s.svg()
+
+FIG1 = figure("The first rule that matches selects the thread, and the return type is the last rule",
+              "The rules of `target` in `DispatchDemo`, from the top. The model of the lab reads an endpoint against them in this sequence.",
+              rules(True), rules(False),
+              "Rules 2, 3 and 5 are from the Quarkus REST guide at 3.40.1, and rule 1 is from the virtual threads guide. Rule 4 is in the guide at 3.40.1 and not in the guide on the main branch.")
+
+# ------------------------------------------------------------------ part 3
+TRAP_J = """@GET @Path("/{parcel}/archived")
+public Uni<Price> archived(String parcel) {
+    return Uni.createFrom().item(priceBook.find(parcel));   // find blocks, on the IO thread
+}"""
+TRAP_K = """@GET @Path("/{parcel}/archived")
+fun archived(parcel: String): Uni<Price> =
+    Uni.createFrom().item(priceBook.find(parcel))           // find blocks, on the IO thread"""
+has(f"demo/{P}/LabelTrapDemo.java", 'if (guard && Context.isOnEventLoopThread()) throw new IllegalStateException("Attempting a blocking lookup on an IO thread");',
+    "Thread.sleep(300);")
+has(f"demo/{K}/LabelTrapDemo.kt", 'if (guard && Context.isOnEventLoopThread()) throw IllegalStateException("Attempting a blocking lookup on an IO thread")')
+S2 = f"""Search your endpoints for a `Uni` return type with a blocking call in the body. Each one blocks an IO thread.
+
+This is the usual form of the mistake. Somebody changes an endpoint to `Uni` and keeps the blocking call. The code has no run in this lab:
+
+{pair(TRAP_J, TRAP_K)}
+
+Which thread makes the database call? The IO thread. Java evaluates an argument before it calls the method. So `find` runs first, on the thread of the endpoint, and `item` then gets a value that is ready. The `Uni` wraps a result. It does not move the work.
+
+`LabelTrapDemo` gives one body three labels. The body is a blocking lookup of 300 ms, and four requests arrive at the same moment. The demo also measures how long a small task waits for the IO thread. On the test Mac, it printed:
+
+```text
+4 requests at the same moment, and the body of each endpoint is a blocking lookup of 300 ms
+Price price(...)                 -> WORKER      312 ms on 4 thread(s), a small task waited     5 ms for the IO thread
+Uni<Price> price(...)            -> IO_THREAD 1,226 ms on 1 thread(s), a small task waited 1,226 ms for the IO thread
+@Blocking Uni<Price> price(...)  -> WORKER      310 ms on 4 thread(s), a small task waited     1 ms for the IO thread
+with a guard before the lookup:
+Uni<Price> price(...)            -> IllegalStateException: Attempting a blocking lookup on an IO thread, after 0 ms
+@Blocking Uni<Price> price(...)  -> ok on vert.x-worker-thread-8, after 311 ms
+```
+
+With the label `Uni`, the four lookups ran one after the other on the IO thread: 1,226 ms. The small task waited the same 1,226 ms. In a service, that small task is each other connection of that event loop. With `@Blocking`, the same body took 310 ms on four worker threads.
+
+The last two lines show a second defence. Some code of Quarkus refuses to block an IO thread. The JTA interceptor of Quarkus 3.40.1 throws a `BlockingOperationNotAllowedException` when blocking is not allowed. For Vert.x, the source of Quarkus finds an IO thread with `Context.isOnEventLoopThread()`. The guard of the demo makes the same check, and it failed in 0 ms. A fast error in a test is better than a slow service under load.
+
+The post office picture breaks here. A real clerk notices a job of forty minutes with the label "quick". Quarkus reads only the label.
+
+Next action: run the box below with eight requests, and write the time of the second line before you look."""
+
+rows2 = [("Price price(...): worker threads", 312, "312 ms", "mint"), ("Uni<Price> price(...): the IO thread", 1226, "1,226 ms", "sky"),
+         ("@Blocking Uni<Price> price(...): worker threads", 310, "310 ms", "mint")]
+rows2p = [("Price", 312, "312 ms", "mint"), ("Uni<Price>", 1226, "1,226 ms", "sky"), ("@Blocking Uni<Price>", 310, "310 ms", "mint")]
+aria2 = ("Bars: the time for four requests at the same moment, each with a blocking lookup of 300 ms, for three signatures of one endpoint. "
+         "A plain return value, on four worker threads: 312 ms. A Uni return type, on the one IO thread: 1,226 ms. "
+         "Blocking and a Uni return type, on four worker threads: 310 ms.")
+FIG2 = figure("With the label Uni, four lookups of 300 ms took 1,226 ms on the one IO thread",
+              "The time until four requests had a reply in `LabelTrapDemo`, in ms. The body is the same blocking lookup of 300 ms for each signature.",
+              bars(rows2, 1226, aria2, accent=1), bars(rows2p, 1226, aria2, accent=1, wide=False),
+              "One run on the test Mac. In four runs: 312 to 323 ms, 1,217 to 1,234 ms, and 307 to 310 ms. With eight requests, the `Uni` bar was 2,443 to 2,453 ms.")
+
+# ------------------------------------------------------------------ part 4
+src36 = read(f"{lab}/demo/{P}/QuarkusLikeLoopDemo.java").split("\n")[35]
+assert "Thread.sleep(sleepMs);" in src36, src36   # the stack trace of the text names line 36
+S3 = """Search the log of a slow Quarkus service for `has been blocked for`. Quarkus keeps the blocked-thread checker of Vert.x, with its own numbers.
+
+The source of Quarkus 3.40.1 sets up its Vert.x in the class `VertxCoreRecorder`. Three settings are different from plain Vert.x:
+
+- Event loops: one for each CPU, at least 2, and at most one for each 10 MB of heap. Plain Vert.x starts two for each CPU.
+- `quarkus.vertx.warning-exception-time`: 2 seconds. A warning above this time has a stack trace. Plain Vert.x uses 5 seconds.
+- The interval of the checker: the same 2 seconds. Plain Vert.x checks each second.
+
+The limit for one task stays at 2 seconds (`quarkus.vertx.max-event-loop-execute-time`). `QuarkusLikeLoopDemo` gives these settings to a plain Vert.x. Then one task sleeps for 5 seconds on an event loop. On the test Mac, it printed these lines (shortened):
+
+```text
+event loops: plain Vert.x 24, Quarkus rule max(2, min(8192 MB / 10, 12 cpus)) = 12
+checker: a check each 2000 ms, a warning above 2000 ms, a stack trace above 2000 ms
+[endpoint] Thread.sleep(5000) on vert.x-eventloop-thread-0, Context.isOnEventLoopThread()=true
+[vertx-blocked-thread-checker] WARN io.vertx.core.impl.BlockedThreadChecker - Thread vert.x-eventloop-thread-0 has been blocked for 3411 ms, time limit is 2000 ms
 io.vertx.core.VertxException: Thread blocked
-	at java.base/java.lang.Thread.sleep(Thread.java:509)
-	at workbench.nio.l06.QuarkusLikeLoopDemo.lambda$main$0(QuarkusLikeLoopDemo.java:30)
+	at java.base/java.lang.Thread.sleep(Thread.java:540)
+	at workbench.nio.l06.QuarkusLikeLoopDemo.lambda$main$0(QuarkusLikeLoopDemo.java:36)
+	...
+[endpoint] the IO thread was busy for 5016 ms
 ```
 
-In the post office, Quarkus's floor manager writes down what the clerk is doing on his very first pass. In a real Quarkus service the line goes through Quarkus's own logging, so the prefix differs, but the message and the stack are Vert.x's. The first frame below `Thread.sleep` is your endpoint.
+The first warning has the stack trace, and the trace names your line. That is the gain of the 2 seconds. But the warning came at 3,411 ms, because the checker looks only each 2 seconds. In three runs, it came at 3,256 to 3,411 ms.
 
-Some Quarkus APIs don't wait for the floor manager at all. They check where they run and fail at once with `BlockingOperationNotAllowedException`, which extends `IllegalStateException`. The JTA interceptor from the previous section is one. Reading a request body as a blocking stream on the IO thread is another, and it fails with \"Attempting a blocking read on io thread\".
+The long interval has a cost. With a task of 3 seconds, the log had no warning in three runs. The first check saw a task younger than 2 seconds, and the second check came after the end of the task. So a clean log does not prove that no endpoint blocks.
 
-Go one level down, and the check is simple. Quarkus asks its IO-thread detectors whether the current thread is an IO thread, and the Vert.x detector in 3.40.1 returns `Context.isOnEventLoopThread()`, the same call this lesson's lab uses. A fast exception in a test is a better way to find a blocking call than a slow event loop in production.
+The checker only writes, as in plain Vert.x. The last line shows that the task ran its full 5 seconds.
 
-**Quarkus reports a blocked IO thread after 2 seconds, stack and all. Read the first frame of your own code below the block.**
+Next action: run the box below, and write the time of the first warning that you expect."""
 
-Warnings and exceptions tell you a counter clerk blocked. The last label in the rule book avoids the back office's limit altogether."""
+rows3 = [("Plain Vert.x: warning 1, with no stack trace", 2407, "2,407 ms", "stone"),
+         ("Settings of Quarkus: warning 1, with the stack trace", 3411, "3,411 ms", "sky"), ("The task ends", 5016, "5,016 ms", "mint")]
+rows3p = [("The limit for one task", 2000, "2,000 ms", "stone"), ("Vert.x: warning 1, no trace", 2407, "2,407 ms", "stone"),
+          ("Quarkus: warning 1, with trace", 3411, "3,411 ms", "sky"), ("The task ends", 5016, "5,016 ms", "mint")]
+aria3 = ("Bars: the time since the start of a task that blocks an event loop. The limit for one task is 2,000 ms. With the defaults of plain "
+         "Vert.x, the first warning came at 2,407 ms, with no stack trace. With the settings of Quarkus, the first warning came at 3,411 ms, "
+         "with the stack trace. The task of 5 seconds ended at 5,016 ms.")
+FIG3 = figure("With the settings of Quarkus, the first warning came at 3,411 ms, and it had the stack trace",
+              "The time from the start of the task to the first warning, in ms. One bar has the defaults of Vert.x, and one has the settings of Quarkus 3.40.1.",
+              bars(rows3, 5016, aria3, accent=1, ref=(2000, "limit: 2,000 ms")), bars(rows3p, 5016, aria3, accent=2, wide=False),
+              "One run of `QuarkusLikeLoopDemo` on the test Mac. In three runs: 3,256 to 3,411 ms. The bar of plain Vert.x is from `BlockedThreadDemo` of lesson io-05, with a task of 6 seconds.")
 
-# ---------------------------------------------------------------- section 3
-S3 = """The back office has a fixed number of workers. `@RunOnVirtualThread` is the third label in the rule book: it tells Quarkus to run the method on a new virtual thread, instead of the IO thread or a worker. A **virtual thread** is a thread the JDK manages itself. It runs on a **carrier**, an ordinary operating system thread, and while it waits it hands the carrier back, so a waiting virtual thread costs a few kilobytes of memory. In the post office, it's the temporary helper, hired for one job, who sits down while the job waits.
+# ------------------------------------------------------------------ part 5
+has(f"demo/{P}/VirtualVsWorkerDemo.java", "Semaphore permits = new Semaphore(20);", "virtualThreads.start(blockingCall);",
+    "vertx.executeBlocking(() -> { blockingCall.run(); return null; }, false);")
+has(f"demo/{K}/VirtualVsWorkerDemo.kt", "val permits = Semaphore(20)", "virtualThreads.start(blockingCall)")
+S4 = """Use `@RunOnVirtualThread` for an endpoint that waits in blocking code, and put your own limit before a service that has one. The annotation removes the limit of the worker pool.
 
-The code stays blocking style. A database call, or `uni.await().atMost(...)` on a Mutiny `Uni`, parks the virtual thread, and the JDK wakes it when the result is ready. `VirtualVsWorkerDemo` shows what the back office's size costs. 200 requests arrive on one IO context, and each makes a 100 ms blocking call:
+The virtual threads guide of Quarkus says what the annotation does. Quarkus calls the method on a new virtual thread, and not on an event loop or a worker thread. A virtual thread is a cheap thread of the JDK. While it waits in a blocking call, the JDK takes it off its carrier, which is the platform thread that runs it. The guide asks for Java 21 or later, and it tells you not to pool virtual threads.
+
+`VirtualVsWorkerDemo` sends 200 requests to one IO context, and each one makes a blocking call of 100 ms. On the test Mac, it printed:
 
 ```text
-worker pool (20 threads)   200 calls x 100 ms -> 1,037 ms on 20 distinct threads
-virtual thread per call    200 calls x 100 ms ->   113 ms on 200 distinct threads
+worker pool (20 threads)       200 calls x 100 ms -> 1,085 ms on  20 threads,  20 calls at the same moment at the most
+virtual thread for each call   200 calls x 100 ms ->   114 ms on 200 threads, 200 calls at the same moment at the most
+virtual threads, Semaphore(20) 200 calls x 100 ms -> 1,067 ms on 200 threads,  20 calls at the same moment at the most
 ```
 
-Twenty workers needed ten rounds of 100 ms: Little's law from lesson 1, 20 threads / 0.1 s = 200 calls a second. Two hundred helpers needed one. The Quarkus virtual threads guide compares the three models in one table, and its costs column is the part to remember:
+The first line is arithmetic: 200 calls on 20 threads are 10 rounds of 100 ms. The second line is one round, because each call has a thread of its own. Is that free? Look at the last number of the second line. The service behind the call got 200 calls at the same moment. The pool was slow, but it was also a limit.
 
-| Model | Runs on | Main cost |
-|---|---|---|
-| plain return value | worker thread | the pool caps concurrency |
-| `Uni` and friends | IO thread | more complex code |
-| `@RunOnVirtualThread` | a new virtual thread | pinning, monopolization, inefficient object pooling |
+The third line puts the limit back with a `Semaphore` of 20 permits. The time is that of the pool again: 1,067 ms. So a virtual thread does not make a slow service fast. It makes a call that waits cheap.
 
-**Pinning** means a virtual thread that can't hand its carrier back while it waits. On Java 21 to 23 that happens when it blocks inside `synchronized`. JDK 24 removed that case (JEP 491), but native code, code written in C and called from Java, can still pin, and the guide notes that the PostgreSQL driver `pgjdbc` before 42.6.0 pins often on 21 to 23. **Monopolization** means CPU-heavy work that never blocks, so it never hands the carrier back: virtual threads are for work that waits, not work that computes. And libraries such as Jackson (which reads and writes JSON) and Netty keep pools of objects per thread, assuming a few long-lived threads. A new virtual thread per request defeats those pools.
+The guide names three costs of virtual threads:
 
-Two more things stay true. Helpers don't limit anything. 200 virtual threads sharing a 20-connection database pool still queue at the pool, so put a semaphore (a counter of permits that makes extra callers wait) or the pool's own limit in front of anything fragile. And the request still arrives on an IO thread. `@RunOnVirtualThread` works by moving your code off it.
+- Pinning: the virtual thread keeps its carrier while it waits. On Java 21 to 23, a blocking call inside `synchronized` does this. From Java 24, only native code does.
+- Monopolization: work that only computes keeps its carrier, because the scheduler does not interrupt it.
+- Object pools: libraries such as Jackson and Netty keep objects for each thread, and they expect a small number of threads.
 
-**A virtual thread per request removes the back office's cap, and with it the back office's protection. Put the limit back in front of the database.**"""
+The guide gives one example of pinning: the PostgreSQL JDBC driver before 42.6.0, on Java 21 to 23. The test Mac runs JDK 25, and this lesson did not measure pinning.
 
-# ---------------------------------------------------------------- closing
-CLOSING = """We started with a company rule book that reads only the label on each job ticket. Quarkus works the same way: the return type and three annotations pick the counter clerk, the back office or a temporary helper, and Quarkus never looks inside the method.
+Next action: run the box below with a pool of 40 threads, and write the time of the first line before you look."""
 
-Now search your own endpoints for a `Uni` return or a `suspend fun` that calls a blocking repository, client or library. Each one is a slow job wearing a "quick" label.
+rows4 = [("Worker pool of 20 threads", 1085, "1,085 ms", "stone"), ("A virtual thread for each call", 114, "114 ms", "sky"),
+         ("Virtual threads and Semaphore(20)", 1067, "1,067 ms", "mint")]
+aria4 = ("Bars: the time for 200 blocking calls of 100 ms that arrive at the same moment. On a worker pool of 20 threads: 1,085 ms, with 20 "
+         "calls at the same moment. With a new virtual thread for each call: 114 ms, with 200 calls at the same moment. With virtual threads "
+         "and a semaphore of 20 permits: 1,067 ms, with 20 calls at the same moment.")
+FIG4 = figure("200 calls of 100 ms took 1,085 ms on 20 workers and 114 ms on 200 virtual threads",
+              "The time until 200 blocking calls of 100 ms were done in `VirtualVsWorkerDemo`, in ms, for the three versions.",
+              bars(rows4, 1085, aria4, accent=1), bars(rows4, 1085, aria4, accent=1, wide=False),
+              "One run on the test Mac. In three runs: 1,076 to 1,097 ms, 109 to 119 ms, and 1,057 to 1,074 ms. The short bar sent 200 calls at the same moment to the service behind it.")
 
-Next, we'll meet Jetty 12, a server with its own doormen, light-watchers and pool of clerks. How does it decide, task by task, who serves each customer?"""
+# ------------------------------------------------------------------ the worked example
+W1_J = """@GET @Path("/parcels/{id}")
+public Parcel byId(String id) {                  // a plain value: a worker thread
+    return parcels.findById(id);                 // a blocking database call
+}
 
+Price price(String parcel)                     -> WORKER         the body ran on vert.x-worker-thread-0"""
+W1_K = """@GET @Path("/parcels/{id}")
+fun byId(id: String): Parcel =                   // a plain value: a worker thread
+    parcels.findById(id)                         // a blocking database call
+
+Price price(String parcel)                     -> WORKER         the body ran on vert.x-worker-thread-0"""
+W2_J = """@Blocking
+@Transactional
+@POST @Path("/parcels/{id}/label")
+public Uni<Label> printLabel(String id) {
+    return Uni.createFrom().item(labels.print(id));    // writes to the database in a JTA transaction
+}
+
+@Blocking Uni<Price> archived(String parcel)   -> WORKER         the body ran on vert.x-worker-thread-1"""
+W2_K = """@Blocking
+@Transactional
+@POST @Path("/parcels/{id}/label")
+fun printLabel(id: String): Uni<Label> =
+    Uni.createFrom().item(labels.print(id))            // writes to the database in a JTA transaction
+
+@Blocking Uni<Price> archived(String parcel)   -> WORKER         the body ran on vert.x-worker-thread-1"""
+W3_J = """@GET @Path("/scans")
+public Multi<Scan> scans() {                     // Multi: the IO thread
+    return scanFeed.subscribe();                 // a source that does not block
+}
+
+Uni<Price> live(String parcel)                 -> IO_THREAD      the body ran on vert.x-eventloop-thread-0"""
+W3_K = """@GET @Path("/scans")
+fun scans(): Multi<Scan> =                       // Multi: the IO thread
+    scanFeed.subscribe()                         // a source that does not block
+
+Uni<Price> live(String parcel)                 -> IO_THREAD      the body ran on vert.x-eventloop-thread-0"""
+W4_J = """private final Semaphore customsSlots = new Semaphore(20);
+
+@RunOnVirtualThread
+@GET @Path("/reports/customs/{day}")
+public Report customs(String day) throws InterruptedException {
+    customsSlots.acquire();                      // the limit of the service
+    try {
+        return customsClient.reportFor(day);     // blocks: the virtual thread waits
+    } finally {
+        customsSlots.release();
+    }
+}
+
+virtual threads, Semaphore(20) 200 calls x 100 ms -> 1,067 ms on 200 threads,  20 calls at the same moment at the most"""
+W4_K = """private val customsSlots = Semaphore(20)
+
+@RunOnVirtualThread
+@GET @Path("/reports/customs/{day}")
+fun customs(day: String): Report {
+    customsSlots.acquire()                       // the limit of the service
+    try {
+        return customsClient.reportFor(day)      // blocks: the virtual thread waits
+    } finally {
+        customsSlots.release()
+    }
+}
+
+virtual threads, Semaphore(20) 200 calls x 100 ms -> 1,091 ms on 200 threads,  20 calls at the same moment at the most"""
+
+DRILL_K = RULES_K + "\n// Add @Blocking to a JTA endpoint that returns Uni or is a suspend function:\n// the guide at 3.40.1 and the guide on the main branch disagree about the TRANSACTIONAL rule."
+DRILL_J = RULES_J + "\n// Add @Blocking to a JTA endpoint that returns Uni:\n// the guide at 3.40.1 and the guide on the main branch disagree about the TRANSACTIONAL rule."
+
+REST = "https://raw.githubusercontent.com/quarkusio/quarkus/3.40.1/docs/src/main/asciidoc/rest.adoc"
+REST_MAIN = "https://raw.githubusercontent.com/quarkusio/quarkus/main/docs/src/main/asciidoc/rest.adoc"
+VT = "https://raw.githubusercontent.com/quarkusio/quarkus/main/docs/src/main/asciidoc/virtual-threads.adoc"
+REC = "https://raw.githubusercontent.com/quarkusio/quarkus/3.40.1/extensions/vertx/runtime/src/main/java/io/quarkus/vertx/core/runtime/VertxCoreRecorder.java"
+CONF = "https://raw.githubusercontent.com/quarkusio/quarkus/3.40.1/extensions/vertx/runtime/src/main/java/io/quarkus/vertx/core/runtime/config/VertxConfiguration.java"
+POOL = "https://raw.githubusercontent.com/quarkusio/quarkus/3.40.1/core/runtime/src/main/java/io/quarkus/runtime/ThreadPoolConfig.java"
+JTA = "https://raw.githubusercontent.com/quarkusio/quarkus/3.40.1/extensions/narayana-jta/runtime/src/main/java/io/quarkus/narayana/jta/runtime/interceptor/TransactionalInterceptorBase.java"
+
+# ------------------------------------------------------------------ the record
 L = {
  "id": "io-06",
+ "format": 2,
  "title": "Quarkus on Vert.x: IO threads, workers and virtual threads",
- "minutes": 36,
- "goal": "By the end you can predict which thread runs a Quarkus REST endpoint from its signature and annotations, explain what happens when an IO thread blocks, and choose between a worker thread, the IO thread and @RunOnVirtualThread for an endpoint that waits on a database.",
- "opening": OPENING,
+ "minutes": 60,
+ "goal": "By the end, you can say which thread runs a Quarkus REST endpoint from its signature and its annotations. You can find an endpoint that blocks an IO thread and repair its label. You can decide between a worker thread and `@RunOnVirtualThread` for an endpoint that waits.",
+ "before": [
+  {"id": "io-05", "idea": "Vert.x runs each handler on an event loop, and a blocking call on that thread makes each other handler wait."},
+  {"id": "vt-03", "idea": "A virtual thread makes a blocking call cheap, and a semaphore gives back the limit that a pool had."}
+ ],
  "warmup": {
-  "q": "A Quarkus 3.40 endpoint returns `Uni<Parcel>` and builds it with `Uni.createFrom().item(repository.findById(id))`, where `findById` calls a database the blocking way. Which thread runs that database call?",
-  "options": [
-   "A worker thread, because Quarkus sees the database call",
-   "A Vert.x event loop (IO thread), because the method returns `Uni`",
-   "A virtual thread, because Quarkus 3.40 runs everything on virtual threads",
-   "The Mutiny scheduler, because `Uni` is lazy"
-  ],
+  "q": "A Quarkus endpoint has the body `return Uni.createFrom().item(repository.findById(id));`. `findById` is a blocking database call of 300 ms. Which thread makes the call?",
+  "options": ["A worker thread, because the call blocks", "The IO thread, because the method returns `Uni`", "A new virtual thread, one for each request",
+              "The thread that later subscribes to the `Uni` and reads its result"],
   "answer": 1,
-  "why": "Quarkus REST picks the thread from the signature: `Uni`, `Multi`, `CompletionStage`, `Publisher` and Kotlin `suspend` mean \"non-blocking\", so the method runs on the IO thread. `findById` runs while the method builds the `Uni`, so the database call blocks an event loop. Quarkus can't see inside your method; add `@Blocking` or return a plain value."
+  "why": "Quarkus REST selects the thread from the signature, and `Uni` selects the IO thread. Java evaluates `findById` before `item` gets its value. In `LabelTrapDemo`, four lookups of 300 ms with this label took 1,226 ms on one event loop."
  },
  "sections": [
-  {
-   "h": "The label on the ticket: how Quarkus picks a thread from the return type",
-   "body": S0,
-   "figure": {"svg": FIG, "caption": "Quarkus REST 3.40's dispatch decision, as this lesson's lab models it. The first rule that matches picks the thread."},
-   "try": {
-    "title": "Predict the thread",
-    "minutes": 3,
-    "steps": [
-     "Without running anything, write down the thread for each Quarkus 3.40 endpoint: (a) `public List<Parcel> recent()`, (b) `public Uni<Parcel> byId(...)`, (c) `public CompletionStage<Label> printLabel(...)`, (d) Kotlin `suspend fun track(id: String): Status`, (e) `public Multi<Scan> scans()`.",
-     "Open the lab test `DispatcherTest` and find the test that encodes the same rules. Check your answers against it."
-    ],
-    "expect": "(a) runs on a worker thread; (b), (c), (d) and (e) run on the IO thread. The one people get wrong is (d): Quarkus treats a Kotlin `suspend` function as non-blocking, so a blocking database call inside it blocks an event loop, exactly like one inside a `Uni` method."
-   },
-   "refs": [
-    {"title": "Quarkus REST guide at 3.40.1: execution model, blocking, non-blocking", "url": "https://raw.githubusercontent.com/quarkusio/quarkus/3.40.1/docs/src/main/asciidoc/rest.adoc", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "Changing the label: @Blocking, @NonBlocking, and the @Transactional disagreement",
-   "body": S1,
-   "try": {
-    "title": "Read the rules both ways",
-    "minutes": 3,
-    "steps": [
-     "Take `@Transactional public Uni<Void> record(Parcel p)`. Where does it run under the 3.40.1 docs? Under the main-branch docs? What does the JTA interceptor do in each case?",
-     "Now take `@Transactional @NonBlocking public Uni<Void> record(Parcel p)`. Where does it run, and what happens?",
-     "Check the first answer against the lab test that mentions `@Transactional`."
-    ],
-    "expect": "Under the 3.40.1 docs the first method runs on a worker, and the transaction starts normally. Under the main-branch rule it runs on the IO thread, and the interceptor throws `BlockingOperationNotAllowedException` before your code runs. The second method runs on the IO thread under both readings, because an explicit annotation wins, so it always throws. In every case `@Blocking` would have given the same working result, which is why it belongs on the method."
-   }
-  },
-  {
-   "h": "When a counter clerk blocks: Quarkus's settings and its fast failures",
-   "body": S2,
-   "try": {
-    "title": "Block an IO thread with Quarkus settings",
-    "minutes": 3,
-    "steps": [
-     "Open `QuarkusLikeLoopDemo.java` (or the Kotlin twin). Predict the event-loop count it computes for your machine.",
-     "Predict whether the first blocked-thread warning comes with a stack trace. Run it.",
-     "Run it again with `-Pargs=1500`. How many warnings now, and why?"
-    ],
-    "code": {"lang": "java", "title": "QuarkusLikeLoopDemo.java", "src": read(f"{lab}/demo/{P}/QuarkusLikeLoopDemo.java"),
-             "run": "./gradlew :nio:demo -Pmain=workbench.nio.l06.QuarkusLikeLoopDemo",
-             "file": f"{lab}/demo/{P}/QuarkusLikeLoopDemo.java",
-             "alt": {"lang": "kotlin", "title": "QuarkusLikeLoopDemo.kt", "src": read(f"{lab}/demo/{K}/QuarkusLikeLoopDemo.kt"),
-                     "run": "./gradlew :nio:demo -Pmain=workbench.nio.l06.QuarkusLikeLoopDemoKt",
-                     "file": f"{lab}/demo/{K}/QuarkusLikeLoopDemo.kt"}},
-    "expect": "With a few gigabytes of max heap the memory cap doesn't bite, so the count equals your CPUs (4 here, against Vert.x's 8). The first warning, between 2 and 3 seconds in, already includes `VertxException: Thread blocked` and the stack, because the warning-exception time is 2 s. With a 1,500 ms block there is no warning at all: the checker only reports a task that has run longer than 2 seconds, so short blocks stay out of the logs."
-   }
-  },
-  {
-   "h": "Temporary helpers: @RunOnVirtualThread without the worker-pool cap",
-   "body": S3,
-   "try": {
-    "title": "Pool cap versus virtual threads",
-    "minutes": 3,
-    "steps": [
-     "Open `VirtualVsWorkerDemo.java` (or the Kotlin twin). Predict both times before running.",
-     "Run it.",
-     "Give the worker pool 40 threads: change `Vertx.vertx()` to `Vertx.vertx(new VertxOptions().setWorkerPoolSize(40))`. Predict the new worker time, then run."
-    ],
-    "code": {"lang": "java", "title": "VirtualVsWorkerDemo.java", "src": read(f"{lab}/demo/{P}/VirtualVsWorkerDemo.java"),
-             "run": "./gradlew :nio:demo -Pmain=workbench.nio.l06.VirtualVsWorkerDemo",
-             "file": f"{lab}/demo/{P}/VirtualVsWorkerDemo.java",
-             "alt": {"lang": "kotlin", "title": "VirtualVsWorkerDemo.kt", "src": read(f"{lab}/demo/{K}/VirtualVsWorkerDemo.kt"),
-                     "run": "./gradlew :nio:demo -Pmain=workbench.nio.l06.VirtualVsWorkerDemoKt",
-                     "file": f"{lab}/demo/{K}/VirtualVsWorkerDemo.kt"}},
-    "expect": "About 1,000 ms on 20 worker threads (200 calls / 20 threads x 100 ms) and about 110 to 130 ms on 200 virtual threads; later runs for this lesson measured 1,059 and 132 ms. With 40 workers it drops to about 500 to 600 ms (534 and 598 ms in earlier runs): Little's law again, throughput = threads / time per call. The virtual version has no such cap, which is its strength, and also why you add your own limit in front of a fragile service."
-   },
-   "refs": [
-    {"title": "Quarkus virtual threads guide", "url": "https://raw.githubusercontent.com/quarkusio/quarkus/main/docs/src/main/asciidoc/virtual-threads.adoc", "kind": "docs"}
-   ]
-  }
+  {"h": "The return type selects the thread of an endpoint", "body": S0, "figure": FIG0,
+   "refs": [{"title": "Quarkus REST guide at 3.40.1: execution model (source)", "url": REST, "kind": "docs"},
+            {"title": "ThreadPoolConfig at Quarkus 3.40.1: the size of the worker pool (source)", "url": POOL, "kind": "read"}],
+   "try": {"title": "Predict the thread of four endpoints", "minutes": 3,
+    "steps": ["Open `DispatchDemo`, and read the eight signatures in `main`.",
+              "Write the thread that you expect for the first four signatures.",
+              "Run the command of the box from the `labs` folder, and compare."],
+    "code": jv("DispatchDemo"),
+    "expect": "`price` runs on `vert.x-worker-thread-0`. `live`, `label` and `track` run on `vert.x-eventloop-thread-0`. On the test Mac, the output was the same in three Java runs and in the Kotlin runs. The last four lines are for the next part."}},
+  {"h": "An annotation wins over the return type", "body": S1, "figure": FIG1,
+   "refs": [{"title": "Quarkus REST guide on the main branch: execution model (source)", "url": REST_MAIN, "kind": "docs"}],
+   "try": {"title": "Remove one rule", "minutes": 3,
+    "steps": ["Run the command of the box, and read line 7: the `@Transactional` signature.",
+              "In `target`, put `//` before the line with `Marker.TRANSACTIONAL`. That is the rule of the main branch.",
+              "Run the command again, and read line 7.",
+              "Remove the `//`."],
+    "code": jv("DispatchDemo"),
+    "expect": "With the rule, line 7 gives `WORKER` and `vert.x-worker-thread-2`. Without it, the return type decides, and line 7 gives `IO_THREAD` and `vert.x-eventloop-thread-0`. The other seven lines do not change."}},
+  {"h": "A wrong label blocks the IO thread", "body": S2, "figure": FIG2,
+   "refs": [{"title": "TransactionalInterceptorBase at Quarkus 3.40.1 (source)", "url": JTA, "kind": "read"}],
+   "try": {"title": "Give one body three labels", "minutes": 3,
+    "steps": ["Write the time that you expect for each of the three labels, with four requests.",
+              "Run the command of the box.",
+              "Add `-Pargs=8` to the command, and run it again with eight requests."],
+    "code": jv("LabelTrapDemo"),
+    "expect": "With four requests on the test Mac: 312 to 323 ms, 1,217 to 1,234 ms and 307 to 310 ms. With eight requests, the `Uni` line took 2,443 to 2,453 ms, and the two worker lines stayed at 308 to 315 ms. The guard failed after 0 to 5 ms. Your times are different."}},
+  {"h": "Quarkus gives Vert.x one event loop for each CPU and a check each 2 seconds", "body": S3, "figure": FIG3,
+   "refs": [{"title": "VertxCoreRecorder at Quarkus 3.40.1 (source)", "url": REC, "kind": "read"}],
+   "try": {"title": "Block an IO thread with the settings of Quarkus", "minutes": 3,
+    "steps": ["Write the time of the first warning that you expect, for a block of 5 seconds.",
+              "Run the command of the box. It takes about 7 seconds.",
+              "Add `-Pargs=3000` to the command, and count the warnings."],
+    "code": jv("QuarkusLikeLoopDemo"),
+    "expect": "With 5,000 ms: one warning with a stack trace, at 3,256 to 3,411 ms on the test Mac. The Kotlin run gave 3,319 ms. With 3,000 ms: no warning in three runs, and the line `the IO thread was busy for 3015 ms`. The first line gives 12 event loops for 12 CPUs and a heap of 8,192 MB. Your numbers are different."}},
+  {"h": "A virtual thread for each call removes the limit of the pool", "body": S4, "figure": FIG4,
+   "refs": [{"title": "Quarkus virtual threads guide (source)", "url": VT, "kind": "docs"}],
+   "try": {"title": "Compare a pool with virtual threads", "minutes": 3,
+    "steps": ["Write the three times that you expect, for 200 calls of 100 ms.",
+              "Run the command of the box.",
+              "Add `-Pargs=40` to the command, and run it again with a pool of 40 threads."],
+    "code": jv("VirtualVsWorkerDemo"),
+    "expect": "On the test Mac: 1,076 to 1,097 ms on 20 threads, and 109 to 119 ms on 200 threads. With the semaphore: 1,057 to 1,074 ms. With a pool of 40 threads, the first line was 550 to 555 ms: five rounds of 100 ms. The other two lines do not use the pool. Your times are different."}}
  ],
+ "analogy": "A company runs post offices, and each office has one rule board for jobs. Each job comes in through the door to the counter clerk, and the board reads only its label. A job with the label quick stays with the clerk, and a job with no label goes to the back office. A job with the stamp helper gets a temporary helper for that one job. A floor manager walks past each clerk one time in 2 seconds. The picture breaks at the label: a real clerk notices a slow job with the label quick, and Quarkus does not.",
+ "in_your_world": "You meet these rules in each Quarkus REST service. In a review, read the return type and the annotations of each endpoint before the body. Search for `Uni` or `suspend` together with a repository, a JDBC call or a blocking client. Search the log for `has been blocked for`, and know that a block of 3 seconds can pass with no warning. Before you add `@RunOnVirtualThread`, find the limit of the service behind the call.",
+ "mistake": "The usual mistake is to return `Uni` from an endpoint to make it reactive, and to keep the blocking call in the body. The code compiles, and a test with one request passes. Under load, each call blocks an event loop: 1,226 ms for four lookups of 300 ms in `LabelTrapDemo`. Return a plain value, or add `@Blocking`: 310 ms in the same demo.",
  "compare": {
-  "title": "The lab's dispatch rules in Kotlin and Java",
-  "java": {"title": "DispatchRules.java", "src": rules_java},
-  "kotlin": {"title": "DispatchRules.kt", "src": rules_kotlin},
-  "note": "Both encode the same first-match-wins rules; Kotlin's `when` without a subject reads like the figure, and Java uses early returns. The language difference that matters is in Quarkus itself. Java has no `suspend`, so a Java endpoint is non-blocking only through its return type, while a Kotlin `suspend fun` with a plain return type is non-blocking too, and runs on the IO thread. One Kotlin trap from this lesson's lab: Vert.x 5's `Future` has a member `await()`, and in Kotlin a member always wins over an extension with the same name, so a test helper `fun <T> Future<T>.await()` is silently ignored. The lab's test calls its helper `awaitResult()` for that reason."
+  "title": "The rules of the lab model in Java and in Kotlin",
+  "java": {"title": "DispatchDemo.java", "src": RULES_J},
+  "kotlin": {"title": "DispatchDemo.kt", "src": RULES_K},
+  "note": "The two versions apply the same rules from the top. Java uses early returns, and Kotlin uses a `when` with no subject.\n\nThe difference that matters is in Quarkus. Java has no `suspend`, so a Java endpoint is non-blocking only by its return type. A Kotlin `suspend` function with a plain return type runs on the IO thread too. `suspend` frees the thread only where the code suspends, and a blocking database call does not suspend."
  },
  "worked": {
-  "title": "Pick the thread for four post office endpoints",
+  "title": "Select the thread for four endpoints of the post office",
   "steps": [
-   {"say": "A tracking lookup reads the parcel from a database the blocking way. Plain return type, so it runs on a worker. Nothing to add.",
-    "code": "@GET @Path(\"/parcels/{id}\")\npublic Parcel byId(@PathParam(\"id\") String id) {   // worker thread\n    return parcels.findById(id);                     // blocking database call\n}",
-    "lang": "java", "alt_lang": "kotlin",
-    "alt_code": "@GET @Path(\"/parcels/{id}\")\nfun byId(@PathParam(\"id\") id: String): Parcel =    // worker thread\n    parcels.findById(id)                           // blocking database call"},
-   {"say": "A label-printing endpoint records the label in a JTA transaction and returns `Uni` because a client library wants one. Under the 3.40.1 docs `@Transactional` alone would send it to a worker; under the main-branch docs it would run on the IO thread, and the interceptor would throw. Add `@Blocking`, and both readings agree.",
-    "code": "@Blocking\n@Transactional\n@POST @Path(\"/parcels/{id}/label\")\npublic Uni<Label> printLabel(@PathParam(\"id\") String id) {\n    return Uni.createFrom().item(labels.print(id));    // database writes inside a JTA transaction\n}",
-    "lang": "java", "alt_lang": "kotlin",
-    "alt_code": "@Blocking\n@Transactional\n@POST @Path(\"/parcels/{id}/label\")\nfun printLabel(@PathParam(\"id\") id: String): Uni<Label> =\n    Uni.createFrom().item(labels.print(id))        // database writes inside a JTA transaction"},
-   {"say": "A live feed of parcel scans comes from a non-blocking client and never waits. `Multi` keeps it on the IO thread with no thread switch, which is the case the reactive model is built for.",
-    "code": "@GET @Path(\"/scans\")\npublic Multi<Scan> scans() {                         // IO thread\n    return scanFeed.subscribe();                     // non-blocking source\n}",
-    "lang": "java", "alt_lang": "kotlin",
-    "alt_code": "@GET @Path(\"/scans\")\nfun scans(): Multi<Scan> =                           // IO thread\n    scanFeed.subscribe()                             // non-blocking source"},
-   {"say": "A customs report calls a slow outside web service (2 s) that accepts at most 50 calls at once, and the customs office sends bursts of hundreds of requests. The worker pool would cap the throughput, so give each request a virtual thread, and put the outside service's limit back with a semaphore.",
-    "code": "private final Semaphore customsSlots = new Semaphore(50);\n\n@RunOnVirtualThread\n@GET @Path(\"/reports/customs/{day}\")\npublic Report customs(@PathParam(\"day\") String day) throws InterruptedException {\n    customsSlots.acquire();                          // 1. respect the outside service's limit\n    try {\n        return customsClient.reportFor(day);         // 2. blocks: parks the virtual thread\n    } finally {\n        customsSlots.release();\n    }\n}",
-    "lang": "java", "alt_lang": "kotlin",
-    "alt_code": "private val customsSlots = Semaphore(50)\n\n@RunOnVirtualThread\n@GET @Path(\"/reports/customs/{day}\")\nfun customs(@PathParam(\"day\") day: String): Report {\n    customsSlots.acquire()                           // 1. respect the outside service's limit\n    try {\n        return customsClient.reportFor(day)          // 2. blocks: parks the virtual thread\n    } finally {\n        customsSlots.release()\n    }\n}"}
+   {"say": "A tracking lookup reads the parcel from a database with a blocking driver. Return a plain value. The rule sends the method to a worker thread, and nothing more is necessary. The Quarkus code of this example has no run in the lab. `DispatchDemo` ran the same kind of signature on `vert.x-worker-thread-0`.",
+    "code": W1_J, "lang": "java", "alt_lang": "kotlin", "alt_code": W1_K},
+   {"say": "An endpoint records a label in a JTA transaction, and a client library needs a `Uni`. The two versions of the guide disagree about `@Transactional`. Add `@Blocking`, and each version gives a worker thread. Without it, the trap of part 3 is possible: 1,226 ms for four lookups of 300 ms.",
+    "code": W2_J, "lang": "java", "alt_lang": "kotlin", "alt_code": W2_K},
+   {"say": "A feed of parcel scans comes from a client that does not block. `Multi` is the type of Mutiny for many results, and the rule treats it as `Uni`. The method stays on the IO thread, with no change of thread. `DispatchDemo` ran the `Uni` signature on `vert.x-eventloop-thread-0`.",
+    "code": W3_J, "lang": "java", "alt_lang": "kotlin", "alt_code": W3_K},
+   {"say": "A customs report calls a slow web service that accepts 20 calls at the same moment, and 200 requests arrive in one burst. Give each request a virtual thread, and put the limit of the service back with a semaphore. In `VirtualVsWorkerDemo`, 200 calls of 100 ms then took 1,067 ms, with 20 calls at the same moment at the most.",
+    "code": W4_J, "lang": "java", "alt_lang": "kotlin", "alt_code": W4_K}
   ]
  },
  "lab": {
-  "title": "Simulate Quarkus's rule book on plain Vert.x",
-  "minutes": 14,
+  "title": "Model the rule board of Quarkus on plain Vert.x",
+  "minutes": 15,
   "files": [f"{lab}/main/{K}/Dispatcher.kt", f"{lab}/main/{K}/Endpoint.kt"],
-  "run": "./gradlew :nio:test --tests 'workbench.nio.l06.*'",
+  "run": "./gradlew :nio:test --tests 'workbench.nio.l06.*' --offline",
   "steps": [
-   "Run the tests. All seven fail with `NotImplementedError`. Read `Endpoint.kt` for the types: an endpoint has a name, a return kind and a set of markers (the annotations).",
-   "Write `DispatchRules.target` with a `when` that applies the four rules in its KDoc, first match wins. The four rule tests should pass.",
-   "Write `BlockingGuard.check`: throw `BlockingNotAllowedException(\"Attempting $what on an IO thread\")` when `Context.isOnEventLoopThread()` is true.",
-   "Write `Dispatcher.invoke`: receive the request with `server.runOnContext { ... }`, then run the body there (IO thread), through `vertx.executeBlocking(callable, false)` (worker) or on a new virtual thread, and complete a `Promise` with the result or the failure.",
-   "Run the tests until all seven pass. Then change `false` to the default and see which test fails, and why."
+   "Run the tests. All seven fail with `NotImplementedError`. Read `Endpoint.kt` for the types of an endpoint.",
+   "Write `DispatchRules.target` as a `when` with the four rules of its KDoc, from the top. Run the tests. Four pass.",
+   "Write `BlockingGuard.check`. Write `Dispatcher.invoke` with `server.runOnContext`, and use the one-argument `vertx.executeBlocking(task)` for a worker.",
+   "Run the tests. Six pass. Read the failure of the overlap test: a total of about 1,200 ms.",
+   "Pass `false` as the second argument of `executeBlocking`. Run the tests until all seven pass."
   ],
   "hints": [
-   "`Marker.BLOCKING in endpoint.markers` reads naturally in Kotlin.",
-   "`val p = Promise.promise<T>()`, then `p.complete(value)` or `p.fail(e)`, and return `p.future()`. For the worker branch, `vertx.executeBlocking(task, false).onComplete(p)` passes the result straight on.",
-   "Give the `Callable` an explicit type (`val task: Callable<T> = Callable { body() }`); Kotlin can fail to infer Vert.x types whose `@Nullable` annotation lives in vertx-codegen.",
-   "Every request goes through the one `server` context, so an ordered `executeBlocking` would make the four 300 ms calls queue: that is what the overlap test catches."
+   "`Marker.BLOCKING in endpoint.markers` tests one annotation. `Context.isOnEventLoopThread()` is the check of the guard.",
+   "Make a promise with `Promise.promise<T>()`. Complete it with `complete(value)` or `fail(e)`, and return its `future()`. For a worker, `.onComplete(promise)` passes the result on.",
+   "Give the `Callable` an explicit type: `val task: Callable<T> = Callable { body() }`. Each request uses the one `server` context, so an ordered `executeBlocking` puts the four calls in one queue."
   ],
-  "done_when": "All seven tests in `DispatcherTest` pass."
+  "done_when": "All seven tests in `DispatcherTest` pass in two runs, and you saw the failure `[4 x 300 ms on the worker pool, total ms]` of the one-argument version."
  },
  "drill": {
-  "title": "Write the rule book from memory",
+  "title": "Write the rules from memory",
   "minutes": 4,
-  "prompt": "Close the lab. Write a function that takes an endpoint's return kind and its annotations and returns IO_THREAD, WORKER or VIRTUAL_THREAD, using Quarkus 3.40's documented rules. For which rule would you add `@Blocking` anyway, to stay safe on any 3.x version?",
-  "answer": {"lang": "kotlin", "src": rules_kotlin + "\n// add @Blocking to @Transactional endpoints that return Uni (or are suspend):\n// the 3.40.1 and main-branch docs disagree about the TRANSACTIONAL rule.",
-             "alt": {"lang": "java", "src": rules_java + "\n// add @Blocking to @Transactional endpoints that return Uni:\n// the 3.40.1 and main-branch docs disagree about the TRANSACTIONAL rule."}}
+  "prompt": "Close this page. Write a function that takes the return kind and the annotations of an endpoint. It returns `IO_THREAD`, `WORKER` or `VIRTUAL_THREAD`, by the rules of the Quarkus REST guide at 3.40.1. Then name the annotation that you add to a JTA endpoint that returns `Uni`, and say why.",
+  "answer": {"lang": "kotlin", "src": DRILL_K, "alt": {"lang": "java", "src": DRILL_J}}
  },
  "recap": [
-  "Every Quarkus request arrives on an IO thread, a Vert.x event loop. Quarkus REST then reads the signature: `Uni`, `Multi`, `CompletionStage`, `Publisher` and Kotlin `suspend` stay on the IO thread, and plain return values go to a worker.",
-  "`@Blocking` and `@NonBlocking` override the signature on a method, a class or the `Application`.",
-  "The 3.40.1 docs say `@Transactional` makes a method blocking, and the main-branch docs say it no longer does. Put `@Blocking` on JTA endpoints that return `Uni` either way.",
-  "Quarkus 3.40 runs one event loop per CPU (at least 2), warns after 2 s and prints the stack at 2 s. Guarded APIs throw `BlockingOperationNotAllowedException` on an IO thread.",
-  "`@RunOnVirtualThread` runs blocking code on a new virtual thread with no pool cap; watch for pinning, CPU-heavy work and per-thread object pools.",
-  "The limit: Quarkus trusts the label and never looks inside the method, and virtual threads limit nothing. Honest labels and a limit in front of the database stay your job."
+  "A plain return value sends an endpoint to a worker thread, and `Uni`, `Multi`, `CompletionStage`, `Publisher` or `suspend` keeps it on the IO thread.",
+  "`@Blocking` and `@NonBlocking` win over the return type, and `@Blocking` is the safe label for a JTA endpoint that returns `Uni`.",
+  "A blocking call in a `Uni` endpoint runs on the IO thread: four lookups of 300 ms took 1,226 ms, and 310 ms with `@Blocking`.",
+  "With the settings of Quarkus, the first warning has the stack trace, but a block of 3 seconds gave no warning.",
+  "A virtual thread for each call took 114 ms for 200 calls of 100 ms, and it sent 200 calls at the same moment."
  ],
- "closing": CLOSING,
  "quiz": [
-  {"q": "In Quarkus 3.40 with no annotations, which endpoint runs on the IO thread?",
-   "options": ["`public Parcel get(@PathParam(\"id\") String id)`", "`public List<Parcel> recent()`", "`public Uni<Parcel> get(@PathParam(\"id\") String id)`", "`public Response cancel(...)`"],
+  {"q": "A Quarkus 3.40 endpoint has no annotation. Which signature runs on the IO thread?",
+   "options": ["`public Parcel get(String id)`", "`public List<Parcel> recent()`", "`public Uni<Parcel> get(String id)`",
+               "`public Response cancel(String id, String reason)`"],
    "answer": 2,
-   "why": "Only the `Uni` return type marks the method as non-blocking. The other three return plain values, so Quarkus runs them on a worker thread."},
-  {"q": "A Kotlin endpoint `suspend fun track(id: String): Status = repository.track(id)` calls a repository that uses the database the blocking way. What happens under load?",
-   "options": ["Nothing: suspend functions never block a thread", "It runs on the IO thread, so each database call blocks an event loop; make it a plain function or call a non-blocking client", "Quarkus notices the database call and moves it to a worker", "It runs on a new virtual thread"],
+   "why": "Only `Uni` is in the list of the guide: `Uni`, `Multi`, `CompletionStage`, `Publisher` and Kotlin `suspend`. The other three return a plain value, so they run on a worker thread. `DispatchDemo` ran the `Uni` signature on `vert.x-eventloop-thread-0`."},
+  {"q": "A Kotlin endpoint is `suspend fun track(id: String): Status = repository.track(id)`. The repository uses a blocking database driver. What happens under load?",
+   "options": ["Nothing: a `suspend` function never blocks a thread", "It runs on the IO thread, and each database call blocks an event loop",
+               "Quarkus sees the database call in the body and moves the method to a worker thread", "It runs on a new virtual thread, so the call is cheap"],
    "answer": 1,
-   "why": "Quarkus treats `suspend` like `Uni`: non-blocking, so it runs on the IO thread. `suspend` only frees the thread when the code inside actually suspends, and a blocking database call doesn't. Quarkus can't see inside the method."},
-  {"q": "A Quarkus log shows `Thread vert.x-eventloop-thread-2 has been blocked for 2105 ms, time limit is 2000 ms` followed at once by a stack trace. Plain Vert.x would print the stack only after 5 s. Why here?",
-   "options": ["Quarkus sets the warning-exception time to 2 s", "Quarkus lowers the blocked limit to 1 s", "Vert.x 5 changed its default to 2 s", "The stack means Quarkus killed the thread"],
+   "why": "The guide treats a `suspend` function as `Uni`: it runs on the IO thread. `suspend` frees the thread only where the code suspends, and a blocking call does not. Quarkus reads only the signature. Use a plain function, `@Blocking` or a non-blocking client."},
+  {"q": "A Quarkus log has one blocked-thread warning for a block of 5 seconds. It came at 3,300 ms, and it has a stack trace. Plain Vert.x warns near 2,400 ms with no trace. Why the difference?",
+   "options": ["Quarkus sets the stack-trace time and the check interval to 2 seconds", "Quarkus raises the limit for one task to 3 seconds",
+               "Quarkus starts half as many event loops, so each loop needs more time to see a block", "The stack trace shows that Quarkus stopped the thread"],
    "answer": 0,
-   "why": "Quarkus's `quarkus.vertx.warning-exception-time` defaults to 2 s, the same as the blocked limit, so the first warning already carries the stack trace. Neither Vert.x nor Quarkus kills or interrupts the thread."},
-  {"q": "From lesson 5: a Vert.x consumer calls `vertx.executeBlocking(callable)` without the second argument for every message. Six messages arrive at once, each needing 300 ms of blocking work. Roughly how long until all six are answered?",
-   "options": ["About 300 ms", "About 1,800 ms", "About 600 ms", "Never: it deadlocks"],
+   "why": "Quarkus 3.40.1 sets `warning-exception-time` to 2 seconds, and its recorder copies that value into the check interval. So the first warning has the trace, and it comes at the first check after 2 seconds: 3,256 to 3,411 ms in `QuarkusLikeLoopDemo`. The checker only writes."},
+  {"q": "A Vert.x consumer calls `vertx.executeBlocking(job)` with one argument for each message. Six messages arrive at the same moment, and each job blocks for 300 ms. How long until all six have a reply?",
+   "options": ["About 300 ms", "About 1,800 ms", "About 600 ms", "It does not end: the event loop waits for itself"],
    "answer": 1,
-   "why": "The default `executeBlocking` is ordered per context, and all six messages come from the consumer's one context, so they run one after another on the worker pool: 6 x 300 ms. Passing `false` lets them overlap.",
+   "why": "The one-argument `executeBlocking` is ordered for each context, so the six jobs wait in one queue. `PriceDeskDemo` measured 1,837 ms, and 310 ms with `false`. The `Dispatcher` of this lab passes `false` for the same reason.",
    "from": "io-05"},
-  {"q": "A customs report endpoint calls a blocking outside service that takes 2 s and allows 50 calls at once. The customs office sends bursts of 500 requests. Which fits best?",
-   "options": ["Return `Uni` and call the outside service inside it", "Plain return type, with the worker pool raised to 500", "`@NonBlocking`, so it doesn't use a worker", "`@RunOnVirtualThread`, with a semaphore of 50 around the outside call"],
+  {"q": "A customs report endpoint calls a blocking web service that takes 2 seconds and accepts 50 calls at the same moment. Bursts of 500 requests arrive. Which design fits?",
+   "options": ["Return `Uni`, and call the service in the body", "A plain return value, with `quarkus.thread-pool.max-threads` set to 500 threads",
+               "`@NonBlocking`, so that it uses no worker thread", "`@RunOnVirtualThread`, with a semaphore of 50 permits before the call"],
    "answer": 3,
-   "why": "The call blocks, so it must stay off the IO thread, which rules out `Uni` and `@NonBlocking`. Virtual threads make 500 waiting requests cheap, and the semaphore keeps the outside service at its limit of 50. A 500-thread worker pool would work, but it costs 500 platform threads and still sends 500 calls at once to a service that takes 50."}
+   "why": "The call blocks, so `Uni` and `@NonBlocking` put it on the IO thread. A virtual thread makes each call that waits cheap, and the semaphore keeps the limit of the service. In `VirtualVsWorkerDemo`, 200 virtual threads with 20 permits made 20 calls at the most. A pool of 500 threads sends 500 calls to a service that accepts 50."}
  ],
  "flashcards": [
-  {"front": "Which Quarkus REST return types run on the IO thread by default?", "back": "`Uni`, `Multi`, `CompletionStage`, `Publisher`, and Kotlin `suspend` functions. Everything else runs on a worker thread."},
-  {"front": "Where can you put `@Blocking` / `@NonBlocking` in Quarkus REST?", "back": "On a method, a class, or a `jakarta.ws.rs.core.Application` subclass (which sets the default for the whole service)."},
-  {"front": "Does `@Transactional` make a Quarkus REST method blocking?", "back": "The 3.40.1 docs say yes, the main-branch docs say no (since 3.35). Add an explicit `@Blocking` to JTA endpoints that return `Uni`."},
-  {"front": "Default number of Vert.x event loops in Quarkus 3.40?", "back": "One per CPU, at least 2, and at most one per 10 MB of max heap: `max(2, min(maxHeapMB / 10, cpus))`."},
-  {"front": "Why does a Quarkus blocked-thread warning come with a stack trace at 2 s?", "back": "Quarkus sets `quarkus.vertx.warning-exception-time` to 2 s; plain Vert.x uses 5 s."},
-  {"front": "What exception do guarded Quarkus APIs throw on an IO thread?", "back": "`BlockingOperationNotAllowedException` (an `IllegalStateException`), for example from the JTA interceptor or a blocking body read."},
-  {"front": "Three costs of `@RunOnVirtualThread` named by the Quarkus guide?", "back": "Pinning (for example `synchronized` on Java 21 to 23, native code), monopolization by CPU-heavy work, and inefficient per-thread object pools."}
+  {"front": "Which return types keep a Quarkus REST endpoint on the IO thread?", "back": "`Uni`, `Multi`, `CompletionStage`, `Publisher`, and a Kotlin `suspend` function. A plain value goes to a worker thread."},
+  {"front": "Where can you put `@Blocking` and `@NonBlocking`?", "back": "On a method, on a class, or on the `jakarta.ws.rs.core.Application` class. There it is the default for each method with no annotation."},
+  {"front": "Does `@Transactional` make a Quarkus REST method blocking?", "back": "The guide at 3.40.1 says yes. The guide on the main branch says no, from 3.35. Put `@Blocking` on a JTA endpoint that returns `Uni`."},
+  {"front": "How many event loops does Quarkus 3.40.1 start by default?", "back": "`max(2, min(heap MB / 10, CPUs))`: 12 on the test Mac, where plain Vert.x starts 24."},
+  {"front": "Why does the first blocked-thread warning of Quarkus have a stack trace?", "back": "`quarkus.vertx.warning-exception-time` is 2 seconds, the same as the limit. The checker also looks only each 2 seconds, so a block of 3 seconds gave no warning."},
+  {"front": "Why does `Uni.createFrom().item(repo.find(id))` block the IO thread?", "back": "Java evaluates `repo.find(id)` before it calls `item`, on the thread of the endpoint. `Uni` selects the IO thread for that endpoint."},
+  {"front": "Three costs of virtual threads in the Quarkus guide?", "back": "Pinning (native code, and `synchronized` on Java 21 to 23), monopolization by work that only computes, and object pools that libraries keep for each thread."}
  ],
  "terms": [
-  {"term": "IO thread", "plain": "Quarkus's name for a Vert.x event-loop thread; it reads requests and writes responses."},
-  {"term": "Worker thread", "plain": "A thread from Quarkus's bounded pool that may block, used for plain return types and `@Blocking`."},
-  {"term": "Endpoint", "plain": "A method that answers one kind of web request, such as `GET /prices/P-17`."},
-  {"term": "@Blocking / @NonBlocking", "plain": "Annotations that override the thread Quarkus would pick from the method's signature."},
-  {"term": "@RunOnVirtualThread", "plain": "Runs the endpoint on a new virtual thread instead of the IO thread or a worker."},
-  {"term": "BlockingOperationNotAllowedException", "plain": "Thrown by guarded Quarkus APIs when blocking code runs on an IO thread."},
-  {"term": "Pinning", "plain": "A virtual thread that can't let go of its carrier thread while it waits."},
-  {"term": "Monopolization", "plain": "CPU-heavy work on a virtual thread that never blocks, so it keeps its carrier."}
+  {"term": "IO thread", "plain": "The name of Quarkus for an event-loop thread of Vert.x. Each request arrives on one."},
+  {"term": "Worker thread", "plain": "A thread of the pool of Quarkus that can block. It runs endpoints with a plain return value or `@Blocking`."},
+  {"term": "Endpoint", "plain": "A method that answers one kind of HTTP request, for example `GET /prices/P-17`."},
+  {"term": "Uni", "plain": "The type of the Mutiny library for one result that comes later. `Multi` is the type for many results."},
+  {"term": "@Blocking and @NonBlocking", "plain": "Annotations that select a worker thread or the IO thread, whatever the return type is."},
+  {"term": "@RunOnVirtualThread", "plain": "An annotation that runs the endpoint on a new virtual thread, with no pool and no limit."},
+  {"term": "Pinning", "plain": "A virtual thread that keeps its carrier thread while it waits."},
+  {"term": "Monopolization", "plain": "Work on a virtual thread that only computes and never waits, so it keeps its carrier."}
  ],
  "explain_back": {
-  "prompt": "A teammate changed a database endpoint to return `Uni` \"to make it reactive\", and latency got worse under load. Explain what Quarkus 3.40 does with that endpoint and what they should do instead.",
-  "answer": "Quarkus REST decides the thread from the signature, like a rule book that reads only the label on a job. A `Uni` return type means the method promises not to block, so Quarkus runs it on the IO thread, a Vert.x event loop, without switching to a worker. Wrapping a blocking database call in `Uni.createFrom().item(...)` runs the call while the method builds the `Uni`, so the call blocks the event loop and every other connection on it waits. Before the change, the plain return type put the call on a worker thread, which protected the event loop. They should go back to a plain return type, or add `@Blocking` if they must return `Uni`, or switch to a non-blocking database client so the method really doesn't block. If the reason for the change was the worker pool's limit, `@RunOnVirtualThread` with a limit on database calls is another option."
+  "prompt": "A colleague changed a database endpoint to return `Uni`, to make it reactive. Under load, the latency went up. Explain what Quarkus does with that endpoint and what the colleague can do.",
+  "answer": "Quarkus REST selects the thread from the signature, as a rule board that reads only the label of a job. `Uni` is a promise that the method does not block, so Quarkus runs it on the IO thread, an event loop of Vert.x. The blocking call in the body then runs on that event loop, and each other connection of the loop waits. Before the change, the plain return value put the call on a worker thread. The colleague can return a plain value again, add `@Blocking`, or use a non-blocking database client. If the limit of the worker pool was the reason, `@RunOnVirtualThread` with a limit before the database is a fourth way."
  },
  "deeper": {
-  "minutes": 10,
-  "body": """A few details from the Quarkus 3.40 sources and docs help when you debug thread choices.
-
-Filters follow their endpoint. A `@ServerRequestFilter` runs on the worker for a `@Blocking` endpoint and on the IO thread otherwise, so a filter that does a blocking lookup (say, checking a key against a database) blocks the event loop for every non-blocking endpoint. `@ServerRequestFilter(nonBlocking = true)` forces a filter onto the IO thread, which is only safe if it really never blocks.
-
-To check which thread runs your code, log `Thread.currentThread().getName()` or assert `io.vertx.core.Context.isOnEventLoopThread()` in a `@QuarkusTest`, Quarkus's annotation for tests that start the whole service. Event-loop threads are named `vert.x-eventloop-thread-N`, and Quarkus's worker threads usually have `executor-thread` in their names.
-
-The Vert.x settings live under `quarkus.vertx.*`: `event-loops-pool-size`, `max-event-loop-execute-time`, `warning-exception-time` and `max-worker-execute-time` (60 s). The old `quarkus.vertx.worker-pool-size` is deprecated in favor of `quarkus.thread-pool.max-threads`. Raising the event-loop count rarely helps a service that blocks: it only spreads the damage over more loops. Removing the blocking call is the fix.
-
-Finally, a version note on the `@Transactional` disagreement: the 3.40.1-tagged guide and the main-branch guide were both read for this track, and the code that applies the rule was not found. If you need certainty for your exact Quarkus version, write a `@QuarkusTest` that calls a `@Transactional` endpoint returning `Uni` and asserts which thread it ran on."""
+  "minutes": 8,
+  "body": "Three details of the Quarkus documents help when you look for the thread of a piece of code.\n\nA request filter runs on the thread of its endpoint. The REST guide at 3.40.1 says that the filters of a `@Blocking` endpoint run on the worker thread. The other filters run on the event-loop thread. So a filter with a blocking lookup blocks the IO thread for each non-blocking endpoint. `@ServerRequestFilter(nonBlocking = true)` puts a filter on the IO thread, and a pre-matching filter runs there each time.\n\nThe settings of Vert.x are under `quarkus.vertx`. The [source at 3.40.1](" + CONF + ") has `event-loops-pool-size`, `max-event-loop-execute-time` (2 seconds), `warning-exception-time` (2 seconds) and `max-worker-execute-time` (60 seconds). It marks `worker-pool-size` as deprecated, and it names `quarkus.thread-pool.max-threads` in its place. The source has no setting for the interval of the checker: the recorder copies `warning-exception-time` into it.\n\nTo find the thread of your own code, print `Thread.currentThread().getName()`, as the demos of this lesson do. An event-loop thread of Vert.x has the name `vert.x-eventloop-thread-N`. For the `@Transactional` rule of your Quarkus version, only a test of a real service gives the answer. This lesson has no such test."
  },
  "sources": [
-  {"title": "Quarkus REST guide at 3.40.1: execution model", "url": "https://raw.githubusercontent.com/quarkusio/quarkus/3.40.1/docs/src/main/asciidoc/rest.adoc"},
-  {"title": "Quarkus virtual threads guide", "url": "https://raw.githubusercontent.com/quarkusio/quarkus/main/docs/src/main/asciidoc/virtual-threads.adoc"},
-  {"title": "Quarkus reactive architecture guide", "url": "https://raw.githubusercontent.com/quarkusio/quarkus/main/docs/src/main/asciidoc/quarkus-reactive-architecture.adoc"},
-  {"title": "VertxCoreRecorder at 3.40.1: default event loops and IO-thread detector", "url": "https://raw.githubusercontent.com/quarkusio/quarkus/3.40.1/extensions/vertx/runtime/src/main/java/io/quarkus/vertx/core/runtime/VertxCoreRecorder.java"},
-  {"title": "TransactionalInterceptorBase at 3.40.1", "url": "https://raw.githubusercontent.com/quarkusio/quarkus/3.40.1/extensions/narayana-jta/runtime/src/main/java/io/quarkus/narayana/jta/runtime/interceptor/TransactionalInterceptorBase.java"}
+  {"title": "Quarkus REST guide at 3.40.1 (source)", "url": REST},
+  {"title": "Quarkus REST guide on the main branch (source)", "url": REST_MAIN},
+  {"title": "Quarkus virtual threads guide (source)", "url": VT},
+  {"title": "VertxCoreRecorder at Quarkus 3.40.1: event loops and the checker", "url": REC},
+  {"title": "TransactionalInterceptorBase at Quarkus 3.40.1", "url": JTA}
  ]
 }
-
 out = ROOT / "content/lessons/io-06.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

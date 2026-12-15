@@ -38,7 +38,9 @@ private fun modeHandler(nonBlocking: Boolean): Handler =
     }
 
 fun main() {
-    for (setup in listOf("default pool, BLOCKING", "default pool, NON_BLOCKING", "reservedThreads=0, BLOCKING", "virtual threads, BLOCKING")) {
+    System.setProperty("org.slf4j.simpleLogger.defaultLogLevel", "warn")   // no INFO lines of Jetty
+    for (setup in listOf("default pool, BLOCKING", "default pool, NON_BLOCKING", "reservedThreads=0, BLOCKING",
+        "reservedThreads=0, NON_BLOCKING", "virtual threads, BLOCKING")) {
         val pool = QueuedThreadPool()
         if (setup.startsWith("reservedThreads=0")) pool.reservedThreads = 0
         if (setup.startsWith("virtual")) pool.virtualThreadsExecutor = VirtualThreads.getNamedVirtualThreadsExecutor("jetty-vt-")
@@ -49,7 +51,7 @@ fun main() {
         server.start()
         val uri = URI.create("http://127.0.0.1:${connector.localPort}/")
         strategyClient.send(HttpRequest.newBuilder(uri).build(), HttpResponse.BodyHandlers.ofString())   // warm up the connection
-        println("%-28s -> %s".format(setup, strategyClient.send(HttpRequest.newBuilder(uri).build(), HttpResponse.BodyHandlers.ofString()).body()))
+        println("%-31s -> %s".format(setup, strategyClient.send(HttpRequest.newBuilder(uri).build(), HttpResponse.BodyHandlers.ofString()).body()))
         server.stop()
     }
 }
