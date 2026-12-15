@@ -1,189 +1,271 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
-lab = "labs/modernjava/src"
-P = "java/workbench/modernjava/l03"
-D = "java/workbench/modernjava/l03/demo"
-K = "kotlin/workbench/modernjava/l03/demo"
+"""Lesson dop-03, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/dop-03.py
+
+Each output and each compiler message in this lesson comes from a run or a compile on the test Mac (Apple M2 Max,
+12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, Gradle with --offline). The runs, the sources and the choice of
+each figure are in brief/retrofit/dop-03.md.
+"""
+import json, pathlib, re, sys, textwrap
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, compare, figure, flow, iso
+
+UNIT = "l03"
+SRC = "labs/modernjava/src"
+J, K = f"{SRC}/demo/java/workbench/modernjava/{UNIT}/demo", f"{SRC}/demo/kotlin/workbench/modernjava/{UNIT}/demo"
+MACHINE = "the test Mac (Apple M2 Max, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21)"
 read = lambda p: (ROOT / p).read_text()
-DEMO = "./gradlew :modernjava:demo -Pmain=workbench.modernjava.l03.demo."
-
-
+run = lambda cls: f"./gradlew -q :modernjava:demo -Pmain=workbench.modernjava.{UNIT}.demo.{cls} --offline"
 def demo(name):
-    return {"lang": "java", "title": f"{name}.java", "src": read(f"{lab}/demo/{D}/{name}.java"),
-            "run": DEMO + name, "file": f"{lab}/demo/{D}/{name}.java",
-            "alt": {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{K}/{name}.kt"),
-                    "run": DEMO + name + "Kt", "file": f"{lab}/demo/{K}/{name}.kt"}}
-
-
+    """A Java demo Foo.java and its Kotlin twin Foo.kt (class FooKt), read from the lab files."""
+    j = {"lang": "java", "title": f"{name}.java", "src": read(f"{J}/{name}.java"), "run": run(name), "file": f"{J}/{name}.java"}
+    j["alt"] = {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{K}/{name}.kt"), "run": run(name + "Kt"), "file": f"{K}/{name}.kt"}
+    return j
+def cut(path, first, last, skip=0):
+    """The lines of a demo from the line that contains `first` to the next line that contains `last`, with no indent."""
+    rows = read(path).splitlines()
+    a = [i for i, r in enumerate(rows) if first in r][skip]
+    b = next(i for i, r in enumerate(rows) if i >= a and last in r)
+    return textwrap.dedent("\n".join(rows[a:b + 1]))
+def jv(name, first, last, skip=0): return cut(f"{J}/{name}.java", first, last, skip)
+def kt(name, first, last, skip=0): return cut(f"{K}/{name}.kt", first, last, skip)
 def pair(java, kotlin):
     """A Java fence and its Kotlin twin, side by side, as the validator expects."""
     return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+def down(s, x, y1, y2, stop=False):
+    """An arrow down from y1 to y2. With stop, the line ends at a wall, and does not arrive."""
+    if stop:
+        s.line(x, y1, x, y2 - 6); s.line(x - 24, y2 - 6, x + 24, y2 - 6)
+    else:
+        s.line(x, y1, x, y2, "ln", True)
+def save(L, video_min=0.0):
+    """Write the record, and print the time estimate: read time, boxes, task, questions, drill, video."""
+    words = sum(len(re.sub(r"```.*?```", " ", s["body"], flags=re.S).split()) for s in L["sections"])
+    m = words / 130 + sum(s["try"]["minutes"] for s in L["sections"] if "try" in s) + 3 * len(L["lab"]["steps"]) + 5 + L["drill"]["minutes"] + video_min
+    out = ROOT / f"content/lessons/{L['id']}.json"
+    out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
+    print(out, f"{words} words, estimate {m:.0f} min, record says {L['minutes']}")
+
+def anatomy(label, wide):
+    """One record pattern, and the value of each name in it."""
+    s = Svg(700, 246, label) if wide else Svg(340, 300, label)
+    x0, W, pw = (10, 680, 322) if wide else (10, 320, 142)
+    s.rect(x0, 4, W, 150 if wide else 196, "card sky", rx=8)
+    s.text(x0 + W / 2, 26, "Line(from, to)", "lbl")
+    for q, (part, names) in enumerate((("from is a Point", (("var x1", "1"), ("var y1", "0"))), ("to is a Point", (("int x2", "1"), ("int y2", "5"))))):
+        px = x0 + 12 + q * (W - 24 - pw)
+        s.rect(px, 42, pw, 98 if wide else 144, "card stone", rx=6)
+        s.text(px + pw / 2, 62, part, "cap sm")
+        for r, (n, v) in enumerate(names):
+            if wide:
+                s.card(px + 14 + r * 152, 76, 142, 50, n, "lilac", sub=v)
+            else:
+                s.card(px + 14, 74 + r * 54, pw - 28, 46, n, "lilac", "lbl sm", sub=v)
+    y = 166 if wide else 212
+    s.line(x0 + W / 2, y - 8, x0 + W / 2, y + 12, "ln", True)
+    s.card(x0 + W / 2 - 130, y + 16, 260, 50, "when x1 == x2", "acc", sub="1 == 1, so this case wins")
+    return s.svg()
+def remainder(label, wide):
+    """The list of version 2 next to the cases of a switch that was compiled with version 1."""
+    s = Svg(700, 196, label) if wide else Svg(340, 198, label)
+    w, gap = (300, 80) if wide else (136, 48)
+    x2 = 10 + w + gap
+    c = "lbl" if wide else "lbl sm"
+    s.text(10 + w / 2, 18, "Status, version 2", c); s.text(x2 + w / 2, 18, "The old switch", c)
+    for r, (a, b, h) in enumerate((("Active", "case Active a", "sky"), ("Closed", "case Closed c", "sky"), ("Frozen", "hidden case", "acc"))):
+        y = 32 + r * 54
+        s.card(10, y, w, 44, a, "peach" if r == 2 else "stone", c)
+        s.line(10 + w + 8, y + 22, x2 - 8, y + 22, "ln", True)
+        if r == 2:
+            s.card(x2, y, w, 44, b, h, c, sub="throws MatchException" if wide else "MatchException")
+        else:
+            s.card(x2, y, w, 44, b, h, c)
+    return s.svg()
+
+# ------------------------------------------------------------------ part 1 (the video is at this index)
+S0 = """Use a switch over the sealed type, and not a chain of `instanceof`. The compiler checks the switch, and it does not check the chain.
+
+A pattern is a test with a name. `Book b` asks: is this value a `Book`? If it is, the variable `b` is that book, and you need no cast.
+
+You can use a pattern in an `if`, or in a switch. Both versions here describe an item at the desk:
+
+""" + pair(jv("PatternBasics", "static String viaChain", "case Magazine m ->") + "\n    };\n}", kt("PatternBasics", "fun viaChain", "is Item.Magazine ->") + "\n}") + """
+
+They printed the same three lines. Then one mistake went into each version: the line for `Magazine` was deleted.
+
+- The chain compiled. The program ran until the magazine, and stopped with `IllegalStateException: unreachable?`.
+- The switch did not compile: `the switch expression does not cover all possible input values`.
+
+`kotlinc` did the same for the `when`, and it named the branch: `Add the 'is Magazine' branch or an 'else' branch.`
+
+The reason is the sealed type. Its list is complete, so the compiler can compare the cases with the list. An `if` has no such check. The compiler sees only one test after the other.
+
+A pattern in an `if` is still useful for one question. After `if (!(o instanceof Book b)) return "not a book";`, the name `b` is good for all the lines below. In Kotlin, `o` itself is a `Book` after that test.
+
+The results are from """ + MACHINE + """.
+
+Next action: run the box below, and delete the line for the magazine in each version."""
+def where(s, x, y, chain):
+    """Three stations from the build to the desk. The path stops at the station with the error."""
+    cells = ((("Build", "no message", "mint"), ("Start", "the program runs", "mint"), ("A magazine at the desk", "IllegalStateException", "acc")) if chain
+             else (("Build", "error: a value has no case", "sky"), ("Start", None, None), ("A magazine at the desk", None, None)))
+    for r, (name, what, hue) in enumerate(cells):
+        yy = y + r * 76
+        if hue:
+            s.card(x + 30, yy, 260, 48, name, hue, sub=what)
+        else:
+            s.rect(x + 30, yy, 260, 48, "card ghost"); s.text(x + 160, yy + 28, name, "cap")
+        if r:
+            if chain:
+                s.line(x + 160, yy - 22, x + 160, yy - 6, "ln", True)
+            elif r == 1:
+                s.line(x + 160, yy - 22, x + 160, yy - 11); s.line(x + 136, yy - 11, x + 184, yy - 11)
+L0 = ("The path from the build to the desk, two times, with the line for Magazine deleted. The chain goes through the build and the start, and a magazine at the desk gives an IllegalStateException. "
+      "The switch stops at the build with an error, so the start and the desk are empty.")
+P0 = ("instanceof chain", lambda s, x, y: where(s, x, y, True)), ("switch", lambda s, x, y: where(s, x, y, False))
+FIG0 = figure("Without the magazine line, the chain fails at the desk and the switch at the build",
+              "The same mistake in the two versions, and the place where you see it.",
+              compare(L0, 202, *P0, True), compare(L0, 202, *P0, False),
+              "From `PatternBasics`, after the two changes of the box.")
+
+# ------------------------------------------------------------------ part 2
+S1 = """Write the parts of a record in the case, and you get the parts with names. You do not call an accessor.
+
+A record pattern is the name of a record with a pattern for each component. A component can be a record too, so you can put one pattern in a different one. This switch describes a line between two points:
+
+""" + "```java solo\n" + jv("RecordPatterns", "static String describe", 'case Line(Point from, Point to)') + "\n    };\n}\n```" + """
+
+Read the first case from the outside to the inside. The value must be a `Line`. Its first component must be a `Point`, and its two numbers get the names `x1` and `y1`. The second component works in the same way. The word `when` adds a condition: the two x values must be equal.
+
+With `var`, the compiler takes the type from the record. You can also write the type, as in `int x2`. A wrong type does not compile. With `String x2`, `javac` said `incompatible types: int cannot be converted to String`.
+
+The order of the names is the order of the header, and the names are free. So with `var` you can mix up two components that have the same type. Look at the header of the record when you write the pattern.
+
+Kotlin has no record patterns. It has two other tools:
+
+- A smart cast: after `is`, you read the properties, also the nested ones.
+- Destructuring: `val (from, to) = line` takes the components in their order.
+
+Destructuring has a trap. The demo has `val (pages, title) = Book("Dune", 412)`, and the header has the title first. It compiled with no warning, and the line was `swapped names: pages=Dune title=412`. With the option `-Xname-based-destructuring=name-mismatch`, `kotlinc` 2.4.21 gave a warning for each name. This option is experimental.
+
+Next action: say what the third line of the demo is, and then run the box below."""
+L1 = ("One record pattern in three levels. The outer box is Line with two parts. Each part is a Point with two names: x1 is 1 and y1 is 0, x2 is 1 and y2 is 5. Below, the condition when x1 == x2 is true, so this case wins.")
+FIG1 = figure("One case opens the line and its two points, and gives four names",
+              "The first case of `describe`, for a line from (1, 0) to (1, 5).",
+              anatomy(L1, True), anatomy(L1, False),
+              "From `RecordPatterns`. The result is `vertical at x=1 len 5`.")
+
+# ------------------------------------------------------------------ part 3
+S2 = """Put the most important rule at the top. Java and Kotlin try the cases from the top, and the first one that fits wins.
+
+The condition after `when` is a guard. In Kotlin, the word is `if`. These are the loan rules for a book:
+
+""" + pair(jv("GuardsDemo", "static int loanDays", "// 3") + "\n        // ...", kt("GuardsDemo", "fun loanDays", "// 3") + "\n    // ...") + """
+
+A new book in large print fits the first case, and it fits the second one too. The demo gave it 42 days, because the case for large print is at the top.
+
+Then the cases 1 and 2 changed places. The same book got 7 days. The other four items got the same number as before.
+
+`javac` accepted both orders, with no warning. Why? A guard can be any condition, and the compiler does not compare two guards. It cannot know which rule of the library is more important.
+
+So write a test for a value that fits two cases. In the lab, this is the test "rule order matters". With the two cases in the wrong order, seven tests passed and that one failed.
+
+Guards are good for rules about the data in one type. Do not put the type test in a guard, as in `case Item i when i instanceof Book`. The compiler then sees only a condition, and it cannot count this case for `Book`.
+
+Next action: change the places of lines 1 and 2 in the box below. Say first which number changes."""
+def first_fit(s, x, y, swapped):
+    """One book comes to the top of the list, and leaves it at the first case that fits."""
+    s.card(x, y, 200, 34, "New, in large print", "peach")
+    s.line(x + 100, y + 40, x + 100, y + 58, "ln", True)
+    large, new = ("large print", "mint", "42 days"), ("new release", "lilac", "7 days")
+    for r, (name, hue, days) in enumerate((new, large) if swapped else (large, new)):
+        yy = y + 64 + r * 48
+        s.card(x, yy, 200, 34, name, hue)
+        if r == 0:
+            s.line(x + 206, yy + 17, x + 226, yy + 17, "ln", True)
+            s.card(x + 232, yy, 88, 34, days, "acc" if swapped else hue)
+    s.card(x, y + 160, 200, 34, "any book", "stone")
+L2 = ("The same book and the same three cases, in two orders. The book comes to the top of the list, and leaves at the first case. With large print at the top, it leaves with 42 days. With new release at the top, it leaves with 7 days.")
+P2 = ("Large print first", lambda s, x, y: first_fit(s, x, y, False)), ("New release first", lambda s, x, y: first_fit(s, x, y, True))
+FIG2 = figure("The same book gets 42 days or 7 days, and only the order is different",
+              "A book that fits the first two cases. It leaves the list at the case on the top.",
+              compare(L2, 196, *P2, True), compare(L2, 196, *P2, False),
+              "From `GuardsDemo`, before and after the change of the box. The Kotlin twin gave the same numbers.")
+
+# ------------------------------------------------------------------ part 4
+S3 = """End each group of cases with one case that has no guard. Put it last in its group, and not first.
+
+Why must it be there? The compiler does not count a case with a guard. It cannot know if your conditions cover each book. Without line 3, `javac` said that the switch does not cover all values, and `kotlinc` asked for `the 'is Book' branch`.
+
+Why must it be last? A case with no guard takes each book. Then the lines below it can never run. `javac` calls such a case "dominated", and it refused lines 1 and 2:
+
+```text
+error: this case label is dominated by a preceding case label
+```
+
+Two more pairs gave the same error: `case String s` after `case CharSequence cs`, and `case 1` after `case Integer i`.
+
+`kotlinc` does not have this check. With `is LoanItem.Book` in the first place, the Kotlin twin compiled with no warning. Each book got 21 days, also the large print. So in Kotlin, the test of the last part is more important.
+
+| The case with no guard | `javac` | `kotlinc` |
+|---|---|---|
+| Last | compiles | compiles |
+| First | an error | compiles |
+| Not there | an error | an error |
+
+Can you say before the compiler what is missing? Write the list of the permitted subtypes. Remove each one that has a case with no guard. The rest is the error.
+
+With nested patterns, think in pairs. Take a record `Pair(Light a, Light b)`, where a `Light` is `Red` or `Green`. The cases `Pair(Red a, Red b)` and `Pair(Green a, Light b)` did not compile. One pair has no case: red first, and green second.
+
+Next action: run the box below two times, with line 3 at the top and with no line 3."""
 
 
-FIG = (
-    '<svg viewBox="0 0 700 270" role="img" aria-label="The record pattern Loan(Member(var id, int age), Book(var format, var isNew), var b) '
-    'matched against a loan: each nested pattern reads one component through its accessor and binds id, age, format, isNew and b">'
-    '<text class="t-s t-code" x="350" y="24" text-anchor="middle">case Loan(Member(var id, int age), Book(var format, var isNew), var b)</text>'
-    '<rect class="box-a" x="290" y="46" width="120" height="38" rx="8"/>'
-    '<text class="t t-code" x="350" y="70" text-anchor="middle">Loan</text>'
-    '<line class="ln" x1="330" y1="84" x2="125" y2="130" marker-end="url(#arr)"/>'
-    '<line class="ln" x1="350" y1="84" x2="350" y2="130" marker-end="url(#arr)"/>'
-    '<line class="ln" x1="370" y1="84" x2="575" y2="130" marker-end="url(#arr)"/>'
-    '<text class="t-s t-m" x="205" y="102" text-anchor="middle">member()</text>'
-    '<text class="t-s t-m" x="358" y="112">item()</text>'
-    '<text class="t-s t-m" x="500" y="102" text-anchor="middle">branch()</text>'
-    '<rect class="box" x="20" y="132" width="210" height="44" rx="8"/>'
-    '<text class="t-s t-code" x="125" y="159" text-anchor="middle">Member("M-1042", 34)</text>'
-    '<rect class="box" x="250" y="132" width="200" height="44" rx="8"/>'
-    '<text class="t-s t-code" x="350" y="159" text-anchor="middle">Book(LARGE_PRINT, false)</text>'
-    '<rect class="box" x="470" y="132" width="210" height="44" rx="8"/>'
-    '<text class="t-s t-code" x="575" y="159" text-anchor="middle">Branch.BUS</text>'
-    '<line class="ln-a" x1="125" y1="176" x2="125" y2="196" marker-end="url(#arr)"/>'
-    '<line class="ln-a" x1="350" y1="176" x2="350" y2="196" marker-end="url(#arr)"/>'
-    '<line class="ln-a" x1="575" y1="176" x2="575" y2="196" marker-end="url(#arr)"/>'
-    '<text class="t-s t-ok" x="125" y="214" text-anchor="middle">id = "M-1042", age = 34</text>'
-    '<text class="t-s t-ok" x="350" y="214" text-anchor="middle">format = LARGE_PRINT, isNew = false</text>'
-    '<text class="t-s t-ok" x="575" y="214" text-anchor="middle">b = BUS</text>'
-    '<text class="t-s t-m" x="350" y="252" text-anchor="middle">each nested pattern calls one accessor, checks the type, and binds the parts</text>'
-    '</svg>'
-)
+# ------------------------------------------------------------------ part 5
+S4 = """Refuse `null` before the switch, or write `case null`. A `default` does not take a `null` in Java.
 
-OPENING = """At the lending desk, a clerk picks up each item a member wants to borrow, looks at it once, and stamps a due date. A large-print book gets six weeks. A new release gets one week, because other people are waiting for it. A box set of DVDs gets two. One look tells the clerk what kind of item it is and reads the stickers on its label too. The clerk works down a printed instruction sheet, and the first line that fits wins.
+The demo asks for the section of a book, and the scanner gives `null`:
 
-Java code used to sort things the slow way: `instanceof`, a cast, a getter, then another `instanceof`. It works, and it hides two traps. Nothing checks that the chain covers every kind of item, and nothing checks that a line further down can ever be reached.
+""" + pair(jv("NullDemo", "static String withNull", 'default -> "other"') + "\n    };\n}", kt("NullDemo", "fun withNullWhen", 'else -> "other"') + "\n}") + """
 
-Sealed types, in the last lesson, gave the compiler the complete list of kinds. In this lesson, we'll give that list to a clerk who can use it. We'll write a switch the compiler checks, read several boxes in one look with record patterns, let guards decide the order, and meet the odd things that happen with null. Before we start, make a guess, and keep it in mind."""
+With `case null`, the answer was `missing`. Without this case, the Java switch threw a `NullPointerException`, although it had a `default`. The Kotlin `when` without the branch `null` gave `other`. In Kotlin, `else` takes the `null` too, and the type `String?` tells you that it can come.
 
-# ---------------------------------------------------------------- section 0
-J_FLOW = """if (!(o instanceof Book b)) return "not a book";
-return "by " + b.author();               // b is in scope: the test can't have failed here"""
-K_FLOW = """if (o !is Item.Book) return "not a book"
-return "by ${o.author}"                  // smart cast: o is a Book from here on"""
-J_CHAIN = """// an if-chain: javac never checks that it covers every Item
-if (i instanceof Book b) return "book " + b.title() + " by " + b.author();
-else if (i instanceof Disc d) return "disc " + d.title() + ", " + d.minutes() + " min";
-else if (i instanceof Magazine m) return "magazine " + m.title() + " #" + m.issue();
-else throw new IllegalStateException("unreachable?");
+Which way is better in Java? The guide of the OpenJDK team prefers `Objects.requireNonNull` before the switch. Then the error is at the place where the wrong value comes in.
 
-// a pattern switch: javac checks that every Item is covered
-return switch (i) {
-    case Book b -> "book " + b.title() + " by " + b.author();
-    case Disc d -> "disc " + d.title() + ", " + d.minutes() + " min";
-    case Magazine m -> "magazine " + m.title() + " #" + m.issue();
-};"""
-K_CHAIN = """// an if-chain: kotlinc never checks that it covers every Item
-if (i is Item.Book) "book ${i.title} by ${i.author}"
-else if (i is Item.Disc) "disc ${i.title}, ${i.minutes} min"
-else if (i is Item.Magazine) "magazine ${i.title} #${i.issue}"
-else throw IllegalStateException("unreachable?")
+Inside a record pattern, the rule is different. Here are the two cases for a line:
 
-// when with a subject: kotlinc checks that every Item is covered
-when (i) {
-    is Item.Book -> "book ${i.title} by ${i.author}"
-    is Item.Disc -> "disc ${i.title}, ${i.minutes} min"
-    is Item.Magazine -> "magazine ${i.title} #${i.issue}"
-}"""
+""" + "```java solo\n" + jv("NullDemo", "case Line(Point(var x1", "case Line(Point from") + "\n```" + """
 
-S0 = """A **pattern** is a test with a binding. `Book b` asks "is this value a `Book`?" and, if it is, gives you a new variable `b` of type `Book`. Pattern matching came to Java in steps. JDK 16 made `instanceof` patterns a standard feature (JEP 394, the JDK Enhancement Proposal that describes them). The type test and the cast become one, and the binding is in scope wherever the test is known to have passed:
+One line has no start: its first component is `null`. A nested record pattern must open the point, so it does not take a `null`. The type pattern `Point from` only gives a name, so it takes the `null`. The answer was `other line null -> Point[x=1, y=1]`.
 
-""" + pair(J_FLOW, K_FLOW) + """
+Then the second case became `Line(Point(var a, var b), Point to)`. It compiled. The same line fits no case now, and the program stopped with a `MatchException`.
 
-JDK 21 made pattern `switch` standard (JEP 441), together with record patterns (JEP 440). Here are two ways to describe an item at the desk, both from the `PatternBasics` demo:
+Next action: run the box below, and change the second case in that way."""
+def meets(s, x, y, nested):
+    """A line with no start comes to the second case. Each part of the line goes to its part of the pattern."""
+    s.card(x, y, 155, 36, "from: null", "peach"); s.card(x + 165, y, 155, 36, "to: a Point", "stone")
+    down(s, x + 77.5, y + 42, y + 66, stop=nested); down(s, x + 242.5, y + 42, y + 66)
+    if nested:
+        s.rect(x, y + 72, 155, 70, "card acc", rx=8)
+        s.text(x + 77.5, y + 91, "Point( , )", "lbl on-acc")
+        s.card(x + 10, y + 101, 63, 30, "var a", "stone", "lbl sm"); s.card(x + 82, y + 101, 63, 30, "var b", "stone", "lbl sm")
+    else:
+        s.card(x, y + 72, 155, 70, "Point from", "sky")
+    s.card(x + 165, y + 72, 155, 70, "Point to", "sky")
+    s.line(x + 160, y + 150, x + 160, y + 170, "ln-r" if nested else "ln", True)
+    s.card(x + 40, y + 176, 240, 36, "MatchException" if nested else "other line null", "stone" if nested else "mint")
+L4 = ("A line with no start comes to the last case, in two forms. Its first part is null, and its second part is a Point. With Point from, the null goes in, and the answer is other line null. "
+      "With Point(var a, var b), the pattern must open the point, so the null stops at a wall, and the result is a MatchException.")
+P4 = ("Point from", lambda s, x, y: meets(s, x, y, False)), ("Point(var a, var b)", lambda s, x, y: meets(s, x, y, True))
+FIG4 = figure("`Point from` takes a `null`, and `Point(var a, var b)` does not",
+              "A line with no start, at the last case of the switch, in two forms.",
+              compare(L4, 214, *P4, True), compare(L4, 214, *P4, False),
+              "From `NullDemo`, before and after the change of the box.")
 
-""" + pair(J_CHAIN, K_CHAIN) + """
+# ------------------------------------------------------------------ part 6
+S5 = """Compile your program again when the list of a sealed type changes. The compiler checked the old list, and not the new one.
 
-Both print the same three lines, starting with `book Emma by Jane Austen`. It's tempting to read the switch as a tidier chain, but the differences are the reason to prefer it. Delete the `Magazine` line from the chain, and it still compiles; the run reaches the magazine and dies in the chain's `IllegalStateException`. Delete the `Magazine` case from the switch, and javac, the Java compiler, refuses: `the switch expression does not cover all possible input values`. A pattern switch used as a statement must be exhaustive too.
+A library gives you the sealed type `Status` with `Active` and `Closed`. Your class `Client` has a switch with two cases and no `default`. Then the library gets a third status, `Frozen`. You take the new jar file, and you do not compile `Client` again.
 
-javac checks two more things the chain never gets: dominance, that is, whether each case can ever be reached (the third section), and fixed rules for `null` (the fourth). One level down, javac compiles the switch to one `invokedynamic` call, a call whose target the JVM picks the first time the call runs, to `SwitchBootstraps.typeSwitch`. That method works out the first matching case. javac also adds a hidden last arm that throws `MatchException` if nothing matches at run time. Hold on to that hidden arm; it comes back at the end of the lesson.
-
-Kotlin has had most of this for years. A `when` with a subject checks exhaustiveness over a sealed type, whether you use it as an expression or a statement, and a smart cast merges the `is` check with the cast. `javap`, the JDK's class-file reader, shows that kotlinc 2.4 (the Kotlin compiler), with the JDK 21 target, compiles that `when` to the same `typeSwitch` call; its hidden arm throws `NoWhenBranchMatchedException` instead.
-
-In the paperwork picture, the switch is a clerk whose printed sheet lists every kind of item the library has. The chain is a clerk who remembers the kinds. Mostly.
-
-**A chain of instanceof checks can't be checked. Switch over the sealed type instead.**
-
-What Kotlin doesn't have is the subject of the next section: reading the boxes inside the item, in the same look."""
-
-# ---------------------------------------------------------------- section 1
-J_LOAN = """return switch (loan) {
-    case Loan(var m, Book(var format, var isNew), var b) when format == Format.LARGE_PRINT -> 42;
-    case Loan(var m, Book(var format, var isNew), var b) when isNew -> 7;
-    case Loan(var m, Book book, var b) when b == Branch.BUS -> 28;
-    // ...
-};"""
-K_LOAN = """val item = loan.item                         // pick the nested part out first
-return when (item) {
-    is Book if item.format == Format.LARGE_PRINT -> 42
-    is Book if item.newRelease -> 7
-    is Book if loan.branch == Branch.BUS -> 28
-    // ...
-}"""
-
-S1 = """A type pattern tests a type and binds one variable. A **record pattern** also takes a record apart, through its accessors, and each part can be a pattern too. In the picture, the clerk reads several boxes in one look, including the boxes on a smaller form clipped inside the first.
-
-The lab's loan rules show it. A `Loan` records who borrows (a `Member`), what (an `Item`), and from which branch (a `Branch`, where `BUS` is the library bus that comes back every four weeks). Here are the first rules, next to the closest Kotlin. The `when` after each pattern is a guard, an extra condition that the next section covers:
-
-""" + pair(J_LOAN, K_LOAN) + """
-
-Read the Java label from the outside in. The selector, the value in `switch (...)`, must be a `Loan`. Its `member()` binds to `m`. Its `item()` must match `Book(var format, var isNew)`, which binds the book's two boxes. Its `branch()` binds to `b`. With `var`, javac infers each type from the record's components. The figure shows one pattern that reads every box at once, three levels deep.
-
-Patterns are positional and type-checked. Put `String x2` where a record has an `int`, as the Try it does, and javac stops with `incompatible types: int cannot be converted to String`. Generic records work too: over `sealed interface Result<T>`, the case `Ok<T>(var v)` binds `v` as a `T`. Record patterns also work in `instanceof`, as in `if (o instanceof Line(Point(var x, var y), var to) && x == 0)`.
-
-Kotlin has no record patterns. The closest tools are smart casts on nested properties, as in the twin above, and positional destructuring, `val (from, to) = line`, through `component1()` and `component2()`. Destructuring has a trap that Java's patterns mostly avoid: it goes by position, not by name. With `data class Book(val title: String, val pages: Int)`, the line `val (pages, title) = book` compiles without a warning. The demo prints `swapped names: pages=Dune title=412`, a very long book with a very short title.
-
-Kotlin 2.3.20 added name-based destructuring as an Experimental feature, behind `-Xname-based-destructuring`; its `name-mismatch` mode warns about exactly that line. Java's record patterns are positional too, but every component is type-checked, so most swaps fail to compile. Two `var` bindings of the same type can still be swapped silently, so keep the record header in front of you.
-
-One look now reads every box. The clerk still needs to know which line of the sheet to try first."""
-
-# ---------------------------------------------------------------- section 2
-J_GUARD = """case Book(var format, var isNew) when format == Format.LARGE_PRINT -> 42;   // 1
-case Book(var format, var isNew) when isNew -> 7;                          // 2
-case Book(var format, var isNew) -> 21;                                    // 3"""
-K_GUARD = """is LoanItem.Book if i.format == Format.LARGE_PRINT -> 42   // 1
-is LoanItem.Book if i.newRelease -> 7                      // 2
-is LoanItem.Book -> 21                                     // 3"""
-
-S2 = """Cases are tried from the top, and the first one whose pattern matches and whose guard is true wins. The **guard** is the `when` clause after a pattern (`if` in Kotlin). That makes order part of the meaning, exactly as on the clerk's sheet. A new large-print book matches both of the first two lines of the `GuardsDemo`, so whichever comes first sets its loan:
-
-""" + pair(J_GUARD, K_GUARD) + """
-
-The demo prints `42 days` for it. Swap lines `// 1` and `// 2`, and it prints `7 days`, and nothing else changes. javac accepts both orders, because a guarded case never dominates another. Only a test that sends a new large-print book through the switch can tell you which order you meant.
-
-Guards don't count toward exhaustiveness, in either language. The compiler can't prove that a set of guards covers every value, so a family of guarded cases must end with an unguarded case of the same pattern. Delete line `// 3`, and javac says the switch doesn't cover all possible input values, while kotlinc asks you to `Add the 'is Book' branch`.
-
-You can predict javac's verdict yourself. List the permitted subtypes of the selector's type, and cross off each one that has an unguarded case, or that sits under a sealed parent with one. Inside record patterns, check combinations, not columns. With `Pair(Red a, Red b)` and `Pair(Green a, Light b)`, the `Red` cases cover only `Red` in second place, so `Pair(Red, Green)` is missing. Whatever is left over is what JDK 27 prints under `missing patterns:`.
-
-javac also rejects a case that can never be reached, with `this case label is dominated by a preceding case label`. That happens when an earlier unguarded case already matches everything the later one could. Move line `// 3` above line `// 1`, and javac rejects both guarded lines. Other examples are `case String s` after `case CharSequence cs`, and a constant `case 1` after an unguarded `case Integer i`.
-
-kotlinc has no dominance check at all. Put the unguarded `is LoanItem.Book` first, and it compiles without a warning; every book then gets 21 days, large print and new releases included. Here kotlinc shrugs where javac objects. Kotlin guards (`is T if condition`) have been stable since Kotlin 2.2.
-
-**The sheet is read from the top. Put the most specific rule first, and end each family with an unguarded case.**
-
-Several patterns can share one arm only if they bind nothing. On JDK 21 that makes such arms awkward: `case Return ret, Renew ren ->` fails with `illegal fall-through from a pattern`, so you write two arms. JDK 22 made unnamed patterns standard, and `case Return _, Renew _ ->` is legal. `_` also stands in for a component you don't need, as in `case Borrow(var member, _)`. On JDK 21 it's a preview feature, one that is switched off unless you pass `--enable-preview`, and javac stops with `unnamed variables are a preview feature and are disabled by default`.
-
-The sheet now has the right lines in the right order. What happens when the clerk is handed a blank sheet, or a form that didn't exist when the sheet was printed?"""
-
-# ---------------------------------------------------------------- section 3
-J_NULL = """return switch (section) {
-    case null -> "missing";
-    case "FIC" -> "fiction";
-    default -> "other";          // default alone does not catch null
-};"""
-K_NULL = """return when (section) {         // section is a String?
-    null -> "missing"
-    "FIC" -> "fiction"
-    else -> "other"              // without the null branch, null lands here
-}"""
-
-S3 = """`switch` has always thrown `NullPointerException` on a null selector, and a pattern switch keeps that rule unless you opt in with `case null`. In the picture, a blank sheet handed over the counter stops the clerk, unless the instruction sheet has a line for blank sheets:
-
-""" + pair(J_NULL, K_NULL) + """
-
-`default` alone doesn't catch null, and `case null, default ->` handles both in one arm. For most code, the OpenJDK guide on sealed switches prefers something simpler: reject null before the switch, with `Objects.requireNonNull`, because a null that reaches the rules is a bug somewhere upstream. Kotlin settles the question in the type system. A `when` over a nullable subject must handle null somewhere (kotlinc says `Add the 'null' branch or an 'else' branch.` if it doesn't), and nothing throws. So the `NullDemo` prints `plain(null): NullPointerException` in Java and `plainWhen(null): other` in Kotlin.
-
-Inside a record pattern, null follows a rule that surprises everyone once. A nested record pattern never matches null, but a nested type pattern that covers the whole component type does. Take `case Line(Point(var x1, var y1), Point(var x2, var y2)) when x1 == x2` first and `case Line(Point from, Point to)` second. A `Line` whose start is null skips the first case and lands in the second, with `from` bound to null. Change the second case to `Line(Point(var a, var b), Point to)`, and javac still calls the switch exhaustive. But that `Line` now matches nothing, and the switch throws `MatchException`.
-
-That points at the bigger limit: exhaustive is a compile-time promise. javac checks the switch against the subtypes it can see when it compiles. The values it can't see, which the Amber design notes call the **remainder**, are left to that hidden last arm at run time. The `javac/remainder` experiment compiles a client against `Status permits Active, Closed`, a member's account status. Then it recompiles only the hierarchy, with a third status, `Frozen`, and runs the old client:
+The folder `javac/remainder` does this with four commands. The old `Client` met `Frozen`, and printed:
 
 ```text
 active, priority 1
@@ -191,326 +273,208 @@ sealed switch: java.lang.MatchException
 enum switch:   java.lang.MatchException
 ```
 
-The old switch met a status it had never heard of, and the hidden arm threw. An enum switch with no default does the same when it meets a constant added later, and an old Kotlin `when` throws `kotlin.NoWhenBranchMatchedException`. You don't write code for the remainder, but in a program that mixes old and new jars, this is the exception you'll see. Recompile the client, and javac turns it back into a compile error, `the switch expression does not cover all possible input values`, twice.
+Where does the exception come from? You did not write it. `javac` adds a hidden case at the end of the switch, for values that it did not know. The class file of `PatternBasics` has it too: `javap` shows `new java/lang/MatchException`.
 
-**Exhaustive means exhaustive for the list javac saw. Recompile when the list changes.**
+The second switch is over an `enum`, and it had the same problem with a new constant.
 
-In the picture, this is a new kind of form printed after the clerk's sheet was written. Here the picture breaks: a real clerk would ask a colleague. The switch can't ask anyone, so it stops loudly, which beats guessing quietly."""
+An old Kotlin `when` did the same. Its exception was `kotlin.NoWhenBranchMatchedException`.
 
+Is a `default` better here? No. A `default` gives an answer that nobody chose, and you do not see the problem. The exception says where it is.
+
+The fifth command compiles `Client` again. Now `javac` gives two errors, one for each switch, and you write the cases.
+
+So the word "exhaustive" has a limit. The cases cover each value that the compiler saw. In one project, Gradle compiles all the code that needs it. With a jar file from a different team, build and test again after each update.
+
+Next action: go to the folder of the box below, and run the five commands in order."""
+L5 = ("The list of version 2 has Active, Closed and Frozen. The old switch has a case for Active and a case for Closed. Frozen goes to the hidden case, which throws a MatchException.")
+FIG5 = figure("The new status has no case, so it goes to the hidden one",
+              "The list of version 2, and a switch that was compiled with version 1.",
+              remainder(L5, True), remainder(L5, False),
+              "From `javac/remainder`, after command 4.")
+
+# ------------------------------------------------------------------ the record
+TERM = ("cd modernjava/javac/remainder\n\n# 1. compile the client with version 1, and run it\n"
+        "javac -d ../../build/remainder v1/*.java Client.java\njava -cp ../../build/remainder Client\n\n"
+        "# 2. compile only the hierarchy, version 2, and run the old client\n"
+        "javac -d ../../build/remainder v2/*.java\njava -cp ../../build/remainder Client\n\n"
+        "# 3. compile the client again\n"
+        "javac -cp ../../build/remainder -d ../../build/remainder Client.java")
+RULES = cut("labs/modernjava/src/solution/java/workbench/modernjava/l03/LoanRules.java", "public static int loanDays", "Magazine mag, var b) -> 7")
 L = {
- "id": "dop-03",
+ "id": "dop-03", "format": 2,
  "title": "Pattern matching with switch and record patterns",
- "minutes": 40,
- "goal": "By the end you can write an exhaustive switch with nested record patterns and guards in the right order, predict what it does with null and with a subtype added after compilation, and read javac's exhaustiveness and dominance errors.",
- "opening": OPENING,
+ "minutes": 70,
+ "goal": "By the end, you can write a switch with record patterns and guards in the correct order. You can say what it does with a `null` and with a new subtype, before you run it.",
+ "before": [{"id": "dop-02", "idea": "A sealed type has a fixed list of subtypes, so a switch needs no `default`."},
+            {"id": "dop-01", "idea": "A record has its components in the header, with one accessor for each."}],
  "warmup": {
-  "q": "The clerk's rules are written as a switch, in this order: `case Book b when b.newRelease() -> 7;`, then `case Book b when b.format() == LARGE_PRINT -> 42;`, then `case Book b -> 21;`. How many days does a new large-print book get?",
-  "options": ["42, because the more specific rule wins",
-              "7, because cases are tried from the top and the first match wins",
-              "It doesn't compile: two guarded cases for the same type are ambiguous",
-              "It doesn't compile: the large-print case is dominated by the new-release case"],
+  "q": "A switch has these cases, in this order: `case Book b when b.newRelease() -> 7;`, `case Book b when b.format() == LARGE_PRINT -> 42;`, `case Book b -> 21;`. How many days does a new book in large print get?",
+  "options": ["42, because the rule is more special", "7", "It does not compile: two cases fit the same book", "21, because two guards cancel each other"],
   "answer": 1,
-  "why": "Java tries the cases in order and runs the first one whose pattern matches and whose guard is true. Both guards are true for a new large-print book, so the new-release rule wins. javac doesn't compare guards, so it can't tell that the large-print rule is shadowed for new releases: a guarded case never dominates another. Put the large-print rule first, as the section on guards shows."
+  "why": "The first case that fits wins, and the book is new. The compiler does not compare the guards, so it gives no warning. On the test Mac, the demo gave 7 in this order and 42 in the other one."
  },
  "sections": [
-  {
-   "h": "A pattern switch is checked, an instanceof chain is not",
-   "body": S0,
-   "try": {
-    "title": "See which one the compiler catches",
-    "minutes": 5,
-    "steps": [
-     "Run `PatternBasics` (or `PatternBasicsKt`) with the command below.",
-     "Delete the `Magazine` line from `viaChain` and run. Put it back, then delete the `Magazine` case from `viaSwitch` and run again. Which mistake did the compiler catch?",
-     "From `labs/`, run `javap -c -p modernjava/build/classes/java/demo/workbench/modernjava/l03/demo/PatternBasics.class` and find `typeSwitch` and `MatchException` in `viaSwitch`.",
-     "Run the same `javap` on `modernjava/build/classes/kotlin/demo/workbench/modernjava/l03/demo/PatternBasicsKt.class` and look at `viaWhen`."
-    ],
+  {"h": "A switch is checked, and a chain is not", "body": S0, "figure": FIG0,
+   "refs": [{"title": "Pattern matching with switch (Java SE 25 language guide)", "url": "https://docs.oracle.com/en/java/javase/25/language/pattern-matching-switch.html", "kind": "docs"}],
+   "try": {"title": "Forget the magazine", "minutes": 5,
+    "steps": ["Run the command of the box from the `labs` folder. Compare the two halves of each line.",
+              "In `viaChain`, delete the line for `Magazine`, and run. Read where the program stops. Then undo the change.",
+              "In `viaSwitch`, delete the case for `Magazine`, and run. Read what is different now, and undo the change.",
+              "Do step 3 in `viaWhen` of the Kotlin twin."],
     "code": demo("PatternBasics"),
-    "expect": "Both versions print the same three lines and `by Jane Austen, not a book`. Without its `Magazine` branch the chain still compiles, and the run crashes on the magazine with the chain's `IllegalStateException`. Without its `Magazine` case the switch doesn't compile: `the switch expression does not cover all possible input values` (kotlinc: `Add the 'is Magazine' branch or an 'else' branch.`). In the bytecode, `viaSwitch` has `invokedynamic ... typeSwitch` and `new java/lang/MatchException`; the Kotlin `viaWhen` has the same `typeSwitch` call and `new kotlin/NoWhenBranchMatchedException`."
-   },
-   "refs": [
-    {"title": "JEP 441: Pattern Matching for switch", "url": "https://openjdk.org/jeps/441", "kind": "read"}
-   ]
-  },
-  {
-   "h": "Record patterns read several boxes in one look",
-   "body": S1,
-   "figure": {"svg": FIG, "caption": "One record pattern, three levels deep: the loan, its components, and the parts of each component, all bound in the case label."},
-   "try": {
-    "title": "Take a line apart",
-    "minutes": 4,
-    "steps": [
-     "Predict the third line of output, then run `RecordPatterns`.",
-     "In `describe`, change `Point(int x2, int y2)` to `Point(String x2, int y2)` and run. Read the first error, then undo it.",
-     "Run the Kotlin twin, `RecordPatternsKt`, and read its last line."
-    ],
+    "expect": "The two halves are the same. The chain compiles, and stops at the magazine with `IllegalStateException: unreachable?`. The switch does not compile: `the switch expression does not cover all possible input values`. `kotlinc` says `Add the 'is Magazine' branch or an 'else' branch.`"}},
+  {"h": "A record pattern opens the record", "body": S1, "figure": FIG1,
+   "refs": [{"title": "Destructuring declarations (Kotlin documentation)", "url": "https://kotlinlang.org/docs/destructuring-declarations.html", "kind": "docs"}],
+   "try": {"title": "Open a line and its points", "minutes": 4,
+    "steps": ["Read the third `println` in `main`. Say which case gets this line, and then run the command of the box.",
+              "In `describe`, change `Point(int x2, int y2)` to `Point(String x2, int y2)`. Run, read the first error, and undo the change.",
+              "Run the Kotlin twin. Read its last line, and find the two names in the wrong order."],
     "code": demo("RecordPatterns"),
-    "expect": "`vertical at x=1 len 5`, `horizontal at y=3`, `diagonal Point[x=0, y=0]->Point[x=2, y=2]`, then `ok [1, 2]`, `err boom caused by RuntimeException` and `from origin to Point[x=9, y=9]`. The `String` change fails with `incompatible types: int cannot be converted to String` (and a second error, because `x1 == x2` now compares an `int` with a `String`). The Kotlin twin prints the same results with smart casts, and then `swapped names: pages=Dune title=412`: positional destructuring put the title into `pages` without a warning."
-   },
-   "refs": [
-    {"title": "JEP 440: Record Patterns", "url": "https://openjdk.org/jeps/440", "kind": "read"},
-    {"title": "Destructuring declarations (Kotlin docs)", "url": "https://kotlinlang.org/docs/destructuring-declarations.html", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "Guards, order and dominance: the sheet is read from the top",
-   "body": S2,
-   "try": {
-    "title": "Reorder the loan rules",
-    "minutes": 6,
-    "steps": [
-     "Run `GuardsDemo` and note the loan for the new large-print book, `Book[format=LARGE_PRINT, newRelease=true]`.",
-     "Swap the lines marked `// 1` and `// 2`. Predict which loan changes, then run.",
-     "Undo. Move line `// 3` above line `// 1` and run. Do the same in `GuardsDemoKt`.",
-     "Undo. Delete line `// 3` and run both versions.",
-     "If you have JDK 22 or newer, run `java preview/UnnamedPatterns.java` from `labs/modernjava`, then try the same file on JDK 21."
-    ],
+    "expect": "The third line is `diagonal Point[x=0, y=0]->Point[x=2, y=2]`, from the last case. The wrong type gives `incompatible types: int cannot be converted to String`. The Kotlin twin ends with `swapped names: pages=Dune title=412`."}},
+  {"h": "The first case that fits wins", "body": S2, "figure": FIG2,
+   "refs": [{"title": "Guard conditions in when expressions (Kotlin documentation)", "url": "https://kotlinlang.org/docs/control-flow.html#guard-conditions-in-when-expressions", "kind": "docs"}],
+   "try": {"title": "Change the order of two rules", "minutes": 4,
+    "steps": ["Run the command of the box. Write down the days of the new book in large print.",
+              "Change the places of the lines `// 1` and `// 2`. Say which of the five numbers changes, and run.",
+              "Undo the change, and do it in the Kotlin twin."],
     "code": demo("GuardsDemo"),
-    "expect": "The new large-print book gets 42 days. After the swap it gets 7, and nothing else changes: the new-release rule now matches it first. With line 3 on top, javac rejects lines 1 and 2 with `this case label is dominated by a preceding case label`, while the Kotlin version compiles and gives every book 21 days. Without line 3, javac reports `the switch expression does not cover all possible input values` and kotlinc asks for `the 'is Book' branch`. On JDK 22 or newer the preview file prints `lend to M-1042`, `take off the shelf: water damage` and `not on loan` twice; JDK 21 rejects the `_`."
-   },
-   "refs": [
-    {"title": "Guard conditions in when expressions (Kotlin docs)", "url": "https://kotlinlang.org/docs/control-flow.html", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "Null, default and the remainder",
-   "body": S3,
-   "try": {
-    "title": "Feed a switch null, then a stranger",
-    "minutes": 6,
-    "steps": [
-     "Run `NullDemo` and `NullDemoKt` and compare their first lines.",
-     "In the Java `describe`, change `case Line(Point from, Point to)` to `case Line(Point(var a, var b), Point to)` (and use `a` and `b` in the text). Predict: does it compile? What happens to the line with a null start?",
-     "Run the separate-compilation experiment in `labs/modernjava/javac/remainder`. The five commands are at the top of `Client.java`."
-    ],
+    "expect": "The book gets 42 days. After the change, it gets 7, and the other four numbers are the same. Kotlin gives the same numbers. The two compilers give no message."}},
+  {"h": "The general case comes last", "body": S3,
+   "no_figure": "Three places with the same two answers are a table, and the table is in the text.",
+   "try": {"title": "Move the general case", "minutes": 5,
+    "steps": ["Move line `// 3` above line `// 1`. Say what `javac` does, and run the command of the box.",
+              "Undo it. Delete line `// 3`, run, and read the different error.",
+              "Undo it. Do the two changes in the Kotlin twin, and read the days of the books after the first one.",
+              "Undo all the changes."],
+    "code": demo("GuardsDemo"),
+    "expect": "With line 3 at the top, `javac` gives the error `dominated by a preceding case label` two times. Without line 3, the switch does not cover all values. Kotlin compiles the first change, and each book gets 21 days. The second change gives `Add the 'is Book' branch`."}},
+  {"h": "A null needs its own case", "body": S4, "figure": FIG4,
+   "try": {"title": "Give a null to four switches", "minutes": 5,
+    "steps": ["Run the command of the box, and then the Kotlin twin. Compare the first lines.",
+              "In the Java `describe`, change `Point from` to `Point(var a, var b)` in the last case, and `from` to `a` in the text. Say if it compiles.",
+              "Run. Read what occurs to the line with no start, and undo the change."],
     "code": demo("NullDemo"),
-    "expect": "Java prints `plain(null): NullPointerException`; Kotlin prints `plainWhen(null): other`, because its `when` compares with `equals` and the type allowed null. Both print `missing`, then `null or other` twice, then a line whose start is `null`. After the change in step 2 the switch still compiles, and the null-start line throws `java.lang.MatchException`. In the experiment, the first run prints `active, priority 1`, `sealed switch: closed` and `enum switch:   priority 2`. After only the hierarchy is recompiled, the same old client prints `active, priority 1`, then `sealed switch: java.lang.MatchException` and `enum switch:   java.lang.MatchException`. Recompiling the client gives two `does not cover all possible input values` errors."
-   },
-   "refs": [
-    {"title": "MatchException (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/MatchException.html", "kind": "docs"}
-   ]
-  }
+    "expect": "Java says `NullPointerException`, and Kotlin says `other`. The changed switch compiles. The first three lines are the same, and then the program stops with `java.lang.MatchException`."}},
+  {"h": "An old program can meet a new subtype", "body": S5, "figure": FIG5,
+   "refs": [{"title": "MatchException (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/MatchException.html", "kind": "docs"}],
+   "try": {"title": "Change the list, and not the client", "minutes": 5,
+    "steps": ["Go to the folder of the box from `labs`, and do block 1. Read the three lines.",
+              "Read `v2/Status.java`, and find what is new. Say what the old client does with it.",
+              "Do block 2. Compare the last two lines with the lines of step 1.",
+              "Do block 3, and count the errors."],
+    "code": {"lang": "bash", "title": "terminal", "src": TERM, "run": ""},
+    "expect": "First, the lines are `active, priority 1`, `sealed switch: closed` and `enum switch:   priority 2`. After block 2, the last two lines have `java.lang.MatchException`. Block 3 gives two errors: `the switch expression does not cover all possible input values`."}}
  ],
+ "analogy": "A clerk at the desk has a printed sheet with rules. The clerk takes an item, reads its labels, and goes down the sheet. The first line that fits gives the number of days.\n\nThe sheet is the switch, and each line is a case. To read the labels is the record pattern. A condition on a line, such as \"if it is new\", is the guard. The compiler is the person who prints the sheet: no sheet goes out with a kind of item missing.\n\nThe picture breaks with a new kind of item. A clerk asks a colleague. The switch asks nobody, and throws a `MatchException`.",
+ "in_your_world": "Search your code for `instanceof` with a cast or an accessor in the next line. Two or more in one method are a switch that nobody checks. If the type is yours, seal it, and write the switch. If the type is from a library and not sealed, keep one `default`, and write down what it means.",
+ "mistake": "The usual mistake is to add a special rule at the bottom of a switch. A case below the general one does not compile in Java. But a case below a different guard compiles, and for some values it never runs.\n\nAdd the rule, and then write a test for one value that fits two cases.",
  "compare": {
   "title": "The loan rules in Java and Kotlin",
-  "java": {"title": "LoanRules.java", "src": """static int loanDays(Loan loan) {
-    return switch (loan) {
-        case Loan(var m, Book(var format, var isNew), var b) when format == Format.LARGE_PRINT -> 42;
-        case Loan(var m, Book(var format, var isNew), var b) when isNew -> 7;
-        case Loan(var m, Book book, var b) when b == Branch.BUS -> 28;
-        case Loan(var m, Book book, var b) -> 21;
-        case Loan(var m, Disc(var boxSet), var b) when boxSet -> 14;
-        case Loan(var m, Disc disc, var b) -> 7;
-        case Loan(Member(var id, int age), Magazine mag, var b) when age < 12 -> 14;
-        case Loan(Member member, Magazine mag, var b) -> 7;
-    };
-}"""},
-  "kotlin": {"title": "LoanRules.kt", "src": """fun loanDays(loan: Loan): Int {
-    val age = loan.member.age
-    return when (val item = loan.item) {
-        is Book if item.format == Format.LARGE_PRINT -> 42
-        is Book if item.newRelease -> 7
-        is Book if loan.branch == Branch.BUS -> 28
-        is Book -> 21
-        is Disc if item.boxSet -> 14
-        is Disc -> 7
-        is Magazine if age < 12 -> 14
-        is Magazine -> 7
-    }
-}"""},
-  "note": "The rules, the order and the exhaustiveness check are the same in both: the first matching branch wins, guards don't count toward exhaustiveness, and neither version needs a default. The difference is where the data comes apart. Java's record patterns reach into `Loan`, `Member` and `Book` in the label and bind the parts. Kotlin can only test the type of the value it switches on, so the twin pulls `item` out first, switches on that, and reads `loan.member.age` and `loan.branch` by hand. javac also checks dominance, which kotlinc doesn't, and Java's switch has explicit null rules, where Kotlin leaves null to the type system."
+  "java": {"title": "LoanRules.java", "src": re.sub(r" {4,}//.*", "", re.sub(r"(?m)^ *//.*\n", "", RULES), flags=re.M) + "\n    };\n}"},
+  "kotlin": {"title": "LoanRules.kt", "src": "fun loanDays(loan: Loan): Int {\n    val age = loan.member.age\n    return when (val item = loan.item) {\n        is Book if item.format == Format.LARGE_PRINT -> 42\n        is Book if item.newRelease -> 7\n        is Book if loan.branch == Branch.BUS -> 28\n        is Book -> 21\n        is Disc if item.boxSet -> 14\n        is Disc -> 7\n        is Magazine if age < 12 -> 14\n        is Magazine -> 7\n    }\n}"},
+  "note": "This is the answer of the lab, so do the lab first. The rules, their order and the check for missing cases are the same.\n\nJava opens the loan in the case, and each part gets a name. Kotlin takes the item out first, and then it tests the type of the item.\n\n`javac` finds a case that can never run. `kotlinc` does not.\n\nJava needs a rule for `null`. In Kotlin, the type says if a `null` can come."
  },
  "worked": {
-  "title": "Rewrite the shelving rules as one switch",
+  "title": "Find the forgotten rule",
   "steps": [
-   {"say": "When an item comes back, this code decides where it goes next. It compiles, it has tests, and it has a bug the compiler can't see. Read it and look for a kind of item it forgets.",
-    "code": """static String shelveTo(DeskEvent event) {
-    if (event instanceof Returned r) {
-        if (r.item() instanceof Book b) {
-            if (b.newRelease()) return "reservations desk";
-            return "book trolley";
-        }
-        if (r.item() instanceof Disc) return "disc shelf";
-    }
-    return "nowhere";
-}""", "lang": "java",
-    "alt_lang": "kotlin", "alt_code": """fun shelveTo(event: DeskEvent): String {
-    if (event is Returned) {
-        val item = event.item
-        if (item is Book) {
-            if (item.newRelease) return "reservations desk"
-            return "book trolley"
-        }
-        if (item is Disc) return "disc shelf"
-    }
-    return "nowhere"
-}"""},
-   {"say": "Name the shapes you care about, most specific first, and let each label take the event apart. `DeskEvent` is sealed (`Returned`, `Borrowed`) and so is `Item`, so the switch needs no default.",
-    "code": """static String shelveTo(DeskEvent event) {
-    return switch (event) {
-        // 1. the special case first
-        case Returned(Book(var format, var isNew), int late) when isNew -> "reservations desk";
-        // 2. then the general cases, one per kind of item
-        case Returned(Book b, int late) -> "book trolley";
-        case Returned(Disc d, int late) -> "disc shelf";
-        // 3. events that need no shelving
-        case Borrowed b -> "nowhere";
-    };
-}""", "lang": "java",
-    "alt_lang": "kotlin", "alt_code": """fun shelveTo(event: DeskEvent): String = when (event) {
-    is Returned -> when (val item = event.item) {
-        // 1. the special case first
-        is Book if item.newRelease -> "reservations desk"
-        // 2. then the general cases, one per kind of item
-        is Book -> "book trolley"
-        is Disc -> "disc shelf"
-    }
-    // 3. events that need no shelving
-    is Borrowed -> "nowhere"
-}"""},
-   {"say": "That doesn't compile, in either language: `the switch expression does not cover all possible input values` (kotlinc: `Add the 'is Magazine' branch`). A returned magazine matches no case. The old chain had the same gap and returned \"nowhere\", so returned magazines were never put back. The compiler found the bug the tests missed. Add the case.",
-    "code": """        case Returned(Magazine m, int late) -> "reading room";   // the case the chain forgot""", "lang": "java",
-    "alt_lang": "kotlin", "alt_code": """        is Magazine -> "reading room"                         // the case the chain forgot"""},
-   {"say": "On JDK 22 or newer, replace the bindings you never use with `_`, so a reader sees at a glance which parts each rule depends on. Kotlin's version already names only what it reads.",
-    "code": """// JDK 22+
-case Returned(Book(_, var isNew), _) when isNew -> "reservations desk";
-case Returned(Book _, _) -> "book trolley";
-case Returned(Disc _, _) -> "disc shelf";
-case Returned(Magazine _, _) -> "reading room";
-case Borrowed _ -> "nowhere";""", "lang": "java",
-    "alt_lang": "kotlin", "alt_code": """// Kotlin uses _ only for unused lambda parameters and destructured components
-val (_, daysLate) = returned      // skip the item, keep the days late"""}
+   {"say": "When an item comes back, this code says where it goes. It compiles. One kind of item has no rule. Find it before you read on.",
+    "code": jv("ShelvingRules", "static String oldShelveTo", 'return "nowhere";') + "\n}", "lang": "java", "alt_lang": "kotlin", "alt_code": kt("ShelvingRules", "fun oldShelveTo", 'return "nowhere"') + "\n}"},
+   {"say": "Write the same rules as a switch. The events are sealed, and the items too. The special case is at the top.",
+    "code": jv("ShelvingRules", "static String shelveTo", "case Returned(Disc d") + "\n        case Borrowed b -> \"nowhere\";\n    };\n}", "lang": "java", "alt_lang": "kotlin", "alt_code": kt("ShelvingRules", "fun shelveTo", "is DeskItem.Disc ->") + "\n    }\n    is DeskEvent.Borrowed -> \"nowhere\"\n}"},
+   {"say": "This does not compile, in the two languages. `javac` says that the switch does not cover all values, and `kotlinc` asks for `is Magazine`. Add the rule.",
+    "code": jv("ShelvingRules", "case Returned(Magazine", "case Returned(Magazine"), "lang": "java", "alt_lang": "kotlin", "alt_code": kt("ShelvingRules", "is DeskItem.Magazine ->", "is DeskItem.Magazine ->")},
+   {"say": "Run `ShelvingRules`. The old answers are on the left. The fourth line is the magazine: the chain sent it `nowhere`, and no error told you.",
+    "code": "reservations desk  reservations desk\nbook trolley       book trolley\ndisc shelf         disc shelf\nnowhere            reading room\nnowhere            nowhere", "lang": "text"}
   ]
  },
  "lab": {
-  "title": "Loan rules over a sealed hierarchy",
+  "title": "Loan rules with one switch",
   "minutes": 15,
-  "files": [f"{lab}/main/{P}/LoanRules.java"],
+  "files": ["labs/modernjava/src/main/java/workbench/modernjava/l03/LoanRules.java"],
   "run": "./gradlew :modernjava:test --tests 'workbench.modernjava.l03.*'",
   "steps": [
-   "Run the tests: all eight fail. Read the rule list in the Javadoc of `loanDays`. The order of the rules is the order of your cases.",
-   "Write `loanDays` as one `switch` over the `Loan`, with record patterns and guards and no `default`. Start with the large-print rule, and run the tests after every two or three cases.",
-   "Write `label`. It needs a `case null`, and the magazine needs care: what does `Magazine(String t)` bind when the title is null?",
-   "When all eight pass, swap your large-print and new-release cases and run the tests again. Which test catches it? Swap them back.",
-   "Delete your last, unguarded book case and compile. Read the error, then put it back."
+   "Run the tests from the `labs` folder. On the test Mac, all eight failed. Read the list of rules above `loanDays`: it is the order of your cases.",
+   "Write `loanDays` as one switch over the `Loan`, with no `default` (TODO 1). Start with the case for large print.",
+   "Write `label` with a `case null` (TODO 2). Think about a magazine whose title is `null`. Run the tests until all eight pass.",
+   "Change the places of the cases for large print and for new releases. Run the tests, find the one that fails, and undo the change.",
+   "Delete the book case that has no guard. Run `./gradlew :modernjava:compileJava`, read the error, and undo the change."
   ],
   "hints": [
    "The first case can be `case Loan(var m, Book(var format, var isNew), var b) when format == Format.LARGE_PRINT -> 42;`.",
-   "Each kind of item must end with an unguarded case: one for `Book`, one for `Disc`, one for `Magazine`. Otherwise javac says the switch doesn't cover all possible input values.",
-   "`loanDays` doesn't need `case null`: a pattern switch without one throws `NullPointerException`, which is what the test expects.",
-   "For the child rule, take the member apart too: `Loan(Member(var id, int age), Magazine mag, var b) when age < 12`. Close the magazine family with the type pattern `Member member`, which covers every member.",
-   "`Magazine(String t)` matches a magazine whose title is null, with `t` bound to null. Put `case Magazine(String t) when t == null` before the general magazine case."
+   "For the children, open the member too: `case Loan(Member(var id, int age), Magazine mag, var b) when age < 12 -> 14;`.",
+   "`Magazine(String t)` also fits a magazine with no title, and `t` is `null`. So put `case Magazine(String t) when t == null` before it."
   ],
   "done_when": "All eight tests in `LoanRulesTest` pass."
  },
  "drill": {
-  "title": "A guarded switch from memory",
+  "title": "A switch with guards from memory",
   "minutes": 5,
-  "prompt": "Close this page. Given `sealed interface Check permits Returned, Damaged`, `record Returned(int daysLate)` and `record Damaged(String part, boolean repairable)`, write `nextStep(Check c)`: items returned 30 or more days late get `\"send a letter\"`, other returns `\"reshelve\"`, repairable damage `\"repair\"`, and other damage `\"replace\"`. No `default`. Then write it in Kotlin with `when` guards.",
-  "answer": {"lang": "java", "src": """static String nextStep(Check c) {
-    return switch (c) {
-        case Returned(int late) when late >= 30 -> "send a letter";
-        case Returned r -> "reshelve";                         // unguarded: closes the Returned family
-        case Damaged(var part, var repairable) when repairable -> "repair";
-        case Damaged d -> "replace";                           // unguarded: closes the Damaged family
-    };
-}""",
-             "alt": {"lang": "kotlin", "src": """fun nextStep(c: Check): String = when (c) {
-    is Check.Returned if c.daysLate >= 30 -> "send a letter"
-    is Check.Returned -> "reshelve"                        // unguarded: closes the Returned family
-    is Check.Damaged if c.repairable -> "repair"
-    is Check.Damaged -> "replace"                          // unguarded: closes the Damaged family
-}"""}}
+  "prompt": "Close this page. `Check` is sealed, with `record Returned(int daysLate)` and `record Damaged(String part, boolean repairable)`. Write `nextStep(Check)`: 30 or more days late gives `\"send a letter\"`, and other returns give `\"reshelve\"`. Damage gives `\"repair\"` or `\"replace\"`. Write no `default`.",
+  "answer": {"lang": "java", "src": "static String nextStep(Check c) {\n    return switch (c) {\n        case Returned(int late) when late >= 30 -> \"send a letter\";\n        case Returned r -> \"reshelve\";                       // no guard: the end of the group\n        case Damaged(var part, var repairable) when repairable -> \"repair\";\n        case Damaged d -> \"replace\";                         // no guard: the end of the group\n    };\n}",
+   "alt": {"lang": "kotlin", "src": "fun nextStep(c: Check): String = when (c) {\n    is Check.Returned if c.daysLate >= 30 -> \"send a letter\"\n    is Check.Returned -> \"reshelve\"                      // no guard: the end of the group\n    is Check.Damaged if c.repairable -> \"repair\"\n    is Check.Damaged -> \"replace\"                        // no guard: the end of the group\n}"}}
  },
  "recap": [
-  "A pattern switch is checked for exhaustiveness and dominance and has fixed null rules. An `instanceof` chain gets none of that.",
-  "Record patterns take records apart in the case label, nested, through the accessors, with `var` inference and type checks. Kotlin has smart casts and positional destructuring instead.",
-  "Cases run top to bottom and the first match wins. Guards don't count toward exhaustiveness, so end each guarded family with an unguarded case. kotlinc doesn't check dominance.",
-  "A null selector throws unless you write `case null`, and `default` doesn't catch it. A nested type pattern matches a null component; a nested record pattern doesn't.",
-  "The limit: exhaustive is a compile-time promise. A subtype or enum constant added later makes an old program throw `MatchException` (`NoWhenBranchMatchedException` in Kotlin).",
-  "Pattern switch and record patterns are standard from JDK 21, `_` from JDK 22, JDK 27 lists the missing patterns, and primitive patterns are still a preview."
+  "The compiler checks a switch over a sealed type. It does not check a chain of `instanceof`.",
+  "A record pattern opens a record in the case. Kotlin has smart casts and destructuring for this.",
+  "The first case that fits wins, and no compiler compares two guards. A test must do it.",
+  "End each group with a case with no guard. `javac` refuses it at the top, and `kotlinc` does not.",
+  "In Java, `default` does not take a `null`. A nested record pattern does not take one either.",
+  "An old switch that meets a new subtype throws a `MatchException`. Compile it again."
  ],
- "closing": "We started at the lending desk, with a clerk who reads each item in one look and works down a printed sheet. A pattern switch is that clerk. javac checks that the sheet covers every kind of item, record patterns read the boxes inside each record, and the order of the guards is the order of the rules.\n\nNow look in your own code for `instanceof` followed by a cast or a getter on the next line. Each one is a chain that a switch could check.\n\nNext, we'll put records, sealed types and switches together into one way of designing programs. What does a program look like when the forms can't be filled in wrong?",
  "quiz": [
-  {"q": "The switch is `case Line(Point(var x1, var y1), Point(var x2, var y2)) when x1 == x2 -> \"vertical\"; case Line(Point from, Point to) -> \"other\";`. What does it return for `new Line(null, new Point(1, 1))`?",
-   "options": ["It throws NullPointerException", "`\"other\"`, with `from` bound to null", "It throws MatchException", "`\"vertical\"`"],
-   "answer": 1, "why": "The nested record pattern `Point(var x1, var y1)` never matches null, so the first case is skipped. The type pattern `Point from` covers the whole component type, so it matches null and binds it. If the second case were also a record pattern, the switch would still compile and would throw MatchException for this line."},
-  {"q": "Which pair of cases, in this order, does javac reject with `this case label is dominated by a preceding case label`?",
-   "options": ["`case Integer i -> ...` then `case Integer i when i > 0 -> ...`", "`case Integer i when i > 0 -> ...` then `case Integer i -> ...`", "`case Integer i when i > 0 -> ...` then `case 1 -> ...`", "`case Book b when b.newRelease() -> ...` then `case Book b when b.format() == LARGE_PRINT -> ...`"],
-   "answer": 0, "why": "An unguarded `case Integer i` matches every Integer, so the guarded case after it can never run. A guarded case never dominates anything, which is why the other three orders compile. The last pair compiles but is probably a bug: new large-print books never reach the large-print rule."},
-  {"q": "Kotlin: `data class Book(val title: String, val pages: Int)`. What does `val (pages, title) = Book(\"Dune\", 412)` do on Kotlin 2.4 with default settings?",
-   "options": ["It fails to compile because the names don't match the properties", "It binds by name: `pages = 412`, `title = \"Dune\"`", "It compiles without a warning and binds `pages = \"Dune\"`, `title = 412`", "It compiles with a warning about swapped names"],
-   "answer": 2, "why": "Destructuring calls `component1()` and `component2()` in order, whatever you call the variables. Here the types even differ, but each variable just takes its component's type. Name-based destructuring exists only as an Experimental feature (2.3.20 and later, `-Xname-based-destructuring`)."},
-  {"q": "From lesson 1: `record Masked(String phone)` overrides `phone()` to return `\"****\"` plus the last four digits. For the number 01614960123, what does `switch (m) { case Masked(var p) -> p; }` return?",
-   "options": ["`01614960123`, because patterns read the field like toString does", "`****0123`, because record patterns call the accessor", "It doesn't compile: records with overridden accessors can't be taken apart", "`null`"],
-   "answer": 1, "why": "Record patterns read components through the accessors, while the generated `toString` and `equals` read the fields. So this record shows `****0123` to patterns and the full number to `toString`: one more reason not to mask in the accessor.",
+  {"q": "A switch has `case Line(Point(var x1, var y1), Point(var x2, var y2)) when x1 == x2 -> \"vertical\"` and then `case Line(Point from, Point to) -> \"other\"`. What does it give for `new Line(null, new Point(1, 1))`?",
+   "options": ["A `NullPointerException`", "`\"other\"`", "A `MatchException`", "`\"vertical\"`"],
+   "answer": 1,
+   "why": "`Point(var x1, var y1)` must open the point, so it does not take a `null`. `Point from` only gives it a name."},
+  {"q": "Which two cases, in this order, does `javac` refuse?",
+   "options": ["`case Integer i when i > 0`, then `case Integer i`", "`case Integer i`, then `case Integer i when i > 0`", "`case Integer i when i > 0`, then `case 1`", "`case Book b when b.newRelease()`, then `case Book b when b.format() == LARGE_PRINT`"],
+   "answer": 1,
+   "why": "The first case takes each number, so the second one can never run. A case with a guard does not hide the cases below it, so the other three pairs compile."},
+  {"q": "The Kotlin twin of the loan rules has `is LoanItem.Book -> 21` above the two cases with guards. What occurs?",
+   "options": ["`kotlinc` gives an error for the two cases below", "`kotlinc` gives a warning, and the rules still work", "The case with the most conditions wins", "It compiles with no message, and each book gets 21 days"],
+   "answer": 3,
+   "why": "`kotlinc` does not look for cases that can never run. Only a test with a large-print book finds the mistake."},
+  {"q": "The record `Masked(String phone)` has its own accessor: `phone()` gives `XXXX` and the last four digits. What does `switch (m) { case Masked(var p) -> p; }` give for 01614960123?",
+   "options": ["`01614960123`", "`XXXX0123`", "It does not compile", "`null`"],
+   "answer": 1,
+   "why": "A record pattern calls the accessor. The `toString` of the record reads the field, so a log still gets the full number.",
    "from": "dop-01"},
-  {"q": "A switch over `String section` has `case \"FIC\" -> ...` and `default -> ...`. The barcode scanner upstream sometimes passes null. What does the OpenJDK sealed-switch guide prefer?",
-   "options": ["Add `case null` to every switch that might see it", "Nothing: `default` already catches null", "Wrap the switch in try/catch for NullPointerException", "Reject null before the switch with `Objects.requireNonNull(section)`"],
-   "answer": 3, "why": "`default` doesn't match null, so today the switch throws NPE. The guide allows `case null` but prefers `Objects.requireNonNull` before the switch: it fails where the bad value enters, with a clear message, instead of spreading null handling into every switch."}
+  {"q": "A library jar adds the subtype `Frozen` to its sealed `Status`. You take the new jar, and you do not compile your program again. Your switch has no `default`. What occurs with a `Frozen`?",
+   "options": ["The last case of the switch gets it", "The program does not start", "The switch gives `null`", "The switch throws a `MatchException`"],
+   "answer": 3,
+   "why": "`javac` added a hidden case for values that it did not know. Compile again, and the problem is a compile error at the switch."}
  ],
  "flashcards": [
-  {"front": "Do guarded cases count toward exhaustiveness?", "back": "No, in Java or Kotlin. End each family of guarded cases with an unguarded case of the same pattern."},
-  {"front": "When does javac say `this case label is dominated by a preceding case label`?", "back": "When an earlier unguarded case already matches everything the later case could, such as `case String s` after `case CharSequence cs`, or `case 1` after `case Integer i`."},
-  {"front": "What does a pattern switch do with a null selector?", "back": "It throws `NullPointerException` unless it has `case null` (or `case null, default`). `default` alone doesn't catch null."},
-  {"front": "`case Line(Point from, Point to)` and the line's `from` is null. Does it match?", "back": "Yes. A nested type pattern that covers the component's type matches null. A nested record pattern such as `Point(var x, var y)` doesn't."},
-  {"front": "An old program's exhaustive switch meets a subtype added after it was compiled. What happens?", "back": "Java throws `MatchException`; a Kotlin `when` throws `NoWhenBranchMatchedException`. Recompiling turns it into a compile error."},
-  {"front": "How do you put several patterns in one switch arm?", "back": "Only with unnamed patterns, from JDK 22: `case Return _, Renew _ ->`. With named bindings javac says `illegal fall-through from a pattern`."},
-  {"front": "Kotlin `val (a, b) = book`: by name or by position?", "back": "By position, through `component1()` and `component2()`. Swapped names compile without a warning. Name-based destructuring is Experimental since 2.3.20."}
+  {"front": "Why is a switch over a sealed type better than a chain of `instanceof`?", "back": "The compiler finds a missing case in the switch. It does not check the chain."},
+  {"front": "Two cases with guards fit the same value. Which one wins?", "back": "The first one from the top. The compiler gives no warning."},
+  {"front": "What does \"this case label is dominated\" mean?", "back": "A case above it takes all its values, so it can never run. `kotlinc` does not have this check."},
+  {"front": "Does a case with a guard count for the check of missing cases?", "back": "No. End each group with a case that has no guard."},
+  {"front": "What does a Java switch do with a `null` if it has only a `default`?", "back": "It throws a `NullPointerException`. Write `case null`, or refuse the `null` before."},
+  {"front": "Which nested pattern takes a `null`: `Point p` or `Point(var x, var y)`?", "back": "`Point p`. The other one must open the point."},
+  {"front": "When does a switch with all cases throw a `MatchException`?", "back": "When it meets a subtype that came after its compilation, or a nested `null` with no case."}
  ],
  "terms": [
-  {"term": "Type pattern", "plain": "`Book b`: matches if the value is a `Book`, and binds it to `b`."},
-  {"term": "Record pattern", "plain": "`Book(var format, var isNew)`: matches a `Book` and binds its components, which can be patterns too."},
-  {"term": "Guard", "plain": "The `when` condition after a pattern (`if` in Kotlin). The case matches only if the guard is true."},
-  {"term": "Dominance", "plain": "A case is dominated when an earlier case already matches everything it could. javac rejects it."},
-  {"term": "Remainder", "plain": "The values an exhaustive switch doesn't cover at run time: nested nulls, and subtypes added after compilation."},
-  {"term": "MatchException", "plain": "What Java throws when an exhaustive switch meets a value from its remainder (since JDK 21)."},
-  {"term": "Unnamed pattern", "plain": "`_` in a pattern: matches anything and binds nothing. Final from JDK 22."}
+  {"term": "Pattern", "plain": "A test that also gives a name to the value, such as `Book b`."},
+  {"term": "Record pattern", "plain": "A pattern that opens a record and gives a name to each part."},
+  {"term": "Guard", "plain": "A condition after the pattern: `when` in Java, `if` in Kotlin."},
+  {"term": "Dominated case", "plain": "A case that can never run, because a case above it takes all its values."},
+  {"term": "`MatchException`", "plain": "The exception of a switch that meets a value with no case."},
+  {"term": "Destructuring", "plain": "The Kotlin way to take the components of an object into variables, in their order."}
  ],
  "explain_back": {
-  "prompt": "A teammate asks: \"If the switch over our sealed `CopyStatus` compiles with no default, it can never fail at run time, right?\" Explain, in your own words, when it can, and what you would do about each case.",
-  "answer": "Exhaustive is checked at compile time, against the subtypes javac could see then. At run time two things can still slip through. First, null: a null selector throws `NullPointerException` unless there is a `case null`, and a null inside a nested record pattern can make the switch throw `MatchException`. I'd reject nulls at the edge with `Objects.requireNonNull`, so they never reach the switch. Second, separate compilation: if the library that defines `CopyStatus` adds `InRepair` and our program runs the new jar without being recompiled, the old switch throws `MatchException` for the new status. The fix is to rebuild against the new version, and then the compiler shows every switch that needs a case. Adding a default to hide it would be worse, because the new status would quietly take the default branch."
+  "prompt": "A colleague says: \"Our switch over `CopyStatus` compiles with no `default`, so it can never fail.\" Explain two ways in which it can fail, and what you do about each one.",
+  "answer": "The compiler checks the switch one time, with the list of that day. First, a `null` is not in the list. The switch throws a `NullPointerException`, or a `MatchException` if the `null` is inside a record pattern. I refuse the `null` with `Objects.requireNonNull` where it comes in. Second, the list can change. If a library adds `InRepair` and I do not compile my program again, the old switch throws a `MatchException`. I compile and test again after each update of the library. Then the compiler shows me the switch. I do not add a `default`, because it hides the new status."
  },
  "deeper": {
-  "minutes": 10,
-  "body": """Two newer features build on this lesson. Neither belongs in the labs, which compile for JDK 21.
-
-Primitive types in patterns have been a preview feature in every JDK from 23 to 27, and they are still a preview in the JDK 28 builds. They let a switch over an `int` use type patterns and guards, and let `instanceof` ask whether a value fits another primitive type exactly:
-
-```java
-// JDK 25: java --enable-preview --source 25 preview/PrimitivePatterns.java
-static String length(int pages) {
-    return switch (pages) {
-        case 0 -> "no pages";
-        case int p when p < 100 -> "short (" + p + " pages)";
-        case int p -> "medium or long (" + p + " pages)";
-    };
-}
-```
-
-```kotlin
-// Kotlin has always allowed conditions on any subject
-fun length(pages: Int): String = when {
-    pages == 0 -> "no pages"
-    pages < 100 -> "short ($pages pages)"
-    else -> "medium or long ($pages pages)"
-}
-```
-
-Without the preview flags, JDK 25 stops with `primitive patterns are a preview feature and are disabled by default`. Treat the syntax as likely to change until it is final.
-
-The second feature is better error messages. JDK 27's javac lists what a non-exhaustive switch is missing, under a `missing patterns:` line, in the form `Rect _` for a type and `Pair(Red _,Green _)` for a nested record pattern. That one change makes nested exhaustiveness errors much easier to read: on JDK 21 the same `Pair` switch only says it doesn't cover all possible input values, and you work out the missing combination yourself.
-
-One habit to avoid: don't write `case _ when ...`. JDK 25's javac accepts it, but the language specification doesn't allow it, and a fix in JDK 28 development (JDK-8385488) makes javac reject it. Write `default` or a real type pattern instead."""
+  "minutes": 6,
+  "body": "How does the JVM find the case? `javap` shows one call for the full switch of `PatternBasics`: `invokedynamic`, with the name `typeSwitch`. It gives the number of the first case that fits. The Kotlin `when` has the same call, if the target is JDK 21.\n\nJDK 22 added a pattern with no name. `_` takes a component that you do not need, as in `case Borrow(var member, _)`. Two types can then share one case: `case Return _, Renew _ ->`. Run `java preview/UnnamedPatterns.java` from `labs/modernjava` to see it. With JDK 21, the same file gives an error. There, `case Return r, Renew n ->` gives `illegal fall-through from a pattern`.\n\nPatterns for numbers, such as `case int p when p < 100`, are a preview in JDK 25. So they are off, and they can still change. Run `java --enable-preview --source 25 preview/PrimitivePatterns.java` in the same folder. Without the option, `javac` says `primitive patterns are a preview feature and are disabled by default`."
  },
  "sources": [
-  {"title": "JEP 441: Pattern Matching for switch", "url": "https://openjdk.org/jeps/441"},
-  {"title": "JEP 440: Record Patterns", "url": "https://openjdk.org/jeps/440"},
+  {"title": "Pattern matching with switch (Java SE 25 language guide)", "url": "https://docs.oracle.com/en/java/javase/25/language/pattern-matching-switch.html"},
   {"title": "MatchException (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/MatchException.html"},
-  {"title": "Conditions and loops: when and guard conditions (Kotlin docs)", "url": "https://kotlinlang.org/docs/control-flow.html"},
-  {"title": "Preparing for Change: Safe Switching over Sealed APIs (OpenJDK Amber, 2026)", "url": "https://github.com/openjdk/amber-docs/blob/master/site/guides/exhaustiveness-guide.md"}
+  {"title": "Destructuring declarations (Kotlin documentation)", "url": "https://kotlinlang.org/docs/destructuring-declarations.html"},
+  {"title": "Conditions and loops: guard conditions (Kotlin documentation)", "url": "https://kotlinlang.org/docs/control-flow.html"},
+  {"title": "Preparing for Change: Safe Switching over Sealed APIs (Bimpoudis, Buckley, Goetz, 2026)", "url": "https://github.com/openjdk/amber-docs/blob/master/site/guides/exhaustiveness-guide.md"}
  ]
 }
-out = ROOT / "content/lessons/dop-03.json"
-out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
-print(out)
+save(L, 4.8)

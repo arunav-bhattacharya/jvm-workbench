@@ -1,503 +1,463 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
-lab = "labs/modernjava/src"
-P = "java/workbench/modernjava/l02"
-D = "java/workbench/modernjava/l02/demo"
-K = "kotlin/workbench/modernjava/l02/demo"
+"""Lesson dop-02, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/dop-02.py
+
+Each output and each compiler message in this lesson comes from a run or a compile on the test Mac (Apple M2 Max,
+12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, Gradle with --offline). The runs, the sources and the choice of
+each figure are in brief/retrofit/dop-02.md.
+"""
+import json, pathlib, re, sys, textwrap
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, compare, figure, flow, iso
+
+UNIT = "l02"
+SRC = "labs/modernjava/src"
+J, K = f"{SRC}/demo/java/workbench/modernjava/{UNIT}/demo", f"{SRC}/demo/kotlin/workbench/modernjava/{UNIT}/demo"
+MACHINE = "the test Mac (Apple M2 Max, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21)"
 read = lambda p: (ROOT / p).read_text()
-DEMO = "./gradlew :modernjava:demo -Pmain=workbench.modernjava.l02.demo."
-
-
+run = lambda cls: f"./gradlew -q :modernjava:demo -Pmain=workbench.modernjava.{UNIT}.demo.{cls} --offline"
 def demo(name):
-    return {"lang": "java", "title": f"{name}.java", "src": read(f"{lab}/demo/{D}/{name}.java"),
-            "run": DEMO + name, "file": f"{lab}/demo/{D}/{name}.java",
-            "alt": {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{K}/{name}.kt"),
-                    "run": DEMO + name + "Kt", "file": f"{lab}/demo/{K}/{name}.kt"}}
-
-
+    """A Java demo Foo.java and its Kotlin twin Foo.kt (class FooKt), read from the lab files."""
+    j = {"lang": "java", "title": f"{name}.java", "src": read(f"{J}/{name}.java"), "run": run(name), "file": f"{J}/{name}.java"}
+    j["alt"] = {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{K}/{name}.kt"), "run": run(name + "Kt"), "file": f"{K}/{name}.kt"}
+    return j
+def cut(path, first, last, skip=0):
+    """The lines of a demo from the line that contains `first` to the next line that contains `last`, with no indent."""
+    rows = read(path).splitlines()
+    a = [i for i, r in enumerate(rows) if first in r][skip]
+    b = next(i for i, r in enumerate(rows) if i >= a and last in r)
+    return textwrap.dedent("\n".join(rows[a:b + 1]))
+def jv(name, first, last, skip=0): return cut(f"{J}/{name}.java", first, last, skip)
+def kt(name, first, last, skip=0): return cut(f"{K}/{name}.kt", first, last, skip)
 def pair(java, kotlin):
     """A Java fence and its Kotlin twin, side by side, as the validator expects."""
     return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+def down(s, x, y1, y2, stop=False):
+    """An arrow down from y1 to y2. With stop, the line ends at a wall, and does not arrive."""
+    if stop:
+        s.line(x, y1, x, y2 - 6); s.line(x - 24, y2 - 6, x + 24, y2 - 6)
+    else:
+        s.line(x, y1, x, y2, "ln", True)
+def save(L, video_min=0.0):
+    """Write the record, and print the time estimate: read time, boxes, task, questions, drill, video."""
+    words = sum(len(re.sub(r"```.*?```", " ", s["body"], flags=re.S).split()) for s in L["sections"])
+    m = words / 130 + sum(s["try"]["minutes"] for s in L["sections"] if "try" in s) + 3 * len(L["lab"]["steps"]) + 5 + L["drill"]["minutes"] + video_min
+    out = ROOT / f"content/lessons/{L['id']}.json"
+    out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
+    print(out, f"{words} words, estimate {m:.0f} min, record says {L['minutes']}")
 
+def tree(label, wide):
+    """The hierarchy of NonSealedDemo: three branches, and what each branch permits below it."""
+    s = Svg(700, 262, label) if wide else Svg(340, 300, label)
+    W, w, xs = (700, 190, (115, 350, 585)) if wide else (340, 102, (59, 170, 281))
+    c = "lbl" if wide else "lbl sm"
+    s.card(W / 2 - 80, 6, 160, 34, "LibraryItem", "sky")
+    for x, n, m, h in zip(xs, ("Book", "Disc", "PartnerItem"), ("final", "sealed", "non-sealed"), ("stone", "stone", "acc")):
+        s.card(x - w / 2, 88, w, 50, n, h, c, sub=m)
+    s.line(W / 2, 80, W / 2, 48, "ln-b"); s.line(xs[0], 64, xs[2], 64, "ln-b")
+    for x in (xs[0], xs[2]):
+        s.line(x, 64, x, 80, "ln-b")
+    if wide:
+        s.text(115, 206, "nothing below", "cap sm")
+        s.card(261, 186, 80, 32, "Dvd", "stone"); s.card(351, 186, 88, 32, "AudioCd", "stone")
+        s.line(301, 162, 395, 162, "ln-b"); s.line(350, 162, 350, 146, "ln-b"); s.line(301, 162, 301, 178, "ln-b"); s.line(395, 162, 395, 178, "ln-b")
+        s.card(525, 186, 120, 32, "ArchiveBox", "peach"); s.line(585, 178, 585, 146, "ln-b")
+        s.text(350, 246, "only these two", "cap sm"); s.text(585, 246, "any class, any package", "cap sm")
+    else:
+        s.text(59, 180, "nothing", "cap sm")
+        s.card(119, 164, 102, 28, "Dvd", "stone", "lbl sm"); s.card(119, 200, 102, 28, "AudioCd", "stone", "lbl sm"); s.line(170, 156, 170, 146, "ln-b")
+        s.card(230, 164, 102, 28, "ArchiveBox", "peach", "lbl sm"); s.line(281, 156, 281, 146, "ln-b")
+        s.text(170, 256, "only these", "cap sm"); s.text(281, 220, "any class", "cap sm")
+        s.text(170, 286, "one case for each branch", "cap sm")
+    return s.svg()
+def modules(label, wide):
+    """The same two packages, with no module descriptor and with one."""
+    s = Svg(700, 212, label) if wide else Svg(340, 428, label)
+    pw = 334 if wide else 320
+    for p, (head, frame, res, hue) in enumerate((("No module-info.java", "unnamed module", "error: different package", "acc"),
+                                                        ("With module-info.java", "module library", "no error", "mint"))):
+        x, y = (10 + p * 346, 0) if wide else (10, p * 216)
+        s.text(x + pw / 2, y + 16, head, "lbl")
+        s.rect(x, y + 28, pw, 132, "card" if p else "card ghost", rx=8)
+        s.text(x + pw / 2, y + 48, frame, "cap sm")
+        for q, (pk, t) in enumerate((("library.api", "LibraryItem"), ("library.book", "Book"))):
+            cx = x + 10 + q * (pw / 2 - 4)
+            w = pw / 2 - 16
+            s.rect(cx, y + 60, w, 88, "card stone", rx=6)
+            s.text(cx + w / 2, y + 80, pk, "cap sm")
+            s.card(cx + 14, y + 98, w - 28, 34, t, "lilac")
+        s.card(x + pw / 2 - 120, y + 172, 240, 34, res, hue)
+    return s.svg()
 
-FIG = (
-    '<svg viewBox="0 0 700 300" role="img" aria-label="A sealed LibraryItem with four branches: Book and Magazine are final records, '
-    'Disc is sealed with Dvd and AudioCd below it, and PartnerItem is non-sealed, so ArchiveBox and any other class may implement it">'
-    '<rect class="box-a" x="230" y="14" width="240" height="44" rx="8"/>'
-    '<text class="t t-code" x="350" y="41" text-anchor="middle">sealed LibraryItem</text>'
-    '<line class="ln" x1="350" y1="58" x2="95" y2="108" marker-end="url(#arr)"/>'
-    '<line class="ln" x1="350" y1="58" x2="265" y2="108" marker-end="url(#arr)"/>'
-    '<line class="ln" x1="350" y1="58" x2="435" y2="108" marker-end="url(#arr)"/>'
-    '<line class="ln" x1="350" y1="58" x2="605" y2="108" marker-end="url(#arr)"/>'
-    '<rect class="box" x="20" y="110" width="150" height="50" rx="8"/>'
-    '<text class="t-s t-code" x="95" y="131" text-anchor="middle">record Book</text>'
-    '<text class="t-s t-m" x="95" y="150" text-anchor="middle">final</text>'
-    '<rect class="box-a" x="190" y="110" width="150" height="50" rx="8"/>'
-    '<text class="t-s t-code" x="265" y="131" text-anchor="middle">sealed Disc</text>'
-    '<text class="t-s t-m" x="265" y="150" text-anchor="middle">closed list below</text>'
-    '<rect class="box" x="360" y="110" width="150" height="50" rx="8"/>'
-    '<text class="t-s t-code" x="435" y="131" text-anchor="middle">record Magazine</text>'
-    '<text class="t-s t-m" x="435" y="150" text-anchor="middle">final</text>'
-    '<rect class="box-b" x="530" y="110" width="150" height="50" rx="8"/>'
-    '<text class="t-s t-b" x="605" y="131" text-anchor="middle">non-sealed</text>'
-    '<text class="t-s t-code" x="605" y="150" text-anchor="middle">PartnerItem</text>'
-    '<line class="ln" x1="265" y1="160" x2="225" y2="208" marker-end="url(#arr)"/>'
-    '<line class="ln" x1="265" y1="160" x2="305" y2="208" marker-end="url(#arr)"/>'
-    '<rect class="box" x="188" y="210" width="74" height="40" rx="8"/>'
-    '<text class="t-s t-code" x="225" y="235" text-anchor="middle">Dvd</text>'
-    '<rect class="box" x="268" y="210" width="74" height="40" rx="8"/>'
-    '<text class="t-s t-code" x="305" y="235" text-anchor="middle">AudioCd</text>'
-    '<line class="ln" x1="605" y1="160" x2="555" y2="208" marker-end="url(#arr)"/>'
-    '<line class="ln-d" x1="605" y1="160" x2="650" y2="208" marker-end="url(#arr)"/>'
-    '<rect class="box" x="510" y="210" width="90" height="40" rx="8"/>'
-    '<text class="t-s t-code" x="555" y="235" text-anchor="middle">ArchiveBox</text>'
-    '<rect class="box-dim" x="608" y="210" width="84" height="40" rx="8"/>'
-    '<text class="t-s t-m" x="650" y="235" text-anchor="middle">any class</text>'
-    '<text class="t-s t-m" x="95" y="190" text-anchor="middle">no subtypes</text>'
-    '<text class="t-s t-m" x="435" y="190" text-anchor="middle">no subtypes</text>'
-    '<text class="t-s" x="265" y="282" text-anchor="middle">one case Disc covers both</text>'
-    '<text class="t-s" x="600" y="282" text-anchor="middle">one case PartnerItem covers all</text>'
-    '</svg>'
-)
+# ------------------------------------------------------------------ part 1 (the video is at this index)
+S0 = """Write `sealed` and a list of names, and no other class can extend your type directly. The compiler then knows the full list.
 
-OPENING = """Back at the library desk, the request form has a line near the top: Item type, with four boxes to tick. Book, Disc, Magazine, From another library. Because the form lists every possible answer, the clerk's instruction sheet can have one line per box, and the clerk knows the sheet is complete. Now picture a form where the item type is a blank line instead. Someone writes "board game". The sheet has no line for it, and nobody notices until a board game turns up at the counter.
+A member of a library can ask for three things: borrow a book, renew a loan, or return it. With an ordinary interface, each class in each package can add a fourth one. It compiles. Your `if` and `else` chain does not know the new class, so the last `else` gets it.
 
-An ordinary Java interface is that blank line: any class, anywhere, can implement it. So code that handles "each kind of item" can never know it handled them all. The trap is easy to fall into, because the code compiles, the tests pass with today's four kinds, and the fifth kind arrives months later.
+A sealed type names its permitted subtypes:
 
-Last lesson, a record fixed which boxes one form has. In this lesson, we'll fix which kinds of form exist: seal a type, choose how each branch ends, see where the subtypes may live, and let the compiler find every switch when the list grows. Before we start, make a guess, and keep it in mind."""
+""" + pair(jv("SealedBasics", "sealed interface Request", "record Return()"), kt("SealedBasics", "sealed interface Request", "data object Return") + "\n}") + """
 
-# ---------------------------------------------------------------- section 0
-J_REQ = """public sealed interface Request permits Borrow, Renew, Return {}
-
-public record Borrow(String isbn, int days) implements Request {}
-public record Renew(int extraDays) implements Request {}
-public record Return() implements Request {}"""
-K_REQ = """sealed interface Request {
-    data class Borrow(val isbn: String, val days: Int) : Request
-    data class Renew(val extraDays: Int) : Request
-    data object Return : Request
-}"""
-
-S0 = """Start with the requests a member can make at the desk: borrow a book, renew a loan, return it. Written as an ordinary interface, `Request` has three implementations today. Any class in any package can add a fourth, say a `Donate` next week, and it compiles. Every `if`/`else` chain that handles requests skips the newcomer without a word and lands in its final `else`.
-
-Before JDK 17, the only fix was a trick: an abstract class with a package-private constructor, so that only classes in its own package can extend it. That closes the list, but the compiler still doesn't know what's on it, so it can't check a switch against it.
-
-A **sealed type** is a class or interface that names its permitted subtypes, the only classes allowed to extend it directly. Add `sealed` and a `permits` clause, and the list becomes part of the type:
-
-""" + pair(J_REQ, K_REQ) + """
-
-In the paperwork picture, a sealed type is a form with a fixed set of boxes to tick. The boxes are printed on the form, so the clerk knows every possible answer.
-
-Sealed classes and interfaces have been a standard feature since JDK 17 (JEP 409, the JDK Enhancement Proposal that added them). javac, the Java compiler, checks the list from both sides. Uncomment `Donate` in the `SealedBasics` demo without adding it to the list, and javac stops:
+What occurs with a class that is not in the list? The demo has the class `Donate` behind two slashes. Without the slashes, `javac` stopped:
 
 ```text
-error: class is not allowed to extend sealed class: Request (as it is not listed in its 'permits' clause)
+error: class is not allowed to extend sealed class: Request
+(as it is not listed in its 'permits' clause)
 ```
 
-javac also writes the list into the class file, as a `PermittedSubclasses` attribute, a small table the JVM (the program that runs Java code) reads when it loads a class. So the JVM checks it too: a class compiled against an older, unsealed `Request` fails to load with `IncompatibleClassChangeError` next to the sealed one. Nobody gets to scribble a fifth box in the margin.
+Java has two more rules:
 
-You can leave `permits` out when every subtype is declared in the same source file. javac then takes the subtypes it finds there. Reflection, the API a program uses to look at its own classes, shows the result: `Request.class.isSealed()` is true, and `getPermittedSubclasses()` returns the three records.
+- If all subtypes are in the same file, you can leave `permits` out. `javac` then found `Donate` by itself.
+- The list is about direct subtypes only. `Renew.class.isSealed()` gave `false`.
 
-Kotlin has no `permits` clause. Its rule is location: any class in the same package and the same module may extend a sealed type. So `class Donate : Request` in that package compiles, and the list grows by itself. The same line in another package fails with `a class can only extend a sealed class or interface declared in the same package`. With the JDK 21 target these labs use, kotlinc 2.4, the Kotlin compiler, writes the same `PermittedSubclasses` attribute as javac. Java code therefore sees a Kotlin sealed interface as sealed: a Java switch over it needs no `default`, and javac rejects a Java class that tries to implement it.
+Kotlin has no `permits`. Its list is all direct subtypes in the same package and the same module. So `class Donate : Request` compiled there, and the list had four names. In a different package, it did not compile.
 
-Sealing restricts direct subtypes only. `Renew.class.isSealed()` is false. What may sit below each permitted subtype is the next question."""
+The list is also in the class file, so the JVM checks it too. The last part of this page, "Go deeper", has that experiment.
 
-# ---------------------------------------------------------------- section 1
-J_TREE = """public sealed interface LibraryItem permits Book, Disc, Magazine, PartnerItem {}
-public record Book(String isbn, String title) implements LibraryItem {}            // final
-public sealed interface Disc extends LibraryItem permits Dvd, AudioCd {}          // closed below
-public record Magazine(String title, int issue) implements LibraryItem {}         // final
-public non-sealed interface PartnerItem extends LibraryItem {                     // open below
-    String partnerId();
-}"""
-K_TREE = """sealed interface LibraryItem {
-    data class Book(val isbn: String, val title: String) : LibraryItem            // final by default
-    sealed interface Disc : LibraryItem                                            // closed below
-    data class Magazine(val title: String, val issue: Int) : LibraryItem
-    interface PartnerItem : LibraryItem { val partnerId: String }                  // open below
-}"""
+Sealed types came with JDK 17. These results are from """ + MACHINE + """.
 
-S1 = """Every permitted subtype of a sealed type must say how its own branch ends, with exactly one of three modifiers. A class that says nothing stops javac with `sealed, non-sealed or final modifiers expected`. An interface can't be final, so for one the message is `sealed or non-sealed modifiers expected`.
+Next action: run the box below, and try to add `Donate`."""
+def gate(s, x, y, sealed):
+    """Four classes that want to come below one interface."""
+    s.card(x, y, 320, 48, "Request", "sky",
+           sub="permits Borrow, Renew, Return" if sealed else "no list")
+    for q, name in enumerate(("Borrow", "Renew", "Return", "Donate")):
+        xx, out = x + q * 82, sealed and q == 3
+        if out:
+            s.line(xx + 37, y + 106, xx + 37, y + 78); s.line(xx + 9, y + 78, xx + 65, y + 78)
+        else:
+            s.line(xx + 37, y + 106, xx + 37, y + 54, "ln", True)
+        s.card(xx, y + 112, 74, 34, name, "acc" if out else "peach" if q == 3 else "stone", "lbl sm")
+L0 = ("Four classes, Borrow, Renew, Return and Donate, with an arrow up to one interface. With an ordinary interface, all four arrows arrive. With a sealed interface that permits three names, the arrow of Donate stops at a wall.")
+P0 = ("Ordinary interface", lambda s, x, y: gate(s, x, y, False)), ("Sealed interface", lambda s, x, y: gate(s, x, y, True))
+FIG0 = figure("A sealed interface refuses the class that is not in its list",
+              "Four classes want to extend the same type. An arrow that arrives is a class that compiles.",
+              compare(L0, 148, *P0, True), compare(L0, 148, *P0, False),
+              "From `SealedBasics`, with and without the slashes before `Donate`.")
 
-`final` ends the branch. Records and enums are final already, so a record needs no modifier, which is one reason sealed interfaces and records fit together so well. `sealed` continues the closed list one level down, with its own `permits`. `non-sealed` reopens the branch on purpose: anyone may extend it, in any package.
+# ------------------------------------------------------------------ part 2
+S1 = """Choose one of three words for each permitted subtype: `final`, `sealed` or `non-sealed`. Java does not compile without the choice.
 
-The library's own list uses all three. Books and magazines are records. Discs are a sealed branch with exactly two kinds, DVDs and audio CDs. And some items are lent to us by partner libraries, which describe them in their own code:
+Why must you choose? The list stops at the direct subtypes. So each subtype must say what can come below it:
 
-""" + pair(J_TREE, K_TREE) + """
+- `final`: nothing. A record is final already, so it needs no word.
+- `sealed`: only the types in a new list.
+- `non-sealed`: each class, in each package.
 
-On the form, `non-sealed` is the box marked "From another library: ______", with a blank line after it. The clerk can't list every partner's items, but one instruction covers them all: send it back to the library named on the line.
+A library lends books and discs. It also lends items of partner libraries, and the partners write their own classes for them:
 
-`non-sealed` sounds as if it defeats the point. It doesn't, because the compiler still knows the shape of the tree. A switch covers the open branch with one `case PartnerItem p`, and that case matches every partner's class, including ones a partner writes next year. Your switch stays complete, and the partners stay free. Kotlin has no `non-sealed` keyword: a plain interface, or an `open class`, under a sealed parent plays the same role.
+""" + pair(jv("NonSealedDemo", "sealed interface LibraryItem", "String partnerId();") + "\n}", kt("NonSealedDemo", "sealed interface LibraryItem", "val partnerId: String") + "\n    }\n}") + """
 
-So "sealed means final" is wrong: a sealed type has subtypes by definition, and a `non-sealed` branch can have any number. The trap that catches people in code review is a third one. A sealed class that isn't abstract is itself a possible value. The `NonSealedDemo` has a sealed class `Extension`, the rule for how many days a renewal adds, with two final subclasses, `FixedDays` and `SameAgain`. Delete `abstract`, and `new Extension()` becomes legal. The switch with one case per subclass then fails with `the switch expression does not cover all possible input values`, because a plain `Extension` matches neither case. Make the parent abstract, or make it an interface. Kotlin avoids the trap entirely: its docs say a sealed class is always abstract.
+With no word on `PartnerItem`, `javac` said `sealed or non-sealed modifiers expected`. An interface cannot be final, so the message for a class has one more word. Kotlin has no `non-sealed`. A plain interface below a sealed one does the same.
 
-**Every branch of a sealed tree ends in final, sealed or non-sealed. Choose each one on purpose.**
+Does one open branch make the full list useless? No. Look at the switch:
 
-We know how each branch ends. The next question is where the branches may be written down."""
+""" + pair(jv("NonSealedDemo", "static String describe", "case PartnerItem p") + "\n    };\n}", kt("NonSealedDemo", "fun describe", "is LibraryItem.PartnerItem ->") + "\n}") + """
 
-# ---------------------------------------------------------------- section 2
-S2 = """Sealing ties a hierarchy to one place, and Java and Kotlin draw the boundary slightly differently.
+It has three cases and no `default`. `case PartnerItem p` gets each partner class, also one that comes next year. The demo gave an `ArchiveBox`, which is not in the hierarchy file of the library, and the line was `partner city-archive`. In the same way, `case Disc d` gets the DVDs and the audio CDs.
 
-In Java, the permitted subtypes must be in the same module as the sealed type. A module here is a named group of packages, described by a `module-info.java` file. If your code isn't in a named module, the subtypes must be in the same package. Split the sealed interface and its record across two packages, `library.api` and `library.book`, and javac refuses:
+So use `non-sealed` where other people must add types, and only there.
+
+Next action: run the box below, and remove the word `non-sealed`."""
+L1 = ("A tree. LibraryItem has three branches. Book is final, with nothing below it. Disc is sealed, with only Dvd and AudioCd below it. PartnerItem is non-sealed, and any class can come below it, for example ArchiveBox.")
+FIG1 = figure("Each branch says what can come below it, and only one is open",
+              "The hierarchy of `NonSealedDemo`. A dotted line goes from a subtype to its parent.",
+              tree(L1, True), tree(L1, False),
+              "From `NonSealedDemo`. The switch has three cases, one for each branch.")
+
+# ------------------------------------------------------------------ part 3
+S2 = """Make the parent of a sealed hierarchy an interface or an abstract class. If you can make an object of the parent, its subtypes do not cover it.
+
+The library has a rule for a renewal: how many days does it add? `FixedDays` adds a number, and `SameAgain` adds the length of the loan. The parent is a sealed class. A person forgot the word `abstract`:
+
+""" + pair(jv("ConcreteParent", "sealed static class Extension", "static final class SameAgain"), kt("ConcreteParent", "sealed class Extension", "object SameAgain") + "\n}") + """
+
+Are two cases sufficient? With only `FixedDays` and `SameAgain` in the switch, `javac` gave this error:
 
 ```text
-error: class LibraryItem in unnamed module cannot extend a sealed class in a different package
-public sealed interface LibraryItem permits library.book.Book {}
+error: the switch expression does not cover all possible input values
 ```
 
-The wording is clumsy, since it names the sealed interface as the class doing the extending, but the rule is clear. Add a `module-info.java` that puts both packages in one module, and the same files compile.
-
-Kotlin's rule is the same package and the same module, whether or not you use Java modules. So for most code the two languages agree: keep a sealed hierarchy in one package. That's rarely a burden. The subtypes are usually small records or data classes that read best next to each other, often nested inside the sealed type itself, which also lets Java infer `permits`.
-
-The rule makes sense once you see what sealing promises. The author of a sealed type says "this is the complete list", and the compiler can only hold everyone to that if the whole list is compiled and shipped together. In the picture, the form and all its boxes come from one print shop. A box printed somewhere else could be reprinted on its own schedule, and every instruction sheet checked against the old form would quietly go stale.
-
-**A sealed list must be compiled together. Keep it in one package.**
-
-With the list closed and kept in one place, the compiler can finally put it to work."""
-
-ASIDE2 = {
-    "title": "Is my program in a module?",
-    "body": "Probably not. A named module exists only when there's a `module-info.java` at the root of the source tree. Most applications, including most web services, run from the class path, a plain list of jar files and folders, and everything on it belongs to one unnamed module. So the package rule is the one you'll usually meet. Libraries that ship as modules may split a sealed hierarchy across their own packages."
-}
-
-# ---------------------------------------------------------------- section 3
-J_SW = """static boolean canLendToday(CopyStatus s) {
-    return switch (s) {                              // no default
-        case OnShelf shelf -> true;
-        case OnLoan loan -> false;
-        case OnHold hold -> false;
-        case Missing missing -> false;
-    };
-}"""
-K_SW = """fun canLendToday(s: CopyStatus): Boolean = when (s) {   // no else
-    is CopyStatus.OnShelf -> true
-    is CopyStatus.OnLoan -> false
-    is CopyStatus.OnHold -> false
-    is CopyStatus.Missing -> false
-}"""
-
-S3 = """Sealing pays off in a `switch`. Over a sealed type, javac knows every possible subtype, so a switch with one case per subtype is **exhaustive**: its cases cover every possible value, and it needs no `default`. javac checks that the cases really do cover every subtype. The `StatusSwitches` demo has three switches over `CopyStatus`, where one copy of a book is right now: on the shelf, on loan, on hold for a member, or missing. Here is one of them:
-
-""" + pair(J_SW, K_SW) + """
-
-Now the library starts sending damaged books away to be repaired, and someone adds `InRepair` to `CopyStatus`. Every switch over `CopyStatus` without a `default` stops compiling. On JDK 21 to 26 the error is the bare one, pointing at the `switch`:
+The message is correct. `new Extension()` is legal, and this object is not a `FixedDays` and not a `SameAgain`. The demo has a third case for it:
 
 ```text
+FixedDays(7):     7 days
+SameAgain():      21 days
+new Extension():  no rule
+```
+
+You can repair this in two ways. With the third case, the switch compiles, and the program has a value with no meaning. With `abstract`, the third value cannot exist. Then `new Extension()` gave `Extension is abstract; cannot be instantiated`, and two cases are sufficient. Use the second way.
+
+Kotlin does not have this problem. Its documentation says that a sealed class is always an abstract class. So `Extension()` did not compile, and the `when` needs two branches.
+
+An interface is the safest parent, because no object can have only that type. The other parts of this lesson use interfaces.
+
+Next action: run the box below, and then remove the third case."""
+def values(s, x, y, abstract):
+    """The possible values of the parent at the top, and the two cases of the switch below them."""
+    s.rect(x, y, 320, 70, "card stone", rx=8)
+    s.text(x + 160, y + 19, "possible values", "cap sm")
+    for q, (name, case) in enumerate((("FixedDays", "a case"), ("SameAgain", "a case"), ("Extension", "no case"))):
+        xx = x + 10 + q * 102
+        if q == 2 and abstract:
+            s.rect(xx, y + 28, 96, 32, "card ghost")
+            continue
+        s.card(xx, y + 28, 96, 32, name, "acc" if q == 2 else "lilac", "lbl sm")
+        down(s, xx + 48, y + 76, y + 100, stop=q == 2)
+        if q < 2:
+            s.card(xx, y + 106, 96, 32, case, "sky", "lbl sm")
+        else:
+            s.text(xx + 48, y + 126, case, "cap sm")
+    s.text(x + 160, y + 162, "two cases: compiles" if abstract else "two cases: an error", "lbl")
+L2 = ("The possible values of the parent, and a switch with two cases. Without abstract, there are three values: FixedDays, SameAgain and Extension itself. The first two go to a case, and Extension has no case, so the switch gives an error. "
+      "With abstract, the place of Extension is empty, each value has a case, and the switch compiles.")
+P2 = ("sealed class", lambda s, x, y: values(s, x, y, False)), ("sealed abstract class", lambda s, x, y: values(s, x, y, True))
+FIG2 = figure("Without `abstract`, the parent itself is a third value",
+              "The possible values of `Extension`, and a switch with two cases.",
+              compare(L2, 168, *P2, True), compare(L2, 168, *P2, False),
+              "From `ConcreteParent` and the two changes of the box.")
+
+# ------------------------------------------------------------------ part 4
+S3 = """Keep a sealed type and its subtypes in one package. That works in Java and in Kotlin, with modules and without them.
+
+The rule of Java is about modules. A module is a group of packages with a file `module-info.java` at its root. In a named module, the subtypes can be in different packages of the same module. Most programs do not have this file. Then all the code is in the unnamed module, and the rule is stricter: the same package.
+
+The folder `javac/sealed-packages` has a small example. `LibraryItem` is in the package `library.api`, and the record `Book` is in `library.book`:
+
+""" + "```java solo\n" + "package library.api;\n\npublic sealed interface LibraryItem permits library.book.Book {}\n```" + """
+
+`javac` refused the two files:
+
+```text
+error: class LibraryItem in unnamed module cannot extend
+a sealed class in a different package
+```
+
+The message names `LibraryItem`, but the problem is the place of `Book`. Then `javac` got one more file, `module-info.java`, which puts the two packages into the module `library`. The same two files compiled.
+
+The rule of Kotlin is the same package and the same module, also if you use Java modules. So `class Bad : a.Status` in the package `b` gave `a class can only extend a sealed class or interface declared in the same package`.
+
+Why is there such a rule? The word `sealed` promises a full list. The compiler can keep the promise only if it sees the full list at one time. A subtype in a different project has its own releases, so the list can be old when you read it.
+
+In practice, the rule costs nothing. The subtypes are usually small records, and they can be inside the sealed interface itself.
+
+Next action: run the two commands of the box below."""
+L3 = ("Two panels with the same two packages, library.api with LibraryItem and library.book with Book. Without module-info.java, both are in the unnamed module, and javac gives an error: different package. "
+      "With module-info.java, both are in the module library, and javac gives no error.")
+FIG3 = figure("Two packages are too far apart, until one module holds them",
+              "The same two files, compiled without and with `module-info.java`.",
+              modules(L3, True), modules(L3, False),
+              "From `javac/sealed-packages`. With the two types in one package, the first command also compiles.")
+
+# ------------------------------------------------------------------ part 5
+S4 = """Write one case for each subtype, and leave `default` out. Then a new subtype gives you a list of the code to change.
+
+A switch is exhaustive when its cases cover each possible value. For a sealed type, the compiler can check this. The demo has three functions about one copy of a book. Here is one of them:
+
+""" + pair(jv("StatusSwitches", "static boolean canLendToday", "case Missing missing -> false") + "\n    };\n}", kt("StatusSwitches", "fun canLendToday", "is CopyStatus.Missing -> false") + "\n}") + """
+
+Now the library sends damaged books to repair, and you add `InRepair` to `CopyStatus`. What does the compiler say?
+
+```text
+StatusSwitches.java:21: error: the switch expression does not cover all possible input values
 StatusSwitches.java:30: error: the switch expression does not cover all possible input values
-        return switch (s) {
-               ^
 ```
 
-JDK 27's javac adds the cases you're missing, under a `missing patterns:` line, here `InRepair _`. kotlinc has always been specific: `'when' expression must be exhaustive. Add the 'is InRepair' branch or an 'else' branch.` Either way, the build hands you a to-do list: every switch that has to learn about repairs.
+These are two of the three functions. `kotlinc` found the same two, and it named the branch: `Add the 'is InRepair' branch or an 'else' branch.` The error of `javac` 25 has no name in it. JDK 27 adds the lines "missing patterns:" to the message. Not measured on the test Mac. Source: the message file of `javac` 27.
 
-The third switch isn't on that list. `reminderDays` ends with `default -> 0`, which means "and anything else", and the compiler takes it at its word. `InRepair` drops into the default without a sound and gets 0 reminder days, though the repair has a due date too. A `default` on your own sealed type throws away the one check sealing gives you. The OpenJDK team's 2026 guide to switching over sealed types has a section called "By default, avoid `default`", because a default "sweeps errors, both present and future, under the rug".
+Where is the third function? `reminderDays` ends with `default -> 0`, so it compiled. After the repair of the other two, a copy in repair got `reminder in 0 days`. But the repair has an end date too. The `default` gave an answer, and nobody chose it.
 
-**A default on a list that grows hides the next item. Leave it out.**
+A guide from the OpenJDK team has a section with the title "By default, avoid `default`". Use `default` only if "all other values" is one real answer. For example, a state machine refuses most events in each state.
 
-Keep `default` for switches where "everything else" really is one answer, such as the illegal (state, event) pairs of a state machine in *State and Chain of Responsibility*. The same guide asks authors to say in the Javadoc why a type is sealed. Maybe it models a closed set, like the statuses of a copy. Or maybe the author only wants to control who implements it. Say which, and whether you expect to add subtypes, so the people switching over it know what's coming.
+The check is about the time of the compilation. A program that you do not compile again can meet a new subtype. The lesson on pattern matching shows what occurs then.
 
-Exhaustive has one limit, and it's about time. javac checks a switch against the list it can see when it compiles. A program compiled against the old list can still meet an `InRepair` from a newer library at run time, and lesson 3 of this track shows what happens then. Sealing also fits only lists you own: a plug-in point that other people extend should stay open."""
+Next action: run the box below, and add `InRepair`."""
+def build(s, x, y, silent):
+    """The way of a new subtype from the build to the desk. The stop in the middle is your decision."""
+    s.card(x, y, 320, 48, "Build", "stone" if silent else "mint", sub="no message" if silent else "an error at the switch")
+    if silent:
+        s.rect(x, y + 80, 190, 48, "card ghost"); s.text(x + 95, y + 109, "nobody asks you", "cap sm")
+        s.line(x + 255, y + 54, x + 255, y + 154, "ln", True)
+    else:
+        s.line(x + 95, y + 54, x + 95, y + 74, "ln", True); s.card(x, y + 80, 190, 48, "You", "sky", sub="write the new case")
+        s.line(x + 95, y + 134, x + 95, y + 154, "ln", True)
+    s.card(x, y + 160, 320, 48, "A copy in repair", "acc" if silent else "mint", sub="reminder in 0 days" if silent else "gets your answer")
+L4 = ("The way from the build to a copy in repair, two times. With no default, the build gives an error, you write the new case, and the copy gets your answer. With default, the build gives no message, the arrow goes past you, and the copy gets a reminder in 0 days.")
+P4 = ("No default", lambda s, x, y: build(s, x, y, False)), ("default -> 0", lambda s, x, y: build(s, x, y, True))
+FIG4 = figure("With a `default`, the new subtype goes past you to the desk",
+              "What occurs after `InRepair` comes into the list.",
+              compare(L4, 210, *P4, True), compare(L4, 210, *P4, False),
+              "From `StatusSwitches`: `label` and `canLendToday` have no `default`, and `reminderDays` has one.")
 
+# ------------------------------------------------------------------ the record
+TERM = ("cd modernjava/javac/sealed-packages\n\n# 1. no module descriptor: two packages are not permitted\n"
+        "javac -d ../../build/sealed-packages library/api/LibraryItem.java library/book/Book.java\n\n"
+        "# 2. one named module: two packages are permitted\n"
+        "javac -d ../../build/sealed-packages module-info.java library/api/LibraryItem.java library/book/Book.java")
 L = {
- "id": "dop-02",
+ "id": "dop-02", "format": 2,
  "title": "Sealed types: hierarchies the compiler can check",
- "minutes": 35,
- "goal": "By the end you can declare a sealed hierarchy with the right modifier on every subtype, say where its subtypes may live, and use it so that adding a subtype turns every switch you forgot into a compile error.",
- "opening": OPENING,
+ "minutes": 65,
+ "goal": "By the end, you can write a sealed hierarchy with the correct word on each branch. When you add a subtype, the compiler then shows you each switch that you must change.",
+ "before": [{"id": "dop-01", "idea": "A record is a final class with its data in the header."},
+            {"id": "pat-09", "idea": "A state machine can have one type for each state, and a switch over the states."}],
  "warmup": {
-  "q": "`sealed class Extension permits FixedDays, SameAgain {}` is not abstract, and `FixedDays` and `SameAgain` are its final subclasses. A switch expression over an `Extension` has `case FixedDays f` and `case SameAgain s` and no `default`. Does it compile?",
-  "options": ["Yes: the permits list is complete, so the switch is exhaustive",
-              "No: `new Extension()` is also a possible value, so the switch misses a case",
-              "No: only interfaces can be sealed",
-              "Yes, but a plain `Extension` throws MatchException at run time"],
+  "q": "`sealed class Extension permits FixedDays, SameAgain {}` is not abstract. A switch over an `Extension` has `case FixedDays f` and `case SameAgain s`, and no `default`. What does `javac` say?",
+  "options": ["Nothing: the list is complete", "An error: the cases do not cover all values", "An error: only an interface can be sealed", "Nothing, and the switch fails later"],
   "answer": 1,
-  "why": "A sealed class that isn't abstract can be instantiated itself, so an `Extension` that is neither `FixedDays` nor `SameAgain` can exist, and javac reports `the switch expression does not cover all possible input values`. Make `Extension` abstract, or an interface, and the two cases cover it. Kotlin sidesteps the trap: a sealed class there is always abstract."
+  "why": "`new Extension()` is a possible value too, and no case gets it. On the test Mac, `javac` gave `the switch expression does not cover all possible input values`."
  },
  "sections": [
-  {
-   "h": "A sealed type closes the list of direct subtypes",
-   "body": S0,
-   "try": {
-    "title": "Break the list on purpose",
-    "minutes": 4,
-    "steps": [
-     "Run `SealedBasics` (or `SealedBasicsKt`) with the command below.",
-     "In the Java demo, uncomment `static final class Donate implements Request {}` and run again. Read the error.",
-     "Add `Donate` to the `permits` clause and delete `final` from it. Run again. Then put `final` back.",
-     "Now delete the whole `permits ...` clause and run. What does `getPermittedSubclasses()` print?",
-     "In the Kotlin twin, uncomment `class Donate : Request`. Does it compile? Why is that different from Java?"
-    ],
+  {"h": "A sealed type closes the list of its subtypes", "body": S0, "figure": FIG0,
+   "refs": [{"title": "Sealed classes and interfaces (Kotlin documentation)", "url": "https://kotlinlang.org/docs/sealed-classes.html", "kind": "docs"}],
+   "try": {"title": "Add a class that is not in the list", "minutes": 5,
+    "steps": ["Run the command of the box from the `labs` folder. Find the three names in the list.",
+              "Remove the slashes before `static final class Donate`. Run, and read the error.",
+              "Delete `permits Borrow, Renew, Return`, and run again. Count the names. Then undo the two changes.",
+              "In `SealedBasics.kt`, remove the slashes before `class Donate`. Say first if it compiles. Then run, and undo the change."],
     "code": demo("SealedBasics"),
-    "expect": "The first run prints `Request.isSealed(): true`, the three records marked `(final)`, and `Renew.isSealed(): false`. The unlisted class fails with `class is not allowed to extend sealed class: Request (as it is not listed in its 'permits' clause)`. Listed but without a modifier, it fails with `sealed, non-sealed or final modifiers expected`. With no `permits` clause, javac infers all four from the file and prints `Donate (final)` too. In Kotlin, `class Donate : Request` compiles: the list is whatever sits in the same package and module."
-   },
-   "refs": [
-    {"title": "JEP 409: Sealed Classes", "url": "https://openjdk.org/jeps/409", "kind": "read"}
-   ]
-  },
-  {
-   "h": "final, sealed or non-sealed: every branch has to choose",
-   "body": S1,
-   "figure": {"svg": FIG, "caption": "Each permitted subtype ends its branch: final has no subtypes, sealed keeps a closed list, non-sealed lets anyone in. A switch still needs only one case per branch."},
-   "try": {
-    "title": "Reopen one branch, close the trap",
-    "minutes": 4,
-    "steps": [
-     "Run `NonSealedDemo`. `ArchiveBox` is a partner library's code: which modifier lets it exist?",
-     "Delete `non-sealed` from `PartnerItem`, leaving a plain `interface`, and run. Read the error, then put it back.",
-     "Delete `abstract` from `sealed abstract static class Extension` and run again."
-    ],
+    "expect": "The demo prints three names with `(final)`. The class that is not in the list gives `class is not allowed to extend sealed class: Request`. With no `permits`, the list has four names, and `Donate` is one of them. Kotlin compiles `Donate` with no other change."}},
+  {"h": "Each branch is final, sealed or non-sealed", "body": S1, "figure": FIG1,
+   "try": {"title": "Close the open branch", "minutes": 4,
+    "steps": ["Read `NonSealedDemo.java`. Find the class of a partner library, and say which word permits it.",
+              "Run the command of the box, and compare.",
+              "Remove the word `non-sealed` from `PartnerItem`. Run, and read the error. Then undo the change.",
+              "Run the Kotlin twin. Find the line that does the work of `non-sealed`."],
     "code": demo("NonSealedDemo"),
-    "expect": "The demo prints `book Dune`, `disc Dvd[title=Paddington]`, `partner city-archive`, `PartnerItem.isSealed(): false` and `renewal: 7 and 21 extra days`. Without a modifier, javac says `sealed or non-sealed modifiers expected` (an interface can't be final, so `final` isn't offered). Without `abstract`, the `extraDays` switch fails with `the switch expression does not cover all possible input values`: a plain `Extension` is now a possible value. The Kotlin twin can't show that trap, because its sealed class is always abstract."
-   },
-   "refs": [
-    {"title": "Sealed classes and interfaces (Kotlin docs)", "url": "https://kotlinlang.org/docs/sealed-classes.html", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "Where the subtypes may live: one package, or one module",
-   "body": S2,
-   "aside": ASIDE2,
-   "try": {
-    "title": "Split a hierarchy across packages",
-    "minutes": 4,
-    "steps": [
-     "The folder `labs/modernjava/javac/sealed-packages` holds a sealed `LibraryItem` in `library.api`, a `Book` record in `library.book`, and a `module-info.java`. Gradle doesn't compile it; you run `javac` yourself.",
-     "Run the first command. Read the error and the line it points at.",
-     "Run the second command, which adds the module descriptor.",
-     "Predict, then check: move `Book.java` into `library/api/`, change its package line to `library.api`, change the permits clause to `permits Book`, and run the first command again (with `library/api/Book.java` in place of the old path)."
-    ],
-    "code": {"lang": "bash", "title": "terminal", "src": "cd labs/modernjava/javac/sealed-packages\n\n# 1. class path, unnamed module: two packages are not allowed\njavac -d ../../build/sealed-packages library/api/LibraryItem.java library/book/Book.java\n\n# 2. one named module: two packages are fine\njavac -d ../../build/sealed-packages module-info.java library/api/LibraryItem.java library/book/Book.java", "run": ""},
-    "expect": "The first command fails with `class LibraryItem in unnamed module cannot extend a sealed class in a different package`, pointing at `library.book.Book` in the permits clause. The second compiles with no output, because both packages belong to the module `library`. After the move, the first command compiles too: on the class path, one package is enough."
-   }
-  },
-  {
-   "h": "Let the compiler find every switch, and keep default out",
-   "body": S3,
-   "try": {
-    "title": "Send a copy away for repair",
-    "minutes": 5,
-    "steps": [
-     "Run `StatusSwitches` once and look at the three functions: `label`, `canLendToday` and `reminderDays`. Which one has a `default`?",
-     "Add `InRepair` to the `permits` clause and uncomment the `InRepair` record. Before you run, predict which functions javac will report.",
-     "Run it, then make it compile again by handling `InRepair` where javac asked. What does `reminderDays` return for a copy in repair now? Is that right?",
-     "Do the same in the Kotlin twin, `StatusSwitchesKt`."
-    ],
+    "expect": "The class is `ArchiveBox`, and its line is `partner city-archive`. Without the word, the error is `sealed or non-sealed modifiers expected`. In Kotlin, the line is `interface PartnerItem : LibraryItem`, with no word before it."}},
+  {"h": "A parent that is not abstract is a value too", "body": S2, "figure": FIG2,
+   "try": {"title": "Remove the third value", "minutes": 4,
+    "steps": ["Run the command of the box. Find the value with no rule.",
+              "Delete the line `case Extension plain`. Run, and read the error.",
+              "Write `abstract` before `static class Extension`. Run again, and read the new error.",
+              "Delete the last `println` in `main`, and run. Then undo all the changes."],
+    "code": demo("ConcreteParent"),
+    "expect": "The value is `new Extension()`. The first error is `the switch expression does not cover all possible input values`. The second one is `Extension is abstract; cannot be instantiated`. After step 4, the program runs with two cases and two lines."}},
+  {"h": "One package, or one module", "body": S3, "figure": FIG3,
+   "try": {"title": "Compile two packages", "minutes": 4,
+    "steps": ["Go to the folder of the box from `labs`, and run the first `javac` command. Find the line that the error points at.",
+              "Run the second command. Find the file that is new in it.",
+              "Read `module-info.java`. Say why the same two files compile now."],
+    "code": {"lang": "bash", "title": "terminal", "src": TERM, "run": ""},
+    "expect": "The first command gives `class LibraryItem in unnamed module cannot extend a sealed class in a different package`, and it points at `library.book.Book`. The second command prints nothing, so it compiled. The two packages are in the module `library` now."}},
+  {"h": "A switch with no default finds the new subtype", "body": S4, "figure": FIG4,
+   "refs": [{"title": "Safe Switching over Sealed APIs (OpenJDK Amber, 2026)", "url": "https://github.com/openjdk/amber-docs/blob/master/site/guides/exhaustiveness-guide.md", "kind": "read"}],
+   "try": {"title": "Send a copy to repair", "minutes": 5,
+    "steps": ["Run the command of the box. Find the function that has a `default`.",
+              "Add `InRepair` to the `permits` list, and remove the slashes before its record. Say which functions do not compile, and run.",
+              "Write the two cases that are missing. Add `new InRepair(5)` to the array in `main`, and run.",
+              "Read the days of the reminder. Then undo the changes, and do step 2 in `StatusSwitches.kt`."],
     "code": demo("StatusSwitches"),
-    "expect": "The first run prints four lines, from `on shelf  lend today: true   reminder in 0 days` to `missing   lend today: false  reminder in 0 days`. With `InRepair`, javac reports two errors, `the switch expression does not cover all possible input values`, one in `label` and one in `canLendToday`. On JDK 27 each also says `missing patterns:` with `InRepair _`. `reminderDays` compiles silently and returns 0 for a copy in repair, which is probably wrong (the repair has a due date too), and nothing told you. kotlinc reports the same two functions with `Add the 'is InRepair' branch or an 'else' branch.`"
-   },
-   "refs": [
-    {"title": "Preparing for Change: Safe Switching over Sealed APIs (OpenJDK Amber, 2026)", "url": "https://github.com/openjdk/amber-docs/blob/master/site/guides/exhaustiveness-guide.md", "kind": "read"}
-   ]
-  }
+    "expect": "`reminderDays` has the `default`. `javac` gives two errors, one in `label` and one in `canLendToday`. After your two cases, the line of the new copy ends with `reminder in 0 days`. The `default` gave that 0. `kotlinc` gives the same two functions, and it names `is InRepair`."}}
  ],
+ "analogy": "Picture the request form of a library. The line \"Item type\" has boxes to tick: book, disc, magazine, \"from another library\". The clerk has a sheet with one line for each box, so the sheet is complete. With an empty line in place of the boxes, a person can write \"board game\", and the sheet has no answer.\n\nThe form is the sealed type, and each box is a permitted subtype. The sheet is the switch. The box \"from another library\" has an empty line after it: that is the `non-sealed` branch.\n\nThe picture breaks when the form changes. A new box on paper does not tell the clerk anything. The compiler stops at each sheet that has no line for it.",
+ "in_your_world": "Look for a set of cases that your team controls: the state of an order, the result of a payment, the kind of a message. An `enum` is good if each case has no data of its own. A sealed type is better if the cases have different data. Do not seal a type that other teams must extend, such as a plug-in.",
+ "mistake": "The usual mistake is a `default` that throws an exception \"to be safe\". The build is green when a new subtype comes, and the exception comes at night from a real user.\n\nDelete the `default`, and write one case for each subtype. The compiler then finds the problem on your desk. If many subtypes need the same answer, name each one.",
  "compare": {
-  "title": "The copy statuses in Java and Kotlin",
-  "java": {"title": "CopyStatus.java", "src": """public sealed interface CopyStatus permits OnShelf, OnLoan, OnHold, Missing {}
-
-record OnShelf(String shelfmark) implements CopyStatus {}
-record OnLoan(String memberId, int daysLeft) implements CopyStatus {}
-record OnHold(String memberId) implements CopyStatus {}
-record Missing(int daysMissing) implements CopyStatus {}
-
-static String label(CopyStatus s) {
-    return switch (s) {                 // no default
-        case OnShelf shelf -> "on shelf";
-        case OnLoan loan -> "on loan";
-        case OnHold hold -> "on hold";
-        case Missing missing -> "missing";
-    };
-}"""},
-  "kotlin": {"title": "CopyStatus.kt", "src": """sealed interface CopyStatus {
-    data class OnShelf(val shelfmark: String) : CopyStatus
-    data class OnLoan(val memberId: String, val daysLeft: Int) : CopyStatus
-    data class OnHold(val memberId: String) : CopyStatus
-    data class Missing(val daysMissing: Int) : CopyStatus
-}
-
-fun label(s: CopyStatus): String = when (s) {   // no else
-    is CopyStatus.OnShelf -> "on shelf"
-    is CopyStatus.OnLoan -> "on loan"
-    is CopyStatus.OnHold -> "on hold"
-    is CopyStatus.Missing -> "missing"
-}"""},
-  "note": "The idea is the same and so is the bytecode: both compilers write a `PermittedSubclasses` attribute, so each language sees the other's sealed types as sealed. Three things differ. Java names the subtypes in `permits` (or infers them from one source file) and makes every subtype choose `final`, `sealed` or `non-sealed`; Kotlin's list is whatever is declared in the same package and module, and subtypes are final unless you open them. Java's location rule is the module, or the package on the class path; Kotlin's is always the package and the module. And Kotlin has `data object` for a case with no fields, where Java uses a record with no components or an enum."
+  "title": "One sealed hierarchy in Java and Kotlin",
+  "java": {"title": "NonSealedDemo.java", "src": jv("NonSealedDemo", "sealed interface LibraryItem", "String partnerId();") + "\n}\n\n" + jv("NonSealedDemo", "static String describe", "case PartnerItem p") + "\n    };\n}"},
+  "kotlin": {"title": "NonSealedDemo.kt", "src": kt("NonSealedDemo", "sealed interface LibraryItem", "val partnerId: String") + "\n    }\n}\n\n" + kt("NonSealedDemo", "fun describe", "is LibraryItem.PartnerItem ->") + "\n}"},
+  "note": "Java writes the list in `permits`, or finds it in the file. The list of Kotlin is all direct subtypes in the package and the module.\n\nJava wants a word on each branch. In Kotlin, a class is final if you write nothing, and a plain interface is open.\n\nKotlin has `data object` for a case with no data. In Java, use a record with no components.\n\nThe two languages see each other. `javac` accepted a switch over a sealed interface of Kotlin with no `default`."
  },
  "worked": {
-  "title": "Seal the events from the self-service machine",
+  "title": "Seal the events of a machine",
   "steps": [
-   {"say": "The self-service machine by the door sends the library's program an event each time someone uses it. Today there are two kinds, and a handler sorts them with an `instanceof` chain. Someone adds a third kind to the machine, `Renewed`. This compiles with no warning, and the handler starts throwing on every renewal.",
-    "code": """public interface MachineEvent {}
-
-void handle(MachineEvent e) {
-    if (e instanceof CheckedOut c) lend(c);
-    else if (e instanceof CheckedIn c) takeBack(c);
-    else throw new IllegalArgumentException("unknown event " + e);   // Renewed lands here
-}""", "lang": "java",
-    "alt_lang": "kotlin", "alt_code": """interface MachineEvent
-
-fun handle(e: MachineEvent) {
-    if (e is CheckedOut) lend(e)
-    else if (e is CheckedIn) takeBack(e)
-    else throw IllegalArgumentException("unknown event $e")        // Renewed lands here
-}"""},
-   {"say": "Seal the event type and make each event a record in the same package. Records are final, so they need no modifier.",
-    "code": """// 1. close the list
-public sealed interface MachineEvent permits CheckedOut, CheckedIn, Renewed {}
-
-public record CheckedOut(String memberId, String isbn) implements MachineEvent {}
-public record CheckedIn(String isbn) implements MachineEvent {}
-public record Renewed(String memberId, String isbn, int extraDays) implements MachineEvent {}""", "lang": "java",
-    "alt_lang": "kotlin", "alt_code": """// 1. close the list
-sealed interface MachineEvent {
-    data class CheckedOut(val memberId: String, val isbn: String) : MachineEvent
-    data class CheckedIn(val isbn: String) : MachineEvent
-    data class Renewed(val memberId: String, val isbn: String, val extraDays: Int) : MachineEvent
-}"""},
-   {"say": "Replace the chain with a switch that has no `default`. The chain could never be checked; the switch is checked on every build, and the `else throw` disappears because there is no \"else\" left.",
-    "code": """// 2. one case per event, no default
-void handle(MachineEvent e) {
-    switch (e) {
-        case CheckedOut c -> lend(c);
-        case CheckedIn c -> takeBack(c);
-        case Renewed r -> extend(r);
-    }
-}""", "lang": "java",
-    "alt_lang": "kotlin", "alt_code": """// 2. one branch per event, no else
-fun handle(e: MachineEvent) = when (e) {
-    is MachineEvent.CheckedOut -> lend(e)
-    is MachineEvent.CheckedIn -> takeBack(e)
-    is MachineEvent.Renewed -> extend(e)
-}"""},
-   {"say": "A switch *statement* with patterns must be exhaustive too, so the `void` version is checked just like an expression. Last, write down why the type is sealed, so the next person knows that new events will come and that handlers must be updated, not given a default.",
-    "code": """/**
- * Every event the self-service machine sends. Sealed because handlers must deal with each one.
- * New events will be added: expect your switch to stop compiling, and handle the new case.
- */
-public sealed interface MachineEvent permits CheckedOut, CheckedIn, Renewed {}   // 3. say why""", "lang": "java",
-    "alt_lang": "kotlin", "alt_code": """/**
- * Every event the self-service machine sends. Sealed because handlers must deal with each one.
- * New events will be added: expect your when to stop compiling, and handle the new case.
- */
-sealed interface MachineEvent   // 3. say why"""}
+   {"say": "A machine at the door lends books. It sends an event for each action, and a handler has an `instanceof` chain. Then the machine learns to renew. Before you read on, say what the handler does with the new event.",
+    "code": jv("MachineEvents", "static String handleOld", "else throw new") + "\n}", "lang": "java", "alt_lang": "kotlin", "alt_code": kt("MachineEvents", "fun handleOld", "else throw")},
+   {"say": "Close the list. The events are records, so they are final. Write in the comment why the type is sealed.",
+    "code": jv("MachineEvents", "/**", "record Renewed(", 1), "lang": "java", "alt_lang": "kotlin", "alt_code": kt("MachineEvents", "/**", "data class Renewed(") + "\n}"},
+   {"say": "Replace the chain with a switch. It has one case for each event, and no `default`. There is no \"unknown event\" now.",
+    "code": jv("MachineEvents", "static String handle(", "case Renewed r") + "\n    };\n}", "lang": "java", "alt_lang": "kotlin", "alt_code": kt("MachineEvents", "fun handle(", "is MachineEvent.Renewed ->") + "\n}"},
+   {"say": "Run `MachineEvents`. The open version compiled with the new event, and it failed when the event came. The sealed version cannot compile without a case for it.",
+    "code": "open:   lend 0441013597 to M-1042\nopen:   take back 0441013597\nopen:   unknown event OldRenewed[memberId=M-1042, isbn=0441013597, extraDays=14]\nsealed: lend 0441013597 to M-1042\nsealed: take back 0441013597\nsealed: add 14 days for M-1042", "lang": "text"}
   ]
  },
  "lab": {
-  "title": "Seal the library's items",
-  "minutes": 12,
-  "files": [f"{lab}/main/{P}/LibraryItem.java", f"{lab}/main/{P}/Loans.java"],
+  "title": "Seal the items of the library",
+  "minutes": 15,
+  "files": ["labs/modernjava/src/main/java/workbench/modernjava/l02/LibraryItem.java", "labs/modernjava/src/main/java/workbench/modernjava/l02/Loans.java"],
   "run": "./gradlew :modernjava:test --tests 'workbench.modernjava.l02.*'",
   "steps": [
-   "Run the tests. All seven fail. Two of them run `javac` inside the test, through `javax.tools`, the JDK's way of calling the compiler from Java code. Read the Java source they compile.",
-   "In `LibraryItem`, seal the interface, seal `Disc`, and give `PartnerItem` the modifier that keeps it open to partner libraries (TODO 1 to 3). Run the tests: four should pass now.",
-   "In `Loans`, write `loanDays` with one case per type and no `default` (TODO 4).",
-   "Write `returnBin` with a single case for all discs (TODO 5). Run until all seven tests pass.",
-   "Add `record BoardGame(String title) implements LibraryItem {}` to the hierarchy and to `permits`, then run `./gradlew :modernjava:compileJava`. Which lines does javac point at? Remove it again."
+   "Run the tests from the `labs` folder. On the test Mac, all seven failed. Two of them call `javac` from the test, so Gradle needs a full JDK.",
+   "In `LibraryItem.java`, seal `LibraryItem` and `Disc`, and give `PartnerItem` its word (TODO 1 to 3). Run the tests: four pass now.",
+   "In `Loans.java`, write `loanDays` with one case for each type and no `default` (TODO 4).",
+   "Write `returnBin` with one case for all discs (TODO 5). Run the tests until all seven pass.",
+   "Add `record BoardGame(String title)` to the hierarchy, and run `./gradlew :modernjava:compileJava`. Write which two methods do not compile. Then remove the record."
   ],
   "hints": [
-   "Types nested in an interface are implicitly `public static`. Write `permits LibraryItem.Book, ...`, or leave `permits` out, since every subtype is in this one file.",
-   "A sealed sub-interface looks like `sealed interface Disc extends LibraryItem permits Dvd, AudioCd {}`.",
-   "`sealed or non-sealed modifiers expected` means a permitted interface has no modifier; an interface can't be final. Records are final already.",
-   "The tests call `ToolProvider.getSystemJavaCompiler()`. If it returns null, Gradle is running on a JRE: point it at a full JDK."
+   "The subtypes are inside the interface. So write `permits LibraryItem.Book` and the other names in this form, or leave `permits` out.",
+   "`sealed or non-sealed modifiers expected` tells you that one interface below `LibraryItem` has no word.",
+   "If the test says \"run the tests on a JDK\", Gradle uses a Java with no compiler. Set `JAVA_HOME` to a JDK."
   ],
   "done_when": "All seven tests in `SealedHierarchyTest` pass."
  },
  "drill": {
-  "title": "Seal a hierarchy from memory",
+  "title": "A sealed hierarchy from memory",
   "minutes": 5,
-  "prompt": "Close this page. Write a sealed `HoldOutcome` with three results: `Collected(String memberId)`, `Expired(int daysOnShelf)` and `Waiting`, where `Waiting` is itself sealed, with `InTransit` (no fields) and `OnHoldShelf(int shelf)` below it. Then write `label(HoldOutcome)` with no `default`, using one case for everything still waiting. Java first, then Kotlin.",
-  "answer": {"lang": "java", "src": """sealed interface HoldOutcome permits Collected, Expired, Waiting {}
-record Collected(String memberId) implements HoldOutcome {}
-record Expired(int daysOnShelf) implements HoldOutcome {}
-sealed interface Waiting extends HoldOutcome permits InTransit, OnHoldShelf {}
-record InTransit() implements Waiting {}
-record OnHoldShelf(int shelf) implements Waiting {}
-
-static String label(HoldOutcome o) {
-    return switch (o) {
-        case Collected c -> "collected by " + c.memberId();
-        case Expired e -> "expired after " + e.daysOnShelf() + " days";
-        case Waiting w -> "waiting";          // one case covers the sealed branch
-    };
-}""",
-             "alt": {"lang": "kotlin", "src": """sealed interface HoldOutcome {
-    data class Collected(val memberId: String) : HoldOutcome
-    data class Expired(val daysOnShelf: Int) : HoldOutcome
-    sealed interface Waiting : HoldOutcome
-    data object InTransit : Waiting
-    data class OnHoldShelf(val shelf: Int) : Waiting
-}
-
-fun label(o: HoldOutcome): String = when (o) {
-    is HoldOutcome.Collected -> "collected by ${o.memberId}"
-    is HoldOutcome.Expired -> "expired after ${o.daysOnShelf} days"
-    is HoldOutcome.Waiting -> "waiting"      // one branch covers the sealed branch
-}"""}}
+  "prompt": "Close this page. Write a sealed `HoldOutcome` with `Collected(String memberId)`, `Expired(int daysOnShelf)` and `Waiting`. `Waiting` is sealed too, with `InTransit()` and `OnHoldShelf(int shelf)`. Then write `label(HoldOutcome)` with three cases and no `default`.",
+  "answer": {"lang": "java", "src": "sealed interface HoldOutcome permits Collected, Expired, Waiting {}\nrecord Collected(String memberId) implements HoldOutcome {}\nrecord Expired(int daysOnShelf) implements HoldOutcome {}\nsealed interface Waiting extends HoldOutcome permits InTransit, OnHoldShelf {}\nrecord InTransit() implements Waiting {}\nrecord OnHoldShelf(int shelf) implements Waiting {}\n\nstatic String label(HoldOutcome o) {\n    return switch (o) {\n        case Collected c -> \"collected by \" + c.memberId();\n        case Expired e -> \"expired after \" + e.daysOnShelf() + \" days\";\n        case Waiting w -> \"waiting\";          // one case for the sealed branch\n    };\n}",
+   "alt": {"lang": "kotlin", "src": "sealed interface HoldOutcome {\n    data class Collected(val memberId: String) : HoldOutcome\n    data class Expired(val daysOnShelf: Int) : HoldOutcome\n    sealed interface Waiting : HoldOutcome\n    data object InTransit : Waiting\n    data class OnHoldShelf(val shelf: Int) : Waiting\n}\n\nfun label(o: HoldOutcome): String = when (o) {\n    is HoldOutcome.Collected -> \"collected by ${o.memberId}\"\n    is HoldOutcome.Expired -> \"expired after ${o.daysOnShelf} days\"\n    is HoldOutcome.Waiting -> \"waiting\"      // one branch for the sealed branch\n}"}}
  },
  "recap": [
-  "`sealed ... permits` fixes the list of direct subtypes. javac checks it, and the JVM refuses to load a subclass that isn't on it.",
-  "Each permitted subtype is `final` (records already are), `sealed` (closed one level down) or `non-sealed` (open again, and still covered by one case).",
-  "A sealed class that isn't abstract is itself a possible value, so its subtypes don't cover it. Make it abstract or an interface.",
-  "Java subtypes must share the module, or the package on the class path. Kotlin subtypes must share the package and the module.",
-  "A switch over a sealed type with no `default` is checked: add a subtype and every such switch fails to compile. JDK 27 also lists the missing patterns. A `default` hides the new subtype instead.",
-  "The limit: sealing works only for a list you own and compile together. A plug-in point that others extend stays open, and an old program can still meet a subtype it never saw."
+  "A sealed type has a fixed list of direct subtypes, and the compiler refuses all others.",
+  "Each subtype is `final`, `sealed` or `non-sealed`. A record is final already.",
+  "One case covers a full branch, also the open one.",
+  "A sealed class that is not abstract is a value too. Use an interface or an abstract class.",
+  "Keep the hierarchy in one package.",
+  "Leave `default` out. Then a new subtype gives an error at each switch that you must change."
  ],
- "closing": "We started with a form that lists every box to tick, and a blank line that let a board game in. A sealed type is that printed list: javac and the JVM refuse a subtype that isn't on it, and each branch ends final, sealed or non-sealed. In return, every switch without a `default` is checked against it.\n\nNow look in your own code for an `if`/`else` chain of `instanceof` checks that ends in `else throw`. That `else` is a blank line on the form.\n\nNext, we'll meet the clerk who reads these forms. What can a switch do when it can see inside each record, and what does it do with a blank sheet?",
  "quiz": [
-  {"q": "You seal `LibraryItem`. Partner libraries must be able to add their own kinds of item under `PartnerItem`, in their own packages. Which declaration fits?",
-   "options": ["`final interface PartnerItem extends LibraryItem`", "`sealed interface PartnerItem extends LibraryItem`", "`non-sealed interface PartnerItem extends LibraryItem`", "`interface PartnerItem extends LibraryItem`, with no modifier"],
-   "answer": 2, "why": "`non-sealed` reopens the branch, so any class in any package may implement it, and a switch still covers it with one case. An interface can't be final, `sealed` would close it again, and no modifier at all fails with `sealed or non-sealed modifiers expected`."},
-  {"q": "`LibraryItem` is sealed with `Book`, `Disc` (sealed: `Dvd`, `AudioCd`), `Magazine` and `PartnerItem` (non-sealed). A switch has cases for `Book`, `Dvd`, `Magazine` and `PartnerItem`, and no default. What happens?",
-   "options": ["It compiles, because PartnerItem is open anyway", "javac reports that the switch doesn't cover all possible input values: `AudioCd` is missing", "javac demands a default, because a non-sealed branch can never be covered", "It compiles, and an audio CD throws MatchException"],
-   "answer": 1, "why": "`Dvd` alone doesn't cover the sealed `Disc` branch, so `AudioCd` is uncovered and the switch is rejected (JDK 27 prints `missing patterns:` with `AudioCd _`). The non-sealed branch is fine: `case PartnerItem p` matches every implementation, known or not."},
-  {"q": "Your program runs on the class path, with no `module-info.java`. You put `sealed interface LibraryItem` in `org.townlibrary.items` and its records in `org.townlibrary.items.books`. What happens?",
-   "options": ["It compiles, because the packages share a prefix", "It compiles, but the JVM refuses to load the records", "It compiles if the permits clause uses fully qualified names", "javac rejects it: in the unnamed module, permitted subtypes must be in the same package"],
-   "answer": 3, "why": "Packages have no hierarchy in Java, so `org.townlibrary.items.books` is simply a different package. Without a named module, javac requires the same package and reports `cannot extend a sealed class in a different package`. Move the records into `org.townlibrary.items`, or put both packages in one named module."},
-  {"q": "From *State and Chain of Responsibility*: a state machine switches over its states, and in each state an inner switch over the event ends in `default -> throw illegal(state, event)`, on purpose. Someone adds a new event to the sealed event type. What does the compiler tell you about those inner switches?",
-   "options": ["Nothing: they have a default, so the new event is silently treated as illegal in every state", "Every inner switch fails to compile until it handles the new event", "Only the outer switch over states fails", "The build passes, but every transition throws MatchException"],
-   "answer": 0, "why": "A default covers every event, including new ones, so the compiler has nothing to report. That was a deliberate choice there, because most (state, event) pairs are illegal, but it means a new event needs a manual review of each state. The outer switch is over states, which didn't change.",
+  {"q": "`LibraryItem` is sealed. Partner libraries must write their own classes below `PartnerItem`, in their own packages. Which line is correct?",
+   "options": ["`final interface PartnerItem extends LibraryItem`", "`sealed interface PartnerItem extends LibraryItem`", "`non-sealed interface PartnerItem extends LibraryItem`", "`interface PartnerItem extends LibraryItem`"],
+   "answer": 2,
+   "why": "`non-sealed` opens the branch again. An interface cannot be final, and `sealed` needs a list. With no word, `javac` says `sealed or non-sealed modifiers expected`."},
+  {"q": "`LibraryItem` permits `Book`, `Disc`, `Magazine` and `PartnerItem`. `Disc` is sealed, with `Dvd` and `AudioCd`. `PartnerItem` is non-sealed. A switch has cases for `Book`, `Dvd`, `Magazine` and `PartnerItem`, and no `default`. What occurs?",
+   "options": ["It compiles, because the list has four names", "It does not compile, because `AudioCd` has no case", "It does not compile, because an open branch needs `default`", "It compiles, and an audio CD gives an exception"],
+   "answer": 1,
+   "why": "`Dvd` is only one part of the branch `Disc`. Add `case AudioCd`, or use one `case Disc`. The case for `PartnerItem` covers the full open branch."},
+  {"q": "Your program has no `module-info.java`. The sealed interface is in `org.town.items`, and its records are in `org.town.items.books`. What occurs?",
+   "options": ["It compiles, because the first package contains the second one", "It compiles, and the JVM refuses the records", "It compiles if `permits` has the full names", "It does not compile"],
+   "answer": 3,
+   "why": "For Java, these are two different packages, and no package contains a different one. In the unnamed module, the subtypes must be in the package of the sealed type."},
+  {"q": "In a state machine, each state has an inner switch over the event. Each inner switch ends with `default -> throw illegal(state, event)`. You add an event to the sealed type of the events. What does the compiler tell you about the inner switches?",
+   "options": ["Nothing", "Each one does not compile", "Only the first one does not compile", "It gives a warning for each `default`"],
+   "answer": 0,
+   "why": "The `default` gets the new event in each state, so the compiler is content. Here this can be a good choice, because most events are illegal in a state. But you must look at each state by hand.",
    "from": "pat-09"},
-  {"q": "A Kotlin module defines `sealed interface Outcome` with three data classes. Java code in the same project switches over an `Outcome` with three cases and no `default`. What happens?",
-   "options": ["javac requires a default, because Java can't see Kotlin's sealing", "It compiles: kotlinc writes the PermittedSubclasses attribute, so javac treats `Outcome` as sealed", "It compiles only if the data classes are marked `@JvmRecord`", "It compiles, and Java code may still add a fourth implementation"],
-   "answer": 1, "why": "With a JDK 17 or newer target, such as the labs' 21, kotlinc writes the same class-file attribute javac does. javac then checks the switch for exhaustiveness and rejects a Java class that tries to implement `Outcome`. `@JvmRecord` is about records, not sealing."}
+  {"q": "A Kotlin module has `sealed interface Outcome` with three data classes, and compiles for JDK 21. Java code has a switch over an `Outcome` with three cases and no `default`. What occurs?",
+   "options": ["`javac` wants a `default`", "It compiles", "It compiles only with `@JvmRecord`", "It compiles, and Java can add a fourth subtype"],
+   "answer": 1,
+   "why": "`kotlinc` writes the list into the class file, and `javac` reads it. So `javac` also refuses a Java class that implements `Outcome`. For a target below 17, the list is not in the class file."}
  ],
  "flashcards": [
-  {"front": "Which modifiers can a permitted subtype of a sealed type have?", "back": "Exactly one of `final`, `sealed` or `non-sealed`. Records and enums are implicitly final, so they need none."},
-  {"front": "What does `non-sealed` do?", "back": "It reopens that branch: anyone may extend it. A switch still covers the whole branch with one case for the non-sealed type."},
-  {"front": "Why don't `case FixedDays` and `case SameAgain` cover `sealed class Extension permits FixedDays, SameAgain` when `Extension` isn't abstract?", "back": "`new Extension()` is a possible value too. Make `Extension` abstract or an interface."},
-  {"front": "Where may a Java sealed type's permitted subtypes live?", "back": "In the same module. On the class path (the unnamed module), in the same package."},
-  {"front": "Where may a Kotlin sealed type's direct subtypes live?", "back": "In the same package and the same module."},
-  {"front": "When can you leave out `permits`?", "back": "When every subtype is declared in the same source file as the sealed type. javac infers the list."},
-  {"front": "Why avoid `default` in a switch over your own sealed type?", "back": "It stops the compiler from reporting the switch when a subtype is added. The new subtype silently takes the default branch."}
+  {"front": "Which three words can a permitted subtype have?", "back": "`final`, `sealed` or `non-sealed`. A record is final already."},
+  {"front": "What does `non-sealed` do?", "back": "It opens one branch again. One case in a switch still covers the full branch."},
+  {"front": "Why do `case FixedDays` and `case SameAgain` not cover a sealed class `Extension` that is not abstract?", "back": "`new Extension()` is a value too. Make the parent abstract, or use an interface."},
+  {"front": "Where can the subtypes of a Java sealed type be?", "back": "In the same named module. With no `module-info.java`, in the same package."},
+  {"front": "Where can the direct subtypes of a Kotlin sealed type be?", "back": "In the same package and the same module."},
+  {"front": "When can you leave `permits` out?", "back": "When all subtypes are in the same file as the sealed type."},
+  {"front": "Why do you leave `default` out of a switch over your own sealed type?", "back": "With `default`, the compiler says nothing when a new subtype comes."}
  ],
  "terms": [
-  {"term": "Sealed type", "plain": "A class or interface that lists which classes may extend it directly, like a form with a fixed set of boxes to tick."},
-  {"term": "Permitted subtype", "plain": "A class on a sealed type's list. It must be final, sealed or non-sealed."},
-  {"term": "non-sealed", "plain": "The modifier that reopens one branch of a sealed hierarchy to any subclass."},
-  {"term": "Exhaustive switch", "plain": "A switch whose cases cover every possible value of its selector, so it needs no default."},
-  {"term": "PermittedSubclasses", "plain": "The class-file attribute that records a sealed type's list. The JVM checks it when a class loads."},
-  {"term": "Unnamed module", "plain": "Where code on the class path lives when it has no `module-info.java`. Most applications run here."}
+  {"term": "Sealed type", "plain": "A class or an interface with a fixed list of direct subtypes."},
+  {"term": "Permitted subtype", "plain": "A type in that list. It is final, sealed or non-sealed."},
+  {"term": "`non-sealed`", "plain": "The word that opens one branch again for all classes."},
+  {"term": "Exhaustive switch", "plain": "A switch with a case for each possible value, so it needs no `default`."},
+  {"term": "Module", "plain": "A group of packages with a file `module-info.java`."},
+  {"term": "Unnamed module", "plain": "The place of all code that has no `module-info.java`."}
  ],
  "explain_back": {
-  "prompt": "A teammate wants to add `default -> throw new IllegalStateException(\"unknown item\")` to every switch over your sealed `LibraryItem`, \"to be safe\". Explain, in your own words, what that costs and when a default is the right call.",
-  "answer": "Over a sealed type, a switch with no default is checked by the compiler: it knows every subtype, and the build fails if a case is missing. That's the main reason to seal the type. Adding a default tells the compiler \"anything else goes here\", so when someone adds a new kind of item, every switch still compiles and the new item throws at run time instead, probably at the desk with a member waiting. Without the default, the build gives you the list of switches to update. A default is right only when \"everything else\" really has one answer, such as rejecting most events in a given state. For a branch others must extend, use a `non-sealed` subtype and one case for it, not a default."
+  "prompt": "A colleague wants to add `default -> throw new IllegalStateException(\"unknown item\")` to each switch over your sealed `LibraryItem`. Explain what this costs, and when a `default` is correct.",
+  "answer": "The compiler knows all subtypes of a sealed type. So it stops when a switch has no case for one of them. A `default` says \"all other values come here\", and the compiler is then content with each new subtype. The new item gives an exception when a member is at the desk. Without the `default`, the build shows me each switch that I must change. A `default` is correct when all other values have one real answer, for example when a state refuses most events. For items of other teams, I use a `non-sealed` branch and one case."
  },
  "deeper": {
-  "minutes": 8,
-  "body": """Sealing is enforced in three places, and it helps to know which one you're looking at.
-
-javac enforces it at compile time, with the errors in this lesson. The JVM enforces it at load time, from the `PermittedSubclasses` attribute. Compile `final class B implements S` against an old, unsealed `S`, then run it next to a newer `S` that is sealed and doesn't list `B`, and class loading fails with `java.lang.IncompatibleClassChangeError: class B cannot implement sealed interface S`. That stops a stray jar from smuggling a subtype into your hierarchy. And reflection reports it: `Class.isSealed()` and `Class.getPermittedSubclasses()`, both added with sealed classes, are what the tests in this lesson's lab use.
-
-None of the three stops you from adding a subtype yourself, and that's on purpose. The 2026 Amber guide calls adding a permitted subtype "a permissible and compatible evolution" of a sealed API. Programs compiled against the old list keep loading and running; only their switches change behavior. Recompiled, those switches fail to build. Not recompiled, they meet the new subtype at run time and throw `MatchException`. The guide describes this as how Java balances "safety with resilience": you find out either at build time or loudly at run time, never silently. Lesson 3 runs that experiment, and shows that the same thing happens for an enum constant added after the switch was compiled.
-
-For Kotlin interop, one detail is worth checking in your own build. The `PermittedSubclasses` attribute only exists in class files for JDK 17 and later, so Java sees a Kotlin sealed type as sealed only when kotlinc targets 17 or higher. With the JDK 21 target the labs use, kotlinc 2.4 writes it, and javac rejects `final class Bad implements Status {}` against a Kotlin sealed `Status` with the usual `not listed in its 'permits' clause` error."""
+  "minutes": 6,
+  "body": "Who checks the list? First `javac`, and then the JVM. The class file of a sealed type has a list with the name `PermittedSubclasses`.\n\nThe folder `labs/modernjava/javac/stray-subtype` shows it. First, the class `Donate` compiles against an open `Request`. Then only `Request` is compiled again, as a sealed type. The old `Donate` did not load:\n\n```text\njava.lang.IncompatibleClassChangeError: Failed listed permitted subclass check:\nclass Donate is not a permitted subclass of Request\n```\n\nThe four commands are at the top of `Donate.java`.\n\nThe list of a Kotlin type is in the class file only for a target of JDK 17 or later. For target 21, `javac` accepted a switch with no `default`, and refused a Java subtype. For target 11, it was the opposite.\n\nCan the author of a sealed type add a subtype later? Yes. The guide of the OpenJDK team wants this to be \"a permissible and compatible evolution\". It also asks authors to write down why the type is sealed. So say in the comment if new subtypes can come."
  },
  "sources": [
-  {"title": "JEP 409: Sealed Classes", "url": "https://openjdk.org/jeps/409"},
-  {"title": "Class (Java SE 25 API): isSealed and getPermittedSubclasses", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Class.html"},
-  {"title": "Sealed classes and interfaces (Kotlin docs)", "url": "https://kotlinlang.org/docs/sealed-classes.html"},
-  {"title": "Preparing for Change: Safe Switching over Sealed APIs (Bimpoudis, Buckley, Goetz, 2026)", "url": "https://github.com/openjdk/amber-docs/blob/master/site/guides/exhaustiveness-guide.md"}
+  {"title": "Sealed classes and interfaces (Kotlin documentation)", "url": "https://kotlinlang.org/docs/sealed-classes.html"},
+  {"title": "Preparing for Change: Safe Switching over Sealed APIs (Bimpoudis, Buckley, Goetz, 2026)", "url": "https://github.com/openjdk/amber-docs/blob/master/site/guides/exhaustiveness-guide.md"},
+  {"title": "The messages of javac in JDK 27 (compiler.properties)", "url": "https://github.com/openjdk/jdk/blob/jdk-27-ga/src/jdk.compiler/share/classes/com/sun/tools/javac/resources/compiler.properties"},
+  {"title": "Source.java of JDK 25: which version has which feature", "url": "https://github.com/openjdk/jdk/blob/jdk-25-ga/src/jdk.compiler/share/classes/com/sun/tools/javac/code/Source.java"}
  ]
 }
-out = ROOT / "content/lessons/dop-02.json"
-out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
-print(out)
+save(L, 5.3)
