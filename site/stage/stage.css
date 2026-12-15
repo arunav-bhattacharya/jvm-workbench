@@ -21,6 +21,9 @@
 .jw-stage .ido-ctl svg { width: 16px; height: 16px; display: block; }
 .jw-stage .ido-ctl--main { background: var(--raised); box-shadow: 0 0 0 1px var(--hair); margin: 0 3px; }
 .jw-stage .ido-ctl:disabled { opacity: .35; cursor: default; background: transparent; }
+/* the voice button: pressed means that the voice is on */
+.jw-stage .ido-ctl--voice[aria-pressed="true"] { background: var(--accent-wash); color: var(--accent-ink); }
+.jw-stage .ido-ctl--voice[aria-pressed="false"] { color: var(--muted); }
 .jw-stage .ido-ctl:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .jw-stage .ido-pace { display: flex; align-items: center; gap: 0; margin-left: 6px; }
 .jw-stage .ido-pace output { min-width: 40px; text-align: center; font: 600 13px/1 var(--font-text); font-variant-numeric: tabular-nums; color: var(--ink-2); }

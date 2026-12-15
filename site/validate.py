@@ -510,8 +510,70 @@ def stage_words(S):
             out += st["callout"][1:]
         for b in st.get("beats", []):
             out.append(b.get("say", ""))
+            out.append(b.get("voice", ""))   # the same text as the voice says it
             out += [n[1] for n in b.get("notes", []) if isinstance(n, list) and len(n) > 1]
     return [x for x in out if isinstance(x, str) and x]
+
+
+STAGE_SENT = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9\"'`])")   # the same rule as site/stagevoice.py and site/stage/player.js
+
+
+def stage_sentences(text):
+    return [x.strip() for x in STAGE_SENT.split(re.sub(r"\s+", " ", str(text).strip())) if x.strip()]
+
+
+def check_stage_voice(L, r):
+    """The narration of a stage: the text for the voice, and the audio in content/stage/<id>/ (site/stagevoice.py)."""
+    S = L["stage"]
+    steps = [st for st in S.get("steps") or [] if isinstance(st, dict)]
+    beats = [(i, k, b) for i, st in enumerate(steps) for k, b in enumerate(st.get("beats") or []) if isinstance(b, dict) and b.get("say")]
+    vdir = ROOT / "content/stage" / str(L.get("id"))
+    vfile = vdir / "voice.json"
+    if not vfile.exists() and not any("voice" in b for _, _, b in beats):
+        return   # a stage with no narration
+    script = []
+    for i, k, b in beats:
+        w = f"stage.steps[{i}].beats[{k}]"
+        say, voice = stage_sentences(b["say"]), stage_sentences(b.get("voice") or b["say"])
+        if len(say) != len(voice):
+            r.err(f"{w}.voice: {len(voice)} sentences for {len(say)} sentences of 'say' (the voice says the caption, sentence for sentence)")
+        for x in voice:
+            # the rules of text for a voice, as lessoncheck.py --spoken
+            if re.search(r"\d", x):
+                r.err(f"{w}: a digit in text for the voice (write the number in words in 'voice'): {x[:60]!r}")
+            if re.search(r"[`$%#*+=<>(){}\[\]_/\\]|https?:", x):
+                r.err(f"{w}: a symbol or code in text for the voice (write it as it is said in 'voice'): {x[:60]!r}")
+            if re.search(r"\b(Here|There) (is|are)\b", x):
+                r.err(f"{w}: 'Here is' or 'There is' in text for the voice (start with the subject): {x[:60]!r}")
+        while len(script) <= i:
+            script.append([])
+        script[i].append(voice)
+    if not vfile.exists():
+        return r.warn("stage: the narration has no audio yet (python3 site/stagevoice.py " + str(L.get("id")) + ")")
+    try:
+        V = json.loads(vfile.read_text())
+    except ValueError:
+        return r.err(f"stage: {vfile.relative_to(ROOT)} is not JSON")
+    vs = V.get("steps") or []
+    if len(vs) != len(steps):
+        return r.err(f"stage: audio for {len(vs)} steps, and the stage has {len(steps)} steps (run site/stagevoice.py again)")
+    for i, a in enumerate(vs):
+        w = f"stage voice step {i + 1}"
+        if not isinstance(a, dict) or not (vdir / str(a.get("file"))).exists():
+            r.err(f"{w}: the audio file is not in {vdir.relative_to(ROOT)}")
+            continue
+        if a.get("text") != (script[i] if i < len(script) else None):
+            r.err(f"{w}: the audio does not say the script of the record (run site/stagevoice.py again)")
+            continue
+        bt = a.get("beats") or []
+        if [len(x.get("s") or []) for x in bt] != [len(x) for x in script[i]]:
+            r.err(f"{w}: the times do not fit the beats and the sentences of the step")
+            continue
+        times = [t for x in bt for t in [x["t"]] + [y[0] for y in x["s"]]]
+        if any(q < p for p, q in zip(times, times[1:])) or not (0 < a.get("dur", 0) <= 45) or times[-1] > a["dur"]:
+            r.err(f"{w}: the times are out of order, or the step is longer than 45 seconds ({a.get('dur')} s)")
+        elif not (12 <= a["dur"] <= 34):
+            r.warn(f"{w}: {a['dur']} s (a step is about 15 to 30 seconds)")
 
 
 def check_stage(L, r):
@@ -574,8 +636,8 @@ def check_stage(L, r):
             if ids(key, st):
                 r.err(f"{w}.{key}: unknown thing {ids(key, st)}")
         beats = st.get("beats") or []
-        if not (1 <= len(beats) <= 2):
-            r.err(f"{w}.beats: {len(beats)} beats (one or two; a beat is one sentence of the step)")
+        if not (1 <= len(beats) <= 5):
+            r.err(f"{w}.beats: {len(beats)} beats (1 to 5; a beat is one or two sentences and the picture for them)")
         for src, ww in [(st, w)] + [(b, f"{w}.beats[{k}]") for k, b in enumerate(beats) if isinstance(b, dict)]:
             for tid, o in (src.get("set") or {}).items():
                 if tid not in things:
@@ -590,8 +652,14 @@ def check_stage(L, r):
             if not isinstance(b, dict) or not str(b.get("say", "")).strip():
                 r.err(f"{ww}: needs 'say', the sentence of this beat")
                 continue
-            if len(re.findall(r"[.!?](?:\s|$)", strip_code(b["say"]))) != 1:
-                r.err(f"{ww}.say: must be one sentence")
+            sents = stage_sentences(b["say"])
+            if not (1 <= len(sents) <= 2) or not re.search(r"[.!?]$", b["say"].strip()):
+                r.err(f"{ww}.say: must be one or two sentences")
+            for x in sents + (stage_sentences(b["voice"]) if isinstance(b.get("voice"), str) else []):
+                if len(x.replace("`", "").split()) > 20:
+                    r.err(f"{ww}: a sentence of {len(x.split())} words (20 or fewer): {x[:60]!r}")
+            if "voice" in b and not (isinstance(b["voice"], str) and b["voice"].strip()):
+                r.err(f"{ww}.voice: must be text (the caption as the voice says it), or leave it out")
             for key in ("add", "remove", "mark", "dim"):
                 if ids(key, b):
                     r.err(f"{ww}.{key}: unknown thing {ids(key, b)}")
@@ -614,6 +682,7 @@ def check_stage(L, r):
                     r.err(f"{ww}.notes: {c} notes in the slot '{sid}' (two or fewer)")
     if steps and not (1 <= calls <= 2):
         r.err(f"stage: {calls} steps have a callout (one or two steps give the rule)")
+    check_stage_voice(L, r)
     # each number of the stage is a number of the lesson text
     rest = {k: v for k, v in L.items() if k != "stage"}
     known = {m.group(0).rstrip(",") for m in NUMBER.finditer(json.dumps(rest, ensure_ascii=False))}
