@@ -11,7 +11,7 @@ public class TimeoutDemo {
     static final long T0 = System.nanoTime();
 
     static void log(String msg) {
-        System.out.printf("%4d ms  %-12s %s%n", (System.nanoTime() - T0) / 1_000_000, Thread.currentThread().getName(), msg);
+        System.out.printf("%4d ms  %-15s  %s%n", (System.nanoTime() - T0) / 1_000_000, Thread.currentThread().getName(), msg);
     }
 
     public static void main(String[] args) throws Exception {

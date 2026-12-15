@@ -1,143 +1,200 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
+"""Lesson exec-05, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/exec-05.py
+
+Each number in this lesson comes from a run on the test Mac (Apple M2 Max, 12 cores, macOS 27.0.1,
+OpenJDK 25.0.5). The runs are listed in brief/retrofit/exec-05.md.
+"""
+import json, pathlib, re, sys
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+import fig2
+from fig2 import Svg, figure
+
 lab = "labs/executors/src"
 P = "java/workbench/executors/l05"
-KP = "kotlin/workbench/executors/l05"
+K = "kotlin/workbench/executors/l05"
 read = lambda p: (ROOT / p).read_text()
-
-def demo(name):
+demo = lambda name: f"./gradlew :executors:demo -Pmain=workbench.executors.l05.{name}"
+def kt(name):
+    """The Kotlin twin of a Java demo: Foo.kt with a top-level main, class FooKt."""
+    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{K}/{name}.kt"),
+            "run": demo(f"{name}Kt"), "file": f"{lab}/demo/{K}/{name}.kt"}
+def jv(name):
     return {"lang": "java", "title": f"{name}.java", "src": read(f"{lab}/demo/{P}/{name}.java"),
-            "run": f"./gradlew :executors:demo -Pmain=workbench.executors.l05.{name}",
-            "file": f"{lab}/demo/{P}/{name}.java",
-            "alt": {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{KP}/{name}.kt"),
-                    "run": f"./gradlew :executors:demo -Pmain=workbench.executors.l05.{name}Kt",
-                    "file": f"{lab}/demo/{KP}/{name}.kt"}}
+            "run": demo(name), "file": f"{lab}/demo/{P}/{name}.java", "alt": kt(name)}
+def pair(java, kotlin):
+    """A Java fence and its Kotlin twin, side by side, as the validator expects."""
+    return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+def body(text, **pairs):
+    """Put each code pair in its place: the text has a line @NAME@ for the pair NAME."""
+    for k, v in pairs.items():
+        assert f"@{k}@" in text, k
+        text = text.replace(f"@{k}@", v)
+    assert not re.search(r"@[A-Z]+@", text), "a pair has no place"
+    return text
 
-# timeline: x = 110 + ms * 0.6
-def x(ms): return 110 + ms * 0.6
-def run_rects(starts, durs, y):
-    out = []
-    for i, (s, d) in enumerate(zip(starts, durs)):
-        cls = "box-bad" if d > 100 else "box-a"
-        out.append(f'<rect class="{cls}" x="{x(s):.0f}" y="{y}" width="{max(d * 0.6, 5):.0f}" height="30" rx="4"/>')
-    return "".join(out)
+def grid(wide, label, heads, rows, hue):
+    """A comparison: the case of each row in the middle, and the answer of each option on its side.
+    rows: (left, middle, right). hue(row, column) gives the hue of a cell; one cell is "acc"."""
+    if wide:
+        s = Svg(700, 30 + len(rows) * 50 - 2, label)
+        cols, w, mw, hc = (115, 350, 585), 210, 170, "cap mute"
+    else:
+        s = Svg(340, 30 + len(rows) * 50 - 2, label)
+        cols, w, mw, hc = (56, 170, 284), 96, 120, "cap sm mute"
+    for x, t in zip(cols, heads):
+        s.text(x, 18, t, hc)
+    for i, cells in enumerate(rows):
+        y = 30 + i * 50
+        for c, (x, cw) in enumerate(zip(cols, (w, mw, w))):
+            s.card(x - cw / 2, y, cw, 38, cells[c], hue(i, c))
+    return s.svg()
 
-rate_s, durs = [0, 100, 350, 360, 400, 500, 600], [10, 250, 10, 10, 10, 10, 10]
-delay_s = [0, 110, 460, 570, 680, 790, 900]
-SVG = (
-    '<svg viewBox="0 0 680 235" role="img" aria-label="Timeline: with fixed rate, runs after a slow run start back to back to catch up; with fixed delay, every run starts 100 ms after the previous one ends">'
-    '<text class="t" x="55" y="60" text-anchor="middle">fixed rate</text>'
-    '<text class="t" x="55" y="140" text-anchor="middle">fixed delay</text>'
-    + run_rects(rate_s, durs, 40) +
-    f'<text class="t-s" x="{x(100) + 75:.0f}" y="60" text-anchor="middle">run 2: 250 ms</text>'
-    '<text class="t-s t-m" x="338" y="90" text-anchor="middle">3 and 4 run back to back</text>'
-    + run_rects(delay_s, durs, 120) +
-    f'<text class="t-s" x="{x(110) + 75:.0f}" y="140" text-anchor="middle">run 2: 250 ms</text>'
-    '<text class="t-s t-m" x="420" y="170" text-anchor="middle">each start waits 100 ms after the last end</text>'
-    f'<line class="ln" x1="110" y1="200" x2="{x(910):.0f}" y2="200"/>'
-    + "".join(f'<line class="ln" x1="{x(t):.0f}" y1="195" x2="{x(t):.0f}" y2="205"/>' for t in range(0, 901, 100)) +
-    '<text class="t-s t-m" x="110" y="222" text-anchor="middle">0</text>'
-    f'<text class="t-s t-m" x="{x(500):.0f}" y="222" text-anchor="middle">500 ms</text>'
-    f'<text class="t-s t-m" x="{x(900):.0f}" y="222" text-anchor="middle">900 ms</text>'
-    '</svg>'
-)
+# ------------------------------------------------------------------ part 1
+S0 = body("""Use a `ScheduledExecutorService` for work that runs later, or again and again. It is a pool with three more methods:
 
-# ---------------------------------------------------------------- opening
-OPENING = """Picture a restaurant that hires a cleaner to wipe the tables during dinner. The manager can give one of two instructions. "Start a round at 6:00, 6:10, 6:20, by the clock." Or: "When you finish a round, rest ten minutes, then start the next one."
+@THREE@
 
-On a quiet evening you can't tell the two apart, because every round takes a minute or two. Then someone knocks over a pot of soup, and one round takes twenty-five minutes. Now the two give very different evenings.
+- `schedule` runs the task one time, after the delay. Here it drops a table reservation that nobody confirmed.
+- `scheduleAtFixedRate` follows a timetable. A heartbeat is due at 0, 30 and 60 seconds, and then each 30 seconds.
+- `scheduleWithFixedDelay` waits 5 seconds after the end of each run, and then it starts the next run.
 
-And one evening the cleaner slips on that soup, goes home, and never comes back. Nobody tells the manager. The tables just get dirtier.
+The second argument of the two repeating methods is the initial delay: the wait before the first run.
 
-Java's scheduled executor takes both instructions. It's a thread pool, a small team of threads (paths of work that run side by side), that runs tasks later or over and over. And it treats a failed run the way that cleaner did.
+The two repeating methods count from different points. `ThreeWaysDemo` shows the points. Each run of its tasks takes 40 ms, and the period and the delay are 100 ms. On the test Mac (Apple M2 Max, 12 cores, JDK 25), one run printed:
 
-The last lesson gave us a ticket for a task that runs once. In this lesson, we'll put tasks on a timetable, watch one slow run bend it, and stop one failure from ending a schedule for good. Before we start, make a guess, and keep it in mind."""
+```text
+schedule, after 250 ms:           started at [259] ms
+scheduleAtFixedRate, 100 ms:      started at [8, 116, 209, 308, 412] ms
+scheduleWithFixedDelay, 100 ms:   started at [8, 162, 310, 466, 613] ms
+```
 
-# ---------------------------------------------------------------- section 0
-S0 = """Programs are full of small jobs that must happen later, or over and over. Our shop shows prices in dollars as well as euros. So it keeps an exchange rate in memory, the number of dollars one euro buys, and fetches a fresh one from a rate service every 5 seconds. It sends the bank a heartbeat every 30 seconds, a short "still here" message that the bank expects on a steady beat. And when a customer reserves a table, the reservation is dropped after 15 minutes unless they confirm it.
+The fixed rate started a run about each 100 ms: the 40 ms of a run are inside the period. The fixed delay started a run about each 150 ms: 40 ms for the run, and then 100 ms of delay. In three runs, the time between two starts was 93 to 108 ms for the fixed rate. For the fixed delay, it was 147 to 160 ms.
 
-You could write each job by hand, like the mail-room relay in A thread's life. The relay was a thread that did its job, slept, and looped. That works, and it's easy to read. But it costs a thread for every job, and stopping each one cleanly means getting the interrupt rules from the last lesson right, every time.
+No start is exact. In the three runs, a run at the fixed rate started 7 to 18 ms after its due time. The times change with the load of the computer.
 
-The first scheduler in the JDK, Java's standard library, was `java.util.Timer`, from Java 1.3. It runs every task on one thread, and it has a trap. If one task throws, that thread dies and the whole `Timer` is cancelled. Every other task on it stops too, and the next call to `schedule` throws `IllegalStateException`. So skip `Timer`.
+Each of the three calls returns a `ScheduledFuture`. Keep it, so that you can cancel the task later. Do not wait on it: in a test on the test Mac, `get(300, MILLISECONDS)` on a repeating task threw `TimeoutException`. A repeating task has no result.
 
-JDK 5 replaced it with `ScheduledExecutorService`. It's a thread pool, a small team of threads that take tasks from a queue, and it can also run tasks later or over and over. You get one from `Executors.newScheduledThreadPool(n)` or `Executors.newSingleThreadScheduledExecutor()`. Three of its methods do nearly all the work:
+The limit: the scheduler keeps its plans in memory. A restart of the program loses each plan, and each copy of the program runs its own schedule. A job that the business needs, such as the sales report of the day, belongs in a scheduler outside the program.
 
-```java
-ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(2);
+Next action: run the box below, and calculate the time between two starts in each row.""",
+ THREE=pair('''ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(2);
 
-scheduler.schedule(this::dropReservation, 15, TimeUnit.MINUTES);               // once, after a delay
+scheduler.schedule(this::dropReservation, 15, TimeUnit.MINUTES);               // one time, after a delay
 scheduler.scheduleAtFixedRate(this::sendHeartbeat, 0, 30, TimeUnit.SECONDS);   // by the clock
-scheduler.scheduleWithFixedDelay(this::refreshRate, 0, 5, TimeUnit.SECONDS);   // a gap after each run
-```
+scheduler.scheduleWithFixedDelay(this::refreshRate, 0, 5, TimeUnit.SECONDS);   // a gap after each run''',
+            '''val scheduler = Executors.newScheduledThreadPool(2)
 
-```kotlin
-val scheduler = Executors.newScheduledThreadPool(2)
-
-scheduler.schedule(this::dropReservation, 15, TimeUnit.MINUTES)               // once, after a delay
+scheduler.schedule(this::dropReservation, 15, TimeUnit.MINUTES)               // one time, after a delay
 scheduler.scheduleAtFixedRate(this::sendHeartbeat, 0, 30, TimeUnit.SECONDS)   // by the clock
-scheduler.scheduleWithFixedDelay(this::refreshRate, 0, 5, TimeUnit.SECONDS)   // a gap after each run
-```
+scheduler.scheduleWithFixedDelay(this::refreshRate, 0, 5, TimeUnit.SECONDS)   // a gap after each run'''))
 
-Read them as the manager's instructions. `schedule` says "do this once, in 15 minutes". `scheduleAtFixedRate` says "start at 0, 30 and 60 seconds and so on, by the clock". `scheduleWithFixedDelay` says "when you finish, wait 5 seconds, then go again". The first number in the last two is the **initial delay**, how long to wait before the first run.
+rows0 = [("Fixed rate, 100 ms", 101, "101 ms", "sky"), ("Fixed delay, 100 ms", 151, "151 ms", "sky")]
+aria0 = ("Bars: the average time from the start of one run to the start of the next run, for runs of 40 milliseconds. "
+         "Fixed rate: 101 milliseconds. Fixed delay: 151 milliseconds. A dashed mark shows 100 milliseconds.")
+FIG0 = figure("With runs of 40 ms, the fixed rate started a run each 101 ms, and the fixed delay each 151 ms",
+              "The average time from one start to the next start, in milliseconds. Each run took 40 ms.",
+              fig2.bars(rows0, 160, aria0, accent=1, ref=(100, "period and delay: 100 ms")),
+              fig2.bars(rows0, 160, aria0, accent=1, wide=False, ref=(100, "period and delay: 100 ms")),
+              "The average of the four gaps in one run of `ThreeWaysDemo` on the test Mac. Three runs gave gaps of 93 to 108 ms and of 147 to 160 ms.")
 
-Each call hands back a `ScheduledFuture`. It's the ticket from the last lesson, plus one extra: it knows how long until its next run. Cancel it to stop a repeating task. Don't wait on it, though. For a repeating task, `get()` returns only when the task is cancelled or fails, and that matters in the third section.
+# ------------------------------------------------------------------ part 2 (the video is here)
+S1 = """After a slow run, the fixed rate starts the late runs directly one after the other, until it is on its timetable again. The fixed delay moves each later run.
 
-The scheduler is a pool like any other, so shut it down when you're done. Otherwise its threads keep the JVM, the program that runs your Java code, alive.
+Picture a cleaner in a restaurant, with one of two instructions. By the clock: start a round at 6:00, 6:10 and 6:20. Or rest: after each round, rest ten minutes. One evening, a round takes 25 minutes.
 
-Not every timetable belongs inside your program, and the aside below says where the others go. For the ones that do, the two repeating methods behave the same until one run is slow."""
-
-ASIDE0 = {
-    "title": "Where do schedules that must survive a restart live?",
-    "body": "Outside the program, because a scheduler in memory forgets every plan when the program restarts. Busy websites also run several copies of the same program, and each copy would run the job. A job that matters to the business, such as emailing the day's sales report, needs a scheduler that writes its plans down. If you run services, look at cron, the Unix tool that runs commands on a timetable, or Quartz, a Java library that keeps its jobs in a database. Workflow engines such as Temporal can hold schedules too. Keep the scheduler inside the program for housekeeping, such as refreshing a value in memory or sending heartbeats."
-}
-
-# ---------------------------------------------------------------- section 1
-S1 = """The two repeating methods measure their period from different places.
-
-`scheduleAtFixedRate(task, initialDelay, period, unit)` follows a timetable fixed in advance, like the cleaner who goes by the clock. Runs are due at `initialDelay`, then `initialDelay + period`, then `initialDelay + 2 x period`, and so on. `scheduleWithFixedDelay(task, initialDelay, delay, unit)` waits `delay` after each run ends, then starts the next one, like the cleaner who rests after each round.
-
-While every run is short, you can't tell them apart. They split when one run is slow. Let's work one case by hand first. The period is 100 ms, the second run takes 250 ms, and every other run takes 10 ms. The lab's model counts make-believe milliseconds, so no real clock gets in the way, and it gives these start times:
+Take one case first. The period is 100 ms, run 2 takes 250 ms, and each other run takes 10 ms. `Schedules.startTimes`, the model of the lab, counts with no clock. It gives these start times:
 
 ```text
 fixed rate:   0, 100, 350, 360, 400, 500, 600
 fixed delay:  0, 110, 460, 570, 680, 790, 900
 ```
 
-Take fixed rate first. Run 2 starts on time at 100 and ends at 350. Run 3 was due at 200, so it's late, and it starts the moment run 2 ends, at 350. Run 4 was due at 300, so it starts as soon as run 3 ends, at 360. Run 5 is due at 400, and by then the timetable is back on track.
+With the fixed rate, run 2 ends at 350. Run 3 was due at 200, so it starts when run 2 ends. Run 4 was due at 300, so it starts when run 3 ends, at 360. Run 5 is due at 400, and the timetable is correct again.
 
-Fixed delay has no timetable to catch up with. Run 2 starts 100 ms after run 1 ends, at 110, and ends at 360. Run 3 starts 100 ms after that, at 460, and every later run moves along with it.
+The fixed delay has no timetable. Run 3 starts 100 ms after the end of run 2, at 460.
 
-`RateVsDelayDemo`, in the Try it below, runs the fixed-rate schedule on a real clock. The machine was busy, so every start came a few tens of milliseconds late:
+`RateVsDelayDemo` runs the fixed rate on a real clock. On the test Mac, one run printed:
 
 ```text
 scheduleAtFixedRate, 100 ms
-run 1 started at   42 ms, took  10 ms
-run 2 started at  139 ms, took 250 ms
-run 3 started at  395 ms, took  10 ms
-run 4 started at  413 ms, took  10 ms
-run 5 started at  442 ms, took  10 ms
-run 6 started at  555 ms, took  10 ms
-run 7 started at  639 ms, took  10 ms
+run 1 started at    8 ms, took  10 ms
+run 2 started at  112 ms, took 250 ms
+run 3 started at  368 ms, took  10 ms
+run 4 started at  383 ms, took  10 ms
+run 5 started at  410 ms, took  10 ms
+run 6 started at  518 ms, took  10 ms
+run 7 started at  616 ms, took  10 ms
 ```
 
-The shape matches the model. Runs 3 and 4 start 18 ms apart, as the scheduler hurries to catch up, like a cleaner jogging from table to table. From run 5 on, the starts are back on the 100 ms grid, give or take the same 40 or so milliseconds of lateness that run 1 had. That lateness is the busy machine, not the slow run.
+Runs 3 and 4 started 15 ms apart. In three runs, run 5 started at 409 to 415 ms: near its due time again. With `-Pargs=delay`, run 3 started at 487 to 497 ms, and run 7 at 955 to 980 ms.
 
-Both rows come from one thing the executor does. It puts a repeating task back in its queue only when a run returns, with a new due time. For fixed rate, the new due time is the old due time plus the period. For fixed delay, it's the current time plus the delay. A due time that's already in the past means "run as soon as a thread is free".
+Why? The executor puts a repeating task back into its queue only when a run returns, with a new due time. The JDK source shows the two rules:
 
-The same rule means a task never runs at the same time as itself, even on a scheduler with many threads. A task that takes 3 minutes on a 1-minute rate doesn't pile up three copies. It just runs late, every time. Here the cleaner picture breaks: a real manager might send a second cleaner to help. A scheduler never will.
+- Fixed rate: the new due time is the old due time plus the period.
+- Fixed delay: the new due time is the time now plus the delay.
 
-**Fixed rate catches up after a slow run. Fixed delay never does.**
+A due time in the past means: run when a thread is free.
 
-So pick fixed rate when the timing itself is the point, such as a heartbeat the bank expects every 30 seconds, or a count of sales per minute. Pick fixed delay when the task calls something that can slow down, such as the rate service or a database. A service that has just recovered from a slow spell doesn't need a burst of catch-up calls.
+The same rule keeps one task from two runs at the same time. In a test on the test Mac, a scheduler with 4 threads ran a task of 250 ms at a rate of 100 ms. The runs started at 0, 253, 510, 769 and 1,026 ms, one at a time.
 
-A slow run only bends the timetable. A run that throws does something worse."""
+Choose the fixed rate when the time is the point, as for a heartbeat. Choose the fixed delay when the task calls a service that can become slow.
 
-# ---------------------------------------------------------------- section 2
-S2 = """The `ScheduledExecutorService` Javadoc has a sentence that surprises most people. A repeating task keeps running until it's cancelled, until the executor shuts down, or until one of its runs throws an exception. After that, "subsequent executions are suppressed." In plain words, every later run is skipped, for good.
+Next action: run the box below, and compare the start times with the two rows of the model."""
 
-Nothing is logged, and the cause is the rule from the last section. The task goes back in the queue only when a run returns normally. A run that throws leaves its exception inside the `ScheduledFuture`, the same way `submit` hid a failure in Why pools. And the task never goes back in the queue.
+RATE = (8, 112, 368, 383, 410, 518, 616)
+DELAY = (9, 129, 497, 619, 737, 857, 980)
+def fig_slow(wide):
+    label = ("Timeline with two rows of runs, from 0 to 1,000 milliseconds. Fixed rate: run 2 takes 250 milliseconds, from 112 to 362. "
+             "Runs 3 and 4 start directly after it, at 368 and 383 milliseconds, and run 5 starts at 410. "
+             "Fixed delay: run 2 goes from 129 to 379, run 3 starts 100 milliseconds later, at 497, and run 7 starts at 980.")
+    if wide:
+        s = Svg(700, 180, label)
+        x0, k, rows, h = 100, 0.55, (10, 78), 26
+        names, notes = ("Fixed rate", "Fixed delay"), ("runs 3 and 4: 15 ms apart", "run 3: 100 ms after the end of run 2")
+        slow, note_x = "run 2: 250 ms", (100 + 0.55 * 400, 100 + 0.55 * 560)
+    else:
+        s = Svg(340, 196, label)
+        x0, k, rows, h = 10, 0.29, (26, 104), 22
+        names, notes = ("Fixed rate", "Fixed delay"), ("runs 3 and 4: 15 ms apart", "run 3: 100 ms after run 2")
+        slow, note_x = "run 2", (10 + 0.29 * 400, 10 + 0.29 * 520)
+    x = lambda ms: x0 + k * ms
+    base = rows[1] + h + (34 if wide else 30)
+    s.line(x(0), base, x(1000), base, "axis")
+    for t, txt in ((0, "0 ms"), (500, "500 ms"), (1000, "1,000 ms")):
+        s.line(x(t), base, x(t), base + 5, "axis")
+        s.text(max(x(t), 22), base + 19, txt, "cap sm mute")
+    for y in rows:                      # the timetable: one thin line each 100 ms, only in the band of a row
+        for t in range(0, 1001, 100):
+            s.line(x(t), y - 5, x(t), y + h + 5, "axis")
+    for r, (name, starts, y) in enumerate(zip(names, (RATE, DELAY), rows)):
+        if wide:
+            s.text(10, y + 17, name, "lbl", "start")
+        else:
+            s.text(10, y - 8, name, "lbl", "start")
+        for n, st in enumerate(starts, 1):
+            if n == 2:
+                s.rect(x(st), y, 250 * k, h, "bar stone", rx=3)
+                s.text(x(st) + 125 * k, y + h / 2 + 4.5, slow, "lbl")
+            elif r == 0 and n == 3:
+                s.rect(x(st), y, (starts[3] + 10 - st) * k, h, "bar acc", rx=2)   # runs 3 and 4, directly one after the other
+            elif not (r == 0 and n == 4):
+                s.rect(x(st), y, max(10 * k, 3), h, "bar sky", rx=2)
+        s.text(note_x[r], y + h + 21, notes[r], "cap mute" if wide else "cap sm mute")
+    return s.svg()
 
-`SilentDeathDemo` shows it. A health check, a small task that checks that the program can still reach the bank, runs every 100 ms. On its third run, the bank doesn't answer, and the check throws. After one second, the demo reads the ticket:
+FIG1 = figure("After the slow run, the fixed rate started runs 3 and 4 only 15 ms apart, and the fixed delay waited 100 ms",
+              "Each block is one run, at its measured start time. The thin lines are the timetable of the fixed rate: one line each 100 ms.",
+              fig_slow(True), fig_slow(False),
+              "One run of `RateVsDelayDemo` in each mode on the test Mac. Run 2 takes 250 ms, and each other run takes 10 ms.")
+
+# ------------------------------------------------------------------ part 3
+S2 = body("""Put a `try` and a `catch` in each repeating task. If one run throws, the scheduler never runs the task again, and it prints nothing.
+
+The API page of `ScheduledExecutorService` gives the rule. A repeating task runs until you cancel it, until the executor ends, or until one run throws an exception. Then, in the words of the page, "Subsequent executions are suppressed."
+
+The cause is the rule for the queue. The task goes back into the queue only when a run returns in the normal way. A run that throws leaves its exception in the `ScheduledFuture`, and the task does not go back.
+
+`SilentDeathDemo` runs a health check each 100 ms. The check asks if the program can reach the bank, and its third run throws. After one second, the demo reads the `ScheduledFuture`. On the test Mac, three runs printed the same lines:
 
 ```text
 health check 1
@@ -147,293 +204,340 @@ after 1 s: runs=3 isDone=true
 get() threw ExecutionException, cause: java.lang.IllegalStateException: bank did not answer
 ```
 
-Ten periods passed, three checks ran, and the scheduler said nothing. It didn't log, and it didn't retry. It didn't stop its other tasks either, which is exactly why nobody notices. It may be the most discreet class in `java.util.concurrent`. Only the `get()` call at the end, which hardly anyone writes for a repeating task, shows what happened.
+Ten periods passed, and three checks ran. The scheduler wrote no log line, and it did not retry. It also did not stop. In a test on the test Mac, a second task on the same scheduler ran 7 times in the next 300 ms. That is why nobody sees the failure. Only `get()` shows the exception, and almost nobody calls `get()` on a repeating task.
 
-Now picture the same thing in the shop. The exchange-rate refresher throws once, on a day the rate service has a short outage, and it never runs again. The shop keeps showing dollar prices from a rate that's hours old. The first sign is a customer asking why a price looks wrong. That's the cleaner who slipped and went home.
+The fix is a `catch` in the task, so that no exception gets to the scheduler:
 
-The fix is to catch the exception inside the task, so that no exception ever reaches the scheduler:
+@SAFE@
 
-```java
-scheduler.scheduleWithFixedDelay(() -> {
+With `-Pargs=safe`, the demo has this `catch`. Run 3 printed `caught and logged: bank did not answer`, and the checks went on. After one second, three runs showed 10 or 11 checks and `isDone=false`.
+
+Catch `RuntimeException`, or `Exception` if the task calls code with checked exceptions. Do not catch `Throwable`: an `Error` such as `OutOfMemoryError` says that the JVM has a problem. In a test, an `Error` in run 2 also ended the schedule, with `isDone=true`.
+
+Make a second check on the health page of the service: report `future.isDone()`. For a task that must run with no end, done means dead.
+
+Next action: run the box below, and count the health checks before the line `after 1 s`.""",
+ SAFE=pair('''scheduler.scheduleWithFixedDelay(() -> {
     try {
         refreshRate();
     } catch (RuntimeException e) {
-        log.warn("rate refresh failed, keeping the last rate", e);   // report it, keep the schedule
+        log.warn("rate refresh failed, the old rate stays", e);   // report it, and keep the schedule
     }
-}, 0, 5, TimeUnit.SECONDS);
-```
-
-```kotlin
-scheduler.scheduleWithFixedDelay({
+}, 0, 5, TimeUnit.SECONDS);''', '''scheduler.scheduleWithFixedDelay({
     try {
         refreshRate()
     } catch (e: RuntimeException) {
-        log.warn("rate refresh failed, keeping the last rate", e)    // report it, keep the schedule
+        log.warn("rate refresh failed, the old rate stays", e)    // report it, and keep the schedule
     }
-}, 0, 5, TimeUnit.SECONDS)
+}, 0, 5, TimeUnit.SECONDS)'''))
+
+rows2 = [("No catch in the task", 3, "3 runs", "sky"), ("A catch in the task", 11, "11 runs", "mint")]
+aria2 = ("Bars: the runs of a health check in one second, with a period of 100 milliseconds and an exception in run 3. "
+         "With no catch in the task: 3 runs. With a catch in the task: 11 runs.")
+FIG2 = figure("After the exception in run 3, the check with no `catch` never ran again: 3 runs in a second, and not 11",
+              "The runs of the health check in one second. The period is 100 ms, and run 3 throws.",
+              fig2.bars(rows2, 11, aria2, accent=0), fig2.bars(rows2, 11, aria2, accent=0, wide=False),
+              "`SilentDeathDemo` on the test Mac. With no `catch`: 3 runs in three runs of three. With `safe`: 11, 10 and 10 runs.")
+
+# ------------------------------------------------------------------ part 4
+S3 = """Give slow work its own scheduler. A scheduler has a fixed number of threads, and a task that takes long holds one of them.
+
+`Executors.newScheduledThreadPool(n)` returns a `ScheduledThreadPoolExecutor`. This class is a `ThreadPoolExecutor` with a delay queue. A delay queue keeps its tasks in the order of the due times, and it gives out a task only when the task is due. The queue has no limit, so the pool never starts a thread above its core size. In a test on the test Mac, a scheduler with a core size of 1 and a maximum of 10 got 5 tasks that wait. It had 1 thread, and 4 tasks were in the queue.
+
+What does one thread mean for two tasks? `SharedThreadDemo` puts two tasks on one scheduler. A heartbeat runs at a fixed rate of 100 ms. One report starts at 150 ms, and it takes 450 ms. With one thread, one run on the test Mac printed:
+
+```text
+report:     from 167 to 627 ms
+threads:    1
+heartbeats: [9, 118, 636, 636, 636, 636, 636, 718, 818, 916] ms
+longest time with no heartbeat: 518 ms
 ```
 
-I'd catch `RuntimeException` here, or `Exception` if the body calls code that throws checked exceptions, but not `Throwable`. An `Error`, such as `OutOfMemoryError`, means the JVM itself is in trouble, and a schedule that hides it would keep failing out of sight. Let errors stop the task, and alert on them. The lab wraps this pattern once, as `SafeTask.wrap`, so every repeating task can use it.
+No heartbeat ran while the report ran: the one thread was busy. Then five heartbeats ran at 636 ms. Four of them were late, and the fifth was due at 600 ms. This is the catch-up of the fixed rate. The bank got no signal for 518 ms, and then five signals in one millisecond. In three runs, the longest gap was 507 to 518 ms.
 
-**A repeating task that throws once never runs again, and nothing logs it. Catch inside the task.**
+With `-Pargs=2`, the scheduler has two threads, and the report holds only one:
 
-For a second line of defense, check the ticket. Many programs serve a health page, a small web page that monitoring tools read to see whether the program is well. Have it report `future.isDone()`: for a task that should run forever, done means dead.
-
-Every schedule so far ran on a scheduler with one thread. What does one thread mean for the tasks that share it?"""
-
-# ---------------------------------------------------------------- section 3
-S3 = """`Executors.newScheduledThreadPool(n)` returns a `ScheduledThreadPoolExecutor`. It's a `ThreadPoolExecutor`, the class from Inside ThreadPoolExecutor, with one change. Its queue is a **delay queue**, a queue ordered by due time that hands out each task only when it comes due.
-
-Its Javadoc says it "acts as a fixed-sized pool using corePoolSize threads and an unbounded queue". You saw in that lesson what an unbounded queue does to the maximum pool size: it never comes into play. Three things follow.
-
-First, a scheduler with one thread runs one task at a time. A refresh that hangs for a minute delays every other task on that scheduler by a minute, heartbeats included. So give slow repeating work its own scheduler, or let the scheduled task just hand the real work to another pool.
-
-Second, a cancelled task stays in the queue until its due time, by default. If you schedule and cancel a lot, for example one time limit per request, call `setRemoveOnCancelPolicy(true)` so cancelled tasks don't pile up.
-
-Third, after `shutdown()`, one-time delayed tasks still run when they come due, but repeating tasks stop. Those are the defaults of `setExecuteExistingDelayedTasksAfterShutdownPolicy` and `setContinueExistingPeriodicTasksAfterShutdownPolicy`. They matter when a program shuts down with reservations still waiting to be dropped.
-
-Check yourself on the first one. One single-thread scheduler sends a heartbeat at a 30-second fixed rate and refreshes the rate with a 5-second fixed delay. A refresh starts just after a heartbeat and hangs for 90 seconds. How many heartbeats go out during the hang, and what happens when it ends?
-
-None go out during the hang, because the only thread is busy. When the refresh returns, the three heartbeats that came due in the meantime run back to back, because their due times are all in the past. The next refresh starts 5 seconds after the hung one ended. The bank saw 90 seconds of silence, then three beats at once.
-
-JDK 25 adds a second scheduler you already have. `ForkJoinPool`, the JDK's other big pool, now implements `ScheduledExecutorService` too (lesson 8 of this track covers `ForkJoinPool`). So does its common pool, `ForkJoinPool.commonPool()`, one pool that the whole JVM shares. Fixed rate, fixed delay and the rule about exceptions work the same way there.
-
-`ForkJoinPool` also gains `submitWithTimeout`, which cancels a task if it hasn't finished in time. Both compile only on JDK 25 or later, so they stay out of the labs:
-
-```java
-// JDK 25+
-ForkJoinPool pool = ForkJoinPool.commonPool();
-pool.scheduleWithFixedDelay(this::refreshRate, 0, 5, TimeUnit.SECONDS);
-ForkJoinTask<BigDecimal> rate = pool.submitWithTimeout(() -> fetchRate("EUR", "USD"), 300, TimeUnit.MILLISECONDS, null);
-// a null timeout action means: cancel(true) if it isn't done after 300 ms
+```text
+report:     from 169 to 624 ms
+threads:    2
+heartbeats: [8, 111, 214, 314, 413, 510, 613, 713, 813, 914] ms
+longest time with no heartbeat: 103 ms
 ```
 
-```kotlin
-// JDK 25+
-val pool = ForkJoinPool.commonPool()
-pool.scheduleWithFixedDelay(this::refreshRate, 0, 5, TimeUnit.SECONDS)
-val rate: ForkJoinTask<BigDecimal> = pool.submitWithTimeout({ fetchRate("EUR", "USD") }, 300, TimeUnit.MILLISECONDS, null)
-// a null timeout action means: cancel(true) if it isn't done after 300 ms
+In three runs, the longest gap was 103 to 108 ms.
+
+A second thread has two limits:
+
+- It helps for one slow task. Two slow tasks hold two threads, and the heartbeat is late again.
+- It does not let one task run two times at the same moment. A heartbeat that takes longer than its period is late with each number of threads.
+
+So keep the work where time is the point on its own scheduler, away from the work that can become slow.
+
+Next action: run the box below with one thread and with two threads, and compare the last line."""
+
+rows3 = [("One thread", 518, "518 ms", "sky"), ("Two threads", 103, "103 ms", "mint")]
+aria3 = ("Bars: the longest time with no heartbeat, for a heartbeat each 100 milliseconds and one report of 450 milliseconds on the same "
+         "scheduler. One thread: 518 milliseconds. Two threads: 103 milliseconds. The period is 100 milliseconds.")
+FIG3 = figure("On one thread, a report of 450 ms stopped the heartbeat for 518 ms",
+              "The longest time between two heartbeats, in milliseconds. The heartbeat is due each 100 ms.",
+              fig2.bars(rows3, 540, aria3, accent=0, ref=(100, "period: 100 ms")),
+              fig2.bars(rows3, 540, aria3, accent=0, wide=False),   # no mark on the phone: it crosses the name of a bar
+              "One run of `SharedThreadDemo` for each bar, on the test Mac. Three runs gave 507 to 518 ms with one thread, and 103 to 108 ms with two threads.")
+
+# ------------------------------------------------------------------ part 5
+S4 = """Keep the `ScheduledFuture` of each repeating task, and call `cancel(false)` to stop that task. Call `shutdown()` to stop the scheduler.
+
+`cancel(false)` lets a run that is in progress end its work, and no later run starts. In a test on the test Mac, `cancel(false)` came in the middle of run 1. Run 1 ended, run 2 never started, and `isCancelled()` was `true`.
+
+A task that you cancel stays in the queue until its due time. `StopScheduleDemo` schedules the end of a reservation in 15 minutes, and cancels it at once. Then it does the same with `setRemoveOnCancelPolicy(true)`. After that, it stops two schedulers, one with `shutdown()` and one with `shutdownNow()`. Each has a repeating task of 100 ms and a one-time task that is due at 300 ms. On the test Mac, one run printed:
+
+```text
+cancel, removeOnCancel=false: tasks in the queue = 1
+cancel, removeOnCancel=true: tasks in the queue = 0
+shutdown() at 150 ms
+  repeating task: 2 runs before, 0 runs after
+  one-time task, due at 300 ms: ran at 304 ms
+  awaitTermination returned true at 304 ms
+shutdownNow() at 150 ms: it returned 2 tasks
+  repeating task: 2 runs before, 0 runs after
+  one-time task, due at 300 ms: did not run
+  awaitTermination returned true at 157 ms
 ```
 
-Keep work that waits off the common pool, scheduled or not. Every parallel stream in the JVM (a stream that splits its work across threads) shares it, and so does the next lesson's tool when you don't name a pool.
+The first two lines matter when you schedule and cancel many tasks, for example one time limit for each request. With the default, each cancelled task holds memory until its due time. With the policy, `cancel` removes it.
 
-**A scheduler is a fixed pool. A slow task delays every task that shares its threads.**
+The two halves below show the difference between the two ways to stop:
 
-Every tool in this lesson shares one limit: each task runs on its own, start to finish. A refresh can't say "when the rate arrives, convert the price, then charge the card". Steps that follow each other need a different kind of ticket."""
+- After `shutdown()`, a repeating task has no more runs. A one-time task that waits still runs at its due time, and the scheduler ends only then.
+- After `shutdownNow()`, no task runs. The call returns the tasks that waited.
+
+So `close()` can take long. In a test on the test Mac, `close()` on a scheduler with a one-time task of 500 ms returned after 515 ms. With a reservation of 15 minutes in the queue, `close()` waits for those minutes.
+
+Two methods of `ScheduledThreadPoolExecutor` change these defaults: `setExecuteExistingDelayedTasksAfterShutdownPolicy` and `setContinueExistingPeriodicTasksAfterShutdownPolicy`. The demo does not call them.
+
+Next action: run the box below, and find the time at which each scheduler ended."""
+
+def fig_stop(wide):
+    label = ("Grid with two kinds of task. A one-time task that waits still runs at its due time after shutdown, and it never runs "
+             "after shutdownNow. A repeating task has no more runs after shutdown and after shutdownNow.")
+    rows = ([("still runs at its time", "One-time, waits", "never runs"), ("no more runs", "Repeating", "no more runs")] if wide else
+            [("runs", "One-time", "no run"), ("stops", "Repeating", "stops")])
+    return grid(wide, label, ("shutdown()", "The task", "shutdownNow()"), rows,
+                lambda i, c: "stone" if c == 1 else "acc" if (i, c) == (0, 0) else "sky")
+
+FIG4 = figure("After `shutdown()`, a one-time task that waits still runs at its due time",
+              "Two kinds of task in the middle. On each side: what one way to stop does to a task that is in the queue.",
+              fig_stop(True), fig_stop(False),
+              "From `StopScheduleDemo` on the test Mac: after `shutdown()` at 150 ms, the one-time task ran at 304 to 312 ms in three runs.")
+
+# ------------------------------------------------------------------ the record
+SAFE_J = '''Runnable check = () -> {
+    int n = runs.incrementAndGet();
+    System.out.println("health check " + n);
+    if (n == 3) throw new IllegalStateException("bank did not answer");
+};
+Runnable task = () -> {
+    try {
+        check.run();
+    } catch (RuntimeException e) {
+        System.out.println("  caught and logged: " + e.getMessage());
+    }
+};
+ScheduledFuture<?> f = scheduler.scheduleAtFixedRate(task, 0, 100, TimeUnit.MILLISECONDS);'''
+SAFE_K = '''val check = Runnable {
+    val n = runs.incrementAndGet()
+    println("health check $n")
+    if (n == 3) throw IllegalStateException("bank did not answer")
+}
+val task = Runnable {
+    try {
+        check.run()
+    } catch (e: RuntimeException) {
+        println("  caught and logged: ${e.message}")
+    }
+}
+val f = scheduler.scheduleAtFixedRate(task, 0, 100, TimeUnit.MILLISECONDS)'''
 
 L = {
  "id": "exec-05",
+ "format": 2,
  "title": "Scheduled executors: fixed rate vs fixed delay",
- "minutes": 35,
- "goal": "By the end you can choose between schedule, fixed rate and fixed delay, predict when each run starts, and keep a repeating task alive when one run throws.",
- "opening": OPENING,
+ "minutes": 60,
+ "goal": "By the end, you can choose between `schedule`, a fixed rate and a fixed delay, and predict the start of each run. You can keep a repeating task alive when one run throws.",
+ "before": [
+  {"id": "exec-02", "idea": "A `ThreadPoolExecutor` with a queue that has no limit never starts a thread above its core size."},
+  {"id": "exec-04", "idea": "A `Future` keeps the exception of its task until `get()`, and `cancel(false)` lets a task that runs end its work."}
+ ],
  "warmup": {
-  "q": "You schedule a health check, a small task that checks that the program can still reach the bank, with `scheduleAtFixedRate(check, 0, 10, SECONDS)`. On its fifth run, the call to the bank throws an `IllegalStateException` that nothing catches. What happens next?",
-  "options": [
-   "The exception is logged, and the check runs again 10 seconds later",
-   "The scheduler's thread dies, a new one starts, and the check carries on",
-   "The check never runs again, and nothing is logged",
-   "The whole scheduler shuts down"
-  ],
+  "q": "A health check runs with `scheduleAtFixedRate(check, 0, 100, MILLISECONDS)`. Its third run throws an `IllegalStateException`, and no code catches it. How many times does the check run in the first second?",
+  "options": ["About 10 times: the scheduler logs the exception and goes on",
+              "About 10 times: a new thread takes the place of the dead thread",
+              "3 times, and nothing is printed",
+              "3 times, and then the scheduler shuts down"],
   "answer": 2,
-  "why": "The Javadoc says that if any run throws, \"subsequent executions are suppressed\": every later run is skipped. The exception is stored in the `ScheduledFuture`, and nothing prints it. The scheduler itself is fine and keeps running its other tasks, which is why the failure is so easy to miss. The third section shows it."
+  "why": "On the test Mac, `SilentDeathDemo` printed 3 health checks in one second, in three runs of three. The scheduler runs a repeating task again only when a run returns in the normal way. The exception stays in the `ScheduledFuture`, and nothing prints it. The scheduler itself runs on."
  },
  "sections": [
-  {
-   "h": "Three ways to ask for later: schedule, fixed rate and fixed delay",
-   "body": S0,
-   "aside": ASIDE0,
-   "try": {
-    "title": "Pick the method",
-    "minutes": 3,
-    "steps": [
-     "For each job, choose `schedule`, `scheduleAtFixedRate`, `scheduleWithFixedDelay`, or \"not in this program\": (a) drop a table reservation 15 minutes after it was made, unless someone confirmed it; (b) send the bank a heartbeat every 30 seconds, which it expects on a steady beat; (c) refresh the exchange rate from a service whose answers sometimes take 20 seconds; (d) email the day's sales report to the accountant once a night.",
-     "Write one sentence of reasoning for each before you read the answer."
-    ],
-    "expect": "(a) `schedule`: it happens once, after a delay. (b) Fixed rate: the timing itself is the point. (c) Fixed delay: a slow answer pushes the next fetch later, instead of causing a burst of catch-up calls, as the next section shows. (d) Not in this program: a restart would lose the plan, and every copy of the program would send the report."
-   },
-   "refs": [
-    {"title": "ScheduledExecutorService (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ScheduledExecutorService.html", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "When one run is slow: fixed rate catches up, fixed delay moves everything later",
-   "body": S1,
-   "figure": {"svg": SVG, "caption": "The same slow second run under both instructions. Fixed rate catches up with its timetable; fixed delay moves every later run."},
-   "try": {
-    "title": "Watch a slow run",
-    "minutes": 3,
-    "steps": [
-     "Run `RateVsDelayDemo` and compare its start times with the fixed-rate row of the model.",
-     "Run it again with `-Pargs=delay`. Before you do, predict when run 3 starts."
-    ],
-    "code": demo("RateVsDelayDemo"),
-    "expect": "With fixed rate, runs 3 and 4 start within about 10 to 20 ms of each other, right after the slow run, and from run 5 the starts are back near the 100 ms grid. With fixed delay, run 3 starts about 100 ms after run 2 ends (around 460 ms, or 529 ms in a run here on a busy machine), and each later run starts about 110 ms after the one before. On a busy machine, every time drifts a little later."
-   }
-  },
-  {
-   "h": "When one run throws: the schedule stops without a word",
-   "body": S2,
-   "try": {
-    "title": "Stop a schedule, then save it",
-    "minutes": 3,
-    "steps": [
-     "Run `SilentDeathDemo`. Count the health checks before the `after 1 s` line.",
-     "Run it with `-Pargs=safe`, which wraps the check in a `try`/`catch`. Predict the number of runs after one second."
-    ],
-    "code": demo("SilentDeathDemo"),
-    "expect": "The first run prints three health checks and then nothing for the rest of the second. It reports `isDone=true`, and `get()` shows the hidden exception. With `safe`, run 3 prints `caught and logged: bank did not answer`, and the checks go on to about 10 or 11 in the second, with `isDone=false`."
-   }
-  },
-  {
-   "h": "Inside the scheduler: one fixed pool, and a new scheduler in JDK 25",
-   "body": S3
-  }
+  {"h": "Three calls for later: one time, a fixed rate, a fixed delay", "body": S0, "figure": FIG0,
+   "refs": [{"title": "ScheduledExecutorService (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ScheduledExecutorService.html", "kind": "docs"}],
+   "try": {"title": "Find the point where each method counts", "minutes": 3,
+    "steps": ["Each run in `ThreeWaysDemo` takes 40 ms. Write the five start times that you expect for the two repeating tasks.",
+              "Run the command of the box from the `labs` folder.",
+              "Calculate the time between two starts in each row."],
+    "code": jv("ThreeWaysDemo"),
+    "expect": "The fixed rate starts a run about each 100 ms, and the fixed delay about each 150 ms. On the test Mac, three runs gave 93 to 108 ms and 147 to 160 ms. The one-time task started at 258 to 260 ms. Your times will be different by some milliseconds."}},
+  {"h": "One slow run: the fixed rate catches up, and the fixed delay moves", "body": S1, "figure": FIG1,
+   "try": {"title": "See one slow run", "minutes": 4,
+    "steps": ["Run `RateVsDelayDemo` with the command of the box, and compare the start times with the first row of the model.",
+              "Write the time at which you expect run 3 with a fixed delay.",
+              "Add `-Pargs=delay` to the command, and run it again."],
+    "code": jv("RateVsDelayDemo"),
+    "expect": "With the fixed rate, runs 3 and 4 start directly after the slow run, and run 5 is near 400 ms again. On the test Mac, runs 3 and 4 were 13 to 15 ms apart. With the fixed delay, run 3 starts about 100 ms after the end of run 2: 487 to 497 ms in three runs. Each start is some milliseconds later than in the model."}},
+  {"h": "A run that throws ends the schedule, and nothing prints", "body": S2, "figure": FIG2,
+   "try": {"title": "Stop a schedule, then save it", "minutes": 3,
+    "steps": ["Run `SilentDeathDemo` with the command of the box, and count the health checks.",
+              "Write the number of checks that you expect with a `catch` in the task.",
+              "Add `-Pargs=safe` to the command, and run it again."],
+    "code": jv("SilentDeathDemo"),
+    "expect": "The first run prints three health checks, then `isDone=true`, and then the exception that `get()` shows. With `safe`, run 3 prints `caught and logged: bank did not answer`, and the checks go on to 10 or 11, with `isDone=false`. The test Mac gave 3 checks in three runs, and then 11, 10 and 10."}},
+  {"h": "One thread: a slow task makes each other task late", "body": S3, "figure": FIG3,
+   "refs": [{"title": "ScheduledThreadPoolExecutor (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ScheduledThreadPoolExecutor.html", "kind": "docs"}],
+   "try": {"title": "Share one thread", "minutes": 3,
+    "steps": ["Run `SharedThreadDemo` with the command of the box, and count the heartbeats that have the same time.",
+              "Add `-Pargs=2` to the command, and run it again.",
+              "Compare the line `longest time with no heartbeat` of the two runs."],
+    "code": jv("SharedThreadDemo"),
+    "expect": "With one thread, no heartbeat runs during the report, and then five heartbeats run at the same time. On the test Mac, the longest gap was 507 to 518 ms. With two threads, the heartbeats stay about 100 ms apart: 103 to 108 ms."}},
+  {"h": "Stop a schedule: cancel one task, or shut down the scheduler", "body": S4, "figure": FIG4,
+   "try": {"title": "Stop a scheduler in two ways", "minutes": 3,
+    "steps": ["Read `StopScheduleDemo`. Write if the one-time task runs after `shutdown()`, and if it runs after `shutdownNow()`.",
+              "Run the command of the box from the `labs` folder.",
+              "Compare the two `awaitTermination` lines."],
+    "code": jv("StopScheduleDemo"),
+    "expect": "After `shutdown()` at 150 ms, the one-time task still runs at about 300 ms, and the scheduler ends then. After `shutdownNow()`, the call returns 2 tasks, and the scheduler ends at once. On the test Mac, three runs gave 304 to 312 ms and 152 to 157 ms."}}
  ],
+ "analogy": "A restaurant has a cleaner for the tables. The manager gives one of two instructions: start a round at 6:00, 6:10 and 6:20 by the clock, or rest ten minutes after each round. On a quiet evening, the two look the same. Then a pot of soup falls, and one round takes 25 minutes. The cleaner by the clock does the late rounds one directly after the other, and the cleaner who rests moves each later round. The picture breaks at help: a manager can send a second cleaner, and a scheduler never runs one task two times at the same moment.",
+ "in_your_world": "You meet a scheduler in each service that keeps a value fresh in memory: an exchange rate, a feature flag, an access token. You also meet it in heartbeats and in jobs that write metrics. Spring has the same two words: `@Scheduled(fixedRate = ...)` and `@Scheduled(fixedDelay = ...)`. A scheduler in the program is correct for this kind of work. A job that the business needs one time each night belongs outside the program. A restart loses the plan, and each copy of the service runs the job.",
+ "mistake": "The usual mistake is a repeating task with no `catch`. It works for weeks. Then the service that it calls has a short outage, one run throws, and the task never runs again. No log line shows it, and the first sign is a value that is hours old. Search for `scheduleAtFixedRate` and `scheduleWithFixedDelay`, and put the body of each task in a `try` with a `catch` that writes a log line.",
  "compare": {
-  "title": "A fixed-delay refresher: a scheduler vs a coroutine loop",
-  "java": {"title": "RateRefresh.java", "src": "ScheduledFuture<?> refresher = scheduler.scheduleWithFixedDelay(() -> {\n    try {\n        rate = fetchRate();\n    } catch (RuntimeException e) {\n        log.warn(\"rate refresh failed, keeping the last rate\", e);\n    }\n}, 0, 5, TimeUnit.SECONDS);\n\n// later\nrefresher.cancel(false);   // no more runs; a fetch already running finishes"},
-  "kotlin": {"title": "RateRefresh.kt (kotlinx.coroutines)", "src": "val refresher = scope.launch {\n    while (isActive) {\n        try {\n            rate = fetchRate()\n        } catch (e: CancellationException) {\n            throw e                                  // let cancellation through\n        } catch (e: Exception) {\n            log.warn(\"rate refresh failed, keeping the last rate\", e)\n        }\n        delay(5.seconds)                             // the gap starts when the run ends\n    }\n}\n\n// later\nrefresher.cancel()         // stops at the next delay()"},
-  "note": "Kotlin's coroutines, light tasks that can pause without holding a thread, have no scheduler API. A loop with `delay` is a fixed-delay schedule, because the wait starts when the run ends. A fixed rate needs you to work out the next due time yourself. Failures behave differently, in a useful way. An exception that escapes the JDK task disappears into the `ScheduledFuture`, while one that escapes `launch` travels up to the parent scope and its exception handler, so it's loud by default. Either way, you catch inside the loop to keep it running. In Kotlin, rethrow `CancellationException`, or `cancel()` would be swallowed like any other exception."
+  "title": "A task that keeps its schedule, in Java and Kotlin",
+  "java": {"title": "SilentDeathDemo.java (the task with a catch)", "src": SAFE_J + "\n"},
+  "kotlin": {"title": "SilentDeathDemo.kt (the task with a catch)", "src": SAFE_K + "\n"},
+  "note": "The two versions ran on the test Mac, and each showed 10 or 11 checks in a second with `isDone=false`. The rule of the scheduler is the same from the two languages. In Kotlin, the task is not the last parameter of `scheduleAtFixedRate`. So write the lambda in the parentheses, or give it a name first with `Runnable { ... }`, as the demo does. Kotlin has no checked exceptions, so the compiler never asks for the `try`. The task needs it all the same."
  },
  "worked": {
-  "title": "Why did the exchange rate stop updating?",
+  "title": "Why did the exchange rate stop?",
   "steps": [
-   {"say": "The shop's dollar prices have used the same exchange rate for six hours. The logs show no errors. Here is the refresher. Find the bug before reading on.",
+   {"say": "The dollar prices of the shop come from an exchange rate that is six hours old. The logs show no error. This is the task that keeps the rate fresh. Find the bug before you read on.",
     "code": "scheduler.scheduleAtFixedRate(\n        () -> rate = rateService.eurToUsd(),   // throws when the rate service has an error\n        0, 30, TimeUnit.SECONDS);", "lang": "java",
-    "alt_code": "scheduler.scheduleAtFixedRate(\n    { rate = rateService.eurToUsd() },         // throws when the rate service has an error\n    0, 30, TimeUnit.SECONDS)", "alt_lang": "kotlin"},
-   {"say": "Six hours ago, the rate service had a short outage and `eurToUsd()` threw. That run's exception went into the `ScheduledFuture`, which nobody kept, and every later run was skipped. There's no log line, because nothing ever printed the exception. Fixed rate is a second, smaller problem: when the rate service is slow, overdue runs fire back to back.",
+    "alt_lang": "kotlin", "alt_code": "scheduler.scheduleAtFixedRate(\n    { rate = rateService.eurToUsd() },         // throws when the rate service has an error\n    0, 30, TimeUnit.SECONDS)"},
+   {"say": "Six hours ago, the rate service had a short outage, and `eurToUsd()` threw. The exception went into the `ScheduledFuture`, and the code did not keep that object. The scheduler never ran the task again. The fixed rate is a second, smaller problem: after a slow answer, the late runs start one directly after the other.",
     "code": "", "lang": ""},
-   {"say": "Catch inside the task, keep the last good rate, and count the failure. Switch to fixed delay, so a slow rate service never gets a burst of catch-up calls.",
-    "code": "ScheduledFuture<?> refresher = scheduler.scheduleWithFixedDelay(() -> {\n    try {\n        rate = rateService.eurToUsd();               // 1. fetch\n        lastSuccess = Instant.now();\n    } catch (RuntimeException e) {\n        failures.increment();                        // 2. count it\n        log.warn(\"rate refresh failed, keeping {}\", rate, e);   // 3. keep the old rate\n    }\n}, 0, 30, TimeUnit.SECONDS);", "lang": "java",
-    "alt_code": "val refresher = scheduler.scheduleWithFixedDelay({\n    try {\n        rate = rateService.eurToUsd()                // 1. fetch\n        lastSuccess = Instant.now()\n    } catch (e: RuntimeException) {\n        failures.increment()                         // 2. count it\n        log.warn(\"rate refresh failed, keeping {}\", rate, e)    // 3. keep the old rate\n    }\n}, 0, 30, TimeUnit.SECONDS)", "alt_lang": "kotlin"},
-   {"say": "Make the next failure visible. A health check that reports whether the schedule is still alive, and how old the rate is, turns six silent hours into one alert.",
+   {"say": "Catch in the task, keep the old rate, and count the failure. Change to a fixed delay, so that a slow rate service gets no burst of late calls. `FxRateRefresher` of the lab has this form. Its test with two failures in sequence passes: the rate after the failures is the new rate.",
+    "code": "ScheduledFuture<?> refresher = scheduler.scheduleWithFixedDelay(() -> {\n    try {\n        rate = rateService.eurToUsd();               // 1. fetch\n        lastSuccess = Instant.now();\n    } catch (RuntimeException e) {\n        failures.increment();                        // 2. count it\n        log.warn(\"rate refresh failed, the rate stays {}\", rate, e);   // 3. keep the old rate\n    }\n}, 0, 30, TimeUnit.SECONDS);", "lang": "java",
+    "alt_lang": "kotlin", "alt_code": "val refresher = scheduler.scheduleWithFixedDelay({\n    try {\n        rate = rateService.eurToUsd()                // 1. fetch\n        lastSuccess = Instant.now()\n    } catch (e: RuntimeException) {\n        failures.increment()                         // 2. count it\n        log.warn(\"rate refresh failed, the rate stays {}\", rate, e)    // 3. keep the old rate\n    }\n}, 0, 30, TimeUnit.SECONDS)"},
+   {"say": "Make the next failure visible. A health check reports if the schedule is alive, and how old the rate is. Then six hours with no sign become one alert after five minutes.",
     "code": "boolean healthy = !refresher.isDone()\n        && Duration.between(lastSuccess, Instant.now()).toMinutes() < 5;", "lang": "java",
-    "alt_code": "val healthy = !refresher.isDone &&\n    Duration.between(lastSuccess, Instant.now()).toMinutes() < 5", "alt_lang": "kotlin"}
+    "alt_lang": "kotlin", "alt_code": "val healthy = !refresher.isDone &&\n    Duration.between(lastSuccess, Instant.now()).toMinutes() < 5"}
   ]
  },
  "lab": {
-  "title": "Model the timetable, then build a refresher that survives",
-  "minutes": 14,
+  "title": "Model the timetable, then build a refresher that stays alive",
+  "minutes": 15,
   "files": [f"{lab}/main/{P}/Schedules.java", f"{lab}/main/{P}/SafeTask.java", f"{lab}/main/{P}/FxRateRefresher.java"],
   "run": "./gradlew :executors:test --tests 'workbench.executors.l05.*'",
   "steps": [
-   "Run the tests. All eight fail.",
-   "Write `Schedules.startTimes`, the model from the second section. Keep the end time of the previous run in a variable. For fixed rate, a run starts at its due time or when the previous run ends, whichever is later. For fixed delay, it starts at that end time plus the period.",
-   "Write `SafeTask.wrap`: a lambda that runs the task inside a `try`/`catch` for `RuntimeException`, and hands the exception to `onError`.",
-   "Write `FxRateRefresher`, which keeps the euro to dollar rate fresh. `start()` calls `scheduleWithFixedDelay` with an initial delay of 0 and a `SafeTask` that stores the rate and counts failures. `close()` cancels the ticket that `scheduleWithFixedDelay` returned.",
-   "Run the tests until all eight pass."
+   "Run the tests, and read the messages. On the test Mac, all eight tests failed before the work.",
+   "Write `Schedules.startTimes`. Keep the end time of the run before in a variable.",
+   "Write `SafeTask.wrap`: run the task in a `try`, and give a `RuntimeException` to `onError`.",
+   "Write `FxRateRefresher`. `start()` calls `scheduleWithFixedDelay` with a `SafeTask`, and `close()` cancels the `ScheduledFuture`.",
+   "Run the tests three times, and write the result of each run."
   ],
   "hints": [
-   "Run 0 of the model always starts at `initialDelay`, whatever the mode.",
-   "Many threads read `current()` while the scheduler's thread writes the rate. Store it in an `AtomicReference<BigDecimal>` (or a `volatile` field), not a plain field, so the readers see each new rate.",
-   "`close()` must not shut down the scheduler: it belongs to the caller and may run other tasks. Cancel your own `ScheduledFuture` with `cancel(false)`."
+   "In the model, the first run starts at `initialDelay`. With a fixed rate, a later run starts at its due time or at the end of the run before, the later of the two. With a fixed delay, it starts at that end plus the period.",
+   "Many threads read `current()` while the scheduler thread writes the rate. Keep the rate in an `AtomicReference<BigDecimal>`, so that each reader sees the new rate.",
+   "`close()` must not shut down the scheduler: the caller owns it. Cancel your own `ScheduledFuture` with `cancel(false)`."
   ],
-  "done_when": "All eight tests in `SchedulingTest` pass."
+  "done_when": "All eight tests in `SchedulingTest` pass in three runs in sequence."
  },
  "drill": {
-  "title": "A refresher that can't stop quietly",
+  "title": "A refresher that cannot stop with no sign",
   "minutes": 4,
-  "prompt": "Close this page. Write the code that refreshes a value in memory every 10 seconds, measured from the end of each refresh. It keeps the old value when a refresh throws, logs the failure, and can be stopped later. Then compare with the answer. Which method did you use, and where is the `try`?",
-  "answer": {"lang": "java", "title": "Refresh.java", "src": "ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();\nAtomicReference<Limits> limits = new AtomicReference<>();\n\nScheduledFuture<?> refresh = scheduler.scheduleWithFixedDelay(() -> {\n    try {\n        limits.set(loadLimits());                     // replace only on success\n    } catch (RuntimeException e) {\n        log.warn(\"limit refresh failed, keeping the old value\", e);\n    }\n}, 0, 10, TimeUnit.SECONDS);\n\n// to stop it\nrefresh.cancel(false);\nscheduler.shutdown();",
-   "alt": {"lang": "kotlin", "title": "Refresh.kt", "src": "val scheduler = Executors.newSingleThreadScheduledExecutor()\nval limits = AtomicReference<Limits>()\n\nval refresh = scheduler.scheduleWithFixedDelay({\n    try {\n        limits.set(loadLimits())                      // replace only on success\n    } catch (e: RuntimeException) {\n        log.warn(\"limit refresh failed, keeping the old value\", e)\n    }\n}, 0, 10, TimeUnit.SECONDS)\n\n// to stop it\nrefresh.cancel(false)\nscheduler.shutdown()"}}
+  "prompt": "Close this page. Write the code that loads a value into memory each 10 seconds, counted from the end of each load. It keeps the old value when a load throws, it writes a log line, and you can stop it later. Then compare your code with the answer.",
+  "answer": {"lang": "java", "title": "Refresh.java", "src": "ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();\nAtomicReference<Limits> limits = new AtomicReference<>();\n\nScheduledFuture<?> refresh = scheduler.scheduleWithFixedDelay(() -> {\n    try {\n        limits.set(loadLimits());                     // a new value only after a success\n    } catch (RuntimeException e) {\n        log.warn(\"limit refresh failed, the old value stays\", e);\n    }\n}, 0, 10, TimeUnit.SECONDS);\n\n// to stop it\nrefresh.cancel(false);\nscheduler.shutdown();",
+   "alt": {"lang": "kotlin", "title": "Refresh.kt", "src": "val scheduler = Executors.newSingleThreadScheduledExecutor()\nval limits = AtomicReference<Limits>()\n\nval refresh = scheduler.scheduleWithFixedDelay({\n    try {\n        limits.set(loadLimits())                      // a new value only after a success\n    } catch (e: RuntimeException) {\n        log.warn(\"limit refresh failed, the old value stays\", e)\n    }\n}, 0, 10, TimeUnit.SECONDS)\n\n// to stop it\nrefresh.cancel(false)\nscheduler.shutdown()"}}
  },
  "recap": [
-  "`schedule` runs a task once after a delay, `scheduleAtFixedRate` follows a timetable, and `scheduleWithFixedDelay` waits a fixed gap after each run ends.",
-  "After a slow run, fixed rate starts the overdue runs back to back to catch up. Fixed delay just moves the later runs. Runs of one task never overlap.",
-  "If one run of a repeating task throws, every later run is skipped, and nothing is logged. Catch `RuntimeException` inside the task.",
-  "`ScheduledThreadPoolExecutor` is a fixed pool with an unbounded delay queue. A slow task on its only thread delays every other task.",
-  "Since JDK 25, `ForkJoinPool`, including the common pool, implements `ScheduledExecutorService` and adds `submitWithTimeout`.",
-  "The limit: a scheduler in memory forgets its plans on a restart, runs once per copy of the program, and runs each task on its own. Jobs that matter to the business belong in a scheduler outside the program."
+  "`schedule` runs a task one time. A fixed rate counts from a timetable, and a fixed delay counts from the end of each run.",
+  "After a slow run, the fixed rate starts the late runs one directly after the other, and the fixed delay moves each later run.",
+  "If one run of a repeating task throws, the task never runs again, and nothing prints. Catch `RuntimeException` in the task.",
+  "A scheduler has a fixed number of threads. A slow task on its one thread makes each other task late.",
+  "`cancel(false)` stops one task. After `shutdown()`, a one-time task that waits still runs at its due time."
  ],
- "closing": "We started with a cleaner and two instructions: by the clock, or a rest after each round. One slow round showed the difference. Fixed rate hurried to catch up, and fixed delay moved everything later. Then one failed run ended a schedule for good, without a word, and a `try` inside the task kept it alive.\n\nNow search your own code for `scheduleAtFixedRate` and `scheduleWithFixedDelay`. Check that the body of every task they run sits inside a `try`/`catch`.\n\nNext, we'll chain steps instead of repeating them. What if a ticket could carry instructions: when the rate arrives, convert the price, then charge the card?",
  "quiz": [
-  {
-   "q": "A task scheduled with `scheduleAtFixedRate(task, 0, 1, SECONDS)` takes 3 seconds every time. What happens?",
-   "options": [
-    "Three copies run at once, one starting each second",
-    "Each run starts as soon as the previous one ends, so it runs back to back",
-    "The scheduler skips the missed slots and waits for the next whole second",
-    "The scheduler throws RejectedExecutionException"
-   ],
+  {"q": "A task runs with `scheduleAtFixedRate(task, 0, 1, SECONDS)`, and each run takes 3 seconds. The scheduler has 4 threads. What occurs?",
+   "options": ["Three runs are in progress at each moment, on three threads",
+               "Each run starts when the run before ends",
+               "The scheduler skips the late runs and waits for the next full second",
+               "The scheduler throws `RejectedExecutionException`"],
    "answer": 1,
-   "why": "Runs of one repeating task never overlap. Every run is overdue by the time the last one ends, so it starts at once, and the task runs without a break. Missed slots are not skipped; they run late."
-  },
-  {
-   "q": "`scheduleWithFixedDelay(task, 0, 10, SECONDS)` runs a task that always takes 2 seconds. When do the first three runs start?",
-   "options": [
-    "0, 10 and 20 seconds",
-    "0, 2 and 12 seconds",
-    "0, 8 and 16 seconds",
-    "0, 12 and 24 seconds"
-   ],
+   "why": "One repeating task never has two runs at the same time. Each run is late when the run before ends, so it starts at once. In a test on the test Mac, a task of 250 ms ran at a rate of 100 ms on 4 threads. Its runs started at 0, 253, 510 and 769 ms."},
+  {"q": "`scheduleWithFixedDelay(task, 0, 10, SECONDS)` runs a task that takes 2 seconds each time. When do the first three runs start?",
+   "options": ["At 0, 10 and 20 seconds", "At 0, 2 and 12 seconds", "At 0, 8 and 16 seconds", "At 0, 12 and 24 seconds"],
    "answer": 3,
-   "why": "The delay counts from the end of each run. Run 1 ends at 2 s, so run 2 starts at 12 s and ends at 14 s, and run 3 starts at 24 s. 0, 10 and 20 is what fixed rate would give."
-  },
-  {
-   "q": "A repeating refresh of a value in memory throws a NullPointerException on its 40th run. Nothing catches it. What do you see?",
-   "options": [
-    "It stops for good, nothing is logged, and its future reports isDone() = true",
-    "It logs the exception and runs again next period",
-    "The scheduler's thread dies and is replaced, and the task keeps running",
-    "The scheduler shuts down"
-   ],
+   "why": "The delay counts from the end of each run. Run 1 ends at 2 seconds, so run 2 starts at 12 and ends at 14, and run 3 starts at 24. The model of the lab gives the same times. A fixed rate gives 0, 10 and 20."},
+  {"q": "A task that loads a value into memory each minute throws a `NullPointerException` in run 40, and no code catches it. What do you see?",
+   "options": ["No more runs, no log line, and `isDone()` is `true`",
+               "A log line with the exception, and run 41 one minute later",
+               "A new thread in the scheduler, and the task goes on with run 41",
+               "A scheduler that is shut down, with all its tasks"],
    "answer": 0,
-   "why": "Every later run is skipped, and the exception is stored in the `ScheduledFuture`. Nothing is printed, which is the dangerous part. The scheduler and its other tasks carry on as if nothing happened."
-  },
-  {
-   "q": "A single-thread scheduler sends the bank a heartbeat every 30 seconds and runs a report job that sometimes takes 2 minutes. The bank complains about missing heartbeats. What is the right fix?",
-   "options": [
-    "Raise the scheduler's maximum pool size",
-    "Switch the heartbeat to fixed delay",
-    "Give the report job its own scheduler, or have its scheduled task hand the work to another pool",
-    "Wrap the heartbeat in a try/catch"
-   ],
+   "why": "The scheduler does not run the task again, and the exception stays in the `ScheduledFuture`. In `SilentDeathDemo`, the check ran 3 times in a second and `isDone` was `true`. The other tasks of the scheduler run on, so nothing looks wrong."},
+  {"q": "A scheduler with one thread sends a heartbeat each 30 seconds, and runs a report that takes 2 minutes. The bank reports that heartbeats are absent. What is the correct change?",
+   "options": ["Set the maximum pool size of the scheduler to 4",
+               "Change the heartbeat to a fixed delay",
+               "Give the report its own scheduler",
+               "Put a `try` and a `catch` around the heartbeat"],
    "answer": 2,
-   "why": "With one thread, the heartbeat can't run while the report is running. The maximum pool size does nothing on a `ScheduledThreadPoolExecutor`, and neither fixed delay nor a try/catch frees the thread. Keep the slow job away from the one whose timing matters."
-  },
-  {
-   "q": "From \"Callable, Future, cancellation and interruption\": a repeating task is in the middle of a run when you call `cancel(false)` on its `ScheduledFuture`. What happens?",
-   "options": [
-    "The run in progress is interrupted, and no more runs happen",
-    "The run in progress finishes, and no more runs happen",
-    "Nothing, because cancel(false) only affects tasks that have not started",
-    "The run in progress finishes, and the schedule continues"
-   ],
+   "why": "With one thread, the heartbeat cannot run while the report runs. In `SharedThreadDemo`, a report of 450 ms stopped the heartbeat for 507 to 518 ms. The maximum pool size has no effect on a scheduler: its queue has no limit, so it stays at its core size."},
+  {"q": "A repeating task is in the middle of a run. You call `cancel(false)` on its `ScheduledFuture`. What occurs?",
+   "options": ["The run gets an interrupt, and no later run starts",
+               "The run ends its work, and no later run starts",
+               "Nothing: `cancel(false)` is only for a task that did not start",
+               "The run ends its work, and the schedule goes on after it"],
    "answer": 1,
-   "why": "`cancel(false)` doesn't interrupt a running task, so the current run completes. Cancelling still marks the future cancelled, so the scheduler never queues the next run. `cancel(true)` would also interrupt the current run.",
-   "from": "exec-04"
-  }
+   "why": "`cancel(false)` sends no interrupt, so the run ends its work. The `Future` is cancelled, so the scheduler does not put the task back into its queue. In a test on the test Mac, run 1 ended and run 2 never started. `cancel(true)` also interrupts the run.",
+   "from": "exec-04"}
  ],
  "flashcards": [
-  {"front": "`scheduleAtFixedRate` vs `scheduleWithFixedDelay`: where is the period measured from?", "back": "Fixed rate: from a timetable fixed at the start (initialDelay + n x period). Fixed delay: from the end of the previous run."},
-  {"front": "A repeating task throws once, and nothing catches it. What happens to later runs?", "back": "They are skipped forever. Nothing is logged; the exception sits in the ScheduledFuture."},
-  {"front": "Can two runs of the same repeating task overlap?", "back": "No. A late run waits for the previous one to finish, however many threads the scheduler has."},
-  {"front": "Why does `maximumPoolSize` do nothing on a ScheduledThreadPoolExecutor?", "back": "It's a fixed pool of core threads with an unbounded delay queue, so it never grows past its core size."},
-  {"front": "What did JDK 25 add to ForkJoinPool for scheduling?", "back": "It implements ScheduledExecutorService (schedule, fixed rate, fixed delay) and adds `submitWithTimeout`."},
-  {"front": "Why avoid `java.util.Timer`?", "back": "It runs all tasks on one thread, and one task that throws kills that thread and cancels every task on the Timer."}
+  {"front": "Fixed rate and fixed delay: from which point does each count?", "back": "Fixed rate: from a timetable (initial delay + n x period). Fixed delay: from the end of the run before."},
+  {"front": "A repeating task throws one time, and no code catches it. What occurs to the later runs?", "back": "They never run. Nothing is printed, and the exception stays in the `ScheduledFuture`."},
+  {"front": "Can two runs of one repeating task run at the same time?", "back": "No. A late run waits for the end of the run before, with each number of threads."},
+  {"front": "Why does the maximum pool size have no effect on a `ScheduledThreadPoolExecutor`?", "back": "Its queue has no limit, so the pool never starts a thread above its core size."},
+  {"front": "What runs after `shutdown()` of a scheduler?", "back": "A one-time task that waits still runs at its due time. A repeating task has no more runs."},
+  {"front": "After a slow run, what does a fixed rate do?", "back": "It starts the late runs one directly after the other, until it is on its timetable again."}
  ],
  "terms": [
-  {"term": "ScheduledExecutorService", "plain": "A thread pool that can run tasks after a delay, or over and over."},
-  {"term": "Fixed rate", "plain": "Runs are due at fixed times (start + n x period), and late runs catch up."},
-  {"term": "Fixed delay", "plain": "A fixed gap between the end of one run and the start of the next."},
-  {"term": "ScheduledFuture", "plain": "The ticket for a scheduled task: cancel it, check isDone, or read the time until its next run."},
-  {"term": "Suppressed execution", "plain": "A run of a repeating task that never happens, because an earlier run threw."},
-  {"term": "Delay queue", "plain": "A queue ordered by due time that hands out each task only when it comes due."}
+  {"term": "ScheduledExecutorService", "plain": "A pool that can run a task after a delay, or again and again."},
+  {"term": "Fixed rate", "plain": "The runs are due at fixed times: the initial delay plus a number of periods."},
+  {"term": "Fixed delay", "plain": "A fixed gap from the end of one run to the start of the next run."},
+  {"term": "Initial delay", "plain": "The wait before the first run of a task."},
+  {"term": "ScheduledFuture", "plain": "The handle to a scheduled task: cancel it, or read `isDone()`."},
+  {"term": "Delay queue", "plain": "A queue in the order of the due times, which gives out a task only when the task is due."}
  ],
  "explain_back": {
-  "prompt": "Explain to a friend the difference between fixed rate and fixed delay, and why every repeating task needs a try/catch inside it.",
-  "answer": "Fixed rate keeps a timetable: runs are due at the start time plus whole periods, and if one run is slow, the overdue runs start back to back until the schedule is back on time. Fixed delay waits the full delay after each run finishes, so a slow run just moves everything later, and nothing bunches up. That makes fixed delay the safer choice for anything that calls a service that can slow down. In both modes, if any run throws an exception that escapes the task, the scheduler never runs it again and logs nothing. The exception sits in the ScheduledFuture that nobody reads. So the task body needs a try/catch that logs the failure and keeps the last good value, and ideally a health check that alerts when the future is done or the last success is too old."
+  "prompt": "Explain to a teammate the difference between a fixed rate and a fixed delay, and why each repeating task needs a `try` and a `catch`.",
+  "answer": "A fixed rate has a timetable: the runs are due at the start time plus full periods. After a slow run, the late runs start one directly after the other until the timetable is correct again. A fixed delay waits the full delay after the end of each run, so a slow run only moves the later runs. That makes the fixed delay the better choice for a task that calls a service that can become slow. With the two methods, one exception that leaves the task ends the schedule, and nothing prints it. So the body of the task needs a `try` and a `catch` that writes a log line."
  },
  "deeper": {
-  "minutes": 7,
-  "body": "The scheduler's clock is `System.nanoTime()`, a clock that only moves forward, not the time of day. So a repeating task is not affected when the computer corrects its clock from the network, or when daylight saving time starts, which is what you want for \"every 30 seconds\". It also means a `ScheduledExecutorService` can't say \"at 02:00 local time\". You can come close by working out the delay to the next 02:00 and calling `schedule` again after each run, but needing that is a sign the job belongs in a scheduler outside the program.\n\n`CompletableFuture`, the subject of the next lesson, has a small scheduling helper of its own: `CompletableFuture.delayedExecutor(delay, unit)` returns an `Executor` that runs each task after a delay. Lesson 7 of this track uses its relatives, `orTimeout` and `completeOnTimeout`."
+  "minutes": 8,
+  "body": "The first scheduler of the JDK was `java.util.Timer`. It runs all its tasks on one thread, and one exception ends all of them. In a test on the test Mac, a `Timer` ran a heartbeat each 50 ms, and a second task threw at 120 ms. The heartbeat ran 3 times and never again. The next call of `schedule` threw `IllegalStateException: Timer already cancelled.` Use a `ScheduledExecutorService`, where one task that throws stops only that task.\n\nThe clock of the scheduler is `System.nanoTime()`: the JDK 25 source of `ScheduledThreadPoolExecutor` calculates each due time from it. This clock only counts time that passes. So a change of the time of day on the computer does not move a repeating task. It also means that a scheduler cannot say \"at 02:00 local time\". A job with a time of day is one more job for a scheduler outside the program.\n\nJDK 25 has a second scheduler that each program already has. On the test Mac, with JDK 25, `ForkJoinPool.commonPool()` was an instance of `ScheduledExecutorService`. A task with `scheduleWithFixedDelay` of 100 ms started on it at 1, 102, 202, 309 and 419 ms. The rule for exceptions was the same: a task that threw in run 2 had `isDone=true` after 2 runs.\n\nThe pool also has `submitWithTimeout`. With a limit of 300 ms and a task of 2 seconds, `get()` threw `CancellationException` after 304 ms. The labs compile for Java 21, so they do not use these methods.\n\n`CompletableFuture` has a small helper for a delay: `CompletableFuture.delayedExecutor(200, MILLISECONDS)` gives an `Executor` that starts each task after the delay. In the same test, its task ran at 214 ms, on a thread of the common pool."
  },
  "sources": [
   {"title": "ScheduledExecutorService (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ScheduledExecutorService.html"},
   {"title": "ScheduledThreadPoolExecutor (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ScheduledThreadPoolExecutor.html"},
-  {"title": "ForkJoinPool (Java SE 25 API): scheduling and submitWithTimeout", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ForkJoinPool.html"},
+  {"title": "ForkJoinPool (Java SE 25 API): schedule methods and submitWithTimeout", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ForkJoinPool.html"},
+  {"title": "Task Execution and Scheduling: the @Scheduled annotation (Spring Framework reference)", "url": "https://docs.spring.io/spring-framework/reference/integration/scheduling.html"},
   {"title": "Java Concurrency in Practice, Goetz et al., section 6.2.5 (delayed and periodic tasks)", "url": "https://jcip.net/"}
  ]
 }
