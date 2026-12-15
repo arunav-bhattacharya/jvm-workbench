@@ -1,440 +1,543 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
-lab = "labs/bytecode/src"
-P = "java/workbench/bytecode/l03"
-K = "kotlin/workbench/bytecode/l03"
+"""Lesson cls-03, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/cls-03.py
+
+Each number and each output in this lesson comes from a run of a lab demo, or of javap on its class file, on the test Mac
+(Apple M2 Max, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21). The runs, the sources and the choice of each figure are in
+brief/retrofit/cls-03.md.
+"""
+import json, pathlib, re, sys, textwrap
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, compare, figure, sequence, tw
+
+UNIT = "l03"
+SRC = "labs/bytecode/src"
+P = f"java/workbench/bytecode/{UNIT}"
+K = f"kotlin/workbench/bytecode/{UNIT}"
 read = lambda p: (ROOT / p).read_text()
-RUN = "./gradlew :bytecode:demo -Pmain=workbench.bytecode.l03."
-
-
-def demo(java, kt):
-    return {"lang": "java", "title": f"{java}.java", "src": read(f"{lab}/demo/{P}/{java}.java"),
-            "run": RUN + java, "file": f"{lab}/demo/{P}/{java}.java",
-            "alt": {"lang": "kotlin", "title": f"{kt}.kt", "src": read(f"{lab}/demo/{K}/{kt}.kt"),
-                    "run": RUN + kt + "Kt", "file": f"{lab}/demo/{K}/{kt}.kt"}}
-
-
+run = lambda cls, args="": f"./gradlew -q :bytecode:demo -Pmain=workbench.bytecode.{UNIT}.{cls}{' -Pargs=' + args if args else ''} --offline"
+def demo(name):
+    """A Java demo Foo.java and its Kotlin twin Foo.kt (class FooKt), read from the lab files."""
+    d = {"lang": "java", "title": f"{name}.java", "src": read(f"{SRC}/demo/{P}/{name}.java"), "run": run(name), "file": f"{SRC}/demo/{P}/{name}.java"}
+    d["alt"] = {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{SRC}/demo/{K}/{name}.kt"), "run": run(name + "Kt"), "file": f"{SRC}/demo/{K}/{name}.kt"}
+    return d
+def cut(path, first, last):
+    """The lines of a lab file from the line that contains `first` to the next line that contains `last`, with no indent."""
+    rows = read(f"{SRC}/{path}").splitlines()
+    a = next(i for i, r in enumerate(rows) if first in r)
+    b = next(i for i, r in enumerate(rows) if i >= a and last in r)
+    return textwrap.dedent("\n".join(rows[a:b + 1]))
+def jv(name, first, last): return cut(f"demo/{P}/{name}.java", first, last)
+def kt(name, first, last): return cut(f"demo/{K}/{name}.kt", first, last)
 def pair(java, kotlin):
     """A Java fence and its Kotlin twin, side by side, as the validator expects."""
     return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+def save(L, video_min=0.0):
+    """Write the record, and print the time estimate: read time, boxes, task, questions, drill, video."""
+    words = sum(len(re.sub(r"```.*?```", " ", s["body"], flags=re.S).split()) for s in L["sections"])
+    m = words / 130 + sum(s["try"]["minutes"] for s in L["sections"] if "try" in s) + 3 * len(L["lab"]["steps"]) + 6 + L["drill"]["minutes"] + video_min
+    out = ROOT / f"content/lessons/{L['id']}.json"
+    out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
+    print(out, f"{words} words, estimate {m:.0f} min, record says {L['minutes']}")
 
+def bash(*lines): return {"lang": "bash", "title": "terminal", "src": "\n".join(lines), "run": ""}
+CLS = lambda name, lang="java": f"bytecode/build/classes/{lang}/demo/workbench/bytecode/l03/{name}.class"
 
-FIG = """<svg viewBox="0 0 680 280" role="img" aria-label="The first time an invokedynamic instruction runs, the JVM calls its bootstrap method with the static arguments. LambdaMetafactory makes a hidden class and returns a ConstantCallSite. Every later run calls the call site's target directly.">
-<rect class="box-a" x="20" y="30" width="230" height="56" rx="8"/>
-<text class="t-s t-code" x="135" y="54" text-anchor="middle">invokedynamic #15</text>
-<text class="t-s t-code" x="135" y="74" text-anchor="middle">applyAsInt:()IntBinaryOperator</text>
-<rect class="box" x="300" y="20" width="360" height="76" rx="8"/>
-<text class="t-s" x="480" y="42" text-anchor="middle">bootstrap method: ask the director (once)</text>
-<text class="t-s t-code" x="480" y="62" text-anchor="middle">LambdaMetafactory.metafactory</text>
-<text class="t-s t-m" x="480" y="82" text-anchor="middle">static args: (II)I, IndyTour.add, (II)I</text>
-<line class="ln-a" x1="250" y1="50" x2="296" y2="50" marker-end="url(#arr)"/>
-<text class="t-s t-a" x="273" y="40" text-anchor="middle">1st</text>
-<rect class="box-b" x="300" y="120" width="360" height="44" rx="8"/>
-<text class="t-s" x="480" y="147" text-anchor="middle">defines hidden class IndyTour$$Lambda</text>
-<line class="ln" x1="480" y1="96" x2="480" y2="116" marker-end="url(#arr)"/>
-<rect class="box-ok" x="300" y="190" width="360" height="44" rx="8"/>
-<text class="t-s" x="480" y="217" text-anchor="middle">returns ConstantCallSite(target)</text>
-<line class="ln" x1="480" y1="164" x2="480" y2="186" marker-end="url(#arr)"/>
-<rect class="box-ok" x="20" y="190" width="230" height="44" rx="8"/>
-<text class="t-s" x="135" y="217" text-anchor="middle">answer written in the margin</text>
-<line class="ln" x1="300" y1="212" x2="254" y2="212" marker-end="url(#arr)"/>
-<line class="ln-d" x1="135" y1="86" x2="135" y2="186" marker-end="url(#arr)"/>
-<text class="t-s t-m" x="190" y="140" text-anchor="middle">every later run:</text>
-<text class="t-s t-m" x="190" y="158" text-anchor="middle">call the target</text>
-<text class="t-s t-m" x="340" y="264" text-anchor="middle">the target returns the lambda object: the same one if nothing is captured</text>
-</svg>"""
+API = "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/"
+PKG = API + "invoke/package-summary.html"
+LMF = API + "invoke/LambdaMetafactory.html"
+OBM = API + "runtime/ObjectMethods.html"
+JEP = "https://openjdk.org/jeps/280"
+KT20 = "https://kotlinlang.org/docs/whatsnew20.html"
 
-OPENING = """Most cues in a prompt book are complete: "LX 14 GO". A few say only "ask the director". On the first night, the stage manager reaches that cue and asks. The director decides, and the answer is written into the margin. From then on, the stage manager reads the margin and never asks again, which suits the director fine.
+# ------------------------------------------------------------------ part 1 (the video is at this index)
+S0 = """Use a lambda without fear of a search at each call. The JVM asks one time what a lambda line must do, and then it keeps the answer.
 
-The JVM has a cue like that, and it's the one javap couldn't finish for us in the last lesson: `invokedynamic`. It's behind every lambda you write, and behind every string you build with `+`. The first time such an instruction runs, library code decides what it calls, and the answer is kept for good.
+The theatre delays its light cues. `delay(5)` gives a function that adds 5 seconds to the time of a cue:
 
-It's easy to guess wrong about what that costs. Many people picture a lambda as a small inner class, or believe each lambda allocates on every call. So they avoid lambdas where they're cheap, and miss the allocation where it's real. In this lesson, we'll watch a call site get linked once, take a lambda apart, see string `+` and records use the same trick, and then do the linking by hand. Before we start, make a guess, and keep it in mind."""
+""" + pair(jv("FirstUseDemo", "static IntUnaryOperator delay", "static IntUnaryOperator early"), kt("FirstUseDemo", "    fun delay", "    fun early")) + """
 
-# ---------------------------------------------------------------- section 0
-S0 = """Every other call instruction names its target. `invokestatic StackDemo.seconds:(JI)J` calls exactly that method, like a cue that says "LX 14 GO". `invokedynamic` names only a method name, a type, and a **bootstrap method**: a method that will decide the target the first time the instruction runs. Here is the method reference `IndyTour::add` in `javap -c -p`, and its entry from `javap -v`, on JDK 25:
+Each of these lines becomes the instruction `invokedynamic`. The other call instructions name a method of a class. This one names only three things: a name, a type, and a bootstrap method. A bootstrap method is library code that finds the target of the call.
+
+This is what occurs at the first run of the line:
+
+1. The JVM calls the bootstrap method. For a lambda, it is `LambdaMetafactory.metafactory` in the JDK.
+2. The bootstrap method gives back a `CallSite`. It is an object that holds the target.
+3. The JVM links the instruction to this call site, and calls the target.
+
+The target is a method handle: a reference to a method, with its exact types. At the second run, the JVM calls the target directly.
+
+`FirstUseDemo` runs the two lines three times, and prints each class that the JDK makes for them. On the test Mac:
 
 ```text
-invokedynamic #15,  0   // InvokeDynamic #2:applyAsInt:()Ljava/util/function/IntBinaryOperator;
-
-BootstrapMethods:
-  2: REF_invokeStatic java/lang/invoke/LambdaMetafactory.metafactory:(...)Ljava/lang/invoke/CallSite;
-    Method arguments:
-      (II)I
-      REF_invokeStatic workbench/bytecode/l03/IndyTour.add:(II)I
-      (II)I
+run 1
+  load FirstUseDemo$$Lambda
+  delay: 772.917 microseconds, 90 -> 91
+  load FirstUseDemo$$Lambda
+  early: 90 -> 89
+run 2
+  delay: 1.167 microseconds, 90 -> 92
+  early: 90 -> 88
+run 3
+  delay: 0.5 microseconds, 90 -> 93
+  early: 90 -> 87
 ```
 
-Read the type `()IntBinaryOperator` from the point of view of the code around it: take nothing off the operand stack, and put an `IntBinaryOperator` on it. How the instruction gets one isn't written anywhere in your class file.
+There are two lines of source, and two classes. Each line links only for itself. The first run of `delay` took 770 to 930 microseconds in three runs of the demo, and the second took about one. The first time also has the start of the lambda code of the JDK in it. Your numbers will be different.
 
-That's the cue that says "ask the director", and the bootstrap method is the director. The first time the instruction runs, the JVM calls the bootstrap method with four things. They are a `Lookup` for your class (an object that carries your class's access rights), the name, the type, and the static arguments listed above.
+"One time" has one exception. When several threads do the first run together, the bootstrap method can run in each of them. The JVM then keeps one answer. Not measured on the test Mac. Source: the documentation of `java.lang.invoke`.
 
-The bootstrap method returns a `CallSite`, an object that holds a target of exactly that type. The target is a **method handle**, a typed reference to a method that the JVM can call directly, much like a function pointer. The JVM links the instruction to the call site. From then on, every run calls the target directly, and the bootstrap method never runs again for that instruction. The answer is in the margin, and the director gets the rest of the run off.
+Next action: run the box below, and count the `load` lines."""
+L0 = ("Two runs of the line delay. At run 1, your code goes to the JVM, and the JVM asks LambdaMetafactory for a target. It gets a CallSite, links the line, and gives an object to your code. "
+      "At run 2, your code goes to the JVM. The link is there, so the JVM gives an object and asks nobody.")
+PA0 = [("Your code", "sky"), ("JVM", "stone"), (("LambdaMetafactory", "Factory"), "lilac")]
+R0 = [("call", 0, 1, "run 1: delay(1)"), ("call", 1, 2, ("make a target", "target?")), ("reply", 2, 1, ("a CallSite", "CallSite")), ("note", 1, "links the line", "stone"),
+      ("reply", 1, 0, "an object"), ("call", 0, 1, "run 2: delay(2)"), ("note", 1, ("the link is there", "link is there"), "acc"), ("reply", 1, 0, "an object")]
+FIG0 = figure("At the second run, the JVM asks nobody: the line has its link",
+              "Two runs of one lambda line, from the top to the bottom.",
+              sequence(L0, PA0, R0), sequence(L0, PA0, R0, wide=False),
+              "The order is from the documentation of `java.lang.invoke`. `FirstUseDemo` on the test Mac made one class for the line, at run 1: JDK 25.0.5.")
 
-`LambdaMetafactory`, the JDK's bootstrap method for lambdas, and `StringConcatFactory`, its bootstrap method for string `+`, both return a `ConstantCallSite`, whose target can never change. Here the picture needs one correction. A real margin note is in pencil, and a director can change their mind. A `ConstantCallSite` is written in ink, and that's what lets the JIT compile straight through it, as if the instruction had named its target all along. For languages that do need to relink later, the JDK has `MutableCallSite`, and the Try it below relinks one by hand.
+# ------------------------------------------------------------------ part 2
+S1 = """To find your lambda in a class file, look for two things: a private method with its body, and an `invokedynamic` in its place.
 
-`invokedynamic` arrived in Java 7, for other languages that run on the JVM, and javac first used it for lambdas in Java 8. It moves a decision out of your class files and into the JDK. The bytecode says "join an `int` and a `String` with this recipe". The JDK you run on decides how, so a newer JDK can do it better, and your old class files pick that up without being recompiled.
-
-**An invokedynamic is linked once, at first use. After that, it's a direct call.**
-
-So the director is library code in the JDK. Let's see what it builds when the cue is a lambda."""
-
-# ---------------------------------------------------------------- section 1
-J_DELAY = """static IntUnaryOperator delay(int extra) {
-    return s -> s + extra;               // a lambda that captures extra
-}"""
-K_DELAY = """fun delay(extra: Int): (Int) -> Int =
-    { s -> s + extra }                   // a lambda that captures extra"""
-
-S1 = """The theatre's lighting cues run on seconds, and sometimes a whole sequence has to run a little late. `delay(5)` returns a function that adds 5 seconds to any cue time. javac turns that lambda into two things: a private method that holds the body, and an `invokedynamic` that produces the object:
-
-""" + pair(J_DELAY, K_DELAY) + """
-
-Here is what javap showed for each compiler on JDK 25, trimmed to the lines that matter:
+`javap` shows the two for `delay` in `IndyTour`:
 
 ```text
-javac, IndyTour.class:
+static IntUnaryOperator delay(int);
+   0: iload_0
    1: invokedynamic #11,  0   // InvokeDynamic #1:applyAsInt:(I)Ljava/util/function/IntUnaryOperator;
-  private static int lambda$delay$1(int, int);            // (extra, s): captured value first
-  BootstrapMethods 1: LambdaMetafactory.metafactory
-      (I)I
-      REF_invokeStatic workbench/bytecode/l03/IndyTour.lambda$delay$1:(II)I
-      (I)I
+   6: areturn
 
-kotlinc, IndyTourKt.class:
-   1: invokedynamic #44,  0   // InvokeDynamic #1:invoke:(I)Lkotlin/jvm/functions/Function1;
-  private static final int delay$lambda$0(int, int);
-  BootstrapMethods 1: LambdaMetafactory.metafactory
-      (Ljava/lang/Object;)Ljava/lang/Object;
-      REF_invokeStatic workbench/bytecode/l03/IndyTourKt.delay$lambda$0:(II)I
-      (Ljava/lang/Integer;)Ljava/lang/Integer;
+private static int lambda$delay$0(int, int);
+   0: iload_1
+   1: iload_0
+   2: iadd
+   3: ireturn
 ```
 
-Read the call-site type as a factory: `(I)IntUnaryOperator` means "give me the captured `int`, and I'll give you an operator". To **capture** is to store a value from the surrounding code inside the lambda, here `extra`. The body method takes the captured values first, then the lambda's own parameter.
+The body method has two parameters, and your lambda has one. The first is `extra`. To capture a value is to store it inside the lambda, from the code around it. A captured value always comes first.
 
-Then come the three static arguments. The first is the interface method's type after erasure, the compiler removing generic types, as in the generics track. The second is the body, and the third is the interface method's type as this lambda uses it. Kotlin's `Function1.invoke` is erased to `(Object)Object`, so the third argument, `(Integer)Integer`, tells the factory to insert the boxing and the casts.
+Now read the type in the instruction: `(I)IntUnaryOperator`. It is not the type of your lambda. It says what the instruction takes from the operand stack and what it puts there: take an `int`, and give an operator.
 
-At link time, `LambdaMetafactory` generates a class. On JDK 25 the demo printed its name as `IndyTour$$Lambda/0x00000000a3080210`. It's a **hidden class**, one defined with `Lookup.defineHiddenClass` (JDK 15) that no class loader can find by name, so `Class.forName` on that name throws `ClassNotFoundException`. It's also a nestmate of `IndyTour`, a class allowed to use `IndyTour`'s private members, which is how it may call the private body. Since JDK 24, the JDK writes these classes with the ClassFile API that lesson 6 covers.
-
-`IndyTour` shows the allocation rule in two lines of output:
+The table at the end of `javap -v` has the rest. These are the three arguments for the bootstrap method:
 
 ```text
-captures nothing: same object both times? true
-captures extra: same object? false, same class? true
+1: ... LambdaMetafactory.metafactory
+     (I)I                                  the method of the interface
+     ... IndyTour.lambda$delay$0:(II)I     the body
+     (I)I                                  the types of this lambda
 ```
 
-A lambda that captures nothing is linked to one shared instance, so `greeter() == greeter()` is `true`, from the very first call. Two calls, one object. A capturing lambda gets a new object each time the lambda expression is evaluated, and all of those objects share one class. That's one small allocation each time `delay(...)` runs, not one per call of the operator it returns.
+With them, the JDK makes a class at the first run. On the test Mac, its name was `IndyTour$$Lambda/0x0000400000010210`. It is a hidden class: no class loader can find it by its name. `Class.forName` with this name gave `ClassNotFoundException`. The class belongs to the nest of `IndyTour`, so it can call the private body.
 
-Kotlin compiles lambdas the same way, and has done so by default since Kotlin 2.0. The release notes list what you give up: such a lambda isn't serializable, and its `toString()` is less readable. Function references are different. In the Kotlin demo, `::addSeconds` stored as `(Int, Int) -> Int` compiled to an ordinary generated class, `IndyTourKt$main$ref$1`, and `isHidden` printed `false`.
+This is why a lambda has no class file of its own. You find no `IndyTour$1.class` in the build folder.
 
-**A lambda allocates once per evaluation if it captures, and never if it doesn't.**
+Kotlin does the same since 2.0. Its body method has the name `delay$lambda$0`, and its interface is `Function1`. There is one difference. For `val ref: (Int, Int) -> Int = ::addSeconds`, `kotlinc` 2.4.21 wrote a normal class file, `IndyTourKt$main$ref$1.class`.
 
-A lambda is one kind of question for the director. String `+` asks another."""
+Next action: run the two commands of the box, and write the type of each `invokedynamic`."""
+L1 = ("The lambda s plus extra in two parts. The compiler makes a private method lambda$delay$0 with the body, and an invokedynamic instruction in the place of the lambda. "
+      "At the first run, the instruction gets a hidden class from the JDK. The hidden class calls the body.")
+def parts(wide):
+    if wide:
+        s = Svg(700, 196, L1)
+        s.text(90, 20, "your source", "cap"); s.text(330, 20, "in the class file", "cap"); s.text(590, 20, "made at the first run", "cap")
+        s.card(10, 88, 160, 44, "s -> s + extra", "sky")
+        s.card(235, 36, 190, 54, "invokedynamic", "stone", sub="extra in, object out")
+        s.card(235, 130, 190, 54, "lambda$delay$0", "peach", sub="private: the body")
+        s.card(500, 36, 180, 54, "IndyTour$$Lambda", "acc", sub="a hidden class")
+        s.line(174, 104, 230, 72, "ln", True); s.line(174, 116, 230, 148, "ln", True)
+        s.line(429, 63, 495, 63, "ln", True); s.text(462, 54, "links", "cap sm")
+        s.line(560, 94, 430, 152, "ln", True); s.text(532, 138, "calls", "cap sm")
+        return s.svg()
+    s = Svg(340, 282, L1)
+    s.card(90, 8, 160, 40, "s -> s + extra", "sky", sub="your source")
+    s.card(10, 98, 152, 50, "invokedynamic", "stone", sub="takes extra")
+    s.card(178, 98, 152, 50, "lambda$delay$0", "peach", sub="private: the body")
+    s.card(10, 222, 168, 50, "IndyTour$$Lambda", "acc", sub="a hidden class")
+    s.line(140, 52, 90, 93, "ln", True); s.line(200, 52, 250, 93, "ln", True)
+    s.line(86, 152, 86, 217, "ln", True); s.text(96, 190, "links", "cap sm", "start")
+    s.line(182, 240, 254, 153, "ln", True); s.text(240, 206, "calls", "cap sm", "start")
+    return s.svg()
+FIG1 = figure("The class file has the body and the instruction, and the JDK makes the class",
+              "One lambda: what the compiler wrote, and what comes at the first run.",
+              parts(True), parts(False),
+              "From `IndyTour` and `javap -c -p` on the test Mac: JDK 25.0.5.")
 
-# ---------------------------------------------------------------- section 2
-J_CONCAT = """"concat: " + cue.seconds() + " s to " + cue.name() + ", record: " + cue"""
-K_CONCAT = """"template: ${cue.seconds} s to ${cue.name}, data class: $cue\""""
+# ------------------------------------------------------------------ part 3
+S2 = """Look at what a lambda captures before you put it in a hot loop. A lambda that captures nothing is one object for ever. A lambda that captures gets a new object each time the line runs.
 
-S2 = """Since JDK 9 (JEP 280), javac compiles `+` on strings to one `invokedynamic` per expression, linked by `StringConcatFactory.makeConcatWithConstants`. Before that, javac wrote a chain of `StringBuilder` calls into every class file, and that choice stayed frozen there. The constant parts now travel as a recipe, a fill-in-the-blanks line in which `\\u0001` marks each value to be filled in. Here's the last line of `IndyTour` in both languages:
+`CaptureCostDemo` has one lambda of each kind:
 
-""" + pair(J_CONCAT, K_CONCAT) + """
+""" + pair(jv("CaptureCostDemo", "static IntUnaryOperator plusFive", "static IntUnaryOperator delay"), kt("CaptureCostDemo", "    fun plusFive", "    fun delay")) + """
+
+It runs each line 1,000,000 times, and counts the memory that its thread asks for. On the test Mac, in each of three runs:
+
+| The line | Bytes for each run of the line |
+|---|---|
+| `s -> s + 5`, captures nothing | 0 |
+| `s -> s + extra`, captures one `int` | 16 |
+
+Kotlin gave the same two numbers. And a call of a finished lambda gives no new object. With one `delay(5)`, 1,000,000 calls of `applyAsInt` asked for 0 bytes.
+
+So the cost is at the place where you write the lambda, and not at the place that calls it. 16 bytes are little. Change code for this only when a profile shows it.
+
+The demo keeps each object in a shared field. Without that, the JIT compiler can remove an object that nobody else sees. The lesson on allocation shows this.
+
+A lambda captures more than you see. When its body reads a field, it reads the field through `this`. So it captures `this`, the full object. As long as the lambda lives, the garbage collector keeps that object. The worked example below finds such a lambda with `javap`, and repairs it.
+
+Do not write code that compares two lambdas with `==`. On the test Mac, `greeter() == greeter()` was `true` for a lambda that captures nothing. The documentation of `LambdaMetafactory` gives no promise for this. It says that the identity of such an object is not predictable.
+
+In Kotlin, `list.forEach { ... }` makes no lambda object at all. `forEach` is an `inline` function, and the compiler copies the body into your loop.
+
+Next action: run the box below, and say the number of bytes before you change the line."""
+L2 = ("Each lambda line runs three times. With s plus 5, the three runs give one shared object. With s plus extra, the three runs give three objects of one class.")
+def objs(many):
+    def draw(s, x, y):
+        for i in range(3):
+            yy = y + i * 44
+            s.card(x + 18, yy, 92, 34, f"run {i + 1}", "sky")
+            if many:
+                s.card(x + 188, yy, 112, 34, f"extra = {i + 1}", "acc" if i == 1 else "lilac")
+                s.line(x + 114, yy + 17, x + 183, yy + 17, "ln", True)
+            else:
+                s.line(x + 114, yy + 17, x + 183, y + 61 + (i - 1) * 9, "ln", True)
+        if not many:
+            s.card(x + 188, y + 38, 112, 46, "one object", "lilac", sub="shared")
+    return draw
+FIG2 = figure("A captured value gives each run of the line its own object",
+              "One lambda line that runs three times.",
+              compare(L2, 126, ("s -> s + 5: 0 bytes", objs(False)), ("s -> s + extra: 16 bytes", objs(True))),
+              compare(L2, 126, ("s -> s + 5: 0 bytes", objs(False)), ("s -> s + extra: 16 bytes", objs(True)), wide=False),
+              "The bytes are for each run of the line, from `CaptureCostDemo` on the test Mac: JDK 25.0.5. The three objects have one class.")
+
+# ------------------------------------------------------------------ part 4
+S3 = """Write a short text with `+`, and do not replace it with a `StringBuilder` by hand. One `+` expression becomes one `invokedynamic`, and the JDK chooses how to join the parts.
+
+This is the line of the light desk:
+
+""" + pair(jv("CueRunnerDemo", "void fire", "void fire"), kt("CueRunnerDemo", "    fun fire", "    fun fire")) + """
+
+`javac` writes it as follows:
 
 ```text
-javac, IndyTour.class:
- 195: invokestatic  #97    // Method java/lang/String.valueOf:(Ljava/lang/Object;)Ljava/lang/String;
- 198: invokedynamic #103,  0   // InvokeDynamic #7:makeConcatWithConstants:(ILjava/lang/String;Ljava/lang/String;)Ljava/lang/String;
-      BootstrapMethods 7, recipe: concat: \\u0001 s to \\u0001, record: \\u0001
-
-kotlinc, IndyTourKt.class:
- 188: invokedynamic #147,  0   // InvokeDynamic #7:makeConcatWithConstants:(ILjava/lang/String;Lworkbench/bytecode/l03/KCue;)Ljava/lang/String;
-      BootstrapMethods 7, recipe: template: \\u0001 s to \\u0001, data class: \\u0001
+3: aload_1
+4: iload_2
+5: invokedynamic #13,  0   // InvokeDynamic #0:makeConcatWithConstants:(Ljava/lang/String;I)Ljava/lang/String;
 ```
 
-The call-site type lists the values in order: an `int`, the cue's name and the cue. javac first turned the record into a `String` with `String.valueOf`, and kotlinc passed the data class object as it is. Kotlin templates compile this way when the JVM target is 9 or newer, which the labs use. With kotlinc's command-line default of Java 8, the same template becomes a `StringBuilder` chain, as lesson 2 found.
-
-Records push the idea further. A record's `toString`, `hashCode` and `equals` are each a couple of instructions around an `invokedynamic`. The bootstrap is `java.lang.runtime.ObjectMethods.bootstrap` (JDK 16), and its static arguments describe the record:
+The values go on the operand stack, and the type names them: a `String` and an `int`. The fixed parts of the text are in an argument for the bootstrap method. This argument is the recipe:
 
 ```text
-ObjectMethods.bootstrap
-  Method arguments:
-    workbench/bytecode/l03/IndyTour$Cue
-    name;seconds
-    REF_getField workbench/bytecode/l03/IndyTour$Cue.name:Ljava/lang/String;
-    REF_getField workbench/bytecode/l03/IndyTour$Cue.seconds:I
+0: ... StringConcatFactory.makeConcatWithConstants
+     \\u0001 at \\u0001 s
 ```
 
-The JDK builds the three methods from that description the first time each is called. A Kotlin `data class` takes the other road: kotlinc writes the `toString` body itself, as `getfield name`, `getfield seconds` and a concatenation `invokedynamic` with the recipe `KCue(name=\\u0001, seconds=\\u0001)`. Both print the same kind of text. The record carries a description, and the data class carries finished code.
+Each `\\u0001` is a slot for one value. The recipe of the Kotlin template is the same text.
 
-Pattern-matching `switch` over a sealed type, one that lists all of its subtypes, compiles to `invokedynamic typeSwitch`, linked by `java.lang.runtime.SwitchBootstraps`. javac 21 and later also use a related form, **condy** (`CONSTANT_Dynamic`), for enum case labels in such a switch. A condy entry is a constant whose value a bootstrap method works out on first use. Same idea, for a value instead of a call.
+Older class files do not have this. `javac --release 8` writes a chain for the same kind of line: a new `StringBuilder`, one `append` for each part, and `toString`. The same is true for `kotlinc` with no `-jvm-target`, because its default is Java 8. `StringConcatFactory` is in the JDK since version 9.
 
-**String `+`, records and pattern switches all ask a bootstrap method. javap shows the recipe.**
+What is the gain? The recipe says what the text is, and not how to make it. A new JDK can find a faster way, and your old class file uses it with no new compilation. This is the aim that JEP 280 gives.
 
-Every bootstrap method so far was called by the JVM. Nothing stops your code from calling one."""
+A loop is a different case. This line runs one `invokedynamic` in each turn, and each turn copies the full text again:
 
-# ---------------------------------------------------------------- section 3
-J_META = """CallSite site = LambdaMetafactory.metafactory(
-        lookup,                                 // 1. caller: must be able to see the body
-        "get",                                  // 2. interface method name
-        methodType(Supplier.class),             // 3. factory type: captured values -> interface
-        methodType(Object.class),               // 4. interface method type, erased
-        lookup.findStatic(ByHandDemo.class, "banner", methodType(String.class)),  // 5. body
-        methodType(String.class));              // 6. interface method type as this lambda uses it
-Supplier<String> s = (Supplier<String>) site.getTarget().invoke();"""
-K_META = """val site = LambdaMetafactory.metafactory(
-    lookup,                                     // 1. caller: must be able to see the body
-    "get",                                      // 2. interface method name
-    methodType(Supplier::class.java),           // 3. factory type: captured values -> interface
-    methodType(Any::class.java),                // 4. interface method type, erased
-    lookup.findStatic(Banners::class.java, "banner", methodType(String::class.java)),  // 5. body
-    methodType(String::class.java),             // 6. interface method type as this lambda uses it
-)
-val s = site.target.invoke() as Supplier<String>"""
+```java solo
+for (String name : names) line = line + name + ", ";
+```
 
-S3 = """A bootstrap method is an ordinary public static method, so your code can play the JVM and ask the director itself. That's today's lab. `LambdaMetafactory.metafactory` takes six arguments, and `javap -v` has already shown you all of them. Here it turns a static method `banner()`, which returns `"curtain up in five minutes"`, into a `Supplier<String>`:
+For such a loop, use a `StringBuilder`, `String.join` or `joinToString`. No compiler joins the turns for you.
 
-""" + pair(J_META, K_META) + """
+Next action: compile one file for Java 8 with the box below, and compare the two outputs."""
+L3 = ("The recipe of the text thunder at 95 s. It has a slot, the text at, a second slot, and the text s. The value thunder goes to the first slot, and 95 goes to the second. The result is thunder at 95 s.")
+def recipe(wide):
+    W = 700 if wide else 340
+    s = Svg(W, 196, L3)
+    ps = [("\\u0001", 110, "butter", "thunder"), ("at", 60, "stone", None), ("\\u0001", 110, "butter", "95"), ("s", 50, "stone", None)] if wide else \
+         [("\\u0001", 92, "butter", "thunder"), ("at", 44, "stone", None), ("\\u0001", 92, "butter", "95"), ("s", 38, "stone", None)]
+    g = 14 if wide else 10
+    tot = sum(p[1] for p in ps) + g * 3
+    x = (W - tot) / 2
+    for t, w, hue, v in ps:
+        s.card(x, 76, w, 38, t, hue)
+        if v:
+            s.card(x, 8, w, 34, v, "sky")
+            s.line(x + w / 2, 46, x + w / 2, 71, "ln", True)
+        x += w + g
+    s.line(W / 2, 118, W / 2, 147, "ln", True)
+    s.card(W / 2 - 80, 152, 160, 36, "thunder at 95 s", "acc")
+    return s.svg()
+FIG3 = figure("The recipe has a slot for each value and the fixed text between them",
+              "The text of one light cue: the values, the recipe and the result.",
+              recipe(True), recipe(False),
+              "The recipe is from `javap -v`, and the result is from `CueRunnerDemo`, on the test Mac: JDK 25.0.5.")
 
-The JVM supplies arguments 1 to 3 from the call site, and the static arguments are 4 to 6. `getTarget()` is the factory. Calling it does what the `invokedynamic` instruction would do on every run: it takes the captured values and returns a lambda object. For a lambda that captures nothing, call the factory once and keep the result. For one that captures, keep the factory and call it once per object, which is the shape the lab tests for.
+# ------------------------------------------------------------------ part 5
+S4 = """When you look for `toString` of a record in the bytecode, you find almost nothing. The record gives the JDK a description of itself, and the JDK makes the method.
 
-The generated class is a nestmate of the lookup's class, so the demo printed `ByHandDemo$$Lambda/0x...`, exactly like a lambda javac compiled. The Kotlin twin printed `ByHandDemoKt$$Lambda/0x...`.
+This is the full method for `record Cue(String name, int seconds)`:
 
-`StringConcatFactory.makeConcatWithConstants(lookup, name, type, recipe)` works the same way. The demo asks it for a `(int, long)String` handle with the recipe `row \\u0001 has \\u0001 seats`, calls it with 12 and 30, and gets `row 12 has 30 seats`. Both call sites came back as `ConstantCallSite`.
+```text
+public final java.lang.String toString();
+   0: aload_0
+   1: invokedynamic #17,  0   // InvokeDynamic #0:toString:(Lworkbench/bytecode/l03/IndyTour$Cue;)Ljava/lang/String;
+   6: areturn
+```
 
-Why would you do this outside a lab? You rarely need to. Code that has a `Method` in hand at run time can turn it into an interface object once, and then call it as fast as a lambda. A serializer (code that turns objects into text or bytes) and a router (code that picks which method to call by name, while the program runs) are that kind of code. Doing the work once beats paying for `Method.invoke`, the reflective call, on every call.
+`hashCode` and `equals` have the same form, and the three use one entry of the bootstrap table. `ObjectMethods.bootstrap` gets the class, the text `name;seconds`, and a method handle for each field.
 
-Every call site in this lesson linked to a method that already existed. The next lesson's tool goes one step further: the JDK writes a whole new class, implementing any interface you name, while your program runs."""
+A Kotlin `data class` goes the other way. `kotlinc` writes the methods itself. In `KCue`, `toString` reads the two fields and joins them with a recipe: `KCue(name=\\u0001, seconds=\\u0001)`. `hashCode` is normal bytecode: a multiply by 31 and an add. So it has no `invokedynamic`.
 
+The results look the same: `Cue[name=thunder, seconds=90]` and `KCue(name=thunder, seconds=90)`. The difference is where the code is. For a record, it is in the JDK that runs your program. For a data class, it is in your class file.
+
+A `switch` over types is the third place where `javac` uses this instruction:
+
+""" + pair(jv("SwitchDemo", "static String say", "    }") + "\n}", kt("SwitchDemo", "fun say", "KHouse.OPEN") + "\n}") + """
+
+For Java, `javap` shows `invokedynamic typeSwitch:(Ljava/lang/Object;I)I`. It takes the object and gives the number of the case. Its bootstrap method is `SwitchBootstraps.typeSwitch`. For Kotlin, `when` is an `instanceof` and then a compare, with no `typeSwitch`.
+
+| Source | Bootstrap method in the JDK |
+|---|---|
+| a lambda or `Class::method` | `LambdaMetafactory.metafactory` |
+| a text with `+` or a template | `StringConcatFactory.makeConcatWithConstants` |
+| a record | `ObjectMethods.bootstrap` |
+| a `switch` over types | `SwitchBootstraps.typeSwitch` |
+
+Next action: run the two commands of the box, and find the method that has an `invokedynamic` in only one of them."""
+RC = ["aload_0", "invokedynamic", "areturn"]
+DC = ["aload_0", "getfield name", "aload_0", "getfield seconds", "invokedynamic", "areturn"]
+L4 = ("The instructions of toString. A record has three: aload_0, invokedynamic and areturn. The invokedynamic takes the full object. "
+      "A Kotlin data class has six: it loads the field name and the field seconds first, and then invokedynamic joins the two values.")
+def ins(rows, acc):
+    def draw(s, x, y):
+        for i, t in enumerate(rows):
+            s.card(x + 70, y + i * 30, 180, 25, t, "acc" if i == acc else "lilac" if t == "invokedynamic" else "stone")
+    return draw
+P4 = (("record: 3 instructions", ins(RC, 1)), ("data class: 6 instructions", ins(DC, None)))
+FIG4 = figure("A record gives the full object to the JDK, and a data class reads its own fields",
+              "The instructions of `toString`, from the top to the bottom.",
+              compare(L4, 180, *P4), compare(L4, 180, *P4, wide=False),
+              "From `javap -c` on the test Mac: javac 25.0.5 and kotlinc 2.4.21.")
+
+# ------------------------------------------------------------------ part 6
+S5 = """To understand a bootstrap method fully, call one yourself. It is a normal public static method, and it needs no special instruction.
+
+`ByHandDemo` makes a `Supplier<String>` from a static method `banner()`, with no lambda in the source:
+
+```java
+""" + jv("ByHandDemo", "CallSite site = ", "Supplier<String> s = ") + """
+```
+
+```kotlin
+""" + kt("ByHandDemo", "val site = ", "    )") + "\n" + kt("ByHandDemo", "val s = ", "val s = ") + """
+```
+
+These are the six arguments. The last column says where each one comes from when the compiler makes a real lambda:
+
+| | Value for `banner()` | What it is | Comes from |
+|---|---|---|---|
+| 1 | `lookup` | the access rights of your class | the JVM |
+| 2 | `"get"` | the name of the interface method | the instruction |
+| 3 | `()Supplier` | captured values in, object out | the instruction |
+| 4 | `()Object` | the interface method in the bytecode | the bootstrap table |
+| 5 | `banner` | the method with the body | the bootstrap table |
+| 6 | `()String` | the types of this lambda | the bootstrap table |
+
+With the `Lookup`, the JDK can use your private methods.
+
+`getTarget()` is the factory, and a call of it makes the lambda object. Here it captures nothing, so you call it one time and keep the object. For a lambda that captures an `int`, the third argument is `methodType(IntUnaryOperator.class, int.class)`. Then you keep the factory, and call it with each value.
+
+The demo does the same for a text, with the recipe `row \\u0001 has \\u0001 seats`. On the test Mac, it printed:
+
+```text
+curtain up in five minutes  <- workbench.bytecode.l03.ByHandDemo$$Lambda/0x00001ff800010210, call site: ConstantCallSite
+row 12 has 30 seats  <- call site: ConstantCallSite
+```
+
+The two call sites are a `ConstantCallSite`: no one can change its target. Other languages on the JVM sometimes need a target that changes. For them, the JDK has `MutableCallSite`. "Go deeper" changes one.
+
+When do you need this in real work? When a framework gets the name of a method only as the program runs, and must give you an object of an interface. In all other code, write the lambda.
+
+Next action: run the box below, and then break the recipe."""
+# ------------------------------------------------------------------ the record
 L = {
- "id": "cls-03",
+ "id": "cls-03", "format": 2,
  "title": "invokedynamic: how lambdas and string concatenation compile",
- "minutes": 35,
- "goal": "By the end you can read an invokedynamic call site and its bootstrap method in javap, say what a lambda captures and when it allocates, and build a lambda and a concatenation by hand with LambdaMetafactory and StringConcatFactory.",
- "opening": OPENING,
+ "minutes": 75,
+ "goal": "By the end, you can read an `invokedynamic` and its bootstrap method in `javap`. You can say what a lambda captures and when it makes an object. You can also make a lambda and a text by hand, with the methods that the JVM calls.",
+ "before": [{"id": "cls-02", "idea": "`javap` shows instructions that work on an operand stack, and a descriptor such as `(I)I` gives the types."},
+            {"id": "fp-02", "idea": "A lambda can keep a value from the code around it."},
+            {"id": "gen-08", "idea": "In the bytecode, a type argument is gone, and `Object` is in its place."}],
  "warmup": {
-  "q": "`static Supplier<String> greeter() { return () -> \"hello\"; }`. What does `greeter() == greeter()` print on a current JDK?",
-  "options": [
-   "`false`: every lambda expression creates a new object",
-   "`true`: the lambda captures nothing, so its call site hands back one shared object",
-   "It doesn't compile: you can't compare lambdas with `==`",
-   "`true`, but only after the JIT has compiled `greeter`"
-  ],
+  "q": "`static IntUnaryOperator delay(int extra) { return s -> s + extra; }`. A program calls `delay` 1,000 times with different values. How many classes and objects does the lambda make?",
+  "options": ["1,000 classes and 1,000 objects", "1 class and 1,000 objects", "1 class and 1 object", "No class, and 1,000 objects"],
   "answer": 1,
-  "why": "The lambda is an `invokedynamic` call site. The first time it runs, `LambdaMetafactory` links it, and for a lambda that captures nothing, the linked target returns the same instance every time. It prints `true` from the first call, before the JIT is involved. A capturing lambda such as `s -> s + extra` gets a new object each time the expression is evaluated. The section on taking a lambda apart shows both in one demo."
+  "why": "One line of source is one `invokedynamic`, and it links one time. So the JDK makes one class. The lambda keeps `extra`, so each run of the line makes a new object of 16 bytes, as `CaptureCostDemo` measured. A lambda that captures nothing gives one object for all runs."
  },
  "sections": [
-  {
-   "h": "invokedynamic: a call whose target is decided once, at first use",
-   "body": S0,
-   "try": {
-    "title": "Relink a call site by hand",
-    "minutes": 3,
-    "steps": [
-     "Read `CallSiteDemo`. It builds a `MutableCallSite` aimed at `inSeconds`, calls through its `dynamicInvoker()`, changes the target to `inMinutes`, and calls again with the same 120.",
-     "Predict the three lines it prints, then run it (or the Kotlin twin)."
-    ],
-    "code": demo("CallSiteDemo", "CallSiteDemo"),
-    "expect": "`linked to inSeconds: 120 seconds`, then `relinked to inMinutes: 2 minutes` through the very same invoker, then a line saying `ConstantCallSite.setTarget` threw `UnsupportedOperationException`. An `invokedynamic` instruction calls through its call site the way the invoker does. Lambdas get the constant kind: written in ink, linked for good."
-   },
-   "refs": [
-    {"title": "java.lang.invoke package (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/invoke/package-summary.html", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "Taking a lambda apart: a body method, plus a hidden class built at first use",
-   "body": S1,
-   "figure": {"svg": FIG, "caption": "The director is asked once per call site. After linking, the instruction calls the target directly."},
-   "try": {
-    "title": "Tour the lambdas",
-    "minutes": 5,
-    "steps": [
-     "Run `IndyTour`, then `IndyTourKt`. Compare the class names they print.",
-     "From `labs/`, run `javap -c -p bytecode/build/classes/java/demo/workbench/bytecode/l03/IndyTour.class | grep -E 'invokedynamic|lambda'` and match each `invokedynamic` to a line of source.",
-     "Do the same for `bytecode/build/classes/kotlin/demo/workbench/bytecode/l03/IndyTourKt.class`, and run `ls` on that folder. Which Kotlin construct got a class file of its own?"
-    ],
-    "code": demo("IndyTour", "IndyTour"),
-    "expect": "Java: `IndyTour$$Lambda/0x...`, `hidden: true`, a nestmate of `IndyTour`, `Class.forName` fails, `same object both times? true` for `greeter`, and `same object? false, same class? true` for `delay`. Kotlin: the lambdas print `IndyTourKt$$Lambda/0x...` and `hidden: true`, but the function reference prints `IndyTourKt$main$ref$1` and `hidden: false`. That's the `IndyTourKt$main$ref$1.class` file in the folder. Both programs also contain several `makeConcatWithConstants` call sites, one for each string they build."
-   },
-   "refs": [
-    {"title": "LambdaMetafactory (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/invoke/LambdaMetafactory.html", "kind": "docs"},
-    {"title": "What's new in Kotlin 2.0.0: lambdas via invokedynamic", "url": "https://kotlinlang.org/docs/whatsnew20.html", "kind": "read"}
-   ]
-  },
-  {
-   "h": "String concatenation, records and switches ask a bootstrap method too",
-   "body": S2,
-   "try": {
-    "title": "A record and a data class, side by side",
-    "minutes": 4,
-    "steps": [
-     "From `labs/` (after running `IndyTour` and `IndyTourKt` once), run the two `javap` commands below.",
-     "In the record, find which bootstrap method its `toString` uses and the string that lists its components.",
-     "In the data class, find the recipe that `toString` passes to `makeConcatWithConstants`."
-    ],
-    "code": {"lang": "bash", "title": "terminal", "src": "javap -v 'bytecode/build/classes/java/demo/workbench/bytecode/l03/IndyTour$Cue.class' | grep -A6 BootstrapMethods\njavap -v bytecode/build/classes/kotlin/demo/workbench/bytecode/l03/KCue.class | grep -A3 BootstrapMethods", "run": ""},
-    "expect": "The record's `toString`, `hashCode` and `equals` all use bootstrap 0, `ObjectMethods.bootstrap`, with the arguments `IndyTour$Cue`, `name;seconds` and two `REF_getField` handles. The data class has only a `StringConcatFactory.makeConcatWithConstants` bootstrap, with the recipe `KCue(name=\\u0001, seconds=\\u0001)`. Its `hashCode` and `equals` are plain bytecode that kotlinc wrote."
-   },
-   "refs": [
-    {"title": "JEP 280: Indify String Concatenation", "url": "https://openjdk.org/jeps/280", "kind": "read"}
-   ]
-  },
-  {
-   "h": "Calling the bootstrap methods yourself",
-   "body": S3,
-   "try": {
-    "title": "One lambda and one concatenation, by hand",
-    "minutes": 3,
-    "steps": [
-     "Read `ByHandDemo`. Match each of the six `metafactory` arguments to the `javap -v` listing in the first section.",
-     "Run it (or the Kotlin twin) and read the class and call-site names it prints."
-    ],
-    "code": demo("ByHandDemo", "ByHandDemo"),
-    "expect": "`curtain up in five minutes  <- ...ByHandDemo$$Lambda/0x..., call site: ConstantCallSite`, then `row 12 has 30 seats  <- call site: ConstantCallSite`. The lambda class is hidden and named after the lookup's class, exactly like a javac lambda. The Kotlin twin prints `ByHandDemoKt$$Lambda`."
-   }
-  }
+  {"h": "`invokedynamic` asks for its target one time", "body": S0, "figure": FIG0,
+   "refs": [{"title": "Package java.lang.invoke (Java SE 25 API)", "url": PKG, "kind": "docs"}],
+   "try": {"title": "Count the classes", "minutes": 5,
+    "steps": [f"From the `labs` folder, run `{run('FirstUseDemo')}`.",
+              "Find the two `load` lines. Say which line of source made each of them.",
+              "In the demo, change `run <= 3` to `run <= 6`. Before you run it again, write the number of `load` lines that you expect.",
+              f"Change it back. Then run the Kotlin twin: `{run('FirstUseDemoKt')}`."],
+    "code": demo("FirstUseDemo"),
+    "expect": "With six runs, there are still two `load` lines, both in run 1. The first `delay` takes much more time than the others: 770 to 930 microseconds on the test Mac, and 1,470 to 1,690 in Kotlin. The later ones take about one microsecond or less."}},
+  {"h": "A lambda becomes a private method and one instruction", "body": S1, "figure": FIG1,
+   "refs": [{"title": "LambdaMetafactory (Java SE 25 API)", "url": LMF, "kind": "docs"}, {"title": "What's new in Kotlin 2.0.0", "url": KT20, "kind": "docs"}],
+   "try": {"title": "Find each lambda", "minutes": 5,
+    "steps": [f"Run `{run('IndyTour')}`, and then `{run('IndyTourKt')}`. Read the names of the classes.",
+              "Run the two commands of the box.",
+              "For each `invokedynamic` with `LambdaMetafactory` behind it, find the line in the source.",
+              "Run `ls` on the folder of `IndyTourKt.class`. Find the Kotlin line that got its own class file."],
+    "code": bash("javap -c -p " + CLS("IndyTour") + " | grep -E 'invokedynamic|lambda'", "javap -c -p " + CLS("IndyTourKt", "kotlin") + " | grep -E 'invokedynamic|lambda'"),
+    "expect": "Java has three lambda sites: `get:()...Supplier` for `greeter`, `applyAsInt:(I)...` for `delay`, and `applyAsInt:()...` for `IndyTour::add`. The method `add` is its own body, so it gets no `lambda$` method. The other sites are `makeConcatWithConstants`. In the Kotlin folder, `IndyTourKt$main$ref$1.class` is for `::addSeconds`, and the demo printed `hidden: false` for it."}},
+  {"h": "A captured value costs one object for each run of the line", "body": S2, "figure": FIG2,
+   "try": {"title": "Count the bytes", "minutes": 5,
+    "steps": [f"Run `{run('CaptureCostDemo')}`. Read the three numbers.",
+              "Change the body of `plusFive` to two lines: `int five = TIMES > 0 ? 5 : 6;` and `return s -> s + five;`.",
+              "Write the number of bytes that you expect for it now. Run the demo again.",
+              "Change the method back."],
+    "code": demo("CaptureCostDemo"),
+    "expect": "First 0, 16 and 0 bytes. After the change, `plusFive` also gives 16 bytes. `five` always has the value 5, but for the compiler it is a local variable, and the lambda must keep it. On another JVM the size can be different."}},
+  {"h": "A text with `+` becomes a recipe with slots", "body": S3, "figure": FIG3,
+   "refs": [{"title": "JEP 280: Indify String Concatenation", "url": JEP, "kind": "docs"}],
+   "try": {"title": "One file for two Java versions", "minutes": 4,
+    "steps": ["Run the three commands of the box. The first one compiles `StackDemo` for Java 8, and gives three warnings.",
+              "Find `describe` in each output. Count its instructions before `areturn`.",
+              "Run the last command with `-v` and not `-c -p`. Find the recipe at the end."],
+    "code": bash("javac --release 8 -d /tmp/release8 bytecode/src/demo/java/workbench/bytecode/l02/StackDemo.java", "javap -c -p /tmp/release8/workbench/bytecode/l02/StackDemo.class", "javap -c -p bytecode/build/classes/java/demo/workbench/bytecode/l02/StackDemo.class"),
+    "expect": "For Java 8, `describe` has ten instructions before `areturn`: `new StringBuilder`, three calls of `append`, and `toString` are among them. For Java 21 it has three: `lload_1`, `aload_0` and `invokedynamic`. The recipe is two slots with a space between them."}},
+  {"h": "Records and type switches ask the JDK too", "body": S4, "figure": FIG4,
+   "refs": [{"title": "ObjectMethods (Java SE 25 API)", "url": OBM, "kind": "docs"}],
+   "try": {"title": "A record and a data class", "minutes": 4,
+    "steps": ["Run the two commands of the box.",
+              "In the record, find the arguments of `ObjectMethods.bootstrap`.",
+              "In the data class, find the one recipe at the end.",
+              "Look at `hashCode` in each output. Say which one has no `invokedynamic`."],
+    "code": bash("javap -v '" + CLS("IndyTour$Cue") + "'", "javap -v " + CLS("KCue", "kotlin")),
+    "expect": "The record has one bootstrap entry, with `IndyTour$Cue`, `name;seconds` and two `REF_getField`. `toString`, `hashCode` and `equals` all use it. `KCue` has one entry, `makeConcatWithConstants`, and only its `toString` uses it. Its `hashCode` has no `invokedynamic`."}},
+  {"h": "Call a bootstrap method with your own code", "body": S5,
+   "no_figure": "The six arguments are facts in rows, so they are a table. The order of the calls is in the figure of part 1, and the parts of a lambda are in the figure of part 2.",
+   "try": {"title": "Break the recipe", "minutes": 4,
+    "steps": [f"Run `{run('ByHandDemo')}`. Read the name of the class and the two call sites.",
+              "In the demo, remove the second slot and the space before it. The recipe is now `row \\u0001 has seats`.",
+              "Say at which moment you expect an error: when it compiles, when it links, or when it calls the handle.",
+              "Run it again, and then change it back."],
+    "code": demo("ByHandDemo"),
+    "expect": "The lambda still works. Then the demo stops with `StringConcatException: Mismatched number of concat arguments: recipe wants 1 arguments, but signature provides 2`. The line in the trace is the call of `makeConcatWithConstants`. So the error comes when it links, before the first text."}}
  ],
+ "analogy": "Picture the stage manager of a theatre with a prompt book: the list of cues for the light and the sound. Most cues are complete, such as \"LX 14 GO\". A few say only \"ask the director\". On the first night, the stage manager asks. The director decides, and the answer goes on the edge of the page. From then on, the stage manager reads the edge, and the director can go home.\n\nThe cue with a question is an `invokedynamic`. The director is the bootstrap method. The note on the edge is the call site, and what it says is the target. Each cue with a question needs its own note. That is why two lambda lines ask two times.\n\nThe picture breaks in one place. A note in pencil can change. A `ConstantCallSite` cannot: the stage manager writes it in ink.",
+ "in_your_world": "You meet `$$Lambda` and `lambda$` names in stack traces, in a profile and in a heap dump. `OrderService$$Lambda/0x...` in a heap dump is a lambda that someone still holds. When its field is an `OrderService`, the lambda captured `this`.\n\nYou also meet the cost of the first run. A service that starts with many lambdas links each of them at the first request. The lessons on the start of a JVM measure this and make it smaller.",
+ "mistake": "The usual mistake is to replace lambdas with classes written by hand, because \"a lambda is slow\". Only the first run of the line asks the JDK. A lambda that captures nothing then costs no memory.\n\nThe mistake that does harm is a lambda in a long list that captures `this`. An object adds `event -> lights.fire(...)` to a shared list of listeners and never removes it. The list then holds the lambda, and the lambda holds the object. To fix it, read the field into a local variable first, or remove the listener at the end.",
  "compare": {
-  "title": "Lambdas and function references in Java and Kotlin",
-  "java": {"title": "Cues.java", "src": "static int add(int a, int b) { return a + b; }\n\nIntBinaryOperator ref = Cues::add;            // invokedynamic -> hidden Cues$$Lambda\nIntUnaryOperator plus5 = s -> s + 5;          // invokedynamic, body in lambda$main$0\nint extra = 10;\nIntUnaryOperator later = s -> s + extra;      // invokedynamic with type (I)IntUnaryOperator\n\nString line = \"delay \" + extra + \" s\";       // invokedynamic makeConcatWithConstants"},
-  "kotlin": {"title": "Cues.kt", "src": "fun add(a: Int, b: Int) = a + b\n\nval ref: (Int, Int) -> Int = ::add            // a generated class (CuesKt$main$ref$1 style)\nval plus5: (Int) -> Int = { s -> s + 5 }      // invokedynamic -> hidden CuesKt$$Lambda\nval extra = 10\nval later: (Int) -> Int = { s -> s + extra }  // invokedynamic with type (I)Function1\n\nval line = \"delay $extra s\"                   // invokedynamic makeConcatWithConstants (target 9+)"},
-  "note": "Both compilers send lambdas through `LambdaMetafactory`, so both get hidden `$$Lambda` classes, a shared instance when nothing is captured, and one class per lambda expression. Two real differences show up in javap. Kotlin's function types are generic interfaces (`Function1<P, R>`), so an `(Int) -> Int` boxes its `Int` through `invoke(Object): Object`, while Java's `IntUnaryOperator` stays with plain `int`. And in this track's kotlinc 2.4.21 build, a function reference such as `::add` assigned to a function type compiled to an ordinary generated class instead of an `invokedynamic`. Kotlin's `inline` functions such as `forEach` and `map` avoid the lambda object entirely, which Java can't do."
+  "title": "The same lines from the two compilers",
+  "java": {"title": "Cues.java", "src": "static int add(int a, int b) { return a + b; }\n\n// LambdaMetafactory, no captured value\nIntBinaryOperator ref = Cues::add;\n\n// LambdaMetafactory, type (I)IntUnaryOperator\nint extra = 10;\nIntUnaryOperator later = s -> s + extra;\n\n// StringConcatFactory\nString line = \"delay \" + extra + \" s\";"},
+  "kotlin": {"title": "Cues.kt", "src": "fun add(a: Int, b: Int) = a + b\n\n// a normal class in its own class file\nval ref: (Int, Int) -> Int = ::add\n\n// LambdaMetafactory, type (I)Function1\nval extra = 10\nval later: (Int) -> Int = { s -> s + extra }\n\n// StringConcatFactory\nval line = \"delay $extra s\""},
+  "note": "The lambdas and the texts are the same instruction with the same bootstrap methods. Three things are different.\n\nA function reference in Kotlin gave a class file, and in Java it gave a hidden class.\n\n`Function1` has type arguments, so its method is `(Object)Object` in the bytecode. An `(Int) -> Int` must put each `Int` into an object when you call it through the interface. The interface `IntUnaryOperator` of Java keeps the plain `int`.\n\nAnd a lambda for an `inline` function of Kotlin is not an object at all. Java has no such functions."
  },
  "worked": {
-  "title": "What does this lambda capture?",
+  "title": "Find what a lambda holds",
   "steps": [
-   {"say": "The show program fires a list of lighting cues, each shifted by an offset in seconds. `lights` is the object that talks to the lighting desk. Before you read on: does the lambda capture anything, and how often does it allocate?", "code": "class CueRunner {\n    private final Lights lights;\n\n    void run(List<Cue> cues, int offset) {\n        cues.forEach(c -> lights.fire(c.name(), c.seconds() + offset));\n    }\n}", "lang": "java",
-    "alt_lang": "kotlin", "alt_code": "class KCueRunner(private val lights: KLights) {\n    fun run(cues: List<KCue>, offset: Int) {\n        cues.forEach { c -> lights.fire(c.name, c.seconds + offset) }\n    }\n}"},
-   {"say": "Ask javap. This is what it printed for the Java class, compiled by JDK 25's javac. The call-site type lists the captured values: `this`, because `lights` is a field and is read through `this`, and the `int` offset. For the same reason, the body became an instance method rather than a static one.", "code": "// 1. the factory: takes a CueRunner and an int, returns a Consumer\ninvokedynamic #13,  0   // InvokeDynamic #0:accept:(LCueRunner;I)Ljava/util/function/Consumer;\n// 2. the body: an instance method, the captured int first, then the element\nprivate void lambda$run$0(int, CueRunner$Cue);", "lang": "text"},
-   {"say": "So Java allocates one `Consumer` per call to `run`, once per list and not once per cue, and calls it once per element. The Kotlin version compiles to no lambda at all: `forEach` is an `inline` function, so kotlinc pasted the loop into `run`. Its bytecode is `Iterable.iterator`, `hasNext`, `next` and a direct `KLights.fire`. Store the same lambda in a `val` first, and Kotlin does what Java does. The comments show what javap printed for this version:", "code": "fun runStored(cues: List<KCue>, offset: Int) {\n    val fire: (KCue) -> Unit = { c -> lights.fire(c.name, c.seconds + offset) }\n    cues.forEach(fire)\n}\n// 3. invokedynamic #92,  0   // InvokeDynamic #0:invoke:(LKCueRunner;I)Lkotlin/jvm/functions/Function1;\n//    private static final kotlin.Unit runStored$lambda$0(KCueRunner, int, KCue);", "lang": "kotlin",
-    "alt_lang": "java", "alt_code": "void runStored(List<Cue> cues, int offset) {\n    Consumer<Cue> fire = c -> lights.fire(c.name(), c.seconds() + offset);\n    cues.forEach(fire);\n}\n// 3. invokedynamic #23,  0   // InvokeDynamic #1:accept:(LCueRunner;I)Ljava/util/function/Consumer;\n//    Java has no inline functions, so a lambda passed to forEach is always an object"},
-   {"say": "The verdict: one small object per list of cues is nothing next to driving the lighting desk, so leave the code as it is. The habit worth keeping is reading the call-site type. When it starts with your own class, the lambda holds `this`, which also keeps that object reachable for as long as the lambda lives.", "code": "", "lang": ""}
+   {"say": "The theatre starts a list of light cues, and shifts each one by an offset. `lights` is a field. Before you read on, say what the lambda captures, and how many objects one call of `run` makes.",
+    "code": jv("CueRunnerDemo", "static class CueRunner", "cues.forEach(c") + "\n    }\n}", "lang": "java",
+    "alt_code": kt("CueRunnerDemo", "class KCueRunner", "cues.forEach { c") + "\n    }\n}", "alt_lang": "kotlin"},
+   {"say": "Ask `javap -c -p`. The type of the instruction names the captured values: a `CueRunner` and an `int`. The `CueRunner` is `this`, because the body reads `lights` through it. So the body is also not `static`. One call of `run` makes one object, and not one for each cue.",
+    "code": "// Java, the method run (package names removed)\ninvokedynamic #16,  0   // InvokeDynamic #0:accept:(LCueRunnerDemo$CueRunner;I)Ljava/util/function/Consumer;\nprivate void lambda$run$0(int, CueRunnerDemo$Cue);", "lang": "text"},
+   {"say": "The Kotlin `run` has no `invokedynamic`. `forEach` is `inline`, so the body is in the loop. When you store the lambda in a `val` first, as in `runStored`, it is as in Java: the type is `(LKCueRunner;I)Function1`.",
+    "code": "// Kotlin, the method run (package names removed)\ninvokeinterface #34,  1   // InterfaceMethod java/lang/Iterable.iterator:()Ljava/util/Iterator;\ninvokeinterface #40,  1   // InterfaceMethod java/util/Iterator.hasNext:()Z\ninvokeinterface #44,  1   // InterfaceMethod java/util/Iterator.next:()Ljava/lang/Object;\ninvokevirtual   #60       // Method KLights.fire:(Ljava/lang/String;I)V", "lang": "text"},
+   {"say": "When the lambda lives longer than the `CueRunner`, copy the field into a local variable. In `runDesk`, the type is `(LCueRunnerDemo$Lights;I)Consumer`. The lambda holds the desk, and no longer the full `CueRunner`. For a lambda that ends with the method, leave the code as it is.",
+    "code": jv("CueRunnerDemo", "void runDesk", "cues.forEach(fire)") + "\n}", "lang": "java",
+    "alt_code": kt("CueRunnerDemo", "fun runDesk", "cues.forEach(fire)") + "\n}", "alt_lang": "kotlin"}
   ]
  },
  "lab": {
-  "title": "Build three lambdas and a concatenation by hand",
-  "minutes": 14,
+  "title": "Make three lambdas and one text by hand",
+  "minutes": 18,
   "files": ["labs/bytecode/src/main/java/workbench/bytecode/l03/HandMadeLambdas.java"],
   "run": "./gradlew :bytecode:test --tests 'workbench.bytecode.l03.*'",
   "steps": [
-   "Run the tests once. All six fail with `UnsupportedOperationException`. `HandMadeLambdas` works with cue times in seconds, and its two body methods, `addSeconds` and `addDelay`, are already written.",
-   "Add `private static final MethodHandles.Lookup LOOKUP = MethodHandles.lookup();`. Write `adder()` with `LambdaMetafactory.metafactory`: name `applyAsInt`, factory type `()IntBinaryOperator`, both interface types `(II)I`, and `LOOKUP.findStatic(HandMadeLambdas.class, \"addSeconds\", ...)`. Invoke the factory once, store the object in a static field, and return it every time.",
-   "Write `plusDelay(int)`. The factory type is `(int)IntUnaryOperator`, the interface types are `(I)I`, and the body is `addDelay`, whose first parameter receives the captured delay. Store the factory handle (`site.getTarget()`), not an object, and call `(IntUnaryOperator) factory.invokeExact(delay)` on each call.",
-   "Write `lengthOf()` with `LOOKUP.findVirtual(String.class, \"length\", methodType(int.class))`. The erased type is `(Object)Object`, and the instantiated type is `(String)Integer`.",
-   "Write `countdown()` with `StringConcatFactory.makeConcatWithConstants(LOOKUP, \"countdown\", methodType(String.class, long.class, String.class), \"\\u0001 seconds to \\u0001\")` and return the call site's target.",
-   "Run the tests until all six pass."
+   "Run the tests from the `labs` folder. All 6 fail. The two bodies, `addSeconds` and `addDelay`, are in the file.",
+   "Write `adder()` with `LambdaMetafactory.metafactory`. The name is `applyAsInt`, and the factory type is `()IntBinaryOperator`. Keep one object in a static field, and return it each time.",
+   "Write `plusDelay(int)`. The factory type takes the `int` and gives an `IntUnaryOperator`. Keep the factory in a static field, and call it with each delay.",
+   "Write `lengthOf()`. The body is `lookup.findVirtual(String.class, \"length\", methodType(int.class))`. The interface method is `(Object)Object`, and this lambda is `(String)Integer`.",
+   "Write `countdown()` with `StringConcatFactory` and the recipe `\\u0001 seconds to \\u0001`. Return the target of the call site. Run the tests until all 6 pass."
   ],
   "hints": [
-   "Bootstrap methods throw checked exceptions. Wrap them once in a small helper that rethrows as `ExceptionInInitializerError` or `IllegalStateException`. Mind the order of your static fields: lesson 1's rule applies.",
-   "`LambdaConversionException: Type mismatch` usually means the instantiated type (the sixth argument) doesn't match the body's parameters after the captured ones. For `plusDelay` the body is `(int, int)int`, and the lambda's own part is `(int)int`.",
-   "`invokeExact` needs the exact static type: cast the result to `IntUnaryOperator` and pass an `int`. `invoke` is more forgiving if you get stuck."
+   "A bootstrap method throws checked exceptions. Catch them in one small method, and throw an `IllegalStateException`. Put the field with the `Lookup` above the fields that use it.",
+   "`LambdaConversionException: Incorrect number of parameters` means that the last type has the captured value in it. For `plusDelay`, the body is `(int, int)int`, and the last type is `(int)int`.",
+   "`invokeExact` needs the exact types: pass an `int`, and cast the result to `IntUnaryOperator`. `invoke` accepts more."
   ],
-  "done_when": "All six tests in `HandMadeLambdasTest` pass."
+  "done_when": "All 6 tests in `HandMadeLambdasTest` pass, and no lambda and no `::` is in the file."
  },
  "drill": {
-  "title": "Spell out a metafactory call",
+  "title": "The six arguments from memory",
   "minutes": 5,
-  "prompt": "Close the page. Write the code that turns a static method `static String banner()` into a `Supplier<String>` with `LambdaMetafactory.metafactory`, without a lambda or a method reference. Label the six arguments. Then say which arguments the JVM supplies and which come from the BootstrapMethods table.",
+  "prompt": "Close this page. Write the code that makes a `Supplier<String>` from the static method `String banner()`, with `LambdaMetafactory.metafactory`. Say for each of the six arguments if the JVM gives it or if it is in the bootstrap table.",
   "answer": {
    "lang": "java",
-   "src": "MethodHandles.Lookup lookup = MethodHandles.lookup();\nCallSite site = LambdaMetafactory.metafactory(\n        lookup,                                   // 1. caller (the JVM supplies it)\n        \"get\",                                    // 2. interface method name (JVM, from the call site)\n        methodType(Supplier.class),               // 3. factory type (JVM, from the call site)\n        methodType(Object.class),                 // 4. erased interface type (static argument)\n        lookup.findStatic(Owner.class, \"banner\", methodType(String.class)),  // 5. body (static argument)\n        methodType(String.class));                // 6. instantiated type (static argument)\n@SuppressWarnings(\"unchecked\")\nSupplier<String> s = (Supplier<String>) site.getTarget().invoke();",
-   "alt": {"lang": "kotlin", "src": "val lookup = MethodHandles.lookup()\nval site = LambdaMetafactory.metafactory(\n    lookup,                                       // 1. caller (the JVM supplies it)\n    \"get\",                                        // 2. interface method name (JVM, from the call site)\n    methodType(Supplier::class.java),             // 3. factory type (JVM, from the call site)\n    methodType(Any::class.java),                  // 4. erased interface type (static argument)\n    lookup.findStatic(Owner::class.java, \"banner\", methodType(String::class.java)),  // 5. body\n    methodType(String::class.java),               // 6. instantiated type (static argument)\n)\n@Suppress(\"UNCHECKED_CAST\")\nval s = site.target.invoke() as Supplier<String>"}
+   "src": "MethodHandles.Lookup lookup = MethodHandles.lookup();\nCallSite site = LambdaMetafactory.metafactory(\n        lookup,                        // 1. the JVM: the access rights\n        \"get\",                         // 2. the JVM: the name in the instruction\n        methodType(Supplier.class),    // 3. the JVM: the type in the instruction\n        methodType(Object.class),      // 4. the table: get() in the interface\n        lookup.findStatic(ByHandDemo.class, \"banner\", methodType(String.class)),   // 5. the table: the body\n        methodType(String.class));     // 6. the table: get() in this lambda\nSupplier<String> s = (Supplier<String>) site.getTarget().invoke();",
+   "alt": {"lang": "kotlin", "src": "val lookup = MethodHandles.lookup()\nval site = LambdaMetafactory.metafactory(\n    lookup,                            // 1. the JVM: the access rights\n    \"get\",                             // 2. the JVM: the name in the instruction\n    methodType(Supplier::class.java),  // 3. the JVM: the type in the instruction\n    methodType(Any::class.java),       // 4. the table: get() in the interface\n    lookup.findStatic(Banners::class.java, \"banner\", methodType(String::class.java)),  // 5. the table: the body\n    methodType(String::class.java),    // 6. the table: get() in this lambda\n)\nval s = site.target.invoke() as Supplier<String>"}
   }
  },
  "recap": [
-  "`invokedynamic` names a method name, a type and a bootstrap method. The bootstrap method runs once per call site and returns a `CallSite`; afterwards the instruction calls its target directly.",
-  "A lambda is a private body method plus an `invokedynamic`. The call-site type lists the captured values, and `LambdaMetafactory` makes a hidden `$$Lambda` class at first use.",
-  "Capturing nothing gives one shared instance; capturing gives a new object per evaluation, all of one class. Reading a field captures `this`.",
-  "String `+` (JDK 9+) and Kotlin templates (JVM target 9+) use `StringConcatFactory.makeConcatWithConstants` with a `\\u0001` recipe. Records use `ObjectMethods.bootstrap`; pattern switches use `SwitchBootstraps`, and enum labels in them use condy.",
-  "Kotlin lambdas use `invokedynamic` by default since Kotlin 2.0, `inline` functions such as `forEach` create no lambda at all, and a function reference became a generated class in this track's build.",
-  "The limit: every call site links to a method that already exists. To make a whole new class that implements an interface while the program runs, you need the next lesson's dynamic proxies."
+  "`invokedynamic` asks a bootstrap method for its target at the first run. Each later run calls the target directly.",
+  "A lambda is a private method with the body, and one `invokedynamic`. The JDK makes a hidden class for it at the first run.",
+  "The type in the instruction shows the captured values. `(I)IntUnaryOperator` means that the lambda keeps one `int`.",
+  "A lambda that captures nothing is one shared object. With a captured value, each run of the line makes an object. A body that reads a field captures `this`.",
+  "A text with `+` or a template is a recipe, and `\\u0001` is a slot for a value. Class files for Java 8 use a `StringBuilder`.",
+  "Records and type switches in Java use the same instruction. A Kotlin data class and `when` mostly use normal bytecode."
  ],
- "closing": "We met the cue that says \"ask the director\": an `invokedynamic` whose bootstrap method decides once and writes the answer in ink. Behind it sat a private body method, a hidden `$$Lambda` class, a fill-in-the-blanks recipe for strings, and a description for each record.\n\nNow run `javap -c -p` on a class of yours that uses lambdas, and read each call-site type. Any that starts with your own class captures `this`, and any with parameters allocates each time it runs.\n\nNext, we'll put a stand-in in front of an object: a class the JDK writes while your program runs. What does that class look like, and what does each call through it cost?",
  "quiz": [
-  {
-   "q": "`IntUnaryOperator delay(int extra) { return s -> s + extra; }` is called 1,000 times with 1,000 different values. How many lambda classes and lambda objects are created?",
-   "options": ["1,000 classes and 1,000 objects", "One class and 1,000 objects", "One class and one object", "No classes: lambdas are compiled into the enclosing class"],
-   "answer": 1,
-   "why": "One lambda expression is one call site, linked once, so `LambdaMetafactory` makes one hidden class. The lambda captures `extra`, so each evaluation calls the factory and gets a new object. The single shared instance only happens when nothing is captured."
-  },
-  {
-   "q": "javap shows `invokedynamic #0:apply:(Ltheatre/Lights;)Ljava/util/function/Function;` for a lambda inside the class `Lights`. What does it tell you?",
-   "options": [
-    "The lambda takes a `Lights` as its argument",
-    "The lambda captures `this` (a `Lights`), so each evaluation creates a new object that keeps the `Lights` object reachable",
-    "The lambda is a method reference to a static method",
-    "The lambda was compiled by kotlinc"
-   ],
-   "answer": 1,
-   "why": "The call-site type is the factory: its parameters are the captured values, and it returns the interface. A leading `Lights` means the lambda captured `this`, usually because its body reads a field or calls an instance method. The lambda's own parameter types are in the bootstrap arguments, not in this type."
-  },
-  {
-   "q": "A Kotlin library built with kotlinc on the command line, with no `-jvm-target`, uses many string templates. What does `javap -c` show for them?",
-   "options": [
-    "`invokedynamic makeConcatWithConstants`, as for Java",
-    "`new StringBuilder`, `append` and `toString`: the default target is Java 8, which has no `StringConcatFactory`",
-    "`String.format` calls",
-    "`invokedynamic` with `LambdaMetafactory`"
-   ],
-   "answer": 1,
-   "why": "kotlinc 2.4.21 without `-jvm-target` writes class-file version 52 (Java 8), and `StringConcatFactory` exists only from JDK 9. With target 9 or newer (the labs use 21), templates compile to `makeConcatWithConstants`."
-  },
-  {
-   "q": "Which of these compiles to plain bytecode, with no `invokedynamic` at all?",
-   "options": ["A record's `toString()`", "`\"id=\" + id`", "A Kotlin `data class`'s `equals()`", "A pattern-matching `switch` over a sealed interface"],
-   "answer": 2,
-   "why": "kotlinc writes a data class's `equals` and `hashCode` as ordinary bytecode, and only its `toString` uses a concatenation `invokedynamic`. A record's three methods use `ObjectMethods.bootstrap`, string `+` uses `StringConcatFactory`, and a pattern switch uses `SwitchBootstraps.typeSwitch`."
-  },
-  {
-   "q": "From *Type erasure and reified type parameters*: a `Function<String, Integer>` lambda's bootstrap arguments are `(Ljava/lang/Object;)Ljava/lang/Object;`, the body, and `(Ljava/lang/String;)Ljava/lang/Integer;`. Why does the metafactory need both types?",
-   "options": [
-    "Because erasure made `Function.apply` `(Object)Object` in bytecode, so the class must implement that method, and the second type tells it which casts and boxing to insert for this lambda",
-    "The first type is for Java callers, the second for Kotlin callers",
-    "The second type is only used by the debugger",
-    "One is the type before the JIT runs, the other after"
-   ],
-   "answer": 0,
-   "why": "Generics don't exist in descriptors, so the interface method the JVM calls is `apply(Object): Object`. The lambda's body wants a `String` and returns an `int`. The instantiated type tells `LambdaMetafactory` to cast the argument to `String` and box the result to `Integer` inside the generated method.",
-   "from": "gen-08"
-  }
+  {"q": "`javap` shows `invokedynamic #0:apply:(Ltheatre/Lights;)Ljava/util/function/Function;` in a method of the class `Lights`. What does it tell you?",
+   "options": ["The lambda has one parameter of the type `Lights`", "The lambda is a reference to a static method of `Lights`", "The lambda holds a `Lights`, almost always `this`", "The JDK made a class for each `Lights` object"], "answer": 2,
+   "why": "The type of the instruction has the captured values before the `)`, and the interface after it. The parameters of the lambda are in the bootstrap table. In a method of `Lights`, a captured `Lights` is `this` in most cases."},
+  {"q": "A loop runs the line `list.add(s -> s + i)` 10,000 times, where `i` is a new value in each turn. What occurs on the JVM?",
+   "options": ["The bootstrap method runs 10,000 times", "The line links one time and makes 10,000 objects", "The JDK makes 10,000 hidden classes of 16 bytes", "The line gives one object that all turns share"], "answer": 1,
+   "why": "The link belongs to the instruction, and not to the turn of the loop. The captured value belongs to the object, so each turn needs its own object. `FirstUseDemo` and `CaptureCostDemo` show the two."},
+  {"q": "A Kotlin library, compiled with `kotlinc` and no `-jvm-target`, has many string templates. What does `javap -c` show for them?",
+   "options": ["`invokedynamic` with `LambdaMetafactory`", "`invokedynamic` with `StringConcatFactory`", "Calls of `String.format`", "A `StringBuilder` with `append` and `toString`"], "answer": 3,
+   "why": "The default target of `kotlinc` 2.4.21 is Java 8, and `StringConcatFactory` is in the JDK only since version 9. With `-jvm-target 21`, as in the labs, a template is one `invokedynamic`."},
+  {"q": "You update the JVM of a server from JDK 21 to JDK 25, and do not compile the application again. Which code can change in its work inside the JVM?",
+   "options": ["`toString` of a Java record", "`hashCode` of a Kotlin data class", "The body method `lambda$run$0`", "The `count++` of a static field"], "answer": 0,
+   "why": "The class file of a record has only a description, and `ObjectMethods` of the JDK that runs makes the method. The other three are finished instructions in your class file. The result of `toString` stays the same text."},
+  {"q": "The bootstrap table of a `Function<String, Integer>` lambda has the types `(Object)Object` and `(String)Integer`. Why are there two?",
+   "options": ["One is for Java callers, and one is for Kotlin callers", "One is before the JIT compiler, and one is after it", "The interface has only `Object`, and the second type gives the casts", "The second one is only for the debugger"], "answer": 2,
+   "why": "The type arguments are gone in the bytecode, so the method of the interface is `apply(Object)`. The hidden class must have exactly that method. The second type tells the JDK to cast the argument to `String` before it calls the body.",
+   "from": "gen-08"}
  ],
  "flashcards": [
-  {"front": "When does an invokedynamic's bootstrap method run?", "back": "Once per call site, the first time the instruction runs. It returns a `CallSite`, and later runs call its target directly."},
-  {"front": "What does the call-site type `(I)Ljava/util/function/IntUnaryOperator;` on a lambda mean?", "back": "The lambda captures one `int`. The call site is a factory: give it the int, get an `IntUnaryOperator`."},
-  {"front": "`() -> \"hello\"` is evaluated twice. Same object?", "back": "Yes. A non-capturing lambda's call site returns one shared instance."},
-  {"front": "What kind of class is `Foo$$Lambda/0x...`, and can `Class.forName` find it?", "back": "A hidden class defined by `LambdaMetafactory` as a nestmate of `Foo`. `Class.forName` throws `ClassNotFoundException`."},
-  {"front": "What is `\\u0001` in a `makeConcatWithConstants` recipe?", "back": "A slot for the next value. `\"\\u0001 seconds to \\u0001\"` takes two values."},
-  {"front": "Which bootstrap builds a record's toString, equals and hashCode?", "back": "`java.lang.runtime.ObjectMethods.bootstrap` (JDK 16), given the record class, the component names and getter handles."},
-  {"front": "Does Kotlin's `list.forEach { ... }` create a lambda object?", "back": "No. `forEach` is `inline`, so kotlinc copies the loop and the lambda body into the caller."}
+  {"front": "When does the bootstrap method of an `invokedynamic` run?", "back": "At the first run of that instruction. Later runs call the target directly."},
+  {"front": "What does the type `(I)IntUnaryOperator` of a lambda line mean?", "back": "The lambda captures one `int`. The instruction takes it and gives the operator."},
+  {"front": "A lambda reads a field of its class. What does it capture?", "back": "`this`, the full object. It lives as long as the lambda."},
+  {"front": "What is `Foo$$Lambda/0x...`?", "back": "A hidden class that the JDK made for a lambda in `Foo`. `Class.forName` does not find it."},
+  {"front": "What is `\\u0001` in a recipe?", "back": "A slot for the next value of the text."},
+  {"front": "Which JDK class makes `toString` of a record?", "back": "`java.lang.runtime.ObjectMethods`, from the list of the fields."},
+  {"front": "Does `list.forEach { ... }` in Kotlin make a lambda object?", "back": "No. `forEach` is `inline`, so the body is in the loop."}
  ],
  "terms": [
-  {"term": "invokedynamic", "plain": "A call instruction whose target a bootstrap method chooses the first time it runs."},
-  {"term": "Bootstrap method", "plain": "A static method, named in the BootstrapMethods table, that links an invokedynamic call site and returns a CallSite."},
-  {"term": "CallSite", "plain": "An object holding the method handle an invokedynamic calls. ConstantCallSite can't be relinked; MutableCallSite can."},
-  {"term": "Method handle", "plain": "A typed reference to a method that the JVM can call directly, much like a function pointer."},
-  {"term": "LambdaMetafactory", "plain": "The JDK bootstrap method that turns a lambda's body method into an object implementing a functional interface."},
-  {"term": "Hidden class", "plain": "A class defined with `Lookup.defineHiddenClass` (JDK 15) that no class loader can find by name."},
-  {"term": "Capture", "plain": "Storing values from the surrounding code inside a lambda, such as a local variable or `this`."},
-  {"term": "Condy", "plain": "`CONSTANT_Dynamic`: a constant-pool entry whose value a bootstrap method works out on first use."}
+  {"term": "invokedynamic", "plain": "A call instruction that asks for its target at the first run, and then keeps it."},
+  {"term": "Bootstrap method", "plain": "The method that the JVM calls to find the target of an `invokedynamic`."},
+  {"term": "Call site", "plain": "The object that holds the target of one `invokedynamic`."},
+  {"term": "Method handle", "plain": "A reference to a method, with its exact types, that code can call."},
+  {"term": "Capture", "plain": "To store a value from the code around a lambda inside the lambda."},
+  {"term": "Hidden class", "plain": "A class that the program makes as it runs, and that no class loader can find by name."},
+  {"term": "Recipe", "plain": "The fixed parts of a text, with a slot for each value."},
+  {"term": "Lookup", "plain": "An object that carries the access rights of the class that made it."}
  ],
  "explain_back": {
-  "prompt": "Explain to a teammate what happens, from javac to the first call, when Java code says `IntUnaryOperator later = s -> s + extra;`, and why the second time the line runs is cheaper than the first.",
-  "answer": "javac moves the body into a private static method, `lambda$...$0(int extra, int s)`, with the captured `extra` first. Where the lambda appears, it emits an `invokedynamic` whose type is `(I)IntUnaryOperator`, plus a BootstrapMethods entry that points at `LambdaMetafactory.metafactory` with the erased interface type, the body and the instantiated type. The first time the line runs, the JVM calls the metafactory, which makes a hidden `$$Lambda` class whose `applyAsInt` calls the body, and returns a `ConstantCallSite` whose target constructs that class. The JVM links the instruction to it. The second time, there's no bootstrap call and no class to make: the instruction calls the target, which allocates one small object holding `extra`. If the lambda captured nothing, the target would just return the same instance every time."
+  "prompt": "A person on your team says: \"I do not use lambdas in this class. Each call makes a new class and a new object.\" Explain what is true in this, and what is not.",
+  "answer": "One lambda line makes one class, and only at its first run. The compiler writes the body as a private method, and puts an `invokedynamic` in the place of the lambda. At the first run, the JVM calls `LambdaMetafactory`, which makes a hidden class and gives back a call site. Each later run uses this link. The object is a different question. When the lambda captures nothing, all runs share one object. When it captures a value, each run of the line makes one small object, 16 bytes on the test Mac. Calls of the finished lambda make no object. I look at the type in `javap` to see what the lambda holds, and I am careful when it holds `this`."
  },
  "deeper": {
-  "minutes": 10,
-  "body": "Condy is easy to see. Compile this with javac 21 or later and run `javap -v`:\n\n```java\nsealed interface Shape permits Circle, Square {}\nrecord Circle(int r) implements Shape {}\nenum Square implements Shape { UNIT }\n\nstatic String name(Shape s) {\n    return switch (s) {\n        case Circle c -> \"circle \" + c.r();\n        case Square.UNIT -> \"unit square\";\n    };\n}\n```\n\n```kotlin\n// kotlinc compiles this `when` to an instanceof check and an enum comparison: no typeSwitch\nsealed interface Shape\ndata class Circle(val r: Int) : Shape\nenum class Square : Shape { UNIT }\n\nfun name(s: Shape) = when (s) {\n    is Circle -> \"circle ${s.r}\"\n    Square.UNIT -> \"unit square\"\n}\n```\n\nThe `switch` becomes `invokedynamic typeSwitch:(Ljava/lang/Object;I)I` with `SwitchBootstraps.typeSwitch`. Among its static arguments is a `Dynamic` constant-pool entry, shown as `invoke:Ljava/lang/Enum$EnumDesc;`, whose own bootstrap is `ConstantBootstraps.invoke` applied to `Enum$EnumDesc.of`. The enum label is built lazily, the first time the switch needs it, instead of forcing `Square` to initialize when the class loads.\n\nThe lambda factory changed tools recently. At jdk-23-ga, `InnerClassLambdaMetafactory` imports the JDK's internal copy of ASM, a library for writing class files; at jdk-24-ga it imports `java.lang.classfile`. Your class files didn't change at all. That's the point of `invokedynamic`: the JDK swapped its strategy underneath, and every lambda compiled since Java 8 picked it up."
+  "minutes": 8,
+  "body": "Can a call site change its target? Run `CallSiteDemo` (or `CallSiteDemoKt`) from the `labs` folder:\n\n```bash\n" + run("CallSiteDemo") + "\n```\n\nOn the test Mac:\n\n```text\nlinked to inSeconds: 120 seconds\nrelinked to inMinutes: 2 minutes\nConstantCallSite.setTarget -> UnsupportedOperationException: linked for good\n```\n\nThe demo makes a `MutableCallSite` and calls through it with 120. Then it changes the target, and calls the same handle again. Languages with types that change use this. The lambdas and the texts of this lesson got the other kind.\n\nThe same idea exists for a value, and not only for a call. It is a constant that a bootstrap method makes at its first use, `Dynamic` in the constant pool. `SwitchDemo` has two of them, because one of its cases is the enum constant `House.OPEN`:\n\n```bash\njavap -v " + CLS("SwitchDemo") + " | grep '= Dynamic'\n```\n\nIt prints two entries: an `Enum$EnumDesc` and a `ClassDesc`. They describe the enum constant, and `typeSwitch` gets the description as an argument. `SwitchDemoKt` has no such entry."
  },
  "sources": [
-  {"title": "LambdaMetafactory (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/invoke/LambdaMetafactory.html"},
-  {"title": "StringConcatFactory (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/invoke/StringConcatFactory.html"},
-  {"title": "JEP 280: Indify String Concatenation", "url": "https://openjdk.org/jeps/280"},
-  {"title": "ObjectMethods (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/runtime/ObjectMethods.html"},
-  {"title": "What's new in Kotlin 2.0.0", "url": "https://kotlinlang.org/docs/whatsnew20.html"}
+  {"title": "Package java.lang.invoke (Java SE 25 API)", "url": PKG},
+  {"title": "LambdaMetafactory (Java SE 25 API)", "url": LMF},
+  {"title": "JEP 280: Indify String Concatenation", "url": JEP},
+  {"title": "ObjectMethods (Java SE 25 API)", "url": OBM},
+  {"title": "What's new in Kotlin 2.0.0", "url": KT20}
  ]
 }
-# spread the correct answers over the option positions
-for q, idx in zip(L["quiz"], [1, 3, 2, 0, 0]):
-    right = q["options"].pop(q["answer"])
-    q["options"].insert(idx, right)
-    q["answer"] = idx
-out = ROOT / "content/lessons/cls-03.json"
-out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
-print(out)
+save(L, 5.9)
