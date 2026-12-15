@@ -746,7 +746,7 @@ figure.vid figcaption b { font: 600 12px/1 var(--font-text); letter-spacing: .06
 .topnav button { flex: none; background: none; border: 0; border-radius: var(--r); padding: 6px 9px; cursor: pointer; color: var(--muted); font: 500 13.5px/1.3 var(--font-text); white-space: nowrap; }
 .topnav button:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 5%, transparent); }
 .topnav button.on { color: var(--ink); background: var(--sheet); font-weight: 600; }
-@media (max-width: 1399px) {
+@media (max-width: 1429px) {
   :root { --top: 92px; }
   .top { padding-bottom: 40px; }
   .topnav { position: absolute; left: 0; right: 0; bottom: 0; height: 40px; margin: 0; padding-left: max(10px, env(safe-area-inset-left, 0px)); padding-right: max(10px, env(safe-area-inset-right, 0px)); border-top: 1px solid var(--hair); overflow-x: auto; scrollbar-width: none; }
@@ -1001,6 +1001,47 @@ svg .ln-d { stroke: var(--d-quiet); stroke-dasharray: 5 4.5; }
 svg .ln-bad { stroke: var(--bad); }
 svg .arrowhead { fill: var(--f-line); fill-opacity: 1; }
 figure.vid video { border: 0; border-radius: var(--r-3); }
+
+/* ---- the video playlist: the player, and the list of the course on one sheet beside it (under it on a narrow page).
+   The list scrolls by itself, so the player stays in view. The ring of the current video has the accent. ---- */
+.wrap.is-playlist { max-width: 1400px; padding-bottom: 32px; }
+.pl { display: grid; gap: 24px; align-items: start; margin-top: 24px; }
+.pl > * { min-width: 0; }
+.pl-head { display: flex; align-items: start; gap: 4px; margin-bottom: 12px; }
+.pl-now { flex: 1; min-width: 0; display: grid; gap: 2px; justify-items: start; }
+.pl-now a { color: var(--ink); font: 600 17px/1.35 var(--font-text); }
+.pl-head .iconbtn, .pl-bar .iconbtn { width: 36px; height: 36px; padding: 0; background: var(--sheet); color: var(--ink); }
+.pl .iconbtn:hover { background: var(--hair); }
+.pl .iconbtn[disabled] { opacity: .4; cursor: default; background: var(--sheet); }
+.pl-side { display: flex; flex-direction: column; max-height: 60vh; border-radius: var(--r-3); background: var(--sheet); overflow: hidden; font: 400 14px/1.4 var(--font-text); }
+.pl-bar, .pl-total { flex: none; display: flex; align-items: center; gap: 4px; padding: 10px 12px 10px 18px; color: var(--ink); }
+.pl-bar b, .pl-total span { flex: 1; }
+.pl-total { padding-right: 18px; color: var(--muted); }
+.pl-total b { color: var(--ink); }
+.pl-list { flex: 1; min-height: 0; overflow-y: auto; padding: 0 8px; }
+.pl-list h2 { margin: 14px 10px 4px; font: 600 12px/1.3 var(--font-text); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.pl-list summary { position: relative; display: grid; gap: 1px; padding: 8px 34px 8px 10px; border-radius: var(--r-2); color: var(--ink); cursor: pointer; list-style: none; }
+.pl-list summary::after { content: ""; position: absolute; right: 14px; top: calc(50% - 5px); width: 7px; height: 7px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(-45deg); }
+.pl-list details[open] > summary::after { transform: rotate(45deg); }
+.pl-list summary::-webkit-details-marker { display: none; }
+.pl-list summary:hover, .pl-list li:hover { background: var(--hair); }
+.pl-list summary b { font-weight: 600; }
+.pl-list .tn, .pl-sum, .pl-len { color: var(--muted); font-weight: 400; }
+.pl-sum { font-size: 12.5px; }
+.pl-list ul { list-style: none; margin: 0 0 10px; padding: 0; }
+.pl-list li { display: flex; align-items: center; border-radius: var(--r-2); }
+.pl-list li button { flex: 1; min-width: 0; display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 7px 4px 7px 10px; border: 0; border-radius: inherit; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.pl-list li a { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--r-2); color: var(--muted); }
+.pl-list li a:hover { color: var(--ink); background: var(--hair); }
+.pl-ic { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--hair); color: var(--muted); }
+.pl-list li.seen .pl-ic { background: var(--good-wash); color: var(--good); }
+.pl-list li.on { background: var(--raised); font-weight: 600; }
+.pl-list li.on .pl-ic { background: var(--accent); color: var(--on-accent); }
+.pl-list :is(summary, button, a):focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+@media (min-width: 1200px) {
+  .pl { grid-template-columns: minmax(0, 1fr) 360px; }
+  .pl-side { max-height: max(420px, calc(100vh - var(--top) - 184px)); }   /* the page head is 160 px, so the list ends in the window */
+}
 
 /* the simulator: one sheet. The step that runs next takes the accent wash and an accent edge */
 .sim .simh, .sim .state, .sim .th, .sim .msg { border-color: transparent; }
