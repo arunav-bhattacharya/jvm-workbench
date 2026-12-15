@@ -20,16 +20,6 @@ public class NonSealedDemo {
     // a partner library's code: allowed, because PartnerItem is non-sealed
     record ArchiveBox(String partnerId, String contents) implements PartnerItem {}
 
-    // Step 3: delete "abstract" here and compile.
-    sealed abstract static class Extension permits FixedDays, SameAgain {}
-
-    static final class FixedDays extends Extension {
-        final int days;
-        FixedDays(int days) { this.days = days; }
-    }
-
-    static final class SameAgain extends Extension {}
-
     static String describe(LibraryItem item) {
         return switch (item) {
             case Book b -> "book " + b.title();
@@ -38,19 +28,10 @@ public class NonSealedDemo {
         };
     }
 
-    // how many days a renewal adds to a loan
-    static int extraDays(Extension e, int loanDays) {
-        return switch (e) {
-            case FixedDays f -> f.days;
-            case SameAgain s -> loanDays;
-        };
-    }
-
     public static void main(String[] args) {
         System.out.println(describe(new Book("Dune")));
         System.out.println(describe(new Dvd("Paddington")));
         System.out.println(describe(new ArchiveBox("city-archive", "old maps")));
         System.out.println("PartnerItem.isSealed(): " + PartnerItem.class.isSealed());
-        System.out.println("renewal: " + extraDays(new FixedDays(7), 21) + " and " + extraDays(new SameAgain(), 21) + " extra days");
     }
 }
