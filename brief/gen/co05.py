@@ -1,66 +1,105 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
+"""Lesson co-05, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/co05.py
+
+Each number and each output in this lesson comes from a run of a lab demo on the test Mac (Apple M2 Max,
+12 cores, macOS 27.0, OpenJDK 25.0.5, Kotlin 2.4.21, kotlinx.coroutines 1.11.0). The runs are listed in
+brief/retrofit/co-05.md. The scene of part 1 is in brief/gen/iso/co-05.js.
+"""
+import json, pathlib, sys
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, figure, iso, tw
+
 lab = "labs/coroutines/src"
 P = "kotlin/workbench/coroutines/l05"
 J = "java/workbench/coroutines/l05"
 read = lambda p: (ROOT / p).read_text()
-run = lambda cls, extra="": f"./gradlew :coroutines:demo -Pmain=workbench.coroutines.l05.{cls}{extra}"
-
-
-def demo(kt, java, extra_kt="", extra_java=""):
-    """A Kotlin demo and its runnable Java twin, read from disk so the lesson never drifts."""
-    k, j = kt.replace(".kt", ""), java.replace(".java", "")
-    return {"lang": "kotlin", "title": kt, "src": read(f"{lab}/demo/{P}/{kt}"), "run": run(k + "Kt", extra_kt),
-            "file": f"{lab}/demo/{P}/{kt}",
-            "alt": {"lang": "java", "title": java, "src": read(f"{lab}/demo/{J}/{java}"), "run": run(j, extra_java),
-                    "file": f"{lab}/demo/{J}/{java}"}}
-
-
+run = lambda cls: f"./gradlew :coroutines:demo -Pmain=workbench.coroutines.l05.{cls}"
+def demo(name):
+    """A Kotlin demo Foo.kt (class FooKt) and its Java twin FooJava.java, read from the lab files."""
+    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{P}/{name}.kt"), "run": run(name + "Kt"),
+            "file": f"{lab}/demo/{P}/{name}.kt",
+            "alt": {"lang": "java", "title": f"{name}Java.java", "src": read(f"{lab}/demo/{J}/{name}Java.java"),
+                    "run": run(name + "Java"), "file": f"{lab}/demo/{J}/{name}Java.java"}}
 def pair(kotlin, java):
     """A Kotlin fence and its Java twin, side by side, as the validator expects."""
     return f"```kotlin\n{kotlin}\n```\n\n```java\n{java}\n```"
 
+# Two helpers that the kit (fig2.py) does not have.
+def pbars(rows, top, label, accent, ref):
+    """Phone bars with a mark. The kit draws the mark as one line through the names of the rows when the
+    mark is near the left edge, so this helper draws a short mark next to each bar only. From brief/gen/co04.py."""
+    valw = max(tw(r[2], "lbl num") for r in rows)
+    span = 340 - 20 - valw - 12
+    s = Svg(340, 26 + len(rows) * 46 + 4, label)
+    xr = 10 + span * ref[0] / top
+    s.text(max(tw(ref[1], "cap sm") / 2 + 4, xr), 13, ref[1], "cap sm mute")
+    for i, (name, val, txt, hue) in enumerate(rows):
+        y = 26 + i * 46
+        s.text(10, y + 15, name, "lbl", "start")
+        s.rect(10, y + 20, max(2, span * val / top), 18, "bar " + ("acc" if i == accent else hue), rx=3)
+        s.line(xr, y + 19, xr, y + 42, "ln-r")
+        s.text(330, y + 34, txt, "lbl num", "end")
+    return s.svg()
 
-FIG = (
-    '<svg viewBox="0 0 680 260" role="img" aria-label="Three coroutines are cancelled at the same moment. One suspended in delay '
-    'throws CancellationException at once and runs its finally block. A CPU loop with no checks keeps computing to the end. '
-    'A CPU loop that calls ensureActive throws at its next check and runs its finally block.">'
-    '<text class="t-s t-m" x="160" y="24">time</text>'
-    '<line class="ln-d" x1="196" y1="20" x2="660" y2="20" marker-end="url(#arr)"/>'
-    '<line class="ln-a" x1="300" y1="34" x2="300" y2="222"/>'
-    '<text class="t-s t-a" x="300" y="242" text-anchor="middle">job.cancel()</text>'
-    '<text class="t-s" x="78" y="66" text-anchor="middle">suspended in delay</text>'
-    '<rect class="box" x="160" y="44" width="135" height="36" rx="8"/>'
-    '<text class="t-s t-code" x="227" y="66" text-anchor="middle">delay(10_000)</text>'
-    '<rect class="box-bad" x="306" y="44" width="170" height="36" rx="8"/>'
-    '<text class="t-s" x="391" y="66" text-anchor="middle">CancellationException</text>'
-    '<rect class="box-ok" x="482" y="44" width="110" height="36" rx="8"/>'
-    '<text class="t-s" x="537" y="66" text-anchor="middle">finally runs</text>'
-    '<text class="t-s" x="78" y="126" text-anchor="middle">CPU loop, no checks</text>'
-    '<rect class="box-a" x="160" y="104" width="450" height="36" rx="8"/>'
-    '<text class="t-s" x="385" y="126" text-anchor="middle">keeps sorting until the sack is empty</text>'
-    '<text class="t-s t-bad" x="645" y="126" text-anchor="middle">late</text>'
-    '<text class="t-s" x="78" y="186" text-anchor="middle">with ensureActive()</text>'
-    '<rect class="box-a" x="160" y="164" width="150" height="36" rx="8"/>'
-    '<text class="t-s" x="235" y="186" text-anchor="middle">to the next check</text>'
-    '<rect class="box-bad" x="316" y="164" width="170" height="36" rx="8"/>'
-    '<text class="t-s" x="401" y="186" text-anchor="middle">CancellationException</text>'
-    '<rect class="box-ok" x="492" y="164" width="110" height="36" rx="8"/>'
-    '<text class="t-s" x="547" y="186" text-anchor="middle">finally runs</text>'
-    '</svg>'
-)
+def lanes(rows, label, wide):
+    """Two cases, one below the other: the code, what its first pause does, and the result.
+    rows: two lists of three (text, small text, hue). One card has the hue acc."""
+    if wide:
+        s = Svg(700, 136, label)
+        for i, row in enumerate(rows):
+            y = 10 + i * 66
+            for (x, w), (text, sub, hue) in zip(((10, 250), (290, 190), (510, 180)), row):
+                s.card(x, y, w, 50, text, hue, sub=sub)
+            s.line(260, y + 25, 284, y + 25, "ln", head=True).line(480, y + 25, 504, y + 25, "ln", head=True)
+        return s.svg()
+    s = Svg(340, 430, label)
+    for i, row in enumerate(rows):
+        for j, (text, sub, hue) in enumerate(row):
+            y = 6 + i * 218 + j * 70
+            s.card(10, y, 320, 48, text, hue, sub=sub)
+            if j < 2:
+                s.line(170, y + 48, 170, y + 64, "ln", head=True)
+    return s.svg()
 
-# ---------------------------------------------------------------- opening
-OPENING = """Halfway through the afternoon, the phone rings. The guests can't come: dinner is off. The cook turns the oven down, puts a lid on the soup and takes the sauce off the heat. She hears the news between two steps of a recipe, when she glances at her phone.
+# ------------------------------------------------------------------ part 1
+S0 = """`job.cancel()` only sets a mark on the job. The coroutine stops when it reads that mark, at its next suspension point or check.
 
-Her helper in the corner is picking small stones out of a big sack of lentils. He never looks up between lentils, so he hears nothing, and he sorts the whole sack.
+A suspension point is a call of a suspend function of the library, such as `delay`, `await`, `join` or `withContext`. Each of these calls reads the job first. If the job has the mark, the call throws `CancellationException`. The exception goes up through the code, each `finally` block runs, and the job ends as cancelled.
 
-Coroutines are called off the same way. It's natural to think `cancel()` stops the code, but it only asks, and the code has to look up. Structured concurrency sent a cancel down the tree, and Dispatchers and the coroutine context ended with a question: what does a coroutine do when it's cancelled in the middle of a long loop, or inside a blocking call?
+`cancel()` does not stop a thread, and it does not wait for the coroutine.
 
-In this lesson, we'll watch a cancel reach a coroutine between steps and miss a busy loop, stop a `catch` from eating it, return a borrowed pan after it, and put a timer on the whole thing. Before we start, make a guess, and keep it in mind."""
+`HearACancel` shows the steps. A cook waits 10 seconds for a soup, in `delay(10_000)`. After 100 ms, the dinner is off, and the main code cancels the cook. The output was the same in three runs on the test Mac (Apple M2 Max, 12 cores, JDK 25, kotlinx.coroutines 1.11.0):
 
-# ---------------------------------------------------------------- section 0
-K_NAIVE = """// Naive: never looks up from the sack
+```text
+before cancel(): isActive = true, isCancelled = false, isCompleted = false
+after cancel():  isActive = false, isCancelled = true, isCompleted = false
+cook: delay threw JobCancellationException
+cook: it is an IllegalStateException = true
+cook: finally runs
+after join():    isActive = false, isCancelled = true, isCompleted = true
+```
+
+After `cancel()`, the job is cancelled, but it is not completed: the `finally` block did not run yet. `join()` waits for the end of the coroutine. `cancelAndJoin()` makes the two calls in one.
+
+`JobCancellationException` is the subclass of `CancellationException` that the library throws. The fourth line shows that it is an `IllegalStateException`. So a `catch (e: Exception)` catches a cancel, and a later part shows the result.
+
+How fast is the stop? In `CancelABusyLoop`, a coroutine in `delay` stopped 1 to 2 ms after `cancel()`. A loop with no suspension point ran 911 to 1,005 ms more, to its end.
+
+The figure shows who sets the mark and who reads it. Your code sets it with `cancel()`. A timer of `withTimeout` sets the same mark, and the part on timeouts uses it.
+
+Java has the same idea with a different mark. `Future.cancel(true)` sets the interrupt flag of a thread, and `Thread.sleep` reads that flag and throws `InterruptedException`. A cancel is a mark on a job. An interrupt is a flag on a thread, and `delay` does not read it.
+
+Next action: do the box below, and write the three values of the line `after cancel()` before you run it."""
+
+ISO0 = iso("co-05", "mark")   # the scene is in brief/gen/iso/co-05.js
+FIG0 = figure("cancel() only set a mark on the job, and the coroutine in delay read it and stopped in 1 ms",
+              "A kitchen: the note in the centre is the job. Two things can set its cancel mark, and two coroutines can read it.",
+              ISO0["svg"], ISO0["phone"],
+              "The times are from one run of `CancelABusyLoop` on the test Mac. Three runs: 1 to 2 ms for the coroutine in `delay`, and 911 to 1,005 ms for the loop.",
+              legend=ISO0["legend"])
+
+# ------------------------------------------------------------------ part 2
+K_NAIVE = """// wrong: the loop never reads its job
 suspend fun countStones(lentils: LongArray, isStone: (Long) -> Boolean): Int {
     var stones = 0
     for (lentil in lentils) if (isStone(lentil)) stones++
@@ -72,17 +111,17 @@ int countStones(long[] lentils, LongPredicate isStone) {
     for (long lentil : lentils) if (isStone.test(lentil)) stones++;
     return stones;
 }"""
-K_FIXED = """// Fixed: looks up every 1,000 lentils
+K_FIXED = """// correct: one check for each 1,000 lentils
 suspend fun countStones(lentils: LongArray, isStone: (Long) -> Boolean): Int {
     val context = currentCoroutineContext()
     var stones = 0
     for ((i, lentil) in lentils.withIndex()) {
-        if (i % 1_000 == 0) context.ensureActive()   // throws CancellationException once cancelled
+        if (i % 1_000 == 0) context.ensureActive()   // throws CancellationException after a cancel
         if (isStone(lentil)) stones++
     }
     return stones
 }"""
-J_FIXED = """// Java equivalent: read the interrupt flag yourself
+J_FIXED = """// Java equivalent: read the interrupt flag in the loop
 int countStones(long[] lentils, LongPredicate isStone) {
     int stones = 0;
     for (int i = 0; i < lentils.length; i++) {
@@ -92,386 +131,504 @@ int countStones(long[] lentils, LongPredicate isStone) {
     return stones;
 }"""
 
-S0 = """Start with what `cancel()` really does. A **coroutine** is a piece of work that can pause and resume without holding its **thread**, the worker that runs the code. Every coroutine has a **job**, the handle to its life that you can wait for or cancel; Structured concurrency drew the tree of them. `job.cancel()` marks that job as cancelling, and that's all it does. It doesn't stop a thread, and it doesn't reach into the middle of your code.
+S1 = """A loop with no suspension point never reads the mark. Put a check in the loop: `ensureActive()`, `isActive` or `yield()`.
 
-The coroutine finds out at its next **suspension point**, a call to a suspend function where it may pause, such as `delay`, `await`, `join` or `withContext`. Those library calls look at the job first. When they find it cancelled, they throw `CancellationException`, the exception that carries a cancel through the code. It unwinds the stack, every `finally` block runs on the way out, and the job ends as cancelled. A coroutine that is already paused hears it at once: one waiting in `delay(10_000)` is woken with the exception straight away.
-
-In the kitchen, a suspension point is the moment between two steps, when the cook glances at her phone. That's when the news reaches her.
-
-Code that never reaches such a point never hears. Here's the helper with the lentils, a loop that is pure CPU work, which means calculation with no waiting in it:
+A helper sorts a sack of lentils and counts the small stones in it. The loop is a calculation, and no line of it can pause:
 
 """ + pair(K_NAIVE, J_NAIVE) + """
 
-Nothing in the loop is a suspension point, so a cancel waits until the loop ends. This is **cooperative cancellation**: cancelling asks, and the code stops when it next checks. Java works the same way. `Future.cancel(true)` sets the thread's interrupt flag, a per-thread true-or-false value that asks it to stop (A thread's life, in the first track). A loop that never reads the flag keeps going.
-
-`CancelABusyLoop`, in the Try it below, runs four loops over 60 million lentils on `Dispatchers.Default`, the pool for CPU work. It has one thread per core, the part of the processor that runs one thread at a time. Each loop is cancelled 100 ms after it starts. Predict how long each takes to stop. On this busy machine it printed:
+`CancelABusyLoop` runs loops of this type over 60 million lentils on `Dispatchers.Default`. It cancels each loop 100 ms after the start. One run on the test Mac printed:
 
 ```text
-no check                     stopped  2851 ms after cancel()
-while (isActive)             stopped     4 ms after cancel()
-ensureActive() every 1,000   stopped    10 ms after cancel()
-yield() every 1,000          stopped     1 ms after cancel()
+waits in delay(10 s)             stopped     1 ms after cancel()
+loop with no check               stopped   911 ms after cancel()
+while (isActive)                 stopped     0 ms after cancel()
+ensureActive() every 1,000       stopped     0 ms after cancel()
+ensureActive() every 10,000,000  stopped    69 ms after cancel()
+yield() every 1,000              stopped     0 ms after cancel()
 ```
 
-The loop with no check didn't stop when it was asked. It stopped when the sack was empty, almost three seconds later. (An idle machine sorts the whole sack in about 1.5 s.) The other three looked up now and then, and stopped within a few milliseconds.
+The loop with no check did not stop. It ended when the sack was empty, 911 to 1,005 ms after the cancel in three runs. Each loop with a check for each 1,000 lentils stopped in 0 ms.
 
-Those three are the tools a CPU loop has. `ensureActive()` throws `CancellationException` if the job is cancelled. `isActive` returns a boolean, for a loop that wants to stop quietly: `while (isActive) { ... }`. `yield()` checks too, and also lets other coroutines waiting for the same thread run first. That matters when a long loop shares a small **dispatcher**, the part of the library that hands coroutines to threads. A check only reads the job's state, so it costs almost nothing, but once every thousand lentils is plenty:
+How frequent must the check be? With one check for each 10 million lentils, the loop stopped at its next check, after 67 to 97 ms. The times change with the load of the computer.
+
+The three checks do different things:
+
+- `ensureActive()` throws `CancellationException` if the job has the mark.
+- `isActive` is a Boolean, for a loop that ends with no exception: `while (isActive)`.
+- `yield()` is a suspension point. It also lets a different coroutine use the thread.
 
 """ + pair(K_FIXED, J_FIXED) + """
 
-Watch which job you are checking. Inside `launch { }`, `isActive` and `ensureActive()` belong to the coroutine you launched. A plain suspend function like `countStones` has no scope to call them on, so it reads its own context with `currentCoroutineContext()`. A bare `isActive` in a lambda nested inside another scope can quietly read the outer scope's job.
+Which job does a check read? Inside `launch { }`, `isActive` and `ensureActive()` read the job of that coroutine. A suspend function such as `countStones` has no scope. It reads its context with `currentCoroutineContext()`, one time before the loop.
 
-**A cancel only asks. Code that never suspends or checks never hears it.**
+Java has the same rule. `Future.cancel(true)` sets the interrupt flag, and a loop that does not read the flag goes on. With no check, the Java twin of the demo ran 911 to 1,074 ms after `cancel(true)`. With a check for each 1,000 lentils, it stopped in 0 ms.
 
-So a loop can be taught to look up. The next trap is a loop that looks up, hears the news, and throws it away."""
+Next action: do the box below, and write the time that you expect for each of the six lines."""
 
-# ---------------------------------------------------------------- section 1
-K_SWALLOW = """// Naive: runCatching also catches the cancel
-for (order in orders) {
-    runCatching { confirm(order) }
-        .onFailure { e -> println("call for $order failed, skipping: $e"); failed += order }
+rows1 = [("No check", 911, "911 ms", "sky"), ("A check for each 10,000,000", 69, "69 ms", "stone"), ("A check for each 1,000", 0, "0 ms", "mint")]
+aria1 = ("Bars: how long a loop over 60 million lentils ran after cancel. With no check: 911 milliseconds, to the end of the loop. "
+         "With one check for each 10 million lentils: 69 milliseconds. With one check for each 1,000 lentils: 0 milliseconds.")
+FIG1 = figure("The loop with no check ran 911 ms after the cancel, and a check for each 1,000 lentils stopped it in 0 ms",
+              "The time from `cancel()` to the end of the coroutine, in milliseconds. Each loop has 60 million steps.",
+              bars(rows1, 1000, aria1, accent=0), bars(rows1, 1000, aria1, accent=0, wide=False),
+              "One run of `CancelABusyLoop` on the test Mac. Three runs: 911 to 1,005 ms, 67 to 97 ms, and 0 ms. The cancel came 100 ms after the start of each loop.")
+
+# ------------------------------------------------------------------ part 3
+K_SWALLOW = """// wrong: runCatching also catches the cancel
+repeat(20) {
+    runCatching { phoneButcher(); delay(100) }
+        .onFailure { e -> println("the call failed: $e") }
 }"""
-J_SWALLOW = """// Java equivalent: catching InterruptedException and carrying on
-for (String order : orders) {
-    try { confirm(order); }
-    catch (InterruptedException e) { System.out.println("call for " + order + " failed"); failed.add(order); }
+J_SWALLOW = """// Java equivalent: a catch of InterruptedException, and the loop goes on
+for (int i = 0; i < 20; i++) {
+    try { phoneButcher(); Thread.sleep(100); }
+    catch (InterruptedException e) { System.out.println("the call failed: " + e); }
+}"""
+K_RETHROW = """// correct: the cancel goes on, and a real failure stays in the log
+runCatching { phoneButcher(); delay(100) }
+    .onFailure { e ->
+        if (e is CancellationException) throw e
+        println("the call failed: $e")
+    }"""
+J_RETHROW = """// Java equivalent: set the flag again, and leave the loop
+try { phoneButcher(); Thread.sleep(100); }
+catch (InterruptedException e) {
+    Thread.currentThread().interrupt();
+    return;
 }"""
 
-S1 = """Cancellation travels as an exception, and that is both its strength and its weak spot. The strength: `CancellationException` unwinds the stack, runs every `finally`, and closes every `use` block (Kotlin's way to close a resource) on the way out. The weak spot: a `catch` that catches it stops it right there.
+S2 = """Do not catch a `CancellationException` and go on. The job keeps its mark, so each later suspension point throws again.
 
-Picture the evening before the big dinner. The cook phones each supplier in turn to confirm tomorrow's delivery. One busy line shouldn't stop the round, so every call is wrapped in `runCatching`, the standard function that runs a block and catches whatever it throws:
+The cook phones the butcher 20 times, one call for each 100 ms, to ask for the order. One failed call must not stop the round, so the code has `runCatching` around each call:
 
 """ + pair(K_SWALLOW, J_SWALLOW) + """
 
-`runCatching` catches every `Throwable`. So do `catch (e: Exception)` and `catch (e: Throwable)`, because on the JVM `CancellationException` is `java.util.concurrent.CancellationException`, a subclass of `IllegalStateException`.
+`runCatching` catches each `Throwable`. A `catch (e: Exception)` does the same to a cancel, because `CancellationException` is an `IllegalStateException`.
 
-Now the dinner is called off during the third call. Predict what the log shows. `SwallowedCancellation`, in the Try it below, phones the butcher every 100 ms, 20 times, and is cancelled at 250 ms:
+`SwallowedCancellation` cancels the round after 250 ms, in the third call. One run on the test Mac printed:
 
 ```text
 runCatching, swallowing:
-  calls before cancel: 3, after cancel: 17, cancelAndJoin took 8 ms
+  calls before cancel: 3, after cancel: 17, cancelAndJoin took 2 ms
 ```
 
-Seventeen more calls in 8 milliseconds, which is quick work even for a butcher. The coroutine was still cancelled, so every `delay` threw at once, `runCatching` caught it, and the loop went round again. Each "failed call" in the log was the cancel in disguise. A `while (true)` loop written this way is worse: it spins at full speed, forever.
+The round made 17 more calls in 2 ms. Each `delay` threw at once, `runCatching` caught the exception, and the loop went to the next call. In a real log, these are 17 failed calls of a butcher who did nothing wrong.
 
-That's the part that surprises people. Catching the exception doesn't undo the cancel. The job stays cancelled, so the code after the `catch` runs in a coroutine whose next suspension point throws again.
+Why did the `catch` not end the cancel? A cancel is a mark on the job, and a `catch` does not remove a mark.
 
-The Java twin fails differently, and the difference teaches something. Catching `InterruptedException` clears the thread's interrupt flag, so the next `sleep` sleeps normally. The swallowing Java loop made the same 17 calls at the usual pace, and shutdown took 1,719 ms. A swallowed interrupt is lost. A swallowed cancellation is still there, and every later suspension point throws it again.
+With the argument `fixed`, the code throws the exception again:
 
-The fix is to let it through. With `runCatching`, rethrow it first: `.onFailure { if (it is CancellationException) throw it; ... }`. With `try`, put `catch (e: CancellationException) { throw e }` before the general clause. Better still, catch only the exceptions you expect, such as `IOException`, and let everything else go up. With the rethrow in place, the same run printed `after cancel: 0`.
+```text
+runCatching + rethrow:
+  calls before cancel: 3, after cancel: 0, cancelAndJoin took 1 ms
+```
 
-**A cancel is an exception on its way out. Never catch it without rethrowing it.**
+""" + pair(K_RETHROW, J_RETHROW) + """
 
-So the cancel must be free to unwind the stack, `finally` blocks and all. But what can a `finally` block still do inside a coroutine that has been cancelled?"""
+With `try`, put `catch (e: CancellationException) { throw e }` before the general clause. A better fix is a `catch` for the exceptions that you expect, such as `IOException`. Then a cancel never goes into the clause.
 
-ASIDE = {
-    "title": "Is cancelling a coroutine the same as interrupting its thread?",
-    "body": "No, though the two ideas are cousins. A cancel marks the coroutine's job and leaves the thread alone, so `Thread.sleep` and other blocking JDK calls don't notice it. An interrupt marks a thread, and suspension points such as `delay` ignore it. The job's state also lasts: it reaches every child in the tree, and no `catch` can clear it, while catching `InterruptedException` clears the flag. The last section of this lesson shows `runInterruptible`, which turns a cancel into an interrupt for the blocking code that needs one.",
-}
+The Java twin fails in a different way. `Thread.sleep` clears the interrupt flag when it throws `InterruptedException`. So the next `sleep` waits its full 100 ms. The twin also made 17 more calls, but its shutdown took 1,800 to 1,815 ms. A caught interrupt is gone. A caught cancel stays.
 
-# ---------------------------------------------------------------- section 2
-K_KEEP = """// Naive: after a cancel, the pan stays in our kitchen
-val ticket = desk.lend("jam-pan")
+Next action: run the box below in its two modes, and compare the number of calls after the cancel."""
+
+rows2 = [("runCatching with no rethrow", 17, "17 calls", "sky"), ("runCatching with a rethrow", 0, "0 calls", "mint")]
+aria2 = ("Bars: calls to the butcher after the cancel of a round of 20 calls. With runCatching and no rethrow: 17 calls. "
+         "With runCatching and a rethrow of CancellationException: 0 calls.")
+FIG2 = figure("With runCatching, the cancelled round made 17 more calls, and with a rethrow it made none",
+              "Calls of the butcher after the cancel, in a round of 20 calls. The cancel came in call 3.",
+              bars(rows2, 20, aria2, accent=0, ref=(17, "the calls that were left: 17")),
+              pbars(rows2, 20, aria2, 0, (17, "the calls that were left: 17")),
+              "From `SwallowedCancellation` on the test Mac, the same counts in three runs. The 17 calls took 2 ms. The Java twin made 17 calls in 1,800 to 1,815 ms.")
+
+# ------------------------------------------------------------------ part 4
+K_KEEP = """val ticket = desk.lend("jam-pan")
 try {
-    waitForTheJamToSet()        // cancelled here
+    waitForTheJam()             // the cancel comes here
 } finally {
-    desk.giveBack(ticket)       // suspends, so it throws at once
+    desk.giveBack(ticket)       // wrong: a suspend call, so it throws at once
 }"""
-J_KEEP = """// Java equivalent: once the flag is set again, blocking cleanup fails at once
+J_KEEP = """// Java equivalent: with the interrupt flag set, a blocking cleanup call throws at once
 String ticket = desk.lend("jam-pan");
 try {
-    waitForTheJamToSet();
+    waitForTheJam();
 } catch (InterruptedException e) {
-    Thread.currentThread().interrupt();   // keep the cancel request, as you should
+    Thread.currentThread().interrupt();   // keep the request for the caller
 } finally {
-    desk.giveBack(ticket);                // blocks, sees the flag, throws InterruptedException
+    desk.giveBack(ticket);                // wrong: it blocks, reads the flag and throws
+}"""
+K_GIVE = """} finally {
+    withContext(NonCancellable) { desk.giveBack(ticket) }   // correct: this block ignores the mark
+}"""
+J_GIVE = """} finally {
+    boolean interrupted = Thread.interrupted();           // correct: clear the flag for the cleanup
+    try { desk.giveBack(ticket); }
+    finally { if (interrupted) Thread.currentThread().interrupt(); }   // and set it again
 }"""
 
-S2 = """Picture the cook making jam in a big pan borrowed from the community kitchen down the road. The jam takes a while to set, and the pan must go back afterwards, whatever happens. Giving it back means phoning the lending desk, so `giveBack` is a suspend function. The natural shape is `try` and `finally`:
+S3 = """Put a suspend call of a `finally` block in `withContext(NonCancellable)`. In a cancelled coroutine, each other suspension point throws at once.
+
+The cook makes jam in a large pan from the community kitchen, and the pan must go back in each case. `giveBack` is a phone call of 50 ms to the lending desk, so it is a suspend function:
 
 """ + pair(K_KEEP, J_KEEP) + """
 
-The `finally` block runs, as promised. But it runs inside a coroutine that is still cancelled, and there every suspension point throws `CancellationException` at once. `giveBack` never gets past its first one. `CleanupAfterCancel`, in the Try it below, calls the jam off at 100 ms:
+`CleanupAfterCancel` cancels the jam after 100 ms. One run on the test Mac printed:
 
 ```text
   borrowed the jam pan on ticket-7
 cancel, plain suspend call in finally:
-  giving back failed at once: JobCancellationException
+  giving back failed, 1 ms after the cancel: JobCancellationException
   jam job finished, cancelled = true
 ```
 
-`JobCancellationException` is the library's own subclass of `CancellationException`. The jam is off, and the pan is still in our kitchen. The community kitchen would like a word.
+The `finally` block ran. But `giveBack` threw at its first `delay`, and the pan did not go back. With the argument `fixed`, the call is in the wrapper:
 
-The fix is one wrapper: `finally { withContext(NonCancellable) { desk.giveBack(ticket) } }`. `NonCancellable` is a job that is always active. Inside that block, suspension points don't throw, so the call runs to the end. The coroutine itself stays cancelled: when the block finishes, the `CancellationException` carries on up the stack as before. Run with `-Pargs=fixed`, the demo printed `gave back the pan on ticket-7` about 50 ms after the cancel, and the job still finished as cancelled.
+""" + pair(K_GIVE, J_GIVE) + """
 
-Use it in exactly this shape: `withContext(NonCancellable)`, inside a `finally`, around the cleanup call and nothing else. The docs warn against `launch(NonCancellable)` or `async(NonCancellable)`. A job passed to a builder replaces the parent, so the new coroutine leaves the tree: nothing waits for it, and nothing can cancel it. Lesson 6 of this track shows the same trap with another job. Keep the cleanup short, too. Nothing will cancel it for you, so a slow call inside it needs its own timeout, which the next section builds.
+```text
+cancel, giveBack inside withContext(NonCancellable):
+  gave back the pan on ticket-7, 60 ms after the cancel
+  jam job finished, cancelled = true
+```
 
-Cleanup that doesn't suspend needs nothing special. Closing a file is an ordinary call, not a suspending one, and it runs fine in a cancelled coroutine.
+`NonCancellable` is a job that is always active. Inside the block, a suspension point reads that job, so it does not throw. The call ended 59 to 62 ms after the cancel in three runs. The coroutine stays cancelled: the last line is `cancelled = true` in the two modes.
 
-**A cancelled coroutine can't suspend. Wrap suspending cleanup in `withContext(NonCancellable)`.**
+Three rules for this wrapper:
 
-So far the guests have phoned to call things off. Often nobody phones. You decide in advance how long you're willing to wait."""
+1. Use it in this form only: in a `finally` block, around the cleanup call. The documentation tells you not to write `launch(NonCancellable)`. Such a coroutine has no parent that waits for it.
+2. Keep the cleanup short. Nothing can cancel it, so give a slow call its own timeout.
+3. Cleanup that does not pause needs no wrapper. A usual call, such as `close()` on a file, reads no job.
 
-# ---------------------------------------------------------------- section 3
+The Java twin has the same problem with the interrupt flag. The blocking `giveBack` threw `InterruptedException` 0 to 1 ms after the interrupt. With the flag cleared for the cleanup, the pan went back after 52 to 59 ms.
+
+Next action: run the box below in its two modes, and find the line about the pan in each output."""
+
+def cleanup(wide):
+    label = ("Two cases after a cancel. A plain call of giveBack in finally: its delay throws 1 millisecond after the cancel, and the pan stays. "
+             "The same call inside withContext(NonCancellable): its delay waits 50 milliseconds, and the pan is back 60 milliseconds after the cancel. "
+             "In the two cases, the job ends as cancelled.")
+    rows = [[("A plain call in finally", "desk.giveBack(ticket)", "sky"), ("delay throws at once", "1 ms after the cancel", "stone"),
+             ("The pan stays", "the job: cancelled", "stone")],
+            [("withContext(NonCancellable)", "around desk.giveBack(ticket)", "acc"), ("delay waits 50 ms", "no exception", "stone"),
+             ("The pan is back", "after 60 ms", "mint")]]
+    return lanes(rows, label, wide)
+
+FIG3 = figure("In the cancelled coroutine, giveBack threw after 1 ms, and inside NonCancellable it gave the pan back",
+              "The cleanup call of the `finally` block, in the two modes of `CleanupAfterCancel`. `giveBack` has one `delay(50)`.",
+              cleanup(True), cleanup(False),
+              "One run of each mode on the test Mac. Three runs: the plain call failed after 1 ms, and the call in the wrapper ended after 59 to 62 ms.")
+
+# ------------------------------------------------------------------ part 5
 K_ORNULL = """val answer = withTimeoutOrNull(300.milliseconds) { bakery.ask("sourdough") }
-    ?: "no answer: bake our own\""""
-J_ORNULL = """// Java equivalent: a fallback value when the future is late
+    ?: "no answer: we bake our own bread\""""
+J_ORNULL = """// Java equivalent: a different value when the future is late
 String answer = bakery.askAsync("sourdough")
-    .completeOnTimeout("no answer: bake our own", 300, TimeUnit.MILLISECONDS)
+    .completeOnTimeout("no answer: we bake our own bread", 300, TimeUnit.MILLISECONDS)
     .join();"""
-K_INTERRUPT = """withTimeoutOrNull(300.milliseconds) {
-    runInterruptible(Dispatchers.IO) { hotline.ask("sourdough") }   // interrupted on cancel
+K_ERROR = """launch {
+    withTimeoutOrNull(100) { bakery.ask("sourdough") }
+        ?: error("the bakery did not answer")   // an IllegalStateException: the scope fails
 }"""
-J_INTERRUPT = """// Java equivalent: give up after the timeout and interrupt the worker
+J_ERROR = """// Java equivalent: join the future, and the timeout comes to the caller as an exception
+bakery.askAsync("sourdough")
+    .orTimeout(100, TimeUnit.MILLISECONDS)
+    .join();   // throws CompletionException with a TimeoutException"""
+
+S4 = """`withTimeout(time) { ... }` starts a timer. When the time ends, the timer cancels the block, and the block stops at its next suspension point.
+
+The two functions give the result in different ways:
+
+- `withTimeout` throws `TimeoutCancellationException`.
+- `withTimeoutOrNull` returns `null`.
+
+""" + pair(K_ORNULL, J_ORNULL) + """
+
+The bakery needs 1.5 seconds for an answer, and the cook waits 300 ms. The first two lines of `TimeoutsAndBlocking` use `delay` for the call. One run on the test Mac printed:
+
+```text
+withTimeout { delay }                              threw TimeoutCancellationException   after   311 ms
+withTimeoutOrNull { delay }                        returned null                        after   309 ms
+```
+
+The two calls ended after 302 to 314 ms in three runs.
+
+Use `withTimeoutOrNull` when a timeout is a result that you expect. The reason is the type of the exception: `TimeoutCancellationException` is a `CancellationException`. Inside `launch`, a timeout is then a cancel of that child, and a cancel is not a failure.
+
+`QuietTimeout` shows the effect. A bread order with `withTimeout(100)` runs in `launch`, inside `coroutineScope`, next to a soup of 300 ms:
+
+```text
+the soup is ready at 320 ms
+coroutineScope returned with no exception at 324 ms
+```
+
+The scope did not fail. No line told the caller that the bakery did not answer. To make a failure from a timeout, make an error from the `null`:
+
+""" + pair(K_ERROR, J_ERROR) + """
+
+With the argument `error`, the demo uses this code:
+
+```text
+coroutineScope threw IllegalStateException at 119 ms: the bakery did not answer
+```
+
+The scope failed after 115 to 121 ms in three runs, and the soup did not print its line. The failed child cancelled the scope, as the lesson on structured concurrency explains.
+
+Next action: run the box below in its two modes, and write which lines you expect."""
+
+def quiet(wide):
+    label = ("Two cases of a timeout of 100 milliseconds in a child of coroutineScope. With withTimeout in launch, the child is cancelled, and "
+             "the scope returns with no exception at 324 milliseconds. With withTimeoutOrNull and an error for the null, the child fails, and "
+             "the scope throws IllegalStateException at 119 milliseconds.")
+    rows = [[("withTimeout(100) in launch", "a TimeoutCancellationException", "sky"), ("A cancelled child", "a cancel is no failure", "stone"),
+             ("The scope returns", "no exception, 324 ms", "acc")],
+            [("withTimeoutOrNull(100)", "?: error(\"...\") in launch", "sky"), ("A failed child", "IllegalStateException", "stone"),
+             ("The scope throws", "at 119 ms", "mint")]]
+    return lanes(rows, label, wide)
+
+FIG4 = figure("A timeout in launch did not fail its scope: coroutineScope returned with no exception at 324 ms",
+              "A bread order with a timeout of 100 ms, as a child of `coroutineScope`, in the two modes of `QuietTimeout`.",
+              quiet(True), quiet(False),
+              "One run of each mode on the test Mac. Three runs: the scope returned at 310 to 324 ms, after the soup of 300 ms. With `error`, it threw at 115 to 121 ms.")
+
+# ------------------------------------------------------------------ part 6
+K_INTERRUPT = """withTimeoutOrNull(300.milliseconds) {
+    runInterruptible(Dispatchers.IO) { hotline.ask("sourdough") }   // a cancel interrupts the thread
+}"""
+J_INTERRUPT = """// Java equivalent: stop the wait after the timeout, and interrupt the worker thread
 Future<String> f = io.submit(() -> hotline.ask("sourdough"));
 try { return f.get(300, TimeUnit.MILLISECONDS); }
 catch (TimeoutException e) { f.cancel(true); return null; }   // interrupts the blocked thread"""
 
-S3 = """Before a big dinner, the cook also sets a kitchen timer on the bread order: if the bakery hasn't answered in a few minutes, she bakes her own. `withTimeout(d) { ... }` is that timer. It runs the block, and when `d` runs out, it cancels the block. The cancel is the ordinary kind from the first section: the block stops at its next suspension point, and `withTimeout` throws `TimeoutCancellationException`. `withTimeoutOrNull(d) { ... }` does the same, but returns `null` instead of throwing:
+S5 = """A thread in a blocking call is at no suspension point, so a timeout cannot stop it. Put the call in `runInterruptible`, which makes an interrupt from the cancel.
 
-""" + pair(K_ORNULL, J_ORNULL) + """
-
-Prefer `withTimeoutOrNull` when a timeout is an outcome you expect, as it is here. `TimeoutCancellationException` is a subclass of `CancellationException`, and that has a surprising effect. Inside `launch`, a timeout looks like an ordinary cancel, so a child that times out inside `coroutineScope` lets the scope finish normally, and nobody hears about it. If a timeout should fail the caller, turn it into a real error: `withTimeoutOrNull(d) { ... } ?: error("the bakery never answered")`.
-
-A timer is still a cancel, and a cancel still only asks. So what happens when the block is stuck in a blocking call, one that holds its thread until it returns? The bakery from lesson 4 of this track still has an old order line, `BakeryHotline`, whose `ask` blocks the thread until somebody picks up. Let's wait 300 ms, and let the bakery take 1.5 s. `TimeoutsAndBlocking`, in the Try it below, tries four shapes, with `Thread.sleep` standing in for the call:
+The bakery has an old phone line. Its `ask` blocks the thread until a person answers. The last three lines of `TimeoutsAndBlocking` use `Thread.sleep(1_500)` for that call, with a timeout of 300 ms:
 
 ```text
-withTimeout { delay }                              threw TimeoutCancellationException   after   307 ms
-withTimeoutOrNull { delay }                        returned null                        after   304 ms
-withTimeout { withContext(IO) { sleep } }          threw TimeoutCancellationException   after  1519 ms
-withTimeoutOrNull { runInterruptible { sleep } }   returned null                        after   301 ms
+withTimeout { withContext(IO) { sleep } }          threw TimeoutCancellationException   after  1505 ms
+withTimeoutOrNull { runInterruptible { sleep } }   returned null                        after   306 ms
+withTimeout { sleep }                              returned bread ready                 after  1509 ms
 ```
 
-The two `delay` lines stopped on time. The third line is the trap. The timer fired at 300 ms, but a thread blocked in `Thread.sleep` isn't at a suspension point. The thread stayed on the old phone line, listening to it ring, long after the timer had given up. Only when the call ended at 1.5 s did `withContext` notice the cancel and throw. The `Dispatchers.IO` thread, from the pool for blocking calls, was stuck the whole time. When the blocking call is the whole block, with no suspension at all, the timeout is ignored entirely, and the late answer comes back as if nothing had happened.
+In the first line, the timer cancelled the block after 300 ms. But the thread of `Dispatchers.IO` stayed in `sleep`. `withContext` threw only when the call ended, after 1,505 to 1,516 ms in three runs. The caller waited five times its timeout.
 
-The fourth line is the fix. `runInterruptible(dispatcher) { ... }` runs blocking code on that dispatcher, and when the coroutine is cancelled, it interrupts the thread. It turns the resulting `InterruptedException` back into a `CancellationException`, so the caller sees an ordinary cancel:
+The third line has no suspension point at all. The block never read the mark, and `withTimeout` returned its result after 1,501 to 1,509 ms, with no exception.
+
+The second line is the fix. `runInterruptible(dispatcher) { ... }` runs blocking code. When the coroutine is cancelled, the function interrupts the thread, and the caller gets a `CancellationException`:
 
 """ + pair(K_INTERRUPT, J_INTERRUPT) + """
 
-Here the kitchen picture breaks. A cook can put the phone down whenever she likes. `runInterruptible` can only interrupt, and that helps only if the blocking call listens for interrupts. `Thread.sleep` and `BlockingQueue.take` do. A read from an old-style `java.net.Socket` network connection doesn't, and database drivers vary, so give such a client its own timeout as well.
+`sleep` threw `InterruptedException`, and the caller had its `null` after 300 to 308 ms.
 
-**A timeout is a cancel with a timer. A blocking call hears it only through `runInterruptible`.**
+`runInterruptible` can only interrupt. That helps only if the blocking call listens to an interrupt. `Thread.sleep` listens. A read from a `java.net.Socket` does not.
 
-That covers the places a cancel can get lost. A cancel, though, is the polite way for a coroutine to end. The next lesson takes the rude one: a coroutine that fails."""
+In `SocketIgnoresInterrupt`, the same code with a socket read returned `null` after 1,522 to 1,550 ms. The read ended at the timeout of the socket itself, which was 1,500 ms. So give a blocking client its own timeout too.
 
-# ---------------------------------------------------------------- closing
-CLOSING = """We started with a dinner called off halfway, a cook who heard the news between steps, and a helper who sorted the whole sack. Coroutines hear a cancel only at suspension points and checks, carry it as `CancellationException`, and need `NonCancellable` to clean up after it. A timeout is the same cancel with a timer.
+The Java twin shows the same two results. `orTimeout` gave the caller a `TimeoutException` after 316 to 319 ms, but the bakery call ran to its end at 1,510 to 1,517 ms. `Future.get` with a timeout and `cancel(true)` interrupted the call after 301 to 311 ms.
 
-Now search your own code for `runCatching` and `catch (e: Exception)` around suspend calls. Each one that doesn't rethrow `CancellationException` turns the next cancel into a list of fake failures.
+Next action: do the box below, and write the result and the time that you expect for each of the five lines."""
 
-Next, we'll burn a dish instead of calling it off. When a coroutine fails, who hears about it, and how do you stop one burnt tray from spoiling the rest?"""
+rows5 = [("withContext(IO) { sleep }", 1505, "1,505 ms", "sky"), ("runInterruptible { sleep }", 306, "306 ms", "mint"),
+         ("runInterruptible { socket read }", 1529, "1,529 ms", "stone")]
+aria5 = ("Bars: how long the caller waited with a timeout of 300 milliseconds and a blocking call of 1,500 milliseconds. "
+         "With withContext on Dispatchers.IO around a sleep: 1,505 milliseconds. With runInterruptible around a sleep: 306 milliseconds. "
+         "With runInterruptible around a socket read: 1,529 milliseconds.")
+FIG5 = figure("With a timeout of 300 ms, the caller of withContext(IO) waited 1,505 ms, and the caller of runInterruptible 306 ms",
+              "The time until the caller went on, in milliseconds. The blocking call needs 1,500 ms. The dashed mark is the timeout.",
+              bars(rows5, 1600, aria5, accent=0, ref=(300, "the timeout: 300 ms")),
+              pbars(rows5, 1600, aria5, 0, (300, "the timeout: 300 ms")),
+              "One run of `TimeoutsAndBlocking` and of `SocketIgnoresInterrupt` on the test Mac. Three runs: 1,505 to 1,516 ms, 300 to 308 ms, and 1,522 to 1,550 ms.")
 
+# ------------------------------------------------------------------ the record
 L = {
  "id": "co-05",
+ "format": 2,
  "title": "Cancellation and timeouts",
- "minutes": 35,
- "goal": "By the end you can make CPU loops and blocking calls respond to cancellation, keep CancellationException flowing instead of swallowing it, run suspending cleanup after a cancel, and choose between withTimeout and withTimeoutOrNull.",
- "opening": OPENING,
+ "minutes": 65,
+ "goal": "By the end, you can make a loop and a blocking call stop after a cancel, and keep a `catch` away from the `CancellationException`. You can run cleanup that pauses after a cancel, and choose between `withTimeout` and `withTimeoutOrNull`.",
+ "before": [
+  {"id": "co-03", "idea": "Each coroutine has a job, and a cancel of a job goes down to each of its children."},
+  {"id": "co-04", "idea": "A blocking call holds its thread, and `Dispatchers.IO` is the dispatcher for such calls."},
+  {"id": "exec-04", "idea": "`Future.cancel(true)` interrupts the thread of a task, and the task must react to the interrupt."}
+ ],
  "warmup": {
-  "q": "A coroutine on `Dispatchers.Default` runs `for (lentil in sack) if (isStone(lentil)) stones++` over two million lentils, with no suspend calls inside the loop. Another coroutine calls `job.cancel()` halfway through. What happens?",
-  "options": [
-   "The loop stops at once, because `cancel()` stops the coroutine's thread",
-   "The loop stops at the next lentil, because the compiler adds a check to every loop",
-   "The loop runs to the end, and only then does the job finish as cancelled",
-   "`cancel()` throws `IllegalStateException`, because the coroutine is busy"
-  ],
+  "q": "A coroutine on `Dispatchers.Default` runs a loop of 60 million steps, with no suspend call in the loop. The full loop takes about 1 second. A different coroutine calls `cancel()` after 100 ms. When does the loop stop?",
+  "options": ["At once: `cancel()` stops the thread of the coroutine", "At the next step: the compiler adds a check to each loop", "After about 900 ms more: at the end of the loop", "Never: the loop then runs with no end"],
   "answer": 2,
-  "why": "Cancellation is cooperative. `cancel()` only marks the job as cancelling. The coroutine notices at its next suspension point or explicit check, and this loop has neither, so it sorts all two million lentils first, like the helper who never looks up. Java's `Future.cancel(true)` has the same limit: it sets a flag that somebody has to read."
+  "why": "On the test Mac, the loop with no check in `CancelABusyLoop` stopped 911 to 1,005 ms after `cancel()` in three runs: at its end. `cancel()` only sets a mark on the job. A coroutine reads the mark at a suspension point or a check, and this loop has none. A loop with `ensureActive()` for each 1,000 steps stopped in 0 ms."
  },
  "sections": [
-  {
-   "h": "A cancel is a request, heard only at suspension points and checks",
-   "body": S0,
-   "figure": {"svg": FIG, "caption": "The same cancel reaches three coroutines. Only the ones at a suspension point or a check stop, and their finally blocks run."},
-   "try": {
-    "title": "Cancel four sorting loops",
-    "minutes": 4,
-    "steps": [
-     "Read `CancelABusyLoop.kt`. Each loop would sort its sack in about 1.5 s on an idle machine; the demo cancels it after 100 ms. Predict how long each one takes to stop.",
-     "Run it.",
-     "In the `ensureActive()` loop, change `1_000` to `10_000_000` and run it again. Predict first.",
-     "Run the Java twin, which uses `Future.cancel(true)` and the interrupt flag."
-    ],
-    "code": demo("CancelABusyLoop.kt", "CancelABusyLoopJava.java"),
-    "expect": "The loop with no check stops only when its sack is empty: about 1,400 ms after `cancel()` on an idle machine, and 2,851 ms here on a busy one. The other three stop within a few milliseconds (4, 10 and 1 ms here). With a check only every 10 million lentils, that loop stops late, at its next check, a few hundred milliseconds on. The Java twin shows the same split (1,425 and 0 ms here): `cancel(true)` reports success at once, but the loop that never reads the flag keeps its thread busy until it ends."
-   },
-   "refs": [
-    {"title": "Cancellation and timeouts (Kotlin docs)", "url": "https://kotlinlang.org/docs/cancellation-and-timeouts.html", "kind": "read"},
-    {"title": "ensureActive (API reference)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/ensure-active.html", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "Never swallow the CancellationException that carries the cancel",
-   "body": S1,
-   "aside": ASIDE,
-   "try": {
-    "title": "Swallow a cancel and count the damage",
-    "minutes": 4,
-    "steps": [
-     "Read `SwallowedCancellation.kt`. The round of calls is cancelled at 250 ms, after 3 calls. Predict how many calls happen after the cancel, and how long `cancelAndJoin` takes.",
-     "Run it.",
-     "Run it with `-Pargs=fixed`, which rethrows `CancellationException`.",
-     "Run the Java twin both ways and compare how long shutdown takes."
-    ],
-    "code": demo("SwallowedCancellation.kt", "SwallowedCancellationJava.java", " -Pargs=fixed", " -Pargs=fixed"),
-    "expect": "Swallowing: 3 calls before the cancel and 17 after, and `cancelAndJoin` returns within a few milliseconds (8 ms here), because every remaining `delay` threw at once. Fixed: 0 calls after the cancel. The swallowing Java twin also makes 17 more calls, but over about 1.7 s (1,719 ms here): catching the interrupt cleared the flag, so the later sleeps were normal sleeps. Restoring the flag and returning stops it at once (1 ms here)."
-   }
-  },
-  {
-   "h": "Cleanup after a cancel: give the pan back inside NonCancellable",
-   "body": S2,
-   "try": {
-    "title": "Keep the pan, then give it back",
-    "minutes": 3,
-    "steps": [
-     "Read `CleanupAfterCancel.kt`. The jam is called off while it sets. Predict whether `gave back the pan` prints.",
-     "Run it.",
-     "Run it with `-Pargs=fixed`, which wraps `giveBack` in `withContext(NonCancellable)`.",
-     "Run the Java twin both ways."
-    ],
-    "code": demo("CleanupAfterCancel.kt", "CleanupAfterCancelJava.java", " -Pargs=fixed", " -Pargs=fixed"),
-    "expect": "Without the wrapper, `giving back failed at once: JobCancellationException` prints, and the pan is never returned. With `-Pargs=fixed`, `gave back the pan on ticket-7` prints about 50 ms after the cancel, and the job still finishes as cancelled. The Java twin fails the same way with `InterruptedException`, and its fix is to clear the flag around the cleanup and restore it afterwards."
-   },
-   "refs": [
-    {"title": "NonCancellable (API reference)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/-non-cancellable/", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "A timeout is a cancel with a timer, and blocking calls don't hear it",
-   "body": S3,
-   "try": {
-    "title": "Time out the bakery four ways",
-    "minutes": 4,
-    "steps": [
-     "Read `TimeoutsAndBlocking.kt`. The bakery takes 1.5 s to answer and every call waits 300 ms. Predict the outcome and the time for each line.",
-     "Run it.",
-     "Delete the `withContext(Dispatchers.IO)` wrapper in the third case, leaving `withTimeout(300) { Thread.sleep(1_500); \"bread ready\" }`. Predict, then run.",
-     "Run the Java twin and compare `orTimeout` with `get` plus `cancel(true)`."
-    ],
-    "code": demo("TimeoutsAndBlocking.kt", "TimeoutsAndBlockingJava.java"),
-    "expect": "The two `delay` cases end at about 300 ms (307 and 304 ms here): one throws, one returns null. The `withContext(IO)` case throws too, but only after about 1,500 ms (1,519 ms here), when the sleep is over. `runInterruptible` returns null at about 300 ms. After your change, the bare sleep returns `bread ready` after 1,500 ms: the block never suspended, so the timeout was ignored. In the Java twin, `orTimeout` gives the caller its exception on time (320 ms here) while the abandoned call finishes at 1,519 ms anyway, and `cancel(true)` interrupts the call at about 300 ms."
-   },
-   "refs": [
-    {"title": "withTimeout (API reference: the pitfalls section)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/with-timeout.html", "kind": "docs"},
-    {"title": "runInterruptible (API reference)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/run-interruptible.html", "kind": "docs"}
-   ]
-  }
+  {"h": "A cancel is a request: a coroutine hears it at a suspension point or a check", "body": S0, "figure": FIG0,
+   "refs": [{"title": "Cancellation and timeouts (Kotlin documentation)", "url": "https://kotlinlang.org/docs/cancellation-and-timeouts.html", "kind": "read"}],
+   "try": {"title": "Cancel a coroutine that waits", "minutes": 3,
+    "steps": ["Read `HearACancel.kt`, and write the three values of the line `after cancel()`.",
+              "Run the command of the box from the `labs` folder.",
+              "Find the line that shows why `catch (e: Exception)` catches a cancel.",
+              "Run the Java twin, and compare `isDone` after `cancel(true)` with `isCompleted`."],
+    "code": demo("HearACancel"),
+    "expect": "After `cancel()`, the job prints `isActive = false, isCancelled = true, isCompleted = false`. Then `delay` throws `JobCancellationException`, which is an `IllegalStateException`, and the `finally` block runs. After `join()`, `isCompleted` is `true`. The output was the same in three runs on the test Mac.\n\nIn the Java twin, `sleep` throws `InterruptedException`. The `Future` prints `isCancelled = true, isDone = true` directly after `cancel(true)`, also when the task is not at its end. The order of the cook lines and that line changed between runs."}},
+  {"h": "A loop with no check runs to its end", "body": S1, "figure": FIG1,
+   "refs": [{"title": "ensureActive (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/ensure-active.html", "kind": "docs"},
+            {"title": "yield (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/yield.html", "kind": "docs"}],
+   "try": {"title": "Cancel six coroutines", "minutes": 4,
+    "steps": ["Read `CancelABusyLoop.kt`, and write the time that you expect for each of its six lines.",
+              "Run the command of the box. The run takes about 2 seconds.",
+              "Run it two more times, and compare the line with a check for each 10,000,000 lentils.",
+              "Run the Java twin, which uses `Future.cancel(true)` and the interrupt flag."],
+    "code": demo("CancelABusyLoop"),
+    "expect": "On the test Mac, the coroutine in `delay` stopped after 1 to 2 ms. The loop with no check stopped after 911 to 1,005 ms, at its end. The three loops with a check for each 1,000 lentils stopped after 0 ms. The loop with a check for each 10,000,000 lentils stopped after 67 to 97 ms. Your times can be different: a slow computer needs more time for the full loop.\n\nThe Java twin: 1 to 2 ms in `sleep`, and 911 to 1,074 ms with no check. With `isInterrupted()` for each 1,000 lentils: 0 ms. For each 10,000,000 lentils: 67 to 92 ms."}},
+  {"h": "A `catch` that takes the `CancellationException` does not end the cancel", "body": S2, "figure": FIG2,
+   "refs": [{"title": "Cancellation is cooperative (Kotlin documentation)", "url": "https://kotlinlang.org/docs/cancellation-and-timeouts.html#cancellation-is-cooperative", "kind": "read"}],
+   "try": {"title": "Catch a cancel, and count the calls", "minutes": 4,
+    "steps": ["Read `SwallowedCancellation.kt`. Write the number of calls after the cancel, and the time of `cancelAndJoin`.",
+              "Run the command of the box.",
+              "Add `-Pargs=fixed` to the command, and run it. This mode throws the `CancellationException` again.",
+              "Run the Java twin in the two modes, and compare the time of the shutdown."],
+    "code": demo("SwallowedCancellation"),
+    "expect": "With no rethrow: 3 calls before the cancel and 17 after it, and `cancelAndJoin` took 2 ms on the test Mac. With `fixed`: 0 calls after the cancel, in 1 to 2 ms.\n\nThe Java twin with no fix also made 17 more calls, but its shutdown took 1,800 to 1,815 ms. The `catch` cleared the interrupt flag, so each later `sleep` waited 100 ms. With `fixed`, the twin sets the flag again and returns: 0 calls, in 0 to 2 ms."}},
+  {"h": "Cleanup that pauses needs `withContext(NonCancellable)`", "body": S3, "figure": FIG3,
+   "refs": [{"title": "NonCancellable (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/-non-cancellable/", "kind": "docs"}],
+   "try": {"title": "Keep the pan, then give it back", "minutes": 3,
+    "steps": ["Read `CleanupAfterCancel.kt`, and write if the line `gave back the pan` prints.",
+              "Run the command of the box.",
+              "Run it with `-Pargs=fixed`, and compare the line about the pan.",
+              "Run the Java twin in the two modes."],
+    "code": demo("CleanupAfterCancel"),
+    "expect": "With no wrapper, the output has `giving back failed, 1 ms after the cancel: JobCancellationException`, and the pan does not go back. With `fixed`, it has `gave back the pan on ticket-7, 60 ms after the cancel`: 59 to 62 ms in three runs on the test Mac. The last line is `jam job finished, cancelled = true` in the two modes.\n\nThe Java twin: `giving back failed, 0 ms after the interrupt: InterruptedException`. With `fixed`, the pan went back after 52 to 59 ms."}},
+  {"h": "A timeout is a cancel from a timer", "body": S4, "figure": FIG4,
+   "refs": [{"title": "withTimeout (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/with-timeout.html", "kind": "docs"}],
+   "try": {"title": "Lose a timeout, and make it a failure", "minutes": 3,
+    "steps": ["Read `QuietTimeout.kt`, and write the lines that you expect with no argument.",
+              "Run the command of the box.",
+              "Run it with `-Pargs=error`, and write what is different for the soup.",
+              "Run the Java twin in the two modes."],
+    "code": demo("QuietTimeout"),
+    "expect": "With no argument, the soup prints its line at 308 to 320 ms. Then the demo prints `coroutineScope returned with no exception`, at 310 to 324 ms on the test Mac. With `error`, the only line is `coroutineScope threw IllegalStateException at 119 ms: the bakery did not answer` (115 to 121 ms), and the soup prints nothing.\n\nThe Java twin: with no argument, `the caller got no exception`, and `the bread future failed = true`. With `error`, the caller got `TimeoutException` after 118 to 132 ms. In the two modes, the soup printed its line, and the pool closed after about 1,020 ms, because nothing stopped the bakery task."}},
+  {"h": "A blocking call does not hear a cancel: use `runInterruptible`", "body": S5, "figure": FIG5,
+   "refs": [{"title": "runInterruptible (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/run-interruptible.html", "kind": "docs"}],
+   "try": {"title": "Set a timeout on the bakery in five ways", "minutes": 5,
+    "steps": ["Read `TimeoutsAndBlocking.kt`, and write the result and the time that you expect for each line.",
+              "Run the command of the box. The run takes about 4 seconds.",
+              "Run the Java twin, and compare `orTimeout` with `get` and `cancel(true)`.",
+              "Run `./gradlew :coroutines:demo -Pmain=workbench.coroutines.l05.SocketIgnoresInterruptKt`, and read the two times."],
+    "code": demo("TimeoutsAndBlocking"),
+    "expect": "On the test Mac, the two `delay` lines ended after 302 to 314 ms: one threw, and one returned `null`. The `withContext(IO)` line threw after 1,505 to 1,516 ms. The `runInterruptible` line returned `null` after 300 to 308 ms. The line with only `sleep` returned `bread ready` after 1,501 to 1,509 ms.\n\nIn the Java twin, the caller of `orTimeout` got `TimeoutException` after 316 to 319 ms, and the bakery call ended at 1,510 to 1,517 ms. With `cancel(true)`, the call was interrupted after 301 to 311 ms. `SocketIgnoresInterrupt` printed that the read ended with `SocketTimeoutException` at 1,517 to 1,545 ms, and that the caller got `null` after 1,522 to 1,550 ms."}}
  ],
+ "analogy": "A dinner is off. The host does not go to each person in the kitchen. The host leaves a note on the kitchen table: that is `cancel()`. The cook looks at the table between two steps of a recipe, so the cook stops at the next step. A helper sorts a sack of lentils and never looks up. The helper sorts the full sack.\n\nA kitchen timer can leave the same note: that is `withTimeout`. The picture breaks at the phone. A helper who waits on a phone line can put the phone down at each moment. A thread in a blocking call cannot, and `runInterruptible` helps only when the call listens to an interrupt.",
+ "in_your_world": "You meet this in each service that stops work: a client closes the connection, a request has a deadline, or the service shuts down. The framework cancels the coroutine of the request. A long calculation with no check then uses a core to its end, for a result that no one reads. A `runCatching` around a suspend call writes failed calls to the log that did not fail. A JDBC call or an old HTTP client under `withTimeout` holds its thread after the timeout, so the client also needs its own timeout.",
+ "mistake": "The usual mistake is `runCatching { ... }` or `catch (e: Exception)` around a suspend call, with no rethrow of `CancellationException`. The code is correct until the first cancel. Then the loop goes on in a cancelled coroutine, and each later call fails at once. In `SwallowedCancellation`, that made 17 false failures in 2 ms. Throw the `CancellationException` again, or catch only the exceptions that you expect. The second mistake is a suspend call in `finally` with no `withContext(NonCancellable)`: the cleanup does not run after a cancel.",
  "compare": {
-  "title": "Stopping a CPU loop: Future.cancel(true) vs Job.cancel()",
-  "java": {"title": "LentilSort.java", "src": "Future<Integer> f = pool.submit(() -> {\n    int stones = 0;\n    for (int i = 0; i < lentils.length; i++) {\n        if (i % 1_000 == 0 && Thread.currentThread().isInterrupted()) {\n            throw new CancellationException(\"sorting stopped at \" + i);   // 1. look at the flag\n        }\n        if (isStone(lentils[i])) stones++;\n    }\n    return stones;\n});\n\nf.cancel(true);   // 2. sets the worker's interrupt flag; the loop stops at its next check"},
-  "kotlin": {"title": "LentilSort.kt", "src": "val job = scope.async(Dispatchers.Default) {\n    var stones = 0\n    for ((i, lentil) in lentils.withIndex()) {\n        if (i % 1_000 == 0) ensureActive()   // 1. throws CancellationException once cancelled\n        if (isStone(lentil)) stones++\n    }\n    stones\n}\n\njob.cancel()   // 2. marks the job cancelled; the loop stops at its next check"},
-  "note": "Both models are cooperative, and both loops need the same explicit check, once every thousand lentils. The difference is what carries the request. Java's interrupt is a flag on one thread. It doesn't reach other threads the task started, and catching `InterruptedException` clears it, so a careless `catch` loses it for good. A coroutine's cancel is a state on its job. It reaches every child in the tree, it stays set whatever you catch, and every suspension point in the library checks it for you, so most coroutine code needs no explicit check at all. Only CPU loops like this one, and blocking calls (which need `runInterruptible`), have to be taught to look up."
+  "title": "Stop a calculation: `Future.cancel(true)` and `Job.cancel()`",
+  "java": {"title": "LentilSort.java", "src": "Future<Integer> f = pool.submit(() -> {\n    int stones = 0;\n    for (int i = 0; i < lentils.length; i++) {\n        if (i % 1_000 == 0 && Thread.currentThread().isInterrupted()) {\n            throw new CancellationException(\"stopped at \" + i);   // 1. read the flag\n        }\n        if (isStone(lentils[i])) stones++;\n    }\n    return stones;\n});\n\nf.cancel(true);   // 2. sets the interrupt flag of the worker thread"},
+  "kotlin": {"title": "LentilSort.kt", "src": "val job = scope.async(Dispatchers.Default) {\n    var stones = 0\n    for ((i, lentil) in lentils.withIndex()) {\n        if (i % 1_000 == 0) ensureActive()   // 1. throws CancellationException after a cancel\n        if (isStone(lentil)) stones++\n    }\n    stones\n}\n\njob.cancel()   // 2. sets the mark on the job"},
+  "note": "The two loops need the same check, one time for each 1,000 lentils. In `CancelABusyLoop` and its Java twin, the two loops with that check stopped in 0 ms. The two loops with no check ran about 900 ms more.\n\nThe difference is the place of the mark. The interrupt of Java is a flag on one thread, and a `catch` of `InterruptedException` clears it. In the Java twin of `SwallowedCancellation`, the loop then ran 1,800 ms more. The cancel of a coroutine is a mark on its job. It goes to each child of the job, and no `catch` removes it. Each suspension point of the library reads it, so most coroutine code needs no check of its own."
  },
  "worked": {
-  "title": "Make an oven watcher stop cleanly",
+  "title": "Make an oven watcher stop after a cancel",
   "steps": [
-   {"say": "The community kitchen has shared ovens. This function books one, then checks every 5 seconds whether the bread is done. When the cook calls the evening off, the function seems to hang, and the oven stays booked, so nobody else can use it. Find the three problems before you read on.",
-    "code": "suspend fun waitForBread(loaf: String): Bread {\n    val booking = ovens.book(loaf)\n    try {\n        while (true) {\n            try {\n                val bread = ovens.check(loaf)\n                if (bread.isDone) return bread\n                delay(5.seconds)\n            } catch (e: Exception) {\n                log.warn(\"oven check failed for $loaf\", e)\n            }\n        }\n    } finally {\n        ovens.release(booking)   // suspend: a phone call to the community kitchen\n    }\n}", "lang": "kotlin",
-    "alt_code": "// Java equivalent of the same bugs\nBread waitForBread(String loaf) {\n    Booking booking = ovens.book(loaf);\n    try {\n        while (true) {\n            try {\n                Bread bread = ovens.check(loaf);\n                if (bread.isDone()) return bread;\n                Thread.sleep(5_000);\n            } catch (Exception e) {              // also catches InterruptedException\n                log.warn(\"oven check failed for {}\", loaf, e);\n            }\n        }\n    } finally {\n        ovens.release(booking);                 // fails at once if the flag is set\n    }\n}", "alt_lang": "java"},
-   {"say": "Problem 1: `catch (e: Exception)` swallows the `CancellationException` from `delay`, so a cancelled watcher spins. Catch only the oven's own error, and let the cancel through.",
-    "code": "        while (true) {\n            try {\n                val bread = ovens.check(loaf)\n                if (bread.isDone) return bread\n            } catch (e: OvenException) {        // 1. only what we expect from the call\n                log.warn(\"oven check failed for $loaf\", e)\n            }\n            delay(5.seconds)                    //    outside the try: a cancel ends the loop\n        }", "lang": "kotlin",
-    "alt_code": "        while (true) {\n            try {\n                Bread bread = ovens.check(loaf);\n                if (bread.isDone()) return bread;\n            } catch (OvenException e) {           // 1. only what we expect from the call\n                log.warn(\"oven check failed for {}\", loaf, e);\n            }\n            Thread.sleep(5_000);                  //    InterruptedException now propagates\n        }", "alt_lang": "java"},
-   {"say": "Problem 2: the release suspends in a cancelled coroutine, so it throws before the phone even rings. Wrap it in `NonCancellable`, with its own short timeout, so a phone nobody answers can't hold up the evening.",
-    "code": "    } finally {\n        // 2. cleanup that suspends must run non-cancellable, and bounded\n        withContext(NonCancellable) {\n            withTimeoutOrNull(2.seconds) { ovens.release(booking) }\n        }\n    }", "lang": "kotlin",
-    "alt_code": "    } finally {\n        // 2. clear the flag for the cleanup, then restore it\n        boolean interrupted = Thread.interrupted();\n        try { ovens.release(booking); }\n        finally { if (interrupted) Thread.currentThread().interrupt(); }\n    }", "alt_lang": "java"},
-   {"say": "Problem 3: nothing bounds the whole wait. Give the caller a deadline, and treat running out as an expected outcome rather than an exception.",
-    "code": "// 3. the caller decides how long the bread may take\nval bread: Bread? = withTimeoutOrNull(10.minutes) { waitForBread(\"rye\") }\nif (bread == null) bakeFlatbread()   // plan B", "lang": "kotlin",
-    "alt_code": "// 3. the caller decides how long the bread may take\nFuture<Bread> f = pool.submit(() -> waitForBread(\"rye\"));\ntry { serve(f.get(10, TimeUnit.MINUTES)); }\ncatch (TimeoutException e) { f.cancel(true); bakeFlatbread(); }", "alt_lang": "java"},
-   {"say": "Self-check: the timeout in step 3 cancels `waitForBread` while it is suspended in `delay`. Trace what happens. (The `delay` throws `TimeoutCancellationException`, which passes the narrow `catch`. The `finally` releases the oven under `NonCancellable`, and `withTimeoutOrNull` turns the exception into `null`.)",
-    "code": "", "lang": ""}
+   {"say": "The community kitchen shares its ovens. This function books one oven, and then it asks each 5 seconds if the bread is done. After a cancel, the function does not stop, and the oven stays booked. Find the two causes before you read on.",
+    "code": "suspend fun waitForBread(loaf: String): Bread {\n    val booking = ovens.book(loaf)\n    try {\n        while (true) {\n            try {\n                val bread = ovens.check(loaf)\n                if (bread.isDone) return bread\n                delay(5.seconds)\n            } catch (e: Exception) {\n                log.warn(\"oven check failed for $loaf\", e)\n            }\n        }\n    } finally {\n        ovens.release(booking)   // a suspend call: a phone call to the community kitchen\n    }\n}", "lang": "kotlin",
+    "alt_code": "// Java equivalent, with the same two mistakes\nBread waitForBread(String loaf) {\n    Booking booking = ovens.book(loaf);\n    try {\n        while (true) {\n            try {\n                Bread bread = ovens.check(loaf);\n                if (bread.isDone()) return bread;\n                Thread.sleep(5_000);\n            } catch (Exception e) {              // also catches InterruptedException\n                log.warn(\"oven check failed for {}\", loaf, e);\n            }\n        }\n    } finally {\n        ovens.release(booking);                 // a blocking call\n    }\n}", "alt_lang": "java"},
+   {"say": "Cause 1: `catch (e: Exception)` catches the `CancellationException` of `delay`, and the loop goes on. `SwallowedCancellation` measured this effect: 17 more calls after the cancel. Catch only the exception of the oven, and put `delay` after the `try` block.",
+    "code": "        while (true) {\n            try {\n                val bread = ovens.check(loaf)\n                if (bread.isDone) return bread\n            } catch (e: OvenException) {        // 1. only the exception that the call can throw\n                log.warn(\"oven check failed for $loaf\", e)\n            }\n            delay(5.seconds)                    //    after the try block: a cancel ends the loop\n        }", "lang": "kotlin",
+    "alt_code": "        while (true) {\n            try {\n                Bread bread = ovens.check(loaf);\n                if (bread.isDone()) return bread;\n            } catch (OvenException e) {           // 1. only the exception that the call can throw\n                log.warn(\"oven check failed for {}\", loaf, e);\n            }\n            Thread.sleep(5_000);                  //    the InterruptedException goes to the caller\n        }", "alt_lang": "java"},
+   {"say": "Cause 2: `release` is a suspend call in a cancelled coroutine, so it throws at its first pause. In `CleanupAfterCancel`, such a call failed 1 ms after the cancel. Put it in `withContext(NonCancellable)`, with its own timeout, because nothing can cancel this block.",
+    "code": "    } finally {\n        // 2. cleanup that pauses: NonCancellable, and a timeout of its own\n        withContext(NonCancellable) {\n            withTimeoutOrNull(2.seconds) { ovens.release(booking) }\n        }\n    }", "lang": "kotlin",
+    "alt_code": "    } finally {\n        // 2. clear the flag for the cleanup, and set it again\n        boolean interrupted = Thread.interrupted();\n        try { ovens.release(booking); }\n        finally { if (interrupted) Thread.currentThread().interrupt(); }\n    }", "alt_lang": "java"},
+   {"say": "Nothing limits the full wait. The caller gives the limit, and a timeout is a result that the caller expects, so the caller uses `withTimeoutOrNull`.",
+    "code": "// 3. the caller sets the time limit\nval bread: Bread? = withTimeoutOrNull(10.minutes) { waitForBread(\"rye\") }\nif (bread == null) bakeFlatbread()", "lang": "kotlin",
+    "alt_code": "// 3. the caller sets the time limit\nFuture<Bread> f = pool.submit(() -> waitForBread(\"rye\"));\ntry { serve(f.get(10, TimeUnit.MINUTES)); }\ncatch (TimeoutException e) { f.cancel(true); bakeFlatbread(); }", "alt_lang": "java"},
+   {"say": "Check the result: the timeout of step 3 cancels `waitForBread` in `delay`. `delay` throws `TimeoutCancellationException`, which is after the `try` block of the oven check. The `finally` block releases the oven in `NonCancellable`. Then `withTimeoutOrNull` returns `null`.", "code": "", "lang": ""}
   ]
  },
  "lab": {
-  "title": "Fix four cancellation bugs in the kitchen",
-  "minutes": 13,
+  "title": "Repair four functions that do not stop after a cancel",
+  "minutes": 15,
   "files": [f"{lab}/main/{P}/SortLentils.kt", f"{lab}/main/{P}/SupplierCalls.kt", f"{lab}/main/{P}/BorrowedPot.kt", f"{lab}/main/{P}/BakeryHotline.kt"],
   "run": "./gradlew :coroutines:test --tests 'workbench.coroutines.l05.*'",
   "steps": [
-   "Meet the code. Each file holds one small kitchen job, and each stub is the buggy code, with a KDoc that says what's wrong. `countStones` picks through a sack of lentils, `confirmEach` phones each supplier in turn, `withBorrowed` borrows a pan from the lending desk and must always give it back, and `askBakery` asks the bakery's old blocking phone line. Run the tests: four of eight fail, one per file.",
-   "`SortLentils.kt`: make `countStones` check for cancellation at least once every 1,000 lentils.",
-   "`SupplierCalls.kt`: keep `runCatching`, but make a `CancellationException` end the round instead of being logged as a failed call.",
-   "`BorrowedPot.kt`: make the `giveBack` call in `finally` run to the end even when the caller was cancelled.",
-   "`BakeryHotline.kt`: return `null` on timeout instead of throwing, and make the timeout interrupt the blocked `ask` call.",
-   "Run the tests until all eight pass, then run them once more."
+   "Read the four files: each one has one function with a mistake, and a comment that names it. Run the tests: on the test Mac, four of eight failed.",
+   "In `SortLentils.kt`, make `countStones` read its job one time for each 1,000 lentils.",
+   "In `SupplierCalls.kt`, keep `runCatching`, and throw a `CancellationException` again before the log line.",
+   "In `BorrowedPot.kt`, put the `giveBack` call of the `finally` block in `withContext(NonCancellable)`.",
+   "In `BakeryHotline.kt`, return `null` after the timeout, and run `ask` in `runInterruptible`. Then run the tests two times."
   ],
   "hints": [
-   "`countStones` is a plain suspend function with no scope, so call `currentCoroutineContext().ensureActive()`. Read the context once, before the loop.",
-   "Import `CancellationException` from `kotlin.coroutines.cancellation` (or `kotlinx.coroutines`). Both name the same class.",
-   "The `giveBack` fix is one wrapper: `withContext(NonCancellable) { ... }`.",
-   "`runInterruptible(Dispatchers.IO) { ... }` replaces `withContext(Dispatchers.IO) { ... }` for blocking code that should be interrupted on cancel."
+   "`countStones` has no scope. Read the context one time before the loop: `val context = currentCoroutineContext()`, and call `context.ensureActive()` in the loop.",
+   "Import `CancellationException` from `kotlin.coroutines.cancellation`. In `onFailure`, the first line is `if (e is CancellationException) throw e`.",
+   "`withTimeoutOrNull(timeout) { runInterruptible(Dispatchers.IO) { hotline.ask(bread) } }` returns `null` after the timeout, and it interrupts the thread."
   ],
-  "done_when": "All eight tests in `CancellationTest` pass, twice in a row."
+  "done_when": "All eight tests in `CancellationTest` pass in two runs in sequence."
  },
  "drill": {
-  "title": "A cancellable job from memory",
+  "title": "Write a job that stops and cleans up, from memory",
   "minutes": 5,
-  "prompt": "Close this page. Write `suspend fun labelJars(jars: List<Jar>, loan: Loan)` that runs on `Dispatchers.Default`, checks for cancellation every 500 jars, and calls `label(jar)`, which can throw `LabelException` (log it and skip that jar). It must always return the borrowed label printer with the suspending `loan.giveBack()`, even after a cancel.",
-  "answer": {"lang": "kotlin", "src": "suspend fun labelJars(jars: List<Jar>, loan: Loan) {\n    try {\n        withContext(Dispatchers.Default) {\n            for ((i, jar) in jars.withIndex()) {\n                if (i % 500 == 0) ensureActive()            // cooperate with a cancel\n                try {\n                    label(jar)\n                } catch (e: LabelException) {               // only what we expect\n                    log.warn(\"skipping ${jar.id}\", e)\n                }\n            }\n        }\n    } finally {\n        withContext(NonCancellable) { loan.giveBack() }    // suspending cleanup\n    }\n}",
-             "alt": {"lang": "java", "title": "Java equivalent", "src": "// Java equivalent: read the interrupt flag, clear it around the cleanup\nvoid labelJars(List<Jar> jars, Loan loan) {\n    try {\n        for (int i = 0; i < jars.size(); i++) {\n            if (i % 500 == 0 && Thread.currentThread().isInterrupted()) return;   // cooperate with a cancel\n            try {\n                label(jars.get(i));\n            } catch (LabelException e) {                                      // only what we expect\n                log.warn(\"skipping {}\", jars.get(i).id(), e);\n            }\n        }\n    } finally {\n        boolean interrupted = Thread.interrupted();\n        try { loan.giveBack(); }                                              // blocking cleanup\n        finally { if (interrupted) Thread.currentThread().interrupt(); }\n    }\n}"}}
+  "prompt": "Close this page. Write `suspend fun labelJars(jars: List<Jar>, loan: Loan)`. It runs on `Dispatchers.Default`, and it reads its job one time for each 500 jars. It calls `label(jar)`, which can throw `LabelException`: write that to the log, and go to the next jar. In each case, also after a cancel, it calls the suspend function `loan.giveBack()` for the label printer. Compare your code with the answer.",
+  "answer": {"lang": "kotlin", "src": "suspend fun labelJars(jars: List<Jar>, loan: Loan) {\n    try {\n        withContext(Dispatchers.Default) {\n            for ((i, jar) in jars.withIndex()) {\n                if (i % 500 == 0) ensureActive()            // read the job\n                try {\n                    label(jar)\n                } catch (e: LabelException) {               // only the exception that label can throw\n                    log.warn(\"no label for ${jar.id}\", e)\n                }\n            }\n        }\n    } finally {\n        withContext(NonCancellable) { loan.giveBack() }    // cleanup that pauses\n    }\n}",
+             "alt": {"lang": "java", "title": "Java equivalent", "src": "// Java equivalent: read the interrupt flag, and clear it for the cleanup\nvoid labelJars(List<Jar> jars, Loan loan) {\n    try {\n        for (int i = 0; i < jars.size(); i++) {\n            if (i % 500 == 0 && Thread.currentThread().isInterrupted()) return;   // read the flag\n            try {\n                label(jars.get(i));\n            } catch (LabelException e) {                                      // only the exception that label can throw\n                log.warn(\"no label for {}\", jars.get(i).id(), e);\n            }\n        }\n    } finally {\n        boolean interrupted = Thread.interrupted();\n        try { loan.giveBack(); }                                              // blocking cleanup\n        finally { if (interrupted) Thread.currentThread().interrupt(); }\n    }\n}"}}
  },
  "recap": [
-  "Cancellation is cooperative. `cancel()` marks the job, and the coroutine stops at its next suspension point or explicit check. CPU loops need `ensureActive()`, `isActive` or `yield()`.",
-  "Cancellation travels as `CancellationException`. `runCatching`, `catch (e: Exception)` and `catch (e: Throwable)` all catch it, so rethrow it or catch narrower types. Catching it never undoes the cancel.",
-  "In a cancelled coroutine every suspension point throws at once. Run suspending cleanup in `finally` inside `withContext(NonCancellable)`, and never pass `NonCancellable` to `launch` or `async`.",
-  "`withTimeout` throws `TimeoutCancellationException` (a `CancellationException`), and `withTimeoutOrNull` returns `null`. Inside `launch`, a timeout doesn't fail the parent unless you turn it into an error.",
-  "The limit: a cancel only asks. Blocking code hears it only through `runInterruptible`, and only if the call responds to interrupts; for the rest, give the client its own timeout."
+  "`cancel()` sets a mark on the job. The coroutine reads it at its next suspension point, which throws `CancellationException`, and each `finally` block runs.",
+  "A loop with no suspension point runs to its end. Put `ensureActive()`, `isActive` or `yield()` in it, for example one time for each 1,000 steps.",
+  "A `catch` does not remove the mark. Throw a `CancellationException` again, or catch only the exceptions that you expect.",
+  "In a cancelled coroutine, a suspend call in `finally` throws at once. Put cleanup that pauses in `withContext(NonCancellable)`.",
+  "`withTimeout` throws `TimeoutCancellationException`, and `withTimeoutOrNull` returns `null`. In `launch`, a timeout does not fail the scope.",
+  "A blocking call does not read the mark. `runInterruptible` interrupts its thread, and that helps only if the call listens to an interrupt."
  ],
- "closing": CLOSING,
  "quiz": [
-  {"q": "`val job = scope.launch(Dispatchers.Default) { while (true) { weigh(nextJar()) } }`, where `weigh` and `nextJar` are plain functions. You call `job.cancelAndJoin()`. What happens?",
-   "options": ["It returns at once, because `cancel` stops the coroutine", "It returns after the current loop iteration", "It never returns: the loop has no suspension point and never checks", "The caller gets a `CancellationException` thrown from `cancelAndJoin`"],
+  {"q": "A report job on `Dispatchers.Default` adds the weights of 60 million jars in a loop of plain function calls. The loop needs about 1 second. After 100 ms, the caller runs `job.cancelAndJoin()`. When does that call return?",
+   "options": ["At once, because `cancel()` stops the coroutine", "After the current step of the loop", "After about 900 ms, when the loop ends", "It throws `CancellationException` in the caller"],
    "answer": 2,
-   "why": "Nothing in the loop looks at the job, so the cancel is never noticed, and `cancelAndJoin` waits forever. Add `ensureActive()` or `yield()` to the loop, or loop on `while (isActive)`. The tempting \"after the current iteration\" would need a check at the top of each iteration, and there is none."},
-  {"q": "A coroutine was cancelled while it waited in `delay`. Its `finally` block must call the suspending `desk.giveBack(ticket)`. Which line does that correctly?",
+   "why": "No line of the loop reads the job, so the loop runs to its end, and `cancelAndJoin` waits for it. In `CancelABusyLoop`, the loop with no check stopped 911 to 1,005 ms after the cancel. With `ensureActive()` for each 1,000 steps, it stopped in 0 ms."},
+  {"q": "A coroutine was cancelled in `delay`. Its `finally` block must call the suspend function `desk.giveBack(ticket)`. Which line gives the pan back?",
    "options": ["`try { desk.giveBack(ticket) } catch (e: CancellationException) { }`", "`withContext(NonCancellable) { desk.giveBack(ticket) }`", "`launch(NonCancellable) { desk.giveBack(ticket) }`", "`GlobalScope.launch { desk.giveBack(ticket) }`"],
    "answer": 1,
-   "why": "Inside `withContext(NonCancellable)` suspension points don't throw, so `giveBack` runs to the end, and the cancel carries on afterwards. Catching the exception just loses the call. `launch(NonCancellable)` and `GlobalScope` both start a coroutine outside the tree that nothing waits for, so the program can finish before the pan goes back."},
-  {"q": "What does this print?\n\n```kotlin\ncoroutineScope {\n    launch { withTimeout(100) { delay(1_000) } }\n}\nprintln(\"done\")\n```",
-   "options": ["`done`, after about 100 ms", "Nothing: `coroutineScope` throws `TimeoutCancellationException`", "`done`, after about 1,000 ms", "Nothing: the program hangs"],
+   "why": "Inside `withContext(NonCancellable)`, a suspension point does not throw, so `giveBack` runs to its end. In `CleanupAfterCancel`, the plain call threw 1 ms after the cancel, and a `catch` around it only hides that. The documentation of `NonCancellable` tells you not to use it with `launch`. A coroutine in `GlobalScope` has no parent that waits for it."},
+  {"q": "What does this code print?\n\n```kotlin\ncoroutineScope {\n    launch { withTimeout(100) { delay(1_000) } }\n}\nprintln(\"done\")\n```",
+   "options": ["`done`: the scope ends with no exception", "Nothing: `coroutineScope` throws `TimeoutCancellationException`", "`done`, but only after the full 1,000 ms of the `delay`", "Nothing: the program does not end"],
    "answer": 0,
-   "why": "`TimeoutCancellationException` is a `CancellationException`, so the child counts as cancelled, not failed, and the scope completes normally. If a timeout must fail the caller, write `withTimeoutOrNull(100) { ... } ?: error(\"timed out\")`."},
-  {"q": "`withTimeout(500) { withContext(Dispatchers.IO) { Thread.sleep(3_000) } }`. How long does the caller wait, and what does it get?",
-   "options": ["About 500 ms, then `TimeoutCancellationException`", "About 500 ms, then `null`", "About 3 s, then `TimeoutCancellationException`", "About 3 s, then the block's result"],
-   "answer": 2,
-   "why": "The timer fires at 500 ms and cancels the coroutine, but `Thread.sleep` doesn't see it. When the sleep ends, `withContext` checks, finds the job cancelled, and the timeout comes out as the exception. `runInterruptible(Dispatchers.IO)` would interrupt the sleep at 500 ms."},
-  {"q": "From the executors track: a task is blocked in `Thread.sleep(5_000)` when someone calls `future.cancel(true)` on it. What happens to the task?",
-   "options": ["Nothing until the sleep ends, then it carries on", "The thread is stopped and the task's `finally` blocks are skipped", "The future completes normally with `null`", "`sleep` throws `InterruptedException` at once, and the task can clean up and stop"],
+   "why": "`TimeoutCancellationException` is a `CancellationException`, so the child ends as cancelled, and a cancel is not a failure. In `QuietTimeout`, the scope returned with no exception. To make the scope fail, write `withTimeoutOrNull(100) { ... } ?: error(\"timeout\")`: the demo then threw `IllegalStateException` after 115 to 121 ms."},
+  {"q": "A service calls a blocking driver: `withTimeout(500) { withContext(Dispatchers.IO) { driver.query(sql) } }`. The query needs 3 seconds, and the driver does not listen to an interrupt. What does the caller get?",
+   "options": ["`TimeoutCancellationException` after about 500 ms", "`null` after about 500 ms", "The result of the query after about 3 seconds", "`TimeoutCancellationException` after about 3 seconds"],
    "answer": 3,
-   "why": "`cancel(true)` interrupts the worker thread, and `sleep` responds to interrupts by throwing. What the task does next is up to its code: restore the flag and stop, or swallow it and carry on. That is the Java version of `runInterruptible`.",
+   "why": "The timer cancels the block after 500 ms, but the thread stays in the blocking call. `withContext` throws when the call ends. In `TimeoutsAndBlocking`, a timeout of 300 ms around a call of 1,500 ms threw after 1,505 to 1,516 ms. `runInterruptible` helps only for a call that listens to an interrupt, so this driver needs its own timeout."},
+  {"q": "A task of an executor waits in `Thread.sleep(5_000)`. A different thread calls `future.cancel(true)`. What occurs in the task?",
+   "options": ["Nothing until the sleep ends, and then the task goes on", "`sleep` throws `InterruptedException` at once", "The JVM stops the thread, and no `finally` block runs", "The task ends and returns `null` to the caller"],
+   "answer": 1,
+   "why": "`cancel(true)` interrupts the worker thread, and `sleep` listens to an interrupt. In the Java twin of `CancelABusyLoop`, a task in `sleep` stopped 1 to 2 ms after `cancel(true)`. The code of the task decides the next step. `runInterruptible` uses the same tool for a coroutine.",
    "from": "exec-04"}
  ],
  "flashcards": [
-  {"front": "Does `job.cancel()` stop a CPU loop with no suspend calls?", "back": "No. Cancellation is cooperative: the loop must call `ensureActive()` or `yield()`, or check `isActive`."},
-  {"front": "What does a suspension point such as `delay` do in a cancelled coroutine?", "back": "It throws `CancellationException` at once, without suspending."},
-  {"front": "Why is `runCatching { suspendCall() }` risky inside a coroutine?", "back": "It catches every `Throwable`, `CancellationException` included, so the loop carries on in a coroutine that is still cancelled. Rethrow `CancellationException`."},
-  {"front": "How do you call a suspending cleanup function in `finally` after a cancel?", "back": "`withContext(NonCancellable) { giveBack() }`"},
-  {"front": "On timeout, what do `withTimeout` and `withTimeoutOrNull` do?", "back": "`withTimeout` throws `TimeoutCancellationException`, a subclass of `CancellationException`. `withTimeoutOrNull` returns `null`."},
-  {"front": "Can `withTimeout` stop a `Thread.sleep(10_000)` inside it?", "back": "No. Blocking calls ignore cancellation. Wrap them in `runInterruptible(Dispatchers.IO) { ... }` so the thread is interrupted."},
-  {"front": "How does a plain suspend function, with no scope, check for cancellation?", "back": "`currentCoroutineContext().ensureActive()`."}
+  {"front": "What does `job.cancel()` do?", "back": "It sets a mark on the job, and returns. The coroutine stops when it reads the mark, at a suspension point or a check."},
+  {"front": "What does `delay` do in a cancelled coroutine?", "back": "It throws `CancellationException` at once, and does not wait."},
+  {"front": "Which three checks can a loop with no suspend call use?", "back": "`ensureActive()` throws, `isActive` is a Boolean, and `yield()` is a suspension point."},
+  {"front": "Why is `runCatching { suspendCall() }` a risk in a loop?", "back": "It catches the `CancellationException`, and the loop goes on in a cancelled coroutine. Throw that exception again."},
+  {"front": "How do you call a suspend function in `finally` after a cancel?", "back": "`withContext(NonCancellable) { giveBack() }`"},
+  {"front": "What do `withTimeout` and `withTimeoutOrNull` do after the timeout?", "back": "`withTimeout` throws `TimeoutCancellationException`, a `CancellationException`. `withTimeoutOrNull` returns `null`."},
+  {"front": "Can `withTimeout` stop a `Thread.sleep(10_000)` in its block?", "back": "No. Put the blocking call in `runInterruptible(Dispatchers.IO) { ... }`, which interrupts the thread."}
  ],
  "terms": [
-  {"term": "Job", "plain": "The handle to a coroutine's life: you can wait for it or cancel it."},
-  {"term": "Cooperative cancellation", "plain": "Cancelling only asks; the code stops when it next checks or reaches a suspension point."},
-  {"term": "Suspension point", "plain": "A call to a suspend function such as `delay`, `await` or `withContext`. Library ones check for cancellation."},
-  {"term": "CancellationException", "plain": "The exception that carries a cancel through the coroutine's code. Catching it without rethrowing breaks cancellation."},
-  {"term": "NonCancellable", "plain": "A job that is always active. `withContext(NonCancellable)` lets cleanup suspend after a cancel."},
-  {"term": "TimeoutCancellationException", "plain": "What `withTimeout` throws. It is a `CancellationException`, so a parent treats it as a cancel, not a failure."},
-  {"term": "runInterruptible", "plain": "Runs blocking code on a dispatcher and interrupts its thread if the coroutine is cancelled."}
+  {"term": "Cancel", "plain": "A request to stop a coroutine. It is a mark on the job, and the code must read it."},
+  {"term": "Suspension point", "plain": "A call of a suspend function, such as `delay`, `await` or `withContext`. The functions of the library read the job there."},
+  {"term": "CancellationException", "plain": "The exception that a suspension point throws in a cancelled coroutine. It is an `IllegalStateException`."},
+  {"term": "ensureActive()", "plain": "A check for a loop: it throws `CancellationException` if the job is cancelled."},
+  {"term": "NonCancellable", "plain": "A job that is always active. `withContext(NonCancellable)` lets cleanup pause after a cancel."},
+  {"term": "TimeoutCancellationException", "plain": "The exception of `withTimeout`. It is a `CancellationException`, so a parent sees a cancel and no failure."},
+  {"term": "runInterruptible", "plain": "Runs blocking code, and interrupts its thread when the coroutine is cancelled."}
  ],
  "explain_back": {
-  "prompt": "A friend wrapped every call in the evening's supplier round in `runCatching`, \"so one busy line never stops the round\". When the dinner was called off, the log listed seventeen failed calls that had never failed. Explain what happened and how you'd change the code.",
-  "answer": "Calling the dinner off cancelled the coroutine running the round. A cancel reaches the code as a CancellationException thrown from the next suspension point, and runCatching catches every Throwable, so it caught that too and logged the call in progress as failed. Catching it didn't undo the cancel: the coroutine was still cancelled, so the next call threw at its first suspension point, got caught and logged the same way, and so on through all seventeen remaining calls. Then the function returned normally. I'd keep the per-call error handling, but rethrow CancellationException before logging anything, or catch only the exceptions a phone call is expected to throw. Then a cancel ends the round at the call in progress, and any cleanup that suspends goes in a finally inside withContext(NonCancellable)."
+  "prompt": "A friend put `runCatching` around each call of a round of supplier calls, so that one failed call does not stop the round. After a cancel of the round, the log had 17 failed calls that did not fail. Tell the friend the cause, and the change that you make.",
+  "answer": "The cancel set a mark on the job of the round. The call in progress was in a suspension point, which threw `CancellationException`. `runCatching` catches each `Throwable`, so it caught the cancel and wrote a failed call to the log. The `catch` did not remove the mark. So each later call threw at its first suspension point, and the log got one more line for each of them. I keep the error handler for each call, but its first line throws a `CancellationException` again. A better version catches only the exceptions that a phone call can throw. Then a cancel ends the round at the call in progress."
  },
  "deeper": {
   "minutes": 10,
-  "body": "A `CancellationException` doesn't always mean \"I was cancelled\". If you `await()` a `Deferred` that someone else cancelled, `await` throws `CancellationException` in your coroutine, even though your coroutine is fine. The kotlinx.coroutines 1.11 KDoc calls this a legacy behavior that can't be changed compatibly: your coroutine then ends as \"cancelled\", so its parent isn't told and the work quietly stops. If you catch it, call `currentCoroutineContext().ensureActive()` in the `catch`. It throws only if *your* coroutine was cancelled, so after it you know the exception came from the thing you awaited, and you can turn it into a real error.\n\nThe library also gives a **prompt cancellation guarantee**. If a coroutine is cancelled while suspended, it resumes with `CancellationException` even when the value it was waiting for had already arrived. `withContext` checks for cancellation both on entry and when its block returns. So `val pan = withContext(io) { desk.lendBlocking() }` can lose a pan: the block borrowed it, the caller was cancelled in the meantime, and the result is thrown away. Borrow and give back inside the same block, or use the cleanup function of `CancellableContinuation.resume` when you write the bridge yourself (lesson 1 of this track).\n\nTimeouts have one more subtle rule. The KDoc says cancellation on timeout \"may happen at any time, even after the block finishes executing but before the caller gets resumed\". So never write `withTimeout { pan = desk.lend() }` and expect `pan` to be either unset or yours. Borrow outside the timeout, or give it back in the block's own `finally`.\n\nFlows, which lesson 7 of this track introduces, have the same cooperative rule at a smaller scale. A `flow { }` builder checks for cancellation at every `emit`, but `list.asFlow()` and `(1..n).asFlow()` don't, so add `.cancellable()` to a long one that must stop on time.\n\nFinally, `runBlocking` bridges in the other direction. If the thread blocked in `runBlocking` is interrupted, the coroutine is cancelled, and `runBlocking` throws `InterruptedException`. That's how coroutine code called from a plain Java worker thread can still be stopped by an executor's `shutdownNow()`."
+  "body": "`await()` can throw `CancellationException` in two cases, and its [documentation](https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/-deferred/await.html) names them. In the first case, your coroutine is cancelled. In the second case, the `Deferred` itself ended with a `CancellationException`, and your coroutine is active. The documentation gives a test for a `catch` block: call `currentCoroutineContext().ensureActive()`. It throws only if your coroutine is cancelled. After that line, the exception is the result of the `Deferred`.\n\nThe library also has a prompt cancellation guarantee. The documentation of [`withContext`](https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/with-context.html) says that a cancel of the caller discards the result of the block. So `val pan = withContext(io) { desk.lendBlocking() }` can lose a pan. Lend and give back inside one block.\n\nA timeout has the same risk. The documentation of [`withTimeout`](https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/with-timeout.html) says that the cancel can come \"even after the block finishes executing but before the caller gets resumed with the result\". Do not return a resource from the block. Give it back in a `finally` block inside the block.\n\nA flow has the same rule about checks. The documentation of [`cancellable()`](https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/cancellable.html) says that the `flow { }` builder checks for a cancel at each emission. For other flows, the operator adds that check."
  },
  "sources": [
-  {"title": "Cancellation and timeouts (Kotlin docs)", "url": "https://kotlinlang.org/docs/cancellation-and-timeouts.html"},
+  {"title": "Cancellation and timeouts (Kotlin documentation)", "url": "https://kotlinlang.org/docs/cancellation-and-timeouts.html"},
   {"title": "withTimeout (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/with-timeout.html"},
   {"title": "runInterruptible (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/run-interruptible.html"},
-  {"title": "NonCancellable (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/-non-cancellable/"}
+  {"title": "NonCancellable (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/-non-cancellable/"},
+  {"title": "Thread.sleep (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Thread.html#sleep(long)"}
  ]
 }
 out = ROOT / "content/lessons/co-05.json"

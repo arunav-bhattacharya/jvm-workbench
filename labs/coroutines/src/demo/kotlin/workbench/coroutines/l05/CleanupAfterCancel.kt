@@ -8,9 +8,12 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
 
+private var asked = 0L
+private fun sinceCancel() = (System.nanoTime() - asked) / 1_000_000
+
 private suspend fun giveBack(ticket: String) {
     delay(50) // the phone call to the lending desk
-    println("  gave back the pan on $ticket")
+    println("  gave back the pan on $ticket, ${sinceCancel()} ms after the cancel")
 }
 
 fun main(args: Array<String>) = runBlocking {
@@ -25,13 +28,14 @@ fun main(args: Array<String>) = runBlocking {
                 if (fixed) withContext(NonCancellable) { giveBack(ticket) }
                 else giveBack(ticket)
             } catch (e: CancellationException) {
-                println("  giving back failed at once: ${e::class.simpleName}")
+                println("  giving back failed, ${sinceCancel()} ms after the cancel: ${e::class.simpleName}")
                 throw e
             }
         }
     }
     delay(100)
     println(if (fixed) "cancel, giveBack inside withContext(NonCancellable):" else "cancel, plain suspend call in finally:")
+    asked = System.nanoTime()
     jam.cancelAndJoin()
     println("  jam job finished, cancelled = ${jam.isCancelled}")
 }
