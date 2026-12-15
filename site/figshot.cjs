@@ -24,13 +24,16 @@ const { figTint } = require("./figtint.js");
 const fonts = [["Inter", 400, "inter-400.woff2"], ["Inter", 500, "inter-500.woff2"], ["Inter", 600, "inter-600.woff2"], ["Inter", 700, "inter-700.woff2"],
   ["JetBrains Mono", 400, "jetbrains-mono-400.woff2"], ["JetBrains Mono", 600, "jetbrains-mono-600.woff2"]]
   .map(([f, w, file]) => `@font-face{font-family:'${f}';font-weight:${w};src:url(data:font/woff2;base64,${fs.readFileSync(path.join(ROOT, "site/fonts", file)).toString("base64")}) format('woff2')}`).join("");
+// The legend of a scene has its look in a phone-only media rule of the site. This page is wide, so it uses those rules with no media rule.
+const legendCss = css.split("\n").filter((l) => /^\s+\.fig2 \.o-legend/.test(l)).join("\n");
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/`([^`]+)`/g, "<code>$1</code>");
 const figs = L.sections.map((s, i) => [i, s.figure]).filter(([, f]) => f && f.title);
 const body = figs.map(([i, f]) => `<div class="one" data-i="${i}">
   <figure class="fig2" style="width:700px"><div class="ft"><b>FIG ${String(i + 1).padStart(2, "0")}</b><span>${esc(f.title)}</span></div><p class="fl">${esc(f.lead)}</p>
     <div class="svg wide" data-kind="wide">${figTint(f.svg)}</div><figcaption>${esc(f.caption)}</figcaption></figure>
-  <figure class="fig2" style="width:350px"><div class="svg phone" data-kind="phone">${figTint(f.phone)}</div>${f.legend ? `<ol class="o-legend" style="display:flex">${f.legend.map((x) => `<li${x.on ? ' class="is-on"' : ""}><i>${x.n}</i>${esc(x.text)}</li>`).join("")}</ol>` : ""}</figure></div>`).join("");
+  <figure class="fig2" style="width:350px"><div class="svg phone" data-kind="phone">${figTint(f.phone)}</div>${f.legend ? `<ol class="o-legend">${f.legend.map((x) => `<li${x.on ? ' class="is-on"' : ""}><i>${x.n}</i>${esc(x.text)}</li>`).join("")}</ol>` : ""}</figure></div>`).join("");
 const page = (theme) => `<!doctype html><html data-theme="${theme}" style="--font-text:'Inter',sans-serif;--font-display:'Inter',sans-serif;--font-diagram:'Inter',sans-serif;--dw:700;--dt:1;--dlh:0;--ds:1"><meta charset="utf-8"><style>${fonts}${css}
+  ${legendCss}
   body{padding:24px;font-size:16px} .one{display:flex;gap:40px;align-items:flex-start;margin:0 0 36px} .fig2 .svg.phone{display:block;padding:14px 5px}</style><body>${body}</body></html>`;
 
 (async () => {
