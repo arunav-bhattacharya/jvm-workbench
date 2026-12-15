@@ -150,6 +150,7 @@
   // the copy button is an icon: two sheets, and a check mark for a moment after a click
   const copyIcon = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="a"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8"/><path d="M3.5 10.5 H3.3 A0.8 0.8 0 0 1 2.5 9.7 V3.3 A0.8 0.8 0 0 1 3.3 2.5 H9.7 A0.8 0.8 0 0 1 10.5 3.3 V3.5"/></g><path class="b" d="M3.5 8.5 L6.5 11.5 L12.5 4.5"/></svg>';
   const icon = {
+    look: '<svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 6h7M14.5 6H17M3 14h2.5M10 14h7"/><circle cx="12.3" cy="6" r="2.2"/><circle cx="7.7" cy="14" r="2.2"/></svg>',
     close: '<svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
     pause: '<svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4.5v11M13 4.5v11" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
     play: '<svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 4.2v11.6L16 10z" fill="currentColor"/></svg>',
@@ -191,6 +192,12 @@
   /* ---------------- frame ---------------- */
   const app = $("#app");
   let mobileOpen = false, deskOpen = true;
+  // two looks share this script: Origin (the default) and the textbook style. Each one is a <style> block, and one is off
+  function applyLook() {
+    const tb = S.look === "textbook", o = document.getElementById("look-origin"), t = document.getElementById("look-textbook");
+    document.documentElement.setAttribute("data-look", tb ? "textbook" : "origin");
+    if (o && t) { o.media = tb ? "not all" : "all"; t.media = tb ? "all" : "not all"; }
+  }
   const effectiveTheme = () => S.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); // the system's theme until the learner picks one
   function frame() {
     const due = dueIds().length;
@@ -205,6 +212,7 @@
         <kbd class="gs-k hide-sm">/</kbd><div class="gres" id="gres" role="listbox" hidden></div></div>
       <button class="chip ${due ? "" : "quiet"}" data-go="review" title="Spaced review"><span class="dot"></span><span class="tnum">${due}</span><span class="hide-sm">&nbsp;due</span></button>
       <button class="iconbtn" data-act="timer" aria-label="Focus timer" title="35-minute focus timer">${icon.timer}</button>
+      <button class="iconbtn" data-act="look" role="switch" aria-checked="${S.look === "textbook"}" aria-label="Textbook style" title="${S.look === "textbook" ? "Switch to the Origin style" : "Switch to the textbook style"}">${icon.look}</button>
       <button class="iconbtn" data-act="theme" role="switch" aria-checked="${effectiveTheme() === "dark"}" aria-label="Dark mode" title="Dark mode">${effectiveTheme() === "dark" ? icon.sun : icon.moon}</button>
     </header>
     <div class="scrim ${mobileOpen ? "on" : ""}" data-act="close-menu"></div>
@@ -1053,6 +1061,7 @@
     switch (act) {
       case "menu": if (isDesk()) deskOpen = !deskOpen; else mobileOpen = !mobileOpen; render(true); break;
       case "close-menu": mobileOpen = false; render(true); break;
+      case "look": S.look = S.look === "textbook" ? "origin" : "textbook"; applyLook(); save(); render(true); toast(S.look === "textbook" ? "Textbook style. The same button switches back." : "Origin style."); break;
       case "theme": S.theme = effectiveTheme() === "dark" ? "light" : "dark"; document.documentElement.setAttribute("data-theme", S.theme); save(); render(true); break;
       case "toc-toggle": {
         S.tocHide = !S.tocHide; save();
@@ -1116,6 +1125,7 @@
   let wasDesk = isDesk();
   addEventListener("resize", () => { if (isDesk() !== wasDesk) { wasDesk = isDesk(); render(true); } });
   if (S.theme) document.documentElement.setAttribute("data-theme", S.theme);
+  applyLook();
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (!S.theme) render(true); });
   document.documentElement.setAttribute("data-code", S.code || "both");
   render();
