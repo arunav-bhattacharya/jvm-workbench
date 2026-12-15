@@ -1,523 +1,603 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
+"""Lesson exec-01, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/exec01.py
+
+Each number in this lesson comes from a run on the test Mac (Apple M2 Max, 12 cores, macOS 27.0.1,
+OpenJDK 25.0.5). The runs are listed in brief/retrofit/exec-01.md.
+"""
+import json, pathlib, sys
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, figure
+
 lab = "labs/executors/src"
 P = "java/workbench/executors/l01"
+K = "kotlin/workbench/executors/l01"
 read = lambda p: (ROOT / p).read_text()
-KP = "kotlin/workbench/executors/l01"
-def demo(name):
+demo = lambda name: f"./gradlew :executors:demo -Pmain=workbench.executors.l01.{name}"
+def kt(name):
+    """The Kotlin twin of a Java demo: Foo.kt with a top-level main, class FooKt."""
+    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{K}/{name}.kt"),
+            "run": demo(f"{name}Kt"), "file": f"{lab}/demo/{K}/{name}.kt"}
+def jv(name):
     return {"lang": "java", "title": f"{name}.java", "src": read(f"{lab}/demo/{P}/{name}.java"),
-            "run": f"./gradlew :executors:demo -Pmain=workbench.executors.l01.{name}",
-            "file": f"{lab}/demo/{P}/{name}.java",
-            "alt": {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{KP}/{name}.kt"),
-                    "run": f"./gradlew :executors:demo -Pmain=workbench.executors.l01.{name}Kt",
-                    "file": f"{lab}/demo/{KP}/{name}.kt"}}
+            "run": demo(name), "file": f"{lab}/demo/{P}/{name}.java", "alt": kt(name)}
 def pair(java, kotlin):
     """A Java fence and its Kotlin twin, side by side, as the validator expects."""
     return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+def body(text, **pairs):
+    """Put each code pair in its place: the text has a line @NAME@ for the pair NAME."""
+    for k, v in pairs.items():
+        assert f"@{k}@" in text, k
+        text = text.replace(f"@{k}@", v)
+    assert "@" not in text.replace("@Volatile", ""), "a pair has no place"
+    return text
 
-SVG = (
-    '<svg viewBox="0 0 640 260" role="img" aria-label="ExecutorService lifecycle: running, then shutting down or stopping, then terminated">'
-    '<rect class="box-a" x="20" y="105" width="150" height="56" rx="8"/>'
-    '<text class="t" x="95" y="129" text-anchor="middle">running</text>'
-    '<text class="t-s t-m" x="95" y="149" text-anchor="middle">accepts tasks</text>'
-    '<rect class="box" x="250" y="20" width="160" height="56" rx="8"/>'
-    '<text class="t" x="330" y="44" text-anchor="middle">shutting down</text>'
-    '<text class="t-s t-m" x="330" y="64" text-anchor="middle">queue drains</text>'
-    '<rect class="box-bad" x="250" y="190" width="160" height="56" rx="8"/>'
-    '<text class="t" x="330" y="214" text-anchor="middle">stopping</text>'
-    '<text class="t-s t-m" x="330" y="234" text-anchor="middle">queue handed back</text>'
-    '<rect class="box-ok" x="490" y="105" width="130" height="56" rx="8"/>'
-    '<text class="t" x="555" y="129" text-anchor="middle">terminated</text>'
-    '<text class="t-s t-m" x="555" y="149" text-anchor="middle">threads gone</text>'
-    '<line class="ln-a" x1="170" y1="118" x2="246" y2="62" marker-end="url(#arr)"/>'
-    '<text class="t-s t-code" x="188" y="78" text-anchor="middle">shutdown()</text>'
-    '<line class="ln-a" x1="170" y1="148" x2="246" y2="204" marker-end="url(#arr)"/>'
-    '<text class="t-s t-code" x="186" y="198" text-anchor="middle">shutdownNow()</text>'
-    '<line class="ln" x1="330" y1="76" x2="330" y2="186" marker-end="url(#arr)"/>'
-    '<text class="t-s t-code" x="385" y="136" text-anchor="middle">shutdownNow()</text>'
-    '<line class="ln" x1="410" y1="56" x2="492" y2="104" marker-end="url(#arr)"/>'
-    '<text class="t-s t-m" x="478" y="66" text-anchor="middle">last task done</text>'
-    '<line class="ln" x1="410" y1="210" x2="492" y2="162" marker-end="url(#arr)"/>'
-    '<text class="t-s t-m" x="478" y="212" text-anchor="middle">workers exit</text>'
-    '</svg>'
-)
+def grid(wide, label, heads, rows, acc, side="sky"):
+    """A comparison: the question of each row in the middle, and the answer of each option on its side.
+    rows: (left, middle, right). acc: (row, 0 or 2) is the one cell that the text talks about."""
+    if wide:
+        s = Svg(700, 30 + len(rows) * 50 - 2, label)
+        cols, w, mw, hc = (115, 350, 585), 210, 170, "cap mute"
+    else:
+        s = Svg(340, 30 + len(rows) * 50 - 2, label)
+        cols, w, mw, hc = (54, 170, 286), 96, 120, "cap sm mute"
+    for x, t in zip(cols, heads):
+        s.text(x, 18, t, hc)
+    for i, (l, m, r) in enumerate(rows):
+        y = 30 + i * 50
+        s.card(cols[0] - w / 2, y, w, 38, l, "acc" if acc == (i, 0) else side)
+        s.card(cols[1] - mw / 2, y, mw, 38, m, "stone")
+        s.card(cols[2] - w / 2, y, w, 38, r, "acc" if acc == (i, 2) else side)
+    return s.svg()
 
-# ---------------------------------------------------------------- opening
-OPENING = """Picture a restaurant with a strange way of hiring. For every order, the manager hires a new cook, who signs a contract, puts on an apron, cooks one dish and goes home. For a slow roast, the paperwork hardly matters. For a side salad, it takes longer than the salad.
+# ------------------------------------------------------------------ part 1
+S0 = body("""Run `ThreadPerTaskDemo`, and a pool of 4 threads beats 5,000 new threads by 19 times or more. A task is a piece of work that you hand over to run. In Java, a task is usually a `Runnable`. The demo runs 5,000 small tasks in two ways:
 
-Real kitchens hire a team of cooks once and clip each order to a rail. A cook with free hands takes the next ticket. In Java, each cook is a thread, one path of work running beside others in the same program. The team and its rail make a thread pool, and you can get one in a single line.
+@WAYS@
 
-The traps sit at either end of a pool's life. A failing task can vanish without a trace, and `shutdown()` sounds final but waits for nothing. Both pass a quick test.
+`done` is a `CountDownLatch`: `await()` returns after each task counted down. On the test Mac (Apple M2 Max, 12 cores, JDK 25), one launch printed:
 
-The memory model track asked what one thread sees of another's writes. Now we stop making threads by hand. In this lesson, we'll measure what a thread per task costs, hand tasks to a pool, close it without losing work, and build a small pool ourselves. Before we start, make a guess, and keep it in mind."""
+```text
+round 1: 5,000 tasks  new thread each: 254 ms  pool of 4: 11 ms
+round 2: 5,000 tasks  new thread each: 261 ms  pool of 4: 9 ms
+```
 
-# ---------------------------------------------------------------- section 0
-J_NAIVE = """// Naive: a brand-new thread for every task
+Three launches gave six rounds. The new threads took 170 to 261 ms, and the pool took 4 to 12 ms. In each round, the pool was 19 to 63 times as fast. The times change with the load of the computer, and your times will be different.
+
+Where does the time go? The tasks are small: 5,000 of them in a plain loop on `main` took less than 3 ms. The rest is the price of the threads.
+
+An ordinary Java thread is a platform thread: it wraps one thread of the operating system. For each new thread, the operating system makes a thread, and the JVM reserves memory for its stack. The stack holds the local variables and the calls of the thread. On the test Mac, the JVM reserves 2 MB for each stack. When the task ends, the thread and its stack go away.
+
+So 5,000 threads in 170 to 261 ms is 34 to 52 microseconds for each task. The pool pays for four threads, one time.
+
+The limit of this result: the tasks are small. For a task that takes 1 second, 50 microseconds do not matter. A thread for each task has a second cost, and that cost is the same for each size of task.
+
+Next action: run the box below, and write your guess for 10,000 tasks before the second run.""",
+ WAYS=pair('''// 1. a new thread for each task
 CountDownLatch done = new CountDownLatch(tasks);
 for (int i = 0; i < tasks; i++) {
     new Thread(() -> { task(); done.countDown(); }).start();
 }
-done.await();                        // returns when every task has counted down"""
-K_NAIVE = """// Naive: a brand-new thread for every task
+done.await();
+
+// 2. four threads, made one time
+try (ExecutorService pool = Executors.newFixedThreadPool(4)) {
+    for (int i = 0; i < tasks; i++) pool.execute(ThreadPerTaskDemo::task);
+}   // close() waits for all tasks''', '''// 1. a new thread for each task
 val done = CountDownLatch(tasks)
 repeat(tasks) {
     Thread { task(); done.countDown() }.start()
 }
-done.await()                         // returns when every task has counted down"""
-J_POOL = """// Fixed: four threads, created once and reused for every task
-try (ExecutorService pool = Executors.newFixedThreadPool(4)) {
-    for (int i = 0; i < tasks; i++) pool.execute(ThreadPerTaskDemo::task);
-}                                    // close() waits for all of them"""
-K_POOL = """// Fixed: four threads, created once and reused for every task
+done.await()
+
+// 2. four threads, made one time
 Executors.newFixedThreadPool(4).use { pool ->
     repeat(tasks) { pool.execute(::task) }
-}                                    // close() waits for all of them"""
+}   // close() waits for all tasks'''))
 
-S0 = """Let's put a price on the manager's hiring habit. A **task** is a piece of work you hand over to be run. In Java it's usually a `Runnable`, an object with one method, `void run()`. Our tasks are tiny: a few nanoseconds of arithmetic each, about the size of one side salad.
+rows0 = [("New thread each", 254, "254 ms", "sky"), ("Pool of 4", 11, "11 ms", "mint")]
+aria0 = "Bars: 5,000 small tasks took 254 milliseconds with a new thread for each task, and 11 milliseconds on a pool of 4 threads."
+FIG0 = figure("5,000 new threads took 254 ms, and a pool of 4 threads took 11 ms",
+              "The time for 5,000 small tasks in round 1 of one launch of `ThreadPerTaskDemo`, in milliseconds.",
+              bars(rows0, 254, aria0, accent=0), bars(rows0, 254, aria0, accent=0, wide=False),
+              "Measured on the test Mac (Apple M2 Max, 12 cores, JDK 25). In six rounds, the new threads took 170 to 261 ms and the pool took 4 to 12 ms. Your times will be different.")
 
-The first version gives every task a brand-new thread, just as Threads from zero did with its workers:
+# ------------------------------------------------------------------ part 2
+S1 = body("""Give the tasks to a pool, and the number of threads has a limit. A thread for each task has none: 3,000 tasks that wait make 3,000 threads.
 
-""" + pair(J_NAIVE, K_NAIVE) + """
-
-`done` is a `CountDownLatch`, the one-shot gate from Synchronizers. Each task counts it down once, and `await()` returns when it reaches zero. The second version runs the same tasks on four threads that are created once and reused:
-
-""" + pair(J_POOL, K_POOL) + """
-
-For now, read `newFixedThreadPool(4)` as "four cooks and one rail". The rest of this lesson takes that line apart.
-
-My guess before running it: the pool wins, maybe by ten times. `ThreadPerTaskDemo`, in the Try it below, does 5,000 tasks both ways, twice. It ran on a Linux machine with 4 cores, the parts of the processor that each run one thread at a time. When the machine was quiet, a new thread per task took 0.5 to 1.5 seconds per round, and the pool took 6 to 25 ms. While it was busy with other heavy programs, one run printed:
+`NoLimitDemo` shows it. 3,000 tasks arrive at the same time, and each task waits for one slow service. On the test Mac, each of three runs printed:
 
 ```text
-round 1: 5,000 tasks  new thread each: 2,635 ms  pool of 4: 44 ms
-round 2: 5,000 tasks  new thread each: 2,939 ms  pool of 4: 20 ms
+3,000 tasks arrive, and each task waits for one slow service
+new thread each: 3,000 threads alive at the same time
+pool of 4:       4 threads alive at the same time, 2,996 tasks in the queue
 ```
 
-Correctness first: both versions ran all 5,000 tasks. Then speed. In this run, the pool was 60 to 150 times faster, far beyond my guess.
+What stops the growth? Only the operating system. With 20,000 tasks, each of three runs on the test Mac stopped at the same place:
 
-The work was identical, so the difference is the threads. An ordinary Java thread is a **platform thread**: it wraps one thread of the operating system. Starting one is a trip to the kernel, the core of the operating system.
+```text
+new thread each: stopped after 8,162 threads: java.lang.OutOfMemoryError: unable to create native thread: possibly out of memory or process/resource limits reached
+```
 
-The new thread gets its own stack, the private memory for its local variables and calls in progress. On 64-bit Linux, the JVM (the Java Virtual Machine, the program that runs your compiled code) reserves 1 MB for each stack by default. The thread also gets a place in the scheduler, the part of the operating system that decides which thread runs next.
+The test Mac allows 8,192 threads for one process (`sysctl kern.num_taskthreads`), and the JVM has threads of its own. Your limit can be different. A service that makes a thread for each request gets this error when the most requests arrive.
 
-When the thread ends, all of that is torn down again. Threads from zero measured the round trip at about 130 microseconds. A task that runs for nanoseconds pays thousands of times its own cost just to start.
+A thread pool is a small set of threads and one queue. The pool makes its threads one time. Each thread runs a loop: take a task from the queue, run the task, take the next task. The size of the pool is the largest number of tasks that run at the same time. A task that waits costs one entry in the queue and no thread.
 
-The second cost hides until the busiest hour. A thread per task has no ceiling. If 3,000 orders arrive at once, you get 3,000 threads. Something runs out first: the operating system's limit on threads, memory for their stacks, or CPU time spent switching between threads that all want a core. In Java, the first sign is often an `OutOfMemoryError` that says `unable to create native thread`.
+One line makes a pool:
 
-A **thread pool** fixes both costs. It creates a few threads once and keeps them. Each thread loops: take a task from a queue, run it, take the next one.
+@POOL@
 
-In the kitchen, the threads are the cooks, the queue is the rail and the pool size is the number of cooks. The pool size also caps how many tasks run at the same moment. So 3,000 orders become 3,000 tickets on the rail, not 3,000 cooks squeezed into a kitchen with four stoves.
+`Executors` is a class of the JDK, and its methods make pools.
 
-**A thread per tiny task costs more than the task. Create threads once, and reuse them.**
+The limit of this pool: its queue has no limit. With 20,000 tasks, the queue held 19,996 tasks. A queue that grows uses memory, and each new task in it waits longer. The lesson on `ThreadPoolExecutor` gives the queue a limit.
 
-Virtual threads are much lighter threads that the JVM runs on top of a few platform threads, and the virtual threads track covers them. They make a new thread cheap, so the first cost mostly goes away. The second cost doesn't: you still want a limit on how much work runs at once. With virtual threads, you put that limit on the scarce thing itself, such as the number of calls to a slow service.
+Next action: run the box below, and read the lines that start with `new thread each` and `pool of 4`.""",
+ POOL=pair("ExecutorService pool = Executors.newFixedThreadPool(4);   // 4 threads, and a queue with no limit",
+           "val pool = Executors.newFixedThreadPool(4)                   // 4 threads, and a queue with no limit"))
 
-So we want a pool. Java has one ready-made, behind two interfaces, and the first trap waits in the difference between two of their methods."""
+def pool_wide():
+    s = Svg(700, 114, "Flow from left to right. 3,000 tasks arrive together and go into the queue of the pool. "
+            "2,996 tasks wait in the queue, and each of the 4 threads of the pool runs one task.")
+    s.text(604, 14, "4 threads: 4 tasks run", "cap mute")
+    s.card(10, 41, 170, 48, "3,000 tasks", "peach", sub="arrive together")
+    s.line(184, 65, 246, 65, "ln", head=True)
+    s.card(250, 41, 200, 48, "Queue: 2,996 tasks", "acc", sub="wait, with no thread")
+    s.line(454, 65, 514, 65, "ln", head=True)
+    for i, (x, y) in enumerate(((518, 24), (606, 24), (518, 70), (606, 70))):
+        s.card(x, y, 84, 36, f"Thread {i + 1}", "mint")
+    return s.svg()
 
-# ---------------------------------------------------------------- section 1
-J_FACT = """ExecutorService fixed  = Executors.newFixedThreadPool(8);             // 8 threads, a queue with no limit
-ExecutorService single = Executors.newSingleThreadExecutor();         // 1 thread, tasks run in order
-ExecutorService cached = Executors.newCachedThreadPool();             // grows without limit, idle threads leave after 60 s
-ExecutorService vts    = Executors.newVirtualThreadPerTaskExecutor(); // JDK 21: a new virtual thread per task"""
-K_FACT = """val fixed  = Executors.newFixedThreadPool(8)              // 8 threads, a queue with no limit
-val single = Executors.newSingleThreadExecutor()          // 1 thread, tasks run in order
-val cached = Executors.newCachedThreadPool()              // grows without limit, idle threads leave after 60 s
-val vts    = Executors.newVirtualThreadPerTaskExecutor()  // JDK 21: a new virtual thread per task"""
+def pool_phone():
+    s = Svg(340, 248, "Flow from top to bottom. 3,000 tasks arrive together and go into the queue of the pool. "
+            "2,996 tasks wait in the queue, and each of the 4 threads of the pool runs one task.")
+    s.card(70, 6, 200, 46, "3,000 tasks", "peach", sub="arrive together")
+    s.line(170, 55, 170, 73, "ln", head=True)
+    s.card(50, 77, 240, 46, "Queue: 2,996 tasks", "acc", sub="wait, with no thread")
+    s.line(170, 126, 170, 144, "ln", head=True)
+    for i, (x, y) in enumerate(((40, 148), (175, 148), (40, 188), (175, 188))):
+        s.card(x, y, 125, 34, f"Thread {i + 1}", "mint")
+    s.text(170, 240, "4 threads: 4 tasks run", "cap mute")
+    return s.svg()
 
-S1 = """`java.util.concurrent`, the package of concurrency tools in the JDK (the Java Development Kit, Java's standard tools and library), splits a pool's job into two interfaces.
+FIG1 = figure("A pool of 4 kept 4 threads alive, and 2,996 tasks waited in its queue",
+              "The path of 3,000 tasks that arrive together at a pool of 4 threads.",
+              pool_wide(), pool_phone(),
+              "The numbers of one run of `NoLimitDemo` on the test Mac. With a new thread for each task, the same 3,000 tasks kept 3,000 threads alive.")
 
-`Executor` has one method, `void execute(Runnable task)`. It promises only that the task will run, at some point, on some thread. That may be the calling thread, a new thread or a pool, and code that takes an `Executor` doesn't need to know which. It's the rail seen from the dining room: you clip the ticket on, and who cooks it is the kitchen's business.
+# ------------------------------------------------------------------ part 3
+S2 = """Use `execute` for a task that no code waits for. Use `submit` only when some code calls `get()` on the result. The two methods handle a failed task in opposite ways.
 
-`ExecutorService` extends `Executor` with what a real pool needs. `submit` hands over a task and gives you back a `Future`, a claim ticket you can later trade for the task's result. `invokeAll` runs a list of tasks and waits for all of them, and `invokeAny` returns the result of the first one that succeeds.
+The methods come from two interfaces of the JDK:
 
-The lifecycle methods, `shutdown`, `shutdownNow`, `awaitTermination` and (since JDK 19) `close`, decide when the kitchen closes. Lesson 4 of this track covers `Future` in depth.
+- `Executor` has one method, `execute(Runnable)`. It promises only that the task runs later, on some thread.
+- `ExecutorService` extends `Executor`. It adds `submit`, which returns a `Future`, and the methods that close a pool.
 
-You rarely write an `ExecutorService` yourself. The `Executors` class is a factory, a class whose static methods build ready-made pools for you:
+A `Future` is an object that holds the result of a task when the task ends.
 
-""" + pair(J_FACT, K_FACT) + """
-
-The first three are built on one class, `ThreadPoolExecutor`, with different settings, and lesson 2 of this track takes it apart. The last one is different. It starts a new virtual thread for every task, so it isn't a pool at all.
-
-Now the trap. `execute` and `submit` look interchangeable, and they treat a failing task in opposite ways.
-
-`SwallowDemo`, in the Try it below, sends the same task both ways to a pool with one thread. The task prints its thread's name and then throws an exception, because the kitchen is out of eggs. Before you read the output, guess what each half prints:
+`SwallowDemo` sends one task to a pool of one thread, first with `execute` and then with `submit`. The task prints the name of its thread, and then it throws an exception. On the test Mac, each of three runs printed these lines (the stack trace is shortened here):
 
 ```text
 --- execute ---
 cooking on pool-1-thread-1
 Exception in thread "pool-1-thread-1" java.lang.IllegalStateException: out of eggs
-    at workbench.executors.l01.SwallowDemo.lambda$main$0(SwallowDemo.java:14)
-    ... (three more lines of stack trace)
+	at workbench.executors.l01.SwallowDemo.lambda$main$0(SwallowDemo.java:14)
 --- submit ---
 cooking on pool-1-thread-2
 submit: nothing printed. isDone=true
+--- get ---
+get() threw ExecutionException, cause: java.lang.IllegalStateException: out of eggs
 ```
 
-The kitchen ran out of eggs twice, and only the first time did anyone hear about it.
+With `execute`, the exception leaves the task and ends the worker thread. The JVM then calls the `UncaughtExceptionHandler` of the thread, and the default handler prints the stack trace. The pool starts a new thread in the place of the dead one. That is why the second task runs on `pool-1-thread-2` in a pool of one.
 
-With `execute`, the exception escapes the task and ends the worker thread. Every thread has an `UncaughtExceptionHandler`, the method the JVM calls when an exception escapes a thread, and the default one prints the stack trace. The pool then starts a new worker to replace the one that died. That's why the second task runs on `pool-1-thread-2`, in a pool of one.
+With `submit`, the pool wraps the task in a `FutureTask`. The `FutureTask` catches the exception and stores it in the `Future`. Nothing prints. Only `get()` shows the failure: it throws an `ExecutionException` with your exception as its cause. In a copy of the demo with no `get()` call, the second failure left no line in the output.
 
-With `submit`, the pool wraps your task in a `FutureTask`, a task with a slot for its result. The `FutureTask` catches the exception and keeps it inside the `Future`. Nothing is printed. The only way to see the failure is to call `get()` on the `Future`, which throws an `ExecutionException` with your exception as its cause. If nobody ever calls `get()`, the failure is gone.
+The limit of `execute`: the default handler only prints. It does not run the task again, and it does not tell the caller.
 
-**`submit` keeps a task's failure inside its `Future`. Call `get()`, or use `execute`.**
+Next action: run the box below, and find the thread name in each half of the output."""
 
-So choose on purpose. Use `execute` for work that nobody waits for, so that a failure at least reaches the handler. Use `submit` when some code will call `get()` and deal with the answer. Lesson 9 of this track shows how to log failures from both.
+aria2 = ("Comparison of execute and submit for a task that throws. With execute, the exception goes to the handler of the thread, "
+         "the output has a stack trace, and the worker thread ends and a new one starts. With submit, the exception stays in the Future, "
+         "the output has nothing until get(), and the worker thread lives.")
+FIG2 = figure("With submit, the failed task printed nothing until get()",
+              "One task that throws, sent in two ways. Each row is one question about the failure.",
+              grid(True, aria2, ("execute", "The question", "submit"),
+                   [("goes to the handler", "The exception", "stays in the Future"),
+                    ("a stack trace", "The output", "nothing, until get()"),
+                    ("ends; a new one starts", "The worker thread", "lives")], (1, 2)),
+              grid(False, aria2, ("execute", "The question", "submit"),
+                   [("handler", "Exception", "Future"), ("a trace", "Output", "nothing"), ("ends", "Worker", "lives")], (1, 2)),
+              "Three runs of `SwallowDemo` on the test Mac. With `execute`, the pool of one thread ran its next task on `pool-1-thread-2`.")
 
-We can hand work to a pool now. What we can't do yet is close it, and closing time has a trap of its own."""
+# ------------------------------------------------------------------ part 4
+S3 = """Call `shutdown()`, and then wait with `awaitTermination`. `shutdown()` alone waits for nothing.
 
-# ---------------------------------------------------------------- section 2
-J_IDIOM = """pool.shutdown();                                         // 1. no new work
+`shutdown()` does two things, and then it returns:
+
+- The pool accepts no new task. A later `execute` throws `RejectedExecutionException`.
+- The tasks in the queue and the tasks that run go on to their end.
+
+`ShutdownDemo` tests it. A pool of two threads gets six orders, and each order takes 300 ms to cook. Then `main` calls `shutdown()`, tries a seventh order, and waits. On the test Mac, one run printed:
+
+```text
+   14 ms  shutdown returned. isShutdown=true isTerminated=false
+   29 ms  order 7 rejected: the kitchen is closed
+  319 ms  cooked order 2
+  320 ms  cooked order 1
+  625 ms  cooked order 4
+  627 ms  cooked order 3
+  925 ms  cooked order 5
+  934 ms  cooked order 6
+  934 ms  awaitTermination returned true. isTerminated=true
+```
+
+The clock starts with the program. In each of three runs, `shutdown()` returned at 14 ms, before the first order was cooked. The pool then cooked all six orders, two at a time. It cooked the last order at 929 to 934 ms.
+
+The wait is a second call. `awaitTermination(5, TimeUnit.SECONDS)` blocks until all tasks ended or 5 seconds passed. It returns `true` in the first case and `false` in the second case. In the three runs, it returned `true` at 930 to 935 ms.
+
+Two methods tell you the state of the pool. `isShutdown()` is `true` directly after `shutdown()`. `isTerminated()` is `true` only after all tasks ended and all threads of the pool ended.
+
+What goes wrong with no wait? The code after `shutdown()` runs while the tasks still run. If that code closes a file that the tasks write to, the tasks fail. The worked example of this lesson shows that failure.
+
+Next action: run the box below, and compare the time of the first line with the time of the last line."""
+
+rows3 = [("shutdown() returned", 14, "14 ms", "sky"), ("First order cooked", 319, "319 ms", "mint"),
+         ("Last order cooked", 934, "934 ms", "mint"), ("awaitTermination returned", 934, "934 ms", "sky")]
+aria3 = ("Bars on a scale of time from the start of the program: shutdown() returned at 14 milliseconds, the first order was cooked "
+         "at 319 milliseconds, the last order was cooked at 934 milliseconds, and awaitTermination returned at 934 milliseconds.")
+FIG3 = figure("shutdown() returned at 14 ms, and the pool cooked its last order at 934 ms",
+              "The time of four events in one run of `ShutdownDemo`, in milliseconds from the start of the program.",
+              bars(rows3, 934, aria3, accent=0), bars(rows3, 934, aria3, accent=0, wide=False),
+              "One run on the test Mac: two threads, six orders of 300 ms each. In three runs, `shutdown()` returned at 14 ms each time. Your times will be different.")
+
+# ------------------------------------------------------------------ part 5
+S4 = """Call `shutdownNow()` when the pool must stop now. It does three things, and then it returns:
+
+1. It closes the pool for new tasks, the same as `shutdown()`.
+2. It takes the tasks that wait out of the queue, and it returns them as a `List<Runnable>`.
+3. It interrupts each thread that runs a task.
+
+Run `ShutdownDemo` with the argument `now`, and `main` calls `shutdownNow()` after 100 ms. On the test Mac, one run printed:
+
+```text
+  116 ms  order 2 interrupted
+  116 ms  order 1 interrupted
+  116 ms  shutdownNow returned 4 tasks that never started
+  132 ms  order 7 rejected: the kitchen is closed
+  133 ms  awaitTermination returned true. isTerminated=true
+```
+
+The pool cooked no order. Orders 1 and 2 were in `Thread.sleep(300)`, and the interrupt ended the sleep with an `InterruptedException`. Orders 3 to 6 came back in the list, so the caller can log them or run them later. In three runs, the pool terminated at 133 to 144 ms. The first three lines come from three threads, so their order changed between the runs.
+
+Does an interrupt stop each task? No. An interrupt is a request: it sets a flag on the thread. A method that waits, such as `sleep` or `take`, throws `InterruptedException` when the flag is set. A task that never waits and never checks the flag does not stop.
+
+A scratch test on the test Mac shows it. One task ran a `while (true)` loop with only arithmetic in it. After `shutdownNow()`, `awaitTermination(2, TimeUnit.SECONDS)` returned `false`, and the pool did not terminate.
+
+So write each long task to stop on an interrupt. The lesson on cancellation and interruption gives the rules.
+
+Next action: run the box below three times, and compare the order of the first three lines."""
+
+aria4 = ("Comparison of the two ways to close a pool with six orders. After shutdown(), the pool cooked 6 orders, interrupted 0 and "
+         "returned 0. After shutdownNow(), the pool cooked 0 orders, interrupted 2 and returned 4 in a list.")
+FIG4 = figure("shutdown() cooked all six orders, and shutdownNow() cooked none",
+              "What the pool did with six orders of 300 ms each, for each way to close it.",
+              grid(True, aria4, ("shutdown()", "Of six orders", "shutdownNow()"),
+                   [("6", "cooked", "0"), ("0", "interrupted", "2"), ("0", "returned in a list", "4")], (0, 2)),
+              grid(False, aria4, ("shutdown()", "Of six orders", "shutdownNow()"),
+                   [("6", "cooked", "0"), ("0", "interrupted", "2"), ("0", "returned", "4")], (0, 2)),
+              "Three runs of each way on the test Mac. `shutdownNow()` ran 100 ms after the start, while orders 1 and 2 were in their sleep.")
+
+# ------------------------------------------------------------------ part 6
+S5 = body("""Close each pool that you make. With a time limit, use three calls. With no time limit, use `close()`.
+
+With a time limit, use the pattern from the documentation of `ExecutorService`:
+
+@THREE@
+
+The first wait gives the tasks 20 seconds to end. If they do not end, `shutdownNow()` interrupts them, and a second wait gives them 5 seconds more. You choose the two times. The `catch` is for the case that a different thread interrupts the thread that waits. Then the code stops the pool, and it sets the interrupt flag again for its caller.
+
+With no time limit, use `close()`. `ExecutorService` has this method since JDK 19, so a pool works in try-with-resources and in the Kotlin function `use`. `close()` calls `shutdown()`, and then it waits until all tasks ended. It has no timeout: if one task never ends, `close()` never returns. Use `close()` for a pool that lives in one method.
+
+What if you forget the two? The program does not exit. The threads of `newFixedThreadPool` are not daemon threads. A daemon thread is a thread that the JVM does not wait for. The JVM exits only after each thread that is not a daemon thread ended, and the idle threads of a pool wait for new tasks.
+
+A scratch test on the test Mac shows it. A pool of two threads ran three tasks, and `main` returned with no `shutdown()`. After 12 seconds, the JVM was still alive.
+
+Next action: do the box below, and stop the program with Ctrl+C at the end.""",
+ THREE=pair('''pool.shutdown();                                         // 1. no new tasks
 try {
-    if (!pool.awaitTermination(20, TimeUnit.SECONDS)) {  // 2. let the backlog finish
-        pool.shutdownNow();                              // 3. interrupt the stragglers
+    if (!pool.awaitTermination(20, TimeUnit.SECONDS)) {  // 2. wait for the tasks
+        pool.shutdownNow();                              // 3. interrupt the rest
         if (!pool.awaitTermination(5, TimeUnit.SECONDS))
             System.err.println("pool did not terminate");
     }
 } catch (InterruptedException e) {
-    pool.shutdownNow();                                  // we were interrupted: stop now
-    Thread.currentThread().interrupt();                  // and keep the flag for our caller
-}"""
-K_IDIOM = """pool.shutdown()                                          // 1. no new work
+    pool.shutdownNow();                                  // a thread interrupted this wait: stop now
+    Thread.currentThread().interrupt();                  // keep the flag for the caller
+}''', '''pool.shutdown()                                          // 1. no new tasks
 try {
-    if (!pool.awaitTermination(20, TimeUnit.SECONDS)) {  // 2. let the backlog finish
-        pool.shutdownNow()                               // 3. interrupt the stragglers
+    if (!pool.awaitTermination(20, TimeUnit.SECONDS)) {  // 2. wait for the tasks
+        pool.shutdownNow()                               // 3. interrupt the rest
         if (!pool.awaitTermination(5, TimeUnit.SECONDS))
             System.err.println("pool did not terminate")
     }
 } catch (e: InterruptedException) {
-    pool.shutdownNow()                                   // we were interrupted: stop now
-    Thread.currentThread().interrupt()                   // and keep the flag for our caller
-}"""
+    pool.shutdownNow()                                   // a thread interrupted this wait: stop now
+    Thread.currentThread().interrupt()                   // keep the flag for the caller
+}'''))
 
-S2 = """A restaurant can close in two ways. The gentle way: lock the front door, but cook every order that is already on the rail. The hard way: lock the door, hand the waiting tickets back to the customers, and tell the cooks to stop what they're doing. Either way, someone has to stay until the last cook leaves before turning off the lights.
+L5 = ("Flow of four calls. First shutdown(): the pool takes no new tasks. Then awaitTermination waits 20 seconds. "
+      "If it returns false, shutdownNow() interrupts the rest, and a second awaitTermination waits 5 seconds.")
+def close_wide():
+    s = Svg(700, 86, L5)
+    s.card(9, 26, 130, 50, "shutdown()", "sky", sub="no new tasks")
+    s.card(171, 26, 152, 50, "awaitTermination", "acc", sub="wait 20 seconds")
+    s.card(355, 26, 152, 50, "shutdownNow()", "sky", sub="interrupt the rest")
+    s.card(539, 26, 152, 50, "awaitTermination", "sky", sub="wait 5 seconds")
+    for x in (142, 326, 510):
+        s.line(x, 51, x + 25, 51, "ln", head=True)
+    s.text(339, 14, "if false", "cap mute")
+    return s.svg()
 
-An `ExecutorService` has the same choices. It moves through its life one way only: from running, to shutting down or stopping, to terminated. The figure draws the trip. Two methods start it, and neither of them waits.
+def close_phone():
+    s = Svg(340, 262, L5)
+    cards = (("shutdown()", "sky", "no new tasks"), ("awaitTermination", "acc", "wait 20 seconds"),
+             ("shutdownNow()", "sky", "interrupt the rest"), ("awaitTermination", "sky", "wait 5 seconds"))
+    for i, (t, hue, sub) in enumerate(cards):
+        y = 6 + i * 68
+        s.card(70, y, 200, 46, t, hue, sub=sub)
+        if i < 3:
+            s.line(170, y + 49, 170, y + 64, "ln", head=True)
+    s.text(182, 135, "if false", "cap mute", "start")
+    return s.svg()
 
-`shutdown()` is the gentle close. New tasks are rejected with a `RejectedExecutionException`. Tasks in the queue and tasks already running carry on. The method returns at once.
+FIG5 = figure("With a time limit, a pool closes in three calls, and the wait is in the middle",
+              "The calls of the pattern, in their order. The times are the times of the code above.",
+              close_wide(), close_phone(),
+              "The pattern comes from the documentation of `ExecutorService`. If the first wait returns `true`, the code makes no more calls.")
 
-`ShutdownDemo`, in the Try it below, puts that to the test. Two cooks (a pool of two threads) get six orders, and each order takes 300 ms. Then `main` calls `shutdown()`, tries to add a seventh order and waits with `awaitTermination`, which we'll meet in a moment.
+# ------------------------------------------------------------------ part 7
+S6 = body("""A fixed pool is one queue and a set of worker threads that run the same loop:
 
-My prediction: `shutdown()` returns within a few milliseconds, long before the first order is cooked. Here's a run (the clock starts with the program, so the first line includes starting the pool):
+@LOOP@
 
-```text
-  115 ms  shutdown returned. isShutdown=true isTerminated=false
-  164 ms  order 7 rejected: the kitchen is closed
-  400 ms  cooked order 1
-  403 ms  cooked order 2
-  700 ms  cooked order 3
-  704 ms  cooked order 4
- 1002 ms  cooked order 5
- 1005 ms  cooked order 6
- 1007 ms  awaitTermination returned true. isTerminated=true
-```
+`execute` puts a task into a `BlockingQueue`, and `take()` waits while the queue is empty. So an idle worker waits in `take()`. How does `shutdown()` tell that worker to end?
 
-The prediction held. `shutdown()` returned before a single order was cooked, and the seventh order was turned away. The six orders on the rail were still cooked, two at a time, 300 ms apart.
+The usual answer is a poison pill: a marker task that means "end now". `shutdown()` puts one pill for each worker into the queue, behind all real tasks. A worker that takes a pill returns from its loop. The queue is first in, first out, so each task that came before `shutdown()` runs first.
 
-`shutdownNow()` is the hard close. It takes every task that hasn't started out of the queue and returns them as a `List<Runnable>`, so you can see what was never done. Then it interrupts the threads that are running tasks.
+Is one pill for each worker necessary? Yes. A scratch test started four workers and added one pill. One worker ended, and three workers waited in `take()`. `awaitTermination(2, TimeUnit.SECONDS)` returned `false`.
 
-An **interrupt** is a polite request to stop. It sets a flag on the thread, and a thread blocked in `sleep`, `wait` or a queue's `take` wakes up with an `InterruptedException`. A task busy in a loop that never checks the flag keeps running. (The lesson A thread's life, in the threads track, covered the flag, and lesson 4 of this track comes back to it.)
+One race is left, and its form is check-then-act. `execute` checks a flag, and then it adds the task. Follow two threads:
 
-Here the kitchen picture breaks. A real cook hears "stop!" when you shout it. A Java task hears an interrupt only if it checks for one, or waits in a method that does.
+1. Thread A calls `execute`, reads the flag, and sees an open pool.
+2. Thread B calls `shutdown()`: it sets the flag, and it adds the pills.
+3. Thread A adds its task, behind the pills.
 
-Run the demo with `now`, and it calls `shutdownNow()` 100 ms in:
+No worker takes that task. A scratch test gave four workers a queue with 3 tasks, then 4 pills, then 1 late task. All four workers ended, 3 tasks ran, and the late task stayed in the queue. The caller of `execute` got no error.
 
-```text
-  130 ms  order 2 interrupted
-  131 ms  shutdownNow returned 4 tasks that never started
-  131 ms  order 1 interrupted
-  217 ms  order 7 rejected: the kitchen is closed
-  223 ms  awaitTermination returned true. isTerminated=true
-```
+The fix is one lock for `execute` and `shutdown()`. Then the check and the add are one step: a task goes in before the pills, or the pool rejects it.
 
-Orders 1 and 2 were asleep in their 300 ms of cooking, so the interrupt woke them. The pool handed back the four tickets that never started, and nothing was cooked. The interrupted orders print from their own threads, so their lines can land before or after `main`'s line about `shutdownNow`.
-
-The waiting is a separate call. `awaitTermination(timeout, unit)` blocks until the pool has terminated or the timeout runs out, and returns `true` or `false` to say which. Put the three calls together and you get the shutdown idiom from the `ExecutorService` documentation (the timeouts are yours to choose):
-
-""" + pair(J_IDIOM, K_IDIOM) + """
-
-First we lock the door. Then we give the backlog 20 seconds. If that isn't enough, we interrupt the stragglers and give them 5 more. The `catch` covers our own thread being interrupted while it waits. Then we stop the pool at once, and set our interrupt flag again so that our caller still sees it.
-
-Since JDK 19, `ExecutorService` is `AutoCloseable`, so Java's try-with-resources (Kotlin's `use`) can do the waiting. `close()` calls `shutdown()` and then waits until every task has finished. If the waiting thread is interrupted, it calls `shutdownNow()`, keeps waiting, and sets the interrupt flag again before it returns.
-
-There's no timeout, so `close()` waits forever on a task that never ends. Use `close()` for a short-lived pool inside one method. Use the idiom for a pool that must stop within a deadline.
-
-Forget both, and you meet the most loyal cooks in town. The threads of `newFixedThreadPool` are not **daemon** threads, the background helpers that the JVM doesn't wait for. The JVM keeps running until every non-daemon thread has ended. So after `main` returns, the pool's cooks stand by the empty rail, waiting for orders that will never come, and the program never exits.
-
-**`shutdown()` returns before the work is done. Wait with `awaitTermination()` or `close()`.**
-
-We've used the pool from the outside. Inside, it's smaller than you might think: small enough to build in the lab."""
-
-ASIDE2 = {
-    "title": "What happens when a real service is told to stop?",
-    "body": "If you write web services, programs that answer requests over the network, you'll meet this every time a new version goes out. The system that runs a service usually stops it in two steps: first a polite signal, then, after a grace period, a hard kill. Thirty seconds is a common default. That grace period is your shutdown budget: stop taking new requests, call `shutdown()`, wait with `awaitTermination` for most of the budget, then call `shutdownNow()` and log what it hands back. The framework your service is built on closes the pools it created, and the pools you create yourself are yours to close."
-}
-
-# ---------------------------------------------------------------- section 3
-J_LOOP = """while (true) {
-    Runnable task = queue.take();   // blocks while the queue is empty
-    if (task == POISON) return;     // shutdown: time to go home
+Next action: do the box below, and then start the lab.""",
+ LOOP=pair('''while (true) {
+    Runnable task = queue.take();   // waits while the queue is empty
+    if (task == POISON) return;     // shutdown: this worker ends
     task.run();
-}"""
-K_LOOP = """while (true) {
-    val task = queue.take()          // blocks while the queue is empty
-    if (task === POISON) return      // shutdown: time to go home
+}''', '''while (true) {
+    val task = queue.take()         // waits while the queue is empty
+    if (task === POISON) return     // shutdown: this worker ends
     task.run()
-}"""
+}'''))
 
-S3 = """Strip away the options, and a fixed pool is a rail and a few cooks. Each worker thread runs one loop:
+L6 = ("The queue of a pool of four workers, in the order in which the workers take from it: three tasks, then four poison pills, "
+      "then one late task. The three tasks run, the four workers take the pills and end, and the late task stays in the queue.")
+def pills_wide():
+    s = Svg(700, 90, L6)
+    s.text(36, 14, "taken first", "cap mute", "start").text(664, 14, "taken last", "cap mute", "end")
+    for i in range(3):
+        s.card(36 + i * 74, 22, 64, 40, "task", "sky")
+    for i in range(4):
+        s.card(258 + i * 74, 22, 64, 40, "pill", "stone")
+    s.card(554, 22, 110, 40, "late task", "acc")
+    s.text(142, 80, "3 tasks run", "cap mute").text(401, 80, "4 workers end", "cap mute").text(609, 80, "stays in the queue", "cap mute")
+    return s.svg()
 
-""" + pair(J_LOOP, K_LOOP) + """
+def pills_phone():
+    s = Svg(340, 170, L6)
+    for i in range(3):
+        s.card(30 + i * 72, 8, 64, 38, "task", "sky")
+    s.text(248, 32, "3 tasks run", "cap mute", "start")
+    for i in range(4):
+        s.card(30 + i * 72, 58, 64, 38, "pill", "stone")
+    s.text(30, 112, "4 workers end", "cap mute", "start")
+    s.card(30, 124, 110, 38, "late task", "acc")
+    s.text(150, 148, "stays in the queue", "cap mute", "start")
+    return s.svg()
 
-`execute` puts the task on a `BlockingQueue`, the queue from Concurrent collections whose `take()` waits while the queue is empty, and the workers take tasks off it. The queue does the hand-off between threads, and the number of workers limits how many tasks run at once.
+FIG6 = figure("A task that goes into the queue behind the pills never runs",
+              "The queue of a pool of four workers, in the order in which the workers take from it.",
+              pills_wide(), pills_phone(),
+              "The result of a scratch test on the test Mac, with the worker loop of this part. Three tasks ran, and the late task stayed in the queue.")
 
-Shutdown is the interesting part. Idle workers are blocked inside `take()`, so the pool has to wake them somehow.
-
-Classic problems closed the kitchen at the end of the threads track with a **poison pill**: a special ticket that means "go home". One pill per cook goes on the rail, behind every real order, and a worker that takes a pill exits. The queue is first in, first out, so every task submitted before `shutdown()` runs before any worker sees a pill.
-
-`shutdownNow()` drains the queue instead and puts fresh pills on it. Then it interrupts the workers, so idle ones fall out of `take()` and busy ones get the request to stop.
-
-There's one race to get right. It has the check-then-act shape from Race conditions: why count++ lies, where another thread can change things between the check and the act. `execute` checks the shutdown flag, then queues the task. Let's trace two threads:
-
-1. A waiter's thread calls `execute`, reads the flag and finds the kitchen open.
-2. Before it queues its ticket, the manager's thread calls `shutdown()`, sets the flag and puts the pills on the rail.
-3. The waiter's thread queues its ticket, behind the pills.
-
-The waiter was told the order was accepted, and no cook will ever take it. So `execute` and `shutdown()` take the same lock, and the check and the queueing happen as one step.
-
-`ThreadPoolExecutor` solves the same problem another way. It keeps one `AtomicInteger` called `ctl`, and packs the run state into its top 3 bits and the worker count into the other 29. That way a single compare-and-set (an update that succeeds only if nobody changed the value first, from Atomics and compare-and-set) can check and change both at once.
-
-The lab uses a plain `synchronized` lock instead. A lock is slower and far easier to read, which is the right trade when the goal is to see the moving parts.
-
-Check yourself before the lab. The toy pool has four workers, and `shutdown()` puts one pill on the rail instead of four. What happens?
-
-(One worker takes the pill and exits. The other three stay blocked in `take()` forever, so `awaitTermination` returns `false`. They aren't daemon threads, so the JVM never exits either.)
-
-That's all a fixed pool is. Notice what it lacks, though.
-
-Its rail has no end, so on a busy evening the tickets pile up without limit. And it has four cooks only because somebody guessed four. The next two lessons deal with both."""
-
+# ------------------------------------------------------------------ the record
 L = {
  "id": "exec-01",
+ "format": 2,
  "title": "Why pools: Executor, ExecutorService and shutdown",
- "minutes": 35,
- "goal": "By the end you can say what a thread pool saves you, pick execute or submit on purpose, and shut a pool down without losing work or hanging the JVM.",
- "opening": OPENING,
+ "minutes": 65,
+ "goal": "By the end, you can say what a thread pool saves, and choose `execute` or `submit` for a reason. You can close a pool so that no task is lost and the JVM exits.",
+ "before": [
+  {"id": "conc-01", "idea": "A thread is one path of work in a program, and `start()` makes a new thread of the operating system."},
+  {"id": "conc-02", "idea": "An interrupt is a request to stop: it sets a flag on the thread, and `sleep` ends with an `InterruptedException`."},
+  {"id": "conc-09", "idea": "A `BlockingQueue` passes items from one thread to another, and `take()` waits while the queue is empty."}
+ ],
  "warmup": {
-  "q": "A pool of 4 threads has 10 tasks waiting in its queue, and each task takes 1 second. `main` calls `pool.shutdown()` and then prints \"done\". When does \"done\" appear?",
-  "options": [
-   "Right away, while the tasks keep running",
-   "After about 3 seconds, when the last task finishes",
-   "Never, because shutdown() blocks until someone calls awaitTermination()",
-   "Right away, and the 10 tasks are cancelled"
-  ],
-  "answer": 0,
-  "why": "`shutdown()` only stops new tasks from coming in. Queued and running tasks carry on, and the call returns at once. Waiting is a separate step: `awaitTermination` or, since JDK 19, `close()`. Nothing is cancelled either; that would be `shutdownNow()`. The third section runs a program much like this one."
+  "q": "A pool of 2 threads gets 6 tasks, and each task takes 300 ms. Then `main` calls `pool.shutdown()` and prints the time since the start of the program. Which time does it print?",
+  "options": ["About 900 ms, after the last task ends", "About 300 ms, after the two tasks that run end", "Less than 50 ms, before any task ends", "No time: `shutdown()` blocks until `awaitTermination` runs"],
+  "answer": 2,
+  "why": "On the test Mac, `shutdown()` returned at 14 ms in each of three runs. The pool cooked the last order at 929 to 934 ms. `shutdown()` only closes the pool for new tasks. The wait is a second call: `awaitTermination` or `close()`. Your times will be different."
  },
  "sections": [
-  {
-   "h": "What a new thread per task costs, and why it has no ceiling",
-   "body": S0,
-   "try": {
-    "title": "Pay for 5,000 threads",
-    "minutes": 3,
-    "steps": [
-     "Predict first: for 5,000 tiny tasks, how many times slower is a new thread per task than a pool of 4? Twice? Ten times? A hundred?",
-     "Run `ThreadPerTaskDemo` (Java or Kotlin, they do the same thing) with the command below. It runs two rounds.",
-     "Run it again with `-Pargs=10000` added. Does each column double?"
-    ],
-    "code": demo("ThreadPerTaskDemo"),
-    "expect": "On a quiet 4-core machine, a new thread per task took 0.5 to 1.5 seconds per round and the pool took 6 to 25 ms. A busy machine makes both columns slower. The pool's first round is usually its slowest, because the JIT compiler, the part of the JVM that turns busy code into fast machine code, is still warming up. With 10,000 tasks the first column roughly doubles, because every task pays for its own thread. The pool pays for four threads in all."
-   },
-   "refs": [
-    {"title": "Thread Pools (The Java Tutorials)", "url": "https://docs.oracle.com/javase/tutorial/essential/concurrency/pools.html", "kind": "read"}
-   ]
-  },
-  {
-   "h": "Handing tasks to a pool: Executor, ExecutorService, and where a failure goes",
-   "body": S1,
-   "try": {
-    "title": "Lose an exception on purpose",
-    "minutes": 3,
-    "steps": [
-     "Run `SwallowDemo` below and read the thread name printed for each half.",
-     "Delete the whole `--- get ---` part (the `println` and the `try` block around `f.get()`). Predict: will any trace of the second failure remain?",
-     "Run it again."
-    ],
-    "code": demo("SwallowDemo"),
-    "expect": "The first run prints a stack trace for the `execute` failure. Then the `submit` task runs on `pool-1-thread-2`, because the first worker died and the pool replaced it. The `get()` block prints the `ExecutionException` and its cause, `out of eggs`. Without that block, the second failure leaves no trace at all: the exception sits inside a `Future` that nobody reads."
-   },
-   "refs": [
-    {"title": "Executors (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/Executors.html", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "Closing time: shutdown(), shutdownNow() and the wait you must ask for",
-   "body": S2,
-   "aside": ASIDE2,
-   "figure": {"svg": SVG, "caption": "shutdown() and shutdownNow() only start the trip. awaitTermination() or close() is how you wait for the end."},
-   "try": {
-    "title": "Watch shutdown not wait",
-    "minutes": 4,
-    "steps": [
-     "`ShutdownDemo` gives two cooks (a pool of two threads) six orders of 300 ms each, then calls `shutdown()`. Predict the time on the `shutdown returned` line, then run it.",
-     "Run it again with `-Pargs=now`, which calls `shutdownNow()` after 100 ms instead. Predict how many orders get cooked."
-    ],
-    "code": demo("ShutdownDemo"),
-    "expect": "With `shutdown()`, that line prints a few milliseconds after the pool starts, order 7 is rejected, and the six orders are cooked in pairs, about 300 ms apart. Only then does `awaitTermination` return `true`. With `now`, orders 1 and 2 are interrupted in their sleep, `shutdownNow` hands back the 4 orders that never started, nothing is cooked, and the pool terminates soon after. The two `interrupted` lines can come before or after the `shutdownNow returned` line, because each one prints from its own thread."
-   },
-   "refs": [
-    {"title": "ExecutorService (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ExecutorService.html", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "Inside a pool: a queue and a few threads that loop",
-   "body": S3
-  }
+  {"h": "A new thread for each task costs more than the task", "body": S0, "figure": FIG0,
+   "refs": [{"title": "Thread Pools (The Java Tutorials)", "url": "https://docs.oracle.com/javase/tutorial/essential/concurrency/pools.html", "kind": "read"}],
+   "try": {"title": "Pay for 5,000 threads", "minutes": 3,
+    "steps": ["Write your guess: how many times as fast is the pool of 4?",
+              "Run the command of the box from the `labs` folder. It runs two rounds.",
+              "Add `-Pargs=10000` to the command, and run it again."],
+    "code": jv("ThreadPerTaskDemo"),
+    "expect": "On the test Mac, 5,000 new threads took 170 to 261 ms in six rounds, and the pool took 4 to 12 ms. With 10,000 tasks, the new threads took 383 to 452 ms, and the pool took 6 to 19 ms. The first column is about two times as large, because each task pays for its own thread. Your times will be different."}},
+  {"h": "A thread for each task has no upper limit", "body": S1, "figure": FIG1,
+   "refs": [{"title": "Executors (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/Executors.html", "kind": "docs"}],
+   "try": {"title": "Count the threads that are alive", "minutes": 3,
+    "steps": ["Run the command of the box from the `labs` folder.",
+              "Add `-Pargs=20000` to the command, and run it again.",
+              "Read the line that starts with `new thread each`, and write the number of threads."],
+    "code": jv("NoLimitDemo"),
+    "expect": "With 3,000 tasks, the new threads line shows 3,000 threads, and the pool line shows 4 threads and 2,996 tasks in the queue. With 20,000 tasks, the test Mac stopped after 8,162 threads with `OutOfMemoryError: unable to create native thread`. The JVM also printed two warning lines about `pthread_create`. The pool line showed 4 threads and 19,996 tasks in the queue. Your limit can be different: on a computer with a higher limit, the demo starts all 20,000 threads."}},
+  {"h": "A failed task: execute prints it, and submit keeps it", "body": S2, "figure": FIG2,
+   "try": {"title": "Lose an exception", "minutes": 3,
+    "steps": ["Run the command of the box, and read the thread name in each half of the output.",
+              "In `SwallowDemo`, delete the `--- get ---` part: the `println` and the `try` block around `f.get()`.",
+              "Run the demo again, and look for a line about the second failure."],
+    "code": jv("SwallowDemo"),
+    "expect": "The first run prints a stack trace for the `execute` half. The `submit` half runs on `pool-1-thread-2`, and the `get()` block prints the `ExecutionException` with its cause, `out of eggs`. After the change, the output ends with `submit: nothing printed. isDone=true`. On the test Mac, the second failure left no line: the exception stays in a `Future` that no code reads."}},
+  {"h": "Close gently: shutdown() returns before the work ends", "body": S3, "figure": FIG3,
+   "try": {"title": "See that shutdown() does not wait", "minutes": 3,
+    "steps": ["Write the time that you expect on the `shutdown returned` line.",
+              "Run the command of the box from the `labs` folder.",
+              "Compare the time of the first line with the time of the last `cooked` line."],
+    "code": jv("ShutdownDemo"),
+    "expect": "On the test Mac, the `shutdown returned` line came at 14 ms in each of three runs. The pool rejected order 7 at 29 to 30 ms. It cooked the six orders in pairs, about 300 ms apart, and the last one at 929 to 934 ms. Then `awaitTermination` returned `true`. Your times will be different."}},
+  {"h": "Close hard: shutdownNow() returns the tasks that did not start", "body": S4, "figure": FIG4,
+   "try": {"title": "Stop the kitchen in the middle of the work", "minutes": 3,
+    "steps": ["Add `-Pargs=now` to the command of the `ShutdownDemo` box, and run it.",
+              "Count the orders that the pool cooked, interrupted and returned.",
+              "Run the command two more times, and compare the order of the first three lines."],
+    "code": {"lang": "bash", "title": "ShutdownDemo with shutdownNow()", "src": demo("ShutdownDemo") + " -Pargs=now\n"},
+    "expect": "The pool cooks no order. It interrupts orders 1 and 2, and `shutdownNow` returns the 4 orders that did not start. On the test Mac, the pool terminated at 133 to 144 ms in three runs. In three runs, the first three lines came in two different orders, because three threads print them."}},
+  {"h": "Close each pool: three calls, or close()", "body": S5, "figure": FIG5,
+   "refs": [{"title": "ExecutorService (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ExecutorService.html", "kind": "docs"}],
+   "try": {"title": "Leave a pool open", "minutes": 4,
+    "steps": ["In `ShutdownDemo`, delete the line `pool.shutdown();`. Keep the `log` line after it.",
+              "Run the demo with no argument, and read the last line.",
+              "Count 10 seconds after the last line. Then press Ctrl+C, and undo the change."],
+    "expect": "On the test Mac, the first line showed `isShutdown=false`. The pool accepted order 7 and cooked it at 1,227 ms. `awaitTermination` returned `false` at 5,017 ms, because no code closed the pool. After that line, the program did not exit: 16 seconds after its start, the JVM was still alive. The two idle threads of the pool keep the JVM alive."}},
+  {"h": "Inside a pool: a queue and threads that loop", "body": S6, "figure": FIG6,
+   "try": {"title": "Predict the end of a worker", "minutes": 2,
+    "steps": ["Read the worker loop of this part again.",
+              "Write what occurs to the worker thread if `task.run()` throws a `RuntimeException`.",
+              "Write the change that keeps the worker alive."],
+    "expect": "The exception leaves `task.run()` and the loop, and the worker thread ends. `ThreadPoolExecutor` does the same with `execute`: in `SwallowDemo`, the pool started `pool-1-thread-2` in the place of the dead thread. The pool of the lab keeps its worker: it catches the `RuntimeException` around `task.run()`, counts it, and takes the next task."}}
  ],
+ "analogy": "A kitchen hires its cooks one time and clips each order to a rail. A cook with free hands takes the next order from the rail. The cooks are the threads, the rail is the queue, and the number of cooks is the size of the pool. A manager who hires a new cook for each order pays for a contract each time, and nothing limits the number of cooks. The picture breaks at the stop. A real cook hears a shout, and a task hears an interrupt only when it waits or checks the flag.",
+ "in_your_world": "You use a pool in each server program: a web server runs each request on a thread of a pool. You meet shutdown each time a new version of your service goes out. The platform sends a stop signal, waits for a grace period, and then kills the process. In that period, stop new requests, call `shutdown()`, wait with `awaitTermination`, and then call `shutdownNow()`. The framework closes the pools that it made, and you close the pools that you made.",
+ "mistake": "The usual mistake is to call `shutdown()` and then go on as if the work ended. `shutdown()` returns directly, so the next line runs while the tasks still run. The mistake shows as a closed file or a closed connection in the middle of a task. After each `shutdown()`, call `awaitTermination`, and check the value that it returns. For a pool that lives in one method, use try-with-resources or `use`.",
  "compare": {
-  "title": "Closing a pool in Java and Kotlin",
-  "java": {"title": "UseDemo.java (sketch)", "src": "try (ExecutorService pool = Executors.newFixedThreadPool(4)) {\n    List<Future<Integer>> futures = new ArrayList<>();\n    for (int n = 1; n <= 10; n++) {\n        int k = n;\n        futures.add(pool.submit(() -> k * k));\n    }\n    int total = 0;\n    for (Future<Integer> f : futures) {\n        total += f.get();   // must handle InterruptedException and ExecutionException\n    }\n    System.out.println(\"sum of squares 1..10 = \" + total);\n}   // close(): shutdown, then wait for every task"},
-  "kotlin": {"title": "UseDemo.kt", "src": read(f"{lab}/demo/kotlin/workbench/executors/l01/UseDemo.kt")},
-  "note": "Both versions submit ten small sums and end in `ExecutorService.close()`, so the waiting is the same. Kotlin's `use` is its try-with-resources, and it works on a pool because `ExecutorService` has been `AutoCloseable` since JDK 19. (On older JDKs, write the shutdown idiom in a `finally` block.) The real difference is checked exceptions, the ones Java makes you catch or declare. Java makes you deal with `InterruptedException` and `ExecutionException` from `get()`. Kotlin compiles without a catch, so a failed task turns up as an exception you never planned for. Kotlin's coroutines, its own light tasks with a track of their own, can also run on a pool through `asCoroutineDispatcher()`. That dispatcher needs closing too, and closing it shuts the pool down."
+  "title": "Close a pool in Java and Kotlin",
+  "java": {"title": "UseDemo.java (sketch)", "src": "try (ExecutorService pool = Executors.newFixedThreadPool(4)) {\n    List<Future<Integer>> futures = new ArrayList<>();\n    for (int n = 1; n <= 10; n++) {\n        int k = n;\n        futures.add(pool.submit(() -> k * k));\n    }\n    int total = 0;\n    for (Future<Integer> f : futures) {\n        total += f.get();   // you must catch or declare InterruptedException and ExecutionException\n    }\n    System.out.println(\"sum of squares 1..10 = \" + total);\n}   // close(): shutdown, then wait for each task"},
+  "kotlin": {"title": "UseDemo.kt", "src": read(f"{lab}/demo/{K}/UseDemo.kt")},
+  "note": "The two versions submit ten small tasks and end with `ExecutorService.close()`, so the wait is the same. On the test Mac, `UseDemoKt` printed `sum of squares 1..10 = 385`. The difference is the checked exceptions. Java makes you catch or declare `InterruptedException` and `ExecutionException` for `get()`. Kotlin compiles with no `catch`, so a failed task shows as an exception that no code expects. On a JDK before 19, `ExecutorService` has no `close()`: write the three calls in a `finally` block."
  },
  "worked": {
-  "title": "Close the kitchen without losing its order log",
+  "title": "Close the kitchen and keep its order log",
   "steps": [
-   {"say": "The kitchen keeps a log file of finished orders. Four cooks (a pool of 4) cook the orders, and each one writes a line to the shared `orderLog`, a `BufferedWriter`, when its dish is done. Here is the end of `main` as first written. Decide what happens to orders that are still cooking when the program reaches `orderLog.close()`.",
+   {"say": "A kitchen keeps a log file of its orders. Four threads cook the orders, and each task writes one line to the shared `orderLog`, a `BufferedWriter`, at its end. This is the end of `main`. Decide what the tasks print before you read the next step.",
     "code": "for (Order o : orders) pool.execute(() -> cookAndLog(o));\npool.shutdown();\norderLog.close();                   // close the log file\nSystem.out.println(\"kitchen closed\");", "lang": "java",
-    "alt_code": "for (o in orders) pool.execute { cookAndLog(o) }\npool.shutdown()\norderLog.close()                    // close the log file\nprintln(\"kitchen closed\")", "alt_lang": "kotlin"},
-   {"say": "`shutdown()` returned at once, so `orderLog.close()` ran while cooks were still cooking. Every order that finishes after that tries to write to a closed file and fails with an `IOException` that says `Stream closed`. And \"kitchen closed\" prints while the kitchen is still busy. Nothing waited for anything.",
-    "code": "", "lang": ""},
-   {"say": "Wait, with a deadline. Say the building closes 10 minutes after the last order, so the cooks get 9 of them. Then we interrupt the stragglers and record what never started. The log is closed only after the pool has terminated.",
-    "code": "pool.shutdown();                                            // 1. no new orders\ntry {\n    if (!pool.awaitTermination(9, TimeUnit.MINUTES)) {      // 2. let the backlog finish\n        List<Runnable> unstarted = pool.shutdownNow();      // 3. interrupt, collect the rest\n        System.err.println(unstarted.size() + \" orders never started\");\n        pool.awaitTermination(30, TimeUnit.SECONDS);\n    }\n} catch (InterruptedException e) {\n    pool.shutdownNow();\n    Thread.currentThread().interrupt();\n}\norderLog.close();                                           // 4. only now", "lang": "java",
-    "alt_code": "pool.shutdown()                                             // 1. no new orders\ntry {\n    if (!pool.awaitTermination(9, TimeUnit.MINUTES)) {      // 2. let the backlog finish\n        val unstarted = pool.shutdownNow()                  // 3. interrupt, collect the rest\n        System.err.println(\"${unstarted.size} orders never started\")\n        pool.awaitTermination(30, TimeUnit.SECONDS)\n    }\n} catch (e: InterruptedException) {\n    pool.shutdownNow()\n    Thread.currentThread().interrupt()\n}\norderLog.close()                                            // 4. only now", "alt_lang": "kotlin"},
-   {"say": "If there's no deadline, JDK 19's try-with-resources is shorter, and it gets the order right by construction: the block can't end before the pool has terminated.",
-    "code": "try (ExecutorService pool = Executors.newFixedThreadPool(4)) {\n    for (Order o : orders) pool.execute(() -> cookAndLog(o));\n}                                   // close() waits for every order\norderLog.close();\nSystem.out.println(\"kitchen closed\");", "lang": "java",
-    "alt_code": "Executors.newFixedThreadPool(4).use { pool ->\n    for (o in orders) pool.execute { cookAndLog(o) }\n}                                   // close() waits for every order\norderLog.close()\nprintln(\"kitchen closed\")", "alt_lang": "kotlin"}
+    "alt_lang": "kotlin", "alt_code": "for (o in orders) pool.execute { cookAndLog(o) }\npool.shutdown()\norderLog.close()                    // close the log file\nprintln(\"kitchen closed\")"},
+   {"say": "`shutdown()` returns directly, so `orderLog.close()` runs while the four threads still cook. A scratch test on the test Mac ran six orders of 200 ms each in this way. It printed `kitchen closed` first. Then each of the six orders failed with `java.io.IOException: Stream closed`, in three runs of three.", "code": "", "lang": ""},
+   {"say": "Wait, with a time limit. In this example, the kitchen has 10 minutes to close, and the tasks get 9 of them. After that time, `shutdownNow()` interrupts the tasks that still run, and the code logs the number of orders that did not start. The log file closes only after the pool.",
+    "code": "pool.shutdown();                                            // 1. no new orders\ntry {\n    if (!pool.awaitTermination(9, TimeUnit.MINUTES)) {      // 2. wait for the orders\n        List<Runnable> rest = pool.shutdownNow();           // 3. interrupt, and take the rest\n        System.err.println(rest.size() + \" orders did not start\");\n        pool.awaitTermination(30, TimeUnit.SECONDS);\n    }\n} catch (InterruptedException e) {\n    pool.shutdownNow();\n    Thread.currentThread().interrupt();\n}\norderLog.close();                                           // 4. only now", "lang": "java",
+    "alt_lang": "kotlin", "alt_code": "pool.shutdown()                                             // 1. no new orders\ntry {\n    if (!pool.awaitTermination(9, TimeUnit.MINUTES)) {      // 2. wait for the orders\n        val rest = pool.shutdownNow()                       // 3. interrupt, and take the rest\n        System.err.println(\"${rest.size} orders did not start\")\n        pool.awaitTermination(30, TimeUnit.SECONDS)\n    }\n} catch (e: InterruptedException) {\n    pool.shutdownNow()\n    Thread.currentThread().interrupt()\n}\norderLog.close()                                            // 4. only now"},
+   {"say": "With no time limit, try-with-resources is shorter, and the order is correct by its form. The block ends only after the pool terminated, so the log file closes after the last order.",
+    "code": "try (ExecutorService pool = Executors.newFixedThreadPool(4)) {\n    for (Order o : orders) pool.execute(() -> cookAndLog(o));\n}                                   // close() waits for each order\norderLog.close();\nSystem.out.println(\"kitchen closed\");", "lang": "java",
+    "alt_lang": "kotlin", "alt_code": "Executors.newFixedThreadPool(4).use { pool ->\n    for (o in orders) pool.execute { cookAndLog(o) }\n}                                   // close() waits for each order\norderLog.close()\nprintln(\"kitchen closed\")"}
   ]
  },
  "lab": {
-  "title": "Build a tiny fixed pool",
+  "title": "Build a small fixed pool",
   "minutes": 15,
   "files": [f"{lab}/main/{P}/TinyPool.java"],
   "run": "./gradlew :executors:test --tests 'workbench.executors.l01.*'",
   "steps": [
-   "Meet the class. `TinyPool` is this lesson's kitchen in code: a fixed number of worker threads, the cooks, that take tasks from one shared queue, the rail. The constructor and a few small methods are done. Run the tests once: all eight fail with `UnsupportedOperationException`.",
-   "Write `execute`: a null check, then, inside `synchronized (lock)`, throw `RejectedExecutionException` if `shutdown` is set, otherwise `queue.add(task)`.",
-   "Write `workerLoop`: `take()` a task, return on `POISON` or on `InterruptedException`, run the task, and count a `RuntimeException` in `failed` instead of letting it escape.",
-   "Write `shutdown` (under the lock: set the flag, add one `POISON` per worker) and `awaitTermination` (wait on the `terminated` latch).",
-   "Write `shutdownNow`: under the lock, set the flag, drain the queue into a list, remove the pills from it and add fresh ones. Then interrupt every worker and return the list.",
-   "Run the tests until all eight pass, then run them twice more."
+   "Read `TinyPool`: a fixed number of worker threads that take tasks from one queue. The constructor and `close()` are done.",
+   "Run the tests, and read the messages. On the test Mac, all eight tests failed with `UnsupportedOperationException` before the work.",
+   "Write `execute` and `workerLoop`. `execute` checks the flag and adds the task in one `synchronized (lock)` block.",
+   "Write `shutdown` and `awaitTermination`. Then write `shutdownNow`, which also interrupts each worker.",
+   "Run the tests three times, and write the result of each run."
   ],
   "hints": [
-   "Why add pills in `shutdownNow` as well? A running task may swallow the interrupt. When it ends, its worker goes back to `take()`. Without a pill waiting there, that worker blocks forever and `awaitTermination` never returns `true`.",
-   "`BlockingQueue.drainTo(list)` moves everything in the queue into `list` in one call, in queue order.",
-   "The `shutdownNow` test checks that you return the very same `Runnable` objects, in the order they were queued. Don't wrap them."
+   "In `workerLoop`, return on `POISON` and on `InterruptedException`. Catch a `RuntimeException` around `task.run()`, and count it in `failed`.",
+   "`shutdownNow` also adds one pill for each worker. A task can ignore the interrupt, and its worker then goes back to `take()`.",
+   "`queue.drainTo(list)` moves each task of the queue into `list`, in the order of the queue. Remove the pills from the list, and return the same `Runnable` objects."
   ],
-  "done_when": "All eight tests in `TinyPoolTest` pass, three runs in a row."
+  "done_when": "All eight tests in `TinyPoolTest` pass in three runs in sequence."
  },
  "drill": {
-  "title": "Write the shutdown idiom from memory",
+  "title": "Write the three calls from memory",
   "minutes": 4,
-  "prompt": "Close this page. Write `static void stop(ExecutorService pool, Duration grace)`. It stops new work, waits up to `grace` for the backlog, interrupts stragglers, waits 5 more seconds, and handles its own interruption correctly. Then compare. Did you set the interrupt flag again?",
-  "answer": {"lang": "java", "src": "static void stop(ExecutorService pool, Duration grace) {\n    pool.shutdown();                                        // no new tasks\n    try {\n        if (!pool.awaitTermination(grace.toMillis(), TimeUnit.MILLISECONDS)) {\n            pool.shutdownNow();                             // interrupt what is still running\n            if (!pool.awaitTermination(5, TimeUnit.SECONDS)) {\n                System.err.println(\"pool did not terminate\");\n            }\n        }\n    } catch (InterruptedException e) {\n        pool.shutdownNow();\n        Thread.currentThread().interrupt();                 // keep the flag for the caller\n    }\n}",
-   "alt": {"lang": "kotlin", "title": "stop.kt", "src": "fun stop(pool: ExecutorService, grace: Duration) {\n    pool.shutdown()                                         // no new tasks\n    try {\n        if (!pool.awaitTermination(grace.toMillis(), TimeUnit.MILLISECONDS)) {\n            pool.shutdownNow()                              // interrupt what is still running\n            if (!pool.awaitTermination(5, TimeUnit.SECONDS)) {\n                System.err.println(\"pool did not terminate\")\n            }\n        }\n    } catch (e: InterruptedException) {\n        pool.shutdownNow()\n        Thread.currentThread().interrupt()                  // keep the flag for the caller\n    }\n}"}}
+  "prompt": "Close this page. In an empty file, write `static void stop(ExecutorService pool, Duration grace)`. It stops new tasks, waits up to `grace`, interrupts the tasks that still run, and waits 5 seconds more. It also handles an interrupt of its own thread. Then compare your code with the answer, and check that you set the interrupt flag again.",
+  "answer": {"lang": "java", "src": "static void stop(ExecutorService pool, Duration grace) {\n    pool.shutdown();                                        // no new tasks\n    try {\n        if (!pool.awaitTermination(grace.toMillis(), TimeUnit.MILLISECONDS)) {\n            pool.shutdownNow();                             // interrupt the tasks that still run\n            if (!pool.awaitTermination(5, TimeUnit.SECONDS)) {\n                System.err.println(\"pool did not terminate\");\n            }\n        }\n    } catch (InterruptedException e) {\n        pool.shutdownNow();\n        Thread.currentThread().interrupt();                 // keep the flag for the caller\n    }\n}",
+   "alt": {"lang": "kotlin", "title": "stop.kt", "src": "fun stop(pool: ExecutorService, grace: Duration) {\n    pool.shutdown()                                         // no new tasks\n    try {\n        if (!pool.awaitTermination(grace.toMillis(), TimeUnit.MILLISECONDS)) {\n            pool.shutdownNow()                              // interrupt the tasks that still run\n            if (!pool.awaitTermination(5, TimeUnit.SECONDS)) {\n                System.err.println(\"pool did not terminate\")\n            }\n        }\n    } catch (e: InterruptedException) {\n        pool.shutdownNow()\n        Thread.currentThread().interrupt()                  // keep the flag for the caller\n    }\n}"}}
  },
  "recap": [
-  "A new platform thread costs a trip to the kernel and a stack, and a thread per task has no ceiling. A pool creates a few threads once and queues the rest of the work.",
-  "`Executor` has one method, `execute`. `ExecutorService` adds `submit`, `invokeAll`, `invokeAny` and the lifecycle methods.",
-  "With `execute`, a failure reaches the thread's `UncaughtExceptionHandler`. With `submit`, it waits inside the `Future`, and you see it only if you call `get()`.",
-  "`shutdown()` rejects new tasks and returns at once. `shutdownNow()` also hands back the tasks that never started and interrupts the running ones.",
-  "Wait with `awaitTermination(timeout)`, or with `close()` on JDK 19 and later, which waits with no timeout. A forgotten pool's non-daemon threads keep the JVM alive.",
-  "The limit: inside, a fixed pool is a queue plus workers looping on `take()`. Its queue has no end and its size is a guess, which the next two lessons fix."
+  "A new platform thread for each small task costs more than the task. On the test Mac, 5,000 threads took 170 to 261 ms, and a pool of 4 took 4 to 12 ms.",
+  "A thread for each task has no upper limit. A pool has one: its size, and the other tasks wait in a queue.",
+  "`execute` sends a failure to the handler of the thread, and `submit` keeps it in the `Future` until `get()`.",
+  "`shutdown()` closes the pool for new tasks and returns directly. `shutdownNow()` also returns the tasks that wait, and it interrupts the tasks that run.",
+  "Wait with `awaitTermination`, or use `close()`. A pool that stays open keeps the JVM alive.",
+  "Inside, a fixed pool is one queue and worker threads in a loop, and `execute` and `shutdown()` share one lock."
  ],
- "closing": "We started with a manager who hired a new cook for every order. We measured what that costs, then handed the orders to a pool. We found that `submit` keeps a failure to itself, that `shutdown()` locks the door but waits for nothing, and that a forgotten pool's cooks never go home.\n\nNow search your own code for `.submit(`, and check that something calls `get()` on each `Future` it returns. Then search for `shutdown()`, and make sure an `awaitTermination` or a `close()` follows it.\n\nNext, we'll open `ThreadPoolExecutor`, the class behind the factory methods. When the tickets pile up on the rail, does the pool call in extra cooks, or turn customers away?",
  "quiz": [
-  {
-   "q": "A program does `pool.submit(() -> saveOrder(order))` and never keeps the `Future`. One day `saveOrder` throws an `IllegalStateException`. What shows up in the program's output?",
-   "options": [
-    "A stack trace from the default UncaughtExceptionHandler",
-    "Nothing at all",
-    "A RejectedExecutionException on the next submit",
-    "A warning that the pool lost a worker"
-   ],
+  {"q": "A program runs `pool.submit(() -> saveOrder(order))` and does not keep the `Future`. One day, `saveOrder` throws an `IllegalStateException`. What does the output of the program show?",
+   "options": ["A stack trace from the default `UncaughtExceptionHandler`", "Nothing", "A `RejectedExecutionException` at the next `submit`", "A warning that the pool lost a worker thread"],
    "answer": 1,
-   "why": "`submit` wraps the task in a `FutureTask`, which catches the exception and keeps it in the `Future`. Nobody calls `get()`, so nobody ever sees it. The stack trace from the default handler is what `execute` would give you, which is why that option is tempting."
-  },
-  {
-   "q": "`main` creates `Executors.newFixedThreadPool(2)`, runs three tasks that finish quickly, and returns without calling `shutdown()`. What happens to the JVM?",
-   "options": [
-    "It exits when `main` returns",
-    "It exits once the three tasks are done",
-    "It keeps running, because the two idle worker threads are not daemon threads",
-    "It throws IllegalStateException because the pool was never shut down"
-   ],
+   "why": "`submit` wraps the task in a `FutureTask`, which catches the exception and stores it in the `Future`. No code calls `get()`, so no code sees the failure. A stack trace from the default handler is the result of `execute`."},
+  {"q": "`main` makes `Executors.newFixedThreadPool(2)`, runs three short tasks, and returns with no `shutdown()`. What does the JVM do?",
+   "options": ["It exits when `main` returns", "It exits after the three tasks end", "It stays alive, because of the two idle threads", "It throws `IllegalStateException`, because the pool is still open"],
    "answer": 2,
-   "why": "The JVM exits when the last non-daemon thread ends. The pool's workers are non-daemon threads, and they wait in `take()` for more work, forever. A cached pool would let the JVM exit after 60 idle seconds, because its idle threads leave."
-  },
-  {
-   "q": "A pool runs a task with the loop `while (true) { total += next(); }`, which never checks the interrupt flag and never blocks. You call `shutdownNow()` and then `awaitTermination(5, SECONDS)`. What does `awaitTermination` return?",
-   "options": [
-    "true, because shutdownNow stops the threads",
-    "true, because the task is removed from the queue",
-    "It throws InterruptedException",
-    "false, because the interrupt is only a request and this task ignores it"
-   ],
+   "why": "The JVM exits only after each thread that is not a daemon thread ended. The threads of a fixed pool are not daemon threads, and they wait for new tasks. In a scratch test on the test Mac, the JVM was still alive after 12 seconds."},
+  {"q": "A pool runs one task with the loop `while (true) { total += next(); }`. The loop never checks the interrupt flag, and it never waits. You call `shutdownNow()` and then `awaitTermination(5, TimeUnit.SECONDS)`. What does `awaitTermination` return?",
+   "options": ["`true`, because `shutdownNow()` stops each thread", "`true`, because the task leaves the queue", "Nothing: it throws `InterruptedException`", "`false`, because the task ignores the interrupt"],
    "answer": 3,
-   "why": "`shutdownNow` calls `interrupt()` on the workers. That sets a flag and wakes threads that are blocked in calls such as `sleep` or `take`. A loop that never checks the flag and never blocks just runs on, so the pool can't terminate and the wait ends with `false`."
-  },
-  {
-   "q": "Which code waits until every submitted task has finished, with no timeout, on JDK 21?",
-   "options": [
-    "`try (pool) { ... }` (try-with-resources, which calls `close()`)",
-    "`pool.shutdown();`",
-    "`pool.shutdownNow();`",
-    "`pool.isTerminated();`"
-   ],
+   "why": "`shutdownNow()` interrupts the worker threads. An interrupt sets a flag, and it ends only a method that waits, such as `sleep` or `take`. This loop goes on, so the pool does not terminate. A scratch test on the test Mac returned `false` after 2 seconds."},
+  {"q": "A job runs 500 tasks on a pool. It has no time limit, and the next line of code must run only after all 500 tasks ended. Which code waits for the tasks?",
+   "options": ["try-with-resources, which calls `close()`", "`pool.shutdown();`", "`pool.shutdownNow();`", "`pool.shutdown();` and then `while (!pool.isShutdown()) { }`"],
    "answer": 0,
-   "why": "`close()` (JDK 19 and later) calls `shutdown()` and then waits until the pool has terminated. `shutdown()` and `shutdownNow()` return at once, and `isTerminated()` only reports the state."
-  },
-  {
-   "q": "From \"Race conditions: why count++ lies\": four tasks on a fixed pool each run `total += amount` 100,000 times on a shared `long` field. What is `total` after `close()` returns?",
-   "options": [
-    "Exactly 400,000 times `amount`, because the pool runs tasks one after another",
-    "Often less, because the four workers run at the same time and lose updates",
-    "Exactly right, because each task runs on a single thread",
-    "Unknown, because the pool throws ConcurrentModificationException"
-   ],
+   "why": "`close()` calls `shutdown()` and then waits until the pool terminated, with no timeout. `shutdown()` and `shutdownNow()` return directly. `isShutdown()` is `true` directly after `shutdown()`, so that loop ends at once. The state to wait for is `isTerminated()`."},
+  {"q": "Four tasks on a fixed pool of 4 threads each run `total += amount` 100,000 times on one shared `long` field. What is `total` after `close()` returns?",
+   "options": ["Exactly the correct sum, because a pool runs its tasks in sequence", "Frequently too low, because four threads lose updates", "Exactly the correct sum, because each task has its own thread", "Not known, because the pool throws `ConcurrentModificationException`"],
    "answer": 1,
-   "why": "A pool of four runs four tasks at once on four threads, so `total += amount` is the same read-modify-write race as before. The pool changes who creates the threads, not the rules for shared state. Use a `LongAdder` or an `AtomicLong`, or give each task its own subtotal.",
-   "from": "conc-03"
-  }
+   "why": "A pool of four threads runs four tasks at the same time, so `total += amount` is the same read-modify-write race as `count++`. A pool changes who makes the threads. It does not change the rules for shared data. Use a `LongAdder`, or give each task its own subtotal.",
+   "from": "conc-03"}
  ],
  "flashcards": [
-  {"front": "Does `shutdown()` wait for running tasks to finish?", "back": "No. It rejects new tasks and returns at once. Queued and running tasks carry on. Wait with `awaitTermination` or `close()`."},
-  {"front": "What does `shutdownNow()` return?", "back": "A `List<Runnable>` of the queued tasks that never started. It also interrupts the threads that are running tasks."},
-  {"front": "A task sent with `submit()` throws. Where does the exception go?", "back": "Into the `Future`. Nothing is printed. `get()` throws `ExecutionException` with it as the cause."},
-  {"front": "A task sent with `execute()` throws. What happens?", "back": "The worker thread dies, its `UncaughtExceptionHandler` runs (by default it prints the stack trace), and the pool starts a replacement."},
-  {"front": "What does `ExecutorService.close()` do (JDK 19+)?", "back": "`shutdown()`, then waits with no timeout until every task is done. If interrupted while waiting, it calls `shutdownNow()`, keeps waiting, then sets the interrupt flag again."},
-  {"front": "Why can a forgotten `newFixedThreadPool` keep the JVM running after `main` returns?", "back": "Its worker threads are non-daemon threads, and they wait for new tasks forever."}
+  {"front": "Does `shutdown()` wait for the tasks to end?", "back": "No. It closes the pool for new tasks and returns directly. The tasks in the queue and the tasks that run go on. Wait with `awaitTermination` or `close()`."},
+  {"front": "What does `shutdownNow()` return?", "back": "A `List<Runnable>` with the tasks of the queue that did not start. It also interrupts each thread that runs a task."},
+  {"front": "A task that you sent with `submit()` throws. Where does the exception go?", "back": "Into the `Future`. Nothing prints. `get()` throws an `ExecutionException` with the exception as its cause."},
+  {"front": "A task that you sent with `execute()` throws. What occurs?", "back": "The worker thread ends, and its `UncaughtExceptionHandler` runs (the default one prints the stack trace). The pool starts a new thread in its place."},
+  {"front": "What does `ExecutorService.close()` do (JDK 19 and later)?", "back": "It calls `shutdown()` and then waits, with no timeout, until all tasks ended. If a thread interrupts the wait, it stops the tasks as `shutdownNow()` does, and goes on with the wait."},
+  {"front": "Why does a `newFixedThreadPool` that no code closes keep the JVM alive after `main` returns?", "back": "Its worker threads are not daemon threads, and they wait for new tasks without end."}
  ],
  "terms": [
-  {"term": "Task", "plain": "A piece of work handed over to be run, usually a `Runnable` or a `Callable`."},
-  {"term": "Thread pool", "plain": "A set of threads created once that run many tasks, taking them from a queue."},
-  {"term": "Executor", "plain": "Anything that can run a `Runnable`. It has one method, `execute`."},
-  {"term": "ExecutorService", "plain": "An Executor that also returns Futures and can be shut down and waited for."},
-  {"term": "Future", "plain": "A claim ticket for a task's result: you can wait on it, check it or cancel it."},
-  {"term": "Poison pill", "plain": "A marker item put in a queue to tell the worker that takes it to stop."},
-  {"term": "Daemon thread", "plain": "A background thread that does not keep the JVM alive. Pool threads usually are not daemon threads."},
-  {"term": "Graceful shutdown", "plain": "Stop taking new work, let accepted work finish within a deadline, then release resources."}
+  {"term": "Task", "plain": "A piece of work that you hand over to run, usually a `Runnable` or a `Callable`."},
+  {"term": "Platform thread", "plain": "An ordinary Java thread. It wraps one thread of the operating system and has its own stack."},
+  {"term": "Thread pool", "plain": "A set of threads, made one time, that take tasks from a queue and run them."},
+  {"term": "Executor", "plain": "An object that can run a `Runnable`. It has one method, `execute`."},
+  {"term": "ExecutorService", "plain": "An `Executor` that also returns a `Future` for a task and has methods to close it."},
+  {"term": "Future", "plain": "An object that holds the result of a task, or its exception, when the task ends."},
+  {"term": "Poison pill", "plain": "A marker item in a queue. The worker that takes it ends."},
+  {"term": "Daemon thread", "plain": "A thread that the JVM does not wait for at exit. The threads of a fixed pool are not daemon threads."}
  ],
  "explain_back": {
-  "prompt": "A friend asks what `shutdown()`, `shutdownNow()` and `awaitTermination()` each do, and in what order a program should call them when it has 30 seconds to stop. Explain it in your own words.",
-  "answer": "`shutdown()` stops the pool from taking new tasks but lets the queued and running ones finish. It returns at once, so it only starts the stop. `awaitTermination(timeout)` is the waiting part: it blocks until the pool has finished everything or the time is up, and its return value tells you which. `shutdownNow()` is the hard stop: it takes out the tasks that never started, hands them back, and interrupts the running ones, which only works if those tasks respond to interrupts. With 30 seconds, I'd first stop taking new work, call `shutdown()`, wait about 20 seconds with `awaitTermination`, then call `shutdownNow()` and log what came back, wait a few more seconds, and only then close anything the tasks were still using, such as files or database connections."
+  "prompt": "A teammate asks what `shutdown()`, `awaitTermination()` and `shutdownNow()` each do, and in which order a service with 30 seconds to stop calls them. Explain it.",
+  "answer": "`shutdown()` closes the pool for new tasks, lets the tasks in the queue and the tasks that run go on, and returns directly. `awaitTermination(timeout)` is the wait: it blocks until all tasks ended or the time passed, and its return value says which. `shutdownNow()` takes the tasks that wait out of the queue, returns them, and interrupts the tasks that run. With 30 seconds, call `shutdown()`, wait about 20 seconds, then call `shutdownNow()`, log its list, and wait 5 seconds more. Only then close the files and the connections that the tasks use."
  },
  "deeper": {
   "minutes": 8,
-  "body": "`ThreadPoolExecutor` has five run states, not three: `RUNNING`, `SHUTDOWN`, `STOP`, `TIDYING` and `TERMINATED`. `shutdown()` moves it to `SHUTDOWN`. `shutdownNow()` moves it to `STOP`, from either of the first two. When the queue is empty and the last worker has exited, the pool moves to `TIDYING`, runs the protected `terminated()` hook (override it to log something or release a resource), and then becomes `TERMINATED`. Threads blocked in `awaitTermination` wake only at that last step.\n\nThe state and the worker count live together in one `AtomicInteger` called `ctl`. The top 3 bits hold the state and the low 29 bits hold the count. That's why the Javadoc caps a pool at about 500 million workers: (2^29) - 1. Packing both into one number lets `execute` ask \"still running?\" and \"room for one more worker?\" and claim the slot with one compare-and-set, the same atomic check-and-act that the lab gets from a lock.\n\nOne more detail from the `Executors` Javadoc: `newSingleThreadExecutor()` is \"guaranteed not to be reconfigurable to use additional threads\", unlike `newFixedThreadPool(1)`. The fixed pool is a plain `ThreadPoolExecutor`, so any code holding it can cast it and call `setMaximumPoolSize`. The single-thread executor is wrapped so that nobody can. If your design depends on tasks running one at a time, in order, say so with `newSingleThreadExecutor()`."
+  "body": "`ThreadPoolExecutor` is the class behind `newFixedThreadPool`. Its source in JDK 25 has five run states: `RUNNING`, `SHUTDOWN`, `STOP`, `TIDYING` and `TERMINATED`. `shutdown()` moves the pool to `SHUTDOWN`, and `shutdownNow()` moves it to `STOP`. When the queue is empty and the last worker ended, the pool moves to `TIDYING`, runs the method `terminated()`, and then moves to `TERMINATED`.\n\nThe class keeps the state and the number of workers in one `AtomicInteger` with the name `ctl`. The top 3 bits hold the state, and the other 29 bits hold the number of workers. One compare-and-set can then check the state and add a worker in one atomic step. The lab gets the same result with a lock, which is slower and easier to read.\n\nThe documentation of [Executors](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/Executors.html) has one more detail. `newSingleThreadExecutor()` is \"guaranteed not to be reconfigurable to use additional threads\", and `newFixedThreadPool(1)` is not. If your design needs tasks that run one at a time, in order, use `newSingleThreadExecutor()`.\n\nVirtual threads change the first cost of this lesson. [JEP 444](https://openjdk.org/jeps/444) says that virtual threads are cheap and that a program does not pool them. The second cost stays: you still set a limit for the work that runs at the same time. The track on virtual threads covers the two costs."
  },
  "sources": [
   {"title": "ExecutorService (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ExecutorService.html"},
   {"title": "Executors (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/Executors.html"},
-  {"title": "Executors (The Java Tutorials)", "url": "https://docs.oracle.com/javase/tutorial/essential/concurrency/executors.html"},
+  {"title": "ThreadPoolExecutor.java (OpenJDK source)", "url": "https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/concurrent/ThreadPoolExecutor.java"},
+  {"title": "JEP 444: Virtual Threads", "url": "https://openjdk.org/jeps/444"},
   {"title": "Java Concurrency in Practice, Goetz et al., chapters 6 and 7", "url": "https://jcip.net/"}
  ]
 }

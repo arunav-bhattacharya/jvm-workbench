@@ -1,421 +1,450 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
+"""Lesson exec-03, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/exec03.py
+
+Each number in this lesson comes from a run on the test Mac (Apple M2 Max, 12 cores, macOS 27.0.1,
+OpenJDK 25.0.5), or from a source that the lesson links. The runs are listed in brief/retrofit/exec-03.md.
+"""
+import json, pathlib, re, sys, textwrap
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, figure
+
 lab = "labs/executors/src"
 P = "java/workbench/executors/l03"
+K = "kotlin/workbench/executors/l03"
 read = lambda p: (ROOT / p).read_text()
-KP = "kotlin/workbench/executors/l03"
-def demo(name):
+demo = lambda name: f"./gradlew :executors:demo -Pmain=workbench.executors.l03.{name}"
+def kt(name):
+    """The Kotlin twin of a Java demo: Foo.kt with a top-level main, class FooKt."""
+    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{K}/{name}.kt"),
+            "run": demo(f"{name}Kt"), "file": f"{lab}/demo/{K}/{name}.kt"}
+def jv(name):
     return {"lang": "java", "title": f"{name}.java", "src": read(f"{lab}/demo/{P}/{name}.java"),
-            "run": f"./gradlew :executors:demo -Pmain=workbench.executors.l03.{name}",
-            "file": f"{lab}/demo/{P}/{name}.java",
-            "alt": {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{KP}/{name}.kt"),
-                    "run": f"./gradlew :executors:demo -Pmain=workbench.executors.l03.{name}Kt",
-                    "file": f"{lab}/demo/{KP}/{name}.kt"}}
+            "run": demo(name), "file": f"{lab}/demo/{P}/{name}.java", "alt": kt(name)}
+def pair(java, kotlin):
+    """A Java fence and its Kotlin twin, side by side, as the validator expects."""
+    return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+def body(text, **pairs):
+    """Put each code pair in its place: the text has a line @NAME@ for the pair NAME."""
+    for k, v in pairs.items():
+        assert f"@{k}@" in text, k
+        text = text.replace(f"@{k}@", v)
+    assert not re.search(r"@[A-Z]+@", text), "a pair has no place"
+    return text
+def cut(path, first, n):
+    """n lines of a lab file, from the line that contains `first`, with the indent removed."""
+    lines = read(path).splitlines()
+    i = next(k for k, l in enumerate(lines) if first in l)
+    return textwrap.dedent("\n".join(lines[i:i + n]))
 
-SVG = (
-    '<svg viewBox="0 0 640 220" role="img" aria-label="Little\'s law: 400 requests per second arrive, each stays 250 ms, so 100 are inside on average">'
-    '<text class="t t-code" x="105" y="92" text-anchor="middle">λ = 400 / s</text>'
-    '<line class="ln-a" x1="30" y1="108" x2="196" y2="108" marker-end="url(#arr)"/>'
-    '<text class="t-s t-m" x="105" y="130" text-anchor="middle">arrivals</text>'
-    '<rect class="box-a" x="200" y="45" width="240" height="120" rx="8"/>'
-    '<text class="t" x="320" y="80" text-anchor="middle">in the system</text>'
-    '<text class="t t-code" x="320" y="110" text-anchor="middle">L = λ × W</text>'
-    '<text class="t-s t-code" x="320" y="138" text-anchor="middle">= 400 × 0.25 s = 100</text>'
-    '<line class="ln-a" x1="440" y1="108" x2="606" y2="108" marker-end="url(#arr)"/>'
-    '<text class="t t-code" x="525" y="92" text-anchor="middle">400 / s</text>'
-    '<text class="t-s t-m" x="525" y="130" text-anchor="middle">completions</text>'
-    '<line class="ln-d" x1="200" y1="185" x2="440" y2="185"/>'
-    '<text class="t-s t-m" x="320" y="205" text-anchor="middle">W = 250 ms from arrival to completion</text>'
-    '</svg>'
-)
+WALL_J = cut(f"{lab}/demo/{P}/BulkheadDemo.java", "!bank.tryAcquire()", 10)
+WALL_K = cut(f"{lab}/demo/{K}/BulkheadDemo.kt", "!bank.tryAcquire()", 10)
+assert WALL_J.rstrip().endswith("}") and "bank.release()" in WALL_J
+assert WALL_K.rstrip().endswith("}") and "bank?.release()" in WALL_K
 
-# ---------------------------------------------------------------- opening
-OPENING = """Picture two kitchens, each with four chopping boards. In the first, the work is all chopping, all day. In the second, every dish goes into an oven. A cook spends one minute getting it ready, then waits nine minutes while it bakes. How many cooks should each kitchen hire?
+# ------------------------------------------------------------------ part 1
+S0 = """For work that only computes, give the pool one thread for each core. More threads do not make the work faster.
 
-The first kitchen needs four. A fifth cook would only stand around holding a knife, waiting for a board. The second needs about forty, because a cook waiting for the oven doesn't need a board.
+Work of this kind is CPU-bound: it keeps a core of the processor busy from start to end, and it waits for nothing. `CpuBoundDemo` has 96 such tasks. Each task computes the SHA-256 checksum of 16 MB of data. A checksum is a short number that changes when one byte of the data changes.
 
-A thread pool faces the same question. Its cooks are threads, paths of work that run side by side. Its boards are cores, the parts of the processor that each run one thread at a time. Pool sizes often come from habit: ten because it sounds right, two hundred to be safe. Inside ThreadPoolExecutor showed how a pool uses its sizes, but not where they come from.
-
-In this lesson, we'll time a pool on pure computation and work out how many threads a waiting task needs. Then we'll count requests with a law from ticket windows, and find the limit that beats every formula. Before we start, make a guess, and keep it in mind."""
-
-# ---------------------------------------------------------------- section 0
-S0 = """Start with the first kitchen, where all the work is chopping. In a program, that's **CPU-bound** work: work that keeps a core of the CPU, the processor, busy from start to finish, with nothing to wait for.
-
-`CpuBoundDemo`, in the Try it below, has 32 such tasks. Each one computes a SHA-256 checksum of 16 MB of data. A checksum is a short fingerprint of the data that changes if any byte changes. You'd compute one to check that a big file arrived whole. It's pure arithmetic: no files, no network, no locks.
-
-The demo runs the 32 tasks on pools of 1, 2, 4, 8 and 16 threads. My guess, from Threads from zero: each doubling halves the time until the threads match the cores, and after that nothing improves. On a quiet 4-core machine, it printed:
+The demo runs the same 96 tasks on six pools. The sizes come from the number of cores: 1, 2, 4, the cores, 2 times the cores and 4 times the cores. On the test Mac, one run printed:
 
 ```text
-availableProcessors() = 4
- 1 threads:   359 ms
- 2 threads:   171 ms
- 4 threads:    92 ms
- 8 threads:    96 ms
-16 threads:    98 ms
+availableProcessors() = 12
+  1 threads:   631 ms   (checksum 1070)
+  2 threads:   316 ms   (checksum 1070)
+  4 threads:   159 ms   (checksum 1070)
+ 12 threads:    78 ms   (checksum 1070)
+ 24 threads:    68 ms   (checksum 1070)
+ 48 threads:    77 ms   (checksum 1070)
 ```
 
-(The demo also prints a checksum on each row, left out here. It was the same on every row.)
+The checksum is the same in each row, so each pool did the same work. Two threads took half the time of one thread, and four threads took a quarter. Then the gain stopped. In three runs, 12 threads took 70 to 79 ms, and 48 threads took 77 to 89 ms.
 
-Correctness first: the same checksum on every row means every pool did the same work. Then speed. The guess held. Two threads halved the time, four threads cut it to a quarter, and eight and sixteen threads were no faster than four.
+Why? A core runs one thread at a time. With 12 cores and 48 threads, a thread gets a core only when a second thread gives it up. The operating system changes between the threads, and each change costs time and does no work.
 
-A core runs one thread at a time, so a fifth thread on four cores gets CPU time only by taking it from one of the other four.
+Why are 12 threads only 8 times faster than 1 thread, and not 12 times? The test Mac has 8 fast cores and 4 slow cores that save power. Your curve depends on your cores, and on the other programs that run.
 
-The extra threads add context switches, the operating system pausing one thread to resume another. They give the CPU's caches, its small fast copies of memory, more to juggle. And they get no extra work done. That's the fifth cook, holding a knife.
+So ask the JVM for the number: `Runtime.getRuntime().availableProcessors()`. Do not take it from the data sheet of the hardware. In a Linux container, the JVM reads the CPU limit of the container, as the documentation of the `java` command says. The option `-XX:ActiveProcessorCount` sets the number by hand: with the value 2, the test Mac printed `availableProcessors() = 2`.
 
-So for CPU-bound work, size the pool to `Runtime.getRuntime().availableProcessors()`, the number of cores the JVM (the program that runs your Java code) may use.
+The book *Java Concurrency in Practice* suggests one thread more than the cores. The extra thread uses a core when one thread stops for a page fault. One more thread is fine. Fifty threads for checksums only take turns.
 
-Brian Goetz's book *Java Concurrency in Practice* suggests one more than that. The extra thread keeps the cores busy when a thread stops for a moment, for example while the operating system brings some memory in from disk. Either is fine. Fifty threads for checksums is not.
+Next action: do the box below, and find the pool size where the time stops getting smaller."""
 
-Ask the JVM, not the hardware spec. Many programs run in a **container**, a fenced-off space where the operating system limits how much CPU and memory one program may use. On Linux, the JVM reads that limit, so a container limited to 2 CPUs on a 64-core machine reports 2. That's the number you want, because it's all the CPU your program gets.
+rows0 = [("1 thread", 631, "631 ms", "sky"), ("2 threads", 316, "316 ms", "sky"), ("4 threads", 159, "159 ms", "sky"),
+         ("12 threads", 78, "78 ms", "sky"), ("24 threads", 68, "68 ms", "sky"), ("48 threads", 77, "77 ms", "sky")]
+aria0 = ("Bars: the time for 96 checksums on six pools. 1 thread: 631 milliseconds. 2 threads: 316. 4 threads: 159. 12 threads: 78. "
+         "24 threads: 68. 48 threads: 77.")
+FIG0 = figure("From 12 threads up, more threads did not make the 96 checksums faster",
+              "The time for the same 96 checksums on six pools, in milliseconds. The test Mac has 12 cores.",
+              bars(rows0, 640, aria0, accent=3), bars(rows0, 640, aria0, accent=3, wide=False),
+              "One run of `CpuBoundDemo` on the test Mac. In three runs, 12 threads took 70 to 79 ms, 24 threads 68 to 72 ms and 48 threads 77 to 89 ms.")
 
-What else the machine is doing matters too. On the same 4-core machine, while other heavy programs were running, one run printed 457, 282, 339, 434 and 339 ms. The best size was two threads, not four, because the pool only gets the CPU that nobody else is using.
+# ------------------------------------------------------------------ part 2
+S1 = """For work that waits, give each core more than one thread. A thread that waits uses no core, so a second thread can use the core in that time.
 
-**CPU-bound work wants about one thread per core. More threads only take turns.**
+Most tasks of a service are I/O-bound. They compute for a small part of their time, and they wait for the network or a disk for the rest. An example: a product page of a shop computes for 20 ms. Then it asks a slow web service for the stock level, and it waits 180 ms for the answer.
 
-Chopping is the easy kitchen. Most programs spend their days in the other one, waiting for the oven."""
-
-# ---------------------------------------------------------------- section 1
-S1 = """Now the second kitchen. Most of what programs do looks like the oven, not the chopping board: a little work, then a long wait.
-
-Take a shop's website. To build one product page, our program works for 20 ms: it reads the request, finds the product and adds the tax. Then it asks a slow web service for the stock level, how many of the product are left, and waits 180 ms for the answer.
-
-A **web service** is a program on another computer that answers questions over the network. This is the slow one from Threads from zero, which took 120 ms there. Today it's having a slow afternoon.
-
-Work like this is **I/O-bound**, after input and output: it spends most of its time waiting for something outside the processor, such as the network or a disk. A thread that waits uses no core, just as a cook waiting for the oven doesn't need a board. So while one thread waits, another can use the core.
-
-Let's work out how many threads by hand, with one core. One page needs the core for 20 ms out of every 200, so the core sits idle nine tenths of the time unless other threads fill the gaps. Ten threads, each waiting nine parts and working one, keep the core busy. With four cores, that's forty.
-
-Goetz's book turns that reasoning into a formula:
+One page needs a core for 20 ms of each 200 ms. So one thread keeps a core busy for one tenth of the time, and ten threads keep it busy all the time. The book *Java Concurrency in Practice* gives this as a formula:
 
 ```text
 threads = cores x target CPU use x (1 + wait time / compute time)
 ```
 
-The ratio of waiting to computing does the work. For our page, 180 / 20 = 9, and 1 + 9 gives 10 threads per core, as we found by hand.
+For the page, 180 / 20 = 9, and 1 + 9 gives 10 threads for each core. The target CPU use is the fraction of the time that you want the cores to be busy.
 
-The **target CPU use** is how busy you want the cores to be, as a fraction. You rarely want 100 percent, because a core with no spare time makes every burst wait in line. On an 8-core machine at 80 percent, the page needs 8 x 0.8 x 10 = 64 threads.
+`IoBoundDemo` tests the formula. Each of its tasks computes for about 20 ms and then waits 180 ms. On the test Mac, with 12 cores, one run printed:
 
-You'll also see the same idea written with the **blocking coefficient**, the fraction of a task's time spent waiting: threads = cores / (1 - blocking coefficient). Our page waits 180 ms out of 200, a coefficient of 0.9, and 1 / (1 - 0.9) = 10 again. It's the same formula, written another way.
+```text
+threads     tasks/s   cores busy   compute part
+     12          55     1.5 of 12          29 ms
+     60         267     6.0 of 12          25 ms
+    120         415     9.4 of 12          74 ms
+    240         460    10.5 of 12         275 ms
+```
 
-Here the kitchen picture breaks, and not in our favor. A real cook would chop onions while the dish bakes. A Java thread can't: it waits for its answer and does nothing else. That's why we need ten threads where one clever cook would do. Virtual threads, much lighter threads that a later track covers, make that waiting cheap.
+With one thread for each core, most cores were idle: 1.2 to 1.5 of 12 were busy in three runs. Five times the threads ended about five times the tasks. Ten threads for each core kept 9.2 to 9.4 cores busy.
 
-The formula is a starting point, and it can mislead you in three ways.
+Then the gain stops. From 120 to 240 threads, the pool ended only about 10 percent more tasks. The compute part of a task went from about 70 ms to about 270 ms, because the threads waited for a core. That is the reason for a target below 100 percent. With a target of 0.5, the formula gives 60 threads, and at 60 threads the compute part stayed at 23 to 25 ms.
 
-First, you have to measure the waiting and the computing. Put a timer around the call to the web service to get the wait. The rest of the task's time is roughly the compute. A guess like "it's mostly waiting" gives a number that looks precise and isn't.
+The formula has two limits:
 
-Second, it assumes waiting is free. Waiting for another computer to answer is. Waiting for a lock, which lets one thread at a time into a piece of code, isn't. More threads just make a longer line for the same lock.
+- It needs measured times. Put a timer around the call that waits, and a second timer around the full task.
+- It counts only the cores. It knows nothing about a database that accepts 20 connections.
 
-Third, it sizes for the CPU and knows nothing else. It can't tell that the slow web service accepts only 50 connections (open lines of communication) from you at a time. It can't tell that your database, the program that stores your data, accepts only 20. Those limits often decide the answer, and the last section of this lesson is about them.
+Next action: do the box below, and compare the row of 120 threads with the row of 240 threads."""
 
-**A task that waits nine parts and works one can share a core with nine others. Measure both parts before you trust the number.**
+rows1 = [("12 threads", 1.5, "1.5 of 12 cores", "sky"), ("60 threads", 6.0, "6.0 of 12 cores", "sky"),
+         ("120 threads", 9.4, "9.4 of 12 cores", "sky"), ("240 threads", 10.5, "10.5 of 12 cores", "sky")]
+aria1 = ("Bars: the number of cores that the tasks kept busy, of 12. 12 threads: 1.5 cores. 60 threads: 6.0 cores. 120 threads: 9.4 cores. "
+         "240 threads: 10.5 cores.")
+FIG1 = figure("One thread for each core kept 1.5 of 12 cores busy, and ten for each core kept 9.4 busy",
+              "The cores that the JVM kept busy, for tasks that compute for about 20 ms and wait 180 ms. A full bar is 12 cores.",
+              bars(rows1, 12, aria1, accent=0), bars(rows1, 12, aria1, accent=0, wide=False),
+              "One run of `IoBoundDemo` on the test Mac. Three runs gave 1.2 to 1.5, 5.6 to 6.0, 9.2 to 9.4 and 10.1 to 10.5 cores.")
 
-The formula starts from the CPU: how many threads keep the cores busy. A busy shop asks from the other side. How many requests arrive, and how many does that put inside our program at once?"""
+# ------------------------------------------------------------------ part 3 (the video is here)
+S2 = """Multiply the arrival rate by the time inside. The result is the average number of requests that are inside your program at the same time.
 
-# ---------------------------------------------------------------- section 2
-S2 = """Picture the ticket window at a cinema. On a busy evening, about 2 people join the line every minute. Each one spends about 5 minutes there, from joining the back of the line to walking away with a ticket.
+Picture the ticket window of a cinema. Two people join the line in each minute, and each person spends 5 minutes there. How many people do you see at the window? About 10: 2 arrive in a minute, and each one stays 5 minutes.
 
-Look at the window at any moment: how many people do you expect to see? About 10. Two arrive each minute and each stays five, so ten are there at once.
-
-That multiplication is **Little's law**. It holds for any stable system, one where on average as many leave as arrive: a ticket window, a supermarket, a thread pool.
+That multiplication is **Little's law**:
 
 ```text
 L = λ x W
 ```
 
-`L` is the average number of things inside. `λ` (the Greek letter lambda) is the **arrival rate**, how many arrive each second. `W` is the average time each one spends inside, from arriving to leaving. For a request, that time is its **latency**.
+- `L` is the average number of things inside.
+- `λ` (lambda) is the arrival rate: the number of things that arrive in each second.
+- `W` is the average time that one thing spends inside. For a request, this time is its latency.
 
-Now take the whole shop website, every kind of page together. At its busiest it gets 400 requests a second, and a request takes 250 ms on average from arrival to answer. So 400 x 0.25 = 100 requests are inside at once, on average.
+The law holds for each stable system: a system where, on average, as many things leave as arrive. JEP 444, the design document of virtual threads, uses the same law for server applications.
 
-If each one holds a thread for its whole stay, that's 100 busy threads. With fewer threads, the rest wait in the pool's queue, its line of waiting tasks, and that waiting counts as time inside too.
+Now the shop. At its busiest, the website gets 400 requests in a second, and a request takes 250 ms on average. So 400 x 0.25 = 100 requests are inside at the same time. If each request holds one thread from start to end, 100 threads are busy.
 
-Turn the law around, and it tells you what a pool can do. Solve for λ: a pool of 50 threads, where each request holds a thread for 250 ms, finishes at most 50 / 0.25 = 200 requests a second. If 400 arrive, the other 200 a second pile up in the queue.
+Turn the law around, and it gives the limit of a pool: λ = L / W. Take a pool of 50 threads, with requests that hold a thread for 250 ms. It ends at most 50 / 0.25 = 200 requests in a second. If 400 arrive, 200 more requests go into the queue in each second. The time in the queue is part of `W` also, so the latency grows as long as the load stays.
 
-Waiting in the queue adds to W, so the line grows without limit until memory, or the customers' patience, runs out. That's the rail with no end from the last lesson, with numbers.
+The picture of the cinema breaks at this point. People who see a long line go away. A queue with no limit sends nobody away.
 
-Here the ticket window picture breaks. People who see a long line often walk away. An unbounded queue, one with no limit, never turns anyone away, so it just grows.
+Next action: do the box below with a pencil."""
 
-Let's not take the law's word for it. `LittlesLawDemo`, in the Try it below, sends 200 requests through pools of 5, 10, 20 and 40 threads. Each request just waits 50 ms, standing in for a call to the slow web service. Little's law predicts the most each pool can finish: its threads divided by 0.05 s. Here's a run:
+def law(wide):
+    label = ("Flow from left to right. 400 requests arrive in each second. 100 requests are inside, because each one stays 250 milliseconds. "
+             "400 requests leave in each second.")
+    cards = [("400 requests", "arrive in each second", "sky"), ("100 requests inside", "each one stays 250 ms", "acc"),
+             ("400 requests", "leave in each second", "sky")]
+    if wide:
+        s = Svg(700, 76, label)
+        for i, (t, sub, hue) in enumerate(cards):
+            s.card(10 + i * 245, 10, 190, 56, t, hue, sub=sub)
+        s.line(202, 38, 253, 38, "ln", True).line(447, 38, 498, 38, "ln", True)
+        return s.svg()
+    s = Svg(340, 214, label)
+    for i, (t, sub, hue) in enumerate(cards):
+        s.card(60, 4 + i * 78, 220, 50, t, hue, sub=sub)
+    s.line(170, 56, 170, 80, "ln", True).line(170, 134, 170, 158, "ln", True)
+    return s.svg()
+
+FIG2 = figure("400 requests in a second that each stay 250 ms keep 100 requests inside",
+              "The requests that arrive, are inside and leave, for the busiest hour of the shop. 400 x 0.25 s = 100.",
+              law(True), law(False),
+              "A calculation with Little's law, and no measurement. The law needs a stable system: as many requests leave as arrive.")
+
+# ------------------------------------------------------------------ part 4
+S3 = """Measure `W`, and the law predicts what a pool can do. For work that waits, a pool ends at most its threads divided by the time that a request holds a thread.
+
+Throughput is the work that ends in each second. `LittlesLawDemo` sends 200 requests to pools of 5, 10, 20 and 40 threads. Each request calls `Thread.sleep(50)`, in place of a call to the slow web service. The demo measures two things for each pool: the requests that end in a second, and the average time that a request holds a thread. On the test Mac, one run printed:
 
 ```text
- 5 threads:   96 req/s measured,  100 predicted by threads / W
-10 threads:  181 req/s measured,  200 predicted by threads / W
-20 threads:  389 req/s measured,  400 predicted by threads / W
-40 threads:  689 req/s measured,  800 predicted by threads / W
+threads     measured   time on a thread   threads / time
+      5     87 req/s              56 ms         89 req/s
+     10    174 req/s              57 ms        176 req/s
+     20    339 req/s              57 ms        351 req/s
+     40    664 req/s              56 ms        714 req/s
 ```
 
-The first three rows land within about 10 percent of the prediction. The last falls further short, and the cause is the demo, not the law. For 40 threads, 200 requests are only five rounds, so starting the pool takes a bigger share of the run.
+Each time the threads doubled, the throughput doubled. For 5, 10 and 20 threads, the measured number was 0 to 4 percent below `threads / time` in three runs. For 40 threads, it was 4 to 7 percent below. A probable cause: 200 requests are only five rounds for 40 threads, so the start of 40 threads has more weight.
 
-When the work is mostly waiting, a pool's **throughput**, the work it finishes each second, is its thread count divided by the latency. Faster cores wouldn't help at all. More threads would, as long as threads are the scarce thing.
+Look at the third column. The code says 50 ms, and a request held its thread for 56 to 57 ms. On the test Mac, `Thread.sleep(50)` returned about 7 ms late. A prediction from the 50 ms of the code gives 100, 200, 400 and 800 requests in a second. Each of these numbers was 14 to 20 percent too high.
 
-JEP 444, the design document behind Java's virtual threads, makes this same argument, and it's why virtual threads exist. The virtual threads track picks it up.
+So measure `W` in the program that runs. Do not take it from the code or from a document.
 
-**Requests inside = arrival rate x time inside. Turned around, threads / latency is the most a pool can finish.**
+Faster cores do not help this pool, because its requests wait and do not compute. More threads help, as long as the threads are the smallest limit.
 
-"As long as threads are the scarce thing" is doing a lot of work in that sentence. A request needs more than a thread."""
+Next action: run the box below, and compare the two `req/s` columns."""
 
-# ---------------------------------------------------------------- section 3
-S3 = """Back in the second kitchen, suppose it has only two ovens. Forty cooks were right for four boards, but a dish can bake only when an oven is free. Each oven holds one dish for nine minutes, so the kitchen bakes at most two dishes every nine minutes, whatever its number of cooks. Extra cooks just stand in line for an oven.
+rows3 = [("5 threads", 87, "87 req/s", "sky"), ("10 threads", 174, "174 req/s", "sky"), ("20 threads", 339, "339 req/s", "sky"),
+         ("40 threads", 664, "664 req/s", "sky")]
+aria3 = ("Bars: the requests that ended in a second. 5 threads: 87. 10 threads: 174. 20 threads: 339. 40 threads: 664.")
+FIG3 = figure("Each time the threads doubled, the pool ended twice the requests in a second",
+              "The requests that ended in a second, for 200 requests that each held a thread for 56 to 57 ms.",
+              bars(rows3, 700, aria3, accent=3), bars(rows3, 700, aria3, accent=3, wide=False),
+              "One run of `LittlesLawDemo` on the test Mac. The threads divided by the measured time give 89, 176, 351 and 714 requests in a second.")
 
-Programs have ovens too. Say each page also reads from the shop's database, where its products are stored. A database accepts only so many **connections**, open lines to it, at once. So a program usually keeps a **connection pool**: a fixed set of open connections that threads borrow and give back.
+# ------------------------------------------------------------------ part 5
+S4 = """Find the smallest limit that each request passes, and size the pool from that limit. The threads above this limit only wait.
 
-With 20 connections, each held for 10 ms, the database path tops out at 20 / 0.01 = 2,000 reads a second, whatever your thread count. Threads beyond that line up for a connection instead of a core.
+A request needs more than a thread. Most services read from a database, and a database accepts a fixed number of connections. So a program keeps a connection pool: a fixed set of open connections that the threads borrow and give back.
 
-`LittlesLawDemo` can show it. Run it with `db`, and every request must also hold one of only 10 connections while it waits:
+`LittlesLawDemo` shows the effect. With the argument `db`, each request must also hold one of only 10 connections while it waits. The connection pool of the demo is a `Semaphore` with 10 permits. On the test Mac, one run printed:
 
 ```text
- 5 threads:   91 req/s measured,  100 predicted by threads / W
-10 threads:  195 req/s measured,  200 predicted by threads / W
-20 threads:  194 req/s measured,  400 predicted by threads / W
-40 threads:  189 req/s measured,  800 predicted by threads / W
+threads     measured   time on a thread   threads / time
+      5     88 req/s              56 ms         89 req/s
+     10    174 req/s              57 ms        177 req/s
+     20    173 req/s             112 ms        179 req/s
+     40    174 req/s             210 ms        191 req/s
 ```
 
-Up to 10 threads, nothing changed. After that, the curve goes flat at about 200 a second, which is 10 connections divided by 0.05 s. The demo's connection pool is a `Semaphore`, a counter of permits that threads take and give back. It's the car park from Synchronizers, with 10 spaces, and the extra threads wait at its barrier.
+Up to 10 threads, nothing changed. Then the throughput stayed at 171 to 175 requests in a second in three runs. That number is 10 connections divided by 0.057 s.
 
-So size from the scarcest resource backwards. That may be the database's connection pool, the number of connections the slow web service allows you, or a limit on calls per second. When the bottleneck, the narrowest point, is further along the path, adding threads makes things worse.
+Look at the third column again. With 40 threads, a request held its thread for 207 to 210 ms. About 57 ms of that was work, and the rest was the line for a connection. Little's law still holds, and it shows the cost. More threads made `W` longer, and they added no throughput.
 
-Picture a team that doubles a slow pool from 64 to 128 threads. The database still has 20 connections, so now 108 threads wait for one instead of 44, each holding a request in memory, and every request takes longer. Thread count is the easiest knob to turn, but here it's the wrong one.
+Now picture a team that doubles a slow pool from 20 to 40 threads. In the demo, that change gave 173 and then 174 requests in a second. The thread count is the easiest setting to change, and in this case it is the wrong one.
 
-Limits also need walls between them. Say the shop's product pages, card payments and order history all share one pool of 64 threads.
+So start at the far end of the path. The limit can be the connection pool of the database, the connections that a web service allows, or a limit of calls in a second. Divide that limit by the time that a request holds it. The result is the real throughput of the path.
 
-Card payments ask the bank, which usually answers in 200 ms. One evening the bank slows down to 3 seconds. Little's law fills all 64 threads with waiting payments within seconds, and order history pages, which never call the bank, start to fail because they wait too long.
+Next action: run the box below, and find the row where the throughput stops."""
 
-In the kitchen, the pizza oven has gone slow, and every cook is standing in front of it holding a pizza while nobody makes the salads.
+rows4 = [("5 threads", 88, "88 req/s", "sky"), ("10 threads", 174, "174 req/s", "sky"), ("20 threads", 173, "173 req/s", "sky"),
+         ("40 threads", 174, "174 req/s", "sky")]
+aria4 = ("Bars: the requests that ended in a second, with only 10 connections. 5 threads: 88. 10 threads: 174. 20 threads: 173. "
+         "40 threads: 174. A mark at 664 shows the result of 40 threads with no connection limit.")
+FIG4 = figure("With 10 connections, 40 threads ended no more requests than 10 threads",
+              "The requests that ended in a second when each request also held one of 10 connections. The mark is the result with no such limit.",
+              bars(rows4, 700, aria4, accent=3, ref=(664, "40 threads, no limit: 664")),
+              bars(rows4, 700, aria4, accent=3, wide=False, ref=(664, "no limit: 664")),
+              "One run of `LittlesLawDemo` with the argument `db` on the test Mac. In three runs, 10, 20 and 40 threads ended 171 to 175 requests in a second.")
 
-A **bulkhead** stops that. It's a separate limit for each slow thing your program calls, named after the walls inside a ship that keep one flooded compartment from sinking the whole ship.
+# ------------------------------------------------------------------ part 6
+S5 = body("""Give each slow service its own limit. Then one slow service cannot take all threads of a pool that other work shares.
 
-A bulkhead can be a separate pool for each one, or a `Semaphore` around the call, which is what you build in the lab. Give the bank 20 permits. When they're gone, new payments fail fast with a clear message, and the rest of the shop keeps its threads.
+A **bulkhead** is that limit. The name comes from the walls inside a ship: water in one part does not sink the ship. In code, a bulkhead is a separate pool for one service, or a `Semaphore` around the call.
 
-**The smallest limit on the path is the real ceiling. Give each slow service its own wall.**
+`BulkheadDemo` shows the problem first. One pool of 8 threads gets two kinds of requests in about one second. It gets 100 order history pages of 10 ms each, and 40 card payments. The bank is slow, and each payment waits 500 ms for it. Little's law gives 40 x 0.5 = 20 payments inside, and the pool has 8 threads. On the test Mac, one run printed:
 
-We can size a pool from measurements now. But a pool full of waiting threads raises a new question. What if we want one of them to stop waiting, because the customer has gone home, or the bank is taking far too long?"""
+```text
+no limit for the bank:  history pages under 50 ms:  18 of 100, slowest 1,297 ms | payments: 40 paid,  0 refused
+4 permits for the bank: history pages under 50 ms: 100 of 100, slowest    18 ms | payments: 12 paid, 28 refused
+```
 
-ASIDE3 = {
-    "title": "How big should a database connection pool be?",
-    "body": "If your program talks to a database from Java, its connection pool is often HikariCP, a widely used library, and its wiki has a page called About Pool Sizing. It makes this lesson's point from the database's side. A database can work on only so many queries at once, and more connections than it can serve make every query slower, not faster. The page suggests starting from a small formula, connections = (the database server's cores x 2) + the number of disks it can read from at once, and then testing under load. The answer is often small: tens of connections, not hundreds."
-}
+With no limit, the payments filled all 8 threads. The history pages never call the bank, and they waited behind the payments. Only 18 of 100 pages came in under 50 ms. The slowest page took 1,297 to 1,322 ms in three runs.
 
+The second line has a `Semaphore` with 4 permits around the call to the bank. A payment that gets no permit fails at once:
+
+@WALL@
+
+Now the payments hold at most 4 threads, and 4 threads stay free. All 100 history pages came in under 50 ms, and the slowest page took 16 to 22 ms.
+
+The bulkhead has a price: the demo refused 28 of 40 payments. Four permits let 4 / 0.5 = 8 payments through in a second, and no pool setting makes the bank faster. A fast refusal lets the shop tell the customer at once, and the other pages stay fast.
+
+Next action: run the box below, and compare the two lines.""", WALL=pair(WALL_J, WALL_K))
+
+rows5 = [("No limit for the bank", 18, "18 of 100 pages", "sky"), ("4 permits for the bank", 100, "100 of 100 pages", "sky")]
+aria5 = ("Bars: the order history pages that came in under 50 milliseconds, of 100. With no limit for the bank: 18. "
+         "With 4 permits for the bank: 100.")
+FIG5 = figure("With 4 permits for the bank, all 100 history pages came in under 50 ms",
+              "The order history pages that came in under 50 ms, of 100. The pages share a pool of 8 threads with slow payments.",
+              bars(rows5, 100, aria5, accent=1), bars(rows5, 100, aria5, accent=1, wide=False),
+              "One run of `BulkheadDemo` on the test Mac. Three runs gave the same counts. The price: the second run refused 28 of 40 payments.")
+
+# ------------------------------------------------------------------ the record
 L = {
  "id": "exec-03",
+ "format": 2,
  "title": "Sizing a pool: CPU-bound, IO-bound and Little's law",
- "minutes": 35,
- "goal": "By the end you can size a pool from measurements: one thread per core for CPU work, Goetz's formula for work that waits, Little's law for traffic, and the smallest limit further along the path as the ceiling.",
- "opening": OPENING,
+ "minutes": 65,
+ "goal": "By the end, you can size a pool from measured times, for work that computes and for work that waits. You can find the smallest limit of a path, and put a bulkhead around a slow service.",
+ "before": [
+  {"id": "exec-02", "idea": "A `ThreadPoolExecutor` starts a thread above its core size only when its queue is full, and a queue with no limit is never full."},
+  {"id": "conc-10", "idea": "A `Semaphore` holds a fixed number of permits, and `tryAcquire()` returns `false` at once when no permit is free."}
+ ],
  "warmup": {
-  "q": "A shop's website gets 400 requests a second at its busiest, and each one takes 250 ms from start to finish, mostly waiting for a slow web service. With one thread per request, about how many threads are busy at any moment?",
-  "options": [
-   "About 4, one per core",
-   "About 100",
-   "About 400, one per request each second",
-   "About 1,600"
-  ],
-  "answer": 1,
-  "why": "Little's law: requests inside = arrival rate x time inside = 400 x 0.25 s = 100. Each request stays a quarter of a second, so at any moment about a quarter of one second's arrivals are inside. The core count only matters for work that computes. The third section works through it."
+  "q": "A job computes 96 checksums, and it waits for nothing. On the test Mac, with 12 cores, a pool of 12 threads took 70 to 79 ms. How long did a pool of 48 threads take?",
+  "options": ["About 20 ms: four times the threads, a quarter of the time", "About 40 ms: half the time", "77 to 89 ms: no gain", "About 300 ms: four times as long"],
+  "answer": 2,
+  "why": "Three runs of `CpuBoundDemo` on the test Mac gave 77 to 89 ms for 48 threads. A core runs one thread at a time, so 36 of the 48 threads wait for a core. More threads help only when a thread waits for something that is not a core."
  },
  "sections": [
-  {
-   "h": "Cooks who chop all day: CPU-bound work wants one thread per core",
-   "body": S0,
-   "try": {
-    "title": "Find where the curve goes flat",
-    "minutes": 3,
-    "steps": [
-     "Check how many cores your machine has. Predict the pool size after which `CpuBoundDemo` stops getting faster.",
-     "Run it with the command below, and check that the checksum is the same on every row."
-    ],
-    "code": demo("CpuBoundDemo"),
-    "expect": "The time roughly halves from 1 to 2 threads and from 2 to the core count, then stays flat or gets a little worse. If other programs are busy on the machine, or the laptop has slower power-saving cores, the curve flattens earlier: the pool only gets the CPU nobody else is using."
-   }
-  },
-  {
-   "h": "Cooks who wait for the oven: how many threads a waiting task needs",
-   "body": S1,
-   "try": {
-    "title": "Size two pools by hand",
-    "minutes": 3,
-    "steps": [
-     "A refund service runs on 4 cores and aims for 50 percent CPU use. Each refund computes for 5 ms and waits 95 ms for the bank. Work out the pool size.",
-     "A report job on the same machine computes for 40 ms and waits 10 ms per row. Work out its pool size too. Once you've done the lab, check both with `PoolSizing.ioBound`."
-    ],
-    "expect": "Refunds: 4 x 0.5 x (1 + 95/5) = 40 threads. Reports: 4 x 0.5 x (1 + 10/40) = 2.5, rounded up to 3. The report job is mostly computing, so it gets about as many threads as the cores you're willing to give it."
-   }
-  },
-  {
-   "h": "Little's law: how many requests are inside at once",
-   "body": S2,
-   "figure": {"svg": SVG, "caption": "Little's law: if 400 requests arrive each second and each stays 250 ms, about 100 are inside at any moment."},
-   "try": {
-    "title": "Check Little's law",
-    "minutes": 3,
-    "steps": [
-     "Read `LittlesLawDemo`. Predict the throughput for 40 threads before you run it.",
-     "Run it with the command below, and compare each row with its prediction."
-    ],
-    "code": demo("LittlesLawDemo"),
-    "expect": "5, 10 and 20 threads land within about 10 percent of 100, 200 and 400 requests a second. 40 threads falls further short of 800 (about 630 to 690 in runs here), because 200 requests are only five rounds for 40 threads, so starting the pool is a large part of the run."
-   }
-  },
-  {
-   "h": "The smallest limit wins: connection pools and bulkheads",
-   "body": S3,
-   "aside": ASIDE3,
-   "try": {
-    "title": "Hit the connection ceiling",
-    "minutes": 2,
-    "steps": [
-     "Predict the four rows of `LittlesLawDemo` when every request also needs one of 10 connections.",
-     "Run the demo again with `-Pargs=db`."
-    ],
-    "expect": "5 threads still give about 100 requests a second, and 10 threads about 200. 20 and 40 threads also stay near 200: ten connections at 50 ms each allow 10 / 0.05 = 200 a second, and the extra threads just wait in `connections.acquire()`."
-   },
-   "refs": [
-    {"title": "About Pool Sizing (HikariCP wiki)", "url": "https://github.com/brettwooldridge/HikariCP/wiki/About-Pool-Sizing", "kind": "read"}
-   ]
-  }
+  {"h": "Work that computes: one thread for each core", "body": S0, "figure": FIG0,
+   "refs": [{"title": "The java command (JDK 25): -XX:ActiveProcessorCount and container support", "url": "https://docs.oracle.com/en/java/javase/25/docs/specs/man/java.html", "kind": "docs"}],
+   "try": {"title": "Find where the curve goes flat", "minutes": 3,
+    "steps": ["Write the number of cores of your machine, and the pool size after which you expect no gain.",
+              "Run the command of the box from the `labs` folder.",
+              "Check that the checksum is the same in each row."],
+    "code": jv("CpuBoundDemo"),
+    "expect": "The time is about half from 1 to 2 threads, and again from 2 to 4 threads. From the number of cores up, the time stays near one value, or it gets a little longer. On the test Mac, with 12 cores, 12 threads took 70 to 79 ms and 48 threads took 77 to 89 ms. Your times will be different, and they change with the load of the machine."}},
+  {"h": "Work that waits: about ten threads can share one core", "body": S1, "figure": FIG1,
+   "try": {"title": "See the cores fill up", "minutes": 4,
+    "steps": ["Write the pool size that the formula gives for your machine at a target CPU use of 1.0.",
+              "Run the command of the box from the `labs` folder. On the test Mac, it took 14 seconds.",
+              "Find the first row where the compute part is much longer than 20 ms."],
+    "code": jv("IoBoundDemo"),
+    "expect": "The column `tasks/s` grows with the threads up to about 10 threads for each core, and then it grows little. The column `cores busy` shows why: one thread for each core keeps about one tenth of the cores busy. On the test Mac, the compute part was 22 to 29 ms for 12 and 60 threads. It was 69 to 74 ms for 120 threads, and 268 to 277 ms for 240 threads. Your numbers depend on your cores."}},
+  {"h": "Little's law: count the requests inside", "body": S2, "figure": FIG2,
+   "refs": [{"title": "JEP 444: Virtual Threads (the part on Little's law)", "url": "https://openjdk.org/jeps/444", "kind": "read"}],
+   "try": {"title": "Count the requests inside", "minutes": 3,
+    "steps": ["A service gets 300 requests in a second, and each one spends 400 ms inside. Calculate the number inside.",
+              "A pool has 20 threads, and each request holds a thread for 100 ms. Calculate the most requests that it ends in a second.",
+              "Write the arrival rate and the latency of one service that you know, and multiply them."],
+    "expect": "300 x 0.4 = 120 requests inside. 20 / 0.1 = 200 requests in a second: each thread ends ten requests in a second. Your own two numbers give the threads that your service needs, if each request holds one thread from start to end."}},
+  {"h": "Check the law on a pool: threads divided by the time on a thread", "body": S3, "figure": FIG3,
+   "try": {"title": "Check Little's law", "minutes": 3,
+    "steps": ["Write the throughput that you expect for 40 threads, from the 50 ms in the code.",
+              "Run the command of the box from the `labs` folder.",
+              "Compare the column `measured` with the column `threads / time`."],
+    "code": jv("LittlesLawDemo"),
+    "expect": "The two `req/s` columns agree within some percent. On the test Mac, three runs gave 87 to 88, 174, 339 to 345 and 664 to 676 requests in a second. The column `time on a thread` showed 56 to 57 ms, and not the 50 ms of the code. If your sleep is nearer to 50 ms, your numbers are nearer to 100, 200, 400 and 800."}},
+  {"h": "The smallest limit wins", "body": S4, "figure": FIG4,
+   "refs": [{"title": "About Pool Sizing (HikariCP wiki)", "url": "https://github.com/brettwooldridge/HikariCP/wiki/About-Pool-Sizing", "kind": "read"},
+            {"title": "HikariCP README: maximumPoolSize, default 10", "url": "https://github.com/brettwooldridge/HikariCP#frequently-used", "kind": "docs"},
+            {"title": "Spring Boot application properties: server.tomcat.threads.max, default 200", "url": "https://docs.spring.io/spring-boot/appendix/application-properties/index.html", "kind": "docs"}],
+   "try": {"title": "Reach the connection limit", "minutes": 3,
+    "steps": ["Write the four throughput numbers that you expect with only 10 connections.",
+              "Add `-Pargs=db` to the command of the `LittlesLawDemo` box, and run it.",
+              "Read the column `time on a thread` for 20 and 40 threads."],
+    "code": {"lang": "bash", "title": "LittlesLawDemo with 10 connections", "src": demo("LittlesLawDemo") + " -Pargs=db\n"},
+    "expect": "Pools of 5 and 10 threads give the same numbers as before. Pools of 20 and 40 threads stay at the number of 10 threads. On the test Mac, that was 171 to 175 requests in a second. The time on a thread grows to about 110 ms and about 210 ms, because the extra threads wait in `connections.acquire()`."}},
+  {"h": "A wall for each slow service: the bulkhead", "body": S5, "figure": FIG5,
+   "try": {"title": "Move the wall", "minutes": 4,
+    "steps": ["Run the command of the box from the `labs` folder, and compare the two lines.",
+              "Change `new Semaphore(4)` to `new Semaphore(8)`, and write what you expect for the history pages.",
+              "Run the demo again. Then undo the change."],
+    "code": jv("BulkheadDemo"),
+    "expect": "With 4 permits, all 100 history pages come in under 50 ms, and the demo refuses 28 of 40 payments. With 8 permits, the second line is the same as the first line. On the test Mac, three runs gave 18 of 100 pages, 40 paid and 0 refused. A bulkhead that is as large as the pool is no wall. With 7 permits, one thread stays free: 100 of 100 pages, and 19 payments refused."}}
  ],
+ "analogy": "Two kitchens have four chopping boards each. In the first kitchen, the cooks only chop, so four cooks are enough: a fifth cook waits for a board. In the second kitchen, a cook prepares a dish for one minute, and then the dish bakes for nine minutes. A cook who waits for the oven needs no board, so ten cooks can share one board, and forty can share four. The picture breaks at the wait. A real cook prepares the next dish while the first one bakes, and a thread that waits does nothing else.",
+ "in_your_world": "Two defaults meet in many Spring Boot services. The documentation of Spring Boot gives 200 as the default of `server.tomcat.threads.max`. The README of HikariCP gives 10 as the default of `maximumPoolSize`. So 200 request threads share 10 database connections. That can be correct, because a request holds a connection for only a part of its time. Measure the time that a request waits for a connection before you change one of the two numbers.",
+ "mistake": "The usual mistake is to add threads when a pool is slow. In `LittlesLawDemo` with 10 connections, 20 threads ended 172 to 175 requests in a second, and 40 threads ended 174 to 175. The time on a thread went from about 110 ms to about 210 ms. The sign is a pool where most threads wait in the same call, for example in the method that gets a connection. Find that limit first, and change the thread count last.",
  "compare": {
-  "title": "A bulkhead in Java and with coroutines",
-  "java": {"title": "Bulkhead.java (solution, core of call)", "src": "public <T> T call(Callable<T> work) throws Exception {\n    // a waiting caller blocks its platform thread here\n    if (!permits.tryAcquire(maxWait.toNanos(), TimeUnit.NANOSECONDS)) {\n        throw new BulkheadFullException(\"bulkhead '\" + name + \"' is full\");\n    }\n    try {\n        return work.call();\n    } finally {\n        permits.release();\n    }\n}"},
-  "kotlin": {"title": "Bulkhead.kt (kotlinx.coroutines)", "src": "import kotlinx.coroutines.sync.Semaphore\nimport kotlinx.coroutines.sync.withPermit\n\nclass Bulkhead(private val name: String, maxConcurrent: Int) {\n    private val permits = Semaphore(maxConcurrent)\n\n    // fail fast, like Duration.ZERO in the Java version\n    suspend fun <T> tryCall(work: suspend () -> T): T {\n        if (!permits.tryAcquire()) throw BulkheadFullException(\"bulkhead '$name' is full\")\n        try {\n            return work()\n        } finally {\n            permits.release()\n        }\n    }\n\n    // wait for a permit: the coroutine suspends and holds no thread while it waits\n    suspend fun <T> call(work: suspend () -> T): T = permits.withPermit { work() }\n}"},
-  "note": "Both versions protect a slow service the same way: at most N calls at once. The difference is what waiting costs. The Java version blocks a platform thread, an ordinary operating-system thread, in `tryAcquire`. So a thousand waiting callers are a thousand parked threads, which is why it needs a short `maxWait`. The Kotlin version runs in coroutines, Kotlin's light tasks, and its `Semaphore` suspends: the waiting coroutine gives its thread back until a permit is free. So a thousand waiting callers are a thousand small objects. The kotlinx `Semaphore` has no timed acquire; wrap the waiting call in `withTimeout` if you need a deadline."
+  "title": "The wall of a bulkhead in Java and Kotlin",
+  "java": {"title": "BulkheadDemo.java (the payment task)", "src": WALL_J + "\n"},
+  "kotlin": {"title": "BulkheadDemo.kt (the payment task)", "src": WALL_K + "\n"},
+  "note": "The two versions ran on the test Mac, and they printed the same counts. With no limit, 18 of 100 history pages came in under 50 ms, and with 4 permits, 100 of 100. A Kotlin lambda leaves with a label: `return@execute`. The call `bank?.release()` is the Kotlin form of the `null` check. The `Bulkhead` class of the lab puts the same three steps into one method: get a permit, call, and release in `finally`."
  },
  "worked": {
-  "title": "Size the product-page pool from measurements",
+  "title": "Size the pool of the product page from measured numbers",
   "steps": [
-   {"say": "Measure first. In a test at the expected busiest hour, the product-page path of the shop's website shows these numbers. Before reading on, estimate the pool size.",
-    "code": "busiest hour             400 requests / s\nCPU per request          10 ms   (read the request, find the product, add tax)\nwait per request         140 ms  (the slow web service)\ncores                    8\nthe web service allows   50 connections from us at once", "lang": "text"},
-   {"say": "Little's law gives the number of requests the traffic puts inside: L = 400 x (0.010 + 0.140) = 400 x 0.15 = 60 requests inside at once. If each request holds a thread for its whole stay, that's 60 threads.",
-    "code": "", "lang": ""},
-   {"say": "Check the CPU. 400 requests x 10 ms = 4 CPU-seconds every second, so 4 of the 8 cores are busy: 50 percent. Goetz's formula at that CPU use agrees: 8 x 0.5 x (1 + 140/10) = 60. The machine can carry the load.",
-    "code": "", "lang": ""},
-   {"say": "Now the limit further along the path. The web service allows 50 connections, and each call holds one for 140 ms, so that path tops out at 50 / 0.14 = 357 requests a second. That's below the 400 at the busiest hour. A pool of 60 would leave 10 threads waiting for a connection.",
-    "code": "", "lang": ""},
-   {"say": "So the real answer is: put calls to the web service behind a bulkhead of 50, size the pool near 60 so that the other work keeps moving, and treat 357 a second as the page's real capacity. Getting to 400 is now a question for the web service's owners (more connections) or for a cache that remembers recent answers. It's not a pool setting.",
-    "code": "Bulkhead stock = new Bulkhead(\"stock-service\", 50, Duration.ofMillis(100));\nExecutorService pages = Executors.newFixedThreadPool(60);", "lang": "java",
-    "alt_code": "val stock = Bulkhead(\"stock-service\", 50, Duration.ofMillis(100))\nval pages = Executors.newFixedThreadPool(60)", "alt_lang": "kotlin"}
+   {"say": "A load test of the product page gives these numbers. They are an example with round numbers, and no run of this lesson. Write the pool size that you expect before you read on.",
+    "code": "busiest hour             400 requests in a second\nCPU for each request     10 ms   (read the request, find the product, add the tax)\nwait for each request    140 ms  (the slow web service)\ncores                    8\nthe web service allows   50 connections from this program", "lang": "text"},
+   {"say": "Count the requests inside with Little's law. Each request spends 10 + 140 = 150 ms inside. If each request holds a thread from start to end, the pool needs 60 threads.",
+    "code": "L = 400 x 0.150 s = 60 requests inside", "lang": "text"},
+   {"say": "Check the cores. 400 requests x 10 ms = 4 seconds of CPU in each second, so 4 of the 8 cores are busy: 50 percent. The formula for work that waits gives the same pool at that target.",
+    "code": "8 x 0.5 x (1 + 140 / 10) = 60 threads", "lang": "text"},
+   {"say": "Now the limit at the far end of the path. The web service allows 50 connections, and a call holds one for 140 ms. So the path ends at most 357 requests in a second, and 400 arrive. In a pool of 60 threads, 10 threads wait for a connection.",
+    "code": "50 / 0.140 s = 357 requests in a second   (400 arrive)", "lang": "text"},
+   {"say": "So put the calls to the web service behind a bulkhead of 50 permits, and keep 60 threads for the page. The real capacity of the page is 357 requests in a second. To get to 400, the web service must allow more connections, or the page must call it less. No pool setting does that.",
+    "code": "Bulkhead stock = new Bulkhead(\"stock-service\", 50, Duration.ofMillis(100));\nExecutorService pages = new ThreadPoolExecutor(\n        60, 60, 0, TimeUnit.SECONDS,\n        new ArrayBlockingQueue<>(60));   // a queue with a limit", "lang": "java",
+    "alt_lang": "kotlin", "alt_code": "val stock = Bulkhead(\"stock-service\", 50, Duration.ofMillis(100))\nval pages: ExecutorService = ThreadPoolExecutor(\n    60, 60, 0, TimeUnit.SECONDS,\n    ArrayBlockingQueue(60))   // a queue with a limit"}
   ]
  },
  "lab": {
-  "title": "Pool arithmetic and a bulkhead",
-  "minutes": 12,
+  "title": "The arithmetic of a pool, and a bulkhead",
+  "minutes": 15,
   "files": [f"{lab}/main/{P}/PoolSizing.java", f"{lab}/main/{P}/Bulkhead.java"],
   "run": "./gradlew :executors:test --tests 'workbench.executors.l03.*'",
   "steps": [
-   "Run the tests. All nine fail.",
-   "Write the four `PoolSizing` methods. Each is one or two lines. Convert durations with `d.toNanos() / 1e9` to get seconds as a `double`.",
-   "Write `Bulkhead.call`: `tryAcquire` with the max wait, throw `BulkheadFullException` if that fails, otherwise run the work and release the permit in a `finally`.",
-   "Run the tests until all nine pass."
+   "Run the tests. On the test Mac, all 9 tests failed before the work.",
+   "Write the four methods of `PoolSizing`. Change a `Duration` to seconds with `d.toNanos() / 1e9`.",
+   "In `Bulkhead.call`, get a permit with `tryAcquire` and the maximum wait. Throw `BulkheadFullException` if that fails.",
+   "Run the work, and release the permit in a `finally` block.",
+   "Run the tests again, and write the number of tests that pass."
   ],
   "hints": [
-   "One test expects `ioBound(3, 0.5, 10 ms, 30 ms)` to be 2. In floating point, 3 x 0.5 x (1 + 10/30) comes out as 2.0000000000000004, and `Math.ceil` turns that into 3. Subtract a tiny amount (say 1e-9) before rounding up.",
-   "`Semaphore.tryAcquire(long timeout, TimeUnit unit)` with a zero timeout returns at once. It throws `InterruptedException`, which `call` may simply let through.",
-   "Don't wrap the work's exception. The test checks that it gets the very same `IOException` back."
+   "Round up with `Math.ceil`, and use `Math.max(1, ...)` so that the result is never 0. The solution subtracts `1e-9` before it rounds up, so floating-point noise adds no thread.",
+   "`Semaphore.tryAcquire(long timeout, TimeUnit unit)` with a timeout of 0 returns at once. It throws `InterruptedException`, and `call` can let that exception through.",
+   "Do not wrap the exception of the work. One test checks that it gets the same `IOException` object back."
   ],
-  "done_when": "All nine tests in `SizingTest` pass."
+  "done_when": "All 9 tests in `SizingTest` pass."
  },
  "drill": {
-  "title": "Both laws from memory",
+  "title": "The formula and the law from memory",
   "minutes": 4,
-  "prompt": "Close this page. Write Goetz's formula and Little's law. Then answer: (a) order history pages arrive at 1,200 a second and take 40 ms; how many are inside at once? (b) the pool for those pages has 32 threads; what is its maximum throughput? (c) each page holds one of 20 database connections for 25 ms; what is the limit of the database path?",
-  "answer": {"lang": "text", "src": "threads = cores x CPU use x (1 + W/C)\nL = lambda x W\n\n(a) L = 1,200 x 0.040 = 48 inside at once\n(b) lambda = L / W = 32 / 0.040 = 800 per second  (less than 1,200: the pool is too small)\n(c) 20 / 0.025 = 800 per second  (the database caps you at the same rate)\n\nSo 48 threads would not help on their own: raise the connection limit too, or cut the 25 ms."}
+  "prompt": "Close this page. Write the formula for work that waits, and Little's law. Then answer three questions. (a) Order history pages arrive at 1,200 in a second, and each one takes 40 ms: how many are inside? (b) The pool for those pages has 32 threads: what is the most that it ends in a second? (c) Each page holds one of 20 database connections for 25 ms: what is the limit of that path?",
+  "answer": {"lang": "text", "src": "threads = cores x target CPU use x (1 + wait / compute)\nL = lambda x W\n\n(a) L = 1,200 x 0.040 s = 48 pages inside\n(b) lambda = L / W = 32 / 0.040 s = 800 in a second   (fewer than 1,200: the pool is too small)\n(c) 20 / 0.025 s = 800 in a second                    (the database path has the same limit)\n\nSo 48 threads alone do not help. The connection limit must go up also, or the 25 ms must go down."}
  },
  "recap": [
-  "CPU-bound pools want about one thread per core, from `availableProcessors()`, which respects a container's CPU limit.",
-  "Pools for work that waits use threads = cores x CPU use x (1 + W/C), with the wait W and the compute C measured, not guessed.",
-  "Little's law, L = λ x W, gives the number of requests your traffic puts inside. Turned around, threads / latency is the most a pool can finish per second.",
-  "Every request also holds other resources. The smallest limit on the path (a database's connection pool, a service's connection limit, a rate limit) is the real ceiling.",
-  "A bulkhead gives each slow service its own limit, so one slow service can't take every thread.",
-  "The limit: even a well-sized pool holds a thread for every waiting request, and nothing here can stop a task that waits too long. That's the next lesson."
+  "Work that only computes needs about one thread for each core. More threads take turns.",
+  "Work that waits can share a core: threads = cores x target CPU use x (1 + wait / compute).",
+  "Little's law: the requests inside are the arrival rate times the time inside.",
+  "A pool of work that waits ends at most its threads divided by the time on a thread.",
+  "The smallest limit of the path is the real limit. The threads above it only wait.",
+  "A bulkhead gives one slow service its own limit, so the other work keeps its threads."
  ],
- "closing": "We started with two kitchens. One chops all day and needs a cook per board, and the other waits for the oven and needs ten times as many. The checksums showed the first, the slow web service the second, and Little's law counted the requests inside. Then two ovens, or 10 connections, capped them all.\n\nNow pick a pool in your own code and write down three numbers for it. They are the tasks per second at the busiest hour, the average time per task, and the smallest limit that every task passes through.\n\nNext, we'll learn to stop a task that waits too long. When we cancel a `Future`, what actually happens to the thread inside it?",
  "quiz": [
-  {
-   "q": "A program that resizes photos is pure CPU work, and the JVM sees 8 cores. Someone raises its pool from 8 to 32 threads. What happens to throughput?",
-   "options": [
-    "It roughly quadruples",
-    "About the same, or a little worse from context switching",
-    "It doubles",
-    "It deadlocks"
-   ],
+  {"q": "A program changes the size of photos. The work only computes, and the JVM sees 8 cores. A teammate changes the pool from 8 to 32 threads. What occurs to the throughput?",
+   "options": ["It is about four times as large", "It stays about the same", "It is twice as large", "It goes to zero, because the threads deadlock"],
    "answer": 1,
-   "why": "Eight cores run eight threads at a time. The other 24 threads only take turns on the same cores, and every switch costs a little. More threads help work that waits, not pure computation."
-  },
-  {
-   "q": "A program receives 300 requests a second, and each one spends 400 ms inside it. How many requests are inside at once, on average?",
-   "options": [
-    "75",
-    "750",
-    "120",
-    "40"
-   ],
+   "why": "Eight cores run eight threads at a time, and the other 24 threads only take turns. In `CpuBoundDemo` on the test Mac, with 12 cores, 12 threads took 70 to 79 ms and 48 threads took 77 to 89 ms."},
+  {"q": "A program gets 300 requests in a second, and each request spends 400 ms inside it. How many requests are inside at the same time, on average?",
+   "options": ["75", "750", "120", "40"],
    "answer": 2,
-   "why": "L = λ x W = 300 x 0.4 = 120. Dividing 300 by 4, or multiplying by 2.5, are the tempting slips. Write the units down: requests per second times seconds gives requests."
-  },
-  {
-   "q": "A service runs on 4 cores, aims for full CPU use, and each task computes for 10 ms and then waits 90 ms. What does Goetz's formula give?",
-   "options": [
-    "40",
-    "4",
-    "36",
-    "400"
-   ],
+   "why": "L = λ x W = 300 x 0.4 = 120. Write the units: requests in a second times seconds gives requests. The answer 75 divides 300 by 4, and 750 divides it by 0.4."},
+  {"q": "A service runs on 4 cores with a target CPU use of 1.0. Each task computes for 10 ms and then waits 90 ms. Which pool size does the formula give?",
+   "options": ["40", "4", "36", "400"],
    "answer": 0,
-   "why": "4 x 1.0 x (1 + 90/10) = 4 x 10 = 40, the second kitchen from the opening. The tempting 36 comes from using wait / compute alone instead of 1 + wait / compute. The 1 counts the time each task spends on the core."
-  },
-  {
-   "q": "A shop's product pages, card payments and order history share one pool of 64 threads. Card payments wait for the bank. When the bank slows down, order history pages, which never call the bank, start timing out. What is the best fix?",
-   "options": [
-    "Double the pool to 128 threads",
-    "Switch the pool to an unbounded queue",
-    "Use CallerRunsPolicy",
-    "Put calls to the bank behind their own limit (a bulkhead), so they can't take every thread"
-   ],
+   "why": "4 x 1.0 x (1 + 90 / 10) = 4 x 10 = 40. The answer 36 uses wait / compute with no 1. The 1 counts the time that the task itself uses the core."},
+  {"q": "Product pages, card payments and order history pages share one pool of 64 threads. The bank gets slow, and the order history pages, which never call the bank, get timeouts. Which change fixes that?",
+   "options": ["Double the pool to 128 threads, so that some stay free", "Give the pool a queue with no limit", "Use `CallerRunsPolicy` for the pool", "Put a bulkhead around the calls to the bank"],
    "answer": 3,
-   "why": "Slow calls to the bank fill every shared thread, so unrelated work starves. A bulkhead caps how many threads those calls may hold. Doubling the pool only delays the problem: Little's law fills 128 threads as surely as 64 when each call takes 3 s."
-  },
-  {
-   "q": "From \"Inside ThreadPoolExecutor: core, max, queue, rejection\": a pool is `new ThreadPoolExecutor(20, 200, 60, SECONDS, new LinkedBlockingQueue<>())`. Traffic is 400 requests a second at 250 ms each. What happens?",
-   "options": [
-    "It grows to 200 threads, which is plenty",
-    "It stays at 20 threads, finishes at most 80 a second, and the queue grows without limit",
-    "It grows to exactly the 100 threads Little's law asks for",
-    "It rejects the excess requests"
-   ],
+   "why": "The slow calls fill each thread that the three kinds of work share. A bulkhead limits the threads that the bank calls can hold. In `BulkheadDemo`, 4 permits took the history pages from 18 of 100 under 50 ms to 100 of 100. A pool of twice the size only fills later."},
+  {"q": "A pool is `new ThreadPoolExecutor(20, 200, 60, SECONDS, new LinkedBlockingQueue<>())`. 400 requests arrive in a second, and each one holds a thread for 250 ms. What occurs?",
+   "options": ["It grows to 200 threads, which is enough", "It stays at 20 threads, and the queue grows", "It grows to the 100 threads that Little's law gives", "It rejects the requests that it cannot take"],
    "answer": 1,
-   "why": "With an unbounded queue the pool never grows past its core size, so 20 threads at 250 ms finish 20 / 0.25 = 80 a second. Little's law needs 100 inside. The other 320 a second pile up in the queue, which never refuses, so nothing is ever rejected either.",
-   "from": "exec-02"
-  }
+   "why": "A queue with no limit is never full, so the pool starts no thread above its core size of 20. Twenty threads end at most 20 / 0.25 = 80 requests in a second. The other 320 go into the queue in each second, and the pool rejects nothing.",
+   "from": "exec-02"}
  ],
  "flashcards": [
-  {"front": "How many threads for a pool doing pure CPU work?", "back": "About one per core: `Runtime.getRuntime().availableProcessors()` (Goetz suggests one more)."},
-  {"front": "Goetz's pool-size formula for tasks that wait?", "back": "threads = cores x target CPU use x (1 + wait time / compute time)."},
-  {"front": "State Little's law.", "back": "L = λ x W: requests inside = arrival rate x average time inside."},
-  {"front": "50 threads, each request holds a thread for 250 ms. Maximum throughput?", "back": "50 / 0.25 = 200 requests per second."},
-  {"front": "Why don't threads beyond the size of the database's connection pool make database work faster?", "back": "Each request needs a connection. The extra threads just wait in line for one."},
-  {"front": "What is a bulkhead?", "back": "A separate limit on concurrent calls for each slow service (its own pool or a Semaphore), so one slow service can't take every thread."},
-  {"front": "What does `availableProcessors()` return inside a container limited to 2 CPUs?", "back": "2. The JVM reads the container's CPU limit, not the machine's core count."}
+  {"front": "How many threads does work that only computes need?", "back": "About one for each core: `Runtime.getRuntime().availableProcessors()`. More threads only take turns."},
+  {"front": "Give the formula for the size of a pool with work that waits.", "back": "threads = cores x target CPU use x (1 + wait time / compute time). Measure the two times."},
+  {"front": "State Little's law.", "back": "L = λ x W: the average number inside is the arrival rate times the average time inside."},
+  {"front": "What is the most that a pool of work that waits can end in a second?", "back": "Its threads divided by the time that a request holds a thread. 50 threads at 250 ms: 200 in a second."},
+  {"front": "A pool has 40 threads, and each request needs one of 10 connections. What limits the throughput?", "back": "The 10 connections. In `LittlesLawDemo`, 40 threads ended the same 174 requests in a second as 10 threads."},
+  {"front": "What is a bulkhead?", "back": "A limit of its own for one slow service: a separate pool, or a `Semaphore` around the call. The other work keeps its threads."}
  ],
  "terms": [
-  {"term": "CPU-bound", "plain": "Work limited by computation. More threads than cores don't help."},
-  {"term": "I/O-bound", "plain": "Work that mostly waits on the network or a disk, so one core can serve many such tasks."},
-  {"term": "Blocking coefficient", "plain": "The fraction of a task's time spent waiting. It decides how many threads one core can keep busy."},
-  {"term": "Little's law", "plain": "Requests inside equal the arrival rate times the time each one spends inside."},
-  {"term": "Throughput", "plain": "Work finished per unit of time, such as requests per second."},
-  {"term": "Latency", "plain": "How long one request takes from arrival to completion."},
+  {"term": "CPU-bound", "plain": "Work that only computes. A core is its limit, so more threads than cores do not help."},
+  {"term": "I/O-bound", "plain": "Work that waits for the network or a disk for most of its time, so many tasks can share one core."},
+  {"term": "Target CPU use", "plain": "The fraction of the time that you want the cores to be busy, from 0 to 1."},
+  {"term": "Little's law", "plain": "The average number inside is the arrival rate times the average time inside."},
+  {"term": "Throughput", "plain": "The work that ends in a unit of time, for example requests in a second."},
+  {"term": "Latency", "plain": "The time of one request, from its arrival to its answer."},
   {"term": "Connection pool", "plain": "A fixed set of open connections to a database that threads borrow and give back."},
-  {"term": "Bulkhead", "plain": "A separate limit for each slow service, so one slow service can't use all the threads."}
+  {"term": "Bulkhead", "plain": "A limit of its own for one slow service, so that it cannot take all the threads."}
  ],
  "explain_back": {
-  "prompt": "A friend wants to set every pool to 500 threads \"to be safe\". Explain why that doesn't help, using the core count, Little's law and the database's connection pool.",
-  "answer": "Threads only help while threads are the scarce thing. For work that computes, the limit is the cores: past one thread per core, threads just take turns and add switching costs. For work that waits, Little's law tells us how many requests are inside: arrival rate times latency. At 400 a second and 250 ms, that's 100, so 500 threads would mostly sit idle, each with its own stack. And every request also needs things like a database connection. If the connection pool has 20 connections, threads beyond what 20 connections can serve just wait in line for one, holding memory and making requests slower. So I'd size from the measured traffic, check the CPU, cap it by the smallest limit along the path, and give slow services their own bulkhead."
+  "prompt": "A teammate wants to set each pool to 500 threads, to be safe. Explain why that does not help. Use the cores, Little's law and the connection pool of the database.",
+  "answer": "Threads help only while threads are the smallest limit. For work that computes, the limit is the cores: above one thread for each core, the threads take turns. For work that waits, Little's law gives the threads that the load needs: the arrival rate times the latency. At 400 requests in a second and 250 ms, that is 100 threads, so 400 of the 500 are idle. Each request also needs a database connection. With 20 connections, the threads above that limit wait in a line, and each request takes longer."
  },
  "deeper": {
-  "minutes": 8,
-  "body": "Why aim for 80 percent CPU use and not 100? Queueing theory, the mathematics of waiting lines, has a short answer. In its simplest model, one server with customers arriving at random (called M/M/1), the average time in the system is W = S / (1 - ρ). S is the service time, and ρ (the Greek letter rho) is how busy the server is, as a fraction. At 50 percent busy, a request spends 2 x S in the system. At 80 percent, 5 x S. At 90 percent, 10 x S. At 99 percent, 100 x S. Real systems are not this simple, but the shape holds: latency grows slowly at first and then very fast as you get close to full use. Spare capacity is what keeps the slowest requests reasonable during a burst.\n\nLittle's law has a subtle side that this lesson only touched. The W in L = λ x W is the measured time in the system, including time spent waiting in line. If you add threads and requests now wait for a database connection instead of for a thread, W grows and throughput doesn't. More threads raise the ceiling only while threads are what requests wait for. Once the narrowest point moves further along the path, that later limit sets λ.\n\nTwo last tools. You can tell the JVM how many cores to report with `-XX:ActiveProcessorCount=N`, which helps when a container's limit isn't what you want your pools to see. And you can measure instead of guessing: time each task's wait in the queue and its run time separately (lesson 9 of this track does this with `beforeExecute` and `afterExecute`). If the wait in the queue dominates, the pool is too small for its traffic. If the run time grew, look further along the path."
+  "minutes": 6,
+  "body": "Why a target of 80 percent CPU use, and not 100? Queueing theory has a short answer. In its simplest model, the [M/M/1 queue](https://en.wikipedia.org/wiki/M/M/1_queue), the average time in the system is W = S / (1 - ρ). `S` is the time of the work alone, and `ρ` (rho) is the fraction of the time that the server is busy. At 50 percent, a request spends 2 x S in the system. At 80 percent, it spends 5 x S, and at 90 percent, 10 x S.\n\nA real service is not this simple, and `IoBoundDemo` shows the same shape. With 5.6 to 6.0 of 12 cores busy, the compute part took 23 to 25 ms. With 10.1 to 10.5 cores busy, it took 268 to 277 ms.\n\nThe `W` of Little's law is the measured time inside, with each wait in a line. With 10 connections in `LittlesLawDemo`, the time on a thread went from 57 ms to about 110 ms and then to about 210 ms. The throughput stayed the same. More threads make the limit higher only while the requests wait for a thread.\n\nThe wiki of HikariCP, a connection pool for Java, has the page [About Pool Sizing](https://github.com/brettwooldridge/HikariCP/wiki/About-Pool-Sizing). It gives a formula as a start: connections = (cores of the database server x 2) + the number of its disks. Its advice is a small pool, with application threads that wait for a connection."
  },
  "sources": [
-  {"title": "Java Concurrency in Practice, Goetz et al., section 8.2 (sizing thread pools)", "url": "https://jcip.net/"},
+  {"title": "Java Concurrency in Practice, Goetz et al., section 8.2 (the size of a thread pool)", "url": "https://jcip.net/"},
+  {"title": "JEP 444: Virtual Threads (the part on Little's law)", "url": "https://openjdk.org/jeps/444"},
   {"title": "About Pool Sizing (HikariCP wiki)", "url": "https://github.com/brettwooldridge/HikariCP/wiki/About-Pool-Sizing"},
-  {"title": "JEP 444: Virtual Threads (section on Little's law)", "url": "https://openjdk.org/jeps/444"}
+  {"title": "The java command (JDK 25): -XX:ActiveProcessorCount and container support", "url": "https://docs.oracle.com/en/java/javase/25/docs/specs/man/java.html"},
+  {"title": "M/M/1 queue (Wikipedia)", "url": "https://en.wikipedia.org/wiki/M/M/1_queue"}
  ]
 }
 out = ROOT / "content/lessons/exec-03.json"

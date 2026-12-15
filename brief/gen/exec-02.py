@@ -1,98 +1,93 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
+"""Lesson exec-02, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/exec02.py
+
+Each number in this lesson comes from a run on the test Mac (Apple M2 Max, 12 cores, macOS 27.0.1,
+OpenJDK 25.0.5). The runs are listed in brief/retrofit/exec-02.md.
+"""
+import json, math, pathlib, sys
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, figure
+
 lab = "labs/executors/src"
 P = "java/workbench/executors/l02"
+K = "kotlin/workbench/executors/l02"
 read = lambda p: (ROOT / p).read_text()
-KP = "kotlin/workbench/executors/l02"
-def demo(name):
+demo = lambda name: f"./gradlew :executors:demo -Pmain=workbench.executors.l02.{name}"
+def kt(name):
+    """The Kotlin twin of a Java demo: Foo.kt with a top-level main, class FooKt."""
+    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{K}/{name}.kt"),
+            "run": demo(f"{name}Kt"), "file": f"{lab}/demo/{K}/{name}.kt"}
+def jv(name):
     return {"lang": "java", "title": f"{name}.java", "src": read(f"{lab}/demo/{P}/{name}.java"),
-            "run": f"./gradlew :executors:demo -Pmain=workbench.executors.l02.{name}",
-            "file": f"{lab}/demo/{P}/{name}.java",
-            "alt": {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{KP}/{name}.kt"),
-                    "run": f"./gradlew :executors:demo -Pmain=workbench.executors.l02.{name}Kt",
-                    "file": f"{lab}/demo/{KP}/{name}.kt"}}
+            "run": demo(name), "file": f"{lab}/demo/{P}/{name}.java", "alt": kt(name)}
 def pair(java, kotlin):
     """A Java fence and its Kotlin twin, side by side, as the validator expects."""
     return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+def body(text, **pairs):
+    """Put each code pair in its place: the text has a line @NAME@ for the pair NAME."""
+    for k, v in pairs.items():
+        assert f"@{k}@" in text, k
+        text = text.replace(f"@{k}@", v)
+    assert "@" not in text, "a pair has no place"
+    return text
 
-SVG = (
-    '<svg viewBox="0 0 640 330" role="img" aria-label="ThreadPoolExecutor decision flow: below core start a thread, else queue, else grow to max, else reject">'
-    '<rect class="box" x="20" y="12" width="180" height="36" rx="8"/>'
-    '<text class="t t-code" x="110" y="35" text-anchor="middle">execute(task)</text>'
-    '<rect class="box-b" x="20" y="72" width="180" height="40" rx="8"/>'
-    '<text class="t" x="110" y="97" text-anchor="middle">threads &lt; core?</text>'
-    '<rect class="box-b" x="20" y="142" width="180" height="40" rx="8"/>'
-    '<text class="t" x="110" y="167" text-anchor="middle">room in queue?</text>'
-    '<rect class="box-b" x="20" y="212" width="180" height="40" rx="8"/>'
-    '<text class="t" x="110" y="237" text-anchor="middle">threads &lt; max?</text>'
-    '<rect class="box-bad" x="20" y="282" width="180" height="36" rx="8"/>'
-    '<text class="t" x="110" y="305" text-anchor="middle">reject: handler</text>'
-    '<rect class="box-ok" x="330" y="72" width="280" height="40" rx="8"/>'
-    '<text class="t" x="470" y="97" text-anchor="middle">start a core thread</text>'
-    '<rect class="box" x="330" y="142" width="280" height="40" rx="8"/>'
-    '<text class="t" x="470" y="167" text-anchor="middle">wait in the queue</text>'
-    '<text class="t-s t-m" x="470" y="201" text-anchor="middle">only a full queue lets the pool grow</text>'
-    '<rect class="box-a" x="330" y="212" width="280" height="40" rx="8"/>'
-    '<text class="t" x="470" y="237" text-anchor="middle">start an extra thread</text>'
-    '<line class="ln" x1="110" y1="48" x2="110" y2="70" marker-end="url(#arr)"/>'
-    '<line class="ln" x1="110" y1="112" x2="110" y2="140" marker-end="url(#arr)"/>'
-    '<line class="ln" x1="110" y1="182" x2="110" y2="210" marker-end="url(#arr)"/>'
-    '<line class="ln" x1="110" y1="252" x2="110" y2="280" marker-end="url(#arr)"/>'
-    '<text class="t-s t-m" x="128" y="131" text-anchor="middle">no</text>'
-    '<text class="t-s t-m" x="128" y="201" text-anchor="middle">no</text>'
-    '<text class="t-s t-m" x="128" y="271" text-anchor="middle">no</text>'
-    '<line class="ln-a" x1="200" y1="92" x2="326" y2="92" marker-end="url(#arr)"/>'
-    '<line class="ln-a" x1="200" y1="162" x2="326" y2="162" marker-end="url(#arr)"/>'
-    '<line class="ln-a" x1="200" y1="232" x2="326" y2="232" marker-end="url(#arr)"/>'
-    '<text class="t-s t-a" x="263" y="84" text-anchor="middle">yes</text>'
-    '<text class="t-s t-a" x="263" y="154" text-anchor="middle">yes</text>'
-    '<text class="t-s t-a" x="263" y="224" text-anchor="middle">yes</text>'
-    '</svg>'
-)
+# ------------------------------------------------------------------ figure helpers
+def seven(wide, label, groups, acc):
+    """Where each task of the burst went: one group for each rule. groups: (header, task numbers, hue).
+    acc: the index of the group that the text talks about (its header card has the accent)."""
+    rows = lambda n, per: max(1, math.ceil(n / per))
+    if wide:
+        s = Svg(700, 56 + max(rows(len(g[1]), 2) for g in groups) * 40, label)
+        for i, (head, tasks, hue) in enumerate(groups):
+            x = 9 + i * 174
+            s.card(x, 8, 160, 34, head, "acc" if i == acc else "stone")
+            for j, n in enumerate(tasks):
+                s.card(x + 3 + (j % 2) * 80, 54 + (j // 2) * 40, 74, 34, f"task {n}", hue)
+            if not tasks:
+                s.card(x + 3, 54, 154, 34, "no task", "ghost", cls="cap mute")
+        return s.svg()
+    s = Svg(340, sum(42 + rows(len(g[1]), 4) * 40 for g in groups), label)
+    y = 4
+    for i, (head, tasks, hue) in enumerate(groups):
+        s.card(10, y, 320, 30, head, "acc" if i == acc else "stone")
+        for j, n in enumerate(tasks):
+            s.card(10 + (j % 4) * 82, y + 36 + (j // 4) * 40, 74, 34, f"task {n}", hue)
+        if not tasks:
+            s.card(10, y + 36, 320, 34, "no task", "ghost", cls="cap mute")
+        y += 42 + rows(len(tasks), 4) * 40
+    return s.svg()
 
-# ---------------------------------------------------------------- opening
-OPENING = """Last lesson, one line gave us a kitchen: `Executors.newFixedThreadPool(4)`. That's four threads taking tasks from one queue, like four cooks taking tickets from a rail. (A thread is one path of work running beside others in the same program.) Most Java code starts its pools this way, for good reasons. The line is short, it works, and on a quiet day it never causes trouble.
+def table(wide, label, heads, rows, xs, ws, acc, hues):
+    """A table of cards. xs, ws: the left edge and the width of each column. acc: (row, column)."""
+    s = Svg(700 if wide else 340, 30 + len(rows) * 46 - 6, label)
+    for x, w, t in zip(xs, ws, heads):
+        s.text(x + w / 2, 18, t, "cap mute" if wide else "cap sm mute")
+    for i, row in enumerate(rows):
+        for j, (x, w, t) in enumerate(zip(xs, ws, row)):
+            s.card(x, 30 + i * 46, w, 36, t, "acc" if acc == (i, j) else hues[j])
+    return s.svg()
 
-Trouble comes on a busy evening. Say orders arrive faster than four cooks can cook them. The rail grows by a few tickets every second, and nothing complains. Someone notices that the kitchen is slow and rebuilds the pool with a maximum of 64 threads, keeping the same rail. The setting is there, the code compiles, and not one extra cook turns up.
+# ------------------------------------------------------------------ part 1
+S0 = body("""`ThreadPoolExecutor` puts a new task in its queue before it starts a thread above the core size. It is the class behind `newFixedThreadPool`, and its constructor takes five settings:
 
-That surprises almost everyone. The reason is four short rules inside `ThreadPoolExecutor`, the class behind that one line. In this lesson, we'll follow seven orders through those rules and see why the maximum can be dead code. Then we'll decide what happens to an order nobody can take, and watch the extra cooks go home. Before we start, make a guess, and keep it in mind."""
+@CTOR@
 
-# ---------------------------------------------------------------- section 0
-J_CTOR = """new ThreadPoolExecutor(
-    2,                                      // corePoolSize: the permanent cooks
-    4,                                      // maximumPoolSize: permanent plus temporary
-    60, TimeUnit.SECONDS,                   // keepAliveTime: how long an idle temp stays
-    new ArrayBlockingQueue<>(2),            // the work queue: a rail with room for 2
-    new ThreadPoolExecutor.AbortPolicy());  // the door policy when everything is full"""
-K_CTOR = """ThreadPoolExecutor(
-    2,                                      // corePoolSize: the permanent cooks
-    4,                                      // maximumPoolSize: permanent plus temporary
-    60, TimeUnit.SECONDS,                   // keepAliveTime: how long an idle temp stays
-    ArrayBlockingQueue(2),                  // the work queue: a rail with room for 2
-    ThreadPoolExecutor.AbortPolicy())       // the door policy when everything is full"""
+- The core pool size is the number of threads that the pool keeps, also when they are idle.
+- The maximum pool size is the largest number of threads that the pool can have.
+- The keep-alive time is the time that an idle thread above the core size stays.
+- The work queue holds the tasks that wait. This one has room for 2 tasks.
+- The rejection handler gets each task that the pool cannot take. `AbortPolicy` is the default.
 
-S0 = """Before any code, here are one kitchen's rules in plain words. The kitchen has two permanent cooks. Its rail has room for two tickets. When the rail is full, the manager may phone for temporary cooks, up to two of them. And when every cook is busy and the rail is full, a door policy decides what happens to the next customer.
+Each call of `execute` goes through four rules, in this order:
 
-`ThreadPoolExecutor` has a setting for each part of that picture, and its main constructor takes them in this order:
+1. If the pool has fewer threads than the core size, it starts a new thread for the task.
+2. If not, the pool offers the task to the queue.
+3. If the queue is full, the pool starts a new thread, up to the maximum.
+4. If the pool is at the maximum, it gives the task to the rejection handler.
 
-""" + pair(J_CTOR, K_CTOR) + """
+Rule 1 also applies when a thread of the pool is idle.
 
-The **core pool size** is the number of threads the pool keeps, even when they're idle: the permanent cooks. The **maximum pool size** is the most threads it may ever run, permanent and temporary together. The **keep-alive time** is how long a temporary thread may sit idle before it's sent home.
-
-The **work queue** is the rail, a line where tasks join at the back and leave from the front. Here it's an `ArrayBlockingQueue` with room for two. The **rejection handler** is the door policy, and `AbortPolicy`, the default, simply refuses.
-
-Every call to `execute` walks the same four rules, in this order:
-
-1. Fewer threads than the core size? Start a new thread for this task, even if other threads are idle.
-2. Otherwise, offer the task to the queue.
-3. The queue said no? Start a new thread, if that stays within the maximum.
-4. Still no room? Hand the task to the rejection handler.
-
-Read rule 3 again, because it surprises almost everyone. The pool grows past its core size only when the queue is full. Most people expect the opposite: use more threads first, and queue when you run out.
-
-But the manager is thrifty. A ticket on the rail costs nothing, and a temporary cook costs wages, so temps are called only when the rail has no room left. In code, extra threads are a relief valve for bursts, not the pool's main capacity.
-
-Let's run it. Seven orders arrive at once, and each one takes 500 ms to cook. Write down where you think each order goes, then compare with what `PoolPuzzleDemo` printed. (It calls each order a task, a piece of work handed to the pool.)
+`PoolPuzzleDemo` sends seven tasks of 500 ms each to this pool. On the test Mac, each of three runs printed:
 
 ```text
 core=2 max=4 queue=bounded policy=abort
@@ -105,238 +100,330 @@ task 6 accepted: threads=4 queued=2
 task 7 REJECTED: threads=4 queued=2
 ```
 
-Tasks 1 and 2 started the two core threads (rule 1). Tasks 3 and 4 waited on the rail (rule 2). Tasks 5 and 6 found the rail full and got temporary threads (rule 3). Task 7 found everything full, and the door policy turned it away with a `RejectedExecutionException` (rule 4).
+Tasks 1 and 2 started the two core threads. Tasks 3 and 4 went into the queue. Only then, with a full queue, did tasks 5 and 6 get new threads. Task 7 found four threads and a full queue, and `execute` threw `RejectedExecutionException`.
 
-Now look at who finished first:
+Most people expect the opposite order: more threads first, and the queue second. The pool does it this way because a task in a queue is cheap and a thread is not. The threads above the core size are for a burst that the queue cannot hold.
+
+Next action: do the box below, and write where each of the seven tasks goes before you run the demo.""",
+ CTOR=pair('''new ThreadPoolExecutor(
+    2,                                      // corePoolSize
+    4,                                      // maximumPoolSize
+    60, TimeUnit.SECONDS,                   // keepAliveTime
+    new ArrayBlockingQueue<>(2),            // the work queue: room for 2 tasks
+    new ThreadPoolExecutor.AbortPolicy());  // the rejection handler''', '''ThreadPoolExecutor(
+    2,                                      // corePoolSize
+    4,                                      // maximumPoolSize
+    60, TimeUnit.SECONDS,                   // keepAliveTime
+    ArrayBlockingQueue(2),                  // the work queue: room for 2 tasks
+    ThreadPoolExecutor.AbortPolicy())       // the rejection handler'''))
+
+G0 = [("1. Core thread", (1, 2), "mint"), ("2. Queue", (3, 4), "lilac"), ("3. New thread", (5, 6), "mint"), ("4. Rejected", (7,), "stone")]
+aria0 = ("Seven tasks in four groups, one group for each rule. Rule 1: tasks 1 and 2 start the two core threads. Rule 2: tasks 3 and 4 "
+         "go into the queue. Rule 3: tasks 5 and 6 get new threads. Rule 4: the pool rejects task 7.")
+FIG0 = figure("The pool put tasks 3 and 4 in the queue before it started threads for tasks 5 and 6",
+              "The rule that took each of seven tasks, for a pool with core 2, maximum 4 and a queue of 2.",
+              seven(True, aria0, G0, 1), seven(False, aria0, G0, 1),
+              "The result of `PoolPuzzleDemo` on the test Mac, the same in three runs. Each task takes 500 ms, so no thread is free in the burst.")
+
+# ------------------------------------------------------------------ part 2
+S1 = """A new thread runs the task that made the pool start it. So tasks 5 and 6 run before tasks 3 and 4, which came earlier.
+
+The `done` lines of the same run show it:
 
 ```text
-    task 1 done on pool-1-thread-1
-    task 6 done on pool-1-thread-4
-    task 2 done on pool-1-thread-2
-    task 5 done on pool-1-thread-3
-    task 3 done on pool-1-thread-1
-    task 4 done on pool-1-thread-4
-all done in 1050 ms, completed tasks: 6
+     518 ms  task 1 done on pool-1-thread-1
+     526 ms  task 2 done on pool-1-thread-2
+     526 ms  task 5 done on pool-1-thread-3
+     526 ms  task 6 done on pool-1-thread-4
+    1026 ms  task 3 done on pool-1-thread-1
+    1035 ms  task 4 done on pool-1-thread-2
+all done in 1037 ms, completed tasks: 6
 ```
 
-Tasks 5 and 6 were cooked before tasks 3 and 4, although they arrived later. A new thread takes the task that made the manager call it, not the oldest ticket on the rail.
+In three runs, tasks 1, 2, 5 and 6 ended at 510 to 527 ms. Tasks 3 and 4 ended at 1,013 to 1,035 ms. Task 3 came third, and it ended fifth in each run.
 
-Here the restaurant picture breaks: a real kitchen would cook the oldest ticket first. So even a pool whose queue is first in, first out doesn't promise to run tasks in the order they arrived.
+Why? Rule 3 gives the new thread its task directly, and that task never goes through the queue. Tasks 3 and 4 wait in the queue until a thread is free. The first thread is free after 500 ms, when its first task ends. In each of the three runs, `pool-1-thread-1` then took task 3.
 
-**The pool queues first and grows second. Only a full queue brings in extra threads.**
+The queue of this pool is first in, first out. That rule is for the tasks in the queue only. The pool makes no promise that tasks run in the order of their arrival.
 
-That rule has a sharp edge. If the queue can never fill, rule 3 never runs at all."""
+What do you do when the order matters? Use a pool of one thread. The documentation of `Executors.newSingleThreadExecutor()` says that its tasks run in sequence, one at a time. With two threads or more, two tasks run at the same time, and no order holds.
 
-# ---------------------------------------------------------------- section 1
-J_FIXED = """// what Executors.newFixedThreadPool(n) builds
-new ThreadPoolExecutor(n, n, 0, TimeUnit.MILLISECONDS, new LinkedBlockingQueue<>());"""
-K_FIXED = """// what Executors.newFixedThreadPool(n) builds
-ThreadPoolExecutor(n, n, 0, TimeUnit.MILLISECONDS, LinkedBlockingQueue())"""
+The last line says `completed tasks: 6`. That count is correct: the pool never ran task 7.
 
-S1 = """`Executors.newFixedThreadPool(n)`, the line from last lesson, is a `ThreadPoolExecutor` with these settings:
+Next action: do the box below, and find the task that ends last."""
 
-""" + pair(J_FIXED, K_FIXED) + """
+def gantt(wide):
+    label = ("Timeline of four threads. Thread 1 runs task 1 until 518 milliseconds and then task 3 until 1,026. Thread 2 runs task 2 until 526 "
+             "and then task 4 until 1,035. Thread 3 runs task 5 until 526, and thread 4 runs task 6 until 526.")
+    data = [("thread-1", [(1, 0, 518, "sky"), (3, 518, 1026, "acc")]), ("thread-2", [(2, 0, 526, "sky"), (4, 526, 1035, "lilac")]),
+            ("thread-3", [(5, 0, 526, "sky")]), ("thread-4", [(6, 0, 526, "sky")])]
+    if wide:
+        s = Svg(700, 190, label)
+        x = lambda t: 110 + 570 * t / 1040
+        for i, (name, tasks) in enumerate(data):
+            y = 8 + i * 38
+            s.text(10, y + 19, name, "lbl", "start")
+            for n, a, b, hue in tasks:
+                s.card(x(a), y, x(b) - x(a) - 4, 28, f"task {n}", hue)
+        s.line(x(0), 164, x(1040), 164, "axis")
+        for t, txt in ((0, "0 ms"), (500, "500 ms"), (1000, "1,000 ms")):
+            s.line(x(t), 160, x(t), 168, "axis")
+            s.text(x(t), 184, txt, "cap sm mute")
+        return s.svg()
+    s = Svg(340, 222, label)
+    x = lambda t: 10 + 320 * t / 1040
+    for i, (name, tasks) in enumerate(data):
+        y = 2 + i * 48
+        s.text(10, y + 14, name, "lbl", "start")
+        for n, a, b, hue in tasks:
+            s.card(x(a), y + 20, x(b) - x(a) - 4, 24, f"task {n}", hue)
+    s.line(x(0), 198, x(1040), 198, "axis")
+    for t in (0, 500, 1000):
+        s.line(x(t), 194, x(t), 202, "axis")
+    s.text(10, 216, "0 ms", "cap sm mute", "start").text(x(500), 216, "500 ms", "cap sm mute").text(330, 216, "1,000 ms", "cap sm mute", "end")
+    return s.svg()
 
-The queue is a `LinkedBlockingQueue` with no capacity given, which means it has no limit: a rail with no end. So rule 2 always succeeds. Rule 3 never runs, so no extra thread is ever started, and rule 4 never runs either, so nothing is ever rejected.
+FIG1 = figure("Task 3 came third and ended fifth, because tasks 5 and 6 ran before it",
+              "The task that each thread ran, on a scale of time in milliseconds. The pool started `thread-3` and `thread-4` for tasks 5 and 6.",
+              gantt(True), gantt(False),
+              "The `done` times of one run of `PoolPuzzleDemo` on the test Mac. Tasks 3 and 4 waited in the queue for 500 ms. Your times will be different.")
 
-Let's put that queue into our seven-order kitchen and keep the maximum of four. Run the demo with `unbounded`, and the end of the output reads:
+# ------------------------------------------------------------------ part 3
+S2 = body("""Give the queue a limit. With a queue that has no limit, the pool never starts a thread above the core size, and it never rejects a task.
+
+`Executors.newFixedThreadPool(n)` makes such a pool. This is its line in the source of JDK 25:
+
+@FIXED@
+
+A `LinkedBlockingQueue` with no capacity has no limit. So rule 2 always puts the task in the queue, and rules 3 and 4 never run.
+
+Run the seven tasks with this queue and a maximum of 4. On the test Mac, each of three runs printed:
 
 ```text
 task 5 accepted: threads=2 queued=3
 task 6 accepted: threads=2 queued=4
 task 7 accepted: threads=2 queued=5
-...
-all done in 2019 ms, completed tasks: 7
 ```
 
-Every task was accepted, the pool stayed at two threads, and five tasks waited on the rail. All seven finished after about 2,000 ms: four rounds of 500 ms on two cooks. The maximum of four never came into play.
+The pool accepted all seven tasks, and it stayed at two threads. The last task ended at 2,036 to 2,047 ms: four rounds of 500 ms on two threads. The maximum of 4 did nothing.
 
-That looks safe. It isn't, because an endless rail hides overload instead of reporting it. Say orders arrive at 400 a second, and the pool can finish 300. The rail grows by 100 tasks every second.
+A larger maximum does not help. A scratch test gave 50 tasks to a pool with core 10, maximum 100 and a `LinkedBlockingQueue` with no capacity. The pool had 10 threads, and 40 tasks waited.
 
-After ten minutes, 60,000 tasks are waiting, each one holding its order in memory. A new order now waits more than three minutes before a thread even looks at it. The customer gave up long ago, so the kitchen is busy cooking dinners nobody will eat. The first alarm is usually the heap, the memory where Java keeps its objects, running out.
+Why is that a problem? The queue hides an overload. An example with round numbers: 400 tasks arrive in each second, and the pool ends 300 of them. The queue grows by 100 tasks in each second. After 10 minutes, 60,000 tasks wait, and a new task waits 200 seconds for a thread.
 
-Raising the maximum on such a pool changes nothing. `new ThreadPoolExecutor(10, 100, 60, SECONDS, new LinkedBlockingQueue<>())` runs 10 threads, forever. The `100` is dead code: it compiles, and it never does anything.
+No error tells you. The documentation of `ThreadPoolExecutor` names the risk: a queue with no limit can grow with no limit.
 
-`newCachedThreadPool()` fails the other way. It's `new ThreadPoolExecutor(0, Integer.MAX_VALUE, 60, SECONDS, new SynchronousQueue<>())`, and a `SynchronousQueue` has no room at all. A task gets in only if an idle thread is waiting to take it right then, like a plate passed straight into a free cook's hands. That's called a **direct handoff**.
+Next action: run the box below, and write the largest number of threads that you see.""",
+ FIXED=pair("return new ThreadPoolExecutor(nThreads, nThreads, 0L, TimeUnit.MILLISECONDS, new LinkedBlockingQueue<Runnable>());",
+            "ThreadPoolExecutor(nThreads, nThreads, 0L, TimeUnit.MILLISECONDS, LinkedBlockingQueue<Runnable>())"))
 
-Under a burst no thread is idle, so every task gets a new thread. Two thousand slow tasks means two thousand threads, which is the manager's hiring habit from last lesson. Run the demo with `handoff` to see it with our maximum of four. Tasks 1 to 4 each get a thread, nothing ever queues, and tasks 5, 6 and 7 are rejected.
+G2 = [("1. Core thread", (1, 2), "mint"), ("2. Queue", (3, 4, 5, 6, 7), "lilac"), ("3. New thread", (), "mint"), ("4. Rejected", (), "stone")]
+aria2 = ("Seven tasks in four groups, for a queue with no limit. Rule 1: tasks 1 and 2 start the two core threads. Rule 2: tasks 3, 4, 5, 6 "
+         "and 7 go into the queue. Rule 3 gets no task, so the pool starts no new thread. Rule 4 gets no task.")
+FIG2 = figure("With a queue that has no limit, the pool started no thread above its core size of 2",
+              "The rule that took each of seven tasks, for a pool with core 2, maximum 4 and a `LinkedBlockingQueue` with no capacity.",
+              seven(True, aria2, G2, 2), seven(False, aria2, G2, 2),
+              "The result of `PoolPuzzleDemo` with the argument `unbounded` on the test Mac, the same in three runs. The seven tasks took 2,036 to 2,047 ms.")
 
-There's one shape that pushes back: a **bounded queue with a finite maximum**. Then rule 4 can fire, and overload turns into a visible event that you choose how to handle. Lesson 3 of this track picks the sizes. This lesson picks the shape.
+# ------------------------------------------------------------------ part 4
+S3 = body("""A `SynchronousQueue` has no room for a task. With this queue, each task needs a thread at once, and the pool rejects the task if it has none.
 
-**An unbounded queue never says no, so the pool never grows and never rejects. Give the queue a limit.**
+A `SynchronousQueue` takes a task only if an idle thread waits for one. The name of this is a direct handoff. In a burst no thread is idle, so rule 2 fails for each task, and the pool goes on to rule 3.
 
-One odd case is worth knowing. With a core size of 0 and an unbounded queue, rule 1 never starts a thread and rule 3 never runs. It looks as if nothing would ever run. The pool handles this as a special case: after it queues a task, if it has no threads at all, it starts one. You get a pool with a single thread.
-
-With a limit on the queue, rule 4 can finally fire. The question is what rule 4 should do."""
-
-# ---------------------------------------------------------------- section 2
-S2 = """When rule 4 fires, the pool calls its `RejectedExecutionHandler`, the door policy. The same handler also runs for any task submitted after `shutdown()`. The JDK, Java's standard library and tools, ships four policies, and each one makes someone different pay:
-
-| Policy | What happens to the task | Who notices |
-|---|---|---|
-| `AbortPolicy` (the default) | `execute` throws `RejectedExecutionException` | the caller, at once |
-| `CallerRunsPolicy` | the thread that called `execute` runs the task itself | the caller, by being slowed down |
-| `DiscardPolicy` | dropped | nobody |
-| `DiscardOldestPolicy` | the oldest queued task is dropped, then the new one is tried again | nobody |
-
-In the kitchen, `AbortPolicy` tells the customer at the door, plainly, that the kitchen is full. `CallerRunsPolicy` sends the waiter who brought the order into the kitchen to cook it himself, and while he cooks, he takes no new orders. `DiscardPolicy` drops the ticket in the bin. `DiscardOldestPolicy` bins the oldest ticket on the rail to make room for the new one.
-
-`AbortPolicy` is the right default when a person or a program is waiting for an answer. The caller gets an exception that it can turn into a polite "try again later", and you can count the rejections.
-
-`CallerRunsPolicy` is **back-pressure** in one line: a full pool pushing back on whoever feeds it. While the submitting thread is busy running a task, it isn't submitting more, so the producer, the thread that feeds the pool, slows down to the pool's speed. Run the demo with `"bounded caller"` and watch task 7:
+Run the seven tasks with the argument `handoff`. On the test Mac, each of three runs printed:
 
 ```text
-task 6 accepted: threads=4 queued=2
-    task 1 done on pool-1-thread-1
-    task 2 done on pool-1-thread-2
-    task 5 done on pool-1-thread-3
-    task 6 done on pool-1-thread-4
-    task 7 done on main
-task 7 accepted: threads=4 queued=0
+task 3 accepted: threads=3 queued=0
+task 4 accepted: threads=4 queued=0
+task 5 REJECTED: threads=4 queued=0
+task 6 REJECTED: threads=4 queued=0
+task 7 REJECTED: threads=4 queued=0
 ```
 
-Task 7 ran on `main`, the thread that called `execute`. So the line `task 7 accepted` printed only after `task 7 done on main`, 500 ms later, and `main` handed the pool nothing new in the meantime.
+Four tasks got four threads, no task waited, and the pool rejected three tasks. The four tasks ended at 512 to 536 ms.
 
-That suits a job that reads a file and hands out the work. It's a bad idea when the submitting thread has a job of its own that can't wait, such as a thread that reads incoming requests for everyone. Making it cook stalls everyone it serves. And after `shutdown()`, `CallerRunsPolicy` drops tasks silently.
+`Executors.newCachedThreadPool()` uses this queue. This is its line in the source of JDK 25:
 
-The two discard policies lose work without a trace, and they have a nastier side with `submit`. A dropped task never runs, so its `Future`, the claim ticket that `submit` returns, never completes. A caller waiting in `get()` waits forever, like a customer still sitting at the table for a dish that went in the bin. Use them only for work that is truly optional, such as a statistic you can afford to miss.
+@CACHED@
 
-**When the pool is full, someone pays. Choose who, on purpose.**
+The maximum is `Integer.MAX_VALUE`, so this pool never rejects a task. In a burst, it starts one thread for each task, with no upper limit. That is the problem of a new thread for each task: in the lesson on why pools exist, the test Mac stopped at 8,162 threads.
 
-In real code you usually want a handler of your own. It counts the rejection for a dashboard, then fails fast with a message that says how full the pool was. The interface has one method, `rejectedExecution(Runnable task, ThreadPoolExecutor pool)`, and the lab has you write one.
+The figure compares the three queues for the same seven tasks. Only one form tells you about an overload: a queue with a limit, and a maximum that you chose. Then rule 4 can run, and you decide what it does.
 
-We know now where a task goes when it arrives. What happens to the extra cooks once the rush is over is the last piece."""
+Next action: run the box below, and count the tasks that the pool rejects.""",
+ CACHED=pair("return new ThreadPoolExecutor(0, Integer.MAX_VALUE, 60L, TimeUnit.SECONDS, new SynchronousQueue<Runnable>());",
+             "ThreadPoolExecutor(0, Integer.MAX_VALUE, 60L, TimeUnit.SECONDS, SynchronousQueue<Runnable>())"))
 
-ASIDE2 = {
-    "title": "What does a rejection look like from outside?",
-    "body": "If you write web services, programs that answer requests over the network, a rejected task usually becomes a quick reply that says \"busy, try again later\". On the web, that reply has a standard number, status 503, Service Unavailable. It's kinder than a request that waits three minutes in an endless queue and then times out, because the caller learns at once and can retry later or try another copy of the service. Count your rejections and put the count on a dashboard. A rising count is the earliest warning that you've run out of capacity."
-}
+aria3 = ("Table of three queues for the same seven tasks, with core 2 and maximum 4. ArrayBlockingQueue with 2 places: 4 threads, 2 tasks "
+         "in the queue, 1 rejected. LinkedBlockingQueue with no limit: 2 threads, 5 in the queue, 0 rejected. SynchronousQueue: 4 threads, "
+         "0 in the queue, 3 rejected.")
+FIG3 = figure("A queue with no room held no task: the pool started 4 threads and rejected 3 tasks",
+              "Seven tasks of 500 ms on a pool with core 2 and maximum 4. Each row is one kind of queue.",
+              table(True, aria3, ("The queue", "Threads", "In the queue", "Rejected"),
+                    [("ArrayBlockingQueue(2)", "4", "2", "1"), ("LinkedBlockingQueue()", "2", "5", "0"), ("SynchronousQueue()", "4", "0", "3")],
+                    (10, 264, 408, 552), (240, 130, 130, 130), (2, 2), ("stone", "sky", "sky", "sky")),
+              table(False, aria3, ("The queue", "Threads", "Queued", "Rejected"),
+                    [("limit of 2", "4", "2", "1"), ("no limit", "2", "5", "0"), ("no room", "4", "0", "3")],
+                    (10, 128, 198, 268), (110, 62, 62, 62), (2, 2), ("stone", "sky", "sky", "sky")),
+              "Three runs of `PoolPuzzleDemo` for each queue on the test Mac, with the arguments `bounded`, `unbounded` and `handoff`.")
 
-# ---------------------------------------------------------------- section 3
-S3 = """Threads above the core size are temporary. If one sits idle for longer than the keep-alive time, it exits, and the pool shrinks back toward its core size. Core threads stay, even if they're idle for a week.
+# ------------------------------------------------------------------ part 5
+S4 = """Choose the rejection handler for a reason: it decides who pays when the pool is full. The pool calls its `RejectedExecutionHandler` when rule 4 runs, and for each task that comes after `shutdown()`. The JDK has four handlers:
 
-`KeepAliveDemo` shows the whole cycle. Its pool has core 2, max 4, a rail of 2 and a keep-alive of 300 ms. It gets six orders of 200 ms each, and then prints the pool every 150 ms:
+- `AbortPolicy`, the default: `execute` throws `RejectedExecutionException`.
+- `CallerRunsPolicy`: the thread that called `execute` runs the task.
+- `DiscardPolicy`: the pool drops the task, with no error.
+- `DiscardOldestPolicy`: the pool drops the oldest task of the queue, and it tries the new task again.
+
+`PoolPuzzleDemo` takes the policy as its second argument. On the test Mac, three runs of each policy gave these results:
+
+- `abort`: `task 7 REJECTED`.
+- `caller`: `task 7 done on main` at 528 to 530 ms. The line `task 7 accepted` came after it.
+- `discard`: `task 7 accepted`, and no `done` line for task 7.
+- `oldest`: task 7 ran. Task 3, the oldest task of the queue, never ran.
+
+With `CallerRunsPolicy`, `main` ran task 7 for 500 ms, and it sent no new task in that time. The pool slows its caller down to its own speed. The name of this is back-pressure. It fits a job that reads a file and hands out the work. It does not fit a thread that must stay free, such as a thread that accepts the requests of all users.
+
+The two discard policies lose work with no sign, and `submit` makes that worse. In a scratch test with `DiscardPolicy`, `submit(task).get(2, TimeUnit.SECONDS)` threw `TimeoutException`, and `isDone()` was `false`. The pool never runs the task, so a `get()` with no timeout waits without end.
+
+One more trap: after `shutdown()`, `CallerRunsPolicy` drops the task and throws nothing. A scratch test on the test Mac showed it.
+
+In a service, write your own handler: count each rejection, and then throw. The lab has such a handler.
+
+Next action: run the box below, and find the thread that runs task 7."""
+
+aria4 = ("Table of the four policies for a full pool. AbortPolicy: task 7 is rejected, and the caller sees an exception. CallerRunsPolicy: "
+         "task 7 runs on main, and the caller sees a wait of 500 milliseconds. DiscardPolicy: task 7 never runs, and the caller sees nothing. "
+         "DiscardOldestPolicy: task 7 runs and task 3 never runs, and the caller sees nothing.")
+FIG4 = figure("With DiscardPolicy, task 7 never ran, and the caller saw nothing",
+              "What each policy did with task 7, the task that came to a full pool.",
+              table(True, aria4, ("The policy", "Task 7", "The caller sees"),
+                    [("AbortPolicy", "is rejected", "an exception"), ("CallerRunsPolicy", "runs on main", "a wait of 500 ms"),
+                     ("DiscardPolicy", "never runs", "nothing"), ("DiscardOldestPolicy", "runs; task 3 never runs", "nothing")],
+                    (10, 224, 470), (190, 220, 220), (2, 2), ("stone", "sky", "sky")),
+              table(False, aria4, ("The policy", "The result"),
+                    [("Abort", "an exception"), ("CallerRuns", "task 7 runs on main"), ("Discard", "task 7 never runs"), ("DiscardOldest", "task 3 never runs")],
+                    (10, 150), (130, 180), (2, 1), ("stone", "sky")),
+              "Three runs of `PoolPuzzleDemo` for each policy on the test Mac. The two discard policies printed no error.")
+
+# ------------------------------------------------------------------ part 6
+S5 = """A thread above the core size ends when it is idle for longer than the keep-alive time. The core threads stay.
+
+`KeepAliveDemo` has a pool with core 2, maximum 4, a queue of 2 and a keep-alive time of 300 ms. It gets six tasks of 200 ms. Then it prints the state of the pool each 150 ms. On the test Mac, one run printed these lines first:
 
 ```text
 before any task: threads=0
    0 ms: threads=4 active=4 queued=2
- 201 ms: threads=4 active=2 queued=0
- 352 ms: threads=4 active=2 queued=0
- 507 ms: threads=2 active=0 queued=0
- 658 ms: threads=2 active=0 queued=0
- ...
-largest pool size seen: 4
+ 168 ms: threads=4 active=4 queued=2
+ 329 ms: threads=4 active=2 queued=0
+ 479 ms: threads=4 active=0 queued=0
+ 639 ms: threads=2 active=0 queued=0
 ```
 
-The pool starts with no threads at all, because even core threads are created lazily, one per task, the first time tasks arrive. The burst pushes it to 4. At about 200 ms, two threads finish their orders and find the rail empty. Three hundred milliseconds later they're sent home, so by 507 ms the pool is back to two threads, its core size.
+The pool starts with no thread. It makes each thread, also a core thread, only when a task arrives. The burst takes the pool to 4 threads. All tasks ended before 479 ms. At 639 ms, the pool was back at 2 threads, and it stayed at 2 until the last line at 1,270 ms. Three runs gave the same thread counts.
 
-Two methods change that default. `allowCoreThreadTimeOut(true)` applies the keep-alive to core threads too, so an idle pool can shrink to zero. That suits a pool used for a report once a night, which then holds no threads for the rest of the day. It needs a keep-alive above zero, or the call throws an `IllegalArgumentException`. Run the demo with `core`, and the pool goes from 4 threads to 2, then to 0.
+Two methods change this:
 
-`prestartAllCoreThreads()` goes the other way. It starts all the core threads up front, the way cooks arrive before the doors open. Then the first rush after the program starts doesn't also wait for threads to be created. The Javadoc, the JDK's official documentation of its classes, also recommends it when you build a pool around a queue that already holds tasks. A pool with no threads would never look at them.
+- `allowCoreThreadTimeOut(true)` applies the keep-alive time to the core threads also. With the argument `core`, the demo printed `threads=0` at 794 to 800 ms.
+- `prestartAllCoreThreads()` starts the core threads before the first task. `AuthPoolConfig.kt` calls it, and it printed `threads before any task: 4`.
 
-You can watch the pool through its getters: `getPoolSize()` (threads alive now), `getActiveCount()` (threads running a task), `getLargestPoolSize()` (the highest it has been) and `getQueue().size()`. They're approximate while the pool is busy, which is fine for a dashboard. Lesson 9 of this track turns them into measurements.
+Four getters show the state of a pool: `getPoolSize()`, `getActiveCount()`, `getLargestPoolSize()` and `getQueue().size()`.
 
-For most pools that answer requests, I'd set the core size equal to the maximum, and rely on a bounded queue and a rejection policy. A pool that changes size under load is harder to reason about, and its extra threads arrive exactly when the machine is busiest. I'd keep core below max only when bursts are short and rare, and absorbing them beats turning work away.
+Which sizes do you choose? For a pool that answers requests, set the core size equal to the maximum. Then use a queue with a limit and a rejection handler. Such a pool has one size, and you can predict it. Keep the core size below the maximum only for bursts that are short and rare.
 
-That's the whole machine: four rules, a queue, a door policy and a clock for idle threads. Every one of those settings is a number, though, and this lesson never said how to choose one."""
+Next action: run the box below, and write the number of threads in the last line."""
 
+rows5 = [("Before the tasks", 0, "0 threads", "sky"), ("At 0 ms", 4, "4 threads", "sky"), ("At 329 ms", 4, "4 threads", "sky"),
+         ("At 479 ms", 4, "4 threads", "sky"), ("At 639 ms", 2, "2 threads", "sky"), ("At 1,270 ms", 2, "2 threads", "sky")]
+aria5 = ("Bars: the number of threads in the pool. Before the tasks: 0. At 0 milliseconds: 4. At 329 milliseconds: 4. At 479 milliseconds: 4. "
+         "At 639 milliseconds: 2. At 1,270 milliseconds: 2.")
+FIG5 = figure("The pool grew to 4 threads, and at 639 ms it was back at its core size of 2",
+              "The number of threads in the pool at six times of one run of `KeepAliveDemo`.",
+              bars(rows5, 4, aria5, accent=4), bars(rows5, 4, aria5, accent=4, wide=False),
+              "Measured on the test Mac: core 2, maximum 4, keep-alive time 300 ms, six tasks of 200 ms. Three runs gave the same thread counts.")
+
+# ------------------------------------------------------------------ the record
 L = {
  "id": "exec-02",
+ "format": 2,
  "title": "Inside ThreadPoolExecutor: core, max, queue, rejection",
- "minutes": 35,
- "goal": "By the end you can predict where every task in a burst goes (a core thread, the queue, an extra thread, or the rejection handler) and configure a ThreadPoolExecutor that pushes back instead of growing without limit.",
- "opening": OPENING,
+ "minutes": 65,
+ "goal": "By the end, you can predict where each task of a burst goes: a core thread, the queue, a new thread or the rejection handler. You can configure a `ThreadPoolExecutor` that rejects work when it is full.",
+ "before": [
+  {"id": "exec-01", "idea": "A thread pool is a small set of threads that take tasks from one queue, and `Executors.newFixedThreadPool(n)` makes one."},
+  {"id": "conc-09", "idea": "An `ArrayBlockingQueue` has a fixed capacity, and a `LinkedBlockingQueue` with no argument has no limit."}
+ ],
  "warmup": {
-  "q": "`new ThreadPoolExecutor(2, 10, 60, SECONDS, new LinkedBlockingQueue<>())` gets a burst of 50 tasks that each take 2 seconds. What is the most threads it will run at once?",
-  "options": [
-   "10, the maximum pool size",
-   "50, one per task",
-   "2, the core pool size",
-   "12, core plus max"
-  ],
+  "q": "`new ThreadPoolExecutor(2, 10, 60, SECONDS, new LinkedBlockingQueue<>())` gets a burst of 50 tasks, and each task waits. What is the largest number of threads that the pool runs?",
+  "options": ["10, the maximum pool size", "50, one for each task", "2, the core pool size", "12, the core size plus the maximum"],
   "answer": 2,
-  "why": "The pool adds threads beyond its core size only when the queue refuses a task. A `LinkedBlockingQueue` with no capacity never refuses, so the pool stays at 2 threads and 48 tasks wait in the queue. The maximum of 10 never comes into play. The second section shows it happening."
+  "why": "In a scratch test on the test Mac, this pool had 2 threads, and 48 tasks waited in the queue. The pool starts a thread above the core size only when the queue is full. A `LinkedBlockingQueue` with no capacity is never full, so the maximum of 10 does nothing."
  },
  "sections": [
-  {
-   "h": "Seven orders through four rules: where every task goes",
-   "body": S0,
-   "figure": {"svg": SVG, "caption": "Every execute() call walks these four checks in order. The pool only grows toward max after the queue refuses a task."},
-   "try": {
-    "title": "Predict a burst, then run it",
-    "minutes": 4,
-    "steps": [
-     "Without running anything, write down where tasks 1 to 7 go for `new ThreadPoolExecutor(2, 4, 60, SECONDS, new ArrayBlockingQueue<>(2))`.",
-     "Run `PoolPuzzleDemo` (the Java and Kotlin versions print the same) with the command below, and compare with your notes.",
-     "Look at the `done on` lines. Which tasks finished first, and on which threads?"
-    ],
-    "code": demo("PoolPuzzleDemo"),
-    "expect": "The same as the output in this section: two core threads, two queued, two extra threads, one rejection. Tasks 1, 2, 5 and 6 finish first, at about 500 ms, in whatever order their threads wake up. Then tasks 3 and 4 run on two of those threads and finish at about 1,000 ms. Task 7 never runs."
-   }
-  },
-  {
-   "h": "A rail with no end: how an unbounded queue makes the maximum dead code",
-   "body": S1,
-   "try": {
-    "title": "Swap the queue",
-    "minutes": 3,
-    "steps": [
-     "Predict the thread count and the total time for the same seven tasks with an unbounded queue. Then run the demo with `-Pargs=unbounded`.",
-     "Do the same with `-Pargs=handoff`, which uses a `SynchronousQueue`."
-    ],
-    "expect": "With `unbounded`, the pool never goes past 2 threads, all seven tasks are accepted, five of them queue, and the run takes about 2,000 ms (four rounds of 500 ms). With `handoff`, nothing ever queues: tasks 1 to 4 each get a thread, and tasks 5, 6 and 7 are rejected, because the maximum is 4 and a `SynchronousQueue` holds nothing."
-   },
-   "refs": [
-    {"title": "ThreadPoolExecutor (Java SE 25 API), section Queuing", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "When everything is full: four rejection policies, and who pays",
-   "body": S2,
-   "aside": ASIDE2,
-   "try": {
-    "title": "Try the other three policies",
-    "minutes": 4,
-    "steps": [
-     "Run the demo with `-Pargs=\"bounded caller\"`. Find the line for task 7. Which thread ran it, and when was its `accepted` line printed?",
-     "Run it with `-Pargs=\"bounded discard\"` and then `-Pargs=\"bounded oldest\"`. Count the `done` lines, and work out which task disappeared each time."
-    ],
-    "expect": "With `caller`, task 7 runs on `main`, so `main` is stuck for 500 ms and prints \"task 7 accepted\" only after `task 7 done on main`. The pool reports 6 completed tasks, because task 7 never ran on it. With `discard`, task 7 is \"accepted\" and simply never runs: six `done` lines, and no error. With `oldest`, task 3, the oldest task in the queue, vanishes and task 7 runs in its place. Neither discard policy says a word about it."
-   }
-  },
-  {
-   "h": "After the rush: keep-alive, core time-out and starting threads early",
-   "body": S3,
-   "try": {
-    "title": "Watch the pool shrink",
-    "minutes": 3,
-    "steps": [
-     "`KeepAliveDemo` runs a pool with core 2, max 4, a queue of 2 and a 300 ms keep-alive. It submits six 200 ms tasks, then prints the pool every 150 ms. Predict the thread count at the end, then run it.",
-     "Run it again with `-Pargs=core`, which also calls `allowCoreThreadTimeOut(true)`."
-    ],
-    "code": demo("KeepAliveDemo"),
-    "expect": "The pool starts with 0 threads, jumps to 4 during the burst, and drops back to 2 a few hundred milliseconds after the work ends. The largest pool size reported is 4. With `core`, it drops from 4 to 2 and then to 0, because the core threads now retire too."
-   }
-  }
+  {"h": "Seven tasks go through four rules", "body": S0, "figure": FIG0,
+   "refs": [{"title": "ThreadPoolExecutor (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html", "kind": "docs"}],
+   "try": {"title": "Predict a burst, then run it", "minutes": 4,
+    "steps": ["Write where each of tasks 1 to 7 goes: a core thread, the queue, a new thread or the handler.",
+              "Run the command of the box from the `labs` folder.",
+              "Compare the seven `accepted` and `REJECTED` lines with your list."],
+    "code": jv("PoolPuzzleDemo"),
+    "expect": "Tasks 1 and 2 start the core threads (`threads=1`, `threads=2`). Tasks 3 and 4 go into the queue (`queued=1`, `queued=2`). Tasks 5 and 6 get new threads (`threads=3`, `threads=4`). The pool rejects task 7. On the test Mac, three runs printed the same seven lines."}},
+  {"h": "A new thread runs its own task first", "body": S1, "figure": FIG1,
+   "try": {"title": "Give the queue one more place", "minutes": 4,
+    "steps": ["In `PoolPuzzleDemo`, change `new ArrayBlockingQueue<>(2)` to `new ArrayBlockingQueue<>(3)`.",
+              "Write which tasks get a new thread now, and which task ends last.",
+              "Run the demo, and read the times of the `done` lines. Then undo the change."],
+    "expect": "The pool rejects no task. Tasks 3, 4 and 5 go into the queue, and tasks 6 and 7 get new threads. On the test Mac, tasks 1, 2, 6 and 7 ended at 501 to 515 ms. Tasks 3, 4 and 5 ended at 1,006 to 1,025 ms. Task 4 ended last in each of three runs, and all seven tasks took 1,022 to 1,026 ms."}},
+  {"h": "A queue with no limit makes the maximum dead code", "body": S2, "figure": FIG2,
+   "try": {"title": "Change the queue", "minutes": 3,
+    "steps": ["Write the number of threads and the total time that you expect for a queue with no limit.",
+              "Add `-Pargs=unbounded` to the command of the `PoolPuzzleDemo` box, and run it.",
+              "Compare the last line with your numbers."],
+    "code": {"lang": "bash", "title": "PoolPuzzleDemo with a queue that has no limit", "src": demo("PoolPuzzleDemo") + " -Pargs=unbounded\n"},
+    "expect": "The pool stays at 2 threads and accepts all seven tasks, and five of them wait in the queue. On the test Mac, the last line was `all done in 2038 ms, completed tasks: 7`, and three runs took 2,037 to 2,049 ms. The tasks ended in the order of their arrival, two in each 500 ms."}},
+  {"h": "A queue with no room: a thread for each task, or a rejection", "body": S3, "figure": FIG3,
+   "try": {"title": "Hand each task to a thread", "minutes": 3,
+    "steps": ["Write the number of tasks that you expect the pool to reject with a `SynchronousQueue`.",
+              "Add `-Pargs=handoff` to the command of the `PoolPuzzleDemo` box, and run it.",
+              "Count the `REJECTED` lines and the `done` lines."],
+    "code": {"lang": "bash", "title": "PoolPuzzleDemo with a SynchronousQueue", "src": demo("PoolPuzzleDemo") + " -Pargs=handoff\n"},
+    "expect": "No task waits: each line shows `queued=0`. Tasks 1 to 4 get one thread each, and the pool rejects tasks 5, 6 and 7. On the test Mac, the last line was `all done in 537 ms, completed tasks: 4`, and three runs took 529 to 537 ms."}},
+  {"h": "A full pool: four policies, and who pays", "body": S4, "figure": FIG4,
+   "try": {"title": "Try the other three policies", "minutes": 4,
+    "steps": ["Run the command of the box, and find the line `task 7 done`.",
+              "Change `caller` to `discard`, and run it. Count the `done` lines.",
+              "Change `discard` to `oldest`, and run it. Write the number of the task that has no `done` line."],
+    "code": {"lang": "bash", "title": "PoolPuzzleDemo with CallerRunsPolicy", "src": demo("PoolPuzzleDemo") + " -Pargs='bounded caller'\n"},
+    "expect": "With `caller`, task 7 runs on `main`, and the line `task 7 accepted` comes only after `task 7 done on main`. The last line says `completed tasks: 6`, because the pool did not run task 7. With `discard`, the demo prints `task 7 accepted` and six `done` lines: task 7 never runs. With `oldest`, task 3 has no `done` line, and task 7 runs in its place. On the test Mac, the two discard policies printed no error."}},
+  {"h": "After the burst: idle threads above the core size end", "body": S5, "figure": FIG5,
+   "try": {"title": "See the pool get smaller", "minutes": 3,
+    "steps": ["Write the number of threads that you expect in the last line.",
+              "Run the command of the box from the `labs` folder.",
+              "Add `-Pargs=core` to the command, and run it again."],
+    "code": jv("KeepAliveDemo"),
+    "expect": "The pool starts with 0 threads, has 4 in the burst, and is back at 2 some hundred milliseconds after the work ends. On the test Mac, the first line with `threads=2` came at 639 to 649 ms. The line `largest pool size seen: 4` ends the output. With `core`, the pool goes from 4 to 2 and then to 0: the core threads end also. On the test Mac, the first line with `threads=0` came at 794 to 800 ms."}}
  ],
+ "analogy": "A kitchen has two cooks with a permanent job, and a rail with room for two orders. The manager phones for a temporary cook only when the rail is full. An order on the rail costs nothing, and a cook costs wages. When all cooks work and the rail is full, a rule at the door decides what occurs to the next customer. The picture breaks at the order of the work. A real kitchen cooks the oldest order first, and a pool gives the new thread the new task.",
+ "in_your_world": "Each server framework has a pool with these settings, frequently with other names. Look for a number of worker threads, a queue length, and a rule for a full pool. In a web service, a rejected task usually becomes a fast reply with HTTP status 503, which means \"busy, try again later\". That reply is better than a request that waits minutes in a queue and then gets a timeout. Count the rejections, and show the count on a dashboard.",
+ "mistake": "The usual mistake is a large maximum with a queue that has no limit: `new ThreadPoolExecutor(10, 100, 60, SECONDS, new LinkedBlockingQueue<>())`. The code compiles, and the pool stays at 10 threads. In a scratch test on the test Mac, 50 tasks gave 10 threads and 40 tasks in the queue. The mistake shows as a slow service with a queue that grows. Search your code for `new LinkedBlockingQueue<>()` in the constructor of a pool. Give the queue a capacity, and choose the rejection handler.",
  "compare": {
-  "title": "Configuring the same pool from Java and Kotlin",
+  "title": "The same pool in Java and Kotlin",
   "java": {"title": "AuthPool.java (solution)", "src": read(f"{lab}/solution/{P}/AuthPool.java")},
-  "kotlin": {"title": "AuthPoolConfig.kt", "src": read(f"{lab}/demo/kotlin/workbench/executors/l02/AuthPoolConfig.kt")},
-  "note": "Both build the lab's pool: 4 core threads, at most 8, a queue of 16, a 30-second keep-alive, and core threads started early. The Kotlin version also swaps the default policy for a lambda that counts each rejection and then throws. Two things differ when you build the pool from Kotlin. Kotlin doesn't allow named arguments when it calls a Java constructor, so the positional numbers need comments in both languages. And Kotlin turns a lambda into a Java interface with one method, so the `RejectedExecutionHandler` can be a trailing lambda instead of a class. The getters read as properties (`pool.queue`, `pool.poolSize`). In code that uses coroutines, Kotlin's own light tasks, you rarely build a pool at all: `Dispatchers.IO` is already a shared pool capped at 64 threads (or the number of cores, if that's larger), and `limitedParallelism(n)` gives you a smaller limit on top of it."
+  "kotlin": {"title": "AuthPoolConfig.kt", "src": read(f"{lab}/demo/{K}/AuthPoolConfig.kt")},
+  "note": "The two files make the pool of the lab: 4 core threads, a maximum of 8 and a queue of 16. The keep-alive time is 30 seconds, and the core threads start early. On the test Mac, `AuthPoolConfigKt` printed `threads before any task: 4`. The Kotlin version has a handler of its own: a lambda that counts each rejection and then throws. Kotlin has no named arguments for a Java constructor, so the comments name the numbers in the two languages. Kotlin changes a lambda into a Java interface with one method, so the `RejectedExecutionHandler` is a trailing lambda."
  },
  "worked": {
-  "title": "Trace a burst through the checkout's card pool",
+  "title": "Follow a burst through the card pool of a checkout",
   "steps": [
-   {"say": "This is the pool from the lab, `AuthPool`. A shop's checkout uses it for card authorizations: each task asks the customer's bank whether a card payment may go through, and waits about 200 ms for the answer. The pool starts its 4 core threads early, so they're already waiting for work. Then a coach party pays at the same moment, and 30 tasks arrive together. Before reading on, write down how many threads start, how many tasks queue and how many are rejected.",
+   {"say": "This is `AuthPool`, the pool of the lab. The checkout of a shop uses it to ask a bank about a card payment. Each task waits about 200 ms for the answer. The pool starts its 4 core threads early. Then 30 customers pay at the same time. Write how many threads run, how many tasks wait and how many tasks the pool rejects.",
     "code": "ThreadPoolExecutor pool = new ThreadPoolExecutor(\n        4, 8, 30, TimeUnit.SECONDS,\n        new ArrayBlockingQueue<>(16),\n        new ThreadPoolExecutor.AbortPolicy());\npool.prestartAllCoreThreads();", "lang": "java",
-    "alt_code": "val pool = ThreadPoolExecutor(\n    4, 8, 30, TimeUnit.SECONDS,\n    ArrayBlockingQueue(16),\n    ThreadPoolExecutor.AbortPolicy())\npool.prestartAllCoreThreads()", "alt_lang": "kotlin"},
-   {"say": "Apply the rules in order, and say each core thread grabs its task at once. The four core threads already exist, so tasks 1 to 4 pass through the queue straight into their hands. Tasks 5 to 20 fill the queue of 16 (rule 2). Tasks 21 to 24 find the queue full and start extra threads, up to 8 (rule 3). Tasks 25 to 30 find everything full and are rejected (rule 4).",
+    "alt_lang": "kotlin", "alt_code": "val pool = ThreadPoolExecutor(\n    4, 8, 30, TimeUnit.SECONDS,\n    ArrayBlockingQueue(16),\n    ThreadPoolExecutor.AbortPolicy())\npool.prestartAllCoreThreads()"},
+   {"say": "Use the rules in their order. The 4 core threads take 4 tasks. The queue holds 16 tasks (rule 2). With a full queue, 4 tasks start new threads, up to the maximum of 8 (rule 3). The pool rejects the last 6 tasks (rule 4). A scratch test on the test Mac gave the same numbers in three runs.",
     "code": "threads = 8, queued = 16, rejected = 6", "lang": "text"},
-   {"say": "Six `RejectedExecutionException`s reach the checkout, and six customers are asked to pay again. Decide on purpose instead. Here, a short pause at the checkout beats six failed payments, so let the thread that submits the payments run the overflow itself.",
-    "code": "ThreadPoolExecutor pool = new ThreadPoolExecutor(\n        4, 8, 30, TimeUnit.SECONDS,\n        new ArrayBlockingQueue<>(16),\n        new ThreadPoolExecutor.CallerRunsPolicy());   // the submitting thread runs the overflow", "lang": "java",
-    "alt_code": "val pool = ThreadPoolExecutor(\n    4, 8, 30, TimeUnit.SECONDS,\n    ArrayBlockingQueue(16),\n    ThreadPoolExecutor.CallerRunsPolicy())   // the submitting thread runs the overflow", "alt_lang": "kotlin"},
-   {"say": "Now tasks 25 to 30 run on the submitting thread, one after another: about 6 x 200 ms = 1.2 s during which it hands the pool nothing new. For a checkout, that's a short pause, and nobody's payment fails. If that thread also had to answer other customers within a deadline, the pause would be the wrong trade. Then you'd keep `AbortPolicy` and ask the customer to try again.",
+   {"say": "Six calls of `execute` throw `RejectedExecutionException`, and six customers must pay again. Decide for a reason. In this shop, a short wait at the checkout is better than a failed payment. So the thread that sends the payments runs a task when the pool is full.",
+    "code": "ThreadPoolExecutor pool = new ThreadPoolExecutor(\n        4, 8, 30, TimeUnit.SECONDS,\n        new ArrayBlockingQueue<>(16),\n        new ThreadPoolExecutor.CallerRunsPolicy());   // the caller runs a task when the pool is full", "lang": "java",
+    "alt_lang": "kotlin", "alt_code": "val pool = ThreadPoolExecutor(\n    4, 8, 30, TimeUnit.SECONDS,\n    ArrayBlockingQueue(16),\n    ThreadPoolExecutor.CallerRunsPolicy())   // the caller runs a task when the pool is full"},
+   {"say": "How long does the caller wait? Not for six tasks. In a scratch test on the test Mac, only 1 or 2 of the 30 tasks ran on the caller. Its loop took 209 to 414 ms. While the caller runs one task, the 8 threads end their tasks and take 8 more from the queue, so the queue has room again. The pool rejected no payment, and all 30 tasks ended after 830 to 837 ms.",
     "code": "", "lang": ""}
   ]
  },
@@ -346,122 +433,86 @@ L = {
   "files": [f"{lab}/main/{P}/PoolMath.java", f"{lab}/main/{P}/AuthPool.java", f"{lab}/main/{P}/CountingRejectionHandler.java"],
   "run": "./gradlew :executors:test --tests 'workbench.executors.l02.*'",
   "steps": [
-   "Run the tests. All twelve fail.",
-   "Write `PoolMath.predict`. Loop over the tasks and apply the four rules to three counters. The tests compare your answers with a real `ThreadPoolExecutor` on eight configurations, including a `SynchronousQueue` (capacity 0) and an unbounded queue.",
-   "Write `AuthPool.create` to the spec in its Javadoc. It's the pool a shop's checkout uses to ask the bank about card payments. Don't forget the part about starting the core threads up front.",
-   "Write `CountingRejectionHandler`: count every call, return quietly if the pool is shut down, otherwise throw `RejectedExecutionException` with the message format from the Javadoc.",
-   "Run the tests until all twelve pass."
+   "Run the tests. On the test Mac, all 12 tests failed before the work.",
+   "Write `PoolMath.predict`: go through the tasks, and apply the four rules to three counters.",
+   "Write `AuthPool.create` from the list in its Javadoc. Start the core threads before the first task.",
+   "Write `CountingRejectionHandler`. It counts each call, returns if the pool is shut down, and throws in each other case.",
+   "Run the tests again, and write the number of tests that pass."
   ],
   "hints": [
-   "`predict` needs no special case for capacity 0 or `Integer.MAX_VALUE`. The comparison `queued < queueCapacity` already handles both.",
-   "`ThreadPoolExecutor` has a constructor that takes a `RejectedExecutionHandler` as its sixth argument. `prestartAllCoreThreads()` is a method you call after construction.",
-   "Use a `LongAdder` or an `AtomicLong` for the count: several submitting threads can be rejected at the same moment."
+   "`predict` needs no special case for a capacity of 0 or of `Integer.MAX_VALUE`. The comparison `queued < queueCapacity` is correct for the two.",
+   "`ThreadPoolExecutor` has a constructor with a `RejectedExecutionHandler` as its sixth argument. `prestartAllCoreThreads()` is a method that you call on the new pool.",
+   "Use a `LongAdder` or an `AtomicLong` for the count. The pool can reject the tasks of two threads at the same time."
   ],
-  "done_when": "All twelve tests in `ThreadPoolExecutorRulesTest` pass."
+  "done_when": "All 12 tests in `ThreadPoolExecutorRulesTest` pass."
  },
  "drill": {
   "title": "Run the four rules in your head",
   "minutes": 4,
-  "prompt": "Close this page. From memory, write the four rules `ThreadPoolExecutor.execute` applies, in order. Then predict threads, queued and rejected for `new ThreadPoolExecutor(3, 6, 60, SECONDS, new ArrayBlockingQueue<>(4))` with 15 tasks that all block. Last, do the same with `new LinkedBlockingQueue<>()` as the queue.",
-  "answer": {"lang": "text", "src": "1. fewer than core threads  -> start a new thread\n2. otherwise                 -> offer to the queue\n3. queue refused             -> start a thread if below max\n4. otherwise                 -> RejectedExecutionHandler\n\nArrayBlockingQueue(4), 15 tasks:\n  tasks 1-3   core threads      threads = 3\n  tasks 4-7   queued            queued  = 4\n  tasks 8-10  extra threads     threads = 6\n  tasks 11-15 rejected          rejected = 5\n\nLinkedBlockingQueue (unbounded), 15 tasks:\n  threads = 3, queued = 12, rejected = 0   (max = 6 is never used)"}
+  "prompt": "Close this page. Write the four rules of `ThreadPoolExecutor.execute` from memory, in their order. Then predict the threads, the tasks in the queue and the rejected tasks for `new ThreadPoolExecutor(3, 6, 60, SECONDS, new ArrayBlockingQueue<>(4))` with 15 tasks that all wait. Do the same with `new LinkedBlockingQueue<>()` as the queue.",
+  "answer": {"lang": "text", "src": "1. fewer threads than core   -> start a new thread\n2. if not                    -> offer the task to the queue\n3. the queue is full         -> start a thread, up to max\n4. the pool is at max        -> RejectedExecutionHandler\n\nArrayBlockingQueue(4), 15 tasks:\n  tasks 1-3   core threads      threads = 3\n  tasks 4-7   in the queue      queued  = 4\n  tasks 8-10  new threads       threads = 6\n  tasks 11-15 rejected          rejected = 5\n\nLinkedBlockingQueue (no limit), 15 tasks:\n  threads = 3, queued = 12, rejected = 0   (max = 6 does nothing)\n\nA scratch test on the test Mac gave these numbers for the two pools."}
  },
  "recap": [
-  "`execute` applies four rules in order: below core, start a thread; otherwise queue; if the queue refuses, grow toward max; otherwise reject.",
-  "The pool grows past core only when the queue is full, so with an unbounded queue the maximum does nothing.",
-  "`newFixedThreadPool` hides overload in an unbounded queue, and `newCachedThreadPool` turns it into unlimited threads. A bounded queue with a finite maximum pushes back.",
-  "`AbortPolicy` throws, `CallerRunsPolicy` slows the submitter down, and the two discard policies lose work silently (and leave `submit` futures that never complete).",
-  "`keepAliveTime` retires idle threads above core, `allowCoreThreadTimeOut(true)` retires core threads too, and `prestartAllCoreThreads()` starts them early.",
-  "The limit: the four rules say where a task goes, but not what sizes to give the pool and its queue. Choosing them takes measurements, which is the next lesson."
+  "`execute` has four rules: a core thread, then the queue, then a new thread up to the maximum, then the rejection handler.",
+  "A new thread runs the task that made the pool start it, so the pool does not keep the order of arrival.",
+  "A queue with no limit is never full, so the pool stays at its core size and rejects nothing.",
+  "A `SynchronousQueue` holds no task: each task gets a thread, or the pool rejects it.",
+  "The rejection handler decides who pays. `AbortPolicy` and `CallerRunsPolicy` tell the caller, and the two discard policies lose work with no sign.",
+  "An idle thread above the core size ends after the keep-alive time, and the core threads stay."
  ],
- "closing": "We started with a kitchen whose maximum of 64 cooks never showed up. Seven orders through four rules showed why. The pool queues first and grows only when the rail is full, so an endless rail keeps the extra cooks at home. Then we chose who pays when everything is full, and watched the temporary cooks go home after the rush.\n\nNow search your own code for a `ThreadPoolExecutor` built with `new LinkedBlockingQueue<>()` and a maximum larger than its core size. That maximum never does anything.\n\nNext, we'll choose the numbers themselves. How many cooks does a kitchen need when they chop all day, and how many when they mostly wait for the oven?",
  "quiz": [
-  {
-   "q": "`new ThreadPoolExecutor(2, 4, 60, SECONDS, new ArrayBlockingQueue<>(10))` receives 8 tasks that each block for a minute. Where are they?",
-   "options": [
-    "4 running, 4 queued",
-    "2 running, 6 queued",
-    "4 running, 2 queued, 2 rejected",
-    "8 running"
-   ],
+  {"q": "`new ThreadPoolExecutor(2, 4, 60, SECONDS, new ArrayBlockingQueue<>(10))` gets 8 tasks, and each task waits for a minute. Where are the tasks?",
+   "options": ["4 run, and 4 are in the queue", "2 run, and 6 are in the queue", "4 run, 2 are in the queue, and 2 are rejected", "All 8 run, because 8 is not much"],
    "answer": 1,
-   "why": "Tasks 1 and 2 start core threads. The other 6 fit in a queue of 10, so the queue never refuses and the pool never grows. The tempting answer, 4 running, assumes the pool uses its maximum before it queues. It's the other way round."
-  },
-  {
-   "q": "A job reads 2 million sales from a file and submits one task per 1,000 sales. You want it to go no faster than the pool can keep up, without losing a batch of sales and without writing a retry loop. Which policy fits?",
-   "options": [
-    "`AbortPolicy`",
-    "`DiscardOldestPolicy`",
-    "`CallerRunsPolicy`",
-    "`DiscardPolicy`"
-   ],
+   "why": "Tasks 1 and 2 start the core threads. The other 6 fit in a queue of 10, so the queue is never full and the pool starts no new thread. A scratch test on the test Mac gave 2 threads and 6 tasks in the queue."},
+  {"q": "A job reads 2,000,000 sales from a file and sends one task for each 1,000 sales to a pool. The job must not go faster than the pool, and it must lose no task. You do not want a retry loop. Which policy fits?",
+   "options": ["`AbortPolicy`", "`DiscardOldestPolicy`", "`CallerRunsPolicy`", "`DiscardPolicy`"],
    "answer": 2,
-   "why": "`CallerRunsPolicy` makes the reading thread run the overflow batch itself, so it stops reading while it works. That's back-pressure, and nothing is lost. `AbortPolicy` would make you write the retry loop, and both discard policies lose batches without telling anyone."
-  },
-  {
-   "q": "A pool uses `DiscardPolicy`. A thread calls `pool.submit(task).get()` while the pool is full. What happens?",
-   "options": [
-    "`get()` throws RejectedExecutionException",
-    "`get()` returns null",
-    "`get()` throws CancellationException",
-    "`get()` blocks forever, because the dropped task never runs and its Future never completes"
-   ],
+   "why": "With `CallerRunsPolicy`, the thread that reads the file runs the task when the pool is full, so it reads no more in that time. That is back-pressure, and no task is lost. `AbortPolicy` needs a retry loop, and the two discard policies lose tasks with no error."},
+  {"q": "A pool uses `DiscardPolicy`. A thread calls `pool.submit(task).get()` while the pool is full. What occurs?",
+   "options": ["`get()` throws `RejectedExecutionException`", "`get()` returns `null`", "`get()` throws `CancellationException`", "`get()` waits without end"],
    "answer": 3,
-   "why": "`DiscardPolicy` drops the `FutureTask` without running or cancelling it. Nothing will ever complete that `Future`, so `get()` without a timeout waits forever. That's why the Javadoc suggests cancelling dropped tasks in a handler of your own."
-  },
-  {
-   "q": "A pool with core 4, max 16 and a bounded queue grew to 16 threads during a rush an hour ago. Things are quiet now. With default settings, how many threads does it have?",
-   "options": [
-    "4, because idle threads above core retired after keepAliveTime",
-    "16, because threads are never removed",
-    "0, because idle threads retire",
-    "1, the minimum"
-   ],
+   "why": "`DiscardPolicy` drops the task and does not cancel it. The task never runs, so its `Future` never has a result. In a scratch test on the test Mac, `get(2, TimeUnit.SECONDS)` threw `TimeoutException`, and `isDone()` was `false`."},
+  {"q": "A pool with core 4, maximum 16 and a queue with a limit grew to 16 threads in a burst one hour ago. No task came after that. With the default settings, how many threads does the pool have now?",
+   "options": ["4: the idle threads above the core size ended", "16: a pool never removes a thread", "0: each idle thread ends after the keep-alive time", "1: a pool keeps one thread as its minimum"],
    "answer": 0,
-   "why": "Keep-alive applies to threads above the core size, so the pool shrinks back to 4. It goes down to 0 only if you call `allowCoreThreadTimeOut(true)`."
-  },
-  {
-   "q": "From \"Why pools: Executor, ExecutorService and shutdown\": a producer thread keeps calling `execute` on a `ThreadPoolExecutor` with the default handler after another thread has called `shutdown()`. What does the producer see?",
-   "options": [
-    "The tasks run, because shutdown() lets queued work finish",
-    "A RejectedExecutionException from each execute call",
-    "Nothing: the tasks are silently dropped",
-    "An IllegalStateException"
-   ],
+   "why": "The keep-alive time applies to the threads above the core size, so the pool goes back to 4. It goes to 0 only after `allowCoreThreadTimeOut(true)`. In `KeepAliveDemo`, the pool went from 4 threads to its core size of 2."},
+  {"q": "A thread calls `execute` on a `ThreadPoolExecutor` with the default handler. A second thread called `shutdown()` on that pool before. What does the first thread see?",
+   "options": ["The task runs, because `shutdown()` lets the work end", "A `RejectedExecutionException` from `execute`", "Nothing: the pool drops the task with no error", "An `IllegalStateException` from `execute`"],
    "answer": 1,
-   "why": "After `shutdown()`, new tasks go to the rejection handler, and the default `AbortPolicy` throws `RejectedExecutionException`. Only tasks that were already queued still run. With a discard policy or `CallerRunsPolicy`, they would be dropped silently instead.",
-   "from": "exec-01"
-  }
+   "why": "After `shutdown()`, each new task goes to the rejection handler, and the default `AbortPolicy` throws `RejectedExecutionException`. Only the tasks that were in the queue before `shutdown()` still run.",
+   "from": "exec-01"}
  ],
  "flashcards": [
-  {"front": "In what order does `ThreadPoolExecutor.execute` try its options?", "back": "Start a thread if below core; otherwise queue; if the queue refuses, start a thread if below max; otherwise reject."},
-  {"front": "Why does `newFixedThreadPool(8)` never run more than 8 threads, whatever max you set?", "back": "Its `LinkedBlockingQueue` is unbounded, so the queue never refuses a task, and the pool only grows past core when the queue refuses."},
-  {"front": "What queue does `newCachedThreadPool()` use, and what is the risk?", "back": "A `SynchronousQueue` (no capacity) with max `Integer.MAX_VALUE`, so every task that finds no idle thread gets a new thread. Threads grow without limit."},
-  {"front": "What does `CallerRunsPolicy` do with an overflow task?", "back": "The thread that called `execute` runs it, which slows that producer down. After shutdown, it drops the task."},
-  {"front": "A pool with `DiscardPolicy` drops a task sent with `submit`. What happens to `future.get()`?", "back": "It blocks forever. The task never runs, so its Future never completes."},
-  {"front": "What does `keepAliveTime` apply to by default?", "back": "Only to threads above `corePoolSize`. Call `allowCoreThreadTimeOut(true)` to let core threads retire too."},
-  {"front": "Does a new extra thread pick up the oldest queued task first?", "back": "No. A thread started by rule 3 runs the task that triggered it, so later tasks can overtake queued ones."}
+  {"front": "In which order does `ThreadPoolExecutor.execute` use a core thread, a new thread and the queue?", "back": "A core thread first. Then the queue. A thread above the core size only when the queue is full. Then the rejection handler."},
+  {"front": "Why does `new ThreadPoolExecutor(10, 100, 60, SECONDS, new LinkedBlockingQueue<>())` never have more than 10 threads?", "back": "The queue has no limit, so it is never full. The pool starts a thread above the core size only when the queue is full."},
+  {"front": "What does `Executors.newCachedThreadPool()` do in a burst?", "back": "It starts one thread for each task. Its queue is a `SynchronousQueue`, which holds no task, and its maximum is `Integer.MAX_VALUE`."},
+  {"front": "Name the four rejection policies of the JDK.", "back": "`AbortPolicy` (throws, the default), `CallerRunsPolicy` (the caller runs the task), `DiscardPolicy` (drops the task), `DiscardOldestPolicy` (drops the oldest task of the queue)."},
+  {"front": "What does `CallerRunsPolicy` do to the thread that sends the tasks?", "back": "That thread runs the task, so it sends no new task in that time. This is back-pressure: the caller slows down to the speed of the pool."},
+  {"front": "Which threads end after the keep-alive time?", "back": "The idle threads above the core size. After `allowCoreThreadTimeOut(true)`, the idle core threads end also."}
  ],
  "terms": [
-  {"term": "corePoolSize", "plain": "The number of threads the pool keeps, even when idle."},
-  {"term": "maximumPoolSize", "plain": "The most threads the pool may run, reached only when the queue is full."},
-  {"term": "Work queue", "plain": "The BlockingQueue where tasks wait for a free thread."},
-  {"term": "Direct handoff", "plain": "A SynchronousQueue: no storage, so a task passes straight to an idle thread or not at all."},
-  {"term": "RejectedExecutionHandler", "plain": "The callback that decides what happens to a task the pool cannot take."},
-  {"term": "Back-pressure", "plain": "Slowing the producer down when the consumer can't keep up, instead of piling up work."},
-  {"term": "Keep-alive time", "plain": "How long an idle thread above core waits before it exits."}
+  {"term": "Core pool size", "plain": "The number of threads that a pool keeps, also when they are idle."},
+  {"term": "Maximum pool size", "plain": "The largest number of threads that a pool can have."},
+  {"term": "Work queue", "plain": "The queue that holds the tasks that wait for a thread."},
+  {"term": "Keep-alive time", "plain": "The time that an idle thread above the core size stays before it ends."},
+  {"term": "Rejection handler", "plain": "The object that gets a task when the pool cannot take it."},
+  {"term": "Direct handoff", "plain": "A queue with no room gives each task directly to a thread that waits."},
+  {"term": "Back-pressure", "plain": "A full receiver slows its sender down, so the work does not pile up."}
  ],
  "explain_back": {
-  "prompt": "A teammate set `maximumPoolSize` to 64 on a pool built with `new LinkedBlockingQueue<>()`, and says the pool \"can grow to 64 threads under load\". Explain why it can't, and what you would change.",
-  "answer": "A ThreadPoolExecutor starts threads beyond its core size only when the queue refuses a task. A LinkedBlockingQueue with no capacity never refuses, so every task past the core threads waits in the queue, and the pool never goes above corePoolSize. The 64 is never used. The queue also grows without limit when we fall behind, so we see memory growth and long waits instead of a clear signal that we're overloaded. I would pick a core size from the expected load, give the queue a capacity, set max as the limit for bursts, and choose a rejection policy on purpose: usually AbortPolicy with a counter when someone waits for an answer, or CallerRunsPolicy if the producer should slow down."
+  "prompt": "A teammate changed a pool from `newFixedThreadPool(10)` to core 10 and maximum 100, with the same queue. The service is still slow in a burst, and the pool still has 10 threads. Explain why, and what you change.",
+  "answer": "The queue of that pool is a `LinkedBlockingQueue` with no limit. `ThreadPoolExecutor` starts a thread above the core size only when the queue is full, and this queue is never full. So each new task waits in the queue, and the maximum of 100 does nothing. Give the queue a capacity, and choose a rejection handler for the case that the pool is full."
  },
  "deeper": {
   "minutes": 8,
-  "body": "Why does `ThreadPoolExecutor` queue before it grows? Its Javadoc lists three ways of queuing and is honest about each. A direct handoff (`SynchronousQueue`) \"avoids lockups when handling sets of requests that might have internal dependencies\", because a task never waits in line behind another task that it depends on, but it needs an unbounded maximum. An unbounded queue suits independent tasks and smooths out bursts, but \"admits the possibility of unbounded work queue growth\". A bounded queue \"helps prevent resource exhaustion\" but \"can be more difficult to tune\": a large queue with a small pool keeps CPU use low and can give \"artificially low throughput\", while a small queue needs a larger pool.\n\nThat first point comes back in lesson 9 of this track as pool-induced deadlock: tasks that wait for other tasks in the same bounded pool.\n\nTwo more details for when you read pool code. First, core and max can be changed while the program runs, with `setCorePoolSize` and `setMaximumPoolSize`. That's how some frameworks resize pools from their settings without a restart. Second, `ScheduledThreadPoolExecutor` extends `ThreadPoolExecutor` but uses its own unbounded queue of delayed tasks, so its max setting has no useful effect: it's a fixed pool of `corePoolSize` threads. Lesson 5 of this track covers it."
+  "body": "Why does `ThreadPoolExecutor` use the queue first? The [documentation of the class](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html) lists three ways to queue, with the cost of each one. A direct handoff \"avoids lockups\" when a task depends on a second task of the same pool, and it needs a maximum with no limit. A queue with no limit fits tasks that do not depend on each other, and it \"admits the possibility of unbounded work queue growth\". A queue with a limit \"helps prevent resource exhaustion\", and it is harder to tune. A large queue with a small pool can give \"artificially low throughput\".\n\nOne case looks wrong at first. With a core size of 0 and a queue with no limit, rule 1 starts no thread and rule 3 never runs. The pool has a special case for this: after it puts a task in the queue, it starts one thread if it has none. A scratch test on the test Mac gave 5 tasks to such a pool: it had 1 thread, and 4 tasks waited.\n\nTwo more details help when you read the code of a pool. `setCorePoolSize` and `setMaximumPoolSize` change the sizes of a pool that runs. And `ScheduledThreadPoolExecutor` extends `ThreadPoolExecutor` with a queue that has no limit. Its documentation says that a change of the maximum has \"no useful effect\"."
  },
  "sources": [
   {"title": "ThreadPoolExecutor (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html"},
-  {"title": "RejectedExecutionHandler (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/RejectedExecutionHandler.html"},
   {"title": "Executors (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/Executors.html"},
+  {"title": "Executors.java (OpenJDK source)", "url": "https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/concurrent/Executors.java"},
+  {"title": "ScheduledThreadPoolExecutor (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ScheduledThreadPoolExecutor.html"},
   {"title": "Java Concurrency in Practice, Goetz et al., chapter 8", "url": "https://jcip.net/"}
  ]
 }
