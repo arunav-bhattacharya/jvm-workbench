@@ -14,7 +14,7 @@ public final class UploadCache {
         // so the eldest entry is the least recently used one, and removeEldestEntry drops it.
         this.entries = new LinkedHashMap<>(16, 0.75f, true) {
             @Override
-            protected boolean removeEldestEntry(Map.Entry<String, Entry> eldest) {
+            protected boolean removeEldestEntry(Map.Entry<String, UploadCache.Entry> eldest) {
                 return size() > maxEntries;
             }
         };
