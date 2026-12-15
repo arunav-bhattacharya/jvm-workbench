@@ -1,216 +1,190 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
-lab = "labs/patterns/src"
-J = "java/workbench/patterns/l02"
-K = "kotlin/workbench/patterns/l02"
+"""Lesson pat-02, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/pat02.py
+
+Each output and each compiler message in this lesson comes from a run or a compile of a lab demo on the test Mac
+(Apple M2 Max, 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, Gradle with --offline). The runs are listed in
+brief/retrofit/pat-02.md. The isometric scene of part 2 is in brief/gen/iso/pat-02.js.
+"""
+import json, pathlib, re, sys, textwrap
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, figure, iso
+
+UNIT = "l02"
+SRC = "labs/patterns/src"
+J, K = f"{SRC}/demo/java/workbench/patterns/{UNIT}", f"{SRC}/demo/kotlin/workbench/patterns/{UNIT}"
+MACHINE = "the test Mac (Apple M2 Max, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21)"
 read = lambda p: (ROOT / p).read_text()
-demo = lambda cls: f"./gradlew :patterns:demo -Pmain=workbench.patterns.l02.{cls}"
-
-
+run = lambda cls: f"./gradlew :patterns:demo -Pmain=workbench.patterns.{UNIT}.{cls}"
+def demo(java, kotlin, first="java"):
+    """A Java demo and its Kotlin twin, read from the lab files. first: the language that the box shows first."""
+    j = {"lang": "java", "title": f"{java}.java", "src": read(f"{J}/{java}.java"), "run": run(java), "file": f"{J}/{java}.java"}
+    k = {"lang": "kotlin", "title": f"{kotlin}.kt", "src": read(f"{K}/{kotlin}.kt"), "run": run(kotlin + "Kt"), "file": f"{K}/{kotlin}.kt"}
+    a, b = (j, k) if first == "java" else (k, j)
+    a["alt"] = b
+    return a
+def cut(path, first, last, skip=0):
+    """The lines of a demo from the line that contains `first` to the next line that contains `last`, with no indent."""
+    rows = read(path).splitlines()
+    a = [i for i, r in enumerate(rows) if first in r][skip]
+    b = next(i for i, r in enumerate(rows) if i >= a and last in r)
+    return textwrap.dedent("\n".join(rows[a:b + 1]))
+def jv(name, first, last, skip=0): return cut(f"{J}/{name}.java", first, last, skip)
+def kt(name, first, last, skip=0): return cut(f"{K}/{name}.kt", first, last, skip)
 def pair(java, kotlin):
     """A Java fence and its Kotlin twin, side by side, as the validator expects."""
     return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+def grid(label, cols, rows, wide, left=190):
+    """The same rows for each column. rows: (name, [(text, hue) or None, ...]). A text can be (wide, phone)."""
+    n, pick = len(cols), (lambda t: t if isinstance(t, str) else t[0 if wide else 1])
+    if wide:
+        s, w = Svg(700, 34 + len(rows) * 42, label), (690 - left - 12 * (n - 1)) / n
+        for c, name in enumerate(cols):
+            s.text(left + c * (w + 12) + w / 2, 18, pick(name), "lbl")
+        for r, (name, cells) in enumerate(rows):
+            y = 30 + r * 42
+            s.text(10, y + 21, pick(name), "lbl", "start")
+            for c, cell in enumerate(cells):
+                if cell:
+                    s.card(left + c * (w + 12), y, w, 32, pick(cell[0]), cell[1])
+        return s.svg()
+    s, w = Svg(340, 26 + len(rows) * 62, label), (320 - 8 * (n - 1)) / n
+    for c, name in enumerate(cols):
+        s.text(10 + c * (w + 8) + w / 2, 16, pick(name), "lbl sm")
+    for r, (name, cells) in enumerate(rows):
+        y = 26 + r * 62
+        s.text(170, y + 14, pick(name), "cap sm")
+        for c, cell in enumerate(cells):
+            if cell:
+                s.card(10 + c * (w + 8), y + 22, w, 30, pick(cell[0]), cell[1], "lbl sm")
+    return s.svg()
+def flow(label, steps, wide):
+    """A path with steps in order. steps: (text, sub, hue), each text can be (wide, phone)."""
+    n, pick = len(steps), (lambda t: t if isinstance(t, str) else t[0 if wide else 1])
+    if wide:
+        s, w = Svg(700, 72, label), (680 - 34 * (n - 1)) / n
+        for i, (t, sub, hue) in enumerate(steps):
+            x = 10 + i * (w + 34)
+            s.card(x, 8, w, 56, pick(t), hue, sub=pick(sub))
+            if i:
+                s.line(x - 30, 36, x - 6, 36, "ln", True)
+        return s.svg()
+    s = Svg(340, n * 78 - 14, label)
+    for i, (t, sub, hue) in enumerate(steps):
+        y = 4 + i * 78
+        s.card(10, y, 320, 52, pick(t), hue, sub=pick(sub))
+        if i:
+            s.line(170, y - 22, 170, y - 5, "ln", True)
+    return s.svg()
+def gridfig(title, lead, label, cols, rows, caption, left=190):
+    return figure(title, lead, grid(label, cols, rows, True, left), grid(label, cols, rows, False), caption)
+def save(L, video_min=0.0):
+    """Write the record, and print the time estimate: read time, boxes, task, questions, drill, video."""
+    words = [len(re.sub(r"```.*?```", " ", s["body"], flags=re.S).split()) for s in L["sections"]]
+    m = sum(words) / 130 + sum(s["try"]["minutes"] for s in L["sections"] if "try" in s) + 3 * len(L["lab"]["steps"]) + 5 + L["drill"]["minutes"] + video_min
+    out = ROOT / f"content/lessons/{L['id']}.json"
+    out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
+    print(out, words, f"estimate {m:.0f} min, record says {L['minutes']}")
 
+# ------------------------------------------------------------------ part 1
+S0 = """Write a static factory method when a constructor does not say what it makes, or when it must choose. A static factory method is a static method that returns an object of its type.
 
-def pair_kj(kotlin, java):
-    """A Kotlin fence first, then its Java twin (the site still shows Java first)."""
-    return f"```kotlin\n{kotlin}\n```\n\n```java\n{java}\n```"
+You already use them. `List.of`, `Duration.ofMinutes` and `Integer.valueOf` are static factories of the JDK. A constructor makes one new object of exactly its own class. A static factory can do four more things:
 
+- It has a name. `Duration.ofMinutes(2)` and `Duration.ofSeconds(2)` take the same type. Two constructors with one `long` do not compile: `constructor ... is already defined`.
+- It can give you an object that exists already. `Integer.valueOf(100)` gave the same object two times.
+- It can choose the class from the input.
+- It can return a class that did not exist when the factory was written. `DriverManager.getConnection(url)` asks each database driver that it finds at run time.
 
-def code(lang, name, cls, alt_lang, alt_name, alt_cls):
-    d1 = J if lang == "java" else K
-    d2 = J if alt_lang == "java" else K
-    return {"lang": lang, "title": name, "src": read(f"{lab}/demo/{d1}/{name}"), "run": demo(cls), "file": f"{lab}/demo/{d1}/{name}",
-            "alt": {"lang": alt_lang, "title": alt_name, "src": read(f"{lab}/demo/{d2}/{alt_name}"), "run": demo(alt_cls), "file": f"{lab}/demo/{d2}/{alt_name}"}}
-
-
-FIG = """<svg viewBox="0 0 660 270" role="img" aria-label="Shipping asks the CourierServices factory for one family; the Pedal Post family and the Big Blue Vans family each create their own booker and tracker">
-<rect class="box" x="15" y="110" width="120" height="44" rx="8"/>
-<text class="t" x="75" y="137" text-anchor="middle">Shipping</text>
-<rect class="box-a" x="190" y="110" width="180" height="44" rx="8"/>
-<text class="t t-code" x="280" y="137" text-anchor="middle">CourierServices</text>
-<text class="t-s t-m" x="280" y="176" text-anchor="middle">forCourier(courier)</text>
-<line class="ln-a" x1="135" y1="132" x2="186" y2="132" marker-end="url(#arr)"/>
-<text class="t-s t-m" x="160" y="104" text-anchor="middle">once</text>
-<rect class="box-b" x="420" y="15" width="225" height="110" rx="8"/>
-<text class="t t-b" x="532" y="40" text-anchor="middle">Pedal Post (bike)</text>
-<rect class="box" x="432" y="58" width="98" height="44" rx="8"/>
-<text class="t-s" x="481" y="85" text-anchor="middle">booker()</text>
-<rect class="box" x="537" y="58" width="98" height="44" rx="8"/>
-<text class="t-s" x="586" y="85" text-anchor="middle">tracker()</text>
-<rect class="box-b" x="420" y="145" width="225" height="110" rx="8"/>
-<text class="t t-b" x="532" y="170" text-anchor="middle">Big Blue Vans (van)</text>
-<rect class="box" x="432" y="188" width="98" height="44" rx="8"/>
-<text class="t-s" x="481" y="215" text-anchor="middle">booker()</text>
-<rect class="box" x="537" y="188" width="98" height="44" rx="8"/>
-<text class="t-s" x="586" y="215" text-anchor="middle">tracker()</text>
-<line class="ln" x1="370" y1="124" x2="416" y2="72" marker-end="url(#arr)"/>
-<line class="ln" x1="370" y1="140" x2="416" y2="196" marker-end="url(#arr)"/>
-<text class="t-s t-m" x="280" y="230" text-anchor="middle">both products come from</text>
-<text class="t-s t-m" x="280" y="248" text-anchor="middle">the same family, so they match</text>
-</svg>""".replace("\n", "")
-
-OPENING = """Walk into the town bakery and ask for "a loaf for sandwiches". You don't name a recipe, and you don't pick an oven. The baker hears what you need and decides: today it's the white tin loaf. Next door, the furniture maker takes orders for dining sets. Ask for one in oak, and the table and the chairs come from the same workshop, so they match.
-
-Code makes objects all day, usually with `new`, which names the exact class every time. That's fine until the choice depends on something: the weight of a parcel, a setting, whether we're in a test. Then the `new` calls spread through the program, each one deciding on its own, and one day a parcel booked with one courier gets tracked with the other.
-
-In the last lesson, a private constructor and one `getInstance()` decided how many objects exist. In this lesson, we'll let a factory decide which object you get: static factories with names, factory methods passed around as functions, factories that return a sealed result instead of throwing, and an abstract factory for a set that must match. Before we start, make a guess, and keep it in mind."""
-
-# ---------------------------------------------------------------- section 0
-S0 = """Start with the counter at the bakery. You say what you want, and the baker hands over something that fits. You never see the kitchen. A **static factory method** is that counter in code: a static method that returns an instance of its class, or of some class behind an interface. Effective Java, the best-known book of Java advice, opens with it (item 1: consider static factory methods instead of constructors). The JDK, the libraries that come with Java, is full of them: `List.of`, `Duration.ofMinutes`, `Integer.valueOf`, `Thread.ofVirtual`.
-
-A constructor can do one thing: make a new object of exactly its own class. A static factory can do four things a constructor can't.
-
-1. It has a name. `Duration.ofMinutes(2)` and `Duration.ofSeconds(2)` both take a `long`. Two constructors with the same parameter types can't exist, and `new Duration(2)` would say nothing anyway.
-2. It can return an object it made earlier. `Integer.valueOf(100)` hands back the same cached object every time.
-3. It can return any subtype, chosen from the input. `List.of(1)` and `List.of(1, 2, 3)` return two different private classes. `EnumSet.noneOf` picks a set backed by a single `long` when the enum has 64 constants or fewer, and a bigger one otherwise.
-4. The class it returns doesn't have to exist when the factory is written. JDBC, in `java.sql`, is Java's standard way to talk to a database, and each database company ships its own driver. `DriverManager.getConnection(url)` returns a connection from whichever driver on the classpath (the list of places the JVM loads classes from) accepts the URL, and those drivers were written long after `java.sql`.
-
-The warm-up was the third point. `FactoriesInTheJdk`, in the Try it, asks each factory what it handed back. On JDK 21 it printed:
+The third one is the surprise. `FactoriesInTheJdk` asks for the class of each result. On """ + MACHINE + """, it printed:
 
 ```text
 List.of(1)            -> List12
 List.of(1, 2, 3)      -> ListN
 EnumSet of TimeUnit   -> RegularEnumSet (7 constants)
-EnumSet of scripts    -> JumboEnumSet (164 constants)
+EnumSet of scripts    -> JumboEnumSet (171 constants)
 ```
 
-Same method, different classes, and you can't write any of those class names in your own code. The factory is the only door.
+One method gave two classes. For an enum with 64 constants or fewer, `EnumSet.noneOf` picks `RegularEnumSet`. You cannot write these class names in your own code. A field of the type `RegularEnumSet` does not compile, because the class is not public.
 
-The downsides are small. A class with only private constructors can't have subclasses, which pushes you toward composition (building a class out of other objects instead of extending one) and costs little. Factories are also harder to spot than constructors, so stick to the usual names: `of`, `from`, `valueOf`, `parse`, `newX`, `create`.
+Use the usual names, so that a reader finds your factory: `of`, `from`, `valueOf`, `parse`, `create`. Make the constructor private. Then each object in the program came through your checks. The price is small: a class with only private constructors cannot have a subclass outside its own file.
 
-For the shop's own value types, make this the default. Picture a `Price` with a private constructor and two doors, `Price.ofCents(450)` and `Price.parse("4.50")`. With the constructor private, every `Price` in the program went through your checks. The compare block at the end of this lesson writes it out in both languages.
+Next action: run the box below, and write the four class names first."""
+L0 = "Four calls of two factories and the class of each result. List.of(1) gives List12. List.of(1, 2, 3) gives ListN. EnumSet of 7 constants gives RegularEnumSet. EnumSet of 171 constants gives JumboEnumSet."
+R0 = [("one element", [(("List.of(1)", "List.of(1)"), "sky"), ("List12", "lilac")]), ("three elements", [(("List.of(1, 2, 3)", "List.of(1, 2, 3)"), "sky"), ("ListN", "acc")]),
+      ("7 constants", [("EnumSet.noneOf", "sky"), ("RegularEnumSet", "lilac")]), ("171 constants", [("EnumSet.noneOf", "sky"), ("JumboEnumSet", "lilac")])]
+FIG0 = gridfig("The same method gives two different classes", "Two factories of the JDK, each with a small input and a larger one.",
+               L0, ["You call", "You get"], R0, "From `FactoriesInTheJdk` on the test Mac, JDK 25. A different JDK can use different classes.", left=150)
 
-**A constructor can only say `new`. A factory can say what you mean, and choose.**
+# ------------------------------------------------------------------ part 2 (the video is at this index)
+S1 = """Do not write `new` in the code that uses an object, if a different place must decide the class. Let that code ask for the object.
 
-A static factory makes its choice inside its own class. The next step moves the choice out, away from the code that uses the object."""
+The shop sends a notice when an order leaves. It goes by text message or by email. A test must use a fake messenger that sends nothing. So the code that writes the notice must not pick the messenger.
 
-# ---------------------------------------------------------------- section 1
-J_GOF = """abstract class OrderNotices {
-    protected abstract Messenger createMessenger();          // the factory method
-    final String orderLeft(String customer) {
-        return createMessenger().send(customer, "your order is on its way");
-    }
-}
-class SmsNotices extends OrderNotices {
-    protected Messenger createMessenger() { return new SmsMessenger(); }
-}"""
-K_GOF = """abstract class OrderNotices {
-    protected abstract fun createMessenger(): Messenger        // the factory method
-    fun orderLeft(customer: String) = createMessenger().send(customer, "your order is on its way")
-}
-class SmsNotices : OrderNotices() {
-    override fun createMessenger(): Messenger = SmsMessenger()
-}"""
-J_FN = """record OrderNotices(Supplier<? extends Messenger> messengers) {
-    String orderLeft(String customer) {
-        return messengers.get().send(customer, "your order is on its way");
-    }
-}
-new OrderNotices(SmsMessenger::new);    // the real program
-new OrderNotices(FakeMessenger::new);   // a test"""
-K_FN = """class OrderNotices(private val messengers: () -> Messenger) {
-    fun orderLeft(customer: String) = messengers().send(customer, "your order is on its way")
-}
-OrderNotices(::SmsMessenger)    // the real program
-OrderNotices(::FakeMessenger)   // a test"""
-J_OF = """static Messenger of(Channel c) {
-    return switch (c) {            // no default branch, on purpose
-        case SMS -> new SmsMessenger();
-        case EMAIL -> new EmailMessenger();
-        case FAKE -> new FakeMessenger();
-    };
-}"""
-K_OF = """fun messengerOf(c: Channel): Messenger = when (c) {   // no else branch, on purpose
-    Channel.SMS -> SmsMessenger()
-    Channel.EMAIL -> EmailMessenger()
-    Channel.FAKE -> FakeMessenger()
-}"""
+The pattern Factory Method is the answer of the book of 1994. An abstract class declares a method that makes the object, and each subclass picks the class:
 
-S1 = """Here's the problem in the shop. When an order leaves, the shop tells the customer, by text message (SMS) or by email. Tests use a fake messenger that sends nothing. The code that writes the notice shouldn't decide which messenger it gets, or every test run would text real customers.
+""" + pair(jv("MessengerFactory", "static abstract class NoticesWithHook", "protected Messenger createMessenger()") + "\n}", kt("MessengerFactory", "abstract class NoticesWithHook", "override fun createMessenger") + "\n}") + """
 
-The **Factory Method** from the Gang of Four (GoF) book on design patterns is the classic answer. A class needs to create something, but it doesn't pick the concrete class. In the book's version, an abstract class declares a creation hook, the factory method, and subclasses override it:
+This works. But it needs one subclass for each messenger, only to pick a constructor. A function can do the same job. In Java it is a `Supplier<Messenger>`, and in Kotlin it is a `() -> Messenger`:
 
-""" + pair(J_GOF, K_GOF) + """
+""" + pair(jv("MessengerFactory", "record OrderNotices", "String orderLeft(String customer) { return messengers") + "\n}\nnew OrderNotices(SmsMessenger::new);    // the program\nnew OrderNotices(FakeMessenger::new);   // a test",
+           kt("MessengerFactory", "class OrderNotices", "fun orderLeft(customer: String) = messengers()") + "\n}\nOrderNotices(::SmsMessenger)    // the program\nOrderNotices(::FakeMessenger)   // a test") + """
 
-That works, and it's still a fair design when the subclass has other reasons to exist. But here it costs one subclass per product, just to pick a constructor. Since Java 8, a function does the same job. A `Supplier<Messenger>` (in Kotlin, a `() -> Messenger`) is a factory: call it, and you get a messenger. A constructor reference such as `FakeMessenger::new`, read as "call this constructor", is the shortest way to write one:
+Read `FakeMessenger::new` as "call this constructor". Think of a bakery. You ask for a loaf for sandwiches, and you name no recipe. The baker picks the loaf. `OrderNotices` is the customer, and the function is the baker.
 
-""" + pair(J_FN, K_FN) + """
+The demo made the two forms with the fake messenger, and both printed `fake: nothing sent`.
 
-That's the bakery counter in code: `OrderNotices` asks for "a messenger" and never names a class. The real program and the test each hand in their own way to make one.
+Which form do you use? Use the function when you only pick a constructor. Keep the subclass when it has more methods to change.
 
-When the choice depends on data, such as a setting or the customer's preference, put it in one static factory over a sealed family. A sealed interface lists every class that may implement it, so the compiler knows them all:
+Two names are easy to confuse. A static factory method is a method of a class that gives its own objects. Factory Method is the pattern: the code that uses an object does not pick its class.
 
-""" + pair(J_OF, K_OF) + """
+Next action: run the box below, and find the two lines that come from a fake."""
+ISO1 = iso("pat-02", "bakery")   # the scene is in brief/gen/iso/pat-02.js
+FIG1 = figure("The customer asks, and the baker picks the loaf",
+              "The code that writes a notice asks for a messenger. A function decides which class it gets.", ISO1["svg"], ISO1["phone"],
+              "`OrderNotices` in `MessengerFactory` has no name of a messenger class. The program gives it one function, and a test gives it a different one.", legend=ISO1["legend"])
 
-Leave out `default` (`else` in Kotlin). Say the shop, in a burst of nostalgia, adds `PIGEON` to the enum. The switch stops compiling, and the compiler points at the one place that needs a new messenger:
+# ------------------------------------------------------------------ part 3
+S2 = """When data decides the class, write one `switch` in one factory, and give it no `default`. Then the compiler finds each new case for you.
+
+The shop stores the channel of each customer: text message, email, or the fake for a test. One factory changes that value into an object:
+
+""" + pair(jv("MessengerFactory", "static Messenger of(Channel c)", "};") + "\n}", kt("MessengerFactory", "fun of(c: Channel)", "Channel.FAKE ->") + "\n}") + """
+
+Now the shop adds `PIGEON` to the enum. What occurs? The build stopped, and each compiler named the one line that needs a decision:
 
 ```text
 MessengerFactory.java:14: error: the switch expression does not cover all possible input values
+MessengerFactory.kt:12:41 'when' expression must be exhaustive. Add the 'PIGEON' branch or an 'else' branch.
 ```
 
-The compiler is a strict foreman here: it won't build the program until every case has a product. Now add a catch-all branch that returns `FakeMessenger`, and the build stays green while every pigeon notice goes to the fake. Nothing warns you. That's where the bakery picture breaks. A baker improvises when you ask for something new, and a factory with a default branch improvises too, badly.
+The Kotlin message offers two repairs. Take the first one. With an `else` (or a `default`) that gives the fake messenger, the build passed, and the demo printed this:
 
-**A factory's switch gets no default. Let the compiler find the new case.**
+```text
+PIGEON -> fake: nothing sent
+```
 
-People mix up the two names, so let's keep them apart. A static factory is about how one class hands out its own instances. Factory Method is about who decides the concrete class: not the code that uses the object.
+A real customer gets no notice. No compiler, no test and no log tells you. The `else` made a decision for a case that nobody thought about.
 
-Kotlin has no `static` keyword at all, though. So where do its factories live?"""
+The same rule is good for a sealed type, because the compiler knows each of its subtypes. It is not possible for a `String` or an `int`: the compiler cannot list all the values, so a `default` is necessary. Change such a value into an enum at the edge of your program, and then use a `switch` with no `default`.
 
-ASIDE1 = {
-    "title": "Does my framework write factory methods for me?",
-    "body": "If you write web services, it probably calls them. In Spring, a method marked `@Bean` builds an object; in Quarkus, a method marked `@Produces` does the same. The framework calls that method and passes the result to every class that asks for the interface, so the rest of the code never names the concrete class. The framework calls it when it creates the object, not once per request. A choice that depends on the current request, such as the weight of this parcel, still needs a factory you call yourself."
-}
+Next action: do the box below, and add the pigeon."""
+L2 = ("A new constant PIGEON in the enum. With no default, the build stops at the factory, and no notice is lost. "
+      "With a default that gives the fake messenger, the build passes, and the notice goes to the fake.")
+R2 = [("no default", [("stops at the factory", "mint"), (("none is lost", "none is lost"), "mint")]), ("with a default", [("passes", "stone"), (("goes to the fake messenger", "goes to the fake"), "acc")])]
 
-# ---------------------------------------------------------------- section 2
-K_PARCEL = """class Parcel private constructor(val courier: Courier, val grams: Int) {
-    companion object {
-        fun parse(raw: String): ParcelResult { /* check, then Parcel(courier, grams) */ }
-    }
-}"""
-J_PARCEL = """public final class Parcel {
-    private final Courier courier;
-    private final int grams;
-    private Parcel(Courier courier, int grams) { this.courier = courier; this.grams = grams; }
+FIG2 = gridfig("A `default` sends the new notice to the fake messenger, with no error", "The enum has a new constant, `PIGEON`. What the build does, and where the notice goes.",
+               L2, ["The build", "The notice"], [(n, [(c[0] if c[0] != "stops at the factory" else ("stops at the factory", "stops"), c[1]) for c in cs]) for n, cs in R2],
+               "From `MessengerFactory` and its Kotlin twin on the test Mac, with the changes of the box.", left=150)
 
-    public static ParcelResult parse(String raw) { /* check, then new Parcel(courier, grams) */ }
-}"""
-K_RESULT = """sealed interface ParcelResult {
-    data class Valid(val parcel: Parcel) : ParcelResult
-    data class Invalid(val reason: String) : ParcelResult
-}
+# ------------------------------------------------------------------ part 4
+S3 = """Return a sealed result from a factory that checks its input. Then the caller must handle the bad answer, and the compiler checks it.
 
-when (val r = Parcel.parse(input)) {      // no else
-    is ParcelResult.Valid -> book(r.parcel)
-    is ParcelResult.Invalid -> askAgain(r.reason)
-}"""
-J_RESULT = """public sealed interface ParcelResult {
-    record Valid(Parcel parcel) implements ParcelResult {}
-    record Invalid(String reason) implements ParcelResult {}
-}
+The shop delivers in a slot: a day and an hour. A customer types `sat 10`. The constructor of `Slot` is private, so `parse` is the only way in. In Kotlin, that factory is in the companion object, because Kotlin has no `static`. Its result has three types:
 
-switch (Parcel.parse(input)) {             // no default
-    case ParcelResult.Valid v -> book(v.parcel());
-    case ParcelResult.Invalid i -> askAgain(i.reason());
-}"""
+""" + pair(jv("CompanionFactoriesJava", "sealed interface SlotResult", "record BadHour") + "\n\n" + jv("CompanionFactoriesJava", "static String describe", "};") + "\n}",
+           kt("CompanionFactories", "sealed interface SlotResult", "data class BadHour") + "\n}\n\n" + kt("CompanionFactories", "fun describe", "is SlotResult.BadHour ->") + "\n}") + """
 
-S2 = """Kotlin's factories live in three other places.
-
-The **companion object** is the direct translation of a Java static factory: make the constructor private, and put the factory next to it. Here's the lab's `Parcel`. The shop sends light parcels with a bike courier and heavy ones by van, so a parcel knows its weight and which courier can carry it:
-
-""" + pair_kj(K_PARCEL, J_PARCEL) + """
-
-`Parcel.parse("2.5 kg")` both checks the text and picks the courier. That's the bakery again: you say the weight, and the factory decides who carries it.
-
-An `operator fun invoke` on the companion lets callers write what looks like a constructor call, `Fee(250)`. Behind it runs a factory that can check the value or return a cached one. `invoke` is the function Kotlin calls when you put parentheses after an object. Use it sparingly, because readers expect `Fee(250)` to make a new object.
-
-The third shape is a top-level function named like the type. Kotlin's coding conventions allow a factory function to share the name of the abstract type it returns, and the kotlinx.coroutines library does exactly that: `Job()` and `MutableStateFlow(0)` are functions that return a private class.
-
-What a factory returns matters as much as where it lives. A parser that throws makes every caller remember a `try`. A factory that returns a **sealed result**, a sealed set of possible answers, makes the compiler remember for them:
-
-""" + pair_kj(K_RESULT, J_RESULT) + """
-
-`CompanionFactories`, in the Try it, uses all three shapes on a delivery slot, a day and an hour. Its parser returns one of three results, and it printed:
+The demo printed one line for each type:
 
 ```text
 parse("sat 10") -> ok: SAT 10:00
@@ -218,307 +192,53 @@ parse("FRI 23") -> we deliver from 8 to 19, not at 23
 parse("MOON 9") -> no such day 'MOON'
 ```
 
-Add a fourth result later, say `Closed` for a day the shop doesn't deliver, and every `when` without an `else` stops compiling until it handles it. Java 21 gives the same check with a sealed interface, records (classes that only carry data) and a `switch` whose cases match on the type, as the Java twin shows.
+When do you throw, and when do you return a result? A typing error of a customer is an answer, so return it. Throw for an error in the program, or for a thing that is broken.
 
-**Throw for bugs and broken machinery. Return a sealed result for answers the caller must handle.**
+Kotlin has two more places for a factory:
 
-A mistyped weight is an answer, not a bug, so `Parcel.parse` returns one. We now have a factory that picks a courier for each parcel. But a courier is more than a booking: the shop also has to ask where the parcel is."""
+- `operator fun invoke` in the companion. The call `Fee(250)` looks like a constructor, and it calls your function. In the demo, two calls of `Fee(250)` gave one object, and two calls of `Fee(400)` gave two. Use it rarely, because a reader expects a new object.
+- A function at the top of a file with the name of the interface. The Kotlin coding conventions permit it for an abstract return type. `Job()` and `MutableStateFlow(0)` of kotlinx.coroutines are such functions. They gave a `JobImpl` and a `StateFlowImpl`.
 
-# ---------------------------------------------------------------- section 3
-K_AF = """interface CourierServices {
-    val courier: Courier
-    fun booker(): Booker
-    fun tracker(): Tracker
+Next action: do the box below, and add a fourth type of result."""
+L3 = "Three inputs of Slot.parse and their result. sat 10 gives Ok, with the slot SAT 10:00. FRI 23 gives BadHour, with the hour 23. MOON 9 gives BadDay, with the text MOON. None throws."
+R3 = [("sat 10", [("Ok", "mint"), ("SAT 10:00", "mint")]), ("FRI 23", [("BadHour", "acc"), ("23", "peach")]), ("MOON 9", [("BadDay", "stone"), ("MOON", "peach")])]
+FIG3 = gridfig("Each input gives a result with a type, and nothing throws", "What `Slot.parse` returns for three texts of a customer: the type, and the data in it.",
+               L3, ["The type", "The data"], R3, "From `CompanionFactories` and its Java twin on the test Mac. The shop delivers from 8 to 19.", left=110)
 
-    companion object {
-        fun forCourier(courier: Courier): CourierServices = when (courier) {
-            Courier.BIKE -> PretendServices(Courier.BIKE, "Pedal Post", "PP")
-            Courier.VAN -> PretendServices(Courier.VAN, "Big Blue Vans", "BB")
-        }
-    }
-}"""
-J_AF = """public interface CourierServices {
-    Courier courier();
-    Booker booker();
-    Tracker tracker();
+# ------------------------------------------------------------------ part 5
+S4 = """When some objects must match, make one choice for the full set. The pattern Abstract Factory is one interface that makes each object of a set.
 
-    static CourierServices forCourier(Courier courier) {
-        return switch (courier) {
-            case BIKE -> new PretendServices(Courier.BIKE, "Pedal Post", "PP");
-            case VAN -> new PretendServices(Courier.VAN, "Big Blue Vans", "BB");
-        };
-    }
-}"""
+The shop has two courier companies. Pedal Post goes by bike, and Big Blue Vans has vans. Each company gives two services. A booker books a parcel and gives a reference. A tracker takes a reference and tells you where the parcel is. The reference of one company means nothing to the other one.
 
-S3 = """Back to the furniture maker. You order a dining set in oak, and one workshop makes the table and the chairs, so they match. Nobody pairs an oak table with pine chairs from the shop down the road.
+If each part of the program picks its own booker and its own tracker, a wrong pair is possible. `CourierFamilies` makes two, and it printed:
 
-The shop's couriers need the same care. Each courier company gives the shop two services: one books a pickup, and one tells you where a parcel is. Pedal Post carries light parcels by bike, and Big Blue Vans carries heavy ones. A Pedal Post booking reference means nothing to Big Blue Vans. Let every part of the program pick its own booker and tracker, and sooner or later some rarely used path books with the bike courier. Then it asks the van company where the parcel went.
+```text
+wrong pair: PP-o-17-2500 is not from Big Blue Vans
+wrong pair: BB-o-17-2500 is not from Pedal Post
+```
 
-**Abstract Factory** puts that choice in one place. One interface creates every product of the family, and there's one implementation per family:
+The repair is one interface for the pair, and one factory that picks the company:
 
-""" + pair_kj(K_AF, J_AF) + """
+""" + pair(jv("CourierFamilies", "interface CourierServices {", 'case VAN -> new CompanyServices') + "\n        };\n    }\n}", kt("CourierFamilies", "private interface Services {", 'Carrier.VAN -> CompanyServices') + "\n        }\n    }\n}") + """
 
-Callers ask for the family once and take both products from it, as the figure shows. In the lab, `Shipping` is handed the factory as a function called `servicesFor`, and asks `servicesFor(parcel.courier)`. Callers can't mix families, because they never pick a product directly. That's the furniture maker in code: one order, one workshop, a matching set.
+`ship` gets the interface, and takes the booker and the tracker from it. It never names a company, so it cannot mix two of them. A test gives its own set, `FakeServices`.
 
-Each family here is one small class built from settings (the courier, the company's name and the prefix of its references), not a `PedalPostBooker` plus a `PedalPostTracker`. When the products are interfaces with one method, a family is just a class, or a Java record, of functions. The GoF diagram with two parallel class hierarchies is the worst case, not a requirement.
+You do not need two trees of classes. Each company in the demo is one small class with two settings: a name and the start of its references.
 
-The weakness runs the other way, and it's where the furniture picture breaks too. A new family is cheap: one more implementation, like one more workshop. A new product, say a `Canceller` that cancels a booking, changes the interface and every family. In the town, every workshop would have to learn to make sideboards before anyone could order one.
+What is cheap, and what is expensive? A new company is cheap: one branch in the factory. A new service is expensive. With a third method, `canceller()`, in the interface, the build gave two errors: one for `CompanyServices` and one for `FakeServices`. Each set must learn the new service.
 
-**Make the family the unit of choice. Then a mismatch can't be written.**
+Do you have one set for the full program? Then pick it one time in `main`, and write no factory.
 
-You may not need a factory at all when the whole program uses one family. A test setup and a real setup, chosen once when the program starts, are a single `if` in `main`. Write the factory yourself when the choice depends on data that changes from call to call, such as the weight of this parcel.
+Next action: run the box below, and then add the third service."""
+L4 = ("Two references and two trackers. The reference PP-o-17-2500 of Pedal Post: the tracker of Pedal Post finds it, the tracker of Big Blue Vans refuses it. "
+      "The reference BB-o-17-2500 of Big Blue Vans: the tracker of Big Blue Vans finds it.")
+R4 = [(("PP-o-17-2500", "reference PP-o-17-2500"), [("on its way", "mint"), ("refused", "acc")]), (("BB-o-17-2500", "reference BB-o-17-2500"), [("refused", "stone"), ("on its way", "mint")])]
+FIG4 = gridfig("A reference is good only at the company that made it", "Two booking references, and the answer of each tracker.",
+               L4, [("Tracker of Pedal Post", "Pedal Post"), ("Tracker of Big Blue Vans", "Big Blue Vans")], R4,
+               "From the first four lines of `CourierFamilies` on the test Mac. A refused reference gives an exception.", left=150)
 
-Check yourself. The shop buys a cargo bike and adds `CARGO_BIKE` to `Courier`. Where does the build fail, and which callers change? (It fails in `forCourier`, because its `when` and `switch` have no `else` or `default`, so you add a branch with the new family's settings. No caller changes: callers only ask for a family and never name a product class.)"""
-
-L = {
- "id": "pat-02",
- "title": "Factory Method and Abstract Factory",
- "minutes": 35,
- "goal": "By the end you can replace constructor calls with named static or companion factories that check their input and return sealed results, pass factories around as functions, and group matching products behind an abstract factory.",
- "opening": OPENING,
- "warmup": {
-  "q": "`List.of(1)` and `List.of(1, 2, 3)` both return a `List<Integer>`. What do you expect `getClass()` to say for each?",
-  "options": ["Both are `ArrayList`", "Both are the same private class", "Two different private classes, chosen by the factory from the number of elements", "`List` itself, since `List.of` is defined on the interface"],
-  "answer": 2,
-  "why": "`List.of` is a static factory, so it can return any class it likes. In JDK 21 it returns `List12` for one or two elements and `ListN` for more, both private. A constructor could never do that: `new X()` always gives you an `X`. And an interface can't be created at all, so `List` itself is impossible. The first section shows the JDK's factories choosing, with real output."
- },
- "sections": [
-  {
-   "h": "Static factory methods: constructors with names",
-   "body": S0,
-   "try": {
-    "title": "Watch the JDK's factories choose",
-    "minutes": 4,
-    "steps": [
-     "Read `FactoriesInTheJdk`. For each of the first four lines, predict the class name you'll see. The Kotlin twin adds three lines for Kotlin's own `listOf`.",
-     "Run it from the `labs/` folder with the command below.",
-     "Type `RegularEnumSet` in your editor, as if you wanted to use it. Can you?"
-    ],
-    "code": code("java", "FactoriesInTheJdk.java", "FactoriesInTheJdk", "kotlin", "FactoriesInTheJdk.kt", "FactoriesInTheJdkKt"),
-    "expect": "`List12` for one element and `ListN` for three. `RegularEnumSet` for `TimeUnit` (7 constants) and `JumboEnumSet` for `Character.UnicodeScript` (164 constants on JDK 21). Both `same object?` lines print `true`, because the factories handed back cached objects. None of these classes is public, so your editor won't let you name them: the factory is the only door. Kotlin's `listOf` plays the same game, returning `EmptyList`, `Collections$SingletonList` or `Arrays$ArrayList` depending on how many elements you pass."
-   },
-   "refs": [
-    {"title": "DriverManager (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.sql/java/sql/DriverManager.html", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "Factory Method: let someone else choose the class",
-   "body": S1,
-   "aside": ASIDE1,
-   "try": {
-    "title": "Break a factory on purpose",
-    "minutes": 5,
-    "steps": [
-     "Run `MessengerFactory` with the command below.",
-     "Add `PIGEON` to the `Channel` enum and run it again. Read the compiler error.",
-     "Now add a catch-all as the last branch (`default -> new FakeMessenger();` in Java, `else -> FakeMessenger()` in Kotlin), keep `PIGEON`, and run again. Where does the pigeon notice go?",
-     "Undo both changes."
-    ],
-    "code": code("java", "MessengerFactory.java", "MessengerFactory", "kotlin", "MessengerFactory.kt", "MessengerFactoryKt"),
-    "expect": "The first run prints one line per channel, then `test notices -> fake: nothing sent`. With `PIGEON` added, the build fails at the factory: javac says `error: the switch expression does not cover all possible input values`, and kotlinc says `'when' expression must be exhaustive. Add the 'PIGEON' branch or an 'else' branch.` With a catch-all branch it compiles and prints `PIGEON -> fake: nothing sent`. A real customer's notice would go to the fake, and nothing warns you."
-   }
-  },
-  {
-   "h": "Kotlin factories: companion objects, invoke and sealed results",
-   "body": S2,
-   "try": {
-    "title": "Let the compiler find the missing case",
-    "minutes": 4,
-    "steps": [
-     "Run `CompanionFactories` (Kotlin, or its Java twin) with the command below, and read the three `parse` lines.",
-     "Add a fourth result: `data class Closed(val day: String) : SlotResult` in Kotlin, or `record Closed(String day) implements SlotResult {}` in Java. Predict what happens, then run.",
-     "Fix it by adding a branch for `Closed` to `describe`, not an `else` or `default`."
-    ],
-    "code": code("kotlin", "CompanionFactories.kt", "CompanionFactoriesKt", "java", "CompanionFactoriesJava.java", "CompanionFactoriesJava"),
-    "expect": "The first run prints `ok: SAT 10:00`, `we deliver from 8 to 19, not at 23` and `no such day 'MOON'`, then `true` for the cached `Fee` of 250 cents and `false` for 400. Java has no `operator invoke`, so its twin needs a named factory, `Fee.of(250)`. After adding `Closed`, the build stops: kotlinc says `'when' expression must be exhaustive. Add the 'is Closed' branch or an 'else' branch.`, and javac says `the switch expression does not cover all possible input values`. The compiler found the one place that needs the new case."
-   },
-   "refs": [
-    {"title": "Coding conventions: naming rules (Kotlin docs)", "url": "https://kotlinlang.org/docs/coding-conventions.html", "kind": "docs"},
-    {"title": "Sealed classes and interfaces (Kotlin docs)", "url": "https://kotlinlang.org/docs/sealed-classes.html", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "Abstract Factory: one choice for a whole matching set",
-   "body": S3,
-   "figure": {"svg": FIG, "caption": "Shipping asks for a family once. Both products come from that family, so a Pedal Post booking is never tracked at Big Blue Vans."}
-  }
- ],
- "compare": {
-  "title": "A checking factory that returns a sealed result",
-  "java": {"title": "Price.java", "src": """public final class Price {
-    private final long cents;
-    private Price(long cents) { this.cents = cents; }
-
-    public static Price ofCents(long cents) {                       // named, and it checks
-        if (cents < 0) throw new IllegalArgumentException("negative price");
-        return new Price(cents);
-    }
-
-    public sealed interface Parsed permits Ok, Bad {}
-    public record Ok(Price price) implements Parsed {}
-    public record Bad(String reason) implements Parsed {}
-
-    public static Parsed parse(String text) {                       // "4.50"
-        try {
-            long cents = new BigDecimal(text.trim()).movePointRight(2).longValueExact();
-            return cents < 0 ? new Bad("negative price") : new Ok(new Price(cents));
-        } catch (ArithmeticException | NumberFormatException e) {
-            return new Bad("not a price: " + text);
-        }
-    }
-}
-
-// caller: the compiler checks both cases are handled
-String shown = switch (Price.parse(input)) {
-    case Price.Ok(Price p) -> "saved " + p;
-    case Price.Bad(String why) -> "try again: " + why;
-};"""},
-  "kotlin": {"title": "Price.kt", "src": """class Price private constructor(val cents: Long) {
-    companion object {
-        @JvmStatic fun ofCents(cents: Long): Price {
-            require(cents >= 0) { "negative price" }
-            return Price(cents)
-        }
-
-        @JvmStatic fun parse(text: String): Parsed {                 // "4.50"
-            val cents = text.trim().toBigDecimalOrNull()
-                ?.movePointRight(2)
-                ?.runCatching { longValueExact() }?.getOrNull()
-                ?: return Parsed.Bad("not a price: $text")
-            return if (cents < 0) Parsed.Bad("negative price") else Parsed.Ok(Price(cents))
-        }
-    }
-}
-
-sealed interface Parsed {
-    data class Ok(val price: Price) : Parsed
-    data class Bad(val reason: String) : Parsed
-}
-
-// caller
-val shown = when (val p = Price.parse(input)) {
-    is Parsed.Ok -> "saved ${p.price}"
-    is Parsed.Bad -> "try again: ${p.reason}"
-}"""},
-  "note": "The shape is the same in both: a private constructor, named factories, a sealed result and an exhaustive `switch` or `when` at the call site. Java 21 takes the result apart with record patterns (`case Price.Ok(Price p)`), and Kotlin smart-casts it, treating it as that type once `is` has checked it. The real difference is where the factory lives. Kotlin has no `static`: `ofCents` is a function on the companion object, so Java callers would write `Price.Companion.ofCents(...)` without `@JvmStatic`. Kotlin also gives you `operator fun invoke` and top-level factory functions, and its named arguments remove a lot of the constructor confusion that pushes Java code toward factories in the first place."
- },
- "worked": {
-  "title": "Replace look-alike constructors with named factories",
-  "steps": [
-   {"say": "The shop's `Delivery` class grew four constructors: an order can go to the door or be collected in the shop, with or without a note. Look at the last line and decide what it creates before reading on.",
-    "code": """public class Delivery {
-    public Delivery(String orderId, int grams) { ... }                 // to the door
-    public Delivery(String orderId) { ... }                            // collect in the shop
-    public Delivery(String orderId, int grams, String note) { ... }    // to the door, with a note
-    public Delivery(String orderId, String note) { ... }               // collect, with a note
-}
-
-new Delivery("o-1", "after 5pm");   // ?""", "lang": "java",
-    "alt_code": """class Delivery {
-    constructor(orderId: String, grams: Int) { ... }                   // to the door
-    constructor(orderId: String) { ... }                               // collect in the shop
-    constructor(orderId: String, grams: Int, note: String) { ... }     // to the door, with a note
-    constructor(orderId: String, note: String) { ... }                 // collect, with a note
-}
-
-Delivery("o-1", "after 5pm")   // ?""", "alt_lang": "kotlin"},
-   {"say": "It's a collection with a note, but only the parameter types say so. Adding delivery to a neighbor would mean a fifth constructor with yet another mix of types. Give each kind a name, check there, and make the constructor private so every `Delivery` goes through a factory.",
-    "code": """public final class Delivery {
-    private final String orderId;
-    private final OptionalInt grams;         // empty = collected in the shop
-    private final String note;
-
-    private Delivery(String orderId, OptionalInt grams, String note) {
-        this.orderId = orderId; this.grams = grams; this.note = note;
-    }
-
-    public static Delivery collect(String orderId, String note) {                 // 1. the name says what you get
-        return new Delivery(orderId, OptionalInt.empty(), note);
-    }
-
-    public static Delivery toDoor(String orderId, int grams, String note) {
-        if (grams <= 0) throw new IllegalArgumentException("a parcel needs a weight");   // 2. check per kind
-        return new Delivery(orderId, OptionalInt.of(grams), note);
-    }
-}
-
-Delivery.collect("o-1", "after 5pm");
-Delivery.toDoor("o-2", 2_500, "blue gate");""", "lang": "java",
-    "alt_code": """class Delivery private constructor(
-    val orderId: String,
-    val grams: Int?,                          // null = collected in the shop
-    val note: String,
-) {
-    companion object {
-        fun collect(orderId: String, note: String) = Delivery(orderId, null, note)     // 1. the name says what you get
-
-        fun toDoor(orderId: String, grams: Int, note: String): Delivery {
-            require(grams > 0) { "a parcel needs a weight" }                          // 2. check per kind
-            return Delivery(orderId, grams, note)
-        }
-    }
-}
-
-Delivery.collect("o-1", "after 5pm")
-Delivery.toDoor("o-2", 2_500, "blue gate")""", "alt_lang": "kotlin"},
-   {"say": "Later in the day, a parcel for the door needs a van and a collection needs a shelf behind the till. When the kinds behave differently, let the same factories return different records (or data classes) behind a sealed interface. Callers don't change, and code that handles deliveries can switch over the two cases with the compiler checking it covers both. In Kotlin, `@JvmStatic` keeps `Delivery.collect(...)` working for Java callers, and Kotlin callers could also write `Delivery.ToDoor(orderId = \"o-2\", grams = 2_500, note = \"blue gate\")`: named arguments already remove the confusion that started this.",
-    "code": """public sealed interface Delivery permits Collect, ToDoor {
-    String orderId();
-
-    static Delivery collect(String orderId, String note) { return new Collect(orderId, note); }
-    static Delivery toDoor(String orderId, int grams, String note) {
-        return new ToDoor(orderId, grams, note);                                  // 3. the factory picks the record
-    }
-}
-
-record Collect(String orderId, String note) implements Delivery {}
-record ToDoor(String orderId, int grams, String note) implements Delivery {
-    ToDoor {                                                                      // 4. the rule lives in the record
-        if (grams <= 0) throw new IllegalArgumentException("a parcel needs a weight");
-    }
-}""", "lang": "java",
-    "alt_code": """sealed interface Delivery {
-    val orderId: String
-
-    data class Collect(override val orderId: String, val note: String) : Delivery
-    data class ToDoor(override val orderId: String, val grams: Int, val note: String) : Delivery {
-        init { require(grams > 0) { "a parcel needs a weight" } }               // 4. the rule lives in the class
-    }
-
-    companion object {
-        @JvmStatic fun collect(orderId: String, note: String): Delivery = Collect(orderId, note)
-        @JvmStatic fun toDoor(orderId: String, grams: Int, note: String): Delivery =
-            ToDoor(orderId, grams, note)                                         // 3. the factory picks the class
-    }
-}""", "alt_lang": "kotlin"}
-  ]
- },
- "lab": {
-  "title": "A parcel factory, a courier family, and shipping that only knows interfaces",
-  "minutes": 13,
-  "files": [f"{lab}/main/{K}/Parcel.kt", f"{lab}/main/{K}/CourierServices.kt", f"{lab}/main/{K}/Shipping.kt"],
-  "run": "./gradlew :patterns:test --tests 'workbench.patterns.l02.*'",
-  "steps": [
-   "Open the three files. `Parcel` is a parcel that knows its weight and its courier, `CourierServices` is the family of a courier company's two services, and `Shipping` books a parcel for an order.",
-   "Run the tests. All nine fail with `NotImplementedError`, the error Kotlin's `TODO()` throws.",
-   "Write `Parcel.parse` in `Parcel.kt`. Apply the three checks from its KDoc comment (Kotlin's documentation comment) in order, and return `ParcelResult.Invalid(reason)` with the exact reason strings. Only `parse` may call the private constructor.",
-   "Write `CourierServices.forCourier`. One private class built from settings (courier, company name, prefix) can serve both families. Use `require` for the checks that refuse to mix couriers, and an exhaustive `when` with no `else`.",
-   "Write `Shipping.ship` as a `when` over `Parcel.parse(weight)`. Call `servicesFor` only for a valid parcel.",
-   "Run the tests until all nine pass."
-  ],
-  "hints": [
-   "`raw.trim().split(\" \")` gives you the number and the unit. `toDoubleOrNull()` returns `null` for text that isn't a number, and `roundToInt()` (import `kotlin.math.roundToInt`) turns `2500.0` into `2500`.",
-   "Multiply kilograms by 1,000 before you round: \"2.5 kg\" is 2,500 g. Check `grams <= 0` after rounding, so \"0 g\" and \"-1 kg\" both give `weight`.",
-   "`Booker` and `Tracker` are `fun interface`s, so `Booker { parcel, orderId -> ... }` builds one from a lambda.",
-   "`require(condition) { \"message\" }` throws `IllegalArgumentException` when the condition is false."
-  ],
-  "done_when": "All nine tests in `FactoryTest` pass."
- },
- "drill": {
-  "title": "A sealed-result factory from memory",
-  "minutes": 5,
-  "prompt": "Close this page. In Kotlin (or Java, with a static `parse`), write `Email` with a private constructor and a companion `parse(raw: String): EmailResult`. It returns `Ok(email)` when the trimmed text has exactly one `@` with something on both sides, and `Invalid(reason)` otherwise. Then write a caller that uses `when` (or `switch`) with no `else` or `default`.",
-  "answer": {"lang": "kotlin", "src": """class Email private constructor(val value: String) {
+# ------------------------------------------------------------------ the record
+DK = """class Email private constructor(val value: String) {
     companion object {
         fun parse(raw: String): EmailResult {
             val parts = raw.trim().split("@")
@@ -533,16 +253,16 @@ sealed interface EmailResult {
     data class Invalid(val reason: String) : EmailResult
 }
 
-fun confirmationTarget(raw: String): String = when (val r = Email.parse(raw)) {
-    is EmailResult.Ok -> "sending confirmation to ${r.email.value}"
-    is EmailResult.Invalid -> "skipped: ${r.reason}"
-}""",
-   "alt": {"lang": "java", "title": "Java", "src": """public final class Email {
+fun target(raw: String): String = when (val r = Email.parse(raw)) {   // no else
+    is EmailResult.Ok -> "send to ${r.email.value}"
+    is EmailResult.Invalid -> "skip: ${r.reason}"
+}"""
+DJ = """final class Email {
     private final String value;
     private Email(String value) { this.value = value; }
-    public String value() { return value; }
+    String value() { return value; }
 
-    public static EmailResult parse(String raw) {
+    static EmailResult parse(String raw) {
         String[] parts = raw.trim().split("@", -1);
         return parts.length == 2 && !parts[0].isEmpty() && !parts[1].isEmpty()
                 ? new EmailResult.Ok(new Email(raw.trim()))
@@ -550,87 +270,183 @@ fun confirmationTarget(raw: String): String = when (val r = Email.parse(raw)) {
     }
 }
 
-public sealed interface EmailResult {
+sealed interface EmailResult {
     record Ok(Email email) implements EmailResult {}
     record Invalid(String reason) implements EmailResult {}
 }
 
-static String confirmationTarget(String raw) {
-    return switch (Email.parse(raw)) {
-        case EmailResult.Ok ok -> "sending confirmation to " + ok.email().value();
-        case EmailResult.Invalid bad -> "skipped: " + bad.reason();
+static String target(String raw) {
+    return switch (Email.parse(raw)) {                                // no default
+        case EmailResult.Ok ok -> "send to " + ok.email().value();
+        case EmailResult.Invalid bad -> "skip: " + bad.reason();
     };
-}"""}}
+}"""
+L = {
+ "id": "pat-02", "format": 2,
+ "title": "Factory Method and Abstract Factory",
+ "minutes": 65,
+ "goal": "By the end, you can replace a constructor call with a factory that has a name, checks its input and chooses the class. You can also give a factory as a function, and group objects that must match behind one interface.",
+ "before": [{"id": "pat-01", "idea": "A pattern is a name for a problem and the shape of its solution. An object gets what it needs through its constructor."},
+            {"id": "fp-03", "idea": "A function can be an argument. `() -> Messenger` is a function that takes nothing and gives a `Messenger`."}],
+ "warmup": {
+  "q": "`List.of(1)` and `List.of(1, 2, 3)` both return a `List<Integer>`. What does `getClass()` give for the two lists?",
+  "options": ["`ArrayList` for the two lists", "One private class for the two lists", "`List`, because the method is in that interface", "Two different classes, `List12` and `ListN`"],
+  "answer": 3,
+  "why": "`List.of` is a static factory, so it can return each class that it wants. On the test Mac with JDK 25, it gave `List12` for one element and `ListN` for three. A constructor cannot do that: `new X()` always gives an `X`."
+ },
+ "sections": [
+  {"h": "A factory has a name, and it can choose the class", "body": S0, "figure": FIG0,
+   "refs": [{"title": "DriverManager (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.sql/java/sql/DriverManager.html", "kind": "docs"}],
+   "try": {"title": "Find the classes behind the factories", "minutes": 4,
+    "steps": ["Open the file of the box. Write the class name that you expect for each of the first four lines.",
+              "Run the command of the box from the `labs` folder, and compare.",
+              "Run the Kotlin twin. Write the three classes that `listOf` gives."],
+    "code": demo("FactoriesInTheJdk", "FactoriesInTheJdk"),
+    "expect": "`List12` and `ListN`, then `RegularEnumSet` and `JumboEnumSet`. The two lines with `same` give `true`. The Kotlin `listOf` gives `EmptyList`, `Collections$SingletonList` and `Arrays$ArrayList`, for zero, one and three elements. The number of scripts is 171 on JDK 25, and it can be different on yours."}},
+  {"h": "Ask for a messenger, and let a function pick the class", "body": S1, "figure": FIG1,
+   "try": {"title": "The same notice, with two forms of the pattern", "minutes": 4,
+    "steps": ["Run the command of the box, and find the last two lines.",
+              "In `main`, change `FakeMessenger::new` to `EmailMessenger::new` (in Kotlin, `::EmailMessenger`). Write the new last line, and run.",
+              "Make the same change for the subclass form. Count the lines of code that you must change or add. Then undo the changes."],
+    "code": demo("MessengerFactory", "MessengerFactory"),
+    "expect": "The first run ends with `with a subclass -> fake: nothing sent` and `test notices -> fake: nothing sent`. With `EmailMessenger::new`, the last line is `test notices -> email to anna: your order is on its way`. The function needs one change. The subclass form needs a new class."}},
+  {"h": "No default in the switch of a factory", "body": S2, "figure": FIG2,
+   "refs": [{"title": "JEP 441: Pattern Matching for switch", "url": "https://openjdk.org/jeps/441", "kind": "docs"}],
+   "try": {"title": "Add a pigeon", "minutes": 5,
+    "steps": ["Add `PIGEON` to the enum `Channel`, and run the command of the box. Read the error.",
+              "Add a last branch that gives the fake messenger: `default -> new FakeMessenger();`, or `else -> FakeMessenger()` in Kotlin. Run again.",
+              "Find the line for the pigeon. Then undo the two changes."],
+    "code": demo("MessengerFactory", "MessengerFactory"),
+    "expect": "The first build stops. Java says `the switch expression does not cover all possible input values`. Kotlin says `'when' expression must be exhaustive. Add the 'PIGEON' branch or an 'else' branch.` With the last branch, the build passes and prints `PIGEON -> fake: nothing sent`."}},
+  {"h": "A factory that returns a result, and not an exception", "body": S3, "figure": FIG3,
+   "refs": [{"title": "Coding conventions: names of factory functions (Kotlin documentation)", "url": "https://kotlinlang.org/docs/coding-conventions.html", "kind": "docs"},
+            {"title": "Sealed classes and interfaces (Kotlin documentation)", "url": "https://kotlinlang.org/docs/sealed-classes.html", "kind": "docs"}],
+   "try": {"title": "Let the compiler find the missing case", "minutes": 5,
+    "steps": ["Run the command of the box, and read the three lines with `parse`.",
+              "Add a fourth type: `data class Closed(val day: String) : SlotResult` in the interface. In Java, add `record Closed(String day) implements SlotResult {}`. Run, and read the error.",
+              "Add a branch for `Closed` to `describe`, and no `else`. Run again."],
+    "code": demo("CompanionFactoriesJava", "CompanionFactories", first="kotlin"),
+    "expect": "The first run gives the three lines of the text, then `true` for the two fees of 250 and `false` for 400. With `Closed`, Kotlin says `Add the 'is Closed' branch or an 'else' branch.` Java says `the switch expression does not cover all possible input values`. With the branch, the program runs again."}},
+  {"h": "One choice for a set that must match", "body": S4, "figure": FIG4,
+   "try": {"title": "A wrong pair, and a third service", "minutes": 5,
+    "steps": ["Run the command of the box. Find the two lines with a wrong pair.",
+              "Add a third method to the interface: `Runnable canceller();`, or `fun canceller(): () -> Unit` in Kotlin. Write how many errors you expect, and run.",
+              "Undo the change. Add `CARGO_BIKE` to the enum of the couriers, and run. Compare the number of errors, and undo it."],
+    "code": demo("CourierFamilies", "CourierFamilies"),
+    "expect": "The first two lines start with `wrong pair:`, and the other three lines come from a set that matches. The third service gives 2 errors, one for each class that makes a set. The new courier gives 1 error, in the factory. So a new set is cheap, and a new service is expensive."}}
+ ],
+ "analogy": "Picture a bakery. A customer asks for a loaf for sandwiches. The customer names no recipe and no oven. The baker picks the loaf, and gives it over the counter.\n\nThe customer is the code that uses an object. The baker is the factory, and the loaf is the object. If the bakery has a new oven tomorrow, the customer asks in the same way.\n\nThe picture breaks in one place. A baker who gets a strange order thinks about it, or asks. A factory with a `default` branch does not think. It gives the same loaf for each order that it does not know.",
+ "in_your_world": "Search your code for `default ->` and `else ->` in a `switch` or a `when` that makes objects. Each one is a place where a new case goes wrong with no message. If the type is an enum or sealed, delete the branch, and read what the compiler says. In Spring, a method with `@Bean` is a factory method that the framework calls. A choice that depends on one request, such as the weight of a parcel, still needs your own factory.",
+ "mistake": "The usual mistake is a factory for each class, with one implementation and one caller. It hides a constructor and gives nothing back.\n\nWrite a factory for one of these reasons:\n\n- The name helps the reader.\n- The input needs a check.\n- The class depends on data, or a test needs a different class.\n\nWith none of them, `new` is correct.",
+ "compare": {
+  "title": "A checked slot with a result, in Java and Kotlin",
+  "java": {"title": "CompanionFactoriesJava.java", "src": jv("CompanionFactoriesJava", "static final class Slot {", "return new Ok(new Slot(day, hour));") + "\n    }\n}"},
+  "kotlin": {"title": "CompanionFactories.kt", "src": kt("CompanionFactories", "class Slot private constructor", "else -> SlotResult.Ok") + "\n            }\n        }\n    }\n}"},
+  "note": "The shape is the same: a private constructor, one factory, and a sealed result.\n\nThe place of the factory is different. Java has a `static` method. Kotlin has a function in the companion object, and Java code calls it with `Slot.Companion.parse(...)`, if it has no `@JvmStatic`.\n\nJava has no `operator fun invoke`. Its twin of `Fee(250)` is a method with a name: `Fee.of(250)`."
+ },
+ "worked": {
+  "title": "Replace four constructors that look the same",
+  "steps": [
+   {"say": "An order goes to the door, or the customer collects it in the shop. Each kind can have a note. The old class has four constructors. Before you read on, say what `new OldDelivery(\"o-1\", \"after 5pm\")` makes.",
+    "code": jv("DeliveryFactories", "static final class OldDelivery {", "OldDelivery(String orderId, String note)") + "\n}", "lang": "java",
+    "alt_code": kt("DeliveryFactories", "private class OldDelivery {", "constructor(orderId: String, note: String)") + "\n}", "alt_lang": "kotlin"},
+   {"say": "`DeliveryFactories` printed `collect in the shop, note 'after 5pm'`. Run it with `./gradlew :patterns:demo -Pmain=workbench.patterns.l02.DeliveryFactories`. Only the types of the parameters say it. Give each kind a factory with a name. The two factories return one sealed type.",
+    "code": jv("DeliveryFactories", "sealed interface Delivery permits", "static Delivery toDoor") + "\n}", "lang": "java",
+    "alt_code": kt("DeliveryFactories", "companion object {", "fun toDoor") + "\n}", "alt_lang": "kotlin"},
+   {"say": "Where does the check of the weight go? Put it into the record, so that `new ToDoor(...)` cannot go around it. A call with 0 g gave `a parcel needs a weight`.",
+    "code": jv("DeliveryFactories", "record Collect(", "if (grams <= 0)") + "\n    }\n}", "lang": "java",
+    "alt_code": kt("DeliveryFactories", "data class Collect(", "init { require") + "\n}", "alt_lang": "kotlin"},
+   {"say": "The two kinds need different work. One `switch` with no `default` plans it. The demo gave `shelf behind the till: o-1`, and `van: o-2` for 12,000 g. In Kotlin, named arguments remove a part of the problem: `ToDoor(orderId = \"o-2\", grams = 12_000, note = \"\")`.",
+    "code": jv("DeliveryFactories", "static String plan", "};") + "\n}", "lang": "java",
+    "alt_code": kt("DeliveryFactories", "private fun plan", "is Delivery.ToDoor ->") + "\n}", "alt_lang": "kotlin"}
+  ]
+ },
+ "lab": {
+  "title": "A parcel factory, and a set of services for each courier",
+  "minutes": 15,
+  "files": ["labs/patterns/src/main/kotlin/workbench/patterns/l02/Parcel.kt", "labs/patterns/src/main/kotlin/workbench/patterns/l02/CourierServices.kt", "labs/patterns/src/main/kotlin/workbench/patterns/l02/Shipping.kt"],
+  "run": "./gradlew :patterns:test --tests 'workbench.patterns.l02.*'",
+  "steps": [
+   "Run the tests from the `labs` folder. On the test Mac, nine of nine failed with `NotImplementedError`. Then read the comments in the three files.",
+   "Write `Parcel.parse`. Do the three checks in the order of the comment, and use its exact reasons. Only `parse` calls the private constructor.",
+   "Write `CourierServices.forCourier`, with a `when` and no `else`. One private class with three settings can serve the two companies.",
+   "Write `Shipping.ship` as a `when` on `Parcel.parse(weight)`. Call `servicesFor` only for a valid parcel.",
+   "Run the tests again, until all nine pass."
+  ],
+  "hints": [
+   "`raw.trim().split(\" \")` gives the number and the unit. `toDoubleOrNull()` gives `null` for a text that is not a number.",
+   "Multiply the kilograms by 1,000, and then call `roundToInt()`. Do the check `grams <= 0` after that.",
+   "`Booker { parcel, orderId -> ... }` makes a booker from a lambda. `require(condition) { message }` throws `IllegalArgumentException`."
+  ],
+  "done_when": "All nine tests in `FactoryTest` pass, and no `when` has an `else` for a courier."
+ },
+ "drill": {
+  "title": "A factory with a sealed result from memory",
+  "minutes": 5,
+  "prompt": "Close this page. Write `Email` with a private constructor and a factory `parse(raw)`, in Kotlin or in Java. It returns `Ok(email)` when the trimmed text has one `@` with something on each side. If not, it returns `Invalid(reason)`. Then write a caller with a `when` (or a `switch`) that has no `else`.",
+  "answer": {"lang": "kotlin", "src": DK, "alt": {"lang": "java", "src": DJ}}
  },
  "recap": [
-  "A static factory is a constructor with a name. It can return a cached object or any subtype, and pick the class from its input (`List.of`, `EnumSet.noneOf`, `DriverManager.getConnection`).",
-  "Make the constructor private and check the input in the factory, so every instance in the program is a good one.",
-  "The GoF Factory Method, a subclass that overrides a creation hook, is now usually a `Supplier<T>` or `() -> T`, often a constructor reference such as `FakeMessenger::new`. A factory's `switch` or `when` over a sealed type or enum gets no `default` or `else`.",
-  "Kotlin factories live in the companion object, in `operator fun invoke`, or in a top-level function named like the type (`Job()`, `MutableStateFlow(0)`). Return a sealed result for answers callers must handle.",
-  "Abstract Factory makes a family of matching products from one choice, so callers can't mix one courier's booker with another's tracker.",
-  "The limit: an abstract factory makes new families cheap and new products expensive, because adding a product changes the interface and every family."
+  "A static factory has a name, and it can return an existing object or choose the class.",
+  "Give the code that uses an object a function that makes it. A constructor reference is the shortest factory.",
+  "A `switch` in a factory has no `default`. Then a new case is a compiler error, and not a wrong object.",
+  "Return a sealed result for an answer that the caller must handle. Throw for an error in the program.",
+  "An abstract factory makes a set that matches. A new set is cheap, and a new kind of object in the set is expensive."
  ],
- "closing": "We started at the bakery counter and the furniture maker's workshop. In code, the counter became a static factory with a name, and the baker's choice became a function passed in. The workshop became one interface that makes a matching booker and tracker, and the compiler checked every switch.\n\nNow search your own code for `default ->` or `else ->` in a `switch` or `when` that creates objects. Each is a place where a new case slips through without a word. If the type is sealed or an enum, delete the branch and see what the compiler says.\n\nNext, we'll meet objects with many optional parts. When a constructor needs ten arguments, how do you build one that anyone can read?",
  "quiz": [
-  {"q": "Which of these can a static factory do that a constructor can never do?",
-   "options": ["Return an instance of a subtype chosen from its arguments", "Check its arguments", "Be called from another package", "Throw a checked exception"],
+  {"q": "What can a static factory do that a constructor can never do?",
+   "options": ["Return a different class for a different input", "Check its arguments and throw an exception", "Be private, so that no other class can call it", "Take a function as an argument"],
    "answer": 0,
-   "why": "Constructors can check their arguments, be public and throw checked exceptions too. Only a factory can return a cached object or a different class, like `List.of` returning `List12` or `ListN` depending on how many elements you pass."},
-  {"q": "A factory has `switch (channel) { case SMS -> ...; case EMAIL -> ...; default -> new FakeMessenger(); }`. A teammate adds `POST`, for letters by post, to the enum. What happens?",
-   "options": ["A compile error in the factory", "A `MatchException` at run time", "Notices by post silently go to the fake messenger", "The switch throws `NullPointerException`"],
-   "answer": 2,
-   "why": "The `default` branch catches every new constant, so the build stays green and letters by post go to the fake. Without `default`, a switch expression over an enum must cover every constant, and adding `POST` would be a compile error at exactly this line."},
-  {"q": "Which Kotlin shape lets callers write `Fee(250)` while you return a cached instance?",
-   "options": ["A secondary constructor", "`operator fun invoke` in the companion object", "An `init` block", "A `data class` with a default argument"],
+   "why": "A constructor always makes a new object of its own class. `List.of` gave `List12` for one element and `ListN` for three. The other three things are possible with a constructor too."},
+  {"q": "A factory has `case SMS`, `case EMAIL` and `default -> new FakeMessenger()`. A person adds `POST`, for letters, to the enum. What occurs?",
+   "options": ["The build stops at the factory", "The notices by post go to the fake messenger", "The `switch` throws at the first letter", "The notices by post go out as email"],
    "answer": 1,
-   "why": "A constructor always makes a new object, primary or secondary. `operator fun invoke(cents: Int): Fee` on the companion turns `Fee(250)` into a function call that can return anything, including a cached instance. Readers expect a new object from that syntax, so use it with care."},
-  {"q": "You have `interface CourierServices { Booker booker(); Tracker tracker(); }` with a bike family and a van family. Now you need a `Canceller` product too. What does that cost?",
-   "options": ["Nothing: add one new class", "Only the van family changes", "You have to switch to Factory Method", "The interface and every existing family change"],
+   "why": "The `default` takes each new constant, so the build passes. In the demo, the new channel printed `fake: nothing sent`. With no `default`, the compiler stops at this line."},
+  {"q": "In Kotlin, `Fee(250)` must give the same object each time, and the call must look like a constructor. What do you write?",
+   "options": ["A secondary constructor with a cache", "A `data class` with a default argument", "An `init` block that returns the old object", "`operator fun invoke` in the companion object"],
    "answer": 3,
-   "why": "Abstract Factory makes new families cheap and new products expensive: every family must now produce a canceller, including any fake family your tests use. Weigh that before you add a product to the interface."},
-  {"q": "From lesson 1 of this track: a Kotlin `companion object` holds a factory `of(...)` and `val cache = loadPrices()`. When does `loadPrices()` run?",
-   "options": ["When the outer class is loaded, like a Java static initializer", "Lazily, the first time `cache` is read, under a lock", "Every time `of` is called", "At program startup, for every class on the classpath"],
+   "why": "A constructor always makes a new object, and an `init` block returns nothing. `operator fun invoke` is a function, so it can return an object that exists. In the demo, `Fee(250) === Fee(250)` gave `true`."},
+  {"q": "Your interface makes a booker and a tracker, and you have three sets: bike, van and test. Now each company must also cancel a booking. What changes?",
+   "options": ["Only the factory, with one new branch", "Only the set of the van company", "The interface and all three sets", "Nothing: you add one new class"],
+   "answer": 2,
+   "why": "Each class that makes a set must have the new method. In the demo with two such classes, the compiler gave two errors. A new company is the cheap change: one branch."},
+  {"q": "A Kotlin class has `companion object { val cache = loadPrices(); fun of(code: String) = Price(code) }`. When does `loadPrices()` run?",
+   "options": ["At the first call of `Price.of(...)`", "At the first read of `cache`, and not before", "At each call of `Price.of(...)`", "At the start of the program, before `main`"],
    "answer": 0,
-   "why": "A companion object is initialized when its outer class is loaded, which matches a Java static initializer, so `loadPrices()` runs then even if nobody reads `cache`. If you want it on first read, write `val cache by lazy { loadPrices() }`.",
+   "why": "The first use of the class initializes its companion, and each `val` in it. In `FirstUse`, a call of `currency()` built the `val` of the companion. For a load at the first read, write `val cache by lazy { loadPrices() }`.",
    "from": "pat-01"}
  ],
  "flashcards": [
-  {"front": "Name two things a static factory can do that a constructor can't.", "back": "Return a cached instance, and return a subtype chosen from its arguments (`List.of` gives `List12` or `ListN`). It also has a name."},
-  {"front": "Why leave out `default` in a factory's switch over a sealed type or enum?", "back": "So adding a new case is a compile error at the factory. With `default`, the new case silently takes the default branch."},
-  {"front": "What replaced the GoF Factory Method's creator subclass in modern Java?", "back": "A function: a `Supplier<Messenger>`, usually written as a constructor reference such as `SmsMessenger::new`."},
-  {"front": "Kotlin has no `static`. Where does a class's named factory usually live?", "back": "In its `companion object`: `companion object { fun parse(raw: String): ParcelResult }`."},
-  {"front": "What name may a Kotlin factory function have, by the coding conventions?", "back": "The same name as the abstract type it returns, like `fun Job(): Job` or `MutableStateFlow(0)`."},
-  {"front": "When should a factory return a sealed result instead of throwing?", "back": "When the failure is an answer the caller is expected to handle, like a mistyped weight. Keep exceptions for bugs and broken machinery."},
-  {"front": "Abstract Factory: what is cheap to add, and what is expensive?", "back": "A new family is cheap (one implementation). A new product is expensive (the interface and every family change)."}
+  {"front": "Name three things that a static factory can do, and a constructor cannot.", "back": "It has a name, it can return an object that exists already, and it can choose the class from the input."},
+  {"front": "Why does the `switch` in a factory have no `default`?", "back": "A new constant is then a compiler error at the factory. With `default`, the new case gets a wrong object with no message."},
+  {"front": "What replaces the subclass of the pattern Factory Method?", "back": "A function that makes the object: `Supplier<Messenger>` or `() -> Messenger`, for example `FakeMessenger::new`."},
+  {"front": "Where is the factory of a Kotlin class?", "back": "In its companion object. It can also be a function at the top of a file with the name of the interface, such as `Job()`."},
+  {"front": "When does a factory return a sealed result, and when does it throw?", "back": "It returns a result for bad input that the caller must handle. It throws for an error in the program."},
+  {"front": "What problem does Abstract Factory solve?", "back": "Objects that must match. One choice gives the full set, so a wrong pair is not possible."},
+  {"front": "Abstract Factory: which change is cheap, and which one is expensive?", "back": "A new set is cheap: one branch. A new kind of object is expensive: the interface and each set change."}
  ],
  "terms": [
-  {"term": "Static factory method", "plain": "A static method that returns an instance, used instead of a public constructor."},
-  {"term": "Factory Method (GoF)", "plain": "A creation hook that lets something other than the caller pick the concrete class. Now often a `Supplier<T>` or `() -> T`."},
-  {"term": "Abstract Factory", "plain": "An interface that creates a whole family of matching objects, with one implementation per family."},
-  {"term": "Product family", "plain": "Objects that must be used together, such as one courier company's booker and tracker."},
-  {"term": "Sealed result", "plain": "A sealed set of answers (`Valid`, `Invalid`) returned instead of throwing. A `switch` or `when` must handle every case."},
-  {"term": "Companion object", "plain": "A Kotlin object tied to a class, and the usual home for that class's factories."}
+  {"term": "Static factory method", "plain": "A static method that returns an object of its type. You call it in place of a constructor."},
+  {"term": "Factory Method", "plain": "The pattern where the code that uses an object does not pick its class. A subclass or a function picks it."},
+  {"term": "Constructor reference", "plain": "A constructor as a function: `FakeMessenger::new` in Java, `::FakeMessenger` in Kotlin."},
+  {"term": "Abstract Factory", "plain": "An interface that makes a set of objects that match, with one implementation for each set."},
+  {"term": "Sealed result", "plain": "A sealed type with one subtype for each answer. The caller must handle each of them."},
+  {"term": "Companion object", "plain": "A Kotlin object that belongs to a class. It is the usual place for the factories of the class."}
  ],
  "explain_back": {
-  "prompt": "Explain to a teammate why `CourierServices.forCourier(courier)` has no `else` branch, and why `Shipping` takes a `(Courier) -> CourierServices` instead of calling `forCourier` directly.",
-  "answer": "With no `else`, the `when` has to name every `Courier`. When someone adds `CARGO_BIKE`, the factory stops compiling until they decide which family it gets, instead of quietly falling into a default. The function parameter keeps `Shipping` from knowing which families exist and how they're built. The real program passes `CourierServices::forCourier`, and a test passes a lambda that returns a fake family and records which courier was asked for. So the choice of concrete classes lives in one place, and the shipping logic can be tested without any courier at all."
+  "prompt": "Explain to a person on your team why `forCourier` has no `else` branch. Then explain why `Shipping` takes a function `(Courier) -> CourierServices`, and does not call `forCourier`.",
+  "answer": "With no `else`, the `when` names each courier. When a person adds `CARGO_BIKE`, the build stops at the factory until we decide which company serves it. With an `else`, the new courier gets a wrong company, and nobody sees it. `Shipping` takes a function, so it does not know which companies exist. The program gives it `CourierServices::forCourier`. A test gives it a lambda with a fake set, and checks which courier was asked for."
  },
  "deeper": {
-  "minutes": 10,
-  "body": """`DriverManager` is a factory whose products didn't exist when it was written. On first use, it asks `ServiceLoader` for every `java.sql.Driver` that a JAR on the classpath lists in a `META-INF/services/java.sql.Driver` file. `getConnection(url)` then offers the URL to each driver until one accepts it. You can build the same plug-in mechanism yourself: define an interface, list the implementations in `META-INF/services/<interface name>`, and call `ServiceLoader.load(YourInterface.class)`. The module system adds `provides ... with ...` and `uses ...` declarations for the same thing.
-
-Effective Java lists the usual factory names, and sticking to them makes factories easy to find: `from` for a one-argument conversion (`Date.from(instant)`), `of` for gathering several values (`EnumSet.of(...)`), `valueOf`, `getInstance` or `instance`, `create` or `newInstance` when each call returns a new object, `getType` and `newType` when the factory lives in another class (`Files.newBufferedReader`), and a bare `type` (`Collections.list`).
-
-From Java, a Kotlin companion factory is `Price.Companion.parse(...)`. Mark it with `@JvmStatic` and Java callers can write `Price.parse(...)`. If Java code uses your Kotlin library, do it for every public factory. The same goes for `@JvmOverloads` on functions with default arguments, which you'll meet in *Builder and Prototype* (lesson 3 of this track)."""
+  "minutes": 4,
+  "body": "`DriverManager` is a factory for classes that did not exist when it was written. At its first use, it calls `ServiceLoader.load(Driver.class)`. The `ServiceLoader` finds each driver that a jar names in the file `META-INF/services/java.sql.Driver`. Then `getConnection(url)` gives the URL to one driver after another, until one accepts it. If none does, it throws `No suitable driver found for` and the URL.\n\nNot measured on the test Mac, because the labs have no database driver. Source: the source code of `DriverManager` in JDK 25.\n\nYou can use the same mechanism. Write an interface, name each implementation in a file `META-INF/services/<the name of the interface>`, and call `ServiceLoader.load(YourInterface.class)`."
  },
  "sources": [
-  {"title": "Object declarations and companion objects (Kotlin docs)", "url": "https://kotlinlang.org/docs/object-declarations.html"},
-  {"title": "Sealed classes and interfaces (Kotlin docs)", "url": "https://kotlinlang.org/docs/sealed-classes.html"},
+  {"title": "DriverManager (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.sql/java/sql/DriverManager.html"},
+  {"title": "Coding conventions (Kotlin documentation)", "url": "https://kotlinlang.org/docs/coding-conventions.html"},
+  {"title": "Sealed classes and interfaces (Kotlin documentation)", "url": "https://kotlinlang.org/docs/sealed-classes.html"},
   {"title": "JEP 441: Pattern Matching for switch", "url": "https://openjdk.org/jeps/441"},
-  {"title": "DriverManager (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.sql/java/sql/DriverManager.html"}
+  {"title": "Using the @Bean annotation (Spring Framework documentation)", "url": "https://docs.spring.io/spring-framework/reference/core/beans/java/bean-annotation.html"}
  ]
 }
-
-out = ROOT / "content/lessons/pat-02.json"
-out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
-print("wrote", out)
+save(L, 5.5)

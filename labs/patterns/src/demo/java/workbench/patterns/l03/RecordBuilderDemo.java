@@ -11,7 +11,7 @@ public class RecordBuilderDemo {
     record DeliveryRequest(String address, String speed, Map<String, String> notes, Duration window, int retries) {
         DeliveryRequest {                                    // every path to a DeliveryRequest runs this
             Objects.requireNonNull(address, "address");
-            notes = Map.copyOf(notes);                       // really unmodifiable
+            notes = Map.copyOf(notes);                       // an unmodifiable copy
             if (retries < 0) throw new IllegalArgumentException("retries must be >= 0, was " + retries);
         }
 

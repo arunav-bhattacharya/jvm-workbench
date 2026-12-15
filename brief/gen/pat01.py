@@ -1,486 +1,261 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
-lab = "labs/patterns/src"
-J = "java/workbench/patterns/l01"
-K = "kotlin/workbench/patterns/l01"
+"""Lesson pat-01, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/pat01.py
+
+Each output and each compiler message in this lesson comes from a run or a compile of a lab demo on the test Mac
+(Apple M2 Max, 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, Gradle with --offline). The runs are listed in
+brief/retrofit/pat-01.md. The isometric scene of part 3 is in brief/gen/iso/pat-01.js.
+"""
+import json, pathlib, re, sys, textwrap
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, figure, iso
+
+UNIT = "l01"
+SRC = "labs/patterns/src"
+J, K = f"{SRC}/demo/java/workbench/patterns/{UNIT}", f"{SRC}/demo/kotlin/workbench/patterns/{UNIT}"
+MACHINE = "the test Mac (Apple M2 Max, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21)"
 read = lambda p: (ROOT / p).read_text()
-demo = lambda cls: f"./gradlew :patterns:demo -Pmain=workbench.patterns.l01.{cls}"
-
-
+run = lambda cls: f"./gradlew :patterns:demo -Pmain=workbench.patterns.{UNIT}.{cls}"
+def demo(java, kotlin, first="java"):
+    """A Java demo and its Kotlin twin, read from the lab files. first: the language that the box shows first."""
+    j = {"lang": "java", "title": f"{java}.java", "src": read(f"{J}/{java}.java"), "run": run(java), "file": f"{J}/{java}.java"}
+    k = {"lang": "kotlin", "title": f"{kotlin}.kt", "src": read(f"{K}/{kotlin}.kt"), "run": run(kotlin + "Kt"), "file": f"{K}/{kotlin}.kt"}
+    a, b = (j, k) if first == "java" else (k, j)
+    a["alt"] = b
+    return a
+def cut(path, first, last, skip=0):
+    """The lines of a demo from the line that contains `first` to the next line that contains `last`, with no indent."""
+    rows = read(path).splitlines()
+    a = [i for i, r in enumerate(rows) if first in r][skip]
+    b = next(i for i, r in enumerate(rows) if i >= a and last in r)
+    return textwrap.dedent("\n".join(rows[a:b + 1]))
+def jv(name, first, last, skip=0): return cut(f"{J}/{name}.java", first, last, skip)
+def kt(name, first, last, skip=0): return cut(f"{K}/{name}.kt", first, last, skip)
 def pair(java, kotlin):
     """A Java fence and its Kotlin twin, side by side, as the validator expects."""
     return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+def grid(label, cols, rows, wide, left=190):
+    """The same rows for each column. rows: (name, [(text, hue) or None, ...]). A text can be (wide, phone)."""
+    n, pick = len(cols), (lambda t: t if isinstance(t, str) else t[0 if wide else 1])
+    if wide:
+        s, w = Svg(700, 34 + len(rows) * 42, label), (690 - left - 12 * (n - 1)) / n
+        for c, name in enumerate(cols):
+            s.text(left + c * (w + 12) + w / 2, 18, pick(name), "lbl")
+        for r, (name, cells) in enumerate(rows):
+            y = 30 + r * 42
+            s.text(10, y + 21, pick(name), "lbl", "start")
+            for c, cell in enumerate(cells):
+                if cell:
+                    s.card(left + c * (w + 12), y, w, 32, pick(cell[0]), cell[1])
+        return s.svg()
+    s, w = Svg(340, 26 + len(rows) * 62, label), (320 - 8 * (n - 1)) / n
+    for c, name in enumerate(cols):
+        s.text(10 + c * (w + 8) + w / 2, 16, pick(name), "lbl sm")
+    for r, (name, cells) in enumerate(rows):
+        y = 26 + r * 62
+        s.text(170, y + 14, pick(name), "cap sm")
+        for c, cell in enumerate(cells):
+            if cell:
+                s.card(10 + c * (w + 8), y + 22, w, 30, pick(cell[0]), cell[1], "lbl sm")
+    return s.svg()
+def flow(label, steps, wide):
+    """A path with steps in order. steps: (text, sub, hue), each text can be (wide, phone)."""
+    n, pick = len(steps), (lambda t: t if isinstance(t, str) else t[0 if wide else 1])
+    if wide:
+        s, w = Svg(700, 72, label), (680 - 34 * (n - 1)) / n
+        for i, (t, sub, hue) in enumerate(steps):
+            x = 10 + i * (w + 34)
+            s.card(x, 8, w, 56, pick(t), hue, sub=pick(sub))
+            if i:
+                s.line(x - 30, 36, x - 6, 36, "ln", True)
+        return s.svg()
+    s = Svg(340, n * 78 - 14, label)
+    for i, (t, sub, hue) in enumerate(steps):
+        y = 4 + i * 78
+        s.card(10, y, 320, 52, pick(t), hue, sub=pick(sub))
+        if i:
+            s.line(170, y - 22, 170, y - 5, "ln", True)
+    return s.svg()
+def gridfig(title, lead, label, cols, rows, caption, left=190):
+    return figure(title, lead, grid(label, cols, rows, True, left), grid(label, cols, rows, False), caption)
+def save(L, video_min=0.0):
+    """Write the record, and print the time estimate: read time, boxes, task, questions, drill, video."""
+    words = [len(re.sub(r"```.*?```", " ", s["body"], flags=re.S).split()) for s in L["sections"]]
+    m = sum(words) / 130 + sum(s["try"]["minutes"] for s in L["sections"] if "try" in s) + 3 * len(L["lab"]["steps"]) + 5 + L["drill"]["minutes"] + video_min
+    out = ROOT / f"content/lessons/{L['id']}.json"
+    out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
+    print(out, words, f"estimate {m:.0f} min, record says {L['minutes']}")
 
+# ------------------------------------------------------------------ part 1
+S0 = """Learn the problem that a pattern solves. Then use the smallest feature of your language that solves it. A design pattern is a name for a design problem that comes back, together with the shape of its solution.
 
-def pair_kj(kotlin, java):
-    """A Kotlin fence first, then its Java twin (the site still shows Java first)."""
-    return f"```kotlin\n{kotlin}\n```\n\n```java\n{java}\n```"
+Four authors wrote down 23 patterns in 1994, in the book *Design Patterns*. People call the authors the Gang of Four (GoF). Their examples were in C++ and Smalltalk.
 
+The name is the part that stays useful. A person on your team says: "Put an adapter around the old warehouse program." That is a full design in a few words. A pattern is not a class that you copy.
 
-def code(lang, name, cls, alt_lang, alt_name, alt_cls):
-    d1 = J if lang == "java" else K
-    d2 = J if alt_lang == "java" else K
-    return {"lang": lang, "title": name, "src": read(f"{lab}/demo/{d1}/{name}"), "run": demo(cls), "file": f"{lab}/demo/{d1}/{name}",
-            "alt": {"lang": alt_lang, "title": alt_name, "src": read(f"{lab}/demo/{d2}/{alt_name}"), "run": demo(alt_cls), "file": f"{lab}/demo/{d2}/{alt_name}"}}
+The languages changed after 1994. So who writes a pattern now? Three groups:
 
+- The language has it. A strategy, an algorithm that you give to other code, was an interface and some classes. It is now a lambda. A singleton is an `enum` in Java and an `object` in Kotlin.
+- A library has it. An observer, code that gets news of a change, is a `Flow` in Kotlin.
+- You write it. An adapter or a facade is a decision about the parts of your own program. No language feature makes that decision.
 
-FIG = """<svg viewBox="0 0 680 270" role="img" aria-label="Three columns: patterns the language absorbed, patterns libraries absorbed, and patterns you still design by hand">
-<rect class="box-a" x="10" y="20" width="210" height="236" rx="8"/>
-<rect class="box-b" x="235" y="20" width="210" height="236" rx="8"/>
-<rect class="box" x="460" y="20" width="210" height="236" rx="8"/>
-<text class="t t-a" x="115" y="48" text-anchor="middle">the language</text>
-<text class="t t-b" x="340" y="48" text-anchor="middle">a library</text>
-<text class="t" x="565" y="48" text-anchor="middle">you, by hand</text>
-<line class="ln-d" x1="25" y1="62" x2="205" y2="62"/>
-<line class="ln-d" x1="250" y1="62" x2="430" y2="62"/>
-<line class="ln-d" x1="475" y1="62" x2="655" y2="62"/>
-<text class="t-s" x="115" y="90" text-anchor="middle">Strategy: a lambda</text>
-<text class="t-s" x="115" y="116" text-anchor="middle">Command: a lambda or record</text>
-<text class="t-s" x="115" y="142" text-anchor="middle">Template Method: a function</text>
-<text class="t-s" x="115" y="168" text-anchor="middle">State, Visitor: sealed types</text>
-<text class="t-s" x="115" y="194" text-anchor="middle">Builder: named arguments</text>
-<text class="t-s" x="115" y="220" text-anchor="middle">Singleton: enum, object</text>
-<text class="t-s" x="115" y="246" text-anchor="middle">Decorator: Kotlin by</text>
-<text class="t-s" x="340" y="90" text-anchor="middle">Observer: Flow, Reactor</text>
-<text class="t-s" x="340" y="116" text-anchor="middle">Proxy: JDK dynamic proxies</text>
-<text class="t-s" x="340" y="142" text-anchor="middle">Decorator: java.io streams</text>
-<text class="t-s" x="340" y="168" text-anchor="middle">Chain: request filters</text>
-<text class="t-s" x="565" y="90" text-anchor="middle">Adapter</text>
-<text class="t-s" x="565" y="116" text-anchor="middle">Facade</text>
-<text class="t-s" x="565" y="142" text-anchor="middle">Bridge</text>
-<text class="t-s" x="565" y="168" text-anchor="middle">Composite</text>
-<text class="t-s" x="565" y="194" text-anchor="middle">Mediator</text>
-<text class="t-s" x="565" y="220" text-anchor="middle">Flyweight</text>
-</svg>""".replace("\n", "")
+You already use patterns of the JDK. `PatternsYouAlreadyUse` prints six lines, and one of them surprises many people. On """ + MACHINE + """, it printed:
 
-OPENING = """Picture a small town. It has one town hall, where people go to register a new address. Nobody builds a second one, and everybody knows where it is. That works, until a clerk pins a note to the board for one visitor, and the next visitor reads it as their own.
+```text
+2. 127 == 127 (boxed):          true
+3. 128 == 128 (boxed):          false
+```
 
-Programs have town halls too: one price list, or one set of settings that every part of the program reads. An object that exists exactly once and is shared by everyone is called a Singleton, one of 23 patterns in a famous book from 1994. Making only one sounds easy. It stops being easy when two threads ask for it at the same moment, and the more code shares it, the harder that code is to test.
+`Integer.valueOf` keeps one shared object for each number from -128 to 127. That is the pattern Flyweight. The number 128 is outside, so each box is a new object.
 
-The functional programming track ended with immutable data and pure functions at the core of a program. A singleton is often the opposite: shared, and changeable. In this lesson, we'll see what a design pattern is, build one shared price list safely in Java and Kotlin, and find out why the best singleton is often one you don't write. Before we start, make a guess, and keep it in mind."""
+Each lesson of this track uses one program: the orders of a corner shop. Its first need is a price list that each part of the program can read.
 
-# ---------------------------------------------------------------- section 0
-S0 = """A **design pattern** is a named solution to a design problem that keeps coming back. Think of the town again. Every town needs a way to show strangers where things are, and most towns solve it the same way: a map by the station. Nobody invented that map for your town. The idea was already there, with a name, and your town filled in its own streets.
+Next action: do the box below, and write the six lines before you run the file."""
+L0 = ("Four patterns, with their form in 1994 and now. Singleton: a class with a static field, now an enum or a Kotlin object. "
+      "Strategy: an interface and classes, now a lambda. Observer: a list of listeners, now a Flow from a library. Adapter: a class, and still a class that you write.")
+R0 = [("Singleton", [(("a class with a static field", "a static field"), "stone"), (("an enum, or a Kotlin object", "enum, or object"), "acc")]),
+      ("Strategy", [(("an interface and its classes", "interface, classes"), "stone"), ("a lambda", "sky")]),
+      ("Observer", [(("a list of listeners", "list of listeners"), "stone"), (("Flow, from a library", "Flow, a library"), "lilac")]),
+      ("Adapter", [(("a class that you write", "your class"), "stone"), (("a class that you write", "the same class"), "stone")])]
+FIG0 = gridfig("The language writes Singleton now, and you still write Adapter",
+               "Four of the 23 patterns: the usual form in an older program, and the form in Java 21 or Kotlin.",
+               L0, ["Before", "Now"], R0, "A map of this track, and not a measurement. The pattern in colour is the subject of this lesson.", left=110)
 
-Software has the same kind of ideas. In 1994, four authors, often called the Gang of Four (GoF), wrote down 23 of them in a book called *Design Patterns*. Each one has a name, the problem it solves, the shape of the solution and what it costs. The names are the part that lasts. When a teammate says "put an adapter around the old warehouse program", five words carry a whole design. So a pattern is a word in a shared vocabulary. It isn't a class you copy and paste.
+# ------------------------------------------------------------------ part 2 (the video is at this index)
+S1 = """Do not make a lazy singleton with a plain null check. Two threads can both see `null`, and each one builds an object.
 
-The book was written for C++ and Smalltalk. Java at the time had no lambdas (small functions you can pass around as values), no records (classes that only carry data) and no sealed types. A sealed type lists all of its subtypes in one place, so the compiler knows every case. Many of the 23 patterns were workarounds for exactly those missing features.
+A singleton is a class with one instance and one way to get it. `Runtime` in the JDK is one: its documentation says that a Java application has a single instance of it. In the shop, the price list is one. Its load is slow, because it reads a file. So we want to build it at the first request, and not before. Most of us write this first:
 
-In Java 21 and later, and in Kotlin 2, the 23 sort into three groups, as the figure shows.
+""" + pair(jv("LazyRaceDemo", "static PriceList racy;", "return racy;") + "\n}", kt("LazyRaceDemo", "private var racy", "return racy!!") + "\n}") + """
 
-- The language absorbed some of them. A strategy, an algorithm you plug into other code, used to be an interface and three classes. Now it's a lambda. State and Visitor become a sealed type plus a `switch` or `when` that the compiler checks covers every case. Builder mostly becomes Kotlin's named and default arguments, and Singleton becomes an `enum` or a Kotlin `object`.
-- Libraries absorbed others. Observer, which tells interested code when something changes, is Kotlin's `Flow` or the Reactor library, both from earlier tracks. Proxy, a stand-in that controls access to another object, is something the JDK (the kit of tools and libraries that comes with Java) can generate for you while the program runs.
-- You still design the rest by hand. Adapter, Facade, Composite, Bridge, Mediator and Flyweight are about how you cut up your own program, and no language feature does that for you.
+A thread is a path of work that runs at the same time as other ones. The shop has one for each order. Thread A reads the field and sees `null`. Before A finishes its load, thread B reads the field and sees `null` too. Now there are two price lists. This is the check-then-act race from the lesson on race conditions.
 
-The intent of an absorbed pattern survives. Strategy still means "swap the algorithm without touching the caller". What changed is the price. When a strategy costs one lambda instead of four classes, you use it ten times as often and stop calling it a pattern.
-
-Brian Goetz, Java's language architect, gave the strongest version of this in a 2018 design note on pattern matching. With powerful enough pattern matching, he wrote, "the Visitor pattern is almost completely unnecessary". The same note says this doesn't make inheritance, and methods that subclasses override, wrong. That's the position of this track too. **Learn the intent, then reach for the cheapest feature that delivers it.**
-
-To keep that promise honest, every pattern in this track gets two things: an everyday picture from one small town, and a job in one small program. The program is the order system of the town's corner shop. The shop sells groceries and household things, takes orders by phone and online, and delivers them around town by bike or by van. Its first job is small. Every part of the program needs to know what things cost, so the shop needs one price list that everybody shares."""
-
-# ---------------------------------------------------------------- section 1
-J_RACY = """// Naive: this will not work when threads race
-static PriceList instance;
-static PriceList getInstance() {
-    if (instance == null) instance = new PriceList();   // two threads can both see null
-    return instance;
-}"""
-K_RACY = """// Naive: this will not work when threads race
-private var instance: PriceList? = null
-fun priceList(): PriceList {
-    if (instance == null) instance = PriceList()        // the same race in Kotlin
-    return instance!!
-}"""
-J_SAFE = """enum OrderNumbers {                     // 1. enum: the JVM makes exactly one INSTANCE
-    INSTANCE;
-    private final AtomicLong last = new AtomicLong();
-    long next() { return last.incrementAndGet(); }
-}
-
-final class PriceList {                 // 2. holder: lazy, no lock on the fast path
-    private PriceList() { }
-    private static final class Holder { static final PriceList INSTANCE = new PriceList(); }
-    static PriceList getInstance() { return Holder.INSTANCE; }
-}"""
-K_SAFE = """enum class OrderNumbers {               // 1. enum works the same in Kotlin
-    INSTANCE;
-    private val last = AtomicLong()
-    fun next() = last.incrementAndGet()
-}
-
-class PriceList private constructor() { // 2. holder: a private object nested in the companion
-    companion object {
-        private object Holder { val INSTANCE = PriceList() }
-        fun getInstance(): PriceList = Holder.INSTANCE
-    }
-}"""
-J_DCL = """private volatile Map<String, Long> prices;
-Map<String, Long> prices() {
-    Map<String, Long> p = prices;         // one volatile read on the fast path
-    if (p == null) {
-        synchronized (lock) {
-            p = prices;                   // check again: another thread may have won
-            if (p == null) prices = p = load();
-        }
-    }
-    return p;
-}"""
-K_DCL = """@Volatile private var prices: Map<String, Long>? = null
-fun prices(): Map<String, Long> {
-    prices?.let { return it }             // one volatile read on the fast path
-    synchronized(lock) {
-        prices?.let { return it }         // check again: another thread may have won
-        return load().also { prices = it }
-    }
-}"""
-
-S1 = """A **singleton** is a class with exactly one instance and one place to get it. The JDK has its own: the `Runtime` Javadoc, Java's official documentation, says every Java application has a single instance of `Runtime`, and an application can't create its own. In the town, it's the town hall. In the shop's program, it's the price list: every part of the program asks it what a loaf of bread costs, and there should be only one.
-
-Making one is easy. Making one lazily, that is, only when somebody first asks, is where people slip. Loading the price list means reading the supplier's price file, which is slow, so we'd like to wait until we need it. Here's the version most of us write first:
-
-""" + pair(J_RACY, K_RACY) + """
-
-A thread is a path of work that runs alongside others in the same program. The shop's program has several, one for each customer order it's handling, so several can ask for the price list at once. Let's trace the smallest case. Thread A reads `instance` and sees `null`. Before A has finished building, thread B reads `instance` and sees `null` too. Both build a price list. A third thread that arrives a moment later gets one of the two, and nobody can say which.
-
-That's the check-then-act race from *Race conditions: why count++ lies*. The check and the act are two separate steps, and another thread can slip in between them. Here the town picture breaks for the first time. Two builders who turned up at the empty plot for the town hall would see each other and agree. Threads can't see each other at all. Each one sees only the field.
-
-`LazyRaceDemo`, in the Try it, lets eight threads ask at the same moment, with a constructor that takes 20 ms, like a slow file read. It printed:
+`LazyRaceDemo` sends eight threads at the same moment, and the load takes 20 ms. On the test Mac, each of four runs printed:
 
 ```text
 racy check-then-act: constructor ran 8 time(s), callers saw 8 instance(s)
 holder idiom       : constructor ran 1 time(s), callers saw 1 instance(s)
 ```
 
-Eight threads asked for the one price list and got eight. So much for one. The second line is a fix, and there are three good ones. Here are the first two, in the order I reach for them:
+Is a fast load safe? No. With the argument `fast`, the load takes no time, and the racy code gets 1,000 rounds. In three runs, 130, 141 and 176 rounds built more than one price list. So a test with one round usually passes, and the error stays in the program.
 
-""" + pair(J_SAFE, K_SAFE) + """
+The video shows the same race with a town hall: one building that each person knows. The second line of the output is the repair, and the part after this one explains it.
 
-The first is an `enum` with one constant. Effective Java (item 3), the best-known book of Java advice, calls it the preferred approach. The JVM, the program that runs your Java and Kotlin code, creates the constant once. Neither serialization (turning an object into bytes and back) nor reflection (code that inspects and calls classes while the program runs) can make a second. Use it when the object is cheap, or needed at startup anyway, like the counter that hands out order numbers.
+A null check cannot promise one instance. The JVM or a lock must promise it.
 
-The second is the **holder idiom**, for an expensive object you want lazily. The JVM initializes a class, which means running the setup code of its static fields, the first time anyone uses it, and it does that exactly once. So `Holder` is set up on the first call to `getInstance()`, not before. The JVM is a strict doorkeeper here: the first thread in runs the setup, and every other thread waits politely at the door until it's done. After that, every call is a plain read of a static field.
+Next action: run the box below, first with the slow load and then with `fast`."""
+L1 = ("The race step by step. Step 1: thread A reads null. Step 2: thread B reads null. Step 3: thread A stores list 1. "
+      "Step 4: thread B stores list 2 over it. The field goes from null to list 1 to list 2.")
+R1 = [("step 1", [("reads null", "sky"), ("null", "stone"), None]), ("step 2", [None, ("null", "stone"), ("reads null", "acc")]),
+      ("step 3", [(("stores list 1", "sets list 1"), "sky"), ("list 1", "lilac"), None]), ("step 4", [None, ("list 2", "lilac"), (("stores list 2", "sets list 2"), "sky")])]
+FIG1 = gridfig("Thread B reads `null` before thread A stores its list, so two lists exist",
+               "The steps of two threads in the racy getter, from the top to the bottom, and the value of the field.",
+               L1, ["Thread A", "The field", "Thread B"], R1,
+               "The order that loses. With a load of 20 ms, all eight threads of `LazyRaceDemo` read `null` before the first store.", left=90)
 
-The third is **double-checked locking**, from *Lazy init done right: double-checked locking and holders* in the memory model track. The holder only works for static fields. When the lazy value is an instance field, one per object, you check it once without a lock. Only if it's still `null` do you take a lock and check again:
+# ------------------------------------------------------------------ part 3
+S2 = """Put the instance in a static field of a class, and the JVM makes it one time. The JVM initializes a class at its first use, one thread does the work, and each other thread waits for it.
 
-""" + pair(J_DCL, K_DCL) + """
+Java has two good forms. An `enum` with one constant is the short one. The holder idiom is the lazy one:
 
-`synchronized (lock)` lets only one thread at a time into the block. `volatile` (`@Volatile` in Kotlin) makes a write to the field visible to every thread that reads the field afterwards. Leave `volatile` out, and another thread can see a non-null reference to a map whose contents it can't see yet. That's the bug the lab asks you to fix.
+""" + pair(jv("FirstUse", "enum OrderNumbers {", "static String prefix()") + "\n}\n\n" + jv("FirstUse", "static final class PriceList {", "static String currency()") + "\n}",
+           kt("FirstUse", "private object OrderNumbers {", 'fun prefix()') + "\n}\n\n" + kt("FirstUse", "private class HeldList", "fun currency()") + "\n    }\n}") + """
 
-**A plain null check can't promise one instance. Let the JVM or a lock promise it.**
+In Kotlin, `object` declares a class and its one instance together. `javap -p` on its class file shows a private constructor and the field `public static final OrderNumbers INSTANCE`. Java code calls `OrderNumbers.INSTANCE.next()`.
 
-Java gives us three tools, then, and each needs a little care. Kotlin moves two of them into the language."""
-
-# ---------------------------------------------------------------- section 2
-K_OBJ = """object OrderNumbers {
-    private val last = AtomicLong()
-    fun next() = last.incrementAndGet()
-}"""
-J_OBJ = """// what the Kotlin compiler writes for that object, give or take
-public final class OrderNumbers {
-    public static final OrderNumbers INSTANCE = new OrderNumbers();
-    private final AtomicLong last = new AtomicLong();
-    private OrderNumbers() { }
-    public long next() { return last.incrementAndGet(); }
-}"""
-
-S2 = """Kotlin builds the singleton into the language. An `object` declaration defines a class and its one instance in a single step:
-
-""" + pair_kj(K_OBJ, J_OBJ) + """
-
-The Kotlin docs say the initialization of an object declaration is thread-safe and done on first access. The Java twin shows why. The compiler writes a class with a static `INSTANCE` field, set when the class is initialized, so the doorkeeper from the holder idiom does the same job here. From Java, you call it as `OrderNumbers.INSTANCE.next()`.
-
-Two details trip people up. A `companion object`, the object inside a class that holds what Java would make `static`, is initialized when its outer class is loaded, like a Java static initializer. And companion members aren't really static. They're members of the companion object, so Java callers write `PriceList.Companion.getInstance()` unless you mark the function `@JvmStatic`.
-
-For a lazy value inside a class, Kotlin has `by lazy`. You hand it a function, and it runs the function on the first read and keeps the result. It has three modes, and they behave very differently when threads race:
-
-| Mode | What it does | Use it for |
-|---|---|---|
-| `SYNCHRONIZED` (default) | takes a lock; the function runs once | anything with side effects |
-| `PUBLICATION` | no lock; racing threads may each run the function, and the first stored value wins | cheap, pure computations |
-| `NONE` | no lock and no promise across threads | values only one thread ever touches |
-
-`LazyModes`, in the Try it, sends eight threads at the first two modes at once:
+When does each form build its object? `FirstUse` calls a different static method first, and then the getter:
 
 ```text
-SYNCHRONIZED initializer ran 1 time(s), callers saw 1 instance(s)
-PUBLICATION  initializer ran 8 time(s), callers saw 1 instance(s)
+static field, currency()     builds the object
+holder, currency()           builds nothing
+holder, getInstance()        builds the object
+enum, prefix()               builds the object
 ```
 
-That second line answers the warm-up. Every caller saw the same map, so the program looks fine. But the function ran eight times. A side effect is anything a function does besides returning its value, such as opening a file or a network connection. If the function opens a connection to the warehouse, eight first reads open eight connections. Seven results are thrown away, and nobody closes their connections.
+So a static field, an `enum` and an `object` are built at the first use of the class, for any reason. The holder waits for `getInstance()`, because no other method touches `Holder`. A value in a Kotlin `companion object` acts as the static field: it is built with its class. Use the holder when the class has other static methods and the object is expensive. If not, use the `enum` or the `object`.
 
-The default `lazy` is double-checked locking, written once and correctly in the standard library. It does one more thing: if the function throws, the next read runs it again. **In Kotlin, never write double-checked locking by hand. Write `by lazy`.**
+Can code make a second instance? `SecondInstance` tries with reflection and with serialization. A class with a private constructor gave a second object both times. The `enum` did not: reflection threw `Cannot reflectively create enum objects`, and serialization gave the same object. *Effective Java* calls the enum the preferred approach. A Kotlin `object` is not protected, and the two attacks gave a second object.
 
-So both languages can make one of something safely. The harder question is whether you should."""
+Next action: run the box below, and find the form that builds nothing at `currency()`."""
+ISO2 = iso("pat-01", "holder")   # the scene is in brief/gen/iso/pat-01.js
+FIG2 = figure("One thread goes in and writes the list, and the other thread waits",
+              "The room is the class `Holder`, and the JVM keeps its door.", ISO2["svg"], ISO2["phone"],
+              "Eight threads in `LazyRaceDemo`: the constructor ran one time, and each thread got the same list.", legend=ISO2["legend"])
 
-# ---------------------------------------------------------------- section 3
-J_HIDDEN = """class OrderPricer {
-    long totalCents(Map<String, Integer> basket) {        // product code -> how many
-        long total = 0;
-        for (var line : basket.entrySet())
-            total += PriceList.getInstance().priceOf(line.getKey()) * line.getValue();   // hidden, global
-        return total;
-    }
-}"""
-K_HIDDEN = """class OrderPricer {
-    fun totalCents(basket: Map<String, Int>): Long =      // product code -> how many
-        basket.entries.sumOf { (code, count) ->
-            PriceList.priceOf(code) * count               // PriceList is an object: hidden, global
-        }
-}"""
-J_INJECT = """interface Prices { long priceOf(String code); }
+# ------------------------------------------------------------------ part 4
+S3 = """For a lazy value in each object, write `by lazy` in Kotlin, and double-checked locking in Java. The holder idiom cannot help here, because it has one static field for the full program.
 
-class OrderPricer {
-    private final Prices prices;
-    OrderPricer(Prices prices) { this.prices = prices; }
+Double-checked locking reads the field with no lock. Only when it is `null`, the thread takes the lock and reads again:
 
-    long totalCents(Map<String, Integer> basket) {
-        long total = 0;
-        for (var line : basket.entrySet()) total += prices.priceOf(line.getKey()) * line.getValue();
-        return total;
-    }
-}
-// in a test: new OrderPricer(code -> 450)"""
-K_INJECT = """fun interface Prices { fun priceOf(code: String): Long }
+""" + pair(jv("DeliveryChargeDemo", "private final Object lock", "private volatile") + "\n\n" + jv("DeliveryChargeDemo", "@Override public long centsFor", "return t.getOrDefault") + "\n}",
+           kt("DeliveryChargeDemo", "// by lazy is", "override fun centsFor")) + """
 
-class OrderPricer(private val prices: Prices) {
-    fun totalCents(basket: Map<String, Int>): Long =
-        basket.entries.sumOf { (code, count) -> prices.priceOf(code) * count }
-}
-// in a test: OrderPricer { 450 }"""
+The second check stops the second load: a thread that waited at the lock finds the table there. `volatile` makes sure that a reader gets the full table. Without it, a thread can read a table that is not complete. The lesson on lazy init measured that: one build had 77 to 492 such tables in a round.
 
-S3 = """Back to the town hall for a moment. Everybody depends on it, which is handy, and also the trouble. A note pinned to its board for one visitor is read by the next. And when new staff need to practice, there's no pretend town hall to practice in. Programs have both problems. Here's the shop's code that adds up a basket, fetching the price list the singleton way:
+`by lazy` has three modes. `LazyModes` sends eight threads at each one, and the function takes 20 ms:
 
-""" + pair(J_HIDDEN, K_HIDDEN) + """
+| Mode | The function ran | The threads saw |
+|---|---|---|
+| `SYNCHRONIZED`, the default | 1 time | 1 object |
+| `PUBLICATION` | 8 times | 1 object |
+| `NONE` | 8 times | 6 to 8 objects |
 
-To test `totalCents` with bread at 450 cents, you need to control the price list, and you can't. The instance is global, built once per JVM, and it reads the real price file. A test that changes its state leaks into the next test, so the suite passes or fails depending on the order the tests run in. That's the note on the town hall's board. And nothing in `OrderPricer`'s constructor even tells a reader that it needs a price list.
+`PUBLICATION` takes no lock. Each thread runs the function, and the first stored value wins. The program looks correct, because each thread sees one map.
 
-The fix is to pass the dependency in, typed as an interface. This is called **dependency injection**: an object receives what it needs through its constructor, instead of reaching out for it.
+But what does the function do? If it opens a connection, eight connections are open, and seven have no owner. Use this mode only for a function with no side effect. Use `NONE` only when one thread reads the value.
 
-""" + pair(J_INJECT, K_INJECT) + """
+What occurs when the load fails? The demo throws at the first read. The second read ran the function again and gave 450. A failure is not stored.
 
-Now the test has its pretend town hall: one lambda that says every product costs 450 cents. The real program still wants exactly one price list. So make one where the program is put together, in `main` for example, and pass the same object to everyone who needs it. You get one instance, and nobody calls `getInstance()`.
+In Kotlin, do not write the double check by hand. The default of `by lazy` is the same thing, and it is correct.
 
-**One instance is a decision for the code that wires the program together. Pass it in.**
+Next action: run the box below, and read the line `PUBLICATION` two times."""
+L3 = "The number of runs of the lazy function for eight threads. SYNCHRONIZED: 1 run. PUBLICATION: 8 runs. NONE: 8 runs."
+B3 = lambda wide: bars([("SYNCHRONIZED\u00a0\u00a0", 1, "1 run, 1 object", "mint"), ("PUBLICATION", 8, "8 runs, 1 object", "sky"), ("NONE", 8, "8 runs, 6 to 8 objects" if wide else "8 runs, 6 to 8", "stone")], 8, L3, 1, wide)
+FIG3 = figure("`PUBLICATION` gives one object, and runs the function eight times",
+              "How many times the lazy function ran for eight threads that read the value together.", B3(True), B3(False),
+              "From `LazyModes` and its Java twin on the test Mac, three runs of each. `NONE` is the line that you add in the box.")
 
-A hand-written singleton still fits in a few places. Stateless objects, such as a comparator that decides which of two values comes first, are safe to share, because there's nothing to pin on their board. So are values with no data at all, such as a Kotlin `data object` in a sealed hierarchy (lesson 9 of this track). So is state the JVM itself owns, like `Runtime`. Anything that reads files, talks over the network or holds settings gets passed in.
+# ------------------------------------------------------------------ part 5
+S4 = """Make one instance in `main`, and pass it to each class that needs it. Then you have one price list, and no code asks for a global one.
 
-The lab's `PriceList` follows that rule. It isn't a static singleton: its loader comes in through the constructor, so the tests can pass a slow pretend loader and count how often it runs. The program makes one `PriceList`, and double-checked locking inside keeps the lazy load safe when eight threads ask at once.
+A safe singleton still has two problems. The first one: the need is hidden. `new GlobalPricer()` does not tell you that it reads a price list. The second one: a change stays. `PassItIn` has two small tests. The sale test sets the price of a loaf to 1 cent, and does not set it back:
 
-Check yourself. Suppose the Kotlin `object PriceList` had a test helper, `PriceList.override("BREAD", 1)`, and one test called it and never reset it. A test in another class runs later in the same JVM and prices a loaf. What does it get, and why? (1 cent. The `object` is one static `INSTANCE` for the whole JVM, so its state outlives the test that set it. A fake that was passed in goes away with its test.)"""
+```text
+global list
+  basket test, expects 900: 900
+  sale test, 1 cent a loaf: 2
+global list, the basket test again
+  basket test, expects 900: 2
+```
 
-ASIDE3 = {
-    "title": "Don't frameworks make singletons for me?",
-    "body": "If you write web services, often yes. Frameworks such as Spring and Quarkus create your objects for you and pass them in through constructors; the part that does this is called a dependency injection container. Each object it manages has a scope, and the usual one is a single instance for the whole application. So you get the singleton's one-ness without its `getInstance()`, and your class stays a plain class that a test can build with `new`. This section is what such a container does for you, written by hand."
-}
+The basket test did not change, and its result did. The instance lives as long as the JVM, so the result depends on the order of the tests.
 
-L = {
- "id": "pat-01",
- "title": "Patterns in a modern language, and Singleton",
- "minutes": 35,
- "goal": "By the end you can say what a design pattern is and which ones modern Java and Kotlin absorbed, pick the right singleton form in each language, prove a lazy instance is built once under contention, and explain why passing an instance in usually beats fetching a global one.",
- "opening": OPENING,
- "warmup": {
-  "q": "A Kotlin shop program has `val prices by lazy(LazyThreadSafetyMode.PUBLICATION) { loadPrices() }`. Eight threads read `prices` for the first time at the same moment. How many times can `loadPrices()` run?",
-  "options": ["Exactly once, because `lazy` always takes a lock", "Up to eight times, but every thread ends up with the same value", "Up to eight times, and each thread may keep its own value", "Zero times until the main thread reads it first"],
-  "answer": 1,
-  "why": "`PUBLICATION` takes no lock. Every thread that finds the value missing runs the function, and the first result stored wins; the rest are thrown away. So `loadPrices()` can run eight times while every caller sees one value. The default mode, `SYNCHRONIZED`, is the one that runs it once, and threads keeping their own values is what `NONE` allows. The section on Kotlin's `object` and `lazy` runs all of this with real threads."
- },
- "sections": [
-  {
-   "h": "A pattern is a name for a problem you keep meeting",
-   "body": S0,
-   "figure": {"svg": FIG, "caption": "Most of the 23 patterns still have a job. What changed is who writes them: the language, a library, or you."},
-   "try": {
-    "title": "Find five patterns in the JDK",
-    "minutes": 4,
-    "steps": [
-     "Read `main` in `PatternsYouAlreadyUse` below (Java or Kotlin, they print the same). Write down what each of the six lines will print before you run anything.",
-     "Run it from the `labs/` folder with the command below.",
-     "Name the pattern behind each line: singleton, flyweight (one shared object for every equal value), a read-through view (a kind of proxy) or strategy. Which line surprised you?"
-    ],
-    "code": code("java", "PatternsYouAlreadyUse.java", "PatternsYouAlreadyUse", "kotlin", "PatternsYouAlreadyUse.kt", "PatternsYouAlreadyUseKt"),
-    "expect": "It prints `true`, `true`, `false`, `true`, `[o-1, o-2]` and `[o-3, o-9]`. Line 3 surprises most people: `Integer.valueOf` only caches the numbers from -128 to 127, so two boxed 128s are two different objects. Line 5 shows that `unmodifiableList` is a view that reads through to the list it wraps: it blocks writes through the view, and it isn't a copy. Line 6 is a strategy in one line: the comparator decides the order, and `sort` does the rest."
-   },
-   "refs": [
-    {"title": "Pattern Matching for Java (Bierman and Goetz, design note)", "url": "https://raw.githubusercontent.com/openjdk/amber-docs/master/site/design-notes/patterns/pattern-matching-for-java.md", "kind": "read"}
-   ]
-  },
-  {
-   "h": "Building exactly one price list in Java: enum, holder and double-checked locking",
-   "body": S1,
-   "try": {
-    "title": "Build eight singletons by accident",
-    "minutes": 4,
-    "steps": [
-     "Predict: when eight threads call the racy getter together, how many price lists get built? And with the holder?",
-     "Run `LazyRaceDemo` with the command below.",
-     "Delete the `Thread.sleep(20)` line in the constructor (`PriceList` in Java, `SlowPriceList` in Kotlin) and run it three more times. Did the race go away?"
-    ],
-    "code": code("java", "LazyRaceDemo.java", "LazyRaceDemo", "kotlin", "LazyRaceDemo.kt", "LazyRaceDemoKt"),
-    "expect": "With the slow constructor, the racy version builds 8 price lists and callers see 8 different objects. The holder (an `object` in the Kotlin twin) builds 1. Without the sleep, three runs in a row on a busy four-core machine printed `constructor ran 1 time(s)`. The race didn't go away. The gap between the check and the act shrank to a few microseconds, too small for eight threads to hit often. A real price file is slow, which is why this shows up when the shop is busy and not in your unit test."
-   },
-   "refs": [
-    {"title": "Runtime (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Runtime.html", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "Kotlin's object and lazy do the locking for you",
-   "body": S2,
-   "try": {
-    "title": "Count the lazy function's runs",
-    "minutes": 4,
-    "steps": [
-     "Read `LazyModes.kt`. The Java twin writes each mode by hand, which shows what the modes really do. Predict both lines of output: how many runs of the function, and how many distinct maps, for each mode?",
-     "Run it with the command below.",
-     "Add `trial(LazyThreadSafetyMode.NONE)` at the end of `main` (in Java: `trial(\"NONE\", UnsafeLazy::new);`) and run it again. Predict first."
-    ],
-    "code": code("kotlin", "LazyModes.kt", "LazyModesKt", "java", "LazyModesJava.java", "LazyModesJava"),
-    "expect": "`SYNCHRONIZED` runs the function once, and callers see 1 instance. `PUBLICATION` runs it 8 times, yet callers still see 1 instance, because only the first stored value is kept. The new line reads `NONE         initializer ran 8 time(s), callers saw 8 instance(s)`: each thread kept the map it built. No warning, no exception."
-   },
-   "refs": [
-    {"title": "Object declarations and expressions (Kotlin docs)", "url": "https://kotlinlang.org/docs/object-declarations.html", "kind": "docs"},
-    {"title": "LazyThreadSafetyMode (Kotlin API)", "url": "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-lazy-thread-safety-mode/", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "Why one shared object causes trouble, and how passing it in helps",
-   "body": S3,
-   "aside": ASIDE3
-  }
- ],
- "compare": {
-  "title": "One instance, and one lazy field, in Java and Kotlin",
-  "java": {"title": "Prices.java", "src": """// one instance: the JVM's class setup does the work
-enum OrderNumbers {
-    INSTANCE;
-    private final AtomicLong last = new AtomicLong();
-    long next() { return last.incrementAndGet(); }
-}
+Now give the price list to the constructor, as an interface. This is dependency injection: an object gets what it needs, and does not look for it.
 
-// one lazy field per object: double-checked locking
-final class Prices {
-    private final Supplier<Map<String, Long>> loader;
-    private final Object lock = new Object();
-    private volatile Map<String, Long> table;
+""" + pair(jv("PassItIn", "interface Prices", "interface Prices") + "\n\n" + jv("PassItIn", "static final class OrderPricer {", "return total;") + "\n    }\n}\n// in a test: new OrderPricer(code -> 450)",
+           kt("PassItIn", "private fun interface Prices", "basket.entries.sumOf { (code, count) -> prices.priceOf(code) * count }") + "\n}\n// in a test: OrderPricer { 450 }") + """
 
-    Prices(Supplier<Map<String, Long>> loader) { this.loader = loader; }
+Each test has its own prices in one lambda. The basket test gave 900 after the sale test. A framework such as Spring does this work for you: it makes one object of each class and gives it to the constructors.
 
-    Map<String, Long> table() {
-        Map<String, Long> t = table;
-        if (t == null) {
-            synchronized (lock) {
-                t = table;
-                if (t == null) table = t = Map.copyOf(loader.get());
-            }
-        }
-        return t;
-    }
-}"""},
-  "kotlin": {"title": "Prices.kt", "src": """// one instance: the language makes it
-object OrderNumbers {
-    private val last = AtomicLong()
-    fun next() = last.incrementAndGet()
-}
+When is a global singleton good? Use it for an object with no state, such as a comparator. Use it also for a thing that the JVM owns, such as `Runtime`. Pass in all that reads a file, uses the network or holds settings.
 
-// one lazy field per object: the standard library does the locking
-class Prices(loader: () -> Map<String, Long>) {
-    val table: Map<String, Long> by lazy { loader().toMap() }   // SYNCHRONIZED by default
-}"""},
-  "note": "A Kotlin `object` compiles to the same thing as a Java holder: a class with a static `INSTANCE` field set while the class is initialized, so the JVM guarantees one instance. `by lazy` replaces the whole double-checked block (the `volatile` field, the lock object and the second check), and it runs the function again on the next read if the first run threw. So Kotlin makes hand-written singletons and hand-written double-checked locking unnecessary. It doesn't fix the design problem: a global `object` that reads files is as hard to test as a Java static singleton, and the answer in both languages is to pass the instance in."
- },
- "worked": {
-  "title": "Turn a global singleton into a passed-in dependency, then make its lazy load safe",
-  "steps": [
-   {"say": "The shop charges for delivery by district, and the charge per parcel lives in a zones file read through a global singleton. Before reading on, find what stops you from unit-testing `chargeCents`.",
-    "code": """class DeliveryCharge {
-    long chargeCents(String district, int parcels) {
-        long perParcel = Zones.getInstance().centsFor(district);   // global; reads the zones file
-        return perParcel * parcels;
-    }
-}""", "lang": "java",
-    "alt_code": """class DeliveryCharge {
-    fun chargeCents(district: String, parcels: Int): Long {
-        val perParcel = Zones.centsFor(district)                   // an object: global; reads the zones file
-        return perParcel * parcels
-    }
-}""", "alt_lang": "kotlin"},
-   {"say": "The dependency is hidden and global. A test can't pass its own charges, and anything the singleton keeps leaks into the next test. Make the dependency visible: an interface, passed through the constructor. Now the test is one line.",
-    "code": """interface Zones { long centsFor(String district); }
+Next action: run the box below, and find the line that expects 900 and gets 2."""
+L4 = ("The result of the basket test, which expects 900. Before the sale test: 900 with the global list and 900 with the list passed in. "
+      "After the sale test: 2 with the global list, and 900 with the list passed in.")
+R4 = [("before the sale test", [("900", "mint"), ("900", "mint")]), ("after the sale test", [("2", "acc"), ("900", "mint")])]
+FIG4 = gridfig("The same test gets 900, and then 2, because one list is global",
+               "The result in cents of the basket test. Two loaves at 450 cents must give 900.",
+               L4, [("The global list", "Global list"), ("The list passed in", "List passed in")], R4,
+               "From `PassItIn` and its Kotlin twin on the test Mac. The sale test set the price of a loaf to 1 cent.", left=180)
 
-class DeliveryCharge {
-    private final Zones zones;                             // 1. the dependency is in the signature
-    DeliveryCharge(Zones zones) { this.zones = zones; }
-
-    long chargeCents(String district, int parcels) {
-        return zones.centsFor(district) * parcels;
-    }
-}
-// test: new DeliveryCharge(d -> 300).chargeCents("HARBOUR", 2) == 600""", "lang": "java",
-    "alt_code": """fun interface Zones { fun centsFor(district: String): Long }
-
-class DeliveryCharge(private val zones: Zones) {           // 1. the dependency is in the signature
-    fun chargeCents(district: String, parcels: Int): Long =
-        zones.centsFor(district) * parcels
-}
-// test: DeliveryCharge { 300 }.chargeCents("HARBOUR", 2) == 600L""", "alt_lang": "kotlin"},
-   {"say": "The real program still wants one zones table, read on first use. `main` makes one `FileZones` and passes it to everyone. Inside it the table is an instance field, so the holder idiom can't help, and Java uses double-checked locking. Why must the field be `volatile`? Answer before you read the comment on it. The Kotlin class is four lines, because `by lazy` is the whole double-checked block.",
-    "code": """final class FileZones implements Zones {
-    private final Object lock = new Object();
-    private volatile Map<String, Long> table;              // 2. volatile: readers see the whole map
-
-    public long centsFor(String district) {
-        Map<String, Long> t = table;                       // 3. fast path: one read, no lock
-        if (t == null) {
-            synchronized (lock) {
-                t = table;                                 // 4. check again under the lock
-                if (t == null) table = t = loadFromFile();
-            }
-        }
-        return t.getOrDefault(district, 400L);
-    }
-
-    private Map<String, Long> loadFromFile() {
-        return Map.of("HARBOUR", 300L, "OLD TOWN", 250L);  // the real one reads zones.txt
-    }
-}""", "lang": "java",
-    "alt_code": """class FileZones(private val file: ZoneFile) : Zones {
-    // 2-4. by lazy (SYNCHRONIZED) is the volatile field, the lock and the second check in one line
-    private val table: Map<String, Long> by lazy { file.load() }
-
-    override fun centsFor(district: String) = table[district] ?: 400L
-}""", "alt_lang": "kotlin"}
-  ]
- },
- "lab": {
-  "title": "A lazy price list that loads once, and a harness that proves it",
-  "minutes": 12,
-  "files": [f"{lab}/main/{J}/PriceList.java", f"{lab}/main/{J}/Contention.java"],
-  "run": "./gradlew :patterns:test --tests 'workbench.patterns.l01.*'",
-  "steps": [
-   "Open `PriceList`, the shop's price list from this lesson. Its loader is a `Supplier` that reads the prices, `priceOf` looks one up, and an unknown product, such as `CAVIAR` (the corner shop doesn't stock it), throws `IllegalArgumentException`.",
-   "Run the tests. Seven of ten fail: the harness is a stub, and the price list runs its slow loader eight times when eight threads look up a price together.",
-   "Write `Contention.distinctInstances`. Start the threads behind two latches, `ready` and `go`, as in *Race conditions: why count++ lies*. A latch (`CountDownLatch`) is a gate that opens when its count reaches zero. Store each result in its own array slot, join every thread, then count the results in a set that compares with `==`.",
-   "Fix `PriceList.prices()` with double-checked locking: a `volatile` field, a private lock object, and a second check inside `synchronized`. Keep the `Map.copyOf` around the loader's result.",
-   "Run the tests until all ten pass, then twice more."
-  ],
-  "hints": [
-   "`Collections.newSetFromMap(new IdentityHashMap<>())` is a `Set` that compares with `==`. A `HashSet` would count eight empty lists as one.",
-   "Read the volatile field into a local variable once at the top, and return the local. The fast path then costs one volatile read.",
-   "If the loader throws inside the `synchronized` block, the field is still `null` and the next caller tries again. You get that for free, as long as you assign the field only after `loader.get()` returns."
-  ],
-  "done_when": "All ten tests in `SingletonTest` pass, three runs in a row."
- },
- "drill": {
-  "title": "The holder idiom and double-checked locking from memory",
-  "minutes": 5,
-  "prompt": "Close this page. In the language you use most, write (a) a lazy singleton `PriceList` with the holder idiom, and (b) a lazy field `prices: Map<String, Long>` loaded by `loadPrices()` with double-checked locking, by hand. Then compare with the answer, and read the other language's version too. Did you remember `volatile` (or `@Volatile`) and the second null check?",
-  "answer": {"lang": "java", "src": """// (a) holder idiom: lazy, thread-safe, no lock on the fast path
+# ------------------------------------------------------------------ the record
+DJ = """// (a) the holder idiom: lazy, and no lock in your code
 final class PriceList {
     private PriceList() { }
     private static final class Holder { static final PriceList INSTANCE = new PriceList(); }
     static PriceList getInstance() { return Holder.INSTANCE; }
 }
 
-// (b) double-checked locking for an instance field
+// (b) double-checked locking for a field of an object
 private final Object lock = new Object();
 private volatile Map<String, Long> prices;
 
@@ -488,13 +263,13 @@ Map<String, Long> prices() {
     Map<String, Long> p = prices;        // one volatile read
     if (p == null) {
         synchronized (lock) {
-            p = prices;                  // second check, under the lock
+            p = prices;                  // the second check, under the lock
             if (p == null) prices = p = loadPrices();
         }
     }
     return p;
-}""",
-   "alt": {"lang": "kotlin", "title": "Kotlin", "src": """// (a) Kotlin's holder: a private object nested in the companion (or just make PriceList an object)
+}"""
+DK = """// (a) the holder of Kotlin: a private object in the companion (or make PriceList an object)
 class PriceList private constructor() {
     companion object {
         private object Holder { val INSTANCE = PriceList() }
@@ -502,89 +277,194 @@ class PriceList private constructor() {
     }
 }
 
-// (b) double-checked locking by hand, for practice
+// (b) by hand, for practice
 private val lock = Any()
 @Volatile private var prices: Map<String, Long>? = null
 
 fun prices(): Map<String, Long> {
     prices?.let { return it }             // one volatile read
     synchronized(lock) {
-        prices?.let { return it }         // second check, under the lock
+        prices?.let { return it }         // the second check, under the lock
         return loadPrices().also { prices = it }
     }
 }
-// in real Kotlin code, all of (b) is: val prices: Map<String, Long> by lazy { loadPrices() }"""}}
+// in your own code, all of (b) is: val prices: Map<String, Long> by lazy { loadPrices() }"""
+W1J = """class DeliveryCharge {
+    long chargeCents(String district, int parcels) {
+        long perParcel = Zones.getInstance().centsFor(district);   // global: reads the zones file
+        return perParcel * parcels;
+    }
+}"""
+W1K = """class DeliveryCharge {
+    fun chargeCents(district: String, parcels: Int): Long {
+        val perParcel = Zones.centsFor(district)                   // an object: reads the zones file
+        return perParcel * parcels
+    }
+}"""
+L = {
+ "id": "pat-01", "format": 2,
+ "title": "Patterns in a modern language, and Singleton",
+ "minutes": 65,
+ "goal": "By the end, you can say what a design pattern is. You can build one lazy instance that is safe with many threads, in Java and in Kotlin. You can also replace a global singleton with an instance that you pass in.",
+ "before": [{"id": "conc-03", "idea": "Check-then-act is a race: a second thread can come between the check and the act."},
+            {"id": "jmm-05", "idea": "Double-checked locking needs a `volatile` field. If not, a thread can read an object that is not complete."}],
+ "warmup": {
+  "q": "A Kotlin program has `val prices by lazy(LazyThreadSafetyMode.PUBLICATION) { loadPrices() }`. Eight threads read `prices` for the first time together. What occurs?",
+  "options": ["`loadPrices()` runs one time, because `lazy` always takes a lock", "`loadPrices()` can run eight times, and each thread gets the same value", "`loadPrices()` can run eight times, and each thread keeps its own value", "Seven of the threads get an exception, because the value is not there"],
+  "answer": 1,
+  "why": "`PUBLICATION` takes no lock. On the test Mac, the function ran 8 times, and the threads saw 1 object. The first stored value wins. The default mode, `SYNCHRONIZED`, ran the function 1 time."
+ },
+ "sections": [
+  {"h": "A pattern is a name for a problem and its solution", "body": S0, "figure": FIG0,
+   "refs": [{"title": "Design Patterns, the book of 1994 (Wikipedia)", "url": "https://en.wikipedia.org/wiki/Design_Patterns", "kind": "read"},
+            {"title": "Pattern Matching for Java (Bierman and Goetz)", "url": "https://raw.githubusercontent.com/openjdk/amber-docs/master/site/design-notes/patterns/pattern-matching-for-java.md", "kind": "read"}],
+   "try": {"title": "Find the patterns in the JDK", "minutes": 4,
+    "steps": ["Open the file of the box. Write what each of the six lines will print.",
+              "Run the command of the box from the `labs` folder, and compare.",
+              "Give each line a name: singleton, flyweight, proxy (an object that stands before another one) or strategy."],
+    "code": demo("PatternsYouAlreadyUse", "PatternsYouAlreadyUse"),
+    "expect": "The lines give `true`, `true`, `false`, `true`, `[o-1, o-2]` and `[o-3, o-9]`. Line 1 is a singleton. Lines 2 to 4 are flyweights, and 128 is outside the cache. Line 5 is a proxy: the view reads the list behind it, and it is not a copy. Line 6 is a strategy: the comparator decides the order."}},
+  {"h": "A null check builds eight price lists", "body": S1, "figure": FIG1,
+   "refs": [{"title": "Runtime (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Runtime.html", "kind": "docs"}],
+   "try": {"title": "Build eight singletons by accident", "minutes": 4,
+    "steps": ["Write two numbers: how many lists will the racy getter build, and how many will the holder build?",
+              "Run the command of the box, and compare.",
+              "Add `-Pargs=fast` to the command, and run it. Write the number of wrong rounds."],
+    "code": demo("LazyRaceDemo", "LazyRaceDemo"),
+    "expect": "The racy getter builds 8 lists, and the holder builds 1. With `fast`, the test Mac gave 130 to 181 wrong rounds of 1,000, in Java and in Kotlin. Your number can be different. If it is 0, the error is still in the code, and the timing hid it."}},
+  {"h": "Let the JVM build the one instance", "body": S2, "figure": FIG2,
+   "refs": [{"title": "Initialization of classes (Java Language Specification, 12.4)", "url": "https://docs.oracle.com/javase/specs/jls/se25/html/jls-12.html#jls-12.4", "kind": "docs"},
+            {"title": "Object declarations (Kotlin documentation)", "url": "https://kotlinlang.org/docs/object-declarations.html", "kind": "docs"}],
+   "try": {"title": "Find the moment of the build", "minutes": 5,
+    "steps": ["Open the file of the box. For each of the six calls of `say`, write if it builds the object.",
+              "Run the command of the box, and compare.",
+              "Run `./gradlew :patterns:demo -Pmain=workbench.patterns.l01.SecondInstance`. Then run its twin `SecondInstanceKt`, and count the lines with `a second object`."],
+    "code": demo("FirstUse", "FirstUse"),
+    "expect": "`currency()` builds the object of the static field, and not the object of the holder. The second call of `getInstance()` builds nothing. `SecondInstance` has two lines with `a second object` in Java. In Kotlin it has four: two for `object` and two for `data object`. The `enum` lines never have it."}},
+  {"h": "One lazy field in each object", "body": S3, "figure": FIG3,
+   "refs": [{"title": "LazyThreadSafetyMode (Kotlin API)", "url": "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-lazy-thread-safety-mode/", "kind": "docs"}],
+   "try": {"title": "Count the runs of the lazy function", "minutes": 5,
+    "steps": ["Open the file of the box. Write two numbers for each mode: the runs of the function and the objects.",
+              "Run the command of the box, and compare.",
+              "Add `trial(LazyThreadSafetyMode.NONE)` at the end of `main`. In Java, add `trial(\"NONE\", UnsafeLazy::new);`. Run it three times."],
+    "code": demo("LazyModesJava", "LazyModes", first="kotlin"),
+    "expect": "`SYNCHRONIZED` ran the function 1 time, and `PUBLICATION` ran it 8 times. Both gave 1 object. The new line gave `initializer ran 8 time(s)`, with 6, 7 or 8 objects on the test Mac. It gave no warning and no exception."}},
+  {"h": "Pass the one instance in", "body": S4, "figure": FIG4,
+   "try": {"title": "One test breaks the other one", "minutes": 4,
+    "steps": ["Open the file of the box. Write the number of each line before you run it.",
+              "Run the command of the box, and compare.",
+              "In `main`, move the first `basketTest();` below `saleTest();`, and run. Then put it back."],
+    "code": demo("PassItIn", "PassItIn"),
+    "expect": "The global list gives 900, 2 and 2. The list passed in gives 2 and 900. With the line moved, each result of the global list is 2, so the first basket test fails too. No line of `GlobalPricer` changed."}}
+ ],
+ "analogy": "Picture a shop that needs one price list. The list hangs in a small room with one door. Clerk A comes first, goes in, and writes the list. Clerk B comes at the same moment, and waits at the door. Then B reads the list that A wrote.\n\nThe room is the class `Holder`, the clerks are threads, and the JVM keeps the door. With no door, each clerk looks at the empty wall and writes a list. That is the null check.\n\nThe picture breaks in one place. Two clerks at an empty wall see each other, and they talk. Threads see only the field.",
+ "in_your_world": "Search your service for `getInstance()`, and for a Kotlin `object` that reads a file or a setting. For each one, ask if a test can give it different data. If not, pass it in. Then search for `if (instance == null)` with no lock. A third search is `LazyThreadSafetyMode.PUBLICATION` with a function that opens a connection. In Spring or Quarkus, the container makes the one instance, so your class needs no singleton code.",
+ "mistake": "The usual mistake is to test a lazy singleton one time and to trust the result. With a fast load, the racy getter was correct in more than 800 of 1,000 rounds on the test Mac. It fails when the load is slow and many orders come together.\n\nThe repair has two parts. Let the JVM, a lock or `by lazy` promise the one instance. In the test, start the threads together, make the load slow, and count the objects with `==`.",
+ "compare": {
+  "title": "A lazy table that loads one time, in Java and Kotlin",
+  "java": {"title": "DeliveryChargeDemo.java", "src": jv("DeliveryChargeDemo", "static final class FileZones", "return t.getOrDefault") + "\n    }\n}"},
+  "kotlin": {"title": "DeliveryChargeDemo.kt", "src": kt("DeliveryChargeDemo", "private class FileZones", "override fun centsFor") + "\n}"},
+  "note": "The two classes do the same work. In the demo, eight orders came together, and each version read the zones file 1 time.\n\n`by lazy` replaces the `volatile` field, the lock and the second check. A Kotlin `object` replaces the holder, if its first use is the correct moment for the build.\n\nOne thing is the same: a global `object` that reads a file is as hard to test as a static singleton in Java."
+ },
+ "worked": {
+  "title": "Change a global singleton into an object that you pass in",
+  "steps": [
+   {"say": "The shop has a delivery charge for each district. The charges are in a file, and a global singleton reads it. Before you read on, find the thing that stops a test of `chargeCents`.", "code": W1J, "lang": "java", "alt_code": W1K, "alt_lang": "kotlin"},
+   {"say": "A test cannot give its own charges. Make the need visible: an interface, and a constructor that takes it. The test is now one line, and it gave 600.", "code": jv("DeliveryChargeDemo", "interface Zones", "long chargeCents") + "\n}\n// test: new DeliveryCharge(d -> 300).chargeCents(\"HARBOUR\", 2) gives 600", "lang": "java",
+    "alt_code": kt("DeliveryChargeDemo", "private fun interface Zones", "fun chargeCents") + "\n}\n// test: DeliveryCharge { 300 }.chargeCents(\"HARBOUR\", 2) gives 600", "alt_lang": "kotlin"},
+   {"say": "The program still wants one table, and a load at the first use. `main` makes one `FileZones` and passes it in. The table is a field of an object, so Java needs the double check. Kotlin needs one line.", "code": jv("DeliveryChargeDemo", "static final class FileZones", "return t.getOrDefault") + "\n    }\n}", "lang": "java",
+    "alt_code": kt("DeliveryChargeDemo", "private class FileZones", "override fun centsFor") + "\n}", "alt_lang": "kotlin"},
+   {"say": "Prove it with eight threads and a slow file. `DeliveryChargeDemo` counts the reads. In each of three runs, and in each language, the zones file was read 1 time. A district that is not in the file costs 400.", "code": jv("DeliveryChargeDemo", "CountDownLatch go", "System.out.println(\"OLD TOWN"), "lang": "java",
+    "alt_code": kt("DeliveryChargeDemo", "val go = CountDownLatch", "println(\"OLD TOWN"), "alt_lang": "kotlin"}
+  ]
+ },
+ "lab": {
+  "title": "A price list that loads one time, and the test tool that proves it",
+  "minutes": 15,
+  "files": ["labs/patterns/src/main/java/workbench/patterns/l01/PriceList.java", "labs/patterns/src/main/java/workbench/patterns/l01/Contention.java"],
+  "run": "./gradlew :patterns:test --tests 'workbench.patterns.l01.*'",
+  "steps": [
+   "Run the tests from the `labs` folder. On the test Mac, seven of ten failed: five with `UnsupportedOperationException`, and two because the loader ran too many times.",
+   "Write `Contention.distinctInstances`. Start the threads behind two latches, `ready` and `go`. Put each result into its own place in an array.",
+   "Join the threads, and count the different objects with `==`. Run the tests. Three of ten still fail, and one says that it expected 1 load and got 8.",
+   "Repair `PriceList.prices()` with double-checked locking: a `volatile` field, a private lock object, and a second check. Keep the `Map.copyOf`.",
+   "Run the tests until all ten pass. Then run them two more times."
+  ],
+  "hints": [
+   "`Collections.newSetFromMap(new IdentityHashMap<>())` is a `Set` that compares with `==`. A `HashSet` counts eight empty lists as one.",
+   "Read the `volatile` field into a local variable one time, and return the local variable.",
+   "Write the field only after `loader.get()` returns. Then a load that throws leaves `null`, and the next call tries again."
+  ],
+  "done_when": "All ten tests in `SingletonTest` pass, in three runs."
+ },
+ "drill": {
+  "title": "The holder and the double check from memory",
+  "minutes": 5,
+  "prompt": "Close this page. In the language that you use most, write (a) a lazy singleton `PriceList` with the holder idiom. Then write (b) a lazy field `prices: Map<String, Long>`, loaded by `loadPrices()`, with double-checked locking by hand. Compare with the answer. Did you write `volatile` (or `@Volatile`) and the second null check?",
+  "answer": {"lang": "java", "src": DJ, "alt": {"lang": "kotlin", "src": DK}}
  },
  "recap": [
-  "A design pattern is a name for a design problem that keeps coming back and the shape of its solution. Use the names as vocabulary, not as class templates.",
-  "Lambdas, records, sealed types and Kotlin's `object`, `by lazy` and named arguments turned several patterns into a line or two. Adapter, Facade and a few others you still design by hand.",
-  "Java singletons: an `enum` when making it at startup is fine, the holder idiom for a lazy static, and double-checked locking with `volatile` for a lazy instance field.",
-  "A Kotlin `object` is a thread-safe singleton created on first access. `by lazy` defaults to `SYNCHRONIZED`; `PUBLICATION` may run the function once per racing thread.",
-  "Prove \"only one\" under contention: threads released together, a slow constructor, and a count by identity.",
-  "The limit: even a safe singleton is one global thing that hides a dependency and carries state from test to test. Make one instance where the program is put together, and pass it in."
+  "A pattern is a name for a problem that comes back and the shape of its solution. Use the smallest feature that solves it.",
+  "A null check cannot promise one instance. Eight threads built eight price lists.",
+  "The JVM initializes a class one time. An `enum`, a Kotlin `object` and the holder idiom use that.",
+  "For a lazy field in an object, use `by lazy` in Kotlin, and double-checked locking with `volatile` in Java.",
+  "Make one instance in `main`, and pass it in. Then a test can give its own, and no change stays for the next test."
  ],
- "closing": "We started with one town hall and the note on its board. In the shop, the town hall was the price list: eight threads built eight by accident, an enum, a holder or `by lazy` kept it to one, and the code was easiest to test when nobody fetched it with `getInstance()`.\n\nNow look in your own code for `getInstance()` or a Kotlin `object` that reads files or settings. Could a test hand that code a pretend one? If not, a dependency is waiting to be passed in.\n\nNext, we'll look at how objects get made. A constructor always makes one exact class, so what happens when the code that needs an object shouldn't choose its class?",
  "quiz": [
-  {"q": "The shop's Kotlin code has `val warehouse by lazy(LazyThreadSafetyMode.PUBLICATION) { openConnection() }`, and `openConnection()` opens a network connection to the warehouse. What can go wrong when eight orders arrive at once?",
-   "options": ["Nothing, because the property is lazy", "Several threads can each open a connection; one is kept and the others are never closed", "Threads can see a half-built connection", "The first caller deadlocks"],
-   "answer": 1,
-   "why": "`PUBLICATION` lets every racing thread run the function and keeps the first stored result. Opening a connection is a side effect, so the discarded results leave open connections behind. Drop the mode argument: the default `SYNCHRONIZED` runs the function once. A half-built value isn't the risk here, because the store itself is safe; only the side effects repeat."},
-  {"q": "You need one counter that hands out order numbers for the whole Java program, and it's fine to create it at startup. Which form is simplest and still correct?",
-   "options": ["An `enum` with one constant, `INSTANCE`", "Double-checked locking on a `volatile` static field", "A static field set inside `getInstance()` behind `if (instance == null)`", "A `synchronized static getInstance()` method"],
+  {"q": "The shop has `val warehouse by lazy(LazyThreadSafetyMode.PUBLICATION) { openConnection() }`. Eight orders come together. What can go wrong?",
+   "options": ["The first caller stops, because it waits for its own lock", "A caller gets a connection that is not complete", "Eight connections open, and nobody closes seven of them", "The property stays `null` until the main thread reads it"],
+   "answer": 2,
+   "why": "`PUBLICATION` lets each thread run the function, and keeps the first stored value. In `LazyModes`, the function ran 8 times. Each run opens a connection. Remove the mode argument: the default runs the function one time."},
+  {"q": "A Java class has a static method `currency()` and an expensive price list. The program calls `currency()` at its start, and perhaps never reads a price. Which form does not build the list too early?",
+   "options": ["The holder idiom", "A `static final` field in the class", "An `enum` with one constant", "A `companion object` with a `val`"],
    "answer": 0,
-   "why": "An enum gives you exactly one instance, created when the class is initialized, and serialization or reflection can't make another. Double-checked locking is for lazy instance fields and is more than this needs. The plain `if` version races, and a `synchronized` getter is correct but takes a lock on every call for nothing."},
-  {"q": "Java code calls a Kotlin factory declared as `class Price { companion object { fun of(cents: Long) = Price() } }`. What does the Java caller write?",
-   "options": ["`Price.of(100)`", "`Price.INSTANCE.of(100)`", "`Price.Companion.of(100)`", "`new Price().of(100)`"],
-   "answer": 2,
-   "why": "Companion members belong to the companion object, which Java sees as a static field called `Companion`. Mark `of` with `@JvmStatic` if you want `Price.of(100)` to work from Java. `INSTANCE` is the field for an `object` declaration, not for a companion."},
-  {"q": "A test passes alone and fails in the full suite. The class under test reads `MessageCounter.INSTANCE.count(\"sent\")`. What is the likely cause and fix?",
-   "options": ["JUnit runs tests in parallel, so add `synchronized`", "The enum gets created twice, so switch to the holder idiom", "The JIT caches the count, so make the field `volatile`", "The singleton keeps counts from earlier tests, so pass the counter in and give each test its own"],
+   "why": "Only `getInstance()` touches `Holder`, so `currency()` builds nothing. In `FirstUse`, the static field, the `enum` and the `val` in the companion were built at the first call of any static method."},
+  {"q": "Java code calls a Kotlin class with `companion object { fun of(cents: Long) = Price() }`. There is no annotation. What does the Java code write?",
+   "options": ["`Price.of(100)`", "`Price.INSTANCE.of(100)`", "`new Price().of(100)`", "`Price.Companion.of(100)`"],
    "answer": 3,
-   "why": "A global singleton lives as long as the JVM, so one test's counts leak into the next, and the result depends on the order the tests run in. Passing the counter through the constructor lets each test make a fresh one. An enum is never created twice, and visibility isn't the problem when the tests run on one thread."},
-  {"q": "From *Lazy init done right* in the memory model track: in double-checked locking, what goes wrong if the `instance` field is not `volatile`?",
-   "options": ["Two instances can be created", "The `synchronized` block can deadlock", "Another thread can see a non-null reference to an object whose fields it can't see yet", "Nothing on x86, so it is safe in practice"],
-   "answer": 2,
-   "why": "The second check under the lock still prevents a second instance. The problem is the fast path, which reads the field without a lock. Without `volatile` there's no happens-before edge from the constructor's writes to that read, so a thread can see the reference before the fields. The JIT compiler may reorder those writes on any CPU, x86 included, and the memory model allows it.",
+   "why": "The function belongs to the companion object, and Java sees that object as the static field `Companion`. The short call does not compile: `cannot find symbol`. With `@JvmStatic` on the function, it compiles. `INSTANCE` is the field of an `object` declaration."},
+  {"q": "A test passes alone and fails in the full suite. Its class reads `MessageCounter.INSTANCE.count(\"sent\")`. What is the best repair?",
+   "options": ["Make the count `volatile`, because a thread reads an old value", "Pass the counter in, and give each test a new one", "Use the holder idiom, because the enum is built two times", "Add `synchronized` to `count`, because the tests run together"],
+   "answer": 1,
+   "why": "A global instance lives as long as the JVM, so the counts of an earlier test are still there. `PassItIn` shows the same error: 900 before the sale test, and 2 after it. The enum has one instance in each case."},
+  {"q": "A double check has the lock and the second check, but its field is not `volatile`. What can go wrong?",
+   "options": ["A thread can get an object that is not complete", "Two threads can each build an object", "The `synchronized` block can stop for ever", "The load runs again at each call"],
+   "answer": 0,
+   "why": "The second check still stops the second build. The fast path reads the field with no lock, so nothing links that read to the writes of the builder. The lesson on lazy init measured 77 to 492 such objects in a round, with only the C1 compiler.",
    "from": "jmm-05"}
  ],
  "flashcards": [
-  {"front": "What is a design pattern, in one sentence?", "back": "A name for a design problem that keeps coming back, with the shape of its solution and its trade-offs. Vocabulary, not a class template."},
-  {"front": "Which Java singleton form does Effective Java call the preferred approach?", "back": "A single-element `enum`: `enum OrderNumbers { INSTANCE; ... }`. The JVM guarantees one instance, even across serialization and reflection."},
-  {"front": "Why is the holder idiom lazy and thread-safe without a lock in your code?", "back": "The JVM initializes the nested `Holder` class on the first read of `Holder.INSTANCE`, exactly once, under its own class-initialization lock."},
-  {"front": "When do you need double-checked locking instead of the holder idiom?", "back": "When the lazy value is an instance field, one per object. The holder idiom only works for statics."},
-  {"front": "`by lazy(LazyThreadSafetyMode.PUBLICATION) { init() }`: how many times can `init()` run?", "back": "Once per racing thread. The first stored value wins and every caller sees it, but the side effects repeat."},
-  {"front": "Are Kotlin companion object members static on the JVM?", "back": "No. They belong to the companion object (`Price.Companion.of()` from Java) unless you mark them `@JvmStatic`."},
-  {"front": "Why does passing an instance in usually beat `getInstance()`?", "back": "The dependency shows in the constructor, a test can pass a fake, and no global state leaks between tests. The program still makes only one."}
+  {"front": "What is a design pattern, in one sentence?", "back": "A name for a design problem that comes back, together with the shape of its solution."},
+  {"front": "Why is a plain null check not safe for a lazy singleton?", "back": "Two threads can both read `null` before one of them stores the object. Then each one builds its own."},
+  {"front": "When does the holder idiom build its object?", "back": "At the first call of `getInstance()`, because only that method touches the class `Holder`."},
+  {"front": "When do you need double-checked locking and not a holder?", "back": "When each object has its own lazy field. A holder has one static field for the full program."},
+  {"front": "`by lazy(PUBLICATION)`: how many times can the function run?", "back": "One time for each thread that reads together. The first stored value wins, but the side effects occur each time."},
+  {"front": "What does reflection do with the constructor of an `enum`?", "back": "It throws `IllegalArgumentException: Cannot reflectively create enum objects`."},
+  {"front": "Why is an instance that you pass in better than `getInstance()`?", "back": "The constructor shows the need, a test gives its own instance, and no state goes from test to test."}
  ],
  "terms": [
-  {"term": "Design pattern", "plain": "A named, reusable shape for solving a design problem that keeps coming back."},
-  {"term": "Singleton", "plain": "A class with exactly one instance and one way to get it."},
-  {"term": "Holder idiom", "plain": "A nested static class whose static field holds the instance. The JVM creates it once, on first use."},
-  {"term": "Double-checked locking", "plain": "Read a volatile field without a lock, and only lock, and check again, when it is still null."},
-  {"term": "Object declaration", "plain": "Kotlin's built-in singleton: a class and its one instance, created thread-safely on first access."},
-  {"term": "Lazy thread-safety mode", "plain": "How `by lazy` handles racing first reads: SYNCHRONIZED runs once, PUBLICATION may run many times, NONE promises nothing."},
-  {"term": "Dependency injection", "plain": "Giving an object what it needs through its constructor, instead of letting it fetch a global."}
+  {"term": "Design pattern", "plain": "A name for a design problem that comes back, together with the shape of its solution."},
+  {"term": "Singleton", "plain": "A class with one instance and one way to get it."},
+  {"term": "Holder idiom", "plain": "A nested class with one static field for the instance. The JVM builds it at the first use."},
+  {"term": "Double-checked locking", "plain": "Read a `volatile` field with no lock. If it is `null`, take the lock and read again."},
+  {"term": "Object declaration", "plain": "A Kotlin `object`: a class and its one instance in one declaration."},
+  {"term": "Lazy thread-safety mode", "plain": "The rule of `by lazy` for threads that read together: `SYNCHRONIZED`, `PUBLICATION` or `NONE`."},
+  {"term": "Dependency injection", "plain": "An object gets what it needs through its constructor, and does not look for it."}
  ],
  "explain_back": {
-  "prompt": "A teammate wants to add `public static Settings getInstance()` with a plain `if (instance == null)` check to the shop's program. Explain what you'd suggest instead, and why.",
-  "answer": "The plain null check is a check-then-act race: two threads can both see null and both load the settings. Even a correct lazy singleton hides the dependency and makes it global, so tests can't pass their own settings, and whatever one test changes leaks into the next. I'd make `Settings` a plain class, create one in `main` where the program is put together, and pass it through the constructors of the classes that need it. If the settings should load lazily inside that object, that's an instance field, so I'd use double-checked locking with a volatile field, or `by lazy` in Kotlin, and keep the loader passed in so a test can count how often it runs."
+  "prompt": "A person on your team wants to add `public static Settings getInstance()` with a plain `if (instance == null)`. Explain what you do instead, and why.",
+  "answer": "The null check is a race. Two threads can both see `null`, and each one loads the settings. A correct lazy singleton removes the race, but the class is still global. A test cannot give its own settings, and a change in one test stays for the next one. I make `Settings` a plain class, build one in `main`, and pass it to the constructors. If it must load at the first use, I use `by lazy` in Kotlin, or double-checked locking with a `volatile` field in Java."
  },
  "deeper": {
-  "minutes": 10,
-  "body": """The JDK is getting its own lazy constant, slowly. JDK 25 shipped `StableValue` as a preview API (JEP 502), that is, a feature you can only try with `--enable-preview`. JDK 26 renamed it `LazyConstant` (JEP 526, second preview), and JDK 27 still has it in preview (JEP 531). `LazyConstant.of(() -> load())` promises that when several threads race, only one runs the computation. It can't hold `null`, and a failed computation is remembered: later calls throw without running it again. That's the opposite of Kotlin's `lazy`, which tries again. Because it's a preview API that has already changed its name once, it stays out of this course's labs.
-
-Serialization can break a class-based singleton. Serialization turns an object into bytes and back, and turning the bytes back creates a new object, unless the class defines `readResolve()` to return the existing instance. The JVM handles enums specially, which is one reason Effective Java prefers them.
-
-Kotlin's `data object` gives a singleton a readable `toString()` and value-style `equals`. The Kotlin docs warn that serialization or reflection can still produce a second instance, so compare data objects with `==`, never with `===`. You'll use `data object` for states that carry no data, such as `Delivered` in an order's life, in *State and Chain of Responsibility* (lesson 9 of this track)."""
+  "minutes": 5,
+  "body": "Java gets its own lazy constant. JDK 25 has `StableValue` as a preview API (JEP 502). JDK 26 changed its name to `LazyConstant` (JEP 526), and in JDK 27 it is still a preview (JEP 531). It promises at most one initialization, also with many threads. Not measured on the test Mac, because the labs compile for Java 21 and use no preview API. Source: the three JEPs.\n\nA Kotlin `data object` adds a readable `toString()` and its own `equals`. In `SecondInstance`, the second instance of a plain `object` was not equal to the first one. The second instance of a `data object` was equal with `==`. So the Kotlin documentation says: compare a `data object` with `==`, and never with `===`.\n\nBrian Goetz and Gavin Bierman wrote in a design note of 2018 that pattern matching makes Visitor \"almost completely unnecessary\". The lesson on Visitor in this track compares the two forms."
  },
  "sources": [
-  {"title": "Object declarations and expressions (Kotlin docs)", "url": "https://kotlinlang.org/docs/object-declarations.html"},
-  {"title": "LazyThreadSafetyMode (Kotlin API)", "url": "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-lazy-thread-safety-mode/"},
-  {"title": "Pattern Matching for Java, Bierman and Goetz (Amber design note)", "url": "https://raw.githubusercontent.com/openjdk/amber-docs/master/site/design-notes/patterns/pattern-matching-for-java.md"},
-  {"title": "Effective Java 3e source, item 3: enum singleton", "url": "https://raw.githubusercontent.com/jbloch/effective-java-3e-source-code/master/src/effectivejava/chapter2/item3/enumtype/Elvis.java"}
+  {"title": "Object declarations (Kotlin documentation)", "url": "https://kotlinlang.org/docs/object-declarations.html"},
+  {"title": "Initialization of classes (Java Language Specification, 12.4)", "url": "https://docs.oracle.com/javase/specs/jls/se25/html/jls-12.html#jls-12.4"},
+  {"title": "Effective Java, item 3: the enum singleton (source code of the book)", "url": "https://raw.githubusercontent.com/jbloch/effective-java-3e-source-code/master/src/effectivejava/chapter2/item3/enumtype/Elvis.java"},
+  {"title": "JEP 531: Lazy Constants (Third Preview)", "url": "https://openjdk.org/jeps/531"},
+  {"title": "Pattern Matching for Java (Bierman and Goetz, design note)", "url": "https://raw.githubusercontent.com/openjdk/amber-docs/master/site/design-notes/patterns/pattern-matching-for-java.md"}
  ]
 }
-
-out = ROOT / "content/lessons/pat-01.json"
-out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
-print("wrote", out)
+save(L, 6.0)

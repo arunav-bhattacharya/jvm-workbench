@@ -24,7 +24,19 @@ fun trial(mode: LazyThreadSafetyMode) {
     println("%-12s initializer ran %d time(s), callers saw %d instance(s)".format(mode, runs.get(), seen.size))
 }
 
+// The first load fails. Does the second read run the function again?
+fun failFirst() {
+    val runs = AtomicInteger()
+    val file by lazy {
+        if (runs.incrementAndGet() == 1) throw IllegalStateException("price file not found")
+        "450"
+    }
+    runCatching { file }.onFailure { println("first read throws: ${it.message}") }
+    println("second read gives $file, the function ran ${runs.get()} times")
+}
+
 fun main() {
     trial(LazyThreadSafetyMode.SYNCHRONIZED)
     trial(LazyThreadSafetyMode.PUBLICATION)
+    failFirst()
 }

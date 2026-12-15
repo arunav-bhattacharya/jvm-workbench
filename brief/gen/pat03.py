@@ -1,598 +1,569 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
-lab = "labs/patterns/src"
-J = "java/workbench/patterns/l03"
-K = "kotlin/workbench/patterns/l03"
+"""Lesson pat-03, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/pat03.py
+
+Each output and each compiler message in this lesson comes from a run or a compile of a lab demo on the test Mac
+(Apple M2 Max, 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, Gradle with --offline). The runs are listed in
+brief/retrofit/pat-03.md. The isometric scene is in brief/gen/iso/pat-03.js.
+"""
+import json, pathlib, re, sys, textwrap
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, figure, iso
+
+UNIT = "l03"
+SRC = "labs/patterns/src"
+J, K = f"{SRC}/demo/java/workbench/patterns/{UNIT}", f"{SRC}/demo/kotlin/workbench/patterns/{UNIT}"
+MACHINE = "the test Mac (Apple M2 Max, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21)"
 read = lambda p: (ROOT / p).read_text()
-demo = lambda cls: f"./gradlew :patterns:demo -Pmain=workbench.patterns.l03.{cls}"
-
-
+run = lambda cls: f"./gradlew :patterns:demo -Pmain=workbench.patterns.{UNIT}.{cls}"
+def demo(java, kotlin, first="java"):
+    """A Java demo and its Kotlin twin, read from the lab files. first: the language that the box shows first."""
+    j = {"lang": "java", "title": f"{java}.java", "src": read(f"{J}/{java}.java"), "run": run(java), "file": f"{J}/{java}.java"}
+    k = {"lang": "kotlin", "title": f"{kotlin}.kt", "src": read(f"{K}/{kotlin}.kt"), "run": run(kotlin + "Kt"), "file": f"{K}/{kotlin}.kt"}
+    a, b = (j, k) if first == "java" else (k, j)
+    a["alt"] = b
+    return a
+def cut(path, first, last, skip=0):
+    """The lines of a demo from the line that contains `first` to the next line that contains `last`, with no indent."""
+    rows = read(path).splitlines()
+    a = [i for i, r in enumerate(rows) if first in r][skip]
+    b = next(i for i, r in enumerate(rows) if i >= a and last in r)
+    return textwrap.dedent("\n".join(rows[a:b + 1]))
+def jv(name, first, last, skip=0): return cut(f"{J}/{name}.java", first, last, skip)
+def kt(name, first, last, skip=0): return cut(f"{K}/{name}.kt", first, last, skip)
 def pair(java, kotlin):
     """A Java fence and its Kotlin twin, side by side, as the validator expects."""
     return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+def grid(label, cols, rows, wide, left=190):
+    """The same rows for each column. rows: (name, [(text, hue) or None, ...]). A text can be (wide, phone)."""
+    n, pick = len(cols), (lambda t: t if isinstance(t, str) else t[0 if wide else 1])
+    if wide:
+        s, w = Svg(700, 34 + len(rows) * 42, label), (690 - left - 12 * (n - 1)) / n
+        for c, name in enumerate(cols):
+            s.text(left + c * (w + 12) + w / 2, 18, pick(name), "lbl")
+        for r, (name, cells) in enumerate(rows):
+            y = 30 + r * 42
+            s.text(10, y + 21, pick(name), "lbl", "start")
+            for c, cell in enumerate(cells):
+                if cell:
+                    s.card(left + c * (w + 12), y, w, 32, pick(cell[0]), cell[1])
+        return s.svg()
+    s, w = Svg(340, 26 + len(rows) * 62, label), (320 - 8 * (n - 1)) / n
+    for c, name in enumerate(cols):
+        s.text(10 + c * (w + 8) + w / 2, 16, pick(name), "lbl sm")
+    for r, (name, cells) in enumerate(rows):
+        y = 26 + r * 62
+        s.text(170, y + 14, pick(name), "cap sm")
+        for c, cell in enumerate(cells):
+            if cell:
+                s.card(10 + c * (w + 8), y + 22, w, 30, pick(cell[0]), cell[1], "lbl sm")
+    return s.svg()
+def flow(label, steps, wide):
+    """A path with steps in order. steps: (text, sub, hue), each text can be (wide, phone)."""
+    n, pick = len(steps), (lambda t: t if isinstance(t, str) else t[0 if wide else 1])
+    if wide:
+        s, w = Svg(700, 72, label), (680 - 34 * (n - 1)) / n
+        for i, (t, sub, hue) in enumerate(steps):
+            x = 10 + i * (w + 34)
+            s.card(x, 8, w, 56, pick(t), hue, sub=pick(sub))
+            if i:
+                s.line(x - 30, 36, x - 6, 36, "ln", True)
+        return s.svg()
+    s = Svg(340, n * 78 - 14, label)
+    for i, (t, sub, hue) in enumerate(steps):
+        y = 4 + i * 78
+        s.card(10, y, 320, 52, pick(t), hue, sub=pick(sub))
+        if i:
+            s.line(170, y - 22, 170, y - 5, "ln", True)
+    return s.svg()
+def gridfig(title, lead, label, cols, rows, caption, left=190):
+    return figure(title, lead, grid(label, cols, rows, True, left), grid(label, cols, rows, False), caption)
+def save(L, video_min=0.0):
+    """Write the record, and print the time estimate: read time, boxes, task, questions, drill, video."""
+    words = [len(re.sub(r"```.*?```", " ", s["body"], flags=re.S).split()) for s in L["sections"]]
+    m = sum(words) / 130 + sum(s["try"]["minutes"] for s in L["sections"] if "try" in s) + 3 * len(L["lab"]["steps"]) + 5 + L["drill"]["minutes"] + video_min
+    out = ROOT / f"content/lessons/{L['id']}.json"
+    out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
+    print(out, words, f"estimate {m:.0f} min, record says {L['minutes']}")
 
+# ------------------------------------------------------------------ part 1
+S0 = """Give each argument a name. Seven arguments in a row are an error that waits, because only the position says what each one means.
 
-def pair_kj(kotlin, java):
-    """A Kotlin fence first, then its Java twin (the site still shows Java first)."""
-    return f"```kotlin\n{kotlin}\n```\n\n```java\n{java}\n```"
+The shop prints a label for each parcel. The old class has seven parameters, and three of them are `boolean`. A clerk wants FRAGILE and EXPRESS, and writes this:
 
+```java solo
+new OldLabel("12 Mill Lane", "Anna", true, true, false, 2, null)
+```
 
-def code(lang, name, cls, alt_lang, alt_name, alt_cls):
-    d1 = J if lang == "java" else K
-    d2 = J if alt_lang == "java" else K
-    return {"lang": lang, "title": name, "src": read(f"{lab}/demo/{d1}/{name}"), "run": demo(cls), "file": f"{lab}/demo/{d1}/{name}",
-            "alt": {"lang": alt_lang, "title": alt_name, "src": read(f"{lab}/demo/{d2}/{alt_name}"), "run": demo(alt_cls), "file": f"{lab}/demo/{d2}/{alt_name}"}}
-
-
-FIG = """<svg viewBox="0 0 660 250" role="img" aria-label="Left: a shallow copy, where c1 and c2 point to the same list. Right: a safe copy, where each cart has its own list">
-<text class="t t-bad" x="165" y="24" text-anchor="middle">shallow copy</text>
-<text class="t t-ok" x="500" y="24" text-anchor="middle">copy, then build a new list</text>
-<rect class="box" x="20" y="50" width="130" height="40" rx="8"/>
-<text class="t t-code" x="85" y="75" text-anchor="middle">c1</text>
-<rect class="box" x="20" y="150" width="130" height="40" rx="8"/>
-<text class="t t-code" x="85" y="175" text-anchor="middle">c2 = c1.copy()</text>
-<rect class="box-bad" x="190" y="100" width="130" height="40" rx="8"/>
-<text class="t-s t-code" x="255" y="125" text-anchor="middle">[bread, milk]</text>
-<line class="ln-bad" x1="150" y1="72" x2="188" y2="110" marker-end="url(#arr)"/>
-<line class="ln-bad" x1="150" y1="168" x2="188" y2="130" marker-end="url(#arr)"/>
-<text class="t-s t-bad" x="170" y="225" text-anchor="middle">c2.items += "milk" changes c1 too</text>
-<line class="ln-d" x1="335" y1="40" x2="335" y2="235"/>
-<rect class="box" x="355" y="50" width="130" height="40" rx="8"/>
-<text class="t t-code" x="420" y="75" text-anchor="middle">c1</text>
-<rect class="box" x="355" y="150" width="130" height="40" rx="8"/>
-<text class="t t-code" x="420" y="175" text-anchor="middle">c2</text>
-<rect class="box-ok" x="515" y="50" width="130" height="40" rx="8"/>
-<text class="t-s t-code" x="580" y="75" text-anchor="middle">[bread]</text>
-<rect class="box-ok" x="515" y="150" width="130" height="40" rx="8"/>
-<text class="t-s t-code" x="580" y="175" text-anchor="middle">[bread, milk]</text>
-<line class="ln-a" x1="485" y1="70" x2="511" y2="70" marker-end="url(#arr)"/>
-<line class="ln-a" x1="485" y1="170" x2="511" y2="170" marker-end="url(#arr)"/>
-<text class="t-s t-ok" x="500" y="225" text-anchor="middle">copy(items = items + "milk")</text>
-</svg>""".replace("\n", "")
-
-OPENING = """At the town's sandwich counter, nobody orders by reciting eight words in a fixed order. You say "rye bread", then "cheese", then "no onions", and the person behind the counter adds each part as you go. At the end they check that it really is a sandwich, with bread and a filling, and hand it over finished. Down the street, the print shop has a photocopier. Fill in a form once, copy it, change two lines on each copy, and you've saved an hour.
-
-Objects with many optional parts have the same two needs. A constructor with seven parameters is a sandwich ordered in one breath, and nobody can tell which `true` meant "fragile". And a copy that changes two fields is so handy that it's easy to miss what it didn't copy.
-
-In the last lesson, factories decided which class to make. In this lesson, we'll decide how to make one object with many parts: Kotlin's named and default arguments, a Java record with a builder, a Kotlin DSL for nested orders, and copies that never share what they shouldn't. Before we start, make a guess, and keep it in mind."""
-
-# ---------------------------------------------------------------- section 0
-J_TELE = """new Label("12 Mill Lane", "Anna", true, false, true, 2, null);   // which true is fragile?"""
-K_TELE = """Label("12 Mill Lane", "Anna", true, false, true, 2, null)         // Kotlin allows the same mess"""
-K_NAMED = """data class Label(
-    val address: String,
-    val name: String,
-    val fragile: Boolean = false,
-    val thisWayUp: Boolean = false,
-    val express: Boolean = false,
-    val copies: Int = 1,
-    val note: String? = null,
-) {
-    init { require(copies >= 1) { "copies must be >= 1" } }
-}
-
-val label = Label(address = "12 Mill Lane", name = "Anna", fragile = true, copies = 2)
-val rushed = label.copy(express = true)"""
-J_NAMED = """// Java has no named or default arguments: the record keeps the rules, a builder supplies the defaults
-record Label(String address, String name, boolean fragile, boolean thisWayUp,
-             boolean express, int copies, String note) {
-    Label {
-        if (copies < 1) throw new IllegalArgumentException("copies must be >= 1");
-    }
-    Label withExpress(boolean e) {
-        return new Label(address, name, fragile, thisWayUp, e, copies, note);
-    }
-}
-
-var label = Label.builder("12 Mill Lane", "Anna").fragile(true).copies(2).build();   // the builder: next section
-var rushed = label.withExpress(true);"""
-
-S0 = """Here's how the shop prints a parcel label today:
-
-""" + pair(J_TELE, K_TELE) + """
-
-Seven arguments, three of them `true` or `false`, and only their positions say what they mean. Even the author of `Label` has to count. Java classes like this often grow a **telescoping constructor**: one constructor per combination of optional parameters, each calling the next with one more default. That's the sandwich ordered in one breath.
-
-The Java fix is the **builder** from Effective Java (item 2), the best-known book of Java advice: a helper object with one method per field and a `build()` at the end, as in `Label.builder("12 Mill Lane", "Anna").fragile(true).copies(2).build()`. It's the sandwich counter. You add one part at a time, and `build()` hands over the finished object. It works, and it costs a second class that repeats every field.
-
-Kotlin removes most of the problem in the language. Parameters can have defaults, and callers can name them. Here's the label as a data class, a Kotlin class that gets `equals`, `toString` and `copy` for free. Its Java twin is a record, a class that only carries data:
-
-""" + pair_kj(K_NAMED, J_NAMED) + """
-
-In the Kotlin version, every argument at the call site says what it is. Optional ones can be left out, in any order. `copy` gives you a changed copy for free (copies get their own section at the end of this lesson). And the `init` block, which runs whenever an object is constructed, runs for `copy` too, so nobody can skip the check. That covers what most Java builders do. Named arguments are the sandwich you can order in one breath after all, because each part comes with its name.
-
-Java callers are the gap. Java has no named arguments, so it sees one constructor with seven parameters. `@JvmOverloads` on the Kotlin constructor generates overloads for Java, one for each trailing default, which is better than nothing and worse than a builder. If Java code will call the class a lot, give it a real builder.
-
-**Name the arguments and default the rest. Most builders disappear.**
-
-A rule of thumb for porting Java to Kotlin: if every call site of a Java builder sets two or three fields and leaves the rest alone, the Kotlin version is a data class with defaults and nothing else. If call sites build the object across a loop or an `if`, keep a builder, as the next section explains.
-
-Check yourself. In the Kotlin `Label`, what does `label.copy(copies = 0)` do, and why? (It throws `IllegalArgumentException`. `copy` builds the new object through the primary constructor, the one in the class header, so the `init` block runs again.)
-
-Named arguments cover the flat, simple cases. A builder is still the better tool in a few others, and the next section names them."""
-
-# ---------------------------------------------------------------- section 1
-J_REC = """record DeliveryRequest(String address, String speed, Map<String, String> notes, Duration window, int retries) {
-    DeliveryRequest {                             // compact constructor: runs on every path
-        Objects.requireNonNull(address, "address");
-        notes = Map.copyOf(notes);                // unmodifiable, and a copy
-        if (retries < 0) throw new IllegalArgumentException("retries must be >= 0");
-    }
-    DeliveryRequest withWindow(Duration w) { return new DeliveryRequest(address, speed, notes, w, retries); }
-    static Builder builder(String address) { return new Builder(address); }
-    // Builder: fields with defaults, one setter each, and build() calls the constructor
-}"""
-K_REC = """data class DeliveryRequest(
-    val address: String,
-    val speed: String = "STANDARD",
-    val notes: Map<String, String> = emptyMap(),
-    val window: Duration = Duration.ofHours(2),
-    val retries: Int = 0,
-) {
-    init { require(retries >= 0) { "retries must be >= 0" } }   // runs on every path, copy() too
-}
-// no builder and no withers: named arguments and copy(window = ...) do both jobs"""
-
-S1 = """Builders still win in four cases. The first is Java callers, as we just saw. The second is a check that needs the whole object: "a this-way-up arrow only goes on a fragile label" relates two fields. The third is an object built across several steps, such as notes added in a loop, or a neighbor's name added only when nobody is home. Kotlin's `buildList { }` and `buildString { }` are standard-library builders for exactly this. The fourth is nested data, which gets its own section next.
-
-The modern Java shape is a record that checks plus a small builder that only collects. Here's the shop's request to its courier:
-
-""" + pair(J_REC, K_REC) + """
-
-`retries` is how many more times the driver comes back when nobody is home, and `window` is how long the customer will wait in. The builder holds no rules. The rules live in the record's compact constructor, which `build()`, the method `withWindow` and a direct `new DeliveryRequest(...)` all go through. A **compact constructor** is a record constructor written without a parameter list. Its body runs first, and Java assigns the fields from the parameters after it, which is why `notes = Map.copyOf(notes)` changes what gets stored.
-
-A **wither** is a method like `withWindow` that returns a copy with one field changed. Java has no `with` syntax for records yet, so you write one small wither per field you want to change. The Kotlin twin needs neither builder nor withers, and its `init` block plays the part of the compact constructor.
-
-`RecordBuilderDemo`, in the Try it, builds one request and pokes at it:
+The second `true` is one place too early. `LabelDemo` printed the marks of that label:
 
 ```text
-built:        DeliveryRequest[address=12 Mill Lane, speed=EXPRESS, notes={door=blue gate}, window=PT2H, retries=2]
-narrower:     PT30M
-notes:        unmodifiable
+seven arguments:   FRAGILE THIS-WAY-UP x2
+```
+
+The compiler said nothing, because each argument has the correct type. The label is wrong, and the parcel is slow.
+
+Kotlin has the repair in the language. Give each optional parameter a default, and name the arguments at the call:
+
+```kotlin
+""" + kt("LabelDemo", "data class Label", "fun marks") + """
+}
+
+Label("12 Mill Lane", "Anna", fragile = true, copies = 2)
+```
+
+```java
+""" + jv("LabelDemo", "record NewLabel(", "String note) {") + "\n" + textwrap.indent(jv("LabelDemo", "        NewLabel {", "        }"), "    ") + """
+    // and a builder, which is the subject of the part after this one
+}
+
+NewLabel.builder("12 Mill Lane", "Anna").fragile().copies(2).build();
+```
+
+Each optional argument has a name now, so it cannot go to the wrong place. The other ones keep their defaults.
+
+The block `init` has the rules. It runs each time that an object is made, and `copy` makes an object too. So `label.copy(copies = 0)` gave `copies must be 1 or more, not 0`.
+
+Java has no named arguments and no defaults. It sees a Kotlin class with defaults as one constructor with seven parameters. Add `@JvmOverloads`, and Java sees six constructors. On """ + MACHINE + """, they had 2 to 7 parameters. They leave out parameters only from the end, so the position problem comes back.
+
+Next action: run the box below, and find the label that is wrong."""
+L0 = ("The label that the clerk wants, and two ways to ask for it. The clerk wants FRAGILE and EXPRESS. Seven arguments by position give FRAGILE and THIS-WAY-UP. "
+      "Named arguments give FRAGILE and EXPRESS.")
+R0 = [("by position", [(("true, true, false", "true, true, false"), "stone"), (("FRAGILE, THIS-WAY-UP", "THIS-WAY-UP"), "acc")]),
+      ("by name", [(("fragile and express = true", "names = true"), "sky"), (("FRAGILE, EXPRESS", "EXPRESS"), "mint")])]
+FIG0 = gridfig("One `true` in the wrong place prints the wrong label", "The clerk wants FRAGILE and EXPRESS. Each row is a way to ask, and the marks on the label.",
+               L0, ["The call", ("The label", "The second mark")], R0, "From `LabelDemo` on the test Mac. No compiler stops the first call.", left=110)
+
+# ------------------------------------------------------------------ part 2
+S1 = """Write a builder when Java code makes the object, or when the object grows in more than one step. A builder is a helper object. It collects the values, and its method `build()` makes the finished object.
+
+Use a builder in these cases:
+
+- The callers are in Java.
+- A loop or an `if` adds the parts, such as one note for each wish of a customer.
+- The data has a structure, such as items in an order. The part after this one is about that case.
+
+In all other cases, a Kotlin class with defaults is sufficient.
+
+Where do the rules go? Put them into the type, and not into the builder. The good form in Java is a record that checks, and a builder that only collects:
+
+""" + pair(jv("RecordBuilderDemo", "record DeliveryRequest(", "retries must be") + "\n    }\n\n" + textwrap.indent(jv("RecordBuilderDemo", "DeliveryRequest withWindow", "return new DeliveryRequest"), "    ") + "\n    }\n    // the builder has the fields, the defaults and build(). It has no rules.\n}",
+           kt("RecordBuilderDemo", "data class DeliveryRequest(", "require(retries") + "\n    }\n}\n// no builder: named arguments and copy(window = ...) do the two jobs") + """
+
+A compact constructor is the constructor of a record with no list of parameters. Its body runs before Java stores the fields. So the line `notes = Map.copyOf(notes)` changes the value that the record stores.
+
+A wither is a method such as `withWindow`. It returns a copy with one field changed. Java 25 has no syntax for this job. JEP 468 proposes one, and its status is still "Candidate".
+
+Why do the rules go into the record? Three paths make a request: `build()`, each wither, and `new`. All three go through the compact constructor. The demo called a wither with -1, and it printed this:
+
+```text
 wither:       retries must be >= 0, was -1
 ```
 
-The wither couldn't sneak past the check either. The JDK's newer APIs follow the same idea, a builder that produces an object nobody can change: `HttpClient.newBuilder()`, and `Thread.ofVirtual()`, which returns a `Thread.Builder`.
+With the rule only in `build()`, the wither and `new` go around it.
 
-One builder bug deserves a name. If `build()` checks but the class also has a public constructor that doesn't, half the program skips the rules. That's a sandwich counter with a side door into the kitchen. **Put the rules in the type, never only in the builder.**
+Next action: run the box below, and then give the builder a wrong number."""
+L1 = ("Three paths to a DeliveryRequest: build() of the builder, a wither, and new. All three go through the compact constructor, which has the rules. Then the object exists.")
+def paths(wide):
+    """Three callers on the left (or at the top), the constructor with the rules in the middle, the object at the end."""
+    three = [("build()", "sky"), ("withRetries(n)", "sky"), ("new", "sky")]
+    if wide:
+        s = Svg(700, 152, L1)
+        for i, (t, hue) in enumerate(three):
+            y = 8 + i * 50
+            s.card(10, y, 170, 36, t, hue)
+            s.line(184, y + 18, 252, 76 + (i - 1) * 12, "ln", True)
+        s.card(258, 46, 206, 60, "Compact constructor", "acc", sub="checks the values")
+        s.line(468, 76, 520, 76, "ln", True)
+        s.card(526, 46, 164, 60, "DeliveryRequest", "mint", sub="always correct")
+        return s.svg()
+    s = Svg(340, 232, L1)
+    for i, (t, hue) in enumerate(three):
+        x = 10 + i * 109
+        s.card(x, 8, 102, 34, t if i != 1 else "a wither", hue, "lbl sm")
+        s.line(x + 51, 46, 170 + (i - 1) * 40, 78, "ln", True)
+    s.card(40, 84, 260, 54, "Compact constructor", "acc", sub="checks the values")
+    s.line(170, 142, 170, 168, "ln", True)
+    s.card(40, 174, 260, 50, "DeliveryRequest", "mint", sub="always correct")
+    return s.svg()
+FIG1 = figure("Three paths make a request, and all three go through the same check", "The ways to get a `DeliveryRequest` in Java, and the one place that has the rules.",
+              paths(True), paths(False), "The code of `RecordBuilderDemo`. With `.retries(-1)`, the first line of the stack trace is the constructor of the record.")
 
-The builders so far make flat things. An order has a list of items inside it and notes beside them, and for nested data Kotlin has a neater tool."""
+# ------------------------------------------------------------------ part 3
+S2 = """Build data in levels with a DSL, and put a marker on each builder of it. A DSL is a small language for one job. In Kotlin, you write it with lambdas.
 
-# ---------------------------------------------------------------- section 2
-K_USE = """val o = order {
-    customer = "anna@example.com"
-    items {
-        item("rye bread", 450)
-        item("oat milk", 220)
-    }
-    note("door", "blue gate")
-}"""
-J_USE = """// Java has no lambdas with receivers; the closest is a Consumer that receives the builder
-Order o = order(b -> {
-    b.customer("anna@example.com");
-    b.items(items -> {
-        items.item("rye bread", 450);
-        items.item("oat milk", 220);
-    });
-    b.note("door", "blue gate");
-});"""
-K_BUILDER = """fun order(block: OrderBuilder.() -> Unit): Order =
-    OrderBuilder().apply(block).build()
+A delivery round has a driver and a list of stops. This is how the code looks:
 
-class OrderBuilder {
-    var customer: String? = null
-    private val items = mutableListOf<Item>()
-    fun items(block: ItemsBuilder.() -> Unit) { items += ItemsBuilder().apply(block).build() }
-    fun build(): Order { /* check, then copy into the order */ }
-}"""
-J_BUILDER = """static Order order(Consumer<OrderBuilder> block) {
-    OrderBuilder b = new OrderBuilder();
-    block.accept(b);                                   // the block gets the builder as a parameter
-    return b.build();
+""" + pair(jv("DslScopeJava", "Round r = round(", "});", 0).split("        // rb")[0] + "    });\n});",
+           kt("DslScope", "val r = round {", "// driver").rsplit("\n", 1)[0] + "\n    }\n}") + """
+
+The Kotlin form needs a lambda with receiver. Its type is `RoundBuilder.() -> Unit`. In this lambda, `this` is the builder, so you call `driver` and `stops` with no prefix:
+
+```kotlin
+""" + kt("DslScope", "fun round(block", "fun round(block") + """
+```
+
+```java
+""" + jv("DslScopeJava", "static Round round(", "return b.build();") + """
 }
+```
 
-final class OrderBuilder {
-    private String customer;
-    private final List<Item> items = new ArrayList<>();
-    void customer(String c) { customer = c; }
-    void items(Consumer<ItemsBuilder> block) {
-        ItemsBuilder b = new ItemsBuilder();
-        block.accept(b);
-        items.addAll(b.build());
-    }
-    Order build() { /* check, then copy into the order */ }
-}"""
-K_MARK = """@DslMarker annotation class OrderDsl
+Java has no such lambda. It gives the builder to the block as a parameter, and you write its name each time.
 
-@OrderDsl class OrderBuilder { ... }
-@OrderDsl class ItemsBuilder { ... }"""
-J_MARK = """// Java needs no marker: each block names its builder, so reaching the outer one means typing b
-b.items(items -> {
-    items.item("rye bread", 450);
-    b.customer("x");       // compiles, but you can see it in review
-});"""
-
-S2 = """For nested data, Kotlin lets you write a builder that reads like a filled-in form. Here's an order in the lab's DSL, a domain-specific language: a small language for one job, written inside Kotlin.
-
-""" + pair_kj(K_USE, J_USE) + """
-
-That's the sandwich counter again, with a smaller counter inside it for the items. The trick is a **lambda with receiver**. `order` takes an `OrderBuilder.() -> Unit`: a function that runs with a builder as `this`. Inside the braces, `customer` and `items` are members of that builder, so you call them with no prefix:
-
-""" + pair_kj(K_BUILDER, J_BUILDER) + """
-
-Read `OrderBuilder().apply(block)` as "make a builder, run the block with it as `this`, and hand the builder back". Gradle's Kotlin build files (the files that build this course's labs) and the kotlinx.html library, for writing web pages in Kotlin, are built the same way. The builder is still a builder: `build()` is the one place that sees every field, so it checks them there.
-
-There's one trap. Inside `items { }`, two receivers, objects that `this` can refer to, are in scope: the `ItemsBuilder` and the outer `OrderBuilder`. So `customer = "x"` written inside the inner block compiles, and quietly sets the outer field. The demo in the Try it shows this on a delivery round, a driver and a list of stops. Without protection, one innocent-looking line inside the stops block changed the driver:
+The Kotlin form has a trap. In `stops { }`, two builders are in scope: the one for the stops and the outer one for the round. So the line `driver = "oops"` in the inner block finds the outer builder. Without a marker, that line compiled, and the demo printed:
 
 ```text
 Round(driver=oops, stops=[Stop(orderId=o-101, parcels=2), Stop(orderId=o-102, parcels=3)])
 ```
 
-`@DslMarker` closes that hole. It's an annotation for annotations: you mark your own annotation with it, then put yours on every builder class.
+`@DslMarker` repairs this. Declare an annotation of your own with it, `@DslMarker annotation class RoundDsl`, and put `@RoundDsl` on each builder. Now only the nearest builder works with no prefix. The same line gave a compiler error. You can still reach the outer builder, but you must write it: `this@round.driver`.
 
-""" + pair_kj(K_MARK, J_MARK) + """
+Use a DSL only for data in levels. A flat label is simpler with named arguments.
 
-With both builders marked, the compiler only lets you call members of the nearest receiver without a prefix. Reaching the outer one needs an explicit label, `this@order.customer`, which nobody writes by accident.
+Next action: do the box below, and write the wrong line."""
+L2 = ("The line driver = oops in the inner block of the stops. With the marker RoundDsl, the build stops, so no wrong round exists. Without the marker, the build passes, and the driver of the round is oops.")
+R2 = [("with @RoundDsl", [(("stops with an error", "stops"), "mint"), (("no wrong round", "no wrong round"), "mint")]), ("with no marker", [("passes", "stone"), ("oops", "acc")])]
+FIG2 = gridfig("With no marker, a line in the inner block changes the outer round", "The line `driver = \"oops\"` in the block `stops { }`. What the build does, and the driver of the round.",
+               L2, ["The build", "The driver"], R2, "From `DslScope` on the test Mac, with the changes of the box.", left=150)
 
-**Mark every builder in a DSL. Then an inner block can't reach outside by accident.**
+# ------------------------------------------------------------------ part 4 (the video is at this index)
+S3 = """Look at the type of each field before you copy an object. A copy has its own fields, but a field can point to a list that the two objects share.
 
-Build a DSL only when the data nests. A flat label with seven fields is clearer with named arguments, and a DSL would add two classes for nothing. The payoff comes with structure, like items inside an order or stops on a delivery round. It also helps when many people write the same kind of thing, because inside each block the editor offers only that builder's methods.
+The pattern Prototype makes a new object from an existing one: copy it, and change some fields. The shop does this each week. It sets up the Saturday breakfast box one time. Then each customer gets a copy with a different name. A test does the same with one sample order.
 
-Building is half of this lesson. The other half starts from an object you already have."""
+A Kotlin data class has `copy()`. A Java record has the withers that you write. `CopyTrap` makes a cart, copies it, and adds milk to the copy:
 
-# ---------------------------------------------------------------- section 3
-K_CART = """data class Cart(val id: String, val items: MutableList<String>)
-val c1 = Cart("c1", mutableListOf("bread"))
-val c2 = c1.copy(id = "c2")
-c2.items += "milk"          // c1.items is now [bread, milk]"""
-J_CART = """record Cart(String id, List<String> items) {
-    Cart withId(String newId) { return new Cart(newId, items); }   // a wither: shares the list
-}
-var c1 = new Cart("c1", new ArrayList<>(List.of("bread")));
-var c2 = c1.withId("c2");
-c2.items().add("milk");     // c1.items() is now [bread, milk]"""
+""" + pair(jv("CopyTrapJava", "Cart c1 = new Cart", "c2.items().add"), kt("CopyTrap", "val c1 = Cart", "c2.items +=")) + """
 
-S3 = """Now the photocopier. **Prototype** means making a new object by copying an existing one and changing a few fields. The shop does this every week: the Saturday breakfast box is set up once, and each customer gets a copy with their own name and notes. Tests do it too, with one sample order copied and changed in each test.
-
-Java's original tool for this, `Cloneable`, is broken by design. The interface has no `clone` method, so implementing it gives callers nothing to call. `Object.clone()` is protected, and it makes a shallow copy (more on that in a moment). To use it, you override `clone`, call `super.clone()`, catch a `CloneNotSupportedException` that can't happen, and then fix every changeable field by hand. Skip it. Use a copy constructor, a static copy factory, or a wither on a record.
-
-Records make withers easy to write, and Kotlin data classes generate `copy()`. Neither copies deeply. The Kotlin docs say it plainly: `copy()` creates a shallow copy, and references to other objects are shared. A **shallow copy** copies each field's value, and when the value is a reference to another object, such as a list, it copies the reference, not the list:
-
-""" + pair_kj(K_CART, J_CART) + """
-
-That was the warm-up. `copy()` is very obliging: it copies exactly what you asked for, the reference, and not one thing more. Here the photocopier picture breaks. A photocopy is a separate piece of paper, and writing on it never changes the original. But picture a form with a shopping list clipped to it. `copy()` gives you a new form with the same shopping list clipped on, so writing on the copy's list writes on the original's. The figure shows both carts holding one list.
-
-The fix is the same in both languages. Store collections that can't change, `List.copyOf` in a compact constructor in Java and a read-only `List` in Kotlin, and let withers build a new collection: `copy(items = items + "milk")`. Then sharing is harmless, because nobody can write on the shared sheet.
-
-**A copy is only as safe as the parts it shares. Share only parts that can't change.**
-
-Kotlin has a second trap. `data class Email private constructor(val value: String)` still gets a public `copy()`, so `Email.of("anna@example.com").copy(value = "not-an-email")` compiles and skips your factory. Kotlin 2.4 only warns, at the line that calls `copy`:
+Nobody put milk into `c1`. But on the test Mac, Java and Kotlin printed the same line:
 
 ```text
-w: CopyTrap.kt:29:24 This 'copy()' exposes the non-public primary constructor of a 'data class'. ... This will become an error in language version 2.5.
+c1.items after changing c2: [bread, milk]
 ```
 
-Add `@ConsistentCopyVisibility` to make `copy()` as private as the constructor today. A check in an `init` block is safer still, because `copy()` runs it. Java records never had this illusion. A record's canonical constructor, the one that takes every component, can't be less visible than the record itself, so the rules belong in the compact constructor from the start.
+Why? The field `items` has no list in it. It has a reference: the address of a list. `copy()` copies the value of each field, so it copies the address. Two carts now point to one list. This is a **shallow copy**.
 
-Check yourself. The shop's breakfast box template is a data class with `val tags: MutableList<String>`. Anna's copy gets the tag `"no nuts"` through `annasBox.tags += "no nuts"`. What do Ben's box and the template now say? (Both say `no nuts` too, because all three share one list. With a read-only `List` and `copy(tags = tags + "no nuts")`, only Anna's box changes.)"""
+Think of an order form with the line "the shopping list is on the board". A photocopy of the form has the same line. There are two forms, and one board. If you write "milk" on the board, the two forms mean the new list.
 
-L = {
- "id": "pat-03",
- "title": "Builder and Prototype",
- "minutes": 38,
- "goal": "By the end you can choose between named arguments, a Java record with a builder, and a Kotlin DSL builder, and make copies of templates that never share changeable parts with the original.",
- "opening": OPENING,
- "warmup": {
-  "q": "`data class Cart(val id: String, val items: MutableList<String>)`. You run `val c2 = c1.copy(id = \"c2\")` and then `c2.items += \"milk\"`. What happens to `c1.items`?",
-  "options": ["Nothing: `copy()` makes a deep copy", "It now contains `milk` too, because both carts share one list", "It throws, because data class properties can't change", "It depends on whether `c1` was declared with `val`"],
-  "answer": 1,
-  "why": "`copy()` is shallow. It copies the reference to the list, not the list, so `c1` and `c2` hold the same `MutableList`. `val` only stops you from pointing the property at another list; it says nothing about what's inside the list. Java records behave the same way. The last section of this lesson takes it apart and fixes it."
- },
- "sections": [
-  {
-   "h": "Named and default arguments replace most builders",
-   "body": S0,
-   "refs": [
-    {"title": "Functions: named and default arguments (Kotlin docs)", "url": "https://kotlinlang.org/docs/functions.html", "kind": "docs"},
-    {"title": "Effective Java 3e source, item 2: the Builder", "url": "https://raw.githubusercontent.com/jbloch/effective-java-3e-source-code/master/src/effectivejava/chapter2/item2/builder/NutritionFacts.java", "kind": "read"}
-   ]
-  },
-  {
-   "h": "When a builder still earns its place",
-   "body": S1,
-   "try": {
-    "title": "Find where the rules live",
-    "minutes": 4,
-    "steps": [
-     "Run `RecordBuilderDemo` with the command below, and read the four lines.",
-     "In the Java `main`, change `.retries(2)` to `.retries(-1)` (in Kotlin, `retries = 2` to `retries = -1`). Predict: which line throws, and from where? Run it.",
-     "Undo the change."
-    ],
-    "code": code("java", "RecordBuilderDemo.java", "RecordBuilderDemo", "kotlin", "RecordBuilderDemo.kt", "RecordBuilderDemoKt"),
-    "expect": "The first run prints the built request, `PT30M` for the narrower copy, `notes:        unmodifiable` and `wither:       retries must be >= 0, was -1`. With `.retries(-1)` the program stops in `build()` with `IllegalArgumentException: retries must be >= 0, was -1`, and the stack trace's top line is the record's compact constructor, `RecordBuilderDemo$DeliveryRequest.<init>`, called from `Builder.build`. The builder has no rules of its own, so it can't forget any. The Kotlin twin fails in the same place, its `init` block, and in a normal run prints `copy():       retries must be >= 0, was -1`."
-   },
-   "refs": [
-    {"title": "HttpClient.Builder (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.net.http/java/net/http/HttpClient.Builder.html", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "Type-safe builders: lambdas with receivers and @DslMarker",
-   "body": S2,
-   "try": {
-    "title": "Make the inner block reach outside",
-    "minutes": 5,
-    "steps": [
-     "Run `DslScope.kt` with the command below.",
-     "Uncomment the line `driver = \"oops\"` inside the `stops { }` block. Predict, then run.",
-     "Now delete both `@RoundDsl` lines above the two builder classes (keep the annotation class itself) and run again. Who is driving the round now?",
-     "Restore the file. Then open the Java twin and uncomment `rb.driver(\"oops\")`: it compiles, but notice that you had to type the outer builder's name."
-    ],
-    "code": code("kotlin", "DslScope.kt", "DslScopeKt", "java", "DslScopeJava.java", "DslScopeJava"),
-    "expect": "The first run prints a round with `driver=Sam` and `parcels on the van: 5`. With the line uncommented, the build fails: `'var driver: String' cannot be called in this context with an implicit receiver. Use an explicit receiver if necessary.` Without the marker it compiles and prints `driver=oops`: the inner block quietly rewrote the outer round. The Java twin prints `driver=oops` too, but the line that did it says `rb.` in plain sight."
-   },
-   "refs": [
-    {"title": "Type-safe builders (Kotlin docs)", "url": "https://kotlinlang.org/docs/type-safe-builders.html", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "Prototype: every copy is shallow until you make it safe",
-   "body": S3,
-   "figure": {"svg": FIG, "caption": "A shallow copy shares the list, so changing one cart changes both. Build a new list in the copy instead."},
-   "try": {
-    "title": "Trigger both copy traps",
-    "minutes": 4,
-    "steps": [
-     "Read `CopyTrap.kt` (or its Java twin) and predict the three lines it prints.",
-     "Run it. If Gradle compiles the file again, read the `w:` warnings too.",
-     "Add `@ConsistentCopyVisibility` on the line above `data class Email`, and run again."
-    ],
-    "code": code("kotlin", "CopyTrap.kt", "CopyTrapKt", "java", "CopyTrapJava.java", "CopyTrapJava"),
-    "expect": "It prints `c1.items after changing c2: [bread, milk]` (the copy shared the list), `copy() skipped the factory: Email(value=not-an-email)`, and `Price(5).copy(cents = -1): negative price: -1`, because `init` runs on `copy()`. The compiler warns twice: `Non-public primary constructor is exposed via the generated 'copy()' method of the 'data' class.` on the class, and a second warning at the `copy` call that says it will become an error in language version 2.5. With `@ConsistentCopyVisibility`, the build stops with `Cannot access 'fun copy(value: String = ...): Email': it is private in 'workbench.patterns.l03.Email'.` The Java twin tells the same story: the wither shares the list, `new Email(\"not-an-email\")` skips the factory, and the compact constructor rejects `-1`."
-   },
-   "refs": [
-    {"title": "Data classes: copying (Kotlin docs)", "url": "https://kotlinlang.org/docs/data-classes.html", "kind": "docs"}
-   ]
-  }
- ],
- "compare": {
-  "title": "A prototype that copies safely",
-  "java": {"title": "DeliveryPlan.java", "src": """record DeliveryPlan(String district, List<String> days, Map<String, Long> feeCents) {
-    DeliveryPlan {                                       // every copy passes through here
-        days = List.copyOf(days);
-        feeCents = Map.copyOf(feeCents);
-    }
+For a number or a `String`, this is not a problem, because nobody can change them. It is a problem for a field that can change: a `MutableList`, a `HashMap`, an array. And `val` does not help. It stops a new address in the field, and not a change of the list.
 
-    DeliveryPlan forDistrict(String d) {                 // safe to share: nothing can change
-        return new DeliveryPlan(d, days, feeCents);
-    }
+Next action: run the box below, and then give the copy a list of its own."""
+ISO3 = iso("pat-03", "board")   # the scene is in brief/gen/iso/pat-03.js
+FIG3 = figure("Two carts, and one list: the milk is in both", "`copy()` made a second form. It did not make a second board.", ISO3["svg"], ISO3["phone"],
+              "The first line of `CopyTrap`: `c1.items after changing c2: [bread, milk]`. Each form points at the board, because a field has only the address of the list.", legend=ISO3["legend"])
 
-    DeliveryPlan withDay(String day) {                   // copy, change the copy, wrap again
-        var copy = new ArrayList<>(days);
-        copy.add(day);
-        return new DeliveryPlan(district, copy, feeCents);
-    }
-}
+# ------------------------------------------------------------------ part 5
+S4 = """Let a template own a list that nobody can change. Then each copy can share it, and no change can leak.
 
-var base = new DeliveryPlan("town center", List.of("MON", "THU"), Map.of("BIKE", 250L));
-var harbour = base.forDistrict("harbour").withDay("SAT");"""},
-  "kotlin": {"title": "DeliveryPlan.kt", "src": """data class DeliveryPlan(
-    val district: String,
-    val days: List<String>,                    // read-only types
-    val feeCents: Map<String, Long>,
-)
+Two changes make the breakfast box safe. The box takes its own unmodifiable copy of the list. And a method that "adds" a tag makes a new list:
 
-val base = DeliveryPlan("town center", listOf("MON", "THU"), mapOf("BIKE" to 250L))
-val harbour = base.copy(
-    district = "harbour",
-    days = base.days + "SAT",                  // + builds a new list
-)"""},
-  "note": "Kotlin generates `copy()` with named arguments, so it needs no withers, and `+` on a read-only `List` or `Map` returns a new collection. Java needs one hand-written wither per field. Both copies are shallow, and the safety comes from the parts, not from the copy. There's one real difference. Java's compact constructor can replace the incoming list with `List.copyOf`, while a Kotlin data class property can't be reassigned in `init`. A Kotlin `List` parameter is only read-only, so a caller who passes a `MutableList` and keeps a reference to it can still change it. If that matters, take the list as a plain constructor parameter and store `toList()` in a property."
- },
- "worked": {
-  "title": "From a telescoping constructor to a record and builder, and to a Kotlin class",
-  "steps": [
-   {"say": "Here's the label call from the first section, with all seven arguments. Before reading on, say which argument is the note, and which rules you'd expect `Label` to enforce.",
-    "code": """new Label("12 Mill Lane", "Anna", true, true, false, 1, "ring twice");""", "lang": "java",
-    "alt_code": """Label("12 Mill Lane", "Anna", true, true, false, 1, "ring twice")""", "alt_lang": "kotlin"},
-   {"say": "Put every rule in one place that all paths go through: the record's compact constructor in Java, the `init` block in Kotlin. The rule that relates two fields (a this-way-up arrow only goes on a fragile label) can only be checked where all the fields are known. Kotlin also gets its defaults here, which is half of what a builder does.",
-    "code": """record Label(String address, String name, boolean fragile, boolean thisWayUp,
-             boolean express, int copies, String note) {
-    Label {
-        if (copies < 1) throw new IllegalArgumentException("copies must be >= 1");                 // 1. one-field rules
-        if (note != null && note.length() > 30) throw new IllegalArgumentException("note is too long");
-        if (thisWayUp && !fragile)                                                                 // 2. a rule across fields
-            throw new IllegalArgumentException("this-way-up arrows only go on fragile labels");
-    }
-}""", "lang": "java",
-    "alt_code": """data class Label @JvmOverloads constructor(
-    val address: String,
-    val name: String,
-    val fragile: Boolean = false,                                    // 3. defaults live in the signature
-    val thisWayUp: Boolean = false,
-    val express: Boolean = false,
-    val copies: Int = 1,
-    val note: String? = null,
-) {
-    init {
-        require(copies >= 1) { "copies must be >= 1" }                             // 1. one-field rules
-        require(note == null || note.length <= 30) { "note is too long" }
-        require(!thisWayUp || fragile) {                                           // 2. a rule across fields
-            "this-way-up arrows only go on fragile labels"
+""" + pair(jv("SafeCopyJava", "record SafeBox(", "return new SafeBox(customer, more)") + "\n    }\n}", kt("SafeCopy", "class SafeBox(", "fun withTag") + "\n}") + """
+
+`SafeCopy` tries three boxes. On the test Mac, Java and Kotlin printed the same lines:
+
+```text
+clone():      template [weekly, no nuts], Anna [weekly, no nuts]
+caller adds:  template [weekly, sneaky]
+own copy:     template [weekly], Anna [weekly, no nuts]
+add to it:    refused, UnsupportedOperationException
+```
+
+The first line is `clone()`, the old tool of Java. Do not use it. The interface `Cloneable` has no method `clone`, so a call through it does not compile. And `Object.clone()` is shallow, as you see in the line.
+
+The second line is a box that stores the list of the caller. The caller keeps the list and adds to it later, so the template changes. A Kotlin `List` has this problem too. It is read-only, which means that this type has no `add`. A person with a `MutableList` can still change the list behind it.
+
+The third box is safe. A new customer shares the list with the template, and that costs nothing. A new tag makes a new list.
+
+Is a data class with a `List` good enough? Usually yes, if you give it a list that nobody keeps. A data class cannot change its property in `init`, so the Kotlin box with its own copy is a normal class.
+
+A copy is as safe as the parts that it shares. So share only parts that cannot change.
+
+Next action: run the box below, and then remove the line that copies the list."""
+L4 = ("Three boxes. After Anna gets the tag no nuts or the caller adds to the list, the tags of the template: with clone(), weekly and no nuts. With the list of the caller, weekly and sneaky. With an own copy, only weekly.")
+R4 = [("clone()", [(("Anna gets “no nuts”", "Anna: no nuts"), "sky"), ("weekly, no nuts", "acc")]),
+      (("caller's list", "the list of the caller"), [(("the caller adds “sneaky”", "caller: sneaky"), "sky"), ("weekly, sneaky", "acc2")]),
+      ("own copy", [(("the two changes", "the two changes"), "sky"), ("weekly", "mint")])]
+R4[1][1][1] = ("weekly, sneaky", "peach")
+FIG4 = gridfig("Only the box with its own list keeps its tags", "The template starts with the tag “weekly”. Then a person makes a change, and we read the tags of the template.",
+               L4, ["The change", ("The template after it", "The template")], R4, "From `SafeCopy` and its Java twin on the test Mac.", left=130)
+
+# ------------------------------------------------------------------ part 6
+S5 = """Put a rule into `init`, and not only into a factory. A private constructor does not stop `copy()`.
+
+The lesson on factories gave you this shape: a private constructor, and a factory that checks. With a data class, it has a hole:
+
+```kotlin
+""" + kt("CopyTrap", "data class Email", "return Email(raw)") + """
         }
     }
-}""", "alt_lang": "kotlin"},
-   {"say": "Java needs a builder that only collects and supplies defaults. Its `build()` calls the record's constructor, so the rules run there. Kotlin needs no builder: named arguments do the job, and `@JvmOverloads` gives Java callers some overloads. If Java code calls the Kotlin class often, add a builder for it too.",
-    "code": """// inside record Label
-static Builder builder(String address, String name) { return new Builder(address, name); }
+}
+```
 
-static final class Builder {
-    private final String address; private final String name;
-    private boolean fragile, thisWayUp, express;
-    private int copies = 1; private String note;                                         // 3. defaults
-
-    Builder(String address, String name) { this.address = address; this.name = name; }   // 4. required up front
-    Builder fragile(boolean f) { fragile = f; return this; }
-    Builder thisWayUp(boolean t) { thisWayUp = t; return this; }
-    Builder copies(int n) { copies = n; return this; }
-    Builder note(String n) { note = n; return this; }
-    Label build() {
-        return new Label(address, name, fragile, thisWayUp, express, copies, note);
+```java
+""" + jv("CopyTrapJava", "record Email(", "return new Email(raw)") + """
     }
 }
+```
 
-var label = Label.builder("12 Mill Lane", "Anna").fragile(true).thisWayUp(true).note("ring twice").build();""", "lang": "java",
-    "alt_code": """// 4. required values have no default, so the compiler insists on them
-val label = Label("12 Mill Lane", "Anna", fragile = true, thisWayUp = true, note = "ring twice")
-val rushed = label.copy(express = true)              // the "wither" is generated""", "alt_lang": "kotlin"}
-  ]
- },
- "lab": {
-  "title": "A checking order DSL, and a prototype that stops leaking",
-  "minutes": 14,
-  "files": [f"{lab}/main/{K}/OrderDsl.kt", f"{lab}/main/{J}/OrderTemplate.java"],
-  "run": "./gradlew :patterns:test --tests 'workbench.patterns.l03.*'",
-  "steps": [
-   "Open the two files. `OrderDsl.kt` is the order DSL from this lesson, and `OrderTemplate` is the shop's prototype for regular orders such as the Saturday breakfast box.",
-   "Run the tests. Twelve of thirteen fail: the DSL is all `TODO`, and `OrderTemplate` leaks tags and notes between copies.",
-   "In `OrderDsl.kt`, write `ItemsBuilder`: keep a private `MutableList`, and return `toList()` from `build()`.",
-   "Write `OrderBuilder`: `items` runs the block on a fresh `ItemsBuilder` and keeps its items, `note` puts into a private map, and `build()` checks with `require` and copies the collections into the `Order`. Then write `order`. Put `@OrderDsl` on both builder classes.",
-   "Fix `OrderTemplate.java`: add a compact constructor that stores `List.copyOf` and `Map.copyOf`, and make the withers copy the collection, change the copy, and build a new template.",
-   "Run the tests until all thirteen pass."
-  ],
-  "hints": [
-   "`require(condition) { \"customer is required\" }` throws `IllegalArgumentException` with that message when the condition is false.",
-   "`currency.matches(Regex(\"[A-Z]{3}\"))` checks for three capital letters.",
-   "`ItemsBuilder().apply(block).build()`: `apply` runs the lambda with the builder as `this` and returns the builder.",
-   "In a record's compact constructor, `tags = List.copyOf(tags);` replaces the parameter before the field is set. You don't write `this.tags = ...`."
-  ],
-  "done_when": "All thirteen tests in `OrderDslTest` and `OrderTemplateTest` pass."
- },
- "drill": {
-  "title": "A two-level DSL from memory",
-  "minutes": 6,
-  "prompt": "Close this page. Write `fun round(block: RoundBuilder.() -> Unit): Round`, where the builder has a `var driver` and a nested `stops { stop(orderId, parcels) }` block, and `@DslMarker` stops the inner block from setting `driver`. Then compare with the answer, and with the Java twin built from `Consumer`s.",
-  "answer": {"lang": "kotlin", "src": """@DslMarker annotation class RoundDsl
+The generated `copy()` is public, although the constructor is private. So this line of the demo compiled, and it made an `Email` that the factory never saw:
 
+```text
+copy() skipped the factory: Email(value=not-an-email)
+```
+
+Kotlin 2.4 gives a warning at the call. It says "This will become an error in language version 2.5."
+
+You have two repairs:
+
+1. Put the rule into `init`. `copy()` calls the constructor, so the rule runs. The last line of the demo shows it: `Price(5).copy(cents = -1)` gave `negative price: -1`.
+2. Add `@ConsistentCopyVisibility` to the class. Then `copy()` is as private as the constructor, and the call is an error now.
+
+Use the first one for a rule about the values. Use the second one when the factory does more than a check, such as a search for an object that exists already.
+
+A Java record never had this hole, because its constructor cannot be more private than the record. A public record with a private compact constructor does not compile. So in Java, the rule must go into the compact constructor. The wrong form in Java is only the one above: a check in `of`, and an open `new Email(...)` beside it.
+
+Next action: do the box below, and close the hole in two ways."""
+L5 = ("Three ways to make an Email with the text not-an-email. Email.of refuses it. copy() with the check only in the factory gives a wrong email. copy() with the check in init refuses it.")
+R5 = [("Email.of", [(("in the factory", "in the factory"), "stone"), ("refused", "mint")]),
+      (("copy()", "copy()"), [("in the factory", "stone"), (("a wrong email exists", "wrong email"), "acc")]),
+      (("copy() ", "copy(), after the repair"), [("in init", "sky"), ("refused", "mint")])]
+FIG5 = gridfig("A check in the factory does not see `copy()`, and a check in `init` does", "A person tries to make an `Email` from the text `not-an-email`, in three ways.",
+               L5, [("Where the check is", "The check is"), "The result"], R5, "From `CopyTrap` on the test Mac. The last row is step 3 of the box.", left=110)
+
+# ------------------------------------------------------------------ the record
+DK = """data class Round(val label: String, val stops: List<Stop>)
 data class Stop(val orderId: String, val parcels: Int)
-data class Round(val driver: String, val stops: List<Stop>)
+
+@DslMarker annotation class RoundDsl
 
 @RoundDsl
 class StopsBuilder {
     private val stops = mutableListOf<Stop>()
     fun stop(orderId: String, parcels: Int) { stops += Stop(orderId, parcels) }
-    fun build() = stops.toList()
+    fun build(): List<Stop> = stops.toList()
 }
 
 @RoundDsl
 class RoundBuilder {
-    var driver: String = "unassigned"
+    var label: String? = null
     private var stops: List<Stop> = emptyList()
     fun stops(block: StopsBuilder.() -> Unit) { stops = StopsBuilder().apply(block).build() }
-    fun build() = Round(driver, stops)
+    fun build(): Round {
+        val l = requireNotNull(label) { "label is required" }
+        require(stops.isNotEmpty()) { "a round needs at least one stop" }
+        return Round(l, stops)
+    }
 }
 
-fun round(block: RoundBuilder.() -> Unit): Round =
-    RoundBuilder().apply(block).build()""",
-   "alt": {"lang": "java", "title": "Java", "src": """// Java has no lambdas with receivers: each block is a Consumer of its builder
-record Stop(String orderId, int parcels) {}
-record Round(String driver, List<Stop> stops) {}
+fun round(block: RoundBuilder.() -> Unit): Round = RoundBuilder().apply(block).build()"""
+DJ = """record Stop(String orderId, int parcels) {}
+record Round(String label, List<Stop> stops) {
+    Round {
+        Objects.requireNonNull(label, "label is required");
+        if (stops.isEmpty()) throw new IllegalArgumentException("a round needs at least one stop");
+        stops = List.copyOf(stops);
+    }
+}
 
-final class StopsBuilder {
+static final class StopsBuilder {
     private final List<Stop> stops = new ArrayList<>();
-    void stop(String orderId, int parcels) { stops.add(new Stop(orderId, parcels)); }
+    StopsBuilder stop(String orderId, int parcels) { stops.add(new Stop(orderId, parcels)); return this; }
     List<Stop> build() { return List.copyOf(stops); }
 }
 
-final class RoundBuilder {
-    private String driver = "unassigned";
+static final class RoundBuilder {
+    private String label;
     private List<Stop> stops = List.of();
-    void driver(String d) { driver = d; }
-    void stops(Consumer<StopsBuilder> block) {
+    RoundBuilder label(String l) { label = l; return this; }
+    RoundBuilder stops(Consumer<StopsBuilder> block) {
         StopsBuilder b = new StopsBuilder();
         block.accept(b);
         stops = b.build();
+        return this;
     }
-    Round build() { return new Round(driver, stops); }
+    Round build() { return new Round(label, stops); }
 }
 
 static Round round(Consumer<RoundBuilder> block) {
     RoundBuilder b = new RoundBuilder();
     block.accept(b);
     return b.build();
-}"""}}
+}"""
+L = {
+ "id": "pat-03", "format": 2,
+ "title": "Builder and Prototype",
+ "minutes": 70,
+ "goal": "By the end, you can choose between named arguments, a Java record with a builder, and a Kotlin DSL. You can also copy a template, and be sure that no copy shares a part that can change.",
+ "before": [{"id": "pat-02", "idea": "A static factory is a method with a name that makes an object. It can check its input."},
+            {"id": "fp-03", "idea": "A function can be an argument, and you write it as a lambda."}],
+ "warmup": {
+  "q": "`data class Cart(val id: String, val items: MutableList<String>)`. `c1` has bread. Then `val c2 = c1.copy(id = \"c2\")` and `c2.items += \"milk\"`. What is in `c1.items`?",
+  "options": ["Only bread, because `c2` is a new object", "Bread and milk", "Nothing: `copy()` moves the list to `c2`", "The program does not compile, because `items` is a `val`"],
+  "answer": 1,
+  "why": "`copy()` copies the value of each field, and the value in `items` is the address of a list. So the two carts share one list. `val` stops a new address in the field, and not a change of the list. Part 4 shows it, and part 5 repairs it."
+ },
+ "sections": [
+  {"h": "Name the arguments, and give the other ones a default", "body": S0, "figure": FIG0,
+   "refs": [{"title": "Functions: default and named arguments (Kotlin documentation)", "url": "https://kotlinlang.org/docs/functions.html", "kind": "docs"}],
+   "try": {"title": "The label with one `true` in the wrong place", "minutes": 4,
+    "steps": ["Run the command of the box. Compare the first line with the comment above it in the file.",
+              "Repair the call of `OldLabel`, so that the label has FRAGILE and EXPRESS.",
+              "In the Kotlin twin, write one more label with the three arguments `note`, `name` and `address`, in this order. Give each one its name, and run."],
+    "code": demo("LabelDemo", "LabelDemo", first="kotlin"),
+    "expect": "The first line is `FRAGILE THIS-WAY-UP x2`, and no compiler warns you. The two wrong labels give `refused:` and the reason. Named arguments work in each order. The Java twin ends with the list `[2, 3, 4, 5, 6, 7]`: the sizes of the constructors that `@JvmOverloads` makes."}},
+  {"h": "When a builder is still useful", "body": S1, "figure": FIG1,
+   "refs": [{"title": "JEP 468: Derived Record Creation", "url": "https://openjdk.org/jeps/468", "kind": "docs"}],
+   "try": {"title": "Find the place of the rules", "minutes": 4,
+    "steps": ["Run the command of the box, and read the four lines.",
+              "In the Java `main`, change `.retries(2)` to `.retries(-1)`. Write the name of the method that throws, and run.",
+              "Read the first three lines of the stack trace. Then undo the change."],
+    "code": demo("RecordBuilderDemo", "RecordBuilderDemo"),
+    "expect": "The first run ends with `notes:        unmodifiable` and `wither:       retries must be >= 0, was -1`. With `-1` in the builder, the program stops with the same message. The first line of the trace is `RecordBuilderDemo$DeliveryRequest.<init>`, the constructor of the record. `Builder.build` is the line below it."}},
+  {"h": "A builder for data in levels: the Kotlin DSL", "body": S2, "figure": FIG2,
+   "refs": [{"title": "Type-safe builders (Kotlin documentation)", "url": "https://kotlinlang.org/docs/type-safe-builders.html", "kind": "docs"}],
+   "try": {"title": "Change the driver from the inner block", "minutes": 5,
+    "steps": ["Run the command of the box. The driver is Sam.",
+              "Remove the `//` in front of `driver = \"oops\"` in the block `stops { }`. Run, and read the error.",
+              "Delete the two lines `@RoundDsl` above the two builders, and keep the annotation class. Run again, and find the driver.",
+              "Undo all changes. In the Java twin, remove the `//` in front of `rb.driver(\"oops\")`, and run it."],
+    "code": demo("DslScopeJava", "DslScope", first="kotlin"),
+    "expect": "With the marker, the build stops: `'var driver: String' cannot be called in this context with an implicit receiver.` Without it, the program prints `driver=oops`, with no warning. The Java twin prints `driver=oops` too. But there, the line itself says `rb.`, so you can see it."}},
+  {"h": "A copy shares the list", "body": S3, "figure": FIG3,
+   "refs": [{"title": "Data classes: copying (Kotlin documentation)", "url": "https://kotlinlang.org/docs/data-classes.html", "kind": "docs"}],
+   "try": {"title": "Milk in the wrong cart", "minutes": 4,
+    "steps": ["Run the command of the box, and read only the first line.",
+              "Give the copy its own list. In Kotlin: `c1.copy(id = \"c2\", items = c1.items.toMutableList())`. In Java: `new Cart(\"c2\", new ArrayList<>(c1.items()))`.",
+              "Write the new first line, and run. Then undo the change."],
+    "code": demo("CopyTrapJava", "CopyTrap", first="kotlin"),
+    "expect": "The first run prints `c1.items after changing c2: [bread, milk]`. With a list for each cart, it prints `[bread]`. The other two lines of the demo belong to part 6."}},
+  {"h": "A template that is safe to copy", "body": S4, "figure": FIG4,
+   "refs": [{"title": "Cloneable (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Cloneable.html", "kind": "docs"}],
+   "try": {"title": "Remove the line that makes it safe", "minutes": 4,
+    "steps": ["Run the command of the box, and compare the first three lines.",
+              "In Java, delete the line `tags = List.copyOf(tags);`. In Kotlin, replace `java.util.List.copyOf(tags)` with `tags`. Write the line that changes, and run.",
+              "Undo the change."],
+    "code": demo("SafeCopyJava", "SafeCopy"),
+    "expect": "Without the copy, the third line is `own copy:     template [weekly, sneaky], Anna [weekly, sneaky, no nuts]`. The line `add to it:` goes away, because the list now accepts the change. The last line stays `true`: two boxes share one list, and that is safe only for a list that cannot change."}},
+  {"h": "copy() goes around a private constructor", "body": S5, "figure": FIG5,
+   "try": {"title": "Close the hole in two ways", "minutes": 4,
+    "steps": ["Run the command of the box, and read the last two lines.",
+              "Add `@ConsistentCopyVisibility` on a new line above `data class Email`. Run, and read the error.",
+              "Remove it. Add `init { require(\"@\" in value) { \"not an email: $value\" } }` as the first line of the class body, and run."],
+    "code": demo("CopyTrapJava", "CopyTrap", first="kotlin"),
+    "expect": "Step 2 stops the build: `Cannot access 'fun copy(value: String = ...): Email': it is private in 'workbench.patterns.l03.Email'.` Step 3 compiles, and the program stops at the copy with `IllegalArgumentException: not an email: not-an-email`. Undo the changes after that."}}
+ ],
+ "analogy": "Picture an order form in an office. It has a name, a date, and the line \"the shopping list is on the board\". You photocopy the form, and you write a new name on the copy. The two names are separate now.\n\nThen a person takes the copy, goes to the board, and writes \"milk\". The first form did not change. But it says \"the list is on the board\", and on the board is milk.\n\nThe form is the object, and the board is the list that its field points to. The repair is a printed list that nobody can write on. If you need more on it, you print a new list. The picture breaks in one place: a person sees the board and asks who wrote on it. A program gives you no such sign.",
+ "in_your_world": "Search your code for a data class or a record that has a `MutableList`, a `HashMap` or an array. Then search for its `copy(` or its withers. Each one is possibly a shared list. Look at your test data too. One sample order with a mutable list makes a test that fails only when a different test runs first. In a review, read each call with two `true` in a row, and ask for names.",
+ "mistake": "The usual mistake is a builder for each Kotlin class, because the old Java class had one. It is a second class with each field again, and named arguments do the same job.\n\nThe opposite mistake is worse: a builder that has the rules, beside a public constructor that has none. Half of the program then goes around the rules. Put each rule into the type.",
+ "compare": {
+  "title": "A template that owns its list, in Java and Kotlin",
+  "java": {"title": "SafeCopyJava.java", "src": jv("SafeCopyJava", "record SafeBox(", "return new SafeBox(customer, more)") + "\n    }\n}"},
+  "kotlin": {"title": "SafeCopy.kt", "src": kt("SafeCopy", "class SafeBox(", "fun withTag") + "\n}"},
+  "note": "Java can keep the record, because its compact constructor can replace the list before the record stores it.\n\nA Kotlin data class cannot do that. Each parameter in its header is a property, and `init` cannot set it again. So this box is a normal class: it has no `copy()`, and no `equals` from the compiler.\n\nIn Kotlin, `tags + tag` makes the new list in one step. Java needs three lines."
+ },
+ "worked": {
+  "title": "From seven arguments to a label that checks itself",
+  "steps": [
+   {"say": "This is the old class of part 1, and a call of it. Before you read on, say which rule needs two of the fields.",
+    "code": "new OldLabel(\"12 Mill Lane\", \"Anna\", true, true, false, 2, null)", "lang": "java",
+    "alt_code": "OldLabel(\"12 Mill Lane\", \"Anna\", true, true, false, 2, null)", "alt_lang": "kotlin"},
+   {"say": "A this-way-up arrow needs a fragile label. Put this rule, and the rule for the number of copies, into the type. Each path to a label goes through this place.",
+    "code": jv("LabelDemo", "record NewLabel(", "if (thisWayUp") + "\n    }\n}", "lang": "java",
+    "alt_code": kt("LabelDemo", "init {", "require(!thisWayUp") + "\n}", "alt_lang": "kotlin"},
+   {"say": "Where do the defaults go? In Kotlin, they go into the header. In Java, they go into the builder, as the start values of its fields. The builder has no rule.",
+    "code": jv("LabelDemo", "static final class Builder {", "NewLabel build()") + "\n}", "lang": "java",
+    "alt_code": kt("LabelDemo", "data class Label", "val note: String? = null"). rstrip() + "\n)", "alt_lang": "kotlin"},
+   {"say": "Now the calls. The demo gave `FRAGILE x2`, and `FRAGILE EXPRESS x2` for the changed copy. With an arrow and no fragile, the two languages gave `a this-way-up arrow needs a fragile label`.",
+    "code": "NewLabel label = NewLabel.builder(\"12 Mill Lane\", \"Anna\").fragile().copies(2).build();\nlabel.withExpress(true);\nNewLabel.builder(\"12 Mill Lane\", \"Anna\").thisWayUp().build();   // refused", "lang": "java",
+    "alt_code": "val label = Label(\"12 Mill Lane\", \"Anna\", fragile = true, copies = 2)\nlabel.copy(express = true)\nLabel(\"12 Mill Lane\", \"Anna\", thisWayUp = true)   // refused", "alt_lang": "kotlin"}
+  ]
+ },
+ "lab": {
+  "title": "A safe order template, and a DSL for orders",
+  "minutes": 15,
+  "files": ["labs/patterns/src/main/java/workbench/patterns/l03/OrderTemplate.java", "labs/patterns/src/main/kotlin/workbench/patterns/l03/OrderDsl.kt"],
+  "run": "./gradlew :patterns:test --tests 'workbench.patterns.l03.*'",
+  "steps": [
+   "Run the tests from the `labs` folder. On the test Mac, 12 of 13 failed. Then read the comments in the two files.",
+   "In `OrderTemplate.java`, add a compact constructor with `List.copyOf` and `Map.copyOf`. Run again: 10 tests fail now. The two that still fail here say `UnsupportedOperationException`.",
+   "Repair `withTag` and `withNote`: copy the collection, change the copy, and make a new template.",
+   "In `OrderDsl.kt`, write `ItemsBuilder`, `OrderBuilder` and `order`. Do all checks in `build()`, and copy the lists there. Put `@OrderDsl` on the two builders.",
+   "Run the tests again, until all 13 pass."
+  ],
+  "hints": [
+   "`ItemsBuilder().apply(block).build()` makes a builder, runs the block on it, and gives the items.",
+   "`require(!customer.isNullOrBlank()) { \"customer is required\" }` throws `IllegalArgumentException` with that message.",
+   "`items.toList()` in `build()` gives the order its own list. Without it, the builder can change an order that is finished."
+  ],
+  "done_when": "All 13 tests in `OrderTemplateTest` and `OrderDslTest` pass."
+ },
+ "drill": {
+  "title": "A DSL with two levels from memory",
+  "minutes": 8,
+  "prompt": "Close this page. In a new file, write a DSL for a delivery round: `round { label = \"north\"; stops { stop(\"o-17\", 2) } }`. A round with no label or with no stop is an error. Put a marker on the two builders. In Java, write the same thing with a `Consumer` for each block.",
+  "answer": {"lang": "kotlin", "src": DK, "alt": {"lang": "java", "src": DJ}}
  },
  "recap": [
-  "Kotlin's named and default arguments, plus `copy()`, replace most builders. Put the checks in `init`: it runs for every construction, `copy()` included.",
-  "A builder still helps for Java callers, for objects built over several steps, and for nested data. In Java, pair a checking record (its compact constructor) with a builder that only collects.",
-  "A type-safe DSL is a function that takes a lambda with receiver (`Builder.() -> Unit`). `@DslMarker` stops an inner block from quietly reaching an outer builder.",
-  "`Cloneable` has no `clone` method, and `Object.clone()` is shallow. Use copy constructors, copy factories or withers.",
-  "Record withers and data class `copy()` are shallow. Store collections that can't change, and build new collections in withers.",
-  "The limit: no copy in either language is deep, so a copy is only as safe as the parts it shares. And in Kotlin 2.4, a private constructor doesn't make `copy()` private without `@ConsistentCopyVisibility`."
+  "Named arguments and defaults replace most builders in Kotlin. Java needs a builder for the same job.",
+  "The rules go into the type: the compact constructor of a record, or `init`. A builder only collects.",
+  "A DSL is a builder with a lambda with receiver. Put a `@DslMarker` annotation on each builder of it.",
+  "A copy is shallow. It has its own fields, and it shares each object that a field points to.",
+  "A template owns an unmodifiable list, and each change makes a new list.",
+  "`copy()` goes around a private constructor, and it does not go around `init`."
  ],
- "closing": "We started at the sandwich counter and the photocopier. In code, named arguments let you order in one breath, and a builder still earns its place for Java callers and nested orders. Copies were the surprise: every `copy()` and wither shares whatever its fields point to.\n\nNow look in your own code for a data class or record that holds a `MutableList`, a `HashMap` or an array, then search for its `copy(` or wither calls. Each may hand out a shared shopping list.\n\nNext, we'll stop building our own objects and start fitting other people's. When an old program speaks a different language from ours, how do we use it without its words spreading through the shop?",
  "quiz": [
   {"q": "`data class Fee(val cents: Int) { init { require(cents in 0..1_000) } }`. What does `Fee(250).copy(cents = 5_000)` do?",
-   "options": ["Returns `Fee(5000)`, because `copy()` skips `init`", "Throws `IllegalArgumentException`, because `copy()` runs `init`", "Doesn't compile", "Returns `Fee(250)` unchanged"],
+   "options": ["It gives `Fee(5000)`, because `copy()` does not run `init`", "It throws `IllegalArgumentException`", "It does not compile", "It gives `Fee(250)`, with no change"],
    "answer": 1,
-   "why": "`copy()` calls the primary constructor with the new values, so every `init` block runs again and `require` throws. That's why `init` is the safest place for a data class's rules. What `copy()` does skip is a checking factory, when the constructor is private."},
-  {"q": "Java code will call your Kotlin `Label(address, name, fragile = false, thisWayUp = false, express = false, copies = 1)` constructor from many places. What helps that code most?",
-   "options": ["Nothing; Java 21 supports named arguments", "Mark the class `data`", "Put `@JvmStatic` on the constructor", "Add `@JvmOverloads`, or give Java a builder"],
+   "why": "`copy()` calls the constructor with the new values, so `init` runs again. `Price(5).copy(cents = -1)` in the demo stopped in the same way. A check in a factory is different: `copy()` goes around it."},
+  {"q": "A DSL has no `@DslMarker`. In the block `items { }`, a person writes `currency = \"USD\"`. `ItemsBuilder` has no `currency`, and the outer `OrderBuilder` has one. What occurs?",
+   "options": ["The build stops, because the name is not known", "The program throws at that line", "The line makes a new local variable", "The line changes the `currency` of the outer order"],
    "answer": 3,
-   "why": "Java has no named or default arguments, so it sees one six-parameter constructor. `@JvmOverloads` generates overloads that drop trailing defaults, and a builder lets Java code set any mix of fields by name. `@JvmStatic` applies to companion members, not constructors, and `data` changes nothing for Java callers here."},
-  {"q": "A DSL has no `@DslMarker`. Inside `items { }`, someone writes `currency = \"USD\"`. `ItemsBuilder` has no `currency`, but the outer `OrderBuilder` does. What happens?",
-   "options": ["It sets the outer builder's `currency`", "Compile error: unresolved reference", "An exception at run time", "It declares a local variable"],
+   "why": "The two builders are in scope in the inner block, so Kotlin finds `currency` on the outer one. In `DslScope`, the same error changed the driver to `oops`. With the marker, the line is a compiler error."},
+  {"q": "`record Cart(String id, List<String> items) {}`. `c1` has `new ArrayList<>(List.of(\"bread\"))`. Then `Cart c2 = new Cart(\"c2\", c1.items());` and `c2.items().add(\"milk\");`. What occurs?",
+   "options": ["`c1.items()` has milk too", "Only `c2.items()` has milk, because a record cannot change", "`add` throws `UnsupportedOperationException`", "The program does not compile"],
    "answer": 0,
-   "why": "Both receivers are in scope inside the inner lambda, so the compiler finds `currency` on the outer builder and sets it. Nothing fails. With `@DslMarker` on both builders, that line becomes a compile error unless you write `this@order.currency`."},
-  {"q": "`record Cart(String id, List<String> items) {}`. `c1` was built with `new ArrayList<>(List.of(\"bread\"))`. Then `Cart c2 = new Cart(\"c2\", c1.items()); c2.items().add(\"milk\");`. What happens?",
-   "options": ["`c1` is unchanged, because records can't change", "The `add` throws `UnsupportedOperationException`", "`c1.items()` now contains `milk` too", "It doesn't compile"],
+   "why": "A record stops only a new value in its fields. The `ArrayList` can still change, and the two carts point to it. With `items = List.copyOf(items)` in the compact constructor, `add` throws."},
+  {"q": "Java code calls your Kotlin class with five optional parameters, from many places. Each place sets one or two of them. What helps most?",
+   "options": ["`@JvmStatic` on the constructor", "Nothing is necessary, because Java 21 knows the names of arguments", "A builder for the Java code", "`@JvmOverloads`, because it makes a constructor for each combination"],
    "answer": 2,
-   "why": "A record only stops its fields from pointing somewhere else. The `ArrayList` a field points to can still change, and `c2` shares it. A compact constructor with `items = List.copyOf(items);` would give each record its own unmodifiable list, and the `add` would then throw."},
-  {"q": "From *Factory Method and Abstract Factory*: you hide a data class's constructor (`data class Email private constructor(val value: String)`) and offer a checking `Email.of(raw)`. In Kotlin 2.4, which line still creates an unchecked `Email`?",
-   "options": ["`Email(\"x\")` in another file", "`Email.of(\"a@b.example\").copy(value = \"x\")`", "`Email.of(\"x\")`", "None: a private constructor covers every path"],
-   "answer": 1,
-   "why": "The generated `copy()` stays public even when the constructor is private; Kotlin 2.4 only warns about it. So `copy` creates an `Email` your factory never saw. `@ConsistentCopyVisibility` makes `copy()` private, and a check in `init` would run on `copy()` too. A direct constructor call from outside doesn't compile.",
+   "why": "Java has no named arguments. `@JvmOverloads` leaves out parameters only from the end. In the demo, it made six constructors for five defaults, and not one for each combination. A builder sets each field by its name."},
+  {"q": "`Email` is a class with a private constructor and a factory `parse` that returns `Ok` or `Invalid`. A colleague wants an exception in place of `Invalid`. When is the sealed result better?",
+   "options": ["When the text comes from a customer, and the caller must answer", "When the text is a constant in your own code", "When the program must stop at once", "Never: an exception is always shorter"],
+   "answer": 0,
+   "why": "A typing error of a customer is a normal answer. With a sealed result, the compiler makes the caller handle it. A wrong constant in your own code is an error in the program, so throw for that.",
    "from": "pat-02"}
  ],
  "flashcards": [
-  {"front": "Does a Kotlin data class's `init` block run on `copy()`?", "back": "Yes. `copy()` calls the primary constructor, so the `require` checks in `init` run again."},
-  {"front": "What is a lambda with receiver?", "back": "A function type like `Builder.() -> Unit`. Inside the lambda, `this` is the Builder, so you call its members without a prefix."},
-  {"front": "What does `@DslMarker` prevent?", "back": "Calling a member of an outer DSL receiver without a prefix from inside an inner block. Reaching it then needs an explicit `this@label`."},
-  {"front": "Why is `Cloneable` considered broken?", "back": "It declares no `clone` method, and `Object.clone()` is protected, shallow and throws a checked exception. Use copy constructors or withers."},
-  {"front": "Is a Kotlin data class `copy()` deep or shallow?", "back": "Shallow. A property that holds a changeable object, such as a `MutableList`, is shared by the original and the copy."},
-  {"front": "Where do the checks go for a Java record that has a builder?", "back": "In the record's compact constructor, so `build()`, withers and direct `new` calls all run them."},
-  {"front": "`data class Email private constructor(...)`: is its `copy()` private in Kotlin 2.4?", "back": "No. It stays public, with a warning. Add `@ConsistentCopyVisibility` to make it private."}
+  {"front": "Does `init` run when you call `copy()` on a data class?", "back": "Yes. `copy()` calls the constructor, so each `require` in `init` runs again."},
+  {"front": "What is a lambda with receiver?", "back": "A lambda with the type `Builder.() -> Unit`. In it, `this` is the builder, so you call its members with no prefix."},
+  {"front": "What does `@DslMarker` stop?", "back": "A call to a member of an outer builder with no prefix, from an inner block. You must then write `this@label`."},
+  {"front": "Is `copy()` deep or shallow?", "back": "Shallow. A field that points to a list gives the copy the address of the same list."},
+  {"front": "Where do the rules go for a Java record with a builder?", "back": "Into the compact constructor. `build()`, each wither and `new` all go through it."},
+  {"front": "Why do we not use `Cloneable`?", "back": "The interface has no method `clone`, and `Object.clone()` is shallow and protected. Use a wither or a copy constructor."},
+  {"front": "`data class Email private constructor(...)`: is `copy()` private in Kotlin 2.4?", "back": "No, it is public, with a warning. `@ConsistentCopyVisibility` makes it private."}
  ],
  "terms": [
-  {"term": "Telescoping constructor", "plain": "A chain of constructors, each adding one more optional parameter."},
-  {"term": "Builder", "plain": "A helper that collects values step by step and makes the finished object in `build()`."},
-  {"term": "Lambda with receiver", "plain": "A lambda whose `this` is a given object, written `T.() -> R`."},
-  {"term": "DslMarker", "plain": "An annotation for your DSL's own marker annotation; it limits calls without a prefix to the nearest receiver."},
-  {"term": "Prototype", "plain": "Making a new object by copying an existing one and changing a few fields."},
-  {"term": "Wither", "plain": "A method like `withWindow(w)` that returns a copy with one field changed."},
-  {"term": "Shallow copy", "plain": "A copy that shares the objects its fields point to, instead of copying them too."}
+  {"term": "Builder", "plain": "A helper that collects values, and makes the finished object in `build()`."},
+  {"term": "Compact constructor", "plain": "The constructor of a record with no list of parameters. Its body runs before Java stores the fields."},
+  {"term": "Wither", "plain": "A method such as `withWindow(w)` that returns a copy with one field changed."},
+  {"term": "Lambda with receiver", "plain": "A lambda with an object as its `this`. Its type is `T.() -> R`."},
+  {"term": "DSL", "plain": "A small language for one job, written in a normal programming language."},
+  {"term": "Prototype", "plain": "The pattern that makes a new object from a copy of an existing one."},
+  {"term": "Shallow copy", "plain": "A copy of the fields only. It shares each object that a field points to."}
  ],
  "explain_back": {
-  "prompt": "A colleague says: \"Kotlin data classes can't change, so `copy()` gives us safe, independent order templates.\" Explain where that's wrong, and how you'd make templates safe in Kotlin and in Java.",
-  "answer": "A data class is only as unchangeable as its properties. `val` stops a property from pointing somewhere else, but if it holds a `MutableList` or a `HashMap`, `copy()` copies the reference, so the template and every copy share that collection, and changing one changes all of them. To make templates safe, give them collections that can't change. In Kotlin, use read-only `List` and `Map` types, and `copy(tags = tags + x)` to build new ones. In Java, use a record whose compact constructor stores `List.copyOf` and `Map.copyOf`, and withers that copy, change the copy and construct a new record. I'd also put the rules in `init` or the compact constructor, because `copy()` and withers go through them."
+  "prompt": "A colleague says: \"A data class cannot change, so `copy()` gives each customer a separate template.\" Explain what is wrong, and how you make the template safe in Kotlin and in Java.",
+  "answer": "A data class can change as much as its properties can. `val` stops a new address in a property, and not a change of the list behind it. `copy()` copies the address, so the template and each copy share one `MutableList`. One new tag then appears in all of them. To repair it, use a list that cannot change, and make a new list for each change. In Java, I write a record with `List.copyOf` in its compact constructor. In Kotlin, I use the type `List` and `copy(tags = tags + tag)`. If a caller can keep the list, I store my own copy. The rules go into `init` or into the compact constructor, because each copy goes through it."
  },
  "deeper": {
-  "minutes": 10,
-  "body": """Effective Java's hierarchical builder solves a problem you may meet in a shared Java library: a `Pizza.Builder` that subclasses (`NyPizza.Builder`, `Calzone.Builder`) extend without losing the subclass's type in a chain of calls. It uses a recursive type parameter, `Builder<T extends Builder<T>>`, and an abstract `self()` method that each subclass implements as `return this;`. *Advanced generics: recursive bounds, T & Any, @UnsafeVariance* in the generics track showed why that recursive bound works. In Kotlin you almost never need it, because named arguments and `copy()` remove the chain.
-
-Java has no `with` syntax for records yet. Project Amber, the OpenJDK project for smaller language features, has proposed one, derived record creation (JEP 468), where you would write something like `point with { x = 3; }`. Check its status on the JEP page before you plan around it. Until then, write withers for the fields that really change.
-
-People sometimes copy a whole tree of objects deeply by turning it into bytes and back (serialization), or with a reflection library. It works, it's slow, and it copies things you didn't mean to copy, such as a shared clock or an open connection. If you need a deep copy, the cleaner fix is usually to make the parts unchangeable, so a shallow copy is enough.
-
-Kotlin's `buildList { add(...) }`, `buildMap { }` and `buildString { }` are small standard-library builders with receivers. Use them when you build a collection with loops or conditions; the result is read-only once the block returns."""
+  "minutes": 4,
+  "body": "Do you need a deep copy, which copies each list and each object below it? Usually not. People write the object to bytes and read it back, or use a library with reflection. Both copy things that you did not want, such as a shared clock. If the parts cannot change, a shallow copy is sufficient, and the question goes away.\n\nKotlin has small builders with a receiver in its standard library: `buildList { }`, `buildMap { }` and `buildString { }`. Use them when a loop or an `if` adds the parts. The result is a read-only list, a read-only map or a `String`."
  },
  "sources": [
-  {"title": "Type-safe builders (Kotlin docs)", "url": "https://kotlinlang.org/docs/type-safe-builders.html"},
-  {"title": "Data classes (Kotlin docs)", "url": "https://kotlinlang.org/docs/data-classes.html"},
+  {"title": "Data classes (Kotlin documentation)", "url": "https://kotlinlang.org/docs/data-classes.html"},
+  {"title": "Type-safe builders (Kotlin documentation)", "url": "https://kotlinlang.org/docs/type-safe-builders.html"},
   {"title": "Cloneable (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Cloneable.html"},
-  {"title": "Effective Java 3e source, item 2: hierarchical builder", "url": "https://raw.githubusercontent.com/jbloch/effective-java-3e-source-code/master/src/effectivejava/chapter2/item2/hierarchicalbuilder/Pizza.java"}
+  {"title": "JEP 468: Derived Record Creation (Preview)", "url": "https://openjdk.org/jeps/468"}
  ]
 }
-
-out = ROOT / "content/lessons/pat-03.json"
-out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
-print("wrote", out)
+save(L, 5)

@@ -27,7 +27,16 @@ class FakeMessenger : Messenger {
     override fun send(to: String, text: String) = "fake: nothing sent"
 }
 
-// the modern "factory method": the caller hands in how to make the product
+// the factory method of the book of 1994: a subclass picks the class of the product
+abstract class NoticesWithHook {
+    protected abstract fun createMessenger(): Messenger
+    fun orderLeft(customer: String) = createMessenger().send(customer, "your order is on its way")
+}
+class FakeNotices : NoticesWithHook() {
+    override fun createMessenger(): Messenger = FakeMessenger()
+}
+
+// the same thing with a function: the caller hands in how to make the product
 class OrderNotices(private val messengers: () -> Messenger) {
     fun orderLeft(customer: String) = messengers().send(customer, "your order is on its way")
 }
@@ -36,5 +45,6 @@ fun main() {
     for (c in Channel.entries) {
         println("$c -> ${Messenger.of(c).send("anna", "your order is on its way")}")
     }
+    println("with a subclass -> ${FakeNotices().orderLeft("anna")}")
     println("test notices -> ${OrderNotices(::FakeMessenger).orderLeft("anna")}")
 }

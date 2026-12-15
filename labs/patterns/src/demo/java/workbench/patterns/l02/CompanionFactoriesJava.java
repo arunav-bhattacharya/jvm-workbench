@@ -1,5 +1,8 @@
 package workbench.patterns.l02;
 
+import kotlinx.coroutines.JobKt;
+import kotlinx.coroutines.flow.StateFlowKt;
+
 import java.util.List;
 
 /** The Java twin of CompanionFactories.kt: static factories, a cached instance, and a sealed result. */
@@ -62,5 +65,8 @@ public class CompanionFactoriesJava {
         System.out.println("Fee.of(250) == Fee.of(250)? " + (Fee.of(250) == Fee.of(250)));
         System.out.println("Fee.of(400) == Fee.of(400)? " + (Fee.of(400) == Fee.of(400)));
         OrderBook.create().record("o-17 booked for SAT 10:00");
+        // the factories of kotlinx.coroutines are functions with the name of the interface; Java calls them as static methods
+        System.out.println("Job()               -> " + JobKt.Job(null).getClass().getSimpleName());
+        System.out.println("MutableStateFlow(0) -> " + StateFlowKt.MutableStateFlow(0).getClass().getSimpleName());
     }
 }

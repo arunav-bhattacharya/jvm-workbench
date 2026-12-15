@@ -7,14 +7,19 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 
-/** Eight threads ask for a "singleton" at the same moment. How many get built? */
+/**
+ * Eight threads ask for a "singleton" at the same moment. How many get built?
+ * With the argument `fast` the load takes no time, and the racy getter gets 1,000 rounds.
+ */
 public class LazyRaceDemo {
     static final AtomicInteger built = new AtomicInteger();
+    static int loadMillis = 20;        // a slow load: reading the price file
 
     static final class PriceList {
         PriceList() {
             built.incrementAndGet();
-            try { Thread.sleep(20); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }  // a slow load: reading the price file
+            if (loadMillis == 0) return;
+            try { Thread.sleep(loadMillis); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
         }
     }
 
@@ -30,11 +35,32 @@ public class LazyRaceDemo {
     static PriceList holderGet() { return Holder.INSTANCE; }
 
     public static void main(String[] args) throws InterruptedException {
+        if (args.length > 0 && args[0].equals("fast")) {
+            fastRounds(1_000);
+            return;
+        }
         report("racy check-then-act", LazyRaceDemo::racyGet);
         report("holder idiom       ", LazyRaceDemo::holderGet);
     }
 
     static void report(String name, Supplier<PriceList> get) throws InterruptedException {
+        int seen = race(get);
+        System.out.printf("%s: constructor ran %d time(s), callers saw %d instance(s)%n", name, built.get(), seen);
+    }
+
+    static void fastRounds(int rounds) throws InterruptedException {
+        loadMillis = 0;
+        int wrong = 0;
+        for (int i = 0; i < rounds; i++) {
+            racy = null;
+            race(LazyRaceDemo::racyGet);
+            if (built.get() > 1) wrong++;
+        }
+        System.out.printf("racy, a load of 0 ms: %,d of %,d rounds built more than one price list%n", wrong, rounds);
+    }
+
+    /** Eight threads call get() together. Returns how many different objects they got. */
+    static int race(Supplier<PriceList> get) throws InterruptedException {
         built.set(0);
         Set<Object> seen = Collections.synchronizedSet(Collections.newSetFromMap(new IdentityHashMap<>()));
         CountDownLatch go = new CountDownLatch(1);
@@ -48,6 +74,6 @@ public class LazyRaceDemo {
         }
         go.countDown();
         for (Thread t : ts) t.join();
-        System.out.printf("%s: constructor ran %d time(s), callers saw %d instance(s)%n", name, built.get(), seen.size());
+        return seen.size();
     }
 }

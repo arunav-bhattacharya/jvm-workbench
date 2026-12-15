@@ -1,5 +1,8 @@
 package workbench.patterns.l02
 
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+
 // Three Kotlin factory shapes, and a factory that returns a sealed result instead of throwing.
 
 class Slot private constructor(val day: String, val hour: Int) {
@@ -57,4 +60,7 @@ fun main() {
     println("Fee(250) === Fee(250)? ${Fee(250) === Fee(250)}")
     println("Fee(400) === Fee(400)? ${Fee(400) === Fee(400)}")
     OrderBook().record("o-17 booked for SAT 10:00")
+    // the factories of kotlinx.coroutines have the name of the interface too
+    println("Job()               -> ${Job().javaClass.simpleName}")
+    println("MutableStateFlow(0) -> ${MutableStateFlow(0).javaClass.simpleName}")
 }
