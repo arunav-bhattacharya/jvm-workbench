@@ -112,3 +112,9 @@ task, 6 for the questions, 4 for the drill and 6 for the video.
 5. A Semaphore lets five calls in at one time: figure "A Semaphore of 5 permits kept 20 callers at 5 calls at one time".
 6. A permit has no owner: figure "Three cancelled callers raised the limit from 5 permits to 8".
 7. A Phaser for a group that changes: figure "Helper 2 left after the count, and the phaser then waited for 2 parties".
+
+## Figures, second pass
+
+- Part 4, A barrier waits for a party: map to sequence. The timeout of one till breaks the barrier, and that fails the second till.
+- Part 5, A Semaphore lets five calls in: chart to system, isometric (`brief/gen/iso/conc-10.js`). The semaphore is in front of the bank. The phone drawing has no link for `release()`: its legend says it.
+- Part 7, A Phaser: chart to flow. The figure shows who works in each phase, and where helper 2 leaves.

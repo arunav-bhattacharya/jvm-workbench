@@ -98,3 +98,8 @@ by a learner; 70 minutes is an estimate (1,920 words in the parts, seven boxes o
    383 ms on an AtomicLong, and in 33 ms on a LongAdder"
 7. AtomicReference swaps a full object, and ABA is its trap. "The top is A again, so the
    compare-and-set returns true and puts B on the stack"
+
+## Figures, second pass
+
+- Part 4, A function in updateAndGet can run again: chart to flow. One update goes through five stages, and the second call comes after the failed try.
+- Part 6, LongAdder: chart to compare. One variable and separate variables are a difference of shape.

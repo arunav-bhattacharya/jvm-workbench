@@ -6,7 +6,7 @@ OpenJDK 25.0.5). The runs are listed in brief/retrofit/conc-01.md.
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure
+from fig2 import Svg, bars, compare, figure
 
 lab = "labs/concurrency/src"
 P = "java/workbench/concurrency/l01"
@@ -158,15 +158,28 @@ val total = partial.sum()               // now each slot is complete'''),
 "Use two loops: start all workers, then join all workers. A `join()` in the first loop waits for worker 0 before worker 1 starts. Then only one worker adds at a time.",
 "Next action: run the box below, and write the five totals of each form.")
 
-NOJOIN = [("Run 1", 0), ("Run 2", 0), ("Run 3", 0), ("Run 4", 0), ("Run 5", 12_625_000)]
-rows2 = [(n, v, f"{v:,}", "sky") for n, v in NOJOIN]
-aria2 = ("Bars: with no join, main read a total of 0 in runs 1 to 4 and 12,625,000 in run 5. "
-         "The correct total is 50,500,000, and no run reached it.")
-FIG2 = figure("Without join(), four runs of five read a total of 0",
-              "The total that `main` read in each run with no `join()`. The dashed mark is the correct total: 50,500,000.",
-              bars(rows2, 50_500_000, aria2, accent=4, ref=(50_500_000, "correct: 50,500,000")),
-              bars(rows2, 50_500_000, aria2, accent=4, wide=False, ref=(50_500_000, "correct: 50,500,000")),
-              "One launch of `SalesTotal` with `-Pargs=start` on the test Mac. In three launches, 14 totals of 15 were 0. Your totals can be different.")
+def join_panel(wait):
+    """main and the workers on one time line, from left to right. wait: main calls join() before it reads."""
+    def draw(s, x, y):
+        s.text(x, y + 12, "main", "cap mute", "start").text(x, y + 88, "four workers", "cap mute", "start")
+        s.card(x, y + 18, 62, 44, "start", "sky")
+        if wait:
+            s.card(x + 70, y + 18, 134, 44, "join(): waits", "stone")
+            s.card(x + 212, y + 18, 108, 44, "50,500,000", "sky", sub="full total")
+        else:
+            s.card(x + 70, y + 18, 108, 44, "reads 0", "acc", sub="too early")
+        s.card(x + 70, y + 94, 70, 34, "add", "mint").card(x + 144, y + 94, 60, 34, "write", "mint")
+        s.line(x + 8, y + 150, x + 270, y + 150, "ln", True).text(x + 320, y + 154, "time", "cap mute", "end")
+    return draw
+
+aria2 = ("Two panels with main and four workers, and time from left to right. With no join, main starts the workers and then reads a total of 0, "
+         "while the workers still add. The workers write their sums later. With join, main waits until the workers wrote their sums, "
+         "and then it reads the full total of 50,500,000.")
+FIG2 = figure("Without join(), main reads the total before the workers write it",
+              "The steps of `main` and of the four workers, with time from left to right.",
+              compare(aria2, 160, ("No join()", join_panel(False)), ("With join()", join_panel(True))),
+              compare(aria2, 160, ("No join()", join_panel(False)), ("With join()", join_panel(True)), wide=False),
+              "Three launches of `SalesTotal` for each form, on the test Mac. With no `join()`, 14 totals of 15 were 0. With the joins, 15 of 15 were 50,500,000. Your totals can be different.")
 
 # ------------------------------------------------------------------ part 4: cores
 S3 = body(
@@ -229,7 +242,7 @@ S5 = body(
 """```text
 round 2: one loop 99 microseconds; one thread for each sale 401 ms, about 40 microseconds for each thread
 ```""",
-"In nine rounds, the loop took 95 to 101 microseconds, and the threads took 377 to 507 ms. That is about 4,000 times as long for the same total. For the 1,000,000 sales of the shop, 40 microseconds for each thread is 40 seconds of starts and joins.",
+"In nine rounds, the loop took 95 to 101 microseconds, about 0.1 ms, and the threads took 377 to 507 ms. That is about 4,000 times as long for the same total. For the 1,000,000 sales of the shop, 40 microseconds for each thread is 40 seconds of starts and joins.",
 "Is 40 microseconds always too much? No. A call that waits 120 ms for a web service is 3,000 times as long as the start of its thread. The cost matters when the task is small.",
 "A thread also costs memory. The JVM reserves address space for the stack of each platform thread. On the test Mac, the default is 2,048 KB:",
 """```text
@@ -239,14 +252,6 @@ $ java -XX:+PrintFlagsFinal -version | grep ThreadStackSize
 "The operating system gives real memory only when the stack grows. On the test Mac, 1,000 threads that sleep reserved 2.1 GB of address space. They used 90 to 98 MB of real memory. The default depends on the system: the page of the `java` command gives 1,024 KB for Linux on x64.",
 "For many small tasks, start a small number of threads and give each thread many tasks. The lessons on executors do this with a thread pool.",
 "Next action: run the box below, and compare the two times of each round.")
-
-rows5 = [("One loop on main", 0.099, "0.1 ms", "sky"), ("A thread for each sale", 401, "401 ms", "sky")]
-aria5 = ("Bars: one loop on main added 10,000 sales in 0.1 milliseconds. A new thread for each sale took 401 milliseconds "
-         "for the same total.")
-FIG5 = figure("A new thread for each sale took 401 ms, and one loop took 0.1 ms",
-              "The time to add 10,000 sales, in milliseconds. The bar of the loop is too short to see at this scale.",
-              bars(rows5, 401, aria5, accent=1), bars(rows5, 401, aria5, accent=1, wide=False),
-              "Round 2 of one run of `ThreadCost` on the test Mac. In nine rounds: 95 to 101 microseconds for the loop, and 377 to 507 ms for the threads.")
 
 # ------------------------------------------------------------------ part 7: who the JVM waits for
 S6 = body(
@@ -347,7 +352,7 @@ L = {
               "Add `-Pargs=1000` to the command, and run it again."],
     "code": jv("WaitingThreads"),
     "expect": "On the test Mac, 100 threads took 129 to 134 ms in total, and 1,000 threads took 159 to 161 ms. The time stays near one wait of 120 ms, because the threads wait at the same time. Your times will be different."}},
-  {"h": "What a thread costs", "body": S5, "figure": FIG5,
+  {"h": "What a thread costs", "body": S5, "no_figure": "The part has two times to compare, and the output line in the text gives the two.",
    "refs": [{"title": "The java command: the option -Xss and its defaults", "url": "https://docs.oracle.com/en/java/javase/25/docs/specs/man/java.html", "kind": "docs"}],
    "try": {"title": "Measure the cost of a thread", "minutes": 3,
     "steps": ["Run `ThreadCost` with the command of the box, and read the three rounds.",

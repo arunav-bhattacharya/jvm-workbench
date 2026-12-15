@@ -89,3 +89,9 @@ questions, video 5).
    CopyOnWriteArrayList, and 3 ms with an ArrayList"
 6. A BlockingQueue with a capacity moves work between threads. "In 1 second, the queue with no
    capacity grew to 41,155,688 tickets, and the queue with a capacity held 1,000"
+
+## Figures, second pass
+
+- Part 4, ConcurrentModificationException: chart to sequence. The part is about the check of the iterator in one thread. The race stays in the text and in the caption.
+- Part 5, A copy-on-write list: chart to compare. The idea is the old array and the new array, and the table has the times.
+- Part 6, A BlockingQueue with a capacity: chart to compare. The producer waits or does not wait.

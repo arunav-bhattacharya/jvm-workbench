@@ -6,7 +6,7 @@ OpenJDK 25.0.5). The runs are listed in brief/retrofit/conc-09.md.
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure
+from fig2 import Svg, bars, sequence, compare, figure
 
 lab = "labs/concurrency/src"
 P = "java/workbench/concurrency/l09"
@@ -224,13 +224,23 @@ Lines 2 and 3 are concurrent collections. Their iterators do not throw this exce
 
 Next action: run the box below, and compare line 1 with line 5."""
 
-rows3 = [("Calls of add() on two threads", 200_000, "200,000", "sky"), ("Numbers in the list at the end", 108_537, "108,537", "sky")]
-aria3 = ("Bars: two threads called add 200,000 times on one ArrayList. The list had 108,537 numbers at the end. "
-         "No ConcurrentModificationException was thrown.")
-FIG3 = figure("Two threads lost 91,463 of 200,000 adds, and no ConcurrentModificationException came",
-              "Calls of `add` on one `ArrayList` from two threads, and the size of the list at the end.",
-              bars(rows3, 200_000, aria3, accent=1), bars(rows3, 200_000, aria3, accent=1, wide=False),
-              "One run of `FailFast` on the test Mac. In six runs, the list kept 100,097 to 117,846 numbers. Your numbers will be different.")
+def fail_fast(wide):
+    label = ("Three parties in one thread: the loop, its iterator and the ArrayList. The iterator keeps the count of changes of the list. "
+             "The loop removes an item, and the count of the list goes up. The loop asks the iterator for the next item. "
+             "The iterator compares the two counts and throws ConcurrentModificationException.")
+    return sequence(label, [("Loop", "sky"), ("Iterator", "stone"), ("ArrayList", "lilac")], [
+        ("call", 1, 2, "keeps its change count"),
+        ("call", 0, 2, "removes an item"),
+        ("note", 2, "count goes up", "lilac"),
+        ("call", 0, 1, "next item?"),
+        ("call", 1, 2, "compares the counts"),
+        ("reply*", 1, 0, "throws the exception"),
+    ], wide)
+
+FIG3 = figure("The loop removed an item, and the next step of the iterator found the change",
+              "One thread, a for-each loop and one `ArrayList`: line 1 of `FailFast`. Read from the top down.",
+              fail_fast(True), fail_fast(False),
+              "`FailFast` on the test Mac: the exception is `ConcurrentModificationException`. In line 5, two threads lost 91,463 of 200,000 adds, and this exception did not come.")
 
 # ------------------------------------------------------------------ part 5: copy on write
 S4 = """Use a `CopyOnWriteArrayList` for a small list that changes rarely and that many threads loop over. Each write makes a new copy of the array. Each loop reads the array that was current at its start, and it takes no lock.
@@ -256,12 +266,31 @@ How do you choose a collection for many threads?
 
 Next action: search your code for a list of listeners or handlers, and check its type."""
 
-rows4 = [("CopyOnWriteArrayList", 992, "992 ms", "sky"), ("ArrayList", 3, "3 ms", "mint")]
-aria4 = "Bars: the time for one thread to add 100,000 items. CopyOnWriteArrayList: 992 milliseconds. ArrayList: 3 milliseconds."
-FIG4 = figure("100,000 adds took 992 ms with a CopyOnWriteArrayList, and 3 ms with an ArrayList",
-              "Time for one thread to add 100,000 items to an empty list, in milliseconds.",
-              bars(rows4, 992, aria4, accent=0), bars(rows4, 992, aria4, accent=0, wide=False),
-              "One run of a test on the test Mac. Three runs gave 975 to 993 ms and 2 to 3 ms. The times change with the load of the computer.")
+def arrays(after):
+    """The list and the loop, and the array that each one points to. One cell is one item."""
+    def cells(s, x, y, n, hue):
+        s.acc += hue == "acc"
+        s.out.append(f'<path class="bar {hue}" d="' + "".join(f"M{x + k * 34:g} {y:g}h34v34h-34Z" for k in range(n)) + '"/>')
+    def draw(s, x, y):
+        s.card(x, y, 70, 34, "list", "sky").card(x, y + 76, 70, 34, "loop", "mint")
+        s.line(x + 73, y + 93, x + 106, y + 93, "ln", True)
+        cells(s, x + 112, y + 76, 3, "acc" if after else "lilac")
+        if after:
+            s.line(x + 73, y + 17, x + 106, y + 17, "ln", True)
+            cells(s, x + 112, y, 6, "lilac")
+            s.text(x + 112, y + 52, "new array, 6 items", "cap", "start")
+        else:
+            s.line(x + 73, y + 24, x + 124, y + 70, "ln", True)
+        s.text(x + 112, y + 128, "old array, 3 items" if after else "array, 3 items", "cap", "start")
+    return draw
+
+aria4 = ("Two panels. When the loop starts, the list and the loop point to one array with 3 items. After three adds, the list points to a new "
+         "array with 6 items, and the loop still reads the old array with 3 items.")
+FIG4 = figure("The write makes a new array, and the loop still reads the old one",
+              "A `CopyOnWriteArrayList` and one loop over it. One cell is one item, and an arrow points to the array in use.",
+              compare(aria4, 134, ("When the loop starts", arrays(False)), ("After three adds", arrays(True))),
+              compare(aria4, 134, ("When the loop starts", arrays(False)), ("After three adds", arrays(True)), wide=False),
+              "Line 3 of `FailFast` on the test Mac: the loop saw 3 items, and the list then had 6. Each `add` made a new array, and the drawing shows the last one.")
 
 # ------------------------------------------------------------------ part 6: BlockingQueue
 TABLE = """| | Throws | Returns a special value | Waits | Waits with a time limit |
@@ -303,13 +332,28 @@ The last line is a `SynchronousQueue`. It holds no ticket: an `offer` with no th
 
 Next action: run the box below, and find the capacity of the queue with no argument."""
 
-rows5 = [("new LinkedBlockingQueue<>()", 41_155_688, "41,155,688", "sky"), ("new ArrayBlockingQueue<>(1000)", 1_000, "1,000", "mint")]
-aria5 = ("Bars: the largest size of a queue in one second with a fast producer and a slow consumer. A LinkedBlockingQueue with no capacity: "
-         "41,155,688 tickets. An ArrayBlockingQueue with a capacity of 1,000: 1,000 tickets.")
-FIG5 = figure("In 1 second, the queue with no capacity grew to 41,155,688 tickets, and the queue with a capacity held 1,000",
-              "The largest size of each queue while a producer put tickets and a consumer took one ticket each millisecond.",
-              bars(rows5, 41_155_688, aria5, accent=0), bars(rows5, 41_155_688, aria5, accent=0, wide=False),
-              "One run of a test on the test Mac. Three runs gave 31 to 41 million tickets for the queue with no capacity.")
+def queues(limit):
+    """A producer, a queue and a consumer. limit: the queue has a capacity, and it is full."""
+    def draw(s, x, y):
+        s.card(x + 60, y, 200, 46, "producer", "acc" if limit else "sky", sub="waits in put()" if limit else "put() does not wait")
+        s.line(x + 160, y + 49, x + 160, y + (109 if limit else 67), "ln", True)
+        rows = 1 if limit else 4
+        top = y + 137 - 14 * rows - 8
+        s.rect(x, top, 320, 14 * rows + 8, "card" if limit else "ghost")
+        s.out.append('<path class="bar peach" d="' + "".join(f"M{x + 6 + c * 12:g} {top + 6 + r * 14:g}h8v10h-8Z"
+                                                              for r in range(rows) for c in range(26)) + '"/>')
+        s.text(x + 160, y + 156, "full: 1,000 tickets" if limit else "31 to 41 million tickets", "lbl num")
+        s.line(x + 160, y + 164, x + 160, y + 182, "ln", True)
+        s.card(x + 60, y + 188, 200, 46, "consumer", "mint", sub="1 ticket each ms")
+    return draw
+
+aria5 = ("Two panels with a producer, a queue and a slow consumer. With no capacity, put does not wait, and the queue grows to 31 to 41 million tickets. "
+         "With a capacity of 1,000, the queue is full and the producer waits in put.")
+FIG5 = figure("A full queue with a capacity makes the producer wait, and a queue with no capacity grows",
+              "A fast producer and a slow consumer, after 1 second. The small blocks are tickets, and they are not to scale.",
+              compare(aria5, 238, ("new LinkedBlockingQueue<>()", queues(False)), ("new ArrayBlockingQueue<>(1000)", queues(True))),
+              compare(aria5, 238, ("new LinkedBlockingQueue<>()", queues(False)), ("new ArrayBlockingQueue<>(1000)", queues(True)), wide=False),
+              "A test on the test Mac. Three runs gave 31 to 41 million tickets for the queue with no capacity, and 1,000 at most for the queue with a capacity.")
 
 # ------------------------------------------------------------------ worked example, drill
 J_ONE = """ConcurrentHashMap<String, BigDecimal> rates = new ConcurrentHashMap<>();

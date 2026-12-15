@@ -6,7 +6,7 @@ OpenJDK 25.0.5). The runs are listed in brief/retrofit/conc-07.md.
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, tw
+from fig2 import Svg, sequence, compare, figure, tw
 
 lab = "labs/concurrency/src"
 P = "java/workbench/concurrency/l07"
@@ -225,12 +225,31 @@ A wait can have a time limit. `awaitNanos(n)` waits n nanoseconds at most, and i
 
 Next action: run the box below, and compare the two counts."""
 
-rows2 = [("One condition, signalAll()", 82_026, "82,026", "sky"), ("Two conditions, signal()", 35, "35", "mint")]
-aria2 = ("Bars: the wasted wake-ups for 20,000 tickets. One condition with signalAll wasted 82,026. Two conditions with signal wasted 35.")
-FIG2 = figure("One condition wasted 82,026 wake-ups, and two conditions wasted 35",
-              "Wasted wake-ups while eight threads moved 20,000 tickets through a rail with room for one ticket.",
-              bars(rows2, 82_026, aria2, accent=0), bars(rows2, 82_026, aria2, accent=0, wide=False),
-              "One run of `WakeupCount` on the test Mac. In three runs: 42,360 to 82,026 with one condition, and 27 to 35 with two. Your numbers will be different.")
+def wakeups(two):
+    """Two waiters and two cooks in wait, at the same places in the two panels. two: each kind has its own condition."""
+    def draw(s, x, y):
+        s.card(x + 95, y, 130, 34, "signal()" if two else "signalAll()", "stone")
+        mid = [x + c for c in (40, 112, 208, 280)]
+        if two:
+            s.rect(x, y + 76, 152, 70, "card").rect(x + 168, y + 76, 152, 70, "card")
+            s.text(x + 76, y + 136, "notFull", "cap").text(x + 244, y + 136, "notEmpty", "cap")
+        else:
+            s.rect(x, y + 76, 320, 70, "card acc")
+            s.text(x + 160, y + 136, "one Condition for all", "cap on-acc")
+        for i, m in enumerate(mid):
+            s.card(m - 33, y + 84, 66, 32, "cook" if i > 1 else "waiter", "mint" if i > 1 else "sky")
+            if i == 2 or not two:
+                s.line(x + 160 + (m - x - 160) * 0.42, y + 37, m, y + 71, "ln", True)
+        s.text(x + 160, y + 170, "35 wasted wake-ups" if two else "82,026 wasted wake-ups", "lbl num")
+    return draw
+
+aria2 = ("Two panels with two waiters and two cooks that wait. With one condition, all four are in one queue, and signalAll wakes each of them: "
+         "82,026 wasted wake-ups. With the conditions notFull and notEmpty, the cooks have their own queue, and signal wakes one cook: 35 wasted wake-ups.")
+FIG2 = figure("With one condition each thread wakes, and with two conditions only one cook wakes",
+              "A new ticket is on the rail. An arrow means: this thread wakes.",
+              compare(aria2, 176, ("One condition", wakeups(False)), ("Two conditions", wakeups(True))),
+              compare(aria2, 176, ("One condition", wakeups(False)), ("Two conditions", wakeups(True)), wide=False),
+              "One run of `WakeupCount` on the test Mac, with four waiters and four cooks. In three runs: 42,360 to 82,026 wasted wake-ups with one condition, and 27 to 35 with two. Your numbers will be different.")
 
 # ------------------------------------------------------------------ part 4: readers share
 J_RW = """private final ReentrantReadWriteLock rw = new ReentrantReadWriteLock();
@@ -291,13 +310,31 @@ A probable cause: each reader writes to the count of readers in the lock, and th
 
 Next action: run the box below, and compare the two times."""
 
-rows3 = [("ReentrantLock", 2642, "2,642 ms", "sky"), ("Read lock", 339, "339 ms", "mint")]
-aria3 = ("Bars: the time for eight threads to do 25 reads of 10 milliseconds each. With one ReentrantLock: 2,642 milliseconds. "
-         "With the read lock of a ReentrantReadWriteLock: 339 milliseconds.")
-FIG3 = figure("Eight readers took 2,642 ms with a plain lock, and 339 ms with a read lock",
-              "Time for 200 reads of 10 ms each on eight threads, in milliseconds.",
-              bars(rows3, 2642, aria3, accent=1), bars(rows3, 2642, aria3, accent=1, wide=False),
-              "One run of `ReadersShare` on the test Mac. With reads of one field, the read lock did 25 to 30 times fewer reads than the plain lock.")
+def blocks(s, spots, w, h, cls):
+    """Many equal blocks as one shape, so that a group of blocks can have the one accent."""
+    s.acc += "acc" in cls.split()
+    s.out.append(f'<path class="bar {cls}" d="' + "".join(f"M{x:g} {y:g}h{w:g}v{h:g}h{-w:g}Z" for x, y in spots) + '"/>')
+
+def reads(shared):
+    """Eight reader rows in the time of eight reads. One read of 10 ms is 40 units wide."""
+    def draw(s, x, y):
+        for r in range(8):
+            s.line(x, y + r * 15 + 6.5, x + 320, y + r * 15 + 6.5, "axis")
+        if shared:
+            blocks(s, [(x + c * 40, y + r * 15) for r in range(8) for c in range(1, 8)], 40, 13, "mint")
+            blocks(s, [(x, y + r * 15) for r in range(8)], 40, 13, "acc")
+        else:
+            blocks(s, [(x + r * 40, y + r * 15) for r in range(8)], 40, 13, "sky")
+        s.text(x, y + 140, "all 200 reads", "cap", "start").text(x + 320, y + 140, "339 ms" if shared else "2,642 ms", "lbl num", "end")
+    return draw
+
+aria3 = ("Two panels with eight reader rows and the same short time. With the plain lock, the reads form a stair: one reader at a time, "
+         "and 200 reads take 2,642 milliseconds. With the read lock, the eight readers read at the same time in each moment, and 200 reads take 339 milliseconds.")
+FIG3 = figure("With a plain lock the readers take turns, and with a read lock they read together",
+              "One row for each of the eight readers, and one block for each read of 10 ms. The two panels show the same short time.",
+              compare(aria3, 146, ("ReentrantLock", reads(False)), ("Read lock", reads(True))),
+              compare(aria3, 146, ("ReentrantLock", reads(False)), ("Read lock", reads(True)), wide=False),
+              "One run of `ReadersShare` on the test Mac. The order of the readers in the stair is an example. With reads of one field, the read lock did 25 to 30 times fewer reads than the plain lock.")
 
 # ------------------------------------------------------------------ part 5: the upgrade
 J_UPGRADE = """// Stops the first time a pair is not in the table
@@ -439,14 +476,23 @@ Use it for a small group of fields with very many reads. First measure that the 
 
 Next action: run the box below, and read the last number of the line."""
 
-rows5 = [("Optimistic reads", 8_375_694, "8,375,694", "sky"), ("validate() returned false", 2_163_327, "2,163,327", "sky"),
-         ("Torn pairs that it caught", 38_667, "38,667", "sky"), ("Torn pairs that passed", 0, "0", "mint")]
-aria5 = ("Bars: one second of optimistic reads. 8,375,694 reads. validate returned false for 2,163,327 of them. 38,667 of those reads had a "
-         "torn pair. No torn pair passed validate.")
-FIG5 = figure("validate() rejected 2,163,327 of 8,375,694 reads, and no torn pair passed",
-              "Counts from one second of optimistic reads while a writer changed the two prices in a loop.",
-              bars(rows5, 8_375_694, aria5, accent=1), bars(rows5, 8_375_694, aria5, accent=1, wide=False),
-              "One run of `OptimisticRead` on the test Mac. In three runs, no torn pair passed `validate()`. Your numbers will be different.")
+def optimistic(wide):
+    label = ("Three parties: the reader, the StampedLock with the two prices, and the writer. The reader takes a stamp and copies the buy price. "
+             "Then the writer takes the lock and changes the two prices. The reader copies the sell price and asks validate. "
+             "validate returns false, and the reader reads again with a read lock.")
+    return sequence(label, [("Reader", "sky"), (("Lock and two prices", "Lock, prices"), "lilac"), ("Writer", "peach")], [
+        ("call", 0, 1, "takes a stamp"),
+        ("call", 0, 1, "copies the buy price"),
+        ("call", 2, 1, "changes the two prices"),
+        ("call", 0, 1, "copies the sell price"),
+        ("reply*", 1, 0, "validate(): false"),
+        ("note", 0, "reads again", "sky", "with a read lock"),
+    ], wide)
+
+FIG5 = figure("A writer came between the stamp and the check, so validate() returns false",
+              "One optimistic read that fails, from the top down. The two copies are torn: the buy price is old, and the sell price is new.",
+              optimistic(True), optimistic(False),
+              "One run of `OptimisticRead` on the test Mac: `validate()` returned `false` for 2,163,327 of 8,375,694 reads. It caught 38,667 torn pairs, and 0 passed. Your numbers will be different.")
 
 # ------------------------------------------------------------------ worked example, drill, compare
 J_ACCT = """class AccountLocks {

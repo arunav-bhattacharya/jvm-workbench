@@ -6,7 +6,7 @@ OpenJDK 25.0.5). The runs are listed in brief/retrofit/conc-04.md.
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, tw
+from fig2 import Svg, bars, sequence, compare, figure, tw
 
 lab = "labs/concurrency/src"
 P = "java/workbench/concurrency/l04"
@@ -57,15 +57,24 @@ auditor took the lock: 223,927 audits, 0 saw a total other than 2,000
 ```""",
 "The transfer code is the same in the two runs, and it is correct. The auditor with no lock read `a` after a debit and `b` before the credit. In three runs, 27% to 48% of its totals were wrong. With the lock, no total was wrong in three runs.",
 "The limit: the lock has a price. In each run, the auditor with the lock did fewer audits, because each audit waits for the key.",
-"Next action: run the box below, and compare your two lines with the figure.")
+"Next action: run the box below, and compare your two lines with the two lines above.")
 
-rows0 = [("Auditor with no lock", 36.6, "37% wrong", "stone"), ("Auditor with the lock", 0, "0% wrong", "mint")]
-aria0 = ("Bar chart: the share of audits that read a total other than 2,000. The auditor with no lock: 37 percent, "
-         "665,944 of 1,821,915 audits. The auditor with the lock: 0 percent, 0 of 223,927 audits.")
-FIG0 = figure("The auditor with no lock read a wrong total in 37% of its audits",
-              "The share of audits with a total other than 2,000, in percent. A full bar is 50%.",
-              bars(rows0, 50, aria0, accent=0), bars(rows0, 50, aria0, accent=0, wide=False),
-              "One run of `AuditDemo` for each line, on the test Mac: 665,944 of 1,821,915 audits, and 0 of 223,927. In three runs, the share with no lock was 27% to 48%. Your numbers will be different.")
+def half_done(wide):
+    label = ("Three parties: the transfer thread, the two balances, and an auditor with no lock. The transfer takes 50 from a. "
+             "Then the auditor reads a and b, and its total is not 2,000. After that, the transfer adds 50 to b.")
+    return sequence(label, [("Transfer", "mint"), (("Balances a and b", "a and b"), "lilac"), (("Auditor, no lock", "Auditor"), "sky")], [
+        ("call", 0, 1, "takes 50 from a"),
+        ("note", 1, "half done", "lilac"),
+        ("call*", 2, 1, "reads a and b"),
+        ("reply", 1, 2, "a total other than 2,000"),
+        ("call", 0, 1, "adds 50 to b"),
+        ("note", 1, "2,000 again", "lilac"),
+    ], wide)
+
+FIG0 = figure("The auditor with no lock reads between the debit and the credit",
+              "One transfer and one audit, from the top down. The transfer holds the lock, and the auditor does not ask for it.",
+              half_done(True), half_done(False),
+              "One run of `AuditDemo` for each form, on the test Mac. With no lock, 665,944 of 1,821,915 audits were wrong (37%). With the lock, 0 of 223,927 were wrong. Your numbers will be different.")
 
 # ------------------------------------------------------------------ part 2: the two promises
 S1 = body(
@@ -287,13 +296,31 @@ fraud check outside the lock:   233 ms
 "The limit: move only work that does not use the shared data. A check of the data and the write that depends on it stay together in one block. The worked example below shows a case.",
 "Next action: run the box below, and divide the first time by the second time.")
 
-rows5 = [("Check in the lock", 1842, "1,842 ms", "acc"), ("Check before the lock", 233, "233 ms", "mint")]
-aria5 = ("Bar chart: the time for 40 transfers on eight threads, in milliseconds. With the fraud check in the lock: 1,842. "
-         "With the fraud check before the lock: 233.")
-FIG5 = figure("With the fraud check in the lock, 40 transfers took 1,842 ms in place of 233 ms",
-              "The time for 40 transfers on eight threads, in milliseconds. One fraud check is a sleep of 40 ms.",
-              bars(rows5, 1842, aria5, accent=0), bars(rows5, 1842, aria5, accent=0, wide=False),
-              "One run of `SlowCallUnderLock` on the test Mac. In three runs: 1,842 to 1,866 ms and 233 to 238 ms. Your times will be different.")
+def blocks(s, spots, w, h, cls):
+    """Many equal blocks as one shape, so that a group of blocks can have the one accent."""
+    s.acc += "acc" in cls.split()
+    s.out.append(f'<path class="bar {cls}" d="' + "".join(f"M{x:g} {y:g}h{w:g}v{h:g}h{-w:g}Z" for x, y in spots) + '"/>')
+
+def checks(in_lock):
+    """Eight thread rows with five checks of 40 ms each. A panel of 320 units is 1,842 ms, so one check is 8 units."""
+    def draw(s, x, y):
+        for r in range(8):
+            s.line(x, y + r * 15 + 6.5, x + 320, y + r * 15 + 6.5, "axis")
+        if in_lock:
+            blocks(s, [(x + k * 8, y + k % 8 * 15) for k in range(40)], 8, 13, "acc")
+            s.text(x, y + 140, "one at a time", "cap", "start").text(x + 320, y + 140, "1,842 ms", "lbl num", "end")
+        else:
+            blocks(s, [(x + c * 8, y + r * 15) for r in range(8) for c in range(5)], 8, 13, "mint")
+            s.text(x, y + 140, "eight at a time", "cap", "start").text(x + 320, y + 140, "233 ms", "lbl num", "end")
+    return draw
+
+aria5 = ("Two panels with eight thread rows on one time scale. With the check in the lock, the 40 checks form a stair: one check at a time, "
+         "1,842 milliseconds. With the check before the lock, eight checks are side by side, in five rounds: 233 milliseconds.")
+FIG5 = figure("A check in the lock runs alone, and a check before the lock runs with seven others",
+              "One row for each of the eight threads, and one block for each fraud check of 40 ms. The two panels have one time scale.",
+              compare(aria5, 146, ("Check in the lock", checks(True)), ("Check before the lock", checks(False))),
+              compare(aria5, 146, ("Check in the lock", checks(True)), ("Check before the lock", checks(False)), wide=False),
+              "One run of `SlowCallUnderLock` on the test Mac. In three runs: 1,842 to 1,866 ms and 233 to 238 ms. The order of the threads in the stair is an example. Your times will be different.")
 
 # ------------------------------------------------------------------ part 7: alien code
 S6 = body(

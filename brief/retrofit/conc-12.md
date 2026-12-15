@@ -90,3 +90,9 @@ and 4 for the video.
 4. Five philosophers freeze in a circle: simulator "Three philosophers who each take the left fork first can stop each other".
 5. Two fixes: one fork order, or one seat less: figure "With one fork order, philosopher 4 takes fork 0 first, and the circle has a gap".
 6. Readers and one writer: who waits at the price board: figure "With the readers-first lock the writer waited 1,376 ms, and with the lock of the JDK 3 ms".
+
+## Figures, second pass
+
+- Part 1, One poison pill for each cook: chart to compare. The cook that takes the pill removes it from the rail.
+- Part 3, An interrupt and a poll loop: table of cards to chart. The reader compares two groups of three numbers.
+- Part 5, One fork order: table of cards to compare. The arrow of philosopher 4 closes the circle or leaves a gap.

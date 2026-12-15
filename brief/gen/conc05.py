@@ -6,7 +6,7 @@ OpenJDK 25.0.5). The runs are listed in brief/retrofit/conc-05.md.
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, tw
+from fig2 import Svg, sequence, figure, tw
 
 lab = "labs/concurrency/src"
 P = "java/workbench/concurrency/l05"
@@ -101,13 +101,25 @@ the waiting cook used about 0 ms of CPU to wait 1 s
 "In three runs, the cook that spins used 1,003 to 1,018 ms of CPU time. The cook in `wait()` used 0 ms each time.",
 "Next action: run the box below, and compare the two CPU times.")
 
-rows0 = [("Cook that spins", 1016, "1,016 ms", "acc"), ("Cook in wait()", 0, "0 ms", "mint")]
-aria0 = ("Bar chart: the CPU time that a cook thread used to wait 1 second, in milliseconds. The cook that spins in a loop: "
-         "1,016. The cook in wait(): 0.")
-FIG0 = figure("The cook that spins used 1,016 ms of CPU to wait 1 second, and the cook in wait() used 0 ms",
-              "The CPU time of each cook thread for a wait of 1 second, in milliseconds.",
-              bars(rows0, 1016, aria0, accent=0), bars(rows0, 1016, aria0, accent=0, wide=False),
-              "One run of `BusyWaitDemo` on the test Mac. In three runs: 1,003 to 1,018 ms for the cook that spins, and 0 ms for the cook in `wait()`.")
+def guarded(wide):
+    label = ("Three parties: the cook, the lock and the waiter. The cook takes the lock and finds the rail empty. It calls wait, and wait "
+             "releases the lock. The cook sleeps. The waiter takes the free lock, adds an order, calls notifyAll and gives the lock back. "
+             "The cook takes the lock again, and only then wait returns.")
+    return sequence(label, [("Cook", "mint"), ("Lock", "butter"), ("Waiter", "sky")], [
+        ("call", 0, 1, "takes it: rail empty"),
+        ("call*", 0, 1, "wait() releases it"),
+        ("note", 0, "sleeps", "stone", "WAITING"),
+        ("call", 2, 1, "takes the free lock"),
+        ("note", 2, "adds an order", "sky", "notifyAll()"),
+        ("call", 2, 1, "gives it back"),
+        ("call", 0, 1, "takes it again"),
+        ("note", 0, "wait() returns", "mint"),
+    ], wide)
+
+FIG0 = figure("wait() gives the lock back, so the waiter can add the order",
+              "The cook, the lock and the waiter, from the top down.",
+              guarded(True), guarded(False),
+              "One run of `BusyWaitDemo` on the test Mac, with a wait of 1 second. The cook in `wait()` used 0 ms of CPU, and the cook that spins used 1,016 ms. In three runs: 0 ms, and 1,003 to 1,018 ms.")
 
 # ------------------------------------------------------------------ part 2: the while loop (video)
 S1 = body(
@@ -231,13 +243,21 @@ synchronized(lock) {
 "The lock makes this safe. The field changes only in the lock, and the waiter tests it in the lock. So the kitchen cannot write between the test and the `wait()`.",
 "Next action: run the box below with no argument, and then with `-Pargs=state`.")
 
-rows3 = [("Waits for the signal", 2019, "2,019 ms, WAITING", "acc"), ("Waits for the field", 9, "9 ms, ended", "mint")]
-aria3 = ("Bar chart: the time until the demo read the state of the waiter thread, in milliseconds. The waiter that waits for "
-         "the signal: 2,019, and it is still WAITING. The waiter that waits for the field: 9, and it ended.")
-FIG3 = figure("The waiter that waited for a signal was still in wait() after 2 seconds",
-              "The time at which the demo read the state of the waiter thread, in milliseconds, and the state.",
-              bars(rows3, 2019, aria3, accent=0), bars(rows3, 2019, aria3, accent=0, wide=False),
-              "One run of `SignalFirst` for each form, on the test Mac. The demo stops its own wait after 2 seconds. In three runs: 2,018 to 2,019 ms, and 8 to 9 ms.")
+def lost(wide):
+    label = ("Three parties: the kitchen, the threads in wait, and the waiter. The kitchen calls notifyAll first. No thread is in wait, so the signal "
+             "wakes no thread. Then the waiter calls wait. No later signal comes, and the waiter is still WAITING after 2,019 milliseconds.")
+    return sequence(label, [("Kitchen", "mint"), (("Threads in wait()", "In wait()"), "stone"), ("Waiter", "sky")], [
+        ("call", 0, 1, "notifyAll()"),
+        ("note", 1, "wakes no thread", "acc", "no thread is here"),
+        ("call", 2, 1, "wait()"),
+        ("note", 0, "no later signal", "mint"),
+        ("note", 2, "WAITING", "sky", "after 2,019 ms"),
+    ], wide)
+
+FIG3 = figure("The signal came before the wait, so it woke no thread",
+              "The dish is ready before the waiter calls `wait()`. Read from the top down.",
+              lost(True), lost(False),
+              "One run of `SignalFirst` on the test Mac. The demo stops its own wait after 2 seconds. With the field `dishReady`, the waiter ended after 8 to 9 ms in three runs.")
 
 # ------------------------------------------------------------------ part 5: notify stalls
 S4 = body(
@@ -265,13 +285,23 @@ stalled after 5 orders. Thread states:
 "The limit: `notify()` is correct only if all threads wait for the same condition, and one change lets one thread go on.",
 "Next action: run the box below, and then run it with `-Pargs=all`.")
 
-rows4 = [("notify()", 5, "5, then it stopped", "acc"), ("notifyAll()", 525930, "525,930", "mint")]
-aria4 = ("Bar chart: orders cooked in 5 seconds by two waiters and two cooks on a rail with room for one order. With notify(): "
-         "5 orders, and then all four threads were WAITING. With notifyAll(): 525,930 orders.")
-FIG4 = figure("With notify(), the kitchen stopped after 5 orders, and with notifyAll() it cooked 525,930",
-              "The orders that two cooks took in 5 seconds, from a rail with room for one order.",
-              bars(rows4, 525930, aria4, accent=0), bars(rows4, 525930, aria4, accent=0, wide=False),
-              "One run of `NotifyStall` for each form, on the test Mac. With `notify()`, ten runs stopped after 2 to 115 orders. With `notifyAll()`, three runs gave 206,651 to 561,438 orders. Your numbers will be different.")
+def wrong_kind(wide):
+    label = ("Three parties: the two waiters, cook 1 and cook 2. A waiter adds an order, and its notify wakes cook 1. The waiters find the rail full and wait. "
+             "Cook 1 takes the order, and its notify wakes cook 2, the wrong kind of thread. Cook 2 finds the rail empty and waits. "
+             "Cook 1 also finds it empty and waits. No thread is left to notify.")
+    return sequence(label, [("Two waiters", "sky"), ("Cook 1", "mint"), ("Cook 2", "mint")], [
+        ("call", 0, 1, "notify(): one order"),
+        ("note", 0, "rail full: wait", "sky"),
+        ("note", 1, "takes the order", "mint"),
+        ("call*", 1, 2, "notify(): wrong kind"),
+        ("note", 2, "rail empty: waits", "stone"),
+        ("note", 1, "rail empty: waits", "stone"),
+    ], wide)
+
+FIG4 = figure("Cook 1 woke a cook in place of a waiter, and then no thread was left to notify",
+              "Two waiters and two cooks on a rail with room for one order. At the start, the two cooks wait.",
+              wrong_kind(True), wrong_kind(False),
+              "One run of `NotifyStall` for each form, on the test Mac. With `notify()`, the kitchen stopped after 5 orders. With `notifyAll()`, it cooked 525,930 orders in 5 seconds. Your numbers will be different.")
 
 # ------------------------------------------------------------------ part 6: the bounded buffer
 S5 = body(

@@ -101,3 +101,9 @@ video 6).
    that needs zero readers"
 6. Read with no lock: the optimistic read of StampedLock. "validate() rejected 2,163,327 of
    8,375,694 reads, and no torn pair passed"
+
+## Figures, second pass
+
+- Part 3, One Condition for each reason to wait: chart to compare. One queue with two kinds of threads is the cause of the wasted wake-ups.
+- Part 4, Readers share a read lock: chart to compare. Reads in turn and reads together are a difference of shape.
+- Part 6, The optimistic read: chart to sequence. The writer comes between the stamp and the check.
