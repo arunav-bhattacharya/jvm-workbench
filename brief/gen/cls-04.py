@@ -1,142 +1,92 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
-lab = "labs/bytecode/src"
-P = "java/workbench/bytecode/l04"
-K = "kotlin/workbench/bytecode/l04"
+"""Lesson cls-04, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/cls-04.py
+
+Each output in this lesson comes from a run of a lab demo, or of javap on its class file, on the test Mac
+(Apple M2 Max, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21). The runs, the sources and the choice of each figure are in
+brief/retrofit/cls-04.md.
+"""
+import json, pathlib, re, sys, textwrap
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, compare, figure, flow, sequence, tw
+
+UNIT = "l04"
+SRC = "labs/bytecode/src"
+P = f"java/workbench/bytecode/{UNIT}"
+K = f"kotlin/workbench/bytecode/{UNIT}"
 read = lambda p: (ROOT / p).read_text()
-RUN = "./gradlew :bytecode:demo -Pmain=workbench.bytecode.l04."
-
-
-def demo(java, kt):
-    return {"lang": "java", "title": f"{java}.java", "src": read(f"{lab}/demo/{P}/{java}.java"),
-            "run": RUN + java, "file": f"{lab}/demo/{P}/{java}.java",
-            "alt": {"lang": "kotlin", "title": f"{kt}.kt", "src": read(f"{lab}/demo/{K}/{kt}.kt"),
-                    "run": RUN + kt + "Kt", "file": f"{lab}/demo/{K}/{kt}.kt"}}
-
-
+run = lambda cls, args="": f"./gradlew -q :bytecode:demo -Pmain=workbench.bytecode.{UNIT}.{cls}{' -Pargs=' + args if args else ''} --offline"
+def demo(name):
+    """A Java demo Foo.java and its Kotlin twin Foo.kt (class FooKt), read from the lab files."""
+    d = {"lang": "java", "title": f"{name}.java", "src": read(f"{SRC}/demo/{P}/{name}.java"), "run": run(name), "file": f"{SRC}/demo/{P}/{name}.java"}
+    d["alt"] = {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{SRC}/demo/{K}/{name}.kt"), "run": run(name + "Kt"), "file": f"{SRC}/demo/{K}/{name}.kt"}
+    return d
+def cut(path, first, last):
+    """The lines of a lab file from the line that contains `first` to the next line that contains `last`, with no indent."""
+    rows = read(f"{SRC}/{path}").splitlines()
+    a = next(i for i, r in enumerate(rows) if first in r)
+    b = next(i for i, r in enumerate(rows) if i >= a and last in r)
+    return textwrap.dedent("\n".join(rows[a:b + 1]))
+def jv(name, first, last): return cut(f"demo/{P}/{name}.java", first, last)
+def kt(name, first, last): return cut(f"demo/{K}/{name}.kt", first, last)
 def pair(java, kotlin):
     """A Java fence and its Kotlin twin, side by side, as the validator expects."""
     return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+def save(L, video_min=0.0):
+    """Write the record, and print the time estimate: read time, boxes, task, questions, drill, video."""
+    words = sum(len(re.sub(r"```.*?```", " ", s["body"], flags=re.S).split()) for s in L["sections"])
+    m = words / 130 + sum(s["try"]["minutes"] for s in L["sections"] if "try" in s) + 3 * len(L["lab"]["steps"]) + 6 + L["drill"]["minutes"] + video_min
+    out = ROOT / f"content/lessons/{L['id']}.json"
+    out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
+    print(out, f"{words} words, estimate {m:.0f} min, record says {L['minutes']}")
+def bash(*lines): return {"lang": "bash", "title": "terminal", "src": "\n".join(lines), "run": ""}
 
+API = "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/reflect/"
+PRX, IH = API + "Proxy.html", API + "InvocationHandler.html"
+JEP = "https://openjdk.org/jeps/416"
+GEN = "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/java.base/share/classes/java/lang/reflect/ProxyGenerator.java"
 
-FIG = """<svg viewBox="0 0 680 300" role="img" aria-label="Two ways a handler can run a default method. Forwarded to the target, the body's inner calls go to the target and skip the handler. Through invokeDefault, the body runs with this as the proxy, so both inner calls come back through the handler.">
-<text class="t-s t-m" x="20" y="22">handler forwards with m.invoke(target, args)</text>
-<rect class="box" x="20" y="34" width="90" height="40" rx="8"/>
-<text class="t-s" x="65" y="59" text-anchor="middle">caller</text>
-<rect class="box-a" x="140" y="34" width="90" height="40" rx="8"/>
-<text class="t-s" x="185" y="59" text-anchor="middle">proxy</text>
-<rect class="box" x="260" y="34" width="90" height="40" rx="8"/>
-<text class="t-s" x="305" y="59" text-anchor="middle">handler</text>
-<rect class="box" x="380" y="34" width="150" height="40" rx="8"/>
-<text class="t-s t-code" x="455" y="59" text-anchor="middle">target.total</text>
-<rect class="box-bad" x="550" y="34" width="110" height="40" rx="8"/>
-<text class="t-s t-code" x="605" y="59" text-anchor="middle">this.minutes x2</text>
-<line class="ln" x1="110" y1="54" x2="136" y2="54" marker-end="url(#arr)"/>
-<line class="ln" x1="230" y1="54" x2="256" y2="54" marker-end="url(#arr)"/>
-<line class="ln" x1="350" y1="54" x2="376" y2="54" marker-end="url(#arr)"/>
-<line class="ln-bad" x1="530" y1="54" x2="546" y2="54" marker-end="url(#arr)"/>
-<text class="t-s t-bad" x="605" y="94" text-anchor="middle">this = target</text>
-<text class="t-s t-bad" x="455" y="94" text-anchor="middle">handler saw 1 call</text>
-<text class="t-s t-m" x="20" y="152">handler runs it with invokeDefault(proxy, m, args)</text>
-<rect class="box" x="20" y="164" width="90" height="40" rx="8"/>
-<text class="t-s" x="65" y="189" text-anchor="middle">caller</text>
-<rect class="box-a" x="140" y="164" width="90" height="40" rx="8"/>
-<text class="t-s" x="185" y="189" text-anchor="middle">proxy</text>
-<rect class="box" x="260" y="164" width="90" height="40" rx="8"/>
-<text class="t-s" x="305" y="189" text-anchor="middle">handler</text>
-<rect class="box-ok" x="380" y="164" width="150" height="40" rx="8"/>
-<text class="t-s t-code" x="455" y="189" text-anchor="middle">Scenes.total</text>
-<line class="ln" x1="110" y1="184" x2="136" y2="184" marker-end="url(#arr)"/>
-<line class="ln" x1="230" y1="184" x2="256" y2="184" marker-end="url(#arr)"/>
-<line class="ln" x1="350" y1="184" x2="376" y2="184" marker-end="url(#arr)"/>
-<path class="ln-a" fill="none" d="M455 204 L455 240 L185 240 L185 208" marker-end="url(#arr)"/>
-<text class="t-s t-a" x="320" y="258" text-anchor="middle">this.minutes(...) x2: this = proxy, back through the handler</text>
-<text class="t-s t-ok" x="320" y="282" text-anchor="middle">handler saw 3 calls: total, minutes, minutes</text>
-</svg>"""
+# ------------------------------------------------------------------ part 1 (the video is at this index)
+S0 = """Think of a dynamic proxy as a class that you can write by hand, and that the JDK writes for you. The JVM has no secret hook for calls.
 
-GEN = """public final int costumes(java.lang.String) throws ;      // JDK 25, names shortened
-   0: aload_0
-   1: getfield      Proxy.h:InvocationHandler                   // 1. the handler
-   4: aload_0                                                    // 2. the proxy itself
-   5: getstatic     m3:Method                                    // 3. Method looked up once, in <clinit>
-   8: iconst_1
-   9: anewarray     Object                                       // 4. box the arguments into an Object[]
-  12: dup
-  13: iconst_0
-  14: aload_1
-  15: aastore
-  16: invokeinterface InvocationHandler.invoke:(Object;Method;[Object;)Object
-  21: checkcast     Integer                                      // 5. unbox the result
-  24: invokevirtual Integer.intValue:()I
-  27: ireturn
-  28: athrow                                                     // Error, RuntimeException: rethrow as is
-  29: new           UndeclaredThrowableException                 // anything else: wrap it
-  ...
-Exception table:
-   from  to  target  type
-     0   28    28    Class java/lang/Error
-     0   28    28    Class java/lang/RuntimeException
-     0   28    29    any"""
+The show program of the theatre asks the wardrobe for the number of costumes of a role. It uses the interface `Wardrobe`, with one method. You want to see each call, and you do not want to change the wardrobe. So you put an object in front of it.
 
-OPENING = """Picture a busy lead actor with a stand-in at the stage door. Every request meant for the actor goes to the stand-in first: a costume fitting, a photo, a note from the director. The stand-in writes each one down, tries again if the actor doesn't answer, and then passes it on. The actor's work doesn't change at all. The extra jobs happen at the door.
+This is that object, written by hand:
 
-Java can put a stand-in like that in front of any interface, while your program runs. `java.lang.reflect.Proxy` writes a new class on the spot, and every call on it goes to one method of yours, an `InvocationHandler`. You met the pattern in Decorator and Proxy. In the last lesson, call sites linked to methods that already existed; this time the JDK writes a whole class.
+""" + pair(jv("HandProxyDemo", "static final class HandProxy", "throw new UndeclaredThrowableException") + "\n        }\n    }\n}", kt("HandProxyDemo", "class KHandProxy", "// 1. one time") + "\n    }\n}") + """
 
-The one-line handler, "pass every call on", looks finished after the first test. It quietly breaks `equals`, wraps exceptions twice, and retries steps that already worked. In this lesson, we'll build a stand-in by hand, read the class the JDK writes, sort out what the handler owes its callers, and decide who `this` is inside a default method. Before we start, make a guess, and keep it in mind."""
+It knows nothing about costumes. It sends each call to an `InvocationHandler`: an object with one method, `invoke(proxy, method, args)`. The `Method` object says which method the caller used. The arguments are in an `Object[]`, so an `int` becomes an `Integer` on this way. This change is called boxing.
 
-# ---------------------------------------------------------------- section 0
-J_HAND = """final class HandProxy implements Wardrobe {
-    private static final Method COSTUMES;                       // 1. looked up once
-    static {
-        try {
-            COSTUMES = Wardrobe.class.getMethod("costumes", String.class);
-        } catch (NoSuchMethodException e) {
-            throw new NoSuchMethodError(e.getMessage());
-        }
-    }
+Three names help you in this lesson. The proxy is the object in front. The handler is your rule for each call. The target is the real object behind it.
 
-    private final InvocationHandler h;
-    HandProxy(InvocationHandler h) { this.h = h; }
+By hand, this is the same work for each method of each interface. `Proxy.newProxyInstance` does it as your program runs. It takes a class loader, a list of interfaces and a handler. `HandProxyDemo` gives one handler to both. On the test Mac:
 
-    @Override
-    public int costumes(String role) {
-        try {
-            return (Integer) h.invoke(this, COSTUMES, new Object[]{role});   // 2. box, ask the handler, unbox
-        } catch (RuntimeException | Error e) {
-            throw e;                                                      // 3. unchecked: as is
-        } catch (Throwable t) {
-            throw new UndeclaredThrowableException(t);                    // 4. undeclared checked: wrapped
-        }
-    }
-    // ...the same for dressed, equals, hashCode and toString
-}"""
-K_HAND = """class HandProxy(private val h: InvocationHandler) : KWardrobe {
-    override fun costumes(role: String): Int =
-        try {
-            h.invoke(this, COSTUMES, arrayOf(role)) as Int               // 2. box, ask the handler, unbox
-        } catch (e: RuntimeException) {
-            throw e                                                    // 3. unchecked: as is
-        } catch (e: Error) {
-            throw e
-        } catch (t: Throwable) {
-            throw UndeclaredThrowableException(t)                      // 4. undeclared checked: wrapped
-        }
-    // ...the same for dressed, equals, hashCode and toString
+```text
+workbench.bytecode.l04.HandProxyDemo$HandProxy
+  handler: costumes[Hamlet]
+  answer: 3
+jdk.proxy1.$Proxy0
+  handler: costumes[Hamlet]
+  answer: 3
+```
 
-    companion object {
-        private val COSTUMES = KWardrobe::class.java.getMethod("costumes", String::class.java)  // 1. once
-    }
-}"""
+The handler cannot see a difference. The second class has no source file and no class file in your build folder.
 
-S0 = """The show program asks the theatre's wardrobe system how many costumes each role has. It talks to it through a small interface, `Wardrobe`, with one method, `costumes(role)`, and a default method `dressed(role)` that checks the count is above 0. (A default method is an interface method that has a body.)
+The limit is hard: the list accepts interfaces only. For a class, you get `IllegalArgumentException: ... is not an interface`. The lesson on generated proxies shows what tools do then.
 
-Let's first write a stand-in by hand, for this one interface. It holds one `InvocationHandler`: an object with a single method, `invoke(proxy, method, args)`, that receives every call. In the theatre picture, the proxy object is the stand-in, and the handler is the rule the stand-in follows for every request. The real object behind it all, the actor, is called the **target**. Each request arrives as one note: which method was called (a `java.lang.reflect.Method`, the object that describes a method) and its arguments, in an `Object[]`:
+Next action: run the box below, and then let the handler return `null`."""
+L0 = ("One call of the proxy. The caller calls costumes with Hamlet. The proxy puts the argument in an array, and calls invoke on the handler with the Method object. "
+      "The handler gives the Integer 3. The proxy takes the int out, and the caller gets 3.")
+PA0 = [("Caller", "sky"), ("$Proxy0", "stone"), ("Handler", "mint")]
+R0 = [("call", 0, 1, ("costumes(\"Hamlet\")", "costumes(…)")), ("note", 1, ("packs the arguments", "packs"), "stone"),
+      ("call*", 1, 2, ("invoke(proxy, m3, args)", "invoke(…)")),
+      ("reply", 2, 1, ("an Integer: 3", "Integer 3")), ("note", 1, ("takes the int out", "unpacks"), "stone"), ("reply", 1, 0, "3")]
+FIG0 = figure("Each call of the proxy becomes one `invoke` of your handler",
+              "One call of `costumes`, from the top to the bottom.",
+              sequence(L0, PA0, R0), sequence(L0, PA0, R0, wide=False),
+              "The steps are from `HandProxy` and from the bytecode of `$Proxy0`: JDK 25.0.5 on the test Mac.")
 
-""" + pair(J_HAND, K_HAND) + """
-
-Each method finds its `Method` object once and puts the arguments into an `Object[]`. Boxing turns primitive values such as `int` into objects such as `Integer` along the way. Then it asks the handler and unboxes the answer. That compiles and works: a test with a handler that always answers 3 printed `3`. Writing it by hand for forty methods on six interfaces is the kind of job nobody volunteers for twice, so the JDK writes it for you.
-
-In *Decorator and Proxy* you passed a handler to `Proxy.newProxyInstance`. At that moment the JDK generated a class like `HandProxy`, for whichever interfaces you listed. Here's what `ProxyAnatomy` reports about it, on JDK 21 and JDK 25 alike:
+# ------------------------------------------------------------------ part 2
+S1 = """Ask the class of the proxy what it is, and you find a normal class. `ProxyAnatomy` prints it. On the test Mac, with JDK 25 and with JDK 21:
 
 ```text
 class      public final jdk.proxy1.$Proxy0
@@ -146,35 +96,77 @@ fields     [m0, m1, m2, m3, m4]
 methods    [costumes, dressed, equals, hashCode, proxyClassLookup, toString]
 ```
 
-The `Proxy` Javadoc promises most of this. A proxy class is `final`, extends `java.lang.reflect.Proxy`, and implements exactly the interfaces you passed, in the same order. Its name isn't specified, but names that start with `$Proxy` are kept for proxy classes, and `Proxy.isProxyClass` recognizes it. The module `jdk.proxy1` and the counter in `$Proxy0` are details of the JDK, free to change.
+The documentation of `Proxy` promises four of these facts. The class is final. It extends `java.lang.reflect.Proxy`. It implements your interfaces, in your order. And names that start with `$Proxy` are for such classes. The module and the number are details of this JDK, so do not write code that needs them.
 
-Every generated method looks like `HandProxy.costumes`, written straight in bytecode. This is `costumes(String)` as JDK 25 generated it:
+The five fields hold `Method` objects. The static initializer looks them up one time. `m0` to `m2` are `hashCode`, `equals` and `toString`. `m3` and `m4` are the methods of your interface.
+
+This is the generated `costumes`, with short names:
 
 ```text
-""" + "{GEN}" + """
+ 0: aload_0
+ 1: getfield       h                      the handler
+ 4: aload_0                               argument 1: the proxy
+ 5: getstatic      m3                     argument 2: the Method
+ 8: iconst_1
+ 9: anewarray      Object                 argument 3: an array with the role
+   ...
+16: invokeinterface InvocationHandler.invoke
+21: checkcast      Integer
+24: invokevirtual  Integer.intValue
+27: ireturn
+28: athrow                                Error and RuntimeException: no change
+29: new            UndeclaredThrowableException   the others: in a wrapper
 ```
 
-So every call loads the handler and the proxy, and fetches the `Method` object that the static initializer looked up once. (`m0` to `m2` are `hashCode`, `equals` and `toString`, then come your interface's methods.) It copies the arguments into a fresh `Object[]` and calls `invoke`. The result is cast back and unboxed. A `null` returned for a primitive return type becomes a `NullPointerException` at that unboxing step.
+You wrote the same four jobs in `HandProxy`. Two of them explain errors that you can meet. When the handler gives `null` for an `int`, instruction 24 throws a `NullPointerException`. When it gives a `String`, instruction 21 throws a `ClassCastException`. The stack trace names `$Proxy0`, and the mistake is in your handler.
 
-The exception table, the list at the end of a method that says which instructions each `catch` guards, is the whole exception contract. `Error` and `RuntimeException` pass straight through, and so do checked exceptions that the interface method declares. Anything else gets wrapped in `UndeclaredThrowableException`. `costumes` declares nothing, so its last entry is `any`.
+A Kotlin interface gets the same class. Proxies are a part of the JDK, and not of a language.
 
-The Kotlin twin prints the same shape for a Kotlin interface. Proxies are a JVM feature, and kotlinc's interfaces are ordinary JVM interfaces. Since JDK 23, the JDK writes these classes with the ClassFile API. JDK 21 still used its internal copy of ASM, a library for writing class files, so its bytecode differs slightly in the exception handler.
+Next action: write the class to a file with the box below, and find `m3` in it."""
+L1 = ("The class $Proxy0 in three rows. The first row is one field, h, the handler, from the class Proxy. The second row is five fields with Method objects: hashCode, equals, toString, costumes and dressed. "
+      "The third row is five methods. Each method sends its own Method object to the one handler.")
+M1 = [("m0", "hashCode"), ("m1", "equals"), ("m2", "toString"), ("m3", "costumes"), ("m4", "dressed")]
+def anatomy(wide):
+    if wide:
+        s = Svg(700, 232, L1)
+        w, g = 118, 12
+        x0 = (700 - 5 * w - 4 * g) / 2
+        s.text(x0, 18, "5 methods, all the same", "cap", "start"); s.text(x0 + 3 * (w + g), 18, "from your interface", "cap", "start")
+        for i, (m, n) in enumerate(M1):
+            x = x0 + i * (w + g)
+            s.card(x, 28, w, 34, n + "()", "sky" if i > 2 else "stone")
+            s.line(x + w / 2, 66, x + w / 2, 91, "ln", True)
+            s.card(x, 96, w, 34, m, "lilac")
+            s.line(x + w / 2, 134, 350 + (i - 2) * 34, 179, "ln", True)
+        s.card(230, 184, 240, 40, "h: your handler", "acc")
+        return s.svg()
+    s = Svg(340, 276, L1)
+    s.text(10, 16, "method", "cap", "start"); s.text(168, 16, "field", "cap")
+    for i, (m, n) in enumerate(M1):
+        y = 26 + i * 48
+        s.card(10, y, 104, 34, n + "()", "sky" if i > 2 else "stone")
+        s.line(118, y + 17, 139, y + 17, "ln", True)
+        s.card(144, y, 48, 34, m, "lilac")
+        s.line(196, y + 17, 219, 139 + (i - 2) * 12, "ln", True)
+    s.card(224, 112, 108, 54, "h", "acc", sub="your handler")
+    return s.svg()
+FIG1 = figure("The class has one `Method` field for each method, and one handler for all",
+              "The parts of `$Proxy0` for the interface `Wardrobe`.",
+              anatomy(True), anatomy(False),
+              "From `ProxyAnatomy` and `javap -c -p` on the test Mac: JDK 25.0.5. `h` comes from the parent class `Proxy`.")
 
-**A JDK proxy turns every call into one `invoke` with a `Method` and an `Object[]`.**
+# ------------------------------------------------------------------ part 3
+S2 = """Answer `equals`, `hashCode` and `toString` in your handler before you do anything else. They reach it too, and for a proxy the target gives the wrong answer.
 
-Every call, then, lands in one place. Which calls, exactly, and what must the handler hand back?"""
+`ProxyAnatomy` makes five calls on the proxy: `costumes`, `toString`, `hashCode`, `equals` and `getClass`. The handler saw four:
 
-# ---------------------------------------------------------------- section 1
-J_FWD = """InvocationHandler h = (proxy, m, args) -> m.invoke(target, args);   // equals too"""
-K_FWD = """val h = InvocationHandler { _, m, args -> m.invoke(target, *(args ?: emptyArray())) }   // equals too"""
+```text
+handler saw [Wardrobe.costumes, Object.toString, Object.hashCode, Object.equals]
+```
 
-S1 = """Three methods of `Object` reach the handler: `hashCode`, `equals` and `toString`, each with `method.getDeclaringClass() == Object.class`. The other public `Object` methods, such as `getClass`, `wait` and `notify`, are `final`, and the proxy doesn't override them. The stand-in can't lie about which class it is. For `hashCode` and other methods with no parameters, `args` is `null`, not an empty array.
+`getClass` is missing. It is a `final` method of `Object`, so no generated class can replace it.
 
-What you do with `equals` matters. The company keeps its big props in a store across town, and the show program reaches it through an interface `PropStore`. The tempting handler for it forwards everything:
-
-""" + pair(J_FWD, K_FWD) + """
-
-Now `proxy.equals(proxy)` asks `target.equals(proxy)`. The real prop store has never heard of the proxy, so the answer is `false`. Ask the proxy whether it is itself, and it says no. The `ObjectMethodsDemo` shows what that costs:
+Now look at the short handler that everybody writes first: `m.invoke(target, args)` for each call. `ObjectMethodsDemo` has it in front of a prop store. It puts the proxy in a list, and then removes it:
 
 ```text
 p.equals(p): false   (target.equals(p) was asked)
@@ -182,303 +174,447 @@ listeners.remove(p) after listeners.add(p): false, size still 1
 HashSet.contains(p): true   (HashMap checks == before equals)
 ```
 
-After `listeners.add(p)`, `listeners.remove(p)` returns `false`, and the proxy stays in the list. A `HashSet` happens to survive, because `HashMap` compares references with `==` before it calls `equals`. That's luck, not correctness.
+The proxy is not equal to itself. The handler sent the question to the prop store, and the store compared itself with the proxy. So the list never finds the proxy, and it stays there. The `HashSet` works only because `HashMap` compares the references first.
 
-Here the stand-in picture breaks, and it breaks on identity. Ask a human stand-in "are you the one I gave my note to?", and they answer for themselves. A careless handler passes even that question on to the actor. So answer `equals` and `hashCode` by the proxy's own identity (`proxy == args[0]`, `System.identityHashCode(proxy)`), or decide on purpose how two proxies compare.
+The repair is the first case of the handler. For a method of `Object`, the proxy answers for itself:
 
-The handler also owes the caller the right exceptions. The generated method rethrows unchecked exceptions and the checked exceptions its interface method declares, and wraps any other checked exception in `UndeclaredThrowableException`. `Method.invoke` adds a second layer of its own: whatever the target throws arrives wrapped in `InvocationTargetException`. A handler must catch that and rethrow `e.getCause()`. Otherwise the caller sees an `UndeclaredThrowableException`, wrapping an `InvocationTargetException`, wrapping the real error.
+""" + pair(jv("FakeDeskDemo", "if (m.getDeclaringClass() == Object.class)", "};") + "\n}", kt("FakeDeskDemo", "m.declaringClass == Any::class.java ->", "            }")) + """
 
-Kotlin makes the first rule easy to trip over. Kotlin has no checked exceptions (exceptions the compiler makes you catch or declare), so a Kotlin interface method declares none unless you write `@Throws`. A Kotlin implementation may still throw `IOException`, from a Java library it calls, because Kotlin doesn't check. A handler that unwraps correctly then produces `UndeclaredThrowableException`, and a Kotlin `catch (e: IOException)` around the call never matches. The demo's `status()` shows it. Add `@Throws(IOException::class)` to interface methods whose implementations can throw checked exceptions.
+`getDeclaringClass() == Object.class` is a safe test for the three. The documentation of `Proxy` says it: even when your interface declares `equals` again, the `Method` object belongs to `Object`.
 
-Two more rules from the Javadoc. Only interfaces can be proxied: passing a class fails with `IllegalArgumentException: ... is not an interface`. And if two interfaces declare the same method, the handler gets the `Method` from the first interface in your list, whichever one the caller used.
+In some designs, two proxies with one target must be equal. Then take the handler out of the other proxy with `Proxy.getInvocationHandler`, and compare the two targets. Decide this, and do not get it by accident.
 
-**Answer `equals` and `hashCode` by the proxy's identity, and unwrap `InvocationTargetException`.**
+One more trap is in `args`. For a method with no parameters, it is `null` and not an empty array. In Kotlin, `*args` then throws a `NullPointerException`, so write `args ?: emptyArray()`.
 
-`Object` methods and exceptions are two of the special cases. The third hides in plain sight: default methods."""
+Next action: run the box below, and repair `equals`."""
+L2 = ("The question p.equals(p) with two handlers. On the left, the handler sends it to the prop store, and the store answers false. On the right, the handler answers it, and the answer is true. The prop store hears nothing.")
+def eq(own):
+    def draw(s, x, y):
+        s.card(x + 20, y, 150, 34, "p.equals(p)", "sky")
+        s.line(x + 95, y + 38, x + 95, y + 59, "ln", True)
+        s.card(x + 20, y + 64, 150, 34, "handler", "mint")
+        if not own: s.line(x + 95, y + 102, x + 95, y + 123, "ln", True)
+        s.card(x + 20, y + 128, 150, 34, "prop store", "lilac")
+        yy = y + (64 if own else 128)
+        s.line(x + 174, yy + 17, x + 213, yy + 17, "ln-r", True)
+        s.card(x + 218, yy, 84, 34, "true" if own else "false", "stone" if own else "acc")
+    return draw
+P2 = (("the handler forwards equals", eq(False)), ("the handler answers equals", eq(True)))
+FIG2 = figure("A handler that forwards `equals` gets the answer of the wrong object",
+              "The question \"are you equal to yourself?\", and who answers it.",
+              compare(L2, 166, *P2), compare(L2, 166, *P2, wide=False),
+              "The answers are from `ObjectMethodsDemo` on the test Mac, before and after the repair of the box.")
 
-# ---------------------------------------------------------------- section 2
-J_INVDEF = """if (method.isDefault()) {
-    return InvocationHandler.invokeDefault(proxy, method, args);   // the body runs with this = proxy
-}"""
-K_INVDEF = """if (method.isDefault) {
-    return@InvocationHandler InvocationHandler.invokeDefault(proxy, method, *(args ?: emptyArray()))
-}"""
+# ------------------------------------------------------------------ part 4
+S3 = """Unwrap the exception of the target in your handler, and throw the original. If you do not, the caller gets a type that it does not expect.
 
-S2 = """*Decorator and Proxy* showed the self-invocation trap. The real stockroom's `pickBoth` called `pick` through `this`, and `this` was the real object, so the proxy never saw the inner calls. Self-invocation is a method calling another method of the same object through `this`. In the theatre, it's the actor talking to themselves: nothing passes the stage door. Default methods give you a choice about it.
+An exception goes through two places that can put it in a wrapper:
 
-`Scenes` is the interface the show program uses to ask how long a scene runs. It has an abstract `minutes(scene)` and a default method `total(a, b)` that calls `minutes` twice, on `this`. If the handler forwards `total` with `method.invoke(target, args)`, the default body runs on the target. Its `this` is the target, and its two inner calls skip the proxy. `DefaultMethodsDemo` logs `[total]`.
+1. `Method.invoke` puts each exception of the target in an `InvocationTargetException`.
+2. The generated method of the proxy looks at what comes out of your handler. An unchecked exception passes. A checked exception passes only when the interface method declares it. Each other one goes into an `UndeclaredThrowableException`.
 
-JDK 16 added `InvocationHandler.invokeDefault(proxy, method, args)`. It runs the interface's default body with `this` set to the proxy, so every call the body makes comes back through the handler:
+`WrapperDemo` has a prop store that is late: its `fetch` throws an `IOException`, and the interface declares it. The demo prints the exception that the caller gets, and then each cause. On the test Mac:
 
-""" + pair(J_INVDEF, K_INVDEF) + """
+```text
+1. no unwrapping, fetch
+  UndeclaredThrowableException
+  InvocationTargetException
+  IOException
+2. getCause, fetch
+  IOException
+3. IOException from count, which declares nothing
+  UndeclaredThrowableException
+  IOException
+```
 
-Now the demo logs `[total, minutes, minutes]`. The proxy doesn't even need a target. A handler that answers the abstract methods itself, and sends default methods to `invokeDefault`, is a complete implementation. The demo's target-less proxy answers 5 for every scene, and `total` comes out at 10. Calling `invokeDefault` on an abstract method throws `IllegalArgumentException`, and on a default method your code isn't allowed to reach, it throws `IllegalAccessException`.
+In case 1, a `catch (IOException e)` around the call does not see the failure. `InvocationTargetException` is also a checked exception, and `fetch` does not declare it. So one mistake gives two wrappers. Case 2 has the repair:
 
-Kotlin interfaces work too. With the labs' JVM target 21, kotlinc 2.4.21 compiles an interface function that has a body to a real JVM `default` method, plus a `DefaultImpls` class for older callers. `method.isDefault` is `true`, and `invokeDefault` runs the Kotlin body: the Kotlin twin prints the same three calls.
+```java
+try {
+    return m.invoke(target, args);
+} catch (InvocationTargetException e) {
+    throw e.getCause();               // the exception of the target
+}
+```
 
-This choice decides whether a retry proxy is safe, a proxy that calls again when a call fails. The theatre's seat booking runs on another computer, reached through an interface `SeatDesk`. `hold(show, guest)` keeps a seat aside for a guest, `confirm(holdId)` confirms it, and a default method does both: `return confirm(hold(show, guest));`.
+```kotlin
+try {
+    m.invoke(target, *(args ?: emptyArray()))
+} catch (e: InvocationTargetException) {
+    throw e.cause!!                   // the exception of the target
+}
+```
 
-Suppose your handler treats `holdAndConfirm` like any other method and retries it when it fails. The first attempt holds a seat, then the confirmation fails, so the handler retries the whole method, and the second attempt holds a second seat. Run default methods through `invokeDefault` and retry only the abstract calls inside them. A failed confirmation is then retried as a confirmation, and the hold that already worked stays at one. The lab tests exactly this.
+Case 3 is the trap for Kotlin. Kotlin has no checked exceptions, so `fun search(prop: String): String` declares none in the class file. But the Java library behind it can throw an `IOException`. `WrapperDemoKt` calls such a `search` through the careful handler, and the caller still gets an `UndeclaredThrowableException`.
 
-**Run default methods with `invokeDefault`. Never retry one as a whole.**
+Put `@Throws(IOException::class)` on each method of a Kotlin interface that can throw a checked exception. Then the class file has the declaration, and the exception passes.
 
-That's the handler's logic complete. What's left is the price: of making the class, and of every call through it."""
+Next action: run the Kotlin twin with the box below, and remove `@Throws`."""
+L3 = ("One exception goes through four places. The target throws an IOException. Method.invoke puts it in a wrapper. Your handler takes it out with getCause. The proxy compares it with the throws list of the method, and then the caller gets it.")
+F3 = [("the target", "IOException", "lilac"), ("Method.invoke", "adds a wrapper", "stone"), ("your handler", "getCause()", "acc"), ("$Proxy0", ("reads throws", "reads the throws list"), "stone")]
+FIG3 = figure("Only your handler can take the wrapper off again",
+              "The way of one `IOException` from the target to the caller.",
+              flow(L3, F3), flow(L3, F3, wide=False),
+              "Measured with `WrapperDemo` on the test Mac. An exception that is not in the throws list gets a second wrapper at `$Proxy0`.")
 
-# ---------------------------------------------------------------- section 3
-S3 = """Generating a class is the expensive part, and the JDK does it only once. `Proxy` caches proxy classes per class loader, keyed by the ordered list of interfaces. Ten thousand `newProxyInstance` calls with the same loader and interfaces generate one class and construct ten thousand small objects. Listing the same interfaces in a different order generates a second class, as `ProxyAnatomy` showed with `$Proxy1` and `$Proxy2`.
+# ------------------------------------------------------------------ part 5
+S4 = """Decide what `this` is in a default method. Your handler has the choice, and the choice decides which calls it sees.
 
-Each class loader gets one dynamic module for its proxies, a module the JDK creates while the program runs. On the runs for this track, proxies for app-loader interfaces landed in `jdk.proxy1`, and a `Runnable` proxy created with the bootstrap loader (`null`) landed in `jdk.proxy2`. If any interface isn't public, the proxy class goes into that interface's package instead, and isn't public either (`demo.$Proxy8` in one run). Calling `Constructor.newInstance` on a proxy class in a dynamic module throws `IllegalAccessException`. Use `newProxyInstance`, because `Proxy.getProxyClass` is deprecated.
+A default method is an interface method with a body. `Scenes` has `minutes(scene)` with no body, and `total(a, b)` with one:
 
-The cost of each call is the bytecode from the first section: an `Object[]`, boxing, a call to the handler, and whatever the handler does. JMH, the JDK project's tool for timing small pieces of code, measured `add(3, 4)` four ways on JDK 25. This was one run on a shared 4-core machine, with one fork (one separate JVM run) and wide error bars:
+""" + pair(jv("DefaultMethodsDemo", "public interface Scenes", "return minutes(a)") + "\n    }\n}", kt("DefaultMethodsDemo", "interface KScenes", "minutes(a) + minutes(b)") + "\n}") + """
 
-| Call | ns per call |
+`total` calls `minutes` two times, on `this`. When your handler forwards `total` with `m.invoke(target, args)`, the body runs on the target. Then `this` is the target, and the two calls of `minutes` go past the proxy. The lesson on Decorator and Proxy calls this self-invocation.
+
+For default methods, there is a second way. `InvocationHandler.invokeDefault` runs the body of the interface with `this` as the proxy. It came with JDK 16.
+
+""" + pair("if (m.isDefault()) {\n    return InvocationHandler.invokeDefault(proxy, m, args);   // this = proxy\n}", "if (m.isDefault) {\n    return@InvocationHandler InvocationHandler.invokeDefault(proxy, m, *(args ?: emptyArray()))\n}") + """
+
+`DefaultMethodsDemo` uses the two ways. On the test Mac:
+
+```text
+forward to target: total=120, handler saw [total]
+invokeDefault:     total=120, handler saw [total, minutes, minutes]
+override:          forward=7, invokeDefault=120
+no target:         total=10
+```
+
+The total is the same in the first two lines. The log of the handler is not. The last line has no target at all: the handler answers 5 for `minutes`, and the interface itself gives `total`. The worked example uses this for a test.
+
+`invokeDefault` has one limit that surprises people. It runs the body in the interface, and not an override in the class of the target. In the third line, the target has its own `total`, which gives 7, and `invokeDefault` ignores it. For such a target, forward the call.
+
+Kotlin gives the same log. With the JVM target 21 of the labs, `kotlinc` 2.4.21 writes an interface function with a body as a real default method.
+
+Next action: run the box below, and write the list that you expect for each line."""
+L4 = ("The body of total with two handlers. On the left, the handler forwards the call, the body runs with this as the target, and its two calls of minutes go directly to the target. "
+      "On the right, the body runs with this as the proxy, its two calls go back to the handler, and the handler calls the target.")
+def dm(own):
+    def draw(s, x, y):
+        s.card(x + 20, y, 130, 36, "handler", "mint")
+        s.card(x + 20, y + 78, 130, 50, "body of total", "acc" if own else "stone", sub="this = proxy" if own else "this = target")
+        s.card(x + 192, y + 78, 118, 50, "target", "lilac", sub="minutes")
+        if own:
+            s.line(x + 46, y + 40, x + 46, y + 73, "ln", True)
+            s.line(x + 94, y + 74, x + 94, y + 41, "ln", True); s.line(x + 124, y + 74, x + 124, y + 41, "ln", True)
+            s.line(x + 154, y + 12, x + 272, y + 73, "ln", True); s.line(x + 154, y + 26, x + 236, y + 73, "ln", True)
+        else:
+            s.line(x + 85, y + 40, x + 85, y + 73, "ln", True)
+            s.line(x + 154, y + 94, x + 187, y + 94, "ln", True); s.line(x + 154, y + 112, x + 187, y + 112, "ln", True)
+    return draw
+P4 = (("forward: the log is [total]", dm(False)), ("invokeDefault: the log has 3 calls", dm(True)))
+FIG4 = figure("With `invokeDefault`, the calls inside the body go through your handler",
+              "One call of `total`, and the way of its two calls of `minutes`.",
+              compare(L4, 132, *P4), compare(L4, 132, *P4, wide=False),
+              "The logs are from `DefaultMethodsDemo` on the test Mac. Each line is one call.")
+
+# ------------------------------------------------------------------ part 6
+S5 = """Never retry a default method as a whole. Retry only the calls inside it. If you do not, the work that succeeded occurs again.
+
+The seat desk of the theatre is a service on another computer. `hold` keeps a seat for a guest, and `confirm` confirms it. A default method does the two:
+
+""" + pair(jv("RetryDemo", "default String holdAndConfirm", "default String holdAndConfirm"), kt("RetryDemo", "fun holdAndConfirm", "fun holdAndConfirm")) + """
+
+The network fails now and then, so your proxy tries each call two times. In `RetryDemo`, the first `confirm` fails. The demo runs one handler that retries each method, and one that gives default methods to `invokeDefault`. On the test Mac:
+
+```text
+the full method again: confirmed H3
+  the desk saw [hold, confirm H1, hold, confirm H3]
+invokeDefault: confirmed H1
+  the desk saw [hold, confirm H1, confirm H1]
+```
+
+The caller is happy in both cases. But in the first one, the desk holds two seats for ana, and nobody uses seat H1. The failure came out of `holdAndConfirm`, so the handler repeated all of it. This bug gives no error, and you find it when the theatre is "full" with empty seats.
+
+In the second one, the handler runs the body one time and does not retry it. The calls of `hold` and `confirm` come back to the handler one by one. Each of them has its own two attempts.
+
+So a handler has four cases, in this order:
+
+1. A method of `Object`: the proxy answers for itself.
+2. A default method: `invokeDefault`, with no retry, no timer and no log of its own.
+3. Each other method: your work, and the call of the target.
+4. An exception: unwrap it, and throw the original.
+
+The retry of `confirm` itself is safe only when the desk can get the same confirmation two times. A proxy does not know that. The interface or a list of methods must say it.
+
+Next action: run the box below, and then let `hold` fail in place of `confirm`."""
+L5 = ("The calls of holdAndConfirm with two retry rules. On the left, the frame of the retry is around hold and confirm, so hold runs again and the desk has the seats H1 and H3. "
+      "On the right, the frame is only around confirm, and the desk has the seat H1.")
+def rt(inner):
+    def draw(s, x, y):
+        if inner: s.rect(x + 172, y, 140, 58, "ghost", rx=8)
+        else: s.rect(x + 8, y, 304, 58, "ghost", rx=8)
+        s.card(x + 20, y + 11, 116, 36, "hold", "sky"); s.card(x + 184, y + 11, 116, 36, "confirm", "sky")
+        s.line(x + 140, y + 29, x + (166 if inner else 179), y + 29, "ln", True)
+        s.text(x + 242, y + 76, "this runs again", "cap sm")
+        s.line(x + 46, y + (51 if inner else 62), x + 46, y + 91, "ln", True)
+        s.card(x + 8, y + 96, 80, 32, "seat H1", "lilac")
+        if not inner:
+            s.line(x + 108, y + 62, x + 136, y + 91, "ln", True)
+            s.card(x + 98, y + 96, 80, 32, "seat H3", "acc")
+    return draw
+P5 = (("retry the full method", rt(False)), ("retry each call inside it", rt(True)))
+FIG5 = figure("A retry of the full method holds a second seat",
+              "The dashed frame shows what the proxy repeats when `confirm` fails.",
+              compare(L5, 132, *P5), compare(L5, 132, *P5, wide=False),
+              "The seats are from `RetryDemo` on the test Mac: the first `confirm` fails, and the second one works.")
+
+# ------------------------------------------------------------------ part 7
+S6 = """Do not avoid a proxy because of its price. The class costs about 1 millisecond, one time. A call costs a few nanoseconds.
+
+The JDK keeps each class that it made. The key is the class loader with the list of interfaces, in order. So 50,000 proxies of one interface have one class. `{Wardrobe, Audited}` and `{Audited, Wardrobe}` are two lists, so `ProxyAnatomy` got `$Proxy1` and `$Proxy2` for them.
+
+`ProxyCostDemo` measures the time of `newProxyInstance`. These are three runs on the test Mac:
+
+| Call of `newProxyInstance` | Microseconds |
 |---|---|
-| direct | 0.83 |
-| Byte Buddy subclass with `@SuperCall` (lesson 5) | 0.88 |
-| JDK proxy, handler calls `method.invoke(target, args)` | 4.3 |
-| plain `Method.invoke` with boxing | 11.8 |
+| the first proxy of the program | 12,400 to 14,500 |
+| the same interface again | 14 to 27 |
+| the first proxy for a second interface | 950 to 1,870 |
+| that interface again | 6 to 7 |
 
-Read the order, not the decimals. A few nanoseconds per call is nothing next to a 120 ms call to the seat desk on another computer. It does show up in a loop that calls a proxied interface millions of times, and there a subclass proxy or plain code wins.
+The first one also loads and starts the proxy code of the JDK. The third one is the real price of one new class. A service with 200 such interfaces pays it at its start.
 
-You can save the generated class and read it yourself. `-Djdk.proxy.ProxyGenerator.saveGeneratedFiles=true` writes it to `jdk/proxy1/$Proxy0.class` under the current folder. On JDK 21 that just works. On the JDK 24 to 27 builds tested for this track, JDK 25 included, the JDK writes the first file, and then `newProxyInstance` throws `NullPointerException`. The JDK source explains it: a `return null;` that used to sit inside a `doPrivileged` block now returns from `generateProxyClass` itself. The file is still written, so you can read it on any of them.
+Then the demo calls `add(i, 4)` 20,000,000 times in four ways. The chart shows the fastest of five rounds. The direct call has almost no time, because the JIT compiler puts the body of `add` into the loop.
 
-Here's the limit of today's tool, and it's a hard one. A JDK proxy can only implement interfaces. A class with no interface, or a Kotlin class that is `final` by default, can't have a stand-in this way at all."""
+Why is the proxy faster than `Method.invoke` with a local variable? The generated class keeps its `Method` objects in `static final` fields. The JIT compiler can then treat the `Method` as a constant. JEP 416 gives this advice for your own code too. With a `static final` field in the demo, `Method.invoke` took about half the time.
 
+The proxy also asked for 0 bytes for each call, after the JIT compiler did its work. It removed the array and the boxes, because no other code sees them. A handler that keeps `args` in a list changes that.
+
+This is a loop by hand on a computer with other work. Trust the order, and not the decimals. The lesson on JMH shows the correct way. And compare the numbers with the call behind the proxy: 5 nanoseconds are nothing next to a network call of 1 millisecond.
+
+Next action: run the box below, and compare your order with the chart."""
+L6 = "Nanoseconds for each call: direct call 0.4, through the proxy 5.0, Method.invoke with a static final Method 6.4, Method.invoke with a local variable 12.8."
+R6 = [("direct call", 0.4, "0.4 ns", "sky"), ("through the proxy", 5.0, "5.0 ns", "stone"), ("invoke, static final", 6.4, "6.4 ns", "stone"), ("invoke, local variable", 12.8, "12.8 ns", "stone")]
+FIG6 = figure("A call through a proxy costs about 5 nanoseconds",
+              "Nanoseconds for one call of `add`. A shorter bar is faster.",
+              bars(R6, 12.8, L6, 1), bars(R6, 12.8, L6, 1, wide=False),
+              "The middle one of three runs of `ProxyCostDemo` on the test Mac (Apple M2 Max, JDK 25.0.5), with other work on the Mac.")
+
+# ------------------------------------------------------------------ the record
+CASES_J = """InvocationHandler h = (proxy, m, args) -> {
+    if (m.getDeclaringClass() == Object.class) {                    // 1. a method of Object
+        return switch (m.getName()) {
+            case "equals" -> proxy == args[0];
+            case "hashCode" -> System.identityHashCode(proxy);
+            default -> "Timed[" + target + "]";
+        };
+    }
+    if (m.isDefault()) {                                            // 2. a default method
+        return InvocationHandler.invokeDefault(proxy, m, args);
+    }
+    long start = System.nanoTime();
+    try {
+        return m.invoke(target, args);                              // 3. the work, and the target
+    } catch (InvocationTargetException e) {
+        throw e.getCause();                                         // 4. the original exception
+    } finally {
+        timings.record(m.getName(), System.nanoTime() - start);
+    }
+};"""
+CASES_K = """val h = InvocationHandler { proxy, m, args ->
+    val a = args ?: emptyArray()
+    if (m.declaringClass == Any::class.java) {                      // 1. a method of Object
+        return@InvocationHandler when (m.name) {
+            "equals" -> proxy === a[0]
+            "hashCode" -> System.identityHashCode(proxy)
+            else -> "Timed[$target]"
+        }
+    }
+    if (m.isDefault) {                                              // 2. a default method
+        return@InvocationHandler InvocationHandler.invokeDefault(proxy, m, *a)
+    }
+    val start = System.nanoTime()
+    try {
+        m.invoke(target, *a)                                        // 3. the work, and the target
+    } catch (e: InvocationTargetException) {
+        throw e.cause!!                                             // 4. the original exception
+    } finally {
+        timings.record(m.name, System.nanoTime() - start)
+    }
+}"""
 L = {
- "id": "cls-04",
+ "id": "cls-04", "format": 2,
  "title": "Dynamic proxies with java.lang.reflect.Proxy",
- "minutes": 40,
- "goal": "By the end you can read the class that Proxy.newProxyInstance generates, write a handler that gets equals, exceptions and default methods right (including InvocationHandler.invokeDefault), and predict when a proxy class is generated and what each call costs.",
- "opening": OPENING,
+ "minutes": 75,
+ "goal": "By the end, you can read the class that `Proxy.newProxyInstance` makes. You can write a handler that is correct for `equals`, for exceptions and for default methods. You can also say what a proxy costs.",
+ "before": [{"id": "pat-05", "idea": "A proxy stands in front of an object, and it does not see the calls that the object makes on `this`."},
+            {"id": "cls-02", "idea": "`javap -c -p` prints the instructions of a class file."},
+            {"id": "cls-03", "idea": "The JDK can make a class as the program runs: it makes one for each lambda line."}],
  "warmup": {
-  "q": "A JDK proxy for `interface Scenes { int minutes(String s); default int total(String a, String b) { return minutes(a) + minutes(b); } }` has a handler that logs each call and then does `return method.invoke(target, args);`. A caller runs `proxy.total(\"prologue\", \"duel\")`. How many calls does the handler log?",
-  "options": [
-   "1: only `total`",
-   "3: `total`, then `minutes` twice",
-   "2: `minutes` twice, because default methods never reach the handler",
-   "0: default methods bypass the proxy"
-  ],
+  "q": "An interface has `minutes(scene)` and a default method `total(a, b)`, which calls `minutes` two times. A proxy logs each call, and then runs `method.invoke(target, args)`. A caller runs `proxy.total(\"prologue\", \"duel\")`. How many calls are in the log?",
+  "options": ["1: only `total`", "3: `total` and two times `minutes`", "2: two times `minutes`", "0: a default method goes past the proxy"],
   "answer": 0,
-  "why": "`total` reaches the handler like any interface method. The handler then runs the default body on the target, where `this` is the target, so the two `minutes` calls never pass through the proxy. Run the body with `InvocationHandler.invokeDefault(proxy, method, args)` instead, and `this` is the proxy: the handler then logs 3 calls. The section on default methods shows both runs."
+  "why": "`DefaultMethodsDemo` logged `[total]`. The handler runs the body on the target, so `this` is the target, and the two calls of `minutes` do not go through the proxy. With `InvocationHandler.invokeDefault`, `this` is the proxy, and the log has 3 calls."
  },
  "sections": [
-  {
-   "h": "Building a stand-in by hand, then reading the one the JDK writes",
-   "body": S0,
-   "try": {
-    "title": "Take a proxy apart",
-    "minutes": 4,
-    "steps": [
-     "Read `ProxyAnatomy` (or `ProxyAnatomy.kt`). Before running it, predict which of the five calls in part 2 reach the handler.",
-     "Run it. Check the class name, its fields and methods, and the list the handler saw.",
-     "Look at part 3: why do `{Wardrobe, Audited}` and `{Audited, Wardrobe}` get different class names?"
-    ],
-    "code": demo("ProxyAnatomy", "ProxyAnatomy"),
-    "expect": "`public final jdk.proxy1.$Proxy0`, extending `java.lang.reflect.Proxy` in module `jdk.proxy1`, with fields `m0` to `m4`. The handler saw `Wardrobe.costumes`, `Object.toString`, `Object.hashCode` and `Object.equals`, but not `getClass()`. The same interface again gives the same class. The two orderings give `$Proxy1` and `$Proxy2`, because the class implements its interfaces in the order you list them, so the cache keys on the order too."
-   },
-   "refs": [
-    {"title": "Proxy (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/reflect/Proxy.html", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "What reaches the handler, and what the handler owes the caller",
-   "body": S1,
-   "try": {
-    "title": "Break equals, then the exception contract",
-    "minutes": 4,
-    "steps": [
-     "Run `ObjectMethodsDemo` (or the Kotlin twin) and read its five lines.",
-     "In `forwardingEverything`, answer `equals` before the `try`: `if (m.getName().equals(\"equals\")) return proxy == args[0];` (in Kotlin, rename the lambda's first parameter from `_` to `proxy`, then add `if (m.name == \"equals\") return@newProxyInstance proxy === args[0]`). Run it again.",
-     "In the Kotlin twin, remove `@Throws(IOException::class)` from `fetch` and predict what the `catch (e: IOException)` block does now. Run it."
-    ],
-    "code": demo("ObjectMethodsDemo", "ObjectMethodsDemo"),
-    "expect": "First run: `p.equals(p): false`, `listeners.remove(p) ... false, size still 1`, `HashSet.contains(p): true`, the declared `IOException` passing through (`prop store took longer than 120 ms`), and `UndeclaredThrowableException` for `status()`. After the `equals` fix, `p.equals(p)` is `true`, `remove` returns `true` and the list is empty (so the set built from it is empty too). Without `@Throws`, the Kotlin `fetch` call ends the program with an `UndeclaredThrowableException` whose cause is the `IOException`: the `catch` no longer matches."
-   },
-   "refs": [
-    {"title": "InvocationHandler (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/reflect/InvocationHandler.html", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "Default methods: the handler decides who this is",
-   "body": S2,
-   "figure": {"svg": FIG, "caption": "Forwarding a default method to the target hides its inner calls, like an actor talking to themselves. invokeDefault runs the body on the proxy, so the handler sees each call."},
-   "try": {
-    "title": "Count the handler calls",
-    "minutes": 4,
-    "steps": [
-     "Read `DefaultMethodsDemo`. Predict the `handler saw` list for both runs, and the total for the target-less proxy.",
-     "Run it (or the Kotlin twin).",
-     "Change `RealScenes.minutes` to throw `IllegalStateException` for `\"duel\"` and run it again. What does the first run's log hold when it fails?"
-    ],
-    "code": demo("DefaultMethodsDemo", "DefaultMethodsDemo"),
-    "expect": "`forward to target: total=120, handler saw [total]`, then `invokeDefault:     total=120, handler saw [total, minutes, minutes]`, then `no target:         total=10` (two answers of 5), then `IllegalArgumentException`. With the exception for `\"duel\"`, the program stops in the first run. Its stack trace shows `RealScenes.minutes` called from `Scenes.total` on the target, and the handler never logged a `minutes` call: a retry or a timer in the handler couldn't have seen the failing call. In the `invokeDefault` version, the same failure would pass through the handler as the second `minutes` call."
-   }
-  },
-  {
-   "h": "One class per loader and interface list, and a few nanoseconds per call",
-   "body": S3,
-   "try": {
-    "title": "Read the class the JDK wrote",
-    "minutes": 4,
-    "steps": [
-     "Run `ProxyAnatomy` once with Gradle so its classes exist. Then, from `labs/`, run the commands below. They work in a temporary folder, because the flag writes into the current one.",
-     "On JDK 24 or later, expect a `NullPointerException` after the first file is written. Carry on with `javap`.",
-     "Find `costumes` and compare it with the listing in the first section. Then find the static initializer: where does it look up `m3`?"
-    ],
-    "code": {"lang": "bash", "title": "terminal", "src": "D=$PWD/bytecode/build/classes/java/demo\ncd \"$(mktemp -d)\"\njava -Djdk.proxy.ProxyGenerator.saveGeneratedFiles=true -cp \"$D\" workbench.bytecode.l04.ProxyAnatomy\njavap -c -p 'jdk/proxy1/$Proxy0.class' | less", "run": ""},
-    "expect": "`costumes` loads `h`, the proxy and `m3`, builds a one-element `Object[]`, calls `InvocationHandler.invoke`, then runs `checkcast Integer` and `intValue`. The static initializer calls `Class.getMethod` for `hashCode`, `equals`, `toString`, `costumes` and `dressed`, and stores them in `m0` to `m4`. For the interface's methods, it first finds `Wardrobe` by name with `Class.forName(name, false, loader)`; JDK 21 does that for `Object` too. On JDK 21 the program also prints its normal output. On JDK 24 and later, it stops with the NullPointerException after writing `$Proxy0.class`."
-   },
-   "refs": [
-    {"title": "ProxyGenerator.java at jdk-25-ga (OpenJDK source)", "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/java.base/share/classes/java/lang/reflect/ProxyGenerator.java", "kind": "read"}
-   ]
-  }
+  {"h": "`Proxy` writes a class that you can write by hand", "body": S0, "figure": FIG0,
+   "refs": [{"title": "InvocationHandler (Java SE 25 API)", "url": IH, "kind": "docs"}],
+   "try": {"title": "One handler for two stand-ins", "minutes": 4,
+    "steps": [f"From the `labs` folder, run `{run('HandProxyDemo')}`.",
+              "Read the two class names. Say which one has a class file in the build folder.",
+              "In the handler, change `return 3;` to `return null;`. Say which line fails, and then run the demo again.",
+              "Change it back."],
+    "code": demo("HandProxyDemo"),
+    "expect": "First, the two classes give the same two lines. With `null`, the demo stops at the first class with `NullPointerException: Cannot invoke \"java.lang.Integer.intValue()\" because the return value of \"java.lang.reflect.InvocationHandler.invoke(...)\" is null`. The line in the trace is in `HandProxy.costumes`, and not in the handler."}},
+  {"h": "The generated class has one field for each method", "body": S1, "figure": FIG1,
+   "refs": [{"title": "Proxy (Java SE 25 API)", "url": PRX, "kind": "docs"}],
+   "try": {"title": "Read the class that the JDK wrote", "minutes": 5,
+    "steps": [f"Run `{run('ProxyAnatomy')}`. Compare its first five lines with the text.",
+              "Run the commands of the box. The flag writes each generated class into the current folder.",
+              "In the output of `javap`, find `costumes`. Then find the line in `static {}` that fills `m3`."],
+    "code": bash("CP=\"$PWD/bytecode/build/classes/java/demo\"", "mkdir -p /tmp/proxy && cd /tmp/proxy", "java -Djdk.proxy.ProxyGenerator.saveGeneratedFiles=true -cp \"$CP\" workbench.bytecode.l04.ProxyAnatomy", "javap -c -p 'jdk/proxy1/$Proxy0.class'", "cd -"),
+    "expect": "With JDK 25.0.5, the program writes `$Proxy0.class` and then stops with `NullPointerException: Cannot read the array length because \"b\" is null`. This is a mistake in the JDK, and \"Go deeper\" shows its line. The file is complete, so `javap` works. With JDK 21.0.13, the program does not stop, and it writes three files. `m3` gets its value from `Class.getMethod` with the name `costumes`."}},
+  {"h": "`equals`, `hashCode` and `toString` reach your handler too", "body": S2, "figure": FIG2,
+   "refs": [{"title": "Proxy (Java SE 25 API)", "url": PRX, "kind": "docs"}],
+   "try": {"title": "Repair `equals`", "minutes": 5,
+    "steps": [f"Run `{run('ObjectMethodsDemo')}`. Read the first three lines.",
+              "In `forwardingEverything`, add a line before the `try`: `if (m.getName().equals(\"equals\")) return proxy == args[0];`.",
+              "Before you run it again, write the three answers that you expect.",
+              "Remove the line again."],
+    "code": demo("ObjectMethodsDemo"),
+    "expect": "Before the change: `false`, `false` with the size 1, and `true`. After the change, `p.equals(p)` is `true`, and `remove` gives `true` with the size 0. The last line is now `false`, because the set is a copy of the empty list."}},
+  {"h": "An exception can get two wrappers on its way to the caller", "body": S3, "figure": FIG3,
+   "refs": [{"title": "InvocationHandler (Java SE 25 API)", "url": IH, "kind": "docs"}],
+   "try": {"title": "Remove one declaration", "minutes": 4,
+    "steps": [f"Run `{run('WrapperDemo')}`, and then `{run('WrapperDemoKt')}`.",
+              "In `WrapperDemo.kt`, remove the line `@Throws(IOException::class)`. Say what case 2 gives now.",
+              "Run the Kotlin demo again. Then put the line back."],
+    "code": demo("WrapperDemo"),
+    "expect": "Cases 1 to 3 are in the text. Cases 4 and 5 give `NullPointerException` and `ClassCastException`. With no `@Throws`, case 2 gives two lines: `UndeclaredThrowableException`, and `IOException` as its cause. A `catch (e: IOException)` at the caller no longer sees it."}},
+  {"h": "In a default method, your handler decides what `this` is", "body": S4, "figure": FIG4,
+   "refs": [{"title": "InvocationHandler.invokeDefault (Java SE 25 API)", "url": IH, "kind": "docs"}],
+   "try": {"title": "Count the calls that the handler sees", "minutes": 4,
+    "steps": [f"Run `{run('DefaultMethodsDemo')}`. Compare the two logs with your list.",
+              "In `RealScenes.minutes`, throw an `IllegalStateException` when the scene is `\"duel\"`.",
+              "Run it again. In the stack trace, find the line that calls `minutes`.",
+              "Change the method back."],
+    "code": demo("DefaultMethodsDemo"),
+    "expect": "The logs are `[total]` and `[total, minutes, minutes]`. After the change, the demo stops in its first line. In the trace, `RealScenes.minutes` comes directly from `Scenes.total`, with no `$Proxy0` between them. So this handler cannot see, time or retry the call that failed."}},
+  {"h": "Retry the calls inside a default method, and not the method", "body": S5, "figure": FIG5,
+   "try": {"title": "Let the other call fail", "minutes": 5,
+    "steps": [f"Run `{run('RetryDemo')}`. Count the seats that the desk holds in each case.",
+              "In `retrying`, remove `&& m.isDefault()` from the first `if`. Say what the handler does now with `hold`.",
+              "Run it again, and read the message of the exception.",
+              "Put the condition back."],
+    "code": demo("RetryDemo"),
+    "expect": "Two seats in the first case, and one in the second. After the change, the first case is the same. The second case stops with `IllegalArgumentException: \"public abstract java.lang.String ...hold(java.lang.String)\" is not a default method`. `invokeDefault` needs a body in the interface, so the test with `isDefault` is necessary."}},
+  {"h": "One class for each list of interfaces, and 5 nanoseconds a call", "body": S6, "figure": FIG6,
+   "refs": [{"title": "JEP 416: Reimplement Core Reflection with Method Handles", "url": JEP, "kind": "docs"}],
+   "try": {"title": "Measure it on your computer", "minutes": 4,
+    "steps": [f"Run `{run('ProxyCostDemo')}` three times.",
+              "Write the lowest and the highest time of each line.",
+              "Divide 1 millisecond by the time of one proxy call. This is the number of proxy calls in one network call."],
+    "code": demo("ProxyCostDemo"),
+    "expect": "On the test Mac, the calls took 0.4, then 4.9 to 5.1, then 5.9 to 6.9, then 12.3 to 13.2 nanoseconds. The last two also asked for 16 and 32 bytes each. The proxy of the Kotlin twin took 3.1 to 4.5. About 200,000 proxy calls fit in 1 millisecond. Your numbers will be different."}}
  ],
+ "analogy": "Picture an actor with a stand-in at the stage door. Each request for the actor goes to the stand-in first: a photo, a costume, a note from the director. The stand-in writes the request down, and then passes it on. The actor does the same work as before.\n\nThe actor is the target. The stand-in is the proxy. The rule that the stand-in follows for each request is the handler.\n\nThe picture breaks in two places. Ask a person at the door \"are you the one who took my note?\", and the person answers for himself. A careless handler passes also this question on to the actor. And a stand-in hears when the actor talks to himself. A proxy does not: calls on `this` inside the target never pass the door.",
+ "in_your_world": "You meet these classes as `$Proxy` and a number in stack traces. They come from a framework that takes an interface from you and gives you an object. Examples are an HTTP client from an annotated interface, a mapper for SQL, and a transaction around a service. When a proxy is in the trace, look at the next line. It names the handler.\n\nWhen a wrapper such as `UndeclaredThrowableException` is in your log, read its causes to the end. The last one is the failure, and the first one says that an interface does not declare it.",
+ "mistake": "The usual mistake is a handler with one line: `return method.invoke(target, args);`. It passes the first test, because the test calls a normal method that works. Then three things are wrong. `equals` asks the target, so a list cannot remove the proxy. An exception comes with two wrappers, so the `catch` of the caller does not see it. And a retry around it repeats a full default method.\n\nThe fix is to write the four cases at the start, in the order of this lesson. Then write one test for `proxy.equals(proxy)` and one for an exception.",
  "compare": {
-  "title": "A tracing proxy in Java and Kotlin",
-  "java": {"title": "Tracing.java", "src": "@SuppressWarnings(\"unchecked\")\nstatic <T> T tracing(Class<T> iface, T target, List<String> log) {\n    InvocationHandler h = (proxy, m, args) -> {\n        if (m.getDeclaringClass() == Object.class) {          // 1. identity, not the target's\n            return switch (m.getName()) {\n                case \"equals\" -> proxy == args[0];\n                case \"hashCode\" -> System.identityHashCode(proxy);\n                default -> \"Tracing[\" + target + \"]\";\n            };\n        }\n        log.add(m.getName());\n        if (m.isDefault()) return InvocationHandler.invokeDefault(proxy, m, args);  // 2. this = proxy\n        try {\n            return m.invoke(target, args);                    // 3. args is null for no-arg methods\n        } catch (InvocationTargetException e) {\n            throw e.getCause();                               // 4. the target's own exception\n        }\n    };\n    return (T) Proxy.newProxyInstance(iface.getClassLoader(), new Class<?>[]{iface}, h);\n}"},
-  "kotlin": {"title": "Tracing.kt", "src": "inline fun <reified T : Any> tracing(target: T, log: MutableList<String>): T =\n    Proxy.newProxyInstance(T::class.java.classLoader, arrayOf(T::class.java)) { proxy, m, args ->\n        val a = args ?: emptyArray()                          // 3. null for no-arg methods\n        when {\n            m.declaringClass == Any::class.java -> when (m.name) {   // 1. identity\n                \"equals\" -> proxy === a[0]\n                \"hashCode\" -> System.identityHashCode(proxy)\n                else -> \"Tracing[$target]\"\n            }\n            else -> {\n                log += m.name\n                if (m.isDefault) InvocationHandler.invokeDefault(proxy, m, *a)   // 2. this = proxy\n                else try {\n                    m.invoke(target, *a)\n                } catch (e: InvocationTargetException) {\n                    throw e.cause!!                           // 4. the target's own exception\n                }\n            }\n        }\n    } as T"},
-  "note": "Same JVM mechanism, same four cases. The Kotlin version is shorter because `reified T` reads `T::class.java` itself, so callers write `tracing(desk, log)`. Two Kotlin-specific traps sit in it. `args` is a nullable Java array, `null` for methods with no parameters, so spreading it directly (`*args`) throws `NullPointerException` on `hashCode()`. And Kotlin interfaces declare no checked exceptions unless you add `@Throws`, so an `IOException` from a Java library, which the handler rethrows correctly, still reaches Kotlin callers as `UndeclaredThrowableException`."
+  "title": "The four cases of a handler",
+  "java": {"title": "Timed.java", "src": CASES_J},
+  "kotlin": {"title": "Timed.kt", "src": CASES_K},
+  "note": "The JVM does the same work for the two, and the four cases are the same. Two lines are different on purpose.\n\n`args` is `null` for a method with no parameters. Java gives this `null` to `m.invoke` with no problem. In Kotlin, the `*` copies the array first, so `*args` needs a real array.\n\nAnd a Java interface must declare its checked exceptions. A Kotlin interface declares none until you write `@Throws`."
  },
  "worked": {
-  "title": "A test double for SeatDesk with no implementation class",
+  "title": "A fake seat desk with no class behind it",
   "steps": [
-   {"say": "A test needs a `SeatDesk` that returns canned answers and records what was called, and you don't want to write a class with every method. A test double is a stand-in built for a test. A proxy with no target can be one. Start with the cases every handler needs.", "code": "static SeatDesk fakeDesk(Map<String, Object> answers, List<String> calls) {\n    InvocationHandler h = (proxy, m, args) -> {\n        // 1. Object methods: identity, so the fake behaves in collections\n        if (m.getDeclaringClass() == Object.class) {\n            return switch (m.getName()) {\n                case \"equals\" -> proxy == args[0];\n                case \"hashCode\" -> System.identityHashCode(proxy);\n                default -> \"FakeDesk\" + answers.keySet();\n            };\n        }\n        // 2. default methods: run the real interface body, which calls back through this handler\n        if (m.isDefault()) return InvocationHandler.invokeDefault(proxy, m, args);\n        // 3. abstract methods: record the call and return the canned answer\n        calls.add(m.getName() + Arrays.toString(args));\n        if (!answers.containsKey(m.getName())) throw new UnsupportedOperationException(m.getName());\n        return answers.get(m.getName());\n    };\n    return (SeatDesk) Proxy.newProxyInstance(\n            SeatDesk.class.getClassLoader(), new Class<?>[]{SeatDesk.class}, h);\n}", "lang": "java",
-    "alt_lang": "kotlin", "alt_code": "fun fakeDesk(answers: Map<String, Any>, calls: MutableList<String>): SeatDesk =\n    Proxy.newProxyInstance(SeatDesk::class.java.classLoader, arrayOf(SeatDesk::class.java)) { proxy, m, args ->\n        val a = args ?: emptyArray()\n        when {\n            // 1. Object methods: identity, so the fake behaves in collections\n            m.declaringClass == Any::class.java -> when (m.name) {\n                \"equals\" -> proxy === a[0]\n                \"hashCode\" -> System.identityHashCode(proxy)\n                else -> \"FakeDesk${answers.keys}\"\n            }\n            // 2. default methods: run the real interface body, which calls back through this handler\n            m.isDefault -> InvocationHandler.invokeDefault(proxy, m, *a)\n            // 3. abstract methods: record the call and return the canned answer\n            else -> {\n                calls += m.name + a.contentToString()\n                answers[m.name] ?: throw UnsupportedOperationException(m.name)\n            }\n        }\n    } as SeatDesk"},
-   {"say": "Use it. The interesting call is the default method: the fake has no code for `holdAndConfirm`, yet the interface's own body runs, and its two inner calls are recorded in order. A run of this code printed `confirmed hold-hamlet [hold[Hamlet, ana], confirm[hold-hamlet]]`. That works only because of `invokeDefault`: forwarding to a target isn't possible here, since there is no target.", "code": "List<String> calls = new ArrayList<>();\nSeatDesk desk = fakeDesk(\n        Map.of(\"hold\", \"hold-hamlet\", \"confirm\", \"confirmed hold-hamlet\"), calls);\n\nString result = desk.holdAndConfirm(\"Hamlet\", \"ana\");   // 4. exercise the default\n\nassertThat(result).isEqualTo(\"confirmed hold-hamlet\");\nassertThat(calls).containsExactly(\"hold[Hamlet, ana]\", \"confirm[hold-hamlet]\");", "lang": "java",
-    "alt_lang": "kotlin", "alt_code": "val calls = mutableListOf<String>()\nval desk = fakeDesk(mapOf(\"hold\" to \"hold-hamlet\", \"confirm\" to \"confirmed hold-hamlet\"), calls)\n\nval result = desk.holdAndConfirm(\"Hamlet\", \"ana\")   // 4. exercise the default\n\nassertThat(result).isEqualTo(\"confirmed hold-hamlet\")\nassertThat(calls).containsExactly(\"hold[Hamlet, ana]\", \"confirm[hold-hamlet]\")"},
-   {"say": "Check the edges before you trust it. A canned answer of the wrong type fails at the proxy's `checkcast`, with a `ClassCastException` from the generated method rather than from your handler. A missing answer for a method returning `int` would be `null`, and the proxy's unboxing would turn that into a `NullPointerException`, so the handler throws a clear `UnsupportedOperationException` instead. And this fake works for one interface only. Mocking libraries, which build test doubles for you, grow the same idea with argument matchers and support for classes.", "code": "", "lang": ""}
+   {"say": "A test needs a `SeatDesk` that gives fixed answers and writes down the calls. A proxy with no target can do this. Before you read on, say which of the four cases it needs.",
+    "code": jv("FakeDeskDemo", "static SeatDesk fakeDesk", "return (SeatDesk)") + "\n}", "lang": "java",
+    "alt_code": kt("FakeDeskDemo", "fun fakeDesk", "} as KBookingDesk"), "alt_lang": "kotlin"},
+   {"say": "It needs the first three. With no target, no `InvocationTargetException` can come. Now call the default method. The fake has no answer for `holdAndConfirm`, and it does not need one. The body of the interface runs, and its two calls come to the handler.",
+    "code": "confirmed hold-hamlet\n[hold[Hamlet, ana], confirm[hold-hamlet]]", "lang": "text"},
+   {"say": "Give the fake a wrong answer: the number 12 for `hold`, which returns a `String`. The handler returns it with no error. Then `checkcast` in the generated method fails, so the trace starts in the proxy. Look for the mistake in the answers, and not in the JDK.",
+    "code": "ClassCastException in jdk.proxy1.$Proxy0", "lang": "text"},
+   {"say": "Ask for a method with no answer. `answers.get` gives `null`, and for a method with an `int` result this is a `NullPointerException` far from its cause. So the handler checks first, and names the method. `FakeDeskDemo` prints each output of these steps.",
+    "code": "no answer for: confirm", "lang": "text"}
   ]
  },
  "lab": {
-  "title": "A retrying, timing proxy for the seat desk",
-  "minutes": 15,
-  "files": [
-   "labs/bytecode/src/main/java/workbench/bytecode/l04/ResilientProxy.java",
-   "labs/bytecode/src/main/java/workbench/bytecode/l04/RetryPolicy.java",
-   "labs/bytecode/src/main/java/workbench/bytecode/l04/CallRecorder.java"
-  ],
+  "title": "A proxy that retries and measures the seat desk",
+  "minutes": 18,
+  "files": ["labs/bytecode/src/main/java/workbench/bytecode/l04/ResilientProxy.java",
+            "labs/bytecode/src/main/java/workbench/bytecode/l04/RetryPolicy.java",
+            "labs/bytecode/src/main/java/workbench/bytecode/l04/CallRecorder.java"],
   "run": "./gradlew :bytecode:test --tests 'workbench.bytecode.l04.*'",
   "steps": [
-   "Run the tests once. All seven fail. Read `SeatDesk` and the `FakeDesk` in the test: it fails a scripted number of calls and counts every one. `RetryPolicy` says how many attempts a call gets and which failures are worth another try, and `CallRecorder` receives one line per finished call.",
-   "In `ResilientProxy.wrap`, create the proxy with `Proxy.newProxyInstance(iface.getClassLoader(), new Class<?>[]{iface}, handler)` and return `iface.cast(...)`.",
-   "Write the handler's first two cases: `Object` methods answered by identity and `\"Resilient[\" + target + \"]\"`, then default methods through `InvocationHandler.invokeDefault`.",
-   "Write the retry loop: read the clock once, call `method.invoke(target, args)`, and on `InvocationTargetException` take `getCause()`. Try again while attempts are left and `policy.retries(cause)` is true. Record `iface.getSimpleName() + \".\" + method.getName()` with the attempt count and `end - start` once, when the call ends.",
-   "Run the tests until all seven pass. Then read `defaultMethodShellIsNotRetried` and say out loud why the desk saw one hold."
+   "Run the tests from the `labs` folder. All 7 fail, and only `ResilientProxy` needs your code. Read `SeatDesk`, and `FakeDesk` in the test.",
+   "In `wrap`, make the proxy with `Proxy.newProxyInstance` and the class loader of `iface`. Return `iface.cast(proxy)`.",
+   "Write the first two cases: the methods of `Object`, and then the default methods. `toString` gives `\"Resilient[\" + target + \"]\"`.",
+   "Write the retry loop. Read the clock one time before it, and one time when the call ends. Then call `recorder.record` one time.",
+   "Run the tests until all 7 pass. Then read `defaultMethodShellIsNotRetried`, and say why the desk saw one `hold`."
   ],
   "hints": [
-   "The order of the cases matters. `equals` is not a default method, but check `Object` methods first anyway, so nothing else ever sees them.",
-   "The fake clock moves 5 ms per read. If the recorded time isn't `5ms`, you're reading the clock more than twice per call.",
-   "`throw cause;` compiles because `InvocationHandler.invoke` is declared `throws Throwable`. Because the cause is the target's own exception, the generated method lets `DeskUnavailableException` through: `hold` declares it."
+   "The clock of the test moves 5 ms at each read. When the recorded time is not `5ms`, you read the clock more than two times.",
+   "A new attempt needs two things: attempts are left, and `policy.retries(cause)` is true. The cause is `e.getCause()` of the `InvocationTargetException`.",
+   "`throw cause;` compiles, because `InvocationHandler.invoke` has `throws Throwable`. The proxy lets `DeskUnavailableException` pass, because `hold` declares it."
   ],
-  "done_when": "All seven tests in `ResilientProxyTest` pass."
+  "done_when": "All 7 tests in `ResilientProxyTest` pass."
  },
  "drill": {
   "title": "The four cases from memory",
   "minutes": 5,
-  "prompt": "Close the page. Write an `InvocationHandler` that times each call of an interface and reports the method name, handling the four cases in the right order: `Object` methods, default methods, the timed call, and exceptions. Then check your version against the answer. Which case did you forget?",
-  "answer": {
-   "lang": "java",
-   "src": "InvocationHandler h = (proxy, m, args) -> {\n    if (m.getDeclaringClass() == Object.class) {                        // 1. Object methods\n        return switch (m.getName()) {\n            case \"equals\" -> proxy == args[0];\n            case \"hashCode\" -> System.identityHashCode(proxy);\n            default -> \"Timed[\" + target + \"]\";\n        };\n    }\n    if (m.isDefault()) return InvocationHandler.invokeDefault(proxy, m, args);  // 2. defaults: this = proxy\n    long t0 = System.nanoTime();\n    try {\n        return m.invoke(target, args);                                  // 3. the timed call\n    } catch (InvocationTargetException e) {\n        throw e.getCause();                                             // 4. unwrap\n    } finally {\n        timings.record(m.getName(), System.nanoTime() - t0);\n    }\n};",
-   "alt": {"lang": "kotlin", "src": "val h = InvocationHandler { proxy, m, args ->\n    val a = args ?: emptyArray()\n    if (m.declaringClass == Any::class.java) {                          // 1. Object methods\n        return@InvocationHandler when (m.name) {\n            \"equals\" -> proxy === a[0]\n            \"hashCode\" -> System.identityHashCode(proxy)\n            else -> \"Timed[$target]\"\n        }\n    }\n    if (m.isDefault) return@InvocationHandler InvocationHandler.invokeDefault(proxy, m, *a)  // 2. defaults\n    val t0 = System.nanoTime()\n    try {\n        m.invoke(target, *a)                                            // 3. the timed call\n    } catch (e: InvocationTargetException) {\n        throw e.cause!!                                                 // 4. unwrap\n    } finally {\n        timings.record(m.name, System.nanoTime() - t0)\n    }\n}"}
-  }
+  "prompt": "Close this page. Write an `InvocationHandler` that measures the time of each call and records it with the name of the method. Put the four cases in the correct order. Then compare it with the answer, and say which case you forgot.",
+  "answer": {"lang": "java", "src": CASES_J, "alt": {"lang": "kotlin", "src": CASES_K}}
  },
  "recap": [
-  "`Proxy.newProxyInstance` generates a `public final $ProxyN extends Proxy` that implements exactly your interfaces, in order. Each method boxes its arguments into an `Object[]` and calls `h.invoke(proxy, Method, args)`.",
-  "`hashCode`, `equals` and `toString` reach the handler; `getClass` doesn't. Answer `equals` and `hashCode` by the proxy's identity, or collections can't find the proxy.",
-  "Unchecked exceptions and declared checked exceptions pass through; any other checked exception becomes `UndeclaredThrowableException`. Unwrap `InvocationTargetException`, and use `@Throws` on Kotlin interfaces.",
-  "`InvocationHandler.invokeDefault` (JDK 16) runs a default body with `this` = proxy, so its inner calls come back through the handler. Never retry a default method as a whole: retry the abstract calls inside it.",
-  "Proxy classes are cached per loader and ordered interface list, in one `jdk.proxyN` module per loader. A call costs a few nanoseconds: nothing next to a network call, visible in tight loops.",
-  "The limit: a JDK proxy can only implement interfaces. A class with no interface, or a `final` Kotlin class, can't be wrapped this way."
+  "`Proxy.newProxyInstance` makes a normal final class for your interfaces. Each of its methods packs the arguments and calls `invoke` on your handler.",
+  "`equals`, `hashCode` and `toString` reach the handler. Answer them for the proxy itself, or a list cannot find the proxy.",
+  "`Method.invoke` puts an exception in a wrapper, so throw its cause. A checked exception passes only when the interface declares it, so Kotlin needs `@Throws`.",
+  "`invokeDefault` runs a default method with `this` as the proxy. Then the handler sees each call inside it.",
+  "Retry the calls inside a default method, and never the method. A retry of the full method repeats work that succeeded.",
+  "The JDK makes one class for each loader and list of interfaces. On the test Mac, a class cost about 1 millisecond, and a call about 5 nanoseconds."
  ],
- "closing": "We started with a stand-in at the stage door who takes every request for an actor, does a little extra, and passes it on. The JDK builds that stand-in as a real class, and every call becomes one `invoke`. The handler must answer `equals` for itself and unwrap exceptions, and `invokeDefault` makes `this` the proxy.\n\nNow search your code for `InvocationHandler` or `newProxyInstance`, and check each handler for the four cases: `Object` methods, default methods, the real work, and an unwrapping `catch`.\n\nNext, we'll stand in front of classes that have no interface at all. How do tools such as Byte Buddy, and frameworks such as Spring and Quarkus, build a stand-in by writing a subclass?",
  "quiz": [
-  {
-   "q": "A handler does `return method.invoke(target, args)` for every method, unwrapping exceptions. A listener proxy is added to an `ArrayList` and later removed with `listeners.remove(proxy)`. What happens?",
-   "options": [
-    "It's removed: `remove` compares references",
-    "`remove` returns `false` and the proxy stays, because `proxy.equals(proxy)` asked `target.equals(proxy)`, which is false",
-    "It throws `UndeclaredThrowableException`",
-    "It's removed, but only after the JIT compiles `equals`"
-   ],
-   "answer": 1,
-   "why": "`ArrayList.remove(Object)` calls `equals` on each element, and the proxy forwards `equals` to the target, which knows nothing about the proxy. A `HashSet` would happen to work, because `HashMap` checks `==` first. The fix is identity in the handler: `proxy == args[0]`."
-  },
-  {
-   "q": "Kotlin: `interface PropClient { fun fetch(): Prop }`, implemented by a Kotlin class whose `fetch()` calls a Java library that throws `IOException`. A JDK proxy around it unwraps `InvocationTargetException` correctly. A Kotlin caller wraps the call in `catch (e: IOException)`. What happens when the prop store is down?",
-   "options": [
-    "The `catch` runs: Kotlin has no checked exceptions, so anything goes",
-    "The caller gets `UndeclaredThrowableException`: the interface method declares no `IOException`, so the generated proxy method wraps it",
-    "The caller gets `InvocationTargetException`",
-    "It doesn't compile"
-   ],
-   "answer": 1,
-   "why": "The generated method only lets through unchecked exceptions and the checked exceptions its interface method declares. A Kotlin interface declares none unless you write `@Throws(IOException::class)`. With that annotation, the `IOException` reaches the caller unchanged and the `catch` matches."
-  },
-  {
-   "q": "A program creates a new JDK proxy around a `SeatDesk` for every booking: 50,000 bookings an hour, the same class loader, the same single interface. How many proxy classes does the JVM generate?",
-   "options": ["50,000, one per proxy", "One, then each booking only constructs a small proxy object", "One per thread", "None: proxies are hidden classes that aren't counted"],
-   "answer": 1,
-   "why": "`Proxy` caches the generated class per class loader, keyed by the ordered interface list. Later calls only construct an instance. Listing the interfaces in a different order would generate a second class. Proxy classes are not hidden: `isHidden()` is false."
-  },
-  {
-   "q": "Your retry proxy retries any method that throws `DeskUnavailableException`, including the default method `holdAndConfirm()`, which calls `hold` then `confirm`, and it forwards default methods with `method.invoke(target, args)`. `confirm` fails once. What does the seat desk see?",
-   "options": [
-    "One hold and two confirms",
-    "Two holds and two confirms: the whole default method ran again",
-    "One hold and one confirm",
-    "Nothing: default methods can't be proxied"
-   ],
-   "answer": 1,
-   "why": "The default body runs on the target, so neither inner call is retried on its own. When `confirm` fails, the exception escapes the whole `holdAndConfirm`, and the handler retries all of it, the hold included. With `invokeDefault` and retries only on abstract methods, the desk sees one hold and two confirm attempts."
-  },
-  {
-   "q": "From *Decorator and Proxy*: `RealStockroom.pickBoth` calls `pick` twice through `this`. A tracing JDK proxy stands in front of it and forwards every call to the target. A caller runs `proxy.pickBoth(\"tea\", \"jam\")`. How many `pick` calls does the proxy record?",
-   "options": ["0: the proxy sees only `pickBoth`", "2", "1", "It depends on whether the JIT has compiled `pick`"],
-   "answer": 0,
-   "why": "`pickBoth` is a method of the target class, so its body runs on the target, and `this.pick` is a plain call on the target that never touches the proxy. That's the self-invocation trap. Only when `pickBoth` is an interface default method run with `invokeDefault` does `this` become the proxy.",
-   "from": "pat-05"
-  }
+  {"q": "A handler runs `method.invoke(target, args)` for each method, and unwraps exceptions. A program adds the proxy to an `ArrayList`, and later calls `listeners.remove(proxy)`. What occurs?",
+   "options": ["The list removes it, because it compares references", "`remove` gives `false`, and the proxy stays in the list", "`remove` throws an `UndeclaredThrowableException`", "The list removes the target, and the proxy stays"], "answer": 1,
+   "why": "`ArrayList.remove` uses `equals`. The handler sends `equals` to the target, and the target is not equal to the proxy. `ObjectMethodsDemo` shows it. A `HashSet` works, but only because `HashMap` compares the references first."},
+  {"q": "A Kotlin interface has `fun fetch(): Prop`, and the class behind it calls a Java library that throws an `IOException`. The handler of the proxy unwraps exceptions correctly. What does the Kotlin caller get?",
+   "options": ["An `IOException`, as in a direct call", "An `InvocationTargetException` with the cause", "A compiler error, because `fetch` declares nothing", "An `UndeclaredThrowableException` with the cause"], "answer": 3,
+   "why": "The generated method lets a checked exception pass only when the interface method declares it. A Kotlin function declares none until you write `@Throws(IOException::class)`. Case 3 of `WrapperDemoKt` shows it."},
+  {"q": "A service makes a new proxy of `SeatDesk` for each booking: 50,000 in one hour, with one class loader and one interface. How many proxy classes does the JDK make?",
+   "options": ["One, and 50,000 small objects of it", "50,000, and the collector removes them", "One for each thread that makes a proxy", "None, because the proxy is a lambda"], "answer": 0,
+   "why": "The JDK keeps the class under its loader and its ordered list of interfaces. Each later call makes only an object, in 6 to 27 microseconds on the test Mac. A list in a different order gives a second class."},
+  {"q": "Your proxy retries each method that fails, and it forwards default methods with `method.invoke(target, args)`. The default method `holdAndConfirm` calls `hold` and then `confirm`. The first `confirm` fails. What does the seat desk get?",
+   "options": ["One `hold` and one `confirm`", "One `hold` and two times `confirm`", "Two times `hold` and two times `confirm`", "Two times `hold` and one `confirm`"], "answer": 2,
+   "why": "The body runs on the target, so the proxy sees only `holdAndConfirm`. When it fails, the handler repeats all of it. `RetryDemo` printed `[hold, confirm H1, hold, confirm H3]`. With `invokeDefault`, the desk gets one `hold`."},
+  {"q": "`RealStockroom.pickBoth` is a normal method that calls `pick` two times on `this`. A proxy in front of it logs each call and forwards it. A caller runs `proxy.pickBoth(\"tea\", \"jam\")`. How many calls of `pick` are in the log?",
+   "options": ["None", "One", "Two", "Two, but only after the JIT compiler ran"], "answer": 0,
+   "why": "The body of `pickBoth` is in the class of the target, so `this` is the target, and its calls do not pass the proxy. `invokeDefault` cannot help here. It runs only bodies that are in an interface.",
+   "from": "pat-05"}
  ],
  "flashcards": [
-  {"front": "What class does `Proxy.newProxyInstance` generate for one interface?", "back": "A `public final` class such as `jdk.proxy1.$Proxy0` that extends `java.lang.reflect.Proxy` and implements exactly the given interfaces, in order."},
-  {"front": "Which `Object` methods reach an InvocationHandler?", "back": "`hashCode`, `equals` and `toString`, with `getDeclaringClass() == Object.class`. Not `getClass`, `wait` or `notify`."},
-  {"front": "What is `args` in `invoke(proxy, method, args)` for a method with no parameters?", "back": "`null`, not an empty array. In Kotlin, use `args ?: emptyArray()` before spreading it."},
-  {"front": "A handler throws a checked exception that the interface method doesn't declare. What does the caller get?", "back": "`UndeclaredThrowableException`, with the checked exception as its cause."},
-  {"front": "What does `InvocationHandler.invokeDefault(proxy, m, args)` do differently from `m.invoke(target, args)`?", "back": "It runs the interface's default body with `this` = the proxy, so the body's inner calls come back through the handler. (JDK 16.)"},
-  {"front": "When does `Proxy` generate a new class?", "back": "Once per class loader and ordered interface list. `{A, B}` and `{B, A}` are two classes."},
-  {"front": "Why must a proxy answer `equals` itself?", "back": "Forwarding it makes `proxy.equals(proxy)` ask `target.equals(proxy)`, which is false, so lists can't find or remove the proxy."}
+  {"front": "What does `Proxy.newProxyInstance` make for one interface?", "back": "A final class such as `jdk.proxy1.$Proxy0`. It extends `Proxy` and implements your interface."},
+  {"front": "Which methods of `Object` reach an `InvocationHandler`?", "back": "`equals`, `hashCode` and `toString`. `getClass` is final, so it does not."},
+  {"front": "What is `args` for a method with no parameters?", "back": "`null`. In Kotlin, use `args ?: emptyArray()` before the `*`."},
+  {"front": "When does a caller get an `UndeclaredThrowableException`?", "back": "When the handler throws a checked exception that the interface method does not declare."},
+  {"front": "What does `InvocationHandler.invokeDefault` do?", "back": "It runs the body of a default method with `this` as the proxy. So the calls inside it come to the handler."},
+  {"front": "When does `Proxy` make a new class?", "back": "One time for each class loader with an ordered list of interfaces."},
+  {"front": "Why must a proxy not retry a default method?", "back": "The calls inside it that succeeded occur again. Retry each inner call."}
  ],
  "terms": [
-  {"term": "Dynamic proxy", "plain": "An object of a class generated at run time that implements given interfaces and sends every call to one handler."},
-  {"term": "InvocationHandler", "plain": "The single `invoke(proxy, method, args)` method that receives every call made on a JDK proxy."},
-  {"term": "UndeclaredThrowableException", "plain": "The unchecked wrapper a proxy throws when its handler throws a checked exception that the method doesn't declare."},
-  {"term": "InvocationTargetException", "plain": "The wrapper `Method.invoke` puts around whatever the called method threw. Unwrap it with `getCause()`."},
-  {"term": "invokeDefault", "plain": "`InvocationHandler.invokeDefault`: runs an interface's default method body on the proxy itself (JDK 16)."},
-  {"term": "Self-invocation", "plain": "A method calling another method of the same object through `this`, which goes straight past any proxy in front of it."},
-  {"term": "Dynamic module", "plain": "A module such as `jdk.proxy1` that the JDK creates per class loader, while the program runs, to hold proxy classes."}
+  {"term": "Dynamic proxy", "plain": "An object of a class that the JDK makes as the program runs. It implements interfaces, and sends each call to one handler."},
+  {"term": "InvocationHandler", "plain": "The object with the method `invoke(proxy, method, args)`, which gets each call of a proxy."},
+  {"term": "Target", "plain": "The real object behind a proxy."},
+  {"term": "Boxing", "plain": "To put a value such as an `int` into an object such as an `Integer`."},
+  {"term": "InvocationTargetException", "plain": "The wrapper that `Method.invoke` puts around an exception of the method."},
+  {"term": "UndeclaredThrowableException", "plain": "The wrapper that a proxy puts around a checked exception that the method does not declare."},
+  {"term": "invokeDefault", "plain": "A method of the JDK that runs a default method with `this` as the proxy."},
+  {"term": "Self-invocation", "plain": "A call from an object to its own method through `this`. It does not go through a proxy."}
  ],
  "explain_back": {
-  "prompt": "A teammate wants to wrap every client of a remote service in a JDK proxy that retries on timeouts. Explain what the JDK generates, the four cases their handler must handle, and the one retry rule that keeps a default method like `holdAndConfirm` from holding two seats.",
-  "answer": "`Proxy.newProxyInstance` generates one `final` class per class loader and interface list. Each of its methods boxes the arguments into an `Object[]` and calls the handler with the proxy and a cached `Method`. The handler must first answer `equals`, `hashCode` and `toString` itself, by the proxy's identity, or collections stop finding the proxy. Second, it must run default methods with `InvocationHandler.invokeDefault`, so the body runs with `this` as the proxy and each inner call comes back through the handler. Third, it calls the target with `method.invoke` and retries only the failures the policy names, such as a timeout. Fourth, it rethrows `InvocationTargetException.getCause()`, so callers get the service's own exception and not an `UndeclaredThrowableException`. The retry rule: never retry a default method as one unit. Retry the abstract calls inside it, so a failed confirm is retried as a confirm, and the hold that already worked isn't sent again."
+  "prompt": "A person on your team wants one proxy that retries each call to a remote service. Explain the four cases of its handler, and the rule that keeps `holdAndConfirm` from a hold of two seats.",
+  "answer": "The JDK makes one class for the interface, and each method of it calls our handler. First, the handler answers `equals`, `hashCode` and `toString` for the proxy, or a list cannot find the proxy. Second, it gives a default method to `invokeDefault`, so `this` is the proxy, and the calls inside come back to the handler. Third, it calls the target, and tries again only for the failures that we name, such as a timeout. Fourth, it throws the cause of an `InvocationTargetException`, so the caller gets the real exception. The retry is only in the third case. If `confirm` fails, we send `confirm` again, and the `hold` that succeeded stays one hold."
  },
  "deeper": {
-  "minutes": 10,
-  "body": "Three corners of `Proxy` that the lesson skipped.\n\nModules and visibility. If every interface is public and in an exported package, the proxy class is public, in an unconditionally exported but non-open package of a dynamic module. If any interface isn't public, the proxy class isn't public either, and goes into that interface's package and module, so all non-public interfaces must share one package. If an interface is in a package its module doesn't export, the proxy goes into a non-exported package of a dynamic module. In every dynamic-module case, `Constructor.newInstance` on the proxy class throws `IllegalAccessException`, which is why `Proxy.getProxyClass` is deprecated.\n\nWhat can fail at creation. `newProxyInstance` throws `IllegalArgumentException` when an element isn't a non-hidden, non-sealed interface, when an interface appears twice, when an interface isn't visible by name through the loader you pass (`Class.forName(i.getName(), false, loader) != i`), when two interfaces have a method with the same signature and incompatible return types, or when you pass more than 65,535 interfaces. The loader rule is the one you'll meet: in a plugin system or a test runner, pass the loader that defined the interface (`iface.getClassLoader()`), not some other loader that holds a second copy of it (lesson 1).\n\nThe caches. `Proxy` keeps the constructors in a `ClassLoaderValue`, so the cache entry goes away with the loader. A second cache backs `isProxyClass`. And a `ClassValue` of `ConcurrentHashMap<Method, MethodHandle>` holds the method handles behind `invokeDefault`, so only the first call of each default method pays for the lookup.\n\nThe `saveGeneratedFiles` crash from the last section is easy to see in the source. At jdk-21-ga, `generateProxyClass` wrote the file inside `AccessController.doPrivileged(new PrivilegedAction<>() { ... return null; })`, and that `return null` belonged to the inner block. At jdk-24-ga, the release that permanently disabled the Security Manager, the `doPrivileged` wrapper is gone, and the same `return null;` now returns from `generateProxyClass` itself, so `defineClass` receives `null` bytes. That matches the message JDK 25 printed: `Cannot read the array length because \"b\" is null`."
+  "minutes": 8,
+  "body": "Where does the class go, and what does `Proxy` refuse? Run `ProxyRulesDemo` (or `ProxyRulesDemoKt`) from the `labs` folder:\n\n```bash\n" + run("ProxyRulesDemo") + "\n```\n\nOn the test Mac, with short names:\n\n```text\npublic interface: public final jdk.proxy1.$Proxy0, module jdk.proxy1\nnot public: final workbench.bytecode.l04.$Proxy1, module null\nRunnable, bootstrap loader: public final jdk.proxy2.$Proxy2, module jdk.proxy2\none method in two interfaces: ((Stand) both).name() gives the Method of Desk\na class: IllegalArgumentException: ...$Actor is not an interface\nthe wrong loader: IllegalArgumentException: ...$Desk referenced from a method is not visible from class loader: null\nthe constructor: jdk.proxy1.$Proxy3\n```\n\nAn interface that is not public pulls the class into its own package. Each class loader gets its own module for proxies. When two interfaces have the same method, the handler gets the `Method` of the first one in your list. The rule about the loader is the one that you meet with plugins: give the loader of the interface, `iface.getClassLoader()`.\n\nThe last line does not agree with the documentation. It says that `Constructor.newInstance` on such a class throws an `IllegalAccessException`. JDK 25.0.5 made the object. Follow the documentation, and use `newProxyInstance`.\n\nThe `NullPointerException` of the flag `saveGeneratedFiles` has its cause in `ProxyGenerator.java`. After the file is written, the method runs `return null;`, and the caller needs the bytes. In the source of JDK 21, this line was in a small inner class, so it did no harm. The source of JDK 24 and JDK 25 has the mistake."
  },
  "sources": [
-  {"title": "Proxy (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/reflect/Proxy.html"},
-  {"title": "InvocationHandler (Java SE 25 API), including invokeDefault", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/reflect/InvocationHandler.html"},
-  {"title": "Proxy.java at jdk-25-ga (OpenJDK source)", "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/java.base/share/classes/java/lang/reflect/Proxy.java"},
-  {"title": "ProxyGenerator.java at jdk-25-ga (OpenJDK source)", "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/java.base/share/classes/java/lang/reflect/ProxyGenerator.java"}
+  {"title": "Proxy (Java SE 25 API)", "url": PRX},
+  {"title": "InvocationHandler (Java SE 25 API)", "url": IH},
+  {"title": "JEP 416: Reimplement Core Reflection with Method Handles", "url": JEP},
+  {"title": "ProxyGenerator.java of JDK 25 (OpenJDK source)", "url": GEN}
  ]
 }
-# the generated-method listing goes into the first section
-L["sections"][0]["body"] = L["sections"][0]["body"].replace("{GEN}", GEN)
-# spread the correct answers over the option positions
-for q, idx in zip(L["quiz"], [1, 3, 0, 2, 0]):
-    right = q["options"].pop(q["answer"])
-    q["options"].insert(idx, right)
-    q["answer"] = idx
-out = ROOT / "content/lessons/cls-04.json"
-out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
-print(out)
+save(L, 5.8)

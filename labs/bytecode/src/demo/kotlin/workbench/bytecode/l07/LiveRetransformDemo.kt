@@ -6,7 +6,7 @@ import net.bytebuddy.asm.Advice
 import net.bytebuddy.matcher.ElementMatchers.`is`
 import net.bytebuddy.matcher.ElementMatchers.named
 
-/** Final, like every Kotlin class without `open`: lesson 5's subclass proxies couldn't touch it. */
+/** Final, like every Kotlin class without `open`: no tool can make a subclass of it. */
 class KStageClock {
     fun now() = "tick"
 }

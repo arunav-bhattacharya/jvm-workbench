@@ -1,99 +1,70 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
-lab = "labs/bytecode/src"
-P = "java/workbench/bytecode/l07"
-K = "kotlin/workbench/bytecode/l07"
+"""Lesson cls-07, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/cls-07.py
+
+Each output in this lesson comes from a run of a lab demo, or of javap on its class file, on the test Mac
+(Apple M2 Max, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21). The runs, the sources and the choice of each figure are in
+brief/retrofit/cls-07.md.
+"""
+import json, pathlib, re, sys, textwrap
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, compare, figure, flow, sequence, tw
+
+UNIT = "l07"
+SRC = "labs/bytecode/src"
+P = f"java/workbench/bytecode/{UNIT}"
+K = f"kotlin/workbench/bytecode/{UNIT}"
 read = lambda p: (ROOT / p).read_text()
-RUN = "./gradlew :bytecode:demo -Pmain=workbench.bytecode.l07."
-
-
-def demo(java, kt):
-    return {"lang": "java", "title": f"{java}.java", "src": read(f"{lab}/demo/{P}/{java}.java"),
-            "run": RUN + java, "file": f"{lab}/demo/{P}/{java}.java",
-            "alt": {"lang": "kotlin", "title": f"{kt}.kt", "src": read(f"{lab}/demo/{K}/{kt}.kt"),
-                    "run": RUN + kt + "Kt", "file": f"{lab}/demo/{K}/{kt}.kt"}}
-
-
+run = lambda cls, args="": f"./gradlew -q :bytecode:demo -Pmain=workbench.bytecode.{UNIT}.{cls}{' -Pargs=' + args if args else ''} --offline"
+def demo(name):
+    """A Java demo Foo.java and its Kotlin twin Foo.kt (class FooKt), read from the lab files."""
+    d = {"lang": "java", "title": f"{name}.java", "src": read(f"{SRC}/demo/{P}/{name}.java"), "run": run(name), "file": f"{SRC}/demo/{P}/{name}.java"}
+    d["alt"] = {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{SRC}/demo/{K}/{name}.kt"), "run": run(name + "Kt"), "file": f"{SRC}/demo/{K}/{name}.kt"}
+    return d
+def cut(path, first, last):
+    """The lines of a lab file from the line that contains `first` to the next line that contains `last`, with no indent."""
+    rows = read(f"{SRC}/{path}").splitlines()
+    a = next(i for i, r in enumerate(rows) if first in r)
+    b = next(i for i, r in enumerate(rows) if i >= a and last in r)
+    return textwrap.dedent("\n".join(rows[a:b + 1]))
+def jv(name, first, last): return cut(f"demo/{P}/{name}.java", first, last)
+def kt(name, first, last): return cut(f"demo/{K}/{name}.kt", first, last)
 def pair(java, kotlin):
     """A Java fence and its Kotlin twin, side by side, as the validator expects."""
     return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+def save(L, video_min=0.0):
+    """Write the record, and print the time estimate: read time, boxes, task, questions, drill, video."""
+    words = sum(len(re.sub(r"```.*?```", " ", s["body"], flags=re.S).split()) for s in L["sections"])
+    m = words / 130 + sum(s["try"]["minutes"] for s in L["sections"] if "try" in s) + 3 * len(L["lab"]["steps"]) + 6 + L["drill"]["minutes"] + video_min
+    out = ROOT / f"content/lessons/{L['id']}.json"
+    out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
+    print(out, f"{words} words, estimate {m:.0f} min, record says {L['minutes']}")
+def bash(*lines): return {"lang": "bash", "title": "terminal", "src": "\n".join(lines), "run": ""}
 
+DIR = "https://docs.oracle.com/en/java/javase/25/docs/api/java.instrument/java/lang/instrument/"
+PKG, INS = DIR + "package-summary.html", DIR + "Instrumentation.html"
+JEP451, JEP498 = "https://openjdk.org/jeps/451", "https://openjdk.org/jeps/498"
+BB = "https://bytebuddy.net"
 
-FIG = """<svg viewBox="0 0 680 290" role="img" aria-label="Retransformation keeps the same Class object and its static fields, and swaps the body of now(). An object created before still uses the class, so its next call runs the new body. A call already running finishes on the old body. Adding or removing fields or methods, or changing signatures, modifiers or the superclass, is not allowed.">
-<rect class="box" x="20" y="30" width="640" height="110" rx="8"/>
-<text class="t-s t-m" x="340" y="50" text-anchor="middle">class StageClock: the same Class object, same static fields, before and after</text>
-<rect class="box-dim" x="40" y="62" width="250" height="60" rx="8"/>
-<text class="t-s t-code" x="165" y="88" text-anchor="middle">now() body v1</text>
-<text class="t-s t-m" x="165" y="108" text-anchor="middle">return "tick"</text>
-<line class="ln-a" x1="290" y1="92" x2="386" y2="92" marker-end="url(#arr)"/>
-<text class="t-s t-a" x="338" y="82" text-anchor="middle">retransform</text>
-<rect class="box-ok" x="390" y="62" width="250" height="60" rx="8"/>
-<text class="t-s t-code" x="515" y="88" text-anchor="middle">now() body v2</text>
-<text class="t-s t-m" x="515" y="108" text-anchor="middle">advice + return "tick"</text>
-<rect class="box-a" x="40" y="166" width="250" height="40" rx="8"/>
-<text class="t-s" x="165" y="191" text-anchor="middle">clock, created before</text>
-<line class="ln" x1="290" y1="186" x2="515" y2="186"/>
-<line class="ln" x1="515" y1="186" x2="515" y2="126" marker-end="url(#arr)"/>
-<text class="t-s t-ok" x="580" y="160" text-anchor="middle">its next call</text>
-<rect class="box" x="40" y="218" width="250" height="34" rx="8"/>
-<text class="t-s" x="165" y="240" text-anchor="middle">a call already inside now()</text>
-<line class="ln-d" x1="165" y1="218" x2="165" y2="126" marker-end="url(#arr)"/>
-<text class="t-s t-m" x="232" y="160" text-anchor="middle">finishes on v1</text>
-<rect class="box-bad" x="320" y="218" width="340" height="34" rx="8"/>
-<text class="t-s" x="490" y="240" text-anchor="middle">not allowed: new fields or methods, new signatures</text>
-<text class="t-s t-m" x="340" y="278" text-anchor="middle">statics keep their values and no static initializer runs again</text>
-</svg>"""
+# ------------------------------------------------------------------ part 1 (the video is at this index)
+S0 = """To see each class of a program as it loads, start the JVM with an agent. An agent works on the class, and not on an object.
 
-OPENING = """A touring show uses the same prompt book every night. Say the stage manager wants each lighting cue timed. Nobody rewrites the script or hires a stand-in for each actor. The stage manager can slip a note into the prompt book before rehearsal starts: "start a stopwatch here". In an emergency, they can walk in mid-performance and paste a correction over one page.
+A proxy stands in front of one object. A Java **agent** is a class that the JVM calls before your `main`. You give it with a flag:
 
-The JVM lets a Java agent do both. An agent is a small program that holds a key to every class the JVM loads. It sees each class's bytes as they load, and it can rewrite a class that's already running. The last lesson's ClassFile API only made new classes. Monitoring tools, which record how long each part of a program takes, use agents to change classes you never wrote.
+```bash
+java -javaagent:agent.jar=opening-night -cp app.jar Main
+```
 
-Agents are easy to misjudge both ways. People expect them to need a restart, and they don't. People expect them to change anything, and they can't. In this lesson, we'll write a startup agent, change a class under a live object, read the warning JDK 21 added, and let Byte Buddy write the change. Before we start, make a guess, and keep it in mind."""
+The jar has a small text file, the manifest. Its line `Premain-Class` names the agent class. The JVM calls the method `premain` of this class. It passes the text after `=`, and an `Instrumentation`. This object can list the classes, watch them and change them.
 
-# ---------------------------------------------------------------- section 0
-J_WATCH = """public static void premain(String args, Instrumentation inst) {
-    inst.addTransformer(new ClassFileTransformer() {
-        @Override
-        public byte[] transform(ClassLoader loader, String className, Class<?> redefined,
-                                ProtectionDomain domain, byte[] bytes) {
-            System.out.println("[agent] loading " + className + " (" + bytes.length + " bytes)");
-            return null;                                   // null: leave the class as it is
-        }
-    });
-}"""
-K_WATCH = """@JvmStatic
-fun premain(args: String?, inst: Instrumentation) {
-    inst.addTransformer(object : ClassFileTransformer {
-        override fun transform(
-            loader: ClassLoader?, className: String?, redefined: Class<*>?,
-            domain: ProtectionDomain?, bytes: ByteArray,
-        ): ByteArray? {
-            println("[agent] loading $className (${bytes.size} bytes)")
-            return null                                    // null: leave the class as it is
-        }
-    })
-}"""
+Most agents add a `ClassFileTransformer`. From then on, the JVM gives it the bytes of each class, just before it makes the class:
 
-S0 = """Lessons 4 and 5 added work by wrapping objects. That needs an interface or a class that isn't final, and it misses self-calls whenever the proxy forwards. It also only works on objects that were created through the proxy. Sometimes you need more: timing a method inside a library jar, or tracing a class that a framework creates for you. A Java **agent** works on the class instead of the object.
+""" + pair(jv("CountingAgent", "public static void premain", "AtomicInteger seen") + "\n" + jv("CountingAgent", "inst.addTransformer", "});").replace("\n", "\n    ").replace("inst.add", "    inst.add", 1) + "\n    // ...\n}",
+           kt("StartupAgentDemo", "@JvmStatic", "val seen") + "\n" + textwrap.indent(kt("StartupAgentDemo", "inst.addTransformer", "})"), "    ") + "\n    // ...\n}") + """
 
-An agent is an ordinary class with a special entry point. The JVM calls it with a `java.lang.instrument.Instrumentation`, the JDK's handle for watching and changing classes: the stage manager's key. There are three ways to start one:
-
-- `java -javaagent:agent.jar[=args]` calls the agent's `premain(String args, Instrumentation inst)` before your `main`. You can repeat the option, and the agents start in the order you list them.
-- An executable jar can name an agent in its manifest with `Launcher-Agent-Class`. The JVM calls that agent's `agentmain` before the application's `main`.
-- A tool can attach to a JVM that is already running and load an agent jar into it. The JVM then calls `agentmain(String, Instrumentation)`. The third section is about this case.
-
-The manifest is a small text file inside a jar, `META-INF/MANIFEST.MF`, that describes the jar. An agent jar's manifest names the agent class with `Premain-Class` or `Agent-Class`, and `Can-Retransform-Classes: true` asks for the right to change classes that are already loaded.
-
-The first thing most agents do is register a `ClassFileTransformer`. From then on, the JVM calls its `transform` method with the bytes of every class it is about to define. The method returns new bytes, or `null`, which means "no change". The smallest useful agent changes nothing and only watches:
-
-""" + pair(J_WATCH, K_WATCH) + """
-
-The bytes that `transform` receives are the class files of lesson 6. An agent that wants to change a class rewrites them, with the ClassFile API on JDK 24 and later, or with a library such as Byte Buddy. Notice that the transformer above is an anonymous class, not a lambda. Both of `ClassFileTransformer`'s `transform` methods are default methods, so it isn't a functional interface.
-
-This section's demo builds an agent jar that holds only a manifest, then starts a second JVM with `-javaagent:<jar>=opening-night`. On JDK 25 it printed:
+`transform` gives back new bytes, or `null` for no change. This agent only watches. `StartupAgentDemo` starts a second JVM with it. On the test Mac:
 
 ```text
-[agent] premain args=opening-night, classes already loaded: 890
+[agent] premain args=opening-night, classes already loaded: 875
 [agent] loading workbench/bytecode/l07/AgentTarget (1376 bytes)
 main: started
 [agent] loading workbench/bytecode/l07/AgentTarget$Ticket (1667 bytes)
@@ -101,48 +72,127 @@ main: Ticket[show=Hamlet, seat=B12]
 [agent] transformer saw 30 class definitions
 ```
 
-`premain` ran first, when 890 JDK classes had already loaded. The agent saw `AgentTarget` before `main` started, and its `Ticket` record just before its first use: the lazy loading of lesson 1. That's the note slipped in before rehearsal. Nearly every class of your application loads after `premain` returns, so a startup agent sees almost all of them. And no warning appeared, because an agent named on the command line is on the guest list.
+`premain` runs first. At this time, the JDK had 875 classes in memory, and the agent did not see them load. Then it sees `AgentTarget`, before `main` starts. It sees the record `Ticket` just before the first use, because the JVM loads a class late.
 
-**A transformer sees each class once, as the JVM defines it. Register it before the classes you care about load.**
+Next action: run the box below, and compare the order of the lines with the figure."""
+L0 = ("The start of a program with an agent. The JVM calls premain on the agent, and the agent adds a transformer. The JVM gives the bytes of AgentTarget to the agent, and gets null back. Then it calls main of the program. "
+      "The program needs the class Ticket. The JVM gives the bytes of Ticket to the agent, gets null, and the program gets the class.")
+PA0 = [("Agent", "mint"), ("JVM", "stone"), (("Your program", "Program"), "sky")]
+R0 = [("call", 1, 0, "premain"), ("note", 0, ("addTransformer", "add"), "mint"), ("call", 1, 0, ("transform(AgentTarget)", "transform")), ("reply", 0, 1, ("null: no change", "null")),
+      ("call", 1, 2, "main"), ("call", 2, 1, ("new Ticket(...)", "new Ticket")), ("call*", 1, 0, ("transform(Ticket)", "transform")), ("reply", 0, 1, ("null: no change", "null")), ("reply", 1, 2, "the class")]
+FIG0 = figure("The agent gets the bytes of a class before the program can use it",
+              "The start of `AgentTarget` with an agent, from the top to the bottom.",
+              sequence(L0, PA0, R0), sequence(L0, PA0, R0, wide=False),
+              "The order is from `StartupAgentDemo` with JDK 25.0.5 on the test Mac.")
 
-But what about a class that loaded an hour ago?"""
+# ------------------------------------------------------------------ part 2
+S1 = """To change a class that the JVM already loaded, call `retransformClasses`. The next call of a method runs the new body, also on old objects.
 
-# ---------------------------------------------------------------- section 1
-S1 = """An agent that arrives late doesn't need a restart, at least for method bodies. `Instrumentation.retransformClasses(classes...)` runs the registered transformers again on classes that are already loaded, and installs the result in place. The `Class` object stays the same, so every existing object and every reference to the class sees the new code. It's the correction pasted over one page of the prompt book: the next actor who reaches that cue reads the new version.
+A new transformer sees only classes that load after it. `LateTransformerDemo` shows this. The class `SeatMap` is loaded, and then we add two watchers:
 
-This section's demo does it to a final class, `StageClock`, whose `now()` returns `"tick"`. It creates a clock, attaches an agent to its own JVM, and adds timing code to `now()`. With its warning lines left out (they're the next section's subject), it printed this on JDK 21:
+""" + pair(jv("LateTransformerDemo", 'inst.addTransformer(new Watcher("watcher 1"))', "inst.retransformClasses"), kt("LateTransformerDemo", 'inst.addTransformer(KWatcher("watcher 1"))', "inst.retransformClasses")) + """
+
+```text
+after addTransformer: 42
+  watcher 2 sees SeatMap, 524 bytes, loaded before: true
+```
+
+Watcher 1 sees nothing. `retransformClasses` asks the JVM to give the class to the transformers again. It asks only the transformers with the argument `true`. The manifest of the agent must also have the line `Can-Retransform-Classes: true`.
+
+Now a real change. `LiveRetransformDemo` makes one clock, and then an agent adds a time measurement to `now()`. On the test Mac, without the lines that start with `WARNING`:
 
 ```text
 before: tick
 retransform supported: true
-  [advice] workbench.bytecode.l07.LiveRetransformDemo$StageClock.now took 14176 ns
+  [advice] workbench.bytecode.l07.LiveRetransformDemo$StageClock.now took 5750 ns
 after:  tick   (the same object, no restart)
 ```
 
-The same clock, created before the agent existed, ran the new body on its next call. It still says `tick`; only now someone is timing it. Its class is final, so no subclass proxy from lesson 5 could have touched it.
+The clock is older than the agent, and its next call runs the new body. An object has no copy of the code. It points to its class, and the class has a new body now. `StageClock` is final, so no tool can make a subclass of it. An agent does not need one.
 
-The `Instrumentation` Javadoc lists what that does and doesn't mean:
+What occurs with a call that is in the middle of the method? `ActiveCallDemo` tries it with a thread that waits in `reserve()`:
 
-- "If a retransformed method has active stack frames, those active frames continue to run the bytecodes of the original method. The retransformed method will be used on new invokes."
-- "Redefining a class does not cause its initializers to be run. The values of static variables will remain as they were."
-- "If this method throws an exception, no classes have been retransformed."
+```text
+main: the class has its new body
+ana, first call:  old body
+ana, second call: new body
+```
 
-An active stack frame is a call that is still running. So an actor in mid-line finishes the line from the old page, and the next actor reads the new one. And lesson 1's dress rehearsal, `<clinit>`, isn't held again.
+The call that started before the change ends with the old body.
 
-There's a hard limit on what may change. JVMTI, the JVM Tool Interface, is the native interface that debuggers and agents are built on, and it says: "The retransformation must not add, remove or rename fields or methods, change the signatures of methods, change modifiers, or change inheritance." Method bodies, the constant pool and attributes may change. You can rewrite what a cue says, but you can't add a character to the cast list. So an agent can add timing code to `now()`, but it can't add a `long calls` field to count with. The count must live somewhere else, such as a public class that the new code calls. That's what the lab's `CallCounts` is for.
+Next action: run the two demos of the box, and find the line of the agent."""
+L1 = ("The clock before and after the retransformation. Before, the object clock points to the class StageClock, and the body of now is: return tick. After, the same object points to the same class, and the body of now is: start the time, return tick, print the time.")
+def clock(after):
+    def draw(s, x, y):
+        s.card(x + 10, y + 40, 90, 40, "clock", "butter", sub="object")
+        s.line(x + 104, y + 60, x + 126, y + 60, "ln", True)
+        s.rect(x + 132, y, 180, 120, "ghost", rx=8)
+        s.text(x + 222, y + 18, "class StageClock", "cap")
+        s.card(x + 144, y + 28, 156, 78, "body of now()", "acc" if after else "sky", sub="measures the time" if after else "returns tick")
+    return draw
+P1 = (("before", clock(False)), ("after retransformClasses", clock(True)))
+FIG1 = figure("The object and the class stay, and the method gets a new body",
+              "One object from before the agent, its class, and the body of its method.",
+              compare(L1, 122, *P1), compare(L1, 122, *P1, wide=False),
+              "From `LiveRetransformDemo` on the test Mac.")
 
-The same limit explains the other direction. A transformer that wants to add members can only do so when the class is first loaded. That means registering it before the class loads, usually through `-javaagent`.
+# ------------------------------------------------------------------ part 3
+S2 = """Change only the bodies of methods in a loaded class. The JVM refuses a new field or a new method.
 
-Retransformation also needs permission. The agent's manifest must say `Can-Retransform-Classes: true`, and each transformer that should run again must be registered with `addTransformer(transformer, true)`. `isRetransformClassesSupported()` reports whether this JVM and agent allow it, and it printed `true` above.
+`ShapeRulesDemo` gives new bytes to the loaded class `StageClock`, three times. It uses `redefineClasses`, which takes the new bytes directly. On the test Mac:
 
-Here the prompt-book picture breaks. In a theatre, a correction pasted into one prompt book changes one copy. A class exists once per class loader, so one retransformation changes the code for every object of that class, and for every caller, at once.
+```text
+new body: accepted
+               tock, created 1
+new field: class redefinition failed: attempted to change the schema (add/remove fields)
+new method: class redefinition failed: attempted to add a method
+at the end:    tock, created 1
+```
 
-**Retransformation swaps method bodies in place, for every caller at once. It never changes the class's shape.**
+The two refused changes throw an `UnsupportedOperationException`. After them, the class works as before.
 
-The demo printed four lines of warning before it got that far. The JVM printed them because this agent arrived late."""
+Why this limit? Each object in memory has a fixed place for each field. A new field has no place in the objects that exist. A new body needs no place in an object.
 
-# ---------------------------------------------------------------- section 2
-S2 = """The four lines come from JEP 451, "Prepare to Disallow the Dynamic Loading of Agents", which was delivered in JDK 21:
+The documentation has the full list. A retransformation must not add, remove or rename a field or a method. It must not change the parameters of a method, its modifiers, or the parent of the class.
+
+The number `created` is a static field, and it is still 1. The text `the static initializer runs` is there one time only. So a class with a new body keeps its values, and does not start again.
+
+Before the class loads, the limit does not exist. At the end, the demo adds a field to `NewClock`, which is not loaded yet:
+
+```text
+NewClock:      [public long workbench.bytecode.l07.ShapeRulesDemo$NewClock.calls]
+```
+
+This gives you two rules for an agent:
+
+- If it must add a field or a method, it must come before the class. Start it with `-javaagent`.
+- If it comes late, keep new data in a class of your own. The new body calls a public static method of this class.
+
+Next action: run the box below, and find the two refused changes."""
+L2 = ("The parts of a loaded class. The bodies of the methods can change. The fields, the list of methods, the parent and the modifiers cannot change.")
+def shape(wide):
+    W = 700 if wide else 340
+    s = Svg(W, 182 if wide else 226, L2)
+    if wide:
+        s.rect(110, 8, 480, 166, "ghost", rx=8); s.text(350, 28, "a loaded class", "cap")
+        for i, t in enumerate(["parent", "fields", "method list"]):
+            s.card(128 + i * 151, 42, 142, 50, t, "stone", sub="cannot change")
+        s.card(128, 104, 444, 56, "bodies of the methods", "acc", sub="can change")
+    else:
+        s.rect(40, 8, 260, 210, "ghost", rx=8); s.text(170, 28, "a loaded class", "cap")
+        for i, (t, x, y) in enumerate([("parent", 52, 40), ("fields", 174, 40), ("method list", 52, 96)]):
+            s.card(x, y, 236 if i == 2 else 114, 46, t, "stone", sub="cannot change")
+        s.card(52, 152, 236, 54, "bodies of the methods", "acc", sub="can change")
+    return s.svg()
+FIG2 = figure("Only the bodies of the methods can change after the class is loaded",
+              "The parts of a loaded class, and what an agent can do with each of them.",
+              shape(True), shape(False),
+              "Fields, methods and bodies: `ShapeRulesDemo` on the test Mac. The parent: the documentation of the JDK.")
+
+# ------------------------------------------------------------------ part 4
+S3 = """Start each agent of a production system with `-javaagent`. An agent that comes later gives a warning now, and a future JDK will refuse it.
+
+A program can load an agent into a JVM that already runs. This is a dynamic load. A profiler does it, and some test libraries do it to their own JVM. `ByteBuddyAgent.install()` in our demos does it too. On JDK 25, the JVM printed this on the test Mac:
 
 ```text
 WARNING: A Java agent has been loaded dynamically (.../byte-buddy-agent-1.18.17.jar)
@@ -151,308 +201,289 @@ WARNING: If a serviceability tool is not in use, please run with -Djdk.instrumen
 WARNING: Dynamic loading of agents will be disallowed by default in a future release
 ```
 
-Picture a security desk at the stage door that logs anyone who arrives during a performance with a key. A dynamic load is any agent that arrives after start-up, through the attach mechanism, the JDK's way for one program to connect to a JVM that is already running. `ByteBuddyAgent.install()` attaches to its own JVM, and so does any library that self-attaches. A serviceability tool, in the warning's words, is a tool for watching or fixing a running program, such as a profiler or a debugger. The `java.lang.instrument` documentation says "the JVM prints a warning on the standard error stream for each agent that it attempts to start in a running JVM".
+A serviceability tool is a tool that looks into a program as it runs, such as a profiler. The flag decides what occurs:
 
-The documentation also names the switch for HotSpot, the JVM in the usual OpenJDK builds. `-XX:+EnableDynamicAgentLoading` opts in and hides the warning. `-XX:-EnableDynamicAgentLoading` refuses the load, and then `ByteBuddyAgent.install()` throws `IllegalStateException: Could not self-attach to current VM using external process`. An agent started with `-javaagent` never warns: the startup demo printed nothing of the kind.
+| The agent comes | Flag | JDK 25.0.5 on the test Mac |
+|---|---|---|
+| with `-javaagent` | none | it loads, with no warning |
+| later | none | it loads, with four lines of warning |
+| later | `-XX:+EnableDynamicAgentLoading` | it loads, with no warning |
+| later | `-XX:-EnableDynamicAgentLoading` | it does not load |
 
-Today the default is still "allow, with a warning". In the jdk-25-ga source, the flag is declared `product(bool, EnableDynamicAgentLoading, true, ...)`. Runs for this track on JDK 21, 25, 26 and 27.0.1 all warned and then loaded the agent. The last line says the default will change. When it does, every tool and test that self-attaches without the flag will fail at start-up.
+In the last case, Byte Buddy threw `IllegalStateException: Could not self-attach to current VM`, and the program stopped. This is how the demo ends when a future JDK changes its default. The plan is in JEP 451, and it gives no version.
 
-So decide on purpose. If a program needs an agent in production, start it with `-javaagent`, so it's there from the first class. If a test suite self-attaches, add the flag to the test JVM. The labs' Gradle build passes `-XX:+EnableDynamicAgentLoading` to every test task, which is why the lab runs quietly. To find what would break, run your tests once without the flag and search the output for the warning.
+So decide now. A monitoring agent in production gets `-javaagent`. A test JVM with a library that loads its own agent gets the flag with the `+`. The tests of these labs have it in `labs/build.gradle.kts`.
 
-On JDK 25, the demo printed four more lines, and they're a different warning:
+On JDK 25, the demo prints four more lines. They are about `sun.misc.Unsafe`, an old internal class of the JDK. This is a different warning, and the flag does not hide it. Byte Buddy calls this class, and the JDK warns about it since JDK 24. On JDK 21, the same demo did not print these lines.
+
+Next action: run the two commands of the box, and compare the ends."""
+
+# ------------------------------------------------------------------ part 5
+S4 = """Let Byte Buddy write the new body. You write an advice: a small method whose code goes into the other method.
+
+This is the main part of `LiveRetransformDemo`:
+
+""" + pair(jv("LiveRetransformDemo", "new AgentBuilder.Default()", ".installOn(inst);"), kt("LiveRetransformDemo", "AgentBuilder.Default()", ".installOn(inst)")) + """
+
+- `disableClassFormatChanges` promises that no field and no method is new. This is the rule of part 3.
+- `RETRANSFORMATION` also asks for classes that are already loaded.
+- `type` says which classes, and `transform` says what to change.
+- `installOn` adds the transformer, and changes the loaded classes now.
+
+An advice has no object. It is a static method with an annotation:
+
+""" + pair(jv("LiveRetransformDemo", "public static class TimingAdvice", 'where + " took "') + "\n    }\n}", kt("LiveRetransformDemo", "object KTimingAdvice", "$where took") + "\n    }\n}") + """
+
+`OnMethodEnter` is for the start of the method, and `OnMethodExit` is for each end. `@Advice.Origin` gives the name of the method, and `@Advice.Enter` gives the result of the first part.
+
+Byte Buddy does not call these methods. It copies their code. `AdviceBytesDemo` adds an advice with `Counter.calls++` to a method that only returns its argument. `javap -c` shows the new body:
 
 ```text
-WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
-WARNING: sun.misc.Unsafe::objectFieldOffset has been called by net.bytebuddy.dynamic.loading.ClassInjector$UsingUnsafe$Dispatcher$CreationAction (...)
-WARNING: Please consider reporting this to the maintainers of class net.bytebuddy.dynamic.loading.ClassInjector$UsingUnsafe$Dispatcher$CreationAction
-WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+ 0: getstatic     #30     // Field ...Counter.calls:I
+ 3: iconst_1
+ 4: iadd
+ 5: putstatic     #30     // Field ...Counter.calls:I
+ 8: goto          11
+11: nop
+12: aload_1
+13: areturn
 ```
 
-The security desk has a colleague. These lines come from JEP 498. From JDK 24, the JDK warns by default when code uses the memory-access methods of `sun.misc.Unsafe`, an old internal class for raw memory access. Byte Buddy's `AgentBuilder` triggered it. Byte Buddy's release notes show it moving away from `Unsafe` (1.18.10: "Delay change of default for unsafe use to Java 26"), and in the research runs for this track, JDK 26 and 27 printed no such lines.
+The first four instructions are the advice. The last two are the old body. So the code of the advice runs inside the other class. All that it uses must be visible from there.
 
-**A late agent works today, with a warning, and will be refused later. Start agents with `-javaagent`, or allow late ones on purpose.**
+`installOn` gives you an object with a `reset` method. It puts the old bodies back.
 
-Whichever way the agent arrives, writing its changes by hand is still the hard part."""
+Next action: run the box below, and find the two parts with your own eyes."""
+L4 = ("The body of play before and after the advice. Before, there are two instructions: aload_1 and areturn. After, there are four instructions from the advice first, then goto and nop, and then the same aload_1 and areturn.")
+def body(after):
+    def draw(s, x, y):
+        if after:
+            s.card(x + 30, y, 170, 62, "calls++", "acc", sub="4 instructions")
+            s.card(x + 30, y + 68, 170, 28, "goto, nop", "stone")
+            s.text(x + 212, y + 35, "the advice", "cap", "start"); s.text(x + 212, y + 86, "a joint", "cap", "start")
+        else:
+            s.rect(x + 30, y, 170, 96, "ghost"); s.text(x + 115, y + 52, "nothing", "cap")
+        s.card(x + 30, y + 102, 170, 40, "aload_1, areturn", "sky"); s.text(x + 212, y + 126, "your body", "cap", "start")
+    return draw
+P4 = (("before", body(False)), ("after the advice", body(True)))
+FIG4 = figure("The code of the advice is in the method itself",
+              "The instructions of `play`, before and after Byte Buddy.",
+              compare(L4, 146, *P4), compare(L4, 146, *P4, wide=False),
+              "From `AdviceBytesDemo` and `javap -c` on the test Mac, with Byte Buddy 1.18.17.")
 
-ASIDE = {
- "title": "Which agents are already in my programs?",
- "body": "Probably more than you think. Monitoring and tracing tools, which record how long each request takes, usually arrive with `-javaagent` at start-up, so they never warn. Some mocking libraries, which build stand-in objects for tests, attach an agent to the test JVM on their own, and on JDK 21 and later that prints the JEP 451 warning in your test output. Profilers and debuggers that you attach by hand to a running program load agents too. Run your tests once without `-XX:+EnableDynamicAgentLoading` and read the warnings: each one names the jar that attached."
-}
+# ------------------------------------------------------------------ part 6
+S5 = """Use a proxy when you control how callers get the object. Use an agent when you must see each call, or when you cannot change the code.
 
-# ---------------------------------------------------------------- section 3
-J_AB = """ResettableClassFileTransformer t = new AgentBuilder.Default()
-        .disableClassFormatChanges()                              // 1. no new members: required to retransform
-        .with(AgentBuilder.RedefinitionStrategy.RETRANSFORMATION) // 2. also rewrite classes already loaded
-        .type(is(SoundBoard.class))                               // 3. which classes
-        .transform((builder, type, loader, module, domain) ->
-                builder.visit(Advice.to(CountingAdvice.class).on(named("play"))))  // 4. what to change
-        .installOn(ByteBuddyAgent.install());                     // 5. attach, register, retransform now"""
-K_AB = """val t = AgentBuilder.Default()
-    .disableClassFormatChanges()                                  // 1. no new members: required to retransform
-    .with(AgentBuilder.RedefinitionStrategy.RETRANSFORMATION)     // 2. also rewrite classes already loaded
-    .type(`is`(SoundBoard::class.java))                           // 3. which classes
-    .transform { builder, _, _, _, _ ->
-        builder.visit(Advice.to(CountingAdvice::class.java).on(named("play")))  // 4. what to change
-    }
-    .installOn(ByteBuddyAgent.install())                          // 5. attach, register, retransform now"""
+`FourWaysDemo` has a `SoundBoard`. Its method `playAll` calls `this.play(cue)` for three cues. So one call of `playAll` makes four calls. Each tool counts the calls that it sees. On the test Mac, the Java demo and its Kotlin twin printed the same numbers:
 
-S3 = """Writing a `ClassFileTransformer` that edits bytecode by hand means parsing the class, changing it and writing it out again, with lesson 6's tools. Byte Buddy's `AgentBuilder` does the plumbing, and its `Advice` does the editing. The lab's `SoundBoard` is a final Kotlin class whose `play(cue)` plays one sound cue. This is the lab's solution, which counts every call to `play`:
+```text
+JDK proxy                sees 1 of 4 calls
+subclass that forwards   sees 1 of 4 calls
+subclass is the object   sees 4 of 4 calls
+agent with advice        sees 4 of 4 calls
+```
 
-""" + pair(J_AB, K_AB) + """
+The first two forward to a second object, so a call on `this` goes past them. In the last one, the count is in the method itself. Each call runs it, and it does not matter where the call comes from.
 
-Read it in order. `disableClassFormatChanges()` promises not to add members, which retransformation requires. `RETRANSFORMATION` asks Byte Buddy to rewrite matching classes that are already loaded, not only new ones. `type(...)` picks the classes, and `transform` says what to change in them. Last, `installOn(ByteBuddyAgent.install())` attaches the agent, registers the transformer and retransforms at once.
-
-By default, `Advice` doesn't call your code at all. Byte Buddy copies the body of your `@Advice.OnMethodEnter` method into the start of the target method, and the body of an `@Advice.OnMethodExit` method into every exit. It's the stage manager's note written onto the page itself, not a messenger standing next to it. That's why advice methods must be static, and why they may only call public code: the copied code runs inside the target class. It's also why `@Advice.Origin("#t.#m")` can hand them the method's name as a constant.
-
-Nothing new is added to the class, so the result keeps to the retransformation rule. Lesson 5's `MethodDelegation` adds accessor methods and helper classes, so it only works on new classes, or on classes that aren't loaded yet. The transformer that `installOn` returns has a `reset(inst, RETRANSFORMATION)` method, which puts the original bodies back.
-
-Because the advice runs inside the method, it sees every call, from anywhere: from other classes, from the class itself through `this`, and on final classes. Here are the track's three ways to intercept a call, side by side:
-
-| | needs | `this.method()` calls | final classes and methods |
+| Tool | It needs | Works for an object that exists | Final class |
 |---|---|---|---|
-| JDK proxy (lesson 4) | an interface | not seen | not relevant |
-| subclass proxy (lesson 5) | an open class | seen only if the proxy is the object | can't intercept |
-| agent with Advice | an agent | seen | fine |
+| JDK proxy | an interface | no: a caller must get the proxy | yes, through the interface |
+| Subclass | an open class | no: you make a new object | no |
+| Agent | a flag, or a warning | yes | yes |
 
-**Advice copies your code into the method itself, so it sees every call. Keep it static, and call only public code from it.**
+An agent has a price:
 
-The price is reach, and it's this tool's limit. An agent can rewrite any method body, but never the shape of a class that is already loaded. Every rewrite lands on every caller in that class loader at once, and loading the agent late earns a warning. Use a proxy when you own the call path, and an agent when you must change code you don't control.
+- It changes the class for all callers in the program. A proxy changes one object.
+- The change is not in your source code. A person who reads the method does not see it.
+- The first use is slow. The agent in the demo needed 293 to 464 milliseconds in five runs on the test Mac.
 
-Check yourself before the lab: `SoundBoard.playAll` calls `play` three times on `this`. With the advice installed on `play`, how many calls does `CallCounts` record when you call `playAll` once? (Three. Each inner call runs `play`'s new body, which begins with the copied advice.)"""
+So an agent is the tool for monitoring, profiling and tests. For the rules of your own application, use the interceptors of your framework.
 
+Next action: run the box below, and write the four numbers before you look."""
+L5 = "How many of four calls each tool sees: JDK proxy 1, subclass that forwards 1, subclass that is the object 4, agent with advice 4."
+R5 = [("JDK proxy", 1, "1", "stone"), ("subclass, forwards", 1, "1", "stone"), ("subclass, the object", 4, "4", "stone"), ("agent with advice", 4, "4", "sky")]
+FIG5 = figure("The agent sees all four calls, and a proxy that forwards sees one",
+              "The number of calls that each tool sees, for one call of `playAll` with three cues.",
+              bars(R5, 4, L5, 3), bars(R5, 4, L5, 3, wide=False),
+              "From `FourWaysDemo` on the test Mac. The Kotlin twin gives the same numbers.")
+
+# ------------------------------------------------------------------ the record
+ADV = "bytecode/build/advice/"
 L = {
- "id": "cls-07",
+ "id": "cls-07", "format": 2,
  "title": "Java agents and instrumentation",
- "minutes": 35,
- "goal": "By the end you can write a startup agent, retransform a class that is already loaded under live objects, explain what retransformation may and may not change, read JEP 451's dynamic-agent warning, and use Byte Buddy's AgentBuilder with Advice to count calls on a final Kotlin class.",
- "opening": OPENING,
+ "minutes": 70,
+ "goal": "By the end, you can write an agent that sees each class as it loads. You can change a method of a loaded class with Byte Buddy, and say what the JVM refuses. You can also choose between a proxy and an agent.",
+ "before": [{"id": "cls-05", "idea": "A subclass cannot override a final method, and a proxy that forwards misses a call on `this`."},
+            {"id": "cls-06", "idea": "A transform reads the bytes of a class and writes new bytes."},
+            {"id": "cls-01", "idea": "The JVM loads a class at its first use, and runs its static initializer one time."}],
  "warmup": {
-  "q": "A program has been running for an hour. An agent attaches and changes the body of `SoundBoard.play()`. A `SoundBoard` object created at start-up calls `play()` again. Which body runs?",
-  "options": [
-   "The old one: objects keep the class version they were created with",
-   "The new one: the class changed in place, and the old object uses the same class",
-   "Neither: the call throws because the class changed",
-   "The new one, but only after a restart"
-  ],
+  "q": "A program made a `SoundBoard` object one hour ago. Now an agent gives the method `play` a new body. The old object calls `play()` again. Which body runs?",
+  "options": ["The old one: an object keeps the code from its start", "The new one: the object uses the same class, and the class changed", "None: the call throws an exception", "The new one, but only after a restart"],
   "answer": 1,
-  "why": "Retransformation replaces method bodies inside the existing `Class` object, and objects don't carry their own copy of the code, so the next call on the old object runs the new body. Only a call that was already running when the change happened finishes on the old bytecode. No restart is involved. The second section shows it on a live object."
+  "why": "An object has fields and a pointer to its class. It has no copy of the code. The agent changes the class, so the next call on each object runs the new body. `LiveRetransformDemo` shows this with one object."
  },
  "sections": [
-  {
-   "h": "Before rehearsal: a startup agent watches every class load",
-   "body": S0,
-   "try": {
-    "title": "Watch a startup agent",
-    "minutes": 4,
-    "steps": [
-     "Read `CountingAgent` and `AgentTarget`. Predict which `workbench/` classes the agent will report, and in which order relative to the two `main:` lines.",
-     "Run `StartupAgentDemo` (or the Kotlin twin). It writes a jar that holds only a manifest with `Premain-Class`, then starts a second JVM with `-javaagent:<jar>=opening-night`.",
-     "Find the arguments string, the number of classes already loaded when `premain` ran, and the total the transformer saw."
-    ],
-    "code": demo("StartupAgentDemo", "StartupAgentDemo"),
-    "expect": "`[agent] premain args=opening-night, classes already loaded: ...` comes first: several hundred JDK classes (819 on JDK 21 and 890 on JDK 25 in the runs for this lesson). Then the agent reports `AgentTarget`, then `main: started`, then `AgentTarget$Ticket` just before it's used, then `main: Ticket[show=Hamlet, seat=B12]`. At exit, `transformer saw N class definitions`, a few dozen, because a record's first use also loads some JDK support classes. The Kotlin twin reports `KAgentTarget` and `KTicket`. No warning appears: an agent named on the command line is not a dynamic load."
-   },
-   "refs": [
-    {"title": "java.lang.instrument package (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.instrument/java/lang/instrument/package-summary.html", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "During the run: retransformation swaps method bodies under live objects",
-   "body": S1,
-   "figure": {"svg": FIG, "caption": "Retransformation changes the method body inside the existing class. Old objects use the new code on their next call."},
-   "try": {
-    "title": "Change a class under a live object",
-    "minutes": 4,
-    "steps": [
-     "Read `LiveRetransformDemo` (or the Kotlin twin). `StageClock` is final, and `KStageClock` is final because it's Kotlin.",
-     "Before running it: will the `after:` call on the same `clock` print an advice line? Will you see a warning?",
-     "Run it with the command below and read the output from top to bottom."
-    ],
-    "code": demo("LiveRetransformDemo", "LiveRetransformDemo"),
-    "expect": "`before: tick`, then four `WARNING:` lines about a dynamically loaded agent, then `retransform supported: true`. On JDK 25, four more `WARNING:` lines about `sun.misc.Unsafe` follow. Then comes `[advice] ...StageClock.now took ... ns`, printed from inside `now()`, and `after: tick (the same object, no restart)`. The object was created before the agent existed, its class is final, and nothing was restarted."
-   },
-   "refs": [
-    {"title": "Instrumentation (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.instrument/java/lang/instrument/Instrumentation.html", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "Arriving mid-run: the warning JDK 21 prints, and the flag behind it",
-   "body": S2,
-   "aside": ASIDE,
-   "try": {
-    "title": "Allow it, then block it",
-    "minutes": 3,
-    "steps": [
-     "Run `LiveRetransformDemo` with `-Pargs=allowed`. It starts itself again in a child JVM with `-XX:+EnableDynamicAgentLoading`.",
-     "Predict what happens with `-Pargs=blocked`, which uses `-XX:-EnableDynamicAgentLoading`. Then run it.",
-     "Look in `labs/build.gradle.kts` for the line that keeps the lab tests quiet."
-    ],
-    "code": {"lang": "bash", "title": "terminal", "src": "./gradlew :bytecode:demo -Pmain=workbench.bytecode.l07.LiveRetransformDemo -Pargs=allowed\n./gradlew :bytecode:demo -Pmain=workbench.bytecode.l07.LiveRetransformDemo -Pargs=blocked", "run": ""},
-    "expect": "With `allowed`, the child prints the same lines as before, without the four JEP 451 lines (on JDK 25 the `Unsafe` lines stay, because they're a different warning). With `blocked`, the child prints `before: tick` and then dies with `java.lang.IllegalStateException: Could not self-attach to current VM using external process`, and the demo reports `child exited with 1`. In `labs/build.gradle.kts`, the shared test setup has `jvmArgs(\"-XX:+EnableDynamicAgentLoading\", \"-Xshare:off\")`."
-   },
-   "refs": [
-    {"title": "JEP 451: Prepare to Disallow the Dynamic Loading of Agents", "url": "https://openjdk.org/jeps/451", "kind": "read"}
-   ]
-  },
-  {
-   "h": "Writing the note with Byte Buddy: AgentBuilder and Advice",
-   "body": S3,
-   "refs": [
-    {"title": "Byte Buddy README (AgentBuilder and Advice examples)", "url": "https://github.com/raphw/byte-buddy/blob/master/README.md", "kind": "read"}
-   ]
-  }
+  {"h": "An agent sees each class before it loads", "body": S0, "figure": FIG0,
+   "refs": [{"title": "Package java.lang.instrument (Java SE 25 API)", "url": PKG, "kind": "docs"}],
+   "try": {"title": "Watch the classes load", "minutes": 4,
+    "steps": [f"From the `labs` folder, run `{run('StartupAgentDemo')}`. It writes the agent jar, and starts a second JVM with `-javaagent`.",
+              "Say why the line about `Ticket` comes after `main: started`.",
+              f"Run `{run('StartupAgentDemoKt')}`, and compare the two counts."],
+    "code": demo("StartupAgentDemo"),
+    "expect": "The lines have the order of the text. `Ticket` comes late, because `main` uses it after its first line. The Kotlin twin sees 11 class definitions, and the Java demo sees 30. The `toString` of a Java record uses `invokedynamic`, and the JDK makes classes for it. No warning comes, because the agent was there from the start."}},
+  {"h": "Change a method of a loaded class", "body": S1, "figure": FIG1,
+   "refs": [{"title": "Instrumentation (Java SE 25 API)", "url": INS, "kind": "docs"}],
+   "try": {"title": "A new body for an old object", "minutes": 5,
+    "steps": [f"Run `{run('LiveRetransformDemo')}`. Ignore the lines that start with `WARNING`: part 4 explains them.",
+              f"Run `{run('ActiveCallDemo')}`. Say why the first call prints `old body`.",
+              f"Run `{run('LateTransformerDemo')}`. Say why watcher 1 prints nothing."],
+    "code": demo("LateTransformerDemo"),
+    "expect": "The clock prints `tick` before and after, and the line `[advice]` comes between them. The thread `ana` was inside `reserve()` at the time of the change, so this call ends with the old body. Watcher 1 came after the class, and it has no `true`, so the JVM does not ask it again."}},
+  {"h": "What the JVM refuses: a new field or a new method", "body": S2, "figure": FIG2,
+   "refs": [{"title": "Instrumentation (Java SE 25 API)", "url": INS, "kind": "docs"}],
+   "try": {"title": "Three changes for one class", "minutes": 4,
+    "steps": [f"Run `{run('ShapeRulesDemo')}`. Read the messages for `new field` and `new method`.",
+              "In `main`, put the line `new NewClock();` before the line `new AgentBuilder.Default()`. Write what you expect in the last line.",
+              "Run it again, and then remove the line."],
+    "code": demo("ShapeRulesDemo"),
+    "expect": "First, the last line shows the field `calls`. After the change, it is `NewClock:      []`. The class is loaded now, so the transformer comes too late. No error tells you this."}},
+  {"h": "An agent that comes late gives a warning", "body": S3,
+   "no_figure": "Four ways to start, each with a flag and a result, are facts in rows. So they are a table.",
+   "refs": [{"title": "JEP 451: Prepare to Disallow the Dynamic Loading of Agents", "url": JEP451, "kind": "docs"}, {"title": "JEP 498: Warn upon Use of Memory-Access Methods in sun.misc.Unsafe", "url": JEP498, "kind": "docs"}],
+   "try": {"title": "Allow it, and then block it", "minutes": 4,
+    "steps": ["Run the first command of the box. The demo starts a second JVM with the flag that allows the agent.",
+              "Before you run the second command, write the last line that you expect.",
+              "Run it, and read the message of the exception."],
+    "code": bash(run("LiveRetransformDemo", "allowed"), run("LiveRetransformDemo", "blocked")),
+    "expect": "With `allowed`, the four lines about the agent are gone, and the lines about `Unsafe` stay on JDK 25. The end is `child exited with 0`. With `blocked`, the second JVM prints `before: tick` and then the `IllegalStateException`. The end is `child exited with 1`."}},
+  {"h": "Advice copies your code into the method", "body": S4, "figure": FIG4,
+   "refs": [{"title": "Byte Buddy", "url": BB, "kind": "docs"}],
+   "try": {"title": "See the copied code", "minutes": 5,
+    "steps": [f"Run `{run('AdviceBytesDemo')}`. It writes the changed class to a file.",
+              f"Run `{run('AdviceBytesDemoKt')}`, and then the two commands of the box.",
+              "Find the old body in each output. In the Kotlin class, find one more instruction group that the compiler added."],
+    "code": bash("javap -c -p " + ADV + "SoundBoard.class", "javap -c -p " + ADV + "KAdviceBoard.class"),
+    "expect": "In the Java class, the old body is `aload_1` and `areturn` at the end. In the Kotlin class, the old body starts with `aload_1`, `ldc` and the call of `Intrinsics.checkNotNullParameter`. This is the check for `null` that the Kotlin compiler adds. The advice comes before it."}},
+  {"h": "A proxy or an agent: count the calls", "body": S5, "figure": FIG5,
+   "refs": [{"title": "Byte Buddy", "url": BB, "kind": "docs"}],
+   "try": {"title": "Four tools, four counts", "minutes": 4,
+    "steps": [f"Write four numbers: how many of the 4 calls does each tool see? Then run `{run('FourWaysDemo')}`.",
+              "In `main`, remove `\"playAll\"` from `namedOneOf`. Write the new number for the agent.",
+              "Run it again, and then change it back."],
+    "code": demo("FourWaysDemo"),
+    "expect": "First 1, 1, 4 and 4. After the change, the agent sees 3 of 4 calls: the three calls of `play`. An advice is in the methods that you chose, and in no other."}}
  ],
+ "analogy": "Picture the prompt book of the theatre again. Each actor and each technician follows it. A proxy is a person who stands at the door of one room, and stops each visitor. An agent is the stage manager, who writes into the book.\n\nBefore the rehearsal, the stage manager can do anything: add a page, add a role, change a line. This is the agent with `-javaagent`. During the show, only one thing is possible: to put a new text over the text of one cue. A person in the middle of this cue ends it in the old way. The next one reads the new text.\n\nThe picture breaks in one place. A theatre can have two copies of the book. A class exists one time for each class loader, so a change is there for all objects and all callers at the same time.",
+ "in_your_world": "You use agents now, also if you never wrote one. The monitoring tools for Java start with `-javaagent`. Coverage tools for tests and some mock libraries are agents too. When a stack trace or a time looks strange, look at the command line of the JVM first. An agent there can change each class that you read.\n\nLook for the warning of part 4 in the output of your tests. If it is there, a library loads an agent late. Add the agent or the flag to the test JVM now, before a new JDK makes it an error.\n\nWrite your own agent when you need a fact about code that you cannot change. One example is how often a library opens a connection.",
+ "mistake": "The usual mistake is an agent that does nothing, and tells you nothing. `AgentBuilder` catches each error in your transformer, and leaves the class as it was. We removed the two annotations from the advice of `LiveRetransformDemo`. The demo printed `before: tick` and `after: tick`, with no advice and no error.\n\nAdd a listener to each `AgentBuilder`, before you look for anything else: `.with(AgentBuilder.Listener.StreamWriting.toSystemOut().withErrorsOnly())`. With it, the same demo printed `IllegalArgumentException: No advice defined by class ...TimingAdvice`. Then test that the agent did something: call the method, and check the count.",
  "compare": {
-  "title": "The counting advice in Java and Kotlin",
-  "java": {"title": "CountingAdvice.java", "src": "public class CountingAdvice {\n    @Advice.OnMethodEnter                                  // copied to the start of the method\n    static void enter(@Advice.Origin(\"#t.#m\") String method) {\n        CallCounts.hit(method);                            // must be public: this code runs in the target class\n    }\n}\n\n// install it\nnew AgentBuilder.Default()\n        .disableClassFormatChanges()\n        .with(AgentBuilder.RedefinitionStrategy.RETRANSFORMATION)\n        .type(is(SoundBoard.class))\n        .transform((b, type, loader, module, domain) -> b.visit(Advice.to(CountingAdvice.class).on(named(\"play\"))))\n        .installOn(ByteBuddyAgent.install());"},
-  "kotlin": {"title": "CountingAdvice.kt", "src": "object CountingAdvice {\n    @JvmStatic                                             // Advice needs a real static method\n    @Advice.OnMethodEnter                                  // copied to the start of the method\n    fun enter(@Advice.Origin(\"#t.#m\") method: String) {\n        CallCounts.hit(method)                             // must be public: this code runs in the target class\n    }\n}\n\n// install it\nAgentBuilder.Default()\n    .disableClassFormatChanges()\n    .with(AgentBuilder.RedefinitionStrategy.RETRANSFORMATION)\n    .type(`is`(SoundBoard::class.java))\n    .transform { b, _, _, _, _ -> b.visit(Advice.to(CountingAdvice::class.java).on(named(\"play\"))) }\n    .installOn(ByteBuddyAgent.install())"},
-  "note": "Kotlin has no `static`, so the advice lives in an `object` with `@JvmStatic`, which makes kotlinc write a real static method that Byte Buddy can copy. `is` is a Kotlin keyword, so the matcher must be written `` `is`(...) ``. The bigger difference is in the target, not in the agent. A Kotlin class is final by default, which blocked every subclass proxy in lesson 5, and an agent doesn't care: Advice edits the existing class instead of extending it. The advice's code is copied into the target class, so anything it calls (`CallCounts`, `println`) must be reachable from there, in Kotlin as much as in Java."
+  "title": "An advice that counts calls",
+  "java": {"title": "CountingAdvice.java", "src": "public class CountingAdvice {\n    @Advice.OnMethodEnter\n    static void enter(@Advice.Origin(\"#t.#m\") String method) {\n        CallCounts.hit(method);\n    }\n}\n\nResettableClassFileTransformer t = new AgentBuilder.Default()\n        .disableClassFormatChanges()\n        .with(AgentBuilder.RedefinitionStrategy.RETRANSFORMATION)\n        .type(is(SoundBoard.class))\n        .transform((builder, type, loader, module, domain) ->\n                builder.visit(Advice.to(CountingAdvice.class).on(named(\"play\"))))\n        .installOn(ByteBuddyAgent.install());"},
+  "kotlin": {"title": "CountingAdvice.kt", "src": "object CountingAdvice {\n    @JvmStatic                        // without it, the method is not static\n    @Advice.OnMethodEnter\n    fun enter(@Advice.Origin(\"#t.#m\") method: String) {\n        CallCounts.hit(method)\n    }\n}\n\nval t = AgentBuilder.Default()\n    .disableClassFormatChanges()\n    .with(AgentBuilder.RedefinitionStrategy.RETRANSFORMATION)\n    .type(`is`(SoundBoard::class.java))\n    .transform { builder, _, _, _, _ ->\n        builder.visit(Advice.to(CountingAdvice::class.java).on(named(\"play\")))\n    }\n    .installOn(ByteBuddyAgent.install())"},
+  "note": "An advice must be a static method. In Java, you write `static`. In Kotlin, a function of an `object` is not static, so you also write `@JvmStatic`.\n\n`is` is a keyword in Kotlin. So the matcher of Byte Buddy needs backticks.\n\nAn agent helps with Kotlin more than with Java. Each Kotlin class is final until you write `open`, so a tool that makes subclasses cannot use it. An agent does not care.\n\nA transformer by hand is a class in both languages, and not a lambda. `ClassFileTransformer` has two methods, and each of them has a default body."
  },
  "worked": {
-  "title": "A transformer that never sees its class",
+  "title": "Who calls this method of a library?",
   "steps": [
-   {"say": "An engineer attaches an agent to a running test copy of the ticket app, to log the bytes of `SeatMap`, which loaded at start-up. `transform` is never called for it. Read the agent and work out why before reading on.", "code": "public static void agentmain(String args, Instrumentation inst) {\n    inst.addTransformer(new LoggingTransformer(\"theatre/booking/SeatMap\"));\n    // waits for transform(...) to be called for SeatMap: it never is\n}", "lang": "java",
-    "alt_lang": "kotlin", "alt_code": "@JvmStatic\nfun agentmain(args: String?, inst: Instrumentation) {\n    inst.addTransformer(LoggingTransformer(\"theatre/booking/SeatMap\"))\n    // waits for transform(...) to be called for SeatMap: it never is\n}"},
-   {"say": "A transformer sees class definitions that happen after it's registered. `SeatMap` was defined an hour ago, and nothing will define it again. To see it, ask the JVM to run the transformers again for that class. That needs three things: `Can-Retransform-Classes: true` in the manifest, registering the transformer as able to retransform, and the call itself.", "code": "public static void agentmain(String args, Instrumentation inst) throws Exception {\n    LoggingTransformer t = new LoggingTransformer(\"theatre/booking/SeatMap\");\n    inst.addTransformer(t, true);                               // 1. canRetransform = true\n    for (Class<?> c : inst.getAllLoadedClasses()) {\n        if (c.getName().equals(\"theatre.booking.SeatMap\")) {\n            inst.retransformClasses(c);                         // 2. run the transformers again for it\n        }\n    }\n}", "lang": "java",
-    "alt_lang": "kotlin", "alt_code": "@JvmStatic\nfun agentmain(args: String?, inst: Instrumentation) {\n    val t = LoggingTransformer(\"theatre/booking/SeatMap\")\n    inst.addTransformer(t, true)                                // 1. canRetransform = true\n    inst.allLoadedClasses\n        .filter { it.name == \"theatre.booking.SeatMap\" }\n        .forEach { inst.retransformClasses(it) }                // 2. run the transformers again for it\n}"},
-   {"say": "Now `transform` is called with the class's current bytes and a non-null `classBeingRedefined`. If it returns changed bytes, they may only change method bodies, the constant pool and attributes. Returning a class with a new field makes `retransformClasses` throw, and then, as the Javadoc promises, no class was changed. Calls already inside `SeatMap` methods finish on the old code, and the next calls run the new code.", "code": "", "lang": ""},
-   {"say": "Byte Buddy packs all of this into the builder. `RedefinitionStrategy.RETRANSFORMATION` registers the transformer as able to retransform, and retransforms the matching loaded classes. `disableClassFormatChanges()` stops Byte Buddy from adding members, and `Advice` changes only method bodies. That's why the lab needs five builder calls and no loop over loaded classes.", "code": "", "lang": ""}
+   {"say": "A library in your application opens too many connections. You cannot change its code, and its class is final. You want to count the calls for one test run. Before you read on, choose a tool of part 6.",
+    "code": "final class ConnectionFactory {          // in a jar of another team\n    Connection open(String host) { /* ... */ }\n}", "lang": "java", "alt_lang": "kotlin",
+    "alt_code": "class ConnectionFactory {                // final, in a jar of another team\n    fun open(host: String): Connection { /* ... */ }\n}"},
+   {"say": "No interface and a final class: a proxy is not possible. The library makes the object, so you cannot give it another one. An agent needs neither. Put the count in a class of your own, because the new body cannot have a new field.",
+    "code": "public class Opens {\n    public static final LongAdder COUNT = new LongAdder();      // public: the library class uses it\n}\n\npublic class OpenAdvice {\n    @Advice.OnMethodEnter\n    static void enter() { Opens.COUNT.increment(); }\n}", "lang": "java", "alt_lang": "kotlin",
+    "alt_code": "object Opens {\n    @JvmField val COUNT = LongAdder()                           // public: the library class uses it\n}\n\nobject OpenAdvice {\n    @JvmStatic\n    @Advice.OnMethodEnter\n    fun enter() { Opens.COUNT.increment() }\n}"},
+   {"say": "Install it at the start of the test, with a listener for errors. Use the name of the class and not the class itself. Then the agent does not load the class too early, and it works for a class that is not public.",
+    "code": "new AgentBuilder.Default()\n        .disableClassFormatChanges()\n        .with(AgentBuilder.RedefinitionStrategy.RETRANSFORMATION)\n        .with(AgentBuilder.Listener.StreamWriting.toSystemOut().withErrorsOnly())\n        .type(named(\"com.vendor.ConnectionFactory\"))\n        .transform((b, type, loader, module, domain) ->\n                b.visit(Advice.to(OpenAdvice.class).on(named(\"open\"))))\n        .installOn(ByteBuddyAgent.install());", "lang": "java", "alt_lang": "kotlin",
+    "alt_code": "AgentBuilder.Default()\n    .disableClassFormatChanges()\n    .with(AgentBuilder.RedefinitionStrategy.RETRANSFORMATION)\n    .with(AgentBuilder.Listener.StreamWriting.toSystemOut().withErrorsOnly())\n    .type(named(\"com.vendor.ConnectionFactory\"))\n    .transform { b, _, _, _, _ ->\n        b.visit(Advice.to(OpenAdvice::class.java).on(named(\"open\")))\n    }\n    .installOn(ByteBuddyAgent.install())"},
+   {"say": "Add `-XX:+EnableDynamicAgentLoading` to the test JVM, so that a later JDK does not refuse the agent. Then run the test and read `Opens.COUNT`. To see who calls, print a stack trace in the advice for the first ten calls. After the test, remove the agent: it is a tool for one question.",
+    "code": "tasks.test { jvmArgs(\"-XX:+EnableDynamicAgentLoading\") }", "lang": "kotlin", "solo": True}
   ]
  },
  "lab": {
-  "title": "Count calls on a loaded class, without a restart",
-  "minutes": 13,
+  "title": "Count the calls of a loaded final class",
+  "minutes": 15,
   "files": ["labs/bytecode/src/main/kotlin/workbench/bytecode/l07/CallCountingAgent.kt"],
   "run": "./gradlew :bytecode:test --tests 'workbench.bytecode.l07.*'",
   "steps": [
-   "Run the tests once. All six fail with `NotImplementedError`. Read `SoundBoard` in the test folder: it's a final Kotlin class, and its `playAll` calls `play` on `this`.",
-   "Write `instrumentation()` as `ByteBuddyAgent.install()`.",
-   "Annotate `CountingAdvice.enter` with `@Advice.OnMethodEnter`, and its parameter with `@Advice.Origin(\"#t.#m\")`.",
-   "Write `countCalls(type, method)` with the five builder calls from the last section: `disableClassFormatChanges()`, `.with(RedefinitionStrategy.RETRANSFORMATION)`, `` .type(`is`(type)) ``, `.transform { builder, _, _, _, _ -> builder.visit(Advice.to(CountingAdvice::class.java).on(named(method))) }`, and `.installOn(instrumentation())`.",
-   "Return `Installed { transformer.reset(instrumentation(), AgentBuilder.RedefinitionStrategy.RETRANSFORMATION) }`. Run the tests until all six pass. Then read the self-call test and compare it with lesson 5's forwarding proxy."
+   "Run the tests from the `labs` folder. All 6 fail with `NotImplementedError`. Read `SoundBoard` in the test folder: it is final, and `playAll` calls `play` on `this`.",
+   "Write `instrumentation()` with `ByteBuddyAgent.install()`. Run the tests: one of them passes now.",
+   "Add `@Advice.OnMethodEnter` to `CountingAdvice.enter`, and `@Advice.Origin(\"#t.#m\")` to its parameter.",
+   "Write `countCalls` with the builder of part 5. Use `type` and `method` from the parameters.",
+   "Give back an `Installed` that calls `reset` with the strategy `RETRANSFORMATION`. Run the tests until all 6 pass."
   ],
   "hints": [
-   "The Gradle test task already passes `-XX:+EnableDynamicAgentLoading`, so there is no warning. Run a test from an IDE without it, and you'll see the four JEP 451 lines.",
-   "If a test counts 0, check that the advice method is `@JvmStatic` and annotated with `@Advice.OnMethodEnter`. Byte Buddy quietly ignores an advice class with no annotated methods.",
-   "If the uninstall test still counts calls after uninstalling, `reset` needs the same `RedefinitionStrategy.RETRANSFORMATION` you installed with."
+   "If a test counts 0 and you see no error, add the listener from \"The mistake\". `AgentBuilder` hides the errors of your code.",
+   "`reset` needs the same strategy as the installation. Without it, the loaded class keeps the advice.",
+   "The test JVM has the flag `-XX:+EnableDynamicAgentLoading` from the build. In another tool, you can see the warning of part 4."
   ],
-  "done_when": "All six tests in `CallCountingAgentTest` pass."
+  "done_when": "All 6 tests in `CallCountingAgentTest` pass."
  },
  "drill": {
-  "title": "A startup agent from memory",
-  "minutes": 4,
-  "prompt": "Close the page. Write a startup agent class whose `premain` prints its argument string and registers a transformer that prints the name of every class in the `theatre/` package as it loads, changing nothing. Then write the one manifest line it needs and the command line that starts it.",
-  "answer": {
-   "lang": "java",
-   "src": "// manifest:  Premain-Class: theatre.agent.LoadLogger\n// run:       java -javaagent:load-logger.jar=verbose -jar show.jar\npublic class LoadLogger {\n    public static void premain(String args, Instrumentation inst) {\n        System.out.println(\"[agent] args=\" + args);\n        inst.addTransformer(new ClassFileTransformer() {\n            @Override\n            public byte[] transform(ClassLoader loader, String className, Class<?> redefined,\n                                    ProtectionDomain domain, byte[] bytes) {\n                if (className != null && className.startsWith(\"theatre/\")) System.out.println(\"[agent] \" + className);\n                return null;                       // no change\n            }\n        });\n    }\n}",
-   "alt": {"lang": "kotlin", "src": "// manifest:  Premain-Class: theatre.agent.LoadLogger\n// run:       java -javaagent:load-logger.jar=verbose -jar show.jar\nobject LoadLogger {\n    @JvmStatic\n    fun premain(args: String?, inst: Instrumentation) {\n        println(\"[agent] args=$args\")\n        inst.addTransformer(object : ClassFileTransformer {\n            override fun transform(\n                loader: ClassLoader?, className: String?, redefined: Class<*>?,\n                domain: ProtectionDomain?, bytes: ByteArray,\n            ): ByteArray? {\n                if (className?.startsWith(\"theatre/\") == true) println(\"[agent] $className\")\n                return null                        // no change\n            }\n        })\n    }\n}"}
-  }
+  "title": "The smallest agent from memory",
+  "minutes": 5,
+  "prompt": "Close this page. Write an agent class that prints the name of each class that loads, and changes nothing. Then write the line of the manifest that it needs, and the command that starts a program with it.",
+  "answer": {"lang": "java",
+   "src": "public class WatchAgent {\n    public static void premain(String args, Instrumentation inst) {\n        inst.addTransformer(new ClassFileTransformer() {\n            @Override\n            public byte[] transform(ClassLoader loader, String className, Class<?> redefined,\n                                    ProtectionDomain domain, byte[] bytes) {\n                System.out.println(\"loading \" + className);\n                return null;                      // no change\n            }\n        });\n    }\n}\n\n// META-INF/MANIFEST.MF:  Premain-Class: WatchAgent\n// java -javaagent:watch.jar -cp app.jar Main",
+   "alt": {"lang": "kotlin", "src": "object WatchAgent {\n    @JvmStatic\n    fun premain(args: String?, inst: Instrumentation) {\n        inst.addTransformer(object : ClassFileTransformer {\n            override fun transform(\n                loader: ClassLoader?, className: String?, redefined: Class<*>?,\n                domain: ProtectionDomain?, bytes: ByteArray,\n            ): ByteArray? {\n                println(\"loading $className\")\n                return null                       // no change\n            }\n        })\n    }\n}\n\n// META-INF/MANIFEST.MF:  Premain-Class: WatchAgent\n// java -javaagent:watch.jar -cp app.jar Main"}}
  },
  "recap": [
-  "An agent receives an `Instrumentation`: through `premain` with `-javaagent` (in order, before `main`), through `Launcher-Agent-Class`, or through `agentmain` when a tool attaches to a running JVM.",
-  "A `ClassFileTransformer` sees each class defined after it is registered, and returns new bytes, or `null` for no change.",
-  "`retransformClasses` changes loaded classes in place: same `Class` object, statics kept, no initializer run again. Running calls finish on the old code; new calls get the new code.",
-  "Since JDK 21 (JEP 451), an agent loaded into a running JVM prints a warning. `-XX:+EnableDynamicAgentLoading` hides it, `-XX:-EnableDynamicAgentLoading` blocks it, and the default is meant to become \"blocked\".",
-  "Byte Buddy's `AgentBuilder` with `RETRANSFORMATION`, `disableClassFormatChanges()` and `Advice` copies code into existing methods, so it sees self-calls and works on final classes.",
-  "The limit: retransformation changes method bodies only, never fields, methods, signatures, modifiers or the superclass, and each change reaches every caller in that class loader at once."
+  "An agent with `-javaagent` starts before `main`. Its transformer gets the bytes of each class before the program can use it.",
+  "`retransformClasses` gives a loaded class a new body for its methods. Old objects use it from the next call on.",
+  "A loaded class accepts no new field and no new method. Before the class loads, the two are possible.",
+  "An agent that comes late gives a warning on JDK 25. Use `-javaagent`, or the flag `-XX:+EnableDynamicAgentLoading`.",
+  "Byte Buddy copies the code of an advice into the method. So the advice is static, and it uses only public code.",
+  "An agent sees each call, also on `this` and in a final class. A proxy that forwards does not."
  ],
- "closing": "We started with a stage manager who slips a note into the prompt book before rehearsal, or pastes a correction over a page mid-run. An agent does both: a transformer sees each class as it loads, and retransformation swaps method bodies under live objects, never the class's shape. That ends this track, from props fetched on first use to prompt books edited mid-show.\n\nNow run your tests without `-XX:+EnableDynamicAgentLoading` and search the output for `loaded dynamically`. Each hit names a jar that will need the flag, or `-javaagent`.\n\nNext, we'll start the track on memory and garbage collection. Every class we loaded and every object made from it lives somewhere. Where, and what does each object carry besides its fields?",
  "quiz": [
-  {
-   "q": "Your agent retransforms `SoundBoard` and adds a `private long plays` field to count calls. What happens?",
-   "options": [
-    "It works: retransformation can change anything",
-    "`retransformClasses` fails, and no class is changed: retransformation can't add fields. Keep the counter in a separate public class",
-    "It works for new instances only",
-    "The JVM runs the class's static initializer again"
-   ],
-   "answer": 1,
-   "why": "JVMTI allows only method bodies, the constant pool and attributes to change on retransformation. Adding, removing or renaming fields or methods, and changing signatures, modifiers or inheritance, is refused. The Javadoc adds that if the call throws, no classes were retransformed. That's why the lab's advice calls `CallCounts.hit`."
-  },
-  {
-   "q": "A thread is in the middle of `SeatMap.reserve()` when an agent retransforms `SeatMap`. What does that thread do?",
-   "options": [
-    "It jumps into the new code at the same line",
-    "It finishes the call on the old bytecode; its next call to `reserve` runs the new body",
-    "It gets an exception",
-    "It blocks until the retransformation is done, then starts the method again"
-   ],
-   "answer": 1,
-   "why": "The Javadoc: active stack frames \"continue to run the bytecodes of the original method. The retransformed method will be used on new invokes.\" Nothing is restarted or interrupted."
-  },
-  {
-   "q": "A JDK 25 program runs with default flags. Someone attaches a profiler that loads an agent into it. What happens?",
-   "options": [
-    "The attach is refused",
-    "The agent loads, and the JVM prints a warning of several lines on standard error, saying dynamic loading will be disallowed by default in a future release",
-    "The program must be restarted with `-javaagent`",
-    "The agent loads without any message"
-   ],
-   "answer": 1,
-   "why": "Since JDK 21 (JEP 451), the default is to allow dynamic loading with a warning, and runs on JDK 21 through 27.0.1 still behaved that way. `-XX:+EnableDynamicAgentLoading` hides the warning, and `-XX:-EnableDynamicAgentLoading` refuses the load."
-  },
-  {
-   "q": "You must count every call to `fade()` on a final Kotlin class `LightingDesk` from a library you can't change, including calls the class makes to itself. Which tool fits?",
-   "options": [
-    "A JDK dynamic proxy",
-    "A Byte Buddy subclass proxy with `@SuperCall`",
-    "An agent with Byte Buddy `Advice` on `fade()`",
-    "A Spring AOP aspect"
-   ],
-   "answer": 2,
-   "why": "A JDK proxy needs an interface. A subclass proxy can't extend a final class, and Spring AOP uses proxies, so it would also miss the self-calls. `Advice` copies the counting code into `fade()` itself, so every call from anywhere runs it, `this` included, and finality doesn't matter."
-  },
-  {
-   "q": "From *Generated proxies*: `runAll()` calls `this.run(cue)`. Which of these counts that inner call: a forwarding subclass proxy, a Byte Buddy subclass with `@SuperCall`, or an agent's advice on `run`?",
-   "options": [
-    "Only the forwarding proxy",
-    "The `@SuperCall` subclass and the agent's advice, but not the forwarding proxy",
-    "All three",
-    "None: self-calls are invisible to bytecode tools"
-   ],
-   "answer": 1,
-   "why": "In the `@SuperCall` model the proxy is the object, so `this.run()` goes to the intercepting override. The agent's advice lives inside `run` itself, so every call runs it. The forwarding proxy hands the call to a separate target whose `this` is the target, so the inner call never reaches the proxy.",
-   "from": "cls-05"
-  }
+  {"q": "Your agent retransforms the loaded class `SoundBoard`, and adds a field `private long plays` for a count. What occurs?",
+   "options": ["It works for all objects", "It works only for new objects", "The JVM runs the static initializer again", "The JVM refuses it, and the class stays as it was"], "answer": 3,
+   "why": "The message is `attempted to change the schema (add/remove fields)`. A loaded class accepts only new bodies. So the count goes into a public class of your own, such as `CallCounts` in the lab."},
+  {"q": "A thread is in the middle of `SeatMap.reserve()` when an agent gives this method a new body. What does the thread do?",
+   "options": ["It ends this call with the old body", "It continues in the new body, at the same line", "It gets an exception", "It starts the method again from the top"], "answer": 0,
+   "why": "`ActiveCallDemo` shows it. The call from before the change ends with the old body, and the next call of the same thread runs the new one. The documentation of `Instrumentation` promises this."},
+  {"q": "A program runs on JDK 25 with no special flag. A profiler loads an agent into it. What occurs?",
+   "options": ["The JVM refuses the agent", "The agent loads, and the JVM prints a warning", "The agent loads, and nobody sees it", "The program needs a restart with `-javaagent`"], "answer": 1,
+   "why": "Since JDK 21, the JVM allows it and prints four lines of warning. The last line says that a future release will not allow it by default. `-XX:+EnableDynamicAgentLoading` hides the warning, and the form with `-` refuses the agent."},
+  {"q": "You must count each call of `fade()` in a final Kotlin class from a library. The class also calls `fade()` on `this`. Which tool is correct?",
+   "options": ["A JDK proxy", "A subclass of Byte Buddy with `@SuperCall`", "An agent with an advice for `fade()`", "An aspect of Spring AOP"], "answer": 2,
+   "why": "The class has no interface that you can use, and it is final, so a subclass is not possible. Spring AOP uses proxies too. The advice is in the method itself, so each call runs it."},
+  {"q": "`runAll()` calls `this.run(cue)`. One tool is a subclass that forwards to a target. The other is a subclass with `@SuperCall`. Which of them sees the call of `run`?",
+   "options": ["Only the one with `@SuperCall`", "Only the one that forwards", "The two of them", "None of them"], "answer": 0,
+   "why": "With `@SuperCall`, the proxy is the object, so `this.run` finds the override. The other one calls `runAll` on a target, and `this` is the target there.",
+   "from": "cls-05"}
  ],
  "flashcards": [
-  {"front": "Which method does the JVM call for an agent started with `-javaagent`, and when?", "back": "`public static void premain(String args, Instrumentation inst)`, before the application's `main`."},
-  {"front": "What does a `ClassFileTransformer.transform` return to leave a class unchanged?", "back": "`null`."},
-  {"front": "Does retransforming a class run its static initializer again?", "back": "No. Static fields keep their values, and existing objects are not changed."},
-  {"front": "What may retransformation change, and what not?", "back": "It may change method bodies, the constant pool and attributes. It may not add, remove or rename fields or methods, or change signatures, modifiers or the superclass."},
-  {"front": "What prints the JEP 451 warning, and how do you silence it?", "back": "Loading an agent into a running JVM (attach or self-attach). `-XX:+EnableDynamicAgentLoading` silences it; `-XX:-EnableDynamicAgentLoading` blocks loading."},
-  {"front": "Why must Byte Buddy advice methods be static and call only public code?", "back": "Byte Buddy copies their bodies into the target method, so the code runs inside the target class."},
-  {"front": "Which two settings in Byte Buddy's AgentBuilder make a change safe for classes that are already loaded?", "back": "`.with(RedefinitionStrategy.RETRANSFORMATION)` and `.disableClassFormatChanges()`, with `Advice` for the change itself."}
+  {"front": "When does the JVM call `premain`?", "back": "Before `main`, for an agent that you give with `-javaagent`."},
+  {"front": "What does `null` from `transform` mean?", "back": "No change: the JVM uses the bytes as they are."},
+  {"front": "What can a retransformation change in a loaded class?", "back": "The bodies of its methods. It cannot add a field or a method."},
+  {"front": "What occurs with a call that is in the method at the time of the change?", "back": "It ends with the old body. The next call runs the new one."},
+  {"front": "Which flag allows an agent that comes late?", "back": "`-XX:+EnableDynamicAgentLoading`. It also hides the warning."},
+  {"front": "Does Byte Buddy call your advice?", "back": "No. It copies the code of the advice into the method."},
+  {"front": "An `AgentBuilder` does nothing and gives no error. What do you do?", "back": "Add a listener that prints errors. The builder hides them."}
  ],
  "terms": [
-  {"term": "Java agent", "plain": "A class the JVM starts with an `Instrumentation` handle, through `-javaagent`, a launcher manifest or attach."},
-  {"term": "Instrumentation", "plain": "The JDK interface that lets an agent add transformers, list loaded classes and retransform them."},
-  {"term": "ClassFileTransformer", "plain": "A callback that receives each class's bytes before the JVM defines it, and may return changed bytes."},
-  {"term": "Retransformation", "plain": "Running transformers again on a loaded class and swapping in new method bodies, keeping the class's shape."},
-  {"term": "Dynamic attach", "plain": "Loading an agent into a JVM that is already running; warned about since JDK 21 (JEP 451)."},
-  {"term": "Advice", "plain": "Byte Buddy's way of copying your enter and exit code into an existing method's body."},
-  {"term": "JVMTI", "plain": "The JVM Tool Interface: the native interface for debuggers and agents, which defines what retransformation may change."}
+  {"term": "Java agent", "plain": "A class that the JVM starts with an `Instrumentation`, to watch or change other classes."},
+  {"term": "Instrumentation", "plain": "The object that lets an agent add transformers, list the classes and change them."},
+  {"term": "Transformer", "plain": "Code that gets the bytes of each class before it loads, and can give back new bytes."},
+  {"term": "Manifest", "plain": "A small text file in a jar. For an agent, it has the name of the agent class."},
+  {"term": "Retransformation", "plain": "The JVM gives a loaded class to the transformers again, and uses the new bodies."},
+  {"term": "Dynamic load", "plain": "To load an agent into a JVM that already runs."},
+  {"term": "Advice", "plain": "Code that Byte Buddy copies into the start or the end of a method."}
  ],
  "explain_back": {
-  "prompt": "Explain to a teammate how an agent can add timing to a method of a class that loaded an hour ago, without a restart, what it can't change that way, and why the JVM prints a warning when you do it.",
-  "answer": "An agent gets an `Instrumentation` object. It registers a `ClassFileTransformer` that can retransform, then calls `retransformClasses` for the loaded class. The JVM hands the transformer the class's current bytes, and the transformer returns new bytes in which the method body starts and ends with timing code. Byte Buddy's `Advice` does that by copying static enter and exit methods into the body. The JVM swaps the body in place: same `Class` object, same statics, no initializer run again. So existing objects use the new body on their next call, while calls already running finish on the old one. It can't add or remove fields or methods, or change signatures, modifiers or the superclass, so state such as counters must live in another class. Loading the agent after start-up, through attach or self-attach, prints the JEP 451 warning, because since JDK 21 the JDK wants that ability granted at start-up, with `-XX:+EnableDynamicAgentLoading` or by starting the agent with `-javaagent`. A future release is meant to block it by default."
+  "prompt": "A person on your team asks: \"Can we change the code of the program in production with no restart?\" Explain what is possible, what is not, and what you think about it.",
+  "answer": "We can change the bodies of methods. An agent gives the JVM new bytes for a class, and from the next call on, each object uses the new body. A call that is in the method at that time ends with the old one. We cannot add a field or a method, and the static initializer does not run again. Two things are against it. The change is not in our source code, so nobody sees it there, and it is gone after a restart. And an agent that comes late gives a warning on JDK 25, and a future JDK will refuse it. So I use an agent to measure or to find a bug, and I repair a bug with a normal release."
  },
  "deeper": {
-  "minutes": 10,
-  "body": "Retransformation and redefinition are two different calls. `redefineClasses` takes new class bytes that you supply. `retransformClasses` asks the registered transformers to produce them, starting from the class's original bytes. Both follow the same JVMTI rule about the class's shape, and both need permission in the manifest (`Can-Redefine-Classes`, `Can-Retransform-Classes`). Byte Buddy's `RedefinitionStrategy.REDEFINITION` exists too, but `RETRANSFORMATION` works better alongside other agents, because each transformer sees the result of the one before it.\n\nAgent order matters when there is more than one. With several `-javaagent` options, \"the premain methods will be called in the order that the agents are specified\", and each registered transformer sees the bytes produced by the ones before it. Two agents that both rewrite the same method, for example a monitoring agent and your own, can conflict. Test them together.\n\nThis lesson closes the track's \"integrity by default\" thread: recent JDKs warn before they forbid. Dynamic agents warn since JDK 21 (JEP 451). `sun.misc.Unsafe` memory access warns since JDK 24 (JEP 498, default `--sun-misc-unsafe-memory-access=warn`). Changing final fields through reflection warns since JDK 26 (JEP 500, default `--illegal-final-field-mutation=warn`). In the runs for this track, none of them had become a hard failure by JDK 27.0.1. To find what will break later, run your test suite once with the stricter settings:\n\n```text\ntest JVM options for a \"what will break later\" run:\n  --sun-misc-unsafe-memory-access=deny     (JDK 24 and later)\n  --illegal-final-field-mutation=deny      (JDK 26 and later)\n  and leave out -XX:+EnableDynamicAgentLoading\n```"
+  "minutes": 6,
+  "body": "There are two methods for a new body. With `redefineClasses`, you give the new bytes, as `ShapeRulesDemo` does. With `retransformClasses`, the JVM starts from the first bytes of the class and asks each transformer. So the second one works better when there is more than one agent: each transformer gets the result of the one before it.\n\nThe manifest has one line for each permission, `Can-Redefine-Classes` and `Can-Retransform-Classes`. Not measured on the test Mac. Source: [the documentation of the package](" + PKG + ").\n\nYou can use `-javaagent` more than one time. The JVM then calls the agents in the order of the command line. Two agents that change the same method can disturb each other, so test them together.\n\nThe warning about `sun.misc.Unsafe` also has a flag. With `--sun-misc-unsafe-memory-access=deny`, the JDK throws an exception in place of the warning. We ran `LiveRetransformDemo` with it on JDK 25.0.5, the output had no warning and no error: Byte Buddy used a different way. So you can test today if a library still works without this class. The plan is in [JEP 498](" + JEP498 + ")."
  },
  "sources": [
-  {"title": "java.lang.instrument package (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.instrument/java/lang/instrument/package-summary.html"},
-  {"title": "Instrumentation (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.instrument/java/lang/instrument/Instrumentation.html"},
-  {"title": "JEP 451: Prepare to Disallow the Dynamic Loading of Agents", "url": "https://openjdk.org/jeps/451"},
-  {"title": "Byte Buddy README", "url": "https://github.com/raphw/byte-buddy/blob/master/README.md"}
+  {"title": "Package java.lang.instrument (Java SE 25 API)", "url": PKG},
+  {"title": "Instrumentation (Java SE 25 API)", "url": INS},
+  {"title": "JEP 451: Prepare to Disallow the Dynamic Loading of Agents", "url": JEP451},
+  {"title": "JEP 498: Warn upon Use of Memory-Access Methods in sun.misc.Unsafe", "url": JEP498},
+  {"title": "Byte Buddy", "url": BB}
  ]
 }
-# spread the correct answers over the option positions
-for q, idx in zip(L["quiz"], [3, 1, 0, 2, 1]):
-    right = q["options"].pop(q["answer"])
-    q["options"].insert(idx, right)
-    q["answer"] = idx
-out = ROOT / "content/lessons/cls-07.json"
-out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
-print(out)
+save(L, 5.9)

@@ -1,6 +1,5 @@
 // JDK 24 or later, with kotlinc running on that JDK. From labs/:
-//   kotlinc bytecode/preview/ClassFileForge.kt -jvm-target 21 -include-runtime -d build/cfforge.jar
-//   java -jar build/cfforge.jar
+//   kotlinc bytecode/preview/ClassFileForge.kt -jvm-target 21 -include-runtime -d bytecode/build/cfforge.jar && java -jar bytecode/build/cfforge.jar
 // Builds a class from scratch, verifies a broken one, then transforms the first.
 
 import java.lang.classfile.ClassFile
@@ -33,18 +32,23 @@ fun main() {
         }
         clb.withMethodBody("debugTrace", MethodTypeDesc.of(CD_void, CD_String), static) { cob -> cob.return_() }
     }
-    println("built Fade: ${fade.size} bytes, verify errors ${cf.verify(fade)}")
+    println("built Fade: ${fade.size} bytes, major ${cf.parse(fade).majorVersion()}, verify errors ${cf.verify(fade)}")
     val c1 = MethodHandles.lookup().defineClass(fade)
     println("Fade.seconds(12500) = ${c1.getMethod("seconds", Long::class.javaPrimitiveType).invoke(null, 12_500L)}")
 
     // 2. verify before you load: an int method that returns a String
     val broken = cf.build(ClassDesc.of("Broken")) { clb ->
         clb.withMethodBody("answer", MethodTypeDesc.of(CD_int), static) { cob ->
-            // Kotlin's String type doesn't expose Java's ConstantDesc, so pass a constant-pool entry
+            // a Kotlin String is not a ConstantDesc for the compiler, so pass an entry of the constant pool
             cob.ldc(cob.constantPool().stringEntry("forty-two")).ireturn()
         }
     }
     println("verify(Broken): ${cf.verify(broken)}")
+    try {
+        MethodHandles.lookup().defineClass(broken)
+    } catch (e: VerifyError) {
+        println("the JVM refuses Broken: ${e.message!!.lines().first()}")
+    }
 
     // 3. transform: drop debug methods and change the 32 constant to 40, as a new class FadeV2
     val slower = CodeTransform { cob, element ->

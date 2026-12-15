@@ -21,6 +21,10 @@ public class DefaultMethodsDemo {
         public int minutes(String scene) { return scene.length() * 10; }
     }
 
+    static class OwnTotal extends RealScenes {
+        @Override public int total(String a, String b) { return 7; }   // replaces the body of the interface
+    }
+
     /** Logs every call it sees. Default methods go either to the target or through invokeDefault. */
     static Scenes logging(Scenes target, boolean useInvokeDefault, List<String> log) {
         InvocationHandler h = (proxy, m, args) -> {
@@ -45,6 +49,10 @@ public class DefaultMethodsDemo {
         log.clear();
         t = logging(new RealScenes(), true, log).total("prologue", "duel");
         System.out.println("invokeDefault:     total=" + t + ", handler saw " + log);
+
+        // the target has its own total: only the forwarding handler uses it
+        System.out.println("override:          forward=" + logging(new OwnTotal(), false, log).total("prologue", "duel")
+                + ", invokeDefault=" + logging(new OwnTotal(), true, log).total("prologue", "duel"));
 
         // no implementation class at all: the handler answers minutes, the interface supplies total
         Scenes noTarget = (Scenes) Proxy.newProxyInstance(Scenes.class.getClassLoader(), new Class<?>[]{Scenes.class},
