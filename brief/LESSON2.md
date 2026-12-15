@@ -105,8 +105,8 @@ A concept with things that have a place is an isometric scene: a queue between t
 a heap, a cache next to a store. Numbers, steps in time and code stay flat. The pilot is part 1 of exec-02.
 
 1. Write the scene in `brief/gen/iso/<id>.js`: one function for each scene, `figures.<name> = function (phone) {...}`.
-   `O` is the diagram kit of Origin (`site/kit/origin.js`). Its guide is `references/diagram-kit.md` of the skill
-   `origin-design-system`. Copy the form of `brief/gen/iso/exec-02.js`.
+   `O` is the diagram kit of Origin (`site/kit/origin.js`), with the objects of `site/kit/things.js`. Its guide is
+   `references/diagram-kit.md` of the skill `origin-design-system`. Copy the form of `brief/gen/iso/exec-02.js`.
 2. Draw it: `NODE_PATH=~/.cache/explainer-video/node_modules node site/isofig.cjs <id> <scratch folder>`. It writes
    `brief/gen/iso/<id>.json` and two pictures, light and dark. Look at both.
 3. In the generator: `s = iso("<id>", "<name>")`, then `figure(title, lead, s["svg"], s["phone"], caption, legend=s["legend"])`.
@@ -121,6 +121,36 @@ Rules of a scene:
 - One step mark has the accent. In the wide drawing each mark has its words. In the phone drawing the words are
   the `legend`.
 - The page does not draw a scene again, so leave 15% spare room next to each long label.
+
+### Objects from real life
+
+A scene shows the picture of the `analogy` of the lesson ("Picture it"). A cook at a stove is a worker thread. A rail
+of order tickets is the queue. A closed door with a red sign is the rejection. A plain block (`O.box`) is the last choice.
+
+- The objects are in `site/kit/things.js`: `O.things.<name>(cx, cy, opts)`. The table at the top of that file gives
+  each size and each option. `build/origin/things-light.png` shows each object.
+- `opts.s` is the size. Use 1 in the wide drawing and 0.75 to 0.85 in the phone drawing.
+- `opts.flip` gives the mirror image. A mirror pair of a scene is one object and its flip.
+- `opts.m` is the material. Keep one hue for one role in all figures of the lesson.
+- `O.things.trim(name, side, opts)` gives the px to cut from an arrow. The side is `'+u'`, `'-u'`, `'+v'` or `'-v'`.
+  A back side (`'-u'`, `'+v'`) cuts more, because the object hides the floor behind it.
+- A person is `O.things.person(cx, cy, role, k, opts)`, not `O.character`: its colours pass `site/validate.py`.
+  Put the person one step behind an object: a person behind a stove is a cook, behind a counter a clerk.
+  `hat: 'cook'` adds the hat, and `m: 'mint'` makes the clothes mint. Use three people at most.
+- A tag names the thing and its meaning: "Rail for 2 orders: work queue". On a phone it is shorter: "Rail of 2: queue".
+- Give the two tags of a mirror pair almost the same length. If not, `figshot.cjs` reports `OFFCENTRE`.
+
+| Object | It stands for | Material |
+|---|---|---|
+| `person` with `hat: 'cook'`, `stove`, `oven` | a worker thread at its work | mint |
+| `person`, `counter`, `register`, `phone` | your code, a caller, a blocking call | sky, stone |
+| `rail`, `ticket`, `board` with `kind: 'slips'` | a queue, one task, the tasks that wait | lilac, peach |
+| `door`, `sign`, `gate` | a rejection, a limit, a `volatile` flag, permits | stone, red or green sign |
+| `padlock`, `hook` | a lock, the key of a monitor, the tokens of a semaphore | butter |
+| `book`, `board`, `cabinet`, `lockers`, `tray` | shared data, the heap, a map with bins, a buffer | lilac, butter, stone |
+| `bench`, `table` | the wait set, a place where work waits | stone |
+| `bell`, `clock` | `notify`, a timer, a schedule | butter, stone |
+| `belt`, `loaf`, `parcel`, `dish`, `bin`, `car` | a stream, an item, a message, a result, a dropped item, a carrier | stone, peach, sky |
 
 ## Other writers work at the same time
 
