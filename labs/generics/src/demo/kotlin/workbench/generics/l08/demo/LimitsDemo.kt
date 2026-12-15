@@ -1,20 +1,27 @@
 package workbench.generics.l08.demo
 
-inline fun <reified T : Any> classOf(x: T) = x::class          // T : Any, so x can't be null
+inline fun <reified T : Any> classOf(x: T) = x::class      // T : Any, so x is not null
 
 fun main() {
-    // 1. Reified T is the outer class only. Nested type arguments are still erased.
+    // 1. A reified T gives only the outer class. The String in List<String> is erased.
     val boxes: List<Any> = listOf(listOf(180, 150), listOf("Gala"), "Fuji")
-    val nameLists = boxes.filterIsInstance<List<String>>()     // compiles with no warning at all
+    val nameLists = boxes.filterIsInstance<List<String>>()
     println("lists of names? $nameLists")
+    try {
+        val first: String = nameLists[0][0]
+        println(first)
+    } catch (e: ClassCastException) {
+        println("ClassCastException at the read: ${e.message?.substringBefore(" (")}")
+    }
 
-    // 2. With a non-null bound, x::class is fine.
+    // 2. With the bound Any, x::class compiles.
     println("classOf(\"Gala\") = ${classOf("Gala").simpleName}")
 
-    // Wrong moves. Uncomment one at a time, predict the error, then run.
-    // val nothing = classOf<Nothing>(TODO())                   // 1
-    // val n: String = nameLists[0][0]                          // 2 (compiles: what happens at run time?)
+    // Wrong line 2. Remove the slashes, predict the error, and run.
+    val maybe: String? = boxes.firstOrNull { it == "Fuji" } as String?
+    println("maybe = $maybe")
+    // println(classOf(maybe))
 }
 
-// 3. Kotlin 2.4 turned this into an error: T may be nullable, and null has no class.
+// Wrong line 1. Remove the slashes, predict the error, and run.
 // inline fun <reified T> klassOf(x: T) = x::class

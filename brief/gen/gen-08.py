@@ -1,468 +1,517 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
-LAB = "labs/generics/src"
+"""Lesson gen-08, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/gen-08.py
+
+Each output and each compiler message in this lesson comes from a run or a compile of a lab demo on the test Mac
+(Apple M2 Max, 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, Gradle with --offline). The runs are listed in
+brief/retrofit/gen-08.md. A line that says "Not run on the test Mac" gives a fact that was read in a source.
+The isometric scene of part 1 is in brief/gen/iso/gen-08.js.
+"""
+import json, pathlib, sys, textwrap
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, figure, iso
+
+lab = "labs/generics/src"
+P = "kotlin/workbench/generics/l08/demo"
+J = "java/workbench/generics/l08/demo"
 read = lambda p: (ROOT / p).read_text()
-RUN = "./gradlew :generics:demo -Pmain="
-PKG = "workbench.generics.l08.demo"
+run = lambda cls: f"./gradlew :generics:demo -Pmain=workbench.generics.l08.demo.{cls}"
+def demo(name):
+    """A Kotlin demo Foo.kt (class FooKt) and its Java twin FooJava.java, read from the lab files."""
+    k = {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{P}/{name}.kt"), "run": run(name + "Kt"), "file": f"{lab}/demo/{P}/{name}.kt"}
+    j = {"lang": "java", "title": f"{name}Java.java", "src": read(f"{lab}/demo/{J}/{name}Java.java"), "run": run(name + "Java"), "file": f"{lab}/demo/{J}/{name}Java.java"}
+    k["alt"] = j
+    return k
+def cut(path, first, last):
+    """The lines of a lab file from the line that contains `first` to the next line that contains `last`, with no indent."""
+    rows = read(f"{lab}/demo/{path}").splitlines()
+    a = next(i for i, r in enumerate(rows) if first in r)
+    b = next(i for i, r in enumerate(rows) if i >= a and last in r)
+    return textwrap.dedent("\n".join(rows[a:b + 1]))
+def pair(kotlin, java):
+    """A Kotlin fence and its Java twin, side by side, as the validator expects."""
+    return f"```kotlin\n{kotlin}\n```\n\n```java\n{java}\n```"
 
+# ------------------------------------------------------------------ shared drawing: rows with a result card
+def rows_fig(rows, label, wide, left=400):
+    if wide:
+        s = Svg(700, 12 + len(rows) * 36, label)
+        for i, (expr, res, hue) in enumerate(rows):
+            y = 8 + i * 36
+            s.text(10, y + 19, expr, "cap", "start")
+            s.card(left, y, 690 - left, 28, res, hue)
+        return s.svg()
+    s = Svg(340, 6 + len(rows) * 56, label)
+    for i, (expr, res, hue) in enumerate(rows):
+        y = 4 + i * 56
+        s.text(10, y + 14, expr, "cap sm", "start")
+        s.card(10, y + 20, 320, 28, res, hue)
+    return s.svg()
 
-def kdemo(name, alt=None):
-    path = f"{LAB}/demo/kotlin/workbench/generics/l08/demo/{name}.kt"
-    d = {"lang": "kotlin", "title": f"{name}.kt", "src": read(path), "run": f"{RUN}{PKG}.{name}Kt", "file": path}
-    if alt:
-        d["alt"] = jdemo(alt)
-    return d
+# ------------------------------------------------------------------ part 1
+K_ER = cut(f"{P}/ErasureDemo.kt", "// 1. Two types", "val first: String")
+J_ER = cut(f"{J}/ErasureDemoJava.java", "// 1. Two types", "String first")
+K_ER = K_ER.replace("\ntry {\n    val first", "\nval first")
+J_ER = J_ER.replace("\ntry {\n    String first", "\nString first")
 
+S0 = """Do not expect a type argument at run time. The compiler checks `List<Apple>` in your code, and then writes a plain `List` into the class file. That is type erasure.
 
-def jdemo(name):
-    path = f"{LAB}/demo/java/workbench/generics/l08/demo/{name}.java"
-    return {"lang": "java", "title": f"{name}.java", "src": read(path), "run": f"{RUN}{PKG}.{name}", "file": path}
+Picture the door of the storeroom. Each box comes with a label: "Box of apples". The clerk reads the label, checks what goes into the box, and takes the label off. On the shelf, a box of apples and a box of lemons look the same.
 
+`ErasureDemo` shows it in three steps. The read in step 3 is in a `try` block in the file:
 
-def box(x, y, w, label, cls="box", tcls="t-s t-code"):
-    return (f'<rect class="{cls}" x="{x}" y="{y}" width="{w}" height="38" rx="8"/>'
-            f'<text class="{tcls}" x="{x + w // 2}" y="{y + 24}" text-anchor="middle">{label}</text>')
+""" + pair(K_ER, J_ER) + """
 
+On the test Mac (Apple M2 Max, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21), the demo printed:
 
-FIG = ('<svg viewBox="0 0 700 270" role="img" aria-label="Left: ArrayList of String and ArrayList of Int are different types at compile time but one class, java.util.ArrayList, at run time, so the JVM cannot tell them apart. '
-       'Right: an inline function with a reified T is copied into the caller, so the call gala.isA of Apple becomes gala instanceof Apple in the caller\'s own code.">'
-       '<text class="t-s t-m" x="175" y="20" text-anchor="middle">an ordinary generic: erased</text>'
-       + box(20, 34, 150, "ArrayList&lt;String&gt;", "box-a")
-       + box(180, 34, 150, "ArrayList&lt;Int&gt;", "box-b")
-       + '<line class="ln" x1="95" y1="72" x2="150" y2="144" marker-end="url(#arr)"/>'
-         '<line class="ln" x1="255" y1="72" x2="200" y2="144" marker-end="url(#arr)"/>'
-         '<text class="t-s t-m" x="175" y="112" text-anchor="middle">compiled</text>'
-       + box(60, 148, 230, "class java.util.ArrayList", "box-dim")
-       + '<text class="t-s t-bad" x="175" y="212" text-anchor="middle">is List&lt;String&gt;? the JVM cannot tell</text>'
-         '<line class="ln-d" x1="350" y1="30" x2="350" y2="220"/>'
-         '<text class="t-s t-m" x="525" y="20" text-anchor="middle">inline + reified: copied into the caller</text>'
-       + box(395, 34, 260, "gala.isA&lt;Apple&gt;()", "box-a")
-       + '<line class="ln-a" x1="525" y1="72" x2="525" y2="144" marker-end="url(#arr)"/>'
-         '<text class="t-s t-m" x="533" y="112">inlined, T = Apple</text>'
-       + box(395, 148, 260, "gala instanceof Apple", "box-ok")
-       + '<text class="t-s t-ok" x="525" y="212" text-anchor="middle">a real check, in the caller\'s bytecode</text>'
-         '<text class="t-s t-m" x="350" y="254" text-anchor="middle">Erasure removes type arguments from objects. Inlining puts the known class back at each call site.</text>'
-         '</svg>')
-
-OPENING = """Every box that comes into the storeroom passes the clerk at the door. The clerk reads its label, "Box of apples", checks that only apples go in, and nods it through. Then, as lesson 1 warned, the clerk tears the label off. On the shelves, a box of apples and a box of lemons look alike, which is fine until someone wants a lemon.
-
-Usually nobody minds: whoever opens a box was told at the door what it holds. The trouble starts when someone asks a box "are you a box of apples?" There's no label left to read.
-
-In code, that question is `is List<Int>`, and the compiler refuses it. Worse, a cast to `List<String>` succeeds on a list of numbers, and the failure turns up later, somewhere else. The cast looks like a check, which makes it an easy trap.
-
-Star projection: when you don't know the type ended at that refusal. In this lesson, we'll watch the label come off, then meet a clerk who copies it onto a note first. We'll see how Java passes the label by hand, and what the note can't hold. Before we start, make a guess, and keep it in mind."""
-
-S1 = """The last lesson hit a wall: `is List<Int>` doesn't compile. Here is why. Both compilers check type arguments, the real types in the angle brackets, and then remove them. At run time, a list of variety names and a list of weights are the same kind of object:
-
-```java
-List<String> varieties = new ArrayList<>();
-List<Integer> weights = new ArrayList<>();
-System.out.println(varieties.getClass() == weights.getClass());   // true: both are java.util.ArrayList
+```text
+same class: true (java.util.ArrayList)
+the cast passed, size = 2
+ClassCastException at the read: class java.lang.Integer cannot be cast to class java.lang.String
 ```
 
-```kotlin
-val varieties = ArrayList<String>()
-val weights = ArrayList<Int>()
-println(varieties.javaClass == weights.javaClass)                  // true: both are java.util.ArrayList
-```
+Step 2 is the dangerous one. The cast to `List<String>` passes with a list of numbers, because it checks only the class. The compiler gives a warning for it: `Unchecked cast of 'Any' to 'List<String>'.` The list says "names" now, and holds numbers. That state is heap pollution.
 
-This is **type erasure**: the compiler checks each type argument, then leaves it out of the compiled code, so objects carry no record of it. It's the torn-off label. Kotlin compiles to the same JVM as Java, the machine that runs both, and inherits the rule. In both languages, the `ArrayList` object has no field that says `String`.
+Why does step 3 fail? Look at the class file with `javap -c`, the JDK tool that prints its instructions. For the read of `names[0]`, it printed a call of `List.get`, which returns an `Object`, and then `checkcast class java/lang/String`. The compiler put that cast in. It throws at the first read, and that line can be far from the cast in step 2.
 
-Here is what both compilers leave in the class file, the compiled form of a class that the JVM loads. Each type parameter becomes its bound, the limit from lesson 2: a plain `T` becomes `Object`, and `T : Comparable<T>` becomes `Comparable`. So `List.get` returns an `Object`. Where your code needs a `String`, the compiler inserts a **`checkcast`** right after the call: an instruction in the class file (its bytecode) that checks the object's class at run time, and throws `ClassCastException` if it's wrong. Run `javap -c`, the JDK tool that prints a class file's instructions, on any class that reads from a `List<String>`, and you'll see one. That inserted cast is the line that throws in the last example below.
+Three lines do not compile, because each one needs the label:
 
-Three things follow, and each has an error you'll meet:
-
-- A type check can test only the class. `x is List<String>` fails with `cannot check for instance of erased type 'List<String>'.`, and `is T` fails the same way. Java says `Object cannot be safely cast to List<String>`.
-- You can't create a `T`. Kotlin's `T()` gives `type parameter 'T' is not an expression.`, and Java's `new T()` gives `unexpected type`.
-- A cast to a generic type checks only the class. This one compiles, with a warning, and it's the dangerous one:
-
-```java
-@SuppressWarnings("unchecked")
-List<String> lies = (List<String>) (Object) List.of(180, 150);
-lies.size();                 // 2: the cast "worked"
-String first = lies.get(0);  // ClassCastException: Integer cannot be cast to String
-```
-
-```kotlin
-@Suppress("UNCHECKED_CAST")
-val lies = listOf(180, 150) as Any as List<String>
-lies.size                    // 2: the cast "worked"
-val first: String = lies[0]  // ClassCastException: Integer cannot be cast to String
-```
-
-`ErasureDemo` prints `the cast worked, size = 2`, then `ClassCastException at the read: class java.lang.Integer cannot be cast to class java.lang.String`. The cast worked. It just didn't check anything. The list now claims to hold names and holds weights, a state called **heap pollution**. The exception appears at the first read that needs a `String`, which may be in another class, written much later.
-
-Here the torn-label picture breaks a little, because not every label comes off. The signatures of declarations (a field's type, a method's parameters, a class's superclass) stay in the class file. Reflection, the API that lets code inspect classes while it runs, can read them: `Field.getGenericType()` on a `List<String>` field returns `java.util.List<java.lang.String>`. What erasure removes is the type argument of each object. Lesson 9 of this track puts the surviving part to work.
-
-**A cast to a generic type checks only the class. Don't trust it to check the elements.**
-
-So by the time an ordinary generic function runs, its `T` is gone. Kotlin has one way to bring it back."""
-
-ASIDE = {
-    "title": "Why did Java choose erasure?",
-    "body": "Generics arrived in Java 5, in 2004, into a world full of compiled libraries that used raw `List` and `Map`. Erasure let a new `List<String>` and an old raw `List` be the same class at run time, so old and new code could call each other without being recompiled. The price is everything in this lesson. C# added generics a year later, in .NET 2.0, and chose the other way: its objects keep their type arguments at run time. Kotlin, compiling to the JVM, can't make that choice for objects. It can only bring the type back at the places where a function is called, which is the next section."
-}
-
-S2 = """Picture a second clerk at the door. This one knows the labels are about to come off. So before a label goes, the clerk copies it onto a note and pins the note to the job: "this job: apples". When the job reaches the shop floor, whoever does it can read the note.
-
-Kotlin's version of that clerk has two parts. Mark a function **`inline`**, and the compiler doesn't build one shared body that every caller jumps to. It copies the function's body into each place that calls it. At each of those places, the type argument is known, because a call like `isA<Apple>()` is being compiled right there, with `Apple` in plain sight. Then mark the type parameter **`reified`**, from a word that means "made into a real thing". The compiler writes that real class into the copied body:
-
-```java
-// Java has no reified type parameters. The closest equivalent: pass the Class yourself.
-static boolean isA(Object x, Class<?> type) { return type.isInstance(x); }
-
-static <T> List<T> filterIsInstance(List<?> items, Class<T> type) {
-    return items.stream().filter(type::isInstance).map(type::cast).toList();
-}
-
-isA(gala, Apple.class);                     // true
-filterIsInstance(delivery, Apple.class);    // [Gala, Fuji]
-```
-
-```kotlin
-inline fun <reified T> Any?.isA(): Boolean = this is T      // a real instanceof after inlining
-
-gala.isA<Apple>()                           // true
-delivery.filterIsInstance<Apple>()          // [Gala, Fuji]: the standard library's reified filter
-```
-
-`ReifiedDemo` sorts a mixed delivery of two apples, a lemon, a paper bag and a `null`, and prints `apples: [Gala, Fuji]` and `lemons: [Eureka]`. The figure shows what happened. After inlining, `gala.isA<Apple>()` isn't a call any more. In the caller's own bytecode, it has become `gala instanceof Apple`.
-
-Inside a reified function, you get back what erasure took away: `x is T`, `x as T` and `x as? T` with a real check, plus `T::class` and `T::class.java`. The standard library relies on this for `filterIsInstance<T>()`, `emptyArray<T>()` and `typeOf<T>()`, which lesson 9 covers.
-
-The rules follow from how it works:
-
-| You write | Kotlin says |
+| You write | The answer of Kotlin 2.4.21 |
 |---|---|
-| `fun <reified T> notInline(x: Any) = x is T` | `only type parameters of inline functions can be reified.` |
-| `fun <T> forward(x: Any) = x.isA<T>()` | `cannot use 'T' as reified type parameter. Use a class instead.` |
-| `classOf<Nothing>(TODO())` | `cannot use 'Nothing' as reified type parameter.` |
+| `x is List<String>` | `Cannot check for instance of erased type 'List<String>'.` |
+| `x is T` | `Cannot check for instance of erased type 'T (of fun <T> isErased)'.` |
+| `T()` | `Type parameter 'T' is not an expression.` |
 
-The first row is a clerk with no job to pin the note to. Without `inline` there is one shared body, compiled once for every caller, so there's nowhere to write the class. The second row matters most in practice. A reified function can only be called with a type the caller knows. If the caller is itself generic, with an ordinary `T`, its own label is already gone, so there is nothing to copy onto the note. The requirement spreads upward: the caller must be `inline` with a `reified T` too, or it must pass a real class.
+Java gives `Object cannot be safely cast to List<String>`, `Object cannot be safely cast to T` and `unexpected type`.
 
-**Inside an ordinary generic function, `T` is gone. Make the function `inline` and `T` `reified` when you need its class.**
+Next action: run the box below, and say which step throws before you look."""
 
-Java has no such clerk. It has been passing the class by hand since Java 5."""
+ISO0 = iso("gen-08", "clerk")   # the scene is in brief/gen/iso/gen-08.js
+FIG0 = figure("The compiler checks the label `List<Apple>`, and then takes it off",
+              "A box before and after the clerk at the door. The numbers name the two links.",
+              ISO0["svg"], ISO0["phone"],
+              "From `ErasureDemo` on the test Mac: an `ArrayList<String>` and an `ArrayList<Int>` have the same class, `java.util.ArrayList`.",
+              legend=ISO0["legend"])
 
-S3 = """Before reified, the standard answer was a **class token**: pass the `Class<T>` object as an argument, and let it do the run-time work that the erased `T` can't. Java never got the note, so it carries the label around by hand. Many Java libraries still look like this, such as a database library's `find(Apple.class, id)` or a text reader's `read(text, Apple.class)`. `type.isInstance(x)` is a checked `is T`, and `type.cast(x)` is a checked `as T`, with no warning. Kotlin writes the same token as `Apple::class.java`.
+# ------------------------------------------------------------------ part 2
+K_RE = cut(f"{P}/ReifiedDemo.kt", "/** inline copies the body", "inline fun <reified T : Any> nameOf") + "\n\n" + cut(f"{P}/ReifiedDemo.kt", "println(\"apples:", "println(\"lemons:")
+J_RE = cut(f"{J}/ReifiedDemoJava.java", "static boolean isA", "static String nameOf") + "\n\n" + cut(f"{J}/ReifiedDemoJava.java", "System.out.println(\"apples:", "System.out.println(\"lemons:")
 
-Good Kotlin libraries offer both. A core function takes a `Class<T>` (or a `KClass<T>`, Kotlin's own class object, which lesson 9 covers) and works for everyone. A one-line reified wrapper on top keeps Kotlin call sites short. `ClassTokenDemo` does that for the shop's standard items: ask for "an apple" without saying which, and you get a Gala:
+S1 = """Make a function `inline` and its type parameter `reified` when the function needs the class of `T`.
 
-```java
-// Java calling the Kotlin functions in ClassTokenDemo.kt:
-Apple apple = ClassTokenDemoKt.defaultOf(Apple.class);        // the Class-token core: fine
-Apple viaReified = ClassTokenDemoKt.<Apple>defaultOf();       // error: method defaultOf ... cannot be applied to given types
+Picture a second clerk at the door. This clerk knows that the label comes off. So the clerk copies the label onto a note first, and pins the note to the job: "this job: apples". Each person on the job can read the note.
+
+Kotlin does that with two words:
+
+1. `inline` copies the body of the function to each place that calls it. At that place, the type argument is in the code: `isA<Apple>()`.
+2. `reified` puts the class of the call in the place of `T` in that copy.
+
+`ReifiedDemo` sorts a delivery of two apples, a lemon, a paper bag and a `null`:
+
+""" + pair(K_RE, J_RE) + """
+
+On the test Mac, the demo printed:
+
+```text
+Gala isA<Apple>() = true, the bag isA<Apple>() = false
+apples: [Gala, Fuji]
+lemons: [Eureka]
+nameOf<Lemon>() = Lemon
 ```
 
-```kotlin
-fun <T : Any> defaultOf(type: Class<T>): T =
-    type.cast(defaults[type] ?: throw IllegalArgumentException("no default for ${type.simpleName}"))
+Is the class there in the class file? `javap -c` shows the copy. In `main`, there is no call of `isA`. At that place, the instruction is `instanceof class workbench/generics/l08/demo/Apple`.
 
-inline fun <reified T : Any> defaultOf(): T = defaultOf(T::class.java)
+In a function with a reified `T`, these forms check the real class: `x is T`, `x as T` and `x as? T`. `T::class` gives you the class. `filterIsInstance<T>()` of the standard library has a reified `T` too.
 
-val apple: Apple = defaultOf()          // T inferred from the expected type
+Is `inline` alone sufficient? No. Wrong line 1 has `inline` and no `reified`, and stopped with:
+
+```text
+e: .../ReifiedDemo.kt:27:55 Cannot check for instance of erased type 'T (of fun <T> Any?.isOnlyInline)'.
 ```
 
-Both versions print `apple = Gala, lemon = Eureka, blank = ''`.
+`reified` alone does not compile either. Without `inline`, there is one body for all callers, and no place for the class. Wrong line 2 gave `Only type parameters of inline functions can be reified.`
 
-Why can't Java call the wrapper? javac, the Java compiler, can't inline Kotlin code, so it has no way to fill in `T`. Kotlin still writes a method for the wrapper into the class file, but marks it **synthetic**, a flag that means "made by the compiler, not for callers". javac ignores synthetic methods. Read the error again. javac says `defaultOf` needs an argument, because the only `defaultOf` it can see is the Class-token one. A reified function with no Class-token version beside it gives `cannot find symbol`.
+Java has no such word. The caller gives the `Class` object, and the method calls `isInstance` on it.
 
-**If Java code will call your API, give it a `Class<T>` version. Make the reified one a one-line wrapper.**
+Next action: run the box below, and predict which items `filterIsInstance` leaves out."""
 
-One trap with tokens: `Int::class.java` is the primitive class `int`, but `T::class.java` for a reified `Int` is `java.lang.Integer`, the boxed class. A table filled with one and asked for the other finds nothing, and the Try-it's last step ends with `no default for Integer`. Use `Int::class.javaObjectType` when you need the boxed class. Java has the same split: `int.class` and `Integer.class` are different objects.
+ROWS1 = [("delivery[0].isA<Apple>()", "instanceof Apple", "acc"), ("delivery.filterIsInstance<Lemon>()", "instanceof Lemon", "mint"),
+         ("inline only: this is T", "error: T is erased", "stone"), ("reified only: x is T", "error: no copy", "stone")]
+L1 = ("A table of four lines. A call of isA with Apple: in the class file it is instanceof Apple. A call of filterIsInstance with Lemon: in the class file it is instanceof Lemon. "
+      "A function with inline only: an error, T is erased. A function with reified only: an error, there is no copy for each call.")
+FIG1 = figure("Each call of an inline function with a reified `T` gets its own class",
+              "Two calls of `ReifiedDemo` with the instruction in the class file, and two functions with one of the two words.",
+              rows_fig(ROWS1, L1, True), rows_fig(ROWS1, L1, False),
+              "From `javap -c` on `ReifiedDemoKt`, and from the two wrong lines, on the test Mac with Kotlin 2.4.21.")
 
-A class token and a reified `T` both carry a class. Neither one carries more than that."""
+# ------------------------------------------------------------------ part 3
+K_FW = cut(f"{P}/ForwardDemo.kt", "// Way 1", "fun <T : Any> countOf")
+J_FW = cut(f"{J}/ForwardDemoJava.java", "static <T> long countOf", "return items.stream()") + "\n}"
 
-S4 = """Reified brings back the class at the call site, and only the class. The note has room for one word. Three limits are worth knowing.
+S2 = """Call a reified function with a type that the caller knows. A function with an ordinary `T` does not know it.
 
-First, the type arguments of `T` itself are still erased. `filterIsInstance<List<String>>()` compiles without a single warning, and it keeps every list:
+Look at wrong line 1 of `ForwardDemo`: `fun <T> countPlain(items: List<*>): Int = items.count { it.isA<T>() }`. It stopped with:
 
-```java
-// the Java version passes List.class: there is no List<String>.class
-List<List<String>> nameLists = filterIsInstance(boxes, List.class);
-System.out.println(nameLists);                // [[180, 150], [Gala]]
-String n = nameLists.get(0).get(0);           // ClassCastException
+```text
+e: .../ForwardDemo.kt:19:64 Cannot use 'T' as reified type parameter. Use a class instead.
 ```
 
-```kotlin
-val boxes: List<Any> = listOf(listOf(180, 150), listOf("Gala"), "Fuji")
-val nameLists = boxes.filterIsInstance<List<String>>()   // no warning
-println(nameLists)                            // [[180, 150], [Gala]]
-val n: String = nameLists[0][0]               // ClassCastException
+The clerk of `countPlain` took the label off already, so there is nothing to copy onto the note. Two ways compile:
+
+""" + pair(K_FW, J_FW) + """
+
+On the test Mac, the demo printed:
+
+```text
+countOf<Apple>(delivery) = 2
+countOf(delivery, Lemon::class.java) = 1
 ```
 
-The list of weights got through. The note said "List", and had no room for "of names". The Kotlin docs say the same about their own `asPairOf<String, List<String>>()` example: it "compiles but breaks type safety". After inlining, `is List<String>` is only `instanceof List`.
+Choose between the two ways:
 
-Second, `Nothing` and erased type parameters can't be reified, as the table in the second section showed.
+- Way 1 goes up through all the callers. Each one is `inline` with a `reified T`, until a caller writes a real class.
+- Way 2 stops the chain. The function is ordinary, and one argument carries the class.
 
-Third, Kotlin 2.4 added an error about null. In `inline fun <reified T> klassOf(x: T) = x::class`, `T` may be a nullable type, so `x` may be `null`, and `null` has no class. Kotlin 2.3 warned about this, and 2.4 refuses: `expression in class literal has nullable type 'T (of fun <T> klassOf)'. Use '!!' to make the type non-nullable.` The fix is to say what you mean with `<reified T : Any>`, the bound from lesson 2 that keeps null out, so callers can't pass `null` at all. `T::class`, the class of the type rather than of a value, is still allowed with a nullable bound. Java has no such check: `x.getClass()` on a null `x` throws `NullPointerException` at run time, as `LimitsDemoJava` shows.
+Two more rules come from the copy:
 
-So treat reified as a tool for the outer class of a type: instance checks, casts and class tokens. When the full type matters, `List<Apple>` and not just `List`, you need something that keeps the type arguments. That's `KType`, in the next lesson."""
+1. `Nothing` has no values and no class to check. Wrong line 2 gave `Cannot use 'Nothing' as reified type parameter.`
+2. A public inline function goes into the code of other modules, so it can use only public members. Wrong line 3 uses a private list, and gave `Public-API inline function cannot access non-public-API property.`
 
-CLOSING = """We started at the storeroom door, where the clerk checks each label and then tears it off. That's erasure: `List<Apple>` becomes `List`, a cast to a generic type checks only the class, and `is List<Int>` can't compile. An `inline` function with a `reified T` is the clerk who copies the label onto a note first, a note one word long. Java passes the class by hand instead.
+In Java, each method in the chain takes a `Class<T>` and gives it on. `T.class` in a generic method stopped with `cannot select from a type variable`.
 
-Now search your code for `@Suppress("UNCHECKED_CAST")` next to `as T` or `as List<`. Each one is a cast that checks nothing.
+Next action: run the box below, and predict which of the three wrong lines is about the label."""
 
-Next, we'll look closely at the class objects themselves. If a `Class` can only say `List`, what can keep the whole type `List<Apple>`?"""
+def fig3(wide):
+    label = ("A table of three callers of the reified function isA. An ordinary function with T: an error, T is erased in the caller. "
+             "An inline function with a reified T: it compiles, and the class comes from its own caller. An ordinary function with a parameter of type Class of T: it compiles, and the argument has the class.")
+    rows = [("fun <T> countPlain", "T is erased here", "error", "acc"), ("inline fun <reified T> countOf", "the class comes from its caller", "2 apples", "mint"),
+            ("fun <T> countOf(type: Class<T>)", "the argument has the class", "1 lemon", "mint")]
+    if wide:
+        s = Svg(700, 156, label)
+        for i, (a, why, r, hue) in enumerate(rows):
+            y = 4 + i * 50
+            s.card(6, y, 330, 44, a, "stone", sub=why).card(500, y, 190, 44, r, hue)
+            s.line(344, y + 22, 492, y + 22, "ln", head=True)
+        return s.svg()
+    s = Svg(340, 306, label)
+    for i, (a, why, r, hue) in enumerate(rows):
+        y = 2 + i * 102
+        s.card(6, y, 328, 42, a, "stone", sub=why).card(90, y + 58, 160, 28, r, hue)
+        s.line(170, y + 43, 170, y + 56, "ln", head=True)
+    return s.svg()
+FIG2 = figure("A caller with an ordinary `T` has no class to give to a reified function",
+              "Three functions that count the items of one class, and the result of each one.",
+              fig3(True), fig3(False),
+              "From `ForwardDemo` on the test Mac, with Kotlin 2.4.21: two runs, and one compile with an error.")
 
+# ------------------------------------------------------------------ part 4
+K_TOK = cut(f"{P}/ClassTokenDemo.kt", "/** The core takes", "inline fun <reified T : Any> defaultOf")
+J_TOK = cut(f"{J}/ClassTokenDemoJava.java", "Apple apple =", "String blank =")
+
+S3 = """Give Java callers a function with a `Class<T>` parameter, and make the reified function a short wrapper around it.
+
+A `Class<T>` argument is a class token: an object that does the work that the erased `T` cannot do. `type.isInstance(x)` is the check, and `type.cast(x)` is a cast that checks.
+
+`ClassTokenDemo` gives the standard item of the shop for a class. The core takes the token, and the wrapper has one line. The Java twin calls the same Kotlin core:
+
+""" + pair(K_TOK, J_TOK) + """
+
+On the test Mac, the first line of each demo started with `apple = Gala, lemon = Eureka, blank = ''`.
+
+Java cannot call the wrapper. Wrong line 1 of the Java twin, `ClassTokenDemoKt.<Apple>defaultOf()`, stopped with:
+
+```text
+error: method defaultOf in class ClassTokenDemoKt cannot be applied to given types;
+  required: Class<T>
+  found:    no arguments
+```
+
+Why does `javac` not see it? `javap -v` shows the wrapper in the class file with the flag `ACC_SYNTHETIC`. That flag marks a method that the compiler made, and `javac` does not offer it to your code. It sees only the core. For `labelOf`, a reified function with no core, Java gave `cannot find symbol`.
+
+The wrapper is good for Kotlin callers: `val apple: Apple = defaultOf()` takes `T` from the type of the variable.
+
+One trap: `Int` has two class objects. The demo printed:
+
+```text
+Int::class.java = int, javaObjectType = class java.lang.Integer
+IllegalArgumentException: no default for Integer
+```
+
+The table has the key `Int::class.java`, which is `int`. For a reified `T` of `Int`, `T::class.java` is `Integer`, so the table finds nothing. With the key `Int::class.javaObjectType`, the demo printed `defaultOf<Int>() = 0`.
+
+Next action: run the box below, and then repair the key of the table."""
+
+def fig4(wide):
+    label = ("Two callers and two functions. A Kotlin caller uses the wrapper, defaultOf with a reified T. The wrapper calls the core, defaultOf with a parameter of type Class of T. "
+             "A Java caller calls the core directly. The wrapper is synthetic, so Java does not see it.")
+    if wide:
+        s = Svg(700, 136, label)
+        s.card(4, 8, 184, 44, "Kotlin caller", "sky", sub="defaultOf<Lemon>()").card(4, 84, 184, 44, "Java caller", "peach", sub="defaultOf(Lemon.class)")
+        s.card(270, 8, 190, 44, "The reified wrapper", "stone", sub="Java does not see it").card(530, 84, 164, 44, "The core", "acc", sub="takes a Class<T>")
+        s.line(194, 30, 262, 30, "ln", head=True).line(194, 106, 522, 106, "ln", head=True).line(466, 40, 565, 78, "ln", head=True)
+        return s.svg()
+    s = Svg(340, 232, label)
+    s.card(4, 4, 162, 44, "Kotlin caller", "sky", sub="defaultOf<Lemon>()").card(174, 4, 162, 44, "Java caller", "peach", "lbl", sub="with Lemon.class")
+    s.card(4, 90, 162, 44, "Reified wrapper", "stone", sub="hidden for Java").card(90, 180, 160, 44, "The core", "acc", sub="takes a Class<T>")
+    s.line(85, 52, 85, 84, "ln", head=True).line(255, 52, 225, 174, "ln", head=True).line(85, 138, 130, 174, "ln", head=True)
+    return s.svg()
+FIG3 = figure("The wrapper and the Java caller use one core with a `Class<T>`",
+              "The two functions with the name `defaultOf` in `ClassTokenDemo.kt`, and the callers of each one.",
+              fig4(True), fig4(False),
+              "From `ClassTokenDemo`, its Java twin and `javap -v` on the test Mac: the wrapper has the flag `ACC_SYNTHETIC`.")
+
+# ------------------------------------------------------------------ part 5
+K_LIM = cut(f"{P}/LimitsDemo.kt", "val boxes: List<Any>", "println(\"lists of names?")
+J_LIM = cut(f"{J}/LimitsDemoJava.java", "List<Object> boxes", "System.out.println(\"lists of names?")
+
+S4 = """Use a reified `T` for the outer class only. The note has space for one word, and `List<String>` becomes `List`.
+
+`LimitsDemo` asks for the lists of names in a list with three items:
+
+""" + pair(K_LIM, J_LIM) + """
+
+`filterIsInstance<List<String>>()` compiles with no warning. On the test Mac, the demo printed:
+
+```text
+lists of names? [[180, 150], [Gala]]
+ClassCastException at the read: class java.lang.Integer cannot be cast to class java.lang.String
+```
+
+The list of weights is in the result. The check in the class file is for `List`, and the `String` is gone. The error comes at the read, as with an unchecked cast.
+
+The Java twin has the same result with `List.class`. Java has no form for more: `List<String>.class` stopped with `<identifier> expected`.
+
+A second limit is about `null`. `inline fun <reified T> klassOf(x: T) = x::class` is wrong line 1. Here, `T` can be a type such as `String?`, and `null` has no class. It stopped with:
+
+```text
+e: .../LimitsDemo.kt:27:40 Expression in class literal has nullable type 'T (of fun <T> klassOf)'. Use '!!' to make the type non-nullable.
+```
+
+In Kotlin 2.3 this was a warning. That version was not run on the test Mac. Source: the compatibility guide of Kotlin 2.4. The repair is the bound `T : Any`, as in `classOf`. A call with a `String?` then stops the build at the caller: wrong line 2 gave `actual type is 'String?', but 'Any' was expected.`
+
+Java finds a `null` at run time. `maybe.getClass()` threw a `NullPointerException` in the Java twin.
+
+What do you use when the full type is important, `List<Apple>` and not only `List`? You need an object that keeps the type arguments: a `KType`. The lesson on class literals and type tokens has that subject.
+
+Next action: run the box below, and predict the first line of the output."""
+
+ROWS4 = [("[180, 150], a list of numbers", "it is a List: it stays", "acc"), ("[\"Gala\"], a list of names", "it is a List: it stays", "mint"), ("\"Fuji\", a String", "it is no List: it goes", "stone")]
+L4 = ("A table of three items and the result of filterIsInstance with List of String. A list of numbers: it is a List, so it stays. A list of names: it is a List, so it stays. A String: it is no List, so it goes.")
+FIG4 = figure("`filterIsInstance<List<String>>()` keeps the list of numbers too",
+              "The three items of `boxes` in `LimitsDemo`, and the result of the check for each one.",
+              rows_fig(ROWS4, L4, True), rows_fig(ROWS4, L4, False),
+              "From `LimitsDemo` on the test Mac: it printed `lists of names? [[180, 150], [Gala]]`.")
+
+# ------------------------------------------------------------------ worked example
+B = f"{P}/LoadDemo.kt"
+BJ = f"{J}/LoadDemoJava.java"
+W_K0 = cut(B, "// fun <T : Any> loadPlain", "// fun <T : Any> loadPlain")[3:]
+W_J0 = cut(BJ, "// static <T> T loadPlain", "// static <T> T loadPlain")[3:]
+W_K1 = cut(B, "/** Version 1", "fun <T : Any> load(text: String, type") + "\n\n" + cut(B, "println(\"load(text", "println(\"load(text")
+W_J1 = cut(BJ, "static <T> T load(String", "static <T> T load(String") + "\n\n" + cut(BJ, "Apple apple =", "Apple apple =")
+W_K2 = cut(B, "/** Version 2", "inline fun") + "\n\n" + cut(B, "val lemon: Lemon", "println(\"lemon")
+W_J2 = "// Java uses the version with the Class object.\n" + cut(BJ, "Lemon lemon =", "Lemon lemon =")
+W_K3 = cut(B, "val apples = load", "for (a: Apple")
+W_J3 = cut(BJ, "List<Apple> apples", "for (Apple a")
+W_K3 = W_K3.replace("\ntry {\n    for", "\nfor"); W_J3 = W_J3.replace("\ntry {\n    for", "\nfor")
+
+# ------------------------------------------------------------------ the record
+MSG = "From Kotlin 2.4.21 and OpenJDK 25.0.5 on the test Mac. Another version can print other words."
 L = {
-    "id": "gen-08",
-    "title": "Type erasure and reified type parameters",
-    "minutes": 35,
-    "goal": "By the end you can say what the JVM erases and what survives, predict where an unchecked cast really fails, write `inline` functions with `reified` type parameters for `is T`, `as? T` and `T::class`, and give Java callers a `Class<T>` version they can actually call.",
-    "opening": OPENING,
-    "warmup": {
-        "q": "`val lies = listOf(180, 150) as Any as List<String>` compiles with a warning. What does `println(lies.size)` do?",
-        "options": [
-            "It throws `ClassCastException` at the cast, before `println` runs",
-            "It prints `2`",
-            "It prints `0`, because no element is a String",
-            "It doesn't compile: Kotlin forbids casting to `List<String>`"
-        ],
-        "answer": 1,
-        "why": "At run time the list is just a `List`, so the cast can only check that it is a list, and it is. `size` never touches an element, so it prints `2`. The `ClassCastException` comes later, at the first read that needs a `String`. That delayed failure is what erasure costs you."
-    },
-    "sections": [
-        {
-            "h": "The label comes off after the check: type erasure",
-            "body": S1,
-            "aside": ASIDE,
-            "try": {
-                "title": "Watch a cast succeed and a read fail",
-                "minutes": 4,
-                "steps": [
-                    "Before you run `ErasureDemo` and `ErasureDemoJava`, predict which of the three numbered steps throws.",
-                    "Run them. Then uncomment wrong move 1 in either file, predict the error, run.",
-                    "Uncomment wrong move 2 (a top-level function) and run. Put both back."
-                ],
-                "code": kdemo("ErasureDemo", "ErasureDemoJava"),
-                "expect": "Both print `same class at run time: true (java.util.ArrayList)`, `the cast worked, size = 2` and `ClassCastException at the read: class java.lang.Integer cannot be cast to class java.lang.String`. The cast succeeds; the read throws. Wrong move 1: `Cannot check for instance of erased type 'List<String>'.` (Java: `Object cannot be safely cast to List<String>`). Wrong move 2: `Type parameter 'T' is not an expression.` (Java: `unexpected type`)."
-            },
-            "refs": [
-                {"title": "Generics: type erasure (Kotlin docs)", "url": "https://kotlinlang.org/docs/generics.html", "kind": "docs"}
-            ]
-        },
-        {
-            "h": "A clerk who copies the label onto a note: inline and reified",
-            "body": S2,
-            "figure": {"svg": FIG, "caption": "An ordinary generic call runs against an erased class. A reified call is copied into the caller with the real class filled in: the label copied onto a note."},
-            "try": {
-                "title": "Sort a mixed delivery with a reified T",
-                "minutes": 4,
-                "steps": [
-                    "Run `ReifiedDemo` (or `ReifiedDemoJava`, which passes `Class` objects instead).",
-                    "Uncomment the two wrong moves at the bottom of `ReifiedDemo.kt` one at a time. Predict, run.",
-                    "Remove `reified` from `isA`, but keep `inline`. Run again: does `inline` alone help?"
-                ],
-                "code": kdemo("ReifiedDemo", "ReifiedDemoJava"),
-                "expect": "Kotlin prints `Gala isA<Apple>() = true, the bag isA<Apple>() = false`, then `apples: [Gala, Fuji]`, `lemons: [Eureka]` and `nameOf<Lemon>() = Lemon`. Java prints the same with `Class` arguments. Wrong moves: `Only type parameters of inline functions can be reified.` and `Cannot use 'T' as reified type parameter. Use a class instead.` Without `reified`, `inline` alone is not enough: `Cannot check for instance of erased type 'T (of fun <T> Any?.isA)'.` The Java twin's wrong move, `x instanceof T`, fails with `Object cannot be safely cast to T`."
-            },
-            "refs": [
-                {"title": "Inline functions: reified type parameters (Kotlin docs)", "url": "https://kotlinlang.org/docs/inline-functions.html", "kind": "docs"}
-            ]
-        },
-        {
-            "h": "Java hands over the class itself: Class<T> tokens",
-            "body": S3,
-            "try": {
-                "title": "Call one API from both languages",
-                "minutes": 4,
-                "steps": [
-                    "Run `ClassTokenDemo`, then `ClassTokenDemoJava`, which calls the Kotlin functions directly.",
-                    "In the Java file, uncomment the wrong move and run. Read the `required:` line of the error.",
-                    "In `ClassTokenDemo.kt`, add `Int::class.java to 0,` to `defaults` and `println(defaultOf<Int>())` to `main`. Predict, run, then fix it with `Int::class.javaObjectType`."
-                ],
-                "code": kdemo("ClassTokenDemo", "ClassTokenDemoJava"),
-                "expect": "Both print `apple = Gala, lemon = Eureka, blank = ''`, then the primitive and boxed classes: `int` and `class java.lang.Integer`. The Java wrong move fails with `method defaultOf in class ClassTokenDemoKt cannot be applied to given types`, and says it requires a `Class<T>`: javac can't see the synthetic reified version. `defaultOf<Int>()` throws `IllegalArgumentException: no default for Integer`, because the table's key is `int` and the reified lookup uses `Integer`. With `javaObjectType`, it prints `0`."
-            }
-        },
-        {
-            "h": "What the note can't hold: the limits of reified",
-            "body": S4,
-            "try": {
-                "title": "Find the edges of reified",
-                "minutes": 4,
-                "steps": [
-                    "Run `LimitsDemo` (or `LimitsDemoJava`). Is the first line what `filterIsInstance<List<String>>()` promised?",
-                    "Uncomment wrong move 1 and run. Then uncomment wrong move 2: it compiles, so predict what happens when it runs.",
-                    "Uncomment the `klassOf` function at the bottom (3), read the Kotlin 2.4 error, then fix it by changing `<reified T>` to `<reified T : Any>`."
-                ],
-                "code": kdemo("LimitsDemo", "LimitsDemoJava"),
-                "expect": "Both print `lists of names? [[180, 150], [Gala]]`: the list of weights got through. Kotlin then prints `classOf(\"Gala\") = String`, and Java prints `NullPointerException from getClass() on null`. Wrong move 1: `Cannot use 'Nothing' as reified type parameter.` Wrong move 2 compiles and throws `ClassCastException: class java.lang.Integer cannot be cast to class java.lang.String` (the same happens in the Java twin). Function 3: `Expression in class literal has nullable type 'T (of fun <T> klassOf)'. Use '!!' to make the type non-nullable.` With `T : Any`, it compiles."
-            },
-            "refs": [
-                {"title": "Kotlin 2.4 compatibility guide (KTLC-370)", "url": "https://kotlinlang.org/docs/compatibility-guide-24.html", "kind": "docs"}
-            ]
-        }
-    ],
-    "compare": {
-        "title": "A parser table: Class tokens in Java, Class tokens plus reified in Kotlin",
-        "java": {
-            "title": "Parsers.java",
-            "src": "import java.util.HashMap;\nimport java.util.Map;\nimport java.util.function.Function;\n\nfinal class Parsers {\n    private final Map<Class<?>, Function<String, ?>> byType = new HashMap<>();\n\n    <T> void register(Class<T> type, Function<String, ? extends T> parser) {\n        byType.put(type, parser);\n    }\n\n    // T is erased in here, so the caller hands over the Class\n    <T> T parse(String text, Class<T> type) {\n        Function<String, ?> parser = byType.get(type);\n        if (parser == null) throw new IllegalArgumentException(\"no parser for \" + type.getSimpleName());\n        return type.cast(parser.apply(text));      // a checked cast: no warning\n    }\n}\n\n// call site: Weight w = parsers.parse(\"1.25 kg\", Weight.class);"
-        },
-        "kotlin": {
-            "title": "Parsers.kt",
-            "src": "class Parsers {\n    private val byType = HashMap<Class<*>, (String) -> Any>()\n\n    fun <T : Any> register(type: Class<T>, parser: (String) -> T) {\n        byType[type] = parser\n    }\n\n    // the same Class-token core, callable from Java\n    fun <T : Any> parse(text: String, type: Class<T>): T {\n        val parser = byType[type] ?: throw IllegalArgumentException(\"no parser for \" + type.simpleName)\n        return type.cast(parser(text))\n    }\n\n    // the Kotlin wrapper: the compiler writes Weight::class.java into each call site\n    inline fun <reified T : Any> parse(text: String): T = parse(text, T::class.java)\n}\n\n// call site: val w = parsers.parse<Weight>(\"1.25 kg\")"
-        },
-        "note": "Both languages erase `T` inside `parse`, so both cores need the `Class<T>` argument, and both use `Class.cast` for a cast that really checks. The difference is at the call site. Kotlin can add an `inline` wrapper with a `reified T`, and the compiler fills in `Weight::class.java` for the caller. Java can't use that wrapper: it is a synthetic method in the class file, and javac can't inline it. Note also that the wrapper calls only public members. A public inline function is copied into other modules, so it may not touch `byType` directly (`public-API inline function cannot access non-public-API property`)."
-    },
-    "worked": {
-        "title": "Give a text reader a real type",
-        "steps": [
-            {"say": "The shop reads its delivery notes with a text reader that, like many Java libraries, wants a class token: `fun <T : Any> read(text: String, type: Class<T>): T`. The first draft tries to hide the token behind a generic function. Read the error that names `T`.",
-             "code": "fun <T : Any> load(text: String): T = reader.read(text, T::class.java)\n// error: cannot use 'T' as reified type parameter. Use a class instead.",
-             "lang": "kotlin",
-             "alt_lang": "java",
-             "alt_code": "static <T> T load(String text) { return reader.read(text, T.class); }\n// error: cannot select from a type variable"},
-            {"say": "1. Make the token explicit. This version works from Kotlin and from Java, and the reader does a checked conversion.",
-             "code": "fun <T : Any> load(text: String, type: Class<T>): T = reader.read(text, type)\n\nval a = load(text, Apple::class.java)",
-             "lang": "kotlin",
-             "alt_lang": "java",
-             "alt_code": "static <T> T load(String text, Class<T> type) { return reader.read(text, type); }\n\nApple a = load(text, Apple.class);"},
-            {"say": "2. Add the Kotlin convenience on top. Self-check before reading the comment: why must the wrapper be `inline`? (Only an inlined body is compiled at the call site, where `T` is known.)",
-             "code": "inline fun <reified T : Any> load(text: String): T = load(text, T::class.java)\n\nval a: Apple = load(text)          // T inferred from the expected type\nval l = load<Lemon>(text)",
-             "lang": "kotlin",
-             "alt_lang": "java",
-             "alt_code": "// Java can't call the reified wrapper; it keeps using the token version:\nLemon l = load(text, Lemon.class);"},
-            {"say": "3. Check the limit before you rely on it. `load<List<Apple>>(text)` compiles, but it passes `List::class.java`. The reader has no element type to fill the list with (a library for JSON, the common text format, such as Jackson, fills it with maps), and the first `for (a: Apple in apples)` throws `ClassCastException`. For generic targets you need a token that keeps type arguments: `typeOf<List<Apple>>()` or a super type token, both in lesson 9."}
-        ]
-    },
-    "lab": {
-        "title": "Write reified helpers and a Class-token parser",
-        "minutes": 12,
-        "files": [
-            f"{LAB}/main/kotlin/workbench/generics/l08/Reified.kt",
-            f"{LAB}/main/kotlin/workbench/generics/l08/Parsers.kt",
-            f"{LAB}/main/kotlin/workbench/generics/l08/Callers.kt"
-        ],
-        "run": "./gradlew :generics:test --tests 'workbench.generics.l08.*'",
-        "steps": [
-            "Read the comment at the top of `Callers.kt` (don't edit it). The tests call your inline functions through it, because an inline function is copied into its caller when the caller is compiled.",
-            "Run the tests. All seven fail.",
-            "In `Reified.kt`, write `asOrNull`. First try `this as? T` without changing the signature, run the tests, and read the warning and the `ClassCastException`. Then make it `inline` with a `reified T`.",
-            "Write `instancesOf` with a loop and `is T`. Read the error you get before adding `inline` and `reified`.",
-            "`Parsers.kt` turns text such as `\"1.25 kg\"` into typed values such as a `Weight`, with one parser per class. Write `parse(text, type)`: look up the parser, throw `IllegalArgumentException(\"no parser for \" + type.simpleName)` if there is none, and return `type.cast(parser(text))`.",
-            "Make the one-argument `parse` inline and reified, passing `T::class.java` to the version above. Run until all seven pass, including `ParsersFromJavaTest`."
-        ],
-        "hints": [
-            "With an erased `T`, `this as? T` compiles with `Unchecked cast of 'Any?' to 'T (of fun <T> Any?.asOrNull)'.` and never returns null. That's the bug reified fixes.",
-            "`inline fun <reified T> instancesOf(items: Iterable<*>): List<T>`, then `for (item in items) if (item is T) out += item`.",
-            "The reified `parse` must call the public `parse(text, type)`, not read `byType` itself: a public inline function can only use public members."
-        ],
-        "done_when": "All seven tests in `ReifiedTest` and `ParsersFromJavaTest` pass."
-    },
-    "drill": {
-        "title": "Write asOrNull and instancesOf from memory",
-        "minutes": 4,
-        "prompt": "Close this page. Write `asOrNull<T>()` and `instancesOf<T>(items)` in Kotlin with reified type parameters. Then write the Java versions, which have to take a `Class<T>`. Which line in each Kotlin function would fail to compile, or quietly stop checking, without `reified`?",
-        "answer": {
-            "lang": "kotlin",
-            "src": "inline fun <reified T> Any?.asOrNull(): T? = this as? T     // without reified: an unchecked cast that never fails\n\ninline fun <reified T> instancesOf(items: Iterable<*>): List<T> {\n    val out = ArrayList<T>()\n    for (item in items) if (item is T) out += item           // without reified: Cannot check for instance of erased type 'T'\n    return out\n}",
-            "alt": {"lang": "java", "title": "Reified.java", "src": "static <T> T asOrNull(Object x, Class<T> type) {\n    return type.isInstance(x) ? type.cast(x) : null;      // the token does the run-time check\n}\n\nstatic <T> List<T> instancesOf(Iterable<?> items, Class<T> type) {\n    List<T> out = new ArrayList<>();\n    for (Object item : items) if (type.isInstance(item)) out.add(type.cast(item));\n    return out;\n}"}
-        }
-    },
-    "recap": [
-        "The JVM erases type arguments: at run time a `List<String>` is just a `List`, and `ArrayList<String>` and `ArrayList<Int>` share one class. The label comes off after the check.",
-        "So `is List<String>`, `is T` and `T()` don't compile, and a cast to `List<String>` checks only the class. The `ClassCastException` comes at a later read.",
-        "Declarations keep their generic signatures in the class file; objects keep none.",
-        "`inline` copies a function into each call site, and `reified` writes the caller's real class into the copy, so `is T`, `as? T` and `T::class` work.",
-        "Java can't call reified functions, because they are synthetic. Offer a `Class<T>` version, and make the reified one a one-line wrapper.",
-        "The limit: reified covers the outer class only, so `filterIsInstance<List<String>>()` keeps every list. In Kotlin 2.4, `x::class` on a nullable reified `T` is an error; use `T : Any`."
-    ],
-    "closing": CLOSING,
-    "quiz": [
-        {
-            "q": "`fun <T> isType(x: Any): Boolean = x is T`. What happens?",
-            "options": [
-                "It compiles and checks against whatever `T` the caller used",
-                "It doesn't compile: `Cannot check for instance of erased type 'T'`",
-                "It compiles with a warning and always returns `true`",
-                "It compiles and throws at run time"
-            ],
-            "answer": 1,
-            "why": "Inside an ordinary generic function `T` is erased, so there is no class to check against. Kotlin refuses the check outright, instead of warning as it does for casts. Making the function `inline` with a `reified T` fixes it."
-        },
-        {
-            "q": "`@Suppress(\"UNCHECKED_CAST\") val names = loadAny() as List<String>`, where `loadAny()` really returns `listOf(180, 150)`. Then `println(names.size)`, then `val first: String = names[0]`. Which line throws?",
-            "options": [
-                "The cast",
-                "`println(names.size)`",
-                "`val first: String = names[0]`",
-                "None of them"
-            ],
-            "answer": 2,
-            "why": "The cast checks only that the object is a `List`, and `size` doesn't touch an element. The read is where the compiler inserted a cast to `String`, and that cast fails with `ClassCastException`. The bug is at the first line; the crash is at the third."
-        },
-        {
-            "q": "Java code in the same project will call your new Kotlin `parse` API. Which shape do you publish?",
-            "options": [
-                "Only `inline fun <reified T : Any> parse(text: String): T`",
-                "`fun <T> parse(text: String): T` with an unchecked cast inside",
-                "A raw `Class` parameter, so any class works",
-                "`fun <T : Any> parse(text: String, type: Class<T>): T`, plus a one-line reified wrapper for Kotlin callers"
-            ],
-            "answer": 3,
-            "why": "javac can't call a reified function: it is a synthetic method, and Java can't inline it. A `Class<T>` core works for both languages and does a checked `type.cast`, and the reified wrapper keeps Kotlin call sites short. The unchecked cast checks nothing, and a raw `Class` loses the link between the argument and the return type."
-        },
-        {
-            "q": "`listOf(listOf(180), listOf(\"Gala\"), \"Fuji\").filterIsInstance<List<String>>()`. What does it return?",
-            "options": [
-                "`[[180], [Gala]]`: after inlining, the check is just `instanceof List`",
-                "`[[Gala]]`",
-                "A compile error: `List<String>` can't be a reified type argument",
-                "An unchecked-cast warning, then `[[Gala]]`"
-            ],
-            "answer": 0,
-            "why": "Reified fills in the outer class only, the one word on the note. The element type `String` is still erased, so both lists pass the check, and there isn't even a warning. Checking the elements yourself, or using a `KType`, is the only way to know more."
-        },
-        {
-            "q": "From \"Star projection: when you don't know the type\": `note: Any?` came from a file reader. Which code safely gets the `Int`s out of it?",
-            "options": [
-                "`(note as List<Int>)`",
-                "`if (note is List<Int>) note else emptyList()`",
-                "`if (note is List<*>) note.filterIsInstance<Int>() else emptyList()`",
-                "`note as? List<Int> ?: emptyList()`"
-            ],
-            "answer": 2,
-            "why": "Check the shape with a star, then check each element: `filterIsInstance<Int>()` is reified on `Int`, a plain class, so each check is real. `is List<Int>` doesn't compile, and both casts check only that it's a list, so a stray `\"bruised\"` would blow up later.",
-            "from": "gen-07"
-        }
-    ],
-    "flashcards": [
-        {"front": "What is type erasure?", "back": "The compiler checks type arguments and then removes them. At run time a `List<String>` is just a `List`, with no record of `String`."},
-        {"front": "Where does `val l = listOf(180) as Any as List<String>` fail?", "back": "Not at the cast. It fails at the first read that needs a `String`, such as `val s: String = l[0]`."},
-        {"front": "What do `inline` and `reified` do together?", "back": "`inline` copies the function body into each call site. `reified` writes the caller's real class for `T` into that copy, so `is T`, `as? T` and `T::class` work."},
-        {"front": "Can Java call `inline fun <reified T : Any> parse(text: String): T`?", "back": "No. It is a synthetic method, and javac can't inline it. Provide `parse(text, type: Class<T>)` as well."},
-        {"front": "Does `filterIsInstance<List<String>>()` check the elements?", "back": "No. Reified covers only the outer class; after inlining it is `instanceof List`, so a list of ints passes."},
-        {"front": "Why is `inline fun <reified T> klassOf(x: T) = x::class` an error in Kotlin 2.4?", "back": "`T` may be nullable, and `null` has no class. Write `<reified T : Any>`."},
-        {"front": "`Int::class.java` vs `T::class.java` with a reified `T = Int`?", "back": "The first is the primitive `int`; the second is `java.lang.Integer`. Use `Int::class.javaObjectType` for the boxed class."}
-    ],
-    "terms": [
-        {"term": "Type erasure", "plain": "Removing type arguments after compile-time checking, so objects carry no `<String>` at run time."},
-        {"term": "Unchecked cast", "plain": "A cast to a generic type that can check only the class. The compiler warns; the failure comes later."},
-        {"term": "Heap pollution", "plain": "A variable of a generic type that refers to an object of the wrong type, such as a `List<String>` holding ints."},
-        {"term": "inline function", "plain": "A function whose body the compiler copies into each call site."},
-        {"term": "Reified type parameter", "plain": "A type parameter of an inline function whose real class is available in the copied body."},
-        {"term": "Class token", "plain": "A `Class<T>` passed as an argument, so code can check and cast to `T` at run time."},
-        {"term": "Synthetic method", "plain": "A method the compiler writes into the class file but hides from javac, as Kotlin does with reified functions."}
-    ],
-    "explain_back": {
-        "prompt": "A teammate asks why `fun <T> load(text: String): T` can't just call `reader.read(text, T::class.java)`, but adding `inline` and `reified` makes it work. Explain it in your own words, and say what Java callers should use instead.",
-        "answer": "The JVM erases type arguments. An ordinary generic function has one compiled body, shared by every caller, and in that body `T` is just `Object`: nothing at run time says which `T` this call was for, so there is no class to hand to the reader. An `inline` function isn't called; its body is copied into each call site when that call site is compiled. At the call site the type argument is known, for example `load<Apple>(text)`. With `reified`, the compiler writes `Apple::class.java` into that copy, so the reader gets a real class. It's like copying the label onto a note before it's torn off. Java can't use this, because javac can't inline Kotlin code, and the reified function is a hidden synthetic method. Java callers need a version that takes a `Class<T>` explicitly, and the reified one should just call it. Even reified only gives the outer class: `load<List<Apple>>` would pass `List.class`."
-    },
-    "deeper": {
-        "minutes": 10,
-        "body": "You can see the copy mechanism in the bytecode. Run `javap -c -p` on `ClassTokenDemoKt.class` (it is under `generics/build/classes/kotlin/demo/workbench/generics/l08/demo/` after you run the demo). The method kept in the class for `defaultOf()` has the flags `ACC_PUBLIC, ACC_STATIC, ACC_FINAL, ACC_SYNTHETIC`, and where `T::class.java` should be, it loads `Object.class` next to a call to `kotlin/jvm/internal/Intrinsics.reifiedOperationMarker`. That marker tells the compiler where to write the real class when it copies the body into a caller. In `main`, the call `defaultOf<Lemon>()` has no call to `defaultOf()` at all: you'll find `ldc class workbench/generics/l08/demo/Lemon` followed by a call to the Class-token `defaultOf`.\n\nThis is also why the lab routes test calls through `Callers.kt`. The inlined copy is fixed when the caller is compiled. Tests compiled once against `src/main` would keep a copy of your TODO stub forever, even when run next to the reference solution.\n\nTwo more rules come from copying. A public inline function is copied into other modules, so it may only touch public API: reading a private field gives `public-API inline function cannot access non-public-API property`. That is the deep reason for the \"Class-token core plus one-line reified wrapper\" shape. And a lambda passed to an inline function is normally inlined too, so it can't be stored. If the function needs to keep it, say in a table of listeners, that parameter must be marked `noinline`. Lesson 11 of this track uses that for a typed event bus.\n\nJava's own answer to erasure for arrays is different: arrays are reified. Every `String[]` knows its element type at run time, which is why `new T[1]` is a compile error (`generic array creation`), and why Kotlin's `arrayOf<T>()` needs a reified `T`."
-    },
-    "sources": [
-        {"title": "Generics: type erasure and generic type checks and casts (Kotlin docs)", "url": "https://kotlinlang.org/docs/generics.html"},
-        {"title": "Inline functions: reified type parameters (Kotlin docs)", "url": "https://kotlinlang.org/docs/inline-functions.html"},
-        {"title": "Kotlin 2.4 compatibility guide", "url": "https://kotlinlang.org/docs/compatibility-guide-24.html"},
-        {"title": "Type Erasure (The Java Tutorials)", "url": "https://docs.oracle.com/javase/tutorial/java/generics/erasure.html"}
-    ]
-}
+ "id": "gen-08",
+ "format": 2,
+ "title": "Type erasure and reified type parameters",
+ "minutes": 60,
+ "goal": "By the end, you can say what the compiler erases, and find the line where an unchecked cast fails. You can write an `inline` function with a `reified` type parameter, and give Java callers a version with a `Class<T>`.",
+ "before": [
+  {"id": "gen-07", "idea": "`is List<Int>` does not compile, so you check with `is List<*>` and then check each element."},
+  {"id": "gen-02", "idea": "A bound such as `T : Any` limits the type argument, and keeps `null` out."}
+ ],
+ "warmup": {
+  "q": "`val names = listOf(180, 150) as Any as List<String>` compiles with a warning. What does `println(names.size)` do?",
+  "options": ["It throws a `ClassCastException` at the cast, before the `println`", "It prints `2`", "It prints `0`, because no element is a `String`", "Nothing: Kotlin does not allow a cast to `List<String>`"],
+  "answer": 1,
+  "why": "At run time, the object is a `List`, and the cast checks only that. `size` reads no element, so `ErasureDemo` printed `size = 2`. The `ClassCastException` came at the first read of a `String`."
+ },
+ "sections": [
+  {"h": "The compiler checks a type argument, and then erases it", "body": S0, "figure": FIG0,
+   "refs": [{"title": "Generics: type erasure (Kotlin documentation)", "url": "https://kotlinlang.org/docs/generics.html#type-erasure", "kind": "docs"}],
+   "try": {"title": "Watch a cast pass and a read fail", "minutes": 4,
+    "steps": ["Run the command of the box from the `labs` folder, and read the three lines.",
+              "Remove the slashes of wrong line 1, and run. Then put them back.",
+              "Do the same with wrong lines 2 and 3, one at a time.",
+              "In the Java twin, do the same with its three wrong lines."],
+    "code": demo("ErasureDemo"),
+    "expect": """The two demos print `same class: true (java.util.ArrayList)`, `the cast passed, size = 2` and `ClassCastException at the read: class java.lang.Integer cannot be cast to class java.lang.String`. Wrong lines 1 and 2 give `Cannot check for instance of erased type`, with `List<String>` and with `T`. Wrong line 3 gives `Type parameter 'T' is not an expression.`
 
+The wrong lines of the Java twin give `Object cannot be safely cast to List<String>`, `Object cannot be safely cast to T` and `unexpected type`. """ + MSG}},
+  {"h": "`inline` copies the body, and `reified` puts the class in", "body": S1, "figure": FIG1,
+   "refs": [{"title": "Inline functions: reified type parameters (Kotlin documentation)", "url": "https://kotlinlang.org/docs/inline-functions.html#reified-type-parameters", "kind": "docs"}],
+   "try": {"title": "Sort a delivery with a reified T", "minutes": 4,
+    "steps": ["Run the command of the box, and read the four lines.",
+              "Remove the slashes of wrong line 1, and run. Then put them back.",
+              "Do the same with wrong line 2.",
+              "Run the Java twin, and do the same with its wrong line."],
+    "code": demo("ReifiedDemo"),
+    "expect": """The demo prints `Gala isA<Apple>() = true, the bag isA<Apple>() = false`, `apples: [Gala, Fuji]`, `lemons: [Eureka]` and `nameOf<Lemon>() = Lemon`. Wrong line 1 gives `Cannot check for instance of erased type 'T (of fun <T> Any?.isOnlyInline)'.` Wrong line 2 gives `Only type parameters of inline functions can be reified.`
+
+The Java twin prints the same results with `Class` arguments. Its wrong line gives `cannot select from a type variable`. """ + MSG}},
+  {"h": "A reified function needs a caller that knows the class", "body": S2, "figure": FIG2,
+   "try": {"title": "Call a reified function from a generic function", "minutes": 4,
+    "steps": ["Run the command of the box, and read the two lines.",
+              "Remove the slashes of wrong line 1, and run. Then put them back.",
+              "Do the same with wrong lines 2 and 3, one at a time.",
+              "In the Java twin, remove the slashes of the wrong line, and run."],
+    "code": demo("ForwardDemo"),
+    "expect": """The demo prints `countOf<Apple>(delivery) = 2` and `countOf(delivery, Lemon::class.java) = 1`. Wrong line 1 gives `Cannot use 'T' as reified type parameter. Use a class instead.` Wrong line 2 gives `Cannot use 'Nothing' as reified type parameter.` Wrong line 3 gives `Public-API inline function cannot access non-public-API property.`
+
+The wrong line of the Java twin gives `cannot select from a type variable`. """ + MSG}},
+  {"h": "Java callers need a function with a `Class<T>`", "body": S3, "figure": FIG3,
+   "try": {"title": "Call one function from the two languages", "minutes": 4,
+    "steps": ["Run the command of the box, and read the three lines.",
+              "Run the Java twin. Then remove the slashes of its wrong line 1, and run.",
+              "Put the slashes back, and do the same with wrong line 2.",
+              "In `ClassTokenDemo.kt`, change the key `Int::class.java` to `Int::class.javaObjectType`, and run."],
+    "code": demo("ClassTokenDemo"),
+    "expect": """The demo prints `apple = Gala, lemon = Eureka, blank = '', box of Lemon`, `Int::class.java = int, javaObjectType = class java.lang.Integer` and `IllegalArgumentException: no default for Integer`. With the new key, the last line is `defaultOf<Int>() = 0`.
+
+Wrong line 1 of the Java twin gives `method defaultOf in class ClassTokenDemoKt cannot be applied to given types`. Wrong line 2 gives `cannot find symbol`. """ + MSG}},
+  {"h": "A reified `T` gives the outer class only", "body": S4, "figure": FIG4,
+   "refs": [{"title": "Compatibility guide for Kotlin 2.4: class literals from reified type parameters", "url": "https://kotlinlang.org/docs/compatibility-guide-24.html#report-errors-for-class-literals-from-reified-type-parameters-with-nullable-upper-bounds", "kind": "docs"}],
+   "try": {"title": "Find the limit of a reified T", "minutes": 4,
+    "steps": ["Run the command of the box, and read the four lines.",
+              "Remove the slashes of wrong line 1, and run.",
+              "Change `<reified T>` to `<reified T : Any>` in that line, and run again.",
+              "Put the slashes back, and do wrong line 2."],
+    "code": demo("LimitsDemo"),
+    "expect": """The demo prints `lists of names? [[180, 150], [Gala]]`, `ClassCastException at the read: ...`, `classOf("Gala") = String` and `maybe = Fuji`. Wrong line 1 gives `Expression in class literal has nullable type 'T (of fun <T> klassOf)'.` With the bound, it compiles. Wrong line 2 gives two messages, and one of them is `actual type is 'String?', but 'Any' was expected.`
+
+The Java twin prints `NullPointerException from getClass() on null` in its last line. Its wrong line gives `<identifier> expected`. """ + MSG}}
+ ],
+ "analogy": "Picture the clerk at the door of the storeroom. The clerk reads the label of each box, checks what goes in, and takes the label off. On the shelf, all the boxes look the same.\n\nThe label is the type argument. The clerk is the compiler, and the shelf is the running program. A second clerk copies the label onto a note before it comes off, and pins the note to the job. That is an `inline` function with a `reified` type parameter.\n\nThe picture breaks in one place: not each label comes off. In `SignatureDemo`, the declaration of a field still had its full type, `java.util.List<java.lang.String>`. Only the object has no label.",
+ "in_your_world": "Search your code for `@Suppress(\"UNCHECKED_CAST\")` and Java `@SuppressWarnings(\"unchecked\")`. Each one marks a cast that checks only the class, so the error can come far from it. Does your Kotlin code call a Java library with `X::class.java` again and again? Write one reified wrapper, and each call has only a type argument. For an interface that Java code also calls, keep the version with the `Class<T>`, because Java does not see the reified one.",
+ "mistake": "The usual mistake is to read a cast as a check. `value as List<String>` looks like a test of the elements, and it tests only that the value is a `List`. In `ErasureDemo`, the cast passed with two numbers in the list, and the error came at the first read.\n\n`filterIsInstance<List<String>>()` has the same problem, with no warning. To be safe, check each element: `filterIsInstance<String>()` on the inner list has a real class in its check.",
+ "compare": {
+  "title": "A check for a class that the caller gives",
+  "java": {"title": "ReifiedDemoJava.java", "src": cut(f"{J}/ReifiedDemoJava.java", "static boolean isA", "static String nameOf")},
+  "kotlin": {"title": "ReifiedDemo.kt", "src": cut(f"{P}/ReifiedDemo.kt", "/** inline copies the body", "inline fun <reified T : Any> nameOf") + "\n\n// filterIsInstance<Apple>() is in the standard library"},
+  "note": """The two languages erase `T` in the same way, so each one needs a real class from the caller. In Java, the caller writes it as an argument: `isA(x, Apple.class)`. In Kotlin, the caller writes a type argument, `x.isA<Apple>()`, and the compiler puts the class into the copy of the body.
+
+The result is the same check. The price is different. The Kotlin form works only in an `inline` function, and Java code does not see it. The Java form works in each method, and from the two languages."""
+ },
+ "worked": {
+  "title": "Give a text reader a real type",
+  "steps": [
+   {"say": "The shop reads delivery notes with a text reader. As many Java libraries do, it takes a `Class` object: `read(text, type)`. The first draft hides that argument. It does not compile: one of the messages is `Cannot use 'T' as reified type parameter. Use a class instead.` Java says `cannot select from a type variable`.",
+    "code": W_K0, "lang": "kotlin", "alt_code": W_J0, "alt_lang": "java"},
+   {"say": "Make the class an argument. This version works from Kotlin and from Java. `LoadDemo` printed `load(text, Apple::class.java) = Gala`.",
+    "code": W_K1, "lang": "kotlin", "alt_code": W_J1, "alt_lang": "java"},
+   {"say": "Add the short form for Kotlin: one line, `inline`, with a `reified T`. It calls version 1. The demo printed `lemon = Eureka, 120 g`, and `T` came from the type of the variable.",
+    "code": W_K2, "lang": "kotlin", "alt_code": W_J2, "alt_lang": "java"},
+   {"say": "Test the limit. `load<List<Apple>>(text)` compiles, and gives `List` to the reader. The reader does not know the element type, so each item stays a `String`. The demo printed `apples has 2 items`. Then the loop threw `class java.lang.String cannot be cast to class workbench.generics.l08.demo.Apple`.",
+    "code": W_K3, "lang": "kotlin", "alt_code": W_J3, "alt_lang": "java"}
+  ]
+ },
+ "lab": {
+  "title": "Write reified helpers and a parser with a Class token",
+  "minutes": 15,
+  "files": [f"{lab}/main/kotlin/workbench/generics/l08/Reified.kt", f"{lab}/main/kotlin/workbench/generics/l08/Parsers.kt", f"{lab}/main/kotlin/workbench/generics/l08/Callers.kt"],
+  "run": "./gradlew :generics:test --tests 'workbench.generics.l08.*'",
+  "steps": [
+   "Run the tests from the `labs` folder. On the test Mac, all seven failed. Read the comment in `Callers.kt`, and do not change that file.",
+   "In `Reified.kt`, write `asOrNull` as `this as? T` with no other change, and run. Read the warning, and the `ClassCastException` of one test.",
+   "Add `inline` and `reified` to `asOrNull`. Then write `instancesOf` with a loop and `is T`.",
+   "In `Parsers.kt`, write `parse(text, type)`. Then make the short `parse` an `inline` function with a `reified T` that calls it.",
+   "Run the tests again, until all seven pass."
+  ],
+  "hints": [
+   "In step 2, the warning is `Unchecked cast of 'Any?' to 'T (of fun <T> Any?.asOrNull)'.` A cast that checks nothing does not give `null`.",
+   "`type.cast(parser(text))` is a cast that checks. With no parser, throw an `IllegalArgumentException` with `type.simpleName`.",
+   "The short `parse` must not read `byType`. A public inline function can use only public members."
+  ],
+  "done_when": "All seven tests in `ReifiedTest` and `ParsersFromJavaTest` pass."
+ },
+ "drill": {
+  "title": "Write asOrNull and instancesOf",
+  "minutes": 4,
+  "prompt": "Close this page. Write `asOrNull<T>()` and `instancesOf<T>(items)` in Kotlin with a reified `T`. `asOrNull` gives the value, or `null` if its class is wrong. `instancesOf` gives the items of one class. Then write the two methods in Java with a `Class<T>`. For each Kotlin function, say what happens without `reified`.",
+  "answer": {"lang": "kotlin", "src": "// without reified: an unchecked cast, and it never gives null for a wrong class\ninline fun <reified T> Any?.asOrNull(): T? = this as? T\n\n// without reified: Cannot check for instance of erased type\ninline fun <reified T> instancesOf(items: Iterable<*>): List<T> {\n    val out = ArrayList<T>()\n    for (item in items) if (item is T) out += item\n    return out\n}",
+   "alt": {"lang": "java", "title": "The Java form", "src": "static <T> T asOrNull(Object x, Class<T> type) {\n    return type.isInstance(x) ? type.cast(x) : null;\n}\n\nstatic <T> List<T> instancesOf(Iterable<?> items, Class<T> type) {\n    List<T> out = new ArrayList<>();\n    for (Object item : items) if (type.isInstance(item)) out.add(type.cast(item));\n    return out;\n}"}}
+ },
+ "recap": [
+  "The compiler checks a type argument and then erases it. A cast to `List<String>` checks only the class, and the error comes at a later read.",
+  "`inline` copies the body to each call, and `reified` puts the class of the call into the copy. Then `is T`, `as? T` and `T::class` work.",
+  "A function with an ordinary `T` cannot call a reified function with that `T`. Make it `inline` and `reified` too, or take a `Class<T>`.",
+  "Java does not see a reified function. Write a core with a `Class<T>`, and a reified wrapper of one line.",
+  "A reified `T` gives the outer class only: `filterIsInstance<List<String>>()` keeps each list."
+ ],
+ "quiz": [
+  {"q": "`fun <T> isType(x: Any): Boolean = x is T`. What happens?",
+   "options": ["It checks the class that the caller wrote for `T`", "It compiles with a warning, and the result is always `true`", "It compiles, and throws at run time", "It does not compile: `T` is erased"],
+   "answer": 3,
+   "why": "In an ordinary function, there is no class behind `T`. Kotlin gave `Cannot check for instance of erased type 'T (of fun <T> isErased)'.` With `inline` and `reified`, the check is real."},
+  {"q": "`loadAny()` gives a list of two numbers. Line 1: `val names = loadAny() as List<String>`. Line 2: `println(names.size)`. Line 3: `val first: String = names[0]`. Which line throws?",
+   "options": ["Line 1", "Line 2", "Line 3", "No line"],
+   "answer": 2,
+   "why": "The cast checks only that the value is a `List`, and `size` reads no element. At the read, the compiler put a `checkcast` to `String`, and that one throws. The mistake is in line 1."},
+  {"q": "Java code also calls your new Kotlin function `parse`. Which form do you publish?",
+   "options": ["Only `inline fun <reified T : Any> parse(text: String): T`", "`fun <T : Any> parse(text: String, type: Class<T>): T`, with a reified wrapper", "`fun <T> parse(text: String): T`, with an unchecked cast in the body", "`fun parse(text: String, type: Class<*>): Any`, so that each class works"],
+   "answer": 1,
+   "why": "Java does not see a reified function, because it is synthetic in the class file. The core with a `Class<T>` works from the two languages, and the wrapper keeps the Kotlin calls short."},
+  {"q": "`listOf(listOf(180), listOf(\"Gala\"), \"Fuji\").filterIsInstance<List<String>>()`. What is the result?",
+   "options": ["`[[180], [Gala]]`", "`[[Gala]]`", "A compile error for the type argument `List<String>`", "A warning, and then `[[Gala]]`"],
+   "answer": 0,
+   "why": "A reified `T` gives the outer class, `List`. The `String` is erased, so the two lists pass. `LimitsDemo` printed the same kind of result, and the compiler gave no warning."},
+  {"q": "`note: Any?` comes from a file reader. Which code gets the `Int` values out of it with no error later?",
+   "options": ["`note as List<Int>`", "`if (note is List<Int>) note else emptyList()`", "`if (note is List<*>) note.filterIsInstance<Int>() else emptyList()`", "`note as? List<Int> ?: emptyList()`"],
+   "answer": 2,
+   "why": "Check the list with a star, and then check each element. `Int` is a plain class, so the check of `filterIsInstance<Int>()` is real. `is List<Int>` does not compile, and the two casts check only the class of the list.",
+   "from": "gen-07"}
+ ],
+ "flashcards": [
+  {"front": "What is type erasure?", "back": "The compiler checks the type arguments and then erases them. At run time, a `List<String>` is a `List`."},
+  {"front": "Where does `listOf(180) as Any as List<String>` fail?", "back": "At the first read that needs a `String`, and not at the cast."},
+  {"front": "What do `inline` and `reified` do together?", "back": "`inline` copies the body to each call. `reified` puts the class of the call in the place of `T`."},
+  {"front": "Why can an ordinary `fun <T>` not call `isA<T>()`?", "back": "Its own `T` is erased, so it has no class to give. Make it inline and reified, or take a `Class<T>`."},
+  {"front": "Can Java call a reified function?", "back": "No. It is a synthetic method, and `javac` does not offer it. Write a version with a `Class<T>`."},
+  {"front": "Does `filterIsInstance<List<String>>()` check the elements?", "back": "No. It checks only for `List`, and the compiler gives no warning."},
+  {"front": "`Int::class.java` and `T::class.java` with `T` as `Int`: are they the same?", "back": "No. The first is `int`, and the second is `java.lang.Integer`. Use `Int::class.javaObjectType` for `Integer`."}
+ ],
+ "terms": [
+  {"term": "Type erasure", "plain": "The compiler checks the type arguments and does not write them into the objects."},
+  {"term": "Unchecked cast", "plain": "A cast to a generic type that checks only the class. The compiler gives a warning."},
+  {"term": "Heap pollution", "plain": "A variable such as a `List<String>` that holds values of a wrong type."},
+  {"term": "inline function", "plain": "A function whose body the compiler copies to each call."},
+  {"term": "Reified type parameter", "plain": "A type parameter of an inline function with its real class in each copy."},
+  {"term": "Class token", "plain": "A `Class<T>` argument, for a check and a cast to `T` at run time."},
+  {"term": "Synthetic method", "plain": "A method that the compiler made. `javac` does not offer it to your code."}
+ ],
+ "explain_back": {
+  "prompt": "A person on your team asks: \"Why can `fun <T : Any> load(text: String): T` not call `read(text, T::class.java)`? With `inline` and `reified` it works.\" Explain it, and say what Java callers use.",
+  "answer": "The compiler erases type arguments. An ordinary generic function has one body for all callers, and nothing in that body says which `T` this call has. So there is no class to give to the reader. The body of an `inline` function is copied to each call. At the call, the type argument is in the code, for example `load<Apple>(text)`. With `reified`, the compiler writes `Apple` into that copy. It is the clerk who copies the label onto a note before the label comes off. Java does not see a reified function, so Java callers use a version with a `Class<T>` argument. Also with `reified`, only the outer class is there: `load<List<Apple>>` gives `List`."
+ },
+ "deeper": {
+  "minutes": 8,
+  "body": """Look at the two forms of one function in the class file. Run `ClassTokenDemo`, and then this command in the `labs` folder:
+
+```text
+javap -c -p -v -cp generics/build/classes/kotlin/demo workbench.generics.l08.demo.ClassTokenDemoKt
+```
+
+On the test Mac, the method `defaultOf()` had the flags `ACC_PUBLIC, ACC_STATIC, ACC_FINAL, ACC_SYNTHETIC`. In its body, the class was `java/lang/Object`, next to a call of `Intrinsics.reifiedOperationMarker`. That call marks the place for the class of the caller. In `main`, the copy has `ldc class workbench/generics/l08/demo/Lemon`, and then a call of the core.
+
+The copy is also the reason for `Callers.kt` in the lab. A caller keeps the body that it got when it was compiled. So the tests call your inline functions through a file that Gradle compiles together with your code.
+
+Erasure is for objects, and not for declarations. `SignatureDemo` has `class Shelf { val names: List<String> }`, and reads the type of the field. It printed `the declaration: java.util.List<java.lang.String>`. For the object in that field, it printed `the object: java.util.Collections$SingletonList`, with no `String`.
+
+An array is different. It knows its element type at run time: the demo printed `an array: class java.lang.String`. So a generic function cannot make an array from an ordinary `T`. `arrayOf(x)` gave `Cannot use 'T' as reified type parameter. Use a class instead.` In Java, `new T[] {x}` gave `generic array creation`."""
+ },
+ "sources": [
+  {"title": "Generics: type erasure (Kotlin documentation)", "url": "https://kotlinlang.org/docs/generics.html#type-erasure"},
+  {"title": "Inline functions: reified type parameters (Kotlin documentation)", "url": "https://kotlinlang.org/docs/inline-functions.html#reified-type-parameters"},
+  {"title": "Compatibility guide for Kotlin 2.4 (Kotlin documentation)", "url": "https://kotlinlang.org/docs/compatibility-guide-24.html"},
+  {"title": "Type erasure (The Java Tutorials)", "url": "https://docs.oracle.com/javase/tutorial/java/generics/erasure.html"}
+ ]
+}
 out = ROOT / "content/lessons/gen-08.json"
-out.write_text(json.dumps(L, indent=2, ensure_ascii=False) + "\n")
-print("wrote", out)
+out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
+print(out)

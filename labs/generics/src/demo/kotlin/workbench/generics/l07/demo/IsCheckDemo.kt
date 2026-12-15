@@ -1,17 +1,17 @@
 package workbench.generics.l07.demo
 
-/** A supplier's delivery note, read from a text file, arrives as Any?. Find out what it is. */
+/** A delivery note comes from a text file as an Any?. This function finds out what it is. */
 fun shape(note: Any?): String = when (note) {
     null -> "empty"
-    is Map<*, *> -> "a map with keys ${note.keys}"           // smart cast to Map<*, *>
-    is List<*> -> "a list of ${note.size}"                   // smart cast to List<*>
+    is Map<*, *> -> "a map with keys ${note.keys}"           // here, note is a Map<*, *>
+    is List<*> -> "a list of ${note.size}"                   // here, note is a List<*>
     else -> "a single value: $note"
 }
 
-/** Safe: check every element instead of trusting the list's type. */
+/** Checks each element. It does not trust the type of the list. */
 fun weightsIn(note: Any?): List<Int> {
     if (note !is List<*>) return emptyList()
-    return note.mapNotNull { it as? Int }                    // as? gives null for anything that isn't an Int
+    return note.mapNotNull { it as? Int }                    // as? gives null for a value that is not an Int
 }
 
 fun main() {
@@ -23,6 +23,14 @@ fun main() {
     val weights = (note as Map<*, *>)["weights"]
     println("weights = ${weightsIn(weights)}")
 
-    // Wrong move. Uncomment, predict the error, then run.
+    // Wrong line. Remove the slashes, predict the error, and run.
     // if (weights is List<Int>) println("a list of weights")
+
+    @Suppress("UNCHECKED_CAST")
+    val trusted = weights as List<Int>                       // the cast passes, also with "bruised" in the list
+    try {
+        println("sum = ${trusted.sum()}")
+    } catch (e: ClassCastException) {
+        println("sum: ClassCastException")
+    }
 }

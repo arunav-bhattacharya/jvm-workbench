@@ -1,11 +1,11 @@
 package workbench.generics.l07.demo
 
-/** Prints any list. It never cares what the elements are, so it says `*`. */
+/** Prints a list of any type. It does not use the element type, so it says `*`. */
 fun printAll(items: List<*>) {
-    for (item in items) println("  $item")      // each item is Any?
+    for (item in items) println("  $item")      // item is an Any?
 }
 
-/** Empties any crate. clear() takes no element, so a star projection allows it. */
+/** Empties a crate of any type. clear() takes no element, so the star allows it. */
 fun empty(crate: MutableList<*>): Int {
     val n = crate.size
     crate.clear()
@@ -19,11 +19,11 @@ fun main() {
     printAll(weights)
 
     val unlabeled: MutableList<*> = varieties
-    val first: Any? = unlabeled[0]              // reading gives Any?
+    val first: Any? = unlabeled[0]              // a read gives an Any?
     println("first = $first, emptied ${empty(varieties)} names and ${empty(weights)} weights")
 
-    // Wrong moves. Uncomment one at a time, predict the error, then run.
-    // unlabeled.add("Eureka")                  // 1
-    // unlabeled.add(null)                      // 2
-    // val name: String = unlabeled[0]          // 3
+    // Remove the slashes of one line at a time, predict the error, and run.
+    // unlabeled.add("Eureka")                  // wrong line 1
+    // unlabeled.add(null)                      // wrong line 2
+    // val name: String = unlabeled[0]          // wrong line 3
 }

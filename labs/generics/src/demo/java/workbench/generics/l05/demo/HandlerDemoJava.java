@@ -4,8 +4,8 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
- * Java twin of HandlerDemo.kt. Java's Consumer and Function are ordinary invariant interfaces,
- * so the flexibility has to be spelled at the use site: ? super for the input, ? extends for the output.
+ * The Java twin of HandlerDemo.kt. Consumer and Function are invariant interfaces of the JDK.
+ * So each use writes the two wildcards: ? super for the input, and ? extends for the output.
  */
 public class HandlerDemoJava {
     public static void main(String[] args) {
@@ -17,8 +17,10 @@ public class HandlerDemoJava {
         weighApple.accept(new Apple("Gala", 180));
         System.out.println(appleLabel.apply(new Apple("Fuji", 150)));
 
-        // Wrong moves. Uncomment ONE at a time, predict the error, then run.
+        // Wrong line 1. Remove the slashes, predict the error, and run.
         // Consumer<Apple> strict = weighAny;
+
+        // Wrong line 2. Remove the slashes, predict the error, and run.
         // Function<Apple, Object> strictFn = label;
     }
 }

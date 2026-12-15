@@ -1,8 +1,8 @@
 package workbench.generics.l07.demo;
 
 /**
- * Java twin of StarRulesDemo.kt. Java's ? keeps the declared bound, like Kotlin's *.
- * Fruit, Apple and Lemon are the Kotlin types from StarRulesDemo.kt.
+ * The Java twin of StarRulesDemo.kt. The wildcard ? also keeps the bound of the declaration.
+ * Fruit, Apple and Lemon are the Kotlin types of StarRulesDemo.kt.
  */
 public class StarRulesDemoJava {
 
@@ -13,7 +13,7 @@ public class StarRulesDemoJava {
         Box(T item) { this.item = item; }
     }
 
-    static Fruit peek(Dispenser<?> dispenser) { return dispenser.next(); }   // the bound survives the ?
+    static Fruit peek(Dispenser<?> dispenser) { return dispenser.next(); }   // the bound stays
     static Object peek(Box<?> box) { return box.item; }
 
     public static void main(String[] args) {
@@ -23,15 +23,15 @@ public class StarRulesDemoJava {
 
         System.out.println("peek(dispenser) = " + peek(apples) + ", peek(box) = " + peek(box));
 
-        compost.drop(new Lemon("Eureka", 95));      // through the real type: fine
-        Bin<?> someBin = compost;                   // through ?: only null can be dropped in
-        someBin.drop(null);                         // Java lets null through a ?; Kotlin's * does not
+        compost.drop(new Lemon("Eureka", 95));      // through the full type
+        Bin<?> someBin = compost;                   // through the ?: only null goes in
+        someBin.drop(null);                         // Java allows null here, and Kotlin does not
         Box<?> someBox = box;
-        System.out.println("a Box<?> still reads: " + someBox.item);
+        System.out.println("someBox.item = " + someBox.item);
 
-        // Wrong moves. Uncomment one at a time, predict the error, then run.
-        // someBin.drop(new Apple("Fuji", 150));   // 1
-        // someBox.item = 150;                     // 2
-        // Apple a = peek(apples);                 // 3
+        // Remove the slashes of one line at a time, predict the error, and run.
+        // someBin.drop(new Apple("Fuji", 150));   // wrong line 1
+        // someBox.item = 150;                     // wrong line 2
+        // Apple a = peek(apples);                 // wrong line 3
     }
 }

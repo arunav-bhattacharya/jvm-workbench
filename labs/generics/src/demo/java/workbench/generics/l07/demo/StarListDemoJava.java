@@ -3,16 +3,16 @@ package workbench.generics.l07.demo;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Java twin of StarListDemo.kt. List<?> is Java's "list of some type I don't know". */
+/** The Java twin of StarListDemo.kt. The unbounded wildcard ? is the star of Kotlin. */
 public class StarListDemoJava {
 
     static void printAll(List<?> items) {
-        for (Object item : items) System.out.println("  " + item);   // each item is an Object
+        for (Object item : items) System.out.println("  " + item);   // item is an Object
     }
 
     static int empty(List<?> crate) {
         int n = crate.size();
-        crate.clear();                                                 // takes no element: allowed
+        crate.clear();                                                 // clear takes no element
         return n;
     }
 
@@ -23,14 +23,14 @@ public class StarListDemoJava {
         printAll(weights);
 
         List<?> unlabeled = varieties;
-        Object first = unlabeled.get(0);                               // reading gives Object
+        Object first = unlabeled.get(0);                               // a read gives an Object
         System.out.println("first = " + first + ", emptied " + empty(varieties) + " names and " + empty(weights) + " weights");
 
-        unlabeled.add(null);                                           // Java allows null here; Kotlin does not
+        unlabeled.add(null);                                           // Java allows null here, and Kotlin does not
         System.out.println("after add(null): " + varieties);
 
-        // Wrong moves. Uncomment one at a time, predict the error, then run.
-        // unlabeled.add("Eureka");                                   // 1
-        // String name = unlabeled.get(0);                            // 3
+        // Remove the slashes of one line at a time, predict the error, and run.
+        // unlabeled.add("Eureka");                                   // wrong line 1
+        // String name = unlabeled.get(0);                            // wrong line 3
     }
 }

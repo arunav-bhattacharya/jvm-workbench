@@ -1,480 +1,523 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
-LAB = "labs/generics/src"
+"""Lesson gen-05, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/gen-05.py
+
+Each output and each compiler message in this lesson comes from a run or a compile of a lab demo on the test Mac
+(Apple M2 Max, 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, Gradle with --offline). The runs are listed in
+brief/retrofit/gen-05.md. A line that says "Not run on the test Mac" gives a fact that was read in a source.
+The isometric scene of part 1 is in brief/gen/iso/gen-05.js.
+"""
+import json, pathlib, sys, textwrap
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, figure, iso
+
+lab = "labs/generics/src"
+P = "kotlin/workbench/generics/l05/demo"
+J = "java/workbench/generics/l05/demo"
 read = lambda p: (ROOT / p).read_text()
-RUN = "./gradlew :generics:demo -Pmain="
-PKG = "workbench.generics.l05.demo"
+run = lambda cls: f"./gradlew :generics:demo -Pmain=workbench.generics.l05.demo.{cls}"
+def demo(name):
+    """A Kotlin demo Foo.kt (class FooKt) and its Java twin FooJava.java, read from the lab files."""
+    k = {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{P}/{name}.kt"), "run": run(name + "Kt"), "file": f"{lab}/demo/{P}/{name}.kt"}
+    j = {"lang": "java", "title": f"{name}Java.java", "src": read(f"{lab}/demo/{J}/{name}Java.java"), "run": run(name + "Java"), "file": f"{lab}/demo/{J}/{name}Java.java"}
+    k["alt"] = j
+    return k
+def cut(path, first, last):
+    """The lines of a lab file from the line that contains `first` to the next line that contains `last`, with no indent."""
+    rows = read(f"{lab}/demo/{path}").splitlines()
+    a = next(i for i, r in enumerate(rows) if first in r)
+    b = next(i for i, r in enumerate(rows) if i >= a and last in r)
+    return textwrap.dedent("\n".join(rows[a:b + 1]))
+def pair(kotlin, java):
+    """A Kotlin fence and its Java twin, side by side, as the validator expects."""
+    return f"```kotlin\n{kotlin}\n```\n\n```java\n{java}\n```"
 
+# ------------------------------------------------------------------ part 1
+K_BIN = cut(f"{P}/BinDemo.kt", "/** A consumer: T only goes in", "for (a in apples) into.drop(a)") + "\n}"
+J_BIN = cut(f"{J}/BinDemoJava.java", "interface Bin<T>", "for (Apple a : apples) into.drop(a);") + "\n}"
 
-def kdemo(name, alt=None):
-    path = f"{LAB}/demo/kotlin/workbench/generics/l05/demo/{name}.kt"
-    d = {"lang": "kotlin", "title": f"{name}.kt", "src": read(path), "run": f"{RUN}{PKG}.{name}Kt", "file": path}
-    if alt:
-        d["alt"] = jdemo(alt)
-    return d
+S0 = """Declare a type parameter `in` when values of `T` only go into the type. A `Bin<Fruit>` then passes as a `Bin<Apple>`.
 
+A type that only takes values of `T` in is a consumer. Picture the compost bin behind the shop. Bruised fruit goes in: apples, lemons, each kind. The bin gives nothing back.
 
-def jdemo(name):
-    path = f"{LAB}/demo/java/workbench/generics/l05/demo/{name}.java"
-    return {"lang": "java", "title": f"{name}.java", "src": read(path), "run": f"{RUN}{PKG}.{name}", "file": path}
+A helper who sorts apples asks for a bin for bruised apples, and you point at the compost bin. Run the substitution test. Some code expects a bin for apples, and gets the bin for each fruit. That code can only call `drop` with an `Apple`. The compost bin takes each `Fruit`, so it takes each `Apple`.
 
+`BinDemo` has the two forms:
 
-def box(x, y, w, label, cls="box"):
-    return (f'<rect class="{cls}" x="{x}" y="{y}" width="{w}" height="38" rx="8"/>'
-            f'<text class="t-s t-code" x="{x + w // 2}" y="{y + 24}" text-anchor="middle">{label}</text>')
+""" + pair(K_BIN, J_BIN) + """
 
-
-FIG = (
-    '<svg viewBox="0 0 700 280" role="img" aria-label="Apple is a subtype of Fruit. For a producer declared out, the arrow keeps its direction: Dispenser of Apple is a Dispenser of Fruit. '
-    'For a consumer declared in, the arrow flips: Bin of Fruit is a Bin of Apple.">'
-    '<text class="t-s t-m" x="105" y="18" text-anchor="middle">element types</text>'
-    '<text class="t-s t-m" x="340" y="18" text-anchor="middle">producer: out keeps it</text>'
-    '<text class="t-s t-m" x="580" y="18" text-anchor="middle">consumer: in flips it</text>'
-    + box(30, 32, 150, "Fruit")
-    + box(30, 200, 150, "Apple", "box-a")
-    + '<line class="ln-a" x1="105" y1="200" x2="105" y2="72" marker-end="url(#arr)"/>'
-    + box(240, 32, 200, "Dispenser&lt;Fruit&gt;")
-    + box(240, 200, 200, "Dispenser&lt;Apple&gt;", "box-a")
-    + '<line class="ln-a" x1="340" y1="200" x2="340" y2="72" marker-end="url(#arr)"/>'
-    + box(495, 32, 170, "Bin&lt;Apple&gt;")
-    + box(495, 200, 170, "Bin&lt;Fruit&gt;", "box-b")
-    + '<line class="ln-a" x1="580" y1="200" x2="580" y2="72" marker-end="url(#arr)"/>'
-    '<text class="t-s t-m" x="113" y="140">is a</text>'
-    '<text class="t-s t-m" x="348" y="140">is a</text>'
-    '<text class="t-s t-m" x="588" y="140">is a</text>'
-    '<text class="t-s t-m" x="350" y="262" text-anchor="middle">A bin that takes any fruit can stand in for a bin that only needs apples.</text>'
-    '</svg>'
-)
-
-OPENING = """Behind the fruit shop stands a compost bin. Bruised fruit goes in, any kind at all: apples, lemons, whatever is past selling. Nothing ever comes back out, and nobody has ever asked it to.
-
-One morning a helper who is sorting apples asks for "a bin for bruised apples". You point at the compost bin. It's a perfectly good apple bin, because it takes every fruit, and so every apple.
-
-Look at which way that went. The bin for any fruit stood in for the bin for apples. In the last lesson, the arrow ran the other way: an apple dispenser stood in for a fruit dispenser. It's natural to expect one direction for every generic type, and that's the trap. A type you only put things into turns the arrow around.
-
-Covariance with out: producers ended with this bin. In this lesson, we'll write it in code with `in` and sort apples with one comparator for all fruit. Then we'll find the same flip inside function types, and finish with PECS, the rule Java programmers use to choose. Before we start, make a guess, and keep it in mind."""
-
-S1 = """A **consumer** is a type whose values of `T` only ever go in. (`T` is the type parameter, the blank on the label that each user of the type fills in.) The compost bin is a consumer. So is a `Comparator`, which takes two values and says which comes first. You hand a consumer a `T`, and it hands nothing typed `T` back.
-
-Here is the bin in code. `drop` puts an item in. The shop's fruit are the same as in the last lesson: a `Fruit` interface with a `name` and a weight in `grams`, and `Apple` and `Lemon` as data classes that implement it. `throwOut` is the helper's job. It needs a bin for apples, and drops each bruised apple into it:
-
-```java
-interface Bin<T> {
-    void drop(T item);
-}
-
-static void throwOut(List<Apple> apples, Bin<? super Apple> into) { ... }
-
-Bin<Fruit> compost = f -> System.out.println("compost: " + f + ", " + f.getGrams() + " g");
-throwOut(bruised, compost);              // fine: the parameter says ? super
-Bin<Apple> strict = compost;             // error: Bin<Fruit> cannot be converted to Bin<Apple>
-```
-
-```kotlin
-interface Bin<in T> {
-    fun drop(item: T)
-}
-
-fun throwOut(apples: List<Apple>, into: Bin<Apple>) { ... }
-
-val compost: Bin<Fruit> = CompostBin()
-throwOut(bruised, compost)               // fine: Bin is declared in
-val appleBin: Bin<Apple> = compost       // also fine
-```
-
-Run the substitution test from lesson 3 of this track, the question the compiler asks on every assignment: if I secretly hand over one type where another is expected, can any allowed call go wrong? A type that passes is a **subtype** of the other. `throwOut` expects a bin for apples, and you hand it the compost bin. Every call `throwOut` can make drops an `Apple`, and the compost bin takes every `Fruit`, so nothing can go wrong. `BinDemo` in the labs prints `compost: Gala, 180 g` and `compost: Fuji, 150 g`.
-
-So for a consumer, the more general type is the one that stands in. The subtype arrow flips: `Apple` is a subtype of `Fruit`, but `Bin<Fruit>` is a subtype of `Bin<Apple>`. This is **contravariance**, the mirror image of lesson 4's covariance, where the arrow kept its direction. Kotlin declares it on the type parameter with **`in`**. Java has no such keyword, so it writes it at each use with a **wildcard**, a `?` that stands for a type it doesn't name. `? super Apple` reads "`Apple`, or a type above it, such as `Fruit` or `Object`". The figure puts the two cases side by side.
-
-The other direction fails, and it should. A `Bin<Apple>` might be the pot for apple sauce, where the cook treats every item as an apple. Through a `Bin<Fruit>` view, someone could drop a lemon into the sauce. A lemon in the apple sauce is a mistake a kitchen only makes once:
+`throwOut` takes a `Bin<Apple>`, and the demo gives it the compost bin, a `Bin<Fruit>`. On the test Mac (Apple M2 Max, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21), the demo printed:
 
 ```text
-val back: Bin<Fruit> = appleBin
-error: initializer type mismatch: expected 'Bin<Fruit>', actual 'Bin<Apple>'.
+compost: Gala, 180 g
+compost: Fuji, 150 g
+compost: Fuji, 140 g
+compost: Eureka, 120 g
+plain bin: Gala
 ```
 
-The rules for where `T` may appear are the mirror image of `out`, too. In a type declared `in T`, `T` may appear in parameters, which are in-positions, and not in return types or `val`s, which are out-positions. Add `fun last(): T` to `Bin`, and the compiler says `type parameter 'T' is declared as 'in' but occurs in 'out' position`. The reason mirrors lesson 4. Through a `Bin<Apple>` view of the compost bin, `last()` would promise an `Apple`, and the bin may be holding a lemon.
+Line 3 is a `drop` through `val appleBin: Bin<Apple> = compost`. Line 4 is a lemon in the same bin.
 
-That's also where the bin picture breaks. A real compost bin gets tipped out every week, and anyone can see what's inside. A `Bin<in T>` gives you no typed way to look: through `in`, values only travel one way.
+Look at the direction. `Apple` is a subtype of `Fruit`, and `Bin<Fruit>` is a subtype of `Bin<Apple>`. The arrow of the generic type runs against the arrow of the element types. This property is contravariance.
 
-**A type that only takes `T` in can stand in wherever a narrower `T` is wanted. Say so with `in`.**
+`PlainBin<T>` is the same interface with no `in`. Wrong line 1, `throwOutPlain(bruised, plainCompost)`, stopped with:
 
-A bin you write yourself is the easy case. The consumer you'll meet most often was written by someone else, a long time ago."""
-
-S2 = """You already use the most common consumer: a **comparator**, an object whose `compare(a, b)` says which of two values comes first. It only *takes* values, two at a time, and hands back an `Int`. So a comparator written for all fruit works for apples, for lemons, for any subtype. Here is one that orders fruit by weight, used on a list of apples:
-
-```java
-Comparator<Fruit> byWeight = Comparator.comparingInt(Fruit::getGrams);
-
-List<Apple> apples = new ArrayList<>(List.of(gala, fuji));
-apples.sort(byWeight);                           // List<E>.sort(Comparator<? super E>)
-
-Comparator<? super Apple> forApples = byWeight;  // fine
-Comparator<Apple> strict = byWeight;             // error: Comparator<Fruit> cannot be converted to Comparator<Apple>
+```text
+e: .../BinDemo.kt:51:28 Argument type mismatch: actual type is 'PlainBin<Fruit>', but 'PlainBin<Apple>' was expected.
 ```
 
-```kotlin
-val byWeight: Comparator<Fruit> = compareBy { it.grams }
+The reverse direction does not compile, with `in` or without it. A `Bin<Apple>` can be the pot for apple sauce, where the cook treats each item as an apple. As a `Bin<Fruit>`, that pot takes a lemon. Wrong line 2, `val back: Bin<Fruit> = appleBin`, stopped with `Initializer type mismatch: expected 'Bin<Fruit>', actual 'Bin<Apple>'.`
 
-val apples = listOf(gala, fuji)
-apples.sortedWith(byWeight)                      // sortedWith(comparator: Comparator<in T>)
+Java has no `in` on a declaration. Its `Bin<T>` stays invariant, and the method writes a wildcard: `Bin<? super Apple>`. Read it as "a bin of `Apple`, or of a supertype of `Apple`". Without the wildcard, `throwOutPlain(bruised, COMPOST)` stopped with `Bin<Fruit> cannot be converted to Bin<Apple>`.
 
-val forApples: Comparator<in Apple> = byWeight   // fine
-val strict: Comparator<Apple> = byWeight         // error: expected 'Comparator<Apple>', actual 'Comparator<Fruit>'
+Next action: run the box below, and predict the error of each wrong line."""
+
+ISO0 = iso("gen-05", "bin")   # the scene is in brief/gen/iso/gen-05.js
+FIG0 = figure("The compost bin takes each fruit, so it passes as a bin for apples",
+              "The compost bin of `BinDemo`, behind the shop: a helper who needs a bin for apples, and a helper with a lemon. The numbers name the two links.",
+              ISO0["svg"], ISO0["phone"],
+              "From `BinDemo` on the test Mac: a `Bin<Fruit>` went into `throwOut(apples, into: Bin<Apple>)`, and the same bin took a lemon. No link comes out of the bin.",
+              legend=ISO0["legend"])
+
+# ------------------------------------------------------------------ part 2
+K_CMP = cut(f"{P}/ComparatorDemo.kt", "/** One comparator for all fruit", "fun <T> lightestStrict") + "\n\n" + cut(f"{P}/ComparatorDemo.kt", "// sortedWith takes", "// val lost: Apple")
+J_CMP = cut(f"{J}/ComparatorDemoJava.java", "static final Comparator<Fruit> BY_WEIGHT", "static final Comparator<Fruit> BY_WEIGHT") + "\n\n" + cut(f"{J}/ComparatorDemoJava.java", "List<Apple> sortedApples", "// Apple lost = lightestStrict")
+
+S1 = """Sort a list of apples with a comparator for all fruit. A comparator is a consumer: `compare(a, b)` takes two values in, and returns an `Int`.
+
+`ComparatorDemo` has one comparator, `byWeight`, and uses it for apples and for lemons:
+
+""" + pair(K_CMP, J_CMP) + """
+
+On the test Mac, the demo printed:
+
+```text
+[Fuji 150 g, Gala 180 g]
+[Eureka 95 g, Eureka 120 g]
+forApples compares Gala with Fuji: 1
+lightest: Fuji, lightestStrict: Fuji
 ```
 
-`ComparatorDemo` sorts two apples and two lemons with the one `byWeight`, and prints `[Fuji 150 g, Gala 180 g]` and `[Eureka 95 g, Eureka 120 g]`.
+A bin of fruit was a bin of apples, with no extra word. A comparator of fruit is not a comparator of apples. Wrong line 1, `val strict: Comparator<Apple> = byWeight`, stopped with:
 
-The last Kotlin line surprises people. If a comparator is a consumer, why isn't a `Comparator<Fruit>` simply a `Comparator<Apple>`, the way the compost bin was an apple bin? Because on the JVM, the machine that runs both Java and Kotlin code, Kotlin's `Comparator` *is* `java.util.Comparator`, a Java interface. Java has nowhere to write variance on a declaration, so Java interfaces have none. Kotlin treats `Comparator` as **invariant**, exactly as Java does: a `Comparator<Fruit>` and a `Comparator<Apple>` are simply unrelated types. It isn't Kotlin being stubborn. Nobody ever wrote the `in` down.
-
-So the flexibility comes from the use site, the place where the type is used. The standard library declares `sortedWith(comparator: Comparator<in T>)`. That `in` inside the angle brackets of one parameter is Kotlin's spelling of Java's `? super T`, for that parameter only. Lesson 6 of this track calls it a type projection, and gives it a full lesson.
-
-The JDK, Java's standard library, made the same choice everywhere. `List.sort`, `Collections.sort`, `Stream.sorted` and the `TreeMap` constructor all take a `Comparator<? super E>`. If you write your own ranking helper and forget the `? super` (or the `in`), it accepts only a comparator of the exact element type. The shop's shared `byWeight` no longer fits a list of apples, and the next person writes a second comparator that does the same thing.
-
-Kotlin's own `Comparable` is different. It's the interface for types with a natural order, such as `Int` and `String`, and it's declared `interface Comparable<in T>`, with the `in` on the declaration. That is why lesson 2 of this track could call `maxOf2` on two `LocalDate`s: a `LocalDate` is a `Comparable<ChronoLocalDate>`, and so it also counts as a `Comparable<LocalDate>`.
-
-**A parameter that only receives your values is a consumer. Give it `in`, or `? super` in Java.**
-
-The lab's `highest(items: List<T>, comparator: Comparator<in T>)` is the shape to copy. A comparator takes two values and returns a number. A plain function takes values too, and the same flip hides inside its type."""
-
-S3 = """A **function type** such as `(Fruit) -> String` is the type of a function value: a lambda you can store in a variable and call later. Behind the arrow notation, Kotlin writes it as `Function1<in P, out R>`. The function takes its parameter in, so it's a consumer of `P`. It hands its result out, so it's a producer of `R`. A function type is contravariant on the left of the arrow and covariant on the right.
-
-Picture the shop's scale. A scale that weighs any fruit can stand in for a scale that only weighs apples. A function that writes a price card for any fruit can stand in for one that writes cards for apples. The `String` it returns is certainly an `Any`, too:
-
-```java
-// Java's Consumer and Function are plain invariant interfaces, so say it at the use site:
-Consumer<Fruit> weighAny = f -> System.out.println("scale: " + f + ", " + f.getGrams() + " g");
-Function<Fruit, String> label = f -> "price card for " + f;
-
-Consumer<? super Apple> weighApple = weighAny;                   // fine
-Function<? super Apple, ? extends Object> appleLabel = label;    // fine
-Consumer<Apple> strict = weighAny;    // error: Consumer<Fruit> cannot be converted to Consumer<Apple>
+```text
+e: .../ComparatorDemo.kt:28:35 Initializer type mismatch: expected 'Comparator<Apple>', actual 'Comparator<Fruit>'.
 ```
 
-```kotlin
-val weighAny: (Fruit) -> Unit = { println("scale: $it, ${it.grams} g") }
-val label: (Fruit) -> String = { "price card for $it" }
+Why? On the JVM, the `Comparator` of Kotlin is the Java interface `java.util.Comparator`. `javap`, the JDK tool that prints the content of a class file, shows it: the type of `byWeight` in `ComparatorDemoKt` is `java.util.Comparator<Fruit>`. A Java interface has no `in` on its declaration, so Kotlin treats it as invariant.
 
-val weighApple: (Apple) -> Unit = weighAny     // fine: takes more general input
-val appleLabel: (Apple) -> Any = label         // fine: in on the left, out on the right
-val tooBroad: (Fruit) -> Unit = weighApple     // error: expected '(Fruit) -> Unit', actual '(Apple) -> Unit'
+So the `in` goes on the use. `Comparator<in Apple>` says: a comparator of `Apple`, or of a supertype of `Apple`. The standard library does the same in `sortedWith(comparator: Comparator<in T>)`. That signature was not run on the test Mac. Source: the file `_Collections.kt` in the sources of the Kotlin 2.4.21 standard library.
+
+What does a helper of your own do with no `in`? `lightestStrict(apples, byWeight)` still compiles. A `List<Apple>` is a `List<Fruit>`, so the compiler takes `Fruit` for `T`, and the result is a `Fruit`. Wrong line 2, `val lost: Apple = lightestStrict(apples, byWeight)`, stopped with `Initializer type mismatch: expected 'Apple', actual 'Fruit'.`
+
+Java writes `? super` at each use. `List.sort` takes a `Comparator<? super E>` (not run; source: `List.java` in the `src.zip` of OpenJDK 25.0.5). In the Java twin, the helper with no wildcard does not compile for apples: `inference variable T has incompatible equality constraints Fruit,Apple`.
+
+Next action: run the box below, and predict the type of `loose`."""
+
+ROWS1 = [("apples.sortedWith(byWeight)", "Comparator<in T>: it sorts", "mint"),
+         ("val forApples: Comparator<in Apple>", "in at the use: it compiles", "mint"),
+         ("val strict: Comparator<Apple>", "plain type: error", "acc"),
+         ("val lost: Apple = lightestStrict(...)", "T is Fruit: error", "stone")]
+def rows_fig(rows, label, wide, left=400):
+    if wide:
+        s = Svg(700, 12 + len(rows) * 36, label)
+        for i, (expr, res, hue) in enumerate(rows):
+            y = 8 + i * 36
+            s.text(10, y + 19, expr, "cap", "start")
+            s.card(left, y, 690 - left, 28, res, hue)
+        return s.svg()
+    s = Svg(340, 6 + len(rows) * 56, label)
+    for i, (expr, res, hue) in enumerate(rows):
+        y = 4 + i * 56
+        s.text(10, y + 14, expr, "cap sm", "start")
+        s.card(10, y + 20, 320, 28, res, hue)
+    return s.svg()
+L1 = ("A table of four uses of byWeight, a Comparator of Fruit, with a list of apples. apples.sortedWith of byWeight: the parameter is Comparator in T, and it sorts. "
+      "val forApples of type Comparator in Apple: in at the use, it compiles. val strict of type Comparator of Apple: the plain type, a compile error. "
+      "val lost of type Apple from lightestStrict: T is Fruit, a compile error.")
+FIG1 = figure("A `Comparator<Fruit>` passes where the type says `Comparator<in Apple>`, and not as a plain `Comparator<Apple>`",
+              "Four uses of `byWeight`, a `Comparator<Fruit>`, with a list of apples in `ComparatorDemo`, and the answer of the compiler.",
+              rows_fig(ROWS1, L1, True), rows_fig(ROWS1, L1, False),
+              "From `ComparatorDemo` on the test Mac, with Kotlin 2.4.21: one run, and one compile for each wrong line.")
+
+# ------------------------------------------------------------------ part 3
+K_HAND = cut(f"{P}/HandlerDemo.kt", "val weighAny", "// val tooNarrow")
+J_HAND = cut(f"{J}/HandlerDemoJava.java", "Consumer<Fruit> weighAny", "// Function<Apple, Object> strictFn")
+
+S2 = """Pass a function for all fruit where a function for apples is expected. A function type takes its parameter in, and gives its result out.
+
+A function type such as `(Fruit) -> Unit` is the type of a function value: a lambda that you keep in a variable and call later. Picture the scale of the shop. A scale that weighs each fruit can do the work of a scale for apples.
+
+`HandlerDemo` has the two sides of the arrow:
+
+""" + pair(K_HAND, J_HAND) + """
+
+On the test Mac, the demo printed:
+
+```text
+scale: Gala, 180 g
+price card for Fuji
 ```
 
-`HandlerDemo` prints `scale: Gala, 180 g` and `price card for Fuji`. The last line fails for the apple-sauce reason: a scale for apples only, used as a scale for any fruit, could be handed a lemon. The flip is also why the lab's `DeliveryBell<Apple>` accepts a listener written for every `Fruit`, with no extra work.
+`weighApple` is the scale for each fruit, behind the type `(Apple) -> Unit`. `appleLabel` has the type `(Apple) -> Any`: its parameter type is narrower than `Fruit`, and its result type is wider than `String`. The two assignments compile with no extra word.
 
-Function types explain the odd cases from lesson 4 of this track, too: the ones where a `T` inside a parameter was allowed in an `out` type. Follow the value. In `fun each(f: (T) -> Unit)`, the class calls `f` and hands it a `T`, so the `T` travels out of the class, even though it sits inside a parameter. In `fun handler(): (T) -> Unit`, the class hands a function to the caller, and the caller feeds it a `T`, so the `T` travels in.
+The two reverse directions stop the build:
 
-To get the same answer without tracing, give each position a sign. An out-position is `+`, and an in-position is `−`. When one type sits inside another, multiply the signs. A plain parameter is `−`. The parameter of a function that is itself a parameter is `−` times `−`, which is `+`:
+1. Wrong line 1 uses a scale for apples as a scale for each fruit. A caller can then give it a lemon. The message: `Initializer type mismatch: expected '(Fruit) -> Unit', actual '(Apple) -> Unit'.`
+2. Wrong line 2 promises a `String`, and the function gives an `Any`. The message: `Initializer type mismatch: expected '(Fruit) -> String', actual '(Apple) -> Any'.`
 
-| Member in `class C<…T>` | Where `T` sits | Sign | Legal under `out T` | Legal under `in T` |
-|---|---|---|---|---|
-| `fun get(): T` | return | + | yes | no |
-| `fun put(t: T)` | parameter | − | no | yes |
-| `fun each(f: (T) -> Unit)` | parameter of a parameter | − × − = + | yes | no |
-| `fun handler(): (T) -> Unit` | parameter of the result | + × − = − | no | yes |
-| `fun putAll(xs: List<T>)` | `List<out E>` in a parameter | − × + = − | no | yes |
+Where does the rule come from? In the standard library, the type `(P) -> R` is the interface `Function1<in P1, out R>`: a consumer of its parameter, and a producer of its result. That declaration was not run on the test Mac. Source: the file `Functions.kt` in the sources of the Kotlin 2.4.21 standard library.
 
-You won't need the table often. Use it when an error points at a lambda parameter and your intuition runs out. The `SortingBin` interface in the demo has three members to try it on.
+Java has no function types. `Consumer` and `Function` are interfaces of the JDK, and they are invariant. So each use writes its wildcards: `Consumer<? super Apple>`, and `Function<? super Apple, ? extends Object>`. Without them, the Java twin stopped with `Consumer<Fruit> cannot be converted to Consumer<Apple>` and `Function<Fruit,String> cannot be converted to Function<Apple,Object>`.
 
-The table is the full theory. Java programmers carry a shorter version of it around, in four letters."""
+Next action: run the box below, and predict the two messages."""
 
-S4 = """Java programmers learn variance as **PECS**: Producer Extends, Consumer Super. It comes from Joshua Bloch's book *Effective Java* (Item 31), and the Kotlin docs cite it as the background for `out` and `in`. A producer parameter gives you values, so it gets `? extends`. A consumer parameter takes your values, so it gets `? super`. The mapping onto Kotlin is one to one:
+def fig2(wide):
+    label = ("A function value of type Fruit to String, used where the type Apple to Any is expected. On the left of the arrow, the parameter: "
+             "the value has Fruit and the use asks for Apple, a wider parameter type passes. On the right of the arrow, the result: "
+             "the value gives String and the use asks for Any, a narrower result type passes.")
+    if wide:
+        s = Svg(700, 150, label)
+        s.text(10, 22, "You have", "lbl", "start").text(10, 112, "The use asks for", "lbl", "start")
+        s.card(180, 2, 250, 30, "parameter: Fruit", "acc").card(440, 2, 250, 30, "result: String", "stone")
+        s.card(180, 92, 250, 30, "parameter: Apple", "stone").card(440, 92, 250, 30, "result: Any", "stone")
+        s.line(305, 84, 305, 40, "ln", head=True).line(565, 40, 565, 84, "ln", head=True)
+        s.text(305, 142, "in: an Apple goes in as a Fruit", "cap").text(565, 142, "out: a String comes out as Any", "cap")
+        return s.svg()
+    s = Svg(340, 250, label)
+    s.text(170, 16, "The function that you have", "lbl")
+    s.card(10, 26, 152, 30, "parameter: Fruit", "acc").card(178, 26, 152, 30, "result: String", "stone")
+    s.line(86, 108, 86, 64, "ln", head=True).line(254, 64, 254, 108, "ln", head=True)
+    s.card(10, 116, 152, 30, "parameter: Apple", "stone").card(178, 116, 152, 30, "result: Any", "stone")
+    s.text(170, 168, "The type that the use asks for", "lbl")
+    s.text(10, 200, "in: an Apple goes in as a Fruit", "cap sm", "start")
+    s.text(10, 226, "out: a String comes out as Any", "cap sm", "start")
+    return s.svg()
 
-| Role of the parameter | Java | Kotlin |
-|---|---|---|
-| gives you `T` values (producer) | `? extends T` | `out T` |
-| takes `T` values from you (consumer) | `? super T` | `in T` |
-| both | `T` | `T` |
+FIG2 = figure("A `(Fruit) -> String` passes as an `(Apple) -> Any`: wider on the left of the arrow, narrower on the right",
+              "The function `label` of `HandlerDemo`, and the type of the variable `appleLabel` that takes it. An arrow shows the direction of a value.",
+              fig2(True), fig2(False),
+              "From `HandlerDemo` on the test Mac: `val appleLabel: (Apple) -> Any = label` compiled, and the demo printed `price card for Fuji`.")
 
-Here is a copy helper with one of each. `from` is a list the helper only reads, a producer. `to` is a list the helper only adds to, a consumer. The test copies the morning's apples onto the shop shelf, which already holds a lemon, and into a list of anything, which already holds a paper bag:
+# ------------------------------------------------------------------ part 4
+K_SIGN = cut(f"{P}/SignDemo.kt", "interface SortingBin<in T>", "// fun dropInto") + "\n}"
+J_SIGN = cut(f"{J}/SignDemoJava.java", "interface SortingBin<T>", "T peek();") + "\n}\n\n" + cut(f"{J}/SignDemoJava.java", "SortingBin<? super Apple> view", "// Apple apple = view.peek();")
 
-```java
-// java.util.Collections:
-// public static <T> void copy(List<? super T> dest, List<? extends T> src)
+S3 = """Use `T` only where values go in, in a type with `in T`. The compiler checks each member, and the rule is the mirror of the rule for `out`.
 
-static <T> void copyInto(List<? extends T> from, List<? super T> to) {
-    for (T x : from) to.add(x);
-}
+A parameter type is an in-position: the value comes from the caller. A return type and a `val` are out-positions: the value goes to the caller. Why does a `Bin<in T>` have no `fun peek(): T`? Through the type `Bin<Apple>`, `peek()` promises an `Apple`, and the compost bin can hold a lemon.
 
-copyInto(apples, shelf);                    // a List<Apple> into a List<Fruit>
-copyInto(shelf, new ArrayList<Apple>());    // error: method copyInto ... cannot be applied to given types
+`SignDemo` has one line for each case:
+
+""" + pair(K_SIGN, J_SIGN) + """
+
+Line 1 stops the build, and the message names the position:
+
+```text
+e: .../SignDemo.kt:8:17 Type parameter 'T' is declared as 'in' but occurs in 'out' position in type 'T (of interface SortingBin<in T>)'.
 ```
 
-```kotlin
-fun <T> copyInto(from: List<T>, to: MutableList<in T>) {
-    for (x in from) to.add(x)
-}
+Line 2, the `val`, gave the same message.
 
-copyInto(apples, shelf)                     // a List<Apple> into a MutableList<Fruit>
-copyInto(shelf, mutableListOf<Apple>())     // error: actual type is 'MutableList<Apple>', but 'MutableList<in Fruit>' was expected
+A function type turns a position around, because a function takes its parameter in. Follow the value:
+
+- `dropper(): (T) -> Unit` compiles. The caller gets a function, and gives it a `T`: the value goes in.
+- Line 3, `forEachInside(f: (T) -> Unit)`, gave `'out' position`. The bin calls `f` with a `T`: the value comes out.
+
+A sign for each position gives the same answer with no trace. An out-position is plus, and an in-position is minus. For a type inside a type, multiply the signs:
+
+1. `dropAll(items: List<T>)` is a parameter with a `List<out E>`: minus times plus is minus. It compiles.
+2. Line 3 is the parameter of a parameter: minus times minus is plus. That is an out-position.
+3. Line 5, `dropInto(crate: MutableList<T>)`, has an invariant type argument. The message says `occurs in 'invariant' position`.
+
+`Chute<out T>` in the same file has the mirror results: lines 6 and 7 gave `'in' position`.
+
+Here the picture of the bin breaks. A real compost bin has an open top, and each person can look in. A `Bin<in T>` has no member that gives a `T` out.
+
+Java checks at the use. The `SortingBin<T>` of the Java twin has a `drop` and a `peek`. Through `SortingBin<? super Apple> view`, `view.drop(...)` compiles, and `Object top = view.peek()` compiles. The demo printed `top of the bin: Gala`. `Apple apple = view.peek()` stopped with `CAP#1 cannot be converted to Apple`.
+
+Next action: do the box below, and write your guess for lines 1 to 5 first."""
+
+ROWS3 = [("fun drop(item: T)", "in-position: it compiles", "mint"),
+         ("fun dropAll(items: List<T>)", "in-position: it compiles", "mint"),
+         ("fun dropper(): (T) -> Unit", "in-position: it compiles", "mint"),
+         ("fun peek(): T", "out-position: error", "acc"),
+         ("fun forEachInside(f: (T) -> Unit)", "out-position: error", "stone"),
+         ("fun dropInto(crate: MutableList<T>)", "invariant position: error", "stone")]
+L3 = ("A table of six members of the interface SortingBin with in T. fun drop with a parameter of type T: an in-position, it compiles. "
+      "fun dropAll with a List of T: an in-position, it compiles. fun dropper that returns a function from T to Unit: an in-position, it compiles. "
+      "fun peek that returns T: an out-position, a compile error. fun forEachInside with a function from T to Unit as its parameter: an out-position, a compile error. "
+      "fun dropInto with a MutableList of T: an invariant position, a compile error.")
+FIG3 = figure("In `SortingBin<in T>`, a parameter of type `T` compiles, and a return type `T` does not",
+              "Six members of `interface SortingBin<in T>` in `SignDemo`, the position of `T` in each one, and the answer of the compiler.",
+              rows_fig(ROWS3, L3, True, 420), rows_fig(ROWS3, L3, False),
+              "From `SignDemo` on the test Mac, with Kotlin 2.4.21. Lines 1 and 3 gave `occurs in 'out' position`, and line 5 gave `occurs in 'invariant' position`.")
+
+# ------------------------------------------------------------------ part 5
+K_PECS = cut(f"{P}/PecsDemo.kt", "/** Copy from a producer", "for (x in from) to.add(x)") + "\n}\n\n" + cut(f"{P}/PecsDemo.kt", "copyInto(apples, shelf)", "// copyInto(shelf, mutableListOf<Apple>())")
+J_PECS = cut(f"{J}/PecsDemoJava.java", "// the same form as java.util.Collections.copy", "for (T x : from) to.add(x);") + "\n}\n\n" + cut(f"{J}/PecsDemoJava.java", "copyInto(apples, shelf);", "// copyInto(shelf, new ArrayList<Apple>());")
+
+S4 = """Ask one question for each parameter: does it give you values of `T`, or does it take values of `T` from you? The answer gives the word.
+
+Java programmers know this rule as PECS: Producer Extends, Consumer Super. The name is from the book Effective Java by Joshua Bloch, item 31. The Kotlin documentation quotes it in its text about `out` and `in`.
+
+`PecsDemo` has one parameter of each kind. `from` only gives values, and `to` only takes values:
+
+""" + pair(K_PECS, J_PECS) + """
+
+The demo copies two apples onto a shelf with a lemon, and into a list with a paper bag. On the test Mac, it printed:
+
+```text
+shelf = [Eureka, Gala, Fuji], anything = [a paper bag, Gala, Fuji]
 ```
 
-`PecsDemo` prints `shelf = [Eureka, Gala, Fuji], anything = [a paper bag, Gala, Fuji]`. The last line fails, and it's the crate of lesson 3 again. Copying a shelf of mixed fruit into a crate of apples would drop the lemon into the crate.
+The Kotlin function has one `in`, on `to`. `from` is a read-only `List`, and that type has `out` on its declaration. Java needs the two wildcards, because no Java type has variance on its declaration.
 
-The Kotlin version needs only one `in`, on `to`. `from` is a read-only `List`, which is already declared `out`, so writing `List<out T>` would only earn a warning that the `out` is redundant. Java needs both wildcards, because none of its types carries its own variance.
+The JDK has the same form: `Collections.copy(List<? super T> dest, List<? extends T> src)`. The Java twin calls it, and printed `slots = [Gala, Fuji]`. The signature is from `Collections.java` in the `src.zip` of OpenJDK 25.0.5.
 
-When you design a signature, ask one question per parameter. Does this parameter *give* me values of `T`, *take* values of `T` from me, or both? Give: `out`, or `? extends`. Take: `in`, or `? super`. Both: plain `T`.
+The wrong line copies the shelf, with its lemon, into a list of apples. It stopped with:
 
-**Ask each parameter whether it gives you `T`, takes `T`, or both. The answer picks `out`, `in` or plain `T`.**
+```text
+e: .../PecsDemo.kt:33:21 Argument type mismatch: actual type is 'MutableList<Apple>', but 'MutableList<in Fruit>' was expected.
+```
 
-A wrong answer is rarely a compile error in your own code, and your own tests pass. It shows up later, as a caller who can't pass a perfectly good `Comparator<Fruit>`, and writes a cast to get around you.
+A parameter that gives and takes gets the plain `T`. `MutableList` is such a type, so its declaration has no `out` and no `in`. The `MutableList<in T>` of `to` is an `in` for one use. The lesson on use-site variance and type projections has that subject.
 
-The question has a limit, and `copyInto` has just met it. A `MutableList` both gives and takes, so it can't be declared `out` or `in`. The `MutableList<in T>` on `to` is a use-site projection: `MutableList` itself stays invariant, and this one parameter asks for a drop-only view of it. The next lesson is about those views."""
+Next action: run the box below, and say which parameter is the consumer."""
 
-CLOSING = """We started at the compost bin, which takes any fruit and so makes a fine apple bin. `in T` writes that down: `T` only goes in, so a `Bin<Fruit>` can stand in for a `Bin<Apple>`, and the arrow flips. Comparators and function parameters are consumers too, and PECS is the same idea in Java's spelling.
+def fig4(wide):
+    label = ("A table of three roles of a parameter, with the Kotlin word and the Java wildcard. A parameter that gives you values of T is a producer: out T in Kotlin, "
+             "question mark extends T in Java. A parameter that takes values of T from you is a consumer: in T in Kotlin, question mark super T in Java. "
+             "A parameter that gives and takes: plain T in the two languages.")
+    if wide:
+        s = Svg(700, 172, label)
+        s.text(380, 18, "Kotlin", "lbl").text(590, 18, "Java", "lbl")
+        s.text(10, 54, "Gives you a T: producer", "lbl", "start").text(10, 100, "Takes a T from you: consumer", "lbl", "start").text(10, 146, "Gives and takes", "lbl", "start")
+        s.card(280, 32, 200, 36, "List<T>, with out", "stone").card(490, 32, 200, 36, "List<? extends T>", "stone")
+        s.card(280, 78, 200, 36, "MutableList<in T>", "acc").card(490, 78, 200, 36, "List<? super T>", "stone")
+        s.card(280, 124, 200, 36, "MutableList<T>", "stone").card(490, 124, 200, 36, "List<T>", "stone")
+        return s.svg()
+    s = Svg(340, 262, label)
+    s.text(10, 16, "Gives you a T: producer", "lbl", "start")
+    s.card(5, 24, 162, 46, "List<T>", "stone", sub="Kotlin, with out").card(173, 24, 162, 46, "List<? extends T>", "stone", sub="Java")
+    s.text(10, 102, "Takes a T from you: consumer", "lbl", "start")
+    s.card(5, 110, 162, 46, "MutableList<in T>", "acc", sub="Kotlin").card(173, 110, 162, 46, "List<? super T>", "stone", sub="Java")
+    s.text(10, 188, "Gives and takes", "lbl", "start")
+    s.card(5, 196, 162, 46, "MutableList<T>", "stone", sub="Kotlin").card(173, 196, 162, 46, "List<T>", "stone", sub="Java")
+    return s.svg()
 
-Now look in your own code for a parameter typed `Comparator<X>` or `Consumer<X>`, with no `in` or `? super`. Each one turns away a perfectly good general handler.
+FIG4 = figure("A parameter that takes a `T` from you gets `in` in Kotlin, and `? super` in Java",
+              "The three roles of a list parameter, with the types of `copyInto` and `stockUp` in `PecsDemo` and its Java twin.",
+              fig4(True), fig4(False),
+              "The types are the parameter types of `PecsDemo.kt` and `PecsDemoJava.java`. The two files compile and run on the test Mac.")
 
-Next, we'll take a crate that both gives and takes, and tell one helper, for one job, to treat it as take-only. How do you get variance out of a type that can't declare any?"""
+# ------------------------------------------------------------------ worked example
+B = f"{P}/BellDemo.kt"
+BJ = f"{J}/BellDemoJava.java"
+W_K0 = cut(B, "val appleSign", "val stockCount")
+W_J0 = cut(BJ, "static final Consumer<Apple> APPLE_SIGN", "static final Consumer<Fruit> STOCK_COUNT")
+W_K1 = cut(B, "class DeliveryBell<E>", "return listeners.size") + "\n    }\n}"
+W_J1 = cut(BJ, "static final class DeliveryBell<E>", "return listeners.size();") + "\n    }\n}"
+W_K2 = cut(B, "val apples = DeliveryBell<Apple>()", "println(\"listeners called: ${apples.ring")
+W_J2 = cut(BJ, "DeliveryBell<Apple> apples", "System.out.println(\"listeners called: \" + apples.ring")
+W_K3 = cut(B, "val allFruit", "// allFruit.listen(appleSign)")
+W_J3 = cut(BJ, "DeliveryBell<Fruit> allFruit", "System.out.println(\"listeners called: \" + allFruit.ring") + "\n\n" + cut(BJ, "// Wrong line 1", "// allFruit.listen(APPLE_SIGN);")
 
+# ------------------------------------------------------------------ compare, drill
+C_K = cut(f"{P}/BinDemo.kt", "interface Bin<in T>", "fun drop(item: T)") + "\n}\n\n" + cut(f"{P}/BinDemo.kt", "/** The job of the helper", "for (a in apples) into.drop(a)") + "\n}"
+D_K = cut(f"{P}/PecsDemo.kt", "/** The drill", "crate.add(crate[0])") + "\n}"
+D_J = cut(f"{J}/PecsDemoJava.java", "/** The drill", "crate.add(crate.get(0));") + "\n}"
+
+# ------------------------------------------------------------------ the record
 L = {
-    "id": "gen-05",
-    "title": "Contravariance with in: consumers",
-    "minutes": 35,
-    "goal": "By the end you can recognise a consumer, declare it `in` in Kotlin (or write `? super` in Java), explain why a `Bin<Fruit>` can stand in for a `Bin<Apple>`, and choose `out` or `in` for any parameter with the PECS question.",
-    "opening": OPENING,
-    "warmup": {
-        "q": "`interface Bin<in T> { fun drop(item: T) }`. `compost` is a `Bin<Fruit>` that takes any fruit. A function needs a `Bin<Apple>`. Can you pass `compost`?",
-        "options": [
-            "No: `Fruit` is the wider type, so a bin of `Fruit` can never stand in for a bin of `Apple`",
-            "Yes: a bin that takes every fruit also takes every apple",
-            "Only with a cast",
-            "Only if `Bin` is declared `out T`"
-        ],
-        "answer": 1,
-        "why": "For a type that only takes values in, the arrow flips. The function will only ever drop apples in, and a bin for any fruit accepts all of them. `in` tells the compiler that `T` only goes in. `out` would be wrong, because a bin hands nothing out. Lesson 4's dispenser was the opposite case."
-    },
-    "sections": [
-        {
-            "h": "A bin only takes fruit in, so the subtype arrow flips",
-            "body": S1,
-            "figure": {"svg": FIG, "caption": "A dispenser keeps the subtype arrow (out). A bin flips it (in): the bin for all fruit stands in for the bin for apples."},
-            "try": {
-                "title": "Hand the compost bin to the apple job",
-                "minutes": 4,
-                "steps": [
-                    "Run `BinDemo` (or `BinDemoJava`) with the command below. Every bruised apple lands in the compost bin.",
-                    "Predict: does the wrong move at the bottom compile? Uncomment it and run.",
-                    "Comment it out again. In `BinDemo.kt`, remove `in` from `interface Bin<in T>`. Predict which lines break, then run. Put `in` back."
-                ],
-                "code": kdemo("BinDemo", "BinDemoJava"),
-                "expect": "Both print `compost: Gala, 180 g`, `compost: Fuji, 150 g` and `compost: Fuji, 140 g`. The Kotlin wrong move tries the reverse direction and fails with `Initializer type mismatch: expected 'Bin<Fruit>', actual 'Bin<Apple>'.` The Java wrong move leaves out the `? super` and fails with `incompatible types: Bin<Fruit> cannot be converted to Bin<Apple>`, because Java's `Bin<T>` is invariant. Without `in`, Kotlin rejects two lines: `throwOut(..., compost)` with `Argument type mismatch: actual type is 'Bin<Fruit>', but 'Bin<Apple>' was expected.`, and `val appleBin: Bin<Apple> = compost`."
-            }
-        },
-        {
-            "h": "One comparator for all fruit: a Comparator takes values in",
-            "body": S2,
-            "try": {
-                "title": "Sort apples and lemons with one comparator",
-                "minutes": 3,
-                "steps": [
-                    "Run `ComparatorDemo` (or `ComparatorDemoJava`). One `Comparator<Fruit>` sorts both lists.",
-                    "Uncomment the `strict` line and run. Then change its type to `Comparator<in Apple>` (Java: `Comparator<? super Apple>`) and run again."
-                ],
-                "code": kdemo("ComparatorDemo", "ComparatorDemoJava"),
-                "expect": "Both print `[Fuji 150 g, Gala 180 g]`, `[Eureka 95 g, Eureka 120 g]` and `forApples compares Gala with Fuji: 1`, a positive number because the Gala is heavier. The strict line fails in both languages: `Initializer type mismatch: expected 'Comparator<Apple>', actual 'Comparator<Fruit>'.` and `incompatible types: Comparator<Fruit> cannot be converted to Comparator<Apple>`. `java.util.Comparator` is invariant on the JVM, even in Kotlin, and the `in` (or `? super`) at the use site fixes it."
-            }
-        },
-        {
-            "h": "Function types: in on the left of the arrow, out on the right",
-            "body": S3,
-            "try": {
-                "title": "Swap scales, then test the sign rule",
-                "minutes": 5,
-                "steps": [
-                    "Run `HandlerDemo` (or `HandlerDemoJava`). Uncomment the wrong move (Java: the two wrong moves, one at a time) and read the errors.",
-                    "In `HandlerDemo.kt`, look at the `SortingBin<in T>` interface. Use the sign table to predict which of the three numbered members compile.",
-                    "Uncomment them one at a time and run to check your predictions."
-                ],
-                "code": kdemo("HandlerDemo", "HandlerDemoJava"),
-                "expect": "The demo prints `scale: Gala, 180 g` and `price card for Fuji`. `tooBroad` fails with `Initializer type mismatch: expected '(Fruit) -> Unit', actual '(Apple) -> Unit'.` The Java twin's lines fail with `Consumer<Fruit> cannot be converted to Consumer<Apple>` and `Function<Fruit,String> cannot be converted to Function<Apple,Object>`. All three `SortingBin` members fail with `declared as 'in' but occurs in 'out' position`: `peek(): T` is a return (+), and the `T` inside the `(T) -> Unit` and `(T) -> Boolean` parameters is − × − = +."
-            }
-        },
-        {
-            "h": "PECS: Java's four-letter name for out and in",
-            "body": S4,
-            "try": {
-                "title": "Copy from a producer into a consumer",
-                "minutes": 3,
-                "steps": [
-                    "Run `PecsDemo` (or `PecsDemoJava`). Both copy a list of apples onto a shelf of fruit and into a list of anything.",
-                    "Uncomment the wrong move and run. Say in one sentence why copying the shelf into a list of apples must fail."
-                ],
-                "code": kdemo("PecsDemo", "PecsDemoJava"),
-                "expect": "Both print `shelf = [Eureka, Gala, Fuji], anything = [a paper bag, Gala, Fuji]`, and Java also prints `slots = [Gala, Fuji]` from the JDK's `Collections.copy`. The wrong move fails with `Argument type mismatch: actual type is 'MutableList<Apple>', but 'MutableList<in Fruit>' was expected.` (Kotlin) or `method copyInto in class PecsDemoJava cannot be applied to given types` (Java): a list of apples can't take the lemon that the shelf holds."
-            },
-            "refs": [
-                {"title": "Collections.copy (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Collections.html", "kind": "docs"}
-            ]
-        }
-    ],
-    "compare": {
-        "title": "A consumer, declared once in Kotlin, spelled at each use in Java",
-        "java": {
-            "title": "Bins.java",
-            "src": "import java.util.Comparator;\nimport java.util.List;\nimport java.util.function.Consumer;\n\ninterface Bin<T> {                           // no declaration-site variance in Java\n    void drop(T item);\n}\n\nclass Bins {\n    // every consumer parameter must remember ? super\n    static <T> void dropAll(List<? extends T> items, Bin<? super T> bin) {\n        for (T item : items) bin.drop(item);\n    }\n\n    static <T> T highest(List<? extends T> items, Comparator<? super T> order) {\n        T best = items.get(0);\n        for (T item : items) if (order.compare(item, best) > 0) best = item;\n        return best;\n    }\n\n    static <E> void listen(Consumer<? super E> listener) { /* store it */ }\n}"
-        },
-        "kotlin": {
-            "title": "Bins.kt",
-            "src": "interface Bin<in T> {                        // say it once\n    fun drop(item: T)\n}\n\n// Bin and List carry their variance, so these signatures stay plain\nfun <T> dropAll(items: List<T>, bin: Bin<T>) {\n    for (item in items) bin.drop(item)\n}\n\n// java.util.Comparator is a Java interface: invariant, so project it here\nfun <T> highest(items: List<T>, order: Comparator<in T>): T {\n    var best = items[0]\n    for (item in items) if (order.compare(item, best) > 0) best = item\n    return best\n}\n\n// function types are already Function1<in P, out R>\nfun <E> listen(listener: (E) -> Unit) { /* store it */ }"
-        },
-        "note": "The rule is the same in both languages: through a contravariant view you may put values in, but you get nothing typed back out. Java puts `? super` on every consumer parameter. Kotlin puts `in` on the consumer's declaration once, and its function types are contravariant in their parameters from the start. The one trap is a Java interface used from Kotlin. `Comparator`, `Consumer` and every other Java interface have no declared variance, so Kotlin treats them as invariant, and you need a use-site `in` (`Comparator<in T>`) exactly where Java needs `? super T`. When Java calls Kotlin, a parameter of type `Bin<Fruit>` shows up as `Bin<? super Fruit>`."
-    },
-    "worked": {
-        "title": "Build a delivery bell that accepts general listeners",
-        "steps": [
-            {"say": "The shop has a bell by the back door. When a delivery arrives, the bell calls everyone who asked to be told, once for each item. The sign-writer listens for apples, to write a card for each variety. The stock-keeper counts every fruit, whatever it is. You want both of them on the bell for apple deliveries. Start by naming the roles: the bell hands each item out, and each listener takes it in.",
-             "code": "interface Fruit { val name: String; val grams: Int }\ndata class Apple(override val name: String, override val grams: Int) : Fruit\n\nval appleSign: (Apple) -> Unit = { println(\"sign: ${it.name}, ${it.grams} g\") }\nval stockCount: (Fruit) -> Unit = { println(\"stock: ${it.name}\") }",
-             "lang": "kotlin",
-             "alt_lang": "java",
-             "alt_code": "interface Fruit { String name(); int grams(); }\nrecord Apple(String name, int grams) implements Fruit {}\n\nConsumer<Apple> appleSign = a -> System.out.println(\"sign: \" + a.name() + \", \" + a.grams() + \" g\");\nConsumer<Fruit> stockCount = f -> System.out.println(\"stock: \" + f.name());"},
-            {"say": "1. Write `listen` with the listener as a consumer of `E`. In Kotlin, a function type already has `in` on its parameter, so `(E) -> Unit` is enough. In Java, a plain `Consumer<E>` would turn the stock-keeper away, so write `Consumer<? super E>`.",
-             "code": "class DeliveryBell<E> {\n    private val listeners = ArrayList<(E) -> Unit>()\n\n    fun listen(listener: (E) -> Unit) { listeners.add(listener) }\n\n    fun ring(item: E): Int {\n        for (l in listeners) l(item)\n        return listeners.size\n    }\n}",
-             "lang": "kotlin",
-             "alt_lang": "java",
-             "alt_code": "class DeliveryBell<E> {\n    private final List<Consumer<? super E>> listeners = new ArrayList<>();\n\n    void listen(Consumer<? super E> listener) { listeners.add(listener); }\n\n    int ring(E item) {\n        for (Consumer<? super E> l : listeners) l.accept(item);\n        return listeners.size();\n    }\n}"},
-            {"say": "2. Wire it up. Both listeners join the bell for apples. Self-check before reading on: why can't the sign-writer listen to a `DeliveryBell<Fruit>`? (That bell may ring with a lemon, and `appleSign` was written for apples only.)",
-             "code": "val apples = DeliveryBell<Apple>()\napples.listen(appleSign)\napples.listen(stockCount)               // fine: a (Fruit) -> Unit is an (Apple) -> Unit\napples.ring(Apple(\"Gala\", 180))         // 2\n\nval allFruit = DeliveryBell<Fruit>()\nallFruit.listen(appleSign)\n// error: argument type mismatch: actual type is '(Apple) -> Unit',\n//        but '(Fruit) -> Unit' was expected.",
-             "lang": "kotlin",
-             "alt_lang": "java",
-             "alt_code": "var apples = new DeliveryBell<Apple>();\napples.listen(appleSign);\napples.listen(stockCount);              // fine thanks to ? super E\napples.ring(new Apple(\"Gala\", 180));    // 2\n\nvar allFruit = new DeliveryBell<Fruit>();\nallFruit.listen(appleSign);\n// error: incompatible types: Consumer<Apple> cannot be converted to Consumer<? super Fruit>"}
-        ]
-    },
-    "lab": {
-        "title": "Consumers: a contravariant Bin, a comparator for all fruit, a delivery bell",
-        "minutes": 12,
-        "files": [
-            f"{LAB}/main/kotlin/workbench/generics/l05/Bin.kt",
-            f"{LAB}/main/kotlin/workbench/generics/l05/Sorting.kt",
-            f"{LAB}/main/kotlin/workbench/generics/l05/DeliveryBell.kt",
-            f"{LAB}/main/kotlin/workbench/generics/l05/Fruit.kt"
-        ],
-        "run": "./gradlew :generics:test --tests 'workbench.generics.l05.*'",
-        "steps": [
-            "Read `Fruit.kt`: the same `Fruit`, `Apple` and `Lemon` as in this lesson. Then run the tests. All eight fail. The variance test says `expected: \"Bin<? super Fruit>\"` but `was: \"Bin<Fruit>\"`: the test reads the Java signature of `dropAll`, and Java sees no wildcard while `Bin` is invariant.",
-            "In `Bin.kt`, add `in` to `Bin`'s type parameter. Then write `CollectingBin`: keep a private `ArrayList<T>`, and return a copy from `items`. Why can't `CollectingBin` itself be declared `in T`? (Hint: look at `items`.)",
-            "Write `dropAll`.",
-            "In `Sorting.kt`, write `highest` with a loop and `comparator.compare`. The test calls it with a `List<Apple>` and `byWeight`, a `Comparator<Fruit>`.",
-            "`DeliveryBell.kt` is the bell by the back door: listeners sign up with `listen`, and `ring` hands one delivered item to each of them. Store the listeners in a private list, and call them in order in `ring`.",
-            "Run the tests until all eight pass."
-        ],
-        "hints": [
-            "`CollectingBin<T>` hands `T` back out through `items`, so its own `T` is both in and out. The class stays invariant; only the `Bin` interface it implements is `in`.",
-            "`dropped.toList()` returns a copy, which is what the snapshot test checks.",
-            "`private val listeners = ArrayList<(E) -> Unit>()` is all the storage `DeliveryBell` needs."
-        ],
-        "done_when": "All eight tests in `ContravarianceTest` pass."
-    },
-    "drill": {
-        "title": "Pick out or in for five parameters",
-        "minutes": 4,
-        "prompt": "Close this page. For each parameter, write the Kotlin type and the Java type with the right variance: (1) `source`, a list you only read fruit from; (2) `bag`, a mutable list you only add fruit to; (3) `order`, a comparator of fruit; (4) `onArrival`, a function called with each fruit that arrives; (5) `crate`, a mutable list you both read from and add to.",
-        "answer": {
-            "lang": "kotlin",
-            "src": "fun stockUp(\n    source: List<Fruit>,                  // 1: List is already out\n    bag: MutableList<in Fruit>,           // 2: a drop-only view\n    order: Comparator<in Fruit>,          // 3: java.util.Comparator needs a use-site in\n    onArrival: (Fruit) -> Unit,           // 4: function parameters are already in\n    crate: MutableList<Fruit>             // 5: read and write: invariant\n) { }",
-            "alt": {"lang": "java", "title": "StockUp.java", "src": "static void stockUp(\n        List<? extends Fruit> source,           // 1: producer extends\n        List<? super Fruit> bag,                // 2: consumer super\n        Comparator<? super Fruit> order,        // 3: consumer super\n        Consumer<? super Fruit> onArrival,      // 4: consumer super\n        List<Fruit> crate) {                    // 5: both: no wildcard\n}"}
-        }
-    },
-    "recap": [
-        "A consumer only takes values of `T` in. A consumer of a supertype can stand in for a consumer of a subtype, the way the compost bin is an apple bin: the arrow flips. That is contravariance.",
-        "Kotlin declares it once, with `in T` on the declaration, and Java writes `? super T` at each use. In an `in` type, `T` may appear in parameters, not in return types or `val`s.",
-        "Function types are `Function1<in P, out R>`, so a `(Fruit) -> Unit` is an `(Apple) -> Unit`. When a `T` hides inside a lambda parameter, multiply the signs: − × − = +.",
-        "`java.util.Comparator` is a Java interface, so Kotlin treats it as invariant. Write `Comparator<in T>` in your signatures, as `sortedWith` does.",
-        "PECS: Producer Extends (`out`), Consumer Super (`in`). Ask of each parameter: does it give me `T`, take `T`, or both?",
-        "The limit: `in` only fits a type whose `T` never comes out. A type that gives and takes, such as `MutableList`, can declare neither, and needs a projection where it's used."
-    ],
-    "closing": CLOSING,
-    "quiz": [
-        {
-            "q": "`interface Bin<in T> { fun drop(item: T) }`. Which assignment compiles?",
-            "options": [
-                "`val a: Bin<Fruit> = appleBin`, where `appleBin: Bin<Apple>`",
-                "`val b: Bin<Apple> = compost`, where `compost: Bin<Fruit>`",
-                "Both",
-                "Neither, unless `Bin` is declared `out`"
-            ],
-            "answer": 1,
-            "why": "With `in`, the arrow flips: a bin for the supertype is a bin for the subtype. The reverse is unsafe. An apple-only bin seen as a `Bin<Fruit>` could be handed a lemon, the lemon in the apple sauce."
-        },
-        {
-            "q": "Which member can you add to `interface Bin<in T>`?",
-            "options": [
-                "`fun last(): T`",
-                "`val inside: List<T>`",
-                "`fun dropAll(items: List<T>)`",
-                "`fun forEachInside(f: (T) -> Unit)`"
-            ],
-            "answer": 2,
-            "why": "`dropAll` takes the items in: `List<out E>` inside a parameter is − × + = −, an in-position. `last()` and `inside` hand a `T` out. In `forEachInside`, the `T` is the parameter of a parameter (− × − = +), so it is an out-position too."
-        },
-        {
-            "q": "Kotlin: `val byWeight: Comparator<Fruit> = compareBy { it.grams }`. Why does `val c: Comparator<Apple> = byWeight` fail?",
-            "options": [
-                "Comparators are covariant, so the arrow goes the other way",
-                "`compareBy` returns a raw type",
-                "It doesn't fail; it compiles",
-                "`Comparator` is `java.util.Comparator`, a Java interface with no declared variance, so Kotlin treats it as invariant"
-            ],
-            "answer": 3,
-            "why": "Kotlin can't add variance to a Java interface, so `Comparator<Fruit>` and `Comparator<Apple>` are unrelated until you project: `Comparator<in Apple>`. The standard library does that in `sortedWith(comparator: Comparator<in T>)`. Kotlin's own `Comparable` is declared `in T`, and behaves the other way."
-        },
-        {
-            "q": "Java: you write `static void onDelivery(Consumer<Apple> listener)`. A teammate has a `Consumer<Fruit>` that counts the stock. What is the right fix?",
-            "options": [
-                "Change the parameter to `Consumer<? super Apple>`",
-                "Change the parameter to `Consumer<? extends Apple>`",
-                "Ask the teammate to cast their listener",
-                "Change the parameter to a raw `Consumer`"
-            ],
-            "answer": 0,
-            "why": "The listener consumes the apples you pass it, so Consumer Super. `? extends Apple` would accept a consumer of some unknown subtype of `Apple`, which you could never safely hand a plain apple. A raw type turns the checks off altogether."
-        },
-        {
-            "q": "From \"Covariance with out: producers\": why is `fun <R> map(f: (T) -> R): Tray<R>` allowed inside `class Tray<out T>`?",
-            "options": [
-                "Because `map` has its own type parameter, which exempts the whole method",
-                "Because `T` is the parameter of `f`, which is itself a parameter: two in-positions make an out-position",
-                "Because the variance check skips functions that return a new object",
-                "It isn't allowed; it needs `@UnsafeVariance`"
-            ],
-            "answer": 1,
-            "why": "The tray calls `f` and passes it a `T`, so values of `T` flow out of the tray. By the sign rule, − × − = +. A new type parameter `R` doesn't exempt anything: `fun <R> bad(t: T): R` would still fail.",
-            "from": "gen-04"
-        }
-    ],
-    "flashcards": [
-        {"front": "What makes a generic type safe to declare `in T`?", "back": "It only takes values of `T` in, through parameters. No public member returns a `T`."},
-        {"front": "With `Bin<in T>`, which way does the arrow go between `Bin<Fruit>` and `Bin<Apple>`?", "back": "`Bin<Fruit>` is a subtype of `Bin<Apple>`: the arrow flips."},
-        {"front": "Kotlin's `in T` corresponds to what in Java?", "back": "`? super T`, written at the use site, such as `Consumer<? super Apple>`."},
-        {"front": "Is `(Fruit) -> Unit` a subtype of `(Apple) -> Unit`?", "back": "Yes. Function types are `Function1<in P, out R>`, so a function for the general type fits where one for the specific type is expected."},
-        {"front": "Why must Kotlin code write `Comparator<in T>` instead of plain `Comparator<T>`?", "back": "On the JVM, `Comparator` is the Java interface `java.util.Comparator`, which has no declared variance, so Kotlin treats it as invariant."},
-        {"front": "What does PECS stand for?", "back": "Producer Extends, Consumer Super (Effective Java, Item 31). In Kotlin: producer `out`, consumer `in`."},
-        {"front": "Sign rule: where does `T` sit in `fun each(f: (T) -> Unit)`?", "back": "Parameter of a parameter: − × − = +, an out-position. Legal under `out T`, illegal under `in T`."}
-    ],
-    "terms": [
-        {"term": "Consumer", "plain": "A type whose `T` values only go in: bins, comparators, listeners."},
-        {"term": "Contravariant", "plain": "`C<Super>` is a subtype of `C<Sub>`: the arrow flips."},
-        {"term": "in", "plain": "Kotlin's keyword on a type parameter: \"T only goes into this type\"."},
-        {"term": "? super T", "plain": "Java's use-site wildcard for a consumer: \"T or any supertype of T\"."},
-        {"term": "PECS", "plain": "Producer Extends, Consumer Super: the Java rule for choosing wildcards."},
-        {"term": "Function1<in P, out R>", "plain": "The type behind `(P) -> R`: contravariant in the parameter, covariant in the result."},
-        {"term": "Sign rule", "plain": "Out-positions are +, in-positions are −; multiply through nesting to find where `T` really sits."}
-    ],
-    "explain_back": {
-        "prompt": "A teammate asks: \"Why is a bin of Fruit a subtype of a bin of Apple? That's backwards.\" Explain it in your own words, and say how you'd write the same idea in Java.",
-        "answer": "Subtyping means \"can be used wherever the other is expected without anything going wrong\". Code that expects a bin for apples will only ever drop apples into it. A bin that accepts every fruit accepts those too, so it can stand in safely. The opposite swap is unsafe: an apple-only bin, used as a bin for all fruit, could be handed a lemon. So for things that only take values in, the general one stands in for the specific one, and the arrow points the other way from the element types. Kotlin declares this once, with `interface Bin<in T>`. Java writes it at each use as `Bin<? super Apple>`, which is the Consumer Super half of PECS."
-    },
-    "deeper": {
-        "minutes": 10,
-        "body": "Contravariance explains a detail of Kotlin's `Comparable`. It is declared `public interface Comparable<in T>`. So when Kotlin writes a Java signature for `fun <T : Comparable<T>> max(a: T, b: T)`, the bound becomes `<T extends Comparable<? super T>>`, the same bound the JDK writes by hand in `Collections.max`. That is how `LocalDate`, a `Comparable<ChronoLocalDate>`, gets through a bound that says `Comparable<LocalDate>`.\n\nThe sign rule also covers type arguments of variant classes. Inside `class C<out T>`, a parameter of type `Comparable<T>` is allowed: the parameter is −, and `Comparable`'s `in` is −, so `T` ends up in a + position. A parameter of type `MutableList<T>` is not allowed in either kind of class. An invariant argument counts as 0, and anything times 0 stays 0, which is neither in nor out.\n\nC# uses the same keywords, `in` and `out`, for interfaces and delegates, which is where Kotlin borrowed them. Scala writes `+T` and `-T`, the signs from the table.\n\nOne caution for Java callers. When Java calls a Kotlin function with a parameter `listener: (Fruit) -> Unit`, it sees `Function1<? super Fruit, Unit>`. A Java lambda fits that type, but it must return `Unit.INSTANCE`. Kotlin APIs meant for Java callers often take a Java functional interface instead, or declare a `fun interface` of their own."
-    },
-    "sources": [
-        {"title": "Generics: variance, in and out (Kotlin docs)", "url": "https://kotlinlang.org/docs/generics.html"},
-        {"title": "Calling Kotlin from Java: variant generics (Kotlin docs)", "url": "https://kotlinlang.org/docs/java-to-kotlin-interop.html"},
-        {"title": "Wildcard guidelines (The Java Tutorials)", "url": "https://docs.oracle.com/javase/tutorial/java/generics/wildcardGuidelines.html"}
-    ]
-}
+ "id": "gen-05",
+ "format": 2,
+ "title": "Contravariance with in: consumers",
+ "minutes": 65,
+ "goal": "By the end, you can say when a generic type is a consumer, and declare it `in` in Kotlin or write `? super` in Java. You can choose `out`, `in` or the plain type for each parameter of a signature.",
+ "before": [
+  {"id": "gen-04", "idea": "A type that only gives values of `T` out has `out T`, and a `Dispenser<Apple>` then passes as a `Dispenser<Fruit>`."},
+  {"id": "gen-03", "idea": "A generic type is invariant until its declaration says more: a `MutableList<Apple>` is not a `MutableList<Fruit>`."}
+ ],
+ "warmup": {
+  "q": "`interface Bin<in T> { fun drop(item: T) }`. `compost` is a `Bin<Fruit>` that takes each fruit. A function takes a `Bin<Apple>`. Does `compost` pass?",
+  "options": ["No: `Fruit` is the wider type, so only a `Bin<Apple>` passes as a `Bin<Fruit>`", "Yes: a bin that takes each fruit takes each apple", "Only with the cast `compost as Bin<Apple>`", "Only if the declaration says `Bin<out T>`"],
+  "answer": 1,
+  "why": "The function can only drop apples into the bin, and a bin for each fruit takes them. `BinDemo` gave a `Bin<Fruit>` to `throwOut(apples, into: Bin<Apple>)` on the test Mac, and printed `compost: Gala, 180 g`. With no `in` on the interface, the same call stopped with an argument type mismatch."
+ },
+ "sections": [
+  {"h": "A type that only takes `T` in can be contravariant", "body": S0, "figure": FIG0,
+   "refs": [{"title": "Generics: declaration-site variance (Kotlin documentation)", "url": "https://kotlinlang.org/docs/generics.html#declaration-site-variance", "kind": "docs"}],
+   "try": {"title": "Use the compost bin as a bin for apples", "minutes": 4,
+    "steps": ["Run the command of the box from the `labs` folder, and read the five lines.",
+              "Remove the slashes of wrong line 1, and run. Then put them back.",
+              "Do the same with wrong line 2.",
+              "In the Java twin, do the same with its two wrong lines, one at a time."],
+    "code": demo("BinDemo"),
+    "expect": """The demo prints `compost: Gala, 180 g`, `compost: Fuji, 150 g`, `compost: Fuji, 140 g`, `compost: Eureka, 120 g` and `plain bin: Gala`. Wrong line 1 gives `Argument type mismatch: actual type is 'PlainBin<Fruit>', but 'PlainBin<Apple>' was expected.` Wrong line 2 gives `Initializer type mismatch: expected 'Bin<Fruit>', actual 'Bin<Apple>'.`
 
+The Java twin prints the four `compost` lines. Its wrong lines give `Bin<Fruit> cannot be converted to Bin<Apple>` and `Lemon cannot be converted to CAP#1`. From Kotlin 2.4.21 and OpenJDK 25.0.5 on the test Mac. Another version can print other words."""}},
+  {"h": "One `Comparator<Fruit>` sorts apples and lemons", "body": S1, "figure": FIG1,
+   "refs": [{"title": "sortedWith (Kotlin standard library API)", "url": "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/sorted-with.html", "kind": "docs"}],
+   "try": {"title": "Sort two lists with one comparator", "minutes": 4,
+    "steps": ["Run the command of the box, and read the four lines.",
+              "Remove the slashes of wrong line 1, and run. Then put them back.",
+              "Do the same with wrong line 2, and read the type that the compiler gives to `T`.",
+              "In the Java twin, do the same with its two wrong lines, one at a time."],
+    "code": demo("ComparatorDemo"),
+    "expect": """The demo prints `[Fuji 150 g, Gala 180 g]`, `[Eureka 95 g, Eureka 120 g]`, `forApples compares Gala with Fuji: 1` and `lightest: Fuji, lightestStrict: Fuji`. Wrong line 1 gives `Initializer type mismatch: expected 'Comparator<Apple>', actual 'Comparator<Fruit>'.` Wrong line 2 gives `Initializer type mismatch: expected 'Apple', actual 'Fruit'.`
+
+In the Java twin, wrong line 1 gives `Comparator<Fruit> cannot be converted to Comparator<Apple>`. Wrong line 2 gives `inference variable T has incompatible equality constraints Fruit,Apple`. From Kotlin 2.4.21 and OpenJDK 25.0.5 on the test Mac. Another version can print other words."""}},
+  {"h": "A function type takes its parameter in, and gives its result out", "body": S2, "figure": FIG2,
+   "try": {"title": "Use a scale for each fruit as a scale for apples", "minutes": 4,
+    "steps": ["Run the command of the box, and read the two lines.",
+              "Remove the slashes of wrong line 1, and run. Then put them back.",
+              "Do the same with wrong line 2.",
+              "In the Java twin, do the same with its two wrong lines, one at a time."],
+    "code": demo("HandlerDemo"),
+    "expect": """The demo prints `scale: Gala, 180 g` and `price card for Fuji`. Wrong line 1 gives `Initializer type mismatch: expected '(Fruit) -> Unit', actual '(Apple) -> Unit'.` Wrong line 2 gives `Initializer type mismatch: expected '(Fruit) -> String', actual '(Apple) -> Any'.`
+
+The Java twin prints the same two lines. Its wrong lines give `Consumer<Fruit> cannot be converted to Consumer<Apple>` and `Function<Fruit,String> cannot be converted to Function<Apple,Object>`. From Kotlin 2.4.21 and OpenJDK 25.0.5 on the test Mac. Another version can print other words."""}},
+  {"h": "With `in`, `T` appears only where values go in", "body": S3, "figure": FIG3,
+   "try": {"title": "Find the positions that the compiler refuses", "minutes": 5,
+    "steps": ["Read `SignDemo.kt`, and write for each line 1 to 7 the sign of the position of `T`.",
+              "Remove the slashes of line 1, run the command of the box, and read the position in the message.",
+              "Put the slashes back, and do lines 2 to 7, one at a time.",
+              "In the Java twin, remove the slashes of the wrong line, and run."],
+    "code": demo("SignDemo"),
+    "expect": """With no line turned on, the demo prints `the bin holds 470 g`. Lines 1 to 4 give `declared as 'in' but occurs in 'out' position`. Line 5 gives `occurs in 'invariant' position`. Lines 6 and 7, in `Chute<out T>`, give `declared as 'out' but occurs in 'in' position`.
+
+The Java twin prints `top of the bin: Gala`. Its wrong line gives `CAP#1 cannot be converted to Apple`. From Kotlin 2.4.21 and OpenJDK 25.0.5 on the test Mac. Another version can print other words."""}},
+  {"h": "PECS: a producer gets `extends`, and a consumer gets `super`", "body": S4, "figure": FIG4,
+   "refs": [{"title": "Generics: variance and wildcards, with PECS (Kotlin documentation)", "url": "https://kotlinlang.org/docs/generics.html", "kind": "docs"},
+            {"title": "Collections.copy (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Collections.html", "kind": "docs"}],
+   "try": {"title": "Copy from a producer into a consumer", "minutes": 3,
+    "steps": ["Run the command of the box, and read the four lines.",
+              "Remove the slashes of the wrong line, and run. Then put them back.",
+              "Run the Java twin, and do the same with its wrong line."],
+    "code": demo("PecsDemo"),
+    "expect": """The demo prints `shelf = [Eureka, Gala, Fuji], anything = [a paper bag, Gala, Fuji]`. The next three lines come from `stockUp`, the function of the drill. The wrong line gives `Argument type mismatch: actual type is 'MutableList<Apple>', but 'MutableList<in Fruit>' was expected.`
+
+The Java twin also prints `slots = [Gala, Fuji]`. Its wrong line gives `method copyInto in class PecsDemoJava cannot be applied to given types`, with the reason `inference variable T has incompatible bounds`. From Kotlin 2.4.21 and OpenJDK 25.0.5 on the test Mac. Another version can print other words."""}}
+ ],
+ "analogy": "Picture the compost bin behind the shop. Bruised fruit goes in: apples, lemons, each kind. The bin gives nothing back. A helper who sorts apples asks for a bin for bruised apples, and the compost bin does that work.\n\nThe open top is a parameter: a `T` goes in. The word `in` is a sticker on the bin: top only, no lever. With the sticker, a bin for each fruit is a bin for apples.\n\nThe picture breaks in one place. A real compost bin has an open top, and each person can look in. A `Bin<in T>` has no member that gives a `T` out: in `SignDemo`, `fun peek(): T` stopped the build.",
+ "in_your_world": "You meet consumers each day: a comparator, a listener, a callback, a sink that takes records. In Kotlin, a function type has the variance already. A Java interface such as `Comparator` or `Consumer` does not, so the parameter says `Comparator<in T>` or `Consumer<? super T>`. In a review, look at a parameter of type `Comparator<X>` or `Consumer<X>` with no `in` and no `? super`. In `ComparatorDemoJava`, such a helper refused a comparator for all fruit with a list of apples.",
+ "mistake": "The usual mistake is to expect one direction for each generic type. An `Apple` is a `Fruit`, so a dispenser of apples is a dispenser of fruit. That is correct for a producer only. For a consumer, the direction turns around: in `BinDemo`, a `Bin<Fruit>` passed as a `Bin<Apple>`, and `val back: Bin<Fruit> = appleBin` stopped the build. Ask what the type does with `T`. If values only go in, the type for the wider `T` does the work of the type for the narrower `T`.",
+ "compare": {
+  "title": "A consumer: one word in Kotlin, a wildcard at each use in Java",
+  "java": {"title": "BinDemoJava.java", "src": J_BIN},
+  "kotlin": {"title": "BinDemo.kt", "src": C_K},
+  "note": """The safety rule is the same: through a contravariant type, a value of `T` goes in, and no `T` comes out. The two demos printed `compost: Gala, 180 g`.
+
+The difference is the place of the word. In Kotlin, the author of `Bin` writes `in` one time, and each parameter of type `Bin<Apple>` then accepts a `Bin<Fruit>`. In Java, each method writes `? super`. A method without it refused the compost bin: `Bin<Fruit> cannot be converted to Bin<Apple>`. For Java callers, Kotlin writes the wildcard: `javap` printed `throwOut(List<Apple>, Bin<? super Apple>)` for the Kotlin function, with the package names left out here."""
+ },
+ "worked": {
+  "title": "A delivery bell that accepts a listener for each fruit",
+  "steps": [
+   {"say": "The shop has a bell by the back door. When an item arrives, the bell calls each listener with that item. The sign writer listens for apples, and the stock keeper counts each fruit. You want the two of them on the bell for apples. Name the roles first: the bell gives each item out, and a listener takes it in.",
+    "code": W_K0, "lang": "kotlin", "alt_code": W_J0, "alt_lang": "java"},
+   {"say": "Write `listen` with the listener as a consumer of `E`. In Kotlin, the function type `(E) -> Unit` is sufficient, because a function type takes its parameter in. In Java, the parameter is `Consumer<? super E>`. The first draft of the Java class, `listenStrict(Consumer<E> listener)`, refused the stock keeper: `Consumer<Fruit> cannot be converted to Consumer<Apple>`.",
+    "code": W_K1, "lang": "kotlin", "alt_code": W_J1, "alt_lang": "java"},
+   {"say": "Put the two listeners on the bell for apples, and ring it. `BellDemo` printed `sign: Gala, 180 g`, `stock: Gala` and `listeners called: 2`. The stock keeper is a `(Fruit) -> Unit`, and the bell for apples accepts it.",
+    "code": W_K2, "lang": "kotlin", "alt_code": W_J2, "alt_lang": "java"},
+   {"say": "The reverse direction stops the build. A bell for each fruit can ring with a lemon, and the sign writer takes apples only. `allFruit.listen(appleSign)` stopped with `Argument type mismatch: actual type is '(Apple) -> Unit', but '(Fruit) -> Unit' was expected.` In Java: `Consumer<Apple> cannot be converted to Consumer<? super Fruit>`.",
+    "code": W_K3, "lang": "kotlin", "alt_code": W_J3, "alt_lang": "java"}
+  ]
+ },
+ "lab": {
+  "title": "A contravariant Bin, a comparator for all fruit, a delivery bell",
+  "minutes": 15,
+  "files": [f"{lab}/main/kotlin/workbench/generics/l05/Bin.kt", f"{lab}/main/kotlin/workbench/generics/l05/Sorting.kt", f"{lab}/main/kotlin/workbench/generics/l05/DeliveryBell.kt", f"{lab}/main/kotlin/workbench/generics/l05/Fruit.kt"],
+  "run": "./gradlew :generics:test --tests 'workbench.generics.l05.*'",
+  "steps": [
+   "Run the tests from the `labs` folder. On the test Mac, all eight failed. One failure says `expected: \"Bin<? super Fruit>\"` and `but was: \"Bin<Fruit>\"`.",
+   "In `Bin.kt`, add `in` to the type parameter of `Bin`. Then write `CollectingBin` and `dropAll`.",
+   "Add `in` to `CollectingBin` too, and run. Read the position in the message, and then take the `in` away.",
+   "Write `highest` in `Sorting.kt` with a loop, and `listen` and `ring` in `DeliveryBell.kt`.",
+   "Run the tests again, until all eight pass."
+  ],
+  "hints": [
+   "With `in` on `CollectingBin`, the message says `occurs in 'out' position in type 'List<T (of class CollectingBin<in T>)>'`. The member `items` gives a `T` out, so the class stays invariant.",
+   "Keep a private `ArrayList<T>`, and return `dropped.toList()` from `items`. That is a copy, and one test checks it.",
+   "`private val listeners = ArrayList<(E) -> Unit>()` is the full storage of `DeliveryBell`. `ring` returns `listeners.size`."
+  ],
+  "done_when": "All eight tests in `ContravarianceTest` pass."
+ },
+ "drill": {
+  "title": "Choose out or in for five parameters",
+  "minutes": 4,
+  "prompt": "Close this page. Write the function `stockUp` with five parameters, in Kotlin and then in Java. Give each parameter the type with the correct variance.\n\n`source` is a list that you only read fruit from. `bag` is a mutable list that you only add fruit to. `order` is a comparator of fruit. `onArrival` is a function that you call with each fruit. `crate` is a mutable list that you read and write.",
+  "answer": {"lang": "kotlin", "src": D_K, "alt": {"lang": "java", "title": "PecsDemoJava.java", "src": D_J}}
+ },
+ "recap": [
+  "A consumer only takes values of `T` in, so a consumer of fruit is safe as a consumer of apples. That is contravariance, and Kotlin declares it with `in T`.",
+  "`java.util.Comparator` is a Java interface, so Kotlin treats it as invariant. A parameter says `Comparator<in T>`, and Java says `Comparator<? super T>`.",
+  "A function type takes its parameter in and gives its result out, so a `(Fruit) -> String` passes as an `(Apple) -> Any`.",
+  "In a type with `in T`, `T` appears in parameters, and not in return types or `val` properties. A function type turns a position around: multiply the signs.",
+  "PECS: a parameter that gives you a `T` gets `out` or `? extends`, and a parameter that takes a `T` gets `in` or `? super`. A parameter that does the two gets the plain type."
+ ],
+ "quiz": [
+  {"q": "`interface Bin<in T> { fun drop(item: T) }`. Which assignment compiles?",
+   "options": ["`val a: Bin<Fruit> = appleBin`, with a `Bin<Apple>` on the right", "`val b: Bin<Any> = compost`, with a `Bin<Fruit>` on the right", "`val c: Bin<Apple> = compost`, with a `Bin<Fruit>` on the right", "None of them, because a generic type is invariant"],
+   "answer": 2,
+   "why": "With `in`, a bin for the wider type passes as a bin for the narrower type. The two other assignments go to a wider type, and then a lemon or a paper bag has a way in. `BinDemo` gave `expected 'Bin<Fruit>', actual 'Bin<Apple>'` for such a line."},
+  {"q": "You add one member to `interface SortingBin<in T>`. Which one compiles?",
+   "options": ["`fun dropAll(items: List<T>)`", "`fun peek(): T`", "`fun forEachInside(f: (T) -> Unit)`", "`fun dropInto(crate: MutableList<T>)`"],
+   "answer": 0,
+   "why": "A `List<out E>` in a parameter is minus times plus, so `T` is in an in-position. In `SignDemo`, `peek` and `forEachInside` gave `'out' position`, and `dropInto` gave `'invariant' position`."},
+  {"q": "Your Kotlin helper is `fun <T> best(items: MutableList<T>, order: Comparator<T>): T`. A caller has a `MutableList<Apple>` and a `Comparator<Fruit>`. What is the correct change?",
+   "options": ["Ask the caller to write a second comparator for `Apple`", "Cast the comparator with `as Comparator<T>` in the body", "Change the parameter to `Comparator<out T>`", "Change the parameter to `Comparator<in T>`"],
+   "answer": 3,
+   "why": "The comparator takes values in, so it is a consumer. `Comparator` is a Java interface with no variance on its declaration, so the `in` goes on the use. In `ComparatorDemo`, `val forApples: Comparator<in Apple> = byWeight` compiles, and the plain type does not."},
+  {"q": "A Java method is `static void onDelivery(Consumer<Apple> listener)`. A person on your team has a `Consumer<Fruit>` that counts the stock. Which parameter type accepts it?",
+   "options": ["`Consumer<? extends Apple>`", "`Consumer<? super Apple>`", "`Consumer<Object>`", "`Consumer<? extends Fruit>`, with a cast of each apple"],
+   "answer": 1,
+   "why": "The method gives apples to the listener, so the listener is a consumer, and PECS says `? super`. In `BellDemoJava`, `listenStrict(Consumer<E>)` gave `Consumer<Fruit> cannot be converted to Consumer<Apple>`, and `listen(Consumer<? super E>)` accepted the same listener."},
+  {"q": "`class Tray<out T>` has a member `fun <R> map(f: (T) -> R): Tray<R>`. Why does the compiler accept the `T` in that parameter?",
+   "options": ["`map` has a type parameter of its own, and that turns the check off", "The check does not read functions that return a new object", "The class gives the `T` to `f`, so the value goes out", "The compiler reads `T` as `Any?` in a function type"],
+   "answer": 2,
+   "why": "`T` is the parameter of a parameter: minus times minus is plus, an out-position. The class calls `f` and gives it a `T`. In `PositionsDemo`, a plain parameter of type `T` in a class with `out` gave `'in' position`.",
+   "from": "gen-04"}
+ ],
+ "flashcards": [
+  {"front": "What is a consumer?", "back": "A type whose values of `T` only go in: parameters of type `T`, and no return type `T`."},
+  {"front": "What does `in T` on a declaration give?", "back": "Contravariance: a `Bin<Fruit>` passes as a `Bin<Apple>`. The compiler then refuses each `T` in an out-position."},
+  {"front": "How does Java write \"a bin of Apple, or of a supertype of Apple\"?", "back": "`Bin<? super Apple>`, at each use."},
+  {"front": "Is a `(Fruit) -> Unit` an `(Apple) -> Unit`?", "back": "Yes. A function type takes its parameter in, so a function for the wider type passes."},
+  {"front": "Why does Kotlin code write `Comparator<in T>`?", "back": "`Comparator` is the Java interface `java.util.Comparator`. It has no variance on its declaration, so Kotlin treats it as invariant."},
+  {"front": "What does PECS say?", "back": "Producer Extends, Consumer Super. In Kotlin: a producer gets `out`, and a consumer gets `in`."},
+  {"front": "Which position is `T` in `fun each(f: (T) -> Unit)`?", "back": "An out-position: the parameter of a parameter, minus times minus. It compiles with `out T`, and not with `in T`."}
+ ],
+ "terms": [
+  {"term": "Consumer", "plain": "A type that only takes values of `T` in, such as a bin, a comparator or a listener."},
+  {"term": "Contravariant", "plain": "The subtype arrow turns around: a `Bin<Fruit>` is a `Bin<Apple>`."},
+  {"term": "in", "plain": "The Kotlin word on a type parameter that declares a type contravariant: values of `T` only go in."},
+  {"term": "? super T", "plain": "The Java wildcard for a consumer, at one use: `T`, or a supertype of `T`."},
+  {"term": "Function type", "plain": "The type of a function value, such as `(Fruit) -> Unit`. It takes its parameter in, and gives its result out."},
+  {"term": "Sign rule", "plain": "An out-position is plus, and an in-position is minus. For a type inside a type, multiply the signs."},
+  {"term": "PECS", "plain": "Producer Extends, Consumer Super: the Java rule for the choice of a wildcard."}
+ ],
+ "explain_back": {
+  "prompt": "A person on your team asks: \"Why is a bin of `Fruit` a subtype of a bin of `Apple`? That is the wrong direction.\" Answer, and say how Java writes the same idea.",
+  "answer": "A subtype is a type that is safe where the other type is expected. Code that expects a bin for apples can only drop apples into it. A bin that takes each fruit takes those apples, so it is safe there. The reverse is not safe: a bin for apples only, used as a bin for each fruit, can get a lemon. So for a type that only takes values in, the type for the wider `T` passes as the type for the narrower `T`. Kotlin declares that one time, with `interface Bin<in T>`. Java writes it at each use: `Bin<? super Apple>`."
+ },
+ "deeper": {
+  "minutes": 8,
+  "body": """`Comparable` is a contravariant type too. In `ComparableDemo`, `ByGrams` is a `Comparable<Fruit>`, and `val forApples: Comparable<Apple> = forFruit` compiles with no `in` at the use. The Kotlin declaration is `interface Comparable<in T>`.
+
+That helps with a bound. `LocalDate` implements `Comparable<ChronoLocalDate>`. With `fun <T : Comparable<T>> maxOf2(a: T, b: T): T`, the demo took two `LocalDate` values, kept the type `LocalDate`, and printed `2026-11-20`. `javap` printed the Java form of that bound: `<T extends java.lang.Comparable<? super T>>`. A Java method with the bound `Comparable<T>` gives a `ChronoLocalDate` for the same two dates. `LocalDate lost = maxStrict(...)` stopped with `inference variable T has incompatible bounds`.
+
+The sign rule also works for a type argument. In `Chute<out T>` of `SignDemo`, `fun isBefore(other: Comparable<T>)` compiles: minus for the parameter, times minus for the `in` of `Comparable`, is plus. A `MutableList<T>` has no sign, because it is invariant. It does not compile in a type with `in T`, as line 5 shows.
+
+One caution for Java callers. `javap` printed `listen(kotlin.jvm.functions.Function1<? super E, kotlin.Unit>)` for the Kotlin `DeliveryBell`. A Java lambda fits, and it must return `Unit.INSTANCE`. In `BellDemoJava`, a lambda with no return stopped with `bad return type in lambda expression` and `void cannot be converted to Unit`."""
+ },
+ "sources": [
+  {"title": "Generics: variance, in and out (Kotlin documentation)", "url": "https://kotlinlang.org/docs/generics.html"},
+  {"title": "Calling Kotlin from Java: variant generics (Kotlin documentation)", "url": "https://kotlinlang.org/docs/java-to-kotlin-interop.html#variant-generics"},
+  {"title": "Sources of the Kotlin standard library: Functions.kt, with Function1<in P1, out R>", "url": "https://github.com/JetBrains/kotlin/blob/master/libraries/stdlib/jvm/runtime/kotlin/jvm/functions/Functions.kt"},
+  {"title": "java.util.List, with sort(Comparator<? super E>) (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html"},
+  {"title": "Guidelines for wildcard use (The Java Tutorials)", "url": "https://docs.oracle.com/javase/tutorial/java/generics/wildcardGuidelines.html"}
+ ]
+}
 out = ROOT / "content/lessons/gen-05.json"
-out.write_text(json.dumps(L, indent=2, ensure_ascii=False) + "\n")
-print("wrote", out)
+out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
+print(out)

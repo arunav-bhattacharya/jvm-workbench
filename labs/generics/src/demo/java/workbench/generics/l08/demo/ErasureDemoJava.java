@@ -3,32 +3,32 @@ package workbench.generics.l08.demo;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Java twin of ErasureDemo.kt. Java erases type arguments in exactly the same way. */
+/** The Java twin of ErasureDemo.kt. The two compilers erase type arguments in the same way. */
 public class ErasureDemoJava {
 
     @SuppressWarnings("unchecked")
     public static void main(String[] args) {
-        // 1. Two different types, one class at run time.
+        // 1. Two types in the code, and one class when the program runs.
         List<String> varieties = new ArrayList<>();
         List<Integer> weights = new ArrayList<>();
-        System.out.println("same class at run time: " + (varieties.getClass() == weights.getClass()) + " (" + varieties.getClass().getName() + ")");
+        System.out.println("same class: " + (varieties.getClass() == weights.getClass()) + " (" + varieties.getClass().getName() + ")");
 
-        // 2. An unchecked cast succeeds, because only the class can be checked.
-        List<String> lies = (List<String>) (Object) List.of(180, 150);
-        System.out.println("the cast worked, size = " + lies.size());
+        // 2. The cast passes, because it checks only the class.
+        List<String> names = (List<String>) (Object) List.of(180, 150);
+        System.out.println("the cast passed, size = " + names.size());
 
-        // 3. The failure comes later, where a String is finally needed.
+        // 3. The error comes here, where the code needs a String.
         try {
-            String first = lies.get(0);
+            String first = names.get(0);
             System.out.println(first);
         } catch (ClassCastException e) {
             System.out.println("ClassCastException at the read: " + e.getMessage().split(" \\(")[0]);
         }
 
-        // Wrong move 1. Uncomment, predict the error, then run.
+        // Wrong line 1. Remove the slashes, predict the error, and run.
         // System.out.println(((Object) varieties) instanceof List<String>);
     }
 
-    // Wrong move 2: make a T without knowing what T is.
-    // static <T> T make() { return new T(); }
+    // static <T> boolean isErased(Object x) { return x instanceof T; }     // wrong line 2
+    // static <T> T make() { return new T(); }                             // wrong line 3
 }

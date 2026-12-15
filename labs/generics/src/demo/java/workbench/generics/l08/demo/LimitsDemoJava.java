@@ -2,10 +2,7 @@ package workbench.generics.l08.demo;
 
 import java.util.List;
 
-/**
- * Java twin of LimitsDemo.kt. The closest Java equivalent passes a Class token, and a Class token
- * has the same limit as a reified T: List.class stands for every List, whatever its elements.
- */
+/** The Java twin of LimitsDemo.kt. A Class object has the same limit: List.class is the class of each List. */
 public class LimitsDemoJava {
 
     @SuppressWarnings("unchecked")
@@ -15,10 +12,16 @@ public class LimitsDemoJava {
 
     public static void main(String[] args) {
         List<Object> boxes = List.of(List.of(180, 150), List.of("Gala"), "Fuji");
-        List<List<String>> nameLists = filterIsInstance(boxes, List.class);  // there is no List<String>.class
+        List<List<String>> nameLists = filterIsInstance(boxes, List.class);
         System.out.println("lists of names? " + nameLists);
+        try {
+            String first = nameLists.get(0).get(0);
+            System.out.println(first);
+        } catch (ClassCastException e) {
+            System.out.println("ClassCastException at the read: " + e.getMessage().split(" \\(")[0]);
+        }
 
-        // getClass() on a value: a null receiver is only found at run time.
+        // Java finds a null at run time.
         Object maybe = null;
         try {
             System.out.println(maybe.getClass());
@@ -26,7 +29,7 @@ public class LimitsDemoJava {
             System.out.println("NullPointerException from getClass() on null");
         }
 
-        // Uncomment, predict, then run: it compiles, so what happens at run time?
-        // String n = nameLists.get(0).get(0);
+        // Wrong line. Remove the slashes, predict the error, and run.
+        // Class<?> c = List<String>.class;
     }
 }

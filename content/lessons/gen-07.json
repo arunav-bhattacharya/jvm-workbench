@@ -1,368 +1,464 @@
 {
-  "id": "gen-07",
-  "title": "Star projection: when you don't know the type",
-  "minutes": 35,
-  "goal": "By the end you can use `List<*>`, `MutableList<*>` and `Map<*, *>` for values whose type argument you don't know, predict what `*` allows for out, in and invariant type parameters, tell it apart from `Any?` and from Java's raw types, and write safe `is` checks.",
-  "opening": "Most boxes in the storeroom still have their labels. One doesn't. It sat by the back door through a wet week, and its label wore off. You can see that everything inside is the same kind of thing, but not which kind.\n\nWhat can you safely do with it? You can take something out and look at it, as \"some thing\". You can count what's inside, or empty it. What you can't do is put anything in, because whatever you drop might be the wrong kind: lesson 3's lemon in a crate of apples, the other way round.\n\nIn code, that box is `List<*>`, a list of some type you don't know. The easy trap is to write `List<Any?>` instead, because `Any?` feels like the most generous type. In a `MutableList`, it's the fussiest.\n\nUse-site variance and type projections ended with a `'*'` in an error message. In this lesson, we'll see what a star allows, and what it means for `out`, `in` and invariant types. Then we'll tell it apart from `Any?` and from Java's raw types, and check a value whose type nobody wrote down. Before we start, make a guess, and keep it in mind.",
-  "warmup": {
-    "q": "`val unlabeled: MutableList<*> = mutableListOf(\"Gala\", \"Fuji\")`. Which of these lines compiles?",
-    "options": [
-      "`unlabeled.add(\"Eureka\")`, because the list really holds strings",
-      "`unlabeled.add(null)`, because `*` means `Any?`",
-      "`unlabeled.clear()`",
-      "None of them: a star-projected list is read-only"
-    ],
-    "answer": 2,
-    "why": "Through `MutableList<*>`, the compiler doesn't know the element type, so it refuses every call that puts an element in, even `null`, because the unknown type might be non-nullable. `clear()` takes no element, so it compiles. A star projection limits which values go in; it doesn't make the list read-only."
+ "id": "gen-07",
+ "format": 2,
+ "title": "Star projection: when you don't know the type",
+ "minutes": 60,
+ "goal": "By the end, you can use `List<*>`, `MutableList<*>` and `Map<*, *>` for a value with a type argument that you do not know. You can say what the star allows, and choose between `*`, `Any?` and a raw type.",
+ "before": [
+  {
+   "id": "gen-06",
+   "idea": "A type projection puts `out` or `in` on one use of a type, and closes one direction."
   },
-  "sections": [
-    {
-      "h": "A box with a worn-off label: List<*> is a list of some type you don't know",
-      "body": "The shop keeps a daily log, a running record of what happened. The helper that prints lists into it has to accept every list in the shop: a `List<String>` of variety names, a `List<Int>` of weights, a `List<Apple>` from the storeroom. It never needs to know the element type. Kotlin's way to say that is a **star projection**, a `*` in place of the type argument, the real type that normally goes in the angle brackets:\n\n```java\nstatic void printAll(List<?> items) {\n    for (Object item : items) System.out.println(\"  \" + item);   // each item is an Object\n}\n\nprintAll(varieties);   // a List<String>\nprintAll(weights);     // a List<Integer>\n```\n\n```kotlin\nfun printAll(items: List<*>) {\n    for (item in items) println(\"  $item\")      // each item is Any?\n}\n\nprintAll(varieties)    // a List<String>\nprintAll(weights)      // a List<Int>\n```\n\nRead `List<*>` as \"a list of some specific type, and I don't know which\". The list really does have one element type, the way the worn box really does hold one kind of thing. You've only lost the label. Java writes the same idea as `List<?>`, the **unbounded wildcard**: a `?` with no `extends` or `super` after it.\n\nWhat can you do with a list of an unknown type? Ask the same two questions as in the last lesson. Taking things out is safe, but all you know about each element is that it's *something*, so it comes out as `Any?` (in Java, `Object`). Putting things in is not safe. The list might be a `MutableList<Int>` of weights, so no `String` may go in. Kotlin doesn't even let `null` in, because the unknown type might be one that never holds null:\n\n```text\nunlabeled.add(\"Eureka\")\nerror: receiver type 'MutableList<*>' contains star projection which prohibits the use of 'fun add(element: E): Boolean'.\n\nunlabeled.add(null)\nerror: null cannot be a value of a non-null type 'CapturedType(*)'.\n\nval name: String = unlabeled[0]\nerror: initializer type mismatch: expected 'String', actual 'CapturedType(*)'.\n```\n\n`CapturedType(*)` is the captured type from lesson 6, the compiler's placeholder for \"the one real element type of this list\". Java is more relaxed about one of these errors. `add(null)` compiles on a `List<?>`, because every Java reference type allows null, and `StarListDemoJava` prints `after add(null): [null]`. `add(\"Eureka\")` fails in Java too, with `String cannot be converted to CAP#1`. Java waves `null` through. Kotlin doesn't even let that in.\n\nEverything that doesn't take an element still works: `size`, `isEmpty()`, `removeAt(0)` and `clear()`. So a function that empties any crate can take a `MutableList<*>`:\n\n```java\nstatic int empty(List<?> crate) { int n = crate.size(); crate.clear(); return n; }\n```\n\n```kotlin\nfun empty(crate: MutableList<*>): Int { val n = crate.size; crate.clear(); return n }\n```\n\n`StarListDemo` empties a list of names and a list of weights with it, and prints `first = Gala, emptied 2 names and 3 weights`. This is the `drain` function in this lesson's lab.\n\n**When a function doesn't care about the element type, say so with `*`. It may take out `Any?`, and put nothing in.**\n\nSo far, the star has always meant `Any?` on the way out. That's because `List`'s type parameter has no bound. Give a type parameter a sign that says \"fruit only\", and the star remembers it.",
-      "try": {
-        "title": "Print and empty lists of any type",
-        "minutes": 4,
-        "steps": [
-          "Run `StarListDemo` and `StarListDemoJava`. Compare the last line of the Java output with Kotlin's wrong move 2.",
-          "In `StarListDemo.kt`, predict the error for each of the three wrong moves. Uncomment them one at a time and run.",
-          "In the Java twin, uncomment wrong moves 1 and 3. Which Kotlin error has no Java twin?"
-        ],
-        "code": {
-          "lang": "kotlin",
-          "title": "StarListDemo.kt",
-          "src": "package workbench.generics.l07.demo\n\n/** Prints any list. It never cares what the elements are, so it says `*`. */\nfun printAll(items: List<*>) {\n    for (item in items) println(\"  $item\")      // each item is Any?\n}\n\n/** Empties any crate. clear() takes no element, so a star projection allows it. */\nfun empty(crate: MutableList<*>): Int {\n    val n = crate.size\n    crate.clear()\n    return n\n}\n\nfun main() {\n    val varieties: MutableList<String> = mutableListOf(\"Gala\", \"Fuji\")\n    val weights: MutableList<Int> = mutableListOf(180, 150, 120)\n    printAll(varieties)\n    printAll(weights)\n\n    val unlabeled: MutableList<*> = varieties\n    val first: Any? = unlabeled[0]              // reading gives Any?\n    println(\"first = $first, emptied ${empty(varieties)} names and ${empty(weights)} weights\")\n\n    // Wrong moves. Uncomment one at a time, predict the error, then run.\n    // unlabeled.add(\"Eureka\")                  // 1\n    // unlabeled.add(null)                      // 2\n    // val name: String = unlabeled[0]          // 3\n}\n",
-          "run": "./gradlew :generics:demo -Pmain=workbench.generics.l07.demo.StarListDemoKt",
-          "file": "labs/generics/src/demo/kotlin/workbench/generics/l07/demo/StarListDemo.kt",
-          "alt": {
-            "lang": "java",
-            "title": "StarListDemoJava.java",
-            "src": "package workbench.generics.l07.demo;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Java twin of StarListDemo.kt. List<?> is Java's \"list of some type I don't know\". */\npublic class StarListDemoJava {\n\n    static void printAll(List<?> items) {\n        for (Object item : items) System.out.println(\"  \" + item);   // each item is an Object\n    }\n\n    static int empty(List<?> crate) {\n        int n = crate.size();\n        crate.clear();                                                 // takes no element: allowed\n        return n;\n    }\n\n    public static void main(String[] args) {\n        List<String> varieties = new ArrayList<>(List.of(\"Gala\", \"Fuji\"));\n        List<Integer> weights = new ArrayList<>(List.of(180, 150, 120));\n        printAll(varieties);\n        printAll(weights);\n\n        List<?> unlabeled = varieties;\n        Object first = unlabeled.get(0);                               // reading gives Object\n        System.out.println(\"first = \" + first + \", emptied \" + empty(varieties) + \" names and \" + empty(weights) + \" weights\");\n\n        unlabeled.add(null);                                           // Java allows null here; Kotlin does not\n        System.out.println(\"after add(null): \" + varieties);\n\n        // Wrong moves. Uncomment one at a time, predict the error, then run.\n        // unlabeled.add(\"Eureka\");                                   // 1\n        // String name = unlabeled.get(0);                            // 3\n    }\n}\n",
-            "run": "./gradlew :generics:demo -Pmain=workbench.generics.l07.demo.StarListDemoJava",
-            "file": "labs/generics/src/demo/java/workbench/generics/l07/demo/StarListDemoJava.java"
-          }
-        },
-        "expect": "Both print the two names and the three weights, then `first = Gala, emptied 2 names and 3 weights`. Java also prints `after add(null): [null]`. Kotlin's wrong moves fail with `Receiver type 'MutableList<*>' contains star projection which prohibits the use of 'fun add(element: E): Boolean'.`, `Null cannot be a value of a non-null type 'CapturedType(*)'.` and `Initializer type mismatch: expected 'String', actual 'CapturedType(*)'.` Java's fail with `String cannot be converted to CAP#1` and `CAP#1 cannot be converted to String`. The `add(null)` error has no Java twin."
-      },
-      "refs": [
-        {
-          "title": "Generics: star-projections (Kotlin docs)",
-          "url": "https://kotlinlang.org/docs/generics.html",
-          "kind": "docs"
-        }
-      ]
-    },
-    {
-      "h": "What the star stands for depends on how the type parameter is declared",
-      "body": "Here are three old friends from this track, each with a star. The `Dispenser` from lesson 4 hands fruit out. This time its type parameter carries the \"fruit only\" bound from lesson 2, a limit on which types `T` may be. The `Bin` from lesson 5 takes items in. The `Box` from lesson 1 does both, so it's invariant, declared neither `out` nor `in`. What can you do with a `Dispenser<*>`, a `Bin<*>` and a `Box<*>`?\n\nTake the dispenser first. A `Dispenser<*>` might be a `Dispenser<Apple>` or a `Dispenser<Lemon>`. Whichever it is, `next()` returns some `Fruit`, because the bound says so, and `Fruit` is the most the compiler can promise. The label is gone, but the \"fruit only\" sign was painted on the box itself, and it survives.\n\nNow take the bin. A `Bin<*>` might be a `Bin<Fruit>`, a `Bin<Apple>` or a `Bin<String>`. No value is accepted by every one of them, so the compiler allows none. `Nothing` is Kotlin's name for a type with no values at all, which is exactly that answer. Both answers come from the substitution test, asked about every type the star could stand for.\n\nSo a `*` is shorthand for the safest projection that the declaration allows, and what it means depends on the declared variance. The Kotlin docs give three rules:\n\n- For `Dispenser<out T : Fruit>`, `Dispenser<*>` means `Dispenser<out Fruit>`. You can take items out, and reads keep the bound: you get a `Fruit`, not an `Any?`.\n- For `Bin<in T>`, `Bin<*>` means `Bin<in Nothing>`. No value has type `Nothing`, so you can't drop anything in at all.\n- For an invariant `Box<T>`, `Box<*>` means `Box<out Any?>` when you read, and `Box<in Nothing>` when you write. (With a bound, `Box<T : Fruit>`, reads would give `Fruit`.)\n\n```java\ninterface Dispenser<T extends Fruit> { T next(); }\ninterface Bin<T> { void drop(T item); }\n\nstatic Fruit peek(Dispenser<?> dispenser) { return dispenser.next(); }   // the bound survives the ?\n\nBin<?> someBin = compost;\nsomeBin.drop(new Apple(\"Fuji\", 150));   // error: Apple cannot be converted to CAP#1\nsomeBin.drop(null);                     // compiles in Java\n```\n\n```kotlin\ninterface Dispenser<out T : Fruit> { fun next(): T }\ninterface Bin<in T> { fun drop(item: T) }\n\nfun peek(dispenser: Dispenser<*>): Fruit = dispenser.next()   // the bound survives the *\n\nval someBin: Bin<*> = compost\nsomeBin.drop(Apple(\"Fuji\", 150))        // error: receiver type 'Bin<*>' contains star projection which prohibits ...\n```\n\n`StarRulesDemo` prints `peek(dispenser) = Gala, peek(box) = 180`. The box case shows the `Nothing` plainly. Assign to the item of a `Box<*>`, and the compiler says what it expected: `assignment type mismatch: actual type is 'Int', but 'Nothing' was expected.`\n\nWith several type parameters, each star is projected on its own. `Map<*, *>` reads keys and values as `Any?`. A function type `(Int) -> String` is `Function1<in P, out R>`, so `Function1<*, String>` means `Function1<in Nothing, String>`. You can't call it, because no argument fits, but you know any result would be a `String`. `Function1<Int, *>` is the opposite: you can call it with an `Int`, and the result is `Any?`. The same reasoning rules out comparing through a `Comparable<*>`: `receiver type 'Comparable<*>' contains star projection which prohibits the use of 'fun compareTo(other: T): Int'.`\n\nThe figure puts the three rules side by side. A star is about not knowing. Two other types look as if they say the same thing, and neither does.",
-      "figure": {
-        "svg": "<svg viewBox=\"0 0 700 270\" role=\"img\" aria-label=\"What a star projection means for three declarations. For Dispenser declared out T with the bound Fruit, Dispenser of star means Dispenser of out Fruit, so you take out a Fruit. For Bin declared in T, Bin of star means Bin of in Nothing, so nothing can be dropped in. For an invariant Box, Box of star reads as out Any? and writes as in Nothing.\"><text class=\"t-s t-m\" x=\"125\" y=\"28\" text-anchor=\"middle\">declared as</text><text class=\"t-s t-m\" x=\"365\" y=\"28\" text-anchor=\"middle\">the * stands for</text><text class=\"t-s t-m\" x=\"590\" y=\"28\" text-anchor=\"middle\">what you can do</text><rect class=\"box\" x=\"15\" y=\"44\" width=\"220\" height=\"40\" rx=\"8\"/><text class=\"t-s t-code\" x=\"125\" y=\"69\" text-anchor=\"middle\">Dispenser&lt;out T : Fruit&gt;</text><line class=\"ln-a\" x1=\"237\" y1=\"64\" x2=\"252\" y2=\"64\" marker-end=\"url(#arr)\"/><rect class=\"box-a\" x=\"255\" y=\"44\" width=\"220\" height=\"40\" rx=\"8\"/><text class=\"t-s t-code\" x=\"365\" y=\"69\" text-anchor=\"middle\">Dispenser&lt;out Fruit&gt;</text><line class=\"ln-a\" x1=\"477\" y1=\"64\" x2=\"492\" y2=\"64\" marker-end=\"url(#arr)\"/><rect class=\"box-ok\" x=\"495\" y=\"44\" width=\"190\" height=\"40\" rx=\"8\"/><text class=\"t-s t-code\" x=\"590\" y=\"69\" text-anchor=\"middle\">take out: Fruit</text><rect class=\"box\" x=\"15\" y=\"110\" width=\"220\" height=\"40\" rx=\"8\"/><text class=\"t-s t-code\" x=\"125\" y=\"135\" text-anchor=\"middle\">Bin&lt;in T&gt;</text><line class=\"ln-a\" x1=\"237\" y1=\"130\" x2=\"252\" y2=\"130\" marker-end=\"url(#arr)\"/><rect class=\"box-a\" x=\"255\" y=\"110\" width=\"220\" height=\"40\" rx=\"8\"/><text class=\"t-s t-code\" x=\"365\" y=\"135\" text-anchor=\"middle\">Bin&lt;in Nothing&gt;</text><line class=\"ln-a\" x1=\"477\" y1=\"130\" x2=\"492\" y2=\"130\" marker-end=\"url(#arr)\"/><rect class=\"box-bad\" x=\"495\" y=\"110\" width=\"190\" height=\"40\" rx=\"8\"/><text class=\"t-s t-code\" x=\"590\" y=\"135\" text-anchor=\"middle\">drop(x): nothing fits</text><rect class=\"box\" x=\"15\" y=\"176\" width=\"220\" height=\"40\" rx=\"8\"/><text class=\"t-s t-code\" x=\"125\" y=\"201\" text-anchor=\"middle\">Box&lt;T&gt;  (invariant)</text><line class=\"ln-a\" x1=\"237\" y1=\"196\" x2=\"252\" y2=\"196\" marker-end=\"url(#arr)\"/><rect class=\"box-a\" x=\"255\" y=\"176\" width=\"220\" height=\"40\" rx=\"8\"/><text class=\"t-s t-code\" x=\"365\" y=\"201\" text-anchor=\"middle\">Box&lt;out Any?&gt; / Box&lt;in Nothing&gt;</text><line class=\"ln-a\" x1=\"477\" y1=\"196\" x2=\"492\" y2=\"196\" marker-end=\"url(#arr)\"/><rect class=\"box-dim\" x=\"495\" y=\"176\" width=\"190\" height=\"40\" rx=\"8\"/><text class=\"t-s t-code\" x=\"590\" y=\"201\" text-anchor=\"middle\">get: Any?, set: nothing</text><text class=\"t-s t-m\" x=\"350\" y=\"252\" text-anchor=\"middle\">Each * becomes the safest projection that the declaration allows.</text></svg>",
-        "caption": "A star becomes the safest projection: the bound for taking from an out type, Nothing for putting into an in or invariant one."
-      },
-      "try": {
-        "title": "Take from a Dispenser<*>, try to fill a Bin<*>",
-        "minutes": 4,
-        "steps": [
-          "Before running `StarRulesDemo`, predict the static type of `peek(apples)`: `Any?`, `Fruit` or `Apple`?",
-          "Run it (or `StarRulesDemoJava`).",
-          "Uncomment the three wrong moves one at a time. Which message mentions `Nothing`?"
-        ],
-        "code": {
-          "lang": "kotlin",
-          "title": "StarRulesDemo.kt",
-          "src": "package workbench.generics.l07.demo\n\n// The shop's fruit, used by the demos of this lesson (the Java twins use these Kotlin types too)\ninterface Fruit { val name: String; val grams: Int }\ndata class Apple(override val name: String, override val grams: Int) : Fruit {\n    override fun toString() = name                 // prints as \"Gala\", not \"Apple(name=Gala, grams=180)\"\n}\ndata class Lemon(override val name: String, override val grams: Int) : Fruit {\n    override fun toString() = name\n}\n\n/** From lesson 4, with a \"fruit only\" bound: out T. Dispenser<*> means Dispenser<out Fruit>. */\ninterface Dispenser<out T : Fruit> { fun next(): T }\n\n/** From lesson 5: in T. Bin<*> means Bin<in Nothing>. */\ninterface Bin<in T> { fun drop(item: T) }\n\n/** From lesson 1: invariant T. Box<*> reads as Box<out Any?> and writes as Box<in Nothing>. */\nclass Box<T>(var item: T)\n\nfun peek(dispenser: Dispenser<*>): Fruit = dispenser.next()   // the \"fruit only\" sign survives the star\nfun peek(box: Box<*>): Any? = box.item\n\nfun main() {\n    val apples: Dispenser<Apple> = object : Dispenser<Apple> { override fun next() = Apple(\"Gala\", 180) }\n    val compost: Bin<Fruit> = object : Bin<Fruit> { override fun drop(item: Fruit) = println(\"compost: $item\") }\n    val box: Box<Int> = Box(180)\n\n    println(\"peek(dispenser) = ${peek(apples)}, peek(box) = ${peek(box)}\")\n\n    compost.drop(Lemon(\"Eureka\", 95))           // through the real type: fine\n    val someBin: Bin<*> = compost               // through *: nothing can be dropped in\n    val someBox: Box<*> = box\n    println(\"a Box<*> still reads: ${someBox.item}\")\n\n    // Wrong moves. Uncomment one at a time, predict the error, then run.\n    // someBin.drop(Apple(\"Fuji\", 150))         // 1\n    // someBox.item = 150                       // 2\n    // val a: Apple = peek(apples)              // 3\n}\n",
-          "run": "./gradlew :generics:demo -Pmain=workbench.generics.l07.demo.StarRulesDemoKt",
-          "file": "labs/generics/src/demo/kotlin/workbench/generics/l07/demo/StarRulesDemo.kt",
-          "alt": {
-            "lang": "java",
-            "title": "StarRulesDemoJava.java",
-            "src": "package workbench.generics.l07.demo;\n\n/**\n * Java twin of StarRulesDemo.kt. Java's ? keeps the declared bound, like Kotlin's *.\n * Fruit, Apple and Lemon are the Kotlin types from StarRulesDemo.kt.\n */\npublic class StarRulesDemoJava {\n\n    interface Dispenser<T extends Fruit> { T next(); }\n    interface Bin<T> { void drop(T item); }\n    static final class Box<T> {\n        T item;\n        Box(T item) { this.item = item; }\n    }\n\n    static Fruit peek(Dispenser<?> dispenser) { return dispenser.next(); }   // the bound survives the ?\n    static Object peek(Box<?> box) { return box.item; }\n\n    public static void main(String[] args) {\n        Dispenser<Apple> apples = () -> new Apple(\"Gala\", 180);\n        Bin<Fruit> compost = item -> System.out.println(\"compost: \" + item);\n        Box<Integer> box = new Box<>(180);\n\n        System.out.println(\"peek(dispenser) = \" + peek(apples) + \", peek(box) = \" + peek(box));\n\n        compost.drop(new Lemon(\"Eureka\", 95));      // through the real type: fine\n        Bin<?> someBin = compost;                   // through ?: only null can be dropped in\n        someBin.drop(null);                         // Java lets null through a ?; Kotlin's * does not\n        Box<?> someBox = box;\n        System.out.println(\"a Box<?> still reads: \" + someBox.item);\n\n        // Wrong moves. Uncomment one at a time, predict the error, then run.\n        // someBin.drop(new Apple(\"Fuji\", 150));   // 1\n        // someBox.item = 150;                     // 2\n        // Apple a = peek(apples);                 // 3\n    }\n}\n",
-            "run": "./gradlew :generics:demo -Pmain=workbench.generics.l07.demo.StarRulesDemoJava",
-            "file": "labs/generics/src/demo/java/workbench/generics/l07/demo/StarRulesDemoJava.java"
-          }
-        },
-        "expect": "Both print `peek(dispenser) = Gala, peek(box) = 180`, `compost: Eureka` and `a Box<*> still reads: 180` (`Box<?>` in Java). Java also prints `compost: null`, because `drop(null)` is allowed through `?`. The static type of `peek(apples)` is `Fruit`: the bound survives the star. Kotlin errors: (1) `Receiver type 'Bin<*>' contains star projection which prohibits the use of 'fun drop(item: T): Unit'.`, (2) `Assignment type mismatch: actual type is 'Int', but 'Nothing' was expected.`, (3) `Initializer type mismatch: expected 'Apple', actual 'Fruit'.` Java: `Apple cannot be converted to CAP#1`, `int cannot be converted to CAP#1`, then `Fruit cannot be converted to Apple`."
-      }
-    },
-    {
-      "h": "A worn-off label is not an \"anything\" label, and not a raw type",
-      "body": "`MutableList<Any?>` is a list whose element type is exactly `Any?`, like the shop's drawer of odds and ends: a pencil, a number, nothing in particular. You can add anything to it. But `MutableList` is invariant, so a `MutableList<String>` is not a `MutableList<Any?>`, and a function that takes one won't accept the other:\n\n```java\nstatic void addPriceTag(List<Object> list) { list.add(\"price tag\"); }\nstatic int countItems(List<?> list) { return list.size(); }\n\naddPriceTag(drawer);      // a List<Object>: fine\ncountItems(varieties);    // a List<String>: fine\naddPriceTag(varieties);   // error: List<String> cannot be converted to List<Object>\n```\n\n```kotlin\nfun addPriceTag(list: MutableList<Any?>) { list.add(\"price tag\") }\nfun countItems(list: MutableList<*>): Int = list.size\n\naddPriceTag(drawer)       // a MutableList<Any?>: fine\ncountItems(varieties)     // a MutableList<String>: fine\naddPriceTag(varieties)    // error: actual type is 'MutableList<String>', but 'MutableList<Any?>' was expected.\n```\n\nThe worn-off label and the \"anything\" label are different boxes. The drawer says what it holds, anything at all, so anything may go in. The worn box holds one kind of thing that nobody remembers, so nothing may go in.\n\nSo choose by what the function does. If it adds arbitrary values, it needs a real `MutableList<Any?>`, and it can take only that. If it doesn't care about the element type, it takes `MutableList<*>`, and accepts every mutable list. For the read-only `List`, the difference disappears. `List` is covariant (declared `out`), so `List<Any?>` and `List<*>` accept the same arguments, and `StarVsAnyDemo` prints `a = [Gala], b = [Gala]`.\n\nJava has a third option that Kotlin doesn't: the **raw type**, a generic type used with no type arguments at all. A raw `List` switches generic checking off. It exists so that code written before Java 5 added generics still compiles, and lesson 1 of this track watched one fail:\n\n```java\n@SuppressWarnings({\"rawtypes\", \"unchecked\"})\nstatic void addRaw(List list) { list.add(42); }\n\naddRaw(varieties);                // compiles: an Integer goes into a List<String>\nString last = varieties.get(1);   // ClassCastException here, far from the bug\n```\n\n```kotlin\n// Kotlin has no raw types. A Java raw List arrives in Kotlin as List<*>,\n// so the same write is refused at compile time:\nfun addRaw(list: MutableList<*>) { list.add(42) }   // error: ... prohibits the use of 'fun add(element: E): Boolean'\n```\n\nA raw type isn't a worn-off label. It's a box with the clerk sent home. `StarVsAnyDemoJava` prints `varieties = [Gala, 42] (looks fine so far)`, and then the `ClassCastException` at the read.\n\nThe Kotlin docs describe star projections as \"very much like Java's raw types, but safe\". In Java, write `List<?>` instead of a raw `List` whenever you mean \"I don't know the type\". It reads the same, and it keeps the clerk at the door.\n\n**A list of anything and a list of something are different types. Write `Any?` only when the function really stores arbitrary values.**\n\nSo far, the star has been about parameters you declare. It earns its keep when a value arrives from outside, and you have to find out what it is.",
-      "try": {
-        "title": "Compare Any?, * and a raw type",
-        "minutes": 4,
-        "steps": [
-          "Run `StarVsAnyDemo` and `StarVsAnyDemoJava`. Find the line in the Java output where the raw type's damage shows up.",
-          "Uncomment the wrong move in either file, predict, run.",
-          "In `StarVsAnyDemo.kt`, change `addPriceTag`'s parameter to `MutableList<*>` and uncomment the wrong move. Which line breaks now, and why?"
-        ],
-        "code": {
-          "lang": "kotlin",
-          "title": "StarVsAnyDemo.kt",
-          "src": "package workbench.generics.l07.demo\n\n/** Wants a mutable list of anything at all, and adds to it. */\nfun addPriceTag(list: MutableList<Any?>) {\n    list.add(\"price tag\")\n}\n\n/** Wants a mutable list of some type it doesn't know. It can't add, but it can count. */\nfun countItems(list: MutableList<*>): Int = list.size\n\nfun main() {\n    val drawer: MutableList<Any?> = mutableListOf(\"pencil\", 3, null)     // the drawer of odds and ends\n    val varieties: MutableList<String> = mutableListOf(\"Gala\")\n\n    addPriceTag(drawer)                          // fine: it really is a list of Any?\n    println(\"drawer = $drawer, countItems(varieties) = ${countItems(varieties)}, countItems(drawer) = ${countItems(drawer)}\")\n\n    // Read-only List is covariant, so here * and Any? accept the same arguments:\n    val a: List<Any?> = varieties\n    val b: List<*> = varieties\n    println(\"a = $a, b = $b\")\n\n    // Wrong move. Uncomment, predict the error, then run.\n    // addPriceTag(varieties)\n}\n",
-          "run": "./gradlew :generics:demo -Pmain=workbench.generics.l07.demo.StarVsAnyDemoKt",
-          "file": "labs/generics/src/demo/kotlin/workbench/generics/l07/demo/StarVsAnyDemo.kt",
-          "alt": {
-            "lang": "java",
-            "title": "StarVsAnyDemoJava.java",
-            "src": "package workbench.generics.l07.demo;\n\nimport java.util.ArrayList;\nimport java.util.Arrays;\nimport java.util.List;\n\n/**\n * Java twin of StarVsAnyDemo.kt, plus the thing Kotlin does not have: a raw type.\n * List<Object> is \"a list of anything\". List<?> is \"a list of something\". Raw List is \"don't check\".\n */\npublic class StarVsAnyDemoJava {\n\n    static void addPriceTag(List<Object> list) { list.add(\"price tag\"); }\n\n    static int countItems(List<?> list) { return list.size(); }\n\n    @SuppressWarnings({\"rawtypes\", \"unchecked\"})\n    static void addRaw(List list) { list.add(42); }        // raw: the compiler stops checking\n\n    public static void main(String[] args) {\n        List<Object> drawer = new ArrayList<>(Arrays.asList(\"pencil\", 3, null));   // the drawer of odds and ends\n        List<String> varieties = new ArrayList<>(List.of(\"Gala\"));\n\n        addPriceTag(drawer);\n        System.out.println(\"drawer = \" + drawer + \", countItems(varieties) = \" + countItems(varieties));\n\n        addRaw(varieties);                                  // compiles: an Integer goes into a List<String>\n        System.out.println(\"varieties = \" + varieties + \" (looks fine so far)\");\n        try {\n            String last = varieties.get(1);                 // the failure shows up here, far from addRaw\n            System.out.println(last);\n        } catch (ClassCastException e) {\n            System.out.println(\"ClassCastException at the read: \" + e.getMessage());\n        }\n\n        // Wrong move. Uncomment, predict the error, then run.\n        // addPriceTag(varieties);\n    }\n}\n",
-            "run": "./gradlew :generics:demo -Pmain=workbench.generics.l07.demo.StarVsAnyDemoJava",
-            "file": "labs/generics/src/demo/java/workbench/generics/l07/demo/StarVsAnyDemoJava.java"
-          }
-        },
-        "expect": "Kotlin prints `drawer = [pencil, 3, null, price tag], countItems(varieties) = 1, countItems(drawer) = 4` and `a = [Gala], b = [Gala]`. Java prints `varieties = [Gala, 42] (looks fine so far)` and then `ClassCastException at the read: class java.lang.Integer cannot be cast to class java.lang.String ...`. The wrong move fails with `Argument type mismatch: actual type is 'MutableList<String>', but 'MutableList<Any?>' was expected.` (Java: `List<String> cannot be converted to List<Object>`). With `MutableList<*>`, `addPriceTag(varieties)` compiles, but `list.add(\"price tag\")` inside it fails: a star projection forbids adding."
-      }
-    },
-    {
-      "h": "Checking an unknown value: is List<*> first, then each element",
-      "body": "Some values arrive with no useful type at all. Picture a supplier's delivery note, read from a text file by a general-purpose reader. The reader knows nothing about apples. It hands back nested maps and lists, typed `Any?`, and you find out what they are. (JSON, the common text format for notes like this, works exactly this way, and so do many older Java APIs.) The first check most people write doesn't compile:\n\n```text\nif (weights is List<Int>) println(\"a list of weights\")\nerror: cannot check for instance of erased type 'List<Int>'.\n```\n\nAt run time, a `List<Int>` and a `List<String>` are the same kind of `ArrayList` object. So the JVM, the machine that runs the code, can check the class and nothing more. That's the torn-off label that lesson 1 warned about, and lesson 8 of this track explains it in full. Here the worn-label picture breaks. In the storeroom, you could open the box, look at one apple, and know what the whole box holds. The JVM can look at each element, but the elements can't tell it the list's type: an empty list, or one that starts with an apple, says nothing about the rest. So the rule is: check with a star, then check each element you use:\n\n```java\nstatic List<Integer> weightsIn(Object note) {\n    List<Integer> out = new ArrayList<>();\n    if (note instanceof List<?> list) {\n        for (Object e : list) if (e instanceof Integer i) out.add(i);   // check every element\n    }\n    return out;\n}\n```\n\n```kotlin\nfun weightsIn(note: Any?): List<Int> {\n    if (note !is List<*>) return emptyList()\n    return note.mapNotNull { it as? Int }     // note is now a List<*>; check each element\n}\n```\n\nThe note in `IsCheckDemo` has a stray word in its list of weights, `listOf(180, \"bruised\", 150)`: somebody wrote down what they saw instead of what they weighed. `weightsIn` skips the word and prints `weights = [180, 150]`.\n\nAfter the `!is List<*>` line returns early, the compiler **smart-casts** `note` to `List<*>` for the rest of the function: it treats `note` as a `List<*>` without an explicit cast, because it has just checked. A `when` with `is List<*>` and `is Map<*, *>` branches does the same in each branch, and the demo's `shape` function uses one. Java's `instanceof List<?> list`, pattern matching for `instanceof` (final since Java 16), gives you the same kind of typed variable. Java's error for the bad check is `Object cannot be safely cast to List<Integer>`.\n\nOne full check does compile: when the compiler already knows the type argument. With `c: Collection<String>`, `c is List<String>` is fine, because only the class part needs checking at run time.\n\nThe shortcut to avoid is `note as List<Int>`. It compiles with an unchecked-cast warning, and it succeeds for any list at all. The `ClassCastException` comes later, at whichever line first reads `\"bruised\"` as an `Int`. Checking the elements costs one line, and it fails in the right place.\n\nBetter still, avoid the untyped route when you can. Many readers can fill a class of your own directly, such as a `DeliveryNote` with a `weights: List<Int>` property, so the checking happens once, inside the library. Lesson 9 of this track shows the type tokens that make this work for generic targets such as `List<Apple>`.",
-      "try": {
-        "title": "Pick apart an untyped delivery note",
-        "minutes": 4,
-        "steps": [
-          "Run `IsCheckDemo` (or `IsCheckDemoJava`). The note's list of weights contains a stray `\"bruised\"`.",
-          "Uncomment the wrong move, predict, run.",
-          "Replace `it as? Int` with `it as Int` and run again. Where does it fail, and is that where the bad data came from?"
-        ],
-        "code": {
-          "lang": "kotlin",
-          "title": "IsCheckDemo.kt",
-          "src": "package workbench.generics.l07.demo\n\n/** A supplier's delivery note, read from a text file, arrives as Any?. Find out what it is. */\nfun shape(note: Any?): String = when (note) {\n    null -> \"empty\"\n    is Map<*, *> -> \"a map with keys ${note.keys}\"           // smart cast to Map<*, *>\n    is List<*> -> \"a list of ${note.size}\"                   // smart cast to List<*>\n    else -> \"a single value: $note\"\n}\n\n/** Safe: check every element instead of trusting the list's type. */\nfun weightsIn(note: Any?): List<Int> {\n    if (note !is List<*>) return emptyList()\n    return note.mapNotNull { it as? Int }                    // as? gives null for anything that isn't an Int\n}\n\nfun main() {\n    val note: Any? = mapOf(\"supplier\" to \"Hillside Orchard\", \"weights\" to listOf(180, \"bruised\", 150))\n    println(shape(note))\n    println(shape(listOf(1, 2, 3)))\n    println(shape(42))\n\n    val weights = (note as Map<*, *>)[\"weights\"]\n    println(\"weights = ${weightsIn(weights)}\")\n\n    // Wrong move. Uncomment, predict the error, then run.\n    // if (weights is List<Int>) println(\"a list of weights\")\n}\n",
-          "run": "./gradlew :generics:demo -Pmain=workbench.generics.l07.demo.IsCheckDemoKt",
-          "file": "labs/generics/src/demo/kotlin/workbench/generics/l07/demo/IsCheckDemo.kt",
-          "alt": {
-            "lang": "java",
-            "title": "IsCheckDemoJava.java",
-            "src": "package workbench.generics.l07.demo;\n\nimport java.util.ArrayList;\nimport java.util.LinkedHashMap;\nimport java.util.List;\nimport java.util.Map;\n\n/** Java twin of IsCheckDemo.kt. instanceof works with List<?> and Map<?, ?>, not with List<Integer>. */\npublic class IsCheckDemoJava {\n\n    static String shape(Object note) {\n        if (note == null) return \"empty\";\n        if (note instanceof Map<?, ?> map) return \"a map with keys \" + map.keySet();\n        if (note instanceof List<?> list) return \"a list of \" + list.size();\n        return \"a single value: \" + note;\n    }\n\n    static List<Integer> weightsIn(Object note) {\n        List<Integer> out = new ArrayList<>();\n        if (note instanceof List<?> list) {\n            for (Object e : list) if (e instanceof Integer i) out.add(i);   // check every element\n        }\n        return out;\n    }\n\n    public static void main(String[] args) {\n        Map<String, Object> fields = new LinkedHashMap<>();    // keeps key order, like Kotlin's mapOf\n        fields.put(\"supplier\", \"Hillside Orchard\");\n        fields.put(\"weights\", List.of(180, \"bruised\", 150));\n        Object note = fields;\n        System.out.println(shape(note));\n        System.out.println(shape(List.of(1, 2, 3)));\n        System.out.println(shape(42));\n\n        Object weights = ((Map<?, ?>) note).get(\"weights\");\n        System.out.println(\"weights = \" + weightsIn(weights));\n\n        // Wrong move. Uncomment, predict the error, then run.\n        // if (weights instanceof List<Integer>) System.out.println(\"a list of weights\");\n    }\n}\n",
-            "run": "./gradlew :generics:demo -Pmain=workbench.generics.l07.demo.IsCheckDemoJava",
-            "file": "labs/generics/src/demo/java/workbench/generics/l07/demo/IsCheckDemoJava.java"
-          }
-        },
-        "expect": "Both print `a map with keys [supplier, weights]`, `a list of 3`, `a single value: 42` and `weights = [180, 150]`: the stray word is skipped. The wrong move fails with `Cannot check for instance of erased type 'List<Int>'.` (Java: `Object cannot be safely cast to List<Integer>`). With `as Int`, the run fails with `ClassCastException: class java.lang.String cannot be cast to class java.lang.Integer` inside `weightsIn`, far from wherever the note was written."
-      }
-    }
+  {
+   "id": "gen-03",
+   "idea": "A `MutableList<String>` is not a `MutableList<Any?>`, because a generic type is invariant until its declaration says more."
+  }
+ ],
+ "warmup": {
+  "q": "`val unlabeled: MutableList<*> = mutableListOf(\"Gala\", \"Fuji\")`. Which line compiles?",
+  "options": [
+   "`unlabeled.add(\"Eureka\")`, because the list has strings",
+   "`unlabeled.add(null)`, because `*` is the same as `Any?`",
+   "`unlabeled.clear()`",
+   "None of them, because `*` makes the list read-only"
   ],
-  "compare": {
-    "title": "Unknown type arguments: Kotlin's * and Java's ?",
-    "java": {
-      "title": "ShopLog.java",
-      "src": "import java.util.Comparator;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.stream.Collectors;\n\nfinal class ShopLog {\n    static String describe(Object value) {\n        if (value == null) return \"nothing\";\n        if (value instanceof String s) return \"text \" + s;\n        if (value instanceof List<?> l) return \"list of \" + l.size();    // List<String> would not compile\n        if (value instanceof Map<?, ?> m) return \"map of \" + m.size();\n        return \"other\";\n    }\n\n    static String render(Map<?, ?> map) {                                 // keys and values are Object\n        return map.entrySet().stream()\n            .sorted(Comparator.comparing(e -> String.valueOf(e.getKey())))\n            .map(e -> e.getKey() + \"=\" + (e.getValue() instanceof Map<?, ?> m ? render(m) : e.getValue()))\n            .collect(Collectors.joining(\", \", \"{\", \"}\"));\n    }\n\n    static int drain(List<?> crate) {     // not a raw List: checks stay on\n        int n = crate.size();\n        crate.clear();\n        return n;\n    }\n}"
-    },
-    "kotlin": {
-      "title": "ShopLog.kt",
-      "src": "fun describe(value: Any?): String = when (value) {\n    null -> \"nothing\"\n    is String -> \"text $value\"\n    is List<*> -> \"list of ${value.size}\"       // List<String> would not compile\n    is Map<*, *> -> \"map of ${value.size}\"\n    else -> \"other\"\n}\n\nfun render(map: Map<*, *>): String =                // keys and values are Any?\n    map.entries\n        .sortedBy { it.key.toString() }\n        .joinToString(\", \", \"{\", \"}\") { (k, v) -> \"$k=${if (v is Map<*, *>) render(v) else v}\" }\n\nfun drain(crate: MutableList<*>): Int {           // Kotlin has no raw types\n    val n = crate.size\n    crate.clear()\n    return n\n}"
-    },
-    "note": "Kotlin's `MutableList<*>` compiles to Java's `List<?>`, and the two behave almost the same: reads give `Any?` or `Object`, writes of real values are refused, and members that take no element still work. Three things differ. Java lets you pass `null` through a `?`; Kotlin refuses, because the unknown type might be non-nullable. Java still has raw types, which switch checking off; Kotlin has none, and shows a Java raw `List` as `List<*>`. And Kotlin works out what `*` means from the declaration's variance, so a star on an `in` parameter becomes `in Nothing`, and a star on an `out T : Fruit` keeps the `Fruit` bound, while Java applies the same capture rules to every wildcard."
-  },
-  "worked": {
-    "title": "Render an untyped delivery note for the shop log",
-    "steps": [
-      {
-        "say": "A supplier's delivery note is read into a map whose types you don't control. The first draft of the log renderer asks for `Map<Any?, Any?>`, to be \"as general as possible\". In a test, the note is a `Map<String, Int>`. Read the error.",
-        "code": "fun render(map: Map<Any?, Any?>): String = map.toString()\n\nval note: Map<String, Int> = mapOf(\"crates\" to 4)\nrender(note)\n// error: argument type mismatch: actual type is 'Map<String, Int>', but 'Map<Any?, Any?>' was expected.",
-        "lang": "kotlin",
-        "alt_lang": "java",
-        "alt_code": "static String render(Map<Object, Object> map) { return map.toString(); }\n\nMap<String, Integer> note = Map.of(\"crates\", 4);\nrender(note);\n// error: incompatible types: Map<String,Integer> cannot be converted to Map<Object,Object>"
-      },
-      {
-        "say": "`Map<K, out V>` is covariant in `V` but invariant in `K`, so a `Map<String, Int>` is not a `Map<Any?, Any?>`. The renderer never puts anything into the map; it only reads. So it doesn't need to name either type. Use one star per type parameter.",
-        "code": "fun render(map: Map<*, *>): String =\n    map.entries\n        .sortedBy { it.key.toString() }      // 1. keys are Any?: toString() works, even on null\n        .joinToString(\", \", \"{\", \"}\") { (k, v) -> \"$k=$v\" }",
-        "lang": "kotlin",
-        "alt_lang": "java",
-        "alt_code": "static String render(Map<?, ?> map) {\n    return map.entrySet().stream()\n        .sorted(Comparator.comparing(e -> String.valueOf(e.getKey())))   // 1. keys are Object\n        .map(e -> e.getKey() + \"=\" + e.getValue())\n        .collect(Collectors.joining(\", \", \"{\", \"}\"));\n}"
-      },
-      {
-        "say": "Notes nest: the `apple` field is itself a map. Check the value's shape with a star, and the smart cast gives you a `Map<*, *>` to render the same way. Self-check before reading the comment: why not `v is Map<String, Any?>`? (Type arguments are erased, so the compiler refuses that check.)",
-        "code": "fun render(map: Map<*, *>): String =\n    map.entries\n        .sortedBy { it.key.toString() }\n        .joinToString(\", \", \"{\", \"}\") { (k, v) ->\n            val shown = if (v is Map<*, *>) render(v) else v.toString()   // 2. smart cast to Map<*, *>\n            \"$k=$shown\"\n        }\n\nrender(mapOf(\"crates\" to 4, \"apple\" to mapOf(\"name\" to \"Gala\", \"grams\" to 180)))\n// {apple={grams=180, name=Gala}, crates=4}",
-        "lang": "kotlin",
-        "alt_lang": "java",
-        "alt_code": "static String render(Map<?, ?> map) {\n    return map.entrySet().stream()\n        .sorted(Comparator.comparing(e -> String.valueOf(e.getKey())))\n        .map(e -> e.getKey() + \"=\"\n            + (e.getValue() instanceof Map<?, ?> m ? render(m) : e.getValue()))   // 2. pattern match\n        .collect(Collectors.joining(\", \", \"{\", \"}\"));\n}"
-      },
-      {
-        "say": "Now any map fits: a `Map<String, Int>`, a `Map<String, Any?>`, the `Map<*, *>` that a file reader returns, or a map with `Int` keys. The renderer is honest about what it knows. This is the `render` function in the lab, and the tests check exactly this output."
-      }
+  "answer": 2,
+  "why": "`clear` puts no element in, so the star allows it: `StarListDemo` emptied two lists that way. The two `add` calls stopped the build, also the one with `null`, because the unknown type can be a type without `null`."
+ },
+ "sections": [
+  {
+   "h": "`List<*>` is a list of one type that you do not know",
+   "body": "Write `*` in the place of a type argument that you do not know. `List<*>` is a list of one type, and the code does not know which type.\n\nPicture a box in the storeroom. It stood by the back door in the rain, and its label came off. All the things in it are of one kind, but nobody can read which kind. You can take one thing out and look at it. You can count the things, or empty the box. You cannot put a thing in, because it can be the wrong kind.\n\nThe `*` in a type is a star projection. Java writes an unbounded wildcard: `List<?>`. `StarListDemo` has two functions that do not use the element type:\n\n```kotlin\n/** Prints a list of any type. It does not use the element type, so it says `*`. */\nfun printAll(items: List<*>) {\n    for (item in items) println(\"  $item\")      // item is an Any?\n}\n\n/** Empties a crate of any type. clear() takes no element, so the star allows it. */\nfun empty(crate: MutableList<*>): Int {\n    val n = crate.size\n    crate.clear()\n    return n\n}\n```\n\n```java\nstatic void printAll(List<?> items) {\n    for (Object item : items) System.out.println(\"  \" + item);   // item is an Object\n}\n\nstatic int empty(List<?> crate) {\n    int n = crate.size();\n    crate.clear();                                                 // clear takes no element\n    return n;\n}\n```\n\nOn the test Mac (Apple M2 Max, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21), the demo printed two names, three weights and this line:\n\n```text\nfirst = Gala, emptied 2 names and 3 weights\n```\n\nA read gives an `Any?`, or an `Object` in Java. That is all the compiler knows about the element.\n\nNothing goes in. `unlabeled` is a `MutableList<*>`, and the list behind it can be a list of weights. Wrong line 1, `unlabeled.add(\"Eureka\")`, stopped with:\n\n```text\ne: .../StarListDemo.kt:26:19 Receiver type 'MutableList<*>' contains star projection which prohibits the use of 'fun add(element: E): Boolean'.\n```\n\nKotlin also refuses `null`, because the unknown type can be a type without `null`. Wrong line 2, `unlabeled.add(null)`, gave `Null cannot be a value of a non-null type 'CapturedType(*)'.` `CapturedType(*)` is the name of the compiler for the one real element type of this list.\n\nJava is different here. `unlabeled.add(null)` compiles with a `List<?>`, and the Java twin printed `after add(null): [null]`. `unlabeled.add(\"Eureka\")` stopped with `String cannot be converted to CAP#1`.\n\nA call with no element in its parameters stays open: `size`, `removeAt(0)` and `clear()`. So `empty` takes each mutable list. The star closes the way in. It does not stop a change of the list.\n\nNext action: run the box below, and predict the message of each wrong line.",
+   "figure": {
+    "title": "From a box with no label, a thing comes out, and nothing goes in",
+    "lead": "A box with no label and two helpers. The numbers name the two links: link 1 is open, and link 2 is closed.",
+    "svg": "<svg viewBox=\"0 0 700 246\" role=\"img\" aria-label=\"A box in the storeroom. Its label came off, so nobody can read what kind of thing it holds. The box is a MutableList with a star. 1: helper A takes one thing out and looks at it. The type of the thing is Any?. 2: helper B holds a lemon. The box can be a box of apples, so the lemon has no way in.\" class=\"o-svg\"><defs><marker id=\"o-head-gen-07-unlabeled-w\" viewBox=\"0 0 10 10\" refX=\"8.4\" refY=\"5\" markerWidth=\"7.5\" markerHeight=\"7.5\" orient=\"auto-start-reverse\"><path d=\"M1 1.2 L9 5 L1 8.8 Z\" fill=\"var(--d-ink)\" stroke=\"var(--d-ink)\" stroke-width=\"1\" stroke-linejoin=\"round\"></path></marker><marker id=\"o-head-q-gen-07-unlabeled-w\" viewBox=\"0 0 10 10\" refX=\"8.4\" refY=\"5\" markerWidth=\"7.5\" markerHeight=\"7.5\" orient=\"auto-start-reverse\"><path d=\"M1 1.2 L9 5 L1 8.8 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-quiet)\" stroke-width=\"1\" stroke-linejoin=\"round\"></path></marker></defs><g data-ground=\"\"><defs><pattern id=\"og-gen-07-unlabeled-w-0\" width=\"28\" height=\"14\" patternUnits=\"userSpaceOnUse\" x=\"350\" y=\"200\"><path d=\"M0 0 L28 14 M0 14 L28 0\" stroke=\"var(--d-grid)\" stroke-width=\"0.75\" fill=\"none\"></path></pattern><radialGradient id=\"og-gen-07-unlabeled-w-1\" cx=\"50%\" cy=\"52%\" r=\"62%\"><stop offset=\"0.45\" stop-color=\"#fff\" stop-opacity=\"1\"></stop><stop offset=\"1\" stop-color=\"#fff\" stop-opacity=\"0\"></stop></radialGradient><mask id=\"og-gen-07-unlabeled-w-2\"><rect width=\"700\" height=\"246\" fill=\"url(#og-gen-07-unlabeled-w-1)\"></rect></mask></defs><rect width=\"700\" height=\"246\" fill=\"url(#og-gen-07-unlabeled-w-0)\" mask=\"url(#og-gen-07-unlabeled-w-2)\"></rect></g><path d=\"M324.95827471997984 114.52086264001007 L176.3606797749979 188.81966011250105\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" marker-end=\"url(#o-head-q-gen-07-unlabeled-w)\" stroke-dasharray=\"5 4.5\"></path><path d=\"M523.639320225002 188.81966011250105 L375.04172528002016 114.52086264001007\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-dasharray=\"1 4.5\"></path><g class=\"o-obj\"><ellipse cx=\"350\" cy=\"105.5\" rx=\"31.6\" ry=\"15.8\" fill=\"var(--d-contact)\"></ellipse><polygon points=\"317.8,67.5 350,83.6 350,118.1 317.8,102\" fill=\"var(--m-peach-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"350,83.6 382.2,67.5 382.2,102 350,118.1\" fill=\"var(--m-peach-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"317.8,67.5 350,51.4 382.2,67.5 350,83.6\" fill=\"var(--m-peach-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"330.7,73.9 337.1,77.2 337.1,111.7 330.7,108.4\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></polygon><polygon points=\"330.7,73.9 362.9,57.8 369.3,61.1 337.1,77.2\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></polygon></g><g class=\"o-obj\"><ellipse cx=\"154\" cy=\"204.5\" rx=\"19\" ry=\"9.5\" fill=\"var(--d-contact)\"></ellipse><g transform=\"translate(154 200) scale(1)\"><g><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"var(--m-stone-2)\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"var(--m-stone-1)\"></ellipse><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.3\" stroke-linejoin=\"round\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.3\"></ellipse></g><g><g><path d=\"M-7.6,-24 V-7 A3.4,1.7 0 0 0 -0.8,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.3\"></path><ellipse cx=\"-3\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M0.8,-24 V-7 A3.4,1.7 0 0 0 7.6,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.3\"></path><ellipse cx=\"5.4\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M-10.5,-21 L-10.5,-39 C-10.5,-47.5 10.5,-47.5 10.5,-39 L10.5,-21 A10.5,4.6 0 0 1 -10.5,-21 Z\" fill=\"var(--m-mint-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></path><path d=\"M-4,-44.4 Q0,-40.6 4,-44.4\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-opacity=\".55\" stroke-width=\"1.1\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"6.6\" stroke-linecap=\"round\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--m-mint-2)\" stroke-width=\"4.2\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"6.6\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--m-mint-2)\" stroke-width=\"4.2\" stroke-linecap=\"round\"></path><circle cx=\"-12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\"></circle><circle cx=\"12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\"></circle><circle cx=\"0.6\" cy=\"-54.5\" r=\"8.8\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\"></circle><path d=\"M-8.4,-53.7 A8.8,8.8 0 0 1 9.6,-53.7 Q4.6,-58.7 -0.9,-57.5 Q-5.4,-56.5 -8.4,-53.7 Z\" fill=\"var(--d-chip-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></path><circle cx=\"0\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><circle cx=\"5.6\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><path d=\"M1.2,-49.5 Q2.8,-48.3 4.4,-49.5\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1\" stroke-linecap=\"round\"></path></g></g></g></g><g class=\"o-obj\"><ellipse cx=\"546\" cy=\"204.5\" rx=\"19\" ry=\"9.5\" fill=\"var(--d-contact)\"></ellipse><g transform=\"translate(546 200) scale(1)\"><g><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"var(--m-stone-2)\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"var(--m-stone-1)\"></ellipse><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.3\" stroke-linejoin=\"round\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.3\"></ellipse></g><g><g><path d=\"M-7.6,-24 V-7 A3.4,1.7 0 0 0 -0.8,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.3\"></path><ellipse cx=\"-5.4\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M0.8,-24 V-7 A3.4,1.7 0 0 0 7.6,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.3\"></path><ellipse cx=\"3\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M-10.5,-21 L-10.5,-39 C-10.5,-47.5 10.5,-47.5 10.5,-39 L10.5,-21 A10.5,4.6 0 0 1 -10.5,-21 Z\" fill=\"var(--m-butter-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></path><path d=\"M-4,-44.4 Q0,-40.6 4,-44.4\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-opacity=\".55\" stroke-width=\"1.1\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"6.6\" stroke-linecap=\"round\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--m-butter-2)\" stroke-width=\"4.2\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"6.6\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--m-butter-2)\" stroke-width=\"4.2\" stroke-linecap=\"round\"></path><circle cx=\"-12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\"></circle><circle cx=\"12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\"></circle><circle cx=\"-0.6\" cy=\"-54.5\" r=\"8.8\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\"></circle><path d=\"M-9.6,-53.7 A8.8,8.8 0 0 1 8.4,-53.7 Q-4.6,-58.7 0.9,-57.5 Q5.4,-56.5 -9.6,-53.7 Z\" fill=\"var(--d-chip-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></path><circle cx=\"-5.6\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><circle cx=\"0\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><path d=\"M-4.4,-49.5 Q-2.8,-48.3 -1.2,-49.5\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1\" stroke-linecap=\"round\"></path></g></g></g></g><g class=\"o-tag o-tag--plain\"><rect x=\"53\" y=\"87\" width=\"202\" height=\"22\" rx=\"5\"></rect><text x=\"154\" y=\"102.3\" text-anchor=\"middle\">Helper A: takes a thing out</text></g><g class=\"o-tag o-tag--plain\"><rect x=\"459\" y=\"87\" width=\"187\" height=\"22\" rx=\"5\"></rect><text x=\"552.5\" y=\"102.3\" text-anchor=\"middle\">Helper B: holds a Lemon</text></g><g class=\"o-tag o-tag--accent\"><rect x=\"217.5\" y=\"21.400000000000006\" width=\"265\" height=\"22\" rx=\"5\"></rect><text x=\"350\" y=\"36.7\" text-anchor=\"middle\">Box with no label: a MutableList&lt;*&gt;</text></g><g class=\"o-step o-step--quiet\"><circle cx=\"250.65947724748887\" cy=\"151.67026137625555\" r=\"10\"></circle><text x=\"250.65947724748887\" y=\"155.97026137625556\" text-anchor=\"middle\">1</text></g><text x=\"265.6594772474889\" y=\"170.67026137625555\" text-anchor=\"start\" class=\"o-note\">gives an Any?</text><g class=\"o-step o-step--quiet\"><circle cx=\"461.22833034810964\" cy=\"157.61416517405485\" r=\"10\"></circle><text x=\"461.22833034810964\" y=\"161.91416517405486\" text-anchor=\"middle\">2</text></g><text x=\"446.22833034810964\" y=\"176.61416517405485\" text-anchor=\"end\" class=\"o-note\">no way in</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 200\" role=\"img\" aria-label=\"A box in the storeroom. Its label came off, so nobody can read what kind of thing it holds. The box is a MutableList with a star. 1: helper A takes one thing out and looks at it. The type of the thing is Any?. 2: helper B holds a lemon. The box can be a box of apples, so the lemon has no way in.\" class=\"o-svg\"><defs><marker id=\"o-head-gen-07-unlabeled-p\" viewBox=\"0 0 10 10\" refX=\"8.4\" refY=\"5\" markerWidth=\"7.5\" markerHeight=\"7.5\" orient=\"auto-start-reverse\"><path d=\"M1 1.2 L9 5 L1 8.8 Z\" fill=\"var(--d-ink)\" stroke=\"var(--d-ink)\" stroke-width=\"1\" stroke-linejoin=\"round\"></path></marker><marker id=\"o-head-q-gen-07-unlabeled-p\" viewBox=\"0 0 10 10\" refX=\"8.4\" refY=\"5\" markerWidth=\"7.5\" markerHeight=\"7.5\" orient=\"auto-start-reverse\"><path d=\"M1 1.2 L9 5 L1 8.8 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-quiet)\" stroke-width=\"1\" stroke-linejoin=\"round\"></path></marker></defs><g data-ground=\"\"><defs><pattern id=\"og-gen-07-unlabeled-p-0\" width=\"28\" height=\"14\" patternUnits=\"userSpaceOnUse\" x=\"170\" y=\"154\"><path d=\"M0 0 L28 14 M0 14 L28 0\" stroke=\"var(--d-grid)\" stroke-width=\"0.75\" fill=\"none\"></path></pattern><radialGradient id=\"og-gen-07-unlabeled-p-1\" cx=\"50%\" cy=\"52%\" r=\"62%\"><stop offset=\"0.45\" stop-color=\"#fff\" stop-opacity=\"1\"></stop><stop offset=\"1\" stop-color=\"#fff\" stop-opacity=\"0\"></stop></radialGradient><mask id=\"og-gen-07-unlabeled-p-2\"><rect width=\"340\" height=\"200\" fill=\"url(#og-gen-07-unlabeled-p-1)\"></rect></mask></defs><rect width=\"340\" height=\"200\" fill=\"url(#og-gen-07-unlabeled-p-0)\" mask=\"url(#og-gen-07-unlabeled-p-2)\"></rect></g><path d=\"M149.15761038172445 107.0211948091378 L74.87739820199818 144.16130089900093\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" marker-end=\"url(#o-head-q-gen-07-unlabeled-p)\" stroke-dasharray=\"5 4.5\"></path><path d=\"M265.1226017980018 144.16130089900093 L190.84238961827555 107.0211948091378\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-dasharray=\"1 4.5\"></path><g class=\"o-obj\"><ellipse cx=\"170\" cy=\"100.1\" rx=\"23.3\" ry=\"11.7\" fill=\"var(--d-contact)\"></ellipse><polygon points=\"146.2,71.1 170,83 170,108.5 146.2,96.6\" fill=\"var(--m-peach-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"170,83 193.8,71.1 193.8,96.6 170,108.5\" fill=\"var(--m-peach-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"146.2,71.1 170,59.2 193.8,71.1 170,83\" fill=\"var(--m-peach-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"155.7,75.9 160.5,78.2 160.5,103.7 155.7,101.4\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></polygon><polygon points=\"155.7,75.9 179.5,64 184.3,66.3 160.5,78.2\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></polygon></g><g class=\"o-obj\"><ellipse cx=\"55.20000000000002\" cy=\"158.5\" rx=\"15.200000000000001\" ry=\"7.6000000000000005\" fill=\"var(--d-contact)\"></ellipse><g transform=\"translate(55.20000000000002 154) scale(0.8)\"><g><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"var(--m-stone-2)\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"var(--m-stone-1)\"></ellipse><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\" stroke-linejoin=\"round\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></ellipse></g><g><g><path d=\"M-7.6,-24 V-7 A3.4,1.7 0 0 0 -0.8,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></path><ellipse cx=\"-3\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M0.8,-24 V-7 A3.4,1.7 0 0 0 7.6,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></path><ellipse cx=\"5.4\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M-10.5,-21 L-10.5,-39 C-10.5,-47.5 10.5,-47.5 10.5,-39 L10.5,-21 A10.5,4.6 0 0 1 -10.5,-21 Z\" fill=\"var(--m-mint-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.875\" stroke-linejoin=\"round\"></path><path d=\"M-4,-44.4 Q0,-40.6 4,-44.4\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-opacity=\".55\" stroke-width=\"1.375\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"8.249999999999998\" stroke-linecap=\"round\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--m-mint-2)\" stroke-width=\"5.25\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"8.249999999999998\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--m-mint-2)\" stroke-width=\"5.25\" stroke-linecap=\"round\"></path><circle cx=\"-12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.375\"></circle><circle cx=\"12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.375\"></circle><circle cx=\"0.6\" cy=\"-54.5\" r=\"8.8\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.875\"></circle><path d=\"M-8.4,-53.7 A8.8,8.8 0 0 1 9.6,-53.7 Q4.6,-58.7 -0.9,-57.5 Q-5.4,-56.5 -8.4,-53.7 Z\" fill=\"var(--d-chip-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.4999999999999998\" stroke-linejoin=\"round\"></path><circle cx=\"0\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><circle cx=\"5.6\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><path d=\"M1.2,-49.5 Q2.8,-48.3 4.4,-49.5\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.25\" stroke-linecap=\"round\"></path></g></g></g></g><g class=\"o-obj\"><ellipse cx=\"284.79999999999995\" cy=\"158.5\" rx=\"15.200000000000001\" ry=\"7.6000000000000005\" fill=\"var(--d-contact)\"></ellipse><g transform=\"translate(284.79999999999995 154) scale(0.8)\"><g><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"var(--m-stone-2)\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"var(--m-stone-1)\"></ellipse><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\" stroke-linejoin=\"round\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></ellipse></g><g><g><path d=\"M-7.6,-24 V-7 A3.4,1.7 0 0 0 -0.8,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></path><ellipse cx=\"-5.4\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M0.8,-24 V-7 A3.4,1.7 0 0 0 7.6,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></path><ellipse cx=\"3\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M-10.5,-21 L-10.5,-39 C-10.5,-47.5 10.5,-47.5 10.5,-39 L10.5,-21 A10.5,4.6 0 0 1 -10.5,-21 Z\" fill=\"var(--m-butter-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.875\" stroke-linejoin=\"round\"></path><path d=\"M-4,-44.4 Q0,-40.6 4,-44.4\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-opacity=\".55\" stroke-width=\"1.375\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"8.249999999999998\" stroke-linecap=\"round\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--m-butter-2)\" stroke-width=\"5.25\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"8.249999999999998\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--m-butter-2)\" stroke-width=\"5.25\" stroke-linecap=\"round\"></path><circle cx=\"-12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.375\"></circle><circle cx=\"12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.375\"></circle><circle cx=\"-0.6\" cy=\"-54.5\" r=\"8.8\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.875\"></circle><path d=\"M-9.6,-53.7 A8.8,8.8 0 0 1 8.4,-53.7 Q-4.6,-58.7 0.9,-57.5 Q5.4,-56.5 -9.6,-53.7 Z\" fill=\"var(--d-chip-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.4999999999999998\" stroke-linejoin=\"round\"></path><circle cx=\"-5.6\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><circle cx=\"0\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><path d=\"M-4.4,-49.5 Q-2.8,-48.3 -1.2,-49.5\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.25\" stroke-linecap=\"round\"></path></g></g></g></g><g class=\"o-tag o-tag--plain\"><rect x=\"16.700000000000017\" y=\"57\" width=\"73\" height=\"22\" rx=\"5\"></rect><text x=\"53.20000000000002\" y=\"72.3\" text-anchor=\"middle\">A: looks</text></g><g class=\"o-tag o-tag--plain\"><rect x=\"245.79999999999995\" y=\"57\" width=\"78\" height=\"22\" rx=\"5\"></rect><text x=\"284.79999999999995\" y=\"72.3\" text-anchor=\"middle\">B: lemon</text></g><g class=\"o-tag o-tag--accent\"><rect x=\"74\" y=\"29.200000000000024\" width=\"192\" height=\"22\" rx=\"5\"></rect><text x=\"170\" y=\"44.50000000000002\" text-anchor=\"middle\">No label: MutableList&lt;*&gt;</text></g><g class=\"o-step o-step--quiet\"><circle cx=\"112.01750429186131\" cy=\"125.59124785406937\" r=\"10\"></circle><text x=\"112.01750429186131\" y=\"129.89124785406938\" text-anchor=\"middle\">1</text></g><g class=\"o-step o-step--quiet\"><circle cx=\"233.92491268251678\" cy=\"128.5624563412584\" r=\"10\"></circle><text x=\"233.92491268251678\" y=\"132.86245634125842\" text-anchor=\"middle\">2</text></g></svg>",
+    "caption": "From `StarListDemo` on the test Mac: `val first: Any? = unlabeled[0]` compiled, and `unlabeled.add(\"Eureka\")` stopped the build.",
+    "legend": [
+     {
+      "n": 1,
+      "text": "A read gives an Any?: some thing",
+      "on": false
+     },
+     {
+      "n": 2,
+      "text": "No way in: the box can be a box of apples",
+      "on": false
+     }
     ]
-  },
-  "lab": {
-    "title": "Describe, render and drain values of unknown type",
-    "minutes": 13,
-    "files": [
-      "labs/generics/src/main/kotlin/workbench/generics/l07/Describe.kt",
-      "labs/generics/src/main/kotlin/workbench/generics/l07/MapPrinter.kt",
-      "labs/generics/src/main/java/workbench/generics/l07/Nulls.java"
-    ],
-    "run": "./gradlew :generics:test --tests 'workbench.generics.l07.*'",
-    "steps": [
-      "Run the tests. All nine fail. The two signature tests show what Java sees today: `but was: \"List<Object>\"` for `drain` and `but was: \"List\"` (a raw type) for `countNulls`.",
-      "In `Describe.kt`, write `describe` as one `when (value)`, with the branches in the order the KDoc lists them.",
-      "Write `stringsIn`: return early unless `value is List<*>`, then keep the elements that are `String`s.",
-      "Fix `drain`'s parameter type so any mutable list fits, then clear it and return the old size.",
-      "In `MapPrinter.kt`, write `render`. Sort the entries by `key.toString()`, and render values that are `Map<*, *>` the same way.",
-      "In `Nulls.java`, change the raw `List` to `List<?>`, remove the `@SuppressWarnings`, and count the nulls. Run until all nine pass."
-    ],
-    "hints": [
-      "`when (value) { null -> ...; is String -> ...; is List<*> -> ...; is Map<*, *> -> ...; is Number -> ...; else -> ... }`. Each branch smart-casts `value`.",
-      "In `stringsIn`, `for (e in value) if (e is String) out += e`: each element is `Any?` until you check it.",
-      "`map.entries.sortedBy { it.key.toString() }.joinToString(\", \", \"{\", \"}\") { (k, v) -> ... }` does most of `render`.",
-      "Why does `drain` need `*` and not `Any?`? `MutableList<Any?>` is invariant, so it only accepts lists whose element type is exactly `Any?`."
-    ],
-    "done_when": "All nine tests in `StarProjectionTest` pass."
-  },
-  "drill": {
-    "title": "What does each star allow?",
+   },
+   "refs": [
+    {
+     "title": "Generics: star projections (Kotlin documentation)",
+     "url": "https://kotlinlang.org/docs/generics.html#star-projections",
+     "kind": "docs"
+    }
+   ],
+   "try": {
+    "title": "Print and empty a list of each type",
     "minutes": 4,
-    "prompt": "Close this page. Declare `interface Dispenser<out T : Fruit> { fun next(): T }`, `interface Bin<in T> { fun drop(item: T) }` and `class Box<T>(var item: T)`. Write one function that takes a `Dispenser<*>`, a `Bin<*>`, a `Box<*>` and a `MutableList<*>`, and does the one legal thing with each. In a comment, say what each star stands for. Then write the Java version, which has one extra legal call.",
-    "answer": {
-      "lang": "kotlin",
-      "src": "interface Dispenser<out T : Fruit> { fun next(): T }\ninterface Bin<in T> { fun drop(item: T) }\nclass Box<T>(var item: T)\n\nfun drill(d: Dispenser<*>, b: Bin<*>, x: Box<*>, l: MutableList<*>) {\n    val f: Fruit = d.next()    // Dispenser<*> = Dispenser<out Fruit>: reads keep the bound\n    // b.drop(...)             // Bin<*> = Bin<in Nothing>: nothing can be dropped in\n    val i: Any? = x.item       // Box<*> reads as Box<out Any?> (and writes as Box<in Nothing>)\n    l.clear()                  // MutableList<*>: members that take no element still work\n}",
-      "alt": {
-        "lang": "java",
-        "title": "Drill.java",
-        "src": "interface Dispenser<T extends Fruit> { T next(); }\ninterface Bin<T> { void drop(T item); }\nclass Box<T> { T item; }\n\nstatic void drill(Dispenser<?> d, Bin<?> b, Box<?> x, List<?> l) {\n    Fruit f = d.next();    // the bound survives the ?\n    b.drop(null);          // the extra legal call: Java lets null through a ?\n    Object i = x.item;     // reads as Object\n    l.clear();             // takes no element\n}"
-      }
-    }
+    "steps": [
+     "Run the command of the box from the `labs` folder, and read the six lines.",
+     "Remove the slashes of wrong line 1, and run. Then put them back.",
+     "Do the same with wrong lines 2 and 3, one at a time.",
+     "Run the Java twin, and compare its last line with the message of wrong line 2."
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "StarListDemo.kt",
+     "src": "package workbench.generics.l07.demo\n\n/** Prints a list of any type. It does not use the element type, so it says `*`. */\nfun printAll(items: List<*>) {\n    for (item in items) println(\"  $item\")      // item is an Any?\n}\n\n/** Empties a crate of any type. clear() takes no element, so the star allows it. */\nfun empty(crate: MutableList<*>): Int {\n    val n = crate.size\n    crate.clear()\n    return n\n}\n\nfun main() {\n    val varieties: MutableList<String> = mutableListOf(\"Gala\", \"Fuji\")\n    val weights: MutableList<Int> = mutableListOf(180, 150, 120)\n    printAll(varieties)\n    printAll(weights)\n\n    val unlabeled: MutableList<*> = varieties\n    val first: Any? = unlabeled[0]              // a read gives an Any?\n    println(\"first = $first, emptied ${empty(varieties)} names and ${empty(weights)} weights\")\n\n    // Remove the slashes of one line at a time, predict the error, and run.\n    // unlabeled.add(\"Eureka\")                  // wrong line 1\n    // unlabeled.add(null)                      // wrong line 2\n    // val name: String = unlabeled[0]          // wrong line 3\n}\n",
+     "run": "./gradlew :generics:demo -Pmain=workbench.generics.l07.demo.StarListDemoKt",
+     "file": "labs/generics/src/demo/kotlin/workbench/generics/l07/demo/StarListDemo.kt",
+     "alt": {
+      "lang": "java",
+      "title": "StarListDemoJava.java",
+      "src": "package workbench.generics.l07.demo;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The Java twin of StarListDemo.kt. The unbounded wildcard ? is the star of Kotlin. */\npublic class StarListDemoJava {\n\n    static void printAll(List<?> items) {\n        for (Object item : items) System.out.println(\"  \" + item);   // item is an Object\n    }\n\n    static int empty(List<?> crate) {\n        int n = crate.size();\n        crate.clear();                                                 // clear takes no element\n        return n;\n    }\n\n    public static void main(String[] args) {\n        List<String> varieties = new ArrayList<>(List.of(\"Gala\", \"Fuji\"));\n        List<Integer> weights = new ArrayList<>(List.of(180, 150, 120));\n        printAll(varieties);\n        printAll(weights);\n\n        List<?> unlabeled = varieties;\n        Object first = unlabeled.get(0);                               // a read gives an Object\n        System.out.println(\"first = \" + first + \", emptied \" + empty(varieties) + \" names and \" + empty(weights) + \" weights\");\n\n        unlabeled.add(null);                                           // Java allows null here, and Kotlin does not\n        System.out.println(\"after add(null): \" + varieties);\n\n        // Remove the slashes of one line at a time, predict the error, and run.\n        // unlabeled.add(\"Eureka\");                                   // wrong line 1\n        // String name = unlabeled.get(0);                            // wrong line 3\n    }\n}\n",
+      "run": "./gradlew :generics:demo -Pmain=workbench.generics.l07.demo.StarListDemoJava",
+      "file": "labs/generics/src/demo/java/workbench/generics/l07/demo/StarListDemoJava.java"
+     }
+    },
+    "expect": "The demo prints the two names, the three weights, and `first = Gala, emptied 2 names and 3 weights`. Wrong line 1 gives `... contains star projection which prohibits the use of 'fun add(element: E): Boolean'.` Wrong line 2 gives `Null cannot be a value of a non-null type 'CapturedType(*)'.` Wrong line 3 gives `expected 'String', actual 'CapturedType(*)'.`\n\nThe Java twin also prints `after add(null): [null]`. Its wrong lines give `String cannot be converted to CAP#1` and `CAP#1 cannot be converted to String`. From Kotlin 2.4.21 and OpenJDK 25.0.5 on the test Mac. Another version can print other words."
+   }
   },
-  "recap": [
-    "`List<*>` means a list of one specific element type that you don't know, like a box whose label wore off. Reads give `Any?`, and Java writes it `List<?>`.",
-    "Through a star projection you can't put an element in. Kotlin refuses even `null`; Java allows `null`.",
-    "`*` becomes the safest projection: `out Bound` for an out type parameter, `in Nothing` for an in one, and both for an invariant one.",
-    "`MutableList<Any?>` is a list of exactly `Any?`, and it rejects a `MutableList<String>`; `MutableList<*>` accepts every mutable list. Java's raw types switch checking off. Kotlin has none, and shows a Java raw `List` as `List<*>`.",
-    "Check unknown values with `is List<*>` or `is Map<*, *>`, then check each element with `is` or `as?`.",
-    "The limit: neither the star nor the JVM can tell you what's inside. `is List<Int>` doesn't compile, because the type argument is gone at run time."
-  ],
-  "closing": "We started with a box whose label had worn off. `List<*>` is that box. You may take things out as `Any?`, or as the bound when the type carries a \"fruit only\" sign. You may count it and empty it. You may put nothing in. `MutableList<Any?>` is a different box, the drawer that takes anything, and a raw type is a box with no clerk at all.\n\nNow look in your own code for a parameter typed `MutableList<Any?>`, `Map<Any?, Any?>` or a Java raw `List`. If the function never adds arbitrary values, it wants a star.\n\nNext, we'll find out why `is List<Int>` can't compile. What exactly happens to the label after the compiler checks it?",
-  "quiz": [
+  {
+   "h": "The declaration decides what a star allows",
+   "body": "Look at the declaration of the type to know what its star allows. Kotlin reads a `*` as the safest projection for that declaration.\n\nThree types of the shop have three declarations: a dispenser gives fruit, a bin takes things, and a box does the two.\n\n```kotlin\n/** out T, with the bound Fruit: values only come out. */\ninterface Dispenser<out T : Fruit> { fun next(): T }\n\n/** in T: values only go in. */\ninterface Bin<in T> { fun drop(item: T) }\n\n/** Invariant T: values come out and go in. */\nclass Box<T>(var item: T)\n\nfun peek(dispenser: Dispenser<*>): Fruit = dispenser.next()   // the bound stays\nfun peek(box: Box<*>): Any? = box.item\n```\n\n```java\ninterface Dispenser<T extends Fruit> { T next(); }\ninterface Bin<T> { void drop(T item); }\nstatic final class Box<T> {\n    T item;\n    Box(T item) { this.item = item; }\n}\n\nstatic Fruit peek(Dispenser<?> dispenser) { return dispenser.next(); }   // the bound stays\nstatic Object peek(Box<?> box) { return box.item; }\n```\n\nRun the substitution test with each type that the star can be:\n\n- `Dispenser<*>` can be a `Dispenser<Apple>` or a `Dispenser<Lemon>`. Each one gives a `Fruit`, because the bound says so. So `Dispenser<*>` is `Dispenser<out Fruit>`.\n- `Bin<*>` can be a `Bin<Fruit>`, a `Bin<Apple>` or a `Bin<String>`. No value fits all of them. So `Bin<*>` is `Bin<in Nothing>`. `Nothing` is the Kotlin type that has no values.\n- `Box<*>` is the two at one time. A read gives an `Any?`, and a write takes a `Nothing`.\n\nThese three rules are also in the Kotlin documentation of star projections. `StarRulesDemo` shows them. It printed:\n\n```text\npeek(dispenser) = Gala, peek(box) = 180\ncompost: Eureka\nsame bin: true, someBox.item = 180\n```\n\n`peek(dispenser: Dispenser<*>): Fruit` compiles, so the bound stays through the star. Wrong line 3, `val a: Apple = peek(apples)`, shows the limit of it: `expected 'Apple', actual 'Fruit'.`\n\nThe word `Nothing` appears in a message. Wrong line 2, `someBox.item = 150`, stopped with:\n\n```text\ne: .../StarRulesDemo.kt:38:18 Assignment type mismatch: actual type is 'Int', but 'Nothing' was expected.\n```\n\nWrong line 1, `someBin.drop(Apple(\"Fuji\", 150))`, stopped with `Receiver type 'Bin<*>' contains star projection which prohibits the use of 'fun drop(item: T): Unit'.`\n\nIn Java, the `?` also keeps the bound: `Fruit peek(Dispenser<?> dispenser)` compiles. `someBin.drop(null)` compiles too, and the Java twin printed `compost: null`.\n\nNext action: run the box below, and write the type of `peek(apples)` before you read the messages.",
+   "figure": {
+    "title": "A star keeps the bound for a read, and takes `Nothing` for a write",
+    "lead": "Three declarations of `StarRulesDemo`, and what the star of each one gives and takes.",
+    "svg": "<svg viewBox=\"0 0 700 150\" role=\"img\" aria-label=\"A table of three declarations and the meaning of a star for each one. Dispenser with out T and the bound Fruit: a read gives a Fruit, and the type has no way in. Bin with in T: no read, and a write takes Nothing. Box with an invariant T: a read gives Any?, and a write takes Nothing.\"><text class=\"lbl\" x=\"10\" y=\"16\">The declaration</text><text class=\"lbl\" x=\"390\" y=\"16\" text-anchor=\"middle\">Through *, a read gives</text><text class=\"lbl\" x=\"590\" y=\"16\" text-anchor=\"middle\">a write takes</text><text class=\"cap\" x=\"10\" y=\"48\">Dispenser&lt;out T : Fruit&gt;</text><rect class=\"card mint\" x=\"295\" y=\"28\" width=\"190\" height=\"30\" rx=\"6\"/><text class=\"lbl\" x=\"390\" y=\"47.5\" text-anchor=\"middle\">a Fruit</text><rect class=\"card stone\" x=\"495\" y=\"28\" width=\"190\" height=\"30\" rx=\"6\"/><text class=\"lbl\" x=\"590\" y=\"47.5\" text-anchor=\"middle\">no such member</text><text class=\"cap\" x=\"10\" y=\"88\">Bin&lt;in T&gt;</text><rect class=\"card stone\" x=\"295\" y=\"68\" width=\"190\" height=\"30\" rx=\"6\"/><text class=\"lbl\" x=\"390\" y=\"87.5\" text-anchor=\"middle\">no such member</text><rect class=\"card butter\" x=\"495\" y=\"68\" width=\"190\" height=\"30\" rx=\"6\"/><text class=\"lbl\" x=\"590\" y=\"87.5\" text-anchor=\"middle\">Nothing</text><text class=\"cap\" x=\"10\" y=\"128\">Box&lt;T&gt;</text><rect class=\"card mint\" x=\"295\" y=\"108\" width=\"190\" height=\"30\" rx=\"6\"/><text class=\"lbl\" x=\"390\" y=\"127.5\" text-anchor=\"middle\">an Any?</text><rect class=\"card acc\" x=\"495\" y=\"108\" width=\"190\" height=\"30\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"590\" y=\"127.5\" text-anchor=\"middle\">Nothing</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 236\" role=\"img\" aria-label=\"A table of three declarations and the meaning of a star for each one. Dispenser with out T and the bound Fruit: a read gives a Fruit, and the type has no way in. Bin with in T: no read, and a write takes Nothing. Box with an invariant T: a read gives Any?, and a write takes Nothing.\"><text class=\"cap sm\" x=\"86\" y=\"16\" text-anchor=\"middle\">A read gives</text><text class=\"cap sm\" x=\"254\" y=\"16\" text-anchor=\"middle\">A write takes</text><text class=\"lbl\" x=\"10\" y=\"39\">Dispenser&lt;out T : Fruit&gt;</text><rect class=\"card mint\" x=\"6\" y=\"48\" width=\"160\" height=\"30\" rx=\"6\"/><text class=\"lbl\" x=\"86\" y=\"67.5\" text-anchor=\"middle\">a Fruit</text><rect class=\"card stone\" x=\"174\" y=\"48\" width=\"160\" height=\"30\" rx=\"6\"/><text class=\"lbl\" x=\"254\" y=\"67.5\" text-anchor=\"middle\">no such member</text><text class=\"lbl\" x=\"10\" y=\"109\">Bin&lt;in T&gt;</text><rect class=\"card stone\" x=\"6\" y=\"118\" width=\"160\" height=\"30\" rx=\"6\"/><text class=\"lbl\" x=\"86\" y=\"137.5\" text-anchor=\"middle\">no such member</text><rect class=\"card butter\" x=\"174\" y=\"118\" width=\"160\" height=\"30\" rx=\"6\"/><text class=\"lbl\" x=\"254\" y=\"137.5\" text-anchor=\"middle\">Nothing</text><text class=\"lbl\" x=\"10\" y=\"179\">Box&lt;T&gt;</text><rect class=\"card mint\" x=\"6\" y=\"188\" width=\"160\" height=\"30\" rx=\"6\"/><text class=\"lbl\" x=\"86\" y=\"207.5\" text-anchor=\"middle\">an Any?</text><rect class=\"card acc\" x=\"174\" y=\"188\" width=\"160\" height=\"30\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"254\" y=\"207.5\" text-anchor=\"middle\">Nothing</text></svg>",
+    "caption": "From the messages of `StarRulesDemo` on the test Mac, with Kotlin 2.4.21, and from the rules in the Kotlin documentation."
+   },
+   "refs": [
     {
-      "q": "`val unlabeled: MutableList<*> = mutableListOf(\"Gala\")`. Which line compiles?",
-      "options": [
-        "`unlabeled.add(\"Fuji\")`",
-        "`unlabeled.add(null)`",
-        "`unlabeled.removeAt(0)`",
-        "`val s: String = unlabeled[0]`"
-      ],
-      "answer": 2,
-      "why": "`removeAt` takes an index, not an element, so the star doesn't block it. Both `add` calls put an element of the unknown type in, which Kotlin refuses, even `null`, since the type might be non-nullable. A read gives only `CapturedType(*)`, which is not known to be a `String`."
-    },
-    {
-      "q": "`interface Dispenser<out T : Fruit> { fun next(): T }` and `fun f(d: Dispenser<*>)`. What is the static type of `d.next()` inside `f`?",
-      "options": [
-        "`Fruit`",
-        "`Any?`",
-        "`Nothing`",
-        "It doesn't compile: you can't call anything on a star projection"
-      ],
-      "answer": 0,
-      "why": "For an `out` type parameter with a bound, `Dispenser<*>` means `Dispenser<out Fruit>`, so reads keep the bound. `Any?` is what you'd get with no bound. `Nothing` is what a star gives on the putting-in side of an in or invariant type parameter."
-    },
-    {
-      "q": "You need a function that adds a \"price tag\" string to whatever list a caller passes: a `MutableList<String>`, a `MutableList<Any>` or a `MutableList<CharSequence>`. Which parameter type fits?",
-      "options": [
-        "`MutableList<*>`",
-        "`MutableList<Any?>`",
-        "`List<Any?>`",
-        "`MutableList<in String>`"
-      ],
-      "answer": 3,
-      "why": "The function puts `String`s in and never reads, so it is a consumer: `MutableList<in String>` accepts lists of `String` or of any supertype. A star forbids `add`. `MutableList<Any?>` accepts only lists of exactly `Any?`. `List` has no `add` at all. Use `*` when you neither read typed values nor write, and `in` when you write."
-    },
-    {
-      "q": "Java: `List<String> varieties = new ArrayList<>(List.of(\"Gala\")); List raw = varieties; raw.add(42);` Then `String s = varieties.get(1);`. What happens?",
-      "options": [
-        "A compile error at `raw.add(42)`",
-        "It compiles (with an unchecked warning) and throws `ClassCastException` at `varieties.get(1)`",
-        "It throws `ArrayStoreException` at `raw.add(42)`",
-        "It runs fine and `s` is `\"42\"`"
-      ],
-      "answer": 1,
-      "why": "A raw type turns generic checking off, so the `Integer` goes in, and the `ArrayList` can't notice, because its type argument is gone at run time. The cast that javac inserted at `varieties.get(1)` fails, far from the bad write. `ArrayStoreException` is the array version of this check, which lists don't have. In Kotlin, the same write fails to compile, because a raw `List` is seen as `List<*>`."
-    },
-    {
-      "q": "From \"Use-site variance and type projections\": which signature lets `copyAll` copy a `MutableList<Apple>` into a `MutableList<Fruit>`?",
-      "options": [
-        "`fun <T> copyAll(from: MutableList<out T>, to: MutableList<in T>)`",
-        "`fun copyAll(from: MutableList<*>, to: MutableList<*>)`",
-        "`fun <T> copyAll(from: MutableList<T>, to: MutableList<T>)`",
-        "`fun copyAll(from: MutableList<Any?>, to: MutableList<Any?>)`"
-      ],
-      "answer": 0,
-      "why": "`from` only gives values (`out T`) and `to` only takes them (`in T`), so `T = Apple` works with a `MutableList<Fruit>` target. With stars, `to.add(x)` is forbidden. Plain `T` forces both lists to the same element type, and `MutableList<Any?>` rejects both arguments.",
-      "from": "gen-06"
+     "title": "Generics: star projections, the three rules (Kotlin documentation)",
+     "url": "https://kotlinlang.org/docs/generics.html#star-projections",
+     "kind": "docs"
     }
-  ],
-  "flashcards": [
-    {
-      "front": "What does `List<*>` mean?",
-      "back": "A list of one specific element type that you don't know or don't care about. Reads come out as `Any?`. Java's spelling is `List<?>`."
+   ],
+   "try": {
+    "title": "Take from a Dispenser<*>, and try to fill a Bin<*>",
+    "minutes": 4,
+    "steps": [
+     "Run the command of the box, and read the three lines.",
+     "Remove the slashes of wrong line 1, and run. Then put them back.",
+     "Do the same with wrong lines 2 and 3, and find the word `Nothing`.",
+     "Run the Java twin, and do the same with its three wrong lines."
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "StarRulesDemo.kt",
+     "src": "package workbench.generics.l07.demo\n\n// The fruit of the shop, for the demos of this lesson. The Java twins use these Kotlin types too.\ninterface Fruit { val name: String; val grams: Int }\ndata class Apple(override val name: String, override val grams: Int) : Fruit {\n    override fun toString() = name                 // prints \"Gala\", not \"Apple(name=Gala, grams=180)\"\n}\ndata class Lemon(override val name: String, override val grams: Int) : Fruit {\n    override fun toString() = name\n}\n\n/** out T, with the bound Fruit: values only come out. */\ninterface Dispenser<out T : Fruit> { fun next(): T }\n\n/** in T: values only go in. */\ninterface Bin<in T> { fun drop(item: T) }\n\n/** Invariant T: values come out and go in. */\nclass Box<T>(var item: T)\n\nfun peek(dispenser: Dispenser<*>): Fruit = dispenser.next()   // the bound stays\nfun peek(box: Box<*>): Any? = box.item\n\nfun main() {\n    val apples: Dispenser<Apple> = object : Dispenser<Apple> { override fun next() = Apple(\"Gala\", 180) }\n    val compost: Bin<Fruit> = object : Bin<Fruit> { override fun drop(item: Fruit) = println(\"compost: $item\") }\n    val box: Box<Int> = Box(180)\n\n    println(\"peek(dispenser) = ${peek(apples)}, peek(box) = ${peek(box)}\")\n\n    compost.drop(Lemon(\"Eureka\", 95))           // through the full type\n    val someBin: Bin<*> = compost               // through the star: nothing goes in\n    val someBox: Box<*> = box\n    println(\"same bin: ${someBin === compost}, someBox.item = ${someBox.item}\")\n\n    // Remove the slashes of one line at a time, predict the error, and run.\n    // someBin.drop(Apple(\"Fuji\", 150))         // wrong line 1\n    // someBox.item = 150                       // wrong line 2\n    // val a: Apple = peek(apples)              // wrong line 3\n}\n",
+     "run": "./gradlew :generics:demo -Pmain=workbench.generics.l07.demo.StarRulesDemoKt",
+     "file": "labs/generics/src/demo/kotlin/workbench/generics/l07/demo/StarRulesDemo.kt",
+     "alt": {
+      "lang": "java",
+      "title": "StarRulesDemoJava.java",
+      "src": "package workbench.generics.l07.demo;\n\n/**\n * The Java twin of StarRulesDemo.kt. The wildcard ? also keeps the bound of the declaration.\n * Fruit, Apple and Lemon are the Kotlin types of StarRulesDemo.kt.\n */\npublic class StarRulesDemoJava {\n\n    interface Dispenser<T extends Fruit> { T next(); }\n    interface Bin<T> { void drop(T item); }\n    static final class Box<T> {\n        T item;\n        Box(T item) { this.item = item; }\n    }\n\n    static Fruit peek(Dispenser<?> dispenser) { return dispenser.next(); }   // the bound stays\n    static Object peek(Box<?> box) { return box.item; }\n\n    public static void main(String[] args) {\n        Dispenser<Apple> apples = () -> new Apple(\"Gala\", 180);\n        Bin<Fruit> compost = item -> System.out.println(\"compost: \" + item);\n        Box<Integer> box = new Box<>(180);\n\n        System.out.println(\"peek(dispenser) = \" + peek(apples) + \", peek(box) = \" + peek(box));\n\n        compost.drop(new Lemon(\"Eureka\", 95));      // through the full type\n        Bin<?> someBin = compost;                   // through the ?: only null goes in\n        someBin.drop(null);                         // Java allows null here, and Kotlin does not\n        Box<?> someBox = box;\n        System.out.println(\"someBox.item = \" + someBox.item);\n\n        // Remove the slashes of one line at a time, predict the error, and run.\n        // someBin.drop(new Apple(\"Fuji\", 150));   // wrong line 1\n        // someBox.item = 150;                     // wrong line 2\n        // Apple a = peek(apples);                 // wrong line 3\n    }\n}\n",
+      "run": "./gradlew :generics:demo -Pmain=workbench.generics.l07.demo.StarRulesDemoJava",
+      "file": "labs/generics/src/demo/java/workbench/generics/l07/demo/StarRulesDemoJava.java"
+     }
     },
-    {
-      "front": "Can you call `add(null)` on a `MutableList<*>`?",
-      "back": "Not in Kotlin: `Null cannot be a value of a non-null type 'CapturedType(*)'.` Java's `List<?>` does allow `add(null)`."
-    },
-    {
-      "front": "For `interface Bin<in T>`, what does `Bin<*>` mean?",
-      "back": "`Bin<in Nothing>`: no value fits, so you can't call `drop` at all."
-    },
-    {
-      "front": "For `interface Dispenser<out T : Fruit>`, what does `Dispenser<*>` mean?",
-      "back": "`Dispenser<out Fruit>`: reads give `Fruit`, because the bound survives the star."
-    },
-    {
-      "front": "Why does `fun f(l: MutableList<Any?>)` reject a `MutableList<String>`?",
-      "back": "`MutableList` is invariant, and `Any?` is one specific type argument. Use `MutableList<*>` if `f` doesn't need to add."
-    },
-    {
-      "front": "How does Kotlin see a Java parameter of raw type `List`?",
-      "back": "As a star projection, `List<*>`, so Kotlin code can't write unchecked elements into it."
-    },
-    {
-      "front": "`note: Any?`. Why `note is List<*>` and not `note is List<Int>`?",
-      "back": "Type arguments are erased at run time, so the JVM can only check the class. Check with a star, then check each element."
-    }
-  ],
-  "terms": [
-    {
-      "term": "Star projection",
-      "plain": "`C<*>`: a `C` of some type argument you don't know. Kotlin picks the safest projection for it."
-    },
-    {
-      "term": "Unbounded wildcard",
-      "plain": "Java's `?` with no bound, as in `List<?>`: the Java twin of `*`."
-    },
-    {
-      "term": "Raw type",
-      "plain": "A Java generic type used with no type arguments at all (`List`). Generic checks are off for it."
-    },
-    {
-      "term": "in Nothing",
-      "plain": "What a star means on the putting-in side: only a `Nothing` could go in, and no such value exists."
-    },
-    {
-      "term": "Smart cast",
-      "plain": "After `if (x is List<*>)`, the compiler treats `x` as a `List<*>` without an explicit cast."
-    },
-    {
-      "term": "Erased type",
-      "plain": "A type argument that exists only at compile time. At run time a `List<String>` is just a `List`."
-    }
-  ],
-  "explain_back": {
-    "prompt": "A teammate wrote `fun logNote(fields: Map<Any?, Any?>)`, and now every caller with a `Map<String, Int>` gets a type error. They ask whether `Map<*, *>` is just a shorter way to write `Map<Any?, Any?>`. Explain the difference in your own words.",
-    "answer": "`Map<Any?, Any?>` is one specific type: a map whose keys and values are declared as `Any?`. Because `Map` is invariant in its key type, a `Map<String, Int>` is not that type, so callers get an error. `Map<*, *>` means \"a map of some key type and some value type that I don't know\", like a box whose label wore off. Every map fits it. In exchange, the function can only do things that are safe for any key and value type: read keys and values as `Any?`, ask for the size, go through the entries. It can't store a key or a value of the unknown type. A logging function only reads, so `Map<*, *>` is the honest type. `Map<Any?, Any?>` only makes sense for a map that really holds arbitrary keys and values."
+    "expect": "The demo prints `peek(dispenser) = Gala, peek(box) = 180`, `compost: Eureka` and `same bin: true, someBox.item = 180`. Wrong line 1 gives `Receiver type 'Bin<*>' contains star projection which prohibits the use of 'fun drop(item: T): Unit'.` Wrong line 2 gives `actual type is 'Int', but 'Nothing' was expected.` Wrong line 3 gives `expected 'Apple', actual 'Fruit'.`\n\nThe Java twin also prints `compost: null`. Its wrong lines give `Apple cannot be converted to CAP#1`, `int cannot be converted to CAP#1` and `Fruit cannot be converted to Apple`. From Kotlin 2.4.21 and OpenJDK 25.0.5 on the test Mac. Another version can print other words."
+   }
   },
-  "deeper": {
-    "minutes": 10,
-    "body": "Kotlin can still call a generic function with a star-projected argument. Given `fun <T> swap(l: MutableList<T>, i: Int, j: Int)`, the call `swap(unlabeled, 0, 1)` with `unlabeled: MutableList<*>` compiles with kotlinc 2.4.21 and swaps the two elements. The compiler captures the unknown element type as `T` for that one call, so inside `swap` a value read from the list may be written back into the same list. Java does the same with a private helper method, the \"capture helper\" pattern; the JDK's `Collections.swap(List<?> list, int i, int j)` skips it and uses a raw type under `@SuppressWarnings`.\n\nThe `Map` interface has a detail worth knowing. It is declared `Map<K, out V>`, invariant in `K`. So on a `Map<*, *>`, the member `get(key: K)` would take `in Nothing`, and you could never look anything up. The standard library adds an extension, `Map<out K, V>.get(key: K)`, so `note[\"weights\"]` on a `Map<*, *>` still compiles and returns `Any?`.\n\nStars also appear in class literals: `Map::class.java` is a `Class<Map<*, *>>`, and `listOf(1)::class` is a `KClass<out List<Int>>`. The class object of a generic class exists once for all type arguments, so it can't carry them. Lesson 9 of this track is about exactly that. And in Kotlin's own reflection, `typeOf<List<*>>().arguments` prints `[*]`: the star is part of the type, not an absence of one."
+  {
+   "h": "`MutableList<Any?>` takes each value, and `MutableList<*>` takes none",
+   "body": "Write `MutableList<Any?>` only when the function puts values of each type into the list. Write `MutableList<*>` when the function does not use the element type.\n\nThe two types look the same, and they are opposites. The shop has a drawer for small things: a pencil, a number. You can put each thing into it, so the drawer is a `MutableList<Any?>`. The box with no label holds one kind of thing, so nothing goes in. That box is a `MutableList<*>`.\n\n`StarVsAnyDemo` has one function for each type:\n\n```kotlin\n/** Puts a String into the list. So it needs a list that takes each value. */\nfun addPriceTag(list: MutableList<Any?>) {\n    list.add(\"price tag\")\n}\n\n/** Only counts. So it takes a mutable list of any type. */\nfun countItems(list: MutableList<*>): Int = list.size\n```\n\n```java\nstatic void addPriceTag(List<Object> list) { list.add(\"price tag\"); }\n\nstatic int countItems(List<?> list) { return list.size(); }\n```\n\nThe demo printed:\n\n```text\ndrawer = [pencil, 3, null, price tag]\ncountItems(varieties) = 1, countItems(drawer) = 4\na = [Gala], b = [Gala]\n```\n\n`countItems` takes the list of names and the drawer. `addPriceTag` takes only the drawer. The wrong line, `addPriceTag(varieties)`, stopped with:\n\n```text\ne: .../StarVsAnyDemo.kt:25:17 Argument type mismatch: actual type is 'MutableList<String>', but 'MutableList<Any?>' was expected.\n```\n\n`MutableList` is invariant, and `Any?` is one exact type argument. So the type that sounds the most open is the most strict one. Java says `List<String> cannot be converted to List<Object>`.\n\nCan a star fix that call? No. With the parameter `MutableList<*>`, the call compiles, and `list.add(\"price tag\")` in the function stops the build.\n\nFor the read-only `List`, the difference is gone. Its declaration has `out`, so `List<Any?>` and `List<*>` accept the same lists. The last line of the output shows the two.\n\nNext action: run the box below, and then change the type of the parameter.",
+   "figure": {
+    "title": "`MutableList<Any?>` refuses a list of names, and `MutableList<*>` takes it",
+    "lead": "Two functions of `StarVsAnyDemo`, each with the drawer and with the list of names.",
+    "svg": "<svg viewBox=\"0 0 700 120\" role=\"img\" aria-label=\"A table of two functions and two lists. addPriceTag takes a MutableList of Any?: the drawer passes, and the list of names is refused. countItems takes a MutableList with a star: the drawer passes, and the list of names passes.\"><text class=\"lbl\" x=\"375\" y=\"16\" text-anchor=\"middle\">drawer: list of Any?</text><text class=\"lbl\" x=\"590\" y=\"16\" text-anchor=\"middle\">varieties: list of String</text><text class=\"cap\" x=\"10\" y=\"49\">addPriceTag: MutableList&lt;Any?&gt;</text><text class=\"cap\" x=\"10\" y=\"93\">countItems: MutableList&lt;*&gt;</text><rect class=\"card mint\" x=\"275\" y=\"28\" width=\"200\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"375\" y=\"49.5\" text-anchor=\"middle\">passes</text><rect class=\"card acc\" x=\"490\" y=\"28\" width=\"200\" height=\"34\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"590\" y=\"49.5\" text-anchor=\"middle\">refused</text><rect class=\"card mint\" x=\"275\" y=\"72\" width=\"200\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"375\" y=\"93.5\" text-anchor=\"middle\">passes</text><rect class=\"card mint\" x=\"490\" y=\"72\" width=\"200\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"590\" y=\"93.5\" text-anchor=\"middle\">passes</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 186\" role=\"img\" aria-label=\"A table of two functions and two lists. addPriceTag takes a MutableList of Any?: the drawer passes, and the list of names is refused. countItems takes a MutableList with a star: the drawer passes, and the list of names passes.\"><text class=\"cap sm\" x=\"10\" y=\"16\">addPriceTag: MutableList&lt;Any?&gt;</text><text class=\"cap sm\" x=\"10\" y=\"106\">countItems: MutableList&lt;*&gt;</text><rect class=\"card mint\" x=\"6\" y=\"26\" width=\"160\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"86\" y=\"47\" text-anchor=\"middle\">passes</text><text class=\"cap sm\" x=\"86\" y=\"63\" text-anchor=\"middle\">drawer</text><rect class=\"card acc\" x=\"174\" y=\"26\" width=\"160\" height=\"46\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"254\" y=\"47\" text-anchor=\"middle\">refused</text><text class=\"cap sm on-acc\" x=\"254\" y=\"63\" text-anchor=\"middle\">list of names</text><rect class=\"card mint\" x=\"6\" y=\"116\" width=\"160\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"86\" y=\"137\" text-anchor=\"middle\">passes</text><text class=\"cap sm\" x=\"86\" y=\"153\" text-anchor=\"middle\">drawer</text><rect class=\"card mint\" x=\"174\" y=\"116\" width=\"160\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"254\" y=\"137\" text-anchor=\"middle\">passes</text><text class=\"cap sm\" x=\"254\" y=\"153\" text-anchor=\"middle\">list of names</text></svg>",
+    "caption": "From `StarVsAnyDemo` on the test Mac: three calls ran, and `addPriceTag(varieties)` stopped the build."
+   },
+   "try": {
+    "title": "Give the list of names to two functions",
+    "minutes": 4,
+    "steps": [
+     "Run the command of the box, and read the three lines.",
+     "Remove the slashes of the wrong line, and run. Then put them back.",
+     "Change the parameter of `addPriceTag` to `MutableList<*>`, and run. Find the line that stops now. Then put `Any?` back.",
+     "In the Java twin, remove the slashes of the wrong line, and run."
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "StarVsAnyDemo.kt",
+     "src": "package workbench.generics.l07.demo\n\n/** Puts a String into the list. So it needs a list that takes each value. */\nfun addPriceTag(list: MutableList<Any?>) {\n    list.add(\"price tag\")\n}\n\n/** Only counts. So it takes a mutable list of any type. */\nfun countItems(list: MutableList<*>): Int = list.size\n\nfun main() {\n    val drawer: MutableList<Any?> = mutableListOf(\"pencil\", 3, null)     // the drawer takes each value\n    val varieties: MutableList<String> = mutableListOf(\"Gala\")\n\n    addPriceTag(drawer)\n    println(\"drawer = $drawer\")\n    println(\"countItems(varieties) = ${countItems(varieties)}, countItems(drawer) = ${countItems(drawer)}\")\n\n    // A read-only List has `out` on its declaration. So here, * and Any? accept the same lists.\n    val a: List<Any?> = varieties\n    val b: List<*> = varieties\n    println(\"a = $a, b = $b\")\n\n    // Wrong line. Remove the slashes, predict the error, and run.\n    // addPriceTag(varieties)\n}\n",
+     "run": "./gradlew :generics:demo -Pmain=workbench.generics.l07.demo.StarVsAnyDemoKt",
+     "file": "labs/generics/src/demo/kotlin/workbench/generics/l07/demo/StarVsAnyDemo.kt",
+     "alt": {
+      "lang": "java",
+      "title": "StarVsAnyDemoJava.java",
+      "src": "package workbench.generics.l07.demo;\n\nimport java.util.ArrayList;\nimport java.util.Arrays;\nimport java.util.List;\n\n/** The Java twin of StarVsAnyDemo.kt. List<Object> takes each value. List<?> is a list of one unknown type. */\npublic class StarVsAnyDemoJava {\n\n    static void addPriceTag(List<Object> list) { list.add(\"price tag\"); }\n\n    static int countItems(List<?> list) { return list.size(); }\n\n    public static void main(String[] args) {\n        List<Object> drawer = new ArrayList<>(Arrays.asList(\"pencil\", 3, null));   // the drawer takes each value\n        List<String> varieties = new ArrayList<>(List.of(\"Gala\"));\n\n        addPriceTag(drawer);\n        System.out.println(\"drawer = \" + drawer);\n        System.out.println(\"countItems(varieties) = \" + countItems(varieties) + \", countItems(drawer) = \" + countItems(drawer));\n\n        // Wrong line. Remove the slashes, predict the error, and run.\n        // addPriceTag(varieties);\n    }\n}\n",
+      "run": "./gradlew :generics:demo -Pmain=workbench.generics.l07.demo.StarVsAnyDemoJava",
+      "file": "labs/generics/src/demo/java/workbench/generics/l07/demo/StarVsAnyDemoJava.java"
+     }
+    },
+    "expect": "The demo prints `drawer = [pencil, 3, null, price tag]`, `countItems(varieties) = 1, countItems(drawer) = 4` and `a = [Gala], b = [Gala]`. The wrong line gives `actual type is 'MutableList<String>', but 'MutableList<Any?>' was expected.` With `MutableList<*>`, line 5 stops: `... contains star projection which prohibits the use of 'fun add(element: E): Boolean'.`\n\nThe Java twin prints the first two lines. Its wrong line gives `List<String> cannot be converted to List<Object>`. From Kotlin 2.4.21 and OpenJDK 25.0.5 on the test Mac. Another version can print other words."
+   }
   },
-  "sources": [
+  {
+   "h": "A raw type turns the check off",
+   "body": "Write `List<?>` in Java, and not a raw `List`. A raw type is a generic type with no type argument, and the compiler does not check what goes into it.\n\n`List<?>` says \"one type that I do not know\". A raw `List` says \"do not check\". It is the box with the clerk sent home.\n\n`RawListDemo` calls two Java methods that use a raw `List`:\n\n```kotlin\nval varieties: MutableList<String> = mutableListOf(\"Gala\")\nRawListDemoJava.addRaw(varieties)                    // the Java method puts 42 in\nprintln(\"varieties = $varieties\")\n\nval box = RawListDemoJava.rawBox()                   // a raw List from Java\nbox.add(42)                                          // Kotlin does not stop this line\nprintln(\"box = $box, its first item as Any?: ${box[0]}\")\n```\n\n```java\n@SuppressWarnings({\"rawtypes\", \"unchecked\"})\nstatic void addRaw(List list) { list.add(42); }\n\n@SuppressWarnings(\"rawtypes\")\nstatic List rawBox() { return new ArrayList<>(List.of(\"Gala\")); }\n```\n\n`addRaw(varieties)` compiles in the two languages, and puts `42` into a list of names. The Kotlin demo printed:\n\n```text\nvarieties = [Gala, 42]\nClassCastException: class java.lang.Integer cannot be cast to class java.lang.String (...)\nbox = [Gala, 42], its first item as Any?: Gala\n```\n\nThe error comes at `val last: String = varieties[1]`, and not in `addRaw`, where the mistake is. With a `List<?>` in Java, the same `add(42)` stopped the build: `int cannot be converted to CAP#1`.\n\nKotlin has no raw type. Wrong line 1, `val raw: List = varieties`, gave `One type argument expected for 'interface List<out E> : Collection<E>'.` Wrong line 3 has a `MutableList<*>`, and its `add(42)` stopped the build.\n\nBut a raw type can come from Java. `rawBox()` returns a raw `List`, and `box.add(42)` compiled in Kotlin. Why? Make a mistake, and read the type. Wrong line 2, `RawListDemoJava.addRaw(\"Gala\")`, gave:\n\n```text\ne: .../RawListDemo.kt:21:28 Argument type mismatch: actual type is 'String', but '(MutableList<Any?>..List<*>?)' was expected.\n```\n\nKotlin reads a raw `List` as a range of types, from `MutableList<Any?>` to `List<*>?`. The first end takes each value. So give such a value a type of your own at the border: `val box: MutableList<*> = RawListDemoJava.rawBox()`. With that type, `box.add(42)` stopped the build.\n\nNext action: run the box below, and find the line that puts the wrong value in.",
+   "figure": {
+    "title": "A raw `List` lets `add(42)` through, and a wildcard or a star stops it",
+    "lead": "Four types for a list of names, and the result of `add(42)` with each one.",
+    "svg": "<svg viewBox=\"0 0 700 156\" role=\"img\" aria-label=\"A table of four list types, and what add of 42 does. A Java List with a question mark: it stops the build. A Kotlin MutableList with a star: it stops the build. A raw List in Java: it runs, and 42 goes in. A raw List from Java, used in Kotlin: it runs, and 42 goes in.\"><text class=\"cap\" x=\"10\" y=\"27\">Java: List&lt;?&gt;</text><rect class=\"card mint\" x=\"400\" y=\"8\" width=\"290\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"545\" y=\"26.5\" text-anchor=\"middle\">it stops the build</text><text class=\"cap\" x=\"10\" y=\"63\">Kotlin: MutableList&lt;*&gt;</text><rect class=\"card mint\" x=\"400\" y=\"44\" width=\"290\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"545\" y=\"62.5\" text-anchor=\"middle\">it stops the build</text><text class=\"cap\" x=\"10\" y=\"99\">Java: a raw List</text><rect class=\"card acc\" x=\"400\" y=\"80\" width=\"290\" height=\"28\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"545\" y=\"98.5\" text-anchor=\"middle\">it runs: 42 goes in</text><text class=\"cap\" x=\"10\" y=\"135\">Kotlin: a raw List from Java</text><rect class=\"card stone\" x=\"400\" y=\"116\" width=\"290\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"545\" y=\"134.5\" text-anchor=\"middle\">it runs: 42 goes in</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 230\" role=\"img\" aria-label=\"A table of four list types, and what add of 42 does. A Java List with a question mark: it stops the build. A Kotlin MutableList with a star: it stops the build. A raw List in Java: it runs, and 42 goes in. A raw List from Java, used in Kotlin: it runs, and 42 goes in.\"><text class=\"cap sm\" x=\"10\" y=\"18\">Java: List&lt;?&gt;</text><rect class=\"card mint\" x=\"10\" y=\"24\" width=\"320\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"42.5\" text-anchor=\"middle\">it stops the build</text><text class=\"cap sm\" x=\"10\" y=\"74\">Kotlin: MutableList&lt;*&gt;</text><rect class=\"card mint\" x=\"10\" y=\"80\" width=\"320\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"98.5\" text-anchor=\"middle\">it stops the build</text><text class=\"cap sm\" x=\"10\" y=\"130\">Java: a raw List</text><rect class=\"card acc\" x=\"10\" y=\"136\" width=\"320\" height=\"28\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"154.5\" text-anchor=\"middle\">it runs: 42 goes in</text><text class=\"cap sm\" x=\"10\" y=\"186\">Kotlin: a raw List from Java</text><rect class=\"card stone\" x=\"10\" y=\"192\" width=\"320\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"210.5\" text-anchor=\"middle\">it runs: 42 goes in</text></svg>",
+    "caption": "From `RawListDemo` and its Java twin on the test Mac, with Kotlin 2.4.21 and OpenJDK 25.0.5."
+   },
+   "refs": [
     {
-      "title": "Generics: star-projections (Kotlin docs)",
-      "url": "https://kotlinlang.org/docs/generics.html"
-    },
-    {
-      "title": "Calling Java from Kotlin: Java generics in Kotlin (Kotlin docs)",
-      "url": "https://kotlinlang.org/docs/java-interop.html"
-    },
-    {
-      "title": "JEP 394: Pattern Matching for instanceof",
-      "url": "https://openjdk.org/jeps/394"
+     "title": "Calling Java from Kotlin: Java generics in Kotlin (Kotlin documentation)",
+     "url": "https://kotlinlang.org/docs/java-interop.html#java-generics-in-kotlin",
+     "kind": "docs"
     }
+   ],
+   "try": {
+    "title": "Let a raw type put a number into a list of names",
+    "minutes": 4,
+    "steps": [
+     "Run the command of the box, and read the three lines.",
+     "Remove the slashes of wrong line 1, and run. Then put them back.",
+     "Do the same with wrong lines 2 and 3.",
+     "Run the Java twin, and do the same with its wrong line."
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "RawListDemo.kt",
+     "src": "package workbench.generics.l07.demo\n\n/** Kotlin has no raw type. Java code with a raw type can still put a wrong value into a list of Kotlin. */\nfun main() {\n    val varieties: MutableList<String> = mutableListOf(\"Gala\")\n    RawListDemoJava.addRaw(varieties)                    // the Java method puts 42 in\n    println(\"varieties = $varieties\")\n    try {\n        val last: String = varieties[1]                  // the error appears here, not in addRaw\n        println(last)\n    } catch (e: ClassCastException) {\n        println(\"ClassCastException: ${e.message}\")\n    }\n\n    val box = RawListDemoJava.rawBox()                   // a raw List from Java\n    box.add(42)                                          // Kotlin does not stop this line\n    println(\"box = $box, its first item as Any?: ${box[0]}\")\n\n    // Remove the slashes of one line at a time, predict the error, and run.\n    // val raw: List = varieties                         // wrong line 1\n    // RawListDemoJava.addRaw(\"Gala\")                    // wrong line 2: read the type in the message\n}\n\n// fun addSome(list: MutableList<*>) { list.add(42) }    // wrong line 3\n",
+     "run": "./gradlew :generics:demo -Pmain=workbench.generics.l07.demo.RawListDemoKt",
+     "file": "labs/generics/src/demo/kotlin/workbench/generics/l07/demo/RawListDemo.kt",
+     "alt": {
+      "lang": "java",
+      "title": "RawListDemoJava.java",
+      "src": "package workbench.generics.l07.demo;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** A raw type: List with no type argument. The compiler does not check what goes in. */\npublic class RawListDemoJava {\n\n    @SuppressWarnings({\"rawtypes\", \"unchecked\"})\n    static void addRaw(List list) { list.add(42); }\n\n    @SuppressWarnings(\"rawtypes\")\n    static List rawBox() { return new ArrayList<>(List.of(\"Gala\")); }\n\n    // static void addSome(List<?> list) { list.add(42); }   // wrong line\n\n    public static void main(String[] args) {\n        List<String> varieties = new ArrayList<>(List.of(\"Gala\"));\n        addRaw(varieties);                                  // it compiles: an Integer goes into a List<String>\n        System.out.println(\"varieties = \" + varieties);\n        try {\n            String last = varieties.get(1);                 // the error appears here, not in addRaw\n            System.out.println(last);\n        } catch (ClassCastException e) {\n            System.out.println(\"ClassCastException: \" + e.getMessage());\n        }\n    }\n}\n",
+      "run": "./gradlew :generics:demo -Pmain=workbench.generics.l07.demo.RawListDemoJava",
+      "file": "labs/generics/src/demo/java/workbench/generics/l07/demo/RawListDemoJava.java"
+     }
+    },
+    "expect": "The demo prints `varieties = [Gala, 42]`, a `ClassCastException` line, and `box = [Gala, 42], its first item as Any?: Gala`. Wrong line 1 gives `One type argument expected for 'interface List<out E> : Collection<E>'.` Wrong line 2 gives `actual type is 'String', but '(MutableList<Any?>..List<*>?)' was expected.` Wrong line 3 gives `Receiver type 'MutableList<*>' contains star projection which prohibits ...`.\n\nThe Java twin prints the first two lines. Its wrong line gives `int cannot be converted to CAP#1`. From Kotlin 2.4.21 and OpenJDK 25.0.5 on the test Mac. Another version can print other words."
+   }
+  },
+  {
+   "h": "Check the list with a star, and then check each element",
+   "body": "Check a value of type `Any?` in two steps: `is List<*>` for the list, and then one check for each element.\n\nA delivery note comes from a text file. The reader knows nothing about apples, so it gives nested maps and lists with the type `Any?`. The direct check does not compile. The wrong line, `if (weights is List<Int>)`, stopped with:\n\n```text\ne: .../IsCheckDemo.kt:27:20 Cannot check for instance of erased type 'List<Int>'.\n```\n\nWhen the program runs, the object is an `ArrayList` with no `Int` in its type. So the JVM can check the class, and nothing more. The lesson on type erasure has the full reason.\n\n`IsCheckDemo` does the two steps:\n\n```kotlin\n/** Checks each element. It does not trust the type of the list. */\nfun weightsIn(note: Any?): List<Int> {\n    if (note !is List<*>) return emptyList()\n    return note.mapNotNull { it as? Int }                    // as? gives null for a value that is not an Int\n}\n```\n\n```java\nstatic List<Integer> weightsIn(Object note) {\n    List<Integer> out = new ArrayList<>();\n    if (note instanceof List<?> list) {\n        for (Object e : list) if (e instanceof Integer i) out.add(i);   // check each element\n    }\n    return out;\n}\n```\n\nAfter `note !is List<*>` returns, the compiler treats `note` as a `List<*>` in the rest of the function. That is a smart cast. In Java, `note instanceof List<?> list` gives you the variable `list`.\n\nThe list of weights in the note is `listOf(180, \"bruised\", 150)`. A person wrote a word in the place of a weight. The demo printed:\n\n```text\na map with keys [supplier, weights]\na list of 3\na single value: 42\nweights = [180, 150]\nsum: ClassCastException\n```\n\n`weightsIn` left out the word. The last line is the other way: `weights as List<Int>`. That cast passes, because the object is a list. The compiler gives a warning for it: `Unchecked cast of 'Any?' to 'List<Int>'.` The error comes later, when `sum` reads `\"bruised\"` as a number.\n\nHere the picture breaks. In the storeroom, you can open the box, look at one apple, and know the kind of all the others. A program cannot. One element says nothing about the type of the list, and an empty list has no element.\n\nNext action: run the box below, and find the place where the wrong cast fails.",
+   "figure": {
+    "title": "A star checks the list, and a second check reads each element",
+    "lead": "The way of the value `weights` in `weightsIn`, from `Any?` to `List<Int>`.",
+    "svg": "<svg viewBox=\"0 0 700 60\" role=\"img\" aria-label=\"A flow in three steps. A note of type Any? with 180, the word bruised, and 150. Step 1: is List with a star checks the class of the list. Step 2: as? Int checks each element. The result is a List of Int with 180 and 150, and the word bruised is left out.\"><rect class=\"card peach\" x=\"4\" y=\"4\" width=\"190\" height=\"48\" rx=\"6\"/><text class=\"lbl\" x=\"99\" y=\"26\" text-anchor=\"middle\">weights: Any?</text><text class=\"cap sm\" x=\"99\" y=\"42\" text-anchor=\"middle\">180, &quot;bruised&quot;, 150</text><rect class=\"card stone\" x=\"236\" y=\"4\" width=\"130\" height=\"48\" rx=\"6\"/><text class=\"lbl\" x=\"301\" y=\"26\" text-anchor=\"middle\">is List&lt;*&gt;</text><text class=\"cap sm\" x=\"301\" y=\"42\" text-anchor=\"middle\">the class</text><rect class=\"card acc\" x=\"408\" y=\"4\" width=\"130\" height=\"48\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"473\" y=\"26\" text-anchor=\"middle\">as? Int</text><text class=\"cap sm on-acc\" x=\"473\" y=\"42\" text-anchor=\"middle\">each element</text><rect class=\"card mint\" x=\"580\" y=\"4\" width=\"114\" height=\"48\" rx=\"6\"/><text class=\"lbl\" x=\"637\" y=\"26\" text-anchor=\"middle\">List&lt;Int&gt;</text><text class=\"cap sm\" x=\"637\" y=\"42\" text-anchor=\"middle\">180, 150</text><line class=\"ln\" x1=\"200\" y1=\"28\" x2=\"230\" y2=\"28\"/><path class=\"ah\" d=\"M230 28L222.0 24.4L222.0 31.6Z\"/><line class=\"ln\" x1=\"372\" y1=\"28\" x2=\"402\" y2=\"28\"/><path class=\"ah\" d=\"M402 28L394.0 24.4L394.0 31.6Z\"/><line class=\"ln\" x1=\"544\" y1=\"28\" x2=\"574\" y2=\"28\"/><path class=\"ah\" d=\"M574 28L566.0 24.4L566.0 31.6Z\"/></svg>",
+    "phone": "<svg viewBox=\"0 0 340 270\" role=\"img\" aria-label=\"A flow in three steps. A note of type Any? with 180, the word bruised, and 150. Step 1: is List with a star checks the class of the list. Step 2: as? Int checks each element. The result is a List of Int with 180 and 150, and the word bruised is left out.\"><rect class=\"card peach\" x=\"60\" y=\"4\" width=\"220\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"24\" text-anchor=\"middle\">weights: Any?</text><text class=\"cap sm\" x=\"170\" y=\"40\" text-anchor=\"middle\">180, &quot;bruised&quot;, 150</text><line class=\"ln\" x1=\"170\" y1=\"50\" x2=\"170\" y2=\"70\"/><path class=\"ah\" d=\"M170 70L173.6 62.0L166.4 62.0Z\"/><rect class=\"card stone\" x=\"60\" y=\"72\" width=\"220\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"92\" text-anchor=\"middle\">is List&lt;*&gt;</text><text class=\"cap sm\" x=\"170\" y=\"108\" text-anchor=\"middle\">the class</text><line class=\"ln\" x1=\"170\" y1=\"118\" x2=\"170\" y2=\"138\"/><path class=\"ah\" d=\"M170 138L173.6 130.0L166.4 130.0Z\"/><rect class=\"card acc\" x=\"60\" y=\"140\" width=\"220\" height=\"44\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"160\" text-anchor=\"middle\">as? Int</text><text class=\"cap sm on-acc\" x=\"170\" y=\"176\" text-anchor=\"middle\">each element</text><line class=\"ln\" x1=\"170\" y1=\"186\" x2=\"170\" y2=\"206\"/><path class=\"ah\" d=\"M170 206L173.6 198.0L166.4 198.0Z\"/><rect class=\"card mint\" x=\"60\" y=\"208\" width=\"220\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"228\" text-anchor=\"middle\">List&lt;Int&gt;</text><text class=\"cap sm\" x=\"170\" y=\"244\" text-anchor=\"middle\">180, 150</text></svg>",
+    "caption": "From `IsCheckDemo` on the test Mac: it printed `weights = [180, 150]`."
+   },
+   "try": {
+    "title": "Read a delivery note with a wrong weight",
+    "minutes": 4,
+    "steps": [
+     "Run the command of the box, and read the five lines.",
+     "Remove the slashes of the wrong line, and run. Then put them back.",
+     "Delete the line with `@Suppress`, run, and find the line that starts with `w:`.",
+     "In the Java twin, remove the slashes of the wrong line, and run."
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "IsCheckDemo.kt",
+     "src": "package workbench.generics.l07.demo\n\n/** A delivery note comes from a text file as an Any?. This function finds out what it is. */\nfun shape(note: Any?): String = when (note) {\n    null -> \"empty\"\n    is Map<*, *> -> \"a map with keys ${note.keys}\"           // here, note is a Map<*, *>\n    is List<*> -> \"a list of ${note.size}\"                   // here, note is a List<*>\n    else -> \"a single value: $note\"\n}\n\n/** Checks each element. It does not trust the type of the list. */\nfun weightsIn(note: Any?): List<Int> {\n    if (note !is List<*>) return emptyList()\n    return note.mapNotNull { it as? Int }                    // as? gives null for a value that is not an Int\n}\n\nfun main() {\n    val note: Any? = mapOf(\"supplier\" to \"Hillside Orchard\", \"weights\" to listOf(180, \"bruised\", 150))\n    println(shape(note))\n    println(shape(listOf(1, 2, 3)))\n    println(shape(42))\n\n    val weights = (note as Map<*, *>)[\"weights\"]\n    println(\"weights = ${weightsIn(weights)}\")\n\n    // Wrong line. Remove the slashes, predict the error, and run.\n    // if (weights is List<Int>) println(\"a list of weights\")\n\n    @Suppress(\"UNCHECKED_CAST\")\n    val trusted = weights as List<Int>                       // the cast passes, also with \"bruised\" in the list\n    try {\n        println(\"sum = ${trusted.sum()}\")\n    } catch (e: ClassCastException) {\n        println(\"sum: ClassCastException\")\n    }\n}\n",
+     "run": "./gradlew :generics:demo -Pmain=workbench.generics.l07.demo.IsCheckDemoKt",
+     "file": "labs/generics/src/demo/kotlin/workbench/generics/l07/demo/IsCheckDemo.kt",
+     "alt": {
+      "lang": "java",
+      "title": "IsCheckDemoJava.java",
+      "src": "package workbench.generics.l07.demo;\n\nimport java.util.ArrayList;\nimport java.util.LinkedHashMap;\nimport java.util.List;\nimport java.util.Map;\n\n/** The Java twin of IsCheckDemo.kt. instanceof works with List<?> and Map<?, ?>, and not with List<Integer>. */\npublic class IsCheckDemoJava {\n\n    static String shape(Object note) {\n        if (note == null) return \"empty\";\n        if (note instanceof Map<?, ?> map) return \"a map with keys \" + map.keySet();\n        if (note instanceof List<?> list) return \"a list of \" + list.size();\n        return \"a single value: \" + note;\n    }\n\n    static List<Integer> weightsIn(Object note) {\n        List<Integer> out = new ArrayList<>();\n        if (note instanceof List<?> list) {\n            for (Object e : list) if (e instanceof Integer i) out.add(i);   // check each element\n        }\n        return out;\n    }\n\n    @SuppressWarnings(\"unchecked\")\n    public static void main(String[] args) {\n        Map<String, Object> fields = new LinkedHashMap<>();    // keeps the order of the keys, as mapOf does in Kotlin\n        fields.put(\"supplier\", \"Hillside Orchard\");\n        fields.put(\"weights\", List.of(180, \"bruised\", 150));\n        Object note = fields;\n        System.out.println(shape(note));\n        System.out.println(shape(List.of(1, 2, 3)));\n        System.out.println(shape(42));\n\n        Object weights = ((Map<?, ?>) note).get(\"weights\");\n        System.out.println(\"weights = \" + weightsIn(weights));\n\n        List<Integer> trusted = (List<Integer>) weights;       // the cast passes, also with \"bruised\" in the list\n        try {\n            int sum = 0;\n            for (int w : trusted) sum += w;\n            System.out.println(\"sum = \" + sum);\n        } catch (ClassCastException e) {\n            System.out.println(\"sum: ClassCastException\");\n        }\n\n        // Wrong line. Remove the slashes, predict the error, and run.\n        // if (weights instanceof List<Integer>) System.out.println(\"a list of weights\");\n    }\n}\n",
+      "run": "./gradlew :generics:demo -Pmain=workbench.generics.l07.demo.IsCheckDemoJava",
+      "file": "labs/generics/src/demo/java/workbench/generics/l07/demo/IsCheckDemoJava.java"
+     }
+    },
+    "expect": "The two demos print `a map with keys [supplier, weights]`, `a list of 3`, `a single value: 42`, `weights = [180, 150]` and `sum: ClassCastException`. The wrong line gives `Cannot check for instance of erased type 'List<Int>'.` Without `@Suppress`, the warning is `Unchecked cast of 'Any?' to 'List<Int>'.`\n\nThe wrong line of the Java twin gives `Object cannot be safely cast to List<Integer>`. From Kotlin 2.4.21 and OpenJDK 25.0.5 on the test Mac. Another version can print other words."
+   }
+  }
+ ],
+ "analogy": "Picture a box in the storeroom that lost its label. All the things in it are of one kind, and nobody can read which kind. You take one thing out, and you know only that it is a thing. You can count and empty the box. You put nothing in.\n\nThe box is the list. The label that came off is the star. The one kind of thing is the real element type: it is still there, and you do not know it.\n\nThe picture breaks in one place. In the storeroom, one apple tells you what the box holds. A program cannot use that: `weightsIn` in `IsCheckDemo` found `\"bruised\"` between two numbers, so it checks each element.",
+ "in_your_world": "Use a star for code that does not use the element type: a logger, a size check, a cache that only empties itself. Use it also for each value that comes from outside, such as JSON as nested maps and lists. Check with `is Map<*, *>` first, and then check each value. In a review, look at two things. A parameter `MutableList<Any?>` or `Map<Any?, Any?>` in a function that only reads refuses most callers. A raw `List` in Java lets each value through, and a `List<?>` does not.",
+ "mistake": "The usual mistake is to write `MutableList<Any?>` for \"a list of any type\". It is one exact type, the list that takes each value, and in `StarVsAnyDemo` it refused a `MutableList<String>`.\n\nAsk what the function does. Does it put values of each type in? Then `Any?` is correct, and only a real list of `Any?` fits. Does it only count, empty or print? Then write `*`, and each mutable list fits.",
+ "compare": {
+  "title": "One value with an unknown type in the two languages",
+  "java": {
+   "title": "IsCheckDemoJava.java",
+   "src": "static String shape(Object note) {\n    if (note == null) return \"empty\";\n    if (note instanceof Map<?, ?> map) return \"a map with keys \" + map.keySet();\n    if (note instanceof List<?> list) return \"a list of \" + list.size();\n    return \"a single value: \" + note;\n}\n\nstatic List<Integer> weightsIn(Object note) {\n    List<Integer> out = new ArrayList<>();\n    if (note instanceof List<?> list) {\n        for (Object e : list) if (e instanceof Integer i) out.add(i);   // check each element\n    }\n    return out;\n}"
+  },
+  "kotlin": {
+   "title": "IsCheckDemo.kt",
+   "src": "/** A delivery note comes from a text file as an Any?. This function finds out what it is. */\nfun shape(note: Any?): String = when (note) {\n    null -> \"empty\"\n    is Map<*, *> -> \"a map with keys ${note.keys}\"           // here, note is a Map<*, *>\n    is List<*> -> \"a list of ${note.size}\"                   // here, note is a List<*>\n    else -> \"a single value: $note\"\n}\n\n/** Checks each element. It does not trust the type of the list. */\nfun weightsIn(note: Any?): List<Int> {\n    if (note !is List<*>) return emptyList()\n    return note.mapNotNull { it as? Int }                    // as? gives null for a value that is not an Int\n}"
+  },
+  "note": "The two do the same work, and `javap` shows why: Kotlin writes `empty(MutableList<*>)` as `empty(List<?>)` in the class file.\n\nThree things are different. Java lets `null` into a `List<?>`, and Kotlin refuses it for a `MutableList<*>`. Java has raw types, and Kotlin has none. And Kotlin has declaration-site variance, so the star of a `Bin<in T>` is `in Nothing`, and the star of a `Dispenser<out T : Fruit>` is `out Fruit`."
+ },
+ "worked": {
+  "title": "Print a delivery note for the shop log",
+  "steps": [
+   {
+    "say": "A delivery note is a map, and you do not control its types. The first draft takes a `Map<Any?, Any?>`, to accept each map. The call `renderAny(small)` with a `Map<String, Int>` stopped with `actual type is 'Map<String, Int>', but 'Map<Any?, Any?>' was expected.` `Map<K, out V>` is invariant in its key type.",
+    "code": "fun renderAny(map: Map<Any?, Any?>): String = map.toString()",
+    "lang": "kotlin",
+    "alt_code": "static String renderAny(Map<Object, Object> map) { return map.toString(); }",
+    "alt_lang": "java"
+   },
+   {
+    "say": "The function only reads. So write one star for each type parameter. A key is an `Any?`, and `toString()` is open on it. `RenderDemo` printed `flat: {crates=4} {apple={name=Gala, grams=180}, crates=4}`. The keys of the outer map are in order now, and the keys of the inner map are not.",
+    "code": "fun renderFlat(map: Map<*, *>): String =\n    map.entries\n        .sortedBy { it.key.toString() }           // a key is an Any?\n        .joinToString(\", \", \"{\", \"}\") { (k, v) -> \"$k=$v\" }",
+    "lang": "kotlin",
+    "alt_code": "static String renderFlat(Map<?, ?> map) {\n    return map.entrySet().stream()\n        .sorted(Comparator.comparing(e -> String.valueOf(e.getKey())))   // a key is an Object\n        .map(e -> e.getKey() + \"=\" + e.getValue())\n        .collect(Collectors.joining(\", \", \"{\", \"}\"));\n}",
+    "alt_lang": "java"
+   },
+   {
+    "say": "Check each value with `is Map<*, *>`, and print an inner map the same way. A check for `Map<String, Any?>` does not compile, because the type arguments are not in the object. The demo printed `full: {apple={grams=180, name=Gala}, crates=4} {1=null}`. The last map has an `Int` key and a `null` value, and it fits too.",
+    "code": "fun render(map: Map<*, *>): String =\n    map.entries\n        .sortedBy { it.key.toString() }\n        .joinToString(\", \", \"{\", \"}\") { (k, v) ->\n            val shown = if (v is Map<*, *>) render(v) else v.toString()   // here, v is a Map<*, *>\n            \"$k=$shown\"\n        }",
+    "lang": "kotlin",
+    "alt_code": "static String render(Map<?, ?> map) {\n    return map.entrySet().stream()\n        .sorted(Comparator.comparing(e -> String.valueOf(e.getKey())))\n        .map(e -> e.getKey() + \"=\" + (e.getValue() instanceof Map<?, ?> m ? render(m) : e.getValue()))\n        .collect(Collectors.joining(\", \", \"{\", \"}\"));\n}",
+    "alt_lang": "java"
+   }
   ]
+ },
+ "lab": {
+  "title": "Describe, render and empty values of an unknown type",
+  "minutes": 15,
+  "files": [
+   "labs/generics/src/main/kotlin/workbench/generics/l07/Describe.kt",
+   "labs/generics/src/main/kotlin/workbench/generics/l07/MapPrinter.kt",
+   "labs/generics/src/main/java/workbench/generics/l07/Nulls.java"
+  ],
+  "run": "./gradlew :generics:test --tests 'workbench.generics.l07.*'",
+  "steps": [
+   "Run the tests from the `labs` folder. On the test Mac, all nine failed. Two of them say `but was: \"List<Object>\"` and `but was: \"List\"`.",
+   "In `Describe.kt`, write `describe` with one `when`, and `stringsIn` with a check for the list and for each element.",
+   "Change the type of the parameter of `drain` so that each mutable list fits. Then write its body.",
+   "In `MapPrinter.kt`, write `render`. Put the keys in order, and print an inner map the same way.",
+   "In `Nulls.java`, change the raw `List` to `List<?>`, and count the nulls. Then run, until all nine pass."
+  ],
+  "hints": [
+   "In a `when (value)`, each branch such as `is List<*> ->` gives `value` that type. The comment in the file gives the order of the branches.",
+   "`MutableList<Any?>` accepts one exact type. The test looks for `List<?>`, the Java form of a star.",
+   "`map.entries.sortedBy { it.key.toString() }.joinToString(\", \", \"{\", \"}\") { (k, v) -> ... }` does most of `render`."
+  ],
+  "done_when": "All nine tests in `StarProjectionTest` pass."
+ },
+ "drill": {
+  "title": "Use each star in the one way that it allows",
+  "minutes": 4,
+  "prompt": "Close this page. Write `interface Dispenser<out T : Fruit>`, `interface Bin<in T>` and `class Box<T>(var item: T)`. Then write one function with the parameters `Dispenser<*>`, `Bin<*>`, `Box<*>` and `MutableList<*>`. Use each parameter in a way that compiles, and write in a comment what its star is. Then write the Java form, which allows one more call.",
+  "answer": {
+   "lang": "kotlin",
+   "src": "interface Dispenser<out T : Fruit> { fun next(): T }\ninterface Bin<in T> { fun drop(item: T) }\nclass Box<T>(var item: T)\n\nfun useStars(d: Dispenser<*>, b: Bin<*>, x: Box<*>, l: MutableList<*>) {\n    val f: Fruit = d.next()    // Dispenser<*> is Dispenser<out Fruit>\n    println(b)                 // Bin<*> is Bin<in Nothing>: no drop\n    val i: Any? = x.item       // a read gives an Any?, and a write takes a Nothing\n    l.clear()                  // clear takes no element\n}",
+   "alt": {
+    "lang": "java",
+    "title": "The Java form",
+    "src": "interface Dispenser<T extends Fruit> { T next(); }\ninterface Bin<T> { void drop(T item); }\nstatic class Box<T> { T item; }\n\nstatic void useStars(Dispenser<?> d, Bin<?> b, Box<?> x, List<?> l) {\n    Fruit f = d.next();    // the bound stays\n    b.drop(null);          // the one more call: Java lets null in\n    Object i = x.item;     // a read gives an Object\n    l.clear();             // clear takes no element\n}"
+   }
+  }
+ },
+ "recap": [
+  "`List<*>` is a list of one type that you do not know. A read gives an `Any?`, nothing goes in, and Java writes `List<?>`.",
+  "The declaration decides what a star is: `out Fruit` for `out T : Fruit`, `in Nothing` for `in T`, and the two for an invariant `T`.",
+  "`MutableList<Any?>` is the exact list that takes each value. It refuses a `MutableList<String>`, and `MutableList<*>` takes it.",
+  "A raw type in Java turns the check off, and the error comes at a later read. Kotlin has no raw type, but a raw `List` from Java still takes each value.",
+  "Check an unknown value with `is List<*>`, and then check each element. `is List<Int>` does not compile."
+ ],
+ "quiz": [
+  {
+   "q": "`unlabeled` is a `MutableList<*>` with one name in it. Which line compiles?",
+   "options": [
+    "`unlabeled.removeAt(0)`",
+    "`unlabeled.add(\"Fuji\")`",
+    "`unlabeled.add(null)`",
+    "`val s: String = unlabeled[0]`"
+   ],
+   "answer": 0,
+   "why": "`removeAt` takes an index, and no element goes in. The two `add` calls put a value into a list of an unknown type. A read gives a `CapturedType(*)`, and the compiler does not know that it is a `String`."
+  },
+  {
+   "q": "`interface Dispenser<out T : Fruit> { fun next(): T }` and `fun f(d: Dispenser<*>)`. What is the type of `d.next()` in `f`?",
+   "options": [
+    "`Any?`, as for each star",
+    "`Nothing`, because the type is not known",
+    "No type: a call through a star does not compile",
+    "`Fruit`, the bound of `T`"
+   ],
+   "answer": 3,
+   "why": "For `out T : Fruit`, the star is `out Fruit`, so a read keeps the bound. `peek` in `StarRulesDemo` returns the value as a `Fruit`. `Nothing` is the answer for a write."
+  },
+  {
+   "q": "A function puts the text \"price tag\" into a list. Callers have a `MutableList<String>`, a `MutableList<Any>` or a `MutableList<CharSequence>`. Which parameter type fits all of them?",
+   "options": [
+    "`MutableList<*>`",
+    "`MutableList<Any?>`",
+    "`MutableList<in String>`",
+    "`List<Any?>`"
+   ],
+   "answer": 2,
+   "why": "The function puts a `String` in, so the list is a consumer. A star closes `add`. `MutableList<Any?>` accepts one exact type, and `List` has no `add`."
+  },
+  {
+   "q": "Java: `List<String> names` has one name, and `addRaw(List list)` calls `list.add(42)`. What happens with `addRaw(names); String s = names.get(1);`?",
+   "options": [
+    "A compile error in `addRaw`",
+    "A `ClassCastException` at `names.get(1)`",
+    "An `ArrayStoreException` at `list.add(42)`",
+    "`s` is the text `\"42\"`"
+   ],
+   "answer": 1,
+   "why": "A raw type turns the check off, so the number goes in with no error. The error comes at the read. `RawListDemoJava` printed `varieties = [Gala, 42]` first, and then the `ClassCastException`."
+  },
+  {
+   "q": "Which signature copies a `MutableList<Apple>` into a `MutableList<Fruit>`?",
+   "options": [
+    "`fun copyAll(from: MutableList<*>, to: MutableList<*>)`",
+    "`fun <T> copyAll(from: MutableList<out T>, to: MutableList<in T>)`",
+    "`fun <T> copyAll(from: MutableList<T>, to: MutableList<T>)`",
+    "`fun copyAll(from: MutableList<Any?>, to: MutableList<Any?>)`"
+   ],
+   "answer": 1,
+   "why": "`from` gives values, and `to` takes them. With two stars, the body cannot add. With a plain `T`, the two lists need the same element type.",
+   "from": "gen-06"
+  }
+ ],
+ "flashcards": [
+  {
+   "front": "What does `List<*>` say?",
+   "back": "A list of one element type that you do not know. A read gives an `Any?`. Java writes `List<?>`."
+  },
+  {
+   "front": "Does `add(null)` compile on a `MutableList<*>`?",
+   "back": "Not in Kotlin. On a `List<?>` in Java, it does."
+  },
+  {
+   "front": "`interface Bin<in T>`: what is `Bin<*>`?",
+   "back": "`Bin<in Nothing>`. No value goes in."
+  },
+  {
+   "front": "`interface Dispenser<out T : Fruit>`: what is `Dispenser<*>`?",
+   "back": "`Dispenser<out Fruit>`. A read gives a `Fruit`."
+  },
+  {
+   "front": "Why does a `MutableList<Any?>` parameter refuse a `MutableList<String>`?",
+   "back": "`MutableList` is invariant, and `Any?` is one exact type argument."
+  },
+  {
+   "front": "What is a raw type?",
+   "back": "A Java generic type with no type argument, such as `List`. The compiler does not check what goes in."
+  },
+  {
+   "front": "How do you get the numbers out of a value of type `Any?`?",
+   "back": "Check with `is List<*>`, and then use `as? Int` on each element."
+  }
+ ],
+ "terms": [
+  {
+   "term": "Star projection",
+   "plain": "`C<*>`: a `C` with a type argument that you do not know. Kotlin reads it as the safest projection."
+  },
+  {
+   "term": "Unbounded wildcard",
+   "plain": "The `?` of Java with no bound, as in `List<?>`."
+  },
+  {
+   "term": "Raw type",
+   "plain": "A Java generic type with no type argument. The check is off."
+  },
+  {
+   "term": "Nothing",
+   "plain": "The Kotlin type with no values. `in Nothing` says that no value goes in."
+  },
+  {
+   "term": "Smart cast",
+   "plain": "After `is List<*>`, the compiler treats the value as a `List<*>` with no cast in your code."
+  },
+  {
+   "term": "Unchecked cast",
+   "plain": "A cast such as `as List<Int>` that checks only the class. The compiler gives a warning."
+  }
+ ],
+ "explain_back": {
+  "prompt": "A person on your team wrote `fun logNote(fields: Map<Any?, Any?>)`, and each caller with a `Map<String, Int>` gets a type error. They ask: \"Is `Map<*, *>` only a shorter form of `Map<Any?, Any?>`?\" Answer.",
+  "answer": "No. `Map<Any?, Any?>` is one exact type: a map with keys of type `Any?`. `Map` is invariant in its key type, so a `Map<String, Int>` is a different type, and the call stops the build. `Map<*, *>` says: a map of some key type and some value type, and I do not know them. It is a box with no label. Each map fits. In return, the function can only do what is safe for each type: read a key or a value as an `Any?`, count the entries, go through them. A function that writes a log only reads, so the two stars are correct."
+ },
+ "deeper": {
+  "minutes": 8,
+  "body": "A generic function accepts a value with a star. `MoreStarsDemo` calls `fun <T> swap(list: MutableList<T>, i: Int, j: Int)` with an `unlabeled: MutableList<*>`, and printed `after swap: [Fuji, Gala]`. For that one call, the compiler uses the unknown type as `T`. The Java twin does the same with a `List<?>`.\n\nEach type parameter gets its own star. A function type `(P) -> R` is `Function1<in P, out R>`. With `Function1<String, *>`, you can call the function with a `String`, and the result is an `Any?`: the demo printed `length: 4`. With `Function1<*, String>`, no call compiles. `label(7)` gave `Receiver type '(*) -> String' contains star projection which prohibits the use of 'fun invoke(p1: P1): R'.`\n\n`Comparable<*>` has the same result, because `Comparable` has an `in T`. `grams.compareTo(150)` stopped the build.\n\nHow does `note[\"crates\"]` compile on a `Map<*, *>`? The member `get(key: K)` takes a `K`, and the star closes it. The standard library has an extension for this: `Map<out K, V>.get(key: K)`. The demo printed `note[\"crates\"] = 4`. The declaration was not run. Source: the file `Maps.kt` in the sources of the Kotlin 2.4.21 standard library.\n\nOne check with a type argument does compile. With `names: Collection<String>`, the demo has `names is List<String>`. The compiler knows `String` already, so only the class needs a check.\n\nThe star is a part of the type in Kotlin reflection too: `typeOf<List<*>>().arguments` printed `[*]`."
+ },
+ "sources": [
+  {
+   "title": "Generics: star projections (Kotlin documentation)",
+   "url": "https://kotlinlang.org/docs/generics.html#star-projections"
+  },
+  {
+   "title": "Calling Java from Kotlin: Java generics in Kotlin (Kotlin documentation)",
+   "url": "https://kotlinlang.org/docs/java-interop.html#java-generics-in-kotlin"
+  },
+  {
+   "title": "Sources of the Kotlin standard library: Maps.kt, with the extension get",
+   "url": "https://github.com/JetBrains/kotlin/blob/master/libraries/stdlib/src/kotlin/collections/Maps.kt"
+  }
+ ]
 }
