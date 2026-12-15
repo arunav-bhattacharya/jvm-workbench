@@ -1,36 +1,59 @@
 {
  "id": "kt-05",
+ "format": 2,
  "title": "Contracts and context parameters",
- "minutes": 35,
- "goal": "By the end you can write a contract that gives callers smart casts and in-place lambdas, explain why the compiler trusts it blindly, declare and call functions with context parameters in Kotlin 2.4, and predict their JVM signature.",
- "opening": "At the print shop, jobs travel between desks in envelopes. A clerk who opens an envelope and sees a paper size written inside knows the job has one. The next clerk down the line doesn't know that, and she would have to open the envelope again. Unless the first clerk stamps the outside: \"checked, paper size filled in\". Then the next clerk trusts the stamp and gets on with the job.\n\nThe Kotlin compiler works the same way. It knows what it saw in the function it is reading, and it never opens a function you call, so your own check function, however careful, teaches it nothing. A contract is the stamp on the outside. The easy trap is the other half of the story: nobody checks a stamp. The compiler believes it, true or not.\n\nIn the last lesson we wrote a small language and saw context receivers retire. This time we stamp our own envelopes, watch a false stamp fail at run time, and meet context parameters, the values every clerk on a shift carries without being handed them on each job. Before we start, make a guess, and keep it in mind.",
+ "minutes": 65,
+ "goal": "By the end, you can write a contract so that your own check gives a smart cast, and say what nobody checks in it. You can also pass a value with a context parameter, and say which value the compiler takes.",
+ "before": [
+  {
+   "id": "kt-01",
+   "idea": "The compiler copies an `inline` function and its lambda into each caller."
+  },
+  {
+   "id": "kt-04",
+   "idea": "In a lambda with a receiver, one object is `this`. The JVM sees this object as the first parameter."
+  },
+  {
+   "id": "dop-02",
+   "idea": "A sealed type has a fixed list of subtypes, for example `Printed` and `Jammed`."
+  }
+ ],
  "warmup": {
-  "q": "`fun requirePaper(paper: String?) { if (paper == null) throw IllegalArgumentException() }`. After `requirePaper(paper)`, where `paper` is a `String?`, you write `paper.uppercase()`. What happens?",
+  "q": "Your function `requirePaper(paper: String?)` throws an exception if `paper` is null. After the call of this function, you write `paper.uppercase()`. What occurs?",
   "options": [
-   "It compiles: the compiler sees the throw inside `requirePaper`",
-   "Compile error: `paper` is still a `String?` to the compiler",
-   "It compiles with a warning",
-   "It compiles, and throws `NullPointerException` if `paper` is null"
+   "It compiles, because the function throws for `null`",
+   "It compiles, and the compiler gives a warning",
+   "It does not compile: for the compiler, `paper` can still be null",
+   "It compiles, and throws a `NullPointerException` at run time"
   ],
-  "answer": 1,
-  "why": "The compiler decides smart casts one function at a time. It doesn't look inside `requirePaper` to learn that a normal return means `paper != null`, so `paper` stays nullable and you get `only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'String?'.` The standard library's `require` gets the smart cast because it declares a contract, the subject of the first section."
+  "answer": 2,
+  "why": "The compiler does not read the body of a function that you call. On the test Mac, the build stopped with `Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'String?'.` The function `require` works, because it has a contract."
  },
  "sections": [
   {
-   "h": "Your own check functions teach the compiler nothing, until they carry a contract",
-   "body": "Start with a check the print shop's app makes all the time. Some printers report their paper size and some don't, so `lookupPaper(\"laser-1\")` returns a `String?`: a paper size such as `\"a4\"`, or `null`, Kotlin's word for no value at all. Before printing, the app must be sure there is one. The standard library's `require(paper != null)` does that, and on the next line `paper` can be used as a plain `String`. Write the same check as your own function, and the compiler forgets it:\n\n```java\n// Java's type system doesn't track null at all, so the question never comes up\nstatic void requirePaper(String paper) {\n    if (paper == null) throw new IllegalArgumentException(\"paper size missing\");\n}\n\nrequirePaper(paper);\nSystem.out.println(paper.toUpperCase());      // compiles, as everything does\n```\n\n```kotlin\nfun requirePaperPlain(paper: String?) {\n    if (paper == null) throw IllegalArgumentException(\"paper size missing\")\n}\n\nrequirePaperPlain(paper)\nprintln(paper.uppercase())\n// error: only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'String?'.\n```\n\nThe feature that fails here is the **smart cast**: after a check such as `if (paper != null)`, the compiler treats `paper` as the narrower type, `String`, without a cast written by you. It does that only for checks it can see in the function it is reading. It never reads the body of a function you call.\n\nIn the print shop, the compiler is a clerk who trusts her own eyes. She saw the check? Then she knows. A colleague did it at another desk? Then, as far as she is concerned, it never happened.\n\nA **contract** is the stamp on the outside of the envelope. It is a `contract { }` block, written as the first statement of a function, that states a fact about the function's behavior for callers to rely on. Two kinds matter in practice. `returns() implies (paper != null)` says: if this function returns normally, the condition holds. `callsInPlace(block, InvocationKind.EXACTLY_ONCE)` says: the lambda runs exactly once, during this call, and is never kept for later. The other counts are `AT_MOST_ONCE`, `AT_LEAST_ONCE` and `UNKNOWN`.\n\n```java\n// Java can't assign a local inside a lambda at all:\n// \"local variables referenced from a lambda expression must be final or effectively final\"\nString[] label = new String[1];\nContractsDemoKt.once(() -> { label[0] = \"job-17\"; return Unit.INSTANCE; });\n```\n\n```kotlin\n@OptIn(ExperimentalContracts::class)\nfun requirePaper(paper: String?) {\n    contract { returns() implies (paper != null) }\n    if (paper == null) throw IllegalArgumentException(\"paper size missing\")\n}\n\n@OptIn(ExperimentalContracts::class)\ninline fun <T> once(block: () -> T): T {\n    contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }\n    return block()\n}\n\nval label: String\nonce { label = \"job-17\" }     // allowed: the block runs exactly once\n```\n\nWith the contract, `requirePaper(paper)` can be followed by `paper.uppercase()`, and the demo prints `paper = A4`. With `once`, a `val` declared without a value can be assigned inside the lambda, because the compiler now knows the lambda runs exactly once, before the next line. Take the `callsInPlace` line out, and being inline (pasted into the caller, as lesson 1 showed) isn't enough. You get `'val' cannot be reassigned.` and `variable 'label' must be initialized.`, because an inline function may still call its lambda twice, or not at all.\n\nThis is how `require`, `check`, `requireNotNull`, `run`, `let` and `apply` work in the standard library. Contracts are still Experimental in Kotlin 2.4, which means the feature may still change and you must agree to use it in writing. The 2.4.0 release notes say so, and without `@OptIn(ExperimentalContracts::class)` every part of the block fails with `this declaration needs opt-in.` No compiler flag is needed, only that annotation.\n\n**The compiler smart-casts only from checks it can see. A contract writes the check on the outside of the function.**\n\nSo the clerk trusts the stamp. The next question is whether she should.",
-   "aside": {
-    "title": "Why doesn't the compiler just read the body of the function?",
-    "body": "Because then a change inside one function could break code far away. Today a function's signature, its parameter and return types, is the promise callers rely on, and the body is free to change. If smart casts followed bodies, deleting the `throw` from `requirePaper` would silently change which callers compile, perhaps in a module built months ago. Often the body isn't there to read anyway: a library arrives as compiled class files, and the compiler reads their signatures, not their code. A contract keeps the promise next to the signature, written down on purpose, where a reviewer can see it."
+   "h": "The compiler does not look into your check",
+   "body": "Write a contract in your own check function. Without it, the compiler forgets your check at the next line.\n\nSome printers of the shop report their paper size, and some do not. So `lookupPaper(\"laser-1\")` gives a `String?`: a text, or `null`. You write a function that throws an exception for `null`, and you call it before you use the paper:\n\n```java\n// Java types have no null check, so the next line always compiles\nrequirePaper(paper);\nSystem.out.println(paper.toUpperCase());\n```\n\n```kotlin\nfun requirePaperPlain(paper: String?) {\n    if (paper == null) throw IllegalArgumentException(\"paper size missing\")\n}\n\nrequirePaperPlain(paper)\nprintln(paper.uppercase())\n```\n\nOn the test Mac (Apple M2 Max, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21), the last line does not compile: `Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'String?'.`\n\nBut `require(paper != null)` of the standard library works. Why? If you write the `if` in the same function, the compiler sees it. After that, `paper` has the type `String` for the compiler. This is a smart cast: a narrower type after a check, with no cast in your code.\n\nThe compiler does this only for a check that it can see. It does not read the body of a function that you call. That is good for you. Otherwise, a change in one body can stop the build of a different module.\n\nA contract is a promise on the outside of the function. `require` has one. You write it as the first statement:\n\n```java\n// Java has no contracts. The nearest is a method that gives the value back:\n// String paper = Objects.requireNonNull(lookupPaper(\"laser-1\"));\n```\n\n```kotlin\n@OptIn(ExperimentalContracts::class)\nfun requirePaper(paper: String?) {\n    contract { returns() implies (paper != null) }\n    if (paper == null) throw IllegalArgumentException(\"paper size missing\")\n}\n```\n\n`returns() implies (paper != null)` says: if this function returns, `paper` is not null. Now the next line compiles, and the demo prints `paper = A4`. There is also `returns(true) implies ...`, for a function that answers yes or no.\n\nContracts are experimental in Kotlin 2.4, so you must agree in writing. Without `@OptIn`, the build stops with `This declaration needs opt-in.`\n\nNext action: run the box below, and call the function with no contract.",
+   "figure": {
+    "title": "The compiler reads the contract, and not the body",
+    "lead": "What the caller knows after the call of requirePaper.",
+    "svg": "<svg viewBox=\"0 0 700 244\" role=\"img\" aria-label=\"The same check in two versions. Left, with no contract: the body throws on null, and nothing comes out of the function. For the compiler, paper is still a String with a question mark, and the next line is an error. Right, with a contract: the contract is on the outside of the function, and an arrow goes from it to the next line, where paper is a String.\"><text class=\"lbl\" x=\"170\" y=\"18\" text-anchor=\"middle\">No contract</text><rect class=\"card\" x=\"50\" y=\"32\" width=\"240\" height=\"78\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"53\" text-anchor=\"middle\">requirePaper</text><rect class=\"card stone\" x=\"70\" y=\"64\" width=\"200\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"86.5\" text-anchor=\"middle\">Body: throws on null</text><text class=\"cap\" x=\"170\" y=\"152\" text-anchor=\"middle\">nothing comes out</text><rect class=\"card peach\" x=\"50\" y=\"184\" width=\"240\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"205\" text-anchor=\"middle\">paper: String?</text><text class=\"cap sm\" x=\"170\" y=\"221\" text-anchor=\"middle\">the next line is an error</text><text class=\"lbl\" x=\"530\" y=\"18\" text-anchor=\"middle\">A contract</text><rect class=\"card\" x=\"410\" y=\"32\" width=\"240\" height=\"78\" rx=\"6\"/><text class=\"lbl\" x=\"530\" y=\"53\" text-anchor=\"middle\">requirePaper</text><rect class=\"card stone\" x=\"430\" y=\"64\" width=\"200\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"530\" y=\"86.5\" text-anchor=\"middle\">Body: throws on null</text><rect class=\"card acc\" x=\"410\" y=\"116\" width=\"240\" height=\"36\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"530\" y=\"138.5\" text-anchor=\"middle\">Contract: it is not null</text><line class=\"ln\" x1=\"530\" y1=\"156\" x2=\"530\" y2=\"179\"/><path class=\"ah\" d=\"M530 179L533.6 171.0L526.4 171.0Z\"/><rect class=\"card mint\" x=\"410\" y=\"184\" width=\"240\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"530\" y=\"205\" text-anchor=\"middle\">paper: String</text><text class=\"cap sm\" x=\"530\" y=\"221\" text-anchor=\"middle\">the next line compiles</text><line class=\"axis\" x1=\"350\" y1=\"8\" x2=\"350\" y2=\"236\"/></svg>",
+    "phone": "<svg viewBox=\"0 0 340 492\" role=\"img\" aria-label=\"The same check in two versions. Left, with no contract: the body throws on null, and nothing comes out of the function. For the compiler, paper is still a String with a question mark, and the next line is an error. Right, with a contract: the contract is on the outside of the function, and an arrow goes from it to the next line, where paper is a String.\"><text class=\"lbl\" x=\"170\" y=\"18\" text-anchor=\"middle\">No contract</text><rect class=\"card\" x=\"50\" y=\"32\" width=\"240\" height=\"78\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"53\" text-anchor=\"middle\">requirePaper</text><rect class=\"card stone\" x=\"70\" y=\"64\" width=\"200\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"86.5\" text-anchor=\"middle\">Body: throws on null</text><text class=\"cap\" x=\"170\" y=\"152\" text-anchor=\"middle\">nothing comes out</text><rect class=\"card peach\" x=\"50\" y=\"184\" width=\"240\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"205\" text-anchor=\"middle\">paper: String?</text><text class=\"cap sm\" x=\"170\" y=\"221\" text-anchor=\"middle\">the next line is an error</text><text class=\"lbl\" x=\"170\" y=\"266\" text-anchor=\"middle\">A contract</text><rect class=\"card\" x=\"50\" y=\"280\" width=\"240\" height=\"78\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"301\" text-anchor=\"middle\">requirePaper</text><rect class=\"card stone\" x=\"70\" y=\"312\" width=\"200\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"334.5\" text-anchor=\"middle\">Body: throws on null</text><rect class=\"card acc\" x=\"50\" y=\"364\" width=\"240\" height=\"36\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"386.5\" text-anchor=\"middle\">Contract: it is not null</text><line class=\"ln\" x1=\"170\" y1=\"404\" x2=\"170\" y2=\"427\"/><path class=\"ah\" d=\"M170 427L173.6 419.0L166.4 419.0Z\"/><rect class=\"card mint\" x=\"50\" y=\"432\" width=\"240\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"453\" text-anchor=\"middle\">paper: String</text><text class=\"cap sm\" x=\"170\" y=\"469\" text-anchor=\"middle\">the next line compiles</text><line class=\"axis\" x1=\"10\" y1=\"242\" x2=\"330\" y2=\"242\"/></svg>",
+    "caption": "From `ContractsDemo` on the test Mac, with `requirePaperPlain` and with `requirePaper`."
    },
+   "refs": [
+    {
+     "title": "KEEP-0139: Kotlin contracts",
+     "url": "https://github.com/Kotlin/KEEP/blob/main/proposals/KEEP-0139-kotlin-contracts.md",
+     "kind": "read"
+    }
+   ],
    "try": {
-    "title": "Take each contract away",
+    "title": "Use the check with no contract",
     "minutes": 4,
     "steps": [
-     "Run `ContractsDemo` (or `ContractsDemoJava`, which calls the same Kotlin functions).",
-     "Wrong move 1: call `requirePaperPlain(paper)` instead of `requirePaper(paper)`. Predict the error, run, undo.",
-     "Wrong move 2: delete the `contract { callsInPlace(...) }` line in `once`. `once` is still inline. Predict whether that is enough, run, undo.",
-     "Wrong move 3: delete the `@OptIn` above `isPrinted`, run, undo."
+     "Run the command of the box. Then run the Java twin, which calls the same functions.",
+     "In `main`, change `requirePaper(paper)` to `requirePaperPlain(paper)`. Which line fails? Run, and undo the change.",
+     "Delete the `@OptIn` line before `isPrinted`, and run. Then undo the change."
     ],
     "code": {
      "lang": "kotlin",
@@ -46,26 +69,55 @@
       "file": "labs/kotlin/src/demo/java/workbench/kotlin/l05/demo/ContractsDemoJava.java"
      }
     },
-    "expect": "The demo prints `paper = A4`, `printed 12 pages` and `label = job-17`. Move 1 fails on `paper.uppercase()` with the nullable-receiver error. Move 2 fails with `'val' cannot be reassigned.` and `variable 'label' must be initialized.`: being inline doesn't tell the compiler how many times the body calls `block`. Move 3 fails with `this declaration needs opt-in. Its usage must be marked with '@kotlin.contracts.ExperimentalContracts' or '@OptIn(kotlin.contracts.ExperimentalContracts::class)'`."
-   },
-   "refs": [
-    {
-     "title": "KEEP-0139: Kotlin contracts",
-     "url": "https://github.com/Kotlin/KEEP/blob/main/proposals/KEEP-0139-kotlin-contracts.md",
-     "kind": "read"
-    }
-   ]
+    "expect": "The demo prints `paper = A4`, `printed 12 pages` and `label = job-17`. In step 2, the line with `paper.uppercase()` fails, and not the call. In step 3, each part of the contract gives `This declaration needs opt-in.`"
+   }
   },
   {
-   "h": "The compiler trusts a contract and never checks it",
-   "body": "A contract is a promise, and nothing checks the body against it. The design document for contracts, KEEP-139, says the compiler \"trusts contracts unconditionally\" and that the programmer is \"responsible for writing correct and sound contracts\". Proving the body right is listed as a non-goal.\n\nThe demo's job events say what happened to a print job: `Printed(jobId, pages)` when it came out of the printer, and `Jammed(jobId, printer)` when it got stuck, which `laser-1` does now and then. `isPrinted()` answers whether an event is a `Printed`, and its contract lets the caller read `event.pages` right after a `true`. The lying version answers `true` to everything, like a clerk who stamps every envelope unopened. It's very fast work. It also compiles without a single warning:\n\n```java\n// Java's version of the same lie: a check that always says yes, and a cast that believes it\nstatic boolean lyingIsPrinted(JobEvent e) { return true; }\n\nif (lyingIsPrinted(jammed)) {\n    Printed p = (Printed) jammed;                  // ClassCastException\n}\n```\n\n```kotlin\n@OptIn(ExperimentalContracts::class)\nfun JobEvent.lyingIsPrinted(): Boolean {\n    contract { returns(true) implies (this@lyingIsPrinted is Printed) }\n    return true                                    // the lie\n}\n\nif (jammed.lyingIsPrinted()) println(jammed.pages)   // ClassCastException\n```\n\nThe smart cast to `Printed` lets `jammed.pages` compile. At run time the JVM still checks every cast it is given, and a `Jammed` is not a `Printed`: `class ...Jammed cannot be cast to class ...Printed`. A contract can't make a wrong value right. It only moves the cast out of your code, where a reviewer would see it, into a promise inside another function.\n\nOne level down, the reason is plain. `javap -c` on the honest `isPrinted` shows a null check on the receiver, then `instanceof Printed` and `ireturn`, with no trace of the contract. The smart cast lands in the caller instead: right after the call, `javap` shows a `checkcast Printed` that nobody wrote by hand. The contract itself lives in the Kotlin metadata of the class file, extra data that only the Kotlin compiler reads when it compiles a caller. Java never sees it, and nothing in the running program enforces it.\n\nThe K2 compiler (the current Kotlin compiler, the default since Kotlin 2.0) does catch some `callsInPlace` mistakes, as warnings. A block declared `EXACTLY_ONCE` but called twice gets `wrong invocation kind 'EXACTLY_ONCE' for 'block: () -> Unit' specified, the actual invocation kind is 'AT_LEAST_ONCE'.` A block declared in place but kept in a list gets `leaked in-place lambda 'block: () -> Unit'.` Nothing checks `returns ... implies`. The one firm rule is the position: any statement before the block is an error, `contract should be the first statement.`\n\n**A contract is believed, never checked. Keep the body as simple as the promise.**\n\nSo write contracts the way the standard library does: tiny functions whose body is the condition itself, such as `if (!condition) throw ...`, so that a reader can check the promise at a glance. Kotlin 2.2.20 added more Experimental forms, such as contracts on property getters, `returnsNotNull()` and `holdsIn`. The last two need a second opt-in, `ExperimentalExtendedContracts`.\n\nContracts tell the compiler what a function does. The next feature is about what a function needs, and it changes how arguments get passed.",
+   "h": "A block that runs one time",
+   "body": "Add `callsInPlace` to the contract of a function that runs a block. Then a caller can give a value to a `val` in the block.\n\nThe shop counts the sheets of a job in a step that prints its name. The result goes into a `val` outside the block:\n\n```java\nstatic int step(String name, IntSupplier block) {\n    System.out.println(\"step: \" + name);\n    return block.getAsInt();\n}\n\nint sheets = step(\"count the sheets\", () -> 250 * 2);\n```\n\n```kotlin\n@OptIn(ExperimentalContracts::class)\ninline fun step(name: String, block: () -> Unit) {\n    contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }\n    println(\"step: $name\")\n    block()\n}\n\nval sheets: Int\nstep(\"count the sheets\") { sheets = 250 * 2 }\n```\n\nIn Java, a lambda cannot change a local variable, so the method gives the result back. In Kotlin, the code above works, and it prints `sheets = 500`.\n\nDelete the contract, and the compiler has two complaints: `'val' cannot be reassigned.` and `Variable 'sheets' must be initialized.` It does not know how many times `step` runs the block. Two times is one time too many for a `val`. Zero times gives it no value. The word `inline` does not help here.\n\n`callsInPlace(block, ...)` says two things. The block runs during this call, and nobody keeps it for later. The second argument says how many times. I compiled each kind:\n\n| Kind | The block runs | `val` in the block | Read it after the block |\n|---|---|---|---|\n| `EXACTLY_ONCE` | one time | yes | yes |\n| `AT_MOST_ONCE` | zero or one time | yes | no |\n| `AT_LEAST_ONCE` | one time or more | no, only a `var` | yes |\n| `UNKNOWN` | any number of times | no, only a `var` | no |\n\nYou use this each day. `run`, `let`, `apply` and `synchronized` have such a contract. That is why `val x: Int; run { x = 5 }` compiles.\n\nChoose the kind that is true for each path of your function. For a message that you build only for an error, it is `AT_MOST_ONCE`. The lab has this case.\n\nNext action: run the box below, and delete the contract.",
+   "no_figure": "The part compares four kinds with the same three properties. That is a table, and the table is in the text.",
    "try": {
-    "title": "Make a contract lie",
-    "minutes": 3,
+    "title": "Delete the promise",
+    "minutes": 4,
     "steps": [
-     "Run `LyingContractDemo`. Before you do, predict: compile error, a warning, or a run-time failure?",
-     "Run `LyingContractDemoJava`, which tells the same lie in Java with a cast, then calls the Kotlin function.",
-     "Run `javap -c -p -cp kotlin/build/classes/kotlin/demo workbench.kotlin.l05.demo.ContractsDemoKt` from `labs/`. Read `isPrinted`, then find the `checkcast` in `main` right after the call to it."
+     "Run the command of the box, and then the Java twin.",
+     "Delete the line with `contract`, and run. Then undo the change.",
+     "Delete only the line `block()`, and leave the contract. Read the build output and the last line. Then undo the change."
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "InPlaceDemo.kt",
+     "src": "package workbench.kotlin.l05.demo\n\nimport kotlin.contracts.ExperimentalContracts\nimport kotlin.contracts.InvocationKind\nimport kotlin.contracts.contract\n\n/** Runs a step of a job and prints its name. The contract says: the block runs one time, during this call. */\n@OptIn(ExperimentalContracts::class)\ninline fun step(name: String, block: () -> Unit) {\n    contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }\n    println(\"step: $name\")\n    block()\n}\n\nfun main() {\n    val sheets: Int                                // a val with no value yet\n    step(\"count the sheets\") { sheets = 250 * 2 }\n    println(\"sheets = $sheets\")\n}\n",
+     "run": "./gradlew :kotlin:demo -Pmain=workbench.kotlin.l05.demo.InPlaceDemoKt",
+     "file": "labs/kotlin/src/demo/kotlin/workbench/kotlin/l05/demo/InPlaceDemo.kt",
+     "alt": {
+      "lang": "java",
+      "title": "InPlaceDemoJava.java",
+      "src": "package workbench.kotlin.l05.demo;\n\nimport java.util.function.IntSupplier;\n\n/**\n * Java twin of InPlaceDemo.kt. A Java lambda cannot give a value to a local variable of the method around it,\n * so the step gives its result back.\n */\npublic class InPlaceDemoJava {\n    static int step(String name, IntSupplier block) {\n        System.out.println(\"step: \" + name);\n        return block.getAsInt();\n    }\n\n    public static void main(String[] args) {\n        int sheets = step(\"count the sheets\", () -> 250 * 2);\n        System.out.println(\"sheets = \" + sheets);\n    }\n}\n",
+      "run": "./gradlew :kotlin:demo -Pmain=workbench.kotlin.l05.demo.InPlaceDemoJava",
+      "file": "labs/kotlin/src/demo/java/workbench/kotlin/l05/demo/InPlaceDemoJava.java"
+     }
+    },
+    "expect": "Step 2 gives `'val' cannot be reassigned.` and `Variable 'sheets' must be initialized.` Step 3 compiles with a warning about a `Wrong invocation kind`, and prints `sheets = 0`. The promise is false, and the program runs."
+   }
+  },
+  {
+   "h": "Nobody checks the contract",
+   "body": "Keep the body of a function with a contract as small as its promise. The compiler believes `returns ... implies`, and never compares it with the body.\n\nAn event of the shop is `Printed`, with a number of pages, or `Jammed`, with the name of a printer. `isPrinted` promises: if I say `true`, this is a `Printed`. Here is a version that says `true` to all events:\n\n```java\nstatic boolean lyingIsPrinted(JobEvent e) {\n    return true;\n}\n\nif (lyingIsPrinted(jammed)) {\n    Printed p = (Printed) jammed;           // you write the cast\n    System.out.println(p.getPages());\n}\n```\n\n```kotlin\n@OptIn(ExperimentalContracts::class)\nfun JobEvent.lyingIsPrinted(): Boolean {\n    contract { returns(true) implies (this@lyingIsPrinted is Printed) }\n    return true\n}\n\nif (jammed.lyingIsPrinted()) println(jammed.pages)      // no cast in your code\n```\n\nIt compiles, with no warning. Then the demo prints:\n\n```text\nClassCastException: class ...Jammed cannot be cast to class ...Printed\n```\n\nWhere is the cast? `javap -c` shows the instructions of a class file. In the caller, after the call of `isPrinted`, there is a `checkcast` to `Printed`. The compiler wrote it for the smart cast. In the body of `isPrinted` there is only an `instanceof`.\n\nThe contract is data for the Kotlin compiler, in the metadata of the class file. No instruction checks it.\n\nThe design document says the same: the compiler trusts contracts, and the programmer is responsible for a correct one.\n\nFor `callsInPlace`, the compiler looks a little. A block with `EXACTLY_ONCE` that does not run gives a warning: `Wrong invocation kind 'EXACTLY_ONCE' for 'block: () -> Unit' specified, the actual invocation kind is 'AT_MOST_ONCE'.` But the program runs. In a test, a `val` of the type `String` was then `null`.\n\nSo there are three rules:\n\n- Write the condition one time in the contract, and one time in the body, in the same words.\n- Read the warnings of the build for each function with a contract.\n- If a plain result is sufficient, use it. A function that returns the `String` needs no contract.\n\nNext action: run the box below, and find the line that fails.",
+   "figure": {
+    "title": "A false contract ends in a cast that you did not write",
+    "lead": "The way of one event through the program.",
+    "svg": "<svg viewBox=\"0 0 700 72\" role=\"img\" aria-label=\"A flow with four stages. A Jammed event goes to lyingIsPrinted, which says true. The caller then has a checkcast to Printed, which the compiler wrote. This cast fails with an exception at run time.\"><rect class=\"card peach\" x=\"10\" y=\"8\" width=\"144.5\" height=\"56\" rx=\"6\"/><text class=\"lbl\" x=\"82.25\" y=\"34\" text-anchor=\"middle\">A Jammed event</text><text class=\"cap sm\" x=\"82.25\" y=\"50\" text-anchor=\"middle\">job-8</text><rect class=\"card stone\" x=\"188.5\" y=\"8\" width=\"144.5\" height=\"56\" rx=\"6\"/><text class=\"lbl\" x=\"260.75\" y=\"34\" text-anchor=\"middle\">lyingIsPrinted</text><text class=\"cap sm\" x=\"260.75\" y=\"50\" text-anchor=\"middle\">says true</text><line class=\"ln\" x1=\"158.5\" y1=\"36\" x2=\"182.5\" y2=\"36\"/><path class=\"ah\" d=\"M182.5 36L174.5 32.4L174.5 39.6Z\"/><rect class=\"card acc\" x=\"367\" y=\"8\" width=\"144.5\" height=\"56\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"439.25\" y=\"34\" text-anchor=\"middle\">checkcast</text><text class=\"cap sm on-acc\" x=\"439.25\" y=\"50\" text-anchor=\"middle\">to Printed</text><line class=\"ln\" x1=\"337\" y1=\"36\" x2=\"361\" y2=\"36\"/><path class=\"ah\" d=\"M361 36L353.0 32.4L353.0 39.6Z\"/><rect class=\"card sky\" x=\"545.5\" y=\"8\" width=\"144.5\" height=\"56\" rx=\"6\"/><text class=\"lbl\" x=\"617.75\" y=\"34\" text-anchor=\"middle\">Exception</text><text class=\"cap sm\" x=\"617.75\" y=\"50\" text-anchor=\"middle\">at run time</text><line class=\"ln\" x1=\"515.5\" y1=\"36\" x2=\"539.5\" y2=\"36\"/><path class=\"ah\" d=\"M539.5 36L531.5 32.4L531.5 39.6Z\"/></svg>",
+    "phone": "<svg viewBox=\"0 0 340 298\" role=\"img\" aria-label=\"A flow with four stages. A Jammed event goes to lyingIsPrinted, which says true. The caller then has a checkcast to Printed, which the compiler wrote. This cast fails with an exception at run time.\"><rect class=\"card peach\" x=\"10\" y=\"4\" width=\"320\" height=\"52\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"28\" text-anchor=\"middle\">A Jammed event</text><text class=\"cap sm\" x=\"170\" y=\"44\" text-anchor=\"middle\">job-8</text><rect class=\"card stone\" x=\"10\" y=\"82\" width=\"320\" height=\"52\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"106\" text-anchor=\"middle\">lyingIsPrinted</text><text class=\"cap sm\" x=\"170\" y=\"122\" text-anchor=\"middle\">says true</text><line class=\"ln\" x1=\"170\" y1=\"60\" x2=\"170\" y2=\"77\"/><path class=\"ah\" d=\"M170 77L173.6 69.0L166.4 69.0Z\"/><rect class=\"card acc\" x=\"10\" y=\"160\" width=\"320\" height=\"52\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"184\" text-anchor=\"middle\">checkcast</text><text class=\"cap sm on-acc\" x=\"170\" y=\"200\" text-anchor=\"middle\">to Printed</text><line class=\"ln\" x1=\"170\" y1=\"138\" x2=\"170\" y2=\"155\"/><path class=\"ah\" d=\"M170 155L173.6 147.0L166.4 147.0Z\"/><rect class=\"card sky\" x=\"10\" y=\"238\" width=\"320\" height=\"52\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"262\" text-anchor=\"middle\">Exception</text><text class=\"cap sm\" x=\"170\" y=\"278\" text-anchor=\"middle\">at run time</text><line class=\"ln\" x1=\"170\" y1=\"216\" x2=\"170\" y2=\"233\"/><path class=\"ah\" d=\"M170 233L173.6 225.0L166.4 225.0Z\"/></svg>",
+    "caption": "From `LyingContractDemo` and `javap -c` on the test Mac."
+   },
+   "try": {
+    "title": "Find the cast that you did not write",
+    "minutes": 4,
+    "steps": [
+     "Run the command of the box, and then the Java twin. In which of the two do you see the cast in the code?",
+     "Run this command in `labs`: `javap -c -p -cp kotlin/build/classes/kotlin/demo workbench.kotlin.l05.demo.LyingContractDemoKt`. In `main`, find the line after the call of `lyingIsPrinted`.",
+     "Change `return true` to `return this is Printed`, and run. Then undo the change."
     ],
     "code": {
      "lang": "kotlin",
@@ -81,24 +133,33 @@
       "file": "labs/kotlin/src/demo/java/workbench/kotlin/l05/demo/LyingContractDemoJava.java"
      }
     },
-    "expect": "It compiles cleanly and fails at run time with `ClassCastException: class workbench.kotlin.l05.demo.Jammed cannot be cast to class workbench.kotlin.l05.demo.Printed`. The Java twin fails the same way, then prints `Kotlin lyingIsPrinted from Java: true`: to Java it's a boolean method. In `javap`, `isPrinted` is a null check on the receiver, then `instanceof` and `ireturn`, with no contract in sight. In `main`, the call to `isPrinted` is followed by `checkcast Printed` and `getPages`: that cast is the smart cast."
+    "expect": "The two programs print a `ClassCastException`. Only Java has the cast in the code. In `javap`, there is a `checkcast` to `Printed` before `getPages`. With the honest body, the program prints nothing: the event is `Jammed`."
    }
   },
   {
-   "h": "Context parameters: what every clerk carries for the whole shift",
-   "body": "Some values must reach almost every function that handles a job. In the print shop, every decision goes into the shift's logbook, and every line in it starts with the name of the shift on duty, such as `[early]`. Passed by hand, the logbook and the shift show up in every signature, whether the function uses them or only hands them on:\n\n```java\nstatic boolean check(Logbook logbook, Shift shift, Job job, String printer) {\n    logbook.write(\"[\" + shift.name() + \"] checking \" + job.copies() + \" copies of \" + job.file() + \" for \" + printer);\n    return job.copies() <= 1_000;\n}\n\nstatic String takeIn(Logbook logbook, Shift shift, Job job, String printer) {\n    boolean ok = check(logbook, shift, job, printer);     // pass both on, by hand\n    remark(logbook, job.file() + (ok ? \" accepted\" : \" refused\") + \" on the \" + shift.name() + \" shift\");\n    return ok ? \"ACCEPTED\" : \"REFUSED\";\n}\n```\n\n```kotlin\ncontext(logbook: Logbook, shift: Shift)\nfun Job.check(printer: String): Boolean {\n    logbook.write(\"[${shift.name}] checking $copies copies of $file for $printer\")\n    return copies <= 1_000\n}\n\ncontext(logbook: Logbook, shift: Shift)\nfun takeIn(job: Job, printer: String): String {\n    val ok = job.check(printer)                           // logbook and shift flow on by themselves\n    remark(\"${job.file} ${if (ok) \"accepted\" else \"refused\"} on the ${shift.name} shift\")\n    return if (ok) \"ACCEPTED\" else \"REFUSED\"\n}\n```\n\nThe Kotlin version declares the two values once per function, in `context(...)` before `fun`, and stops passing them. A **context parameter** is a parameter the caller doesn't write. You declare it with a name and a type, and inside the function you use it by its name, as `check` does with `logbook` and `shift`. At each call, the compiler looks for a value of that type in the caller's surroundings and passes it for you. The value it finds is called the **context argument**.\n\nIn the print shop, the context parameters are what every clerk on a shift carries: the shift's logbook and the shift's name. Nobody hands them over with each job. The demo hands them out once, at the start of the shift, with `context(console, Shift(\"early\")) { ... }`, and inside that block every function that needs them has them.\n\nThe compiler finds a context argument in one of three places. The first is an enclosing function's own context parameter, as `takeIn` passes its `logbook` and `shift` on to `check`. The second is a `context(a, b) { ... }` block from the standard library. The third is an implicit receiver, such as the `this` of a `with(console) { ... }` block. If you don't need a name, write `_` and read the value with `contextOf<Logbook>()`, as the demo's `remark` does. Forget the context altogether, and the call doesn't compile: `no context argument for 'logbook: Logbook' found.`\n\nThe docs describe context parameters as dependencies that are \"implicitly available in the surrounding context\". On the JVM nothing about them is implicit, as the figure shows. They become ordinary leading parameters: the context parameters first, then the extension receiver, then the value parameters. `javap` prints `check(Logbook, Shift, Job, String)`, and Java calls it by passing all four. That's where the shift picture breaks. On the JVM the clerk is handed the logbook with every single job, and a Java caller hands it over in person, every time.\n\nThe status changed fast, so here it is plainly. Context parameters **replaced context receivers**, the experiment from the last lesson. Context receivers arrived in Kotlin 1.6.20 as a prototype behind `-Xcontext-receivers`. Kotlin 2.2.0 brought context parameters as a preview, a feature you can try but which may still change, behind `-Xcontext-parameters`. Kotlin 2.3.20 removed context receivers. Kotlin 2.4.0 made context parameters Stable, \"except for context arguments and callable references\", two parts the next section covers. So in Kotlin 2.4 you need no flag, and an old build file that still passes one earns `warning: the argument '-Xcontext-parameters' is redundant for the current language version 2.4.`\n\nThe two designs differ in one way that matters when you read older code. A context receiver had no name and acted like an extra `this`, so you called its members bare, as in `write(\"hi\")`. A context parameter has a name, and you write `logbook.write(\"hi\")`.\n\n**A context parameter is an argument the compiler finds by type and passes for you. On the JVM, it is a plain leading parameter.**\n\nFinding a value by type works well while there is exactly one candidate. The next section is about the other cases.",
+   "h": "Context parameters: the compiler passes them",
+   "body": "Use a context parameter for a value that many small functions need for one piece of work. You declare it, and the compiler passes it for you.\n\nEach decision of the shop goes into a logbook, and each line has the name of the shift. With ordinary parameters, each function gets the two values, also when it only passes them on:\n\n```java\nstatic String takeIn(Logbook logbook, Shift shift, Job job, String printer) {\n    boolean ok = check(logbook, shift, job, printer);       // pass the two on, by hand\n    return ok ? \"ACCEPTED\" : \"REFUSED\";\n}\n```\n\n```kotlin\ncontext(logbook: Logbook, shift: Shift)\nfun Job.check(printer: String): Boolean {\n    logbook.write(\"[${shift.name}] checking $copies copies of $file for $printer\")\n    return copies <= 1_000\n}\n\ncontext(logbook: Logbook, shift: Shift)\nfun takeIn(job: Job, printer: String): String {\n    val ok = job.check(printer)                              // the compiler passes the two on\n    return if (ok) \"ACCEPTED\" else \"REFUSED\"\n}\n```\n\nIn `context(...)`, you give each value a name and a type. In the function, you use the name: `logbook.write(...)`. At a call, the compiler looks for a value of this type around the call. There are three places where it can find one:\n\n- the context parameters of the function around the call,\n- a block `context(console, Shift(\"early\")) { ... }` of the standard library,\n- a receiver, for example the `this` of `with(console) { ... }`.\n\nIf there is no value, the build stops: `No context argument for 'logbook: Logbook' found.`\n\nWhat does the JVM see? Nothing new. `javap` prints:\n\n```text\nboolean check(Logbook, Shift, Job, String)\n```\n\nThe context parameters are the first parameters. Then comes the receiver `Job`, and then the rest. So Java can call the function, and it passes all four values by hand.\n\nDo you need no name, because you only pass the value on? Write `_` for the name. `contextOf<Logbook>()` reads such a value. The function `remark` of the demo does this.\n\nNext action: run the box below, and then call `takeIn` outside the block.",
    "figure": {
-    "svg": "<svg viewBox=\"0 0 680 230\" role=\"img\" aria-label=\"A function with context parameters compiles to a static method whose first parameters are the context parameters, then the extension receiver, then the ordinary parameters\"><text class=\"t-s t-m\" x=\"340\" y=\"20\" text-anchor=\"middle\">Kotlin declaration</text><rect class=\"box-a\" x=\"20\" y=\"32\" width=\"270\" height=\"40\" rx=\"8\"/><text class=\"t-s t-code\" x=\"155\" y=\"57\" text-anchor=\"middle\">context(logbook: Logbook, shift: Shift)</text><rect class=\"box-b\" x=\"305\" y=\"32\" width=\"110\" height=\"40\" rx=\"8\"/><text class=\"t-s t-code\" x=\"360\" y=\"57\" text-anchor=\"middle\">fun Job.</text><rect class=\"box\" x=\"430\" y=\"32\" width=\"230\" height=\"40\" rx=\"8\"/><text class=\"t-s t-code\" x=\"545\" y=\"57\" text-anchor=\"middle\">check(printer: String)</text><line class=\"ln\" x1=\"115\" y1=\"72\" x2=\"82\" y2=\"138\" marker-end=\"url(#arr)\"/><line class=\"ln\" x1=\"195\" y1=\"72\" x2=\"227\" y2=\"138\" marker-end=\"url(#arr)\"/><line class=\"ln\" x1=\"360\" y1=\"72\" x2=\"360\" y2=\"138\" marker-end=\"url(#arr)\"/><line class=\"ln\" x1=\"545\" y1=\"72\" x2=\"545\" y2=\"138\" marker-end=\"url(#arr)\"/><text class=\"t-s t-m\" x=\"420\" y=\"106\" text-anchor=\"middle\">order on the JVM</text><rect class=\"box-a\" x=\"20\" y=\"142\" width=\"125\" height=\"40\" rx=\"8\"/><text class=\"t t-code\" x=\"82\" y=\"167\" text-anchor=\"middle\">Logbook</text><rect class=\"box-a\" x=\"165\" y=\"142\" width=\"125\" height=\"40\" rx=\"8\"/><text class=\"t t-code\" x=\"227\" y=\"167\" text-anchor=\"middle\">Shift</text><rect class=\"box-b\" x=\"305\" y=\"142\" width=\"110\" height=\"40\" rx=\"8\"/><text class=\"t t-code\" x=\"360\" y=\"167\" text-anchor=\"middle\">Job</text><rect class=\"box\" x=\"430\" y=\"142\" width=\"230\" height=\"40\" rx=\"8\"/><text class=\"t t-code\" x=\"545\" y=\"167\" text-anchor=\"middle\">String</text><text class=\"t-s t-code\" x=\"340\" y=\"212\" text-anchor=\"middle\">static boolean check(Logbook, Shift, Job, String)</text></svg>",
-    "caption": "On the JVM, context parameters are plain leading parameters, followed by the extension receiver and then the ordinary parameters."
+    "title": "The context parameters are the first parameters on the JVM",
+    "lead": "The function check, with its parts in two places.",
+    "svg": "<svg viewBox=\"0 0 700 190\" role=\"img\" aria-label=\"The function check in two rows. In Kotlin: context with logbook and shift, then the receiver Job, then the parameter printer. On the JVM: four parameters, Logbook, Shift, Job and String, in this order. Dotted lines connect the context with the first two parameters, the receiver with the third one, and printer with the fourth one.\"><text class=\"cap\" x=\"350\" y=\"18\" text-anchor=\"middle\">The function in Kotlin</text><text class=\"cap\" x=\"350\" y=\"184\" text-anchor=\"middle\">The method on the JVM</text><rect class=\"card acc\" x=\"26\" y=\"28\" width=\"316\" height=\"48\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"184\" y=\"50\" text-anchor=\"middle\">context</text><text class=\"cap sm on-acc\" x=\"184\" y=\"66\" text-anchor=\"middle\">logbook, shift</text><rect class=\"card sky\" x=\"358\" y=\"28\" width=\"150\" height=\"48\" rx=\"6\"/><text class=\"lbl\" x=\"433\" y=\"50\" text-anchor=\"middle\">Job</text><text class=\"cap sm\" x=\"433\" y=\"66\" text-anchor=\"middle\">receiver</text><rect class=\"card peach\" x=\"524\" y=\"28\" width=\"150\" height=\"48\" rx=\"6\"/><text class=\"lbl\" x=\"599\" y=\"50\" text-anchor=\"middle\">printer</text><text class=\"cap sm\" x=\"599\" y=\"66\" text-anchor=\"middle\">in ( )</text><rect class=\"card lilac\" x=\"26\" y=\"118\" width=\"150\" height=\"48\" rx=\"6\"/><text class=\"lbl\" x=\"101\" y=\"140\" text-anchor=\"middle\">Logbook</text><text class=\"cap sm\" x=\"101\" y=\"156\" text-anchor=\"middle\">1</text><line class=\"ln-b\" x1=\"101\" y1=\"80\" x2=\"101\" y2=\"114\"/><rect class=\"card lilac\" x=\"192\" y=\"118\" width=\"150\" height=\"48\" rx=\"6\"/><text class=\"lbl\" x=\"267\" y=\"140\" text-anchor=\"middle\">Shift</text><text class=\"cap sm\" x=\"267\" y=\"156\" text-anchor=\"middle\">2</text><line class=\"ln-b\" x1=\"267\" y1=\"80\" x2=\"267\" y2=\"114\"/><rect class=\"card sky\" x=\"358\" y=\"118\" width=\"150\" height=\"48\" rx=\"6\"/><text class=\"lbl\" x=\"433\" y=\"140\" text-anchor=\"middle\">Job</text><text class=\"cap sm\" x=\"433\" y=\"156\" text-anchor=\"middle\">3</text><line class=\"ln-b\" x1=\"433\" y1=\"80\" x2=\"433\" y2=\"114\"/><rect class=\"card peach\" x=\"524\" y=\"118\" width=\"150\" height=\"48\" rx=\"6\"/><text class=\"lbl\" x=\"599\" y=\"140\" text-anchor=\"middle\">String</text><text class=\"cap sm\" x=\"599\" y=\"156\" text-anchor=\"middle\">4</text><line class=\"ln-b\" x1=\"599\" y1=\"80\" x2=\"599\" y2=\"114\"/></svg>",
+    "phone": "<svg viewBox=\"0 0 340 190\" role=\"img\" aria-label=\"The function check in two rows. In Kotlin: context with logbook and shift, then the receiver Job, then the parameter printer. On the JVM: four parameters, Logbook, Shift, Job and String, in this order. Dotted lines connect the context with the first two parameters, the receiver with the third one, and printer with the fourth one.\"><text class=\"cap\" x=\"170\" y=\"18\" text-anchor=\"middle\">The function in Kotlin</text><text class=\"cap\" x=\"170\" y=\"184\" text-anchor=\"middle\">The method on the JVM</text><rect class=\"card acc\" x=\"8\" y=\"28\" width=\"160\" height=\"48\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"88\" y=\"50\" text-anchor=\"middle\">context</text><text class=\"cap sm on-acc\" x=\"88\" y=\"66\" text-anchor=\"middle\">logbook, shift</text><rect class=\"card sky\" x=\"172\" y=\"28\" width=\"78\" height=\"48\" rx=\"6\"/><text class=\"lbl\" x=\"211\" y=\"50\" text-anchor=\"middle\">Job</text><text class=\"cap sm\" x=\"211\" y=\"66\" text-anchor=\"middle\">receiver</text><rect class=\"card peach\" x=\"254\" y=\"28\" width=\"78\" height=\"48\" rx=\"6\"/><text class=\"lbl\" x=\"293\" y=\"50\" text-anchor=\"middle\">printer</text><text class=\"cap sm\" x=\"293\" y=\"66\" text-anchor=\"middle\">in ( )</text><rect class=\"card lilac\" x=\"8\" y=\"118\" width=\"78\" height=\"48\" rx=\"6\"/><text class=\"lbl\" x=\"47\" y=\"140\" text-anchor=\"middle\">Logbook</text><text class=\"cap sm\" x=\"47\" y=\"156\" text-anchor=\"middle\">1</text><line class=\"ln-b\" x1=\"47\" y1=\"80\" x2=\"47\" y2=\"114\"/><rect class=\"card lilac\" x=\"90\" y=\"118\" width=\"78\" height=\"48\" rx=\"6\"/><text class=\"lbl\" x=\"129\" y=\"140\" text-anchor=\"middle\">Shift</text><text class=\"cap sm\" x=\"129\" y=\"156\" text-anchor=\"middle\">2</text><line class=\"ln-b\" x1=\"129\" y1=\"80\" x2=\"129\" y2=\"114\"/><rect class=\"card sky\" x=\"172\" y=\"118\" width=\"78\" height=\"48\" rx=\"6\"/><text class=\"lbl\" x=\"211\" y=\"140\" text-anchor=\"middle\">Job</text><text class=\"cap sm\" x=\"211\" y=\"156\" text-anchor=\"middle\">3</text><line class=\"ln-b\" x1=\"211\" y1=\"80\" x2=\"211\" y2=\"114\"/><rect class=\"card peach\" x=\"254\" y=\"118\" width=\"78\" height=\"48\" rx=\"6\"/><text class=\"lbl\" x=\"293\" y=\"140\" text-anchor=\"middle\">String</text><text class=\"cap sm\" x=\"293\" y=\"156\" text-anchor=\"middle\">4</text><line class=\"ln-b\" x1=\"293\" y1=\"80\" x2=\"293\" y2=\"114\"/></svg>",
+    "caption": "From `ContextParamsDemo` and `javap` on the test Mac."
    },
+   "refs": [
+    {
+     "title": "Context parameters (Kotlin documentation)",
+     "url": "https://kotlinlang.org/docs/context-parameters.html",
+     "kind": "docs"
+    }
+   ],
    "try": {
-    "title": "Follow a context through two calls",
+    "title": "Follow the logbook through two calls",
     "minutes": 4,
     "steps": [
-     "Run `ContextParamsDemo`. Predict the seven lines it prints for the two jobs and the last remark.",
-     "Run `ContextParamsDemoJava`, which calls the same functions from Java with every argument spelled out.",
-     "Run `javap -p -cp kotlin/build/classes/kotlin/demo workbench.kotlin.l05.demo.ContextParamsDemoKt` and match each parameter to the figure.",
-     "Uncomment the wrong move at the end of `main` (a call outside any context). Predict the error, then run."
+     "Run the command of the box. Then run the Java twin, and count the values in each call.",
+     "Remove the comment marks from the last line of `main`, and run. How many errors do you expect? Undo the change.",
+     "Run this command in `labs`: `javap -p -cp kotlin/build/classes/kotlin/demo workbench.kotlin.l05.demo.ContextParamsDemoKt`. Find the context parameters of `remark`."
     ],
     "code": {
      "lang": "kotlin",
@@ -114,12 +175,52 @@
       "file": "labs/kotlin/src/demo/java/workbench/kotlin/l05/demo/ContextParamsDemoJava.java"
      }
     },
-    "expect": "Each job prints `[early] checking ...`, then a `NOTE` line saying it was accepted or refused (5,000 copies is over the limit of 1,000), then `ACCEPTED` or `REFUSED`, and the last line is `NOTE an implicit receiver works too`. `javap` lists `check(Logbook, Shift, Job, String)`, `takeIn(Logbook, Shift, Job, String)` and `remark(Logbook, String)`. The wrong move fails twice: `no context argument for 'logbook: Logbook' found.` and the same for `shift: Shift`."
+    "expect": "The flyer is accepted. The 5,000 posters are refused. Step 2 gives two errors, one for `logbook: Logbook` and one for `shift: Shift`. `javap` shows `remark(Logbook, String)`: the parameter with the name `_` is also there."
+   }
+  },
+  {
+   "h": "The search goes by type",
+   "body": "Give each context value its own type. The compiler looks for a type, and it never reads the name.\n\nThe shop has two logbooks: one at the front desk, and one in the back room. Which one gets the line? `ScopeDemo` has the two cases:\n\n```java\nScopeDemoKt.note(front, \"one logbook\");\nScopeDemoKt.note(back, \"two levels\");\n```\n\n```kotlin\ncontext(logbook: Logbook)\nfun note(line: String) = logbook.write(line)\n\ncontext(front) { note(\"one logbook\") }\ncontext(front) {\n    context(back) { note(\"two levels\") }              // the nearest one gets the line\n}\n```\n\nIt prints:\n\n```text\nfront desk: one logbook\nback room: two levels\n```\n\nWith two levels, the nearest one gets the line. You can use this in a test: put a logbook of the test around one call.\n\nNow put the two logbooks in one block: `context(front, back) { note(\"which one?\") }`. There is no nearest one. The compiler does not choose, and the build stops: `Multiple potential context arguments for 'logbook: Logbook' in scope.` This is better than a line in the wrong book.\n\nA receiver has the same rule. In `with(front) { context(back) { ... } }`, the line goes to the back room, because that block is nearer.\n\nWhat occurs with a type that many things have? I wrote `context(n: String) fun q()`, and called it in `with(\"any text\") { q() }`. It compiled, and `n` was `any text`. Nobody wanted that. So do not use `String` or `Int` as a context. Make a small class, such as `Shift`, or an interface, such as `Logbook`.\n\nIn Java, each call names its logbook, so there is no search. You write more, and each reader sees which book it is.\n\nNext action: run the box below, and then put two logbooks at one level.",
+   "figure": {
+    "title": "The nearest logbook gets the line, and two at one level are an error",
+    "lead": "One call of note, with two logbooks around it.",
+    "svg": "<svg viewBox=\"0 0 700 242\" role=\"img\" aria-label=\"A call of note in two programs. Left, two levels: a block with the front desk, and in it a block with the back room, and in that block the call. An arrow goes from the call to the back room, the nearest logbook. Right, one level: one block has the front desk and the back room side by side, and the call is below them. No arrow goes up, and the compiler gives an error.\"><text class=\"lbl\" x=\"170\" y=\"18\" text-anchor=\"middle\">Two levels</text><rect class=\"card\" x=\"16\" y=\"32\" width=\"308\" height=\"196\" rx=\"6\"/><rect class=\"card lilac\" x=\"70\" y=\"42\" width=\"200\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"63.5\" text-anchor=\"middle\">front desk</text><rect class=\"card\" x=\"32\" y=\"86\" width=\"276\" height=\"132\" rx=\"6\"/><rect class=\"card acc\" x=\"70\" y=\"94\" width=\"200\" height=\"34\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"115.5\" text-anchor=\"middle\">back room</text><line class=\"ln\" x1=\"170\" y1=\"170\" x2=\"170\" y2=\"133\"/><path class=\"ah\" d=\"M170 133L166.4 141.0L173.6 141.0Z\"/><rect class=\"card peach\" x=\"70\" y=\"174\" width=\"200\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"195.5\" text-anchor=\"middle\">note(line)</text><text class=\"lbl\" x=\"530\" y=\"18\" text-anchor=\"middle\">One level</text><rect class=\"card\" x=\"376\" y=\"32\" width=\"308\" height=\"196\" rx=\"6\"/><rect class=\"card lilac\" x=\"388\" y=\"70\" width=\"136\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"456\" y=\"91.5\" text-anchor=\"middle\">front desk</text><rect class=\"card lilac\" x=\"536\" y=\"70\" width=\"136\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"604\" y=\"91.5\" text-anchor=\"middle\">back room</text><text class=\"lbl\" x=\"530\" y=\"144\" text-anchor=\"middle\">compiler error</text><rect class=\"card peach\" x=\"430\" y=\"174\" width=\"200\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"530\" y=\"195.5\" text-anchor=\"middle\">note(line)</text><line class=\"axis\" x1=\"350\" y1=\"8\" x2=\"350\" y2=\"234\"/></svg>",
+    "phone": "<svg viewBox=\"0 0 340 488\" role=\"img\" aria-label=\"A call of note in two programs. Left, two levels: a block with the front desk, and in it a block with the back room, and in that block the call. An arrow goes from the call to the back room, the nearest logbook. Right, one level: one block has the front desk and the back room side by side, and the call is below them. No arrow goes up, and the compiler gives an error.\"><text class=\"lbl\" x=\"170\" y=\"18\" text-anchor=\"middle\">Two levels</text><rect class=\"card\" x=\"16\" y=\"32\" width=\"308\" height=\"196\" rx=\"6\"/><rect class=\"card lilac\" x=\"70\" y=\"42\" width=\"200\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"63.5\" text-anchor=\"middle\">front desk</text><rect class=\"card\" x=\"32\" y=\"86\" width=\"276\" height=\"132\" rx=\"6\"/><rect class=\"card acc\" x=\"70\" y=\"94\" width=\"200\" height=\"34\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"115.5\" text-anchor=\"middle\">back room</text><line class=\"ln\" x1=\"170\" y1=\"170\" x2=\"170\" y2=\"133\"/><path class=\"ah\" d=\"M170 133L166.4 141.0L173.6 141.0Z\"/><rect class=\"card peach\" x=\"70\" y=\"174\" width=\"200\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"195.5\" text-anchor=\"middle\">note(line)</text><text class=\"lbl\" x=\"170\" y=\"264\" text-anchor=\"middle\">One level</text><rect class=\"card\" x=\"16\" y=\"278\" width=\"308\" height=\"196\" rx=\"6\"/><rect class=\"card lilac\" x=\"28\" y=\"316\" width=\"136\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"96\" y=\"337.5\" text-anchor=\"middle\">front desk</text><rect class=\"card lilac\" x=\"176\" y=\"316\" width=\"136\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"244\" y=\"337.5\" text-anchor=\"middle\">back room</text><text class=\"lbl\" x=\"170\" y=\"390\" text-anchor=\"middle\">compiler error</text><rect class=\"card peach\" x=\"70\" y=\"420\" width=\"200\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"441.5\" text-anchor=\"middle\">note(line)</text><line class=\"axis\" x1=\"10\" y1=\"240\" x2=\"330\" y2=\"240\"/></svg>",
+    "caption": "From `ScopeDemo` on the test Mac. A box is a `context` block, and what is in the box is in the block."
    },
+   "try": {
+    "title": "Put two logbooks at one level",
+    "minutes": 3,
+    "steps": [
+     "Run the command of the box. Before you run it, say which logbook gets each line.",
+     "Remove the comment marks from the last line of `main`, and run. Undo the change.",
+     "Change `with(front) { note(` to `with(front) { context(back) { note(`, and add one `}`. Run, and undo the change."
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "ScopeDemo.kt",
+     "src": "package workbench.kotlin.l05.demo\n\n/** A logbook with a name, so that you see which one gets the line. */\nclass NamedLogbook(private val name: String) : Logbook {\n    override fun write(line: String) = println(\"$name: $line\")\n}\n\ncontext(logbook: Logbook)\nfun note(line: String) = logbook.write(line)\n\nfun main() {\n    val front = NamedLogbook(\"front desk\")\n    val back = NamedLogbook(\"back room\")\n\n    context(front) { note(\"one logbook\") }\n    context(front) {\n        context(back) { note(\"two levels\") }              // the nearest one gets the line\n    }\n    with(front) { note(\"a receiver is also good\") }       // `this` of the block has the type Logbook\n\n    // Two logbooks at one level. Remove the comment marks, and run.\n    // context(front, back) { note(\"which one?\") }\n}\n",
+     "run": "./gradlew :kotlin:demo -Pmain=workbench.kotlin.l05.demo.ScopeDemoKt",
+     "file": "labs/kotlin/src/demo/kotlin/workbench/kotlin/l05/demo/ScopeDemo.kt",
+     "alt": {
+      "lang": "java",
+      "title": "ScopeDemoJava.java",
+      "src": "package workbench.kotlin.l05.demo;\n\n/** Java twin of ScopeDemo.kt. Java has no context: each call names the logbook, so there is no search and no doubt. */\npublic class ScopeDemoJava {\n    public static void main(String[] args) {\n        Logbook front = new NamedLogbook(\"front desk\");\n        Logbook back = new NamedLogbook(\"back room\");\n\n        ScopeDemoKt.note(front, \"one logbook\");\n        ScopeDemoKt.note(back, \"two levels\");\n        ScopeDemoKt.note(front, \"a receiver is also good\");\n    }\n}\n",
+      "run": "./gradlew :kotlin:demo -Pmain=workbench.kotlin.l05.demo.ScopeDemoJava",
+      "file": "labs/kotlin/src/demo/java/workbench/kotlin/l05/demo/ScopeDemoJava.java"
+     }
+    },
+    "expect": "Front desk, back room, front desk. Step 2 stops the build with `Multiple potential context arguments`. In step 3, the line goes to the back room: its block is nearer than the receiver."
+   }
+  },
+  {
+   "h": "Where a context parameter is right",
+   "body": "Use a context parameter for a value that belongs to one piece of work: the shift, the logbook, the number of the job. Give a helper that lives as long as the object to the constructor.\n\nA good candidate is a `ThreadLocal`. This is a variable with one value for each thread. Old code keeps the name of the shift in it, so that no signature has it:\n\n```java\nstatic void oldNote(String line) { System.out.println(\"[\" + CURRENT_SHIFT.get() + \"] \" + line); }\n\nstatic void shiftNote(Shift shift, String line) { System.out.println(\"[\" + shift.getName() + \"] \" + line); }\n```\n\n```kotlin\nfun oldNote(line: String) = println(\"[${CurrentShift.name.get()}] $line\")\n\ncontext(shift: Shift)\nfun shiftNote(line: String) = println(\"[${shift.name}] $line\")\n```\n\n`ShiftNameDemo` prints each job two times, first on the main thread and then on a new thread:\n\n```text\n[early] printing job-7\n[null] printing job-8\n[early] printing job-7\n[early] printing job-8\n```\n\nLine 2 is the old way on the new thread. Nobody set the name there. With the context, the shift is a parameter, so it goes with the call. If you forget it, the program does not compile.\n\nSome things do not work, or not yet:\n\n- A constructor and a class cannot have a context parameter.\n- A property can have one only with a getter, because there is no field for the value.\n- `::note` gives an error, because the function has a context parameter.\n- `note(logbook = front, line = \"x\")` needs the option `-Xexplicit-context-arguments`.\n\nOne more limit is the same as for each parameter. I added a context parameter to a function, and did not compile the old caller again. The caller stopped with `NoSuchMethodError`. So a new context parameter in a library breaks each compiled user.\n\nWhere are you in old code? This table is from the release notes of Kotlin:\n\n| Kotlin | What changed |\n|---|---|\n| 1.6.20 | context receivers, a prototype |\n| 2.2.0 | context parameters, a preview with an option |\n| 2.3.20 | context receivers are removed |\n| 2.4.0 | context parameters are stable, but not the last two points of the list above |\n\nNext action: run the box below, and then do the lab. There you write a contract and two context parameters.",
+   "no_figure": "The part is one rule, a list of limits and a table of versions. Nothing moves, and nothing has parts.",
    "refs": [
     {
-     "title": "Context parameters (Kotlin docs)",
-     "url": "https://kotlinlang.org/docs/context-parameters.html",
+     "title": "What's new in Kotlin 1.6.20: the prototype",
+     "url": "https://kotlinlang.org/docs/whatsnew1620.html",
      "kind": "docs"
     },
     {
@@ -127,250 +228,269 @@
      "url": "https://kotlinlang.org/docs/whatsnew24.html",
      "kind": "docs"
     }
-   ]
-  },
-  {
-   "h": "Finding values by type: ambiguity, limits, and where context parameters fit",
-   "body": "The compiler finds context arguments by type, so two values of the same type in the same place are a problem. Take a smaller `note` that needs only a logbook, `context(logbook: Logbook) fun note(line: String)`. Put the front desk's logbook and the back room's logbook in one block, `context(front, back) { note(\"x\") }`, and the compiler won't pick one: `multiple potential context arguments for 'logbook: Logbook' in scope.` The docs give the rule: if several compatible values exist at the same scope level, the compiler reports an ambiguity. A nearer scope still wins over an outer one. In `context(front) { context(back) { note(\"x\") } }`, the inner `back` is used, and the line goes to the back room.\n\nThat's a reason to give context parameters specific types: a `Shift` class instead of a bare `String`, a `Logbook` interface instead of a `(String) -> Unit` function type. A bare `String` in a context would match any string in scope.\n\nA few things are not allowed. Constructors can't have context parameters: `context parameters on primary constructors are unsupported.` A property can have them only if it has no backing field, the hidden field that stores a property's value, so it must be a computed getter: `property with context parameters cannot be initialized because it has no backing field.` And two parts are still not stable in Kotlin 2.4. One is passing a context argument by name, as in `note(logbook = front, line = \"x\")`, an Experimental feature behind `-Xexplicit-context-arguments`. Without the flag, 2.4.21 says it \"is only available since language version 2.5\". The other is a callable reference, `::note`, which fails with `callable reference to 'context(logbook: Logbook) fun note(line: String): Unit' is unsupported because it has context parameters.` Leave both alone for now.\n\nOne change in Kotlin 2.3.20 can surprise you if you bring older preview code forward. Overload resolution, the compiler's choice between functions with the same name, used to prefer a function with context parameters over one without. The 2.3.20 notes say that rule no longer applies, so two overloads that differ only by a context may now be ambiguous.\n\nThe JVM shape has two more consequences. Java can call these functions, as long as it passes every argument itself. And adding a context parameter to a public function changes its JVM signature exactly as adding any parameter does, so code compiled against the old version fails with `NoSuchMethodError`. Treat it as a change to the function's public API.\n\nSo where do context parameters fit? Not for the long-lived helpers an object is built with: a paper catalogue or a printer driver belongs in the constructor, passed once. Context parameters suit values that belong to the current piece of work and are needed by many small functions: the shift, its logbook, the id of the job in hand, a clock that tests can stop. They are visible in every signature, and the compiler checks them, which a hidden global value never does.\n\nThat's also the limit of both tools in this lesson. A contract is believed without checks, and a context argument is found by its type, never by its meaning. Keeping either honest is your job.\n\nA check to finish, with the lab's `review`, which needs a `Logbook` and a `Shift`: `with(Logbook { println(it) }) { context(Shift(\"late\")) { JobRequest(40, \"a3\", \"poster.pdf\").review(1_000) } }`. Will it compile, and where does each context argument come from? (It compiles. The `Logbook` comes from the implicit receiver of `with`, and the `Shift` from the `context(...)` block. Each type has exactly one candidate.)"
+   ],
+   "try": {
+    "title": "Lose the shift on a new thread",
+    "minutes": 3,
+    "steps": [
+     "Run the command of the box. Find the line that lost its shift.",
+     "In `main`, change `context(Shift(\"early\")) {` to `run {`, and run. How many places does the compiler find? Undo the change."
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "ShiftNameDemo.kt",
+     "src": "package workbench.kotlin.l05.demo\n\nimport kotlin.concurrent.thread\n\n/** The old way: a value for each thread. A thread that did not set it reads null. */\nobject CurrentShift {\n    val name = ThreadLocal<String?>()\n}\n\nfun oldNote(line: String) = println(\"[${CurrentShift.name.get()}] $line\")\n\n/** The new way: the signature says that the function needs a shift. */\ncontext(shift: Shift)\nfun shiftNote(line: String) = println(\"[${shift.name}] $line\")\n\ncontext(shift: Shift)\nfun printJob(jobId: String) = shiftNote(\"printing $jobId\")\n\nfun main() {\n    CurrentShift.name.set(\"early\")\n    oldNote(\"printing job-7\")\n    thread { oldNote(\"printing job-8\") }.join()           // a new thread: nobody set the name there\n\n    context(Shift(\"early\")) {\n        printJob(\"job-7\")\n        thread { printJob(\"job-8\") }.join()               // the shift goes with the call, and not with the thread\n    }\n}\n",
+     "run": "./gradlew :kotlin:demo -Pmain=workbench.kotlin.l05.demo.ShiftNameDemoKt",
+     "file": "labs/kotlin/src/demo/kotlin/workbench/kotlin/l05/demo/ShiftNameDemo.kt",
+     "alt": {
+      "lang": "java",
+      "title": "ShiftNameDemoJava.java",
+      "src": "package workbench.kotlin.l05.demo;\n\n/** Java twin of ShiftNameDemo.kt. In Java, the honest way is one more parameter on each method of the chain. */\npublic class ShiftNameDemoJava {\n    static final ThreadLocal<String> CURRENT_SHIFT = new ThreadLocal<>();\n\n    static void oldNote(String line) { System.out.println(\"[\" + CURRENT_SHIFT.get() + \"] \" + line); }\n\n    static void shiftNote(Shift shift, String line) { System.out.println(\"[\" + shift.getName() + \"] \" + line); }\n\n    static void printJob(Shift shift, String jobId) { shiftNote(shift, \"printing \" + jobId); }\n\n    public static void main(String[] args) throws InterruptedException {\n        CURRENT_SHIFT.set(\"early\");\n        oldNote(\"printing job-7\");\n        Thread old = new Thread(() -> oldNote(\"printing job-8\"));\n        old.start();\n        old.join();\n\n        Shift shift = new Shift(\"early\");\n        printJob(shift, \"job-7\");\n        Thread next = new Thread(() -> printJob(shift, \"job-8\"));\n        next.start();\n        next.join();\n    }\n}\n",
+      "run": "./gradlew :kotlin:demo -Pmain=workbench.kotlin.l05.demo.ShiftNameDemoJava",
+      "file": "labs/kotlin/src/demo/java/workbench/kotlin/l05/demo/ShiftNameDemoJava.java"
+     }
+    },
+    "expect": "Line 2 is `[null] printing job-8`. In step 2, the build stops with `No context argument for 'shift: Shift' found.` at the two calls of `printJob`. The `ThreadLocal` gave you only a `null` in the logbook."
+   }
   }
  ],
+ "analogy": "Picture the jobs of a print shop in envelopes. A clerk opens an envelope, sees a paper size, and knows that the job has one. The next clerk did not see it. She has to open the envelope again.\n\nBut the first clerk can put a stamp on the outside: \"paper size checked\". The next clerk reads the stamp and goes on. That is a contract. A bad clerk stamps each envelope and looks at none. Nobody finds it, until a job comes to the printer with no paper size.\n\nA context parameter is the logbook of the shift. A clerk takes it at the start of the shift. Each colleague who needs it takes the nearest one.\n\nThe picture breaks in one place. A careful clerk opens a stamped envelope now and then. The compiler never does.",
+ "in_your_world": "Search your Kotlin code for `!!` on the line after a call of your own check function. Each one tells the compiler a thing that the check already knows. A contract, or a check that returns the value, removes it.\n\nThen search for `ThreadLocal`. Does it hold a value that belongs to one request? It can be a context parameter.",
+ "mistake": "The usual mistake is a contract on a function that became bigger. First the body was one `if`. Later somebody adds an early `return` for a special case. The contract still says \"not null\", and it is false now. The code compiles, and the failure comes far away, at the line with the cast.\n\nPut the condition of the contract in one `if` in the body, and nothing else. A new case gets a new function.",
  "compare": {
-  "title": "A job review with a logbook: Java parameters vs Kotlin contracts and context parameters",
+  "title": "A check and a logbook: in Java and in Kotlin",
   "java": {
-   "title": "Review.java",
-   "src": "final class Review {\n    static void ensure(boolean condition, String code, Supplier<String> message) {\n        if (!condition) throw new JobRejected(code, message.get());\n    }\n\n    static Decision review(Logbook logbook, Shift shift, JobRequest job, int maxCopies) {\n        try {\n            ensure(job.copies() <= maxCopies, \"TOO_MANY\", () -> \"over the limit\");\n            ensure(job.paper() != null, \"PAPER_MISSING\", () -> \"a paper size is required\");\n            logbook.write(\"[\" + shift.name() + \"] accepted \" + job.paper().toUpperCase());\n            return Decision.ACCEPTED;\n        } catch (JobRejected e) {\n            logbook.write(\"[\" + shift.name() + \"] rejected \" + e.code());\n            return Decision.rejected(e.code());\n        }\n    }\n}"
+   "title": "Accept.java",
+   "src": "static String accept(Logbook logbook, Shift shift, String paper) {\n    requirePaper(paper);\n    logbook.write(\"[\" + shift.getName() + \"] accepted \" + paper.toUpperCase());\n    return paper;\n}\n\naccept(console, early, \"a4\");"
   },
   "kotlin": {
-   "title": "Review.kt",
-   "src": "@OptIn(ExperimentalContracts::class)\ninline fun ensure(condition: Boolean, code: String, lazyMessage: () -> String) {\n    contract {\n        returns() implies condition\n        callsInPlace(lazyMessage, InvocationKind.AT_MOST_ONCE)\n    }\n    if (!condition) throw JobRejected(code, lazyMessage())\n}\n\ncontext(logbook: Logbook, shift: Shift)\nfun JobRequest.review(maxCopies: Int): Decision =\n    try {\n        ensure(copies <= maxCopies, \"TOO_MANY\") { \"over the limit\" }\n        ensure(paper != null, \"PAPER_MISSING\") { \"a paper size is required\" }\n        logbook.write(\"[${shift.name}] accepted ${paper.uppercase()}\")   // smart cast\n        Decision.Accepted\n    } catch (e: JobRejected) {\n        logbook.write(\"[${shift.name}] rejected ${e.code}\")\n        Decision.Rejected(e.code)\n    }"
+   "title": "Accept.kt",
+   "src": "context(logbook: Logbook, shift: Shift)\nfun accept(paper: String?): String {\n    requirePaper(paper)                           // the contract: paper is not null after this line\n    logbook.write(\"[${shift.name}] accepted ${paper.uppercase()}\")\n    return paper\n}\n\ncontext(console, early) { accept(\"a4\") }"
   },
-  "note": "The Java version compiles because Java doesn't track null, so `job.paper().toUpperCase()` is accepted whether or not the check ran. The Kotlin version compiles only because the contract tells the compiler that `ensure` returns only when its condition holds. Kotlin's `ensure` is inline, so the message lambda costs nothing when the check passes, while Java builds a `Supplier` on every call. The logbook and the shift appear in Java's signature as two extra parameters that every caller passes on. In Kotlin they are context parameters, filled in by the compiler, and they still compile to exactly those two leading parameters, so Java can call the Kotlin `review` as `review(logbook, shift, job, maxCopies)`."
+  "note": "In Java, the types do not say what can be null. The line with `toUpperCase` compiles with the check and also without it.\n\nIn Kotlin, the type `String?` makes the check necessary, and the contract carries the result of the check to the caller.\n\nThe logbook and the shift are two parameters in the two languages. Only the calls are different: Java passes them by hand."
  },
  "worked": {
-  "title": "Replace a ThreadLocal shift name with a context parameter",
+  "title": "From a ThreadLocal to a context parameter",
   "steps": [
    {
-    "say": "The app keeps the current shift's name in a `ThreadLocal`, a variable that holds one value per thread, so that deep helpers can write it into the logbook. It works until a helper runs on another thread, or a test forgets to set it, and then the logbook says `[null]`. The compiler can't help, because nothing in any signature says the value is needed.",
-    "code": "final class CurrentShift {\n    static final ThreadLocal<String> NAME = new ThreadLocal<>();\n}\n\nstatic void note(String line) {\n    System.out.println(\"[\" + CurrentShift.NAME.get() + \"] \" + line);   // null if nobody set it\n}",
-    "lang": "java",
-    "alt_lang": "kotlin",
-    "alt_code": "object CurrentShift {\n    val name = ThreadLocal<String>()\n}\n\nfun note(line: String) {\n    println(\"[${CurrentShift.name.get()}] $line\")                     // null if nobody set it\n}"
-   },
-   {
-    "say": "Make the need part of the signature. The helper declares a context parameter, and so does every function that calls it, up to the place that knows the shift.",
-    "code": "class Shift(val name: String)\n\n// 1. the helper declares what it needs\ncontext(shift: Shift)\nfun note(line: String) = println(\"[${shift.name}] $line\")\n\n// 2. callers in between declare it too, and never pass it by hand\ncontext(shift: Shift)\nfun printJob(jobId: String) {\n    note(\"printing $jobId\")\n}",
+    "say": "The name of the shift is in a `ThreadLocal`. A helper reads it. No signature says that the helper needs it. What does it read on a thread that nobody prepared?",
+    "code": "object CurrentShift {\n    val name = ThreadLocal<String?>()\n}\n\nfun oldNote(line: String) = println(\"[${CurrentShift.name.get()}] $line\")",
     "lang": "kotlin",
-    "alt_lang": "java",
-    "alt_code": "// Java's honest equivalent: an explicit parameter on every function in the chain\nrecord Shift(String name) {}\n\nstatic void note(Shift shift, String line) { System.out.println(\"[\" + shift.name() + \"] \" + line); }\n\nstatic void printJob(Shift shift, String jobId) { note(shift, \"printing \" + jobId); }"
+    "alt_code": "static final ThreadLocal<String> CURRENT_SHIFT = new ThreadLocal<>();\n\nstatic void oldNote(String line) { System.out.println(\"[\" + CURRENT_SHIFT.get() + \"] \" + line); }",
+    "alt_lang": "java"
    },
    {
-    "say": "Open the context once, where the job comes in: the function that takes jobs at the counter. Forgetting it is now a compile error, `no context argument for 'shift: Shift' found.`, instead of a `[null]` in the logbook.",
-    "code": "// 3. open the context where the shift is known\nfun onJobArrived(jobId: String, shiftName: String) {\n    context(Shift(shiftName)) {\n        printJob(jobId)\n    }\n}\n\n// printJob(\"job-7\")   // error: no context argument for 'shift: Shift' found.",
+    "say": "It reads `null`. The demo printed `[null] printing job-8`. Now write the need in the signature of the helper.",
+    "code": "context(shift: Shift)\nfun shiftNote(line: String) = println(\"[${shift.name}] $line\")",
     "lang": "kotlin",
-    "alt_lang": "java",
-    "alt_code": "void onJobArrived(String jobId, String shiftName) {\n    printJob(new Shift(shiftName), jobId);\n}"
+    "alt_code": "static void shiftNote(Shift shift, String line) { System.out.println(\"[\" + shift.getName() + \"] \" + line); }",
+    "alt_lang": "java"
    },
    {
-    "say": "Check the price: each function in the chain gets one more JVM parameter, and nothing else. There is no `ThreadLocal` to look up, and the value follows the call instead of the thread, so it survives a move to another thread or into a coroutine (a task that can pause and resume, from the coroutines track).",
-    "code": "",
-    "lang": ""
+    "say": "Each function on the way to the helper needs the same line. The compiler shows you each place. In Java, you also change each call.",
+    "code": "context(shift: Shift)\nfun printJob(jobId: String) = shiftNote(\"printing $jobId\")",
+    "lang": "kotlin",
+    "alt_code": "static void printJob(Shift shift, String jobId) { shiftNote(shift, \"printing \" + jobId); }",
+    "alt_lang": "java"
+   },
+   {
+    "say": "Open the context one time, at the place that knows the shift. Both threads now print `[early]`, because the shift is a parameter of the call.",
+    "code": "context(Shift(\"early\")) {\n    printJob(\"job-7\")\n    thread { printJob(\"job-8\") }.join()               // the shift goes with the call, and not with the thread\n}",
+    "lang": "kotlin",
+    "alt_code": "Shift shift = new Shift(\"early\");\nprintJob(shift, \"job-7\");\nThread next = new Thread(() -> printJob(shift, \"job-8\"));\nnext.start();",
+    "alt_lang": "java"
    }
   ]
  },
  "lab": {
-  "title": "A contract-backed ensure and a context-aware review",
-  "minutes": 13,
+  "title": "A check with a contract, and a review with a context",
+  "minutes": 15,
   "files": [
    "labs/kotlin/src/main/kotlin/workbench/kotlin/l05/Ensure.kt",
-   "labs/kotlin/src/main/kotlin/workbench/kotlin/l05/Review.kt",
-   "labs/kotlin/src/main/kotlin/workbench/kotlin/l05/Callers.kt"
+   "labs/kotlin/src/main/kotlin/workbench/kotlin/l05/Review.kt"
   ],
   "run": "./gradlew :kotlin:test --tests 'workbench.kotlin.l05.*'",
   "steps": [
-   "A `JobRequest` is a job as it arrives at the counter: the copies, the paper size and the file name, and the last two may be missing. Run the tests. All seven fail. `Callers.kt` exists for the same reason as in lesson 1: `ensure` is inline.",
-   "Write the body of `ensure` (TODO 1): throw `JobRejected(code, lazyMessage())` when the condition is false. Leave the contract for later.",
-   "Write `note` (TODO 3) with the two context parameters, used by name.",
-   "Write `review` (TODO 4). Use `paper.uppercase()` with no `!!` and build: it fails on the nullable receiver.",
-   "Add the contract to `ensure` (TODO 2), with `@OptIn(ExperimentalContracts::class)` and the imports. Build again: `review` compiles now.",
-   "Run until all seven pass, including `ReviewFromJavaTest`, which calls `review(logbook, shift, request, 1_000)` from Java."
+   "Run the tests from the `labs` folder. All seven fail. Then write the body of `ensure` with no contract (TODO 1 in `Ensure.kt`): two tests pass.",
+   "In `Review.kt`, write `note` (TODO 3). Use the two context parameters by name.",
+   "Write `review` (TODO 4). Use `paper.uppercase()` with no `!!`, and run. The build stops at this line.",
+   "Add the contract to `ensure`, with the opt-in and the three imports (TODO 2). The build works now.",
+   "Run the tests until all seven pass."
   ],
   "hints": [
-   "`contract { returns() implies condition; callsInPlace(lazyMessage, InvocationKind.AT_MOST_ONCE) }` must be the first statement in `ensure`.",
-   "Inside `review`, `copies`, `paper` and `file` are properties of the receiver, so the smart cast works on `paper` directly.",
-   "Wrap the four `ensure` calls and the success `note` in `try`, and catch `JobRejected` to build `Decision.Rejected(e.code)`. `try` is an expression, so the function can be `= try { ... } catch (...) { ... }`.",
-   "`note(...)` needs no arguments for the context: inside `review`, the `logbook` and `shift` context parameters are in scope, and the compiler passes them on."
+   "The contract is the first statement of `ensure`: `returns() implies condition`, and `callsInPlace(lazyMessage, InvocationKind.AT_MOST_ONCE)`.",
+   "Put the four `ensure` calls and the good `note` in a `try`. Catch `JobRejected`, call `note`, and return `Decision.Rejected(e.code)`.",
+   "In `review`, call `note(...)` with only the text. The compiler passes the logbook and the shift."
   ],
-  "done_when": "All seven tests in `ReviewTest` and `ReviewFromJavaTest` pass."
+  "done_when": "All seven tests in `ReviewTest` and `ReviewFromJavaTest` pass. The Java test passes the logbook and the shift as the first two arguments."
  },
  "drill": {
-  "title": "Write ensureNotNull with a contract, from memory",
-  "minutes": 4,
-  "prompt": "Close this page. Write `ensureNotNull(value, code, lazyMessage)` that returns the value as non-null, throws `JobRejected` when it's null, and gives callers a smart cast on the variable they passed. Include the opt-in. Then write the Java version. What does the Kotlin compiler check about your contract?",
+  "title": "ensureNotNull, from memory",
+  "minutes": 5,
+  "prompt": "Close this page. Write `ensureNotNull(value, code, lazyMessage)`. It returns the value, and throws `JobRejected(code, message)` for `null`. After the call, the caller has a smart cast on the variable. Then write the Java version. Which part of your contract does the compiler not check?",
   "answer": {
    "lang": "kotlin",
-   "src": "@OptIn(ExperimentalContracts::class)\ninline fun <T : Any> ensureNotNull(value: T?, code: String, lazyMessage: () -> String): T {\n    contract {\n        returns() implies (value != null)                       // callers get a smart cast\n        callsInPlace(lazyMessage, InvocationKind.AT_MOST_ONCE)\n    }\n    if (value == null) throw JobRejected(code, lazyMessage())\n    return value\n}\n\n// it checks that contract { } comes first and warns on some callsInPlace mistakes;\n// it never checks that the body keeps the returns-implies promise",
+   "src": "@OptIn(ExperimentalContracts::class)\ninline fun <T : Any> ensureNotNull(value: T?, code: String, lazyMessage: () -> String): T {\n    contract {\n        returns() implies (value != null)                       // nobody checks this line\n        callsInPlace(lazyMessage, InvocationKind.AT_MOST_ONCE)\n    }\n    if (value == null) throw JobRejected(code, lazyMessage())\n    return value\n}",
    "alt": {
     "lang": "java",
-    "title": "Ensure.java",
-    "src": "static <T> T ensureNotNull(T value, String code, Supplier<String> message) {\n    if (value == null) throw new JobRejected(code, message.get());\n    return value;            // Java has no smart casts, so callers use the return value\n}"
+    "src": "static <T> T ensureNotNull(T value, String code, Supplier<String> message) {\n    if (value == null) throw new JobRejected(code, message.get());\n    return value;            // the caller uses the result\n}"
    }
   }
  },
  "recap": [
-  "The compiler never reads the body of a function you call, so your own check functions give no smart casts until they declare a contract.",
-  "`returns() implies cond` gives callers a smart cast after a normal return. `callsInPlace(block, EXACTLY_ONCE)` lets them assign a `val` inside the lambda.",
-  "Contracts are Experimental in Kotlin 2.4 and need `@OptIn(ExperimentalContracts::class)`. The compiler trusts them without checking; a false one becomes a `ClassCastException` at run time.",
-  "Context parameters, `context(shift: Shift) fun ...`, replaced context receivers: a preview in Kotlin 2.2.0, Stable since 2.4.0. The compiler fills them by type from enclosing context parameters, `context(...) { }` blocks and implicit receivers.",
-  "On the JVM they are leading parameters (context, then receiver, then the rest), so Java passes them by hand, and adding one breaks callers that were already compiled.",
-  "The limit: a contract is believed, never checked, and a context argument is found by type, never by meaning. Explicit context arguments and callable references are not stable yet."
+  "The compiler does not read the body of a function that you call. `returns() implies (x != null)` gives the caller the smart cast.",
+  "`callsInPlace` says how many times a block runs. With `EXACTLY_ONCE`, the block can give a value to a `val`.",
+  "Nobody compares `implies` with the body. A false contract ended in a `ClassCastException` at a cast that the compiler wrote.",
+  "A context parameter is a parameter that the compiler passes. On the JVM, it comes before the receiver and the rest.",
+  "The compiler looks for the type, from the near block to the outer one. Two values at one level are an error.",
+  "Use a context for a value of one piece of work. A new one breaks each caller that is already compiled."
  ],
- "closing": "We started with envelopes moving between desks. A contract is the stamp on the outside, `returns() implies` or `callsInPlace`, and the compiler believes it without opening the envelope, so a false stamp turns into a `ClassCastException` later. Context parameters are what every clerk carries for the whole shift: passed by the compiler, and on the JVM as plain leading parameters.\n\nIn your own code, look for a check function followed by `!!` on the next line. Each one is a missing contract, or a hint that the check should return the value instead.\n\nNext, we'll let the compiler change our classes as they pass through it. What do compiler plugins write into a class file that your source never mentions?",
  "quiz": [
   {
-   "q": "What happens with this code?\n\n```kotlin\n@OptIn(ExperimentalContracts::class)\nfun JobEvent.isPrinted(): Boolean {\n    contract { returns(true) implies (this@isPrinted is Printed) }\n    return this is Printed || this is Reprinted\n}\n\nif (event.isPrinted()) println(event.pages)\n```",
+   "q": "The body of `fun JobEvent.isPrinted()` is `return this is Printed || this is Reprinted`. Its contract says `returns(true) implies (this@isPrinted is Printed)`. What occurs for a `Reprinted` event at `if (event.isPrinted()) println(event.pages)`?",
    "options": [
-    "A compile error: the body doesn't match the contract",
-    "A compiler warning about an unsound contract",
-    "It compiles; for a `Reprinted` event the smart cast fails at run time with `ClassCastException`",
-    "It compiles, and the smart cast is skipped when the contract is wrong"
+    "The build stops, because the body is different from the contract",
+    "The build gives a warning, and `pages` is 0",
+    "The compiler ignores the contract, because it is false",
+    "It compiles, and a `ClassCastException` comes at run time"
    ],
-   "answer": 2,
-   "why": "The compiler trusts `returns ... implies` without checking it, so `event.pages` compiles as if `event` were a `Printed`. At run time the JVM checks the cast it was given, and a `Reprinted` is not a `Printed`. K2 warns only about some `callsInPlace` mistakes, never about `implies`."
+   "answer": 3,
+   "why": "The compiler trusts `implies` and writes a cast to `Printed` in the caller. A `Reprinted` is not a `Printed`, so the cast fails. The compiler gives a warning only for some errors in `callsInPlace`."
   },
   {
-   "q": "Which contract makes this compile?\n\n```kotlin\nval total: Int\nwithTrayLock { total = tray.count() }\nprintln(total)\n```",
+   "q": "Which contract of `withTrayLock` makes this code compile?\n\n```kotlin\nval total: Int\nwithTrayLock { total = countSheets() }\nprintln(total)\n```",
    "options": [
-    "`callsInPlace(block, InvocationKind.EXACTLY_ONCE)` in `withTrayLock`",
+    "`callsInPlace(block, InvocationKind.EXACTLY_ONCE)`",
     "`callsInPlace(block, InvocationKind.AT_MOST_ONCE)`",
-    "No contract: making `withTrayLock` inline is enough",
-    "`returns() implies (block != null)`"
+    "`callsInPlace(block, InvocationKind.AT_LEAST_ONCE)`",
+    "No contract: `inline` is sufficient"
    ],
    "answer": 0,
-   "why": "A `val` must be assigned exactly once, and only `EXACTLY_ONCE` tells the compiler the assignment happens once, during the call. `AT_MOST_ONCE` allows zero runs, so `total` might stay unassigned. Inline alone says nothing about how many times the body calls `block`: without the contract you get `'val' cannot be reassigned.`"
+   "why": "A `val` needs its value one time, and the read after the block needs a value. `AT_MOST_ONCE` can be zero times, so the read fails. `AT_LEAST_ONCE` can be two times, so the `val` fails. `inline` says nothing about the number of times."
   },
   {
    "q": "How does Java call `context(logbook: Logbook) fun note(line: String)`?",
    "options": [
-    "`note(line)`, and the logbook comes from a ThreadLocal",
-    "`note(logbook, line)`: the context parameter is the first JVM parameter",
+    "`note(line)`, and the logbook comes from a `ThreadLocal`",
     "`note(line, logbook)`",
-    "It can't: context parameters are Kotlin-only"
+    "`note(logbook, line)`",
+    "It cannot call it"
    ],
-   "answer": 1,
-   "why": "On the JVM, context parameters become ordinary parameters placed first, then the extension receiver, then the value parameters. Java has no context, so it passes the value itself."
+   "answer": 2,
+   "why": "A context parameter is an ordinary parameter on the JVM, and it comes first. Java has no context, so it passes the logbook itself."
   },
   {
-   "q": "Inside `context(front, back) { note(\"x\") }`, both values are `Logbook`s. What does the compiler do?",
+   "q": "`front` and `back` are two `Logbook` objects. Which line goes to `back`?",
    "options": [
-    "Uses `front`, the first one listed",
-    "Uses `back`, the last one listed",
-    "Passes both and lets `note` choose",
-    "Reports `multiple potential context arguments for 'logbook: Logbook' in scope.`"
-   ],
-   "answer": 3,
-   "why": "Context arguments are found by type. Two compatible values at the same scope level are an ambiguity, and the compiler refuses to guess. Give the two roles different types, or open the contexts in nested blocks so that one is nearer."
-  },
-  {
-   "q": "From lesson 1: a test class was compiled against the stub of the public inline function `ensure`. You fix `ensure` and recompile only `src/main`. What does the old test class run when it calls `ensure`?",
-   "options": [
-    "Your new body, because it's on the classpath",
-    "The stub's body, copied into the test class when the test was compiled",
-    "Nothing: it fails with `NoSuchMethodError`",
-    "Whichever version the class loader finds first"
+    "`context(front, back) { note(\"x\") }`",
+    "`context(front) { context(back) { note(\"x\") } }`",
+    "`context(back) { with(front) { note(\"x\") } }`",
+    "None of them: `note` needs the name of the logbook"
    ],
    "answer": 1,
-   "why": "An inline body is pasted into the caller at the caller's compile time, so the old test class holds its own copy of the stub. That's why the lab's tests call `Callers.ensuring`, an ordinary function compiled together with your code.",
+   "why": "The nearest value with the correct type gets the call. The first line has two values at one level, and that is a compiler error. In the third line, the receiver `front` is nearer."
+  },
+  {
+   "q": "A test calls an `inline` function `ensure` directly. You correct the body of `ensure`, and compile only the module of `ensure`, and not the test. Which body does the test run?",
+   "options": [
+    "The old body, because the test has a copy of it",
+    "The new body, because it is on the classpath",
+    "None: it stops with `NoSuchMethodError`",
+    "The first one that the class loader finds"
+   ],
+   "answer": 0,
+   "why": "The compiler copies an inline body into the caller when it compiles the caller. This is why the tests of the lab call `Callers.ensuring`, an ordinary function that is compiled with your code.",
    "from": "kt-01"
   }
  ],
  "flashcards": [
   {
-   "front": "What is a Kotlin contract?",
-   "back": "A `contract { }` block, the first statement of a function, that tells the compiler something it can't infer: how a lambda is called, or what a normal return implies."
+   "front": "Why does your own null check give no smart cast to the caller?",
+   "back": "The compiler does not read the body of a function that you call. The check needs a contract."
   },
   {
-   "front": "What does `returns() implies (x != null)` give the caller?",
-   "back": "A smart cast: after the call returns normally, the compiler treats `x` as non-null."
+   "front": "What does `returns() implies (x != null)` promise?",
+   "back": "If the function returns, `x` is not null."
   },
   {
-   "front": "What does `callsInPlace(block, EXACTLY_ONCE)` allow in the caller?",
-   "back": "Assigning a `val` inside the lambda, because the compiler now knows the block runs exactly once during the call."
+   "front": "Which kind of `callsInPlace` lets a block give a value to a `val` that you read later?",
+   "back": "`EXACTLY_ONCE`."
   },
   {
-   "front": "Does the compiler check a contract against the function body?",
-   "back": "No. It trusts it. A false `returns(true) implies (this is Printed)` compiles and fails at run time with `ClassCastException`."
+   "front": "Who compares `returns ... implies` with the body?",
+   "back": "Nobody. A false one fails at run time, at a cast in the caller."
   },
   {
-   "front": "What opt-in do contracts need in Kotlin 2.4?",
-   "back": "`@OptIn(ExperimentalContracts::class)`. They are still Experimental. No compiler flag is needed."
+   "front": "Where does the compiler look for a context argument?",
+   "back": "In the context parameters around the call, in `context(...)` blocks, and in receivers. The nearest one with the type wins."
   },
   {
-   "front": "Where can a context argument come from?",
-   "back": "From the caller's surroundings, matched by type: an enclosing function's context parameter, a `context(a, b) { }` block, or an implicit receiver such as `with(x) { }`."
+   "front": "Two values of one type in `context(a, b) { ... }`: what occurs at a call?",
+   "back": "A compiler error: `Multiple potential context arguments`."
   },
   {
-   "front": "JVM signature of `context(logbook: Logbook, shift: Shift) fun Job.check(printer: String): Boolean`?",
-   "back": "`static boolean check(Logbook, Shift, Job, String)`: context parameters, then the receiver, then the value parameters."
+   "front": "What is the JVM order of the parameters of `context(l: Logbook) fun Job.check(p: String)`?",
+   "back": "`Logbook`, `Job`, `String`."
   }
  ],
  "terms": [
   {
    "term": "Smart cast",
-   "plain": "The compiler treating a variable as a narrower type after a check proves it, such as `String?` to `String` after `!= null`."
+   "plain": "After a check, the compiler uses a narrower type for a variable, with no cast in your code."
   },
   {
    "term": "Contract",
-   "plain": "A `contract { }` block that states a fact about a function's behavior for callers to rely on. The compiler trusts it."
+   "plain": "A promise of a function to its callers, in a `contract { }` block. The compiler believes it."
   },
   {
    "term": "callsInPlace",
-   "plain": "A contract effect: the lambda runs during the call (it is not kept for later), a given number of times."
-  },
-  {
-   "term": "returns implies",
-   "plain": "A contract effect: if the function returns (or returns a given value), a condition holds."
+   "plain": "The part of a contract that says: the block runs during this call, and this number of times."
   },
   {
    "term": "Context parameter",
-   "plain": "A parameter declared in `context(...)` that callers don't write; the compiler fills it by type from the surroundings."
+   "plain": "A parameter in `context(...)`. The compiler finds the value and passes it."
   },
   {
    "term": "Context argument",
-   "plain": "The value the compiler finds and passes for a context parameter at a call site."
+   "plain": "The value that the compiler finds for a context parameter."
   },
   {
    "term": "Opt-in",
-   "plain": "`@OptIn(...)`: your written agreement to use an Experimental API that may still change."
+   "plain": "`@OptIn(...)`: you agree to use a feature that can still change."
+  },
+  {
+   "term": "checkcast",
+   "plain": "The JVM instruction that checks the class of an object, and throws `ClassCastException` if it is wrong."
   }
  ],
  "explain_back": {
-  "prompt": "Explain to a teammate why `ensure(paper != null, \"PAPER_MISSING\") { ... }` followed by `paper.uppercase()` compiles only with a contract, and what the compiler does and doesn't check about that contract.",
-  "answer": "The compiler decides smart casts inside one function at a time. It doesn't read the body of `ensure` when it compiles the caller, so without help it has no idea that `ensure` only returns when the condition is true, and `paper` stays a `String?`. The contract `returns() implies condition`, written as the first statement of `ensure`, is a promise stored in the Kotlin metadata: if this function returns normally, the condition holds. When the caller is compiled, the compiler reads that promise and treats `paper` as non-null after the call. It doesn't check the promise. If the body of `ensure` returned without checking, the code would still compile and fail later at run time. The compiler checks only the form: the opt-in is there, the block is the first statement, and for `callsInPlace` it warns about some obvious misuse such as calling the lambda twice or keeping it. So the body should be as simple as the promise, here a single `if (!condition) throw`."
+  "prompt": "A colleague asks: \"I check for null in my own function. Why must I write `!!` on the next line?\" Say in your own words why, what removes it, and what the danger is.",
+  "answer": "The compiler looks at one function at a time. It does not read the body of your check, so it does not know that a return means \"not null\". The type of the variable stays `String?`. A contract on the check, `returns() implies (x != null)`, tells it. Then the next line compiles with no `!!`. The danger is that nobody compares this promise with the body. If the body has a path that returns with a null, the code still compiles, and it fails later. So keep the body as short as the promise, or let the check return the value."
  },
  "deeper": {
-  "minutes": 8,
-  "body": "Kotlin 2.4.0 added one more Experimental contract effect, `returnsResultOf()`, to help the new checker for unused return values. It needs the flag `-Xallow-returns-result-of`, and the release notes warn that using it \"produces pre-release binaries that earlier Kotlin compiler versions can't read\". Keep it out of libraries that other people use.\n\nThe extended contracts from Kotlin 2.2.20 behave in an interesting way on the 2.4.21 compiler. Their old flags (`-Xallow-contracts-on-more-functions` and friends) now print `the argument '...' is redundant for the current language version 2.4.`, and a generic `returns(true) implies (this is Ok<T>)` or a `holdsIn` contract compiles without any flag. So they appear to be switched on by default from language version 2.3. They still need their opt-ins, though: `returnsNotNull()` without `@OptIn(ExperimentalExtendedContracts::class)` is an opt-in error.\n\nIf you're moving code from context receivers, three differences bite. Context parameters must be named (or `_`), and a context parameter is not a receiver in the body, so `write(\"x\")` becomes `logbook.write(\"x\")`. `this@Logbook` is gone; use the name or `contextOf<Logbook>()`. And classes can't declare a context any more, only functions and properties.\n\nFinally, a design note. The docs list \"simplified dependency injection\" as one use, dependency injection being a framework that builds your objects and hands each one the helpers it needs. Treat that with care. A context parameter is resolved when the code is compiled, at each call site, from what is in scope there. A dependency injection framework wires objects when the program starts, from the whole application. They answer different questions: context parameters suit values that belong to one piece of work, and constructors suit helpers that live as long as the object."
+  "minutes": 5,
+  "body": "Kotlin 2.4.21 has more forms of contracts. One of them says when a result is not null:\n\n```java\n// Java has no twin for the compiler: the promise is only a comment\n/** Gives null only for null. */\nstatic String trimmed(String text) { return text == null ? null : text.trim(); }\n```\n\n```kotlin\n@OptIn(ExperimentalContracts::class, ExperimentalExtendedContracts::class)\nfun trimmed(text: String?): String? {\n    contract { (text != null) implies (returnsNotNull()) }\n    return text?.trim()\n}\n```\n\nWith this contract, `trimmed(\"a\").length` compiles in Kotlin 2.4.21, with no `?.`. It needs the second opt-in, `ExperimentalExtendedContracts`.\n\nKotlin 2.4.0 added `returnsResultOf()`. It helps the checker that finds unused results. The release notes say that older compilers cannot read the class files. Not measured on the test Mac. Do not use it in a library.\n\nOne change can stop old code with context parameters. Two functions have the same name, and only one has a context. From Kotlin 2.3.20, the compiler does not prefer the one with the context. On the test Mac, a call in a `context` block gave `Overload resolution ambiguity`. Give the two functions different names.\n\nAn old build file can still have the option `-Xcontext-parameters`. Remove it: the compiler says that it is redundant."
  },
  "sources": [
   {
-   "title": "Context parameters (Kotlin docs)",
-   "url": "https://kotlinlang.org/docs/context-parameters.html"
-  },
-  {
-   "title": "What's new in Kotlin 2.4.0",
-   "url": "https://kotlinlang.org/docs/whatsnew24.html"
-  },
-  {
-   "title": "KEEP-0139: Kotlin contracts",
+   "title": "KEEP-0139: Kotlin contracts (the compiler trusts a contract)",
    "url": "https://github.com/Kotlin/KEEP/blob/main/proposals/KEEP-0139-kotlin-contracts.md"
   },
   {
-   "title": "KEEP-0367: context parameters",
-   "url": "https://github.com/Kotlin/KEEP/blob/main/proposals/KEEP-0367-context-parameters.md"
+   "title": "Context parameters (Kotlin documentation)",
+   "url": "https://kotlinlang.org/docs/context-parameters.html"
+  },
+  {
+   "title": "What's new in Kotlin 2.2.0",
+   "url": "https://kotlinlang.org/docs/whatsnew22.html"
   },
   {
    "title": "What's new in Kotlin 2.3.20",
    "url": "https://kotlinlang.org/docs/whatsnew2320.html"
+  },
+  {
+   "title": "What's new in Kotlin 2.4.0",
+   "url": "https://kotlinlang.org/docs/whatsnew24.html"
   }
  ]
 }

@@ -1,419 +1,437 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
-lab = "labs/kotlin/src"
-P = "kotlin/workbench/kotlin/l04"
-DK = "kotlin/workbench/kotlin/l04/demo"
-DJ = "java/workbench/kotlin/l04/demo"
+"""Lesson kt-04, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/kt-04.py
+
+Each output and each compiler message in this lesson comes from a run or a compile of a lab demo on the test Mac
+(Apple M2 Max, 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, Gradle with --offline). The runs are listed in
+brief/retrofit/kt-04.md.
+"""
+import json, pathlib, re, sys, textwrap
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, compare, figure, flow
+
+UNIT = "l04"
+SRC = "labs/kotlin/src"
+J, K = f"{SRC}/demo/java/workbench/kotlin/{UNIT}/demo", f"{SRC}/demo/kotlin/workbench/kotlin/{UNIT}/demo"
+MACHINE = "the test Mac (Apple M2 Max, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21)"
 read = lambda p: (ROOT / p).read_text()
-RUN = "./gradlew :kotlin:demo -Pmain=workbench.kotlin.l04.demo."
-
-
+run = lambda cls: f"./gradlew :kotlin:demo -Pmain=workbench.kotlin.{UNIT}.demo.{cls}"
 def demo(name):
-    """Kotlin demo with its runnable Java twin."""
-    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{DK}/{name}.kt"),
-            "run": RUN + name + "Kt", "file": f"{lab}/demo/{DK}/{name}.kt",
-            "alt": {"lang": "java", "title": f"{name}Java.java", "src": read(f"{lab}/demo/{DJ}/{name}Java.java"),
-                    "run": RUN + name + "Java", "file": f"{lab}/demo/{DJ}/{name}Java.java"}}
-
-
+    """A Kotlin demo and its Java twin, read from the lab files."""
+    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{K}/{name}.kt"), "run": run(name + "Kt"), "file": f"{K}/{name}.kt",
+            "alt": {"lang": "java", "title": f"{name}Java.java", "src": read(f"{J}/{name}Java.java"), "run": run(name + "Java"), "file": f"{J}/{name}Java.java"}}
+def cut(path, first, last, skip=0):
+    """The lines of a demo from the line that contains `first` to the next line that contains `last`, with no indent."""
+    rows = read(path).splitlines()
+    a = [i for i, r in enumerate(rows) if first in r][skip]
+    b = next(i for i, r in enumerate(rows) if i >= a and last in r)
+    return textwrap.dedent("\n".join(rows[a:b + 1]))
+def jv(name, first, last, skip=0): return cut(f"{J}/{name}.java", first, last, skip)
+def kt(name, first, last, skip=0): return cut(f"{K}/{name}.kt", first, last, skip)
 def pair(java, kotlin):
-    """A Java fence and its Kotlin twin, side by side, as the validator expects."""
     return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+def save(L, video_min=0.0):
+    """Write the record, and print the time estimate: read time, boxes, task, questions, drill, video."""
+    words = [len(re.sub(r"```.*?```", " ", s["body"], flags=re.S).split()) for s in L["sections"]]
+    m = sum(words) / 130 + sum(s["try"]["minutes"] for s in L["sections"] if "try" in s) + 3 * len(L["lab"]["steps"]) + 5 + L["drill"]["minutes"] + video_min
+    out = ROOT / f"content/lessons/{L['id']}.json"
+    out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
+    print(out, words, f"estimate {m:.0f} min, record says {L['minutes']}")
 
+# ------------------------------------------------------------------ part 1
+S0 = """Write a type in front of the parentheses: `StringBuilder.() -> Unit`. A lambda of this type runs with a `StringBuilder` as its `this`. So you call `append` with no name in front of it.
 
-FIG = (
-    '<svg viewBox="0 0 680 290" role="img" aria-label="Nested sections of the order form DSL: inside customer, the nearest receiver ContactBuilder is implicit, a call on the outer OrderFormBuilder is an error, and an explicit this@orderForm label works">'
-    '<rect class="box" x="20" y="16" width="640" height="258" rx="8"/>'
-    '<text class="t t-code" x="250" y="42" text-anchor="middle">orderForm("ord-18") {</text>'
-    '<text class="t-s t-m" x="530" y="42" text-anchor="middle">this: OrderFormBuilder</text>'
-    '<rect class="box-a" x="44" y="62" width="400" height="190" rx="8"/>'
-    '<text class="t t-code" x="160" y="88" text-anchor="middle">customer {</text>'
-    '<text class="t-s t-m" x="340" y="88" text-anchor="middle">this: ContactBuilder</text>'
-    '<rect class="box-ok" x="64" y="104" width="360" height="36" rx="8"/>'
-    '<text class="t-s t-code" x="244" y="127" text-anchor="middle">name = "Corner Bakery"  (nearest receiver)</text>'
-    '<rect class="box-bad" x="64" y="150" width="360" height="36" rx="8"/>'
-    '<text class="t-s t-code" x="244" y="173" text-anchor="middle">deliverTo { ... }  (outer receiver: error)</text>'
-    '<rect class="box-ok" x="64" y="196" width="360" height="36" rx="8"/>'
-    '<text class="t-s t-code" x="244" y="219" text-anchor="middle">this@orderForm.copies = 250</text>'
-    '<text class="t-s" x="555" y="120" text-anchor="middle">Both builders carry</text>'
-    '<text class="t-s t-a" x="555" y="140" text-anchor="middle">@FormDsl</text>'
-    '<text class="t-s" x="555" y="172" text-anchor="middle">only the nearest marked</text>'
-    '<text class="t-s" x="555" y="190" text-anchor="middle">receiver is implicit;</text>'
-    '<text class="t-s" x="555" y="208" text-anchor="middle">outer ones need a label</text>'
-    '</svg>'
-)
+A print shop makes a ticket for each job, for example `flyer.pdf x 250`. Here is a function that makes the ticket, and one call of it:
 
-# ---------------------------------------------------------------- opening
-OPENING = """Every order at the print shop starts on a paper form. It has a section for the customer, a section for the delivery address and a box for the number of copies. Each section offers only its own boxes, so nobody writes a phone number where the copies should go.
+""" + pair(jv("ReceiverDemoJava", "static String ticketJava", "return sb.toString()") + "\n}\n\n" + "ticketJava(sb -> sb.append(\"menu.pdf x \").append(40));",
+           kt("ReceiverDemo", "fun ticket(", "fun ticket(") + "\n\n" + "ticket { append(\"flyer.pdf x \"); append(250) }") + """
 
-Kotlin lets you write such a form as code: a DSL, a domain-specific language made for one job. Each section becomes a block in braces, and inside a block you fill in boxes by name. The trick is a lambda that runs inside an object. The surprise is a box the section doesn't have. Kotlin quietly looks in the sections around it and fills in the first box with that name. It compiles. It even runs, for a while.
+In `sb.append(x)`, the object `sb` is the receiver: the object that gets the call. In the Java lambda, you must name it. In the Kotlin lambda, it is `this`, and you can leave `this` out. A type like this is a function type with a receiver. `apply` and `with` of the standard library use it too.
 
-In the last lesson, `by` made the compiler write forwarding code for us. This time we design the words ourselves, and the compiler checks every sentence. We'll see what a lambda with a receiver is on the JVM, build a booklet order from builder classes, close the trap with `@DslMarker` and call it all from Java. Before we start, make a guess, and keep it in mind."""
+What does the JVM know about a receiver? Nothing. On """ + MACHINE + """, `ReceiverDemo` printed:
 
-# ---------------------------------------------------------------- section 0
-J_TICKET = """// Java has no receiver lambdas. Its idiom: a Consumer that receives the builder as a parameter.
-static String ticket(Consumer<StringBuilder> block) {
-    StringBuilder sb = new StringBuilder();
-    block.accept(sb);
-    return sb.toString();
-}
+```text
+JVM type of withReceiver: kotlin.jvm.functions.Function1
+```
 
-ticket(sb -> sb.append("flyer.pdf x ").append(250));"""
-K_TICKET = """fun ticket(block: StringBuilder.() -> Unit): String = StringBuilder().apply(block).toString()
+`Function1` is the interface of Kotlin for a function with one parameter. The receiver is that parameter. A type with one more parameter, such as `StringBuilder.(Int) -> Unit`, is a `Function2`.
 
-ticket { append("flyer.pdf x "); append(250) }    // `this` is the StringBuilder"""
+This gives you three rules:
 
-S0 = """Start with something every Java programmer has written: a `StringBuilder` that builds a line of text, one `append` at a time. The print shop's app makes job tickets this way, little slips such as `flyer.pdf x 250` that go into each job's folder. Here is a helper that makes one, in both languages:
+- You can call the lambda in two ways: `sb.withReceiver()` or `withReceiver(sb)`.
+- You can use a `(StringBuilder) -> Unit` where the function wants a `StringBuilder.() -> Unit`, and the other way around.
+- Java sees a lambda with one parameter.
 
-""" + pair(J_TICKET, K_TICKET) + """
+So the receiver exists only in your source code. The compiler uses it to find the names in the braces. That is enough to build a small language of your own for one job. Such a language is a DSL, a domain-specific language.
 
-The part in braces is a lambda, a small function written in place and passed as a value. The two calls look almost the same, but one thing is missing in the Kotlin one: the `sb.`. Inside its braces, `append` is called on the builder without naming it.
+Next action: run the box below, and call one lambda in two ways."""
+L0 = ("The type StringBuilder.() -> Unit in two rows. In Kotlin: StringBuilder is the receiver, which is this in the braces; the empty parentheses say that there are no more parameters; Unit is the result. On the JVM the type is Function1: StringBuilder is the first parameter, and Unit is the result. Dotted lines connect StringBuilder with the first parameter, and Unit with the result.")
+def recv(wide):
+    s = Svg(700 if wide else 340, 190, L0)
+    cols = [(60, 200), (270, 160), (440, 200)] if wide else [(4, 128), (138, 92), (236, 100)]
+    top = [("StringBuilder", "the receiver: this" if wide else "this", "acc"), ("( )", "no parameters" if wide else "none", "stone"), ("-> Unit", "the result", "sky")]
+    low = [("StringBuilder", "parameter 1", "peach"), ("Function1", "the interface" if wide else "interface", "stone"), ("Unit", "the result", "sky")]
+    s.text(350 if wide else 170, 18, "The type in Kotlin", "cap"), s.text(350 if wide else 170, 184, "The type on the JVM", "cap")
+    for (x, w), (a, b, h), (c, d, g) in zip(cols, top, low):
+        s.card(x, 28, w, 48, a, h, sub=b), s.card(x, 118, w, 48, c, g, sub=d)
+        if c != "Function1":
+            s.line(x + w / 2, 80, x + w / 2, 114, "ln-b")
+    return s.svg()
+FIG0 = figure("The receiver in Kotlin is the first parameter on the JVM", "One type, StringBuilder.() -> Unit, with its parts in two places.",
+              recv(True), recv(False), "From `ReceiverDemo` and `javap` on the test Mac.")
 
-The object a call is made on is the call's **receiver**. In `sb.append(x)`, the receiver is `sb`. Inside a class's own methods the receiver is `this`, and you usually leave it out. That's why a method of `StringBuilder` can call `append` with no prefix.
+# ------------------------------------------------------------------ part 2
+S1 = """A DSL needs two things: a builder class with your words, and an entry function. The entry function makes the builder, runs your block on it, and gives the result back.
 
-The parameter type in the Kotlin version, `StringBuilder.() -> Unit`, is a **function type with a receiver**. A lambda of that type runs with a `StringBuilder` as its `this`, so inside its braces you write code as if you were writing a method of `StringBuilder`. In the print shop, it's a clerk handed a form already clipped to a clipboard. She writes in the boxes without saying which form, because she's holding it. `apply`, `with` and `run` from the standard library are all built on this one idea.
+The shop sends parcels. You want to write a parcel like this, and not with a constructor and a list:
 
-You may wonder what the JVM makes of it. The JVM has no idea what a receiver is. To the JVM, `StringBuilder.() -> Unit` and `(StringBuilder) -> Unit` are one and the same: `kotlin.jvm.functions.Function1<StringBuilder, Unit>`, Kotlin's interface for a function with one parameter. The receiver is simply the first argument. So Kotlin lets you assign one type to the other, and it lets you call a receiver lambda both ways, `sb.withReceiver()` or `withReceiver(sb)`. Only the compiler cares about the difference, because it decides what `this` means inside the braces.
+""" + pair(jv("ParcelDemoJava", "ParcelJava menus = ", "});"), kt("ParcelDemo", "val menus = ", 'item("flyers"') + "\n}") + """
 
-That is also exactly what Java sees. Java calls the Kotlin `ticket` with a lambda that gets the builder as a parameter, and the lambda has to end with `return Unit.INSTANCE`. A Kotlin function with nothing useful to return returns `Unit`, and to Java, `Unit` is a real object. Leave the line out, and javac, the Java compiler, says `bad return type in lambda expression` and `missing return value`. It's a small toll Java pays on every block.
+The words are `note` and `item`. They are a property and a function of an ordinary class:
 
-Two more facts turn this into a language. A receiver lambda can take ordinary parameters too: `Builder.(Int) -> Unit` gets a `this` and an `Int`. And an extension function, a function you declare as if it were a member of a class you didn't write, works like a named lambda with receiver. A `fun BookletBuilder.folded(...)` can be called inside any `BookletBuilder.() -> Unit` block. The worked example uses that to add a new word to the shop's DSL.
+""" + pair(jv("ParcelDemoJava", "void item(", "items.add") + "\n}\n\n" + jv("ParcelDemoJava", "static ParcelJava parcel(", "return b.build()") + "\n}",
+           kt("ParcelDemo", "fun item(", "items += ") + "\n}\n\n" + kt("ParcelDemo", "fun parcel(", "ParcelBuilder(id).apply")) + """
 
-**A lambda with a receiver is a lambda whose first parameter is this. Inside its braces, you call the receiver's members by name.**
-
-One clipboard holds one form. A real order has sections inside sections, and for that we need builders."""
-
-# ---------------------------------------------------------------- section 1
-J_BOOKLET = """// Java: the builder arrives as a parameter, and every line names it
-static Booklet printBooklet(String title, Consumer<BookletBuilder> block) {
-    BookletBuilder b = new BookletBuilder(title);
-    block.accept(b);
-    return b.build();
-}
+Kotlin calls this a type-safe builder. You need no library for it. For a section in a section, the builder itself has a function that takes a block. The order form in the next part does that.
 
-Booklet menu = printBooklet("menu", b -> {
-    b.setNote("staple on the fold");
-    b.cover(4);
-    b.pages("starters", 4);
-    b.pages("mains", 8);
-});"""
-K_BOOKLET = """class BookletBuilder(private val title: String) {
-    var note = ""
-    private val parts = mutableListOf<Part>()
+Where do you check the input? There are two places:
 
-    fun cover(pages: Int) = add("cover", Paper.CARD, pages)
-    fun pages(name: String, pages: Int) = add(name, Paper.PLAIN, pages)
-    private fun add(name: String, paper: Paper, pages: Int) { /* checks pages > 0, then adds a Part */ }
+- Check one value in the function that gets it. Then the error comes from the wrong line.
+- Check a rule between values in `build()`. Only `build()` sees them all.
 
-    fun build(): Booklet { /* checks the whole booklet, returns a copy of the parts */ }
-}
+A parcel of the shop can have 2,000 grams. `ParcelDemo` makes two wrong parcels:
 
-fun printBooklet(title: String, block: BookletBuilder.() -> Unit): Booklet =
-    BookletBuilder(title).apply(block).build()
+```text
+in the block: menus has -900 g
+in build():  parcel P-19 has 2300 g, and the limit is 2000 g
+```
 
-val menu = printBooklet("menu") {
-    note = "staple on the fold"
-    cover(4)
-    pages("starters", 4)
-    pages("mains", 8)
-}"""
-J_STD = """List<Line> building = new ArrayList<>();
-building.add(new Line("flyer.pdf", 250, 1));
-building.add(new Line("menu.pdf", 40, 8));
-if (building.size() == 2) building.add(new Line("cover-sheet.pdf", 1, 1));
-List<Line> lines = List.copyOf(building);              // freeze it with a copy
+The first error stops at the line `item("menus", -900)`. In the second parcel, each weight is correct, and the sum is wrong. So it stops in `build()`, after the block.
 
-String text = new StringBuilder().append("pages to print=").append(571).toString();"""
-K_STD = """val lines = buildList {
-    add(Line("flyer.pdf", 250, 1))
-    add(Line("menu.pdf", 40, 8))
-    if (size == 2) add(Line("cover-sheet.pdf", 1, 1))   // `this` is a MutableList
-}
-val printed = buildMap { for (l in lines) put(l.file, l.copies * l.pages) }
-val text = buildString { append("pages to print="); append(printed.values.sum()) }"""
+`build()` also makes a copy of the list. Without the copy, a later call of the builder changes a parcel that is finished.
 
-S1 = """Every section of an order needs its own clipboard, and some sections hold smaller ones. Take a booklet, such as a restaurant menu: a cover on thick card, then a few parts on plain paper, say the starters and the mains. The shop makes booklets by folding sheets in half, and one folded sheet gives four pages. So every booklet needs a multiple of 4 pages, or a customer gets blank pages nobody asked for.
+Do you need a DSL for each class? No. For an object with five flat fields, a constructor with named arguments is shorter. A DSL is good for data with parts in parts.
 
-The pattern Kotlin's docs call a **type-safe builder** has two pieces. A builder class holds the state and offers the words: properties to set and functions to call. An entry function creates the builder, runs your lambda on it, and returns the finished result. Here is the lab's booklet builder, cut down to its shape:
+Next action: run the box below, and give a parcel the wrong weight."""
+ST1 = [(('parcel("P-19")', 'parcel("P-19")'), "makes a builder", "sky"), (("Your block", "Your block"), "checks a weight", "peach"),
+       (("build()", "build()"), "checks the total", "acc"), (("Parcel", "Parcel"), "the result", "mint")]
+L1 = "A flow with four stages. The function parcel makes a builder. Your block runs, and each item checks one weight. Then build checks the total of the weights. At the end there is a Parcel."
+FIG1 = figure("One weight is checked in the block, and the total only in build()", "The way of one parcel, from the call to the result.",
+              flow(L1, ST1, True), flow(L1, ST1, False), "From `ParcelDemo` on the test Mac. Parcel P-19 has 900 g and 1,400 g, and it stops in `build()`.")
 
-""" + pair(J_BOOKLET, K_BOOKLET) + """
+# ------------------------------------------------------------------ part 3 (the video belongs here: index 2)
+S2 = """Put a marker annotation on each builder class of your DSL. Without it, a line in the wrong block compiles, and it changes the wrong object.
 
-The Kotlin entry function is one line, `BookletBuilder(title).apply(block).build()`. It creates a builder, runs the block with that builder as `this`, and turns the builder into a finished `Booklet`. The Java version does the same three steps by hand, and its block names the builder, `b.`, on every line.
+The shop has an order form with two sections: the customer, and the address for the delivery. Around them is the form itself, with the number of copies. One evening, somebody writes this:
 
-Nesting is the same trick again. The lab's `OrderBuilder` has a function `booklet(title) { ... }` that takes another receiver lambda, so an order holds booklets the way a form holds sections. No library is involved: only classes, functions and lambdas with receivers.
+""" + pair("f.deliverTo(p -> { p.setName(\"Back door\"); p.setPhone(\"555-0143\"); return Unit.INSTANCE; });\n" + jv("FallThroughDemoJava", "f.customer(p -> {", "does not compile") + "\n    return Unit.INSTANCE;\n});",
+           kt("FallThroughDemo", 'println(openForm("ord-18")', 'deliverTo { name = "oops" }') + "\n    }\n})") + """
 
-Where does checking go? Check a single bad value at the call that passes it, so the error points at the wrong line: `pages("mains", -4)` fails inside `pages`. Check rules that span several calls in `build()`, the one place that sees the whole booklet. In the lab, a 4-page cover and a 10-page concert programme make 14 pages, and `build()` turns it away with `booklet programme has 14 pages: a folded booklet needs a multiple of 4`.
+The section `customer` has no `copies` and no `deliverTo`. Do you expect a compiler error? `FallThroughDemo` compiles and prints:
 
-**Check one value where it's passed, and the rules between values in build().**
+```text
+ord-18: 5 copies for Corner Bakery, deliver to oops
+```
 
-The standard library ships three builders of its own that you can use today:
+The shop prints 5 copies in place of 250, and sends them to "oops". There is no error and no warning.
 
-""" + pair(J_STD, K_STD) + """
+Why? In the block of `customer`, two objects can be `this`: the builder of the section, and the builder of the form. A name with no object in front of it goes to the nearest one first. If that one does not have the name, Kotlin looks in the next one. The form has `copies`, so the line changes the form.
 
-Inside `buildList { }`, `this` is a `MutableList`, so `add`, `addAll` and even `size` work. The result is typed `List`, and it really is read-only. The demo casts it back to `MutableList`, calls `add`, and gets an `UnsupportedOperationException`. That's what you want from a builder: changeable while you build, fixed once you're done. Java gets the same result with `List.copyOf`, at the price of one copy.
+The fix is a marker. Make an annotation with `@DslMarker` on it, and put your annotation on the two builders:
 
-`buildList`, `buildMap` and `buildString` are inline, so their lambdas cost nothing at run time (lesson 1 of this track). Your own entry functions can be inline too, though they usually run a few times per order, so it rarely matters.
+""" + pair("// Java needs no marker: each lambda names its builder\nf.customer(p -> {\n    p.setName(\"Corner Bakery\");\n    f.setCopies(5);             // you see that this is the form\n    return Unit.INSTANCE;\n});",
+           kt("DslMarkerDemo", "@DslMarker", "annotation class FormDsl") + "\n\n@FormDsl class ContactBuilder { /* name, phone */ }\n@FormDsl class OrderFormBuilder(private val id: String) { /* copies, customer, deliverTo */ }") + """
 
-Builders nest nicely. They also nest a little too nicely, and that is where a bug can hide."""
+Now only the nearest builder is `this` in a block. The wrong line gives: `'var copies: Int' cannot be called in this context with an implicit receiver. Use an explicit receiver if necessary.`
 
-# ---------------------------------------------------------------- section 2
-J_MARK = """// Java needs no marker: each lambda names its builder, so reaching the outer one takes `f.`
-DslMarkerDemoKt.orderForm("ord-17", f -> {
-    f.customer(c -> {
-        c.setName("Corner Bakery");
-        c.setPhone("555-0142");
-        f.setCopies(250);                  // deliberate, and visible in review
-        return Unit.INSTANCE;
-    });
-    f.deliverTo(c -> { c.setName("Back door"); c.setPhone("555-0143"); return Unit.INSTANCE; });
-    return Unit.INSTANCE;
-});"""
-K_MARK = """@DslMarker
-@Target(AnnotationTarget.CLASS, AnnotationTarget.TYPE)
-annotation class FormDsl
+"Implicit" means: with no object in front of it. If you want the form on purpose, name it: `this@orderForm.copies = 250`. The word after `@` is the name of the function that got the block.
 
-@FormDsl class ContactBuilder { /* name, phone, build() */ }
-@FormDsl class OrderFormBuilder(private val id: String) { /* copies, customer { }, deliverTo { } */ }
+Next action: run the box below, and then add the marker."""
+L2 = ("The line copies = 5 in the block of customer, two times. Left, with no marker: the line goes to the builder of the section, which has no copies, and on to the builder of the form, where copies is now 5. Right, with a marker: the line goes to the builder of the section and stops there with a compiler error. No arrow goes to the builder of the form.")
+def d2(s, x, y, mark):
+    s.card(x + 60, y, 200, 34, "copies = 5", "peach")
+    s.line(x + 160, y + 38, x + 160, y + 61, "ln", True)
+    s.card(x + 60, y + 66, 200, 46, "Customer section", "sky", sub="has no copies")
+    if mark:
+        s.text(x + 160, y + 136, "compiler error", "lbl")
+    else:
+        s.line(x + 160, y + 116, x + 160, y + 149, "ln", True)
+    s.card(x + 60, y + 154, 200, 46, "Order form", "stone" if mark else "acc", sub="not changed" if mark else "now has 5")
+A2, B2 = ("No marker", lambda s, x, y: d2(s, x, y, False)), ("The marker on the two builders", lambda s, x, y: d2(s, x, y, True))
+FIG2 = figure("With no marker, a wrong line goes on to the outer builder", "The line copies = 5 in the block of the customer.",
+              compare(L2, 206, A2, B2, True), compare(L2, 206, A2, B2, False), "From `FallThroughDemo` on the test Mac, first with no marker and then with `@FormDsl` on the two builders.")
 
-orderForm("ord-18") {
-    customer {
-        name = "Corner Bakery"
-        deliverTo { name = "oops" }        // error: cannot be called in this context with an implicit receiver
-        this@orderForm.copies = 250        // an explicit label still works
-    }
-}"""
+# ------------------------------------------------------------------ part 4
+S3 = """Put the marker on a type, and on each builder of the DSL. One builder with no marker opens the hole again.
 
-S2 = """The demo's order form shows the trap best. It has two sections that look alike, the customer and the delivery address. Both take a name and a phone number, so both use one builder class, `ContactBuilder`. Around them sits `OrderFormBuilder`, which holds the number of copies and offers the `customer { }` and `deliverTo { }` blocks.
+`DslMarkerDemo` has the order form with the marker. Take `@FormDsl` away from `ContactBuilder`, and leave it on the form. The wrong `deliverTo` compiles again. The same occurs the other way around. The rule needs two builders with the same marker: the near one hides the outer one.
 
-Inside `customer { }`, two receivers are in scope: the `ContactBuilder` for the customer, and the `OrderFormBuilder` around it. For a call that names no receiver, Kotlin tries each receiver in turn, nearest first. So a `deliverTo { }` written by mistake inside `customer { }` compiles. `ContactBuilder` has no `deliverTo`, and the compiler, always eager to help, finds one on the outer builder and calls that.
+In this demo, the wrong line also stops the program: `IllegalArgumentException: phone required for 'oops'`. Here you had luck. The builder checks the phone number, and `FallThroughDemo` does not.
 
-On paper, that would be a form where any box missing from your section gets written into the section underneath. The demo's wrong move does exactly that. Without a marker, it compiles, runs, and fails with `IllegalArgumentException: phone required for 'oops'`: the misplaced line built a second, half-filled delivery address. The exception is luck. On a form without a required phone number, the shop would deliver to "oops".
+Where else can the marker go? I compiled each case of this table with Kotlin 2.4.21:
 
-`@DslMarker` closes the hole. It is an annotation, a label in the source that tools can read, and you put it on an annotation class of your own. Then you put your annotation on every builder class. From then on, inside a block, only the nearest marked receiver is implicit. Each section offers only its own boxes:
+| The marker is on | Does it stop the wrong line? |
+|---|---|
+| each builder class | yes |
+| one superclass of all the builders | yes |
+| the type of the block: `@FormDsl ContactBuilder.() -> Unit` | yes |
+| a type alias of the builder | yes, with the target `TYPEALIAS` |
+| a function of the builder | no |
 
-""" + pair(J_MARK, K_MARK) + """
+For a DSL with twenty builders, use the superclass. For a builder from a library, use the type of the block, because you cannot change the class.
 
-The full message is `'fun deliverTo(block: ContactBuilder.() -> Unit): Unit' cannot be called in this context with an implicit receiver. Use an explicit receiver if necessary.` A box from the outer section fails the same way: `copies = 5` inside `customer { }` gets `'var copies: Int' cannot be called in this context with an implicit receiver.`
+The last line is the usual error. The marker is on a function, and the code compiles. You get only a warning: `Applying DSL marker annotation 'FormDsl' to target 'member function' has no effect.` Let the compiler refuse it. `@Target` says where an annotation can go:
 
-You can still reach the outer section on purpose, by naming it. `this@orderForm` is a labeled `this`: it names the receiver of the lambda passed to `orderForm`, and nobody types it by accident. On the paper form, it's writing "order section, copies: 250" in full.
+""" + pair("// Java has no DslMarker. @Target has the same job in Java:\n@Target(ElementType.TYPE)\n@interface FormPart {}", kt("DslMarkerDemo", "@DslMarker", "annotation class FormDsl")) + """
 
-**Without a marker, a missing name falls through to the outer builder. Mark every builder class.**
+Now a marker on a function gives an error: `This annotation is not applicable to target 'member function'.`
 
-The rules are narrow, so learn them exactly. A marker counts only where it marks a type. That can be a builder class, or a common superclass of all the builders, which is enough for a DSL with twenty of them. It can be the receiver type of a function type (the `TYPE` target, as in `@FormDsl ContactBuilder.() -> Unit`). Or it can be a type alias, a second name for a type. Every builder needs it. Leave `ContactBuilder` unmarked, and the wrong move compiles again.
+Two different markers do not hide each other. In a test, a block of one DSL used a name of another DSL around it, with no error. That is correct for two languages with no relation. For one language, use one marker.
 
-On a function, the marker does nothing. If your annotation's `@Target` allows functions, Kotlin 2.4.21 warns `applying DSL marker annotation 'FormDsl' to target 'member function' has no effect`. With `@Target(CLASS, TYPE)`, as here, it refuses outright: `this annotation is not applicable to target 'member function'`. Extension functions on a marked builder still work inside its block, because they resolve against the nearest receiver.
+The marker checks the place of a word, and nothing more. The limit of 2,000 grams is still a check at run time.
 
-The paper picture breaks in your favor here. A clerk finds a misfiled box after the form is handed in. The compiler finds it before the program ever runs.
+Next action: run the box below, and take one marker away."""
 
-The DSL now catches misplaced words in Kotlin. Java callers never had that problem, but they have one of their own."""
+# ------------------------------------------------------------------ part 5
+S4 = """To build a list, a map or a text, do not write a builder. The standard library has three: `buildList`, `buildMap` and `buildString`.
 
-# ---------------------------------------------------------------- section 3
-J_JAVA = """Booklet menu = PrintOrderKt.printBookletJava("menu", b -> {
-    b.cover(4);
-    b.pages("dishes", 8);               // a void lambda: no Unit.INSTANCE
-});"""
-K_JAVA = """fun printBookletJava(title: String, block: Consumer<BookletBuilder>): Booklet =
-    printBooklet(title) { block.accept(this) }    // `this` is the BookletBuilder"""
+""" + pair(jv("BuildersDemoJava", "List<LineJava> building", "List<LineJava> lines"), kt("BuildersDemo", "val lines = buildList {", "if (size == 2)") + "\n}") + """
 
-S3 = """A Kotlin DSL works from Java, though it isn't pretty. Every `Builder.() -> Unit` parameter is a `Function1<Builder, Unit>`, so a Java caller writes `b -> { b.cover(4); ...; return Unit.INSTANCE; }`. The lab's `OrderFromJavaTest` does just that.
+In the block, `this` is a `MutableList`. So `add` works, and also `size`. The result has the type `List`.
 
-If Java callers matter to you, add a thin second entry point that takes a `java.util.function.Consumer`, Java's own interface for a block that takes one value and returns nothing. Give it a name of its own, so Kotlin callers never have to choose between two kinds of lambda:
+Is the result a copy? The demo keeps the list of the block in a variable, and looks at it later:
 
-""" + pair(J_JAVA, K_JAVA) + """
+```text
+the built list is read-only: UnsupportedOperationException
+the list of the block is the result: true
+```
 
-`@DslMarker` means nothing to Java, and Java doesn't need it. A Java lambda names its parameter, `b` or `c`, so reaching an outer builder always means typing its name. The demo's Java twin writes `f.setCopies(250)` inside the address block, on purpose and in plain sight.
+It is the same object. `buildList` fills one list. When the block ends, it closes this list. After that, `add` throws an exception, also when you cast the result to `MutableList`. So there is no second list in memory.
 
-DSLs were also the main reason for an experiment you'll still meet in older code and blog posts: **context receivers**. A context receiver let a function demand a receiver from its surroundings, as in `context(Logbook) fun hello()`, so a DSL word could only be used inside the right block. Kotlin 1.6.20 shipped them as a prototype behind a compiler flag (an option you pass to the compiler), `-Xcontext-receivers`, and warned that the result could not be used in production code. Kotlin 2.2.0 replaced them with a new design, context parameters, as a preview. Kotlin 2.3.20 removed the old one: "Experimental context receivers are no longer supported and are replaced by context parameters."
+In Java, `List.copyOf` makes a second list. The first one stays open. The Java twin adds one more line to it, and prints `first list: 4 lines, copy: 3 lines`.
 
-Kotlin 2.4.21 tells you so when it meets the old syntax. You get `context parameters must be named. Use '_' to declare an anonymous context parameter.`, then `unresolved reference 'write'`, because a context parameter is not a receiver inside the body. The old flag fails on its own, with `experimental context receivers are superseded by context parameters. Remove the '-Xcontext-receivers' compiler argument and migrate to the new syntax.` When you see either message, the next lesson has the fix: context parameters, stable since Kotlin 2.4.0.
+That is a good rule for your own builders too: open in the block, closed after it. `ParcelBuilder` does it with `toList()`, which is a copy.
 
-That leaves the limit of today's tool. A DSL and its marker check where a word is written, and only in Kotlin. Rules between values, such as the multiple of 4, still run in `build()` when the program runs, and Java callers get no marker at all.
+The three functions are inline, so the block is not an object. Your own `parcel` function can also be inline. Usually it makes no difference: one parcel needs one block.
 
-A check before you move on: a Java caller passes `b -> { b.cover(4); b.pages("dishes", 8); }` to `printBooklet`, with no `return` at the end. Predict what javac says, and why the same lambda is fine for `printBookletJava`. (The answer follows from the two interfaces: `Function1.invoke` returns a value, and `Consumer.accept` returns `void`.)"""
+Java cannot use these three functions: `buildList` and the others are only for Kotlin code.
 
-# ---------------------------------------------------------------- closing
-CLOSING = """We started with the shop's order form, where each section offers only its own boxes. A lambda with a receiver is one section clipped to a clipboard, builder classes are the sections, and `@DslMarker` stops a missing box from falling through to the section around it.
+Next action: run the box below, and look at the class of `this`."""
+L4 = ("Two panels. Left, buildList: the block and the result point to one list, which is closed after the block. Right, List.copyOf: the first variable points to a first list, which is still open, and the result points to a copy, which is closed.")
+def d4(s, x, y, copy):
+    s.card(x + 4, y, 150, 34, "First variable" if copy else "The block", "peach"), s.card(x + 166, y, 150, 34, "The result", "sky")
+    if copy:
+        s.card(x + 4, y + 76, 150, 46, "First list", "stone", sub="still open"), s.card(x + 166, y + 76, 150, 46, "Copy", "lilac", sub="closed")
+    else:
+        s.card(x + 4, y + 76, 312, 46, "One list", "acc", sub="closed after the block")
+    s.line(x + 79, y + 38, x + 79, y + 71, "ln", True), s.line(x + 241, y + 38, x + 241, y + 71, "ln", True)
+A4, B4 = ("buildList", lambda s, x, y: d4(s, x, y, False)), ("List.copyOf", lambda s, x, y: d4(s, x, y, True))
+FIG4 = figure("buildList closes the list that you filled, and makes no copy", "The variables and the lists after the two programs.",
+              compare(L4, 130, A4, B4, True), compare(L4, 130, A4, B4, False), "From `BuildersDemo` and its Java twin on the test Mac.")
 
-In your own code, find a DSL with nested blocks and write one call in the wrong block on purpose. If it compiles, the builders need a marker.
+# ------------------------------------------------------------------ part 6
+S5 = """Java can call your DSL as it is. But each block must end with `return Unit.INSTANCE`. If you have many Java callers, give them a second function.
 
-Next, we'll meet context parameters, the replacement for context receivers, and contracts, which tell the compiler facts it can't work out alone. How can your own check function make a nullable value safe to use on the next line, the way `require` does?"""
+`JavaCallsDemo` prints the type that Java sees for the block of `parcel`:
 
+```text
+kotlin.jvm.functions.Function1<? super workbench.kotlin.l04.demo.ParcelBuilder, kotlin.Unit>
+```
+
+`Function1` must give an object back. A Kotlin function with no result gives `Unit`, and for Java this is an ordinary object. Without the line, `javac` says: `incompatible types: bad return type in lambda expression`, and `missing return value`.
+
+The second function takes a `Consumer`. This interface of the JDK takes one value and gives nothing back:
+
+""" + pair("Parcel parcel = JavaCallsDemoKt.parcelForJava(\"P-22\", b -> {\n    b.setNote(\"ring the bell\");\n    b.item(\"menus\", 900);\n});", kt("JavaCallsDemo", "fun parcelForJava", "block.accept")) + """
+
+Give it a different name. With the name `parcel` for the two functions, a Kotlin call with `it` stopped with `Unresolved reference 'it'`: the compiler took the function with the receiver.
+
+A Java caller gets no marker and needs none. Each lambda names its builder, so `f.setCopies(5)` shows which object changes. The price is a name on each line.
+
+Two more things are different for Java:
+
+- An extension function is a static method. `fragile("glass frame", 800)` is `ParcelDemoKt.fragile(b, "glass frame", 800)`.
+- `var note` is `setNote` and `getNote`.
+
+Next action: run the box below, and then do the lab. There you write an order with booklets in it."""
+
+# ------------------------------------------------------------------ the record
 L = {
- "id": "kt-04",
+ "id": "kt-04", "format": 2,
  "title": "Type-safe DSLs with lambdas with receivers",
- "minutes": 35,
- "goal": "By the end you can explain what `A.() -> B` is on the JVM, write a nested builder DSL that checks its input, use `@DslMarker` so misplaced calls stop compiling, and give Java callers a way in.",
- "opening": OPENING,
+ "minutes": 65,
+ "goal": "By the end, you can write a small DSL with builder classes, and put each check in the correct place. You can also stop a line in the wrong block with `@DslMarker`, and give Java callers a function that is easy to use.",
+ "before": [{"id": "fp-02", "idea": "A lambda is a function that you write in place. `(A) -> B` is a function type: it takes an `A` and gives a `B`."},
+            {"id": "fp-06", "idea": "`x.apply { ... }` runs a block with `x` as `this`, and gives `x` back."},
+            {"id": "pat-03", "idea": "A builder collects the parts of an object. Its `build()` checks them and makes the object."}],
  "warmup": {
-  "q": "Inside `customer { }` of an order-form DSL with no `@DslMarker`, someone writes `deliverTo { name = \"oops\" }` by mistake. What happens?",
-  "options": ["It doesn't compile: `deliverTo` isn't a member of `ContactBuilder`", "It compiles and calls `deliverTo` on the outer `OrderFormBuilder`", "It compiles and builds an address nested inside the customer", "It compiles and is ignored at run time"],
+  "q": "An order form has `copies = 250`. In the block of `customer { }`, somebody writes `copies = 5`. The class of this block has no `copies`, and the classes have no marker. What occurs?",
+  "options": ["The compiler says that `customer` has no `copies`", "The form changes to 5 copies, with no error", "The line makes a new local variable `copies`", "The program stops with an exception at this line"],
   "answer": 1,
-  "why": "Both receivers are in scope inside `customer { }`, and Kotlin tries an unqualified call against each of them, nearest first. `ContactBuilder` has no `deliverTo`, so the outer builder's `deliverTo` is used. The first option is what most people expect, which is exactly why the bug survives review. The third section shows the run and the fix, `@DslMarker`."
+  "why": "`FallThroughDemo` printed `5 copies for Corner Bakery`. Kotlin looks for the name in the nearest builder, and then in the builder around it. The form has `copies`, so the line changes the form. Many people choose the compiler error. You get it only with `@DslMarker`."
  },
  "sections": [
-  {
-   "h": "A lambda with a receiver: code that runs inside an object",
-   "body": S0,
-   "try": {
-    "title": "Call a receiver lambda both ways",
-    "minutes": 3,
-    "steps": [
-     "Run `ReceiverDemo`, then `ReceiverDemoJava`.",
-     "In `ReceiverDemo.kt`, try the reverse assignment: `val back: (StringBuilder) -> Unit = withReceiver`. Predict whether it compiles, then run.",
-     "In the Java twin, delete `return Unit.INSTANCE;` from the first lambda and run. Read javac's complaint."
-    ],
+  {"h": "A lambda that runs in an object", "body": S0, "figure": FIG0,
+   "refs": [{"title": "Function literals with receiver (Kotlin documentation)", "url": "https://kotlinlang.org/docs/lambdas.html", "kind": "docs"}],
+   "try": {"title": "Call one lambda in two ways", "minutes": 4,
+    "steps": ["Run the command of the box. `copies: 250` is there two times on line 1. Find the two calls in `main`.",
+              "In `withParameter`, change `sb -> sb.append(\"copies: \")` to `sb -> append(\"copies: \")`, and run. Then undo the change.",
+              "Run the Java twin. How does Java call `withReceiver`?"],
     "code": demo("ReceiverDemo"),
-    "expect": "Kotlin prints `copies: 250copies: 250` (one call as an extension, one with the receiver as an argument), then `copies: 250`, `flyer.pdf x 250` and `JVM type of withReceiver: kotlin.jvm.functions.Function1`. The reverse assignment compiles too. Without `return Unit.INSTANCE`, javac stops with `incompatible types: bad return type in lambda expression` and `missing return value`: `Function1.invoke` returns an object, so a Java lambda for it has to return something."
-   },
-   "refs": [{"title": "Type-safe builders (Kotlin docs)", "url": "https://kotlinlang.org/docs/type-safe-builders.html", "kind": "docs"},
-            {"title": "Function literals with receiver (Kotlin docs)", "url": "https://kotlinlang.org/docs/lambdas.html", "kind": "docs"}]
-  },
-  {
-   "h": "Builder classes and an entry function: a booklet order in a few lines",
-   "body": S1,
-   "try": {
-    "title": "Use the standard builders",
-    "minutes": 3,
-    "steps": [
-     "Run `BuildersDemo` and `BuildersDemoJava`. They print the same four lines.",
-     "In `buildList { }`, add `println(this::class.simpleName)` as the first line. Predict whether you'll see `ArrayList`, then run.",
-     "Move the `if (size == 2)` line above the two `add` calls and run again. What changed, and why?"
-    ],
-    "code": demo("BuildersDemo"),
-    "expect": "Both print `[flyer.pdf, menu.pdf, cover-sheet.pdf]`, `{flyer.pdf=250, menu.pdf=320, cover-sheet.pdf=1}`, `pages to print=571` and a line saying the list is read-only. Inside the block, `this` is the standard library's own list builder class (it prints `ListBuilder`), not an `ArrayList`: that's how the result can become read-only without a copy. With the `if` first, `size` is 0, so no cover sheet is added."
-   }
-  },
-  {
-   "h": "@DslMarker: each section of the form offers only its own boxes",
-   "body": S2,
-   "figure": {"svg": FIG, "caption": "With @FormDsl on both builders, only the nearest receiver is implicit inside customer { }. Reaching the outer builder needs an explicit label."},
-   "try": {
-    "title": "Watch the marker catch a misplaced call",
-    "minutes": 5,
-    "steps": [
-     "Run `DslMarkerDemo` (or its Java twin). Both print the same `OrderForm`, with 250 copies.",
-     "Uncomment the wrong-move block at the end of `main`. Predict, then run.",
-     "Now remove `@FormDsl` from `ContactBuilder` only, keep it on `OrderFormBuilder`, and run again.",
-     "Put the marker back, and inside the working `customer { }` block add `copies = 5`. Predict the message before you run."
-    ],
+    "expect": "The calls `sb.withReceiver()` and `withReceiver(sb)` do the same. In step 2, the compiler says `Unresolved reference 'append'.`: with a parameter, there is no `this`. Java calls `getWithReceiver().invoke(sb)`."}},
+  {"h": "A builder class and an entry function", "body": S1, "figure": FIG1,
+   "refs": [{"title": "Type-safe builders (Kotlin documentation)", "url": "https://kotlinlang.org/docs/type-safe-builders.html", "kind": "docs"}],
+   "try": {"title": "Give a parcel the wrong weight", "minutes": 4,
+    "steps": ["Run the command of the box, and then the Java twin.",
+              "In `P-17`, change the flyers from 600 to 1200. Which check finds it? Run, and then undo the change.",
+              "In `build()`, change `items.toList()` to `items`. Why is the copy still necessary? Undo the change."],
+    "code": demo("ParcelDemo"),
+    "expect": "In step 2, the program stops in `build()` with `parcel P-17 has 2100 g, and the limit is 2000 g`. In step 3, nothing changes, because `parcel` drops the builder. A caller that keeps a `ParcelBuilder` and calls `item` again changes the finished parcel."}},
+  {"h": "A name that your block does not have", "body": S2, "figure": FIG2,
+   "try": {"title": "Find the wrong line at the build", "minutes": 4,
+    "steps": ["Run the command of the box. Which two lines changed the wrong object?",
+              "Write `@FormDsl` before `class OpenPersonBuilder` and before `class OpenFormBuilder`. The annotation is in `DslMarkerDemo.kt`. Run again.",
+              "Change the wrong `copies = 5` to `this@openForm.copies = 5`, and delete the wrong `deliverTo`. Run, and then undo all the changes."],
+    "code": demo("FallThroughDemo"),
+    "expect": "First `ord-18: 5 copies for Corner Bakery, deliver to oops`. With the marker, the build stops with two errors, one for each wrong line. With `this@openForm`, it compiles, and the form has 5 copies: you said it on purpose."}},
+  {"h": "Where the marker works", "body": S3,
+   "no_figure": "The part compares five places for one annotation, each with a yes or a no. That is a table, and the table is in the text.",
+   "try": {"title": "Take one marker away", "minutes": 4,
+    "steps": ["Run the command of the box. Then remove the comment marks from the last block in `main`, and run again.",
+              "Delete `@FormDsl` before `class ContactBuilder` only, and run.",
+              "Put it back. Write `@FormDsl` before `fun deliverTo`, and run. Then undo all the changes."],
     "code": demo("DslMarkerDemo"),
-    "expect": "With both markers, the build fails with `'fun deliverTo(block: ContactBuilder.() -> Unit): Unit' cannot be called in this context with an implicit receiver.` With `ContactBuilder` unmarked it compiles, prints the first form, then dies with `IllegalArgumentException: phone required for 'oops'`, thrown while building the misplaced address: the nearest receiver must carry the marker too. `copies = 5` fails with `'var copies: Int' cannot be called in this context with an implicit receiver.`"
-   }
-  },
-  {
-   "h": "Calling the DSL from Java, and what became of context receivers",
-   "body": S3
-  }
+    "expect": "With two markers, the build stops at the wrong `deliverTo`. With one marker, it compiles, and the program stops with `phone required for 'oops'`. In step 3, the compiler refuses the annotation on a function: `Applicable targets: class, type usage`."}},
+  {"h": "The builders of the standard library", "body": S4, "figure": FIG4,
+   "try": {"title": "Look at the list in the block", "minutes": 4,
+    "steps": ["Run the command of the box, and then the Java twin.",
+              "Add `println(this::class.simpleName)` as the first line in `buildList`. Do you expect `ArrayList`? Run.",
+              "Move the line with `if (size == 2)` to the top of the block, and run. Then undo the changes."],
+    "code": demo("BuildersDemo"),
+    "expect": "The class is `ListBuilder`, a list of the Kotlin library that can close itself. In step 3, `size` is 0 at the top, so there is no cover sheet. The sum is 570 in place of 571."}},
+  {"h": "Java calls your DSL", "body": S5,
+   "no_figure": "The part gives one interface type, one compiler message and one function that repairs it. The code shows the difference: one line more in the block.",
+   "try": {"title": "Call the parcel from Java", "minutes": 3,
+    "steps": ["Run the command of the box, and then the Java twin.",
+              "In the Java file, delete the first `return Unit.INSTANCE;`, and run. Read the message, and undo the change.",
+              "Add `return Unit.INSTANCE;` to the block of `P-22`, and run. Then undo the change."],
+    "code": demo("JavaCallsDemo"),
+    "expect": "The two parcels are equal in all but the number. Step 2 gives `bad return type in lambda expression`. Step 3 gives `unexpected return value`: a `Consumer` gives nothing back."}}
  ],
+ "analogy": "Picture the order form of a print shop, on a clipboard. The form has a section for the customer, a section for the address, and a box for the number of copies. A clerk who holds the customer section writes \"name\", and nobody asks which form. The clipboard is the receiver.\n\nNow a new clerk comes. He holds the customer section, and wants to write \"copies\". His section has no such box. So he looks at the sheet below it, finds the box, and writes there. He is helpful, and the order is wrong. That is a DSL with no marker.\n\nThe marker is a cover on the sheet below. The clerk can still lift it, but he must say the name of the sheet first.\n\nThe picture breaks in one place. A clerk makes this error on paper, and somebody finds it after the print. The compiler finds it before the program runs.",
+ "in_your_world": "You use such a DSL each day: a Gradle file with `dependencies { }` in it is a lambda with a receiver. The routes of a web framework and the HTML of a template are frequently the same.\n\nFind a DSL in your own code with a block in a block. Write one line in the wrong block on purpose. If it compiles, the builders need a marker.\n\nThen look at its `build()`. Does it check the rules between the values, or does it only copy them?",
+ "mistake": "The usual mistake is a marker on only one builder. Somebody adds a new section to the DSL, with a new class, and forgets the annotation. All tests pass, because each test is correct code. A wrong line in the new section compiles.\n\nLet all the builders extend one class, and put the marker on this class. Then a new builder has the marker from the start.",
  "compare": {
-  "title": "A booklet builder: Java Consumer vs Kotlin lambda with receiver",
-  "java": {"title": "Booklets.java", "src": "public final class Booklets {\n    public static Booklet booklet(String title, Consumer<BookletBuilder> block) {\n        BookletBuilder b = new BookletBuilder(title);\n        block.accept(b);                 // the builder arrives as a parameter\n        return b.build();\n    }\n}\n\nBooklet menu = Booklets.booklet(\"menu\", b -> {\n    b.setNote(\"staple on the fold\");\n    b.cover(4);\n    b.pages(\"starters\", 4);\n    b.pages(\"mains\", 8);\n});"},
-  "kotlin": {"title": "Booklets.kt", "src": "fun printBooklet(title: String, block: BookletBuilder.() -> Unit): Booklet =\n    BookletBuilder(title).apply(block).build()   // the builder is `this` inside block\n\nval menu = printBooklet(\"menu\") {\n    note = \"staple on the fold\"\n    cover(4)\n    pages(\"starters\", 4)\n    pages(\"mains\", 8)\n}"},
-  "note": "Both compile to the same thing: a function object that receives the builder. On the JVM, Kotlin's `BookletBuilder.() -> Unit` is a `Function1<BookletBuilder, Unit>`, and Java's `Consumer<BookletBuilder>` plays the same role. The difference lives only in the source. Kotlin makes the builder `this`, so the block reads like the booklet it describes, and nested blocks need `@DslMarker` to stop calls from reaching outer builders by accident. Java names the parameter on every line, which is noisier but can never send a call to the wrong builder."
+  "title": "The entry function: a Consumer and a lambda with a receiver",
+  "java": {"title": "ParcelDemoJava.java", "src": jv("ParcelDemoJava", "static ParcelJava parcel(", "return b.build()") + "\n}\n\n" + jv("ParcelDemoJava", "ParcelJava menus = ", "});")},
+  "kotlin": {"title": "ParcelDemo.kt", "src": kt("ParcelDemo", "fun parcel(", "ParcelBuilder(id).apply") + "\n\n" + kt("ParcelDemo", "val menus = ", 'item("flyers"') + "\n}"},
+  "note": "The two functions do the same three steps: make a builder, run the block, build.\n\nIn Java, the builder is a parameter, and each line starts with `b.`. That is more to read, and a line cannot go to the wrong builder by accident.\n\nIn Kotlin, the builder is `this`, so the block has only the words of the parcel. The price is the marker: without it, a block in a block can change the outer builder."
  },
  "worked": {
-  "title": "Add a word to the booklet DSL with an extension function",
+  "title": "Give the parcel DSL a new word",
   "steps": [
-   {"say": "Concert programmes at the shop all have the same shape: a 4-page card cover, the content, then blank pages so the total folds. Written out each time, the padding sum gets copied by hand, and one day it gets copied wrong.",
-    "code": "Booklets.booklet(\"concert\", b -> {\n    b.cover(4);\n    b.pages(\"programme\", 10);\n    b.pages(\"blank\", 2);           // 4 + 10 + 2 = 16, worked out by hand\n});", "lang": "java",
-    "alt_lang": "kotlin", "alt_code": "printBooklet(\"concert\") {\n    cover(4)\n    pages(\"programme\", 10)\n    pages(\"blank\", 2)            // 4 + 10 + 2 = 16, worked out by hand\n}"},
-   {"say": "Write an extension function on the builder. It works even when `BookletBuilder` lives in a library you can't edit, and inside a block it reads like a word the builder always had.",
-    "code": "fun BookletBuilder.folded(name: String, contentPages: Int) {\n    // 1. the cover and the content, as before\n    cover(4)\n    pages(name, contentPages)\n    // 2. the padding, worked out once, in one place\n    val blanks = (4 - contentPages % 4) % 4\n    if (blanks > 0) pages(\"blank\", blanks)\n}\n\nprintBooklet(\"concert\") { folded(\"programme\", 10) }", "lang": "kotlin",
-    "alt_lang": "java", "alt_code": "// Java's version is a static helper that takes the builder as its first parameter,\n// which is exactly what the Kotlin extension compiles to\nstatic void folded(BookletBuilder b, String name, int contentPages) {\n    b.cover(4);\n    b.pages(name, contentPages);\n    int blanks = (4 - contentPages % 4) % 4;\n    if (blanks > 0) b.pages(\"blank\", blanks);\n}"},
-   {"say": "Check where it can be called. Inside `booklet { }` it resolves against the nearest receiver, the `BookletBuilder`. Directly inside `printOrder { }` it doesn't compile, so nobody can pad an order instead of a booklet.",
-    "code": "printOrder(\"ord-17\") {\n    booklet(\"programme\") { folded(\"concert\", 10) }   // fine\n    folded(\"recital\", 6)\n    // error: candidate 'fun BookletBuilder.folded(name: String, contentPages: Int): Unit' is inapplicable because of a receiver type mismatch.\n}", "lang": "kotlin",
-    "alt_lang": "java", "alt_code": "PrintOrderKt.printOrder(\"ord-17\", o -> {\n    o.booklet(\"programme\", b -> { folded(b, \"concert\", 10); return Unit.INSTANCE; });   // fine\n    // folded(o, \"recital\", 6);   // error: incompatible types: OrderBuilder cannot be converted to BookletBuilder\n    return Unit.INSTANCE;\n});"},
-   {"say": "Run it: the programme has a 4-page cover, 10 pages of content and 2 blank pages, 16 in all, and `build()` accepts it because 16 folds. Whether blank pages go at the end or just before the back cover is a shop rule, and it now lives in one function you can test.", "code": "", "lang": ""}
+   {"say": "A glass frame needs paper around it, with 10% of its weight. Today each caller computes the weight of the paper by hand. What occurs when somebody changes 800 and forgets 80?",
+    "code": "parcel(\"P-20\") {\n    item(\"glass frame\", 800)\n    item(\"paper for glass frame\", 80)      // 10%, by hand\n}", "lang": "kotlin",
+    "alt_code": "parcel(\"P-20\", b -> {\n    b.item(\"glass frame\", 800);\n    b.item(\"paper for glass frame\", 80);   // 10%, by hand\n});", "alt_lang": "java"},
+   {"say": "Write an extension function on the builder. It needs no change in `ParcelBuilder`, so this also works for a builder from a library.",
+    "code": kt("ParcelDemo", "fun ParcelBuilder.fragile", 'item("paper for $name"') + "\n}", "lang": "kotlin",
+    "alt_code": jv("ParcelDemoJava", "static void fragile", 'b.item("paper for "') + "\n}", "alt_lang": "java"},
+   {"say": "Use it in the block. The receiver of the block is a `ParcelBuilder`, so the new word looks like the other words.",
+    "code": 'parcel("P-20") { fragile("glass frame", 800) }', "lang": "kotlin",
+    "alt_code": 'parcel("P-20", b -> fragile(b, "glass frame", 800));', "alt_lang": "java"},
+   {"say": "Run `ParcelDemo`. The parcel has two items: 800 g for the frame, and 80 g for the paper. `build()` also counts the paper for the limit, because `fragile` calls `item`.",
+    "code": "[Item(name=glass frame, grams=800), Item(name=paper for glass frame, grams=80)]", "lang": "text"},
+   {"say": "Try the word in the wrong block, `orderForm(\"ord-1\") { fragile(\"vase\", 100) }`. The compiler says `inapplicable because of a receiver type mismatch`. There is no `ParcelBuilder` around this line.",
+    "code": "", "lang": ""}
   ]
  },
  "lab": {
-  "title": "A booklet-order DSL",
-  "minutes": 13,
-  "files": [f"{lab}/main/{P}/PrintOrder.kt"],
+  "title": "An order with booklets in it",
+  "minutes": 15,
+  "files": ["labs/kotlin/src/main/kotlin/workbench/kotlin/l04/PrintOrder.kt"],
   "run": "./gradlew :kotlin:test --tests 'workbench.kotlin.l04.*'",
   "steps": [
-   "An order holds booklets, and each booklet holds parts: a cover on card and pages of plain paper. Run the tests. All seven fail.",
-   "In `BookletBuilder`, keep the parts in a private list, and write `cover` and `pages` so they reject a page count of 0 or less (TODO 1).",
-   "Write `build()` (TODO 2): at least two parts, a total that is a multiple of 4, and a copy of the list in the result.",
-   "Write `OrderBuilder` (TODO 3) and the two entry functions (TODO 4). Each is one or two lines once `BookletBuilder` works.",
-   "Before adding the marker, write a scratch function with `booklet(\"b2\") { ... }` inside another `booklet { }` of an order. It compiles, and `b2` even lands in the order ahead of the booklet you were writing. Then put `@OrderDsl` on both builders (TODO 5) and read the error.",
-   "Run until all seven pass, including `OrderFromJavaTest`, which builds a booklet from Java with a `Function1`."
+   "Run the tests from the `labs` folder. All seven fail. A booklet has a cover on card and parts on plain paper, and its pages must be a multiple of 4.",
+   "In `BookletBuilder`, write `cover`, `pages` and `build()` (TODO 1 and 2). Then write `printBooklet` (TODO 4), and run: five tests pass.",
+   "Write `OrderBuilder` (TODO 3) and `printOrder` (TODO 4). Run: six tests pass.",
+   "Before the marker, write `booklet(\"b2\") { cover(4); pages(\"a\", 4) }` in the block of another booklet. It compiles. Then put `@OrderDsl` on the two builders (TODO 5), and read the error.",
+   "Delete the wrong line, and run until all seven pass."
   ],
   "hints": [
-   "A private helper `add(name, paper, pages)` that calls `require(pages > 0) { ... }` and then `parts += Part(name, paper, pages)` keeps `cover` and `pages` to one line each.",
-   "`parts.sumOf { it.pages }` gives the total, and `total % 4 == 0` says whether it folds.",
-   "`parts.toList()` makes the copy, so later calls on the builder can't change a booklet you already built.",
-   "In `OrderBuilder.booklet`, check for a duplicate title before you build: `require(booklets.none { it.title == title }) { ... }`."
+   "Write a private function `add(name, paper, pages)` with `require(pages > 0) { ... }` and `parts += Part(name, paper, pages)`. Then `cover` and `pages` are one line each.",
+   "`parts.sumOf { it.pages }` gives the total. `parts.toList()` makes the copy that the fifth test looks for.",
+   "In `booklet`, check the title first: `require(booklets.none { it.title == title }) { ... }`. Then build the booklet and add it."
   ],
-  "done_when": "All seven tests in `OrderDslTest` and `OrderFromJavaTest` pass."
+  "done_when": "All seven tests in `OrderDslTest` and `OrderFromJavaTest` pass, and you read the compiler error of the marker."
  },
  "drill": {
-  "title": "Write a tiny CSV-line DSL from memory",
-  "minutes": 4,
-  "prompt": "Close this page. Write `csvLine { field(\"job_7\"); field(250); field(\"A4\") }` returning `\"job_7,250,A4\"`: a builder class with `field(value: Any)` and an entry function that takes a lambda with receiver. Then write the Java version with a `Consumer`. Which line in the Kotlin version makes the builder `this`?",
-  "answer": {"lang": "kotlin", "src": "class CsvLine {\n    private val fields = mutableListOf<String>()\n    fun field(value: Any) { fields += value.toString() }\n    fun build(): String = fields.joinToString(\",\")\n}\n\n// the parameter type CsvLine.() -> Unit is what makes the builder `this` inside the braces\nfun csvLine(block: CsvLine.() -> Unit): String = CsvLine().apply(block).build()\n\nval line = csvLine { field(\"job_7\"); field(250); field(\"A4\") }   // job_7,250,A4",
-             "alt": {"lang": "java", "title": "CsvLine.java", "src": "final class CsvLine {\n    private final List<String> fields = new ArrayList<>();\n    void field(Object value) { fields.add(String.valueOf(value)); }\n    String build() { return String.join(\",\", fields); }\n\n    static String csvLine(Consumer<CsvLine> block) {\n        CsvLine b = new CsvLine();\n        block.accept(b);                       // the builder is a parameter, not `this`\n        return b.build();\n    }\n}\n\nString line = CsvLine.csvLine(b -> { b.field(\"job_7\"); b.field(250); b.field(\"A4\"); });"}}
+  "title": "A DSL for one line of CSV, from memory",
+  "minutes": 5,
+  "prompt": "Close this page. Write the code for `csvLine { field(\"job_7\"); field(250); field(\"A4\") }`. The result is the text `job_7,250,A4`. You need a builder class with `field(value: Any)` and an entry function. Then write it in Java with a `Consumer`. Which part of the Kotlin code makes the builder `this`?",
+  "answer": {"lang": "kotlin", "src": "class CsvLine {\n    private val fields = mutableListOf<String>()\n    fun field(value: Any) { fields += value.toString() }\n    fun build(): String = fields.joinToString(\",\")\n}\n\n// the type CsvLine.() -> Unit makes the builder `this` in the braces\nfun csvLine(block: CsvLine.() -> Unit): String = CsvLine().apply(block).build()\n\nval line = csvLine { field(\"job_7\"); field(250); field(\"A4\") }   // job_7,250,A4",
+             "alt": {"lang": "java", "src": "final class CsvLine {\n    private final List<String> fields = new ArrayList<>();\n\n    void field(Object value) { fields.add(String.valueOf(value)); }\n\n    String build() { return String.join(\",\", fields); }\n\n    static String csvLine(Consumer<CsvLine> block) {\n        CsvLine b = new CsvLine();\n        block.accept(b);                       // the builder is a parameter\n        return b.build();\n    }\n}\n\nString line = CsvLine.csvLine(b -> { b.field(\"job_7\"); b.field(250); b.field(\"A4\"); });"}}
  },
  "recap": [
-  "`A.() -> B` is a function type with a receiver: inside the lambda, the `A` is `this`. On the JVM it's a `Function1<A, B>`, interchangeable with `(A) -> B`.",
-  "A DSL is builder classes plus entry functions of the form `Builder().apply(block).build()`. No library is needed, and `buildList`, `buildMap` and `buildString` come with the standard library.",
-  "Check one value at the call that passes it, and rules between values in `build()`, the one place that sees them all.",
-  "`@DslMarker` on every builder class makes only the nearest receiver implicit; reach an outer one with `this@label`. On a function, a marker does nothing.",
-  "Java calls a DSL with `Function1` lambdas that `return Unit.INSTANCE`, or through a `Consumer` entry point with its own name. Context receivers, the old DSL experiment, are gone since Kotlin 2.3.20.",
-  "The limit: the marker checks only where a word is written, and only in Kotlin. Rules between values still fail at run time, in `build()`."
+  "In a lambda of the type `A.() -> B`, the `A` is `this`. On the JVM it is the first parameter of a `Function1`.",
+  "A DSL is a builder class and an entry function, `Builder().apply(block).build()`. Check one value in its function, and a rule between values in `build()`.",
+  "A name that your block does not have goes to the builder around it. `@DslMarker` makes this a compiler error.",
+  "The marker works on types, and each builder of the DSL needs it. On a function it does nothing.",
+  "`buildList` closes the list that you filled. It makes no copy, and a later `add` throws an exception.",
+  "Java calls the DSL with a `Function1` that returns `Unit.INSTANCE`, or with a second function that takes a `Consumer`."
  ],
- "closing": CLOSING,
  "quiz": [
-  {"q": "What is the JVM type of a parameter declared as `block: ContactBuilder.() -> Unit`?",
-   "options": ["`kotlin.jvm.functions.Function0<Unit>`", "`kotlin.jvm.functions.Function1<ContactBuilder, Unit>`", "`java.util.function.Consumer<ContactBuilder>`", "A generated interface named `ContactBuilderBlock`"],
-   "answer": 1, "why": "The receiver becomes the first parameter, so a receiver lambda with no other parameters is a `Function1`. That's why Java passes `c -> { ...; return Unit.INSTANCE; }`. `Consumer` is Java's idiom for the same job, not what Kotlin compiles to."},
-  {"q": "Both builders of the order form carry `@FormDsl`. Which of these compiles inside `customer { }`?",
-   "options": ["`deliverTo { name = \"x\" }`", "`copies = 5`", "`this@orderForm.copies = 5`", "None of them"],
-   "answer": 2, "why": "With the marker, members of the outer `OrderFormBuilder` can't be reached implicitly, so `deliverTo { }` and `copies = ...` are both errors. An explicit label names the outer receiver on purpose, and that is allowed."},
-  {"q": "You put `@FormDsl` on `OrderFormBuilder` but forget it on `ContactBuilder`. What happens to `deliverTo { }` written inside `customer { }`?",
-   "options": ["It compiles and calls the outer builder's `deliverTo`", "A compile error: implicit receiver not allowed", "It always throws at run time, whatever the block contains", "A compiler warning, then it runs"],
-   "answer": 0, "why": "An outer receiver is hidden only when a nearer receiver carries the same marker. `ContactBuilder` carries none, so the outer `deliverTo` is still reachable, and the misplaced call builds a second address. Mark every builder class, or one superclass they all share."},
-  {"q": "What does `buildList { add(1); if (size == 1) add(2) }` return, and can you add to it afterwards?",
-   "options": ["`[1, 2]`, and casting it to `MutableList` lets you add", "`[1]`, because `size` was read before `add`", "It doesn't compile: `size` isn't available inside the block", "`[1, 2]`, and it's read-only: `add` after a cast throws `UnsupportedOperationException`"],
-   "answer": 3, "why": "Inside the block `this` is a `MutableList`, so `size` is 1 after the first `add` and the second element is added. The returned list is read-only even if you cast it, which is the point of a builder: changeable while building, fixed afterwards."},
-  {"q": "From the patterns track: a `PrintRequest` has six flat fields and no nested parts. What's the best way to build one in Kotlin?",
-   "options": ["A type-safe DSL with `@DslMarker`", "A constructor with named and default arguments", "A Java-style builder with setters and `build()`", "A `buildMap` of field names to values"],
-   "answer": 1, "why": "Named and default arguments already give readable, checked construction for flat data. A DSL earns its extra classes only when the data nests, like parts under a booklet or booklets under an order.",
+  {"q": "What does Java see for the parameter `block: ParcelBuilder.() -> Unit`?",
+   "options": ["`java.util.function.Consumer<ParcelBuilder>`", "`kotlin.jvm.functions.Function0<Unit>`", "`kotlin.jvm.functions.Function1<ParcelBuilder, Unit>`", "An interface that the compiler makes for this function"],
+   "answer": 2,
+   "why": "The receiver is the first parameter, so the type has one parameter: `Function1`. Java gives it a lambda `b -> { ...; return Unit.INSTANCE; }`. A `Consumer` has the same job in Java, but Kotlin does not use it here."},
+  {"q": "`ContactBuilder` and `OrderFormBuilder` have `@FormDsl`. Which line compiles in the block of `customer { }`?",
+   "options": ["`deliverTo { name = \"x\" }`", "`copies = 5`", "None of these lines", "`this@orderForm.copies = 5`"],
+   "answer": 3,
+   "why": "With the marker, only the nearest builder is an implicit `this`. The first two lines need the form, so they are errors. The label `this@orderForm` names the form, and that is always possible."},
+  {"q": "A DSL has three builders with one marker. You add a fourth section with the class `BillingBuilder`, and forget the marker on it. What occurs with `copies = 5` in the new block?",
+   "options": ["It changes the form, with no error", "It is a compiler error, because the form has the marker", "It is a warning at the build", "It throws an exception at run time"],
+   "answer": 0,
+   "why": "The marker hides an outer builder only when the nearest builder has the same marker. The new one has none. `DslMarkerDemo` showed this: with one marker away, the wrong line compiled again. A superclass with the marker prevents this error."},
+  {"q": "What is true about the result of `buildList { add(1); if (size == 1) add(2) }`?",
+   "options": ["It is `[1]`, because `size` is 0 until the block ends", "It is `[1, 2]`, and `add` after a cast throws `UnsupportedOperationException`", "It is `[1, 2]`, and after a cast to `MutableList` you can add to it", "It does not compile, because the block has no `size`"],
+   "answer": 1,
+   "why": "In the block, `this` is a `MutableList`, so `size` is 1 after the first `add`. When the block ends, the list closes. A cast changes only the type that the compiler sees, and the list still refuses `add`."},
+  {"q": "A class `PrintRequest` has six flat fields, and four of them have a usual value. What is the best way to make one in Kotlin?",
+   "options": ["A DSL with `@DslMarker`", "A Java builder with `build()`", "A constructor with named and default arguments", "`buildMap` with the names of the fields"],
+   "answer": 2,
+   "why": "Named and default arguments are clear for flat data, and need no more classes. A DSL is worth its classes when the data has parts in parts.",
    "from": "pat-03"}
  ],
  "flashcards": [
-  {"front": "What is `A.() -> B`?", "back": "A function type with a receiver: inside the lambda, the `A` is `this`. On the JVM it's `Function1<A, B>`."},
-  {"front": "Are `StringBuilder.() -> Unit` and `(StringBuilder) -> Unit` interchangeable?", "back": "Yes. The receiver is just the first parameter: you can assign one to the other and call either as `f(sb)`."},
-  {"front": "What does `@DslMarker` change inside a nested block?", "back": "Only the nearest receiver marked with that annotation is implicit. Outer marked receivers need an explicit `this@label`."},
-  {"front": "Where must a DSL marker annotation go to have any effect?", "back": "On every builder class (or a common superclass), on receiver types of function types, or on type aliases. On functions or properties it does nothing."},
-  {"front": "What does `buildList { }` give you?", "back": "A `MutableList` as `this` while you build, and a read-only `List` as the result. It's inline, so the lambda costs nothing."},
-  {"front": "How does Java call `fun printBooklet(title: String, block: BookletBuilder.() -> Unit)`?", "back": "With a `Function1<BookletBuilder, Unit>`: `b -> { b.cover(4); ...; return Unit.INSTANCE; }`."},
-  {"front": "What happened to context receivers?", "back": "A 1.6.20 prototype behind `-Xcontext-receivers`, replaced by context parameters in 2.2.0, and no longer supported since 2.3.20."}
+  {"front": "What is `this` in a lambda of the type `A.() -> Unit`?", "back": "The `A`. You can call its functions with no name in front."},
+  {"front": "Can you use a `(StringBuilder) -> Unit` where a `StringBuilder.() -> Unit` is necessary?", "back": "Yes. The two are a `Function1<StringBuilder, Unit>` on the JVM."},
+  {"front": "In a DSL, where do you check a rule between two values?", "back": "In `build()`. Only there do you have all the values."},
+  {"front": "Your block uses a name that its builder does not have, and there is no marker. What occurs?", "back": "Kotlin looks in the builder around it, and uses the name from there."},
+  {"front": "What does `@DslMarker` change in a block?", "back": "Only the nearest builder with the marker is an implicit `this`. An outer one needs `this@label`."},
+  {"front": "A DSL marker on a function: what does it do?", "back": "Nothing. Put it on the builder classes, on their superclass, or on the type of the block."},
+  {"front": "How does Java end a block for a Kotlin `A.() -> Unit`?", "back": "With `return Unit.INSTANCE;`, because `Function1` gives an object back."}
  ],
  "terms": [
-  {"term": "Receiver", "plain": "The object a call is made on, such as `sb` in `sb.append(x)`, or `this` inside a class."},
-  {"term": "Lambda with receiver", "plain": "A lambda in which one object is `this`, so its members can be called without a prefix."},
-  {"term": "Function type with receiver", "plain": "A type such as `A.() -> B`. On the JVM, the receiver is the first parameter of a `Function1`."},
-  {"term": "Type-safe builder", "plain": "Builder classes plus functions that take receiver lambdas, so nested data can be written as code the compiler checks."},
-  {"term": "@DslMarker", "plain": "Marks an annotation that labels DSL builders. Inside a block, only the nearest labeled receiver is implicit."},
-  {"term": "Labeled this", "plain": "`this@orderForm`: names an outer receiver by the function that introduced it."},
-  {"term": "Context receivers", "plain": "An experiment from Kotlin 1.6.20 that let a function require a receiver from its surroundings. Replaced by context parameters, removed in 2.3.20."}
+  {"term": "Receiver", "plain": "The object that gets a call: `sb` in `sb.append(x)`, or `this` in a class."},
+  {"term": "Function type with a receiver", "plain": "A type such as `A.() -> B`. In the lambda, the `A` is `this`."},
+  {"term": "DSL", "plain": "A domain-specific language: a small language for one job, here made from Kotlin functions."},
+  {"term": "Type-safe builder", "plain": "Builder classes and functions with blocks. You write data as code, and the compiler checks it."},
+  {"term": "Implicit receiver", "plain": "An object that gets a call when you write no object in front of it."},
+  {"term": "@DslMarker", "plain": "An annotation for your own annotation. Builders with the same marker hide each other in a block."},
+  {"term": "Labeled this", "plain": "`this@orderForm`: the receiver of the block that the function `orderForm` got."}
  ],
  "explain_back": {
-  "prompt": "A teammate's test fills in an order form with `deliverTo { }` accidentally written inside `customer { }`, and it compiled. Explain why it compiled, and what `@DslMarker` changes.",
-  "answer": "Inside `customer { }` there are two implicit receivers: the `ContactBuilder` the block was given, and the `OrderFormBuilder` from the `orderForm { }` block around it. When Kotlin sees a call that names no receiver, it tries each receiver in scope, nearest first. `ContactBuilder` has no `deliverTo`, so the compiler found `deliverTo` on the outer builder and called that, which built a second address in the wrong place. Nothing in the types was wrong, so it compiled. `@DslMarker` is a rule about those receivers: if the builder classes carry the same marker annotation, only the nearest marked receiver is implicit inside a block. The misplaced `deliverTo { }` becomes a compile error that says it can't be called with an implicit receiver. If you really mean the outer builder, you name it with `this@orderForm`, which nobody writes by accident. The marker has to be on every builder class; leaving one out, or putting it on the functions, does nothing."
+  "prompt": "A colleague wrote `copies = 5` in the block of the customer. It compiled, and the shop printed 5 copies. Say in your own words why, and what `@DslMarker` changes.",
+  "answer": "In the block of the customer, two builders can be `this`: the one of the section, and the one of the form around it. The line names no object, so Kotlin looks in the nearest builder first. That one has no `copies`. Then Kotlin looks in the form, finds `copies`, and changes it. With `@DslMarker`, the two classes have the same marker. Now only the nearest one is an implicit `this`, and the line is a compiler error. To change the form on purpose, you write `this@orderForm.copies = 5`. Each builder needs the marker, or the hole is open again."
  },
  "deeper": {
-  "minutes": 8,
-  "body": "Context parameters, the subject of the next lesson, meet implicit receivers in one tricky case, and Kotlin 2.4.21 is strict about it. Here a `with` block makes one printer the receiver, and a `context(...)` block brings a second printer into scope as a context value:\n\n```java\n// No Java twin: Java has neither receivers nor context parameters.\n// The nearest idea is two parameters of the same type, where you must pick one by name.\nrecord Printer(String name) {}\n\nstatic void beep(Printer printer) { System.out.println(\"beep from \" + printer.name()); }\n```\n\n```kotlin\nclass Printer(val name: String) { fun beep() = println(\"beep from $name\") }\n\nwith(Printer(\"laser-1\")) {\n    context(Printer(\"laser-2\")) {\n        beep()   // which printer?\n    }\n}\n```\n\nA bare `beep()` would go to the receiver, `laser-1`, which is probably not what the author meant. Kotlin 2.4.21 reports an error: `call to 'fun beep(): Unit' defined in 'Printer' uses an implicit receiver shadowed by a context parameter. Make the receiver explicit using 'this' or 'contextOf<Printer>()'.` The type-safe builders page calls this a warning. The compiler you run is what counts, and here it is stricter than the page. The design document for context parameters, KEEP-0367, uses the same shape of example with a cow that moos.\n\nA second detail: the `TYPE` target on the marker lets you mark one block without marking the class, as in `fun customer(block: @FormDsl ContactBuilder.() -> Unit)`. That helps when the builder comes from a library you can't annotate. And when you design a DSL for others, keep each builder's list of members short. The IDE offers every public member inside the block, and every one of them is a word someone will eventually use in the wrong place."
+  "minutes": 6,
+  "body": "In old code for DSLs, you can find a context receiver. It was an experiment: a function that works only in the block of a given object. Kotlin 1.6.20 had it behind the option `-Xcontext-receivers`, and not for production code. Kotlin 2.3.20 removed it. These two facts are from the Kotlin release notes.\n\n```java\n// Java has no twin: the object is always a parameter\nstatic void hello(Log log) { log.write(\"hi\"); }\n```\n\n```kotlin\ncontext(Log) fun hello() { write(\"hi\") }    // the old form\n```\n\nKotlin 2.4.21 refuses this line: `Context parameters must be named. Use '_' to declare an anonymous context parameter.` The old option also stops the build: `Experimental context receivers are superseded by context parameters.` The lesson on contracts and context parameters has the new form.\n\nThe new form and a receiver can meet in one block:\n\n```java\n// the nearest Java: two objects of one type, and you name the one that you want\nlaser1.beep();\nlaser2.beep();\n```\n\n```kotlin\nwith(Printer(\"laser-1\")) {\n    context(Printer(\"laser-2\")) {\n        beep()       // which printer?\n    }\n}\n```\n\nOn the test Mac, this is an error, and not a warning as the page on type-safe builders says: `uses an implicit receiver shadowed by a context parameter`. Write `this.beep()` for laser-1, or `contextOf<Printer>().beep()` for laser-2."
  },
  "sources": [
-  {"title": "Type-safe builders (Kotlin docs)", "url": "https://kotlinlang.org/docs/type-safe-builders.html"},
-  {"title": "Higher-order functions and lambdas: function literals with receiver (Kotlin docs)", "url": "https://kotlinlang.org/docs/lambdas.html"},
-  {"title": "What's new in Kotlin 2.3.20 (context receivers removed)", "url": "https://kotlinlang.org/docs/whatsnew2320.html"},
-  {"title": "KEEP-0367: context parameters", "url": "https://github.com/Kotlin/KEEP/blob/main/proposals/KEEP-0367-context-parameters.md"}
+  {"title": "Type-safe builders (Kotlin documentation)", "url": "https://kotlinlang.org/docs/type-safe-builders.html"},
+  {"title": "Function literals with receiver (Kotlin documentation)", "url": "https://kotlinlang.org/docs/lambdas.html"},
+  {"title": "What's new in Kotlin 1.6.20: the prototype of context receivers", "url": "https://kotlinlang.org/docs/whatsnew1620.html"},
+  {"title": "What's new in Kotlin 2.3.20: context receivers are removed", "url": "https://kotlinlang.org/docs/whatsnew2320.html"}
  ]
 }
-out = ROOT / "content/lessons/kt-04.json"
-out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
-print(out)
+save(L, 5)

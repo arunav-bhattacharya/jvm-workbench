@@ -10,7 +10,7 @@ class PrintQueue {
 
     fun print(job: String): String = "printed $job from a tray of $traySize sheets"
 
-    private fun secret(): Int = 42                    // private stays private, and final
+    private fun secret(): Int = 42                    // private stays private
 }
 
 /** Not marked: final, like every Kotlin class by default. */
