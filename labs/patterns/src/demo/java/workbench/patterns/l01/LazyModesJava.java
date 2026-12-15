@@ -60,6 +60,18 @@ public class LazyModesJava {
     public static void main(String[] args) throws InterruptedException {
         trial("SYNCHRONIZED", SynchronizedLazy::new);
         trial("PUBLICATION", PublicationLazy::new);
+        failFirst();
+    }
+
+    /** The first load fails. Does the second read run the function again? */
+    static void failFirst() {
+        AtomicInteger runs = new AtomicInteger();
+        Lazy<String> file = new SynchronizedLazy<>(() -> {
+            if (runs.incrementAndGet() == 1) throw new IllegalStateException("price file not found");
+            return "450";
+        });
+        try { file.get(); } catch (IllegalStateException e) { System.out.println("first read throws: " + e.getMessage()); }
+        System.out.println("second read gives " + file.get() + ", the function ran " + runs.get() + " times");
     }
 
     static void trial(String mode, java.util.function.Function<Supplier<Map<String, Long>>, Lazy<Map<String, Long>>> make)
