@@ -12,6 +12,9 @@ class Oven(private val extraMinutes: Long) {                      // this oven r
 
 fun boundRef(o: Oven): (Long) -> Long = o::adjust                 // a reference bound to one object
 
+fun interface Rest { fun minutesFor(grams: Int): Int }            // an interface with one method
+fun rest(): Rest = Rest { 10 }                                    // a lambda for that interface
+
 fun main() {
     val oven = Oven(5)
     println("non-capturing lambda: same object every time?  ${nonCapturing() === nonCapturing()}")
@@ -24,4 +27,5 @@ fun main() {
     val ref = topLevelRef().javaClass
     println("lambda class:    ${lambda.name}  (hidden: ${lambda.isHidden})")
     println("reference class: ${ref.name}  (hidden: ${ref.isHidden}, extends ${ref.superclass.simpleName})")
+    println("fun interface:   ${rest().javaClass.name}  (hidden: ${rest().javaClass.isHidden})")
 }

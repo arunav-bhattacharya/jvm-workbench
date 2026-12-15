@@ -3,10 +3,10 @@ package workbench.functional.l04.demo;
 import java.util.List;
 import java.util.function.Supplier;
 
-/** Java twin of EmptyTraps.kt. Java's answer to "no elements" is mostly Optional. */
+/** Java twin of EmptyTraps.kt. Many stream operations return an Optional. */
 public class EmptyTrapsJava {
 
-    // Runs one expression and prints its value, or the exception it threw.
+    /** Runs one expression, and prints its value or its exception. */
     static void attempt(String label, Supplier<Object> block) {
         String result;
         try {
@@ -18,7 +18,7 @@ public class EmptyTrapsJava {
     }
 
     public static void main(String[] args) {
-        List<Integer> none = List.of();                    // a day when nothing was baked
+        List<Integer> none = List.of();                    // a day with no cookies
         attempt("reduce(0, Integer::sum)", () -> none.stream().reduce(0, Integer::sum));
         attempt("mapToInt(x -> x).sum()", () -> none.stream().mapToInt(x -> x).sum());
         attempt("reduce(Integer::sum)", () -> none.stream().reduce(Integer::sum));

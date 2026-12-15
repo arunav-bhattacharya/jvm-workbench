@@ -1,6 +1,6 @@
 package workbench.functional.l04.demo
 
-// Runs one expression and prints its value, or the exception it threw.
+/** Runs one expression, and prints its value or its exception. */
 fun attempt(label: String, block: () -> Any?) {
     val result = try {
         block().toString()
@@ -11,7 +11,7 @@ fun attempt(label: String, block: () -> Any?) {
 }
 
 fun main() {
-    val none = emptyList<Int>()                        // a day when nothing was baked
+    val none = emptyList<Int>()                        // a day with no cookies
     attempt("fold(0) { a, b -> a + b }") { none.fold(0) { a, b -> a + b } }
     attempt("sum()") { none.sum() }
     attempt("reduceOrNull { a, b -> a + b }") { none.reduceOrNull { a, b -> a + b } }

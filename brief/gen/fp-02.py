@@ -1,171 +1,166 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
-LAB = "labs/functional/src"
+"""Lesson fp-02, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/fp-02.py
+
+Each output and each compiler message in this lesson comes from a run or a compile of a lab demo on the test Mac
+(Apple M2 Max, 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, Gradle with --offline). The runs are listed in
+brief/retrofit/fp-02.md. The isometric scene of part 4 is in brief/gen/iso/fp-02.js.
+"""
+import json, pathlib, re, sys, textwrap
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, figure, iso
+
+UNIT = "l02"
+SRC = "labs/functional/src"
+P = f"kotlin/workbench/functional/{UNIT}/demo"
+J = f"java/workbench/functional/{UNIT}/demo"
 read = lambda p: (ROOT / p).read_text()
-RUN = "./gradlew :functional:demo -Pmain="
-PKG = "workbench.functional.l02.demo"
+run = lambda cls: f"./gradlew :functional:demo -Pmain=workbench.functional.{UNIT}.demo.{cls}"
+def demo(name):
+    """A Kotlin demo Foo.kt (class FooKt) and its Java twin FooJava.java, read from the lab files."""
+    k = {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{SRC}/demo/{P}/{name}.kt"), "run": run(name + "Kt"), "file": f"{SRC}/demo/{P}/{name}.kt"}
+    k["alt"] = {"lang": "java", "title": f"{name}Java.java", "src": read(f"{SRC}/demo/{J}/{name}Java.java"), "run": run(name + "Java"), "file": f"{SRC}/demo/{J}/{name}Java.java"}
+    return k
+def cut(path, first, last):
+    """The lines of a demo from the line that contains `first` to the next line that contains `last`, with no indent."""
+    rows = read(f"{SRC}/demo/{path}").splitlines()
+    a = next(i for i, r in enumerate(rows) if first in r)
+    b = next(i for i, r in enumerate(rows) if i >= a and last in r)
+    return textwrap.dedent("\n".join(rows[a:b + 1]))
+def kt(name, first, last): return cut(f"{P}/{name}.kt", first, last)
+def jv(name, first, last): return cut(f"{J}/{name}Java.java", first, last)
+def pair(kotlin, java):
+    """A Kotlin fence and its Java twin, side by side, as the validator expects."""
+    return f"```kotlin\n{kotlin}\n```\n\n```java\n{java}\n```"
+def grid(label, cols, rows, wide, left=190):
+    """A comparison: the same rows for each column. rows: (name, [(text, hue), ...]). A cell text can be (wide, phone)."""
+    n, pick = len(cols), (lambda t: t if isinstance(t, str) else t[0 if wide else 1])
+    if wide:
+        s, w = Svg(700, 34 + len(rows) * 42, label), (690 - left - 12 * (n - 1)) / n
+        for c, name in enumerate(cols):
+            s.text(left + c * (w + 12) + w / 2, 18, pick(name), "lbl")
+        for r, (name, cells) in enumerate(rows):
+            y = 30 + r * 42
+            s.text(10, y + 21, pick(name), "lbl", "start")
+            for c, (t, hue) in enumerate(cells):
+                s.card(left + c * (w + 12), y, w, 32, pick(t), hue)
+        return s.svg()
+    s, w = Svg(340, 26 + len(rows) * 62, label), (320 - 8 * (n - 1)) / n
+    for c, name in enumerate(cols):
+        s.text(10 + c * (w + 8) + w / 2, 16, pick(name), "lbl sm")
+    for r, (name, cells) in enumerate(rows):
+        y = 26 + r * 62
+        s.text(170, y + 14, pick(name), "cap sm")
+        for c, (t, hue) in enumerate(cells):
+            s.card(10 + c * (w + 8), y + 22, w, 30, pick(t), hue, "lbl sm")
+    return s.svg()
+def flow(label, steps, wide):
+    """A path with steps in order. steps: (text, sub, hue), each text can be (wide, phone)."""
+    n, pick = len(steps), (lambda t: t if isinstance(t, str) else t[0 if wide else 1])
+    if wide:
+        s, w = Svg(700, 72, label), (680 - 34 * (n - 1)) / n
+        for i, (t, sub, hue) in enumerate(steps):
+            x = 10 + i * (w + 34)
+            s.card(x, 8, w, 56, pick(t), hue, sub=pick(sub))
+            if i:
+                s.line(x - 30, 36, x - 6, 36, "ln", True)
+        return s.svg()
+    s = Svg(340, n * 78 - 14, label)
+    for i, (t, sub, hue) in enumerate(steps):
+        y = 4 + i * 78
+        s.card(10, y, 320, 52, pick(t), hue, sub=pick(sub))
+        if i:
+            s.line(170, y - 22, 170, y - 5, "ln", True)
+    return s.svg()
+def save(L, video_min=0.0):
+    """Write the record, and print the time estimate: read time, boxes, task, questions, drill, video."""
+    words = sum(len(re.sub(r"```.*?```", " ", s["body"], flags=re.S).split()) for s in L["sections"])
+    m = words / 130 + sum(s["try"]["minutes"] for s in L["sections"] if "try" in s) + 3 * len(L["lab"]["steps"]) + 5 + L["drill"]["minutes"] + video_min
+    out = ROOT / f"content/lessons/{L['id']}.json"
+    out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
+    print(out, f"{words} words, estimate {m:.0f} min, record says {L['minutes']}")
 
+# ------------------------------------------------------------------ part 1
+S0 = """Store a check in a `val`, put it in a list, and give each guest a different list. `ChecksAsValues` does that with three guests and four dishes.
 
-def kdemo(name, alt=True):
-    path = f"{LAB}/demo/kotlin/workbench/functional/l02/demo/{name}.kt"
-    d = {"lang": "kotlin", "title": f"{name}.kt", "src": read(path), "run": f"{RUN}{PKG}.{name}Kt", "file": path}
-    if alt:
-        d["alt"] = jdemo(name + "Java")
-    return d
+You plan a dinner. Each dish must pass some checks: ready in an hour, with an autumn ingredient, with no meat for Sam, with no nuts for Alex. One method with an `if` for each guest gets longer with each new guest. With checks as values, a new guest is one new list.
 
+""" + pair(kt("ChecksAsValues", "typealias Check", "typealias Check") + "\n\n" + kt("ChecksAsValues", "val readyInAnHour", "val readyInAnHour") + "\n" + kt("ChecksAsValues", "val meatFree", "val noNuts") + "\n\n" + kt("ChecksAsValues", "val everyone", "val forAlex") + "\n\n" + kt("ChecksAsValues", "fun firstProblem", "fun firstProblem"),
+           jv("ChecksAsValues", "READY_IN_AN_HOUR =", "d.minutes() > 60") + "\n" + jv("ChecksAsValues", "MEAT_FREE =", "d.nuts() ?") + "\n\n" + jv("ChecksAsValues", "EVERYONE =", "List.of(NO_NUTS") + "\n\n" + jv("ChecksAsValues", "static Problem firstProblem", "if (p != null)") + "\n    }\n    return null;\n}") + """
 
-def jdemo(name):
-    path = f"{LAB}/demo/java/workbench/functional/l02/demo/{name}.java"
-    return {"lang": "java", "title": f"{name}.java", "src": read(path), "run": f"{RUN}{PKG}.{name}", "file": path}
+Read the type `(Dish) -> Problem?` from left to right: a dish goes in, and a problem or `null` comes out. It is a function type, and it is a type like `Int`. `Check` is a second name for it, from `typealias`. The compiler treats the two names as the same type.
 
-
-def pair(java, kotlin):
-    """A Java fence and its Kotlin twin, side by side, as the validator expects."""
-    return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
-
-
-FIG = (
-    '<svg viewBox="0 0 680 260" role="img" aria-label="A captured var moves into a Ref box on the heap, like a note pinned to a recipe card. makeCounter and the lambda both point at the box. '
-    'Two threads calling the lambda both read, add and write the same plain field, so updates are lost.">'
-    '<text class="t-s t-m" x="115" y="26" text-anchor="middle">the function that made it</text>'
-    '<text class="t-s t-m" x="345" y="26" text-anchor="middle">on the heap: the pinned note</text>'
-    '<text class="t-s t-m" x="570" y="26" text-anchor="middle">the closure: the card</text>'
-    '<rect class="box" x="20" y="40" width="190" height="70" rx="8"/>'
-    '<text class="t t-code" x="115" y="68" text-anchor="middle">makeCounter()</text>'
-    '<text class="t-s t-code" x="115" y="92" text-anchor="middle">var count</text>'
-    '<rect class="box-a" x="260" y="40" width="170" height="70" rx="8"/>'
-    '<text class="t t-code" x="345" y="68" text-anchor="middle">Ref$IntRef</text>'
-    '<text class="t-s t-code" x="345" y="92" text-anchor="middle">int element = 3</text>'
-    '<text class="t-s t-m" x="345" y="132" text-anchor="middle">a plain field: no volatile, no lock</text>'
-    '<rect class="box" x="480" y="40" width="180" height="70" rx="8"/>'
-    '<text class="t" x="570" y="68" text-anchor="middle">lambda object</text>'
-    '<text class="t-s t-code" x="570" y="92" text-anchor="middle">{ ++ref.element }</text>'
-    '<line class="ln-a" x1="210" y1="75" x2="256" y2="75" marker-end="url(#arr)"/>'
-    '<line class="ln-a" x1="480" y1="75" x2="434" y2="75" marker-end="url(#arr)"/>'
-    '<rect class="box-b" x="470" y="180" width="90" height="38" rx="8"/>'
-    '<text class="t-s" x="515" y="204" text-anchor="middle">thread A</text>'
-    '<rect class="box-b" x="575" y="180" width="90" height="38" rx="8"/>'
-    '<text class="t-s" x="620" y="204" text-anchor="middle">thread B</text>'
-    '<line class="ln" x1="515" y1="180" x2="545" y2="114" marker-end="url(#arr)"/>'
-    '<line class="ln" x1="620" y1="180" x2="595" y2="114" marker-end="url(#arr)"/>'
-    '<text class="t-s t-bad" x="230" y="196" text-anchor="middle">both call it: read element, add 1, write element</text>'
-    '<text class="t-s t-bad" x="230" y="216" text-anchor="middle">one plain field, so increments get lost</text>'
-    '</svg>'
-)
-
-OPENING = """Picture a box of recipe cards in a kitchen drawer. You can take a card out, lend it to a friend, or lay three cards in a row for tonight's dinner. Or pin a note to one: "my oven runs hot, take five minutes off". A card is a thing you hold, not only something you do.
-
-Code can hold its rules the same way. The last lesson, on pure functions, ended with every rule as a function we called by name. That works until each guest at your table needs different checks, and the method that checks dishes grows one `if` per guest.
-
-The trap waits on the other side. A function value can carry a note from the place it was made. When that note is a variable that changes, everyone who holds the card shares it. Two threads (two paths of work running at once) writing on one note lose marks, and Kotlin compiles that without a word.
-
-In this lesson, we'll turn checks into values, write them four ways, see what a lambda becomes on the JVM, and find the shared box inside a closure. Before we start, make a guess, and keep it in mind."""
-
-# ---------------------------------------------------------------- section 0
-J_IFS = """static String check(Dish d, Guest g) {
-    if (d.minutes() > 60) return "too-slow";
-    if (!AUTUMN.contains(d.main())) return "out-of-season";
-    if (g.vegetarian() && d.diet().equals("meat")) return "has-meat";
-    if (g.nutAllergy() && d.nuts()) return "has-nuts";
-    // ...one more line for every guest with a need of their own
-    return null;
-}"""
-K_IFS = """fun check(d: Dish, g: Guest): String? {
-    if (d.minutes > 60) return "too-slow"
-    if (d.main !in AUTUMN) return "out-of-season"
-    if (g.vegetarian && d.diet == "meat") return "has-meat"
-    if (g.nutAllergy && d.nuts) return "has-nuts"
-    // ...one more line for every guest with a need of their own
-    return null
-}"""
-J_VALUE = """// Java has no function types; it uses an interface with one method
-Function<Dish, Problem> readyInAnHour =
-        d -> d.minutes() > 60 ? new Problem("too-slow", d.name()) : null;
-List<Function<Dish, Problem>> everyone = List.of(readyInAnHour, autumnOnly);
-Problem p = readyInAnHour.apply(dish);"""
-K_VALUE = """typealias Check = (Dish) -> Problem?
-
-val readyInAnHour: Check = { d -> if (d.minutes > 60) Problem("too-slow", d.name) else null }
-val everyone: List<Check> = listOf(readyInAnHour, autumnOnly)
-val p = readyInAnHour(dish)"""
-
-S0 = """Here's a dinner party in code. The host has a few dishes in mind and a few guests to please. A `Dish` knows its name, how many minutes it takes, its diet (vegan, vegetarian or meat), its main ingredient and whether it has nuts. Before cooking, one method checks a dish against a guest's needs:
-
-""" + pair(J_IFS, K_IFS) + """
-
-Every new need means editing this method, and every guest with a need of their own adds another flag. You can't test one check on its own, reorder them, or let a guest's settings pick which ones apply, because the checks aren't things you can hold. They're lines of code. And the guest list only ever grows.
-
-So make each check a value, like a card in the drawer. In Kotlin a function has a type, written with an arrow: `(Dish) -> Problem?` means "a function that takes a `Dish` and returns a `Problem`, or null". `Problem` is a small data class that says which check said no, and about which dish. You can keep such a function in a `val` or a list, pass it as an argument, and return it from another function, just as you'd handle an `Int`. That's what people mean by **functions as values**.
-
-""" + pair(J_VALUE, K_VALUE) + """
-
-The `{ d -> ... }` part is a **lambda**: a function written right where you need it, with no name, its parameters before the arrow and its body after.
-
-Now the code that checks a dish doesn't know any check. It runs a list: `checks.firstNotNullOfOrNull { check -> check(dish) }`, which calls each check in turn and stops at the first one that returns a problem. Sam is vegetarian, so Sam's list is `everyone + meatFree`. The demo runs four dishes past both lists:
+`firstProblem` receives the list, and does not know any check. On the test Mac (Apple M2 Max, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21), the demo printed:
 
 ```text
-pumpkin soup: everyone=ok, Sam=ok
-slow roast: everyone=too-slow, Sam=too-slow
-leek and bacon tart: everyone=ok, Sam=has-meat
-strawberry cake: everyone=out-of-season, Sam=out-of-season
+pumpkin soup: everyone=ok, Sam=ok, Alex=ok
+slow roast: everyone=too-slow, Sam=too-slow, Alex=too-slow
+leek and bacon tart: everyone=ok, Sam=has-meat, Alex=ok
+strawberry cake: everyone=out-of-season, Sam=out-of-season, Alex=has-nuts
 ```
 
-The tart is fine for everyone except Sam, and adding Sam's check changed no other line. The strawberry cake fails because this kitchen cooks in autumn, and the strawberries are five months late.
+The order of the list is a rule too. The cake has two problems, and Alex gets `has-nuts` because that check is first in that list.
 
-The two languages spell all this differently. Java has no function types, so it uses a **functional interface**, an interface with one abstract method: `Function<T, R>`, `Predicate<T>`, `Supplier<T>`, or one of your own. You call it by its method name, `apply` or `test`.
+What is a function value on the JVM? It is an object. A Kotlin function with one parameter is an object of `kotlin.jvm.functions.Function1`, an interface with one method, `invoke`. `check(d)` is the short form of `check.invoke(d)`.
 
-Kotlin has real function types, and you call a value of one like a function: `readyInAnHour(dish)`. On the JVM, Kotlin's `(Dish) -> Problem?` is the interface `kotlin.jvm.functions.Function1<Dish, Problem>`, and the call goes to its `invoke` method. The `typealias` only gives the type a short name. It creates nothing new.
+Java has no function types. It has functional interfaces: interfaces with one abstract method, such as `Function<Dish, Problem>`. You call the value with the name of that method, here `apply`.
 
-**A check you can hold can be tested, reordered and chosen per guest. Make it a value.**
+Next action: do the box below, and give Alex the checks in a different order."""
+L0 = ("A comparison of four dishes with the check lists of three guests. Pumpkin soup: ok for each guest. Slow roast: too slow for each guest. "
+      "Leek and bacon tart: ok for everyone, has meat for Sam, ok for Alex. Strawberry cake: out of season for everyone and for Sam, has nuts for Alex.")
+R0 = [("pumpkin soup", [("ok", "mint")] * 3), ("slow roast", [("too-slow", "stone")] * 3),
+      ("leek and bacon tart", [("ok", "mint"), ("has-meat", "acc"), ("ok", "mint")]),
+      ("strawberry cake", [(("out-of-season", "season"), "stone"), (("out-of-season", "season"), "stone"), ("has-nuts", "stone")])]
+FIG0 = figure("Only Sam's list has the `meatFree` check, so only Sam says no to the tart",
+              "The first problem of each dish, for three lists of checks.",
+              grid(L0, ["everyone", "Sam", "Alex"], R0, True, left=170), grid(L0, ["everyone", "Sam", "Alex"], R0, False),
+              "From `ChecksAsValues` on the test Mac, the same in each of three runs. One function, `firstProblem`, made the 12 cells.")
 
-The card in the drawer holds up well so far: store it, lend it, line it up. The picture breaks in one place, and we'll reach it in the last section. First, a lambda is only one of the ways to make a card."""
+# ------------------------------------------------------------------ part 2
+S1 = """Use a lambda for a short rule, and a reference when the rule already has a name. These are two of four forms that give a function value. `FourWays` writes one check in each form: does this dish take more than 60 minutes?
 
-# ---------------------------------------------------------------- section 1
-J_FOUR = """Predicate<Integer> lambda = minutes -> minutes > 60;
-Predicate<Integer> anon = new Predicate<>() {                 // anonymous class
-    public boolean test(Integer minutes) { return minutes > 60; }
-};
-Predicate<Integer> ref = Timing::isTooSlow;                    // method reference
-Predicate<Integer> obj = new TooSlow(60);                      // class implementing Predicate"""
-K_FOUR = """val lambda: (Int) -> Boolean = { minutes -> minutes > 60 }
-val anon: (Int) -> Boolean = fun(minutes: Int): Boolean { return minutes > 60 }
-val ref: (Int) -> Boolean = ::isTooSlow                        // function reference
-val obj: (Int) -> Boolean = TooSlow(60)                        // class TooSlow : (Int) -> Boolean"""
+""" + pair(kt("FourWays", "// 1. A lambda.", "override fun invoke") + "\n}", jv("FourWays", "// 1. A lambda.", "@Override public boolean test(Integer minutes) { return minutes > maxMinutes") + "\n}") + """
 
-S1 = """A lambda is the most common way to write a function value, but it's one of four. All four below have the same type, and all four ask the same question: does this dish take more than an hour?
+The four values have the same type, so they go into one list. The program called each of them with three times:
 
-""" + pair(J_FOUR, K_FOUR) + """
+```text
+45 -> [false, false, false, false]
+90 -> [true, true, true, true]
+-5 -> [false, true, false, false]
+```
 
-A lambda with one parameter can leave it unnamed and use `it`: `{ it > 60 }`. Its value is its last expression. That's also why a bare `return` inside a lambda doesn't compile (`'return' is prohibited here.`): `return` belongs to the enclosing `fun`, not to the lambda.
+The second value says `true` for -5, because an anonymous function has its own `return`. A negative time is an error, and that form reports it.
 
-If you want early exits, write an **anonymous function**, the `fun(minutes: Int)` form above, where `return` means what it means everywhere else. Or use a labelled return, `return@label`, which leaves only the lambda. The demo's anonymous function uses its early exit to flag negative times, because a dish that takes minus five minutes is a typo, not a miracle.
+A lambda gives the value of its last expression. A `return` in this lambda does not compile. Wrong line 1 of the demo gave `'return' is prohibited here.` For an early exit, put a label on the lambda, and write `return@slow true`. In Java, a `return` in a lambda leaves only the lambda.
 
-A **function reference** turns a named function into a value. `::isTooSlow` points at a top-level function. `Dish::isVegan` is unbound: its type takes the receiver as the first parameter, `(Dish) -> Boolean`. `oven::adjust` is bound to one `oven` object, so its type has only the remaining parameters. `::Problem` points at the constructor.
+A lambda with one parameter can leave out its name, and use `it`. A reference has more than one form:
 
-Two more shapes show up in Kotlin APIs. A function type can be nullable: `((Problem) -> Unit)?` is an optional callback, a function the caller may pass to hear about a problem, or leave out. Mind the parentheses. Without them, `(Problem) -> Unit?` is a function that returns `Unit?`. You call a nullable one with `onProblem?.invoke(p)`.
+- `::isTooSlow` is a function with a name.
+- `Guest::waits` is unbound: the guest is the first argument of the call.
+- `Guest(30)::waits` is bound: it holds that one guest.
+- `::Guest` is the constructor.
 
-And a function type can have a **receiver**, a value the lambda sees as `this`. In `Int.() -> Boolean`, the body sees the `Int` as `this`, so `{ this % 15 == 0 }` asks "is this a whole quarter of an hour?". Receivers are how `apply` and `buildList` work. Lesson 6 of this track covers the scope functions, and the Advanced Kotlin track has a lesson on type-safe DSLs. Java has neither: a `Consumer<Problem>` parameter may simply be null by convention, and there is no receiver.
+Two more types appear in real code. `Int.() -> Boolean` has a receiver: in the lambda, `this` is the number, so you can write `45.isQuarterHour()`. Java has no such type.
 
-Four spellings, one type. They don't cost the same, though, and the next question is what each one becomes when it runs."""
+`((Int) -> Unit)?` is a function that can be absent. The parentheses are necessary. Without them, the `?` belongs to the result. Call it with `onHit?.invoke(minutes)`. In the demo, `check(90, tooSlowRef)` with no callback returned `true` and printed no line.
 
-# ---------------------------------------------------------------- section 2
-J_SHAPES = """nonCapturing() == nonCapturing();       // true on HotSpot: one shared instance
-capturing(5) == capturing(5);           // false: a new object per evaluation"""
-K_SHAPES = """nonCapturing() === nonCapturing()       // true: one shared instance
-capturing(5) === capturing(5)           // false: a new object per evaluation
-capturing(5) == capturing(5)            // false: lambdas have no equals"""
+Next action: turn on the wrong line in the box below, and read the message."""
+L1 = ("A comparison of four forms of one check, with three inputs. The lambda, the reference and the object say false for 45, true for 90 and false for minus 5. "
+      "The anonymous function says false for 45, true for 90 and true for minus 5.")
+n1 = [("false", "stone"), ("true", "mint"), ("false", "stone")]
+R1 = [("lambda", n1), ("anonymous function", [("false", "stone"), ("true", "mint"), ("true", "acc")]), ("reference", n1), ("object of a class", n1)]
+FIG1 = figure("The four forms agree on 45 and 90, and the early `return` changes the answer for -5",
+              "The answer of each form to \"more than 60 minutes?\", for three times in minutes.",
+              grid(L1, ["45", "90", "-5"], R1, True, left=170), grid(L1, ["45", "90", "-5"], R1, False),
+              "From `FourWays` on the test Mac, the same in each of three runs. The four values are in one `List`.")
 
-S2 = """A function value is an object, so something has to create it. What that costs depends on how you wrote it, and Kotlin and Java don't agree on every case.
+# ------------------------------------------------------------------ part 3
+S2 = """Look at what your lambda becomes, because it decides how many objects a loop makes. A lambda that uses nothing from outside its body gave one object for each evaluation of the same line. A lambda that captures a value gave a new object each time.
 
-Since **Kotlin 2.0, lambdas compile to `invokedynamic`** by default, the mechanism Java has used for lambdas since Java 8. `invokedynamic` is a bytecode instruction (one step of the JVM's own machine language) that asks a helper method, the first time it runs, how to do its job.
+To capture is to use a variable from the code around the lambda. `LambdaShapes` has the four cases:
 
-The compiler moves the lambda body into a private static method, such as `nonCapturing$lambda$0`. Where the lambda is created, it emits an `invokedynamic` whose helper is `LambdaMetafactory.metafactory`. The first time that instruction runs, the JVM spins up a hidden class that implements `Function1` and calls the private method. No `.class` file for the lambda shows up in your build output. (Kotlin 1.x generated one class per lambda, and the compiler flag `-Xlambdas=class` still brings that back.)
+""" + pair(kt("LambdaShapes", "fun nonCapturing", "fun topLevelRef") + "\n" + kt("LambdaShapes", "fun boundRef", "fun boundRef"), jv("LambdaShapes", "static LongUnaryOperator nonCapturing", "static LongUnaryOperator staticRef") + "\n" + jv("LambdaShapes", "static LongUnaryOperator boundRef", "static LongUnaryOperator boundRef")) + """
 
-How many objects you get depends on what the lambda **captures**, that is, which variables from outside its body it uses. The demo's `capturing(extra)` returns `{ it + extra }`, a card with a note pinned to it, while `nonCapturing()` returns `{ it + 10 }`, which needs nothing from outside:
-
-""" + pair(J_SHAPES, K_SHAPES) + """
-
-A **non-capturing** lambda uses nothing from outside its body, so one instance serves every call. A **capturing** lambda holds the values it uses (`extra` here), so each evaluation allocates a new object with those values inside. On JDK 21, the demo printed this for Kotlin (the number after `0x` changes from run to run):
+It compares two results of each function with `===`, which asks if the two are one object:
 
 ```text
 non-capturing lambda: same object every time?  true
@@ -173,337 +168,224 @@ capturing lambda: same object every time?      false
 capturing lambdas equal with == ?              false
 unbound reference ::addRest: same object?      true
 bound reference oven::adjust: same object?     false
-
-lambda class:    workbench.functional.l02.demo.LambdaShapesKt$$Lambda/0x00000007c0001800  (hidden: true)
-reference class: workbench.functional.l02.demo.LambdaShapesKt$topLevelRef$1  (hidden: false, extends FunctionReferenceImpl)
 ```
 
-The shared instance for a non-capturing lambda is what HotSpot does today, not a promise. Don't write code that depends on it.
+The reason is simple. A captured value needs a place, and that place is a field of the new object. With nothing to hold, one object is enough for all calls. This is the result of a run and not a promise, so do not compare lambdas with `===` or `==`.
 
-The last line is where Kotlin differs from Java. In Kotlin 2.4.21, function references such as `::addRest` and `oven::adjust` still compile to real classes, `LambdaShapesKt$topLevelRef$1` and `LambdaShapesKt$boundRef$1`, which extend `kotlin.jvm.internal.FunctionReferenceImpl`. An unbound reference is a singleton held in a static `INSTANCE` field. A bound one is a new object each time, holding its receiver. Java method references go through `invokedynamic` like lambdas do, and leave no class file behind.
+Where is the class of that object? The Kotlin compiler writes the body of the lambda as a private static method, and writes an `invokedynamic` instruction at the place of the lambda. At the first run of that line, the JVM makes a hidden class. There is no file for it on the disk. The demo printed `(hidden: true)`.
 
-One more cost hides in the types. `(Long) -> Long` is `Function1<Long, Long>`, which is generic, so a call through it **boxes** the `long`: it wraps the number in a `java.lang.Long` object and unwraps it again. Java avoids that with primitive interfaces like `LongUnaryOperator`. Kotlin has no primitive function interfaces. It avoids the box another way, with `inline` functions, which the next lesson covers.
+A Kotlin function reference is different. The build folder has the files `LambdaShapesKt$topLevelRef$1.class` and `LambdaShapesKt$boundRef$1.class`. The class extends `FunctionReferenceImpl`. In Java, the method reference has a hidden class too.
 
-None of this is a reason to avoid lambdas. A capturing lambda costs one small object per evaluation, which the JVM allocates cheaply. It starts to matter in two places: a capturing lambda created inside a hot loop, and code that compares function values with `==`, which never works for lambdas.
+When is this important? Not for one click on a button. A capturing lambda in a loop that runs millions of times makes millions of objects, unless the JIT compiler removes them.
 
-Objects are cheap. The surprise is what happens to a captured variable that changes."""
+Next action: read the bytecode with the command in the box below."""
+L2 = ("A comparison of four function values in Kotlin. Lambda with no capture: one object, no class file. Lambda that captures: a new object each time, no class file. "
+      "Reference to a function: one object, a class file. Reference bound to an object: a new object each time, a class file.")
+R2 = [("lambda, no capture", [("one", "mint"), ("no", "mint")]), ("lambda, captures", [("new each time", "acc"), ("no", "mint")]),
+      ("::addRest", [("one", "mint"), ("yes", "stone")]), ("oven::adjust", [("new each time", "stone"), ("yes", "stone")])]
+FIG2 = figure("A function value that holds something is a new object each time",
+              "Four Kotlin function values: the number of objects, and a class file in the build folder.",
+              grid(L2, ["Objects", "Class file"], R2, True, left=200), grid(L2, ["Objects", "Class file"], R2, False),
+              "From `LambdaShapes` and from the files of the build folder on the test Mac, with Kotlin 2.4.21. In Java, the two references have no class file.")
 
-# ---------------------------------------------------------------- section 3
-J_COUNTER = """static IntSupplier makeCounter() {
-    int[] count = {0};                  // Java makes you build the box yourself
-    return () -> ++count[0];
-}"""
-K_COUNTER = """fun makeCounter(): () -> Int {
-    var count = 0
-    return { ++count }                  // the lambda keeps count alive
-}"""
+# ------------------------------------------------------------------ part 4 (the video is at this index)
+S3 = """Find each `var` that a lambda changes, and make sure that only one thread runs that lambda. Such a `var` is not local any more.
 
-S3 = """A lambda can use variables from the function that created it, and it keeps them after that function has returned. Code plus the variables it captured is called a **closure**. It's the recipe card with a note pinned to it: "my oven runs hot, take five minutes off". The note was written where the card was made, and it goes wherever the card goes.
+`makeCounter` returns a lambda that uses `count`. The function is at its end, and the count goes on:
 
-""" + pair(J_COUNTER, K_COUNTER) + """
+""" + pair(kt("Counters", "fun makeCounter", "return { ++count }") + "\n}", jv("Counters", "static IntSupplier makeCounter", "return () -> ++count[0]") + "\n}") + """
 
-Call `makeCounter()` twice and you get two counters, each with its own `count`. Each one returns 1, 2, 3 and so on.
+A closure is a function value together with the variables that it captured. Picture a recipe card with a note: "my oven is hot, take five minutes off". The note is not on the card. It is on a board on the wall, and the card says where. Give the card to a friend, and you two share one note.
 
-Look at what the Java version needed. Java refuses to capture a local variable that changes: `local variables referenced from a lambda expression must be final or effectively final`. The reason is mechanical. A local variable lives in the method's **stack frame**, the memory one method call uses for its locals, and that frame is gone once `makeCounter` returns.
+`Counters` shows it. The closure `a` printed 1, 2, 3. A second name for it, `friend`, gave 4, and then `a` gave 5. The closure `b`, from a second call of `makeCounter`, gave 1.
 
-The lambda outlives the frame, so all it can take is a copy of the value, and copying a variable that keeps changing would be confusing. Java programmers work around it with a one-element array or an `AtomicInteger`. Either one is an object on the **heap**, the memory where objects live for as long as something points at them, and both sides can share it.
+Where is the board? The compiler moves the captured `var` into a small object on the heap, a Ref box. The demo looked at the lambda, and found one field of the type `kotlin.jvm.internal.Ref$IntRef`. Java refuses this capture: `local variables referenced from a lambda expression must be final or effectively final`. So Java programmers write the box themselves, as an array with one element.
 
-Kotlin builds that object for you, silently. When a lambda captures a `var`, the compiler moves the variable into a small heap object, a `kotlin.jvm.internal.Ref$IntRef` (or `LongRef`, `ObjectRef` and so on). Both the function and the lambda use its field. The field is a plain `public int element`, with no `volatile` and no lock. Java refuses the capture; the Kotlin compiler shrugs and builds the box.
-
-Here the recipe card picture breaks, and it breaks in a way that matters. Lend a paper card and your friend gets their own copy of the note. Hand out a closure and everyone holds the same box.
-
-That's fine on one thread. It's a bug as soon as two threads share the closure. A **thread** is one path of work through a program, and several can run at the same moment. `++count` becomes "read `element`, add one, write `element`", the same read-modify-write as `count++` in the race conditions lesson. When two threads read the same old value, one of the two additions is lost. Nothing in the Kotlin source looks shared. The sharing comes from the box the compiler made.
-
-The `CapturedRace` demo shares one captured `var total` between four tasks on a thread pool (a fixed group of threads that take tasks from a queue). Each task adds 1 a quarter of a million times, and the whole thing runs ten times. One try on this busy 4-core machine began like this:
+Now four threads share one closure. In `CapturedRace`, each thread does `total += 1` 250,000 times, ten times over. Here are five of the ten lines of one run:
 
 ```text
-run  1: expected 1,000,000, got   250,956 (lost 749,044)
-run  2: expected 1,000,000, got 1,000,000 (lost 0)
-run  3: expected 1,000,000, got 1,000,000 (lost 0)
+run  1: expected 1,000,000, got   347,057 (lost 652,943)
+run  2: expected 1,000,000, got   503,387 (lost 496,613)
+run  3: expected 1,000,000, got   503,561 (lost 496,439)
+run  4: expected 1,000,000, got   523,177 (lost 476,823)
+run  5: expected 1,000,000, got 1,000,000 (lost 0)
 ```
 
-Runs 4 to 10 were correct too. A second try lost 202,126 in run 1, and a third lost nothing in all ten. The Java twin, with its hand-made array box, lost exactly 500,000 in one run.
+`total += 1` is a read, an addition and a write. Two threads read 41, and the two write 42. The field has no lock and is not volatile. Your numbers will differ.
 
-Most losses land in the first run, while the JVM is still interpreting the loop. Then the JIT compiler, the part of the JVM that turns busy code into machine code, compiles it. From then on each task keeps the count in a register, a slot inside the processor, and writes it back once at the end. Then a loss wipes out whole tasks, which is why 500,000 is such a round number. The memory model track explains why the JIT may do that to a plain field. A race that shows up once in ten runs is still a race, and the worst kind, because it passes most tests.
+Two fixes gave exactly 1,000,000 in each of ten rounds:
 
-**A captured var is one box that everyone holding the closure shares. Never change it from two threads.**
+1. Share nothing. Each task counts in its own `var` and returns it, and one thread adds the four results. Start with this one.
+2. Share a safe object through a `val`, such as an `AtomicLong`.
 
-There are two fixes. Share a thread-safe object instead of a `var`: capture `val total = AtomicLong()` and call `total.incrementAndGet()`. Or, better, don't share at all. Let each task count its own work and combine the results at the end with a sum or a `fold`. The second fix is the functional one, and it keeps working when the tasks move to other machines.
+Next action: run the race in the box below, and count the rounds that look correct."""
+ISO3 = iso("fp-02", "note")   # the scene is in brief/gen/iso/fp-02.js
+FIG3 = figure("Two threads with one closure change one note",
+              "Two cooks have the same recipe card. The note of the card is on one board, and each of them reads it and writes it.",
+              ISO3["svg"], ISO3["phone"],
+              "The card stands for the closure, and the board stands for the Ref box. The numbers 41 and 42 are an example of one lost update. The lost updates of a run are in the text.",
+              legend=ISO3["legend"])
 
-That second fix needs functions that take other functions and combine their results. Writing our own is where the next lesson starts."""
-
+# ------------------------------------------------------------------ the record
+CK = kt("ChecksAsValues", "typealias Check", "typealias Check") + "\n\n" + kt("ChecksAsValues", "val meatFree", "val meatFree") + "\n\n" + kt("ChecksAsValues", "fun firstProblem", "fun firstProblem") + "\n\n" + kt("FourWays", "// A function type that can be null", "return hit") + "\n}\n\n" + kt("Counters", "/** A closure: the", "return { ++count }") + "\n}"
+CJ = jv("ChecksAsValues", "MEAT_FREE =", 'd.diet().equals("meat")') + "\n\n" + jv("ChecksAsValues", "static Problem firstProblem", "if (p != null)") + "\n    }\n    return null;\n}\n\n" + jv("FourWays", "// A callback that the caller", "return hit") + "\n}\n\n" + jv("Counters", "/** A closure: the", "return () -> ++count[0]") + "\n}"
+DK = kt("Counters", "/** A closure over", "fun scaleFor") + "\n\n" + kt("Counters", "/** A closure: the", "return { ++count }") + "\n}\n\n// scaleFor(6, 4)(200) is 300, and scaleFor(6, 4)(250) is 375.\n// The compiler moves `count` into a Ref$IntRef box on the heap."
+DJ = jv("Counters", "/** A closure over", "return grams ->") + "\n}\n\n" + jv("Counters", "/** A closure: the", "return () -> ++count[0]") + "\n}\n\n" + jv("Counters", "// Wrong line", "// static IntSupplier wrong")
 L = {
-    "id": "fp-02",
-    "title": "Function types, lambdas and closures",
-    "minutes": 35,
-    "goal": "By the end you can store, pass and return functions as values, read any Kotlin function type, predict what a lambda or reference compiles to, and explain why a captured var shared between threads loses updates.",
-    "opening": OPENING,
-    "warmup": {
-        "q": "`fun makeCounter(): () -> Int { var count = 0; return { ++count } }`. Four threads share one counter and call it 250,000 times each. What does the next call return?",
-        "options": [
-            "Always 1,000,001",
-            "It doesn't compile: Kotlin, like Java, won't let a lambda change a captured local",
-            "Often less than 1,000,001, and a different number from run to run",
-            "Always 250,001, because each thread gets its own copy of count"
-        ],
-        "answer": 2,
-        "why": "Kotlin does let a lambda change a captured `var`. It moves `count` into a heap object, a `Ref$IntRef` with one plain `int` field, that all four threads share. `++count` is a read, an add and a write on that field, so increments get lost when two threads read the same old value. Java would refuse to compile the same code; Kotlin compiles it, and it races. The last section shows the box and the lost counts."
-    },
-    "sections": [
-        {
-            "h": "Making a check a value you can hold: function types",
-            "body": S0,
-            "try": {
-                "title": "Add a check without touching the others",
-                "minutes": 4,
-                "steps": [
-                    "Run `ChecksAsValues` (or `ChecksAsValuesJava`). Predict first: which dish gets a different answer for Sam?",
-                    "Alex can't eat nuts. Add a check, `val noNuts: Check = { d -> if (d.nuts) Problem(\"has-nuts\", d.name) else null }`, and a list, `val forAlex = listOf(noNuts) + everyone`. Print the answer for the strawberry cake under `forAlex`. (Java: a `NO_NUTS` field, and `Stream.concat(Stream.of(NO_NUTS), EVERYONE.stream()).toList()` for the list.)",
-                    "Note what you didn't touch: `firstProblem` and every other check."
-                ],
-                "code": kdemo("ChecksAsValues"),
-                "expect": "The leek and bacon tart passes for everyone and gets `has-meat` for Sam. Under `forAlex`, the strawberry cake gets `has-nuts` instead of `out-of-season`: the order of the list is the order of the checks, and the first problem wins. `firstProblem` didn't change, because it never knew any check."
-            },
-            "refs": [
-                {"title": "Higher-order functions and lambdas: function types (Kotlin docs)", "url": "https://kotlinlang.org/docs/lambdas.html", "kind": "docs"},
-                {"title": "java.util.function package (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/package-summary.html", "kind": "docs"}
-            ]
-        },
-        {
-            "h": "Four ways to write a function value: lambdas, references and the rest",
-            "body": S1,
-            "try": {
-                "title": "Four ways, one type",
-                "minutes": 4,
-                "steps": [
-                    "Open `FourWays.kt` (or `FourWaysJava.java`). Predict the four booleans it prints for 45, 90 and -5 minutes.",
-                    "Run it.",
-                    "In `tooSlowLambda`, add the same early exit the anonymous function has: `if (minutes < 0) return true` on its own line before `minutes > 60`. Run it and read the error. Then fix it with a label: write `slow@{ minutes -> ... }` and `return@slow true`."
-                ],
-                "code": kdemo("FourWays"),
-                "expect": "45 prints four `false`, 90 four `true`. For -5 only the anonymous function says `true`, because it is the only one with the early `return`. The bare `return` in the lambda fails with `'return' is prohibited here.`; the labelled `return@slow true` returns from the lambda and compiles. The Java version has no `isQuarterHour` line, because Java has no receiver types."
-            }
-        },
-        {
-            "h": "What a lambda turns into on the JVM, and what it costs",
-            "body": S2,
-            "try": {
-                "title": "Count the objects and the class files",
-                "minutes": 5,
-                "steps": [
-                    "Run `LambdaShapes` (or `LambdaShapesJava`). Before you look, predict the five `true` or `false` answers.",
-                    "From `labs/`, list the compiled demo classes: `ls functional/build/classes/kotlin/demo/workbench/functional/l02/demo/`. Look for a class per lambda and a class per reference.",
-                    "Run `javap -c -p functional/build/classes/kotlin/demo/workbench/functional/l02/demo/LambdaShapesKt.class` and find the first instruction of `nonCapturing` and of `topLevelRef`."
-                ],
-                "code": kdemo("LambdaShapes"),
-                "expect": "`true, false, false, true, false` in both languages. The Kotlin lambda's class is a hidden class named like `LambdaShapesKt$$Lambda/0x...`, while the reference's class is an ordinary class, `LambdaShapesKt$topLevelRef$1`, that extends `FunctionReferenceImpl`. The directory has `LambdaShapesKt$topLevelRef$1.class` and `LambdaShapesKt$boundRef$1.class`, and no file for any lambda. In the Java version, the lambda and the method reference are both hidden classes. `javap` shows `invokedynamic ... invoke:()Lkotlin/jvm/functions/Function1;` in `nonCapturing` and `getstatic ... LambdaShapesKt$topLevelRef$1.INSTANCE` in `topLevelRef`."
-            },
-            "refs": [
-                {"title": "What's new in Kotlin 2.0.0: lambdas via invokedynamic", "url": "https://kotlinlang.org/docs/whatsnew20.html", "kind": "docs"}
-            ]
-        },
-        {
-            "h": "A closure keeps its variables, and a captured var becomes one shared box",
-            "body": S3,
-            "figure": {"svg": FIG, "caption": "A captured var moves into a Ref box on the heap, a note pinned to the card. The function, the lambda and every thread that calls the lambda share its plain field."},
-            "try": {
-                "title": "Lose updates, then fix it two ways",
-                "minutes": 5,
-                "steps": [
-                    "Run `CapturedRace` (or `CapturedRaceJava`). Four pool threads each add 1 to a captured `total` 250,000 times, ten runs in a row. If all ten runs print 1,000,000, run it once more: the losses come and go.",
-                    "Fix it by sharing a thread-safe object: make it `val total = AtomicLong()` (Java: `AtomicLong total = new AtomicLong()`), call `total.incrementAndGet()` in the loop, and print `total.get()`. Run it.",
-                    "Undo that, and fix it by not sharing: make each task return its own count, `pool.submit(Callable { go.await(); var mine = 0L; repeat(250_000) { mine += 1 }; mine })`, then add up `tasks.sumOf { it.get() }`. (Java: return `mine` from the lambda and add up the `Future<Long>` results.) Run it."
-                ],
-                "code": kdemo("CapturedRace"),
-                "expect": "The broken version loses updates in some runs, by different amounts each time, most often in run 1. Here one try lost 749,044 in run 1 and nothing after, and another lost nothing in all ten runs. Both fixes print exactly 1,000,000 in every run, every try. The don't-share version has no contention at all: `mine` is only ever touched by one thread, so the compiler keeps it a plain local (`repeat` is inline, so no lambda captures it)."
-            },
-            "refs": [
-                {"title": "Ref.java: the boxes for captured vars (Kotlin stdlib source)", "url": "https://github.com/JetBrains/kotlin/blob/master/libraries/stdlib/jvm/runtime/kotlin/jvm/internal/Ref.java", "kind": "read"}
-            ]
-        }
-    ],
-    "compare": {
-        "title": "Checks and closures with functional interfaces and with function types",
-        "java": {
-            "title": "Checks.java",
-            "src": "import java.util.List;\nimport java.util.function.Function;\nimport java.util.function.IntSupplier;\n\nrecord Dish(String name, int minutes, String diet) {}\nrecord Problem(String check, String dish) {}\n\nfinal class Checks {\n    // a function value is an instance of a functional interface\n    static Function<Dish, Problem> readyWithin(int maxMinutes) {\n        return d -> d.minutes() > maxMinutes ? new Problem(\"too-slow\", d.name()) : null;   // captures maxMinutes\n    }\n\n    static Problem firstProblem(Dish d, List<Function<Dish, Problem>> checks) {\n        return checks.stream()\n                .map(check -> check.apply(d))        // called by its method name\n                .filter(p -> p != null)\n                .findFirst()\n                .orElse(null);\n    }\n\n    // a captured local that changes is a compile error; the array is the box, built by hand\n    static IntSupplier makeCounter() {\n        int[] count = {0};\n        return () -> ++count[0];\n    }\n}"
-        },
-        "kotlin": {
-            "title": "Checks.kt",
-            "src": "data class Dish(val name: String, val minutes: Int, val diet: String)\ndata class Problem(val check: String, val dish: String)\n\ntypealias Check = (Dish) -> Problem?             // a real function type: Function1 on the JVM\n\nfun readyWithin(maxMinutes: Int): Check = { d ->  // captures maxMinutes\n    if (d.minutes > maxMinutes) Problem(\"too-slow\", d.name) else null\n}\n\nfun firstProblem(d: Dish, checks: List<Check>): Problem? =\n    checks.firstNotNullOfOrNull { check -> check(d) }   // called like a function\n\n// capturing a var is allowed; the compiler builds the Ref box for you\nfun makeCounter(): () -> Int {\n    var count = 0\n    return { ++count }\n}"
-        },
-        "note": "Kotlin has function types; Java has functional interfaces. That changes three things you notice every day. Kotlin calls a function value with `f(x)`, where Java needs the interface's method name (`apply`, `test`, `getAsInt`), and Kotlin has one family of types, `(A) -> B`, where Java has dozens of interfaces, primitive ones included. Kotlin's types can say \"may be null\" (`Problem?`, `((Problem) -> Unit)?`), so a check that returns null shows it in its type. And Kotlin lets a lambda capture a `var` by moving it into a `Ref` box, where Java insists on effectively final locals and makes you write the box. Under the hood both compile lambdas with `invokedynamic`; only Kotlin's function references still compile to classes."
-    },
-    "worked": {
-        "title": "Find the hidden shared box in a recipe import",
-        "steps": [
-            {
-                "say": "A recipe app imports a big file of recipes. It splits the list into chunks of 500 with `chunked(500)`, saves each chunk on a thread pool, and counts how many recipes it saved. Under load the count comes out a little low, and only sometimes. Find the shared state before reading on.",
-                "code": "fun importAll(recipes: List<Recipe>, pool: ExecutorService): Int {\n    var saved = 0\n    val futures = recipes.chunked(500).map { chunk ->\n        pool.submit {\n            chunk.forEach { r -> if (book.save(r)) saved += 1 }\n        }\n    }\n    futures.forEach { it.get() }\n    return saved\n}",
-                "lang": "kotlin",
-                "alt_lang": "java",
-                "alt_code": "// The Java version doesn't compile as written:\nstatic int importAll(List<Recipe> recipes, ExecutorService pool) throws Exception {\n    int saved = 0;\n    List<Future<?>> futures = new ArrayList<>();\n    for (List<Recipe> chunk : chunks(recipes, 500)) {\n        futures.add(pool.submit(() -> {\n            for (Recipe r : chunk) if (book.save(r)) saved += 1;\n            // error: local variables referenced from a lambda expression must be final or effectively final\n        }));\n    }\n    for (Future<?> f : futures) f.get();\n    return saved;\n}"
-            },
-            {
-                "say": "1. Find the box. `saved` is a `var` captured by the lambda passed to `submit`, which runs on pool threads. The compiler turned it into one `Ref$IntRef`, and every chunk task does read, add, write on its plain `element` field. (`forEach` is inline, so its lambda doesn't count; the `submit` lambda is the one that captures.) Java refused the same code, and the usual Java workaround is the same box written by hand.",
-                "code": "// roughly what the compiler made of it\nval saved = Ref.IntRef()                        // one box on the heap\npool.submit { ...; saved.element += 1 }         // every task, on every thread",
-                "lang": "kotlin",
-                "alt_lang": "java",
-                "alt_code": "int[] saved = {0};                              // the box Java makes you write\npool.submit(() -> { ...; saved[0] += 1; });     // the same race"
-            },
-            {
-                "say": "2. Don't share. Make each task count its own saves in a local, return that count, and add the counts up on the calling thread. Each task's lambda now captures only its `chunk`, which nobody changes. Self-check: why is the `var mine` inside the task safe? (It's a local of that one task, used on one thread, and no other lambda captures it, so it never becomes a box.)",
-                "code": "fun importAll(recipes: List<Recipe>, pool: ExecutorService): Int {\n    val futures = recipes.chunked(500).map { chunk ->\n        pool.submit(Callable {                            // 1. each task returns a value\n            var mine = 0                                  //    a local: only this task touches it\n            for (r in chunk) if (book.save(r)) mine++\n            mine\n        })\n    }\n    return futures.sumOf { it.get() }                     // 2. combine on one thread\n}",
-                "lang": "kotlin",
-                "alt_lang": "java",
-                "alt_code": "static int importAll(List<Recipe> recipes, ExecutorService pool) throws Exception {\n    List<Future<Integer>> futures = new ArrayList<>();\n    for (List<Recipe> chunk : chunks(recipes, 500)) {\n        futures.add(pool.submit(() -> {                       // 1. each task returns a value\n            int mine = 0;                                     //    a local: only this task touches it\n            for (Recipe r : chunk) if (book.save(r)) mine++;\n            return mine;\n        }));\n    }\n    int total = 0;\n    for (Future<Integer> f : futures) total += f.get();     // 2. combine on one thread\n    return total;\n}"
-            },
-            {
-                "say": "3. If you do need a live shared number, say a progress bar while the import runs, share a thread-safe object through a `val`, never a `var`. `LongAdder` spreads the work over several cells and is cheaper than `AtomicLong` when many threads add at once.",
-                "code": "val savedSoFar = LongAdder()                   // a val: the reference never changes\npool.submit { chunk.forEach { r -> if (book.save(r)) savedSoFar.increment() } }",
-                "lang": "kotlin",
-                "alt_lang": "java",
-                "alt_code": "LongAdder savedSoFar = new LongAdder();        // effectively final, so Java is happy too\npool.submit(() -> { for (Recipe r : chunk) if (book.save(r)) savedSoFar.increment(); });"
-            }
-        ]
-    },
-    "lab": {
-        "title": "Checks as values, and a counter that survives eight threads",
-        "minutes": 13,
-        "files": [
-            "labs/functional/src/main/kotlin/workbench/functional/l02/Checks.kt",
-            "labs/functional/src/main/kotlin/workbench/functional/l02/Counters.kt"
-        ],
-        "run": "./gradlew :functional:test --tests 'workbench.functional.l02.*'",
-        "steps": [
-            "Open `Checks.kt`. A `Dish` has a name, the minutes it takes, a diet and a main ingredient, and a `Check` is a `(Dish) -> Problem?`. Run the tests. All ten fail: nine with `NotImplementedError`, and the shared-counter test with a short count, something like `but was: 1580389L` where 1,600,001 was expected.",
-            "Write `readyWithin` (return a lambda that captures `maxMinutes`), `meatFree` (a lambda in a `val`) and `inSeason`. Then replace the body of `seasonCheck` with the reference `::inSeason`.",
-            "Write `firstProblem` and `allProblems`. `firstProblem` must stop at the first problem: one test counts calls to a later check that phones a guest.",
-            "Write `suits`. The callback is optional, so call it with `?.invoke`.",
-            "In `Counters.kt`, write `makeCounter`. Then fix `makeSharedCounter` so the 8-thread test passes. Keep the return type `() -> Long`.",
-            "Run the tests until all ten pass, then run them twice more. A race fix has to pass every time."
-        ],
-        "hints": [
-            "`checks.firstNotNullOfOrNull { check -> check(dish) }` returns the first non-null result and stops there. `mapNotNull` keeps every non-null result.",
-            "If `meatFree` gives you a type error, name the lambda's parameter and make both branches of the `if` produce a `Problem?`: `{ d -> if (d.diet in MEAT_FREE_DIETS) null else Problem(...) }`.",
-            "A `val` that holds an `AtomicLong` is safe to capture: the reference never changes, and `incrementAndGet()` is one atomic step that returns the new value."
-        ],
-        "done_when": "All ten tests in `FunctionValuesTest` pass, three runs in a row."
-    },
-    "drill": {
-        "title": "Write two closures from memory",
-        "minutes": 5,
-        "prompt": "Close this page. Write `scaleFor(guests, serves)`, which returns a function from grams to grams: a recipe that serves `serves` people, scaled for `guests`, so `grams * guests / serves`. Then write `makeCounter()`, and add a one-line comment saying what the compiler does with its captured `var`. Write both in Kotlin and in Java, and note the one line Java refuses to compile.",
-        "answer": {
-            "lang": "kotlin",
-            "src": "fun scaleFor(guests: Int, serves: Int): (Int) -> Int =\n    { grams -> grams * guests / serves }    // captures guests and serves\n\nfun makeCounter(): () -> Int {\n    var count = 0          // captured var: moved into a Ref.IntRef box with a plain int field\n    return { ++count }\n}\n\n// val forSix = scaleFor(6, 4)\n// forSix(200) == 300, forSix(250) == 375\n// val c = makeCounter(); c(); c() == 2",
-            "alt": {
-                "lang": "java",
-                "src": "static IntUnaryOperator scaleFor(int guests, int serves) {\n    return grams -> grams * guests / serves;\n}\n\nstatic IntSupplier makeCounter() {\n    // int count = 0; return () -> ++count;   <- won't compile:\n    // local variables referenced from a lambda expression must be final or effectively final\n    int[] count = {0};     // the box, written by hand\n    return () -> ++count[0];\n}"
-            }
-        }
-    },
-    "recap": [
-        "A function type such as `(Dish) -> Problem?` is a type like any other: store its values, put them in lists, pass them and return them. On the JVM it is `Function1`.",
-        "Java uses functional interfaces (`Function`, `Predicate`, your own) and calls them by method name. Kotlin calls a function value like a function.",
-        "Lambdas, anonymous functions, references and classes that implement a function type all make function values. A bare `return` is prohibited in a lambda that isn't inlined.",
-        "Kotlin 2.x compiles lambdas with `invokedynamic`: no class file, one shared instance when nothing is captured, a new object per evaluation when something is. Function references still compile to classes.",
-        "A closure keeps the variables it captured. A captured `var` lives in one `Ref` box with a plain field, and everyone holding the closure shares it.",
-        "The limit: a closure is only as safe to share as what it captured. Return a value from each task and combine the values, or capture a `val` that holds an atomic."
-    ],
-    "closing": "We started with a drawer of recipe cards and a dinner party whose checks were stuck inside one method. Each check became a value you can store and line up per guest, and a closure kept its note from where it was made. Then the picture broke: a closure's note isn't copied, it's one shared box.\n\nSearch your Kotlin code for a `var` declared just before a lambda that runs somewhere else, inside `submit { }`, `thread { }` or a callback. Each one is a note several threads may write on.\n\nNext, we'll write functions that take functions and hand them back. How do you write a retry loop once, for every call that might fail?",
-    "quiz": [
-        {
-            "q": "`fun withExtra(extra: Long): (Long) -> Long = { it + extra }`. What do `println(withExtra(5) === withExtra(5))` and `println(withExtra(5)(30) == withExtra(5)(30))` print?",
-            "options": [
-                "`true` and `true`",
-                "`false` and `true`",
-                "`false` and `false`",
-                "`true` and `false`"
-            ],
-            "answer": 1,
-            "why": "The lambda captures `extra`, so every evaluation creates a new object, and `===` compares objects. Calling both gives `35`, and two `Long` values compare equal with `==`. A lambda that captured nothing would print `true` for the first line, because one shared instance serves every call."
-        },
-        {
-            "q": "Which parameter declaration means \"an optional callback that receives a Problem\"?",
-            "options": [
-                "`onProblem: (Problem) -> Unit?`",
-                "`onProblem: (Problem?) -> Unit`",
-                "`onProblem: Problem.() -> Unit`",
-                "`onProblem: ((Problem) -> Unit)?`"
-            ],
-            "answer": 3,
-            "why": "The parentheses make the whole function type nullable, so the caller may pass nothing and you call it with `onProblem?.invoke(p)`. Without them, `(Problem) -> Unit?` is a required function that returns `Unit?`. The second takes a nullable argument, and the third is a function with a receiver."
-        },
-        {
-            "q": "In Kotlin 2.4.21, which of these leaves a `.class` file of its own in your build output?",
-            "options": [
-                "`::isTooSlow`, a reference to a top-level function",
-                "`{ d: Dish -> d.minutes > 0 }`",
-                "`{ it + extra }`, which captures `extra`",
-                "`Runnable { println(\"done\") }`"
-            ],
-            "answer": 0,
-            "why": "Function references still compile to a class extending `FunctionReferenceImpl`; an unbound one is a singleton. Lambdas, capturing or not, and SAM conversions like `Runnable { }` compile to `invokedynamic`, and the JVM creates a hidden class at runtime, with no file on disk. Capturing changes how many objects you get, not whether a class file exists."
-        },
-        {
-            "q": "A pool of four threads imports recipes. Each task's lambda does `saved++` on a captured `var saved = 0`. What happens to `saved`?",
-            "options": [
-                "It's exact, because Kotlin makes captured vars thread-safe",
-                "It doesn't compile, just like in Java",
-                "It can end up lower than the number of recipes saved, because all four threads share one plain field in a `Ref` box",
-                "Each thread gets its own copy, so it counts only one thread's recipes"
-            ],
-            "answer": 2,
-            "why": "Kotlin allows the capture and moves the variable into one `Ref$IntRef` on the heap. All four threads run read, add, write on its non-volatile `element` field, so increments get lost. Java would reject the code; Kotlin compiles it. Return a count from each task and add them up, or use a `LongAdder`."
-        },
-        {
-            "q": "From Contravariance with in: consumers: `Function1` is declared `Function1<in P1, out R>`. Can you put `val logAll: (Any) -> Problem? = { null }` into a `List<Check>`, where `Check = (Dish) -> Problem?`?",
-            "options": [
-                "Yes: a function that accepts any object can certainly accept a Dish",
-                "No: `Any` is not `Dish`, so the types don't match",
-                "Only after an unchecked cast",
-                "Only if `Problem` is declared `out`"
-            ],
-            "answer": 0,
-            "why": "The parameter type of a function is an in-position, and `Function1` is contravariant in it: `(Any) -> R` is a subtype of `(Dish) -> R` because every `Dish` is an `Any`. The return type is covariant. The tempting \"no\" applies the subtype arrow the wrong way round, which is exactly what `in` fixes.",
-            "from": "gen-05"
-        }
-    ],
-    "flashcards": [
-        {"front": "What JVM interface does Kotlin's `(Dish) -> Problem?` compile to?", "back": "`kotlin.jvm.functions.Function1<Dish, Problem>`. Calling the value calls its `invoke` method."},
-        {"front": "How do you declare an optional callback that takes a Problem?", "back": "`onProblem: ((Problem) -> Unit)? = null`, with the parentheses, and call it with `onProblem?.invoke(p)`."},
-        {"front": "In Kotlin 2.x, is `nonCapturing() === nonCapturing()` true for a lambda that captures nothing?", "back": "Yes, on HotSpot today. The `invokedynamic` call site hands out one shared instance. A capturing lambda is a new object each time."},
-        {"front": "Does `::addRest` compile to `invokedynamic` in Kotlin 2.4.21?", "back": "No. Function references still compile to a class that extends `FunctionReferenceImpl`; an unbound one is a singleton `INSTANCE`."},
-        {"front": "What does a `var` captured by a lambda become?", "back": "A `kotlin.jvm.internal.Ref` box (`IntRef`, `LongRef`, `ObjectRef`) with a plain, non-volatile `element` field."},
-        {"front": "Why won't `{ minutes -> if (minutes < 0) return true; minutes > 60 }` compile?", "back": "A bare `return` returns from the enclosing `fun`, which is only allowed when the lambda is inlined: `'return' is prohibited here.` Use `return@label` or an anonymous function."},
-        {"front": "What does javac say when a lambda changes a captured local?", "back": "`local variables referenced from a lambda expression must be final or effectively final`."}
-    ],
-    "terms": [
-        {"term": "Function type", "plain": "A type for functions, like `(Dish) -> Problem?`. Its values can be stored, passed and returned."},
-        {"term": "Lambda", "plain": "A function value written inline, with no name: `{ d -> d.minutes > 60 }`."},
-        {"term": "Function reference", "plain": "A named function used as a value: `::isTooSlow`, `Dish::isVegan`, `oven::adjust`."},
-        {"term": "Functional interface", "plain": "Java's stand-in for a function type: an interface with one abstract method, like `Function<T, R>`."},
-        {"term": "Closure", "plain": "A function value together with the variables it captured from the place it was created."},
-        {"term": "Capturing lambda", "plain": "A lambda that uses values from outside its body, so each evaluation creates a new object that holds them."},
-        {"term": "Ref box", "plain": "The small heap object (`Ref$IntRef` and friends) that the Kotlin compiler puts a captured `var` into."}
-    ],
-    "explain_back": {
-        "prompt": "A teammate's Kotlin counter, a `var n = 0` captured by a lambda that four threads call, loses counts. They say: \"There's no shared field anywhere in my code.\" Explain what the compiler did and what you would change.",
-        "answer": "A local variable normally lives in the stack frame of the function that declares it, and the lambda outlives that frame. So when a lambda captures a `var`, Kotlin moves the variable into a small object on the heap, a `Ref$IntRef`, and both the function and the lambda use its `element` field. That field is the shared field: all four threads reach it through the same lambda. It's a plain field, so `n++` is a read, an add and a write that two threads can interleave, and increments get lost. Java would have refused to compile the capture. I'd stop sharing: have each thread or task count its own work and add the counts up at the end. If a live shared count is needed, I'd capture a `val` holding a `LongAdder` or `AtomicLong` instead of a `var`."
-    },
-    "deeper": {
-        "minutes": 10,
-        "body": "`javap -v` shows how `invokedynamic` is wired. Each lambda site has an entry in the class's `BootstrapMethods` table pointing at `LambdaMetafactory.metafactory`, with three arguments: the erased method type of `invoke`, `(Ljava/lang/Object;)Ljava/lang/Object;`, a handle to the private static method holding the body, and the instantiated type, `(Ljava/lang/Long;)Ljava/lang/Long;` for a `(Long) -> Long`. The erased signature is why a call through `Function1` boxes: `invoke` takes and returns `Object`.\n\nKotlin 2.0's switch to `invokedynamic` changed three visible things, according to its release notes. These lambdas aren't serializable, the experimental `reflect()` API doesn't support them, and `toString()` prints the hidden class name, something like `LambdaShapesKt$$Lambda/0x...@1b6d3586`, instead of a readable description of the function type. A test or log that matched on the old text breaks after the upgrade. Annotate a single lambda with `@JvmSerializableLambda`, or compile the module with `-Xlambdas=class`, to get the old class-per-lambda behaviour.\n\nSAM conversions went to `invokedynamic` earlier, in Kotlin 1.5. A SAM conversion turns a lambda into an instance of an interface with a Single Abstract Method: a Kotlin lambda passed where Java expects a `Runnable` or `Comparator`, or a lambda for your own `fun interface`:\n\n```kotlin\nfun interface Rest { fun minutesFor(grams: Int): Int }\n\nval flat = Rest { 10 }                       // a SAM conversion: invokedynamic, no class file\nval task = Runnable { println(\"timer done\") } // the same for a Java interface\n```\n\n```java\n@FunctionalInterface\ninterface Rest { int minutesFor(int grams); }\n\nRest flat = grams -> 10;                      // Java lambdas have always worked this way\nRunnable task = () -> System.out.println(\"timer done\");\n```\n\nA `fun interface` is worth using when a function type needs a name in a public API, or when Java callers will implement it, since Java code can't write a lambda for `Function1` as naturally as for an interface named after its job."
-    },
-    "sources": [
-        {"title": "Higher-order functions and lambdas (Kotlin docs)", "url": "https://kotlinlang.org/docs/lambdas.html"},
-        {"title": "What's new in Kotlin 2.0.0: generation of lambda functions using invokedynamic", "url": "https://kotlinlang.org/docs/whatsnew20.html"},
-        {"title": "Ref.java (Kotlin stdlib source)", "url": "https://github.com/JetBrains/kotlin/blob/master/libraries/stdlib/jvm/runtime/kotlin/jvm/internal/Ref.java"},
-        {"title": "Lambda Expressions (The Java Tutorials)", "url": "https://docs.oracle.com/javase/tutorial/java/javaOO/lambdaexpressions.html"}
-    ]
+ "id": "fp-02", "format": 2,
+ "title": "Function types, lambdas and closures",
+ "minutes": 55,
+ "goal": "By the end, you can keep functions in values and lists, and read a Kotlin function type. You can find a captured `var` that two threads share, and remove it.",
+ "before": [{"id": "fp-01", "idea": "A pure function reads only its arguments, and changes nothing outside it."},
+            {"id": "conc-03", "idea": "`count++` is a read, an addition and a write. Two threads that do it at the same time lose updates."}],
+ "warmup": {
+  "q": "`makeCounter()` has a local `var count = 0`, and returns the lambda `{ ++count }`. Four threads share that one lambda. What happens to the count?",
+  "options": ["Each thread gets its own copy of `count`", "Updates can be lost, because the four threads share one variable", "It does not compile, because `count` is local", "The count is exact, because Kotlin protects a captured variable"],
+  "answer": 1,
+  "why": "Kotlin moves the captured `var` into one object on the heap, with no lock. In `CapturedRace`, four threads added 1,000,000 times, and one round ended at 347,057. The Java compiler refuses a captured local that changes."
+ },
+ "sections": [
+  {"h": "A function is a value that you can put in a list", "body": S0, "figure": FIG0,
+   "refs": [{"title": "Higher-order functions and lambdas (Kotlin documentation)", "url": "https://kotlinlang.org/docs/lambdas.html", "kind": "docs"}],
+   "try": {"title": "Change the order of the checks", "minutes": 4,
+    "steps": ["Run the command of the box from the `labs` folder, and read the line of the strawberry cake.",
+              "Change `listOf(noNuts) + everyone` to `everyone + noNuts`. Write the new answer of Alex for the cake.",
+              "Run again, and compare. Then undo the change.",
+              "Read the last line. Find the check that prints it, and read its type."],
+    "code": demo("ChecksAsValues"),
+    "expect": "After the change, the cake gives `Alex=out-of-season`, because `autumnOnly` now runs before `noNuts`. The last line starts with `looked at Dish`. It comes from `logAll`, which has the type `(Any) -> Problem?`. A function that takes any object also fits in a `List<Check>`."}},
+  {"h": "Four forms give a function value", "body": S1, "figure": FIG1,
+   "try": {"title": "Use `return` in a lambda", "minutes": 4,
+    "steps": ["Run the command of the box, and read the line for -5.",
+              "Remove the slashes of the line `val wrong`, and run. Read the message.",
+              "Put the slashes back. Read `tooSlowLabel`, which has the same early exit with a label.",
+              "In the Java twin, find `TOO_SLOW_RETURN`, and see that its `return` needs no label."],
+    "code": demo("FourWays"),
+    "expect": "The first run gives `-5 -> [false, true, false, false]`, and then `with a label, -5 -> true`. The wrong line stops the build with `'return' is prohibited here.` The Java twin prints the same first four answers, with `with a return in the lambda, -5 -> true`."}},
+  {"h": "A lambda becomes a method and an object", "body": S2, "figure": FIG2,
+   "refs": [{"title": "What is new in Kotlin 2.0.0 (Kotlin documentation)", "url": "https://kotlinlang.org/docs/whatsnew20.html", "kind": "docs"}],
+   "try": {"title": "Find the lambda in the bytecode", "minutes": 4,
+    "steps": ["Run the command of the box. Write which function values are one object.",
+              "Run `ls functional/build/classes/kotlin/demo/workbench/functional/l02/demo`, and look for names with `$`.",
+              "Run `javap -p -c -cp functional/build/classes/kotlin/demo workbench.functional.l02.demo.LambdaShapesKt`.",
+              "Find `nonCapturing`, `topLevelRef` and `nonCapturing$lambda$0` in its output."],
+    "code": demo("LambdaShapes"),
+    "expect": "The folder has `LambdaShapesKt$topLevelRef$1.class` and `LambdaShapesKt$boundRef$1.class`, and no file for a lambda. In the bytecode, `nonCapturing` has `invokedynamic`, and `topLevelRef` has `getstatic` for the field `INSTANCE`. The body of the lambda is `private static final long nonCapturing$lambda$0(long)`."}},
+  {"h": "A captured `var` is one box that all holders share", "body": S3, "figure": FIG3,
+   "try": {"title": "Lose updates, and then keep them", "minutes": 5,
+    "steps": ["Run the command of the box. Count the rounds with `lost 0`.",
+              "Run it again, and compare the count.",
+              "Run `./gradlew :functional:demo -Pmain=workbench.functional.l02.demo.CapturedRaceFixedKt`.",
+              "Read the two functions of `CapturedRaceFixed.kt`. Find the `var` that only one task uses."],
+    "code": demo("CapturedRace"),
+    "expect": "On the test Mac, the first 4 to 7 rounds of each run lost updates, and the rest were exact. Your count will differ. `CapturedRaceFixed` prints `[1000000]` two times: each of the ten rounds of each fix gave that number. The `var` that only one task uses is `mine`, in `ownCounts`."}}
+ ],
+ "analogy": "Picture a box of recipe cards. You can hold a card, put three cards in a row for dinner, or give a card to a friend. A function value is such a card.\n\nOne card has a note: \"my oven is hot, take five minutes off\". The note is on a board on the wall, and the card says where. The card with its note is a closure. The board is the box on the heap that holds the captured `var`.\n\nThe picture breaks in one place. With paper, your friend can copy the note. With a closure, there is no copy: each holder of the card reads and writes the same board.",
+ "in_your_world": "Look for a `var` directly above a lambda that runs in a different place. Examples are `submit { }`, `thread { }`, and a callback of a client library. Kotlin gives no warning for it. Lists of functions are also common in service code: validators, filters of a request, rules of a price. When a class has only one method and no state, try a function type in its place.",
+ "mistake": "The usual mistake is to test a shared counter a few times, see the correct number, and stop. In `CapturedRace`, rounds 8 to 10 of each run were exact, with the same wrong code.\n\nThe JIT compiler changes the loop after some rounds, and then the race is rare. With the interpreter only (`-Xint`), each of 30 rounds lost updates. So do not trust a correct number. Read the code, and find the `var` that two threads can reach.",
+ "compare": {
+  "title": "Checks, a callback and a counter in Kotlin and Java",
+  "java": {"title": "Java twins of the demos", "src": CJ}, "kotlin": {"title": "From the Kotlin demos", "src": CK},
+  "note": "Kotlin has function types, and Java has functional interfaces. So Kotlin calls each value as `check(d)`, and Java uses the method name of the interface: `apply`, `test`, `getAsInt`.\n\nA Kotlin type can say that a value is absent: `Problem?`, or `((Int) -> Unit)?` for a callback. In Java, `null` is a habit that the type does not show.\n\nKotlin lets a lambda change a captured `var`, and makes the box for you. Java refuses, and you write the box. Neither box is safe for two threads."
+ },
+ "worked": {
+  "title": "Find the shared box in a recipe import",
+  "steps": [
+   {"say": "A recipe app imports a file of 1,000,000 recipes in groups of 50,000, on a pool with 4 threads. It counts the recipes that it saved. The correct count is 900,000. On the test Mac, 15 imports gave numbers between 275,141 and 368,355. Before you read on, find the variable that the threads share.",
+    "code": kt("ImportRecipes", "fun importShared", "return saved") + "\n}", "lang": "kotlin", "alt_code": jv("ImportRecipes", "static int importShared", "return saved[0]") + "\n}", "alt_lang": "java"},
+   {"say": "It is `saved`. The lambda of `submit` captures it, and each task runs on a pool thread. So `saved` is one Ref box, and 20 tasks add to it. The lambda of `forEach` is not the problem, because it runs inside the task. In Java, the box is the array `saved`.",
+    "code": kt("CapturedRaceFixed", "var mine = 0L", "repeat(250_000)"), "lang": "kotlin", "alt_code": jv("CapturedRaceFixed", "long mine = 0", "for (int i"), "alt_lang": "java"},
+   {"say": "The lines above show the safe form: a `var` that one task makes, and only that task uses. Do the same here. Each task returns its own count, and the calling thread adds the 20 numbers. On the test Mac, this gave 900000 in each of 15 imports.",
+    "code": kt("ImportRecipes", "fun importAll", "return tasks.sumOf") + "\n}", "lang": "kotlin", "alt_code": jv("ImportRecipes", "static int importAll", "return total") + "\n}", "alt_lang": "java"},
+   {"say": "A progress bar must read the number during the import, so here the threads must share something. Share a `LongAdder`, which is safe for many threads, and keep it in a `val`. It also gave 900000.",
+    "code": kt("ImportRecipes", "fun importWithProgress", "tasks.forEach") + "\n}", "lang": "kotlin", "alt_code": jv("ImportRecipes", "static void importWithProgress", "for (Future<?> f : tasks)") + "\n}", "alt_lang": "java"}
+  ]
+ },
+ "lab": {
+  "title": "Checks as values, and a counter for eight threads",
+  "minutes": 15,
+  "files": ["labs/functional/src/main/kotlin/workbench/functional/l02/Checks.kt", "labs/functional/src/main/kotlin/workbench/functional/l02/Counters.kt"],
+  "run": "./gradlew :functional:test --tests 'workbench.functional.l02.*'",
+  "steps": [
+   "Run the tests from the `labs` folder. On the test Mac, ten of ten failed: nine with `NotImplementedError`, and the test of the shared counter with a count that is too low.",
+   "In `Checks.kt`, write `readyWithin`, `meatFree` and `inSeason`. Then make `seasonCheck` a reference to `inSeason`.",
+   "Write `firstProblem`, `allProblems` and `suits`. `firstProblem` must stop at the first problem, because a later check can phone a guest.",
+   "In `Counters.kt`, write `makeCounter`. Then repair `makeSharedCounter`, and keep its return type `() -> Long`.",
+   "Run the tests until all ten pass. Then run them two more times."
+  ],
+  "hints": [
+   "`checks.firstNotNullOfOrNull { check -> check(dish) }` stops at the first result that is not null. `mapNotNull` keeps each such result.",
+   "The callback can be absent, so call it with `onProblem?.invoke(problem)`.",
+   "Capture a `val` with an `AtomicLong`. Its `incrementAndGet()` is one step that no other thread can divide."
+  ],
+  "done_when": "All ten tests in `FunctionValuesTest` pass, three times in a row."
+ },
+ "drill": {
+  "title": "Write two closures from memory",
+  "minutes": 5,
+  "prompt": "Close this page. Write `scaleFor(guests, serves)`: it returns a function from grams to `grams * guests / serves`. Then write `makeCounter()`. Add one comment: where does its `count` live after the return of the function? In Java, also write the line that the compiler refuses.",
+  "answer": {"lang": "kotlin", "src": DK, "alt": {"lang": "java", "title": "CountersJava.java", "src": DJ}}
+ },
+ "recap": [
+  "A function type such as `(Dish) -> Problem?` is a type like `Int`. Its values go into a `val`, a list or a parameter.",
+  "A lambda, an anonymous function, a reference and an object of a class can all have that type.",
+  "On the JVM, a function value is an object. In the demo, a value that captured something was a new object each time.",
+  "A closure keeps the variables that it captured. Kotlin moves a captured `var` into one Ref box on the heap.",
+  "All holders of a closure share its box, with no lock. Let each task count its own work, and add the results in one thread."
+ ],
+ "quiz": [
+  {"q": "`fun withExtra(extra: Long): (Long) -> Long = { it + extra }`. On the test Mac, what does `withExtra(5) === withExtra(5)` give?",
+   "options": ["`true`, because the two lambdas have the same code", "`false`, because each lambda holds its own `extra`", "`true`, because `5` is the same number", "Nothing: `===` does not compile for functions"],
+   "answer": 1,
+   "why": "The lambda captures `extra`, so each evaluation makes a new object with a field for it. `LambdaShapes` printed `false` for the same function. A lambda that captured nothing printed `true`."},
+  {"q": "Which parameter is a callback that the caller can leave out?",
+   "options": ["`onProblem: (Problem) -> Unit?`", "`onProblem: (Problem?) -> Unit`", "`onProblem: Problem.() -> Unit`", "`onProblem: ((Problem) -> Unit)? = null`"],
+   "answer": 3,
+   "why": "The parentheses make the full function type nullable. Without them, the `?` belongs to the result `Unit`. The second one takes a problem that can be null, and the third one has a receiver. You call the correct one with `onProblem?.invoke(p)`."},
+  {"q": "Which line makes a file of its own in the build folder, with Kotlin 2.4.21?",
+   "options": ["`val f = ::isTooSlow`", "`val f = { m: Int -> m > 60 }`", "`val f = { m: Int -> m > limit }`, which captures `limit`", "`val f = Rest { 10 }`, for a `fun interface`"],
+   "answer": 0,
+   "why": "The folder has `FourWaysKt$tooSlowRef$1.class` for the reference. The lambdas, with or without a capture, and the `fun interface` have a hidden class that the JVM makes at run time."},
+  {"q": "Four pool threads import recipes. Each task does `saved++` on one captured `var saved = 0`. What is `saved` at the end?",
+   "options": ["Exact, because Kotlin makes a captured `var` safe for threads", "The count of one thread, because each thread has a copy", "Often too low, because all threads change one box", "Nothing: the Kotlin compiler refuses the capture"],
+   "answer": 2,
+   "why": "The compiler moves `saved` into one Ref box. `saved++` is a read, an addition and a write, so updates are lost. `ImportRecipes` gave 368,355 in place of 900,000. Let each task return its own count."},
+  {"q": "`Function1` is declared `Function1<in P1, out R>`. Can `val logAll: (Any) -> Problem?` go into a `List<Check>`, where `Check` is `(Dish) -> Problem?`?",
+   "options": ["Yes: a function that takes any object also takes a dish", "No, because `Any` is not a `Dish`", "Only with an unchecked cast", "Only when `Problem` is declared with `out`"],
+   "answer": 0,
+   "why": "The parameter of a function is an `in` position. So `(Any) -> Problem?` is a subtype of `(Dish) -> Problem?`. `ChecksAsValues` has this line, `listOf(logAll, readyInAnHour)`, and it compiled with no cast.",
+   "from": "gen-05"}
+ ],
+ "flashcards": [
+  {"front": "What is a value of the type `(Dish) -> Problem?` on the JVM?", "back": "An object of `kotlin.jvm.functions.Function1`. `check(d)` calls its method `invoke`."},
+  {"front": "How do you write a callback parameter that the caller can leave out?", "back": "`onProblem: ((Problem) -> Unit)? = null`. Call it with `onProblem?.invoke(p)`."},
+  {"front": "How do you leave a lambda early in Kotlin?", "back": "With a label: `return@slow true`. A plain `return` gives `'return' is prohibited here.`"},
+  {"front": "Which lambda was a new object at each evaluation?", "back": "The one that captured a value. The object needs a field for it."},
+  {"front": "Where does a `var` live after a lambda captured it?", "back": "In a Ref box on the heap, such as `Ref$IntRef`. All holders of the lambda share it."},
+  {"front": "What does javac say when a lambda changes a captured local?", "back": "`local variables referenced from a lambda expression must be final or effectively final`."},
+  {"front": "Four threads must count together. What do you write first?", "back": "Each task counts in its own `var` and returns it. One thread adds the results."}
+ ],
+ "terms": [
+  {"term": "Function type", "plain": "The type of a function value, such as `(Dish) -> Problem?`."},
+  {"term": "Lambda", "plain": "A function with no name, written in the place where you use it: `{ d -> d.minutes > 60 }`."},
+  {"term": "Function reference", "plain": "A function with a name, used as a value: `::isTooSlow` or `oven::adjust`."},
+  {"term": "Functional interface", "plain": "An interface with one abstract method. Java uses it in the place of a function type."},
+  {"term": "Capture", "plain": "To use, in a lambda, a variable from the code around it."},
+  {"term": "Closure", "plain": "A function value together with the variables that it captured."},
+  {"term": "Ref box", "plain": "The small object on the heap that holds a captured `var`, such as `Ref$IntRef`."}
+ ],
+ "explain_back": {
+  "prompt": "Four threads call a lambda that changes a captured `var n = 0`, and counts are lost. A person on your team says: \"There is no shared field in my code.\" Explain where the shared field is, and what you change.",
+  "answer": "The compiler makes it. A local variable is gone when its function returns, but the lambda lives longer. So Kotlin moves `n` into a small object on the heap, a Ref box, and the lambda holds that object. The four threads call the same lambda, so they read and write the same field. `n++` is a read, an addition and a write, and two threads can read the same old value. Java refuses to compile such a capture. I let each task count in its own `var` and return it, and then one thread adds the results. If a thread must read the count during the work, I capture a `val` with a `LongAdder`."
+ },
+ "deeper": {
+  "minutes": 5,
+  "body": "`javap -v` shows the last part of `invokedynamic`. The class file has a table with the name `BootstrapMethods`. Each entry names `LambdaMetafactory.metafactory` and a handle to the private static method with the body. For `nonCapturing`, the entry has the type `(Ljava/lang/Object;)Ljava/lang/Object;` and the type `(Ljava/lang/Long;)Ljava/lang/Long;`. So a `(Long) -> Long` works with `Long` objects, and not with the primitive `long`. `LongUnaryOperator` in the Java twin works with `long`.\n\nKotlin 2.0.0 made `invokedynamic` the default for lambdas. Such a lambda is not serializable, the `reflect()` function does not support it, and its `toString()` is less readable. The annotation `@JvmSerializableLambda` gives one lambda the old form. The compiler option `-Xlambdas=class` does it for a module. These five facts are not measured on the test Mac. Source: \"What is new in Kotlin 2.0.0\".\n\nA `fun interface` gives a function type a name of its own. `Rest { 10 }` in `LambdaShapes` makes an object of the interface `Rest` from a lambda, and it printed `(hidden: true)`. It is useful when Java code must implement the type."
+ },
+ "sources": [
+  {"title": "Higher-order functions and lambdas (Kotlin documentation)", "url": "https://kotlinlang.org/docs/lambdas.html"},
+  {"title": "What is new in Kotlin 2.0.0: lambda functions with invokedynamic (Kotlin documentation)", "url": "https://kotlinlang.org/docs/whatsnew20.html"},
+  {"title": "Lambda Expressions (The Java Tutorials)", "url": "https://docs.oracle.com/javase/tutorial/java/javaOO/lambdaexpressions.html"}
+ ]
 }
-
-out = ROOT / "content/lessons/fp-02.json"
-out.write_text(json.dumps(L, indent=2, ensure_ascii=False) + "\n")
-print("wrote", out)
+save(L, 4.9)

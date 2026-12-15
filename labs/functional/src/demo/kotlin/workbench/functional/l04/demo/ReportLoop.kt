@@ -2,7 +2,7 @@ package workbench.functional.l04.demo
 
 // Cookie, Status and sampleDay are in SampleDay.kt, next to this file.
 
-// The loop: four results built at once, and every line changes one of them.
+/** The loop makes four results at the same time, and each line changes one of them. */
 fun reportLoop(cookies: List<Cookie>): String {
     var golden = 0
     val net = LinkedHashMap<String, Int>()
@@ -22,7 +22,7 @@ fun reportLoop(cookies: List<Cookie>): String {
     return "golden=$golden net=$net burnt=$burnt largest=${largest.id}"
 }
 
-// The same report: one val per result, each computed from the list.
+/** The same report with one `val` for each result. */
 fun reportChain(cookies: List<Cookie>): String {
     val goldenCookies = cookies.filter { it.status == Status.GOLDEN }
     val golden = goldenCookies.sumOf { it.grams }
@@ -34,7 +34,11 @@ fun reportChain(cookies: List<Cookie>): String {
 }
 
 fun main(args: Array<String>) {
-    val cookies = if (args.firstOrNull() == "empty") emptyList() else sampleDay
+    val cookies = when (args.firstOrNull()) {
+        "empty" -> emptyList()
+        "raw" -> listOf(Cookie("c0", "oat", 99, Status.RAW)) + sampleDay      // a heavy raw cookie comes first
+        else -> sampleDay
+    }
     println("chain: ${reportChain(cookies)}")
     try {
         println("loop:  ${reportLoop(cookies)}")

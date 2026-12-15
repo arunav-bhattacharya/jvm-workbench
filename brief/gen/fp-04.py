@@ -1,520 +1,408 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
-LAB = "labs/functional/src"
+"""Lesson fp-04, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/fp-04.py
+
+Each output and each compiler message in this lesson comes from a run or a compile of a lab demo on the test Mac
+(Apple M2 Max, 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, Gradle with --offline). The runs are listed in
+brief/retrofit/fp-04.md. The isometric scene of part 3 is in brief/gen/iso/fp-04.js.
+"""
+import json, pathlib, re, sys, textwrap
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, figure, iso
+
+UNIT = "l04"
+SRC = "labs/functional/src"
+P = f"kotlin/workbench/functional/{UNIT}/demo"
+J = f"java/workbench/functional/{UNIT}/demo"
 read = lambda p: (ROOT / p).read_text()
-RUN = "./gradlew :functional:demo -Pmain="
-PKG = "workbench.functional.l04.demo"
+run = lambda cls: f"./gradlew :functional:demo -Pmain=workbench.functional.{UNIT}.demo.{cls}"
+def demo(name):
+    """A Kotlin demo Foo.kt (class FooKt) and its Java twin FooJava.java, read from the lab files."""
+    k = {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{SRC}/demo/{P}/{name}.kt"), "run": run(name + "Kt"), "file": f"{SRC}/demo/{P}/{name}.kt"}
+    k["alt"] = {"lang": "java", "title": f"{name}Java.java", "src": read(f"{SRC}/demo/{J}/{name}Java.java"), "run": run(name + "Java"), "file": f"{SRC}/demo/{J}/{name}Java.java"}
+    return k
+def cut(path, first, last):
+    """The lines of a demo from the line that contains `first` to the next line that contains `last`, with no indent."""
+    rows = read(f"{SRC}/demo/{path}").splitlines()
+    a = next(i for i, r in enumerate(rows) if first in r)
+    b = next(i for i, r in enumerate(rows) if i >= a and last in r)
+    return textwrap.dedent("\n".join(rows[a:b + 1]))
+def kt(name, first, last): return cut(f"{P}/{name}.kt", first, last)
+def jv(name, first, last): return cut(f"{J}/{name}Java.java", first, last)
+def pair(kotlin, java):
+    """A Kotlin fence and its Java twin, side by side, as the validator expects."""
+    return f"```kotlin\n{kotlin}\n```\n\n```java\n{java}\n```"
+def grid(label, cols, rows, wide, left=190):
+    """A comparison: the same rows for each column. rows: (name, [(text, hue), ...]). A cell text can be (wide, phone)."""
+    n, pick = len(cols), (lambda t: t if isinstance(t, str) else t[0 if wide else 1])
+    if wide:
+        s, w = Svg(700, 34 + len(rows) * 42, label), (690 - left - 12 * (n - 1)) / n
+        for c, name in enumerate(cols):
+            s.text(left + c * (w + 12) + w / 2, 18, pick(name), "lbl")
+        for r, (name, cells) in enumerate(rows):
+            y = 30 + r * 42
+            s.text(10, y + 21, pick(name), "lbl", "start")
+            for c, (t, hue) in enumerate(cells):
+                s.card(left + c * (w + 12), y, w, 32, pick(t), hue)
+        return s.svg()
+    s, w = Svg(340, 26 + len(rows) * 62, label), (320 - 8 * (n - 1)) / n
+    for c, name in enumerate(cols):
+        s.text(10 + c * (w + 8) + w / 2, 16, pick(name), "lbl sm")
+    for r, (name, cells) in enumerate(rows):
+        y = 26 + r * 62
+        s.text(170, y + 14, pick(name), "cap sm")
+        for c, (t, hue) in enumerate(cells):
+            s.card(10 + c * (w + 8), y + 22, w, 30, pick(t), hue, "lbl sm")
+    return s.svg()
+def flow(label, steps, wide):
+    """A path with steps in order. steps: (text, sub, hue), each text can be (wide, phone)."""
+    n, pick = len(steps), (lambda t: t if isinstance(t, str) else t[0 if wide else 1])
+    if wide:
+        s, w = Svg(700, 72, label), (680 - 34 * (n - 1)) / n
+        for i, (t, sub, hue) in enumerate(steps):
+            x = 10 + i * (w + 34)
+            s.card(x, 8, w, 56, pick(t), hue, sub=pick(sub))
+            if i:
+                s.line(x - 30, 36, x - 6, 36, "ln", True)
+        return s.svg()
+    s = Svg(340, n * 78 - 14, label)
+    for i, (t, sub, hue) in enumerate(steps):
+        y = 4 + i * 78
+        s.card(10, y, 320, 52, pick(t), hue, sub=pick(sub))
+        if i:
+            s.line(170, y - 22, 170, y - 5, "ln", True)
+    return s.svg()
+def save(L, video_min=0.0):
+    """Write the record, and print the time estimate: read time, boxes, task, questions, drill, video."""
+    words = sum(len(re.sub(r"```.*?```", " ", s["body"], flags=re.S).split()) for s in L["sections"])
+    m = words / 130 + sum(s["try"]["minutes"] for s in L["sections"] if "try" in s) + 3 * len(L["lab"]["steps"]) + 5 + L["drill"]["minutes"] + video_min
+    out = ROOT / f"content/lessons/{L['id']}.json"
+    out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
+    print(out, f"{words} words, estimate {m:.0f} min, record says {L['minutes']}")
 
+# ------------------------------------------------------------------ part 1
+S0 = """Give each result of a report its own `val`. One loop that makes four results hides an error, and the test of a normal day does not show it.
 
-def kdemo(name, alt=True):
-    path = f"{LAB}/demo/kotlin/workbench/functional/l04/demo/{name}.kt"
-    d = {"lang": "kotlin", "title": f"{name}.kt", "src": read(path), "run": f"{RUN}{PKG}.{name}Kt", "file": path}
-    if alt:
-        d["alt"] = jdemo(name + "Java")
-    return d
+It is the end of a baking day. Five cookies are on two trays. Three are golden, one is raw, and one is burnt. A person took a bite of 10 g from one of them. The report has four results: the golden grams, the grams for each flavor without the bites, the burnt ones, and the largest golden cookie.
 
+""" + pair(kt("ReportLoop", "var golden = 0", "Status.RAW -> {}") + "\n    }\n}", jv("ReportLoop", "int golden = 0;", "case RAW -> { }") + "\n    }\n}") + """
 
-def jdemo(name):
-    path = f"{LAB}/demo/java/workbench/functional/l04/demo/{name}.java"
-    return {"lang": "java", "title": f"{name}.java", "src": read(path), "run": f"{RUN}{PKG}.{name}", "file": path}
+Each line of the loop can change each result. To check `largest`, you must read all of it. Here is the same report with collection operations:
 
+""" + pair(kt("ReportLoop", "val goldenCookies", "val largest"), jv("ReportLoop", "List<Cookie> goldenCookies", ".map(Cookie::id).orElse(null)")) + """
 
-def pair(java, kotlin):
-    """A Java fence and its Kotlin twin, side by side, as the validator expects."""
-    return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+Each line now says what it computes, and no line can change the result of a different line. `ReportLoop` prints the two reports. On the test Mac (Apple M2 Max, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21), they were equal on the normal day. Then it ran with two other days.
 
+On a day with no cookies, `cookies.first()` stopped the loop:
 
-# fold as a picture: the jar's weight flows left to right, each cookie changes it (or not)
-ACC = [("200", "box-b"), ("245", "box"), ("245", "box"), ("285", "box"), ("285", "box"), ("315", "box-ok")]
-COOKIES = [("c1 GOLDEN", "+45", "box-a"), ("c2 RAW", "+0", "box-dim"), ("c3 GOLDEN", "+50 - 10", "box-a"),
-           ("c4 BURNT", "+0", "box-dim"), ("c5 GOLDEN", "+30", "box-a")]
-parts = []
-for i, (label, cls) in enumerate(ACC):
-    x = 20 + i * 115
-    parts.append(f'<rect class="{cls}" x="{x}" y="150" width="90" height="38" rx="8"/>'
-                 f'<text class="t-s t-code" x="{x + 45}" y="174" text-anchor="middle">{label}</text>')
-    if i < len(ACC) - 1:
-        parts.append(f'<line class="ln-a" x1="{x + 90}" y1="169" x2="{x + 113}" y2="169" marker-end="url(#arr)"/>')
-for i, (name, delta, cls) in enumerate(COOKIES):
-    cx = 122 + i * 115
-    parts.append(f'<rect class="{cls}" x="{cx - 52}" y="44" width="104" height="52" rx="8"/>'
-                 f'<text class="t-s" x="{cx}" y="65" text-anchor="middle">{name}</text>'
-                 f'<text class="t-s t-code" x="{cx}" y="85" text-anchor="middle">{delta}</text>'
-                 f'<line class="ln-d" x1="{cx}" y1="96" x2="{cx}" y2="162" marker-end="url(#arr)"/>')
-FIG = (
-    '<svg viewBox="0 0 700 230" role="img" aria-label="fold as a picture. The accumulator starts at the 200 g already in the cookie jar and moves left to right. '
-    'Each cookie changes it: golden ones add their weight minus any bite, raw and burnt ones add nothing. It ends at 315 g.">'
-    '<text class="t-s t-code" x="350" y="24" text-anchor="middle">cookies.fold(200) { jar, c -&gt; ... }</text>'
-    + "".join(parts)
-    + '<text class="t-s t-m" x="20" y="212">in the jar</text>'
-    + '<text class="t-s t-m" x="680" y="212" text-anchor="end">result</text>'
-    + '<text class="t-s t-m" x="350" y="212" text-anchor="middle">the accumulator carries the jar from one cookie to the next</text>'
-    + '</svg>'
-)
+```text
+chain: golden=0 net={} burnt=[] largest=null
+loop:  threw java.util.NoSuchElementException: List is empty.
+```
 
-OPENING = """Picture a baking day. Two trays of cookies come out of the oven. Most are golden, one is burnt, one is still raw in the middle, and someone has already taken a bite of another. You want to know a few things: how much good cookie there is, by flavor, which ones to throw away, and which golden one is the biggest.
-
-Nobody does that by saying "for each cookie, if it's golden, add it to this pile, and if it's burnt...". You take out the burnt ones, sort the rest by flavor, and weigh each pile. Each job is one step.
-
-Code usually says "for each cookie" anyway. One loop builds four results at once, every line changes one of them, and it works fine until a day when nothing was baked. The last lesson, on higher-order functions, wrote functions that take functions. Kotlin's collection library is a set of them, ready-made.
-
-In this lesson, we'll watch a report loop fail on an empty day, then rebuild it from `map`, `filter`, `fold` and their friends, with the trap each one hides. Before we start, make a guess, and keep it in mind."""
-
-# ---------------------------------------------------------------- section 0
-J_LOOP = """int golden = 0;
-Map<String, Integer> net = new LinkedHashMap<>();
-List<String> burnt = new ArrayList<>();
-Cookie largest = cookies.get(0);
-for (Cookie c : cookies) {
-    switch (c.status()) {
-        case GOLDEN -> {
-            golden += c.grams();
-            net.merge(c.flavor(), c.grams() - biteOf(c), Integer::sum);
-            if (c.grams() > largest.grams()) largest = c;
-        }
-        case BURNT -> burnt.add(c.id());
-        case RAW -> { }
-    }
-}"""
-K_LOOP = """var golden = 0
-val net = LinkedHashMap<String, Int>()
-val burnt = ArrayList<String>()
-var largest = cookies.first()
-for (c in cookies) {
-    when (c.status) {
-        Status.GOLDEN -> {
-            golden += c.grams
-            net[c.flavor] = (net[c.flavor] ?: 0) + c.grams - (c.nibbledGrams ?: 0)
-            if (c.grams > largest.grams) largest = c
-        }
-        Status.BURNT -> burnt.add(c.id)
-        Status.RAW -> {}
-    }
-}"""
-J_CHAIN = """List<Cookie> goldenCookies = cookies.stream().filter(c -> c.status() == GOLDEN).toList();
-int golden = goldenCookies.stream().mapToInt(Cookie::grams).sum();
-Map<String, Integer> net = goldenCookies.stream().collect(Collectors.groupingBy(
-        Cookie::flavor, LinkedHashMap::new, Collectors.summingInt(c -> c.grams() - biteOf(c))));
-List<String> burnt = cookies.stream().filter(c -> c.status() == BURNT).map(Cookie::id).toList();
-Optional<Cookie> largest = goldenCookies.stream().max(Comparator.comparingInt(Cookie::grams));"""
-K_CHAIN = """val goldenCookies = cookies.filter { it.status == Status.GOLDEN }
-val golden = goldenCookies.sumOf { it.grams }
-val net = goldenCookies.groupBy { it.flavor }
-    .mapValues { (_, cs) -> cs.sumOf { it.grams - (it.nibbledGrams ?: 0) } }
-val burnt = cookies.filter { it.status == Status.BURNT }.map { it.id }
-val largest = goldenCookies.maxByOrNull { it.grams }"""
-
-S0 = """Here is the end-of-day report the way most of us first write it. A `Cookie` has an id, a flavor, its weight in grams from the kitchen scale, a status (`GOLDEN`, `RAW` or `BURNT`) and `nibbledGrams`, which is null unless someone took a bite. One pass over the cookies builds four results:
-
-""" + pair(J_LOOP, K_LOOP) + """
-
-It works on a normal day. It's also hard to read, for a reason you can name: four results are being built at the same time, interleaved, and every line changes one of them. To check how `largest` is worked out, you have to read the whole loop, because any line might touch it.
-
-And it has two bugs that a normal day never shows. On a day with no cookies, `cookies.first()` throws `NoSuchElementException: List is empty.` (Java's `get(0)` throws an `ArrayIndexOutOfBoundsException`). And say the first cookie of the day is a raw one of 99 g. `largest` starts there, no golden cookie beats it, and the report proudly names a cookie that is still dough.
-
-Here is the same report written with collection operations. Each one is a function from the standard library that takes a lambda and does one job over the whole list:
-
-""" + pair(J_CHAIN, K_CHAIN) + """
-
-Each result is one `val`, computed from the list, and each line says what it computes rather than how to walk the list. The `ReportLoop` demo prints both versions:
+On a day that starts with a raw cookie of 99 g, the loop gave a wrong name, and no error:
 
 ```text
 chain: golden=125 net={oat=85, chocolate=30} burnt=[c4] largest=c3
-loop:  golden=125 net={oat=85, chocolate=30} burnt=[c4] largest=c3
+loop:  golden=125 net={oat=85, chocolate=30} burnt=[c4] largest=c0
 ```
 
-Same answers on a normal day. Both bugs are gone without anyone hunting for them: `maxByOrNull` only ever sees golden cookies and returns null for an empty list, and nothing assumes there is a first element.
+`c0` is the raw one. The loop starts `largest` with the first cookie of the day, and does not check its status. The chain has no such line. `maxByOrNull` sees only golden cookies, and gives `null` for an empty list.
 
-**Give each result its own chain. A loop that fills four piles at once makes every line a suspect.**
+Next action: run the box below three times, with the three days."""
+L0 = ("A comparison of the loop and the chain for the largest golden cookie. Normal day: c3 and c3. Day with no cookies: the loop throws, the chain gives null. "
+      "Day with a raw cookie first: the loop gives c0, which is wrong, and the chain gives c3.")
+R0 = [("normal day", [("c3", "mint"), ("c3", "mint")]), ("no cookies", [("throws", "stone"), ("null", "mint")]), ("raw cookie first", [(("c0, the raw one", "c0, raw"), "acc"), ("c3", "mint")])]
+FIG0 = figure("The loop gives the raw cookie as the largest golden cookie, with no error",
+              "The result `largest` of the two reports, for three days.",
+              grid(L0, ["The loop", "The chain"], R0, True, left=170), grid(L0, ["The loop", "The chain"], R0, False),
+              "From `ReportLoop` on the test Mac, the same in each of three runs, with the arguments `empty` and `raw`.")
 
-The rest of this lesson takes those operations one at a time, with the trap that comes with each."""
+# ------------------------------------------------------------------ part 2
+S1 = """Use one operation for one job, and read the chain from the top to the bottom. Each operation returns a new collection, and the first list does not change.
 
-# ---------------------------------------------------------------- section 1
-J_OPS = """List<Integer> bites = cookies.stream()
-        .map(Cookie::nibbledGrams)
-        .filter(Objects::nonNull)
-        .toList();                                          // [10]
-List<String> ids = trays.stream()
-        .flatMap(t -> t.cookies().stream())
-        .map(Cookie::id)
-        .toList();
-boolean anyBig = cookies.stream().anyMatch(c -> c.grams() > 75);"""
-K_OPS = """val bites = cookies.mapNotNull { it.nibbledGrams }        // [10]
-val ids = trays.flatMap { it.cookies }.map { it.id }
-val anyBig = cookies.any { it.grams > 75 }"""
+- `map` changes each element: `cookies.map { it.grams }` gives `[45, 90, 50, 80, 30]`.
+- `filter` keeps the elements that pass a test.
+- `mapNotNull` changes each element, and removes each `null`. The bites of the day are `[10]`.
+- `flatMap` makes a list from each element, and joins the lists. Two trays become one list of cookies.
 
-S1 = """Each collection operation does one job and returns a new collection, so you read a chain top to bottom, one job per line. In the kitchen: weigh every cookie, set aside the burnt ones, tip both trays onto one rack.
+Other operations give one answer: `sumOf`, `count`, `any`, `all` and `maxByOrNull`. Some of them stop early. `any { it.grams > 75 }` stopped after 2 of the 5 cookies.
 
-- `map` transforms every element: `cookies.map { it.grams }` gives one weight per cookie, in the same order.
-- `filter` keeps the elements that pass a test: `cookies.filter { it.status == GOLDEN }`.
-- `mapNotNull` transforms and drops the nulls in one step. `cookies.mapNotNull { it.nibbledGrams }` gives just the bites, `[10]` on the sample day. It replaces `map { ... }.filterNotNull()` and builds one list instead of two.
-- `flatMap` turns each element into a list and joins the lists: `trays.flatMap { it.cookies }` turns a day of trays into one list of cookies.
+""" + pair(kt("Operations", 'println("mapNotNull:', 'println("mapNotNull:') + "\n" + kt("Operations", 'println("any / all:', 'println("any / all:'),
+           jv("Operations", 'System.out.println("mapNotNull:', 'System.out.println("mapNotNull:') + "\n" + jv("Operations", 'System.out.println("any / all:', "allMatch")) + """
 
-Then come the operations that boil a list down to one answer: `sumOf`, `count { }`, `any { }`, `all { }`, `none { }`, `first { }` and `maxByOrNull { }`. Several of them take a **predicate**, a function that answers true or false. Those stop at the first element that decides the answer, so `any` stops at its first match.
+With plain `map`, the bites are `[null, null, 10, null, null]`. A `sum()` of that list does not compile. The wrong line gave `None of the following candidates is applicable`.
 
-Java has the same operations on streams. A **stream** is Java's pipeline object: you make one from a collection with `.stream()`, add steps, and finish with an operation such as `toList()` or `sum()`. Side by side:
+Java and Kotlin have almost the same names, but they do the work in a different order. `EagerSteps` prints a line for each step of `filter` and then `map`. Kotlin printed five `filter` lines, and then three `map` lines. Java printed `filter c1`, `map c1`, `filter c2`, `filter c3`, `map c3`, and went on in this way.
 
-""" + pair(J_OPS, K_OPS) + """
+Kotlin operations on a `List` are eager: each one finishes the full list, and makes a new list. A Java stream is lazy: nothing runs before the last operation, and then each element goes through all the steps. For a day of cookies, this is not important. For a chain of five steps on a million rows, the lists in between cost memory. The lesson on sequences shows the lazy form in Kotlin.
 
-The difference that matters isn't the syntax. A Java stream is **lazy**: nothing runs until the last operation, and then each element travels through the whole pipeline. Kotlin's operations on a `List` are **eager**: `filter` runs over the whole list and returns a new `ArrayList`, then `map` runs over that one and returns another. Every step builds a full list in between.
+Keep side effects out of `map` and `filter`. A `filter` that also adds to a counter is a hidden output again. Put the effect at the end, in the shell of your program.
 
-As the last lesson showed, the lambdas cost nothing, because these functions are `inline`. The lists are the cost. For a day of a few hundred cookies that's nothing. For a million rows and five steps it starts to matter, and the next lesson's sequences are the fix.
+Next action: do the box below, and write each line before you run it."""
+L1 = ("The order of the first five steps in two languages. Kotlin list: filter c1, filter c2, filter c3, filter c4, filter c5. "
+      "Java stream: filter c1, map c1, filter c2, filter c3, map c3.")
+R1 = [("step 1", [("filter c1", "sky"), ("filter c1", "sky")]), ("step 2", [("filter c2", "sky"), ("map c1", "acc")]), ("step 3", [("filter c3", "sky"), ("filter c2", "sky")]),
+      ("step 4", [("filter c4", "sky"), ("filter c3", "sky")]), ("step 5", [("filter c5", "sky"), ("map c3", "mint")])]
+FIG1 = figure("A Kotlin list finishes `filter` first, and a Java stream takes one cookie through all the steps",
+              "The first five of eight steps of `filter` and then `map`, for five cookies.",
+              grid(L1, ["Kotlin list: eager", "Java stream: lazy"], R1, True, left=110), grid(L1, ["Kotlin list", "Java stream"], R1, False),
+              "From the lines that `EagerSteps` and its Java twin printed on the test Mac, the same in each of three runs. After step 5, Kotlin starts with `map c1`.")
 
-This is also where the tray picture breaks. In a kitchen, cookies move along one at a time: you weigh one and pass it on. Kotlin's list operations finish the whole tray before the next step starts, onto a fresh tray each time.
+# ------------------------------------------------------------------ part 3 (the video is at this index)
+S2 = """When a loop makes one result, write it as a `fold`: a start, and one step. Use a named operation such as `sumOf` first, if one fits.
 
-One rule keeps a chain honest: no side effects inside it. A `map` that also writes to a file, or a `filter` that bumps a counter, brings back exactly the hidden state that lesson 1 removed. Effects go at the end, in a `forEach`, or better, in the shell from lesson 1.
+A cookie jar is on a kitchen scale, and the scale shows 200 g. Each golden cookie goes in, without its bite. The raw and the burnt ones stay out. What does the scale show at the end?
 
-**A chain computes and the shell acts. Keep side effects out of map and filter.**
+""" + pair(kt("JarFold", "fun addCookie", "Status.RAW, Status.BURNT -> jar") + "\n}\n\n" + kt("JarFold", "fun jarGrams", "fun jarGrams"), jv("JarFold", "static int addCookie", "case RAW, BURNT -> jar") + "\n    };\n}\n\n" + jv("JarFold", "static int jarGrams", "return cookies.stream().reduce") + "\n}") + """
 
-Most of these operations are named versions of one general loop. The next section gives it its name."""
+`fold` takes the two parts of the loop: the start value, and the step. The step gets the result so far and one element, and gives the next result. The value that goes from one step to the next is the accumulator. On the test Mac, the demo printed each value of it:
 
-# ---------------------------------------------------------------- section 2
-J_FOLD = """int jar = cookies.stream().reduce(200,
-        (acc, c) -> c.status() == GOLDEN ? acc + c.grams() - biteOf(c) : acc,
-        Integer::sum);                  // the third argument only matters for parallel streams"""
-K_FOLD = """val jar = cookies.fold(200) { jar, c ->
-    when (c.status) {
-        Status.GOLDEN -> jar + c.grams - (c.nibbledGrams ?: 0)
-        Status.RAW, Status.BURNT -> jar
-    }
-}"""
+```text
+each step:   [200, 245, 245, 285, 285, 315]
+no cookies:  200
+```
 
-S2 = """Every loop that builds one result has the same two parts: a starting value, and a step that combines the result so far with the next element. `fold` is that loop with both parts passed in.
+The second 245 is the raw cookie, and the second 285 is the burnt one. The loop in the demo also gave 315.
 
-Our example is the cookie jar. It already holds 200 g. At the end of the day each golden cookie goes in, minus any bite, and the raw and burnt ones stay out:
+Is the loop with a `var` wrong? No. The source of `fold` in Kotlin is that loop, in three lines. `fold` is inline, so your lambda is copied into it. The `var` is now in one place, and no other line can change it. `sumOf` and `count` are the same kind of loop, with a name that says more.
 
-""" + pair(J_FOLD, K_FOLD) + """
-
-The value carried from one step to the next is the **accumulator**, `jar` here. Picture yourself at the jar with the kitchen scale. You carry one number, the jar's weight, past each cookie in turn, and each cookie either changes it or doesn't. The figure below walks it from 200 g to 315 g.
-
-The standard library's `fold` is the loop you'd write by hand: `var accumulator = initial; for (element in this) accumulator = operation(accumulator, element); return accumulator`. It's `inline`, so your lambda is pasted into that loop. The `var` still exists, but it lives inside `fold` where nothing else can touch it, and your own code has only `val`s.
-
-`sumOf`, `count`, `maxByOrNull` and `joinToString` are all special cases of `fold`, already written and named. Prefer them when they fit, because `sumOf { it.grams }` says more than `fold(0) { acc, c -> acc + c.grams }`. Reach for `fold` when the step needs a `when`, as the jar does, or when the accumulator is something richer than a number.
-
-`reduce` looks like `fold` without the starting value. It uses the first element as the start instead, and that's the trap: an empty list has no first element. Here's what Kotlin 2.4.21 does with an empty list of weights, from the `EmptyTraps` demo:
+`reduce` has no start value. It starts with the first element, and an empty list has none. These lines are from `EmptyTraps`, for an empty list:
 
 ```text
 fold(0) { a, b -> a + b }        0
-sum()                            0
 reduceOrNull { a, b -> a + b }   null
 reduce { a, b -> a + b }         throws java.lang.UnsupportedOperationException: Empty collection can't be reduced.
 first()                          throws java.util.NoSuchElementException: List is empty.
-firstOrNull()                    null
-maxOf { it }                     throws java.util.NoSuchElementException
-maxOrNull()                      null
 ```
 
-Java chose differently. `Stream.reduce` without a starting value returns an `Optional`, a box that may be empty, so the type makes you handle the empty case. Kotlin gives you two names instead, a throwing one and an `OrNull` one.
+In Java, `reduce` with no start value gives an `Optional`, and it was `Optional.empty` here.
 
-**An empty list is a normal day. Use fold, sumOf or an OrNull function when the input can be empty.**
+A day with no cookies is a normal day. So use `fold`, `sumOf`, or a name with `OrNull`. Keep `reduce` and `first()` for a list that must not be empty.
 
-Keep `reduce` and `first()` for the places where an empty list is a bug you want to hear about loudly.
+Next action: run the box below, and change the start value."""
+ISO2 = iso("fp-04", "jar")   # the scene is in brief/gen/iso/fp-04.js
+FIG2 = figure("From one cookie to the next, only the number on the scale goes on",
+              "A cook takes each cookie. A golden one goes into the jar on the scale, and the scale shows one number.",
+              ISO2["svg"], ISO2["phone"],
+              "The plate has the list, the cook is the step, and the number is the accumulator. In `JarFold` the number goes from 200 to 315.",
+              legend=ISO2["legend"])
 
-Folding gives one answer. Reports usually want an answer per flavor or per tray, and that means a map."""
+# ------------------------------------------------------------------ part 4
+S3 = """Use `groupBy` when a key can have many elements, and `associateBy` only when each key comes one time. The second one loses data with no message.
 
-# ---------------------------------------------------------------- section 3
-J_GROUP = """Map<String, List<String>> byFlavor = cookies.stream().collect(
+Reports often need a map: the grams for each flavor, or the cookie for each id. `groupBy` puts the elements of each key into a list. `associateBy` keeps one element for each key:
+
+""" + pair("""val byFlavor = cookies.groupBy({ it.flavor }, { it.id })
+// {oat=[c1, c3], chocolate=[c2, c5], ginger=[c4]}
+val oneEach = cookies.associateBy({ it.flavor }, { it.id })
+// {oat=c3, chocolate=c5, ginger=c4}""", """Map<String, List<String>> byFlavor = cookies.stream().collect(
         Collectors.groupingBy(Cookie::flavor, Collectors.mapping(Cookie::id, Collectors.toList())));
-// {oat=[c1, c3], ginger=[c4], chocolate=[c2, c5]}   a HashMap: no order promised"""
-K_GROUP = """val byFlavor = cookies.groupBy({ it.flavor }, { it.id })
-// {oat=[c1, c3], chocolate=[c2, c5], ginger=[c4]}   a LinkedHashMap: first-seen order"""
-J_ASSOC = """Map<String, String> oneEach = cookies.stream()
-        .collect(Collectors.toMap(Cookie::flavor, Cookie::id));
-// throws IllegalStateException: Duplicate key oat (attempted merging values c1 and c3)"""
-K_ASSOC = """val oneEach = cookies.associateBy({ it.flavor }, { it.id })
-// {oat=c3, chocolate=c5, ginger=c4}   c1 and c2 are gone, without a word"""
+// {oat=[c1, c3], ginger=[c4], chocolate=[c2, c5]}
+Map<String, String> oneEach = cookies.stream().collect(Collectors.toMap(Cookie::flavor, Cookie::id));
+// throws IllegalStateException: Duplicate key oat (attempted merging values c1 and c3)""") + """
 
-S3 = """Reports are mostly maps: grams per flavor, cookies by id, counts per status. A **map** is a lookup table from keys to values. Three operations build one from a list, and each has a behaviour worth knowing before it surprises you.
+Look at `oneEach`. In Kotlin, `c1` and `c2` are gone, and there is no message. The last element of a key wins. Java throws. For a key that must be unique, such as an id, an error is better than a lost cookie. So check for repeated keys before you call `associateBy`:
 
-`groupBy` puts every element into a list under its key, like sorting cookies into jars by flavor:
+`cookies.groupingBy { it.id }.eachCount().filterValues { it > 1 }` gives each repeated id. In the demo, the same line with the flavor gave `[oat, chocolate]`. The lab has this check.
 
-""" + pair(J_GROUP, K_GROUP) + """
+The order of the keys is different too. Kotlin gave the flavors in the order of their first cookie. The documentation in its source promises this order. Java used a `HashMap`, and gave `ginger` before `chocolate`. Its documentation promises nothing about the map. Give `LinkedHashMap::new` to `groupingBy`, and the order is the same as in Kotlin.
 
-Kotlin's `groupBy` returns a `LinkedHashMap`, a map that remembers the order its keys arrived in. Its documentation promises that keys keep the order in which they were first seen. Java's `groupingBy` promises nothing about the map it returns. On JDK 21 it was a plain `HashMap`, which keeps keys in an order of its own, and it put `ginger` before `chocolate`.
+Two more operations are useful here:
 
-If a report must list flavors in the order they came out of the oven, Kotlin does that for you, and in Java you pass `LinkedHashMap::new`. When you only need a number per group, `groupingBy { it.flavor }.eachCount()` computes it in one pass. So does `groupingBy { it.flavor }.fold(0) { acc, c -> acc + c.grams }`, and neither builds a list for each group.
+- `groupingBy { it.flavor }.fold(0) { sum, c -> sum + c.grams }` gives one number for each key, and makes no lists. The result was `{oat=95, chocolate=120, ginger=80}`.
+- `partition` makes two lists with one test: `val (golden, rest) = cookies.partition { it.status == Status.GOLDEN }`.
 
-`associateBy` builds a map with one element per key. Here the two languages part ways:
+Next action: run the box below, and find the line that loses two cookies."""
+L3 = ("A comparison of three ways to make a map with one value for the key oat, which has the cookies c1 and c3. Kotlin groupBy: both are in the map. "
+      "Kotlin associateBy: only c3, with no message. Java toMap: an exception.")
+R3 = [("Kotlin groupBy", [("c1 and c3", "mint"), ("none is lost", "mint")]), ("Kotlin associateBy", [("only c3", "stone"), (("c1 is lost, no message", "c1 lost, silent"), "acc")]),
+      ("Java toMap", [("no map", "stone"), ("an exception", "stone")])]
+FIG3 = figure("`associateBy` loses a cookie with no message, and Java's `toMap` throws",
+              "Two cookies have the flavor oat: `c1` and `c3`. The result of three operations for that key.",
+              grid(L3, ["In the map for oat", "What you see"], R3, True, left=170), grid(L3, ["In the map", "What you see"], R3, False),
+              "From `DuplicateKeys` and its Java twin on the test Mac, the same in each of three runs.")
 
-""" + pair(J_ASSOC, K_ASSOC) + """
+# ------------------------------------------------------------------ the record
+CK = kt("ReportLoop", "val goldenCookies", "val largest") + "\n\n" + kt("JarFold", "fun jarGrams", "fun jarGrams")
+CJ = jv("ReportLoop", "List<Cookie> goldenCookies", ".map(Cookie::id).orElse(null)") + "\n\n" + jv("JarFold", "static int jarGrams", "return cookies.stream().reduce") + "\n}"
+DK = """val golden = cookies.filter { it.status == Status.GOLDEN }
+val total = golden.sumOf { it.grams }
+val perFlavor = golden.groupBy { it.flavor }.mapValues { (_, cs) -> cs.sumOf { it.grams } }
+val heaviest = golden.maxByOrNull { it.grams }          // null on a day with no golden cookie
+val jar = golden.fold(200) { sum, c -> sum + c.grams }
 
-When two elements share a key, `associateBy` keeps the last one and says nothing. Java's `toMap` throws. For cookies keyed by an id that should be unique, Java's behaviour is the one you want.
+val repeated = cookies.groupingBy { it.id }.eachCount().filterValues { it > 1 }.keys
+require(repeated.isEmpty()) { "duplicate cookie ids: $repeated" }
+val byId = cookies.associateBy { it.id }"""
+DJ = """List<Cookie> golden = cookies.stream().filter(c -> c.status() == Status.GOLDEN).toList();
+int total = golden.stream().mapToInt(Cookie::grams).sum();
+Map<String, Integer> perFlavor = golden.stream().collect(Collectors.groupingBy(
+        Cookie::flavor, LinkedHashMap::new,             // this argument keeps the order of the flavors
+        Collectors.summingInt(Cookie::grams)));
+Optional<Cookie> heaviest = golden.stream().max(Comparator.comparingInt(Cookie::grams));
+int jar = golden.stream().reduce(200, (sum, c) -> sum + c.grams(), Integer::sum);
 
-Say someone writes the second tray down twice. The same cookies arrive twice, `associateBy` quietly keeps one copy of each, and nobody hears about the mistake. So check before you index. `cookies.groupingBy { it.id }.eachCount().filterValues { it > 1 }` lists every repeated id, and the lab's `indexById` refuses a day that has any.
-
-**associateBy keeps the last value for a repeated key, without a word. Check for repeats first.**
-
-`partition` splits a list in two by a predicate, and destructuring (unpacking a pair into two `val`s) makes it read well: `val (golden, rest) = cookies.partition { it.status == GOLDEN }`. Java's version is `Collectors.partitioningBy`, which returns a `Map<Boolean, List<Cookie>>`.
-
-With these, the report from the first section is complete, and the lab builds it. Every one of these operations shares the limit from the second section, though: each step builds a whole new list or map before the next one starts."""
-
+Map<String, Cookie> byId = cookies.stream()
+        .collect(Collectors.toMap(Cookie::id, c -> c));   // throws when an id comes two times"""
 L = {
-    "id": "fp-04",
-    "title": "Collections without loops: map, filter, fold and friends",
-    "minutes": 38,
-    "goal": "By the end you can rewrite a loop that builds several results into a few collection operations, pick the right one for each job, use fold as the general loop, and avoid the empty-list and duplicate-key traps in both Kotlin and Java.",
-    "opening": OPENING,
-    "warmup": {
-        "q": "On a day when nothing was baked, `cookies` is empty. What does `cookies.reduce { a, b -> if (a.grams >= b.grams) a else b }` do?",
-        "options": [
-            "Returns null",
-            "Throws `UnsupportedOperationException: Empty collection can't be reduced.`",
-            "Returns an empty `Optional`, like Java's `Stream.reduce`",
-            "Doesn't compile, because `reduce` needs a starting value"
-        ],
-        "answer": 1,
-        "why": "`reduce` starts from the first element, and an empty list has none, so Kotlin throws. Java's `Stream.reduce` without a starting value returns `Optional.empty`, which is why the third option is tempting. In Kotlin you choose explicitly: `reduceOrNull`, `maxByOrNull`, or `fold` with a starting value. The section on fold lines them all up."
-    },
-    "sections": [
-        {
-            "h": "A baking-day report written as one loop, and the two bugs it hides",
-            "body": S0,
-            "try": {
-                "title": "Break the loop with an empty day",
-                "minutes": 4,
-                "steps": [
-                    "Run `ReportLoop` (or `ReportLoopJava`). Check that the loop and the chain agree on the sample day.",
-                    "Run it again with `-Pargs=empty` added. Predict first: which version survives a day with no cookies?",
-                    "Put a raw cookie of 99 g at the front of the sample day, `Cookie(\"c0\", \"oat\", 99, Status.RAW)` in `sampleDay` in `SampleDay.kt` (Java: `new Cookie(\"c0\", \"oat\", 99, Status.RAW, null)` in `DAY`), and run once more. Compare the two `largest` values."
-                ],
-                "code": kdemo("ReportLoop"),
-                "expect": "On the sample day both print `golden=125 net={oat=85, chocolate=30} burnt=[c4] largest=c3`. On the empty day the chain prints zeros, an empty map and `largest=null`, and the loop throws `java.util.NoSuchElementException: List is empty.` (Java: `ArrayIndexOutOfBoundsException: Index 0 out of bounds for length 0`). With the big raw cookie first, the loop reports that raw cookie as the largest; the chain still says `c3`."
-            }
-        },
-        {
-            "h": "One job per step: map, filter, mapNotNull and flatMap",
-            "body": S1,
-            "try": {
-                "title": "Predict each line",
-                "minutes": 4,
-                "steps": [
-                    "Open `Operations.kt` (or `OperationsJava.java`) and the sample day in `SampleDay.kt`. Predict every line of output, then run it.",
-                    "Replace `mapNotNull { it.nibbledGrams }` with `map { it.nibbledGrams }` and run. What changed? Then add `.sum()` after it and read the compiler's answer.",
-                    "Look at the last line. What class does each step return?"
-                ],
-                "code": kdemo("Operations"),
-                "expect": "`map` gives all five weights, `[45, 90, 50, 80, 30]`, `filter` gives `[c1, c3, c5]`, `mapNotNull` gives `[10]`, `flatMap` gives the five ids in tray order, `sumOf` 295, `count` 3, `any / all` `true / true`, and `partition` `[c1, c3, c5] / [c2, c4]`. Plain `map` gives `[null, null, 10, null, null]`, a `List<Int?>`, and `.sum()` on it fails with `none of the following candidates is applicable`, because `sum` only exists for lists of non-null numbers. Kotlin's `map` returns a fresh `java.util.ArrayList`; Java's `toList()` returns an unmodifiable `ImmutableCollections$ListN`."
-            },
-            "refs": [
-                {"title": "Collection transformations: map, flatMap, associate (Kotlin docs)", "url": "https://kotlinlang.org/docs/collection-transformations.html", "kind": "docs"},
-                {"title": "Collections in Java and Kotlin (Kotlin docs)", "url": "https://kotlinlang.org/docs/java-to-kotlin-collections-guide.html", "kind": "docs"}
-            ]
-        },
-        {
-            "h": "The loop you were writing is a fold",
-            "body": S2,
-            "figure": {"svg": FIG, "caption": "fold carries one value, the accumulator, past every cookie. Each cookie makes the next value from the last, like a jar weighed after each one goes in."},
-            "try": {
-                "title": "Empty-list traps, both languages",
-                "minutes": 3,
-                "steps": [
-                    "Run `EmptyTraps` (or `EmptyTrapsJava`). Before you look, mark each line: a value, or an exception?",
-                    "Change `none` to `listOf(45, 50)` (Java: `List.of(45, 50)`) and predict each line again before running.",
-                    "In your own code, search for `.first()` and `.reduce {`. For each hit, ask whether that list can be empty on a quiet day."
-                ],
-                "code": kdemo("EmptyTraps"),
-                "expect": "On the empty list, `fold` and `sum` give 0; `reduceOrNull`, `firstOrNull` and `maxOrNull` give null; `reduce`, `first()` and `maxOf` throw, with the messages in the table above. The Java version prints 0 for both sums and `Optional.empty` for `reduce` without a starting value, for `findFirst()` and for `max`. It throws `NoSuchElementException: No value present` from `orElseThrow()` and `ArrayIndexOutOfBoundsException` from `get(0)`. With two weights every line returns a value: 95 for the folds, sums and reduces, 45 for `first()`, 50 for the max."
-            },
-            "refs": [
-                {"title": "Aggregate operations: fold, reduce and the OrNull variants (Kotlin docs)", "url": "https://kotlinlang.org/docs/collection-aggregate.html", "kind": "docs"}
-            ]
-        },
-        {
-            "h": "From a list to a map: groupBy, associateBy and partition",
-            "body": S3,
-            "try": {
-                "title": "Find the line that loses data",
-                "minutes": 4,
-                "steps": [
-                    "Run `DuplicateKeys` (or `DuplicateKeysJava`). Compare the key order of Kotlin's `groupBy` with Java's `groupingBy`.",
-                    "Find the line that loses data without telling you. Which cookies are missing from it?",
-                    "In the Java version, give `toMap` a third argument, `(a, b) -> b`, and run. In the Kotlin version, add a line that prints the repeated flavors: `groupingBy { it.flavor }.eachCount().filterValues { it > 1 }.keys`."
-                ],
-                "code": kdemo("DuplicateKeys"),
-                "expect": "Kotlin prints `oat, chocolate, ginger` in first-seen order, from a `java.util.LinkedHashMap`. Java's `groupingBy` prints `oat, ginger, chocolate`, from a `java.util.HashMap`. `associateBy` keeps `c3`, `c5` and `c4`: `c1` and `c2` vanished silently. Java's plain `toMap` throws `IllegalStateException: Duplicate key oat (attempted merging values c1 and c3)`; with `(a, b) -> b` it keeps the last value and behaves exactly like `associateBy`. The repeated flavors are `[oat, chocolate]`."
-            },
-            "refs": [
-                {"title": "Grouping (Kotlin docs)", "url": "https://kotlinlang.org/docs/collection-grouping.html", "kind": "docs"},
-                {"title": "Collectors: toMap and groupingBy (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/stream/Collectors.html", "kind": "docs"}
-            ]
-        }
-    ],
-    "compare": {
-        "title": "The baking-day report with streams and with Kotlin collection functions",
-        "java": {
-            "title": "Report.java",
-            "src": "static BakeReport report(List<Tray> trays) {\n    List<Cookie> cookies = trays.stream().flatMap(t -> t.cookies().stream()).toList();\n    Map<String, Cookie> byId = cookies.stream()\n            .collect(Collectors.toMap(Cookie::id, c -> c));               // throws on a repeated id\n\n    List<Cookie> golden = cookies.stream().filter(c -> c.status() == GOLDEN).toList();\n    return new BakeReport(\n            cookies.size(),\n            golden.stream().mapToInt(Cookie::grams).sum(),\n            cookies.stream().map(Cookie::nibbledGrams).filter(Objects::nonNull)\n                    .mapToInt(Integer::intValue).sum(),\n            golden.stream().collect(Collectors.groupingBy(Cookie::flavor,\n                    LinkedHashMap::new,                                     // or no order is promised\n                    Collectors.summingInt(c -> c.grams() - biteOf(c)))),\n            cookies.stream().filter(c -> c.status() == BURNT).map(Cookie::id).toList(),\n            golden.stream().max(Comparator.comparingInt(Cookie::grams)));   // Optional<Cookie>\n}"
-        },
-        "kotlin": {
-            "title": "Report.kt",
-            "src": "fun report(trays: List<Tray>): BakeReport {\n    val cookies = trays.flatMap { it.cookies }\n    val repeated = cookies.groupingBy { it.id }.eachCount().filterValues { it > 1 }.keys\n    require(repeated.isEmpty()) { \"duplicate cookie ids: ${repeated.joinToString()}\" }   // associateBy would not\n\n    val golden = cookies.filter { it.status == GOLDEN }\n    return BakeReport(\n        cookieCount = cookies.size,\n        goldenGrams = golden.sumOf { it.grams },\n        nibbledGrams = cookies.mapNotNull { it.nibbledGrams }.sum(),\n        netByFlavor = golden.groupBy { it.flavor }                         // first-seen order\n            .mapValues { (_, cs) -> cs.sumOf { it.grams - (it.nibbledGrams ?: 0) } },\n        burntIds = cookies.filter { it.status == BURNT }.map { it.id },\n        largestGolden = golden.maxByOrNull { it.grams },                   // Cookie?, null when none\n    )\n}"
-        },
-        "note": "The vocabulary is nearly the same, and the defaults are not. Java streams are lazy and single-use and finish with a collector; Kotlin's list functions are eager, return ordinary lists and maps, and can be called again on the same list. Java says \"maybe nothing\" with `Optional`, Kotlin with a nullable type and the `OrNull` functions. Java's `groupingBy` promises no key order unless you pass a map factory, while Kotlin's `groupBy` keeps first-seen order. And the duplicate-key defaults are opposite: Java's `toMap` throws, Kotlin's `associateBy` keeps the last value, so in Kotlin the duplicate check is your job."
-    },
-    "worked": {
-        "title": "Rewrite a nested-loop match of reviews to recipes",
-        "steps": [
-            {
-                "say": "A recipe site matches each review to the recipe it belongs to, by `recipeId`. Here is a direct translation of two nested loops into a chain. Before reading on, estimate how many comparisons it makes for 10,000 recipes and 2,000 reviews.",
-                "code": "val matched = recipes.flatMap { r ->\n    reviews.filter { it.recipeId == r.id }.map { rv -> r to rv }\n}",
-                "lang": "kotlin",
-                "alt_lang": "java",
-                "alt_code": "List<Map.Entry<Recipe, Review>> matched = recipes.stream()\n        .flatMap(r -> reviews.stream()\n                .filter(rv -> rv.recipeId().equals(r.id()))\n                .map(rv -> Map.entry(r, rv)))\n        .toList();"
-            },
-            {
-                "say": "1. Count the work. The inner `filter` runs over every review for every recipe: 10,000 x 2,000 = 20 million comparisons, plus one small list per recipe. A chain is no faster than the loop it replaced; it only reads better. 2. Index once instead: build a map from id to recipe, then look each review up. (`?.let` runs its lambda only when the lookup found something; lesson 6 covers it.)",
-                "code": "val recipesById = recipes.associateBy { it.id }          // 1. one pass: 10,000 entries\nval matched = reviews.mapNotNull { rv ->                    // 2. one pass: 2,000 lookups\n    recipesById[rv.recipeId]?.let { r -> r to rv }\n}",
-                "lang": "kotlin",
-                "alt_lang": "java",
-                "alt_code": "Map<String, Recipe> recipesById = recipes.stream()\n        .collect(Collectors.toMap(Recipe::id, r -> r));          // 1. one pass; throws on a repeated id\nList<Map.Entry<Recipe, Review>> matched = reviews.stream()    // 2. one lookup per review\n        .filter(rv -> recipesById.containsKey(rv.recipeId()))\n        .map(rv -> Map.entry(recipesById.get(rv.recipeId()), rv))\n        .toList();"
-            },
-            {
-                "say": "3. Decide what duplicates and orphans mean. `associateBy` keeps the last recipe for a repeated id, so check for repeats first, as the lab does. And `mapNotNull` silently drops reviews whose recipe isn't in the list, say because it was deleted. Self-check: is dropping them right? (Usually not. An orphan review is worth reporting, so split them out with `partition` and keep both lists.)",
-                "code": "val (known, orphans) = reviews.partition { it.recipeId in recipesById }\nval matched = known.map { rv -> recipesById.getValue(rv.recipeId) to rv }\n// orphans goes into the report instead of disappearing",
-                "lang": "kotlin",
-                "alt_lang": "java",
-                "alt_code": "Map<Boolean, List<Review>> split = reviews.stream()\n        .collect(Collectors.partitioningBy(rv -> recipesById.containsKey(rv.recipeId())));\nList<Review> orphans = split.get(false);       // goes into the report instead of disappearing\nList<Map.Entry<Recipe, Review>> matched = split.get(true).stream()\n        .map(rv -> Map.entry(recipesById.get(rv.recipeId()), rv))\n        .toList();"
-            }
-        ]
-    },
-    "lab": {
-        "title": "Rewrite the baking-day report without loops",
-        "minutes": 15,
-        "files": [
-            "labs/functional/src/main/kotlin/workbench/functional/l04/Report.kt",
-            "labs/functional/src/main/kotlin/workbench/functional/l04/Cookies.kt"
-        ],
-        "run": "./gradlew :functional:test --tests 'workbench.functional.l04.*'",
-        "steps": [
-            "Run the tests. All twelve fail with `NotImplementedError`. Open `Cookies.kt` and read `bakeReportLoop`, the version you are replacing. Don't edit it. A `Tray` is one tray out of the oven, and a baking day is a list of trays.",
-            "In `Report.kt`, write `allCookies`, `goldenGrams`, `nibbledGrams` and `burntIds`. Each is one chain, and each TODO names the operations.",
-            "Write `netByFlavor` with `groupBy` and `mapValues`, and `largestGolden` with `maxByOrNull`. Read the test names first: key order and the null case both count.",
-            "Write `jarGrams` with `fold` and a `when` expression inside the lambda.",
-            "Write `indexById`: find repeated ids with `groupingBy { it.id }.eachCount()`, throw with `require` if there are any, then `associateBy`.",
-            "Write `bakeReport` from the functions above, calling `indexById` first. Run the tests until all twelve pass. Then look at the empty-day and largest-golden tests and work out how `bakeReportLoop` would fail each one."
-        ],
-        "hints": [
-            "`mapValues { (_, cs) -> cs.sumOf { ... } }` destructures each map entry; `_` skips the key you don't need.",
-            "`require(condition) { message }` throws `IllegalArgumentException(message)` when the condition is false. `joinToString()` joins with \", \" by default.",
-            "`nibbledGrams ?: 0` turns a missing bite into zero, so the subtraction works for every golden cookie."
-        ],
-        "done_when": "All twelve tests in `BakeReportTest` pass, and `Report.kt` has no `for` and no `var`."
-    },
-    "drill": {
-        "title": "Write the report chain from memory",
-        "minutes": 5,
-        "prompt": "Close this page. Given `cookies: List<Cookie>` with `id`, `flavor`, `grams` and `status`, write from memory: the golden total; the golden total per flavor in first-seen order; the number of burnt cookies; the heaviest golden cookie, or nothing; and a map from id to cookie that refuses repeated ids. Then write the same five results with Java streams. Which Java line needs an extra argument to keep the flavor order?",
-        "answer": {
-            "lang": "kotlin",
-            "src": "val golden = cookies.filter { it.status == Status.GOLDEN }\nval total = golden.sumOf { it.grams }\nval perFlavor = golden.groupBy { it.flavor }.mapValues { (_, cs) -> cs.sumOf { it.grams } }\nval burntCount = cookies.count { it.status == Status.BURNT }\nval heaviest = golden.maxByOrNull { it.grams }            // null when nothing came out golden\n\nval repeated = cookies.groupingBy { it.id }.eachCount().filterValues { it > 1 }.keys\nrequire(repeated.isEmpty()) { \"duplicate cookie ids: ${repeated.joinToString()}\" }\nval byId = cookies.associateBy { it.id }",
-            "alt": {
-                "lang": "java",
-                "src": "List<Cookie> golden = cookies.stream().filter(c -> c.status() == Status.GOLDEN).toList();\nint total = golden.stream().mapToInt(Cookie::grams).sum();\nMap<String, Integer> perFlavor = golden.stream().collect(Collectors.groupingBy(\n        Cookie::flavor, LinkedHashMap::new,                         // the extra argument: keeps the order\n        Collectors.summingInt(Cookie::grams)));\nlong burntCount = cookies.stream().filter(c -> c.status() == Status.BURNT).count();\nOptional<Cookie> heaviest = golden.stream().max(Comparator.comparingInt(Cookie::grams));\nMap<String, Cookie> byId = cookies.stream()\n        .collect(Collectors.toMap(Cookie::id, c -> c));               // throws on a repeated id"
-            }
-        }
-    },
-    "recap": [
-        "`map`, `filter`, `mapNotNull` and `flatMap` each do one job and return a new list. Read a chain top to bottom, one job per line.",
-        "`fold(initial) { acc, x -> ... }` is the general loop with its `var` hidden inside. `sumOf`, `count` and `maxByOrNull` are named special cases; prefer them when they fit.",
-        "On an empty list, `reduce` throws `UnsupportedOperationException: Empty collection can't be reduced.` and `first()` throws `NoSuchElementException: List is empty.` Use `fold`, `sumOf` or the `OrNull` functions when input can be empty.",
-        "`groupBy` keeps first-seen key order in a `LinkedHashMap`. Java's `groupingBy` promises no order unless you pass `LinkedHashMap::new`.",
-        "`associateBy` silently keeps the last element for a repeated key, where Java's `toMap` throws. When keys should be unique, check for repeats first.",
-        "The limit: Kotlin's operations on a `List` are eager. Each step builds a whole new `ArrayList`; the lambdas are free because the functions are `inline`, but the lists in between are not."
-    ],
-    "closing": "We started with two trays of cookies and a loop that built four results at once, then threw on a day when nothing was baked. Each result became one chain: `filter` and `sumOf` for the golden grams, `groupBy` for flavors in first-seen order, `maxByOrNull` for a largest that can be nothing, and `fold` for the jar, the loop with its `var` tucked inside.\n\nSearch your code for `.first()`, `.reduce {` and `associateBy`. Ask of each one: what happens on an empty day, or when a tray is written down twice?\n\nNext, we'll stop a chain from building a new list at every step. What changes when one cookie at a time travels the whole pipeline?",
-    "quiz": [
-        {
-            "q": "On a day with no cookies, what does `cookies.filter { it.status == GOLDEN }.sumOf { it.grams }` return?",
-            "options": [
-                "0",
-                "It throws `NoSuchElementException`",
-                "null",
-                "It throws `UnsupportedOperationException`"
-            ],
-            "answer": 0,
-            "why": "`sumOf` is a fold that starts from zero, so an empty list sums to 0. `filter` on an empty list returns an empty list without complaint. The exceptions belong to `first()`, `maxOf` and `reduce`, which have no starting value to fall back on."
-        },
-        {
-            "q": "`listOf(c1, c3).associateBy { it.flavor }`, where both cookies (ids `c1` and `c3`) are oat. What do you get?",
-            "options": [
-                "`IllegalStateException: Duplicate key oat`",
-                "A map with only `oat -> c3`, and no warning",
-                "`oat -> [c1, c3]`",
-                "A map with only `oat -> c1`"
-            ],
-            "answer": 1,
-            "why": "`associateBy` keeps the last element for a repeated key and says nothing. The exception is what Java's `Collectors.toMap` does, which is why the first option is tempting. If you want every cookie per key, use `groupBy`; if a repeat is a bug, check with `groupingBy { }.eachCount()` first."
-        },
-        {
-            "q": "Which operation gives you \"the bites that were taken, for the cookies that have one\" as a `List<Int>`?",
-            "options": [
-                "`map { it.nibbledGrams }`",
-                "`filter { it.nibbledGrams != null }`",
-                "`mapNotNull { it.nibbledGrams }`",
-                "`flatMap { it.nibbledGrams }`"
-            ],
-            "answer": 2,
-            "why": "`mapNotNull` transforms each cookie and drops the null results in one step. `map` gives a `List<Int?>` with nulls in it, `filter` gives cookies rather than bites, and `flatMap` needs a lambda that returns a collection, so it doesn't compile here."
-        },
-        {
-            "q": "Cookies come out in the flavors ginger, oat, ginger, chocolate, in that order. In what order does `groupBy { it.flavor }` return the keys?",
-            "options": [
-                "Alphabetical: chocolate, ginger, oat",
-                "Hash order, as Java's `groupingBy` gives",
-                "Last-seen order: oat, ginger, chocolate",
-                "First-seen order: ginger, oat, chocolate"
-            ],
-            "answer": 3,
-            "why": "Kotlin's `groupBy` builds a `LinkedHashMap` and documents that keys keep the order in which they were first produced. Java's `groupingBy` promises no particular map, and on JDK 21 it gave a `HashMap` in hash order. Nothing in either sorts the keys."
-        },
-        {
-            "q": "From Higher-order functions: functions in, functions out: `cookies.filter { it.grams > minGrams }` on a `List` creates no lambda object, even though the lambda captures `minGrams`. Why?",
-            "options": [
-                "`filter` is `inline`, so the lambda's body is pasted into the loop inside the calling function",
-                "Kotlin caches capturing lambdas, one per call site",
-                "The JIT removes the object at runtime",
-                "Capturing a `val` never needs an object"
-            ],
-            "answer": 0,
-            "why": "An inline function's lambda never becomes an object: the compiler copies `filter`'s loop and the lambda's body into your method, and `minGrams` is just a local it reads. Without `inline` a capturing lambda is a new object per evaluation (lesson 2), whether it captures a `val` or a `var`. Caching only applies to lambdas that capture nothing.",
-            "from": "fp-03"
-        }
-    ],
-    "flashcards": [
-        {"front": "What does `reduce` do on an empty list?", "back": "It throws `UnsupportedOperationException: Empty collection can't be reduced.` Use `fold` with a starting value, or `reduceOrNull`."},
-        {"front": "What does `emptyList<Int>().first()` throw?", "back": "`NoSuchElementException: List is empty.` `firstOrNull()` returns null instead."},
-        {"front": "`associateBy` meets a repeated key. What happens?", "back": "The last element wins, silently. Java's `Collectors.toMap` throws `IllegalStateException: Duplicate key ...` instead."},
-        {"front": "In what key order does Kotlin's `groupBy` return its map?", "back": "First-seen order: it returns a `LinkedHashMap`. Java's `groupingBy` promises no order (it was a `HashMap` on JDK 21)."},
-        {"front": "What does `mapNotNull { it.nibbledGrams }` replace?", "back": "`map { it.nibbledGrams }.filterNotNull()`, building one list instead of two."},
-        {"front": "How do you find repeated ids before indexing a list?", "back": "`cookies.groupingBy { it.id }.eachCount().filterValues { it > 1 }.keys`"},
-        {"front": "Is `cookies.filter { }.map { }` on a `List` lazy?", "back": "No. Each step runs over the whole list and returns a new `ArrayList`. Sequences, in the next lesson, are lazy."}
-    ],
-    "terms": [
-        {"term": "map", "plain": "Transform every element: the same number of elements comes out, in the same order."},
-        {"term": "filter", "plain": "Keep the elements that pass a test."},
-        {"term": "flatMap", "plain": "Turn each element into a collection and join them all into one list."},
-        {"term": "fold", "plain": "Combine all elements into one result, starting from a given value. The general loop."},
-        {"term": "Accumulator", "plain": "The value `fold` carries from one element to the next, and finally returns."},
-        {"term": "Eager operation", "plain": "One that runs over the whole collection at once and returns a new collection."},
-        {"term": "associateBy", "plain": "Build a map with one element per key. For a repeated key, the last element wins."}
-    ],
-    "explain_back": {
-        "prompt": "A teammate who likes loops asks why the chain version of the baking-day report fixed two bugs nobody was hunting for, and what the chain costs that the loop doesn't. Explain it in your own words.",
-        "answer": "The loop built four results at once with mutable variables, so each one depended on details spread over the whole loop. `largest` started from `cookies.first()`, which crashes on an empty day and, on a normal day, starts from whatever cookie came first, even a raw one. In the chain, each result is computed on its own from the list. `largest` is `maxByOrNull` over the golden cookies only, so it can't pick a raw one and returns null when there are none, and no line assumes there is a first element. The cost is allocation: Kotlin's list operations are eager, so each `filter` or `map` builds a whole new list, where the loop made one pass and built nothing extra. The lambdas themselves are free because the functions are inline. For a few hundred cookies that cost doesn't matter; for millions of rows I'd fuse steps or use a sequence."
-    },
-    "deeper": {
-        "minutes": 10,
-        "body": "A few more operations earn a place in collection code.\n\n`runningFold` (also called `scan`) is `fold` that keeps every value along the way, which is exactly a running total. Over the weights `[45, 90, 50, 80, 30]`, `runningFold(0) { acc, x -> acc + x }` gives `[0, 45, 135, 185, 265, 295]`: one more element than the input, because it includes the starting value. `runningReduce` leaves the starting value out.\n\n```kotlin\nval totals = grams.runningFold(0) { acc, x -> acc + x }   // [0, 45, 135, 185, 265, 295]\nval firstOver200 = totals.indexOfFirst { it > 200 }        // 4: the tray passes 200 g after the fourth cookie\n```\n\n```java\n// JDK 21 streams have no running fold; a loop is the plain answer.\nList<Integer> totals = new ArrayList<>(List.of(0));\nfor (int x : grams) totals.add(totals.get(totals.size() - 1) + x);\n// JDK 24 added java.util.stream.Gatherers, with scan(...) and windowFixed(...) as intermediate operations.\n```\n\n`chunked(12)` splits cookies into boxes of twelve, and the last box may hold fewer: `listOf(1, 2, 3, 4, 5).chunked(2)` is `[[1, 2], [3, 4], [5]]`. `windowed(7)` gives sliding windows, for a seven-day average of how much you baked. `zip` pairs two lists element by element and quietly stops at the shorter one, so zipping 10 planned bakes with 9 actual ones loses the 10th without a word: compare the sizes first.\n\nOne caution from the other direction. Kotlin's `forEach` is inline, so a `return` inside its lambda returns from the enclosing function and skips every remaining element. Java developers expect `continue`-like behaviour from `Stream.forEach`. Use `return@forEach` to skip one element, or better, express the skip with `filter`."
-    },
-    "sources": [
-        {"title": "Collection transformations (Kotlin docs)", "url": "https://kotlinlang.org/docs/collection-transformations.html"},
-        {"title": "Aggregate operations (Kotlin docs)", "url": "https://kotlinlang.org/docs/collection-aggregate.html"},
-        {"title": "Grouping (Kotlin docs)", "url": "https://kotlinlang.org/docs/collection-grouping.html"},
-        {"title": "Collections in Java and Kotlin (Kotlin docs)", "url": "https://kotlinlang.org/docs/java-to-kotlin-collections-guide.html"},
-        {"title": "Collectors (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/stream/Collectors.html"}
-    ]
+ "id": "fp-04", "format": 2,
+ "title": "Collections without loops: map, filter, fold and friends",
+ "minutes": 55,
+ "goal": "By the end, you can change a loop with many results into one chain for each result. You can write a `fold`, and you can find the operations that fail on an empty list or lose a repeated key.",
+ "before": [{"id": "fp-03", "idea": "A higher-order function takes a function. `inline` copies the lambda into the caller, so there is no lambda object."},
+            {"id": "fp-01", "idea": "A side effect is a thing that a call does in addition to the return of its value."}],
+ "warmup": {
+  "q": "On a day with no cookies, the list of weights is empty. What does `weights.reduce { a, b -> a + b }` do in Kotlin?",
+  "options": ["It returns 0", "It returns `null`", "It does not compile", "It throws an exception"],
+  "answer": 3,
+  "why": "`reduce` starts with the first element, and an empty list has none. `EmptyTraps` printed `UnsupportedOperationException: Empty collection can't be reduced.` With `fold(0)`, the result is 0, and with `reduceOrNull`, it is `null`."
+ },
+ "sections": [
+  {"h": "One loop, four results, and two hidden errors", "body": S0, "figure": FIG0,
+   "try": {"title": "Three days, and two reports", "minutes": 4,
+    "steps": ["Run the command of the box from the `labs` folder. Compare the two lines.",
+              "Add `-Pargs=empty` to the command. Write which report will fail, and run.",
+              "Change the argument to `-Pargs=raw`, and run. Compare the two values of `largest`.",
+              "Find the line of `reportLoop` that causes the two errors."],
+    "code": demo("ReportLoop"),
+    "expect": "The normal day gives two equal lines, with `largest=c3`. With `empty`, the chain gives zeros and `null`, and the loop throws `NoSuchElementException: List is empty.` With `raw`, the loop gives `largest=c0`, and the chain gives `c3`. The cause is `var largest = cookies.first()`."}},
+  {"h": "One operation, one job", "body": S1, "figure": FIG1,
+   "refs": [{"title": "Collection transformations (Kotlin documentation)", "url": "https://kotlinlang.org/docs/collection-transformations.html", "kind": "docs"}],
+   "try": {"title": "Write each line before you run it", "minutes": 5,
+    "steps": ["Open `Operations.kt` and `SampleDay.kt`. Write the output of the first six lines.",
+              "Run the command of the box, and compare.",
+              "Remove the slashes of the wrong line, and read the message. Then put them back.",
+              "Run `./gradlew :functional:demo -Pmain=workbench.functional.l04.demo.EagerStepsKt`. Then run its twin `EagerStepsJava`, and compare the order."],
+    "code": demo("Operations"),
+    "expect": "The lines start with `[45, 90, 50, 80, 30]`, `[c1, c3, c5]` and `[10]`. The wrong line gives `None of the following candidates is applicable`, because `sum` needs numbers that are not null. Kotlin prints five `filter` lines and then three `map` lines. Java prints `map c1` directly after `filter c1`."}},
+  {"h": "`fold` is the loop that you write", "body": S2, "figure": FIG2,
+   "refs": [{"title": "Aggregate operations (Kotlin documentation)", "url": "https://kotlinlang.org/docs/collection-aggregate.html", "kind": "docs"}],
+   "try": {"title": "A different start, and an empty day", "minutes": 4,
+    "steps": ["Run the command of the box, and read the line `each step`.",
+              "In that line, change `runningFold(200)` to `runningFold(0)`. Write the six numbers, and run.",
+              "Undo the change. Run `./gradlew :functional:demo -Pmain=workbench.functional.l04.demo.EmptyTrapsKt`.",
+              "Count the lines with `throws`."],
+    "code": demo("JarFold"),
+    "expect": "With the start 0, the numbers are `[0, 45, 45, 85, 85, 115]`. `EmptyTraps` has three lines with `throws`: `reduce`, `first()` and `maxOf`. The other five give 0 or `null`. The Java twin gives 0, 0, three times `Optional.empty`, and two exceptions."}},
+  {"h": "From a list to a map, with no lost key", "body": S3, "figure": FIG3,
+   "refs": [{"title": "Grouping (Kotlin documentation)", "url": "https://kotlinlang.org/docs/collection-grouping.html", "kind": "docs"},
+            {"title": "Collectors (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/stream/Collectors.html", "kind": "docs"}],
+   "try": {"title": "Find the line that loses data", "minutes": 4,
+    "steps": ["Run the command of the box. Write which cookies are not in the line `associateBy`.",
+              "Read the line `repeated`, and find the code that makes it.",
+              "Run the Java twin. Compare the order of the keys in `groupingBy` and `in order`.",
+              "In the twin, find the argument of `toMap` that makes it keep the last value."],
+    "code": demo("DuplicateKeys"),
+    "expect": "`associateBy` gives `{oat=c3, chocolate=c5, ginger=c4}`, so `c1` and `c2` are lost. The line `repeated` gives `[oat, chocolate]`. Java gives `oat, ginger, chocolate` from a `HashMap`, and `oat, chocolate, ginger` from a `LinkedHashMap`. The argument is `(a, b) -> b`."}}
+ ],
+ "analogy": "Picture the end of a baking day. A jar is on a kitchen scale, and the scale shows 200 g. A cook takes the cookies from the plate, one at a time. A golden one goes into the jar. A raw or burnt one stays out.\n\nThe 200 is the start value, the rule of the cook is the step, and the number on the scale is the accumulator. The last number is the result. This is `fold`.\n\nThe picture breaks in one place. A scale shows only a number. The accumulator of a `fold` can be each type of value: a list, a map, or a function.",
+ "in_your_world": "Reports, invoices and statistics in service code are often one loop with five `var`s. Change one result at a time: write the chain, compare it with the loop in a test, and then remove the line from the loop. Two searches find the usual errors: `.first()` and `.reduce {` on a list that can be empty, and `associateBy` on a key that is not unique.",
+ "mistake": "The usual mistake is to think that a chain is fast because it is short. A `filter` inside a `flatMap` is still two loops. In `MatchReviews`, a chain of that form made 20,000,000 comparisons for 10,000 recipes and 2,000 reviews.\n\nCount the work, and not the lines. The example at the end of this lesson makes one map first, and then it needs one lookup for each review.",
+ "compare": {
+  "title": "The report of the day, and the jar, in Kotlin and Java",
+  "java": {"title": "Java twins of the demos", "src": CJ}, "kotlin": {"title": "From the Kotlin demos", "src": CK},
+  "note": "The ideas are the same, and the two demos printed the same report.\n\nKotlin puts the operations on the collection. Java needs `stream()` before them, and `toList()` or `collect` at the end. A Kotlin chain on a list is eager, and a Java stream is lazy.\n\nFor a result that can be absent, Kotlin has a name with `OrNull`, and Java gives an `Optional`. For a repeated key, `associateBy` keeps the last element, and `toMap` throws. For the order of the groups, Java needs `LinkedHashMap::new`."
+ },
+ "worked": {
+  "title": "Match reviews to recipes, with 12,000 steps and not 20,000,000",
+  "steps": [
+   {"say": "A recipe site has 10,000 recipes and 2,000 reviews. Each review has the id of its recipe. This chain finds the pairs. Before you read on, calculate how many times it compares two ids.",
+    "code": kt("MatchReviews", "fun matchSlow", "reviews.filter") + "\n    }", "lang": "kotlin", "alt_code": jv("MatchReviews", "static List<Match> matchSlow", ".toList();") + "\n}", "alt_lang": "java"},
+   {"say": "For each recipe, the inner `filter` looks at each review: 10,000 times 2,000 is 20,000,000. The demo counted the same number. Make one map from id to recipe, and then do one lookup for each review.",
+    "code": kt("MatchReviews", "fun matchFast", "return reviews.mapNotNull") + "\n}", "lang": "kotlin", "alt_code": jv("MatchReviews", "static List<Match> matchFast", ".toList();") + "\n}", "alt_lang": "java"},
+   {"say": "The two forms found the same 1,667 pairs. In the third round on the test Mac, the slow form took 15.0 to 16.6 ms. The fast form took 1.5 to 1.7 ms. In Java, it took 42 ms and 0.4 ms. But 2,000 reviews went in. Where are the other 333?",
+    "code": kt("MatchReviews", "val (matched, orphans)", "println(\"matched"), "lang": "kotlin", "alt_code": jv("MatchReviews", "Map<Boolean, List<Review>> split", "System.out.println(\"matched"), "alt_lang": "java"},
+   {"say": "Their recipe is not in the list. `mapNotNull` removed them, with no message. Use `partition`, and put the reviews with no recipe into the report. Here the ids are unique. If they are not, check for repeated ids before `associateBy`.",
+    "code": kt("MatchReviews", "fun matchAndReport", "return known.map") + "\n}", "lang": "kotlin", "alt_code": jv("MatchReviews", "static Map<Boolean, List<Review>> knownAndOrphans", "return reviews.stream()") + "\n}", "alt_lang": "java"}
+  ]
+ },
+ "lab": {
+  "title": "Write the report of the baking day with no loop",
+  "minutes": 15,
+  "files": ["labs/functional/src/main/kotlin/workbench/functional/l04/Report.kt", "labs/functional/src/main/kotlin/workbench/functional/l04/Cookies.kt"],
+  "run": "./gradlew :functional:test --tests 'workbench.functional.l04.*'",
+  "steps": [
+   "Run the tests from the `labs` folder. On the test Mac, twelve of twelve failed with `NotImplementedError`. Then read `bakeReportLoop` in `Cookies.kt`, and do not change it.",
+   "In `Report.kt`, write `allCookies`, `goldenGrams`, `nibbledGrams` and `burntIds`. Each comment names the operations.",
+   "Write `netByFlavor` and `largestGolden`. Then write `jarGrams` with `fold` and a `when`.",
+   "Write `indexById`. It finds the repeated ids first, and throws with `require`. Then it calls `associateBy`.",
+   "Write `bakeReport` from these functions, with `indexById` first. Run the tests again, until all twelve pass."
+  ],
+  "hints": [
+   "`mapValues { (_, cs) -> cs.sumOf { ... } }` takes the key and the list of each group. The `_` is a key that you do not use.",
+   "`require(condition) { message }` throws `IllegalArgumentException` when the condition is false. `joinToString()` puts a comma and a space between the ids.",
+   "`it.nibbledGrams ?: 0` changes an absent bite into 0."
+  ],
+  "done_when": "All twelve tests in `BakeReportTest` pass, and `Report.kt` has no `for` and no `var`."
+ },
+ "drill": {
+  "title": "Write the report from memory",
+  "minutes": 5,
+  "prompt": "Close this page. You have `cookies: List<Cookie>` with `id`, `flavor`, `grams` and `status`. Write the golden grams, the golden grams for each flavor, and the heaviest golden cookie. Write the jar that starts at 200, with `fold`. Then write a map from id to cookie that refuses a repeated id. In Java, which line needs one more argument to keep the order of the flavors?",
+  "answer": {"lang": "kotlin", "src": DK, "alt": {"lang": "java", "src": DJ}}
+ },
+ "recap": [
+  "Give each result its own chain. In a loop with four results, each line can change each result.",
+  "`map` changes, `filter` keeps, `mapNotNull` changes and removes `null`, and `flatMap` joins lists.",
+  "`fold` is a loop with a start value and a step. `reduce` has no start value, so it throws for an empty list.",
+  "`groupBy` keeps all the elements of a key. `associateBy` keeps only the last one, with no message.",
+  "A Kotlin chain on a list finishes one step before the next. A chain inside a chain is still two loops."
+ ],
+ "quiz": [
+  {"q": "On a day with no cookies, what does `cookies.filter { it.status == Status.GOLDEN }.sumOf { it.grams }` give?",
+   "options": ["0", "`null`", "`NoSuchElementException`", "`UnsupportedOperationException`"],
+   "answer": 0,
+   "why": "`sumOf` starts at 0, so an empty list gives 0. `ReportLoop` with the argument `empty` printed `golden=0` for the chain. The two exceptions come from `first()` and `reduce`, which need an element."},
+  {"q": "`c1` and `c3` are both oat. What does `listOf(c1, c3).associateBy { it.flavor }` give?",
+   "options": ["`IllegalStateException: Duplicate key oat`", "A map with `oat` and the list of the two cookies", "A map with `oat` and `c3`, and no message", "A map with `oat` and `c1`, and no message"],
+   "answer": 2,
+   "why": "`associateBy` keeps the last element of a key. `DuplicateKeys` printed `oat=c3`. The exception comes from `Collectors.toMap` in Java, and the list of two cookies comes from `groupBy`."},
+  {"q": "You want the bites of the day as a `List<Int>`. Most cookies have `nibbledGrams = null`. Which call do you use?",
+   "options": ["`map { it.nibbledGrams }`", "`mapNotNull { it.nibbledGrams }`", "`filter { it.nibbledGrams != null }`", "`flatMap { it.nibbledGrams }`"],
+   "answer": 1,
+   "why": "`mapNotNull` gave `[10]`. `map` gives a list with four `null` values, of the type `List<Int?>`. `filter` gives cookies, and not bites. `flatMap` needs a collection from its lambda, and `nibbledGrams` is a number."},
+  {"q": "The flavors come in the order ginger, oat, ginger, chocolate. What is the order of the keys of Kotlin's `groupBy { it.flavor }`?",
+   "options": ["chocolate, ginger, oat", "oat, ginger, chocolate", "It can change from run to run", "ginger, oat, chocolate"],
+   "answer": 3,
+   "why": "The keys keep the order in which they first came. The documentation of `groupBy` promises it, and the demo used a `LinkedHashMap`. Java's `groupingBy` makes no such promise, and it used a `HashMap`."},
+  {"q": "`cookies.filter { it.grams > minGrams }` runs on a `List`, and the lambda captures `minGrams`. Why does the Kotlin compiler make no lambda object?",
+   "options": ["`filter` is `inline`, so its loop and your lambda are copied into the caller", "The compiler keeps one object for each capturing lambda", "`minGrams` is a `val`, and a `val` needs no object", "The JIT compiler removes it at the first call"],
+   "answer": 0,
+   "why": "An inline function has no lambda object: the compiler copies the two bodies. In `InlineCost`, the inline form allocated 0 bytes from the first calls. The other form allocated 56 bytes for each call at the start.",
+   "from": "fp-03"}
+ ],
+ "flashcards": [
+  {"front": "What are the two arguments of `fold`?", "back": "The start value, and the step: a lambda that takes the result so far and one element, and gives the next result."},
+  {"front": "What does `fold` give for an empty list, and what does `reduce` do?", "back": "`fold` gives its start value. `reduce` throws: `Empty collection can't be reduced.`"},
+  {"front": "What does `associateBy` do with a repeated key?", "back": "It keeps the last element, with no message. Java's `toMap` throws `Duplicate key`."},
+  {"front": "How do you find the repeated ids of a list?", "back": "`cookies.groupingBy { it.id }.eachCount().filterValues { it > 1 }.keys`."},
+  {"front": "In which order does `filter` and then `map` run on a Kotlin list?", "back": "`filter` for all the elements, and then `map` for all that are left. A Java stream takes one element through the two steps."},
+  {"front": "How do you keep the order of the groups in Java?", "back": "Give `LinkedHashMap::new` to `Collectors.groupingBy`."},
+  {"front": "When is `mapNotNull` better than `map`?", "back": "When the lambda can give `null`, and you want only the values: `cookies.mapNotNull { it.nibbledGrams }`."}
+ ],
+ "terms": [
+  {"term": "Fold", "plain": "A loop as a function: it takes a start value and a step, and gives one result."},
+  {"term": "Accumulator", "plain": "The value that goes from one step of a `fold` to the next."},
+  {"term": "Reduce", "plain": "A `fold` that starts with the first element, so it needs a list with at least one element."},
+  {"term": "Predicate", "plain": "A function that gives true or false, such as the lambda of `filter`."},
+  {"term": "Eager", "plain": "Each operation does all its work at once, and makes a new collection."},
+  {"term": "Lazy", "plain": "Nothing runs before the last operation asks for a result."},
+  {"term": "Stream", "plain": "In Java, a lazy chain of operations that you make from a collection with `stream()`."}
+ ],
+ "explain_back": {
+  "prompt": "A person on your team says: \"The report works with the loop, so a chain is only a question of style.\" Explain what the chain changes for a day with no cookies, and for a day that starts with a raw cookie.",
+  "answer": "The loop starts `largest` with the first cookie of the day. With no cookies, there is no first cookie, so the loop throws. With a raw cookie of 99 g in the first place, no golden one is heavier, so the report names a raw cookie, with no error. In the chain, `largest` is one line: it takes the golden cookies, and then `maxByOrNull`. It sees only golden cookies, and it gives `null` for an empty list. I can check that line alone, because no other line can change its result. The chain is not faster, and it does not prevent each error. `associateBy`, for example, can lose a repeated key."
+ },
+ "deeper": {
+  "minutes": 4,
+  "body": "`runningFold` is a `fold` that gives each value of the accumulator. Its result has one element more than the list, because it starts with the start value. It is useful for a running total, such as the weight of a tray after each cookie.\n\nThree more operations are often useful. `chunked(2)` cuts a list into groups of two, and the last group can be smaller: the demo gave `[[c1, c2], [c3, c4], [c5]]`. `windowed(3)` gives each group of three neighbors: `[c1, c2, c3]`, then `[c2, c3, c4]`, then `[c3, c4, c5]`. `zip` makes pairs from two lists, and stops at the end of the shorter one. The demo paired five cookies with two boxes, and got two pairs. Three cookies were lost with no message, so compare the sizes first.\n\nJava got similar operations for streams in JDK 24: `Gatherers.scan`, `Gatherers.windowFixed` and `Gatherers.windowSliding`. Not measured on the test Mac, because the labs compile for Java 21. Source: the documentation in the source of JDK 25."
+ },
+ "sources": [
+  {"title": "Collection transformations (Kotlin documentation)", "url": "https://kotlinlang.org/docs/collection-transformations.html"},
+  {"title": "Aggregate operations (Kotlin documentation)", "url": "https://kotlinlang.org/docs/collection-aggregate.html"},
+  {"title": "Grouping (Kotlin documentation)", "url": "https://kotlinlang.org/docs/collection-grouping.html"},
+  {"title": "Collectors (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/stream/Collectors.html"},
+  {"title": "Gatherers (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/stream/Gatherers.html"}
+ ]
 }
-
-out = ROOT / "content/lessons/fp-04.json"
-out.write_text(json.dumps(L, indent=2, ensure_ascii=False) + "\n")
-print("wrote", out)
+save(L, 5.6)

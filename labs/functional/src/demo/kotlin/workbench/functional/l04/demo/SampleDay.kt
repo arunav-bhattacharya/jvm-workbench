@@ -1,6 +1,6 @@
 package workbench.functional.l04.demo
 
-// The sample baking day shared by the Kotlin demos of this lesson: five cookies on two trays.
+// The sample baking day of the Kotlin demos of this lesson: five cookies.
 
 enum class Status { GOLDEN, RAW, BURNT }
 
@@ -9,7 +9,7 @@ data class Cookie(
     val flavor: String,
     val grams: Int,
     val status: Status,
-    val nibbledGrams: Int? = null,      // someone took a bite
+    val nibbledGrams: Int? = null,      // the grams of a bite, or null
 )
 
 val sampleDay = listOf(
