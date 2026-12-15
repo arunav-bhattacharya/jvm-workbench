@@ -48,14 +48,16 @@ public class MeasureDemo {
         long gapNanos = 1_000_000_000L / rate;
         long t0 = System.nanoTime();
 
-        // sample every 10 ms for the average; print every 250 ms
+        // sample about every 10 ms for the average; print every 250 ms
         long[] sums = new long[2];                                // total in flight, number of samples
         Thread sampler = Thread.ofPlatform().daemon().start(() -> {
+            long nextPrint = t0 + 250_000_000L;
             while (!stop) {
                 LockSupport.parkNanos(10_000_000);
                 sums[0] += inFlight.get();
                 sums[1]++;
-                if (sums[1] % 25 == 0) {
+                if (System.nanoTime() >= nextPrint) {
+                    nextPrint += 250_000_000L;
                     System.out.printf("t=%,5d ms   in flight %4d   waiting for a db permit %4d%n",
                             (System.nanoTime() - t0) / 1_000_000, inFlight.get(), dbPermits.getQueueLength());
                 }

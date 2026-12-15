@@ -48,15 +48,17 @@ fun main(args: Array<String>) {
     val gapNanos = 1_000_000_000L / rate
     val t0 = System.nanoTime()
 
-    // sample every 10 ms for the average; print every 250 ms
+    // sample about every 10 ms for the average; print every 250 ms
     var totalInFlight = 0L
     var samples = 0L
     val sampler = Thread.ofPlatform().daemon().start {
+        var nextPrint = t0 + 250_000_000L
         while (!stop) {
             LockSupport.parkNanos(10_000_000)
             totalInFlight += inFlight.get()
             samples++
-            if (samples % 25 == 0L) {
+            if (System.nanoTime() >= nextPrint) {
+                nextPrint += 250_000_000L
                 println("t=%,5d ms   in flight %4d   waiting for a db permit %4d"
                     .format((System.nanoTime() - t0) / 1_000_000, inFlight.get(), dbPermits.queueLength))
             }

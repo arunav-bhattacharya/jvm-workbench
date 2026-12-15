@@ -1,82 +1,41 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
+"""Lesson vt-06, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/vt06.py
+
+Each number in this lesson comes from a run on the test Mac (Apple M2 Max, 12 cores, macOS 27.0.1,
+OpenJDK 25.0.5, and OpenJDK 21.0.13 where the text names JDK 21). The runs are listed in
+brief/retrofit/vt-06.md. The facts about Spring Boot, Quarkus and HikariCP come from the linked pages.
+"""
+import json, pathlib, sys
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, figure
+
 lab = "labs/vthreads/src"
 P = "java/workbench/vthreads/l06"
 K = "kotlin/workbench/vthreads/l06"
 read = lambda p: (ROOT / p).read_text()
-
-
-def demo(name):
-    """Try-it code for a Java demo plus its Kotlin twin."""
+demo = lambda name: f"./gradlew :vthreads:demo -Pmain=workbench.vthreads.l06.{name}"
+def kt(name):
+    """The Kotlin twin of a Java demo: Foo.kt with a top-level main, class FooKt."""
+    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{K}/{name}.kt"),
+            "run": demo(f"{name}Kt"), "file": f"{lab}/demo/{K}/{name}.kt"}
+def jv(name):
     return {"lang": "java", "title": f"{name}.java", "src": read(f"{lab}/demo/{P}/{name}.java"),
-            "run": f"./gradlew :vthreads:demo -Pmain=workbench.vthreads.l06.{name}",
-            "file": f"{lab}/demo/{P}/{name}.java",
-            "alt": {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{K}/{name}.kt"),
-                    "run": f"./gradlew :vthreads:demo -Pmain=workbench.vthreads.l06.{name}Kt",
-                    "file": f"{lab}/demo/{K}/{name}.kt"}}
-
-
-FIG = (
-    '<svg viewBox="0 0 680 300" role="img" aria-label="Where 300 waiting requests queue in three setups. With a fixed pool of 10, they queue for a thread and the database pool never waits. With a plain swap to virtual threads, they all queue inside the database pool and most time out. With virtual threads and a Semaphore of 10, they queue at the semaphore and the database pool never waits.">'
-    '<text class="t-s t-m" x="20" y="22">Before: a fixed pool of 10 platform threads</text>'
-    '<rect class="box" x="20" y="32" width="150" height="40" rx="8"/>'
-    '<text class="t-s" x="95" y="56" text-anchor="middle">300 requests</text>'
-    '<line class="ln" x1="170" y1="52" x2="196" y2="52" marker-end="url(#arr)"/>'
-    '<rect class="box-dim" x="200" y="32" width="190" height="40" rx="8"/>'
-    '<text class="t-s" x="295" y="56" text-anchor="middle">queue for a thread: 290</text>'
-    '<line class="ln" x1="390" y1="52" x2="416" y2="52" marker-end="url(#arr)"/>'
-    '<rect class="box" x="420" y="32" width="100" height="40" rx="8"/>'
-    '<text class="t-s" x="470" y="56" text-anchor="middle">10 threads</text>'
-    '<line class="ln" x1="520" y1="52" x2="541" y2="52" marker-end="url(#arr)"/>'
-    '<rect class="box-ok" x="545" y="32" width="125" height="40" rx="8"/>'
-    '<text class="t-s" x="607" y="56" text-anchor="middle">DB pool: no waits</text>'
-    '<text class="t-s t-m" x="20" y="90">Rate calls in flight: at most 10. Everything waits behind the pool.</text>'
-    '<text class="t-s t-m" x="20" y="118">A plain swap: one virtual thread per request</text>'
-    '<rect class="box" x="20" y="128" width="150" height="40" rx="8"/>'
-    '<text class="t-s" x="95" y="152" text-anchor="middle">300 virtual threads</text>'
-    '<line class="ln-bad" x1="170" y1="148" x2="196" y2="148" marker-end="url(#arr)"/>'
-    '<rect class="box-bad" x="200" y="128" width="470" height="40" rx="8"/>'
-    '<text class="t-s" x="435" y="152" text-anchor="middle">DB pool: 290 wait inside it, and most time out after 30 ms</text>'
-    '<text class="t-s t-bad" x="20" y="186">The limit the old pool gave you is gone.</text>'
-    '<text class="t-s t-m" x="20" y="214">Migrated: one virtual thread per request, plus Semaphore(10)</text>'
-    '<rect class="box" x="20" y="224" width="150" height="40" rx="8"/>'
-    '<text class="t-s" x="95" y="248" text-anchor="middle">300 virtual threads</text>'
-    '<line class="ln-a" x1="170" y1="244" x2="196" y2="244" marker-end="url(#arr)"/>'
-    '<rect class="box-a" x="200" y="224" width="320" height="40" rx="8"/>'
-    '<text class="t-s" x="360" y="248" text-anchor="middle">Semaphore(10): 290 wait, visible and yours</text>'
-    '<line class="ln-a" x1="520" y1="244" x2="541" y2="244" marker-end="url(#arr)"/>'
-    '<rect class="box-ok" x="545" y="224" width="125" height="40" rx="8"/>'
-    '<text class="t-s" x="607" y="248" text-anchor="middle">DB pool: no waits</text>'
-    '<text class="t-s t-ok" x="20" y="284">Rate calls in flight: about 200. Only the database call waits its turn.</text>'
-    '</svg>'
-)
-
-
+            "run": demo(name), "file": f"{lab}/demo/{P}/{name}.java", "alt": kt(name)}
 def pair(java, kotlin):
     """A Java fence and its Kotlin twin, side by side, as the validator expects."""
     return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
 
+HIKARI = "https://github.com/brettwooldridge/HikariCP/wiki/About-Pool-Sizing"
+QUARKUS = "https://quarkus.io/guides/virtual-threads"
 
-OPENING = """Picture a small restaurant run the old way, as in the first lesson of this track: each waiter stays with one table until its meal is done. This one has 10 waiters, and the kitchen has 10 burners. Nobody planned it, but with 10 waiters, no more than 10 orders ever reach the burners at once.
-
-Then the owner moves to order slips, cheap enough for one per table. Drinks and bread now come at once. But at the first rush, 300 slips reach the kitchen together, and there are still 10 burners. Most of those orders come back with an apology.
-
-A program moving from a fixed pool to virtual threads meets the same rush. The move looks like one line, and every test with light traffic passes, so the trap is easy to fall into. The old pool was also a limit that nobody wrote down.
-
-Lesson 5 ended by asking which limit that is. In this lesson, we'll move a small service in two steps, write its hidden limit back with a semaphore, work through a checklist, and check the result with Little's law. Before we start, make a guess, and keep it in mind."""
-
-S0 = """Let's meet the service first. Part of the shop answers one question before every checkout: what will this order cost in the customer's own money? The lab calls it `QuoteService`, since a quote is a price offer. For each request it does two things. It looks up the customer's level, gold or standard, in the shop's database, which takes 5 ms on a borrowed **connection**, an open line to the database. Then it asks the exchange-rate service from lesson 4 of this track for today's rate, which takes 100 ms.
-
-The database sits behind a **connection pool**: 10 open connections that requests borrow and give back. A request that finds all 10 in use waits, and this pool gives up after 30 ms. Here is the service as it runs today, on a fixed pool: a team of 10 platform threads, the costly kind that each use a thread of the operating system, taking requests from a queue:
-
-""" + pair(
-"""public final class QuoteService implements AutoCloseable {
+# ------------------------------------------------------------------ part 1
+OLD = pair("""public final class QuoteService implements AutoCloseable {
     // 10 platform threads, because the database pool has 10 connections
     private final ExecutorService workers = Executors.newFixedThreadPool(10);
 
     public Quote quote(QuoteRequest request) throws Exception {
         String tier = db.tier(request.customerId());    // 5 ms on a borrowed connection
-        BigDecimal rate = fx.rate(request.pair());      // 100 ms call to the exchange-rate service
+        BigDecimal rate = fx.rate(request.pair());      // 100 ms: the exchange-rate service
         return new Quote(request.customerId(), request.pair(), rate, fee(tier, request.amount()));
     }
 }""",
@@ -86,338 +45,478 @@ The database sits behind a **connection pool**: 10 open connections that request
 
     fun quote(request: QuoteRequest): Quote {
         val tier = db.tier(request.customerId)    // 5 ms on a borrowed connection
-        val rate = fx.rate(request.pair)          // 100 ms call to the exchange-rate service
+        val rate = fx.rate(request.pair)          // 100 ms: the exchange-rate service
         return Quote(request.customerId, request.pair, rate, fee(tier, request.amount))
     }
-}""") + """
+}""")
 
-A virtual thread is the cheap kind: the JDK sets it aside whenever it waits, so a program can have one per request. The obvious move is one line: replace `newFixedThreadPool(10)` with `newVirtualThreadPerTaskExecutor()`. `MigrationDemo`, in the Try it below, sends a burst of 300 requests at once and runs the same handler three ways. Predict line B before you look. On this busy machine it printed:
+S0 = f"""A fixed pool of 10 threads does two jobs. It runs the requests, and it lets only 10 requests reach the database at the same time. A swap to virtual threads removes the second job.
+
+The service of this lesson is `QuoteService`. A quote is a price offer. For each request, the service makes two calls:
+
+1. It reads the level of the customer from the database. The query takes 5 ms on a borrowed connection.
+2. It asks an exchange-rate service for the rate of the day. That call takes 100 ms.
+
+The database is behind a connection pool: 10 open connections that requests borrow and give back. A request that finds no free connection waits in the pool for 30 ms at most. Then the pool throws an exception.
+
+{OLD}
+
+The move to virtual threads looks like one line: replace `newFixedThreadPool(10)` with `newVirtualThreadPerTaskExecutor()`. `MigrationDemo` sends 300 requests at the same time to each version. On the test Mac, it printed:
 
 ```text
-A: fixed pool of 10                 3,200 ms   ok 300   failed   0   rate calls in flight at peak  10
-B: virtual threads                    173 ms   ok  63   failed 237   rate calls in flight at peak  63
+A: fixed pool of 10                 3,414 ms   ok 300   failed   0   rate calls in flight at peak  10
+B: virtual threads                    146 ms   ok  50   failed 250   rate calls in flight at peak  50
 ```
 
-Line A is slow and safe: 300 requests through 10 threads, at about 105 ms each, take 30 rounds, about 3.2 s. Line B is fast and mostly wrong. Four requests in five failed with `connection pool: no connection after 30 ms`.
+In nine runs, version B lost 238 to 250 of the 300 requests. Each one failed with `connection pool: no connection after 30 ms`.
 
-The pool did two jobs. It ran the requests, and it made sure that no more than 10 of them ever reached the database. Nobody wrote the second job down, but it's the reason the connection pool never had to make anyone wait. Virtual threads take over the first job and quietly drop the second. In the restaurant, the 10 waiters were the pool's threads and the 10 burners are the connections. The slips are the virtual threads, and nothing stops 300 of them from reaching 10 burners. In the burst, all 300 asked for a connection at the same moment. A pool tuned for 10 callers gave each of the others 30 ms and then said no.
+Why? With the pool of 10 threads, only 10 requests ran, so only 10 asked for a connection. With one virtual thread for each request, all 300 asked in the same millisecond. The connection pool served about 50 of them in 30 ms, and refused the others.
 
-So write the second job back, on purpose, around the one call that needs it. It's the grill tokens from lesson 3 of this track: a `Semaphore`, a counter of permits, with one permit per connection:
+A test with a low load does not show the problem. With a burst of 40 requests, version B lost 0 requests in three runs. With 60 requests it lost 10, and with 100 requests it lost 49 or 50.
 
-""" + pair(
-"""private final Semaphore dbPermits = new Semaphore(db.poolSize(), true);   // one permit per connection
+Next action: run the box below, and guess line B first."""
+
+rows0 = [("10 at the same time", 0, "0 failed", "sky"), ("40 at the same time", 0, "0 failed", "sky"),
+         ("60 at the same time", 10, "10 failed", "sky"), ("100 at the same time", 50, "50 failed", "sky"),
+         ("300 at the same time", 250, "250 failed", "sky")]
+aria0 = ("Bars: the requests that failed after the plain swap to virtual threads, for five sizes of a burst. 10 requests: 0 "
+         "failed. 40 requests: 0 failed. 60 requests: 10 failed. 100 requests: 50 failed. 300 requests: 250 failed.")
+FIG0 = figure("After the plain swap, a burst of 40 requests passes, and a burst of 300 loses 250",
+              "Requests that failed in version B of `MigrationDemo`: one virtual thread for each request, and no limit in front of the 10 connections.",
+              bars(rows0, 250, aria0, accent=4), bars(rows0, 250, aria0, accent=4, wide=False),
+              "One run for each size on the test Mac. In three runs with 100 requests, 49 or 50 failed. In nine runs with 300 requests, 238 to 250 failed.")
+
+# ------------------------------------------------------------------ part 2
+SEM = pair("""private final Semaphore dbPermits = new Semaphore(db.poolSize(), true);   // one permit for each connection
 
 public Quote quote(QuoteRequest request) throws Exception {
     String tier;
-    dbPermits.acquire();                                // outside the try
+    dbPermits.acquire();                                // before the try
     try {
-        tier = db.tier(request.customerId());           // only the database call waits its turn
+        tier = db.tier(request.customerId());           // only the database call holds a permit
     } finally {
         dbPermits.release();
     }
-    BigDecimal rate = fx.rate(request.pair());          // rate calls now overlap freely
+    BigDecimal rate = fx.rate(request.pair());          // no limit on the rate calls
     return new Quote(request.customerId(), request.pair(), rate, fee(tier, request.amount()));
 }""",
-"""private val dbPermits = Semaphore(db.poolSize, true)          // one permit per connection
+"""private val dbPermits = Semaphore(db.poolSize, true)          // one permit for each connection
 
 fun quote(request: QuoteRequest): Quote {
-    val tier = withDbPermit { db.tier(request.customerId) }   // only the database call waits its turn
-    val rate = fx.rate(request.pair)                          // rate calls now overlap freely
+    val tier = withDbPermit { db.tier(request.customerId) }   // only the database call holds a permit
+    val rate = fx.rate(request.pair)                          // no limit on the rate calls
     return Quote(request.customerId, request.pair, rate, fee(tier, request.amount))
-}""") + """
+}""")
 
-The Kotlin version wraps acquire, try and release in a small `inline` function, `withDbPermit`, which the lab asks you to write. The `true` makes the semaphore **fair**: waiting requests get permits in the order they arrived. Line C of the demo runs this version:
+S1 = f"""Put one shared `Semaphore` around the database call, with one permit for each connection. A semaphore is a counter of permits: a thread takes a permit before the call, and gives it back after the call.
+
+{SEM}
+
+Three details are important:
+
+- The semaphore is one object in a field, and all requests share it.
+- `acquire()` is before the `try`. Then an interrupted wait releases no permit.
+- Only the database call holds the permit. The rate call runs with no limit.
+
+The Kotlin code puts `acquire`, `try` and `release` in a small `inline` function, `withDbPermit`. You write it in the lab.
+
+Version C of `MigrationDemo` is this code. On the test Mac, it printed:
 
 ```text
-C: virtual threads + Semaphore(10)    283 ms   ok 300   failed   0   rate calls in flight at peak 180
+C: virtual threads + Semaphore(10)    312 ms   ok 300   failed   0   rate calls in flight at peak 160
 ```
 
-No failures, and eleven times faster than line A. The 300 requests still met the database 10 at a time, but they waited at the semaphore, where waiting is cheap and has no 30 ms limit, not inside the pool. And the rate calls, which never needed a limit, went from 10 at a time to 180. The old pool deserves one word of credit: it was safe. It was also slow, because it held back calls that needed no limit.
+Three runs took 309 to 313 ms, with no failure. The pool of version A took 3,414 to 3,437 ms, which is 11 times as long.
 
-You may wonder why we don't just raise the pool's 30 ms timeout. You could, and requests would wait inside the pool instead. The semaphore is better for two reasons. Its line is visible: `getQueueLength()` says how many requests are waiting, a number you can put on a chart. And the policy is yours: wait, or use `tryAcquire` with a deadline that gives up before any work is done.
+The 300 requests still used the database 10 at a time. But they waited at the semaphore, and that wait has no limit of 30 ms. The rate calls needed no limit, so 160 of them ran at the same time, and not 10.
 
-**Removing a pool removes a limit. Write it back as one semaphore per resource, sized from that resource.**
+The second argument `true` makes the semaphore fair: the thread that waited longest gets the next permit.
 
-Ten permits fit ten connections. So why not give the database 300 connections, one per request, and skip the semaphore?"""
+The number of permits is the limit, so take it from the resource. With 3 permits, version C took 755 to 770 ms. With 300 permits, 249 or 250 requests failed again, as in version B.
 
-S1 = """A database can run only a few queries truly at the same time, roughly a few per processor core of the computer it runs on. Past that point, more connections don't add speed. They add work inside the database, which switches between more sessions and lets them fight over the same data. So a database often runs slower with 300 connections than with 10, not faster.
+[JEP 444](https://openjdk.org/jeps/444) gives the same advice: do not pool virtual threads to limit concurrency, and use a semaphore.
 
-Copies make it worse. A busy shop runs several copies of the same service, each with its own pool. Four copies with 20 connections each are 80 sessions on one database, and the database usually serves other programs as well.
+Next action: run the box below, and guess the time with 3 permits first."""
 
-So the connection pool stays small, sized from the database, and the waiting moves into your service, in front of the pool. In the restaurant, you don't add burners because you hired cheap waiters. You hang 10 tokens by the burners and let the slips wait on the board.
+rows1 = [("A: fixed pool of 10 threads", 3414, "3,414 ms", "sky"), ("C: Semaphore of 10 permits", 312, "312 ms", "sky"),
+         ("C: Semaphore of 3 permits", 770, "770 ms", "sky")]
+aria1 = ("Bars: the time for 300 requests with no failure. Version A, a fixed pool of 10 threads: 3,414 milliseconds. Version C, "
+         "virtual threads and a semaphore of 10 permits: 312 milliseconds. Version C with 3 permits: 770 milliseconds.")
+FIG1 = figure("With the semaphore, the 300 requests took 312 ms, and the pool of 10 threads took 3,414 ms",
+              "Time for the burst of 300 requests in `MigrationDemo`. No request failed in these three versions.",
+              bars(rows1, 3414, aria1, accent=1), bars(rows1, 3414, aria1, accent=1, wide=False),
+              "One run for each row on the test Mac. Three runs gave 3,414 to 3,437 ms, 309 to 313 ms and 755 to 770 ms.")
 
-Waiting in your service is cheap, but it isn't free of risk. With a fixed pool, a slow database filled the pool's queue, and the program pushed back on new work. With virtual threads, nothing pushes back. Here the restaurant picture breaks, and the break matters. Real waiters cost wages, so nobody hires 300 by accident, but virtual threads cost almost nothing, so the crowd can grow very large before anyone notices. Parked requests pile up on the heap, the memory where Java keeps its objects, each with its stack, and every one of them is a customer waiting for an answer.
-
-So give every wait a **deadline**: a point after which the request gives up and says so. At the semaphore, `tryAcquire` with a timeout does that:
-
-""" + pair(
-"""if (!dbPermits.tryAcquire(200, TimeUnit.MILLISECONDS)) {       // a deadline, not an endless wait
-    throw new ShopBusyException("database busy, please try again");   // a fast, honest answer
+# ------------------------------------------------------------------ part 3
+DEADLINE = pair("""if (!dbPermits.tryAcquire(200, TimeUnit.MILLISECONDS)) {     // waits 200 ms at most
+    throw new ShopBusyException("database busy, try again");   // a fast answer
 }
 try {
     tier = db.tier(request.customerId());
 } finally {
     dbPermits.release();
 }""",
-"""if (!dbPermits.tryAcquire(200, TimeUnit.MILLISECONDS)) {       // a deadline, not an endless wait
-    throw ShopBusyException("database busy, please try again")       // a fast, honest answer
+"""if (!dbPermits.tryAcquire(200, TimeUnit.MILLISECONDS)) {     // waits 200 ms at most
+    throw ShopBusyException("database busy, try again")        // a fast answer
 }
 val tier = try {
     db.tier(request.customerId)
 } finally {
     dbPermits.release()
-}""") + """
+}""")
 
-Turning work away early like this is **load shedding**, from lesson 3 of this track. The pool's own timeout stays as a safety net, but it fires late, after the request has already done part of its work. A deadline at the semaphore fails before any of that. Calls over the network need deadlines too: give the client that calls the exchange-rate service a timeout, so a bad day there can't hold requests forever.
+S2 = f"""Do not make the connection pool as large as the number of virtual threads. Let requests wait in your service, in front of the pool, and give that wait a deadline.
 
-Little's law, from lesson 1, says how long that line can get: requests waiting = arrival rate × time each one waits. At 1,000 requests a second, a 200 ms deadline lets at most about 200 requests wait at once. Pick the deadline from what a customer will accept, and the law tells you what the wait costs in parked requests.
+Why not 300 connections? The [wiki of the HikariCP connection pool]({HIKARI}) says that a database processes only a small number of queries at the same time. That number is rarely much more than two for each CPU core. Each copy of your service also has its own pool. So four copies with 20 connections each are 80 connections on one database.
 
-**Keep the connection pool small, and let requests wait in front of it, with a deadline.**
+A wait at the semaphore is cheap, and that is its risk. A virtual thread that waits uses little memory, so nothing stops the line. On a slow day of the database, the line grows, and each request in it is a caller who waits.
 
-The semaphore and the deadline fix one service. A real move touches more than one pool, so it helps to have a list."""
+`DeadlineDemo` shows that day. A query takes 50 ms, and 300 requests arrive at the same time. The demo runs the burst with `acquire()`, and then with this code:
 
-S2 = """Most moves to virtual threads need the same handful of changes. Go through them in this order:
-
-1. Run JDK 25 first. On JDK 21 to 23, blocking inside `synchronized` pins the carrier: the platform thread that runs the virtual thread blocks too. Database drivers, web clients and logging libraries do exactly that. On JDK 25, only static initializers (the code that sets up a class) and native frames (calls into code written in another language) still pin. Lesson 4 of this track has the details.
-2. Replace the pools that run blocking work with one virtual thread per task, through `newVirtualThreadPerTaskExecutor()`. Delete the old pool-size setting, so nobody tunes it later by mistake.
-3. For each resource the old pool protected, write the limit down: one shared `Semaphore` per resource, sized from what that resource allows, held only around its calls. Look for resources with no limit at all, too, because now nothing slows the traffic in front of them.
-4. Keep the connection pool small, sized from the database and multiplied by the number of copies of the service.
-5. Hunt `ThreadLocal`s. A cache becomes one object per request (lesson 4), and a request's details belong in arguments or scoped values (lesson 5).
-6. Keep heavy computing on a bounded pool of platform threads. Resizing a photo on a virtual thread holds a carrier for the whole time.
-7. Give every wait a deadline: `tryAcquire` with a timeout, a timeout on every network client, and a fast "busy" answer when you're over budget.
-
-Item 3 is the one people skip, because the code still passes every test with light traffic. It fails at the first real rush, exactly as line B did.
-
-The three searches in the Try it below find the first candidates for items 1, 2 and 5 in any codebase. In the lab's own code they find a pool, a `ThreadLocal` and two `synchronized` methods, all from this track. In a real program, expect more pools than you thought, because many sit inside libraries and their settings, not in your own code.
-
-**Switching the executor is one line. Writing down the limits it removed is the real move.**
-
-The checklist gets the move right. To know that it worked, measure it."""
-
-S3 = """Measure before you switch, then again after, with the same **load test**: a program that sends a steady stream of fake requests. You need a baseline of the requests finished per second, the time a typical request takes and the time the slowest one in a hundred takes (often called the p99). Add the error rate, the processor use, the heap and the time spent in garbage collection. Without a baseline, "it feels faster" is all you'll have.
-
-After the switch, one number stops meaning anything: the thread count. Fifty thousand virtual threads is normal and tells you nothing. Watch where requests wait instead, with a few **gauges**, numbers that show a current value and go up and down, like the fuel gauge in a car:
-
-- the requests in flight in the service
-- the queue length on each semaphore
-- the connection pool's waiting and active counts
-- `jdk.VirtualThreadPinned` events from a recording of JFR, the JVM's built-in flight recorder, as in lesson 4 of this track
-
-**Little's law** ties these together: requests in flight = throughput × time in the system, where throughput is the requests finished per second. Use it both ways. To predict, multiply. `MeasureDemo`, in the Try it below, sends 400 requests a second, and each spends about 120 ms inside: 20 ms on the database, holding one of 10 permits, then 100 ms with the exchange-rate service. So about 400 × 0.12 = 48 should be in flight. One run printed a line every 250 ms (two of them here) and a summary:
+{DEADLINE}
 
 ```text
-t=  590 ms   in flight   48   waiting for a db permit    0
-t=1,102 ms   in flight   48   waiting for a db permit    0
-throughput 378/s, mean time in system 124 ms
-Little's law: throughput x time = 46.7; measured average in flight = 47.0
+acquire()              ok 300, slowest 1,730 ms   busy   0, slowest    0 ms
+tryAcquire(200 ms)     ok  40, slowest   333 ms   busy 260, slowest  230 ms
 ```
 
-The prediction held, and the last two numbers agree, as the law says they must. Both sit a little under 48, because the averages include the start and the end of the run, when fewer requests are inside.
+With `acquire()`, each request got a quote, and the last quote came after 1,730 ms. With the deadline, 40 requests got a quote after 333 ms at most. The other 260 got the answer "busy" after 230 ms at most. Three runs gave 40 or 41 quotes.
 
-To find a bottleneck, divide a limit by the time each request holds it. Ten permits, each held for 20 ms, serve at most 10 / 0.02 s = 500 requests a second. Below that rate the semaphore's line stays near zero. So what happens at 600 a second? Predict both gauges, then look:
+To refuse work early is load shedding. Take the deadline from the time that your callers accept.
+
+The deadline also limits the line. Little's law gives the number: requests that wait = arrival rate × wait time. At 1,000 requests a second, a deadline of 200 ms lets 200 requests wait at most.
+
+Next action: run the box below, and guess the number of quotes for a deadline of 1 second."""
+
+rows2 = [("acquire(): 300 quotes", 1730, "1,730 ms", "sky"), ("Deadline: 40 quotes", 333, "333 ms", "sky"),
+         ("Deadline: 260 busy answers", 230, "230 ms", "sky")]
+aria2 = ("Bars: the slowest answer in a burst of 300 requests on a slow database. With acquire and no deadline, 300 quotes, the "
+         "slowest after 1,730 milliseconds. With a deadline of 200 milliseconds, 40 quotes, the slowest after 333 milliseconds, "
+         "and 260 busy answers, the slowest after 230 milliseconds.")
+FIG2 = figure("With a deadline of 200 ms, the slowest answer came after 333 ms, and 260 requests got the answer busy",
+              "The slowest answer of each kind in `DeadlineDemo`: 300 requests at the same time, 10 permits, and a query of 50 ms.",
+              bars(rows2, 1730, aria2, accent=1), bars(rows2, 1730, aria2, accent=1, wide=False),
+              "One run on the test Mac. Three runs gave 1,730 to 1,747 ms, 331 to 386 ms and 217 to 230 ms.")
+
+# ------------------------------------------------------------------ part 4
+S3 = f"""Do the move in five changes, in this order:
+
+1. Run JDK 24 or later, where a wait in `synchronized` does not hold the carrier thread.
+2. Replace each pool that runs blocking requests with `newVirtualThreadPerTaskExecutor()`.
+3. For each resource that the pool protected, add one shared `Semaphore` with a deadline.
+4. Replace each `ThreadLocal` cache with a shared object, and pass request data as arguments.
+5. Keep work that only calculates on a pool of platform threads with a fixed size.
+
+Each change has a measured reason from the test Mac.
+
+Change 1 is first, because the other changes put more code on virtual threads. On JDK 21, three sleeps in `synchronized` stopped the other virtual threads for 327 to 338 ms. On JDK 25, the same test gave 57 to 60 ms. [JEP 491](https://openjdk.org/jeps/491) made this change in JDK 24. The [Quarkus guide]({QUARKUS}) names a real case: versions of the PostgreSQL JDBC driver before 42.6.0 pin on Java 21 to 23.
+
+Change 3 is the one that people skip, because the tests with a low load pass. The burst of 40 requests lost nothing, and the burst of 300 lost 250. Look also for a resource with no limit at all, such as a service of a different team.
+
+Change 4: with one virtual thread for each task, a `ThreadLocal` cache built 100,000 formatters for 100,000 tasks.
+
+Change 5: 64 calculations took 68 ms on a pool of 12 platform threads, and 70 ms on virtual threads. Twelve long calculations on virtual threads made a small request wait 970 ms.
+
+Three searches find the first candidates for changes 1, 2 and 4. In the lab code, they found one pool, one `ThreadLocal` and two `synchronized` methods.
+
+Next action: run the three searches of the box below on the lab code."""
+
+CH = (("1. JDK 24+", "no monitor pin", "no pin in synchronized", "sky"), ("2. Executor", "one per task", "one thread per task", "sky"),
+      ("3. Limits", "one Semaphore", "one Semaphore each", "acc"), ("4. ThreadLocal", "no cache", "no cache per thread", "sky"),
+      ("5. Calculations", "on a pool", "stay on a pool", "sky"))
+def changes(wide):
+    label = ("Five changes in order. 1: JDK 24 or later, so a wait in synchronized does not pin. 2: an executor that starts one "
+             "virtual thread for each task. 3: one semaphore for each resource that the pool protected; this is the change "
+             "that tests with a low load do not check. 4: no ThreadLocal cache. 5: calculations stay on a pool of platform threads.")
+    if wide:
+        s = Svg(700, 76, label)
+        for i, (name, sub, _, hue) in enumerate(CH):
+            x = 2 + i * 140
+            s.card(x, 14, 132, 46, name, hue, cls="lbl sm", sub=sub)
+            if i < 4:
+                s.line(x + 133, 37, x + 139, 37, "ln")
+        return s.svg()
+    s = Svg(340, 270, label)
+    for i, (name, _, sub, hue) in enumerate(CH):
+        y = 6 + i * 52
+        s.card(50, y, 240, 46, name, hue, sub=sub)
+        if i < 4:
+            s.line(170, y + 47, 170, y + 51, "ln")
+    return s.svg()
+
+FIG3 = figure("Tests with a low load pass without the third change, so it is the one that people skip",
+              "The five changes of the move, in order. The orange card is the limit that the old pool gave with no line of code.",
+              changes(True), changes(False),
+              "The order comes from this lesson. On the test Mac, a burst of 40 requests lost 0 requests without the semaphore, and a burst of 300 lost 250.")
+
+# ------------------------------------------------------------------ part 5
+S4 = """After the move, do not read the thread count. Count the requests in flight, and the requests that wait at each semaphore.
+
+A gauge is a number that goes up and down with the present state, such as the fuel gauge of a car. Two gauges show where requests wait:
+
+- the requests in flight: started, and not yet answered
+- the queue length of each semaphore, from `getQueueLength()`
+
+Little's law connects the first gauge with two numbers that you know: requests in flight = throughput × time in the system. Throughput is the number of requests that finish in one second.
+
+Use the law to predict. `MeasureDemo` sends 400 requests a second, one virtual thread each. A request holds one of 10 database permits for 20 ms, and then calls the rate service for 100 ms. So about 400 × 0.12 s = 48 requests are in flight. On the test Mac, the demo printed one line each 250 ms (two of them are here) and a summary:
 
 ```text
-t=  268 ms   in flight  102   waiting for a db permit   45
-t=  822 ms   in flight  164   waiting for a db permit  104
-t=1,336 ms   in flight  229   waiting for a db permit  169
-t=1,851 ms   in flight  281   waiting for a db permit  221
-throughput 462/s, mean time in system 380 ms
+t=  509 ms   in flight   48   waiting for a db permit    0
+t=1,006 ms   in flight   48   waiting for a db permit    0
+throughput 377/s, mean time in system 121 ms
+Little's law: throughput x time = 45.5; measured average in flight = 45.5
 ```
 
-The line at the semaphore grew on every sample, the time in the system tripled, and throughput stayed under 500 however many requests arrived. A rising queue with flat throughput is what a full resource looks like, and it's the alert to set up. The thread count would have said nothing, while the queue gauge named the database.
+The gauge showed 48 or 49 on most lines, as the law predicts. The last line is the law with the measured numbers: 377 × 0.121 s = 45.5, and the average of the gauge was 45.5. The two numbers are below 48, because the averages include the start and the end of the run.
 
-Roll out like any risky change. Switch one copy of the service first, send it real traffic, and compare its numbers with the copies still on the old pool. Look at the slowest requests and the error rate first. Then check that heap and garbage collection didn't jump, because parked virtual threads keep their stacks on the heap.
+In two of three runs, no request waited for a permit. In one run, the queue gauge showed up to 11 in the first second, when other programs used the computer.
 
-**Count where requests wait, not how many threads you have. A growing queue with flat throughput names the full resource.**
+At 200 requests a second, the law gives 24, and the gauge showed 22 to 25.
 
-That's the whole move: a new executor, the limits written down, and the numbers that prove it. The lab does it to `QuoteService`."""
+Use the law in the other direction too. If the gauge shows 96 requests in flight at 400 requests a second, each request takes 240 ms.
 
-CLOSING = """We started with a restaurant whose 10 waiters quietly protected 10 burners. The quote service had the same hidden deal: 10 threads kept the database at 10 callers. One line of code removed it, one semaphore wrote it back, and the rate calls could overlap. Little's law showed where requests wait.
+Next action: run the box below, and calculate the requests in flight for 200 requests a second first."""
 
-Now look in your own code for a fixed pool whose size matches something else, such as a connection count. Write that limit down as a semaphore before you touch the pool.
+rows4 = [("Prediction: 400/s x 0.12 s", 48, "48", "sky"), ("Measured: 377/s x 0.121 s", 45.5, "45.5", "sky"),
+         ("Average of the gauge", 45.5, "45.5", "sky")]
+aria4 = ("Bars: requests in flight in MeasureDemo at 400 requests a second. The prediction from Little's law, 400 times 0.12 "
+         "seconds: 48. The law with the measured throughput and time, 377 times 0.121 seconds: 45.5. The average of the gauge: 45.5.")
+FIG4 = figure("Little's law gave 45.5 requests in flight, and the gauge measured 45.5",
+              "Requests in flight in `MeasureDemo` at 400 requests a second: the prediction, the law with measured numbers, and the gauge.",
+              bars(rows4, 48, aria4, accent=2), bars(rows4, 48, aria4, accent=2, wide=False),
+              "One run on the test Mac. Three runs gave 45.4 to 50.6 from the law and 45.4 to 50.7 from the gauge.")
 
-Next, we'll start the capstone with Design the ledger and make it correct: a small bank ledger that must stay right under load. Before any thread runs, what must always be true of its balances?"""
+# ------------------------------------------------------------------ part 6
+S5 = """To find the limit of a resource, divide its permits by the time that one request holds a permit. Ten permits, each held for 20 ms, serve 10 / 0.02 s = 500 requests a second at most.
 
+What do the gauges show above that limit? `MeasureDemo` with 600 requests a second printed these lines on the test Mac (four of eight are here):
+
+```text
+t=  510 ms   in flight  156   waiting for a db permit  106
+t=1,000 ms   in flight  259   waiting for a db permit  209
+t=1,501 ms   in flight  361   waiting for a db permit  311
+t=2,012 ms   in flight  470   waiting for a db permit  420
+throughput 375/s, mean time in system 671 ms
+```
+
+The line at the semaphore grew on each sample, by about 100 requests each half second. The mean time in the system went from 121 ms to 671 ms. In six runs, the throughput was 375 to 426 requests a second, and the mean time was 470 to 671 ms.
+
+That is the sign of a full resource: its queue grows, and the throughput stays flat. The thread count does not show it. The queue gauge names the database.
+
+The real limit was below 500. On the test Mac, a `Thread.sleep(20)` took 20 to 30 ms, so the 10 permits served about 400 requests a second. At 450 requests a second, the queue was there in each of three runs, with 21 to 120 requests at its peak. So calculate the limit, and then measure it.
+
+Use the gauges for the move too:
+
+1. Run a load test on the old service, and write its throughput, its times and its error rate.
+2. Move one copy of the service, and send it real traffic.
+3. Compare its numbers and its queue gauges with the copies on the old pool.
+
+Next action: run the box below, and guess what the queue gauge does at 450 requests a second."""
+
+rows5 = [("After 0.5 s", 106, "106", "sky"), ("After 1.0 s", 209, "209", "sky"), ("After 1.5 s", 311, "311", "sky"),
+         ("After 2.0 s", 420, "420", "sky")]
+aria5 = ("Bars: the requests that waited for a database permit in MeasureDemo at 600 requests a second. After 0.5 seconds: 106. "
+         "After 1 second: 209. After 1.5 seconds: 311. After 2 seconds: 420.")
+FIG5 = figure("At 600 requests a second, the line at the semaphore grew to 420 requests in 2 seconds",
+              "Requests that waited for one of the 10 database permits in `MeasureDemo`. The 10 permits serve 500 requests a second at most.",
+              bars(rows5, 420, aria5, accent=3), bars(rows5, 420, aria5, accent=3, wide=False),
+              "One run on the test Mac. In six runs, the queue after 2 seconds was 290 to 429 requests, and the throughput was 375 to 426 requests a second.")
+
+# ------------------------------------------------------------------ the record
 L = {
  "id": "vt-06",
+ "format": 2,
  "title": "Moving a blocking service to virtual threads",
- "minutes": 35,
- "goal": "By the end you can move a pool-based blocking service to one virtual thread per request without overloading what sits behind it, work through the checklist that move needs, and use Little's law to check that it worked.",
- "opening": OPENING,
+ "minutes": 70,
+ "goal": "By the end, you can move a blocking service from a fixed pool to one virtual thread for each request. You can keep the resources behind it safe. You can do the five changes of the move in order, and use Little's law to check the result.",
+ "before": [
+  {"id": "vt-03", "idea": "One shared `Semaphore` limits the calls to a resource, and `tryAcquire` with a timeout refuses work."},
+  {"id": "vt-01", "idea": "Little's law: requests in flight = arrival rate × time for one request."},
+  {"id": "vt-04", "idea": "On JDK 21, a wait in `synchronized` pins the carrier, and a `ThreadLocal` cache builds one object for each virtual thread."}
+ ],
  "warmup": {
-  "q": "A service handles requests on a fixed pool of 20 threads. Its database has a connection pool of 20 connections (open lines to the database that requests borrow and give back), which gives up after waiting 250 ms, and in two years it has never timed out. You switch request handling to one virtual thread per request. At the next busy hour, what happens first?",
-  "options": [
-   "Nothing changes: the connection pool still caps the database at 20",
-   "Connection timeouts: every request in the rush now asks for one of 20 connections at once",
-   "The JVM runs out of memory creating virtual threads",
-   "Throughput drops, because virtual threads run code more slowly than platform threads"
-  ],
-  "answer": 1,
-  "why": "The fixed pool was a limit nobody wrote down: it never let more than 20 requests near the database. With a virtual thread each, every request in the rush reaches the connection pool together, and those that wait longer than 250 ms fail. The first option is tempting and half right: the pool still caps the database at 20 connections, but the waiting moved into the pool, where it turns into errors. A few thousand parked virtual threads fit easily in the heap, and virtual threads run code at the same speed."
+  "q": "A service runs each request on a fixed pool of 10 threads. A request holds a database connection for 5 ms. The connection pool has 10 connections, and it throws after a wait of 30 ms. You replace the thread pool with one virtual thread for each request. Then 300 requests arrive at the same time. How many fail?",
+  "options": ["None: the connection pool still limits the database",
+              "About 50",
+              "About 250",
+              "All 300"],
+  "answer": 2,
+  "why": "On the test Mac, 238 to 250 of the 300 requests failed in nine runs. All 300 requests asked for a connection in the same millisecond. The pool served about 50 of them in 30 ms, and threw `no connection after 30 ms` for the others. The old pool of 10 threads kept the callers of the database at 10, and no line of code said so."
  },
  "sections": [
-  {
-   "h": "The old pool's second job: a database limit nobody wrote down",
-   "body": S0,
-   "figure": {"svg": FIG, "caption": "The same burst of 300 requests in three setups. What matters isn't how many threads you have, but where the waiting requests line up."},
-   "try": {
-    "title": "Migrate in two steps",
-    "minutes": 4,
-    "steps": [
-     "Read `MigrationDemo`. 300 requests arrive at once. Each borrows one of 10 connections for a 5 ms query (the pool gives up after 30 ms), then makes a 100 ms call to the exchange-rate service.",
-     "Predict, for A (the old pool), B (a plain swap to virtual threads) and C (virtual threads plus a `Semaphore(10)`): the total time, the failed requests, and the most rate calls in flight at once.",
-     "Run it. Then change C's semaphore to `new Semaphore(3, true)` (in Kotlin, `Semaphore(3, true)`) and predict the new time before you run it again."
-    ],
-    "code": demo("MigrationDemo"),
-    "expect": "A takes about 3,200 ms with no failures, and rate calls peak at exactly 10 (3,200 and 3,196 ms in runs here). B is fast, but most requests fail (63 ok and 237 failed in one run, 60 and 240 in another, 71 and 229 in the run the video shows), because they all waited inside the pool. C takes about 260 to 290 ms with no failures, and rate calls peak near 200 (180 and 195 here). With 3 permits (the label still says 10), C takes about 600 ms: 300 queries × 5 ms / 3 permits is 500 ms, plus one 100 ms rate call (644 ms here), and rate calls peak near 60. The database part of the request decides the time, and the semaphore is where you choose it."
-   }
-  },
-  {
-   "h": "Where the waiting belongs: a small connection pool and a deadline on every wait",
-   "body": S1,
-   "refs": [
-    {"title": "About Pool Sizing (the HikariCP connection pool's wiki)", "url": "https://github.com/brettwooldridge/HikariCP/wiki/About-Pool-Sizing", "kind": "read"}
-   ]
-  },
-  {
-   "h": "A checklist for the move, in the order to do it",
-   "body": S2,
-   "aside": {
-    "title": "What if my service runs on a web framework?",
-    "body": "A web framework is the library that receives each request and calls your code, so it also picks the request's thread, and the switch lives there. Spring Boot 3.2 and later switch with one setting, `spring.threads.virtual.enabled=true`: the web server and Spring's own task executors then use virtual threads. Quarkus has no global switch. You mark an endpoint, one address that requests arrive at, or a whole class with `@RunOnVirtualThread`, which lets you move the busiest endpoint first and compare. Neither framework adds the limits from item 3, so those are still your semaphores. And an old setting can quietly lose its meaning: in Quarkus, `quarkus.thread-pool.max-threads` sizes a pool that `@RunOnVirtualThread` endpoints don't use, so it no longer caps them."
-   },
-   "try": {
-    "title": "Audit a codebase",
-    "minutes": 3,
-    "steps": [
-     "From `labs/`, run the three searches below on the vthreads exercises. Each one looks for one checklist item.",
-     "For each hit, name the checklist item and the fix.",
-     "Run the same searches on a program of your own (change the path), and sort the hits: request handling, heavy computing, or a request's details."
-    ],
-    "code": {"lang": "bash", "title": "terminal", "src": "# 2. pools that run blocking work\ngrep -rnE \"newFixedThreadPool|newCachedThreadPool|new ThreadPoolExecutor\" --include=*.java --include=*.kt vthreads/src/main\n# 5. ThreadLocal caches and request details\ngrep -rnE \"ThreadLocal\" --include=*.java --include=*.kt vthreads/src/main\n# 1. monitors around slow calls (matters on JDK 21 to 23)\ngrep -rnE \"synchronized\" --include=*.java --include=*.kt vthreads/src/main", "run": ""},
-    "expect": "Unless you already fixed them, the searches find this lesson's `QuoteService` with its `newFixedThreadPool(10)`, the `ThreadLocal<SimpleDateFormat>` in lesson 4's `ReceiptStamp`, and the `synchronized` methods in lesson 4's `FxRateCache`, plus a comment or two that mention them. In a real program, expect more pools than you thought: many of them sit inside libraries and their settings, not in your own code."
-   }
-  },
-  {
-   "h": "Measuring the move: Little's law finds the full resource",
-   "body": S3,
-   "try": {
-    "title": "Watch a resource fill up",
-    "minutes": 5,
-    "steps": [
-     "Read `MeasureDemo`. Requests arrive at a steady rate. Each holds one of 10 database permits for 20 ms, then makes a 100 ms call to the exchange-rate service. A sampler prints two gauges every 250 ms.",
-     "Use Little's law to predict the requests in flight at 400 a second. Run it.",
-     "Work out the database's capacity from the permits and the query time. Then run it at 600 a second with `-Pargs='600 2'`, and predict what the two gauges do first."
-    ],
-    "code": demo("MeasureDemo"),
-    "expect": "At 400 a second, requests in flight sit near 48 (400 × 0.12 s) and nobody waits for a permit. The summary's two Little's law numbers agree (46.7 and 47.0 in a run here; a little under 48, because the averages include the start and the end). The database's capacity is 10 / 0.02 s = 500 a second, so at 600 a second the permit queue grows on every line (45, 80, 104 and on past 200 in one run), the time in the system climbs to around 400 ms (380 ms here), and throughput stays under 500 (462 a second here). The thread count would have told you nothing; the queue gauge told you which resource is full."
-   }
-  }
+  {"h": "The old pool has a second job: it keeps the database at 10 callers", "body": S0, "figure": FIG0,
+   "try": {"title": "Make the swap, and count the failures", "minutes": 4,
+    "steps": ["Read `MigrationDemo`. Guess the time and the failed requests of line A and of line B.",
+              "Run the command of the box from the `labs` folder.",
+              "Guess line B for a burst of 40 requests. Then run the command again with `-Pargs='40'`."],
+    "code": jv("MigrationDemo"),
+    "expect": "Line A takes about 3.4 s with no failure, and its rate calls peak at 10. On the test Mac, it took 3,414 to 3,437 ms. Line B takes about 150 ms, and most requests fail: 238 to 250 of 300 in nine runs. With 40 requests, line B took 134 to 136 ms and lost no request. Your numbers change with the load of your computer."}},
+  {"h": "A Semaphore writes the limit back, around the database call only", "body": S1, "figure": FIG1,
+   "try": {"title": "Change the number of permits", "minutes": 4,
+    "steps": ["Read version C in `MigrationDemo`. The second argument of the program is the number of permits.",
+              "Guess the time of line C with 3 permits. Then run the command with `-Pargs='300 3'`.",
+              "Guess line C with 300 permits. Then run the command with `-Pargs='300 300'`."],
+    "code": {"lang": "bash", "title": "MigrationDemo with 3 permits", "src": demo("MigrationDemo") + " -Pargs='300 3'\n"},
+    "expect": "With 3 permits, no request fails, and line C takes about 760 ms. On the test Mac, it took 755 to 770 ms, and the rate calls peaked at 51. With 300 permits, the limit is gone: line C lost 249 or 250 requests, as line B did. The database part sets the time, and the number of permits is where you choose it."}},
+  {"h": "Keep the connection pool small, and give each wait a deadline", "body": S2, "figure": FIG2,
+   "refs": [{"title": "About Pool Sizing (the wiki of the HikariCP connection pool)", "url": HIKARI, "kind": "read"}],
+   "try": {"title": "Choose a deadline", "minutes": 4,
+    "steps": ["Read `DeadlineDemo`, and guess its two lines.",
+              "Run the command of the box from the `labs` folder.",
+              "Guess the number of quotes for a deadline of 1,000 ms. Then run the command with `-Pargs='300 1000'`."],
+    "code": jv("DeadlineDemo"),
+    "expect": "With `acquire()`, all 300 requests get a quote, and the slowest one takes about 1.7 s. With the deadline of 200 ms, about 40 requests get a quote. On the test Mac, the slowest quote took 331 to 386 ms, and the slowest \"busy\" answer took 217 to 230 ms. With 1,000 ms, 190 requests got a quote in each of three runs, and the slowest quote took 1,125 to 1,135 ms."}},
+  {"h": "Five changes, in the order to do them", "body": S3, "figure": FIG3,
+   "refs": [{"title": "JEP 491: Synchronize Virtual Threads without Pinning", "url": "https://openjdk.org/jeps/491", "kind": "read"}],
+   "try": {"title": "Search a codebase for the candidates", "minutes": 4,
+    "steps": ["From the `labs` folder, run the three searches of the box.",
+              "For each line that a search prints, name the change of the list.",
+              "Run the same searches on a program of your work, with its path."],
+    "code": {"lang": "bash", "title": "three searches", "src": "# change 2: pools that run blocking work\ngrep -rnE \"newFixedThreadPool|newCachedThreadPool|new ThreadPoolExecutor\" --include='*.java' --include='*.kt' vthreads/src/main\n# change 4: ThreadLocal caches and request data\ngrep -rnE \"ThreadLocal\" --include='*.java' --include='*.kt' vthreads/src/main\n# change 1: synchronized around a slow call (JDK 21 to 23)\ngrep -rnE \"synchronized\" --include='*.java' --include='*.kt' vthreads/src/main\n"},
+    "expect": "On the test Mac, the first search printed the `newFixedThreadPool(10)` of `QuoteService.kt` and one comment. The second search printed the `ThreadLocal<SimpleDateFormat>` of `ReceiptStamp.java` and one comment. The third search printed two `synchronized` methods of `FxRateCache.java` and one comment. If you did the labs of this track, you see fewer lines."}},
+  {"h": "Little's law gives the number of requests in flight", "body": S4, "figure": FIG4,
+   "try": {"title": "Predict a gauge", "minutes": 4,
+    "steps": ["Read `MeasureDemo`. Its arguments are the requests in one second and the seconds of the run.",
+              "Calculate the requests in flight for 200 requests a second. Each request takes about 120 ms.",
+              "Run the command of the box from the `labs` folder, and compare."],
+    "code": {"lang": "bash", "title": "MeasureDemo at 200 requests a second", "src": demo("MeasureDemo") + " -Pargs='200 2'\n"},
+    "expect": "Little's law gives 200 × 0.12 s = 24. On the test Mac, the gauge showed 22 to 25, and no request waited for a permit. The summary gave `throughput x time = 22.8` and an average of 22.8 or 22.9 in three runs."}},
+  {"h": "A queue that grows while the throughput stays flat names the full resource", "body": S5, "figure": FIG5,
+   "try": {"title": "Fill the database", "minutes": 5,
+    "steps": ["Calculate the limit of 10 permits that each request holds for 20 ms.",
+              "Run the command of the box from the `labs` folder, and read the queue gauge line by line.",
+              "Guess the queue gauge at 450 requests a second. Then run the command with `-Pargs='450 2'`."],
+    "code": dict(jv("MeasureDemo"), run=demo("MeasureDemo") + " -Pargs='600 2'",
+                 alt=dict(kt("MeasureDemo"), run=demo("MeasureDemoKt") + " -Pargs='600 2'")),
+    "expect": "The limit is 10 / 0.02 s = 500 requests a second. At 600, the queue gauge grows on each line while requests arrive. On the test Mac, it reached 290 to 429 after 2 seconds, and the throughput was 375 to 426 requests a second. At 450, the queue was there too, with a peak of 21 to 120. The sleeps of the demo took longer than 20 ms, so the real limit was about 400."}}
  ],
+ "analogy": "A small restaurant has 10 waiters, and its kitchen has 10 burners. Each waiter stays with one table until its meal is done, so only 10 orders reach the burners at the same time. Then the owner changes to order slips, one for each table, and 300 slips reach the kitchen in one rush. The waiters are the threads of the pool, the burners are the connections, and the slips are the virtual threads. The fix is 10 tokens next to the burners: a slip waits on the board until a token is free. The picture breaks at the cost: a waiter costs wages, so nobody hires 300 by accident, and a virtual thread costs almost nothing.",
+ "in_your_world": f"In a web framework, the swap is a setting. Spring Boot has the property `spring.threads.virtual.enabled`, and its [list of properties](https://docs.spring.io/spring-boot/appendix/application-properties/index.html) gives the default `false`. With `true` on Java 21 or later, the [task executor of Spring Boot](https://docs.spring.io/spring-boot/reference/features/task-execution-and-scheduling.html) uses virtual threads. Quarkus has the annotation `@RunOnVirtualThread`: the [Quarkus guide]({QUARKUS}) says that it runs the annotated method on a new virtual thread. Those pages name no limit for your database, so the semaphore stays your work. Before you change the setting, search your configuration for a thread pool with the same size as a connection pool.",
+ "mistake": "The usual mistake is to think that the new executor is the whole move. The tests pass, because a test sends 10 or 40 requests, and the plain swap lost no request at that load. The mistake shows at the first rush, as connection timeouts: 250 of 300 requests failed in `MigrationDemo`. Before you remove a pool, write down each resource that its size protected, and give each one a semaphore.",
  "compare": {
-  "title": "The migrated QuoteService in Java and Kotlin",
-  "java": {"title": "QuoteService.java", "src": "public final class QuoteService implements AutoCloseable {\n    private final CustomerDb db;\n    private final FxApi fx;\n    // 1. one new virtual thread per request: no size to pick\n    private final ExecutorService requests = Executors.newVirtualThreadPerTaskExecutor();\n    // 2. the limit the old pool gave you by accident, now written down\n    private final Semaphore dbPermits;\n\n    public QuoteService(CustomerDb db, FxApi fx) {\n        this.db = db;\n        this.fx = fx;\n        this.dbPermits = new Semaphore(db.poolSize(), true);   // one permit per pooled connection\n    }\n\n    public Quote quote(QuoteRequest r) throws Exception {\n        String tier;\n        dbPermits.acquire();                                    // outside the try\n        try {\n            tier = db.tier(r.customerId());                     // only the database call holds a permit\n        } finally {\n            dbPermits.release();\n        }\n        BigDecimal rate = fx.rate(r.pair());                    // rate calls overlap freely\n        return new Quote(r.customerId(), r.pair(), rate, fee(tier, r.amount()));\n    }\n\n    // 3. a gauge for the chart\n    public int dbWaiting() {\n        return dbPermits.getQueueLength();\n    }\n\n    @Override\n    public void close() {\n        requests.close();                                       // 4. waits for requests in flight\n    }\n}"},
-  "kotlin": {"title": "QuoteService.kt (the lab's solution)", "src": "class QuoteService(private val db: CustomerDb, private val fx: FxApi) : AutoCloseable {\n    // 1. one new virtual thread per request: no size to pick\n    private val requests = Executors.newVirtualThreadPerTaskExecutor()\n    // 2. the limit the old pool gave you by accident, now written down\n    private val dbPermits = Semaphore(db.poolSize, true)       // one permit per pooled connection\n\n    fun quote(r: QuoteRequest): Quote {\n        val tier = withDbPermit { db.tier(r.customerId) }      // only the database call holds a permit\n        val rate = fx.rate(r.pair)                             // rate calls overlap freely\n        return Quote(r.customerId, r.pair, rate, fee(tier, r.amount))\n    }\n\n    // 3. a gauge for the chart\n    fun dbWaiting(): Int = dbPermits.queueLength\n\n    override fun close() = requests.close()                    // 4. waits for requests in flight\n\n    private inline fun <T> withDbPermit(block: () -> T): T {\n        dbPermits.acquire()                                    // outside the try\n        try {\n            return block()\n        } finally {\n            dbPermits.release()\n        }\n    }\n}"},
-  "note": "The move is the same in both: the executor changes, and the limit becomes a semaphore around one call. Kotlin's version reads better, because a small `inline` function that takes a lambda wraps the acquire, the try and the release, and inlining means the lambda costs nothing at run time. Java has no way to say that without a functional interface, so the try and finally sit in the method. Watch for two Kotlin traps. `kotlinx.coroutines.sync.Semaphore` has a `withPermit` too, but it suspends a coroutine and isn't the `java.util.concurrent.Semaphore` your threads need. And Kotlin doesn't check exceptions, so nothing reminds you that `acquire()` can throw `InterruptedException`. It still can, and it must still sit outside the `try`."
+  "title": "The moved QuoteService in Java and in Kotlin",
+  "java": {"title": "QuoteService.java",
+           "src": "public final class QuoteService implements AutoCloseable {\n    private final CustomerDb db;\n    private final FxApi fx;\n    // 1. one new virtual thread for each request: no size\n    private final ExecutorService requests = Executors.newVirtualThreadPerTaskExecutor();\n    // 2. the limit that the old pool gave with no line of code\n    private final Semaphore dbPermits;\n\n    public QuoteService(CustomerDb db, FxApi fx) {\n        this.db = db;\n        this.fx = fx;\n        this.dbPermits = new Semaphore(db.poolSize(), true);   // one permit for each connection\n    }\n\n    public Quote quote(QuoteRequest r) throws Exception {\n        String tier;\n        dbPermits.acquire();                                    // before the try\n        try {\n            tier = db.tier(r.customerId());                     // only the database call holds a permit\n        } finally {\n            dbPermits.release();\n        }\n        BigDecimal rate = fx.rate(r.pair());                    // no limit on the rate calls\n        return new Quote(r.customerId(), r.pair(), rate, fee(tier, r.amount()));\n    }\n\n    // 3. a gauge\n    public int dbWaiting() {\n        return dbPermits.getQueueLength();\n    }\n\n    @Override\n    public void close() {\n        requests.close();                                       // 4. waits for the requests in flight\n    }\n}"},
+  "kotlin": {"title": "QuoteService.kt (the lab solution)",
+             "src": "class QuoteService(private val db: CustomerDb, private val fx: FxApi) : AutoCloseable {\n    // 1. one new virtual thread for each request: no size\n    private val requests = Executors.newVirtualThreadPerTaskExecutor()\n    // 2. the limit that the old pool gave with no line of code\n    private val dbPermits = Semaphore(db.poolSize, true)       // one permit for each connection\n\n    fun quote(r: QuoteRequest): Quote {\n        val tier = withDbPermit { db.tier(r.customerId) }      // only the database call holds a permit\n        val rate = fx.rate(r.pair)                             // no limit on the rate calls\n        return Quote(r.customerId, r.pair, rate, fee(tier, r.amount))\n    }\n\n    // 3. a gauge\n    fun dbWaiting(): Int = dbPermits.queueLength\n\n    override fun close() = requests.close()                    // 4. waits for the requests in flight\n\n    private inline fun <T> withDbPermit(block: () -> T): T {\n        dbPermits.acquire()                                    // before the try\n        try {\n            return block()\n        } finally {\n            dbPermits.release()\n        }\n    }\n}"},
+  "note": "The move is the same in the two languages: the executor changes, and the limit becomes a semaphore around one call. In Kotlin, a small `inline` function with a lambda holds the `acquire`, the `try` and the `release`. In Java, the `try` and the `finally` are in the method.\n\nKotlin has two traps. The library kotlinx.coroutines has its own `Semaphore` with a function [`withPermit`](https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.sync/with-permit.html). That one suspends a coroutine, and it is not the `java.util.concurrent.Semaphore` that threads need. Also, Kotlin has no checked exceptions, so the compiler does not tell you that `acquire()` can throw `InterruptedException`.\n\nIn a test on the test Mac, an `acquire()` inside the `try` was interrupted, and the `finally` released a permit that the thread never got. The semaphore of 1 permit then had 2."
  },
  "worked": {
-  "title": "Size every limit with Little's law before the switch",
+  "title": "Calculate each limit with Little's law before the swap",
   "steps": [
-   {"say": "The shop's checkout runs as 4 copies of the same service behind one address, and each copy gets 200 checkouts a second at the busiest hour. A checkout spends 200 ms in the service: 40 ms asking the stock service, 120 ms waiting for the bank, 35 ms on a database connection and 5 ms computing. The bank allows the shop 150 calls in flight at once, across all copies. Today each copy has a fixed pool of 30 threads and 10 connections. First question: is the thread pool the bottleneck today?", "code": "time in the service   W = 40 + 120 + 35 + 5 ms = 200 ms\nthreads needed        L = 200/s x 0.2 s       = 40\nthe pool has 30, so at the busiest hour checkouts queue for a thread\npool capacity             30 / 0.2 s          = 150 checkouts/s", "lang": "text"},
-   {"say": "Yes. The pool tops out at 150 checkouts a second, below the 200 that arrive, so checkouts queue at the busiest hour. Virtual threads remove that limit. Now check each resource with the same formula, because nothing caps them any more.", "code": "database connections busy   200/s x 0.035 s = 7     pool of 10: fine\nbank calls in flight        200/s x 0.120 s = 24    limit 150 / 4 copies = 37 per copy\nstock calls in flight       200/s x 0.040 s = 8     no published limit: ask the stock team\nvirtual threads             40 at a time, a little heap", "lang": "text"},
-   {"say": "Write the limits in code: one shared semaphore per resource, sized per copy, held only around that resource's calls.", "code": "final class Limits {\n    // 1. the bank: 150 calls in flight for the shop, shared by 4 copies\n    final Semaphore bank = new Semaphore(150 / 4, true);\n    // 2. the database: one permit per pooled connection\n    final Semaphore db = new Semaphore(10, true);\n    // 3. the stock service: no limit yet; add one when its team gives you a number\n}", "lang": "java",
-    "alt_lang": "kotlin", "alt_code": "class Limits {\n    // 1. the bank: 150 calls in flight for the shop, shared by 4 copies\n    val bank = Semaphore(150 / 4, true)\n    // 2. the database: one permit per pooled connection\n    val db = Semaphore(10, true)\n    // 3. the stock service: no limit yet; add one when its team gives you a number\n}"},
-   {"say": "Predict where each limit starts to bite, by dividing the permits by the time each checkout holds one. The bank semaphore starts to queue at 37 / 0.12 s, about 308 checkouts a second per copy, and the database at 10 / 0.035 s, about 285. If one copy stops, the other 3 get about 267 a second each, just under both. So the first alert to set is the queue length of the database semaphore, and each copy can now serve about 285 checkouts a second instead of 150."}
+   {"say": "In this example, a checkout service runs as 4 copies, and each copy gets 200 checkouts a second at the peak hour. A checkout takes 200 ms. It needs 40 ms for the stock service, 120 ms for the bank, 35 ms on a database connection and 5 ms of calculation. The bank allows 150 calls in flight for all copies together. Each copy has a fixed pool of 30 threads and 10 connections. Is the thread pool the limit today?",
+    "code": "time in the service     40 + 120 + 35 + 5 ms   = 200 ms\nthreads necessary       200/s x 0.2 s          = 40\nlimit of the pool       30 threads / 0.2 s     = 150 checkouts/s\n=> at the peak hour, checkouts wait for a thread", "lang": "text"},
+   {"say": "Yes. The pool serves 150 checkouts a second, and 200 arrive. Virtual threads remove that limit. So calculate each resource with the same law, because the pool does not protect it after the move.",
+    "code": "database connections   200/s x 0.035 s = 7     pool of 10: sufficient\nbank calls in flight   200/s x 0.120 s = 24    limit 150 / 4 copies = 37 for each copy\nstock calls in flight  200/s x 0.040 s = 8     no known limit: ask the stock team", "lang": "text"},
+   {"say": "Write the limits in code: one shared semaphore for each resource, with the number for one copy. Each call to the resource holds a permit, and no other code does.",
+    "code": "final class Limits {\n    // 1. the bank: 150 calls in flight for the shop, and 4 copies share them\n    final Semaphore bank = new Semaphore(150 / 4, true);\n    // 2. the database: one permit for each connection of the pool\n    final Semaphore db = new Semaphore(10, true);\n    // 3. the stock service: no limit until its team gives a number\n}", "lang": "java",
+    "alt_lang": "kotlin", "alt_code": "class Limits {\n    // 1. the bank: 150 calls in flight for the shop, and 4 copies share them\n    val bank = Semaphore(150 / 4, true)\n    // 2. the database: one permit for each connection of the pool\n    val db = Semaphore(10, true)\n    // 3. the stock service: no limit until its team gives a number\n}"},
+   {"say": "Find the rate where each limit fills: divide the permits by the time that one checkout holds a permit. The database fills first, at about 285 checkouts a second. So the first alert is the queue length of the database semaphore. One copy can now serve about 285 checkouts a second, and not 150.",
+    "code": "bank       37 permits / 0.120 s = 308 checkouts/s for each copy\ndatabase   10 permits / 0.035 s = 285 checkouts/s for each copy\nif one copy stops: 800/s / 3 copies = 267/s for each copy, below the two limits", "lang": "text"}
   ]
  },
  "lab": {
-  "title": "Migrate the quote service",
-  "minutes": 12,
+  "title": "Move the quote service",
+  "minutes": 15,
   "files": [f"{lab}/main/{K}/QuoteService.kt", f"{lab}/main/{K}/QuoteModel.kt"],
   "run": "./gradlew :vthreads:test --tests 'workbench.vthreads.l06.*'",
   "steps": [
-   "This lab is in Kotlin. `QuoteService` prices an order in the customer's own money: a 5 ms database lookup, then a 100 ms call to the exchange-rate service (`FxApi`). Run the tests once. Four of five fail. The burst test passes, because the old pool of 10 keeps the database safe by accident.",
-   "TODO 1: replace `Executors.newFixedThreadPool(10)` with `Executors.newVirtualThreadPerTaskExecutor()`. Run the tests again. Now the burst test fails too, with `connection pool: no connection after 30 ms`. That's the limit you just removed.",
-   "TODO 2: add `private val dbPermits = Semaphore(db.poolSize, true)` and hold a permit around the `db.tier(...)` call and nothing else: `acquire()` before a `try`, `release()` in its `finally`. A small `private inline fun <T> withDbPermit(block: () -> T): T` keeps `quote` easy to read.",
+   "Run the tests. This lab is in Kotlin. On the test Mac, four of five tests failed, and the burst test passed.",
+   "TODO 1: replace `Executors.newFixedThreadPool(10)` with `Executors.newVirtualThreadPerTaskExecutor()`. Run the tests again. On the test Mac, all five failed.",
+   "TODO 2: add `private val dbPermits = Semaphore(db.poolSize, true)`. Hold a permit around the `db.tier(...)` call only.",
    "TODO 3 and 4: `dbWaiting()` returns `dbPermits.queueLength`, and `close()` calls `close()` on the new executor.",
-   "Run the tests until all five pass. Then read the pool-size test: it builds a pool of 3 connections. Explain why `Semaphore(10)` would fail it."
+   "Run the tests three times, and write the result of each run."
   ],
   "hints": [
-   "Keep the rate call outside the permit. If the permit covers the whole request, you have rebuilt the old 10-thread limit, and the test about rate calls fails.",
-   "`acquire()` goes before the `try`. If it sat inside, a thread interrupted while waiting would `release()` a permit it never got, and the limit would quietly grow.",
-   "Import `java.util.concurrent.Semaphore`, not `kotlinx.coroutines.sync.Semaphore`. The coroutine one suspends coroutines and doesn't work from a plain thread.",
-   "`Semaphore.queueLength` is an estimate while threads come and go, but it's exact when nothing changes, which is what the gauge test waits for."
+   "After TODO 1, four tests fail with `connection pool: no connection after 30 ms`. That is the limit that you removed.",
+   "Call `acquire()` before the `try`, and `release()` in the `finally`. Keep the rate call outside: with the permit around the whole request, the test of the rate calls failed with a peak of 10.",
+   "Take the permits from `db.poolSize`. With `Semaphore(10, true)`, two tests failed on the test Mac: the test with a pool of 3 connections, and the gauge test."
   ],
-  "done_when": "All five tests in `QuoteServiceTest` pass."
+  "done_when": "All five tests in `QuoteServiceTest` pass in three runs in sequence."
  },
  "drill": {
-  "title": "Write the limited client from memory",
+  "title": "Write a client with a limit from memory",
   "minutes": 4,
-  "prompt": "Close the lab. Write an `OrderStore` that many virtual threads call at once through `save(order)`, and that never lets more than `connections` of them inside `db.insert(order)` at the same time. Callers that can't get in within 200 ms should fail fast with an exception. Then name the one number you would put on a chart.",
-  "answer": {"lang": "java", "src": "final class OrderStore {\n    private final OrderDb db;\n    private final Semaphore permits;                       // one per pooled connection, shared by all callers\n\n    OrderStore(OrderDb db, int connections) {\n        this.db = db;\n        this.permits = new Semaphore(connections, true);\n    }\n\n    void save(Order order) throws InterruptedException {\n        if (!permits.tryAcquire(200, TimeUnit.MILLISECONDS)) {   // a deadline, not an endless wait\n            throw new ShopBusyException(\"no database connection within 200 ms\");\n        }\n        try {\n            db.insert(order);                              // only this call holds a permit\n        } finally {\n            permits.release();\n        }\n    }\n\n    int waiting() {                                        // the number: callers queued right now\n        return permits.getQueueLength();\n    }\n}",
-             "alt": {"lang": "kotlin", "src": "class OrderStore(private val db: OrderDb, connections: Int) {\n    private val permits = Semaphore(connections, true)     // one per pooled connection, shared by all callers\n\n    fun save(order: Order) {\n        if (!permits.tryAcquire(200, TimeUnit.MILLISECONDS)) {   // a deadline, not an endless wait\n            throw ShopBusyException(\"no database connection within 200 ms\")\n        }\n        try {\n            db.insert(order)                               // only this call holds a permit\n        } finally {\n            permits.release()\n        }\n    }\n\n    fun waiting(): Int = permits.queueLength               // the number: callers queued right now\n}"}}
+  "prompt": "Close the lab. Write an `OrderStore` with a method `save(order)` that many virtual threads call. Only `connections` threads can be inside `db.insert(order)` at the same time. A caller that gets no permit in 200 ms gets a `ShopBusyException`, which is your own exception class. Then name the one number that you put on a chart.",
+  "answer": {"lang": "java", "src": "final class OrderStore {\n    private final OrderDb db;\n    private final Semaphore permits;                       // one for each connection, shared by all callers\n\n    OrderStore(OrderDb db, int connections) {\n        this.db = db;\n        this.permits = new Semaphore(connections, true);\n    }\n\n    void save(Order order) throws InterruptedException {\n        if (!permits.tryAcquire(200, TimeUnit.MILLISECONDS)) {   // waits 200 ms at most\n            throw new ShopBusyException(\"no database permit in 200 ms\");\n        }\n        try {\n            db.insert(order);                              // only this call holds a permit\n        } finally {\n            permits.release();\n        }\n    }\n\n    int waiting() {                                        // the number: callers in the queue\n        return permits.getQueueLength();\n    }\n}",
+             "alt": {"lang": "kotlin", "src": "class OrderStore(private val db: OrderDb, connections: Int) {\n    private val permits = Semaphore(connections, true)     // one for each connection, shared by all callers\n\n    fun save(order: Order) {\n        if (!permits.tryAcquire(200, TimeUnit.MILLISECONDS)) {   // waits 200 ms at most\n            throw ShopBusyException(\"no database permit in 200 ms\")\n        }\n        try {\n            db.insert(order)                               // only this call holds a permit\n        } finally {\n            permits.release()\n        }\n    }\n\n    fun waiting(): Int = permits.queueLength               // the number: callers in the queue\n}"}}
  },
  "recap": [
-  "A fixed thread pool limits every resource its threads touch. Moving to virtual threads removes that limit together with the pool.",
-  "Write each limit back: one shared `Semaphore` per resource, sized from that resource, held only around its calls.",
-  "Don't grow connection pools to match thread counts. The database decides how many connections help, and every copy of the service multiplies them.",
-  "Give every wait a deadline, such as `tryAcquire` with a timeout, and answer \"busy\" fast when you're over budget.",
-  "Checklist: JDK 25 first, one virtual thread per task, limits written down, `ThreadLocal` caches and details, heavy computing on a bounded pool, a deadline on every wait.",
-  "The limit: virtual threads remove the cap on threads, not the caps on resources. Measure in-flight requests and queue lengths; a growing queue with flat throughput marks the full resource."
+  "A fixed thread pool limits each resource that its threads call. The swap to virtual threads removes that limit together with the pool.",
+  "Write each limit back as one shared `Semaphore`, with permits from the resource, around the calls to that resource only.",
+  "Keep the connection pool small, let requests wait in front of it, and give the wait a deadline with `tryAcquire`.",
+  "The five changes: JDK 24 or later, one virtual thread for each task, a semaphore for each resource, no `ThreadLocal` cache, calculations on a pool.",
+  "Little's law gives the requests in flight: throughput × time in the system. Count requests, and not threads.",
+  "Permits divided by the hold time give the limit of a resource. A queue that grows while the throughput stays flat names the full resource."
  ],
  "quiz": [
-  {"q": "After the switch to virtual threads, the slowest requests take twice as long at the busiest hour, while throughput stays flat. Which number tells you whether the database is the bottleneck?",
-   "options": ["The number of live virtual threads", "The queue length on the database semaphore (or the pool's waiting count), climbing at the busiest hour", "The processor use of the carrier threads", "The number of `ForkJoinPool` worker threads"], "answer": 1,
-   "why": "A full resource shows up as a queue that grows while throughput stays flat. The count of virtual threads grows with any slowdown and doesn't say where the time goes, which is why it's tempting and useless. Carrier processor use is low when everybody waits, and the scheduler's worker count stays near the core count."},
-  {"q": "One copy of a service handles 300 requests a second, and each request holds a database connection for 25 ms. On average, about how many connections are busy?",
-   "options": ["About 8", "About 25", "About 75", "About 300"], "answer": 0,
-   "why": "Little's law: busy connections = arrival rate × holding time = 300/s × 0.025 s = 7.5. A pool of 10 is close to its limit at this rate, and 10 / 0.025 s = 400 requests a second is where it fills up. The other options mix up the holding time with a count, or assume every request holds a connection the whole time."},
-  {"q": "After the move, a `new Semaphore(10, true)` guards the database calls, and the database has 10 connections with a short borrow timeout. To make the service faster, a teammate raises the semaphore to 300 permits. What happens in a burst of 300 requests?",
-   "options": ["It gets faster: 300 requests reach the database at once", "Nothing changes: the size of a semaphore never matters", "Most requests time out inside the connection pool again, as before the semaphore", "The JVM refuses to create more permits than there are connections"], "answer": 2,
-   "why": "The semaphore's size is the limit. With 300 permits, 300 callers reach a pool of 10 connections, and those that wait longer than the pool's timeout fail: that's line B of `MigrationDemo` again. Size the semaphore from the resource, one permit per connection. The JVM doesn't know what the permits stand for, so it allows any number."},
-  {"q": "After the move, the connection pool reports timeouts at every busy hour. Which fix is right?",
-   "options": ["Raise the pool's maximum size to 1,000 connections", "Go back to a fixed pool of 20 platform threads for all request handling", "Raise the pool's connection timeout to 5 minutes", "Put a shared `Semaphore` sized to the pool around the database work, and use `tryAcquire` with a deadline that fits the request's time budget"], "answer": 3,
-   "why": "The semaphore restores the limit the old pool gave you, only around the database work, with a queue you can see and a deadline you choose. A huge pool overloads the database for every program that shares it. A fixed pool brings back the cap on everything, including calls that never needed it. A 5-minute timeout hides overload as very slow requests."},
-  {"q": "From the lesson \"Pinning, ThreadLocals and other traps\": your service runs on JDK 21, and its database driver (the library that talks to the database) holds a `synchronized` lock while it reads from the network. You move request handling to virtual threads. What is the main risk, and the simplest fix?",
-   "options": [
-    "Pinning: queries block their carriers, and a few slow ones can stall every virtual thread. Upgrade to JDK 25, or to a driver version that uses `ReentrantLock`",
-    "Data races inside the driver, because virtual threads ignore `synchronized`. Wrap every call in your own lock",
-    "A `ThreadLocal` leak in the driver. Call `remove()` after each query",
-    "No risk: a database driver never blocks while it holds a lock"
-   ], "answer": 0, "from": "vt-04",
-   "why": "On JDK 21 to 23, blocking while holding a monitor pins the carrier, and with as many carriers as cores, a few slow queries can hold all of them. JEP 491 fixed this in JDK 24, so JDK 25 is the cleanest fix. `synchronized` still lets one thread in at a time on virtual threads, so there is no new race."}
+  {"q": "After the swap to virtual threads, the slowest requests take two times as long at the peak hour, and the throughput stays flat. Which number tells you that the database is the limit?",
+   "options": ["The number of live virtual threads",
+               "The queue length of the database semaphore, if it grows at the peak hour",
+               "The CPU use of the carrier threads",
+               "The number of worker threads in the `ForkJoinPool` of the scheduler"],
+   "answer": 1,
+   "why": "A full resource shows as a queue that grows while the throughput stays flat. In `MeasureDemo` at 600 requests a second, the queue of the semaphore grew to 420 in 2 seconds. The throughput stayed at 375 to 426. The count of virtual threads grows with each slow call, and it does not say where the time goes."},
+  {"q": "One copy of a service gets 300 requests a second. Each request holds a database connection for 25 ms. About how many connections are in use?",
+   "options": ["About 8", "About 25", "About 75", "About 300"],
+   "answer": 0,
+   "why": "Little's law: connections in use = arrival rate × hold time = 300/s × 0.025 s = 7.5. A pool of 10 connections fills at 10 / 0.025 s = 400 requests a second. The demo of this lesson showed the same law: 400/s × 0.12 s gave 48 requests in flight."},
+  {"q": "A `Semaphore(10, true)` is in front of a database with 10 connections and a borrow timeout of 30 ms. To make the service faster, a person in your team changes it to 300 permits. What occurs in a burst of 300 requests?",
+   "options": ["The burst is faster, because 300 requests use the database at the same time",
+               "Nothing changes, because the number of permits is only a hint",
+               "Most requests fail in the connection pool again",
+               "The constructor throws, because 300 is more than the 10 connections"],
+   "answer": 2,
+   "why": "The number of permits is the limit. With 300 permits, all 300 callers reach the pool of 10 connections. In `MigrationDemo` with 300 permits, 249 or 250 of 300 requests failed on the test Mac, as with no semaphore. The JVM does not know what a permit is for, so it accepts each number."},
+  {"q": "After the plain swap to virtual threads, a test sends 40 requests at the same time to the service of `MigrationDemo`, and all pass. What does the test prove?",
+   "options": ["The swap is safe for each load",
+               "The connection pool is too large",
+               "Virtual threads need no limit for a database",
+               "Only that a burst of 40 is below the limit"],
+   "answer": 3,
+   "why": "On the test Mac, a burst of 40 requests lost 0 requests and a burst of 60 lost 10. A burst of 300 lost 238 to 250. The pool of 10 connections serves about 50 requests in its timeout of 30 ms. A test with a low load does not find a limit that is not there."},
+  {"q": "A service runs on JDK 21. Its database driver holds a `synchronized` lock while it reads from the network. You move the requests to virtual threads. What is the risk, and what is the fix?",
+   "options": ["Pinning: a slow query holds its carrier thread. Move to JDK 24 or later, or to a driver version with no such lock",
+               "Data races, because a virtual thread ignores `synchronized`. Put your own lock around each call",
+               "A `ThreadLocal` leak in the driver. Call `remove()` after each query",
+               "No risk, because a driver never waits while it holds a lock"],
+   "answer": 0,
+   "from": "vt-04",
+   "why": "On JDK 21, a wait inside `synchronized` pins the carrier. In a test on the test Mac with JDK 21, three such sleeps stopped the other virtual threads for 327 to 338 ms. With JDK 25, the time was 57 to 60 ms. JEP 491 made the change in JDK 24. `synchronized` still lets only one thread in, so no new data race is there."}
  ],
  "flashcards": [
-  {"front": "What limit does a fixed thread pool give you without saying so?", "back": "No more than N requests can reach any resource at once. Moving to virtual threads removes it."},
-  {"front": "Where does the semaphore go when you move to virtual threads?", "back": "Around the one call that needs the limit, as one object shared by all requests, sized from that resource."},
-  {"front": "Should you grow the connection pool to match the number of virtual threads?", "back": "No. The database decides how many connections help, roughly a few per database processor core, and every copy of the service multiplies the pool. Queue in front of the pool instead."},
-  {"front": "Why give every semaphore wait a deadline after the move?", "back": "With virtual threads nothing pushes back, so parked requests pile up. `tryAcquire` with a timeout turns overload into a fast \"busy\" answer instead of a long wait."},
-  {"front": "10 permits, each held for 20 ms. What is the most requests a second they can serve?", "back": "500 (10 / 0.02 s). Above that, the semaphore's queue grows while throughput stays flat."},
-  {"front": "Little's law in one line?", "back": "Requests in flight = throughput × time in the system (L = λW)."},
-  {"front": "Which gauge shows a full resource after the move?", "back": "The queue on its semaphore (or the pool's waiting count) growing while throughput stays flat."}
+  {"front": "Which limit does a fixed thread pool give with no line of code?", "back": "Only N requests reach each resource at the same time. The swap to virtual threads removes it."},
+  {"front": "Where does the semaphore go after the swap to virtual threads?", "back": "Around the one call that needs the limit. It is one shared object, with permits from that resource."},
+  {"front": "Why not make the connection pool as large as the number of virtual threads?", "back": "The database sets the number of connections that help, and each copy of the service has its own pool. Let requests wait in front of the pool."},
+  {"front": "Why give the wait at a semaphore a deadline?", "back": "A waiting virtual thread is cheap, so nothing stops the line. `tryAcquire` with a timeout gives a fast \"busy\" answer."},
+  {"front": "10 permits, each held for 20 ms. How many requests a second do they serve at most?", "back": "500 (10 / 0.02 s). Above that rate, the queue of the semaphore grows and the throughput stays flat."},
+  {"front": "Little's law, in one line?", "back": "Requests in flight = throughput × time in the system."},
+  {"front": "Which gauge shows a full resource after the move?", "back": "The queue length of its semaphore: it grows while the throughput stays flat."}
  ],
  "terms": [
-  {"term": "Implicit limit", "plain": "A cap on how much runs at once that nobody set on purpose, such as a thread pool's size protecting a database."},
-  {"term": "Connection pool", "plain": "A fixed set of open database connections that callers borrow and give back. Callers wait, or time out, when all are in use."},
-  {"term": "Fair semaphore", "plain": "A semaphore that hands out permits in the order the waiters arrived (`new Semaphore(n, true)`)."},
-  {"term": "Deadline", "plain": "A point in time after which a waiting request gives up and says so."},
-  {"term": "Little's law", "plain": "In a stable system, requests in flight = throughput × average time in the system."},
-  {"term": "Load shedding", "plain": "Turning work away quickly, with a \"busy\" answer, when a limit is full, instead of letting it wait without end."}
+  {"term": "Connection pool", "plain": "A fixed set of open database connections that callers borrow and give back. A caller waits, or gets a timeout, when all are in use."},
+  {"term": "Hidden limit", "plain": "A limit that no line of code states, such as the size of a thread pool that protects a database."},
+  {"term": "Fair semaphore", "plain": "A semaphore that gives its permits in the order of arrival: `new Semaphore(n, true)`."},
+  {"term": "Deadline", "plain": "The time after which a request stops its wait and gives an answer."},
+  {"term": "Load shedding", "plain": "To refuse work fast with a \"busy\" answer when a limit is full."},
+  {"term": "Throughput", "plain": "The number of requests that finish in one second."},
+  {"term": "Gauge", "plain": "A number that goes up and down with the present state, such as the length of a queue."}
  ],
  "explain_back": {
-  "prompt": "A manager asks why the team can't just flip the virtual threads switch tomorrow. Explain what the switch changes, what can break, and how you would roll it out and measure it.",
-  "answer": "The switch gives every request its own virtual thread, so blocking calls stop tying up a limited pool and many more requests can be in flight. That is the point, and it is also the risk: the old pool also limited how many requests reached the database and the other services we call, without anyone writing that down. After the switch, a busy hour sends all of them at once, and the connection pool starts timing out, or the bank's service starts turning us away. So before the switch I'd run JDK 25 to avoid `synchronized` pinning, add a shared semaphore per resource sized from its real limit, keep the connection pool small, replace `ThreadLocal` caches, keep heavy computing on a bounded pool, and give every wait a deadline. For the rollout I'd take a baseline with a load test, switch one copy of the service, and compare its slowest requests, error rate, heap and garbage collection with the others. I'd also watch the semaphore queues and the pool's waiting count, and use Little's law to predict the rate at which each one fills up."
+  "prompt": "A manager asks why the team cannot set the switch for virtual threads now. Explain what the switch changes, what breaks, and how you make the move and measure it.",
+  "answer": "The switch gives each request its own virtual thread, so a call that waits does not hold one of a small number of pool threads. That is the gain, and it is also the risk. The old pool also limited the requests that reached the database, and no line of code said so. In the demo of this lesson, the plain swap lost 250 of 300 requests in one burst, and a semaphore of 10 permits lost none. So the move has five changes: JDK 24 or later, the new executor, one semaphore with a deadline for each resource, no `ThreadLocal` cache, and calculations on a pool. I measure the old service first, move one copy, and compare. I read the queue length of each semaphore, and I use Little's law to calculate the rate where each resource fills."
  },
  "deeper": {
-  "minutes": 10,
-  "body": "**Admission control at the door.** The lab's semaphore waits without a deadline, deep inside the request. In a busy shop it's often better to decide at the start: try to take every permit the request will need, or a single \"requests in progress\" permit sized with Little's law, with a short `tryAcquire` deadline, and answer \"busy\" at once if you can't. Then you never call the bank for a request that would later time out at the database.\n\n**Pool timeouts and semaphore waits.** A pool's borrow timeout and a semaphore's deadline look alike, but they sit in different places. The pool timeout fires after the request has done part of its work and may already hold other resources. A deadline at the semaphore, at the start of the call, fails before any of that. Keep the pool's timeout too, as a safety net for bugs in your own limits.\n\n**Fairness and the slowest requests.** A fair semaphore serves waiters in arrival order. That costs a little throughput and keeps the slowest requests close to the typical ones during a burst. A non-fair one lets a newcomer grab a permit that was just released, which helps the average and hurts the unlucky waiters. For a checkout, the slowest customers matter more.\n\n**Thread dumps after the move.** `jstack` shows the carriers, not the thousands of parked virtual threads. `jcmd <pid> Thread.dump_to_file -format=json dump.json` writes all of them, grouped by the executor or scope that owns them. Before you need it in a hurry, practise finding the stack of one stuck request in such a dump.\n\n**When not to move.** A service that mostly computes, or that already runs fully asynchronous code on a few event-loop threads, gains little. The win is largest for services that block on the network and are limited by their thread pool today. Little's law tells you which kind yours is: compare the threads you need (rate × time) with the threads you have."
+  "minutes": 8,
+  "body": "The semaphore of the lab is in the middle of the request. A service with many resources can decide at its door. It has one semaphore for requests in progress, with a number from Little's law and a short `tryAcquire`. Then the service does not call the bank for a request that later gets no database permit.\n\nKeep the timeout of the connection pool also after the move. The deadline at the semaphore refuses a request before it does work. The timeout of the pool is the second line, for a bug in your own limits.\n\nThe [API documentation of `Semaphore`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/Semaphore.html) describes the two modes. A fair semaphore gives permits in the order of arrival. A semaphore that is not fair lets a new thread take a permit before the threads that wait.\n\nNot each service gains from the move. In a test on the test Mac, 64 calculations took 68 ms on a pool of 12 platform threads and 70 ms on virtual threads. The gain is largest for a service that waits on the network and that has too few pool threads today. Little's law tells you which one you have: compare rate × time with the size of the pool.\n\nThis lesson ran no web framework, no real database and no real connection pool. The pool of the demos is a `Semaphore` with a timeout of 30 ms, and each call is a `Thread.sleep`."
  },
- "closing": CLOSING,
  "sources": [
   {"title": "JEP 444: Virtual Threads", "url": "https://openjdk.org/jeps/444"},
+  {"title": "JEP 491: Synchronize Virtual Threads without Pinning", "url": "https://openjdk.org/jeps/491"},
   {"title": "Semaphore (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/Semaphore.html"},
-  {"title": "About Pool Sizing (HikariCP wiki)", "url": "https://github.com/brettwooldridge/HikariCP/wiki/About-Pool-Sizing"},
-  {"title": "Virtual thread support reference (Quarkus guide)", "url": "https://quarkus.io/guides/virtual-threads"}
+  {"title": "About Pool Sizing (HikariCP wiki)", "url": HIKARI},
+  {"title": "Virtual thread support reference (Quarkus guide)", "url": QUARKUS}
  ]
 }
 out = ROOT / "content/lessons/vt-06.json"
