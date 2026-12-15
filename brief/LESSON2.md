@@ -126,6 +126,12 @@ with signal words, tie rules and examples, is `references/choose-a-figure.md` of
 6. **Write the choice down** in `brief/retrofit/<id>.md`, in a table "Figures" with one line for each part: the claim, the
    kind, and the reason with the number of the question. A part with no figure has a line too, with the reason.
 
+**A grid of words is not a figure.** Cards in rows and columns with a header are a table: write a Markdown table, and
+`no_figure`. A compare draws the same object two times, and the drawing shows what is different: a path that stops at
+another place, a layer that is inside or outside, an arrow that goes to one object or to two. The compares of
+`brief/gen/pat05.py` and `brief/gen/pat06.py` are models. Test: take the words away. If nothing is left to see, it is a
+table.
+
 Two threads that take turns on one value are a sequence, also when they are two clerks in the analogy. An analogy is not
 a reason for an isometric scene. A lesson has an isometric scene in its parts only when question 6 is the first "yes" for
 that part, so a lesson can have none. The stage at the top of the page is always isometric: the owner asked for it, and
@@ -139,7 +145,7 @@ Draw one only when "Choose the figure" gives the kind "System".
 
 1. Write the scene in `brief/gen/iso/<id>.js`: one function for each scene, `figures.<name> = function (phone) {...}`.
    `O` is the diagram kit of Origin (`site/kit/origin.js`), with the objects of `site/kit/things.js`. Its guide is
-   `references/diagram-kit.md` of the skill `origin-design-system`. Copy the form of `brief/gen/iso/exec-02.js`.
+   `references/diagram-kit.md` of the skill `origin-design-system`. Copy the form of `brief/gen/iso/pat-05.js`.
 2. Draw it: `NODE_PATH=~/.cache/explainer-video/node_modules node site/isofig.cjs <id> <scratch folder>`. It writes
    `brief/gen/iso/<id>.json` and two pictures, light and dark. Look at both.
 3. In the generator: `s = iso("<id>", "<name>")`, then `figure(title, lead, s["svg"], s["phone"], caption, legend=s["legend"])`.
@@ -182,7 +188,7 @@ The layout decides if the links read well. `figshot.cjs` does not see a link tha
   If there is no room, move the objects, make them smaller, or leave the link out and let the legend say it.
 - The accent is on a thing of the scene: the tag of an object, or one step mark. No tag is without an object.
 - Each word in a note names a thing that the scene shows.
-- `brief/gen/iso/co-10.js` and `co-11.js` are models of this layout.
+- `brief/gen/iso/pat-05.js` and `io-05.js` are models of this layout.
 
 | Object | It stands for | Material |
 |---|---|---|

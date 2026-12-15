@@ -239,12 +239,13 @@ Do this for each part, before you draw. Do not start with a kind in mind.
 5. **Check the limits:** 7 objects, 3 people, 5 steps, 4 parties, 4 words in a label, 1 accent. Over a limit, split it.
 6. **Write the choice down:** the claim, the kind, the reason. If a part has no figure, write that reason too.
 
-Our audit of 549 parts found two habits. Check for them first:
+Our audit of 549 parts found three habits. Check for them first:
 
 - **A chart with two bars** that repeats its title. It shows the result and not the cause. Draw the cause: a compare when
   the difference is a path or a shape, a sequence when it is an order.
 - **An isometric scene from the analogy** when the text is a sequence, a flow or a compare. Two clerks that take turns on
   one value are a sequence.
+- **A grid of words in cards.** It is a table. Test: take the words away. If nothing is left to see, write a real table.
 
 ### Figures: draw them
 
@@ -309,7 +310,7 @@ Write two texts. The caption has digits and code (`count++`, 1,604,271). The voi
 | `brief/gen/conc03.py`, `brief/gen/conc03_stage.py` | The pilot: a lesson and its stage as data |
 | `brief/gen/fig2.py` | Flat figures as SVG, wide and phone: bars, sequence, flow, compare |
 | `site/kit/origin.js`, `characters.js`, `things.js` | The isometric kit, the people, 27 real-life objects |
-| `brief/gen/iso/co-10.js`, `co-11.js` | Two scenes with a good layout |
+| `brief/gen/iso/pat-05.js`, `io-05.js` | Two scenes with a good layout |
 | `site/isofig.cjs`, `site/figshot.cjs` | Draw the scenes; draw and check each figure, light and dark |
 | `site/stage/` | The stage: `player.js`, `stage.css`, `bundle.js`, `library.js`, `things-jvm.js` |
 | `site/stageshot.cjs`, `site/stagevoice.py` | Draw and check each step; make and check the audio |
