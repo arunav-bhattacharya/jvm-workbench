@@ -536,6 +536,9 @@ t.interrupt()'''),
   {"title": "Java Language Specification, chapter 17: Threads and Locks", "url": "https://docs.oracle.com/javase/specs/jls/se25/html/jls-17.html"}
  ]
 }
+# the stage: the lesson in six steps, at the top of the page (brief/gen/conc02_stage.py)
+from conc02_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/conc-02.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

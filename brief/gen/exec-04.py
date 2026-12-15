@@ -671,6 +671,9 @@ L = {
   {"title": "Java Concurrency in Practice, Goetz et al., chapter 7 (cancellation and shutdown)", "url": "https://jcip.net/"}
  ]
 }
+# the stage: the lesson in six steps, at the top of the page (brief/gen/exec04_stage.py)
+from exec04_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/exec-04.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

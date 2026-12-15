@@ -508,6 +508,9 @@ val b = builder.start(task)         // sales-worker-1'''),
   {"title": "Defining and starting a thread (The Java Tutorials)", "url": "https://docs.oracle.com/javase/tutorial/essential/concurrency/runthread.html"}
  ]
 }
+# the stage: the lesson in seven steps, at the top of the page (brief/gen/conc01_stage.py)
+from conc01_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/conc-01.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

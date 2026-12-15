@@ -578,6 +578,9 @@ L = {
   {"title": "JEP 491: Synchronize Virtual Threads without Pinning", "url": "https://openjdk.org/jeps/491"}
  ]
 }
+# the stage: the lesson in six steps, at the top of the page (brief/gen/conc05_stage.py)
+from conc05_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/conc-05.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

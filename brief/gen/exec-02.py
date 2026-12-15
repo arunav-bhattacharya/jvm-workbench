@@ -518,6 +518,9 @@ L = {
   {"title": "Java Concurrency in Practice, Goetz et al., chapter 8", "url": "https://jcip.net/"}
  ]
 }
+# the stage: the lesson in six steps, at the top of the page (brief/gen/exec02_stage.py)
+from exec02_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/exec-02.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

@@ -447,6 +447,9 @@ L = {
   {"title": "M/M/1 queue (Wikipedia)", "url": "https://en.wikipedia.org/wiki/M/M/1_queue"}
  ]
 }
+# the stage: the lesson in six steps, at the top of the page (brief/gen/exec03_stage.py)
+from exec03_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/exec-03.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

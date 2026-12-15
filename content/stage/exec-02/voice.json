@@ -1,0 +1,516 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 27.49,
+   "sha": "1eefb5e541",
+   "take": "1029164:1797365598",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.16,
+     "s": [
+      [
+       0.5,
+       3.55
+      ],
+      [
+       4.8,
+       1.85
+      ]
+     ]
+    },
+    {
+     "t": 7.41,
+     "d": 4.75,
+     "s": [
+      [
+       7.41,
+       2.11
+      ],
+      [
+       10.07,
+       2.09
+      ]
+     ]
+    },
+    {
+     "t": 12.9,
+     "d": 6.43,
+     "s": [
+      [
+       12.9,
+       1.38
+      ],
+      [
+       15.04,
+       4.3
+      ]
+     ]
+    },
+    {
+     "t": 20.08,
+     "d": 6.11,
+     "s": [
+      [
+       20.08,
+       4.0
+      ],
+      [
+       24.64,
+       1.56
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Two cooks have a permanent job, and the rail has room for two.",
+     "Then seven orders arrive together."
+    ],
+    [
+     "Orders one and two start the two cooks.",
+     "Orders three and four wait on the rail."
+    ],
+    [
+     "Now the rail is full.",
+     "So the kitchen phones for two temporary cooks, for orders five and six."
+    ],
+    [
+     "Order seven finds no cook and no room, so the pool rejects it.",
+     "And order three still waits."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 28.28,
+   "sha": "4106c79703",
+   "take": "1105964:1797365621",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.75,
+     "s": [
+      [
+       0.5,
+       2.17
+      ],
+      [
+       3.22,
+       3.03
+      ]
+     ]
+    },
+    {
+     "t": 7.0,
+     "d": 6.91,
+     "s": [
+      [
+       7.0,
+       4.49
+      ],
+      [
+       12.04,
+       1.87
+      ]
+     ]
+    },
+    {
+     "t": 14.65,
+     "d": 6.3,
+     "s": [
+      [
+       14.65,
+       3.51
+      ],
+      [
+       18.71,
+       2.25
+      ]
+     ]
+    },
+    {
+     "t": 21.71,
+     "d": 5.27,
+     "s": [
+      [
+       21.71,
+       2.36
+      ],
+      [
+       24.62,
+       2.35
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You expect the oldest order first.",
+     "A real kitchen works that way, and this pool does not."
+    ],
+    [
+     "The kitchen hired cook three for order five, so cook three makes it first.",
+     "Order five never touched the rail."
+    ],
+    [
+     "Orders one, two, five and six end after about half a second.",
+     "Only then does a cook take order three."
+    ],
+    [
+     "So order three came third and ended fifth.",
+     "If the sequence matters, use a pool of one thread."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 27.25,
+   "sha": "2ed3826e9f",
+   "take": "1009964:1797366937",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.79,
+     "s": [
+      [
+       0.5,
+       2.08
+      ],
+      [
+       3.13,
+       3.16
+      ]
+     ]
+    },
+    {
+     "t": 7.04,
+     "d": 4.66,
+     "s": [
+      [
+       7.04,
+       1.64
+      ],
+      [
+       9.23,
+       2.47
+      ]
+     ]
+    },
+    {
+     "t": 12.45,
+     "d": 5.69,
+     "s": [
+      [
+       12.45,
+       2.24
+      ],
+      [
+       15.44,
+       2.7
+      ]
+     ]
+    },
+    {
+     "t": 18.89,
+     "d": 4.76,
+     "s": [
+      [
+       18.89,
+       4.76
+      ]
+     ]
+    },
+    {
+     "t": 24.41,
+     "d": 1.54,
+     "s": [
+      [
+       24.41,
+       1.54
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Now give the rail no end.",
+     "New fixed thread pool does that: its queue has no limit."
+    ],
+    [
+     "The same seven orders arrive.",
+     "Two cooks start, and five orders go on the rail."
+    ],
+    [
+     "The kitchen phones when the rail is full.",
+     "But this rail has no end, so nobody phones."
+    ],
+    [
+     "Two cooks needed about two seconds, and no error told you about the overload."
+    ],
+    [
+     "What if the rail has no room at all?"
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 26.26,
+   "sha": "ac42b83fc0",
+   "take": "990764:1797365661",
+   "match": 0.986,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.21,
+     "s": [
+      [
+       0.5,
+       1.95
+      ],
+      [
+       3.0,
+       2.71
+      ]
+     ]
+    },
+    {
+     "t": 6.46,
+     "d": 4.11,
+     "s": [
+      [
+       6.46,
+       1.78
+      ],
+      [
+       8.78,
+       1.79
+      ]
+     ]
+    },
+    {
+     "t": 11.32,
+     "d": 6.46,
+     "s": [
+      [
+       11.32,
+       3.43
+      ],
+      [
+       15.5,
+       2.28
+      ]
+     ]
+    },
+    {
+     "t": 18.53,
+     "d": 6.42,
+     "s": [
+      [
+       18.53,
+       4.03
+      ],
+      [
+       23.32,
+       1.64
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "This rail has no place for a ticket.",
+     "Each order must go directly from the waiter to a cook."
+    ],
+    [
+     "Four orders get four cooks.",
+     "The pool rejects the other three."
+    ],
+    [
+     "New cached thread pool has this queue and no real maximum.",
+     "So each order of a burst gets a new cook."
+    ],
+    [
+     "So set two limits: one for the rail, and one for the cooks.",
+     "But who hears the rejection?"
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 27.04,
+   "sha": "05c8a85513",
+   "take": "1029164:1797365678",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.54,
+     "s": [
+      [
+       0.5,
+       2.6
+      ],
+      [
+       3.65,
+       2.39
+      ]
+     ]
+    },
+    {
+     "t": 6.79,
+     "d": 3.48,
+     "s": [
+      [
+       6.79,
+       3.48
+      ]
+     ]
+    },
+    {
+     "t": 11.02,
+     "d": 4.35,
+     "s": [
+      [
+       11.02,
+       2.66
+      ],
+      [
+       14.23,
+       1.13
+      ]
+     ]
+    },
+    {
+     "t": 16.12,
+     "d": 4.78,
+     "s": [
+      [
+       16.12,
+       4.78
+      ]
+     ]
+    },
+    {
+     "t": 21.64,
+     "d": 4.09,
+     "s": [
+      [
+       21.64,
+       1.74
+      ],
+      [
+       24.14,
+       1.6
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The kitchen is full, and the waiter holds order seven.",
+     "With the abort policy, the waiter gets an error."
+    ],
+    [
+     "With the caller runs policy, the waiter cooks order seven."
+    ],
+    [
+     "A waiter at a stove brings no new order.",
+     "That is back pressure."
+    ],
+    [
+     "The two discard policies drop an order into the bin, and nobody hears a word."
+    ],
+    [
+     "So choose a rule that tells somebody.",
+     "Next, the burst ends."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 25.03,
+   "sha": "53b8d43dc9",
+   "take": "937004:1797366949",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.45,
+     "s": [
+      [
+       0.5,
+       2.93
+      ],
+      [
+       3.98,
+       1.97
+      ]
+     ]
+    },
+    {
+     "t": 6.7,
+     "d": 6.2,
+     "s": [
+      [
+       6.7,
+       0.63
+      ],
+      [
+       8.08,
+       4.82
+      ]
+     ]
+    },
+    {
+     "t": 13.65,
+     "d": 3.08,
+     "s": [
+      [
+       13.65,
+       3.08
+      ]
+     ]
+    },
+    {
+     "t": 17.48,
+     "d": 6.25,
+     "s": [
+      [
+       17.48,
+       4.25
+      ],
+      [
+       22.47,
+       1.25
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The burst is over, and four cooks have no order.",
+     "Does the kitchen pay all four tonight?"
+    ],
+    [
+     "No.",
+     "A temporary cook goes home after some idle time: three hundred milliseconds in the demo."
+    ],
+    [
+     "After that time, the pool was back at two cooks, and they stay."
+    ],
+    [
+     "For a pool that answers requests, make the core size equal to the maximum.",
+     "Then you can predict the pool."
+    ]
+   ]
+  }
+ ]
+}

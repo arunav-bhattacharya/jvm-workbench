@@ -1,0 +1,639 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 27.92,
+   "sha": "15d088f530",
+   "take": "1109804:1797364532",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 3.72,
+     "s": [
+      [
+       0.5,
+       3.72
+      ]
+     ]
+    },
+    {
+     "t": 4.97,
+     "d": 3.59,
+     "s": [
+      [
+       4.97,
+       3.59
+      ]
+     ]
+    },
+    {
+     "t": 9.32,
+     "d": 4.31,
+     "s": [
+      [
+       9.32,
+       4.31
+      ]
+     ]
+    },
+    {
+     "t": 14.38,
+     "d": 5.43,
+     "s": [
+      [
+       14.38,
+       5.43
+      ]
+     ]
+    },
+    {
+     "t": 20.55,
+     "d": 6.07,
+     "s": [
+      [
+       20.55,
+       3.63
+      ],
+      [
+       24.93,
+       1.69
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Four clerks add the receipts of a year, and each clerk has a notepad."
+    ],
+    [
+     "All receipts are in one cabinet, and each clerk can open it."
+    ],
+    [
+     "A clerk is a thread, the notepad is its stack, and the cabinet is the heap."
+    ],
+    [
+     "The cabinet is useful, and it is the danger: two clerks can change one paper together."
+    ],
+    [
+     "The JVM has six threads before your code starts one.",
+     "Next, the clerks get some work."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 30.91,
+   "sha": "d8732ed6e4",
+   "take": "1171244:1797364546",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.81,
+     "s": [
+      [
+       0.5,
+       1.22
+      ],
+      [
+       2.47,
+       4.84
+      ]
+     ]
+    },
+    {
+     "t": 8.06,
+     "d": 5.44,
+     "s": [
+      [
+       8.06,
+       3.42
+      ],
+      [
+       12.23,
+       1.27
+      ]
+     ]
+    },
+    {
+     "t": 14.25,
+     "d": 5.92,
+     "s": [
+      [
+       14.25,
+       0.57
+      ],
+      [
+       15.56,
+       4.6
+      ]
+     ]
+    },
+    {
+     "t": 20.91,
+     "d": 6.13,
+     "s": [
+      [
+       20.91,
+       2.9
+      ],
+      [
+       24.36,
+       2.68
+      ]
+     ]
+    },
+    {
+     "t": 27.79,
+     "d": 1.82,
+     "s": [
+      [
+       27.79,
+       1.82
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The owner is main.",
+     "The job is one million sales, and each clerk must add one slice of them."
+    ],
+    [
+     "The program calls run, and the total is correct.",
+     "But did the clerks do it?"
+    ],
+    [
+     "No.",
+     "The output shows main four times: the owner did all the work, and the clerks watched."
+    ],
+    [
+     "Run is a plain call, and start makes a thread.",
+     "With start, each clerk adds one slice."
+    ],
+    [
+     "But now the owner can be too fast."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 29.48,
+   "sha": "f01eb50111",
+   "take": "1136684:1797366914",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.38,
+     "s": [
+      [
+       0.5,
+       3.92
+      ],
+      [
+       4.97,
+       0.91
+      ]
+     ]
+    },
+    {
+     "t": 6.63,
+     "d": 3.45,
+     "s": [
+      [
+       6.63,
+       3.45
+      ]
+     ]
+    },
+    {
+     "t": 10.84,
+     "d": 4.76,
+     "s": [
+      [
+       10.84,
+       4.76
+      ]
+     ]
+    },
+    {
+     "t": 16.35,
+     "d": 4.58,
+     "s": [
+      [
+       16.35,
+       2.15
+      ],
+      [
+       19.05,
+       1.88
+      ]
+     ]
+    },
+    {
+     "t": 21.68,
+     "d": 6.5,
+     "s": [
+      [
+       21.68,
+       4.66
+      ],
+      [
+       27.09,
+       1.09
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Now each clerk starts, and the owner reads the total immediately.",
+     "Is it correct?"
+    ],
+    [
+     "It is zero, because the owner did not wait for the clerks."
+    ],
+    [
+     "In fourteen runs of fifteen, the owner read zero, and no error came."
+    ],
+    [
+     "Thread sleep is only a guess about time.",
+     "Join waits until the clerk ends."
+    ],
+    [
+     "Start all four clerks, and then join all four: fifteen runs of fifteen are correct.",
+     "But is that faster?"
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 32.76,
+   "sha": "a83c1c95fb",
+   "take": "1274924:1797364575",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.94,
+     "s": [
+      [
+       0.5,
+       3.38
+      ],
+      [
+       4.43,
+       2.01
+      ]
+     ]
+    },
+    {
+     "t": 7.19,
+     "d": 6.24,
+     "s": [
+      [
+       7.19,
+       6.24
+      ]
+     ]
+    },
+    {
+     "t": 14.18,
+     "d": 5.53,
+     "s": [
+      [
+       14.18,
+       1.9
+      ],
+      [
+       17.03,
+       2.68
+      ]
+     ]
+    },
+    {
+     "t": 20.46,
+     "d": 5.14,
+     "s": [
+      [
+       20.46,
+       2.87
+      ],
+      [
+       23.88,
+       1.72
+      ]
+     ]
+    },
+    {
+     "t": 26.36,
+     "d": 5.11,
+     "s": [
+      [
+       26.36,
+       2.44
+      ],
+      [
+       29.54,
+       1.92
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A clerk always has hands, but a thread needs a core.",
+     "The core is our adding machine."
+    ],
+    [
+     "One thread did the job in three hundred twenty-four milliseconds, and eight threads did it in forty-six milliseconds."
+    ],
+    [
+     "So are thirty-two threads much faster?",
+     "They took forty-two milliseconds: almost no gain."
+    ],
+    [
+     "With no free machine, the clerks take turns.",
+     "Each change is a context switch."
+    ],
+    [
+     "For busy work, use about one thread for each core.",
+     "Next, the clerks stop and wait."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 29.97,
+   "sha": "3692f1ecb5",
+   "take": "1175084:1797364589",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.3,
+     "s": [
+      [
+       0.5,
+       4.3
+      ]
+     ]
+    },
+    {
+     "t": 5.55,
+     "d": 3.64,
+     "s": [
+      [
+       5.55,
+       3.64
+      ]
+     ]
+    },
+    {
+     "t": 9.95,
+     "d": 4.26,
+     "s": [
+      [
+       9.95,
+       4.26
+      ]
+     ]
+    },
+    {
+     "t": 14.95,
+     "d": 6.42,
+     "s": [
+      [
+       14.95,
+       6.42
+      ]
+     ]
+    },
+    {
+     "t": 22.13,
+     "d": 6.54,
+     "s": [
+      [
+       22.13,
+       3.66
+      ],
+      [
+       26.54,
+       2.13
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Now each clerk makes a telephone call, and waits one hundred twenty milliseconds for the answer."
+    ],
+    [
+     "One clerk makes one hundred calls in sequence, and that takes twelve seconds."
+    ],
+    [
+     "With one hundred clerks, the waits overlap, and the job ends after about one wait."
+    ],
+    [
+     "One thousand threads took one hundred sixty-one milliseconds on twelve cores, because a thread that waits uses no core."
+    ],
+    [
+     "Waits that overlap are concurrency, and busy cores are parallelism.",
+     "So why not one clerk for each receipt?"
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 31.19,
+   "sha": "49ab114e72",
+   "take": "1198124:1797364777",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 3.69,
+     "s": [
+      [
+       0.5,
+       3.69
+      ]
+     ]
+    },
+    {
+     "t": 4.94,
+     "d": 6.18,
+     "s": [
+      [
+       4.94,
+       3.2
+      ],
+      [
+       8.68,
+       2.43
+      ]
+     ]
+    },
+    {
+     "t": 11.87,
+     "d": 4.64,
+     "s": [
+      [
+       11.87,
+       4.64
+      ]
+     ]
+    },
+    {
+     "t": 17.26,
+     "d": 6.49,
+     "s": [
+      [
+       17.26,
+       2.53
+      ],
+      [
+       20.33,
+       3.41
+      ]
+     ]
+    },
+    {
+     "t": 24.49,
+     "d": 5.4,
+     "s": [
+      [
+       24.49,
+       2.88
+      ],
+      [
+       28.12,
+       1.77
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The owner tries exactly that, for ten thousand sales."
+    ],
+    [
+     "One loop adds the sales in about one hundred microseconds.",
+     "The new clerks take four hundred one milliseconds."
+    ],
+    [
+     "The total is the same, but each start and join takes about forty microseconds."
+    ],
+    [
+     "A thread also reserves memory for its stack.",
+     "A clerk wants a desk, also for one receipt."
+    ],
+    [
+     "For many small tasks, use a small number of threads.",
+     "Next, the owner goes home."
+    ]
+   ]
+  },
+  {
+   "file": "7.mp3",
+   "dur": 29.84,
+   "sha": "ff5cd4bac3",
+   "take": "1182764:1797364619",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 3.93,
+     "s": [
+      [
+       0.5,
+       2.07
+      ],
+      [
+       3.12,
+       1.31
+      ]
+     ]
+    },
+    {
+     "t": 5.18,
+     "d": 4.99,
+     "s": [
+      [
+       5.18,
+       0.52
+      ],
+      [
+       6.45,
+       3.72
+      ]
+     ]
+    },
+    {
+     "t": 10.92,
+     "d": 4.86,
+     "s": [
+      [
+       10.92,
+       4.86
+      ]
+     ]
+    },
+    {
+     "t": 16.53,
+     "d": 6.42,
+     "s": [
+      [
+       16.53,
+       3.53
+      ],
+      [
+       20.61,
+       2.34
+      ]
+     ]
+    },
+    {
+     "t": 23.7,
+     "d": 4.84,
+     "s": [
+      [
+       23.7,
+       2.56
+      ],
+      [
+       26.81,
+       1.73
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The owner goes home: main returned.",
+     "Does the shop close now?"
+    ],
+    [
+     "No.",
+     "One clerk still prints a report, and the JVM waits for that clerk."
+    ],
+    [
+     "The program ran for one point five five seconds, and most of that time it had no owner."
+    ],
+    [
+     "Now make that clerk a daemon: the JVM does not wait for it.",
+     "The shop closes, and no page prints."
+    ],
+    [
+     "The five threads of the JVM are daemons.",
+     "They never keep an empty shop open."
+    ]
+   ]
+  }
+ ]
+}

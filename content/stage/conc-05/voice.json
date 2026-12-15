@@ -1,0 +1,553 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 32.61,
+   "sha": "6356fc0b0b",
+   "take": "1351724:1797366022",
+   "match": 0.988,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 3.13,
+     "s": [
+      [
+       0.5,
+       3.13
+      ]
+     ]
+    },
+    {
+     "t": 4.38,
+     "d": 7.72,
+     "s": [
+      [
+       4.38,
+       2.43
+      ],
+      [
+       7.36,
+       4.74
+      ]
+     ]
+    },
+    {
+     "t": 12.85,
+     "d": 6.36,
+     "s": [
+      [
+       12.85,
+       6.36
+      ]
+     ]
+    },
+    {
+     "t": 19.96,
+     "d": 5.27,
+     "s": [
+      [
+       19.96,
+       5.27
+      ]
+     ]
+    },
+    {
+     "t": 25.97,
+     "d": 5.34,
+     "s": [
+      [
+       25.97,
+       3.3
+      ],
+      [
+       29.82,
+       1.49
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The rail is empty, and two cooks wait for an order."
+    ],
+    [
+     "Cook one looks at the rail again and again.",
+     "In one second, that costs one thousand sixteen milliseconds of CPU."
+    ],
+    [
+     "Cook two finds the rail empty, puts the key back, and sits on the bench: zero milliseconds of CPU."
+    ],
+    [
+     "That is wait: it gives the lock back, it sleeps, and then it takes the lock again."
+    ],
+    [
+     "A waiter adds an order and rings the bell, notify all.",
+     "What does the bell promise?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 31.37,
+   "sha": "252dd01e7d",
+   "take": "1186604:1797366041",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.44,
+     "s": [
+      [
+       0.5,
+       3.01
+      ],
+      [
+       4.06,
+       1.88
+      ]
+     ]
+    },
+    {
+     "t": 6.69,
+     "d": 4.72,
+     "s": [
+      [
+       6.69,
+       1.64
+      ],
+      [
+       8.88,
+       2.53
+      ]
+     ]
+    },
+    {
+     "t": 12.16,
+     "d": 5.71,
+     "s": [
+      [
+       12.16,
+       1.88
+      ],
+      [
+       14.59,
+       3.29
+      ]
+     ]
+    },
+    {
+     "t": 18.62,
+     "d": 4.46,
+     "s": [
+      [
+       18.62,
+       4.46
+      ]
+     ]
+    },
+    {
+     "t": 23.83,
+     "d": 6.24,
+     "s": [
+      [
+       23.83,
+       2.25
+      ],
+      [
+       26.83,
+       3.24
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Two cooks sit on the bench, and one order comes.",
+     "The bell wakes the two cooks."
+    ],
+    [
+     "Cook one takes the order.",
+     "Cook two comes next, and the rail is empty."
+    ],
+    [
+     "The program throws an exception.",
+     "The if statement of cook two looked one time only, before the wait."
+    ],
+    [
+     "With the word while, cook two looks again, finds no order, and sits down."
+    ],
+    [
+     "A thread can even wake with no bell.",
+     "So a wake-up is a hint, and not a promise."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 28.24,
+   "sha": "3ef9bdb904",
+   "take": "1163564:1797366061",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 2.73,
+     "s": [
+      [
+       0.5,
+       2.73
+      ]
+     ]
+    },
+    {
+     "t": 3.98,
+     "d": 5.8,
+     "s": [
+      [
+       3.98,
+       2.12
+      ],
+      [
+       6.66,
+       3.13
+      ]
+     ]
+    },
+    {
+     "t": 10.53,
+     "d": 5.49,
+     "s": [
+      [
+       10.53,
+       5.49
+      ]
+     ]
+    },
+    {
+     "t": 16.77,
+     "d": 4.67,
+     "s": [
+      [
+       16.77,
+       4.67
+      ]
+     ]
+    },
+    {
+     "t": 22.19,
+     "d": 4.74,
+     "s": [
+      [
+       22.19,
+       2.63
+      ],
+      [
+       25.38,
+       1.56
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Waiter two rings the bell, and keeps the key."
+    ],
+    [
+     "The cook gets up, but cannot start.",
+     "The cook stands in line for the key, and the state is now blocked."
+    ],
+    [
+     "In our demo, the waiter kept the key, and the cook stood there for five hundred eleven milliseconds."
+    ],
+    [
+     "So a monitor has two groups: the bench is the wait set, and the line is the entry set."
+    ],
+    [
+     "A faster thread in the line can take the order first.",
+     "That is why the loop looks again."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 31.92,
+   "sha": "4894948445",
+   "take": "1255724:1797367358",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.07,
+     "s": [
+      [
+       0.5,
+       5.07
+      ]
+     ]
+    },
+    {
+     "t": 6.32,
+     "d": 4.76,
+     "s": [
+      [
+       6.32,
+       1.82
+      ],
+      [
+       8.69,
+       2.4
+      ]
+     ]
+    },
+    {
+     "t": 11.84,
+     "d": 6.03,
+     "s": [
+      [
+       11.84,
+       2.73
+      ],
+      [
+       15.12,
+       2.75
+      ]
+     ]
+    },
+    {
+     "t": 18.62,
+     "d": 7.7,
+     "s": [
+      [
+       18.62,
+       2.03
+      ],
+      [
+       21.2,
+       5.13
+      ]
+     ]
+    },
+    {
+     "t": 27.07,
+     "d": 3.55,
+     "s": [
+      [
+       27.07,
+       3.55
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Now turn it around: a cook rings the bell when a dish is ready, and a waiter waits."
+    ],
+    [
+     "But the dish is ready early.",
+     "The bell rings, and nobody sits on the bench."
+    ],
+    [
+     "Then the waiter sits down to wait for the bell.",
+     "After two seconds, the waiter still sits there."
+    ],
+    [
+     "This is a lost wake-up.",
+     "A bell has no memory, but a field has: first set dish ready, then ring."
+    ],
+    [
+     "Now the waiter reads the field first, and does not sit down at all."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 31.95,
+   "sha": "43fd91cdd1",
+   "take": "1194284:1797366099",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.33,
+     "s": [
+      [
+       0.5,
+       2.74
+      ],
+      [
+       3.99,
+       1.84
+      ]
+     ]
+    },
+    {
+     "t": 6.58,
+     "d": 5.9,
+     "s": [
+      [
+       6.58,
+       4.02
+      ],
+      [
+       11.15,
+       1.33
+      ]
+     ]
+    },
+    {
+     "t": 13.23,
+     "d": 6.17,
+     "s": [
+      [
+       13.23,
+       3.36
+      ],
+      [
+       17.14,
+       2.26
+      ]
+     ]
+    },
+    {
+     "t": 20.14,
+     "d": 3.07,
+     "s": [
+      [
+       20.14,
+       3.07
+      ]
+     ]
+    },
+    {
+     "t": 23.96,
+     "d": 6.69,
+     "s": [
+      [
+       23.96,
+       2.63
+      ],
+      [
+       27.14,
+       3.51
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "This rail has room for one order only.",
+     "So the waiters must also wait."
+    ],
+    [
+     "All who wait share one bench, and notify wakes only one of them.",
+     "Nobody knows which one."
+    ],
+    [
+     "Cook one takes the order, and wakes cook two: the wrong thread.",
+     "Cook two finds nothing, and sits down."
+    ],
+    [
+     "At the end, all four sit there, and nobody rings the bell."
+    ],
+    [
+     "With notify all, each thread looks for itself.",
+     "That kitchen cooked more than five hundred thousand orders, and did not stop."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 29.98,
+   "sha": "19b6d86f7d",
+   "take": "1171244:1797366126",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.41,
+     "s": [
+      [
+       0.5,
+       4.41
+      ]
+     ]
+    },
+    {
+     "t": 5.66,
+     "d": 6.02,
+     "s": [
+      [
+       5.66,
+       2.27
+      ],
+      [
+       8.47,
+       3.21
+      ]
+     ]
+    },
+    {
+     "t": 12.43,
+     "d": 4.86,
+     "s": [
+      [
+       12.43,
+       2.01
+      ],
+      [
+       14.99,
+       2.3
+      ]
+     ]
+    },
+    {
+     "t": 18.04,
+     "d": 3.86,
+     "s": [
+      [
+       18.04,
+       3.86
+      ]
+     ]
+    },
+    {
+     "t": 22.66,
+     "d": 6.02,
+     "s": [
+      [
+       22.66,
+       2.6
+      ],
+      [
+       25.8,
+       2.88
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "This rail is a bounded buffer: a queue with a fixed number of places."
+    ],
+    [
+     "A waiter adds an item in three steps.",
+     "The guard comes first: while the rail is full, wait."
+    ],
+    [
+     "Then comes the act: add the item.",
+     "The signal is last: ring the bell for all."
+    ],
+    [
+     "A cook takes an item with the same three steps, and only the guard is different."
+    ],
+    [
+     "In real code, use array blocking queue.",
+     "Its source has the same loop, and now you can read it."
+    ]
+   ]
+  }
+ ]
+}
