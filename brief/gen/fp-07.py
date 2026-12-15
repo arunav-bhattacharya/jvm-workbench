@@ -7,7 +7,7 @@ are listed in brief/retrofit/fp-07.md.
 import json, pathlib, re, sys, textwrap
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, figure
+from fig2 import Svg, compare, figure
 
 UNIT = "l07"
 SRC = "labs/functional/src"
@@ -31,28 +31,6 @@ def jv(name, first, last): return cut(f"{J}/{name}Java.java", first, last)
 def pair(kotlin, java):
     """A Kotlin fence and its Java twin, side by side, as the validator expects."""
     return f"```kotlin\n{kotlin}\n```\n\n```java\n{java}\n```"
-def grid(label, cols, rows, wide, left=190):
-    """A comparison: the same rows for each column. rows: (name, [(text, hue), ...]). A cell text can be (wide, phone)."""
-    n, pick = len(cols), (lambda t: t if isinstance(t, str) else t[0 if wide else 1])
-    if wide:
-        s, w = Svg(700, 34 + len(rows) * 42, label), (690 - left - 12 * (n - 1)) / n
-        for c, name in enumerate(cols):
-            s.text(left + c * (w + 12) + w / 2, 18, pick(name), "lbl")
-        for r, (name, cells) in enumerate(rows):
-            y = 30 + r * 42
-            s.text(10, y + 21, pick(name), "lbl", "start")
-            for c, (t, hue) in enumerate(cells):
-                s.card(left + c * (w + 12), y, w, 32, pick(t), hue)
-        return s.svg()
-    s, w = Svg(340, 26 + len(rows) * 62, label), (320 - 8 * (n - 1)) / n
-    for c, name in enumerate(cols):
-        s.text(10 + c * (w + 8) + w / 2, 16, pick(name), "lbl sm")
-    for r, (name, cells) in enumerate(rows):
-        y = 26 + r * 62
-        s.text(170, y + 14, pick(name), "cap sm")
-        for c, (t, hue) in enumerate(cells):
-            s.card(10 + c * (w + 8), y + 22, w, 30, pick(t), hue, "lbl sm")
-    return s.svg()
 def flow(label, steps, wide):
     """A path with steps in order. steps: (text, sub, hue), each text can be (wide, phone)."""
     n, pick = len(steps), (lambda t: t if isinstance(t, str) else t[0 if wide else 1])
@@ -111,15 +89,23 @@ What occurs when a colleague adds a failure, `JarMissing`? Each `when` without i
 This is the reason to use a sealed type. Do not write `else` in such a `when`. With an `else`, the new case compiles, and the cook gets the wrong advice.
 
 Next action: run the box below, and add a failure."""
-L0 = ("Four ways to tell a caller about a failure. A Kotlin exception: the signature tells nothing, and the compiler checks nothing. "
-      "A Java checked exception: it names the exception, and the compiler wants a catch or throws. A nullable Int: it tells that there can be no value, and the compiler checks for null. "
-      "A sealed result: it names each failure, and the compiler checks each case.")
-R0 = [("Kotlin exception", [("nothing", "stone"), ("nothing", "stone")]), ("Java checked exception", [("the exception", "sky"), (("a catch or a throws", "catch or throws"), "sky")]),
-      ("Int?", [(("a value can be missing", "a missing value"), "sky"), ("the null", "sky")]), ("a sealed result", [("each failure", "mint"), ("each case", "acc")])]
-FIG0 = figure("Only a sealed result makes the compiler check each case",
-              "Four signatures of the same function, and what each one gives to the caller.",
-              grid(L0, ["The signature tells", "The compiler checks"], R0, True, left=200), grid(L0, ["It tells", "It checks"], R0, False),
-              "The first row is from the Kotlin documentation on exceptions. The last row is from a compile of `Exhaustive` with a new case.")
+def cases(has_else):
+    def draw(s, x, y):
+        s.card(x, y, 130, 46, "3 failures", "peach").line(x + 136, y + 23, x + 184, y + 23, "ln", True).card(x + 190, y, 130, 46, "3 branches", "mint")
+        s.card(x, y + 68, 130, 46, "JarMissing", "peach", sub="new")
+        if has_else:
+            s.line(x + 136, y + 91, x + 184, y + 91, "ln", True).card(x + 190, y + 68, 130, 46, "else", "acc", sub="wrong advice")
+        else:
+            s.line(x + 136, y + 91, x + 176, y + 91).line(x + 176, y + 77, x + 176, y + 105)
+            s.rect(x + 190, y + 68, 130, 46, "ghost").text(x + 255, y + 87, "no branch", "cap").text(x + 255, y + 105, "the build stops", "cap sm mute")
+    return draw
+L0 = ("A when with a branch for each of three failures, after a colleague adds the failure JarMissing. With no else, JarMissing has no branch, and the build stops. "
+      "With an else, JarMissing goes to the else, the code compiles, and the cook gets the wrong advice.")
+V0 = [("when with no else", cases(False)), ("when with an else", cases(True))]
+FIG0 = figure("With no `else`, the new failure stops the build, and an `else` hides it",
+              "Each failure goes to its branch of the `when`. The failure `JarMissing` is new.",
+              compare(L0, 118, *V0), compare(L0, 118, *V0, wide=False),
+              "The left side is from a compile of `Exhaustive` with the new case, with Kotlin 2.4.21 on the test Mac. The right side is from a small program with an `else`: for `JarMissing`, it said \"buy more flour\".")
 
 # ------------------------------------------------------------------ part 2
 S1 = """One generic type can join all steps: `Outcome` has a value or an error. After the first error, no later step runs.
@@ -247,12 +233,23 @@ The error side is a `NonEmptyList`, a list with one element or more. So a `Left`
 Java has no `Either`. The twin uses the sealed type of part 2, and a list that you fill by hand.
 
 Next action: run the box below, and correct one of the two values."""
-L3 = ("The same wrong line in two functions. The amount, minus 5: an error in either, an error in zipOrAccumulate. The unit, oz: not tested in either, an error in zipOrAccumulate. "
-      "The result: one error in either, two errors in zipOrAccumulate.")
-R3 = [("the amount, -5", [("an error", "stone"), ("an error", "stone")]), ("the unit, oz", [("not tested", "stone"), ("an error", "acc")]), ("the cook sees", [("1 error", "sky"), ("2 errors", "mint")])]
-FIG3 = figure("Only the collected form tells the cook about the unit",
-              "The line has two errors, -5 and `oz`. The columns are the two functions.",
-              grid(L3, ["failFast", "accumulate"], R3, True, left=160), grid(L3, ["failFast", "accumulate"], R3, False),
+def checks(every):
+    def draw(s, x, y):
+        s.card(x + 100, y, 120, 34, "-5 oz", "peach").card(x + 10, y + 72, 130, 46, "amount", "sky", sub="an error")
+        s.line(x + 130, y + 40, x + 85, y + 66, "ln", True).line(x + 85, y + 124, x + 130, y + 150, "ln", True)
+        if every:
+            s.card(x + 180, y + 72, 130, 46, "unit", "acc", sub="an error")
+            s.line(x + 190, y + 40, x + 235, y + 66, "ln", True).line(x + 235, y + 124, x + 190, y + 150, "ln", True)
+        else:
+            s.rect(x + 180, y + 72, 130, 46, "ghost").text(x + 245, y + 91, "unit", "cap").text(x + 245, y + 109, "not tested", "cap sm mute")
+        s.card(x + 100, y + 156, 120, 34, "2 errors" if every else "1 error", "stone")
+    return draw
+L3 = ("One wrong line, minus 5 oz, in two functions. failFast tests the amount, finds an error and stops, so the unit is not tested: one error. "
+      "accumulate tests the amount and the unit, and gives the two errors.")
+V3 = [("failFast", checks(False)), ("accumulate", checks(True))]
+FIG3 = figure("`failFast` stops at the amount, and `accumulate` also tests the unit",
+              "The line has two errors: the amount -5 and the unit `oz`. The path is from the line to the result.",
+              compare(L3, 194, *V3), compare(L3, 194, *V3, wide=False),
               "From `EitherDemo` on the test Mac with Arrow 2.3.0, the same in each of three runs.")
 
 # ------------------------------------------------------------------ part 5
@@ -281,13 +278,41 @@ Two limits stay. An error as a value helps only if the caller reads it. The call
 And Kotlin has no short form for such types. The proposal KEEP-0441 describes one: `fun load(): Recipe | NotFound`. On 15 December 2026, its status was "Design review". Kotlin 2.4.21 did not compile it: `Syntax error: Expecting a top level declaration.`
 
 Next action: run the box below, and find the two exceptions that `Either.catch` does not take."""
-L4 = ("Four exceptions in three functions. SocketTimeoutException: a value in runCatching, Either.catch and reserve. IllegalStateException: a value in runCatching and Either.catch, and it goes on in reserve. "
-      "CancellationException and OutOfMemoryError: a value in runCatching, and they go on in Either.catch and reserve.")
-V, G = ("a value", "stone"), ("goes on", "sky")
-R4 = [("SocketTimeoutException", [V, V, ("a value", "acc")]), ("IllegalStateException", [V, V, G]), ("CancellationException", [V, G, G]), ("OutOfMemoryError", [V, G, G])]
-FIG4 = figure("`reserve` keeps one exception, and lets the bug and the cancel go on",
-              "Each row is an exception that the client throws. It becomes a value, or it goes on to the caller.",
-              grid(L4, ["runCatching", "Either.catch", "reserve"], R4, True, left=200), grid(L4, ["runCatching", "Either.catch", "reserve"], R4, False),
+def edge(wide):
+    label = ("Four exceptions on their way from the client to the caller of reserve. Either.catch takes SocketTimeoutException and mapLeft gives it the name ShopClosed, so the caller gets a value. "
+             "Either.catch takes IllegalStateException, and mapLeft throws it again. CancellationException and OutOfMemoryError go past the two and stay exceptions.")
+    rows = ["SocketTimeoutException", "IllegalStateException", "CancellationException", "OutOfMemoryError"]
+    s = Svg(700, 238, label) if wide else Svg(340, 306, label)
+    g1, g2, end = ((254, 120), (416, 120), (572, 118)) if wide else ((24, 92), (134, 88), (238, 98))
+    cls = "lbl" if wide else "lbl sm"
+    for (gx, gw), t in zip((g1, g2, end), ("Either.catch", "mapLeft", "the caller")):
+        if wide and gx != end[0]:
+            s.rect(gx, 28, gw, 202, "card")
+        s.text(gx + gw / 2, 18, t, "lbl" if wide else "cap sm")
+    for i, name in enumerate(rows):
+        y = 38 + i * 48 if wide else 50 + i * 66               # the top of the lane, 34 high
+        m = y + 17
+        if wide:
+            s.card(10, y, 208, 34, name, "peach")
+        else:
+            s.text(10, y - 8, name, "cap", "start")
+            for gx, gw in (g1, g2):
+                s.rect(gx, y, gw, 34, "card " + ("sky" if i < 2 else ""))
+        x0 = 224 if wide else 8
+        if i < 2:                                              # the gate takes the exception; a line over a gate goes past it
+            for (gx, gw), t in ((g1, "takes it"), (g2, ("new name", "throws")[i])):
+                s.line(x0, m, gx - 5, m, "ln", True)
+                if wide:
+                    s.card(gx + 10, y + 2, gw - 20, 30, t, "sky", "lbl sm")
+                else:
+                    s.text(gx + gw / 2, y + 21, t, "lbl sm")
+                x0 = gx + gw + 5
+        s.line(x0, m, end[0] - 5, m, "ln", True)
+        s.card(end[0], y, end[1], 34, "exception" if i else "ShopClosed", "stone" if i else "acc", cls)
+    return s.svg()
+FIG4 = figure("`reserve` changes one exception into a value, and the others go on",
+              "The path of each exception, from the client of the shop to the caller.",
+              edge(True), edge(False),
               "From `AtTheEdge` on the test Mac with Arrow 2.3.0, the same in each of three runs. The `OutOfMemoryError` is an object that the demo makes and throws.")
 
 # ------------------------------------------------------------------ the record

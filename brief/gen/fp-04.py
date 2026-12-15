@@ -7,7 +7,7 @@ brief/retrofit/fp-04.md.
 import json, pathlib, re, sys, textwrap
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, figure
+from fig2 import Svg, bars, compare, figure
 
 UNIT = "l04"
 SRC = "labs/functional/src"
@@ -31,46 +31,6 @@ def jv(name, first, last): return cut(f"{J}/{name}Java.java", first, last)
 def pair(kotlin, java):
     """A Kotlin fence and its Java twin, side by side, as the validator expects."""
     return f"```kotlin\n{kotlin}\n```\n\n```java\n{java}\n```"
-def grid(label, cols, rows, wide, left=190):
-    """A comparison: the same rows for each column. rows: (name, [(text, hue), ...]). A cell text can be (wide, phone)."""
-    n, pick = len(cols), (lambda t: t if isinstance(t, str) else t[0 if wide else 1])
-    if wide:
-        s, w = Svg(700, 34 + len(rows) * 42, label), (690 - left - 12 * (n - 1)) / n
-        for c, name in enumerate(cols):
-            s.text(left + c * (w + 12) + w / 2, 18, pick(name), "lbl")
-        for r, (name, cells) in enumerate(rows):
-            y = 30 + r * 42
-            s.text(10, y + 21, pick(name), "lbl", "start")
-            for c, (t, hue) in enumerate(cells):
-                s.card(left + c * (w + 12), y, w, 32, pick(t), hue)
-        return s.svg()
-    s, w = Svg(340, 26 + len(rows) * 62, label), (320 - 8 * (n - 1)) / n
-    for c, name in enumerate(cols):
-        s.text(10 + c * (w + 8) + w / 2, 16, pick(name), "lbl sm")
-    for r, (name, cells) in enumerate(rows):
-        y = 26 + r * 62
-        s.text(170, y + 14, pick(name), "cap sm")
-        for c, (t, hue) in enumerate(cells):
-            s.card(10 + c * (w + 8), y + 22, w, 30, pick(t), hue, "lbl sm")
-    return s.svg()
-def flow(label, steps, wide):
-    """A path with steps in order. steps: (text, sub, hue), each text can be (wide, phone)."""
-    n, pick = len(steps), (lambda t: t if isinstance(t, str) else t[0 if wide else 1])
-    if wide:
-        s, w = Svg(700, 72, label), (680 - 34 * (n - 1)) / n
-        for i, (t, sub, hue) in enumerate(steps):
-            x = 10 + i * (w + 34)
-            s.card(x, 8, w, 56, pick(t), hue, sub=pick(sub))
-            if i:
-                s.line(x - 30, 36, x - 6, 36, "ln", True)
-        return s.svg()
-    s = Svg(340, n * 78 - 14, label)
-    for i, (t, sub, hue) in enumerate(steps):
-        y = 4 + i * 78
-        s.card(10, y, 320, 52, pick(t), hue, sub=pick(sub))
-        if i:
-            s.line(170, y - 22, 170, y - 5, "ln", True)
-    return s.svg()
 def save(L, video_min=0.0):
     """Write the record, and print the time estimate: read time, boxes, task, questions, drill, video."""
     words = sum(len(re.sub(r"```.*?```", " ", s["body"], flags=re.S).split()) for s in L["sections"])
@@ -109,13 +69,14 @@ loop:  golden=125 net={oat=85, chocolate=30} burnt=[c4] largest=c0
 `c0` is the raw one. The loop starts `largest` with the first cookie of the day, and does not check its status. The chain has no such line. `maxByOrNull` sees only golden cookies, and gives `null` for an empty list.
 
 Next action: run the box below three times, with the three days."""
-L0 = ("A comparison of the loop and the chain for the largest golden cookie. Normal day: c3 and c3. Day with no cookies: the loop throws, the chain gives null. "
-      "Day with a raw cookie first: the loop gives c0, which is wrong, and the chain gives c3.")
-R0 = [("normal day", [("c3", "mint"), ("c3", "mint")]), ("no cookies", [("throws", "stone"), ("null", "mint")]), ("raw cookie first", [(("c0, the raw one", "c0, raw"), "acc"), ("c3", "mint")])]
-FIG0 = figure("The loop gives the raw cookie as the largest golden cookie, with no error",
-              "The result `largest` of the two reports, for three days.",
-              grid(L0, ["The loop", "The chain"], R0, True, left=170), grid(L0, ["The loop", "The chain"], R0, False),
-              "From `ReportLoop` on the test Mac, the same in each of three runs, with the arguments `empty` and `raw`.")
+L0 = ("The grams of six cookies. c0 is raw and has 99 grams, the most of all, and the loop starts with it. c1 is golden, 45. c2 is raw, 90. c3 is golden, 50, the largest golden cookie, and the chain finds it. "
+      "c4 is burnt, 80. c5 is golden, 30.")
+R0 = [("c0, raw", 99, "99 g, the loop", "stone"), ("c1, golden", 45, "45 g", "mint"), ("c2, raw", 90, "90 g", "stone"),
+      ("c3, golden", 50, "50 g, the chain", "mint"), ("c4, burnt", 80, "80 g", "stone"), ("c5, golden", 30, "30 g", "mint")]
+FIG0 = figure("The loop starts with the raw cookie `c0`, and no golden cookie is larger",
+              "The grams of each cookie, on the day that starts with a raw one. The loop and the chain each gave one cookie as `largest`.",
+              bars(R0, 99, L0, 0), bars(R0, 99, L0, 0, wide=False),
+              "From `ReportLoop` on the test Mac, the same in each of three runs. On the normal day, the two reports gave `c3`.")
 
 # ------------------------------------------------------------------ part 2
 S1 = """Use one operation for one job, and read the chain from the top to the bottom. Each operation returns a new collection, and the first list does not change.
@@ -139,14 +100,36 @@ Kotlin operations on a `List` are eager: each one finishes the full list, and ma
 Keep side effects out of `map` and `filter`. A `filter` that also adds to a counter is a hidden output again. Put the effect at the end, in the shell of your program.
 
 Next action: do the box below, and write each line before you run it."""
-L1 = ("The order of the first five steps in two languages. Kotlin list: filter c1, filter c2, filter c3, filter c4, filter c5. "
-      "Java stream: filter c1, map c1, filter c2, filter c3, map c3.")
-R1 = [("step 1", [("filter c1", "sky"), ("filter c1", "sky")]), ("step 2", [("filter c2", "sky"), ("map c1", "acc")]), ("step 3", [("filter c3", "sky"), ("filter c2", "sky")]),
-      ("step 4", [("filter c4", "sky"), ("filter c3", "sky")]), ("step 5", [("filter c5", "sky"), ("map c3", "mint")])]
-FIG1 = figure("A Kotlin list finishes `filter` first, and a Java stream takes one cookie through all the steps",
-              "The first five of eight steps of `filter` and then `map`, for five cookies.",
-              grid(L1, ["Kotlin list: eager", "Java stream: lazy"], R1, True, left=110), grid(L1, ["Kotlin list", "Java stream"], R1, False),
-              "From the lines that `EagerSteps` and its Java twin printed on the test Mac, the same in each of three runs. After step 5, Kotlin starts with `map c1`.")
+def path(order, accent):
+    """The steps in order, as a path over a grid: a column is a cookie, and a row is an operation."""
+    def draw(s, x, y):
+        at = lambda c, op: (x + 84 + 54 * (c - 1), y + (38 if op == "filter" else 112))
+        s.text(x, y + 43, "filter", "lbl", "start").text(x, y + 117, "map", "lbl", "start")
+        for c in range(1, 6):
+            s.text(at(c, "filter")[0], y + 11, f"c{c}", "cap mute")
+        for a, b in zip(order, order[1:]):
+            (x1, y1), (x2, y2) = at(*a), at(*b)
+            way = 1 if x2 > x1 else -1
+            if y1 == y2:
+                s.line(x1 + 18, y1, x2 - 18, y2, "ln", True)
+            elif x1 == x2:
+                s.line(x1, y1 + 18, x2, y2 - 18, "ln", True)
+            else:                                                  # from the edge of one row to the edge of the other row
+                down = 18 if y2 > y1 else -18
+                s.line(x1 + 6 * way, y1 + down, x2 - 8 * way, y2 - down, "ln", True)
+        for i, (c, op) in enumerate(order):
+            cx, cy = at(c, op)
+            s.card(cx - 14, cy - 14, 28, 28, str(i + 1), "acc" if i + 1 == accent else "mint" if op == "filter" else "sky")
+    return draw
+F, M = "filter", "map"
+L1 = ("The order of eight steps for five cookies. Kotlin list: filter goes over c1 to c5 in steps 1 to 5, and then map goes over c1, c3 and c5. "
+      "Java stream: filter c1, map c1, filter c2, filter c3, map c3, filter c4, filter c5, map c5.")
+V1 = [("Kotlin list", path([(1, F), (2, F), (3, F), (4, F), (5, F), (1, M), (3, M), (5, M)], 0)),
+      ("Java stream", path([(1, F), (1, M), (2, F), (3, F), (3, M), (4, F), (5, F), (5, M)], 2))]
+FIG1 = figure("A Kotlin list finishes `filter` first, and a Java stream finishes the first cookie first",
+              "The eight steps in the order of the output. A column is one cookie, and the row is the operation.",
+              compare(L1, 130, *V1), compare(L1, 130, *V1, wide=False),
+              "From the lines that `EagerSteps` and its Java twin printed on the test Mac, the same in each of three runs.")
 
 # ------------------------------------------------------------------ part 3 (the video is at this index)
 S2 = """When a loop makes one result, write it as a `fold`: a start, and one step. Use a named operation such as `sumOf` first, if one fits.
@@ -236,14 +219,23 @@ Two more operations are useful here:
 - `partition` makes two lists with one test: `val (golden, rest) = cookies.partition { it.status == Status.GOLDEN }`.
 
 Next action: run the box below, and find the line that loses two cookies."""
-L3 = ("A comparison of three ways to make a map with one value for the key oat, which has the cookies c1 and c3. Kotlin groupBy: both are in the map. "
-      "Kotlin associateBy: only c3, with no message. Java toMap: an exception.")
-R3 = [("Kotlin groupBy", [("c1 and c3", "mint"), ("none is lost", "mint")]), ("Kotlin associateBy", [("only c3", "stone"), (("c1 is lost, no message", "c1 lost, silent"), "acc")]),
-      ("Java toMap", [("no map", "stone"), ("an exception", "stone")])]
-FIG3 = figure("`associateBy` loses a cookie with no message, and Java's `toMap` throws",
-              "Two cookies have the flavor oat: `c1` and `c3`. The result of three operations for that key.",
-              grid(L3, ["In the map for oat", "What you see"], R3, True, left=170), grid(L3, ["In the map", "What you see"], R3, False),
-              "From `DuplicateKeys` and its Java twin on the test Mac, the same in each of three runs.")
+def oat(both):
+    def draw(s, x, y):
+        s.card(x + 25, y, 120, 34, "c1" if both else "c1 is lost", "peach" if both else "acc").card(x + 175, y, 120, 34, "c3", "peach")
+        s.rect(x + 10, y + 82, 300, 76, "card butter").text(x + 160, y + 102, "oat", "lbl")
+        if both:
+            s.line(x + 85, y + 40, x + 85, y + 76, "ln", True).card(x + 25, y + 112, 120, 34, "c1", "peach")
+        else:
+            s.line(x + 85, y + 40, x + 85, y + 68).line(x + 71, y + 68, x + 99, y + 68)
+        s.line(x + 235, y + 40, x + 235, y + 76, "ln", True).card(x + 175, y + 112, 120, 34, "c3", "peach")
+    return draw
+L3 = ("The cookies c1 and c3 have the same key, oat. With groupBy, the two cookies go into the list of the key. "
+      "With associateBy, only c3 stays at the key, and c1 is lost.")
+V3 = [("groupBy", oat(True)), ("associateBy", oat(False))]
+FIG3 = figure("`associateBy` keeps one cookie for each key, so `c1` is lost with no message",
+              "Two cookies have the flavor oat. The large box is the place of that key in the map.",
+              compare(L3, 162, *V3), compare(L3, 162, *V3, wide=False),
+              "From `DuplicateKeys` on the test Mac, the same in each of three runs. In the Java twin, `toMap` threw an exception for the second cookie.")
 
 # ------------------------------------------------------------------ the record
 CK = kt("ReportLoop", "val goldenCookies", "val largest") + "\n\n" + kt("JarFold", "fun jarGrams", "fun jarGrams")

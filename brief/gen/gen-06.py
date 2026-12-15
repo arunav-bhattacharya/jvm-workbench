@@ -31,21 +31,6 @@ def pair(kotlin, java):
     return f"```kotlin\n{kotlin}\n```\n\n```java\n{java}\n```"
 
 # ------------------------------------------------------------------ shared drawing: rows with a result card
-def rows_fig(rows, label, wide, left=400):
-    if wide:
-        s = Svg(700, 12 + len(rows) * 36, label)
-        for i, (expr, res, hue) in enumerate(rows):
-            y = 8 + i * 36
-            s.text(10, y + 19, expr, "cap", "start")
-            s.card(left, y, 690 - left, 28, res, hue)
-        return s.svg()
-    s = Svg(340, 6 + len(rows) * 56, label)
-    for i, (expr, res, hue) in enumerate(rows):
-        y = 4 + i * 56
-        s.text(10, y + 14, expr, "cap sm", "start")
-        s.card(10, y + 20, 320, 28, res, hue)
-    return s.svg()
-
 # ------------------------------------------------------------------ part 1
 K_COPY = cut(f"{P}/ArrayCopyDemo.kt", "/** The first draft", "// from[0] = Lemon") + "\n}"
 J_COPY = cut(f"{J}/ArrayCopyDemoJava.java", "static void copyRow", "to[i] = from[i];") + "\n}"
@@ -151,17 +136,23 @@ Do you only read, and never remove? Then take the read-only `List<Fruit>`. Its d
 
 Next action: run the box below, and predict which calls the view allows."""
 
-ROWS1 = [("val f: Fruit = crate[0]", "it compiles: a Fruit comes out", "mint"),
-         ("crate.removeAt(0)", "it compiles: no T goes in", "mint"),
-         ("crate.clear()", "it compiles: no T goes in", "mint"),
-         ("crate.add(Apple(...))", "error: a T goes in", "acc"),
-         ("val a: Apple = crate[0]", "error: it can be a Lemon", "stone")]
-L1 = ("A table of five lines with crate, a MutableList with out Fruit. A read into a Fruit: it compiles, a Fruit comes out. removeAt of 0: it compiles, no T goes in. "
-      "clear: it compiles, no T goes in. add of an Apple: an error, a T goes in. A read into an Apple: an error, the element can be a Lemon.")
-FIG1 = figure("Through `MutableList<out Fruit>`, only a call that puts a `T` in is closed",
-              "Five lines with `crate: MutableList<out Fruit>`, and the answer of the compiler.",
-              rows_fig(ROWS1, L1, True), rows_fig(ROWS1, L1, False),
-              "From `ReadViewDemo` on the test Mac, with Kotlin 2.4.21. The read into a `Fruit` is the `for` loop of `totalGrams`.")
+def fig1(wide):
+    label = ("Two crates can come to one parameter, crate, of type MutableList of out Fruit: the crate of apples or the crate of lemons. A read comes out as a Fruit for each of the two. "
+             "add of an Apple is stopped, because the crate can be the crate of lemons.")
+    s = Svg(700 if wide else 340, 222, label)
+    x1, x2, w = (110, 370, 220) if wide else (8, 173, 159)
+    s.card(x1, 4, w, 50, "the apples", "peach", sub="MutableList<Apple>").card(x2, 4, w, 50, "the lemons", "butter", sub="MutableList<Lemon>")
+    a, b = x1 + w / 2, x2 + w / 2
+    s.line(a, 60, a, 82, "ln", True).line(b, 60, b, 82, "ln", True)
+    s.card(x1, 88, x2 + w - x1, 40, "crate: MutableList<out Fruit>", "sky")
+    s.line(a, 134, a, 162, "ln", True)
+    stop(s, b, 162, b, 142)
+    s.card(x1, 168, w, 50, "a read", "mint", sub="gives a Fruit").card(x2, 168, w, 50, "add(Apple)", "acc", sub="refused")
+    return s.svg()
+FIG1 = figure("The crate can be the apples or the lemons, so a read is a `Fruit`, and an `add` is closed",
+              "The parameter of `totalGrams` can get each of the two crates. An arrow is a thing that goes through.",
+              fig1(True), fig1(False),
+              "From `ReadViewDemo` on the test Mac, with Kotlin 2.4.21. `removeAt` and `clear` stay open, because no `T` goes in.")
 
 # ------------------------------------------------------------------ part 3
 K_WRITE = cut(f"{P}/WriteViewDemo.kt", "/** Puts [count]", "repeat(count)") + "\n}"

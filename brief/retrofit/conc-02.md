@@ -92,3 +92,4 @@ and 5 for the video.
 ## Figures, second pass
 
 - Part 1, The six states: flow, a new title only. The old title said that a thread leaves `RUNNABLE` only to wait, and the drawing also has `TERMINATED`.
+- Part 6, A daemon thread: grid to compare. Two lanes on one time scale show that the JVM exits before the `finally` block.

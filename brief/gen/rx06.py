@@ -37,31 +37,6 @@ def cut(name, ext, first, last):
     return textwrap.dedent(src[a:b])
 
 # One helper that the kit (fig2.py) does not have: rows of cards, one row for each chain.
-def tgrid(wide, rows, label, cw, heads=None):
-    """rows: (name, [(text, sub, hue)]). cw: (card width of the wide drawing, of the phone drawing).
-    A text can be a pair: (text of the wide drawing, text of the phone drawing)."""
-    pick = lambda t: (t[0] if wide else t[1]) if isinstance(t, tuple) else t
-    n = len(rows)
-    if wide:
-        w, gap, top = cw[0], 12, (24 if heads else 8)
-        s = Svg(700, top + n * 54, label)
-        for j, h in enumerate(heads or []):
-            s.text(200 + j * (w + gap) + w / 2, 15, h, "cap mute")
-        for i, (name, cards) in enumerate(rows):
-            y = top + i * 54
-            s.text(10, y + 26.5, name, "lbl", "start")
-            for j, (text, sub, hue) in enumerate(cards):
-                s.card(200 + j * (w + gap), y, w, 44, pick(text), hue, sub=pick(sub))
-        return s.svg()
-    w, gap = cw[1], 6
-    s = Svg(340, 6 + n * 72, label)
-    for i, (name, cards) in enumerate(rows):
-        y = 6 + i * 72
-        s.text(10, y + 14, name, "lbl", "start")
-        for j, (text, sub, hue) in enumerate(cards):
-            s.card(10 + j * (w + gap), y + 22, w, 42, pick(text), hue, sub=pick(sub))
-    return s.svg()
-
 # ------------------------------------------------------------------ part 1
 J_TIMER = dd("ThreadTourDemo", "java", """        Mono.delay(Duration.ofMillis(10))
                 .doOnNext(t -> where("timer fires"))
@@ -108,16 +83,30 @@ So the thread of a step is not a property of the step. It is the thread of the l
 
 Next action: run the box below, and write the thread of each of the nine lines before you read the output."""
 
-L0 = ("Three chains of ThreadTourDemo, one row for each. With no scheduler, the source, the map and the subscriber ran on main. "
-      "After a timer, the timer and the map below it ran on parallel-1. With three timers in a flatMap, the three items arrived on "
-      "parallel-2, parallel-3 and parallel-4.")
-ROWS0 = [("No scheduler", [("source", "main", "stone"), ("map", "main", "stone"), ("subscriber", "main", "stone")]),
-         ("After a timer", [("timer", "parallel-1", "sky"), ("map", "parallel-1", "acc")]),
-         ("Three timers", [("item 1", "parallel-2", "sky"), ("item 2", "parallel-3", "sky"), ("item 3", "parallel-4", "sky")])]
+def threads(timer):
+    """Two threads as two boxes, and each step in the box of the thread that ran it."""
+    def draw(s, x, y):
+        for i, name in enumerate(("thread main", "thread parallel-1")):
+            s.rect(x, y + 4 + i * 102, 320, 74, "card")
+            s.text(x + 308, y + 22 + i * 102, name, "cap", "end")
+        if timer:
+            s.card(x + 12, y + 32, 94, 36, "subscribe", "sky")
+            s.card(x + 12, y + 134, 94, 36, "timer", "mint").card(x + 130, y + 134, 94, 36, "map", "acc")
+            s.line(x + 59, y + 72, x + 59, y + 130, "ln-r", True).line(x + 110, y + 152, x + 126, y + 152, "ln", True)
+        else:
+            for j, (t, a, w) in enumerate((("source", 12, 80), ("map", 116, 64), ("subscriber", 204, 104))):
+                s.card(x + a, y + 32, w, 36, t, "sky")
+            s.line(x + 95, y + 50, x + 113, y + 50, "ln", True).line(x + 183, y + 50, x + 201, y + 50, "ln", True)
+            s.text(x + 160, y + 157, "no step", "cap mute")
+    return draw
+
+L0 = ("Two panels with the thread main and the thread parallel-1. With no scheduler, the source, the map and the subscriber are all on main. With a timer, only the "
+      "subscribe call is on main. The timer fires on parallel-1, and the map below it runs there too.")
 FIG0 = figure("The map below a timer ran on the thread of the timer: parallel-1",
-              "One row for each chain of `ThreadTourDemo`. A card is one step, with the name of the thread that ran it.",
-              tgrid(True, ROWS0, L0, (150, 104)), tgrid(False, ROWS0, L0, (150, 104)),
-              "`ThreadTourDemo` on the test Mac, with Reactor 3.8.8. Three runs in Java and one run in Kotlin printed the same lines.")
+              "Each step is in the box of the thread that ran it.",
+              compare(L0, 184, ("No scheduler", threads(False)), ("After a timer", threads(True))),
+              compare(L0, 184, ("No scheduler", threads(False)), ("After a timer", threads(True)), wide=False),
+              "`ThreadTourDemo` on the test Mac, with Reactor 3.8.8. With three timers, the items came on `parallel-2`, `parallel-3` and `parallel-4`.")
 
 # ------------------------------------------------------------------ part 2 (the video is on this part)
 J_PS = dd("PublishSubscribeDemo", "java", """        Flux.range(1, 1)
@@ -357,17 +346,29 @@ Line 4 shows where `block()` is permitted: on a thread of `boundedElastic`. It s
 
 Next action: run the box below, and write which of the four lines fail before you read the output."""
 
-L4 = ("Four ways to get the price in a step of a chain. block() in a map on a thread of parallel gave an IllegalStateException. "
-      "flatMap on a thread of parallel gave 250.00. block() on a Mono.just on a thread of parallel gave 250.00 with no check. "
-      "block() below publishOn, on a thread of boundedElastic, gave 250.00.")
-ROWS4 = [("block() in map", [("parallel", None, "sky"), (("IllegalStateException", "exception"), None, "acc")]),
-         ("flatMap", [("parallel", None, "sky"), ("250.00", None, "mint")]),
-         ("block() on Mono.just", [("parallel", None, "sky"), ("250.00", "no check", "stone")]),
-         ("Below publishOn", [("boundedElastic", None, "peach"), ("250.00", None, "mint")])]
+def price(block):
+    """The step that needs the price, on parallel-1. block: the check of block() stops the path."""
+    def draw(s, x, y):
+        s.card(x + 70, y, 180, 38, "100 loaves", "sky")
+        if block:
+            s.line(x + 160, y + 42, x + 160, y + 76, "ln", True)
+            s.text(x + 172, y + 63, "block()", "cap", "start")
+            s.rect(x + 50, y + 80, 220, 12, "bar acc", rx=3)
+            s.text(x + 160, y + 112, "this thread must not wait", "cap")
+        else:
+            s.line(x + 160, y + 42, x + 160, y + 136, "ln", True)
+            s.text(x + 172, y + 93, "flatMap", "cap", "start")
+        s.card(x + 70, y + 140, 180, 38, "the price, 2.50", "ghost" if block else "mint", cls="cap" if block else "lbl")
+        s.text(x + 160, y + 202, "IllegalStateException" if block else "250.00", "lbl")
+    return draw
+
+L4 = ("Two panels with a step that has 100 loaves and needs the price. With block(), the check of Reactor stops the call, because the thread parallel-1 must not wait: "
+      "an IllegalStateException. With flatMap, the chain continues with the price, and the result is 250.00.")
 FIG4 = figure("On a thread of parallel, block() threw an exception; flatMap gave 250.00",
-              "One row for each line of `BlockInParallelDemo`. The first card is the scheduler of the thread that ran the step, and the second card is the result.",
-              tgrid(True, ROWS4, L4, (240, 150), heads=("thread of the step", "result")), tgrid(False, ROWS4, L4, (240, 150)),
-              "`BlockInParallelDemo` on the test Mac. The row \"Below publishOn\" is `block()` in a `map` below `publishOn(Schedulers.boundedElastic())`. Three runs in Java and one run in Kotlin printed the same lines.")
+              "The same step in two versions, on the thread `parallel-1`.",
+              compare(L4, 210, ("block() inside map", price(True)), ("flatMap", price(False))),
+              compare(L4, 210, ("block() inside map", price(True)), ("flatMap", price(False)), wide=False),
+              "Lines 1 and 2 of `BlockInParallelDemo` on the test Mac. Three runs in Java and one run in Kotlin printed the same lines.")
 
 # ------------------------------------------------------------------ part 6
 S5 = """Set one property, and `boundedElastic` runs each task on a new virtual thread. Then set the limit of the scheduler too, because the limit does not change.

@@ -6,7 +6,7 @@ OpenJDK 25.0.5), or from a source that the text links. The runs are listed in br
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure
+from fig2 import Svg, bars, compare, figure
 
 lab = "labs/jmm/src"
 P = "java/workbench/jmm/l05"
@@ -364,35 +364,27 @@ So the build decides the tool:
 
 Next action: run the box below, and read the two lines of call 2."""
 
-def failed(wide):
-    label = ("Grid with two rows. A till with a double check: call 1, with the printer off, gives IllegalStateException, and the field "
-             "stays null. Call 2, with the printer on, gets a printer after a second build. A till with a holder class: call 1 gives "
-             "ExceptionInInitializerError, and the class is now broken. Call 2 gives NoClassDefFoundError, and each later call gives it also.")
-    if wide:
-        s = Svg(700, 150, label)
-        for x, t in ((135, "Call 1: the printer is off"), (350, "The till uses"), (565, "Call 2: the printer is on")):
-            s.text(x, 18, t, "cap mute")
-        rows = [("a double check", ("IllegalStateException", "the field stays null", "stone"), ("got a printer", "a second build", "mint")),
-                ("a holder class", ("ExceptionInInitializerError", "the class is now broken", "stone"), ("NoClassDefFoundError", "in each later call", "acc"))]
-        for i, (mid, l, r) in enumerate(rows):
-            y = 30 + i * 58
-            s.card(10, y, 250, 46, l[0], l[2], sub=l[1])
-            s.card(275, y, 150, 46, mid, "sky")
-            s.card(440, y, 250, 46, r[0], r[2], sub=r[1])
-        return s.svg()
-    s = Svg(340, 204, label)
-    rows = [("a double check", ("call 1: IllegalStateException", "stone"), ("call 2: got a printer", "mint")),
-            ("a holder class", ("call 1: ExceptionInInitializerError", "stone"), ("call 2: NoClassDefFoundError", "acc"))]
-    for i, (name, c1, c2) in enumerate(rows):
-        y = i * 104
-        s.text(170, y + 14, name, "cap sm mute")
-        s.card(5, y + 22, 330, 34, c1[0], c1[1])
-        s.card(5, y + 62, 330, 34, c2[0], c2[1])
-    return s.svg()
+def second(holder):
+    """Call 2 after a failed call 1. holder: the JVM marked the class, so the call does not get to the build."""
+    def draw(s, x, y):
+        s.card(x + 60, y, 200, 40, "call 2", "sky")
+        s.line(x + 160, y + 44, x + 160, y + 80, "ln", True)
+        if holder:
+            s.rect(x + 40, y + 84, 240, 12, "bar acc", rx=3)
+            s.text(x + 160, y + 116, "the class is erroneous", "cap")
+        else:
+            s.card(x + 60, y + 84, 200, 36, "the field is null", "ghost", cls="cap")
+            s.line(x + 160, y + 124, x + 160, y + 156, "ln", True)
+        s.card(x + 60, y + 160, 200, 40, "no second build" if holder else "a second build", "ghost" if holder else "mint", cls="cap" if holder else "lbl")
+        s.text(x + 160, y + 224, "NoClassDefFoundError" if holder else "got a printer", "lbl")
+    return draw
 
+aria4 = ("Two panels with the path of call 2, after a build that failed in call 1. With a double check, the field is null, so call 2 goes on to a second build and "
+         "gets a printer. With a holder class, the class is erroneous, so call 2 stops there with NoClassDefFoundError and there is no second build.")
 FIG4 = figure("After one failed build, the double check builds again, and the holder class fails in each later call",
-              "Two tills connect to a printer at the first use. The printer is off at call 1, and on at call 2.",
-              failed(True), failed(False),
+              "Call 1 failed in the two tills, because the printer was off. Now the printer is on, and call 2 comes.",
+              compare(aria4, 232, ("Double check", second(False)), ("Holder class", second(True))),
+              compare(aria4, 232, ("Double check", second(False)), ("Holder class", second(True)), wide=False),
               "From the output of `FailedBuildDemo` on the test Mac, in two runs. The Kotlin twin gave the same results for `by lazy` and for an `object`.")
 
 # ------------------------------------------------------------------ part 6
@@ -429,35 +421,32 @@ Java has no such keyword in JDK 25. `LazyModesDemoJava` writes the three modes b
 Next action: run the box below three times, and compare the line of `NONE` in each launch."""
 
 def modes(wide):
-    label = ("Grid with three rows, for 8 threads that read one lazy value at the same time. SYNCHRONIZED: the initializer ran 1 time, "
-             "and the threads got 1 value. PUBLICATION: the initializer ran 8 times, and the threads got 1 value. NONE: the "
-             "initializer ran 8 times, and the threads got 6 to 8 different values.")
+    """Two rows of 8 places for each mode: the runs of the initializer, and the different values. A full place is one run or one value."""
+    label = ("Three modes of lazy for 8 threads, with squares to count. SYNCHRONIZED: 1 run of the initializer and 1 value. PUBLICATION: 8 runs and 1 value. "
+             "NONE: 8 runs, and 6 to 8 different values.")
     if wide:
-        s = Svg(700, 208, label)
-        for x, t in ((125, "The initializer ran"), (350, "Mode"), (575, "The 8 threads got")):
-            s.text(x, 18, t, "cap mute")
-        rows = [("SYNCHRONIZED", ("1 time", "the other threads waited", "stone"), ("1 value", None, "mint")),
-                ("PUBLICATION", ("8 times", "one run for each thread", "stone"), ("1 value", "the first result won", "mint")),
-                ("NONE", ("8 times", "one run for each thread", "stone"), ("6 to 8 values", "no lock and no volatile", "acc"))]
-        for i, (mid, l, r) in enumerate(rows):
-            y = 30 + i * 58
-            s.card(10, y, 230, 46, l[0], l[2], sub=l[1])
-            s.card(265, y, 170, 46, mid, "sky")
-            s.card(460, y, 230, 46, r[0], r[2], sub=r[1])
-        return s.svg()
-    s = Svg(340, 236, label)
-    s.text(85, 14, "Initializer ran", "cap sm mute").text(255, 14, "Threads got", "cap sm mute")
-    rows = [("SYNCHRONIZED", ("1 time", "stone"), ("1 value", "mint")), ("PUBLICATION", ("8 times", "stone"), ("1 value", "mint")),
-            ("NONE", ("8 times", "stone"), ("6 to 8 values", "acc"))]
-    for i, (mid, l, r) in enumerate(rows):
-        y = 20 + i * 72
-        s.text(170, y + 14, mid, "cap sm mute")
-        s.card(5, y + 22, 160, 40, l[0], l[1])
-        s.card(175, y + 22, 160, 40, r[0], r[1])
+        s, p, w, xs = Svg(700, 168, label), 25, 20, (170, 432)
+    else:
+        s, p, w, xs = Svg(340, 220, label), 18, 14, (14, 182)
+    for x, t in zip(xs, ("runs of the initializer", "different values") if wide else ("runs", "different values")):
+        s.text(x, 16, t, "cap mute" if wide else "cap sm mute", "start")
+    for i, (name, runs, values, text) in enumerate((("SYNCHRONIZED", 1, 1, "1"), ("PUBLICATION", 8, 1, "1"), ("NONE", 8, 6, "6 to 8"))):
+        y = 34 + i * (44 if wide else 62)
+        s.text(10 if wide else 14, y + (18 if wide else 10), name, "lbl", "start")
+        if not wide:
+            s.text(xs[1], y + 10, text, "lbl num", "start")
+            y += 18
+        if i == 2:
+            s.rect(xs[1] - 6, y - 4, 8 * p + 7, w + 16, "card acc")
+        for x, n, hue in ((xs[0], runs, "sky"), (xs[1], values, "lilac")):
+            for j in range(8):
+                s.rect(x + j * p, y, w, w + 8, "card " + hue if j < n else "card" if i == 2 else "ghost", rx=3)
+        if wide:
+            s.text(xs[0] + 8 * p + 8, y + 19, str(runs), "lbl num", "start").text(xs[1] + 8 * p + 10, y + 19, text, "lbl num", "start")
     return s.svg()
 
 FIG5 = figure("Only NONE gave different values to the threads: 6 to 8 values for 8 threads",
-              "The three modes of `lazy`, with 8 threads that read one lazy value at the same time. Left: the runs of the initializer. Right: the distinct values.",
+              "8 threads read one lazy value at the same time. A full square is one run or one value. The last two squares of `NONE` are the values 7 and 8, which only some launches gave.",
               modes(True), modes(False),
               "Three launches of `LazyModesDemo` on the test Mac, with an initializer that sleeps 50 ms. With no sleep, `PUBLICATION` ran the initializer 2 or 3 times, and `NONE` gave 2 values.")
 

@@ -7,7 +7,7 @@ import json, pathlib, re, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import fig2
-from fig2 import Svg, figure, tw
+from fig2 import Svg, compare, figure, tw
 
 lab = "labs/executors/src"
 P = "java/workbench/executors/l04"
@@ -70,23 +70,6 @@ def spans(wide, label, rows, top, ticks):
             s.rect(left + span * lo / top, y + 20, span * (plan - lo) / top, 18, "ghost", rx=3)
         s.rect(left + span * lo / top, y + 20, max(2, span * (hi - lo) / top), 18, "bar " + hue, rx=3)
         s.text(330, y + 34, txt, "lbl num", "end")
-    return s.svg()
-
-def grid(wide, label, heads, rows, hue):
-    """A comparison: the case of each row in the middle, and the answer of each option on its side.
-    rows: (left, middle, right). hue(row, column) gives the hue of a cell; one cell is "acc"."""
-    if wide:
-        s = Svg(700, 30 + len(rows) * 50 - 2, label)
-        cols, w, mw, hc = (115, 350, 585), 210, 170, "cap mute"
-    else:
-        s = Svg(340, 30 + len(rows) * 50 - 2, label)
-        cols, w, mw, hc = (56, 170, 284), 96, 120, "cap sm mute"
-    for x, t in zip(cols, heads):
-        s.text(x, 18, t, hc)
-    for i, cells in enumerate(rows):
-        y = 30 + i * 50
-        for c, (x, cw) in enumerate(zip(cols, (w, mw, w))):
-            s.card(x - cw / 2, y, cw, 38, cells[c], hue(i, c))
     return s.svg()
 
 def flow(wide, label, cards, acc):
@@ -242,19 +225,34 @@ When is `cancel(false)` the correct call? Use it for a task that must not stop i
 
 Next action: run the box below, and compare the two `after close()` lines."""
 
-def fig_cancel(wide):
-    label = ("Grid with three tasks. For a task that ended, cancel(false) and cancel(true) return false. A task in the queue never "
-             "starts with the two calls. A task that runs gets an interrupt from cancel(true), and with cancel(false) it runs to its end.")
-    rows = ([("returns false", "The task ended", "returns false"), ("never starts", "In the queue", "never starts"),
-             ("runs to its end", "The task runs", "gets an interrupt")] if wide else
-            [("false", "Ended", "false"), ("no start", "In the queue", "no start"), ("runs on", "Runs", "interrupt")])
-    return grid(wide, label, ("cancel(false)", "The task", "cancel(true)"), rows,
-                lambda i, c: "stone" if c == 1 else "acc" if (i, c) == (2, 0) else "sky")
+def cancelled(hard):
+    """The Future and the work of one task on a time line. hard: cancel(true) also interrupts the thread."""
+    def draw(s, x, y):
+        a, c, w = x + 62, x + 132, 254
+        s.text(c, y + 12, "cancel", "cap")
+        s.text(x, y + 45, "Future", "cap", "start").text(x, y + 91, "work", "cap", "start")
+        s.rect(a, y + 26, c - a, 30, "bar sky", rx=3)
+        s.card(c, y + 26, a + w - c, 30, "CANCELLED", "stone")
+        if hard:
+            s.rect(a, y + 72, c - a, 30, "bar mint", rx=3)
+            s.rect(c, y + 72, a + w - c, 30, "ghost", rx=3)
+            s.text(c + 92, y + 91, "interrupted", "cap")
+        else:
+            s.rect(a, y + 72, w, 30, "bar acc", rx=3)
+            s.text(c + 92, y + 91, "runs to its end", "lbl on-acc")
+        s.line(c, y + 18, c, y + 110, "ln")
+        s.line(a, y + 120, a + w, y + 120, "axis", True)
+        s.text(x, y + 124, "time", "cap sm mute", "start")
+        s.text(x + 160, y + 148, "the work ended = " + ("false" if hard else "true"), "lbl")
+    return draw
 
+aria2 = ("Two panels with the Future and the work of one task on a time line. In the two panels, the Future is CANCELLED from the call of cancel. "
+         "With cancel(false), the work runs to its end. With cancel(true), an interrupt stops the work.")
 FIG2 = figure("`cancel(false)` marks a task that runs as cancelled, and the task still runs to its end",
-              "Three tasks in the middle. On each side: what one form of `cancel` does to that task.",
-              fig_cancel(True), fig_cancel(False),
-              "From `CancelStateDemo` on the test Mac, the same in three runs. In the two bottom cells, the state of the `Future` is `CANCELLED`.")
+              "The task that runs in `CancelStateDemo`. The upper bar is what the `Future` says, and the lower bar is the work.",
+              compare(aria2, 158, ("cancel(false)", cancelled(False)), ("cancel(true)", cancelled(True))),
+              compare(aria2, 158, ("cancel(false)", cancelled(False)), ("cancel(true)", cancelled(True)), wide=False),
+              "From `CancelStateDemo` on the test Mac, the same in three runs. The moment of the `cancel` is not measured.")
 
 # ------------------------------------------------------------------ part 4
 S3 = body("""In a `catch` for `InterruptedException`, set the interrupt flag again, or let the exception go up. If the `catch` does nothing, `shutdownNow()` and `cancel(true)` do not stop the task.
@@ -391,24 +389,6 @@ Next action: run the box below, and write which of the eight calls you expect to
     Future.State.CANCELLED -> log.info("cancelled")
 }'''))
 
-def fig_state(wide):
-    label = ("Grid with the four states. resultNow returns the value only for SUCCESS, and it throws for RUNNING, FAILED and CANCELLED. "
-             "exceptionNow returns the exception only for FAILED, and it throws for RUNNING, SUCCESS and CANCELLED.")
-    val, exc = ("the value", "the exception") if wide else ("value", "exception")
-    rows = [("throws", "RUNNING", "throws"), (val, "SUCCESS", "throws"), ("throws", "FAILED", exc), ("throws", "CANCELLED", "throws")]
-    def hue(i, c):
-        if c == 1:
-            return "sky"
-        if (i, c) == (3, 2):
-            return "acc"
-        return "mint" if (i, c) in ((1, 0), (2, 2)) else "stone"
-    return grid(wide, label, ("resultNow()", "state()", "exceptionNow()"), rows, hue)
-
-FIG4 = figure("`exceptionNow()` returns only for `FAILED`: it throws for a cancelled task",
-              "The four states in the middle. On each side: what one method does in that state.",
-              fig_state(True), fig_state(False),
-              "From `StateDemo` on the test Mac. Each \"throws\" is an `IllegalStateException`.")
-
 # ------------------------------------------------------------------ part 6
 S5 = """Use `invokeAny` when one good answer is enough, and `invokeAll` when you need each answer. The two methods take a list of `Callable` tasks, and they block until they return.
 
@@ -525,7 +505,8 @@ L = {
               "Compare the number of polls after the stop request in the two runs."],
     "code": jv("LostStopDemo"),
     "expect": "With no argument, `awaitTermination(1 s)` returns `false` after about 1,000 ms, and the poller polls about 18 times after the stop request. With `fix`, it returns `true` at once, with 0 polls. On the test Mac, three runs of each gave 18 or 19 polls, and then 0 polls. The line `flag is false` is in the two outputs: `sleep` clears the flag in each case."}},
-  {"h": "Read a Future with no wait: state()", "body": S4, "figure": FIG4,
+  {"h": "Read a Future with no wait: state()", "body": S4,
+   "no_figure": "Four states with the same two methods are a table, and the output block and the sentence below it already give the eight results.",
    "try": {"title": "Read four tasks with no wait", "minutes": 3,
     "steps": ["Read `StateDemo`. It calls `resultNow()` and `exceptionNow()` on a `Future` in each of the four states.",
               "Write which of the eight calls you expect to return a value.",

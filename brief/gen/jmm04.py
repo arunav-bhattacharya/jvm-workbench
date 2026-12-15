@@ -333,7 +333,14 @@ With the reference in a `volatile` field, the request thread got the card and st
 request thread (volatile reference) got RateCard[currency=EUR, feesByScheme={{VISA=120}}] after 3,100,892,477 spins
 ```
 
-So a shared object has two questions. Is it complete when a reader gets it? Does the reference arrive? The figure gives the answers for the four mixes of a plain or `volatile` reference with plain or `final` fields.
+So a shared object has two questions. Is it complete when a reader gets it? Does the reference arrive? The table gives the answers for the four mixes of a plain or `volatile` reference with plain or `final` fields:
+
+| Reference | Fields | Complete? | Arrives? |
+|---|---|---|---|
+| plain | plain | not always | not always |
+| plain | final | yes | not always |
+| volatile | plain | yes, until a later change | yes |
+| volatile | final | yes | yes |
 
 The mix that answers yes to the two questions is an immutable object behind a `volatile` reference. An immutable object is one that no code can change after its constructor ends. To change a fee, the loader builds a new card and replaces the reference with one `volatile` write:
 
@@ -342,38 +349,6 @@ The mix that answers yes to the two questions is an immutable object behind a `v
 Each call of `current()` then gives one complete version of the card. A request thread calls it one time for each payment, and it uses that version to the end of the payment.
 
 Next action: run the box below, and then run it with the `volatile` reference."""
-
-def mixes(wide):
-    label = ("Grid with two rows. A card with plain fields: behind a plain reference it can be half-built and can stay unseen. "
-             "Behind a volatile reference it is complete at first, and a later change needs a link. A card with final fields: "
-             "behind a plain reference it is complete, but it can stay unseen. Behind a volatile reference it is complete, and it arrives.")
-    if wide:
-        s = Svg(700, 150, label)
-        for x, t in ((125, "Behind a plain reference"), (350, "The card has"), (575, "Behind a volatile reference")):
-            s.text(x, 18, t, "cap mute")
-        rows = [("plain fields", ("can be half-built", "and can stay unseen", "stone"), ("complete at first", "a later change needs a link", "stone")),
-                ("final fields", ("complete", "but it can stay unseen", "stone"), ("complete, and it arrives", "the safe mix", "acc"))]
-        for i, (mid, l, r) in enumerate(rows):
-            y = 30 + i * 58
-            s.card(10, y, 230, 46, l[0], l[2], sub=l[1])
-            s.card(265, y, 170, 46, mid, "sky")
-            s.card(460, y, 230, 46, r[0], r[2], sub=r[1])
-        return s.svg()
-    s = Svg(340, 180, label)
-    s.text(85, 14, "Plain reference", "cap sm mute").text(255, 14, "Volatile reference", "cap sm mute")
-    rows = [("a card with plain fields", ("half-built", "or never seen", "stone"), ("complete", "until it changes", "stone")),
-            ("a card with final fields", ("complete", "or never seen", "stone"), ("complete", "and it arrives", "acc"))]
-    for i, (mid, l, r) in enumerate(rows):
-        y = 22 + i * 80
-        s.text(170, y + 14, mid, "cap sm mute")
-        s.card(5, y + 22, 160, 46, l[0], l[2], sub=l[1])
-        s.card(175, y + 22, 160, 46, r[0], r[2], sub=r[1])
-    return s.svg()
-
-FIG4 = figure("Only final fields behind a volatile reference give a card that is complete and that arrives",
-              "The four mixes of a plain or `volatile` reference with plain or `final` fields, and what a request thread gets.",
-              mixes(True), mixes(False),
-              "On the test Mac, an immutable card went out through a plain reference. The request thread still waited 3 seconds later, in three runs of three.")
 
 # ------------------------------------------------------------------ part 6
 C5A = pair('''HeartbeatSender(String endpointName) {
@@ -517,7 +492,7 @@ L = {
               "Run `javap -p jmm/build/classes/kotlin/demo/workbench/jmm/l04/KQuote.class`. Then run it for `KMutableQuote.class`."],
     "code": jv("FinalFieldsDemo"),
     "expect": "The record `Quote` and the Kotlin class `KQuote` each show `private final java.lang.String scheme;` and `private final long feeCents;`. `MutableQuote` and `KMutableQuote` show the same two fields with no `final`, and the Kotlin class also has two setters. `javap` is the JDK tool that prints the content of a compiled class."}},
-  {"h": "Final fields do not deliver the reference", "body": S4, "figure": FIG4,
+  {"h": "Final fields do not deliver the reference", "body": S4, "no_figure": "Four mixes with the same two questions are a table, and the table is in the text.",
    "try": {"title": "Wait for an immutable card", "minutes": 4,
     "steps": ["Read `WaitForCardDemo`, and write your guess: does the request thread get the card?",
               "Run the command of the box from the `labs` folder.",

@@ -31,39 +31,6 @@ def pair(kotlin, java):
     return f"```kotlin\n{kotlin}\n```\n\n```java\n{java}\n```"
 
 # ------------------------------------------------------------------ shared drawings
-def rows_fig(rows, label, wide, left=400):
-    """Rows of a text and a result card."""
-    if wide:
-        s = Svg(700, 12 + len(rows) * 36, label)
-        for i, (expr, res, hue) in enumerate(rows):
-            y = 8 + i * 36
-            s.text(10, y + 19, expr, "cap", "start")
-            s.card(left, y, 690 - left, 28, res, hue)
-        return s.svg()
-    s = Svg(340, 6 + len(rows) * 56, label)
-    for i, (expr, res, hue) in enumerate(rows):
-        y = 4 + i * 56
-        s.text(10, y + 14, expr, "cap sm", "start")
-        s.card(10, y + 20, 320, 28, res, hue)
-    return s.svg()
-def grid_fig(heads, rows, label, wide):
-    """A table with two result columns: heads = (a, b), rows = (name, (a, hue), (b, hue))."""
-    if wide:
-        s = Svg(700, 40 + len(rows) * 36, label)
-        s.text(325, 20, heads[0], "lbl").text(575, 20, heads[1], "lbl")
-        for i, (name, a, b) in enumerate(rows):
-            y = 34 + i * 36
-            s.text(10, y + 19, name, "cap", "start")
-            s.card(210, y, 230, 28, *a).card(460, y, 230, 28, *b)
-        return s.svg()
-    s = Svg(340, 28 + len(rows) * 54, label)
-    s.text(87, 16, heads[0], "lbl").text(253, 16, heads[1], "lbl")
-    for i, (name, a, b) in enumerate(rows):
-        y = 24 + i * 54
-        s.text(170, y + 15, name, "cap sm")
-        s.card(6, y + 21, 162, 28, *a).card(172, y + 21, 162, 28, *b)
-    return s.svg()
-
 # ------------------------------------------------------------------ part 1
 S0 = """Ask first what you want to know. "What kind of thing is it?" is a question about a class. "A list of what?" and "can it be `null`?" are questions about a type.
 
@@ -104,13 +71,22 @@ e: .../ClassVsTypeDemo.kt:25:13 Only classes are allowed on the left-hand side o
 
 Next action: run the box below, and find the line that shows one class for two types."""
 
-ROWS0 = [("The class", ("List", "stone"), ("List", "mint")), ("The type argument", ("not there", "stone"), ("String", "acc")), ("The ?", ("not there", "stone"), ("nullable", "mint"))]
-L0 = ("A table of what two objects know about the type List of String, nullable. The KClass and the Java Class know the class, List. They do not know the type argument, and they do not know the question mark. "
-      "The KType knows the class, List, the type argument, String, and that the type is nullable.")
-FIG0 = figure("Only a `KType` knows that the list is a list of `String`",
-              "What two objects know about the type `List<String>?`.",
-              grid_fig(("KClass and Class", "KType"), ROWS0, L0, True), grid_fig(("KClass and Class", "KType"), ROWS0, L0, False),
-              "From `ClassVsTypeDemo` on the test Mac: `arguments: 1, nullable: true` for the `KType`.")
+def fig0(wide):
+    label = ("The type List of String, nullable, in three parts: the class List, the type argument String, and the question mark. "
+             "A KClass covers only the first part, the class. A KType covers the three parts.")
+    s = Svg(700 if wide else 340, 176, label)
+    parts = ((90, 170, "List", "the class"), (268, 194, "<String>", "the type argument"), (470, 140, "?", "can be null")) if wide else \
+            ((10, 98, "List", "the class"), (114, 124, "<String>", "the argument"), (244, 86, "?", "nullable"))
+    for x, w, t, sub in parts:
+        s.card(x, 4, w, 54, t, "peach", sub=sub)
+        s.line(x + w / 2, 64, x + w / 2, 126, "ln-b") if t != "List" else s.line(x + w / 2, 64, x + w / 2, 74, "ln-b")
+    (x1, w1, *_), (x3, w3, *_) = parts[0], parts[2]
+    s.card(x1, 78, w1, 38, "a KClass", "lilac").card(x1, 132, x3 + w3 - x1, 40, "a KType", "acc")
+    return s.svg()
+FIG0 = figure("A `KClass` covers only the class, and a `KType` covers the full type",
+              "The type `List<String>?` in its three parts, and how much of it each object describes.",
+              fig0(True), fig0(False),
+              "From `ClassVsTypeDemo` on the test Mac: `arguments: 1, nullable: true` for the `KType`. The Java `Class` covers the same part as the `KClass`.")
 
 # ------------------------------------------------------------------ part 2
 S1 = """Write `Apple::class` when you know the class. Write `fruit::class` to ask a value for its class at run time. The two forms have different types.
@@ -135,7 +111,13 @@ What can you not do with the `out`? You cannot give the result to code that need
 e: .../ClassOfValueDemo.kt:24:31 Initializer type mismatch: expected 'KClass<Fruit>', actual 'KClass<out Fruit>'.
 ```
 
-The rule has no exception for a final class. `"Gala"::class` is a `KClass<out String>`, as wrong line 2 shows.
+The rule has no exception for a final class. `"Gala"::class` is a `KClass<out String>`, as wrong line 2 shows. A value gives a `KClass` with `out`, and a class literal gives an exact one:
+
+| You write | Its type |
+|---|---|
+| `Apple::class` | `KClass<Apple>` |
+| `fruit::class` | `KClass<out Fruit>` |
+| `"Gala"::class` | `KClass<out String>` |
 
 A value that can be `null` has no class to ask. `note::class` with a `String?` stopped with `Expression in class literal has nullable type 'String?'. Use '!!' to make the type non-nullable.` Write `note?.let { it::class }` in place of that. The result is `null` when there is no value.
 
@@ -144,14 +126,6 @@ The type `KClass<String?>` is wrong too. The declaration is `KClass<T : Any>`, s
 Java finds the `null` only at run time. In the Java twin, `note.getClass()` threw a `NullPointerException`.
 
 Next action: run the box below, and predict the message of each wrong line."""
-
-ROWS1 = [("Apple::class", "KClass<Apple>", "mint"), ("fruit::class, with fruit: Fruit", "KClass<out Fruit>", "acc"), ("\"Gala\"::class", "KClass<out String>", "mint"), ("note::class, with note: String?", "error: no class for null", "stone")]
-L1 = ("A table of four expressions and their types. Apple::class has the type KClass of Apple. fruit::class, with fruit declared as Fruit, has the type KClass of out Fruit. "
-      "A String value with ::class has the type KClass of out String. note::class, with a nullable String, is an error.")
-FIG1 = figure("A value gives a `KClass` with `out`, and a class literal gives an exact one",
-              "Four expressions, and the type that the compiler gives to each one.",
-              rows_fig(ROWS1, L1, True), rows_fig(ROWS1, L1, False),
-              "From `ClassOfValueDemo` and its wrong lines on the test Mac, with Kotlin 2.4.21.")
 
 # ------------------------------------------------------------------ part 3
 S2 = """Keep a `KClass` in Kotlin code, and give `.java` to a Java library. The two objects describe one class, so you can go from one to the other at any time.
@@ -232,13 +206,29 @@ Java reflection does not know the ideas of Kotlin. It cannot say if a class is a
 
 Next action: run the box below two times, and compare the last five lines."""
 
-ROWS3 = [("simpleName", ("Fruit", "mint"), ("Fruit", "mint")), ("typeOf arguments", ("1", "mint"), ("1", "mint")), ("objectInstance", ("error", "stone"), ("Storeroom", "acc")),
-         ("isData", ("error", "stone"), ("true", "mint")), ("sealedSubclasses", ("error", "stone"), ("[Apple, Lemon]", "mint"))]
-L3 = ("A table of five calls with no jar and with the jar kotlin-reflect. simpleName gives Fruit in the two cases. The number of arguments of typeOf is 1 in the two cases. "
-      "objectInstance: an error with no jar, and Storeroom with it. isData: an error with no jar, and true with it. sealedSubclasses: an error with no jar, and Apple and Lemon with it.")
-FIG3 = figure("A question about a declaration fails with no `kotlin-reflect`",
-              "Five calls of `ReflectDemo`, with no jar and with the jar.",
-              grid_fig(("No kotlin-reflect", "With kotlin-reflect"), ROWS3, L3, True), grid_fig(("No jar", "With the jar"), ROWS3, L3, False),
+def stop(s, x1, y1, x2, y2):
+    """A link that does not get through: a line with a bar at its end."""
+    s.line(x1, y1, x2, y2)
+    s.line(*((x2 - 9, y2, x2 + 9, y2) if x1 == x2 else (x2, y2 - 9, x2, y2 + 9)))
+def ask(jar):
+    """Two questions, and the library that has the answer."""
+    def draw(s, x, y):
+        s.card(x, y, 148, 34, "simpleName", "sky").card(x + 172, y, 148, 34, "objectInstance", "sky")
+        s.line(x + 74, y + 40, x + 74, y + 62, "ln", True).line(x + 74, y + 112, x + 74, y + 134, "ln-r", True)
+        s.card(x, y + 68, 148, 38, "standard library", "stone", "lbl sm").card(x, y + 140, 148, 34, "Fruit", "mint")
+        if jar:
+            s.line(x + 246, y + 40, x + 246, y + 62, "ln", True).line(x + 246, y + 112, x + 246, y + 134, "ln-r", True)
+            s.card(x + 172, y + 68, 148, 38, "kotlin-reflect", "acc").card(x + 172, y + 140, 148, 34, "Storeroom", "mint")
+        else:
+            stop(s, x + 246, y + 40, x + 246, y + 56)
+            s.card(x + 172, y + 68, 148, 38, "no jar here", "ghost", "cap mute").card(x + 172, y + 140, 148, 34, "run-time error", "bad")
+    return draw
+L3 = ("A comparison of two questions with no jar and with the jar kotlin-reflect. simpleName goes to the standard library and gives Fruit in the two cases. "
+      "objectInstance finds no jar and ends in a run-time error. With kotlin-reflect, it gives Storeroom.")
+V3 = [("no jar", ask(False)), ("with -Preflect", ask(True))]
+FIG3 = figure("With no `kotlin-reflect`, a question about a declaration has no place to go",
+              "Two calls of `ReflectDemo`, the library that has the answer, and the answer.",
+              compare(L3, 176, *V3), compare(L3, 176, *V3, wide=False),
               "From two runs of `ReflectDemo` on the test Mac. The error is `KotlinReflectionNotSupportedError`.")
 
 # ------------------------------------------------------------------ part 5
@@ -381,7 +371,7 @@ L = {
     "expect": """The first run prints the lines of the text. With `-Preflect`, line 1 ends with `class kotlin.String`, and line 3 with `kotlin.collections.List<kotlin.String>?`. The wrong line gives `Only classes are allowed on the left-hand side of a class literal.`
 
 The Java twin prints `Type:  java.util.List<java.lang.String> (read from the field declaration)`. Its wrong line gives `<identifier> expected`. """ + MSG}},
-  {"h": "A value gives you a `KClass<out T>`", "body": S1, "figure": FIG1,
+  {"h": "A value gives you a `KClass<out T>`", "body": S1, "no_figure": "The part has four expressions with one property, the type, so a table in the text shows them.",
    "refs": [{"title": "Object.getClass (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#getClass()", "kind": "docs"}],
    "try": {"title": "Ask a value for its class", "minutes": 4,
     "steps": ["Run the command of the box, and read the three lines.",

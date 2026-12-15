@@ -31,28 +31,6 @@ def jv(name, first, last): return cut(f"{J}/{name}Java.java", first, last)
 def pair(kotlin, java):
     """A Kotlin fence and its Java twin, side by side, as the validator expects."""
     return f"```kotlin\n{kotlin}\n```\n\n```java\n{java}\n```"
-def grid(label, cols, rows, wide, left=190):
-    """A comparison: the same rows for each column. rows: (name, [(text, hue), ...]). A cell text can be (wide, phone)."""
-    n, pick = len(cols), (lambda t: t if isinstance(t, str) else t[0 if wide else 1])
-    if wide:
-        s, w = Svg(700, 34 + len(rows) * 42, label), (690 - left - 12 * (n - 1)) / n
-        for c, name in enumerate(cols):
-            s.text(left + c * (w + 12) + w / 2, 18, pick(name), "lbl")
-        for r, (name, cells) in enumerate(rows):
-            y = 30 + r * 42
-            s.text(10, y + 21, pick(name), "lbl", "start")
-            for c, (t, hue) in enumerate(cells):
-                s.card(left + c * (w + 12), y, w, 32, pick(t), hue)
-        return s.svg()
-    s, w = Svg(340, 26 + len(rows) * 62, label), (320 - 8 * (n - 1)) / n
-    for c, name in enumerate(cols):
-        s.text(10 + c * (w + 8) + w / 2, 16, pick(name), "lbl sm")
-    for r, (name, cells) in enumerate(rows):
-        y = 26 + r * 62
-        s.text(170, y + 14, pick(name), "cap sm")
-        for c, (t, hue) in enumerate(cells):
-            s.card(10 + c * (w + 8), y + 22, w, 30, pick(t), hue, "lbl sm")
-    return s.svg()
 def flow(label, steps, wide):
     """A path with steps in order. steps: (text, sub, hue), each text can be (wide, phone)."""
     n, pick = len(steps), (lambda t: t if isinstance(t, str) else t[0 if wide else 1])
@@ -200,15 +178,25 @@ Some problems have no tail call. A recipe has parts, and each part has parts. Fo
 For a list, you need none of these. `fold` gave the same sum in one line, with no recursion.
 
 Next action: run the box below, and write which lines fail."""
-L2 = ("Four functions and one million calls. sumNaive: an addition comes after the call, StackOverflowError. Java sumTail: nothing comes after the call, StackOverflowError. "
-      "sumNaive with tailrec: an addition comes after, StackOverflowError. sumTo with tailrec: nothing comes after, the sum.")
-SO = (("StackOverflowError", "stack overflow"), "stone")
-R2 = [("sumNaive", [("an addition", "stone"), SO]), ("sumNaive with tailrec", [("an addition", "stone"), SO]),
-      ("sumTail in Java", [("nothing", "sky"), SO]), ("sumTo with tailrec", [("nothing", "sky"), (("500000500000", "the sum"), "acc")])]
-FIG2 = figure("Only `tailrec` on a tail call gives the sum",
-              "Four functions that add the numbers 1 to 1,000,000.",
-              grid(L2, ["After the call", "The result"], R2, True, left=190), grid(L2, ["After the call", "The result"], R2, False),
-              "From `Recursion` and its Java twin on the test Mac, with the default stack. The second row is the edit of the box.")
+def stack(tail):
+    def draw(s, x, y):
+        s.rect(x + 50, y, 220, 190, "card").text(x + 160, y + 20, "the stack", "cap")
+        if tail:
+            s.card(x + 62, y + 148, 196, 32, "n, acc", "sky")
+            s.line(x + 230, y + 142, x + 230, y + 98).line(x + 230, y + 98, x + 90, y + 98).line(x + 90, y + 98, x + 90, y + 142, "ln", True)
+            s.text(x + 160, y + 126, "goto 0", "lbl")
+        else:
+            s.card(x + 62, y + 30, 196, 32, "StackOverflowError", "acc").text(x + 160, y + 80, "more frames", "cap")
+            for i, n in enumerate(["999,998 + ...", "999,999 + ...", "1,000,000 + ..."]):
+                s.card(x + 62, y + 92 + i * 32, 196, 26, n, "sky")
+    return draw
+L2 = ("The stack during the sum of 1 to 1,000,000. In sumNaive, the frame of 1,000,000 waits for the frame of 999,999, and so on, until the stack is full and a StackOverflowError comes. "
+      "In sumTo with tailrec, one frame holds n and acc, and goto 0 jumps back to its start.")
+V2 = [("sumNaive", stack(False)), ("tailrec sumTo", stack(True))]
+FIG2 = figure("`sumNaive` keeps a frame for each number, and `sumTo` uses one frame again",
+              "The stack while each function adds the numbers 1 to 1,000,000. A blue card is one frame.",
+              compare(L2, 194, *V2), compare(L2, 194, *V2, wide=False),
+              "From `Recursion` and its bytecode on the test Mac, with the default stack. With `tailrec`, `sumNaive` failed as before.")
 
 # ------------------------------------------------------------------ part 4 (the video is at this index)
 S3 = """Put each decision into a pure function that gets only values. Let a thin shell read, call it, and act.
@@ -278,12 +266,27 @@ A calculation also makes digits. `125.50 * 0.029` gave `3.63950`. The core must 
 An alternative is a whole number of cents in a `Long`. Then there is no scale.
 
 Next action: run the box below, and change one price."""
-L4 = ("The prices 2.50 and 2.5, compared in two ways. Read with BigDecimal: equals gives false, compareTo gives 0. Read with readPrice: equals gives true.")
-R4 = [("BigDecimal(text)", [("false", "acc"), ("2 prices", "stone")]), ("readPrice(item, text)", [("true", "mint"), ("1 price", "mint")])]
-FIG4 = figure("2.50 and 2.5 are different values until you give them one scale",
-              "The same two texts, 2.50 and 2.5, read in two ways.",
-              grid(L4, ["Are they equal with ==?", "In a set"], R4, True, left=190), grid(L4, ["Equal with ==?", "In a set"], R4, False),
-              "From `PriceEquals` on the test Mac. The Java twin printed the same lines.")
+def digits(read):
+    """Each digit of the two prices has its own cell."""
+    def draw(s, x, y):
+        for i, name in enumerate(["last week", "today"]):
+            yy = y + 4 + i * 50
+            s.text(x, yy + 24, name, "cap", "start")
+            for cx, d in ((94, "2"), (158, "5"), (204, "0")):
+                if d == "0" and i and not read:
+                    s.rect(x + cx, yy, 40, 38, "ghost")
+                else:
+                    s.card(x + cx, yy, 40, 38, d, "acc" if d == "0" and i else "lilac", "lbl num")
+            s.text(x + 146, yy + 30, ".", "lbl").text(x + 320, yy + 24, "scale 2" if read or not i else "scale 1", "cap", "end")
+        s.card(x + 80, y + 112, 160, 34, "equals: true" if read else "equals: false", "mint" if read else "stone")
+    return draw
+L4 = ("The digits of the prices 2.50 and 2.5. Read with BigDecimal, the second price has no last zero: its scale is 1 and not 2, and equals gives false. "
+      "Read with readPrice, the second price gets the zero, the two have scale 2, and equals gives true.")
+V4 = [("BigDecimal(text)", digits(False)), ("readPrice(item, text)", digits(True))]
+FIG4 = figure("2.50 and 2.5 are equal only after `readPrice` adds the last zero",
+              "The digits of the two prices of the butter. The scale is the number of digits after the point.",
+              compare(L4, 150, *V4), compare(L4, 150, *V4, wide=False),
+              "From `PriceEquals` on the test Mac. The Java twin printed the same lines. `compareTo` gave 0 for the prices on the left side.")
 
 # ------------------------------------------------------------------ the record
 CK = kt("Persistent", "val v1 =", "val v3 =") + "\n\n" + kt("Persistent", "val v4 =", 'steps += "bake') + "\n}"

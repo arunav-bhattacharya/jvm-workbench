@@ -59,3 +59,4 @@ that the new lesson contradicts: 12,000, "three seconds later, it's still spinni
 ### Figures, second pass
 
 - Part 5 (index 4). Was: table of cards. Now: a table in the text, no figure. Reason: four pairs with a release side and an acquire side are four rows with two properties.
+- Part 2 (index 1), round 2. Was: cards with words in rows and columns. Now: compare (question 3). Reason: a path goes through one lock, and no path goes through two locks; a grid of words is not a figure.

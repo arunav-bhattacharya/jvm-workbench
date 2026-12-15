@@ -126,28 +126,39 @@ Java checks at the use. The `Producer<T>` of the Java twin has a `consume(T item
 
 Next action: do the box below, and write your guess for lines 1 to 4 first."""
 
-ROWS1 = [("fun produce(): T", "out-position: it compiles", "mint"), ("val latest: T", "out-position: it compiles", "mint"),
-         ("fun consume(item: T)", "in-position: error", "acc"), ("var current: T", "invariant position: error", "stone")]
-def rows_fig(rows, label, wide):
+def stop(s, x1, y1, x2, y2):
+    """A link that does not get through: a line with a bar at its end."""
+    s.line(x1, y1, x2, y2)
+    s.line(*((x2 - 9, y2, x2 + 9, y2) if x1 == x2 else (x2, y2 - 9, x2, y2 + 9)))
+def sides(label, name, rows, wide):
+    """One interface and its members. The left side is the way in, and the right side is the way out.
+    rows: (member, hue, way in, way out). A way is True (open), False (refused) or None."""
+    s = Svg(700 if wide else 340, 52 + 36 * len(rows), label)
+    m = -18 if any(r[3] for r in rows) else 14   # the long words at one side move the drawing to the other side
+    x, w = (180 + m, 340) if wide else (44, 252)
     if wide:
-        s = Svg(700, 12 + len(rows) * 36, label)
-        for i, (expr, res, hue) in enumerate(rows):
-            y = 8 + i * 36
-            s.text(10, y + 19, expr, "cap", "start")
-            s.card(400, y, 290, 28, res, hue)
-        return s.svg()
-    s = Svg(340, 6 + len(rows) * 56, label)
-    for i, (expr, res, hue) in enumerate(rows):
-        y = 4 + i * 56
-        s.text(10, y + 14, expr, "cap sm", "start")
-        s.card(10, y + 20, 320, 28, res, hue)
+        s.rect(x, 4, w, 44 + 36 * len(rows), "card stone")
+    s.text(x + w / 2, 26, name)
+    for i, (member, hue, go_in, go_out) in enumerate(rows):
+        y = 38 + i * 36
+        s.card(x + (10 if wide else 0), y, w - (20 if wide else 0), 28, member, hue, "lbl" if wide else "lbl sm")
+        a, b, c, d = (134 + m, 173 + m, 527 + m, 566 + m) if wide else (10, 38, 302, 330)
+        if go_in is not None:
+            s.line(a, y + 14, b, y + 14, "ln", True) if go_in else stop(s, a, y + 14, b - 3, y + 14)
+        if go_out is not None:
+            s.line(c, y + 14, d, y + 14, "ln", True) if go_out else stop(s, c, y + 14, d - 3, y + 14)
+        if wide and go_in is not None:
+            s.text(124 + m, y + 19, "a T goes in" if go_in else "refused", "cap", "end")
+        if wide and go_out is not None:
+            s.text(576 + m, y + 19, "a T comes out" if go_out else "refused", "cap", "start")
     return s.svg()
-L1 = ("A table of four members of the interface Producer with out T. fun produce returns T: an out-position, it compiles. val latest of type T: an out-position, it compiles. "
-      "fun consume with a parameter of type T: an in-position, a compile error. var current of type T: an invariant position, a compile error.")
-FIG1 = figure("In `Producer<out T>`, a return type compiles, and a parameter of type `T` does not",
-              "Four members of `interface Producer<out T>` in `PositionsDemo`, the position of `T` in each one, and the answer of the compiler.",
-              rows_fig(ROWS1, L1, True), rows_fig(ROWS1, L1, False),
-              "From `PositionsDemo` on the test Mac, with Kotlin 2.4.21. Line 1 gave `occurs in 'in' position`, and line 2 gave `occurs in 'invariant' position`.")
+L1 = ("The interface Producer with out T and four members. produce returns a T, and latest is a val of type T: a T comes out, and the two compile. consume has a parameter of type T: the way in is refused. "
+      "var current goes the two ways, and its way in is refused.")
+ROWS1 = [("fun produce(): T", "mint", None, True), ("val latest: T", "mint", None, True), ("fun consume(item: T)", "acc", False, None), ("var current: T", "bad", False, True)]
+FIG1 = figure("In `Producer<out T>`, a `T` can come out, and each way in is closed",
+              "Four members in `PositionsDemo`. An arrow at the right is a `T` that comes out. A line at the left is a `T` that cannot go in.",
+              sides(L1, "Producer<out T>", ROWS1, True), sides(L1, "Producer<out T>", ROWS1, False),
+              "From `PositionsDemo` on the test Mac, with Kotlin 2.4.21. `consume` gave `occurs in 'in' position`, and the `var` gave `occurs in 'invariant' position`.")
 
 # ------------------------------------------------------------------ part 3
 K_LIST = cut(f"{P}/ListOutDemo.kt", "/** Kotlin's List is declared", "fun totalWeightMutable") + "\n\n" + cut(f"{P}/ListOutDemo.kt", "val apples: MutableList<Apple>", "// println(totalWeightMutable(apples))")
@@ -185,26 +196,27 @@ The tests of the lab use this rule. They read the Java signature of your functio
 Next action: run the Java twin of the box below, and find the line that calls Kotlin."""
 
 def fig2(wide):
-    label = ("A table of two contracts in two languages, and what each does with a list of apples. To read: Kotlin List of Fruit, Java List of extends Fruit: "
-             "a list of apples passes. To read and write: Kotlin MutableList of Fruit, Java List of Fruit: a list of apples is a compile error.")
+    label = ("One function, totalWeight, with two faces. In the Kotlin source, its parameter is a List of Fruit, and a Kotlin caller gives a MutableList of Apple. "
+             "In the class file, its parameter is a List of question mark extends Fruit, and a Java caller gives a List of Apple. The two calls give 330.")
+    s = Svg(700, 180, label) if wide else Svg(340, 296, label)
+    x, y, w = (244, 4, 272) if wide else (10, 78, 320)
+    s.rect(x, y, w, 168 if wide else 154, "card stone")
+    s.text(x + w / 2, y + 24, "fun totalWeight")
+    r1, r2 = (y + 38, y + 104) if wide else (y + 36, y + 94)
+    s.card(x + 14, r1, w - 28, 50, "List<Fruit>", "sky", sub="in the Kotlin source").card(x + 14, r2, w - 28, 50, "List<? extends Fruit>", "acc", sub="in the class file")
     if wide:
-        s = Svg(700, 126, label)
-        s.text(250, 18, "Kotlin", "lbl").text(450, 18, "Java", "lbl").text(615, 18, "A list of apples", "lbl")
-        s.text(10, 54, "To read", "lbl", "start").text(10, 100, "To read and write", "lbl", "start")
-        s.card(160, 32, 180, 36, "List<Fruit>", "mint").card(350, 32, 200, 36, "List<? extends Fruit>", "mint").card(560, 32, 130, 36, "passes", "acc")
-        s.card(160, 78, 180, 36, "MutableList<Fruit>", "stone").card(350, 78, 200, 36, "List<Fruit>", "stone").card(560, 78, 130, 36, "compile error", "stone")
+        s.card(10, r1, 172, 50, "a Kotlin caller", "peach", sub="MutableList<Apple>").card(10, r2, 172, 50, "a Java caller", "peach", sub="List<Apple>")
+        s.line(189, r1 + 25, 237, r1 + 25, "ln", True).line(189, r2 + 25, 237, r2 + 25, "ln", True)
+        s.line(523, 88, 571, 88, "ln", True).card(578, 63, 112, 50, "330", "mint", sub="two times")
         return s.svg()
-    s = Svg(340, 252, label)
-    s.card(10, 6, 320, 54, "Kotlin: List<Fruit>", "acc", sub="a list of apples passes")
-    s.card(10, 68, 320, 54, "Java: List<? extends Fruit>", "mint", sub="a list of apples passes")
-    s.card(10, 130, 320, 54, "Kotlin: MutableList<Fruit>", "stone", sub="a list of apples: compile error")
-    s.card(10, 192, 320, 54, "Java: List<Fruit>", "stone", sub="a list of apples: compile error")
+    s.card(10, 4, 154, 48, "a Kotlin caller", "peach", "lbl sm", sub="MutableList<Apple>").card(176, 4, 154, 48, "a Java caller", "peach", "lbl sm", sub="List<Apple>")
+    s.line(87, 57, 87, 73, "ln", True).line(253, 57, 253, 73, "ln", True)
+    s.line(170, 237, 170, 253, "ln", True).card(90, 258, 160, 34, "330, two times", "mint")
     return s.svg()
-
-FIG2 = figure("A Kotlin `List<Fruit>` and a Java `List<? extends Fruit>` take a list of apples",
-              "The parameter types of the four functions in `ListOutDemo` and its Java twin, and the result of a call with a list of apples.",
+FIG2 = figure("Kotlin writes `List<Fruit>` as `List<? extends Fruit>`, so a Java caller gives apples too",
+              "One function of `ListOutDemo` with two callers. Each caller has a list of apples, and sees its own form of the parameter type.",
               fig2(True), fig2(False),
-              "From `ListOutDemo` and `ListOutDemoJava` on the test Mac. The two calls that pass printed `330`, and the two other calls stopped the build.")
+              "From `ListOutDemo`, `ListOutDemoJava` and `javap` on the test Mac. The invariant `totalWeightMutable` has no wildcard in the class file.")
 
 # ------------------------------------------------------------------ part 4
 K_MYTH = cut(f"{P}/ImmutableMythDemo.kt", "class Shelf<out T>", "val size: Int") + "\n}\n\n" + cut(f"{P}/ImmutableMythDemo.kt", "val view: MutableList<out Fruit>", "// view.add(Apple")
@@ -242,14 +254,30 @@ When a covariant class needs a method that takes a `T`, you have three options:
 
 Next action: run the box below, and count the items that are left after each call."""
 
-ROWS3 = [("shelf.take()", "runs: 1 left", "stone"), ("shelf.clear()", "runs: 0 left", "stone"),
-         ("view.removeAt(0)", "runs: 0 left", "stone"), ("view.add(Apple(\"Pink Lady\", 170))", "compile error", "acc")]
-L3 = ("A table of four calls through a type with out. shelf.take runs, and 1 item is left. shelf.clear runs, and 0 items are left. "
-      "view.removeAt of 0 runs, and 0 items are left. view.add of an Apple is a compile error.")
-FIG3 = figure("Through a type with `out`, `clear` and `removeAt` run, and only `add` is refused",
-              "Four calls of `ImmutableMythDemo`: two on a `Shelf<Fruit>` of a class with `out T`, and two on a `MutableList<out Fruit>`.",
-              rows_fig(ROWS3, L3, True), rows_fig(ROWS3, L3, False),
-              "From one run of `ImmutableMythDemo` on the test Mac, and from one compile with the last line of `main` turned on.")
+def fig3(wide):
+    label = ("A shelf with out T changes state. It starts with two apples, Gala and Fuji. take gives the Gala out, and one apple is left. clear takes the rest away, and the shelf is empty.")
+    states = [("2 items", ["Gala", "Fuji"]), ("1 left", ["Fuji"]), ("0 left", [])]
+    s = Svg(700, 116, label) if wide else Svg(340, 306, label)
+    for i, (count, items) in enumerate(states):
+        x, y = (10 + i * 246, 30) if wide else (76, 26 + i * 106)
+        s.text(x + 94, y - 10, count)
+        s.rect(x, y, 188, 54, "card " + ("stone" if items else "acc"))
+        for k, name in enumerate(("Gala", "Fuji")):
+            if name in items:
+                s.card(x + 12 + k * 86, y + 10, 78, 34, name, "peach")
+        if not items:
+            s.text(x + 94, y + 32, "the empty shelf", "cap on-acc")
+        if i < 2:
+            t = ("take()", "clear()")[i]
+            if wide:
+                s.line(x + 194, y + 27, x + 240, y + 27, "ln", True).text(x + 217, y + 78, t, "cap")
+            else:
+                s.line(x + 94, y + 61, x + 94, y + 80, "ln", True).text(x + 148, y + 76, t, "cap", "start")
+    return s.svg()
+FIG3 = figure("A shelf with `out T` still changes: `take` and `clear` leave it empty",
+              "The `Shelf<Fruit>` of `ImmutableMythDemo` after each call. No call puts a `T` in.",
+              fig3(True), fig3(False),
+              "From one run of `ImmutableMythDemo` on the test Mac: `took Gala, 1 left`, and then `after clear: 0 left`.")
 
 # ------------------------------------------------------------------ worked example
 M = f"{P}/MachineDemo.kt"

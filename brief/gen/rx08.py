@@ -6,7 +6,7 @@ macOS 27.0.1, OpenJDK 25.0.5, Reactor 3.8.8). The runs are listed in brief/retro
 import json, pathlib, sys, textwrap
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, tw
+from fig2 import Svg, bars, compare, figure, tw
 
 lab = "labs/reactive/src"
 P = "java/workbench/reactive/l08"
@@ -189,17 +189,31 @@ A multicast sink is hot: B did not get the items that came before it. The first 
 
 Next action: run the box below, and write what A, B and C get from each kind before you read the output."""
 
-L1 = ("What three subscribers got from four kinds of sink. A subscribed before item 2, B before item 3, and C after A and B left. "
-      "Multicast with a buffer: A got 1, 2, 3; B got 3; C got only a completion. Multicast directBestEffort: A got 2, 3; B got 3; C got 4. "
-      "Replay with a limit of 2: A got 1, 2, 3; B got 1, 2, 3; C got 2, 3, 4. Unicast: A got 1, 2, 3; B and C got an error.")
-ROWS1 = [("Multicast, buffer", [("1, 2, 3", "to A", "sky"), ("3", "to B", "sky"), ("completed", "to C", "acc")]),
-         ("Multicast, direct", [("2, 3", "to A", "sky"), ("3", "to B", "sky"), ("4", "to C", "mint")]),
-         ("Replay, limit 2", [("1, 2, 3", "to A", "sky"), ("1, 2, 3", "to B", "sky"), ("2, 3, 4", "to C", "mint")]),
-         ("Unicast", [("1, 2, 3", "to A", "sky"), ("error", "to B", "stone"), ("error", "to C", "stone")])]
+def sink(buffer):
+    """Items 1 to 4 from left to right, and a lane for each subscriber. The long bar is the time that a subscriber was there."""
+    def draw(s, x, y):
+        C = lambda i: x + 12 + i * 68
+        for i in (1, 2, 3, 4):
+            s.text(C(i), y + 14, f"item {i}", "cap sm mute")
+        for k, (name, a, b, got) in enumerate((("A", 1.5, 3.5, (1, 2, 3) if buffer else (2, 3)), ("B", 2.5, 3.5, (3,)), ("C", 3.5, 4.5, () if buffer else (4,)))):
+            yy = y + 24 + k * 46
+            s.text(x + 4, yy + 23, name, "lbl", "start")
+            s.rect(C(a) + 2, yy + 2, (b - a) * 68 - 4, 34, "card")
+            for i in got:
+                s.card(C(i) - 15, yy + 6, 30, 26, str(i), "mint")
+        if buffer:
+            s.rect(C(4) - 28, y + 24 + 92 + 6, 56, 26, "card acc")
+            s.text(C(4), y + 24 + 92 + 23, "the end", "cap sm on-acc")
+        s.text(x + 160, y + 180, "C got no item" if buffer else "C got item 4", "lbl")
+    return draw
+
+L1 = ("Two panels with items 1 to 4 and three subscribers. A came before item 2, B before item 3, and C after A and B left. With the buffer, A got 1, 2 and 3, B got 3, "
+      "and C got only the completion. With directBestEffort, A got 2 and 3, B got 3, and C got 4.")
 FIG1 = figure("After A and B left, the multicast sink with a buffer only completed subscriber C",
-              "One row for each kind of sink in `SinksDemo`. A subscribed before item 2, B before item 3, and C after A and B left.",
-              tgrid(True, ROWS1, L1, (152, 102)), tgrid(False, ROWS1, L1, (152, 102)),
-              "`SinksDemo` on the test Mac. \"Multicast, direct\" is `multicast().directBestEffort()`. One run in Java and one run in Kotlin printed the same lines.")
+              "Time goes from left to right. A long box is the time that a subscriber was there, and a green square is an item that it got.",
+              compare(L1, 188, ("onBackpressureBuffer()", sink(True)), ("directBestEffort()", sink(False))),
+              compare(L1, 188, ("onBackpressureBuffer()", sink(True)), ("directBestEffort()", sink(False)), wide=False),
+              "Kinds 1 and 2 of `SinksDemo` on the test Mac, in one run in Java and one run in Kotlin.")
 
 # ------------------------------------------------------------------ part 3
 J_RING = "bell.emitNext(order, Sinks.EmitFailureHandler.busyLooping(Duration.ofSeconds(1)));"

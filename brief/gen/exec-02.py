@@ -6,7 +6,7 @@ OpenJDK 25.0.5). The runs are listed in brief/retrofit/exec-02.md.
 import json, math, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure
+from fig2 import Svg, bars, compare, figure
 
 lab = "labs/executors/src"
 P = "java/workbench/executors/l02"
@@ -55,16 +55,6 @@ def seven(wide, label, groups, acc):
         if not tasks:
             s.card(10, y + 36, 320, 34, "no task", "ghost", cls="cap mute")
         y += 42 + rows(len(tasks), 4) * 40
-    return s.svg()
-
-def table(wide, label, heads, rows, xs, ws, acc, hues):
-    """A table of cards. xs, ws: the left edge and the width of each column. acc: (row, column)."""
-    s = Svg(700 if wide else 340, 30 + len(rows) * 46 - 6, label)
-    for x, w, t in zip(xs, ws, heads):
-        s.text(x + w / 2, 18, t, "cap mute" if wide else "cap sm mute")
-    for i, row in enumerate(rows):
-        for j, (x, w, t) in enumerate(zip(xs, ws, row)):
-            s.card(x, 30 + i * 46, w, 36, t, "acc" if acc == (i, j) else hues[j])
     return s.svg()
 
 # ------------------------------------------------------------------ part 1
@@ -275,17 +265,38 @@ Next action: run the box below, and count the tasks that the pool rejects.""",
  CACHED=pair("return new ThreadPoolExecutor(0, Integer.MAX_VALUE, 60L, TimeUnit.SECONDS, new SynchronousQueue<Runnable>());",
              "ThreadPoolExecutor(0, Integer.MAX_VALUE, 60L, TimeUnit.SECONDS, SynchronousQueue<Runnable>())"))
 
-aria3 = ("Table of three queues for the same seven tasks, with core 2 and maximum 4. ArrayBlockingQueue with 2 places: 4 threads, 2 tasks "
-         "in the queue, 1 rejected. LinkedBlockingQueue with no limit: 2 threads, 5 in the queue, 0 rejected. SynchronousQueue: 4 threads, "
-         "0 in the queue, 3 rejected.")
+def places(wide):
+    """Where each of the seven tasks went, for three queues. One square is one task, and an empty square is a thread that did not start."""
+    label = ("Three rows, with the seven tasks as squares. A queue with 2 places: tasks 1, 2, 5 and 6 got threads, 3 and 4 wait in the queue, and 7 is rejected. "
+             "A queue with no limit: tasks 1 and 2 got threads, and 3 to 7 wait in the queue. A queue with no room: tasks 1 to 4 got threads, no task waits, "
+             "and 5, 6 and 7 are rejected.")
+    rows = [("ArrayBlockingQueue(2)", (1, 2, 5, 6), (3, 4), (7,)), ("LinkedBlockingQueue()", (1, 2), (3, 4, 5, 6, 7), ()), ("SynchronousQueue()", (1, 2, 3, 4), (), (5, 6, 7))]
+    if wide:
+        s, xs, w, p, top, rh, dy = Svg(700, 184, label), (206, 378, 586), 30, 35, 30, 50, 0
+    else:
+        s, xs, w, p, top, rh, dy = Svg(340, 238, label), (12, 124, 258), 20, 22, 26, 70, 24
+    for x, t in zip(xs, ("4 threads", "queue", "rejected")):
+        s.text(x, 16, t, "cap mute" if wide else "cap sm mute", "start")
+    for i, (name, on, wait, out) in enumerate(rows):
+        y = top + i * rh
+        s.text(10, y + (22 if wide else 16), name, "lbl", "start")
+        y += dy
+        if wait:
+            s.rect(xs[1] - 5, y - 2, len(wait) * p + 5, 38, "card")
+        else:
+            s.rect(xs[1] - 5, y - 2, 8, 38, "bar acc", rx=2)
+            s.text(xs[1] + 12, y + 22, "no room", "cap", "start")
+        for x, tasks, hue in zip(xs, (on, wait, out), ("mint", "lilac", "peach")):
+            for j, t in enumerate(tasks):
+                s.rect(x + j * p, y + 3, w, 28, "card " + hue, rx=4)
+                s.text(x + j * p + w / 2, y + 21.5, str(t), "lbl")
+        for j in range(len(on), 4):
+            s.rect(xs[0] + j * p, y + 3, w, 28, "ghost", rx=4)
+    return s.svg()
+
 FIG3 = figure("A queue with no room held no task: the pool started 4 threads and rejected 3 tasks",
-              "Seven tasks of 500 ms on a pool with core 2 and maximum 4. Each row is one kind of queue.",
-              table(True, aria3, ("The queue", "Threads", "In the queue", "Rejected"),
-                    [("ArrayBlockingQueue(2)", "4", "2", "1"), ("LinkedBlockingQueue()", "2", "5", "0"), ("SynchronousQueue()", "4", "0", "3")],
-                    (10, 264, 408, 552), (240, 130, 130, 130), (2, 2), ("stone", "sky", "sky", "sky")),
-              table(False, aria3, ("The queue", "Threads", "Queued", "Rejected"),
-                    [("limit of 2", "4", "2", "1"), ("no limit", "2", "5", "0"), ("no room", "4", "0", "3")],
-                    (10, 128, 198, 268), (110, 62, 62, 62), (2, 2), ("stone", "sky", "sky", "sky")),
+              "Each square is one of the seven tasks, with its number. A dashed square is a thread that the pool did not start. Core 2, maximum 4.",
+              places(True), places(False),
               "Three runs of `PoolPuzzleDemo` for each queue on the test Mac, with the arguments `bounded`, `unbounded` and `handoff`.")
 
 # ------------------------------------------------------------------ part 5
@@ -313,19 +324,33 @@ In a service, write your own handler: count each rejection, and then throw. The 
 
 Next action: run the box below, and find the thread that runs task 7."""
 
-aria4 = ("Table of the four policies for a full pool. AbortPolicy: task 7 is rejected, and the caller sees an exception. CallerRunsPolicy: "
-         "task 7 runs on main, and the caller sees a wait of 500 milliseconds. DiscardPolicy: task 7 never runs, and the caller sees nothing. "
-         "DiscardOldestPolicy: task 7 runs and task 3 never runs, and the caller sees nothing.")
-FIG4 = figure("With DiscardPolicy, task 7 never ran, and the caller saw nothing",
-              "What each policy did with task 7, the task that came to a full pool.",
-              table(True, aria4, ("The policy", "Task 7", "The caller sees"),
-                    [("AbortPolicy", "is rejected", "an exception"), ("CallerRunsPolicy", "runs on main", "a wait of 500 ms"),
-                     ("DiscardPolicy", "never runs", "nothing"), ("DiscardOldestPolicy", "runs; task 3 never runs", "nothing")],
-                    (10, 224, 470), (190, 220, 220), (2, 2), ("stone", "sky", "sky")),
-              table(False, aria4, ("The policy", "The result"),
-                    [("Abort", "an exception"), ("CallerRuns", "task 7 runs on main"), ("Discard", "task 7 never runs"), ("DiscardOldest", "task 3 never runs")],
-                    (10, 150), (130, 180), (2, 1), ("stone", "sky")),
-              "Three runs of `PoolPuzzleDemo` for each policy on the test Mac. The two discard policies printed no error.")
+def seventh(caller):
+    """Task 7 comes to a full pool. caller: the pool gives it back to main. If not, the pool drops it."""
+    def draw(s, x, y):
+        s.card(x + 60, y, 200, 46, "main", "acc" if caller else "sky", sub="runs task 7, 500 ms" if caller else "sees no error")
+        s.rect(x + 20, y + 100, 280, 66, "card")
+        s.text(x + 160, y + 119, "a full pool: 4 threads, 2 in the queue", "cap")
+        for i, t in enumerate((1, 2, 5, 6, 3, 4)):
+            s.card(x + 33 + i * 40 + (16 if i > 3 else 0), y + 128, 34, 30, str(t), "lilac" if i > 3 else "mint")
+        a = x + (110 if caller else 160)
+        s.line(a, y + 50, a, y + 96, "ln", True)
+        s.text(a - 8 if caller else a + 10, y + 77, "task 7", "cap", "end" if caller else "start")
+        if caller:
+            s.line(x + 210, y + 96, x + 210, y + 50, "ln", True)
+            s.text(x + 218, y + 77, "back", "cap", "start")
+        else:
+            s.line(x + 160, y + 170, x + 160, y + 194, "ln", True)
+            s.rect(x + 110, y + 198, 100, 30, "ghost", rx=4)
+        s.text(x + 160, y + 218, "main sends no new task" if caller else "dropped", "cap")
+    return draw
+
+aria4 = ("Two panels. Task 7 goes from main to a full pool. With CallerRunsPolicy, the pool gives it back, and main runs it for 500 milliseconds. With "
+         "DiscardPolicy, the pool drops it, and main sees no error.")
+FIG4 = figure("With CallerRunsPolicy, task 7 goes back to main; with DiscardPolicy, it is lost with no sign",
+              "The path of task 7, the task that came to a full pool. Each square is one of the tasks 1 to 6.",
+              compare(aria4, 234, ("CallerRunsPolicy", seventh(True)), ("DiscardPolicy", seventh(False))),
+              compare(aria4, 234, ("CallerRunsPolicy", seventh(True)), ("DiscardPolicy", seventh(False)), wide=False),
+              "Three runs of `PoolPuzzleDemo` for each policy on the test Mac. `AbortPolicy` threw an exception, and `DiscardOldestPolicy` dropped task 3 in place of task 7.")
 
 # ------------------------------------------------------------------ part 6
 S5 = """A thread above the core size ends when it is idle for longer than the keep-alive time. The core threads stay.

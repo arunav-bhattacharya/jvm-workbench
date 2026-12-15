@@ -192,29 +192,26 @@ Java needs one more tool for `LocalDate`. `LocalDate later = maxOf2(...)` stoppe
 
 Next action: run the box below, and say the result of each call before you read the output."""
 
-ROWS2 = [("Int: 180 and 150", "180"), ("String: \"Gala\" and \"Fuji\"", "Gala"), ("LocalDate: 2 Nov and 30 Oct 2026", "2026-11-02"),
-         ("Grams: 180 and 150", "Grams(value=180)"), ("Apple: Gala and Fuji", "compile error: no order")]
-def fig2(wide):
-    label = ("A table of five calls of maxOf2 and the result of each. Two Int values, 180 and 150: 180. Two String values, Gala and Fuji: Gala. "
-             "Two LocalDate values: 2026-11-02. Two Grams values: Grams 180. Two Apple values: a compile error, because an Apple has no natural order.")
-    if wide:
-        s = Svg(700, 12 + len(ROWS2) * 36, label)
-        for i, (expr, res) in enumerate(ROWS2):
-            y = 8 + i * 36
-            s.text(10, y + 19, expr, "cap", "start")
-            s.card(400, y, 290, 28, res, "acc" if i == 4 else "stone")
-        return s.svg()
-    s = Svg(340, 6 + len(ROWS2) * 56, label)
-    for i, (expr, res) in enumerate(ROWS2):
-        y = 4 + i * 56
-        s.text(10, y + 14, expr, "cap sm", "start")
-        s.card(10, y + 20, 320, 28, res, "acc" if i == 4 else "stone")
-    return s.svg()
-
-FIG2 = figure("`maxOf2` takes each type with a natural order, and an `Apple` has none",
-              "Five pairs of arguments for `fun <T : Comparable<T>> maxOf2(a: T, b: T): T`, and what each call gave in `MaxDemo`.",
-              fig2(True), fig2(False),
-              "From `MaxDemo` on the test Mac. The call with two apples is the second wrong line of the demo, and it stopped the build with Kotlin 2.4.21.")
+def order(inside):
+    """Two values and their order: it is in the type, or the caller brings it."""
+    def draw(s, x, y):
+        s.rect(x, y, 150, 82, "card peach")
+        s.text(x + 75, y + 22, "two Grams" if inside else "two Apples")
+        s.card(x + 14, y + 34, 122, 34, "compareTo" if inside else "no order", "butter" if inside else "ghost", "lbl" if inside else "cap on-acc")
+        s.line(x + 75, y + 88, x + 75, y + 110, "ln", True)
+        if not inside:
+            s.card(x + 170, y, 150, 82, "a Comparator", "acc", sub="by weight").line(x + 245, y + 88, x + 245, y + 110, "ln", True)
+        s.card(x, y + 116, 320, 46, "maxOf2(a, b)" if inside else "maxWith(a, b, order)", "sky", sub="T : Comparable<T>" if inside else "no bound")
+        s.line(x + 160, y + 168, x + 160, y + 188, "ln", True)
+        s.card(x + 60, y + 194, 200, 32, "Grams 180" if inside else "Gala, 180 g", "mint")
+    return draw
+L2 = ("A comparison of two places for the order. maxOf2 with the bound Comparable takes two Grams: compareTo is inside the type, and the result is Grams 180. "
+      "maxWith has no bound: an Apple has no order inside, so the caller brings a Comparator by weight, and the result is the Gala with 180 grams.")
+V2 = [("the order is in the type", order(True)), ("the caller brings the order", order(False))]
+FIG2 = figure("The order comes in the type, or the caller brings it as a `Comparator`",
+              "Two functions of `MaxDemo` and what goes into each one. The order is the box with `compareTo`, or the `Comparator`.",
+              compare(L2, 228, *V2), compare(L2, 228, *V2, wide=False),
+              "From `MaxDemo` on the test Mac. With two apples, `maxOf2` did not compile.")
 
 # ------------------------------------------------------------------ part 4
 K_WHERE = cut(f"{P}/WhereDemo.kt", "/** Two bounds at once", "fun <T> clampToZero")
@@ -254,28 +251,28 @@ Each bound shuts callers out. Ask only for the members that the body uses.
 Next action: run the box below, and predict which of the three calls compile."""
 
 def fig3(wide):
-    label = ("A table of three types and two bounds. String is a CharSequence and is Comparable: sortedLabel printed fig (3) then kiwi (4). "
-             "StringBuilder is a CharSequence and is Comparable: sortedLabel printed lime (4) then plum (4). "
-             "Int is not a CharSequence and is Comparable: the call is a compile error.")
-    rows = [("String", "yes", "mint", "fig (3) then kiwi (4)"), ("StringBuilder", "yes", "mint", "lime (4) then plum (4)"), ("Int", "no", "acc", "compile error")]
+    label = ("Two types come to the two bounds of sortedLabel. A StringBuilder passes the bound CharSequence and the bound Comparable, and the call compiles. "
+             "An Int stops at the bound CharSequence, and the call is refused.")
     if wide:
-        s = Svg(700, 30 + len(rows) * 46, label)
-        s.text(215, 18, "CharSequence", "lbl").text(365, 18, "Comparable<T>", "lbl").text(570, 18, "sortedLabel", "lbl")
-        for i, (typ, first, hue, res) in enumerate(rows):
-            y = 30 + i * 46
-            s.text(10, y + 23, typ, "lbl", "start")
-            s.card(150, y, 130, 36, first, hue).card(300, y, 130, 36, "yes", "mint").card(450, y, 240, 36, res, "stone")
+        s = Svg(700, 136, label)
+        s.card(206, 8, 144, 120, "CharSequence", "acc", sub="for .length").card(402, 8, 144, 120, "Comparable<T>", "sky", sub="for a < b")
+        s.card(10, 8, 144, 44, "StringBuilder", "peach").card(10, 84, 144, 44, "Int", "peach")
+        for x in (154, 350, 546):
+            s.line(x + 7, 30, x + 45, 30, "ln", True)
+        s.card(598, 8, 92, 44, "compiles", "mint", "lbl sm").card(598, 84, 92, 44, "refused", "ghost", "cap mute")
+        stop(s, 161, 106, 192, 106)
         return s.svg()
-    s = Svg(340, 190, label)
-    s.card(10, 6, 320, 54, "String: two bounds pass", "mint", sub="fig (3) then kiwi (4)")
-    s.card(10, 68, 320, 54, "StringBuilder: two bounds pass", "mint", sub="lime (4) then plum (4)")
-    s.card(10, 130, 320, 54, "Int: not a CharSequence", "acc", sub="compile error")
+    s = Svg(340, 252, label)
+    s.card(10, 4, 152, 40, "StringBuilder", "peach").card(178, 4, 152, 40, "Int", "peach")
+    s.card(10, 74, 320, 46, "CharSequence", "acc", sub="for .length").card(10, 144, 320, 46, "Comparable<T>", "sky", sub="for a < b")
+    s.line(86, 50, 86, 68, "ln", True).line(86, 125, 86, 139, "ln", True).line(86, 195, 86, 209, "ln", True)
+    stop(s, 254, 50, 254, 64)
+    s.card(10, 214, 152, 34, "compiles", "mint").card(178, 214, 152, 34, "refused", "ghost", "cap mute")
     return s.svg()
-
-FIG3 = figure("A `StringBuilder` passes the two bounds, and an `Int` fails the first one",
-              "Three type arguments for `sortedLabel`, with the bounds `T : CharSequence` and `T : Comparable<T>`, and the result of each call in `WhereDemo`.",
+FIG3 = figure("A type must pass each bound: a `StringBuilder` passes the two, and an `Int` stops at the first one",
+              "The two bounds of `sortedLabel`, and two types that come to them.",
               fig3(True), fig3(False),
-              "From `WhereDemo` on the test Mac, with OpenJDK 25.0.5. `sortedLabel(42, 7)` gave `actual type is 'Int', but 'CharSequence' was expected.`")
+              "From `WhereDemo` on the test Mac, with OpenJDK 25.0.5. `sortedLabel(42, 7)` gave `actual type is 'Int', but 'CharSequence' was expected.` An `Int` passes the second bound alone.")
 
 # ------------------------------------------------------------------ part 5
 K_NULL = cut(f"{P}/NullBoundDemo.kt", "/** A small cache", "fun <T : Any> orElse")
@@ -310,24 +307,24 @@ Java has no such bound. A Java type parameter accepts `null` each time: `describ
 
 Next action: run the box below, and find the two lines that print the same `null`."""
 
-def fig4(wide):
-    label = ("Two caches and two reads. Cache of String to nullable String: get apples gives null, a stored null, and get figs gives null, no entry. "
-             "SafeCache of String to String: get apples gives none, a stored value, and get figs gives null, no entry.")
-    if wide:
-        s = Svg(700, 150, label)
-        s.text(350, 18, "get(\"apples\")", "lbl").text(580, 18, "get(\"figs\")", "lbl")
-        s.text(10, 60, "Cache<String, String?>", "lbl", "start").text(10, 122, "SafeCache<String, String>", "lbl", "start")
-        s.card(250, 30, 200, 52, "null", "acc", sub="a stored null").card(480, 30, 200, 52, "null", "stone", sub="no entry")
-        s.card(250, 92, 200, 52, "none", "mint", sub="a stored value").card(480, 92, 200, 52, "null", "stone", sub="no entry")
-        return s.svg()
-    s = Svg(340, 128, label)
-    s.card(10, 6, 320, 54, "Cache<String, String?>", "acc", sub="null and null: two meanings")
-    s.card(10, 68, 320, 54, "SafeCache<String, String>", "mint", sub="none and null: null is no entry")
-    return s.svg()
-
+def cache(safe):
+    """Two keys in a cache, and the answer of get for each one."""
+    def draw(s, x, y):
+        s.card(x, y, 148, 46, "apples", "lilac", sub="stored: none" if safe else "stored: null").card(x + 172, y, 148, 46, "figs: no entry", "ghost", "cap mute")
+        if safe:
+            s.line(x + 74, y + 52, x + 74, y + 80, "ln", True).line(x + 246, y + 52, x + 246, y + 80, "ln", True)
+            s.card(x, y + 86, 148, 36, "none", "mint").card(x + 172, y + 86, 148, 36, "null", "stone")
+        else:
+            s.line(x + 84, y + 52, x + 122, y + 80, "ln", True).line(x + 236, y + 52, x + 198, y + 80, "ln", True)
+            s.card(x + 86, y + 86, 148, 36, "null", "acc")
+        s.text(x + 160, y + 148, "null means: no entry" if safe else "null has two meanings", "cap")
+    return draw
+L4 = ("A comparison of two caches with the same two keys. In the Cache of String to nullable String, the apples have a stored null and the figs have no entry, and get gives the same null for the two. "
+      "In the SafeCache, the apples have the stored value none, and only the figs give null.")
+V4 = [("Cache<String, String?>", cache(False)), ("SafeCache<String, String>", cache(True))]
 FIG4 = figure("With no bound, a stored null and a missing entry give the same `null`",
-              "Two reads from each cache of `NullBoundDemo`: the key with a stored value, and the key with no entry.",
-              fig4(True), fig4(False),
+              "Two keys in each cache, and what `get` gives back for each key.",
+              compare(L4, 154, *V4), compare(L4, 154, *V4, wide=False),
               "From one run of `NullBoundDemo` on the test Mac. With the bound `V : Any`, the type `SafeCache<String, String?>` did not compile.")
 
 # ------------------------------------------------------------------ worked example

@@ -38,16 +38,6 @@ def cut(path, first, stop):
     b = next(i for i, l in enumerate(lines) if i > a and l.startswith(stop))
     return "\n".join(lines[a:b]).rstrip() + "\n"
 
-def grid(wide, label, heads, rows, acc, xs, ws, hues):
-    """A grid of cards with a head for each column. acc: the (row, column) that has the accent."""
-    s = Svg(700 if wide else 340, 30 + len(rows) * 50 - 2, label)
-    for x, w, t in zip(xs, ws, heads):
-        s.text(x + w / 2, 18, t, "cap mute" if wide else "cap sm mute")
-    for i, cells in enumerate(rows):
-        for c, (x, w) in enumerate(zip(xs, ws)):
-            s.card(x, 30 + i * 50, w, 38, cells[c], "acc" if (i, c) == acc else hues[c])
-    return s.svg()
-
 # ------------------------------------------------------------------ part 1
 S0 = body("""Give each pool a thread factory that names its threads. Then a thread dump and a log line say which pool a thread is from.
 
@@ -89,21 +79,26 @@ ExecutorService grill = Executors.newFixedThreadPool(2, named);''',
             '''val named = Thread.ofPlatform().name("grill-", 0).factory()            // grill-0, grill-1, ...
 val grill = Executors.newFixedThreadPool(2, named)'''))
 
-def fig_names(wide):
-    label = ("A grid with three pools. The first thread of the grill pool has the default name pool-1-thread-1, and the name grill-0 "
-             "from a factory. The fryer pool: pool-2-thread-1 and fryer-0. The billing pool: pool-3-thread-1 and billing-0. "
-             "The stuck thread is billing-0.")
-    rows = (("The grill pool", "pool-1-thread-1", "grill-0"), ("The fryer pool", "pool-2-thread-1", "fryer-0"),
-            ("The billing pool", "pool-3-thread-1", "billing-0"))
-    if wide:
-        return grid(True, label, ("The pool in the code", "Default name of its first thread", "Name from the factory"), rows, (2, 2),
-                    (20, 250, 480), (200, 200, 200), ("stone", "sky", "mint"))
-    rows = tuple((a.split()[1], b, c) for a, b, c in rows)
-    return grid(False, label, ("The pool", "Default name", "New name"), rows, (2, 2), (3, 83, 236), (76, 149, 101), ("stone", "sky", "mint"))
+def stuck(named):
+    """The name of the stuck thread at the top, and the three pools below it. named: the name leads to one pool."""
+    def draw(s, x, y):
+        s.card(x + 60, y, 200, 46, "billing-0" if named else "pool-3-thread-1", "acc" if named else "sky", sub="waits for the printer")
+        for i, pool in enumerate(("grill", "fryer", "billing")):
+            c = x + 52 + i * 108
+            s.card(c - 48, y + 122, 96, 40, pool, "mint" if named and i == 2 else "stone")
+            if not named:
+                s.line(x + 160 + (i - 1) * 40, y + 50, c, y + 118, "ln-b")
+        if named:
+            s.line(x + 200, y + 50, x + 268, y + 118, "ln", True)
+        s.text(x + 160, y + 182, "one pool" if named else "which of the three pools?", "cap")
+    return draw
 
-FIG0 = figure("The stuck thread has the name `pool-3-thread-1` by default, and `billing-0` with a factory that names the threads",
-              "The first thread of each of the three pools of `NamesDemo`, with its two names. The accent marks the thread that hangs.",
-              fig_names(True), fig_names(False),
+aria0 = ("Two panels with the name of the stuck thread and three pools. The default name pool-3-thread-1 can be from the grill pool, the fryer pool or the "
+         "billing pool. The name billing-0 leads to the billing pool.")
+FIG0 = figure("The name `pool-3-thread-1` does not say which pool is stuck, and the name `billing-0` does",
+              "The same stuck thread in a thread dump, with its two names, and the three pools of `NamesDemo`.",
+              compare(aria0, 190, ("Default name", stuck(False)), ("Name from a factory", stuck(True))),
+              compare(aria0, 190, ("Default name", stuck(False)), ("Name from a factory", stuck(True)), wide=False),
               "From the two modes of `NamesDemo` on the test Mac. Each of three runs printed the same names.")
 
 # ------------------------------------------------------------------ part 2
@@ -141,20 +136,26 @@ The lab builds this pool, `ProductionPool`.
 
 Next action: run the box below, and find the failure that printed no line from the handler."""
 
-def fig_fail(wide):
-    label = ("Two ways into a pool. A task that throws in execute: its exception goes to the handler of the thread, and the thread ends. "
-             "A task that throws in submit: its exception stays in the Future, the handler prints nothing, and the thread stays.")
-    if wide:
-        return grid(True, label, ("The task came with", "Its exception went to", "The thread grill-0"),
-                    (("execute", "the handler of the thread", "ended"), ("submit", "the Future, and no line", "stayed")), (1, 1),
-                    (20, 190, 470), (150, 260, 210), ("stone", "sky", "sky"))
-    return grid(False, label, ("The call", "Exception went to", "The thread"),
-                (("execute", "the handler", "ended"), ("submit", "the Future", "stayed")), (1, 1),
-                (3, 95, 239), (84, 136, 98), ("stone", "sky", "sky"))
+def escape(submit):
+    """A task that throws, inside its thread. submit: a FutureTask is around the task, and the exception stops there."""
+    def draw(s, x, y):
+        s.rect(x + 20, y, 280, 140, "card")
+        s.text(x + 160, y + 20, "thread grill-0, stays" if submit else "thread grill-0, ends", "lbl")
+        if submit:
+            s.rect(x + 50, y + 32, 220, 96, "card")
+            s.rect(x + 50, y + 116, 220, 12, "bar acc", rx=3)
+            s.text(x + 172, y + 102, "Future", "cap", "start")
+        s.card(x + 80, y + 40, 160, 34, "the task throws", "peach")
+        s.line(x + 160, y + 78, x + 160, y + (112 if submit else 176), "ln", True)
+        s.card(x + 54, y + 180, 212, 36, "handler: no line" if submit else "handler: prints a line", "ghost" if submit else "mint", cls="cap" if submit else "lbl")
+    return draw
 
+aria1 = ("Two panels with a task that throws, inside the thread grill-0. With execute, the exception leaves the thread and goes to the handler, which prints a "
+         "line, and the thread ends. With submit, a Future is around the task and keeps the exception. The handler prints no line, and the thread stays.")
 FIG1 = figure("A task from `submit` kept its exception in the `Future`, and the handler printed nothing",
-              "The two tasks of `FailureDemo` that throw. Each row shows where the exception went, and what occurred with the thread.",
-              fig_fail(True), fig_fail(False),
+              "The arrow is the path of the exception. In the two panels, the handler is the `UncaughtExceptionHandler` of the thread.",
+              compare(aria1, 222, ("execute", escape(False)), ("submit", escape(True))),
+              compare(aria1, 222, ("execute", escape(False)), ("submit", escape(True)), wide=False),
               "From the first two parts of `FailureDemo` on the test Mac, the same in three runs. After `execute`, the next task ran on a new thread, `grill-1`.")
 
 # ------------------------------------------------------------------ part 3 (the video is here)

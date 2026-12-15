@@ -81,3 +81,4 @@ x86 and ARM warning, and the `volatile` fix.
 ### Figures, second pass
 
 - Part 5 (index 4). Was: table of cards. Now: a table in the text, no figure. Reason: four loop bodies with the same two properties are four rows, and the text had a list with the same numbers.
+- Part 2 (index 1), round 2. Was: cards with words in rows and columns. Now: compare (question 3). Reason: the read is in the loop or before it. The passes of the three runs are in the text and in the box; a grid of words is not a figure.

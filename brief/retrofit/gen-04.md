@@ -135,3 +135,9 @@ no longer gives.**
 The lesson has no isometric scene in its parts now, and `brief/gen/iso/gen-04.js` is deleted.
 
 - Part 1: isometric scene -> map. Reason: the claim is the direction of two subtype arrows between four types (question 7); the pair of gen-05 part 1.
+
+### Figures, third pass (tables in cards)
+
+- Part 2: table in cards -> anatomy. Reason: the direction of the T through each member is the rule.
+- Part 3: table in cards -> anatomy. Reason: one function has two forms of its parameter, and each caller sees one.
+- Part 4: table in cards -> flow of states. Reason: the shelf loses its items, and the reader sees that it changes.

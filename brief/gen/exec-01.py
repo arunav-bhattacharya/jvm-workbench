@@ -6,7 +6,7 @@ OpenJDK 25.0.5). The runs are listed in brief/retrofit/exec-01.md.
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, compare, figure
+from fig2 import Svg, bars, compare, figure, sequence
 
 lab = "labs/executors/src"
 P = "java/workbench/executors/l01"
@@ -30,24 +30,6 @@ def body(text, **pairs):
         text = text.replace(f"@{k}@", v)
     assert "@" not in text.replace("@Volatile", ""), "a pair has no place"
     return text
-
-def grid(wide, label, heads, rows, acc, side="sky"):
-    """A comparison: the question of each row in the middle, and the answer of each option on its side.
-    rows: (left, middle, right). acc: (row, 0 or 2) is the one cell that the text talks about."""
-    if wide:
-        s = Svg(700, 30 + len(rows) * 50 - 2, label)
-        cols, w, mw, hc = (115, 350, 585), 210, 170, "cap mute"
-    else:
-        s = Svg(340, 30 + len(rows) * 50 - 2, label)
-        cols, w, mw, hc = (54, 170, 286), 96, 120, "cap sm mute"
-    for x, t in zip(cols, heads):
-        s.text(x, 18, t, hc)
-    for i, (l, m, r) in enumerate(rows):
-        y = 30 + i * 50
-        s.card(cols[0] - w / 2, y, w, 38, l, "acc" if acc == (i, 0) else side)
-        s.card(cols[1] - mw / 2, y, mw, 38, m, "stone")
-        s.card(cols[2] - w / 2, y, w, 38, r, "acc" if acc == (i, 2) else side)
-    return s.svg()
 
 # ------------------------------------------------------------------ part 1
 S0 = body("""Run `ThreadPerTaskDemo`, and a pool of 4 threads beats 5,000 new threads by 19 times or more. A task is a piece of work that you hand over to run. In Java, a task is usually a `Runnable`. The demo runs 5,000 small tasks in two ways:
@@ -191,18 +173,18 @@ The limit of `execute`: the default handler only prints. It does not run the tas
 
 Next action: run the box below, and find the thread name in each half of the output."""
 
-aria2 = ("Comparison of execute and submit for a task that throws. With execute, the exception goes to the handler of the thread, "
-         "the output has a stack trace, and the worker thread ends and a new one starts. With submit, the exception stays in the Future, "
-         "the output has nothing until get(), and the worker thread lives.")
+def lost(wide):
+    label = ("Sequence of main, the Future and the pool thread. main calls submit. The task throws on the pool thread, and the exception goes into the "
+             "Future. main prints nothing. Then main calls get(), and an ExecutionException comes back.")
+    return sequence(label, [("main", "sky"), ("the Future", "lilac"), ("pool thread", "mint")],
+                    [("call", 0, 2, "submit(task)"), ("note", 2, "the task throws", "peach", "out of eggs"),
+                     ("call*", 2, 1, ("keeps the exception", "keeps it")), ("note", 0, ("nothing printed", "no output"), "stone"),
+                     ("call", 0, 1, "get()"), ("reply", 1, 0, ("ExecutionException", "exception"))], wide)
+
 FIG2 = figure("With submit, the failed task printed nothing until get()",
-              "One task that throws, sent in two ways. Each row is one question about the failure.",
-              grid(True, aria2, ("execute", "The question", "submit"),
-                   [("goes to the handler", "The exception", "stays in the Future"),
-                    ("a stack trace", "The output", "nothing, until get()"),
-                    ("ends; a new one starts", "The worker thread", "lives")], (1, 2)),
-              grid(False, aria2, ("execute", "The question", "submit"),
-                   [("handler", "Exception", "Future"), ("a trace", "Output", "nothing"), ("ends", "Worker", "lives")], (1, 2)),
-              "Three runs of `SwallowDemo` on the test Mac. With `execute`, the pool of one thread ran its next task on `pool-1-thread-2`.")
+              "One task that throws, sent with `submit`. Time goes from the top to the bottom.",
+              lost(True), lost(False),
+              "From `SwallowDemo` on the test Mac, the same in three runs. With `execute`, the thread printed the stack trace at once, and the pool started a new thread.")
 
 # ------------------------------------------------------------------ part 4
 S3 = """Call `shutdown()`, and then wait with `awaitTermination`. `shutdown()` alone waits for nothing.
@@ -272,14 +254,34 @@ So write each long task to stop on an interrupt. The lesson on cancellation and 
 
 Next action: run the box below three times, and compare the order of the first three lines."""
 
-aria4 = ("Comparison of the two ways to close a pool with six orders. After shutdown(), the pool cooked 6 orders, interrupted 0 and "
-         "returned 0. After shutdownNow(), the pool cooked 0 orders, interrupted 2 and returned 4 in a list.")
+def close6(now):
+    """Orders 1 and 2 on the two threads, and orders 3 to 6 in the queue. now: shutdownNow() sends the queue back to main."""
+    def draw(s, x, y):
+        s.card(x + 90, y, 140, 36, "main", "sky")
+        s.rect(x + 66, y + 84, 188, 44, "card acc" if now else "card")
+        for i in range(4):
+            s.card(x + 74 + i * 44, y + 91, 40, 30, str(i + 3), "peach" if now else "mint")
+        s.text(x + 14, y + 111, "queue", "cap", "start")
+        for i in range(2):
+            s.card(x + 92 + i * 72, y + 176, 64, 34, str(i + 1), "ghost" if now else "mint")
+        s.text(x + 236, y + 198, "threads", "cap", "start")
+        if now:
+            s.line(x + 160, y + 80, x + 160, y + 40, "ln", True)
+            s.text(x + 172, y + 65, "4 in a list", "cap", "start")
+            s.text(x + 160, y + 162, "2 interrupted", "cap")
+        else:
+            s.line(x + 160, y + 132, x + 160, y + 172, "ln", True)
+            s.text(x + 172, y + 157, "4 still start", "cap", "start")
+        s.text(x + 160, y + 234, "0 orders cooked" if now else "6 orders cooked", "lbl")
+    return draw
+
+aria4 = ("Two panels with main, a queue with orders 3 to 6, and two threads with orders 1 and 2. After shutdown(), the orders of the queue still go to the "
+         "threads, and the pool cooked 6 orders. After shutdownNow(), the 4 orders of the queue go back to main in a list, the 2 orders on the threads get an "
+         "interrupt, and the pool cooked 0.")
 FIG4 = figure("shutdown() cooked all six orders, and shutdownNow() cooked none",
-              "What the pool did with six orders of 300 ms each, for each way to close it.",
-              grid(True, aria4, ("shutdown()", "Of six orders", "shutdownNow()"),
-                   [("6", "cooked", "0"), ("0", "interrupted", "2"), ("0", "returned in a list", "4")], (0, 2)),
-              grid(False, aria4, ("shutdown()", "Of six orders", "shutdownNow()"),
-                   [("6", "cooked", "0"), ("0", "interrupted", "2"), ("0", "returned", "4")], (0, 2)),
+              "Each square is one order of 300 ms. A dashed square is an order that did not get to its end.",
+              compare(aria4, 242, ("shutdown()", close6(False)), ("shutdownNow()", close6(True))),
+              compare(aria4, 242, ("shutdown()", close6(False)), ("shutdownNow()", close6(True)), wide=False),
               "Three runs of each way on the test Mac. `shutdownNow()` ran 100 ms after the start, while orders 1 and 2 were in their sleep.")
 
 # ------------------------------------------------------------------ part 6

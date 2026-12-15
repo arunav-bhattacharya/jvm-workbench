@@ -114,3 +114,7 @@ the video.
 5. A lock that gives up: tryLock: figure "Transfer B gave up at 15 ms, released its lock, and moved the money at 49 ms".
 6. Livelock: the threads run, and no work ends: figure "With no rest, the transfers gave up 9 to 230 times, and with a random rest 1 time".
 7. Starvation: one thread gets almost no turn: figure "With the default lock, one teller got 24 turns of 1,316".
+
+## Figures, second pass
+
+- Part 4, One lock order: grid of steps to sequence. The order shows why the second transfer holds nothing while it waits. Figure 2 has the circle.

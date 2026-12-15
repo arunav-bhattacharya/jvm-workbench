@@ -93,3 +93,7 @@ estimate.
 The lesson has no isometric scene in its parts now, and `brief/gen/iso/gen-08.js` is deleted.
 
 - Part 1: isometric scene -> flow. Reason: the type argument goes through stages, and the cast at the read is now in the picture (question 5).
+
+### Figures, third pass (tables in cards)
+
+- Part 2: table in cards -> compare. Reason: two calls have arrows to one body, or each one has its own copy.

@@ -79,3 +79,5 @@ No measured number of the video is wrong: the board (2, 4, 4; queue 4, 2, 0; don
 
 - Part 4 (index 3). Was: table of cards. Now: sequence (question 4). Reason: two threads take turns, and the order decides. The results with no wrapper are in the caption.
 - Part 6 (index 5). Was: compare, two rows of words. Now: compare with the path of the dishes (question 3). Reason: the arrow stops at the closed billing pool, and a grid of words is not a figure.
+- Part 1 (index 0), round 2. Was: cards with words in rows and columns. Now: compare (question 3). Reason: a name leads to one pool or to three; a grid of words is not a figure.
+- Part 2 (index 1), round 2. Was: cards with words in rows and columns. Now: compare (question 3). Reason: the Future is between the exception and the handler; a grid of words is not a figure.

@@ -7,7 +7,7 @@ brief/retrofit/gen-01.md.
 import json, pathlib, sys, textwrap
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, figure, sequence
+from fig2 import Svg, compare, figure, sequence
 
 lab = "labs/generics/src"
 P = "kotlin/workbench/generics/l01/demo"
@@ -101,24 +101,26 @@ The label has a limit. The compiler checks only the code that it compiles with t
 
 Next action: run the box below, and then remove the two slashes."""
 
-def fig1(wide):
-    label = ("A comparison of two boxes. A box of Any: the write of 12 compiles and runs, and the read at the counter throws a "
-             "ClassCastException. A Box of String: the write of 12 is a compile error, and the read needs no cast.")
-    if wide:
-        s = Svg(700, 142, label)
-        s.text(335, 18, "The write: box.value = 12", "lbl").text(575, 18, "The read at the counter", "lbl")
-        s.text(10, 56, "A box of Any", "lbl", "start").text(10, 110, "A Box<String>", "lbl", "start")
-        s.card(230, 30, 210, 42, "compiles and runs", "stone").card(470, 30, 210, 42, "ClassCastException", "stone")
-        s.card(230, 84, 210, 42, "compile error", "acc").card(470, 84, 210, 42, "no cast in the code", "mint")
-        return s.svg()
-    s = Svg(340, 124, label)
-    s.card(10, 6, 320, 50, "A box of Any", "stone", sub="the write runs, and the read throws")
-    s.card(10, 68, 320, 50, "A Box<String>", "acc", sub="the write is a compile error")
-    return s.svg()
-
-FIG1 = figure("With a `Box<String>`, the compiler stops the 12 on the line that writes it",
-              "The same wrong write, `box.value = 12`, in a box of `Any` and in a `Box<String>`: what the write does, and what the read does.",
-              fig1(True), fig1(False),
+def stop(s, x1, y1, x2, y2):
+    """A link that does not get through: a line with a bar at its end."""
+    s.line(x1, y1, x2, y2)
+    s.line(*((x2 - 9, y2, x2 + 9, y2) if x1 == x2 else (x2, y2 - 9, x2, y2 + 9)))
+def stations(rows):
+    """The way of a wrong value from the top to the bottom. rows: (text, second line, hue), or (text,) for a place that it does not reach."""
+    def draw(s, x, y):
+        for i, (text, *more) in enumerate(rows):
+            yy = y + i * 76
+            s.card(x + 30, yy, 260, 48, text, *((more[1], "lbl", more[0]) if more else ("ghost", "cap mute")))
+            if more and i + 1 < len(rows):
+                s.line(x + 160, yy + 54, x + 160, yy + 70, "ln", True) if len(rows[i + 1]) > 1 else stop(s, x + 160, yy + 54, x + 160, yy + 65)
+    return draw
+L1 = ("A comparison of the way of a wrong value in two boxes. In a box of Any, the write of 12 compiles, the program runs with 12 in the box, and the read at the counter throws a ClassCastException. "
+      "In a Box of String, the write of 12 is a compile error, so the program does not start and the counter never reads the 12.")
+V1 = [("a box of Any", stations([("box.value = 12", "it compiles", "sky"), ("the box holds 12", "the program runs", "lilac"), ("the counter reads", "ClassCastException", "bad")])),
+      ("a Box<String>", stations([("box.value = 12", "compile error", "acc"), ("the box",), ("the counter",)]))]
+FIG1 = figure("With a `Box<String>`, the 12 stops at the write, and it never comes to the counter",
+              "The same wrong write in two boxes. Follow the 12 from the top to the bottom. A dashed box is a place that it does not reach.",
+              compare(L1, 202, *V1), compare(L1, 202, *V1, wide=False),
               "From `AnyBoxDemo` and `TypedBoxDemo` on the test Mac. The compile error is `Assignment type mismatch`, on line 8 of `TypedBoxDemo.kt`.")
 
 # ------------------------------------------------------------------ part 3

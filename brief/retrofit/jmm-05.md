@@ -111,3 +111,8 @@ now differ from the lesson:
 - The word "edge" ("The fast path needs an edge"): the lesson says "link".
 - "like the envelope that arrived before its pages" and "like the museum's OPEN sign" refer to other
   videos.
+
+### Figures, second pass
+
+- Part 5 (index 4), round 2. Was: cards with words in rows and columns. Now: compare (question 3). Reason: call 2 gets to a second build, or stops at the class; a grid of words is not a figure.
+- Part 6 (index 5), round 2. Was: cards with words in rows and columns. Now: chart with squares to count (question 1). Reason: the runs and the values are numbers on one scale of 8; a grid of words is not a figure.

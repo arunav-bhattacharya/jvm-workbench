@@ -7,7 +7,7 @@ brief/retrofit/gen-11.md. A line that says "Not run on the test Mac" gives a fac
 import json, pathlib, sys, textwrap
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, figure
+from fig2 import Svg, compare, figure
 
 lab = "labs/generics/src"
 P = "kotlin/workbench/generics/l11/demo"
@@ -46,24 +46,6 @@ def rows_fig(rows, label, wide, left=400):
         s.text(10, y + 14, expr, "cap sm", "start")
         s.card(10, y + 20, 320, 28, res, hue)
     return s.svg()
-def grid_fig(heads, rows, label, wide):
-    """A table with two result columns: heads = (a, b), rows = (name, (a, hue), (b, hue))."""
-    if wide:
-        s = Svg(700, 40 + len(rows) * 36, label)
-        s.text(325, 20, heads[0], "lbl").text(575, 20, heads[1], "lbl")
-        for i, (name, a, b) in enumerate(rows):
-            y = 34 + i * 36
-            s.text(10, y + 19, name, "cap", "start")
-            s.card(210, y, 230, 28, *a).card(460, y, 230, 28, *b)
-        return s.svg()
-    s = Svg(340, 28 + len(rows) * 54, label)
-    s.text(87, 16, heads[0], "lbl").text(253, 16, heads[1], "lbl")
-    for i, (name, a, b) in enumerate(rows):
-        y = 24 + i * 54
-        s.text(170, y + 15, name, "cap sm")
-        s.card(6, y + 21, 162, 28, *a).card(172, y + 21, 162, 28, *b)
-    return s.svg()
-
 # ------------------------------------------------------------------ part 1
 K_EI = cut(f"{P}/EitherDemo.kt", "sealed interface Either", "data class Right") + "\n}\n\n" + cut(f"{P}/EitherDemo.kt", "fun <L, R, L2>", "is Either.Right -> this") + "\n}"
 J_EI = cut(f"{J}/EitherDemoJava.java", "sealed interface Either", "record Right") + "\n\nstatic <L, R, L2> Either<L2, R> mapLeft(Either<L, R> e, Function<? super L, ? extends L2> f) {\n    return switch (e) {\n        case Left<L, R> l -> new Left<>(f.apply(l.value()));\n        case Right<L, R> r -> new Right<>(r.value());        // a new object\n    };\n}"
@@ -92,12 +74,24 @@ When do you use an `Either`, and when an exception? Use the `Either` when the ca
 
 Next action: run the box below, and count the errors when the `out` words are gone."""
 
-ROWS0 = [("mapLeft of a Left", ("a new Left", "mint"), ("a new Left", "stone")), ("mapLeft of a Right", ("the same object", "acc"), ("a new Right", "stone"))]
-L0 = "A table of mapLeft in two languages. For a Left, Kotlin and Java make a new Left. For a Right, Kotlin returns the same object, and Java makes a new Right."
+def right(same):
+    """The argument and the result of mapLeft for a Right, and the object or the objects that they point to."""
+    def draw(s, x, y):
+        s.card(x, y, 148, 34, "the argument", "sky").card(x + 172, y, 148, 34, "the result", "sky")
+        if same:
+            s.line(x + 84, y + 41, x + 124, y + 77, "ln", True).line(x + 236, y + 41, x + 196, y + 77, "ln", True)
+            s.card(x + 86, y + 84, 148, 48, "one Right", "acc", sub="its L is Nothing")
+        else:
+            s.line(x + 74, y + 41, x + 74, y + 77, "ln", True).line(x + 246, y + 41, x + 246, y + 77, "ln", True)
+            s.card(x, y + 84, 148, 48, "a Right", "lilac", sub="its L is fixed").card(x + 172, y + 84, 148, 48, "a new Right", "lilac", sub="with a new L")
+    return draw
+L0 = ("A comparison of mapLeft for a Right in two languages. In Kotlin, the argument and the result are one object, because its L is Nothing. "
+      "In Java, the argument and the result are two objects: mapLeft makes a new Right.")
+V0 = [("Kotlin", right(True)), ("Java", right(False))]
 FIG0 = figure("Kotlin returns the same `Right`, and Java makes a new one",
-              "What `mapLeft` returns for each of the two cases.",
-              grid_fig(("Kotlin", "Java"), ROWS0, L0, True), grid_fig(("Kotlin", "Java"), ROWS0, L0, False),
-              "From `EitherDemo` and `EitherDemoJava` on the test Mac: `same object? true`, and `false`.")
+              "A `Right` goes into `mapLeft`. An arrow goes from a name to the object that it points to.",
+              compare(L0, 134, *V0), compare(L0, 134, *V0, wide=False),
+              "From `EitherDemo` and `EitherDemoJava` on the test Mac: `same object? true`, and `false`. For a `Left`, the two languages make a new object.")
 
 # ------------------------------------------------------------------ part 2
 K_DC = cut(f"{P}/StoreroomDemo.kt", "interface DisplayCase", "interface DisplayCase") + "\n\n" + cut(f"{P}/StoreroomDemo.kt", "interface Storeroom", "fun save") + "\n}\n\n" + cut(f"{P}/StoreroomDemo.kt", "fun printAll", "for (item") + "\n}"
@@ -139,26 +133,25 @@ How do you find the half that reads? Look at each function, and ask where the `T
 
 Next action: run the box below, and then remove the `out`."""
 
-ROWS1 = [("DisplayCase<Supplier> as DisplayCase<Item<*>>", "compiles", "mint"), ("DisplayCase<Crate> as DisplayCase<Item<*>>", "compiles", "mint"), ("Storeroom<Supplier, Long> as DisplayCase<Item<*>>", "compiles", "acc"), ("Storeroom<Supplier, Long> as Storeroom<Item<Long>, Long>", "error", "stone")]
-L1 = ("A table of four uses. A DisplayCase of Supplier as a DisplayCase of Item compiles. A DisplayCase of Crate as a DisplayCase of Item compiles. "
-      "A Storeroom of Supplier as a DisplayCase of Item compiles. A Storeroom of Supplier as a Storeroom of Item is an error.")
 def fig1(wide):
+    label = ("One storeroom with two halves. The half DisplayCase with out T has findAll: items come out to the reader, printAll. "
+             "The function save takes a T, and it is only in the full Storeroom: an item goes in from a writer.")
+    s = Svg(700, 180, label) if wide else Svg(340, 322, label)
+    x, y, w = (210, 4, 280) if wide else (30, 78, 280)
+    s.rect(x, y, w, 168, "card stone")
+    s.text(x + w / 2, y + 24, "Storeroom<T>")
+    s.card(x + 16, y + 38, w - 32, 54, "DisplayCase<out T>", "acc", sub="findAll(): List<T>").card(x + 16, y + 102, w - 32, 54, "save(item: T)", "lilac", sub="only in the full type")
     if wide:
-        s = Svg(700, 160, L1)
-        for i, (a, b, hue) in enumerate(ROWS1):
-            y = 8 + i * 38
-            s.text(10, y + 19, a, "cap", "start").card(470, y, 210, 30, b, hue)
+        s.line(497, y + 65, 543, y + 65, "ln", True).card(550, y + 40, 140, 50, "printAll", "mint", sub="a reader")
+        s.card(10, y + 104, 140, 50, "a writer", "sky", sub="has an item").line(157, y + 129, 203, y + 129, "ln", True)
         return s.svg()
-    s = Svg(340, 268, L1)
-    for i, (a, b, hue) in enumerate(ROWS1):
-        y = 4 + i * 66
-        x, t = a.split(" as ")
-        s.text(8, y + 14, x, "cap sm", "start").text(8, y + 34, "as " + t, "cap sm", "start").card(224, y + 4, 110, 30, b, hue)
+    s.card(80, 4, 180, 48, "printAll", "mint", sub="a reader").line(170, 73, 170, 58, "ln", True)
+    s.card(80, 270, 180, 48, "a writer", "sky", sub="has an item").line(170, 265, 170, 251, "ln", True)
     return s.svg()
-FIG1 = figure("The full storeroom goes to each reader as a display case",
-              "Four uses of a storeroom in `StoreroomDemo`, and the answer of the compiler.",
+FIG1 = figure("A reader gets the half that only gives items, and a writer needs the full storeroom",
+              "The `Storeroom` of `StoreroomDemo` is also a `DisplayCase`. The arrows show the way of an item: out to a reader, and in from a writer.",
               fig1(True), fig1(False),
-              "From `StoreroomDemo` and its wrong line on the test Mac, with Kotlin 2.4.21.")
+              "From `StoreroomDemo` on the test Mac, with Kotlin 2.4.21. `printAll` read the suppliers, the crates and a full storeroom through the display case.")
 
 # ------------------------------------------------------------------ part 3
 K_BB = cut(f"{P}/BellBoardDemo.kt", "class Bells", "fun ring").replace("        // adapters.add(listener)                                    // wrong line 1\n", "").replace("    // adapters.add(listener)                                    // wrong line 1\n", "") + "\n}"
@@ -294,12 +287,30 @@ This question is the last decision of the track. Here are the four designs, and 
 
 Next action: run the box below, and then remove the `out` from `LeakyKey`."""
 
-ROWS4 = [("Write 42 for the varieties", ("does not compile", "acc"), ("compiles", "stone")), ("Read the varieties", ("a list", "mint"), ("a cast fails", "stone"))]
-L4 = "A table of two keys. With Key of T, the write of 42 for the varieties does not compile, and a read gives a list. With Key of out T, the write compiles, and a cast fails at the next read."
-FIG4 = figure("With `out`, the wrong value goes in, and the next read fails",
-              "One write and one read, with the two forms of the key.",
-              grid_fig(("Key<T>", "LeakyKey<out T>"), ROWS4, L4, True), grid_fig(("Key<T>", "LeakyKey<out T>"), ROWS4, L4, False),
-              "From `TypedKeysDemo` with its wrong line, and `LeakyKeyDemo`, on the test Mac.")
+def stop(s, x1, y1, x2, y2):
+    """A link that does not get through: a line with a bar at its end."""
+    s.line(x1, y1, x2, y2)
+    s.line(*((x2 - 9, y2, x2 + 9, y2) if x1 == x2 else (x2, y2 - 9, x2, y2 + 9)))
+def meet(leaky):
+    """The key and the value of one write must agree on one T."""
+    def draw(s, x, y):
+        s.card(x, y, 150, 48, "varieties", "sky", sub="the key").card(x + 170, y, 150, 48, "42", "peach", sub="the value")
+        s.line(x + 75, y + 54, x + 75, y + 78, "ln", True)
+        s.line(x + 245, y + 54, x + 245, y + 78, "ln", True) if leaky else stop(s, x + 245, y + 54, x + 245, y + 70)
+        s.card(x, y + 84, 320, 38, "T = Any" if leaky else "T = List<String>", "acc" if leaky else "stone")
+        if leaky:
+            s.line(x + 160, y + 128, x + 160, y + 148, "ln", True)
+            s.card(x + 50, y + 154, 220, 48, "42 is in the drawer", "bad", sub="the next read fails")
+        else:
+            s.card(x + 50, y + 154, 220, 48, "no write", "ghost", "cap mute")
+    return draw
+L4 = ("A comparison of one write with two forms of the key. With Key of T, the key for the varieties says that T is List of String, and the value 42 is stopped. "
+      "With out T, the key and the value agree on T as Any, so 42 goes into the drawer, and the next read fails.")
+V4 = [("Key<T>", meet(False)), ("LeakyKey<out T>", meet(True))]
+FIG4 = figure("With `out`, the key and the 42 agree on `Any`, so the wrong value goes in",
+              "The write `leaky[varieties] = 42` with the two forms of the key. The wide box is the one `T` that the key and the value must fit.",
+              compare(L4, 204, *V4), compare(L4, 204, *V4, wide=False),
+              "From `TypedKeysDemo` with its wrong line, and `LeakyKeyDemo`, on the test Mac. The read threw a `ClassCastException`.")
 
 # ------------------------------------------------------------------ worked example
 B, BJ = f"{P}/DeliveryDemo.kt", f"{J}/DeliveryDemoJava.java"

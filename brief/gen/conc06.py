@@ -6,7 +6,7 @@ OpenJDK 25.0.5). The runs are listed in brief/retrofit/conc-06.md.
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure
+from fig2 import Svg, bars, sequence, figure
 
 lab = "labs/concurrency/src"
 P = "java/workbench/concurrency/l06"
@@ -293,32 +293,19 @@ One lock order needs all the locks before the first `lock`. Sometimes the code l
 
 Next action: run the box below, and write the number of transfers before the stop."""
 
-def orders(wide):
-    label = ("Two timelines. In the order of the arguments, transfer A takes lock a, transfer B takes lock b, and then each waits for the "
-             "lock of the other. With the lower id first, transfer A takes a and then b, and transfer B waits for a and holds nothing.")
-    left = [("A: takes a", "first lock"), ("A: waits for b", "holds a"), ("B: takes b", "first lock"), ("B: waits for a", "holds b")]
-    right = [("A: takes a", "first lock"), ("A: takes b", "moves the money"), ("B: waits for a", "holds nothing"), ("B: takes a and b", "moves the money")]
-    if wide:
-        s = Svg(700, 150, label)
-        for x0, title, cards, good in ((15, "Order of the arguments", left, False), (365, "Lower id first", right, True)):
-            s.text(x0 + 160, 16, title, "cap mute")
-            for i, (t, sub) in enumerate(cards):
-                x, y = x0 + (i % 2) * 165, 28 + (i // 2) * 56
-                hue = "acc" if good and i == 2 else "mint" if good else "stone" if i % 2 else "sky"
-                s.card(x, y, 155, 46, t, hue, sub=sub)
-        return s.svg()
-    s = Svg(340, 292, label)
-    for y0, title, cards, good in ((0, "Order of the arguments", left, False), (148, "Lower id first", right, True)):
-        s.text(170, y0 + 16, title, "cap sm mute")
-        for i, (t, sub) in enumerate(cards):
-            x, y = 10 + (i % 2) * 165, y0 + 28 + (i // 2) * 56
-            hue = "acc" if good and i == 2 else "mint" if good else "stone" if i % 2 else "sky"
-            s.card(x, y, 155, 46, t, hue, sub=sub)
-    return s.svg()
-
-FIG3 = figure("With one lock order, transfer B waits for its first lock and holds nothing",
-              "The steps of two opposite transfers. In each group, the top row is transfer A and the bottom row is transfer B, from left to right in time.",
-              orders(True), orders(False),
+P3 = [(("Transfer a to b", "a to b"), "sky"), ("Lock a", "lilac"), ("Lock b", "lilac"), (("Transfer b to a", "b to a"), "mint")]
+R3 = [("call", 0, 1, "takes a"),
+      ("call", 3, 1, "asks for a"),
+      ("note", 3, "waits", "acc", "holds nothing"),
+      ("call", 0, 2, "takes b"),
+      ("note", 0, "moves money", "sky"),
+      ("call", 0, 2, "releases a and b"),
+      ("call", 3, 1, "takes a, then b")]
+L3 = ("A sequence of two opposite transfers that each lock a first. The transfer from a to b takes lock a. The transfer from b to a asks for lock a, waits and holds nothing. "
+      "So the first transfer gets lock b, moves the money and releases the two locks. Then the second transfer takes a, and then b.")
+FIG3 = figure("With one lock order, the second transfer waits and holds nothing",
+              "Two opposite transfers that each lock the lower id first, from the top down.",
+              sequence(L3, P3, R3), sequence(L3, P3, R3, wide=False),
               "On the test Mac, the order of the arguments stopped five runs of five of `OrderedLocks`. The lock order finished 200,000 transfers in three runs of three.")
 
 # ------------------------------------------------------------------ part 5: a lock that gives up

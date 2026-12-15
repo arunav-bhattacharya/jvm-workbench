@@ -65,3 +65,5 @@ on a pool that runs. The minutes (65) are an estimate: 13 to read, 21 for the bo
 ### Figures, second pass
 
 - Part 1 (index 0). Was: system, isometric. Now: flow (question 5). Reason: one task goes through four rules in an order. The conditions are now on the arrows. The scene `brief/gen/iso/exec-02.js` had no other use, so it is deleted.
+- Part 4 (index 3), round 2. Was: cards with words in rows and columns. Now: chart with one square for each task (question 1). Reason: the place of each of the seven tasks is the result; a grid of words is not a figure.
+- Part 5 (index 4), round 2. Was: cards with words in rows and columns. Now: compare (question 3). Reason: task 7 goes back to main or is lost. The results of the two other policies are in the caption and in the text; a grid of words is not a figure.

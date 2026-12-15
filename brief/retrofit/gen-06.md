@@ -78,3 +78,7 @@ estimate.
 The lesson has no isometric scene in its parts now, and `brief/gen/iso/gen-06.js` is deleted.
 
 - Part 1: isometric scene -> compare. Reason: the first draft and the version with `out`, with the same call (question 3).
+
+### Figures, third pass (tables in cards)
+
+- Part 2: table in cards -> flow. Reason: two crates can be behind one parameter, and this is the cause of the closed add.

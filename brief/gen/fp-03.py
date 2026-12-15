@@ -7,7 +7,7 @@ brief/retrofit/fp-03.md.
 import json, pathlib, re, sys, textwrap
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, sequence
+from fig2 import bars, sequence, compare, figure
 
 UNIT = "l03"
 SRC = "labs/functional/src"
@@ -31,46 +31,6 @@ def jv(name, first, last): return cut(f"{J}/{name}Java.java", first, last)
 def pair(kotlin, java):
     """A Kotlin fence and its Java twin, side by side, as the validator expects."""
     return f"```kotlin\n{kotlin}\n```\n\n```java\n{java}\n```"
-def grid(label, cols, rows, wide, left=190):
-    """A comparison: the same rows for each column. rows: (name, [(text, hue), ...]). A cell text can be (wide, phone)."""
-    n, pick = len(cols), (lambda t: t if isinstance(t, str) else t[0 if wide else 1])
-    if wide:
-        s, w = Svg(700, 34 + len(rows) * 42, label), (690 - left - 12 * (n - 1)) / n
-        for c, name in enumerate(cols):
-            s.text(left + c * (w + 12) + w / 2, 18, pick(name), "lbl")
-        for r, (name, cells) in enumerate(rows):
-            y = 30 + r * 42
-            s.text(10, y + 21, pick(name), "lbl", "start")
-            for c, (t, hue) in enumerate(cells):
-                s.card(left + c * (w + 12), y, w, 32, pick(t), hue)
-        return s.svg()
-    s, w = Svg(340, 26 + len(rows) * 62, label), (320 - 8 * (n - 1)) / n
-    for c, name in enumerate(cols):
-        s.text(10 + c * (w + 8) + w / 2, 16, pick(name), "lbl sm")
-    for r, (name, cells) in enumerate(rows):
-        y = 26 + r * 62
-        s.text(170, y + 14, pick(name), "cap sm")
-        for c, (t, hue) in enumerate(cells):
-            s.card(10 + c * (w + 8), y + 22, w, 30, pick(t), hue, "lbl sm")
-    return s.svg()
-def flow(label, steps, wide):
-    """A path with steps in order. steps: (text, sub, hue), each text can be (wide, phone)."""
-    n, pick = len(steps), (lambda t: t if isinstance(t, str) else t[0 if wide else 1])
-    if wide:
-        s, w = Svg(700, 72, label), (680 - 34 * (n - 1)) / n
-        for i, (t, sub, hue) in enumerate(steps):
-            x = 10 + i * (w + 34)
-            s.card(x, 8, w, 56, pick(t), hue, sub=pick(sub))
-            if i:
-                s.line(x - 30, 36, x - 6, 36, "ln", True)
-        return s.svg()
-    s = Svg(340, n * 78 - 14, label)
-    for i, (t, sub, hue) in enumerate(steps):
-        y = 4 + i * 78
-        s.card(10, y, 320, 52, pick(t), hue, sub=pick(sub))
-        if i:
-            s.line(170, y - 22, 170, y - 5, "ln", True)
-    return s.svg()
 def save(L, video_min=0.0):
     """Write the record, and print the time estimate: read time, boxes, task, questions, drill, video."""
     words = sum(len(re.sub(r"```.*?```", " ", s["body"], flags=re.S).split()) for s in L["sections"])
@@ -140,12 +100,24 @@ Build the converters when the app starts. Then a wrong name stops the start, and
 Currying is a related idea. A function with two arguments becomes a chain of functions with one argument each: `curriedGrams("flour")(500)` is 265. In Kotlin, you seldom need it. A lambda such as `{ ml -> grams("milk", ml) }` fixes an argument in one line, and it reads better.
 
 Next action: run the box below, and find the line where `sand` gives no error."""
-L1 = ("A comparison of two functions for the unknown ingredient sand. gramsFor, with the lookup outside the lambda: an error when you make the converter. "
-      "gramsForLate, with the lookup in the lambda: no error when you make it, and an error at the first use.")
-R1 = [("gramsFor", [("error", "mint"), ("not reached", "stone")]), ("gramsForLate", [("no error", "stone"), ("error", "acc")])]
+def lookup(late):
+    def draw(s, x, y):
+        s.rect(x + 116, y, 204, 158, "card").text(x + 218, y + 20, "the function", "cap")
+        s.rect(x + 128, y + 74, 180, 72, "card ghost").text(x + 218, y + 93, "the lambda", "cap")
+        s.card(x + 168, y + (104 if late else 30), 100, 32, "lookup", "peach")
+        s.card(x, y + 23, 84, 46, "make it", "mint" if late else "stone", sub="no error" if late else "error")
+        s.line(x + 88, y + 46, x + 162, y + 46, "ln", True) if not late else s.line(x + 88, y + 46, x + 111, y + 46, "ln", True)
+        if late:
+            s.card(x, y + 97, 84, 46, "use it", "acc", sub="error").line(x + 88, y + 120, x + 162, y + 120, "ln", True)
+        else:
+            s.rect(x, y + 97, 84, 46, "card ghost").text(x + 42, y + 124, "use it", "cap mute")
+    return draw
+L1 = ("Two functions for the unknown ingredient sand. In gramsFor, the lookup is in the function and outside the lambda, so the error comes when you make the converter, and you never use it. "
+      "In gramsForLate, the lookup is in the lambda, so you make the converter with no error, and the error comes at the first use.")
+V1 = [('gramsFor("sand")', lookup(False)), ('gramsForLate("sand")', lookup(True))]
 FIG1 = figure("A lookup in the lambda hides the error until the first use",
-              "The ingredient `sand` is not in the table. The two moments when an error can come.",
-              grid(L1, ["You make the converter", "You measure 250 ml"], R1, True, left=160), grid(L1, ["You make it", "You measure"], R1, False),
+              "You make the converter first, and you use it later. The ingredient `sand` is not in the table.",
+              compare(L1, 162, *V1), compare(L1, 162, *V1, wide=False),
               "From `GramsFor` on the test Mac, the same in each of three runs. The error is `NoSuchElementException` in Kotlin.")
 
 # ------------------------------------------------------------------ part 3
@@ -172,13 +144,23 @@ A list of steps can become one function too. Start with the function that return
 The types must fit: the result type of `f` is the input type of `g`. The compiler checks each joint.
 
 Next action: do the box below, and put the cap first in the list."""
-L2 = ("Two paths for 200 grams of sugar. Cap last: 200, then 300 for six guests, then 270 with ten percent less, then 250 after the cap. "
-      "Cap first: 200, then 200 after the cap, then 300 for six guests, then 270 with ten percent less.")
-R2 = [("cap last", [("300", "mint"), ("270", "mint"), ("250", "mint")]), ("cap first", [("200", "stone"), ("300", "stone"), ("270", "acc")])]
+def grams(rows):
+    """Three bars on one scale: 190 units are 300 g."""
+    def draw(s, x, y):
+        mark = x + 80 + 190 * 250 / 300
+        s.text(mark, y + 10, "the bag: 250 g", "cap mute").line(mark, y + 18, mark, y + 124, "ln-r")
+        for i, (name, g, hue) in enumerate(rows):
+            s.text(x, y + 39 + i * 34, name, "lbl", "start").rect(x + 80, y + 23 + i * 34, 190 * g / 300, 24, "bar " + hue, 3)
+            s.text(x + 320, y + 39 + i * 34, f"{g} g", "lbl num", "end")
+    return draw
+L2 = ("The grams of sugar after each step, for a recipe that says 200 grams. Cap last: 300 for six guests, 270 with ten percent less, 250 after the cap. "
+      "Cap first: 200 after the cap, 300 for six guests, 270 with ten percent less. The bag has only 250.")
+V2 = [("Cap last", grams([("for six", 300, "sky"), ("10% less", 270, "sky"), ("the cap", 250, "mint")])),
+      ("Cap first", grams([("the cap", 200, "mint"), ("for six", 300, "sky"), ("10% less", 270, "acc")]))]
 FIG2 = figure("With the cap first, the result is 270 g, and the bag has 250 g",
-              "The grams after each of the three steps, for a recipe that says 200 g.",
-              grid(L2, ["After step 1", "After step 2", "After step 3"], R2, True, left=120), grid(L2, ["Step 1", "Step 2", "Step 3"], R2, False),
-              "The last column is from `Compose` on the test Mac. The other two columns are calculated from the three functions.")
+              "The grams after each step, for a recipe that says 200 g. The last bar is the result.",
+              compare(L2, 128, *V2), compare(L2, 128, *V2, wide=False),
+              "The two results are from `Compose` on the test Mac. The other bars are calculated from the three functions.")
 
 # ------------------------------------------------------------------ part 4
 S3 = """Keep the answers of a slow function, but only when the function is pure. A function that returns such a function is `memoize`.

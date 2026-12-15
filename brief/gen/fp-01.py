@@ -31,28 +31,6 @@ def jv(name, first, last): return cut(f"{J}/{name}Java.java", first, last)
 def pair(kotlin, java):
     """A Kotlin fence and its Java twin, side by side, as the validator expects."""
     return f"```kotlin\n{kotlin}\n```\n\n```java\n{java}\n```"
-def grid(label, cols, rows, wide, left=190):
-    """A comparison: the same rows for each column. rows: (name, [(text, hue), ...]). A cell text can be (wide, phone)."""
-    n, pick = len(cols), (lambda t: t if isinstance(t, str) else t[0 if wide else 1])
-    if wide:
-        s, w = Svg(700, 34 + len(rows) * 42, label), (690 - left - 12 * (n - 1)) / n
-        for c, name in enumerate(cols):
-            s.text(left + c * (w + 12) + w / 2, 18, pick(name), "lbl")
-        for r, (name, cells) in enumerate(rows):
-            y = 30 + r * 42
-            s.text(10, y + 21, pick(name), "lbl", "start")
-            for c, (t, hue) in enumerate(cells):
-                s.card(left + c * (w + 12), y, w, 32, pick(t), hue)
-        return s.svg()
-    s, w = Svg(340, 26 + len(rows) * 62, label), (320 - 8 * (n - 1)) / n
-    for c, name in enumerate(cols):
-        s.text(10 + c * (w + 8) + w / 2, 16, pick(name), "lbl sm")
-    for r, (name, cells) in enumerate(rows):
-        y = 26 + r * 62
-        s.text(170, y + 14, pick(name), "cap sm")
-        for c, (t, hue) in enumerate(cells):
-            s.card(10 + c * (w + 8), y + 22, w, 30, pick(t), hue, "lbl sm")
-    return s.svg()
 def flow(label, steps, wide):
     """A path with steps in order. steps: (text, sub, hue), each text can be (wide, phone)."""
     n, pick = len(steps), (lambda t: t if isinstance(t, str) else t[0 if wide else 1])
@@ -215,16 +193,32 @@ A printed line is a side effect too. With a `println` in `batterGrams`, the demo
 Before you inline or extract a call, read its body. If it is impure, count how many times it runs.
 
 Next action: run the box below, and count the eggs before you read the output."""
-L2 = ("A comparison of two calls in two forms. batterGrams of 8, which is pure: with a val 880 grams, with two calls 880 grams. "
-      "takeEgg, which is impure: with a val 1 egg is taken, with two calls 2 eggs are taken.")
-R2 = [("batterGrams(8), pure", [("880 g", "mint"), ("880 g", "mint")]), ("takeEgg(), impure", [("1 egg taken", "stone"), ("2 eggs taken", "acc")])]
+def eggs(n):
+    def draw(s, x, y):
+        s.card(x + 60, y, 200, 34, "fridge", "butter")
+        for k, ex in enumerate([160] if n == 1 else [85, 235]):
+            s.line(x + ex, y + 40, x + ex, y + 66, "ln", True).card(x + ex - 45, y + 72, 90, 34, f"egg_{k + 1}", "acc" if k else "peach")
+        for k, cx in enumerate([85, 235]):
+            ex = cx if n == 2 else (135, 185)[k]
+            s.line(x + ex, y + 112, x + cx, y + 140, "ln", True).card(x + cx - 60, y + 146, 120, 34, ("first item", "second item")[k], "lilac")
+        s.text(x + 160, y + 202, f"eggs taken: {n}", "lbl num")
+    return draw
+L2 = ("Two programs that make a list of two items. With val e, one call takes egg_1 out of the fridge, and the two items are that egg: one egg is taken. "
+      "With two calls, the first item is egg_1 and the second item is egg_2: two eggs are taken.")
+V2 = [("val e = takeEgg(); listOf(e, e)", eggs(1)), ("listOf(takeEgg(), takeEgg())", eggs(2))]
 FIG2 = figure("Two calls of `takeEgg()` take two eggs, and one saved value takes one egg",
-              "Each call in two forms: one call with its value in a `val`, and two calls.",
-              grid(L2, ["One call, saved in a val", "Two calls"], R2, True, left=200), grid(L2, [("", "One call, in a val"), "Two calls"], R2, False),
-              "From `ReplaceTheCall` on the test Mac, the same in each of three runs.")
+              "The path of the eggs, from the fridge to the two items of the list.",
+              compare(L2, 206, *V2), compare(L2, 206, *V2, wide=False),
+              "From `ReplaceTheCall` on the test Mac, the same in each of three runs. `batterGrams(8)` is pure, and it gave 880 g in the two forms.")
 
 # ------------------------------------------------------------------ part 4
 S3 = """Compute a `val` from an expression. Do not declare a `var` and fill it in branches. An expression is code that gives a value. In Kotlin, `if`, `when` and `try` are expressions. In Java, `if` and `try` are statements: they do something, and give no value.
+
+| Construct | Kotlin | Java |
+|---|---|---|
+| `if` | a value | a statement |
+| `when`, `switch` | a value | a value |
+| `try` | a value | a statement |
 
 A recipe book marks each recipe with one, two or three stars. Here is the statement form:
 
@@ -259,14 +253,6 @@ The Java method has a `return` in each block. Wrong lines 4 and 5 of the Java tw
 The value -1 keeps this example short. The lesson on errors as values shows better ways to report a failure.
 
 Next action: turn on wrong line 1 in the box below, and read the message."""
-L3 = ("A comparison of Kotlin and Java. if: in Kotlin it gives a value, in Java it is a statement. when in Kotlin and switch in Java: each gives a value. "
-      "try: in Kotlin it gives a value, in Java it is a statement.")
-R3 = [("if", [("gives a value", "mint"), ("a statement", "stone")]), ("when, switch", [("gives a value", "mint"), ("gives a value", "mint")]),
-      ("try", [("gives a value", "acc"), ("a statement", "stone")])]
-FIG3 = figure("In Kotlin, `if`, `when` and `try` give a value. In Java, only `switch` does",
-              "Three constructs of each language, in the place where the code needs a value.",
-              grid(L3, ["Kotlin", "Java"], R3, True, left=160), grid(L3, ["Kotlin", "Java"], R3, False),
-              "From `Expressions` and its Java twin on the test Mac. Each \"gives a value\" compiled, and each \"a statement\" gave `illegal start of expression`.")
 
 # ------------------------------------------------------------------ part 5
 S4 = """Put each decision in a pure function. Put the reads and the writes in a thin function around it. The pure part is the functional core, and the thin part is the imperative shell.
@@ -345,7 +331,7 @@ L = {
               "Put the slashes back."],
     "code": demo("ReplaceTheCall"),
     "expect": "The two batter lines print 880. The `val` form takes 1 egg and has the same label two times. The other form takes 2 eggs: `[egg_1, egg_2]`. With the `println`, `weighing batter` comes three times before the first 880."}},
-  {"h": "`if`, `when` and `try` give a value in Kotlin", "body": S3, "figure": FIG3,
+  {"h": "`if`, `when` and `try` give a value in Kotlin", "body": S3, "no_figure": "Three constructs with the same two properties are a table, and the table is in the text.",
    "refs": [{"title": "Conditions and loops (Kotlin documentation)", "url": "https://kotlinlang.org/docs/control-flow.html", "kind": "docs"},
             {"title": "Exceptions (Kotlin documentation)", "url": "https://kotlinlang.org/docs/exceptions.html", "kind": "docs"}],
    "try": {"title": "Let the compiler find the missing branch", "minutes": 5,

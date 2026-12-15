@@ -6,7 +6,7 @@ OpenJDK 25.0.5). The runs are listed in brief/RETROFIT.md.
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure
+from fig2 import Svg, bars, compare, figure
 
 lab = "labs/concurrency/src"
 P = "java/workbench/concurrency/l03"
@@ -248,31 +248,28 @@ The limit of one call shows in a transfer. A transfer takes money from one accou
 
 Next action: do the box below, and choose a fix for each of its three jobs."""
 
-def grid(wide):
-    label = ("Grid with three jobs. One atomic call covers one counter and one map key, and it does not cover a transfer "
-             "between two keys. A lock covers all three jobs.")
-    if wide:
-        s = Svg(700, 178, label)
-        cols, w, jw = (125, 350, 575), 170, 190
-        heads, yes, no = ("One atomic call", "The job", "A lock"), "covers it", "does not cover it"
-        jobs = ("One counter", "One map key", "Two keys: a transfer")
-    else:
-        s = Svg(340, 178, label)
-        cols, w, jw = (52, 170, 288), 84, 128
-        heads, yes, no = ("Atomic call", "The job", "A lock"), "yes", "no"
-        jobs = ("One counter", "One map key", "Two keys")
-    for x, t in zip(cols, heads):
-        s.text(x, 18, t, "cap mute" if wide else "cap sm mute")
-    for i, job in enumerate(jobs):
-        y = 30 + i * 50
-        s.card(cols[0] - w / 2, y, w, 38, no if i == 2 else yes, "acc" if i == 2 else "mint")
-        s.card(cols[1] - jw / 2, y, jw, 38, job, "stone")
-        s.card(cols[2] - w / 2, y, w, 38, yes, "mint")
-    return s.svg()
+def transfer(locked):
+    def draw(s, x, y):
+        if locked:
+            s.rect(x, y, 320, 66, "card lilac").text(x + 160, y + 17, "one step", "cap")
+        else:
+            for k in (0, 194):
+                s.rect(x + k, y, 126, 66, "card lilac").text(x + k + 63, y + 17, "one step", "cap")
+        s.card(x + 8, y + 26, 110, 32, "take from a", "sky").card(x + 202, y + 26, 110, 32, "add to b", "sky")
+        if locked:
+            s.line(x + 160, y + 106, x + 160, y + 78).line(x + 146, y + 78, x + 174, y + 78)
+        else:
+            s.card(x + 134, y + 26, 52, 32, "gap", "acc")
+            s.line(x + 160, y + 106, x + 160, y + 64, "ln", True)
+        s.card(x + 80, y + 112, 160, 46, "reader", "stone", sub="waits for the lock" if locked else "money is missing")
+    return draw
 
-FIG4 = figure("One atomic call covers one variable or one key, and only a lock covers two keys",
-              "Three jobs in the middle. On each side: the answer of one fix for that job.",
-              grid(True), grid(False),
+L4 = ("Two versions of one transfer. With two atomic calls, there is a gap after the money leaves account a and before it is in account b, and a reader comes into the gap and misses the money. "
+      "With one lock around the two steps, the reader waits outside.")
+V4 = [("Two atomic calls", transfer(False)), ("One lock", transfer(True))]
+FIG4 = figure("Two atomic calls leave a gap in a transfer, and one lock closes it",
+              "A transfer takes money from account a and adds it to account b. A frame is one step for the other threads.",
+              compare(L4, 160, *V4), compare(L4, 160, *V4, wide=False),
               "A transfer changes two balances, and no map call changes two keys in one step.")
 
 # ------------------------------------------------------------------ part 6

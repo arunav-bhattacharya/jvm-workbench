@@ -6,7 +6,7 @@ macOS 27.0.1, OpenJDK 25.0.5, Reactor 3.8.8). The runs are listed in brief/retro
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, figure
+from fig2 import Svg, compare, figure
 
 lab = "labs/reactive/src"
 P = "java/workbench/reactive/l02"
@@ -72,34 +72,30 @@ Reactive Streams does not permit `null` as an item. On the test Mac, `Mono.just(
 Next action: run the box below, and find the `request` line in the output."""
 
 def types(wide):
-    label = ("Grid that compares Flux and Mono in three rows. Items: a Flux sends 0 to many, and a Mono sends 0 or 1. "
-             "End: a Flux ends with complete or error, or has no end. A Mono ends with complete or error. "
-             "Example: Flux.range(1, 3) and Mono.just(cake).")
-    if wide:
-        s = Svg(700, 178, label)
-        cols, w, jw = (130, 350, 570), 236, 120
-        heads = ("Flux<T>", "", "Mono<T>")
-        rows = [("0 to many", "Items", "0 or 1"), ("complete, error or no end", "End", "complete or error"),
-                ("Flux.range(1, 3)", "Example", "Mono.just(cake)")]
-    else:
-        s = Svg(340, 178, label)
-        cols, w, jw = (62, 170, 278), 116, 84
-        heads = ("Flux<T>", "", "Mono<T>")
-        rows = [("0 to many", "Items", "0 or 1"), ("not always", "End", "yes"), ("Flux.range", "Example", "Mono.just")]
-    for x, t in zip(cols, heads):
-        if t:
-            s.text(x, 18, t, "lbl")
-    for i, (a, mid, b) in enumerate(rows):
-        y = 30 + i * 50
-        s.card(cols[0] - w / 2, y, w, 38, a, "sky")
-        s.card(cols[1] - jw / 2, y, jw, 38, mid, "stone")
-        s.card(cols[2] - w / 2, y, w, 38, b, "acc" if i == 0 else "sky")
+    """Four streams on a time line: a square is an item, and the bar at the end is onComplete."""
+    label = ("Four streams on a time line. A Flux sends three items and then onComplete. Flux.interval sends items and has no end. A Mono sends one item and "
+             "onComplete. A Mono<Void> sends no item, only onComplete.")
+    rows = [("Flux<T>", 3, True, "zero to many"), ("Flux.interval", 5, False, "no end"), ("Mono<T>", 1, True, "one at most"), ("Mono<Void>", 0, True, "no item")]
+    s, a, b, rh = (Svg(700, 184, label), 164, 574, 44) if wide else (Svg(340, 232, label), 12, 324, 57)
+    step = (b - a) / 6
+    for i, (name, n, ends, text) in enumerate(rows):
+        y = (26 if wide else 40) + i * rh
+        if wide:
+            s.text(24, y + 4.5, name, "lbl", "start").text(b + 18, y + 4.5, text, "cap", "start")
+        else:
+            s.text(a, y - 18, name, "lbl", "start").text(b, y - 18, text, "cap", "end")
+        end = a + (n + 1) * step
+        s.line(a, y, end if ends else b, y, "ln", not ends)
+        for j in range(n):
+            s.rect(a + (j + 1) * step - 11, y - 11, 22, 22, "bar acc" if n == 1 else "bar sky", rx=11)
+        if ends:
+            s.rect(end - 3, y - 13, 6, 26, "bar stone", rx=2)
     return s.svg()
 
 FIG0 = figure("A Flux sends zero to many items, and a Mono sends one item at most",
-              "Three questions in the middle. On each side: the answer for one publisher type of Reactor.",
+              "Time goes from left to right. A square is an item, and the bar at the end is `onComplete`.",
               types(True), types(False),
-              "From the Reactor reference. A `Flux` can have no end, as `Flux.interval` has. A `Mono` ends with `onComplete` or with `onError`.")
+              "From the Reactor reference. A stream can also end with `onError` in the place of `onComplete`, and a `Mono<T>` can end with no item.")
 
 # ------------------------------------------------------------------ part 2
 S1 = f"""Build a chain, and none of your code runs. The work starts when a subscriber subscribes.
@@ -354,31 +350,25 @@ Two more factories are eager. On the test Mac, `Mono.justOrEmpty(call())` and `M
 
 Next action: run the box below, and write the six numbers before you run it."""
 
-def lazy(wide):
-    label = ("Grid with three factories. Mono.just made 1 call at assembly and 1 call after two subscriptions. "
-             "Mono.fromCallable and Mono.defer each made 0 calls at assembly and 2 calls after two subscriptions.")
-    if wide:
-        s = Svg(700, 178, label)
-        cols, w, jw = (115, 350, 585), 170, 220
-        heads = ("Calls at assembly", "The factory", "After 2 subscriptions")
-        rows = [("1 call", "Mono.just(call())", "1 call"), ("0 calls", "Mono.fromCallable(...)", "2 calls"), ("0 calls", "Mono.defer(...)", "2 calls")]
-    else:
-        s = Svg(340, 178, label)
-        cols, w, jw = (48, 170, 292), 76, 132
-        heads = ("Assembly", "The factory", "After 2")
-        rows = [("1 call", "just(call())", "1 call"), ("0 calls", "fromCallable", "2 calls"), ("0 calls", "defer", "2 calls")]
-    for x, t in zip(cols, heads):
-        s.text(x, 18, t, "cap mute" if wide else "cap sm mute")
-    for i, (a, mid, b) in enumerate(rows):
-        y = 30 + i * 50
-        s.card(cols[0] - w / 2, y, w, 38, a, "acc" if i == 0 else "mint")
-        s.card(cols[1] - jw / 2, y, jw, 38, mid, "stone")
-        s.card(cols[2] - w / 2, y, w, 38, b, "stone" if i == 0 else "mint")
-    return s.svg()
+def calls(lazy):
+    """Three moments from left to right, and the supplier below them. An arrow is one call to the supplier."""
+    def draw(s, x, y):
+        for i, name in enumerate(("build", "subscribe", "subscribe")):
+            c = x + 54 + i * 106
+            s.card(c - 49, y + 6, 98, 46, name, "acc" if not lazy and i == 0 else "mint" if lazy and i else "stone",
+                   sub="no call" if lazy and i == 0 else "calls now" if lazy or not i else "same price")
+            if (i > 0) == lazy:
+                s.line(c, y + 56, c, y + 104, "ln", True)
+        s.card(x + 5, y + 108, 310, 36, "the flour supplier", "sky")
+        s.text(x + 160, y + 168, "2 calls, one for each subscriber" if lazy else "1 call, before a subscriber", "lbl")
+    return draw
 
+aria4 = ("Two panels with three moments: build, subscribe, and subscribe. With Mono.just, the only call to the supplier comes at the build, and the two subscribers "
+         "get the same price. With fromCallable or defer, the build makes no call, and each subscribe makes one call.")
 FIG4 = figure("Mono.just made its one call at assembly, and the two lazy factories made a call for each subscription",
-              "Calls to `fetchFlourPrice` for each way to build the `Mono`: after assembly, and after two subscriptions.",
-              lazy(True), lazy(False),
+              "Time goes from left to right. Each arrow is one call to `fetchFlourPrice`.",
+              compare(aria4, 176, ("Mono.just(call())", calls(False)), ("fromCallable or defer", calls(True))),
+              compare(aria4, 176, ("Mono.just(call())", calls(False)), ("fromCallable or defer", calls(True)), wide=False),
               "One run of `LazyDemo` on the test Mac. The Kotlin twin printed the same numbers.")
 
 # ------------------------------------------------------------------ part 6
