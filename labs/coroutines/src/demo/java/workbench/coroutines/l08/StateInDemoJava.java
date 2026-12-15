@@ -30,7 +30,16 @@ public class StateInDemoJava {
         hall.dispose();
         kitchen.dispose();
         at("both screens left");
+        if (args.length > 0 && args[0].equals("soon")) {
+            Thread.sleep(100);   // a screen comes back before the grace period of 300 ms ends
+            temperature.take(3).doOnNext(t -> at("a screen that came back gets " + t)).blockLast();
+            at("that screen left");
+        }
         Thread.sleep(500);
+        if (args.length > 0 && args[0].equals("again")) {
+            // a screen comes back after the reading stopped
+            temperature.take(3).doOnNext(t -> at("a screen that came back gets " + t)).blockLast();
+        }
         at("done");
     }
 }

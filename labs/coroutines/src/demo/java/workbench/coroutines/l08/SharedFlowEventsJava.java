@@ -25,7 +25,29 @@ public class SharedFlowEventsJava {
         System.out.printf("%-26s tryEmitNext OK: %2d, FAIL_OVERFLOW: %2d  received %2d events%n", label, ok, results.size() - ok, received.size());
     }
 
+    /** emitNext with a handler that tries again after an overflow: the emitter waits, as emit does in Kotlin. */
+    static void emitTwenty(String label, Sinks.Many<String> events) throws InterruptedException {
+        List<String> received = new CopyOnWriteArrayList<>();
+        Disposable listener = events.asFlux()
+            .publishOn(Schedulers.single(), 1)
+            .subscribe(e -> { sleep(50); received.add(e); });
+        long before = System.nanoTime();
+        for (int i = 1; i <= 20; i++) events.emitNext("e" + i, (signal, result) -> {
+            if (result != Sinks.EmitResult.FAIL_OVERFLOW) return false;
+            java.util.concurrent.locks.LockSupport.parkNanos(1_000_000);   // wait 1 ms, then try again
+            return true;
+        });
+        long waited = (System.nanoTime() - before) / 1_000_000;
+        Thread.sleep(1_200);
+        listener.dispose();
+        System.out.printf("%-26s emitNext with a retry: the emitter waited %d ms  received %2d events%n", label, waited, received.size());
+    }
+
     public static void main(String[] args) throws InterruptedException {
+        if (args.length > 0 && args[0].equals("emit")) {
+            emitTwenty("multicast, buffer of 2", Sinks.many().multicast().onBackpressureBuffer(2, false));
+            return;
+        }
         tryTwenty("multicast, buffer of 2", Sinks.many().multicast().onBackpressureBuffer(2, false));
         tryTwenty("multicast, buffer of 64", Sinks.many().multicast().onBackpressureBuffer(64, false));
 
