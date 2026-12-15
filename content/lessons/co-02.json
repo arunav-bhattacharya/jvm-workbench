@@ -1,31 +1,49 @@
 {
  "id": "co-02",
+ "format": 2,
  "title": "Builders: launch, async, runBlocking, coroutineScope",
- "minutes": 35,
- "goal": "By the end you can pick the right builder for a job (launch, async, coroutineScope or runBlocking), and split one job into concurrent calls that take as long as the slowest call.",
- "opening": "Back in the kitchen, the cook has a list for tonight. Put the potatoes on. Make the sauce, which she'll need when she plates the roast. And text three shops to ask who has the cheapest tomatoes. Some jobs she starts and forgets until the end. Others bring back something she'll need later.\n\nThe order she does them in matters. If she texts the first shop and stares at her phone until it replies, then texts the second, the replies take as long as all three added up. If she texts all three first, she waits only as long as the slowest shop.\n\nCode makes the same mistake, and it's easy to miss, because the slow version looks concurrent. In Suspend functions from zero, one function learned to wait without holding its thread. Now we need ways to start several coroutines at once and collect what they bring back. In this lesson, we'll start work with `launch` and `async`, wait for all of it with `coroutineScope`, and keep `runBlocking` at the edges of the program. Before we start, make a guess, and keep it in mind.",
+ "minutes": 60,
+ "goal": "By the end, you can choose the builder for a job: `launch`, `async`, `coroutineScope` or `runBlocking`. You can split one job into calls that run at the same time and take the time of the slowest call.",
+ "before": [
+  {
+   "id": "co-01",
+   "idea": "`delay` pauses a coroutine and frees its thread, and a blocking call holds the thread."
+  },
+  {
+   "id": "exec-06",
+   "idea": "`supplyAsync` starts a task and returns a `CompletableFuture`, and `join()` waits for its result."
+  }
+ ],
  "warmup": {
-  "q": "Three grocers take 300, 120 and 200 ms to reply. You write `val a = async { greengrocer.price(item) }; val b = async { market.price(item) }; val c = async { farmStand.price(item) }` and then `listOf(a.await(), b.await(), c.await())`. About how long does it take?",
+  "q": "Three grocers answer after 300, 120 and 200 ms. The code starts three `async` blocks, one for each grocer, and then calls `awaitAll()`. About how long does it take?",
   "options": [
-   "About 620 ms, the sum",
-   "About 300 ms, the slowest reply",
-   "About 120 ms, the fastest reply",
+   "About 620 ms: the sum of the three",
+   "About 310 ms: the slowest answer",
+   "About 120 ms: the first answer",
    "About 0 ms, because `async` returns at once"
   ],
   "answer": 1,
-  "why": "All three `async` blocks start before the first `await`, so the three questions are out at the same time. The awaits then wait for the slowest reply. Awaiting each `async` right after starting it would give you the sum instead, like texting one shop and waiting for its answer before texting the next."
+  "why": "On the test Mac, three runs of `SequentialVsConcurrent` took 309 to 314 ms with `async`, and 637 to 645 ms in sequence. All three questions are out before the first `await`, so the waits overlap. With `.await()` directly after each `async`, the same code took 641 to 644 ms. Your times will be different."
  },
  "sections": [
   {
-   "h": "`launch` starts a coroutine and hands you a Job",
-   "body": "A **coroutine builder** is a plain function that starts a coroutine. A coroutine is a piece of work that can pause and resume without holding its thread, the worker that runs the code. You'll use four every day: `launch`, `async`, `coroutineScope` and `runBlocking`. They differ in what they give back, and in whether the caller waits.\n\n`launch` starts a coroutine and returns a `Job` at once. Use it for work whose result you don't need, such as setting the table:\n\n```kotlin\nval table: Job = launch { setTable() }   // returns at once\nval sauce = makeSauce(\"onions\")          // carries on meanwhile\ntable.join()                             // suspend until the table is set\n```\n\n```java\n// Java equivalent: start a virtual thread, keep the handle, join it later\nThread table = Thread.ofVirtual().start(() -> setTable());   // returns at once\nString sauce = makeSauce(\"onions\");                          // carries on meanwhile\ntable.join();                                                // block until the table is set\n```\n\nA `Job` is a handle to the coroutine's life. You can ask it `isActive` and `isCompleted`, wait for it with `join()`, or stop it with `cancel()`. It holds no value. And if the coroutine throws, the exception doesn't come back through the `Job`. It goes to the coroutine's parent, which lessons 3 and 6 of this track cover.\n\n`launch` is an extension function on `CoroutineScope`, so you can call it only where a scope exists: inside `runBlocking`, inside `coroutineScope`, or inside another coroutine. A **scope** keeps track of the coroutines started in it. That limit is on purpose. The scope becomes the new coroutine's parent, and the parent is what stops work from getting lost.\n\nOne detail surprises almost everyone. `launch` doesn't run its block right away. It gives the block to the dispatcher, the part of the library that hands coroutines to threads, and returns. Inside `runBlocking`, which runs everything on one thread, the new coroutine gets to run only when the current one suspends or finishes. So the line after `launch` usually runs first.\n\nLet's test that. `LaunchAndAsync`, in the Try it below, prints seven lines, A to G, all on one thread. It launches a job that sets the table, which takes 100 ms, and starts an `async` that checks the oven, which takes 50 ms. Then it prints a line, waits for the oven's answer and joins the table. Write down your order before you read on. It printed:\n\n```text\nA: before the builders\nB: builders returned, table.isActive=true\nC: table: start setting it\nD: oven: checking the temperature\nE: oven is at 180 degrees\nF: table: set\nG: table.isCompleted=true\n```\n\nB came before C. Both builders only queued their blocks, and the one thread was still busy with the body of `main`. C and D ran when `main` paused in `await`, waiting for the oven. And the `Job` already said `isActive=true` for a table nobody had touched yet: a job counts as active from the moment it's created until it finishes.\n\nSo `launch` starts work and gives back a handle, but no answer. For the oven's temperature, we needed its partner, `async`.",
+   "h": "`launch` returns a Job at once",
+   "body": "`launch` starts a coroutine and returns a `Job` at once. Use it for work that gives no result.\n\n```kotlin\nval table: Job = launch { setTable() }   // returns at once\nval sauce = makeSauce(\"onions\")          // this line runs during the work of the job\ntable.join()                             // pause until the table is set\n```\n\n```java\n// Java equivalent: start a virtual thread, keep the handle, and join it later\nThread table = Thread.ofVirtual().start(() -> setTable());   // returns at once\nString sauce = makeSauce(\"onions\");                          // this line runs during the work of the thread\ntable.join();                                                // block until the table is set\n```\n\nA coroutine builder is a function that starts a coroutine. This lesson has four builders: `launch`, `async`, `coroutineScope` and `runBlocking`. They differ in the thing that they return, and in what the caller does during the work.\n\nA `Job` is a handle to one coroutine. It answers `isActive` and `isCompleted`, `join()` waits for the coroutine, and `cancel()` stops it. A `Job` holds no value.\n\nWhere can you call `launch`? Only on a scope. A scope is a `CoroutineScope` object: it keeps a record of the coroutines that start in it, and it is their parent. Inside `runBlocking`, inside `coroutineScope` and inside each coroutine, the scope is there as `this`.\n\nWhen does the block of `launch` run? `launch` gives the block to the dispatcher, the part of the library that gives coroutines to threads, and returns. `runBlocking` runs all its coroutines on one thread. So the new coroutine runs only when the current coroutine pauses or ends.\n\n`LaunchAndAsync` prints seven lines with the letters A to G, all on one thread. On the test Mac (Apple M2 Max, 12 cores, JDK 25, kotlinx.coroutines 1.11.0), three runs printed the same lines:\n\n```text\nA: before the builders\nB: builders returned, table.isActive=true\nC: table: start setting it\nD: oven: checking the temperature\nE: oven is at 180 degrees\nF: table: set\nG: table.isCompleted=true\n```\n\nB came before C. The two builders only put their blocks into a queue, and the thread still ran the body of `main`. C and D ran when `main` paused in `await`. At line B, the job said `isActive=true`, and its block was not started. A job is active from the moment of its creation until it ends.\n\nNext action: do the box below, and write the order of the seven lines before you run the demo.",
+   "figure": {
+    "title": "Line B, after the two builders, came before line C, the first line of the block",
+    "lead": "The seven lines of `LaunchAndAsync` in the order of the output. Each row is one coroutine.",
+    "svg": "<svg viewBox=\"0 0 700 166\" role=\"img\" aria-label=\"Three rows with the seven printed lines in order, from left to right. The body of main printed A and B. Then the table job printed C and the oven printed D. Then main printed E, the table job printed F, and main printed G. B, the line after the two builders, came before C, the first line of the block of launch.\"><text class=\"lbl\" x=\"10\" y=\"35\">body of main</text><line class=\"axis\" x1=\"170\" y1=\"31\" x2=\"690\" y2=\"31\"/><rect class=\"card sky\" x=\"176\" y=\"14\" width=\"62\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"207\" y=\"35.5\" text-anchor=\"middle\">A</text><rect class=\"card acc\" x=\"250\" y=\"14\" width=\"62\" height=\"34\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"281\" y=\"35.5\" text-anchor=\"middle\">B</text><rect class=\"card sky\" x=\"472\" y=\"14\" width=\"62\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"503\" y=\"35.5\" text-anchor=\"middle\">E</text><rect class=\"card sky\" x=\"620\" y=\"14\" width=\"62\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"651\" y=\"35.5\" text-anchor=\"middle\">G</text><text class=\"lbl\" x=\"10\" y=\"79\">table: launch</text><line class=\"axis\" x1=\"170\" y1=\"75\" x2=\"690\" y2=\"75\"/><rect class=\"card mint\" x=\"324\" y=\"58\" width=\"62\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"355\" y=\"79.5\" text-anchor=\"middle\">C</text><rect class=\"card mint\" x=\"546\" y=\"58\" width=\"62\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"577\" y=\"79.5\" text-anchor=\"middle\">F</text><text class=\"lbl\" x=\"10\" y=\"123\">oven: async</text><line class=\"axis\" x1=\"170\" y1=\"119\" x2=\"690\" y2=\"119\"/><rect class=\"card mint\" x=\"398\" y=\"102\" width=\"62\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"429\" y=\"123.5\" text-anchor=\"middle\">D</text><text class=\"cap mute\" x=\"430\" y=\"158\" text-anchor=\"middle\">the order of the printed lines, from left to right</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 204\" role=\"img\" aria-label=\"Three rows with the seven printed lines in order, from left to right. The body of main printed A and B. Then the table job printed C and the oven printed D. Then main printed E, the table job printed F, and main printed G. B, the line after the two builders, came before C, the first line of the block of launch.\"><text class=\"cap mute\" x=\"10\" y=\"18\">body of main</text><line class=\"axis\" x1=\"10\" y1=\"41\" x2=\"330\" y2=\"41\"/><rect class=\"card sky\" x=\"10\" y=\"26\" width=\"40\" height=\"30\" rx=\"6\"/><text class=\"lbl\" x=\"30\" y=\"45.5\" text-anchor=\"middle\">A</text><rect class=\"card acc\" x=\"56\" y=\"26\" width=\"40\" height=\"30\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"76\" y=\"45.5\" text-anchor=\"middle\">B</text><rect class=\"card sky\" x=\"194\" y=\"26\" width=\"40\" height=\"30\" rx=\"6\"/><text class=\"lbl\" x=\"214\" y=\"45.5\" text-anchor=\"middle\">E</text><rect class=\"card sky\" x=\"286\" y=\"26\" width=\"40\" height=\"30\" rx=\"6\"/><text class=\"lbl\" x=\"306\" y=\"45.5\" text-anchor=\"middle\">G</text><text class=\"cap mute\" x=\"10\" y=\"80\">table: launch</text><line class=\"axis\" x1=\"10\" y1=\"103\" x2=\"330\" y2=\"103\"/><rect class=\"card mint\" x=\"102\" y=\"88\" width=\"40\" height=\"30\" rx=\"6\"/><text class=\"lbl\" x=\"122\" y=\"107.5\" text-anchor=\"middle\">C</text><rect class=\"card mint\" x=\"240\" y=\"88\" width=\"40\" height=\"30\" rx=\"6\"/><text class=\"lbl\" x=\"260\" y=\"107.5\" text-anchor=\"middle\">F</text><text class=\"cap mute\" x=\"10\" y=\"142\">oven: async</text><line class=\"axis\" x1=\"10\" y1=\"165\" x2=\"330\" y2=\"165\"/><rect class=\"card mint\" x=\"148\" y=\"150\" width=\"40\" height=\"30\" rx=\"6\"/><text class=\"lbl\" x=\"168\" y=\"169.5\" text-anchor=\"middle\">D</text><text class=\"cap sm mute\" x=\"170\" y=\"196\" text-anchor=\"middle\">the order of the lines, left to right</text></svg>",
+    "caption": "The same order in three runs on the test Mac. All three coroutines ran on the one thread of `runBlocking`."
+   },
    "try": {
-    "title": "Predict the order",
+    "title": "Write the order of seven lines",
     "minutes": 4,
     "steps": [
-     "Read `LaunchAndAsync.kt`. Everything runs on the one thread that `runBlocking` owns.",
-     "Write down the order in which the seven lines A to G will print. The letters are not a hint.",
-     "Run it and compare. For each line you got wrong, find the suspension point that explains it."
+     "Read `LaunchAndAsync.kt`. All its code runs on the one thread of `runBlocking`.",
+     "Write the order of the seven lines A to G. The letters are no hint.",
+     "Run the command of the box from the `labs` folder, and compare.",
+     "For each line that you got wrong, find the suspension point that explains it."
     ],
     "code": {
      "lang": "kotlin",
@@ -41,24 +59,34 @@
       "file": "labs/coroutines/src/demo/java/workbench/coroutines/l02/LaunchAndAsyncJava.java"
      }
     },
-    "expect": "A, B, C, D, E, F, G. B prints before C because `launch` and `async` only schedule their blocks, and the thread is still busy with the body of `main`. The table job already reports `isActive=true`. C and D run when `main` suspends in `await`. E prints at about 50 ms, F at about 100 ms, and G after `join`. The Java twin prints the same order on a one-thread executor, but look at its shape: with no suspension, every \"await\" becomes a callback (`thenAccept`, `thenCompose`)."
+    "expect": "A, B, C, D, E, F, G: the same order in three runs on the test Mac. B prints before C, because `launch` and `async` only put their blocks into a queue. C and D run when `main` pauses in `await`. The Java twin prints the same order on an executor with one thread. With no pause in Java, each wait is a callback: `thenAccept`, `thenCompose`."
    }
   },
   {
-   "h": "`async` starts work you collect later: start everything, then await",
-   "body": "`async` is `launch` with a result. It starts a coroutine and returns a `Deferred<T>` at once. A `Deferred` is a `Job` that will also hold a value, like a pot with the lid on: the sauce is coming. `await()` lifts the lid. It suspends until the value is ready and returns it, or rethrows the exception the coroutine failed with.\n\nWhat `async` buys you is **concurrent decomposition**: splitting one job into independent calls, starting them all, and then collecting the answers. Here's the cook's tomato question as code. Each `Grocer` is a shop we can ask, and `price(item)` suspends until the shop replies:\n\n```kotlin\nsuspend fun allPrices(item: String): List<Price> = coroutineScope {\n    val pending = grocers.map { g -> async { g.price(item) } }   // 1. text all three\n    pending.awaitAll()                                          // 2. then read the replies\n}\n```\n\n```java\n// Java equivalent: blocking calls on virtual threads, started together, joined afterwards\nList<Price> allPrices(String item) {\n    List<CompletableFuture<Price>> pending = grocers.stream()\n        .map(g -> CompletableFuture.supplyAsync(() -> g.price(item), vthreads))   // 1. text all three\n        .toList();\n    return pending.stream().map(CompletableFuture::join).toList();               // 2. then read the replies\n}\n```\n\n(`coroutineScope` gives the function a scope to start children in. It gets its own section next.)\n\nSay the greengrocer takes 300 ms to reply, the market 120 ms and the farm stand 200 ms. Asked one after another, that's 620 ms. Asked together, the total should be the slowest reply, about 300 ms. `SequentialVsConcurrent`, in the Try it below, measures both, on the same busy machine as before:\n\n```text\nsequential: [greengrocer:300ms, market:120ms, farm-stand:200ms] in 666 ms\nconcurrent: [greengrocer:300ms, market:120ms, farm-stand:200ms] in 321 ms\n```\n\nThe same answers in the same order, in about half the time. The extra 20 ms or so is the machine, not the code.\n\nThe texting picture holds because each shop does its own work while the cook waits. It breaks when the work isn't waiting. Three children that each compute for 300 ms on one thread take 900 ms, `async` or not, because there's only one cook to do the computing.\n\nNow the classic mistake, which is to await too early:\n\n```kotlin\n// Naive: this looks concurrent, and isn't\nval a = async { greengrocer.price(item) }.await()   // waits 300 ms right here\nval b = async { market.price(item) }.await()        // and only then starts this one\n```\n\n```java\n// Java equivalent of the same mistake: join right after starting\nPrice a = CompletableFuture.supplyAsync(() -> greengrocer.price(item), vthreads).join();  // waits 300 ms here\nPrice b = CompletableFuture.supplyAsync(() -> market.price(item), vthreads).join();       // then starts this one\n```\n\nThat's the cook who texts one shop and stares at her phone until it answers. The code compiles, runs and passes a test that checks the answers. It's also completely sequential. With the `await` moved inside the `map`, the demo's concurrent version took 627 ms, the full sum. Concurrency lives in the gap between starting a `Deferred` and awaiting it.\n\n**Overlap happens between `async` and `await`. Start everything first, then await.**\n\nPrefer `awaitAll()` to `map { it.await() }`. Both return the results in list order. The difference shows on failure: `awaitAll` fails as soon as any of them fails, while the `map` version notices only when it reaches the failed one in the list.\n\nAnd don't use `async` when you don't need the value. An `async` that nobody awaits hides what you meant, so use `launch`.\n\nWe've been leaning on `coroutineScope` without looking at it. It does more than give `async` a place to live.",
+   "h": "`async` returns a Deferred: start all, then await",
+   "body": "Start each `async` before you await the first one. Then the waits overlap, and the total is the time of the slowest call.\n\n`async` is `launch` with a result. It starts a coroutine and returns a `Deferred<T>` at once. A `Deferred` is a `Job` that holds a value later. `await()` pauses until the value is ready and returns it. If the coroutine failed, `await()` throws its exception.\n\nA cook asks three grocers for the price of tomatoes. `price(item)` pauses until the grocer answers:\n\n```kotlin\nsuspend fun allPrices(item: String): List<Price> = coroutineScope {\n    val pending = grocers.map { g -> async { g.price(item) } }   // 1. start all three questions\n    pending.awaitAll()                                          // 2. then wait for the answers\n}\n```\n\n```java\n// Java equivalent: blocking calls on virtual threads, all started first, then joined\nList<Price> allPrices(String item) {\n    List<CompletableFuture<Price>> pending = grocers.stream()\n        .map(g -> CompletableFuture.supplyAsync(() -> g.price(item), vthreads))   // 1. start all three questions\n        .toList();\n    return pending.stream().map(CompletableFuture::join).toList();               // 2. then wait for the answers\n}\n```\n\nThe greengrocer answers after 300 ms, the market after 120 ms, and the farm stand after 200 ms. In sequence, the three calls need 620 ms. `SequentialVsConcurrent` measures the two ways. One run on the test Mac printed:\n\n```text\nsequential: [greengrocer:300ms, market:120ms, farm-stand:200ms] in 645 ms\nconcurrent: [greengrocer:300ms, market:120ms, farm-stand:200ms] in 309 ms\n```\n\nThree runs took 637 to 645 ms in sequence, and 309 to 314 ms with `async`. The answers and their order were the same.\n\nThe usual mistake is an await that comes too early:\n\n```kotlin\n// Wrong: each await ends before the next async starts\nval a = async { greengrocer.price(item) }.await()   // waits 300 ms here\nval b = async { market.price(item) }.await()        // and starts only now\n```\n\n```java\n// Java equivalent of the same mistake: join directly after the start\nPrice a = CompletableFuture.supplyAsync(() -> greengrocer.price(item), vthreads).join();  // waits 300 ms here\nPrice b = CompletableFuture.supplyAsync(() -> market.price(item), vthreads).join();       // and starts only now\n```\n\nThis code compiles, and it gives the correct answers. It is also fully sequential. In a test on the test Mac, `concurrent()` with `.await()` directly after each `async` took 641 to 644 ms in three runs.\n\nThe overlap is between the start of a `Deferred` and its `await`. `awaitAll()` waits for a list of `Deferred` values, and returns the results in the order of the list.\n\nWhen do you use `launch` and not `async`? Use `launch` when no code needs the value. An `async` with no `await` hides the purpose of the code.\n\nNext action: run the box below, and write the two times that you expect.",
    "figure": {
-    "svg": "<svg viewBox=\"0 0 680 260\" role=\"img\" aria-label=\"Timeline: three grocers who take 300, 120 and 200 ms to reply take 620 ms when asked one after another, and 300 ms when all three are asked with async and the replies collected with awaitAll\"><text class=\"t-s t-m\" x=\"20\" y=\"30\">one after another</text><rect class=\"box-dim\" x=\"100\" y=\"42\" width=\"270\" height=\"30\" rx=\"8\"/><text class=\"t-s\" x=\"235\" y=\"62\" text-anchor=\"middle\">greengrocer 300</text><rect class=\"box-dim\" x=\"370\" y=\"42\" width=\"108\" height=\"30\" rx=\"8\"/><text class=\"t-s\" x=\"424\" y=\"62\" text-anchor=\"middle\">market 120</text><rect class=\"box-dim\" x=\"478\" y=\"42\" width=\"180\" height=\"30\" rx=\"8\"/><text class=\"t-s\" x=\"568\" y=\"62\" text-anchor=\"middle\">farm-stand 200</text><text class=\"t-s t-bad\" x=\"658\" y=\"92\" text-anchor=\"end\">done at 620 ms</text><text class=\"t-s t-m\" x=\"20\" y=\"124\">async + awaitAll</text><rect class=\"box-a\" x=\"100\" y=\"136\" width=\"270\" height=\"30\" rx=\"8\"/><text class=\"t-s\" x=\"235\" y=\"156\" text-anchor=\"middle\">greengrocer 300</text><rect class=\"box-a\" x=\"100\" y=\"172\" width=\"108\" height=\"30\" rx=\"8\"/><text class=\"t-s\" x=\"154\" y=\"192\" text-anchor=\"middle\">market 120</text><rect class=\"box-a\" x=\"100\" y=\"208\" width=\"180\" height=\"30\" rx=\"8\"/><text class=\"t-s\" x=\"190\" y=\"228\" text-anchor=\"middle\">farm-stand 200</text><line class=\"ln-d\" x1=\"371\" y1=\"130\" x2=\"371\" y2=\"246\"/><text class=\"t-s t-ok\" x=\"380\" y=\"228\">done at 300 ms: the slowest grocer</text><line class=\"ln\" x1=\"100\" y1=\"250\" x2=\"660\" y2=\"250\" marker-end=\"url(#arr)\"/><text class=\"t-s t-m\" x=\"94\" y=\"254\" text-anchor=\"end\">time</text></svg>",
-    "caption": "Concurrency happens between starting a Deferred and awaiting it. Ask all three grocers, then await: the total is the slowest reply."
+    "title": "With an await directly after each async, the three calls took 641 ms, and not 309 ms",
+    "lead": "The time for three calls of 300, 120 and 200 ms, in milliseconds. The dashed mark is the slowest call: 300 ms.",
+    "svg": "<svg viewBox=\"0 0 700 140\" role=\"img\" aria-label=\"Bars: three calls of 300, 120 and 200 milliseconds took 645 milliseconds in sequence, 309 milliseconds when all three started before the first await, and 641 milliseconds with an await directly after each async.\"><line class=\"ln-r\" x1=\"385.964\" y1=\"22\" x2=\"385.964\" y2=\"132\"/><text class=\"cap mute\" x=\"385.964\" y=\"14\" text-anchor=\"middle\">the slowest call: 300 ms</text><line class=\"axis\" x1=\"205.75\" y1=\"30\" x2=\"205.75\" y2=\"132\"/><text class=\"lbl\" x=\"10\" y=\"51\">In sequence</text><rect class=\"bar stone\" x=\"205.75\" y=\"35\" width=\"387.461\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"51\" text-anchor=\"end\">645 ms</text><text class=\"lbl\" x=\"10\" y=\"85\">All async, then await</text><rect class=\"bar mint\" x=\"205.75\" y=\"69\" width=\"185.621\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"85\" text-anchor=\"end\">309 ms</text><text class=\"lbl\" x=\"10\" y=\"119\">await after each async</text><rect class=\"bar acc\" x=\"205.75\" y=\"103\" width=\"385.058\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"119\" text-anchor=\"end\">641 ms</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 168\" role=\"img\" aria-label=\"Bars: three calls of 300, 120 and 200 milliseconds took 645 milliseconds in sequence, 309 milliseconds when all three started before the first await, and 641 milliseconds with an await directly after each async.\"><text class=\"cap sm mute\" x=\"119.821\" y=\"13\" text-anchor=\"middle\">the slowest call: 300 ms</text><text class=\"lbl\" x=\"10\" y=\"41\">In sequence</text><rect class=\"bar stone\" x=\"10\" y=\"46\" width=\"236.116\" height=\"18\" rx=\"3\"/><line class=\"ln-r\" x1=\"119.821\" y1=\"45\" x2=\"119.821\" y2=\"68\"/><text class=\"lbl num\" x=\"330\" y=\"60\" text-anchor=\"end\">645 ms</text><text class=\"lbl\" x=\"10\" y=\"87\">All async, then await</text><rect class=\"bar mint\" x=\"10\" y=\"92\" width=\"113.116\" height=\"18\" rx=\"3\"/><line class=\"ln-r\" x1=\"119.821\" y1=\"91\" x2=\"119.821\" y2=\"114\"/><text class=\"lbl num\" x=\"330\" y=\"106\" text-anchor=\"end\">309 ms</text><text class=\"lbl\" x=\"10\" y=\"133\">await after each async</text><rect class=\"bar acc\" x=\"10\" y=\"138\" width=\"234.652\" height=\"18\" rx=\"3\"/><line class=\"ln-r\" x1=\"119.821\" y1=\"137\" x2=\"119.821\" y2=\"160\"/><text class=\"lbl num\" x=\"330\" y=\"152\" text-anchor=\"end\">641 ms</text></svg>",
+    "caption": "One run of each version on the test Mac. Three runs: 637 to 645 ms, 309 to 314 ms, and 641 to 644 ms. Your times will be different."
    },
+   "refs": [
+    {
+     "title": "Composing suspending functions (Kotlin documentation)",
+     "url": "https://kotlinlang.org/docs/composing-suspending-functions.html",
+     "kind": "docs"
+    }
+   ],
    "try": {
-    "title": "Sequential, concurrent, and accidentally sequential",
+    "title": "Sequential, concurrent, and sequential by mistake",
     "minutes": 4,
     "steps": [
-     "Read `SequentialVsConcurrent.kt` and predict both timings.",
-     "Run it.",
-     "In `concurrent()`, change the body to `latencies.map { (g, ms) -> async { price(g, ms) }.await() }` and run again. Predict first.",
-     "In the Java twin, make the same mistake: replace the body of `concurrent` with `return LATENCIES.stream().map(e -> CompletableFuture.supplyAsync(() -> price(e.getKey(), e.getValue()), vthreads).join()).toList();` and run it."
+     "Read `SequentialVsConcurrent.kt`, and write the two times that you expect.",
+     "Run the command of the box.",
+     "In `concurrent()`, change the body to `latencies.map { (g, ms) -> async { price(g, ms) }.await() }`. Run the demo again.",
+     "Undo the change."
     ],
     "code": {
      "lang": "kotlin",
@@ -74,30 +102,112 @@
       "file": "labs/coroutines/src/demo/java/workbench/coroutines/l02/SequentialVsConcurrentJava.java"
      }
     },
-    "expect": "About 620 ms for the sequential version (666 ms here, on a busy machine) and about 300 ms for the concurrent one (321 ms here). After your change, `concurrent()` takes about 620 ms too (627 ms here): each `await` runs before the next `async` starts. The Java twin behaves the same way (663 ms and 318 ms here, then 649 ms with `join` inside the `map`)."
+    "expect": "On the test Mac: 637 to 645 ms in sequence, and 309 to 314 ms with `async` and `awaitAll()`. After the change, `concurrent()` took 641 to 644 ms: each `await` ends before the next `async` starts. The Java twin took 653 to 658 ms and 306 to 316 ms. With `join()` directly after each `supplyAsync`, it took 645 to 649 ms. Your times will be different."
+   }
+  },
+  {
+   "h": "`coroutineScope` waits for each child",
+   "body": "`coroutineScope` gives a suspend function a scope for its children. It returns only after its block and each coroutine that started in the scope end.\n\n`callAhead` tells each grocer that an order comes later, and it ignores the answers:\n\n```kotlin\nsuspend fun callAhead() = coroutineScope {\n    grocers.forEach { (g, ms) -> launch { ask(g, ms) } }\n}   // returns after the slowest grocer answers\n```\n\n```java\n// Java equivalent: close() of an executor waits for each task that it accepted (JDK 19 and later)\nstatic void callAhead() {\n    try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {\n        GROCERS.forEach(g -> executor.submit(() -> ask(g.getKey(), g.getValue())));\n    }   // returns after the slowest grocer answers\n}\n```\n\nThe block ends at once, after three calls of `launch`. `ScopeWaits` runs this function. One run on the test Mac printed:\n\n```text\n  market answered after 120 ms\n  farm-stand answered after 200 ms\n  greengrocer answered after 300 ms\ncallAhead returned after 313 ms\n```\n\nThree runs returned after 307 to 315 ms: the time of the slowest child. During the wait, `coroutineScope` paused, and it did not block. All three children ran on the one thread of `runBlocking` while `callAhead` waited.\n\nWhat occurs with no `coroutineScope`? With the argument `outer`, the demo starts the same children in the scope of `main`. Then the function printed `callAhead returned after 1 ms`, and the three answers came after that line. The function returned, and its work was still in progress.\n\nThis is the promise of `coroutineScope` to each caller: when a suspend function returns, the work that it started is done.\n\nA failure takes the same path. With the argument `fail`, the market throws an exception after 120 ms:\n\n```text\n  greengrocer: cancelled\n  farm-stand: cancelled\ncallAhead threw after 142 ms: the market is closed\n```\n\nThree runs threw after 131 to 142 ms. The scope cancelled the two other children and waited for them. Then it threw the exception of the market to its caller. The lesson on structured concurrency explains this tree of parents and children.\n\nThe Java twin waits in the same way: 319 to 330 ms. It does not cancel. With `fail`, the two other tasks answered, and the method returned after 323 to 327 ms with no exception.\n\nNext action: run the box below in its three modes, and write the time of each return.",
+   "figure": {
+    "title": "callAhead returned after 313 ms, when its slowest child ended",
+    "lead": "The three children of `callAhead` on one time scale, in milliseconds. The dashed mark is the return of `callAhead`.",
+    "svg": "<svg viewBox=\"0 0 700 140\" role=\"img\" aria-label=\"Timeline: the three children of callAhead start at zero. The market ends after 120 milliseconds, the farm stand after 200 milliseconds, and the greengrocer after 300 milliseconds. callAhead returned after 313 milliseconds, after its slowest child.\"><line class=\"ln-r\" x1=\"585.323\" y1=\"22\" x2=\"585.323\" y2=\"132\"/><text class=\"cap mute\" x=\"585.323\" y=\"14\" text-anchor=\"middle\">callAhead returns: 313 ms</text><line class=\"axis\" x1=\"110.875\" y1=\"30\" x2=\"110.875\" y2=\"132\"/><text class=\"lbl\" x=\"10\" y=\"51\">market</text><rect class=\"bar sky\" x=\"110.875\" y=\"35\" width=\"181.897\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"51\" text-anchor=\"end\">120 ms</text><text class=\"lbl\" x=\"10\" y=\"85\">farm-stand</text><rect class=\"bar sky\" x=\"110.875\" y=\"69\" width=\"303.162\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"85\" text-anchor=\"end\">200 ms</text><text class=\"lbl\" x=\"10\" y=\"119\">greengrocer</text><rect class=\"bar acc\" x=\"110.875\" y=\"103\" width=\"454.743\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"119\" text-anchor=\"end\">300 ms</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 168\" role=\"img\" aria-label=\"Timeline: the three children of callAhead start at zero. The market ends after 120 milliseconds, the farm stand after 200 milliseconds, and the greengrocer after 300 milliseconds. callAhead returned after 313 milliseconds, after its slowest child.\"><text class=\"cap sm mute\" x=\"241.125\" y=\"13\" text-anchor=\"middle\">callAhead returns: 313 ms</text><text class=\"lbl\" x=\"10\" y=\"41\">market</text><rect class=\"bar sky\" x=\"10\" y=\"46\" width=\"90.4412\" height=\"18\" rx=\"3\"/><line class=\"ln-r\" x1=\"245.901\" y1=\"45\" x2=\"245.901\" y2=\"68\"/><text class=\"lbl num\" x=\"330\" y=\"60\" text-anchor=\"end\">120 ms</text><text class=\"lbl\" x=\"10\" y=\"87\">farm-stand</text><rect class=\"bar sky\" x=\"10\" y=\"92\" width=\"150.735\" height=\"18\" rx=\"3\"/><line class=\"ln-r\" x1=\"245.901\" y1=\"91\" x2=\"245.901\" y2=\"114\"/><text class=\"lbl num\" x=\"330\" y=\"106\" text-anchor=\"end\">200 ms</text><text class=\"lbl\" x=\"10\" y=\"133\">greengrocer</text><rect class=\"bar acc\" x=\"10\" y=\"138\" width=\"226.103\" height=\"18\" rx=\"3\"/><line class=\"ln-r\" x1=\"245.901\" y1=\"137\" x2=\"245.901\" y2=\"160\"/><text class=\"lbl num\" x=\"330\" y=\"152\" text-anchor=\"end\">300 ms</text></svg>",
+    "caption": "One run of `ScopeWaits` on the test Mac. The block of `callAhead` ended at once, and the scope waited for the three children."
    },
    "refs": [
     {
-     "title": "Composing suspending functions (Kotlin docs)",
-     "url": "https://kotlinlang.org/docs/composing-suspending-functions.html",
+     "title": "coroutineScope (kotlinx.coroutines API)",
+     "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/coroutine-scope.html",
      "kind": "docs"
     }
-   ]
-  },
-  {
-   "h": "`coroutineScope` waits for every child it started",
-   "body": "`coroutineScope` is how a suspend function gets a scope to start children in. It creates a scope, runs the block, and then suspends until every coroutine started inside has finished. Only then does it return the block's value. In the kitchen, it's a course: the starters don't go out until every dish in them is ready.\n\nHere's a job for `launch` inside one. `callAhead` asks every grocer about bread, just so each shop knows we'll order today, and it ignores the answers:\n\n```kotlin\nsuspend fun callAhead() = coroutineScope {\n    grocers.forEach { g -> launch { g.price(\"bread\") } }\n}   // returns after the slowest grocer has answered\n```\n\n```java\n// Java equivalent: an executor's close() waits for every task it accepted (JDK 19+)\nvoid callAhead() {\n    try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {\n        grocers.forEach(g -> executor.submit(() -> g.price(\"bread\")));\n    }   // returns after the slowest grocer has answered\n}\n```\n\nThat gives your callers a strong promise: when a suspend function returns, the work it started is done. Nothing keeps running behind their back, still texting a shop after dinner is over.\n\nFailure travels the same path in reverse. If one child fails, `coroutineScope` cancels the other children, waits for them to stop, and rethrows the exception to its caller. In `allPrices`, a grocer that fails at 50 ms makes the whole call fail at about 50 ms, and the other two questions are cancelled instead of left running. Lesson 3 of this track draws this tree of parents and children, and lesson 6 of this track is about the exceptions.\n\n`coroutineScope` suspends; it doesn't block. The thread is free while it waits. It's a suspend function itself, so you call it from suspend code, and you can nest it as deep as you like. The lab's `priceList` puts `allPrices` inside another `coroutineScope`. Two items times three grocers is six questions at once, and the list is still ready in 300 ms.\n\n**A suspend function should return only when its work is done. `coroutineScope` makes sure of it.**\n\nHere are the builders so far, side by side. `launch` and `async` start a child and return at once. `coroutineScope` runs a block and suspends until all of its children are done. You'll rarely write `launch` or `async` without a `coroutineScope` around them, or a scope that a class owns (lesson 3 of this track).\n\nQuick check: `callAhead()` asks three grocers who take 300, 120 and 200 ms, and the 120 ms one throws. When does `callAhead` return, and what happens to the other two questions? (It throws at about 120 ms. The scope cancels the 300 ms and 200 ms questions, waits for them to stop, and then rethrows the failure.)\n\nThat leaves one builder, the only one of the four that isn't a suspend function at all."
-  },
-  {
-   "h": "`runBlocking` belongs at the edges: main and tests",
-   "body": "`runBlocking` is the bridge from ordinary code into coroutines. It starts a coroutine, **blocks** the current thread until that coroutine and all its children finish, and then returns the result. To block is to hold the thread so it can do nothing else. The children run on that same thread, in a small **event loop**: a queue of coroutines that the thread runs one at a time.\n\nUse it at the edges only: `fun main()`, tests, and the rare library callback that has to be a plain blocking function. For tests, `runTest` from kotlinx-coroutines-test is better, because it skips delays (lesson 10 of this track). For `main`, Kotlin also accepts `suspend fun main()`.\n\nNever call `runBlocking` from suspend code. The kotlinx.coroutines docs call it redundant there, and warn that it blocks the thread. In a real program it does damage. Suspend code usually runs on a small shared pool of threads. `runBlocking` holds one of them for as long as the inner work takes, which is exactly what suspending was meant to avoid. It's the cook back at the pot, except that this time she's holding the only ladle.\n\nIt also ignores the caller's coroutine context, so the caller's cancel and timeouts don't reach the work inside. The cause is in its signature. `runBlocking` is a plain function, not a suspend one, so its caller passes it no continuation and no context. (Suspend functions from zero showed that hidden parameter.) It starts a fresh coroutine with no parent.\n\n`RunBlockingTrap`, in the Try it below, puts numbers on it. It runs eight 200 ms lookups on a pool of two threads: two cooks for eight dishes. With `delay`, all eight should overlap and take about 200 ms. With `runBlocking { delay(200) }` hidden inside the suspend function, each lookup holds a thread for its whole 200 ms. Eight lookups on two threads then need four rounds, about 800 ms. On the busy machine:\n\n```text\n8 lookups of 200 ms on 2 threads (delay): 292 ms\n8 lookups of 200 ms on 2 threads (runBlocking inside): 858 ms\n```\n\nFour rounds, as predicted. The Java twin pays the same price for calling `join()` inside a pool task (226 ms against 854 ms here).\n\n**`runBlocking` holds its thread until the work is done. Keep it in `main` and tests.**\n\nIf you reach for `runBlocking` inside suspend code to \"just call\" another suspend function, you don't need it. Call the function directly. If you need several calls at once, that's `coroutineScope` with `async`.",
+   ],
    "try": {
-    "title": "Starve a pool with runBlocking",
+    "title": "See a scope wait, leak and fail",
+    "minutes": 4,
+    "steps": [
+     "Read `ScopeWaits.kt`, and write the time at which `callAhead` returns.",
+     "Run the command of the box.",
+     "Add `-Pargs=outer` to the command, and run it. Find the line that prints first.",
+     "Run it with `-Pargs=fail`, and write what the two other grocers print."
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "ScopeWaits.kt",
+     "src": "package workbench.coroutines.l02\n\nimport kotlinx.coroutines.CancellationException\nimport kotlinx.coroutines.CoroutineScope\nimport kotlinx.coroutines.coroutineScope\nimport kotlinx.coroutines.delay\nimport kotlinx.coroutines.launch\nimport kotlinx.coroutines.runBlocking\n\nprivate val grocers = listOf(\"greengrocer\" to 300L, \"market\" to 120L, \"farm-stand\" to 200L)\n\nprivate suspend fun ask(grocer: String, ms: Long, fail: Boolean) {\n    try {\n        delay(ms) // stands in for a text message and its reply\n        if (fail && grocer == \"market\") throw IllegalStateException(\"the market is closed\")\n        println(\"  $grocer answered after $ms ms\")\n    } catch (e: CancellationException) {\n        println(\"  $grocer: cancelled\")\n        throw e\n    }\n}\n\n/** Asks each grocer, and returns only after each child that it started ended. */\nsuspend fun callAhead(fail: Boolean = false) = coroutineScope {\n    grocers.forEach { (g, ms) -> launch { ask(g, ms, fail) } }\n}\n\n/** The same children, but in a scope of the caller: this function returns at once. */\nfun callAheadIn(scope: CoroutineScope) {\n    grocers.forEach { (g, ms) -> scope.launch { ask(g, ms, false) } }\n}\n\n/** No argument: coroutineScope. \"outer\": the children start in the scope of main. \"fail\": the market throws. */\nfun main(args: Array<String>) = runBlocking {\n    val mode = args.firstOrNull() ?: \"scope\"\n    val start = System.nanoTime()\n    fun ms() = (System.nanoTime() - start) / 1_000_000\n    try {\n        if (mode == \"outer\") callAheadIn(this) else callAhead(fail = mode == \"fail\")\n        println(\"callAhead returned after ${ms()} ms\")\n    } catch (e: IllegalStateException) {\n        println(\"callAhead threw after ${ms()} ms: ${e.message}\")\n    }\n}\n",
+     "run": "./gradlew :coroutines:demo -Pmain=workbench.coroutines.l02.ScopeWaitsKt",
+     "file": "labs/coroutines/src/demo/kotlin/workbench/coroutines/l02/ScopeWaits.kt",
+     "alt": {
+      "lang": "java",
+      "title": "ScopeWaitsJava.java",
+      "src": "// Java equivalent of ScopeWaits.kt: close() of an executor waits for each task that the executor accepted (JDK 19 and later).\n// A try-with-resources block is the closest Java match for coroutineScope. It does not cancel the other tasks when one task fails.\npackage workbench.coroutines.l02;\n\nimport java.util.List;\nimport java.util.Map;\nimport java.util.concurrent.ExecutorService;\nimport java.util.concurrent.Executors;\n\npublic class ScopeWaitsJava {\n    static final List<Map.Entry<String, Long>> GROCERS =\n        List.of(Map.entry(\"greengrocer\", 300L), Map.entry(\"market\", 120L), Map.entry(\"farm-stand\", 200L));\n\n    static void ask(String grocer, long ms, boolean fail) {\n        try {\n            Thread.sleep(ms);   // stands in for a text message and its reply\n        } catch (InterruptedException e) {\n            System.out.println(\"  \" + grocer + \": interrupted\");\n            return;\n        }\n        if (fail && grocer.equals(\"market\")) throw new IllegalStateException(\"the market is closed\");\n        System.out.println(\"  \" + grocer + \" answered after \" + ms + \" ms\");\n    }\n\n    /** Asks each grocer, and returns only after each task that it started ended. */\n    static void callAhead(boolean fail) {\n        try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {\n            GROCERS.forEach(g -> executor.submit(() -> ask(g.getKey(), g.getValue(), fail)));\n        }   // close() waits here\n    }\n\n    /** The same tasks, but on an executor of the caller: this method returns at once. */\n    static void callAheadOn(ExecutorService executor) {\n        GROCERS.forEach(g -> executor.submit(() -> ask(g.getKey(), g.getValue(), false)));\n    }\n\n    /** No argument: try-with-resources. \"outer\": the tasks start on the executor of main. \"fail\": the market throws. */\n    public static void main(String[] args) {\n        String mode = args.length > 0 ? args[0] : \"scope\";\n        long start = System.nanoTime();\n        try (ExecutorService outer = Executors.newVirtualThreadPerTaskExecutor()) {\n            if (mode.equals(\"outer\")) callAheadOn(outer); else callAhead(mode.equals(\"fail\"));\n            System.out.printf(\"callAhead returned after %d ms%n\", (System.nanoTime() - start) / 1_000_000);\n        }\n    }\n}\n",
+      "run": "./gradlew :coroutines:demo -Pmain=workbench.coroutines.l02.ScopeWaitsJava",
+      "file": "labs/coroutines/src/demo/java/workbench/coroutines/l02/ScopeWaitsJava.java"
+     }
+    },
+    "expect": "With no argument, `callAhead` returns after the slowest grocer: 307 to 315 ms on the test Mac. With `outer`, the line `callAhead returned after 1 ms` prints first, and the three answers come after it. With `fail`, the two other grocers print `cancelled`, and `callAhead` throws after 131 to 142 ms. The Java twin waits also (319 to 330 ms). With `fail`, it cancels nothing: the two other tasks answer, and the method returns after 323 to 327 ms."
+   }
+  },
+  {
+   "h": "`async` overlaps waits, and a calculation needs a thread",
+   "body": "`async` on one thread overlaps waits, and it does not overlap calculations. A calculation holds its thread, so three calculations on one thread take the sum of their times.\n\nIn a test on the test Mac, `price` in `SequentialVsConcurrent` got a loop in the place of `delay`. The loop calculates for the same number of milliseconds:\n\n```kotlin\nprivate suspend fun price(grocer: String, latencyMs: Long): String {\n    val end = System.nanoTime() + latencyMs * 1_000_000\n    while (System.nanoTime() < end) { }   // a calculation: it never pauses\n    return \"$grocer:${latencyMs}ms\"\n}\n```\n\n```java\n// Java equivalent: the same loop in a blocking method\nstatic String price(String grocer, long latencyMs) {\n    long end = System.nanoTime() + latencyMs * 1_000_000;\n    while (System.nanoTime() < end) { }   // a calculation: it never blocks\n    return grocer + \":\" + latencyMs + \"ms\";\n}\n```\n\nThree runs printed lines such as:\n\n```text\nsequential: [greengrocer:300ms, market:120ms, farm-stand:200ms] in 620 ms\nconcurrent: [greengrocer:300ms, market:120ms, farm-stand:200ms] in 627 ms\n```\n\nThe version with `async` took 627 ms in each run: no gain. Why? `runBlocking` has one thread. The first child calculates for 300 ms and never pauses, so the second child cannot start before the first child ends.\n\nA calculation needs a thread of its own. With `async(Dispatchers.Default)`, each child runs on a thread of the pool `Dispatchers.Default`. The same test then took 304 ms in each of three runs. The lesson on dispatchers explains this pool.\n\nTwo words help here:\n\n- Concurrent: two pieces of work are in progress in the same period. One thread can do this, if the work pauses.\n- Parallel: two pieces of work run at the same instant, on two cores. This needs two threads.\n\n`async` makes work concurrent. Only a dispatcher with more than one thread makes it parallel.\n\nHow do you know which case you have? Ask what the call does during its time. A call that waits for a network or for a timer pauses, and `async` on one thread is enough. A call that calculates does not pause.\n\nNext action: do the box below, and compare the two times before and after the dispatcher.",
+   "figure": {
+    "title": "Three calculations on one thread took 627 ms with async, the same as in sequence",
+    "lead": "The time for three calculations of 300, 120 and 200 ms, in milliseconds. The dashed mark is the longest one: 300 ms.",
+    "svg": "<svg viewBox=\"0 0 700 140\" role=\"img\" aria-label=\"Bars: three calculations of 300, 120 and 200 milliseconds took 620 milliseconds in sequence, 627 milliseconds with async on one thread, and 304 milliseconds with async on Dispatchers.Default.\"><line class=\"ln-r\" x1=\"405.679\" y1=\"22\" x2=\"405.679\" y2=\"132\"/><text class=\"cap mute\" x=\"405.679\" y=\"14\" text-anchor=\"middle\">the longest: 300 ms</text><line class=\"axis\" x1=\"240.25\" y1=\"30\" x2=\"240.25\" y2=\"132\"/><text class=\"lbl\" x=\"10\" y=\"51\">In sequence</text><rect class=\"bar stone\" x=\"240.25\" y=\"35\" width=\"341.886\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"51\" text-anchor=\"end\">620 ms</text><text class=\"lbl\" x=\"10\" y=\"85\">async, one thread</text><rect class=\"bar acc\" x=\"240.25\" y=\"69\" width=\"345.746\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"85\" text-anchor=\"end\">627 ms</text><text class=\"lbl\" x=\"10\" y=\"119\">async, Dispatchers.Default</text><rect class=\"bar mint\" x=\"240.25\" y=\"103\" width=\"167.634\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"119\" text-anchor=\"end\">304 ms</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 168\" role=\"img\" aria-label=\"Bars: three calculations of 300, 120 and 200 milliseconds took 620 milliseconds in sequence, 627 milliseconds with async on one thread, and 304 milliseconds with async on Dispatchers.Default.\"><text class=\"cap sm mute\" x=\"119.821\" y=\"13\" text-anchor=\"middle\">the longest: 300 ms</text><text class=\"lbl\" x=\"10\" y=\"41\">In sequence</text><rect class=\"bar stone\" x=\"10\" y=\"46\" width=\"226.964\" height=\"18\" rx=\"3\"/><line class=\"ln-r\" x1=\"119.821\" y1=\"45\" x2=\"119.821\" y2=\"68\"/><text class=\"lbl num\" x=\"330\" y=\"60\" text-anchor=\"end\">620 ms</text><text class=\"lbl\" x=\"10\" y=\"87\">async, one thread</text><rect class=\"bar acc\" x=\"10\" y=\"92\" width=\"229.527\" height=\"18\" rx=\"3\"/><line class=\"ln-r\" x1=\"119.821\" y1=\"91\" x2=\"119.821\" y2=\"114\"/><text class=\"lbl num\" x=\"330\" y=\"106\" text-anchor=\"end\">627 ms</text><text class=\"lbl\" x=\"10\" y=\"133\">async, Dispatchers.Default</text><rect class=\"bar mint\" x=\"10\" y=\"138\" width=\"111.286\" height=\"18\" rx=\"3\"/><line class=\"ln-r\" x1=\"119.821\" y1=\"137\" x2=\"119.821\" y2=\"160\"/><text class=\"lbl num\" x=\"330\" y=\"152\" text-anchor=\"end\">304 ms</text></svg>",
+    "caption": "A copy of `SequentialVsConcurrent` with a loop in the place of `delay`, on the test Mac (12 cores). Three runs: 620 to 621 ms, 627 ms, and 304 ms."
+   },
+   "try": {
+    "title": "Calculate in the place of the wait",
+    "minutes": 5,
+    "steps": [
+     "In `price` of `SequentialVsConcurrent.kt`, replace the `delay` line with the two lines of the loop from the text.",
+     "Run the demo, and compare the two times.",
+     "Change `async {` to `async(Dispatchers.Default) {`, and import `kotlinx.coroutines.Dispatchers`. Run the demo again.",
+     "Undo the changes."
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "SequentialVsConcurrent.kt",
+     "src": "package workbench.coroutines.l02\n\nimport kotlinx.coroutines.async\nimport kotlinx.coroutines.awaitAll\nimport kotlinx.coroutines.coroutineScope\nimport kotlinx.coroutines.delay\nimport kotlinx.coroutines.runBlocking\nimport kotlin.system.measureTimeMillis\n\nprivate suspend fun price(grocer: String, latencyMs: Long): String {\n    delay(latencyMs) // stands in for a text message and its reply\n    return \"$grocer:${latencyMs}ms\"\n}\n\nprivate val latencies = listOf(\"greengrocer\" to 300L, \"market\" to 120L, \"farm-stand\" to 200L)\n\nsuspend fun sequential(): List<String> =\n    latencies.map { (g, ms) -> price(g, ms) }\n\nsuspend fun concurrent(): List<String> = coroutineScope {\n    latencies.map { (g, ms) -> async { price(g, ms) } }.awaitAll()\n}\n\nfun main() = runBlocking {\n    var result: List<String>\n    val t1 = measureTimeMillis { result = sequential() }\n    println(\"sequential: $result in $t1 ms\")\n    val t2 = measureTimeMillis { result = concurrent() }\n    println(\"concurrent: $result in $t2 ms\")\n}\n",
+     "run": "./gradlew :coroutines:demo -Pmain=workbench.coroutines.l02.SequentialVsConcurrentKt",
+     "file": "labs/coroutines/src/demo/kotlin/workbench/coroutines/l02/SequentialVsConcurrent.kt",
+     "alt": {
+      "lang": "java",
+      "title": "SequentialVsConcurrentJava.java",
+      "src": "// Java equivalent of SequentialVsConcurrent.kt: blocking calls on virtual threads,\n// started together with CompletableFuture and joined afterwards.\npackage workbench.coroutines.l02;\n\nimport java.util.List;\nimport java.util.Map;\nimport java.util.concurrent.CompletableFuture;\nimport java.util.concurrent.ExecutorService;\nimport java.util.concurrent.Executors;\n\npublic class SequentialVsConcurrentJava {\n    static String price(String grocer, long latencyMs) {\n        try { Thread.sleep(latencyMs); } catch (InterruptedException e) { throw new RuntimeException(e); } // a message and its reply\n        return grocer + \":\" + latencyMs + \"ms\";\n    }\n\n    static final List<Map.Entry<String, Long>> LATENCIES =\n        List.of(Map.entry(\"greengrocer\", 300L), Map.entry(\"market\", 120L), Map.entry(\"farm-stand\", 200L));\n\n    static List<String> sequential() {\n        return LATENCIES.stream().map(e -> price(e.getKey(), e.getValue())).toList();\n    }\n\n    static List<String> concurrent(ExecutorService vthreads) {\n        List<CompletableFuture<String>> pending = LATENCIES.stream()\n            .map(e -> CompletableFuture.supplyAsync(() -> price(e.getKey(), e.getValue()), vthreads)) // start all\n            .toList();\n        return pending.stream().map(CompletableFuture::join).toList();                                // then wait\n    }\n\n    public static void main(String[] args) {\n        try (ExecutorService vthreads = Executors.newVirtualThreadPerTaskExecutor()) {\n            long t0 = System.nanoTime();\n            List<String> r1 = sequential();\n            System.out.printf(\"sequential: %s in %d ms%n\", r1, (System.nanoTime() - t0) / 1_000_000);\n            long t1 = System.nanoTime();\n            List<String> r2 = concurrent(vthreads);\n            System.out.printf(\"concurrent: %s in %d ms%n\", r2, (System.nanoTime() - t1) / 1_000_000);\n        }\n    }\n}\n",
+      "run": "./gradlew :coroutines:demo -Pmain=workbench.coroutines.l02.SequentialVsConcurrentJava",
+      "file": "labs/coroutines/src/demo/java/workbench/coroutines/l02/SequentialVsConcurrentJava.java"
+     }
+    },
+    "expect": "With the loop, the two versions take the same time: 620 to 621 ms and 627 ms on the test Mac. One thread does one calculation at a time. With `Dispatchers.Default`, the version with `async` took 304 ms in each of three runs, because three threads calculated at the same time. A computer with one core gets no gain here."
+   }
+  },
+  {
+   "h": "`runBlocking` blocks its thread",
+   "body": "`runBlocking` blocks its thread until its coroutine and all the children end. Use it in `main` and in tests only.\n\n`runBlocking` is the bridge from usual code into coroutines. It starts a coroutine and runs it on the thread of the caller, in an event loop. An event loop is a queue of pieces of work that one thread runs one at a time.\n\nNever call `runBlocking` in suspend code. `RunBlockingTrap` shows the cost. Eight lookups of 200 ms run on a thread pool with two threads:\n\n```kotlin\nsuspend fun lookupGood(id: Int): Int {\n    delay(200)                   // pauses: the thread runs other coroutines\n    return id\n}\n\nsuspend fun lookupBad(id: Int): Int {\n    runBlocking { delay(200) }   // blocks the thread of the caller for 200 ms\n    return id\n}\n```\n\n```java\n// Java equivalent: join() in a pool task blocks a pool thread, the same as runBlocking in suspend code\nCompletableFuture<Integer> good = CompletableFuture.supplyAsync(() -> i, pool)\n    .thenCompose(RunBlockingTrapJava::lookup);                                           // no thread waits\n\nCompletableFuture<Integer> bad = CompletableFuture.supplyAsync(() -> lookup(i).join(), pool);   // a pool thread waits 200 ms\n```\n\nOn the test Mac, three runs of each version printed lines such as:\n\n```text\n8 lookups of 200 ms on 2 threads (delay): 227 ms\n8 lookups of 200 ms on 2 threads (runBlocking inside): 859 ms\n```\n\nWith `delay`, the eight waits overlap: 227 to 236 ms. With `runBlocking` inside, each lookup holds one of the two threads for 200 ms. Eight lookups on two threads need four rounds: 853 to 859 ms.\n\n`runBlocking` has a second problem. It is no suspend function, so it gets no continuation and no context from its caller. It starts a new coroutine with no parent, and a cancel of the caller does not reach the work inside.\n\nA test on the test Mac showed this. `withTimeoutOrNull(50)` returns `null` when its block takes more than 50 ms. Around `delay(200)`, it returned `null` after 53 to 59 ms. Around `runBlocking { delay(200) }`, it returned the value of the block after 203 to 210 ms. The limit did nothing.\n\nWhat do you write in the place of `runBlocking`? Call the suspend function directly. For more than one call at the same time, use `coroutineScope` with `async`. In a test, use `runTest` of the library kotlinx-coroutines-test. It runs `delay` on a virtual clock, and the task of this lesson uses it.\n\nNext action: run the box below, and calculate the time of the `bad` version before you run it.",
+   "figure": {
+    "title": "With runBlocking inside, eight lookups on two threads took 859 ms, and not 227 ms",
+    "lead": "The time for eight lookups of 200 ms on a pool of two threads, in milliseconds. The dashed mark is one lookup: 200 ms.",
+    "svg": "<svg viewBox=\"0 0 700 106\" role=\"img\" aria-label=\"Bars: eight lookups of 200 milliseconds on two threads took 227 milliseconds with delay, and 859 milliseconds with runBlocking inside the suspend function.\"><line class=\"ln-r\" x1=\"272.361\" y1=\"22\" x2=\"272.361\" y2=\"98\"/><text class=\"cap mute\" x=\"272.361\" y=\"14\" text-anchor=\"middle\">one lookup: 200 ms</text><line class=\"axis\" x1=\"171.25\" y1=\"30\" x2=\"171.25\" y2=\"98\"/><text class=\"lbl\" x=\"10\" y=\"51\">delay</text><rect class=\"bar mint\" x=\"171.25\" y=\"35\" width=\"114.761\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"51\" text-anchor=\"end\">227 ms</text><text class=\"lbl\" x=\"10\" y=\"85\">runBlocking inside</text><rect class=\"bar acc\" x=\"171.25\" y=\"69\" width=\"434.272\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"85\" text-anchor=\"end\">859 ms</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 122\" role=\"img\" aria-label=\"Bars: eight lookups of 200 milliseconds on two threads took 227 milliseconds with delay, and 859 milliseconds with runBlocking inside the suspend function.\"><text class=\"cap sm mute\" x=\"72.31\" y=\"13\" text-anchor=\"middle\">one lookup: 200 ms</text><text class=\"lbl\" x=\"10\" y=\"41\">delay</text><rect class=\"bar mint\" x=\"10\" y=\"46\" width=\"64.6319\" height=\"18\" rx=\"3\"/><line class=\"ln-r\" x1=\"66.9444\" y1=\"45\" x2=\"66.9444\" y2=\"68\"/><text class=\"lbl num\" x=\"330\" y=\"60\" text-anchor=\"end\">227 ms</text><text class=\"lbl\" x=\"10\" y=\"87\">runBlocking inside</text><rect class=\"bar acc\" x=\"10\" y=\"92\" width=\"244.576\" height=\"18\" rx=\"3\"/><line class=\"ln-r\" x1=\"66.9444\" y1=\"91\" x2=\"66.9444\" y2=\"114\"/><text class=\"lbl num\" x=\"330\" y=\"106\" text-anchor=\"end\">859 ms</text></svg>",
+    "caption": "One run of each mode of `RunBlockingTrap` on the test Mac. Three runs: 227 to 236 ms, and 853 to 859 ms. Four rounds of 200 ms give 800 ms."
+   },
+   "refs": [
+    {
+     "title": "runBlocking (kotlinx.coroutines API)",
+     "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/run-blocking.html",
+     "kind": "docs"
+    }
+   ],
+   "try": {
+    "title": "Block a pool of two threads",
     "minutes": 4,
     "steps": [
      "Read `RunBlockingTrap.kt`. Eight lookups share a pool of two threads.",
-     "Run it as it is, the good version. Note the time.",
-     "Predict the time with `runBlocking` inside the suspend function, then run it with `-Pargs=bad`."
+     "Run the command of the box, and write the time.",
+     "Calculate the time with `runBlocking` inside each lookup. Then run the command with `-Pargs=bad`."
     ],
     "code": {
      "lang": "kotlin",
@@ -113,19 +223,15 @@
       "file": "labs/coroutines/src/demo/java/workbench/coroutines/l02/RunBlockingTrapJava.java"
      }
     },
-    "expect": "About 200 ms with `delay` (292 ms here, on a busy machine). About 800 ms with `runBlocking` inside (858 ms here): each lookup holds one of the two threads for 200 ms, so the eight lookups run in four rounds of two. The Java twin shows the same cost for `join()` inside a pool task (226 ms against 854 ms here). Its comment notes a worse outcome: if the lookup needed the same two threads to finish, both would wait forever."
-   },
-   "refs": [
-    {
-     "title": "runBlocking (API reference, see the pitfalls)",
-     "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/run-blocking.html",
-     "kind": "docs"
-    }
-   ]
+    "expect": "With `delay`: 227 to 236 ms on the test Mac. With `runBlocking` inside: 853 to 859 ms, because eight lookups on two threads run in four rounds of 200 ms. The Java twin shows the same cost for `join()` in a pool task. It took 221 to 225 ms with `thenCompose`, and 830 to 843 ms with `join()`. Your times will be different."
+   }
   }
  ],
+ "analogy": "A cook sends a text message to three shops and asks for the price of tomatoes. If she sends all three messages first, she waits only for the slowest shop. If she sends one message and looks at her phone until the answer comes, the three waits add up. `async` sends a message, and `await` reads the answer. `coroutineScope` is a course of the dinner: the plates go out only when each dish of the course is ready.\n\nThe picture breaks at the work of the cook. A shop does its own work during the wait, but the cook has only two hands. Three dishes that she must chop take the sum of their times.",
+ "in_your_world": "You meet this idea in each request handler that needs data from more than one place: a profile, a list of orders and a recommendation. Three calls in sequence add their latencies, and three `async` calls in a `coroutineScope` take the time of the slowest one. The scope also keeps the handler clean: when the handler returns or fails, no call is left in progress. `runBlocking` belongs in `main`, in tests, and in a callback of a library that needs a blocking function. For a calculation, such as the resize of an image, choose a dispatcher with threads for it.",
+ "mistake": "The usual mistake is `async { ... }.await()` in one expression, or an `await` in the same `map` that starts the coroutines. The code has `async` in each line, so a reviewer thinks that it is concurrent. A test that checks only the answers passes. The bug shows as latency: the time is the sum of the calls. Keep the `Deferred` values in a list, and call `awaitAll()` after the last start.",
  "compare": {
-  "title": "Three prices at once: CompletableFuture vs async",
+  "title": "Three prices at the same time: CompletableFuture and async",
   "java": {
    "title": "PriceCheck.java",
    "src": "List<Price> allPrices(String item) {\n    List<CompletableFuture<Price>> futures = grocers.stream()\n        .map(g -> CompletableFuture.supplyAsync(() -> g.price(item), ioPool))\n        .toList();\n    return futures.stream()\n        .map(CompletableFuture::join)   // blocks until each one is done\n        .toList();\n}"
@@ -134,99 +240,96 @@
    "title": "PriceCheck.kt",
    "src": "suspend fun allPrices(item: String): List<Price> = coroutineScope {\n    grocers.map { g -> async { g.price(item) } }.awaitAll()\n}"
   },
-  "note": "Both start three questions and collect the answers in order. In Java, each `supplyAsync` takes a thread from `ioPool`, a pool of threads kept for waiting work, for the whole call, and `join` blocks the caller's thread too. In Kotlin, the three children suspend while they wait, so they need no extra threads, and the caller suspends instead of blocking. Failure handling differs most. If one Java future fails, the others keep running to the end, and nobody cancels them (cancelling a `CompletableFuture` wouldn't interrupt the work anyway). In Kotlin, `coroutineScope` cancels the remaining children as soon as one fails, and rethrows the original exception. With virtual threads on JDK 21 and later, the Java version can block cheaply, but cancelling the siblings still needs structured concurrency, which is a preview API in JDK 25 (see \"Structured concurrency and scoped values\" in the virtual threads track)."
+  "note": "The two versions start three questions and collect the answers in order. In Java, each `supplyAsync` takes a thread of `ioPool` for the full call, and `join` blocks the thread of the caller. In Kotlin, the three children pause during the wait, and the caller pauses too.\n\nThe largest difference is a failure. In `ScopeWaitsJava`, the task of the market failed, the two other tasks ran to their end, and the caller got no exception. In Kotlin, `coroutineScope` cancelled the other children and threw the exception to the caller. Java has an API with the same rule, structured concurrency, and it is a preview API in JDK 25."
  },
  "worked": {
-  "title": "Make a dinner planner's screen concurrent",
+  "title": "Make the screen of a dinner planner concurrent",
   "steps": [
    {
-    "say": "A recipe app's \"tonight\" screen needs three things: the recipe (80 ms), what's in the pantry (150 ms) and the guests' allergies (60 ms). It asks for them one after another. They don't depend on each other, so the 290 ms is all waiting.",
+    "say": "The \"tonight\" screen of a recipe app needs three things. The recipe takes 80 ms, the stock of the pantry 150 ms, and the allergies of the guests 60 ms. The code asks for them in sequence. No call needs the result of a different call, so the full time is a wait. In a test on the test Mac, this version took 305 to 317 ms.",
     "code": "suspend fun tonight(dinnerId: String): Tonight {\n    val recipe = recipes.load(dinnerId)          // 80 ms\n    val stock = pantry.stock(dinnerId)           // 150 ms\n    val allergies = guests.allergies(dinnerId)   // 60 ms\n    return Tonight(recipe, stock, allergies)\n}",
     "lang": "kotlin",
-    "alt_code": "// Java equivalent: three blocking calls in a row\nTonight tonight(String dinnerId) {\n    Recipe recipe = recipes.load(dinnerId);                 // 80 ms\n    Stock stock = pantry.stock(dinnerId);                   // 150 ms\n    List<Allergy> allergies = guests.allergies(dinnerId);   // 60 ms\n    return new Tonight(recipe, stock, allergies);\n}",
+    "alt_code": "// Java equivalent: three blocking calls in sequence\nTonight tonight(String dinnerId) {\n    Recipe recipe = recipes.load(dinnerId);                 // 80 ms\n    Stock stock = pantry.stock(dinnerId);                   // 150 ms\n    List<Allergy> allergies = guests.allergies(dinnerId);   // 60 ms\n    return new Tonight(recipe, stock, allergies);\n}",
     "alt_lang": "java"
    },
    {
-    "say": "Open a scope, start all three as children, then await. The function now takes as long as the pantry call, about 150 ms.",
-    "code": "suspend fun tonight(dinnerId: String): Tonight = coroutineScope {\n    // 1. start every independent call\n    val recipe = async { recipes.load(dinnerId) }\n    val stock = async { pantry.stock(dinnerId) }\n    val allergies = async { guests.allergies(dinnerId) }\n    // 2. collect the answers\n    Tonight(recipe.await(), stock.await(), allergies.await())\n}",
+    "say": "Open a scope, start all three calls as children, and then await. The function now takes the time of the pantry call. In the same test, it took 153 to 159 ms.",
+    "code": "suspend fun tonight(dinnerId: String): Tonight = coroutineScope {\n    // 1. start each independent call\n    val recipe = async { recipes.load(dinnerId) }\n    val stock = async { pantry.stock(dinnerId) }\n    val allergies = async { guests.allergies(dinnerId) }\n    // 2. collect the answers\n    Tonight(recipe.await(), stock.await(), allergies.await())\n}",
     "lang": "kotlin",
-    "alt_code": "// Java equivalent: start all three on virtual threads, then join\nTonight tonight(String dinnerId) {\n    // 1. start every independent call\n    var recipe = CompletableFuture.supplyAsync(() -> recipes.load(dinnerId), vthreads);\n    var stock = CompletableFuture.supplyAsync(() -> pantry.stock(dinnerId), vthreads);\n    var allergies = CompletableFuture.supplyAsync(() -> guests.allergies(dinnerId), vthreads);\n    // 2. collect the answers\n    return new Tonight(recipe.join(), stock.join(), allergies.join());\n}",
+    "alt_code": "// Java equivalent: start all three on virtual threads, then join\nTonight tonight(String dinnerId) {\n    // 1. start each independent call\n    var recipe = CompletableFuture.supplyAsync(() -> recipes.load(dinnerId), vthreads);\n    var stock = CompletableFuture.supplyAsync(() -> pantry.stock(dinnerId), vthreads);\n    var allergies = CompletableFuture.supplyAsync(() -> guests.allergies(dinnerId), vthreads);\n    // 2. collect the answers\n    return new Tonight(recipe.join(), stock.join(), allergies.join());\n}",
     "alt_lang": "java"
    },
    {
-    "say": "A new requirement: the allergy check needs the recipe's ingredients. Keep that one dependency inside its own child, so the pantry call still runs alongside both.",
-    "code": "    val recipe = async { recipes.load(dinnerId) }\n    val stock = async { pantry.stock(dinnerId) }\n    // 3. a dependent call waits for its input inside its own child\n    val allergies = async { guests.allergies(dinnerId, recipe.await().ingredients) }",
+    "say": "A new rule comes: the allergy check needs the ingredients of the recipe. Keep that one dependency inside its own child. The pantry call still runs at the same time as the two other calls. The test took 150 to 161 ms: 80 ms and 60 ms in sequence are less than the 150 ms of the pantry.",
+    "code": "    val recipe = async { recipes.load(dinnerId) }\n    val stock = async { pantry.stock(dinnerId) }\n    // 3. a call that depends on a result waits for it inside its own child\n    val allergies = async { guests.allergies(dinnerId, recipe.await().ingredients) }",
     "lang": "kotlin",
-    "alt_code": "    var recipe = CompletableFuture.supplyAsync(() -> recipes.load(dinnerId), vthreads);\n    var stock = CompletableFuture.supplyAsync(() -> pantry.stock(dinnerId), vthreads);\n    // 3. a dependent call runs once its input is there\n    var allergies = recipe.thenApplyAsync(r -> guests.allergies(dinnerId, r.ingredients()), vthreads);",
+    "alt_code": "    var recipe = CompletableFuture.supplyAsync(() -> recipes.load(dinnerId), vthreads);\n    var stock = CompletableFuture.supplyAsync(() -> pantry.stock(dinnerId), vthreads);\n    // 3. a call that depends on a result runs when the result is there\n    var allergies = recipe.thenApplyAsync(r -> guests.allergies(dinnerId, r.ingredients()), vthreads);",
     "alt_lang": "java"
    },
    {
-    "say": "Self-check: the pantry call throws at 40 ms. What happens to the other two calls, and when does `tonight` fail? (The scope cancels the recipe and allergy children, waits for them to stop, and rethrows the pantry's exception at about 40 ms. Nothing is left running.)",
+    "say": "The last check is a failure. In the test, the pantry call threw an exception after 40 ms. `tonight` threw that exception after 58 ms, and the allergy child printed that it was cancelled. No call was left in progress.",
     "code": "",
     "lang": ""
    }
   ]
  },
  "lab": {
-  "title": "Ask three grocers at once, timed on virtual time",
-  "minutes": 12,
+  "title": "Ask three grocers at the same time, on a virtual clock",
+  "minutes": 15,
   "files": [
    "labs/coroutines/src/main/kotlin/workbench/coroutines/l02/Prices.kt",
    "labs/coroutines/src/main/kotlin/workbench/coroutines/l02/PriceCheck.kt"
   ],
   "run": "./gradlew :coroutines:test --tests 'workbench.coroutines.l02.*'",
   "steps": [
-   "Meet the classes. A `Grocer` is a shop we can ask: `price(item)` suspends for 100 to 300 ms, like a text and its reply, and returns a `Price` (the grocer's name, the item and the price in cents). `PriceCheck` asks a list of grocers, and its KDoc is the spec.",
-   "Run the tests. Four of five fail. The order test passes already, and `allPrices` takes 620 virtual ms instead of 300.",
-   "Make `allPrices` concurrent: wrap it in `coroutineScope`, start one `async` per grocer, and `awaitAll()`.",
-   "Write `cheapest` on top of `allPrices`.",
-   "Write `callAhead` with one `launch` per grocer. It must return only after every grocer has answered.",
-   "Write `priceList`: one `async` per item, each calling `allPrices`, then build the map. Run the tests until all five pass."
+   "Read `Prices.kt` and the comments of `PriceCheck`. `Grocer.price(item)` pauses for 100 to 300 ms and returns a `Price`.",
+   "Run the tests, and read the messages. On the test Mac, four of five tests failed: `allPrices` took 620 ms on the virtual clock, and not 300 ms.",
+   "Make `allPrices` concurrent with `coroutineScope`, one `async` for each grocer, and `awaitAll()`. Then write `cheapest` with a call to `allPrices`.",
+   "Write `callAhead` with one `launch` for each grocer. Then write `priceList` with one `async` for each item.",
+   "Run the tests two times, and write the result of each run."
   ],
   "hints": [
-   "The tests run in `runTest`, so `delay` uses virtual time, a pretend clock that jumps ahead instead of waiting. `currentTime` reads that clock, and it says exactly 300 when the calls overlap.",
-   "`coroutineScope` waits for `launch` children too. You don't need `join` in `callAhead`.",
-   "In `priceList`, `async { item to allPrices(item) }` gives a `Deferred<Pair<String, List<Price>>>`. `awaitAll().toMap()` finishes it."
+   "The tests run in `runTest`, so `delay` uses a virtual clock that jumps and does not wait. `currentTime` reads that clock. It is exactly 300 when the calls overlap.",
+   "`coroutineScope` waits for the children of `launch` too. `callAhead` needs no `join`.",
+   "In `priceList`, `async { item to allPrices(item) }` gives a pair for each item. `awaitAll().toMap()` makes the map."
   ],
-  "done_when": "All five tests in `PriceCheckTest` pass, with `currentTime` at 300 in each timing test."
+  "done_when": "All five tests in `PriceCheckTest` pass in two runs in sequence."
  },
  "drill": {
-  "title": "Concurrent decomposition from memory",
+  "title": "Split a job into concurrent calls from memory",
   "minutes": 4,
-  "prompt": "Close this page. Write `suspend fun weighAll(items: List<String>, weigh: suspend (String) -> Int): Map<String, Int>` that weighs every item at the same time and returns when all are done. Then write one line that would make it accidentally sequential.",
+  "prompt": "Close this page. Write `suspend fun weighAll(items: List<String>, weigh: suspend (String) -> Int): Map<String, Int>`. It weighs all items at the same time and returns when all are done. Then write the one line that makes it sequential by mistake. Compare your code with the answer.",
   "answer": {
    "lang": "kotlin",
-   "src": "suspend fun weighAll(items: List<String>, weigh: suspend (String) -> Int): Map<String, Int> =\n    coroutineScope {\n        items.map { item -> async { item to weigh(item) } }   // start all\n            .awaitAll()                                       // then wait\n            .toMap()\n    }\n\n// accidentally sequential: awaits each one before starting the next\n// items.map { item -> async { item to weigh(item) }.await() }.toMap()",
+   "src": "suspend fun weighAll(items: List<String>, weigh: suspend (String) -> Int): Map<String, Int> =\n    coroutineScope {\n        items.map { item -> async { item to weigh(item) } }   // start all\n            .awaitAll()                                       // then wait\n            .toMap()\n    }\n\n// sequential by mistake: each await ends before the next async starts\n// items.map { item -> async { item to weigh(item) }.await() }.toMap()",
    "alt": {
     "lang": "java",
     "title": "Java equivalent",
-    "src": "// Java equivalent: start every call on a virtual thread, then join them all\nstatic Map<String, Integer> weighAll(List<String> items, Function<String, Integer> weigh) {\n    try (var vthreads = Executors.newVirtualThreadPerTaskExecutor()) {\n        Map<String, CompletableFuture<Integer>> pending = new LinkedHashMap<>();\n        for (String item : items) {\n            pending.put(item, CompletableFuture.supplyAsync(() -> weigh.apply(item), vthreads));   // start all\n        }\n        Map<String, Integer> result = new LinkedHashMap<>();\n        pending.forEach((item, f) -> result.put(item, f.join()));                               // then wait\n        return result;\n    }\n}\n\n// accidentally sequential: CompletableFuture.supplyAsync(...).join() inside the for loop"
+    "src": "// Java equivalent: start each call on a virtual thread, then join them all\nstatic Map<String, Integer> weighAll(List<String> items, Function<String, Integer> weigh) {\n    try (var vthreads = Executors.newVirtualThreadPerTaskExecutor()) {\n        Map<String, CompletableFuture<Integer>> pending = new LinkedHashMap<>();\n        for (String item : items) {\n            pending.put(item, CompletableFuture.supplyAsync(() -> weigh.apply(item), vthreads));   // start all\n        }\n        Map<String, Integer> result = new LinkedHashMap<>();\n        pending.forEach((item, f) -> result.put(item, f.join()));                               // then wait\n        return result;\n    }\n}\n\n// sequential by mistake: CompletableFuture.supplyAsync(...).join() inside the for loop"
    }
   }
  },
  "recap": [
-  "`launch` starts a child and returns a `Job`: no result, and its failure goes to the parent.",
-  "`async` starts a child and returns a `Deferred<T>`; `await()` gives the value or rethrows. Start them all first, then await.",
-  "Prefer `awaitAll()`: it fails as soon as any of them fails.",
-  "`coroutineScope` suspends until every child finishes, cancels the rest if one fails, and rethrows. It's how a suspend function gets a scope.",
-  "`runBlocking` blocks its thread. Use it in `main` and at blocking edges, never inside suspend code; tests use `runTest`.",
-  "The limit: the overlap comes from waiting. Three children that each compute for 300 ms on one thread still take 900 ms, `async` or not."
+  "`launch` starts a coroutine and returns a `Job` at once. Its block runs when the thread is free.",
+  "`async` returns a `Deferred`. Start each `async` first, and then await: the total is the time of the slowest call.",
+  "`coroutineScope` returns only after each child ends. If one child fails, it cancels the others and throws the exception.",
+  "`async` on one thread overlaps waits only. A calculation needs a dispatcher with more than one thread.",
+  "`runBlocking` blocks its thread, and a cancel of the caller does not reach it. Keep it in `main` and in tests."
  ],
- "closing": "We started with a cook who texts three shops at once instead of one at a time. `async` sends the texts, `await` reads the replies, and the total is the slowest shop, as long as every `async` starts before the first `await`. `launch` starts jobs that bring nothing back, `coroutineScope` waits for all of them, and `runBlocking` stays in `main` and tests.\n\nNow search your own code for `.await()` straight after `async { ... }`, and for `runBlocking` inside a `suspend fun`. Each one quietly undoes the overlap.\n\nNext, we'll draw the family tree that `coroutineScope` keeps. When one dish burns, who hears about it, and what happens to the pans still on the stove?",
  "quiz": [
   {
-   "q": "What does this print?\n\n```kotlin\nrunBlocking {\n    launch { println(\"X\") }\n    println(\"Y\")\n}\n```",
+   "q": "What does this code print?\n\n```kotlin\nrunBlocking {\n    launch { println(\"X\") }\n    println(\"Y\")\n}\n```",
    "options": [
-    "X then Y",
-    "Y then X",
-    "Either order; it changes from run to run",
-    "Only Y; the launched coroutine never runs"
+    "X, then Y",
+    "Y, then X",
+    "A different order in each run",
+    "Only Y, because the block of `launch` never runs"
    ],
    "answer": 1,
-   "why": "`launch` schedules its block on `runBlocking`'s single thread and returns. That thread is still running the outer block, so `Y` prints first. The child runs when the outer block finishes, and `runBlocking` waits for it before returning. The order is fixed here because there is only one thread."
+   "why": "`launch` puts its block into the queue of the one thread of `runBlocking` and returns. The thread still runs the outer block, so `Y` prints first. On the test Mac, this code printed Y and then X. `runBlocking` waits for the child before it returns."
   },
   {
-   "q": "About how long does this take?\n\n```kotlin\ncoroutineScope {\n    val a = async { delay(300); 1 }\n    val b = async { delay(200); 2 }\n    a.await() + b.await()\n}\n```",
+   "q": "About how long does this code take?\n\n```kotlin\ncoroutineScope {\n    val a = async { delay(300); 1 }\n    val b = async { delay(200); 2 }\n    a.await() + b.await()\n}\n```",
    "options": [
     "About 200 ms",
     "About 500 ms",
@@ -234,21 +337,21 @@
     "About 0 ms, because `async` returns at once"
    ],
    "answer": 2,
-   "why": "Both children start before the first `await`, so the delays overlap and the total is the longer one. 500 ms would be the sequential version. `async` does return at once, but `await` and the scope both wait for the children."
+   "why": "The two children start before the first `await`, so the two waits overlap. The total is the longer wait. On the test Mac, this code took 313 ms. 500 ms is the time of the sequential version."
   },
   {
-   "q": "`askGreengrocer()` takes 300 ms and `askMarket()` 200 ms. How long does this take?\n\n```kotlin\nval a = async { askGreengrocer() }.await()\nval b = async { askMarket() }.await()\n```",
+   "q": "`askGreengrocer()` takes 300 ms, and `askMarket()` takes 200 ms. How long does this code take?\n\n```kotlin\nval a = async { askGreengrocer() }.await()\nval b = async { askMarket() }.await()\n```",
    "options": [
-    "About 500 ms: each await finishes before the next async starts",
-    "About 300 ms: async runs them in parallel",
-    "About 200 ms",
-    "It doesn't compile, because await must be called later"
+    "About 500 ms: each `await` ends before the next `async` starts",
+    "About 300 ms: `async` runs the two calls at the same time",
+    "About 200 ms: the faster call decides",
+    "It does not compile: `await` needs a line of its own"
    ],
    "answer": 0,
-   "why": "Calling `await()` right after `async` waits for that child before the next line runs, so nothing overlaps. Keep the `Deferred` values, and await them after starting both."
+   "why": "`.await()` directly after `async` waits for that child before the next line runs. Nothing overlaps. On the test Mac, this form took 523 ms. Keep the two `Deferred` values, and await them after the second start."
   },
   {
-   "q": "A suspend function must text \"dinner is at seven\" to two guests at the same time. It needs neither reply, but it must not return until both texts are sent. Which fits?",
+   "q": "A suspend function must send a text message to two guests at the same time. It needs no answer, but it must return only after the two messages are out. Which code fits?",
    "options": [
     "`GlobalScope.launch { text(ana) }; GlobalScope.launch { text(ben) }`",
     "`runBlocking { launch { text(ana) }; launch { text(ben) } }`",
@@ -256,45 +359,45 @@
     "`coroutineScope { launch { text(ana) }; launch { text(ben) } }`"
    ],
    "answer": 3,
-   "why": "`coroutineScope` with two `launch` children runs them concurrently and returns only when both finish. `GlobalScope` returns at once and loses track of the work. `runBlocking` blocks the caller's thread. Two plain calls are correct but one after the other."
+   "why": "`coroutineScope` with two `launch` children runs the two messages at the same time, and returns only when the two children end. `GlobalScope` returns at once, and the work goes on with no owner. `runBlocking` blocks the thread of the caller. Two plain calls are correct, but they run in sequence."
   },
   {
-   "q": "From the executors track: `CompletableFuture.allOf(a, b, c)`. `b` fails after 10 ms, while `a` and `c` take one second. When does the `allOf` future complete?",
+   "q": "`CompletableFuture.allOf(a, b, c)`: `b` fails after 10 ms, and `a` and `c` need one second. When does the `allOf` future complete?",
    "options": [
-    "As soon as `b` fails, after about 10 ms",
-    "When all three have completed, after about one second, exceptionally",
-    "After about one second, normally, with `b`'s result left out",
-    "Never: `allOf` hangs when one future fails"
+    "After about 10 ms, when `b` fails",
+    "After about one second, with the exception of `b`",
+    "After about one second, with a normal result",
+    "Never, because one future failed"
    ],
    "answer": 1,
-   "why": "`allOf` completes when all of its futures complete, and it completes exceptionally if any of them did. It doesn't cancel `a` and `c` when `b` fails. Compare `coroutineScope` with `awaitAll()`, which fails at 10 ms and cancels the two remaining children.",
+   "why": "`allOf` completes when all its futures are complete, and it completes with an exception if one of them failed. It cancels nothing. In a test on the test Mac, it completed with the exception of `b` after 1,008 ms. `coroutineScope` fails at once and cancels the other children.",
    "from": "exec-07"
   }
  ],
  "flashcards": [
   {
-   "front": "What does `launch` return, and where does its exception go?",
-   "back": "A `Job`, with no result. If the coroutine fails, the exception goes to its parent, not to whoever holds the Job."
+   "front": "What does `launch` return, and when does its block run?",
+   "back": "A `Job`, at once, with no value. The block goes to the dispatcher. On one thread, it runs when the current coroutine pauses or ends."
   },
   {
    "front": "What does `async` return?",
-   "back": "A `Deferred<T>`: a Job that will also hold a value. `await()` suspends until it's ready, then returns it or rethrows the failure."
+   "back": "A `Deferred<T>`: a `Job` that holds a value later. `await()` pauses until the value is ready, and returns it or throws the failure."
   },
   {
    "front": "`val a = async { f() }.await(); val b = async { g() }.await()`: concurrent or sequential?",
-   "back": "Sequential. Each `await` finishes before the next `async` starts. Start both, then await."
-  },
-  {
-   "front": "`awaitAll()` vs `map { it.await() }`?",
-   "back": "The same results in the same order, but `awaitAll` fails as soon as any of them fails. The `map` version notices only when it reaches the failed one."
+   "back": "Sequential. Each `await` ends before the next `async` starts. Start the two first, and then await."
   },
   {
    "front": "When does `coroutineScope { ... }` return?",
-   "back": "After its block and every child started inside it have finished. If a child fails, it cancels the others and rethrows."
+   "back": "After its block and each child that started in it end. If a child fails, it cancels the other children and throws the exception."
   },
   {
-   "front": "Where is `runBlocking` allowed?",
-   "back": "At blocking edges: `main`, tests and blocking library callbacks. Never inside suspend code, where it holds the thread and ignores the caller's context."
+   "front": "Three children of `async` calculate for 300, 120 and 200 ms on one thread. How long does it take?",
+   "back": "About 620 ms: the sum. `async` overlaps waits only. A calculation needs a dispatcher with more threads, such as `Dispatchers.Default`."
+  },
+  {
+   "front": "Where do you use `runBlocking`?",
+   "back": "In `main`, in tests and in a callback that must block. Never in suspend code: it holds the thread, and a cancel of the caller does not reach it."
   }
  ],
  "terms": [
@@ -304,49 +407,57 @@
   },
   {
    "term": "Job",
-   "plain": "A handle to a coroutine's life: check it, join it, cancel it. It holds no value."
+   "plain": "A handle to one coroutine: you can check it, join it and cancel it. It holds no value."
   },
   {
    "term": "Deferred",
-   "plain": "A Job that will also hold a result, like a pot with the lid on. `await()` returns the result or rethrows the failure."
+   "plain": "A `Job` that holds a result later. `await()` returns the result or throws the failure."
   },
   {
-   "term": "CoroutineScope",
-   "plain": "The thing you call `launch` and `async` on. It supplies the parent Job and the context for new coroutines."
-  },
-  {
-   "term": "Concurrent decomposition",
-   "plain": "Splitting one task into independent calls, starting them together, and combining their results."
+   "term": "Scope",
+   "plain": "A `CoroutineScope`: the object on which you call `launch` and `async`. It is the parent of the coroutines that start in it."
   },
   {
    "term": "Event loop",
-   "plain": "The queue of coroutines that `runBlocking` runs one at a time on the thread it blocks."
+   "plain": "A queue of pieces of work that one thread runs one at a time. `runBlocking` has one."
+  },
+  {
+   "term": "Concurrent",
+   "plain": "Two pieces of work are in progress in the same period. One thread is enough if the work pauses."
+  },
+  {
+   "term": "Parallel",
+   "plain": "Two pieces of work run at the same instant, on two cores."
   }
  ],
  "explain_back": {
-  "prompt": "Explain to a friend why `allPrices` with three `async` calls and `awaitAll()` takes 300 ms, while the same code with `.await()` right after each `async` takes 620 ms. Use the words \"start\" and \"wait\".",
-  "answer": "`async` starts a child coroutine and returns at once with a `Deferred`. If I start all three first, the three questions are waiting for their replies at the same time, and `awaitAll` then waits until the slowest one, 300 ms, has answered. If I call `.await()` right after each `async`, I wait for the first reply before I even start the second question, so the three waits happen one after another: 300 + 120 + 200 = 620 ms. It's texting one shop and staring at the phone until it answers. The overlap only exists between starting a `Deferred` and awaiting it."
+  "prompt": "`allPrices` with three `async` calls and `awaitAll()` takes about 300 ms. The same code with `.await()` directly after each `async` takes about 620 ms. Explain the difference to a friend. Use the words \"start\" and \"wait\".",
+  "answer": "`async` starts a child coroutine and returns a `Deferred` at once. If I start all three first, the three questions wait for their answers at the same time, and `awaitAll` waits for the slowest one: 300 ms. If I call `.await()` directly after each `async`, I wait for the first answer before I start the second question. Then the three waits run in sequence: 300, 120 and 200 ms give 620 ms. The overlap is only between the start of a `Deferred` and its `await`."
  },
  "deeper": {
   "minutes": 10,
-  "body": "A `Job` moves through a small set of states. A job created with `start = CoroutineStart.LAZY` begins in **New** and starts only when you call `start()`, `join()` or `await()`. Every other job starts in **Active**. When its block finishes, a job is **Completing** while it waits for its children, then **Completed**. If it's cancelled or fails, it goes through **Cancelling** (its children are being cancelled and `finally` blocks run) to **Cancelled**. `isActive`, `isCompleted` and `isCancelled` are views over these states. That's why `launch` reports `isActive = true` before its block has run a single line.\n\nA lazy `async` is a coroutine version of Kotlin's `lazy {}` for suspend work: `val prices = async(start = CoroutineStart.LAZY) { loadPrices() }` starts nothing until the first `await()`. Be careful with it inside `coroutineScope`. A lazy child that nobody starts keeps the scope waiting forever, because the scope waits for all children, including those in the New state.\n\nThe kotlinx.coroutines guide also has a section on \"async-style functions\", such as `fun priceAsync() = GlobalScope.async { ... }`, and strongly discourages them. If the caller fails between starting and awaiting, the work keeps running in the background with nobody to collect it. Expose a suspend function instead, and let the caller decide what runs concurrently."
+  "body": "A `Job` has a small set of states, and the [documentation of `Job`](https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/-job/) lists them. A usual job starts in the state Active. In a test on the test Mac, a job said `isActive=true` and `isCompleted=false` directly after `launch`, and `isActive=false` and `isCompleted=true` after `join()`.\n\nA job with `start = CoroutineStart.LAZY` starts in the state New, and runs only after `start()`, `join()` or `await()`. A lazy `async` starts no work until the first `await()`. Use it with care in `coroutineScope`. In a test, a scope with a lazy child that no code started did not return. The child said `isActive=false` and `isCompleted=false`, and a limit of 500 ms ended the wait. The scope waits for each child, also for a child in the state New.\n\nInside `coroutineScope`, `awaitAll()` and `map { it.await() }` fail at the same speed. In a test with children of 300, 50 and 200 ms, the child of 50 ms threw an exception. `awaitAll()` threw after 63 ms, and the `map` form threw after 56 ms. The scope cancels the coroutine that waits, so the place of the failed child in the list does not change the time.\n\nThe Kotlin documentation also warns about functions such as `fun priceAsync() = GlobalScope.async { ... }`. If the caller fails between the start and the `await`, the work goes on with no owner. Write a suspend function, and let the caller decide what runs at the same time."
  },
  "sources": [
   {
-   "title": "Composing suspending functions (Kotlin docs)",
+   "title": "Composing suspending functions (Kotlin documentation)",
    "url": "https://kotlinlang.org/docs/composing-suspending-functions.html"
   },
   {
-   "title": "Coroutines basics (Kotlin docs)",
+   "title": "Coroutines basics (Kotlin documentation)",
    "url": "https://kotlinlang.org/docs/coroutines-basics.html"
   },
   {
-   "title": "awaitAll (kotlinx.coroutines API)",
-   "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/await-all.html"
+   "title": "coroutineScope (kotlinx.coroutines API)",
+   "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/coroutine-scope.html"
   },
   {
    "title": "runBlocking (kotlinx.coroutines API)",
    "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/run-blocking.html"
+  },
+  {
+   "title": "Job (kotlinx.coroutines API)",
+   "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/-job/"
   }
  ]
 }

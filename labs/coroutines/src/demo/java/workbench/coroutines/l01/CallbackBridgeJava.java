@@ -1,5 +1,5 @@
 // Java equivalent of CallbackBridge.kt: wrap the bakery's callback library in a CompletableFuture.
-// The bakery answers after 1 second; the caller allows 100 ms.
+// The bakery answers after 1 second; the caller allows 100 ms, or the number of ms in the first argument.
 package workbench.coroutines.l01;
 
 import java.util.concurrent.CompletableFuture;
@@ -37,14 +37,16 @@ public class CallbackBridgeJava {
     }
 
     public static void main(String[] args) {
+        long limit = args.length > 0 ? Long.parseLong(args[0]) : 100;   // the time that the caller allows, in ms
         BakerySdk bakery = new BakerySdk();
         long t0 = System.nanoTime();
         try {
-            orderAsync(bakery, "sourdough").orTimeout(100, TimeUnit.MILLISECONDS).join();
+            String ticket = orderAsync(bakery, "sourdough").orTimeout(limit, TimeUnit.MILLISECONDS).join();
+            System.out.println("  got " + ticket);
         } catch (CompletionException e) {
             if (e.getCause() instanceof TimeoutException) System.out.println("  timed out");
         }
-        System.out.printf("orTimeout(100) returned after %d ms%n", (System.nanoTime() - t0) / 1_000_000);
+        System.out.printf("orTimeout(%d) returned after %d ms%n", limit, (System.nanoTime() - t0) / 1_000_000);
         try { Thread.sleep(1_100); } catch (InterruptedException ignored) { }   // was the bakery told?
     }
 }

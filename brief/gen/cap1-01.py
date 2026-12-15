@@ -1,421 +1,453 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
+"""Lesson cap1-01, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/cap1-01.py
+
+Each number in this lesson comes from a run on the test Mac (Apple M2 Max, 12 cores, macOS 27.0.1,
+OpenJDK 25.0.5). The runs are listed in brief/retrofit/cap1-01.md.
+"""
+import json, pathlib, re, sys
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, figure
+
 lab = "labs/ledger/src"
 P = "java/workbench/ledger/l01"
 DJ = "java/workbench/ledger/l01/demo"
 DK = "kotlin/workbench/ledger/l01/demo"
 read = lambda p: (ROOT / p).read_text()
-RUN = "./gradlew :ledger:demo -Pmain=workbench.ledger.l01.demo."
-
-
-def demo(name, title_java=None):
-    """A Java demo with its runnable Kotlin twin, both read from disk."""
+demo = lambda name: f"./gradlew :ledger:demo -Pmain=workbench.ledger.l01.demo.{name}"
+def kt(name):
+    """The Kotlin twin of a Java demo: Foo.kt with a top-level main, class FooKt."""
+    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{DK}/{name}.kt"),
+            "run": demo(f"{name}Kt"), "file": f"{lab}/demo/{DK}/{name}.kt"}
+def jv(name):
     return {"lang": "java", "title": f"{name}.java", "src": read(f"{lab}/demo/{DJ}/{name}.java"),
-            "run": RUN + name, "file": f"{lab}/demo/{DJ}/{name}.java",
-            "alt": {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{DK}/{name}.kt"),
-                    "run": RUN + name + "Kt", "file": f"{lab}/demo/{DK}/{name}.kt"}}
+            "run": demo(name), "file": f"{lab}/demo/{DJ}/{name}.java", "alt": kt(name)}
+def pair(java, kotlin):
+    """A Java fence and its Kotlin twin, side by side, as the validator expects."""
+    return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+def same_as(path, snippet):
+    """A typed Java snippet must agree with the lab file: each of its code lines is a line of that file."""
+    strip = lambda line: re.sub(r"\s+", " ", line.split("//")[0]).strip()
+    have = {strip(l) for l in read(path).splitlines()}
+    for line in snippet.splitlines():
+        assert not strip(line) or strip(line) in have, f"not in {path}: {line}"
+    return snippet
 
+# ------------------------------------------------------------------ a helper that the kit does not have
+def flow(wide, label, cards, acc):
+    """Steps in order: left to right on the wide drawing, top to bottom on the phone. cards: (text, sub)."""
+    n = len(cards)
+    if wide:
+        w, gap, h = 150, 30, 52
+        s = Svg(700, h + 16, label)
+        x0 = (700 - n * w - (n - 1) * gap) / 2
+        for i, (t, sub) in enumerate(cards):
+            x = x0 + i * (w + gap)
+            s.card(x, 8, w, h, t, "acc" if i == acc else "stone", sub=sub)
+            if i < n - 1:
+                s.line(x + w + 4, 8 + h / 2, x + w + gap - 4, 8 + h / 2, "ln", head=True)
+        return s.svg()
+    w, gap, h = 220, 24, 48
+    s = Svg(340, n * h + (n - 1) * gap + 8, label)
+    for i, (t, sub) in enumerate(cards):
+        y = 4 + i * (h + gap)
+        s.card(60, y, w, h, t, "acc" if i == acc else "stone", sub=sub)
+        if i < n - 1:
+            s.line(170, y + h + 4, 170, y + h + gap - 4, "ln", head=True)
+    return s.svg()
 
-FIGURE = (
-    '<svg viewBox="0 0 640 250" role="img" aria-label="Two opposite transfers between acc-03 and acc-07 both lock acc-03 first, '
-    'so the second one waits while holding nothing">'
-    '<text class="t-s t-m" x="160" y="24">time</text>'
-    '<line class="ln-d" x1="200" y1="20" x2="630" y2="20" marker-end="url(#arr)"/>'
-    '<text class="t" x="20" y="72">T1</text><text class="t-s t-m" x="20" y="90">acc-07 to acc-03</text>'
-    '<rect class="box-a" x="160" y="56" width="105" height="36" rx="8"/><text class="t t-code" x="212" y="79" text-anchor="middle">lock 03</text>'
-    '<rect class="box-a" x="285" y="56" width="105" height="36" rx="8"/><text class="t t-code" x="337" y="79" text-anchor="middle">lock 07</text>'
-    '<rect class="box-ok" x="410" y="56" width="105" height="36" rx="8"/><text class="t" x="462" y="79" text-anchor="middle">check, move</text>'
-    '<rect class="box" x="535" y="56" width="95" height="36" rx="8"/><text class="t" x="582" y="79" text-anchor="middle">release</text>'
-    '<line class="ln" x1="265" y1="74" x2="283" y2="74" marker-end="url(#arr)"/>'
-    '<line class="ln" x1="390" y1="74" x2="408" y2="74" marker-end="url(#arr)"/>'
-    '<line class="ln" x1="515" y1="74" x2="533" y2="74" marker-end="url(#arr)"/>'
-    '<text class="t" x="20" y="162">T2</text><text class="t-s t-m" x="20" y="180">acc-03 to acc-07</text>'
-    '<rect class="box-dim" x="160" y="146" width="355" height="36" rx="8"/>'
-    '<text class="t-s" x="337" y="169" text-anchor="middle">waits for 03, holding nothing</text>'
-    '<rect class="box-a" x="535" y="146" width="95" height="36" rx="8"/><text class="t t-code" x="582" y="169" text-anchor="middle">lock 03</text>'
-    '<line class="ln-d" x1="582" y1="92" x2="582" y2="144" marker-end="url(#arr)"/>'
-    '<text class="t-s t-ok" x="337" y="222" text-anchor="middle">one order for both: a short wait, never a cycle</text>'
-    '</svg>')
+# ------------------------------------------------------------------ part 1: the rules (the video is here, index 0)
+S0 = f"""Write the rules of the ledger before you write its code. A ledger is the book of a bank: it holds the accounts, and it records each transfer of money between two accounts. The bank of this capstone has 50 accounts with 10,000 cents each, so the ledger holds 500,000 cents.
 
-APPLY_JAVA = """public Outcome apply(Transfer t) {
-    Account from = account(t.from()), to = account(t.to());
-    Account first = from.id().compareTo(to.id()) < 0 ? from : to;   // 1. one order for everyone
-    Account second = first == from ? to : from;
-    first.lock().lock();
-    try {
-        second.lock().lock();
-        try {
-            if (from.balance() < t.cents()) return Outcome.INSUFFICIENT_FUNDS;   // 2. check...
-            from.debit(t.cents());                                         // 3. ...and act
-            to.credit(t.cents());
-            return Outcome.APPLIED;
-        } finally {
-            second.lock().unlock();
-        }
-    } finally {
-        first.lock().unlock();                                             // 4. on every path
-    }
-}"""
+The smallest ledger that can be wrong is an array with no lock:
 
-APPLY_KT = """fun apply(t: Transfer): Outcome {
-    val from = account(t.from); val to = account(t.to)
-    val first = if (from.id < to.id) from else to                      // 1. one order for everyone
-    val second = if (first === from) to else from
-    return first.lock.withLock {
-        second.lock.withLock {
-            if (from.balance < t.cents) return Outcome.INSUFFICIENT_FUNDS  // 2. check...
-            from.debit(t.cents)                                            // 3. ...and act
-            to.credit(t.cents)
-            Outcome.APPLIED
-        }
-    }                                                                      // 4. withLock releases in a finally
-}"""
-
-L = {
- "id": "cap1-01",
- "title": "Design the ledger and make it correct",
- "minutes": 40,
- "goal": "By the end you can write down a ledger's rules before its code, protect them with one lock per account taken in one fixed order, model a transfer as a value that can't change, and test every rule with 8 threads making 100,000 transfers each.",
- "opening": """Picture a small bank with 50 accounts. It keeps a ledger: the bank's book of accounts, with every movement of money between them. A transfer takes money out of one account and puts the same amount into another, say 20.00 from Ana to Ben. All day, customers send each other money, and many transfers arrive at the same moment.
-
-Part 1 has visited this bank before, one bug at a time. Deposits went missing in a race. Ana and Ben paid each other at once, and the program froze. Now we build the whole ledger, in three sittings.
-
-The easy trap is to write the transfer first and decide what "correct" means later. On one thread, one path of work through the program, a transfer can't go wrong. On eight threads, the bank creates money and destroys it again, by millions of cents, and nothing ever throws.
-
-The last lesson, Moving a blocking service to virtual threads, closed the virtual threads track. In this lesson, we'll write the ledger's rules down first. Then we'll make a transfer that can't change, give each account its own lock, and build a test that tries hard to break it all. Before we start, make a guess, and keep it in mind.""",
- "warmup": {
-  "q": "Our bank has 50 accounts holding 500,000 cents in total. Eight threads each make 100,000 random transfers with `if (balance[from] >= c) { balance[from] -= c; balance[to] += c; }` on a plain `long[]`, with no locks. What is the total at the end?",
-  "options": ["Exactly 500,000, because every transfer adds what it subtracts",
-              "Some other number, different on every run",
-              "Exactly 500,000, but some balances are negative",
-              "The JVM throws a ConcurrentModificationException"],
-  "answer": 1,
-  "why": "Each `-=` and `+=` is three steps: read the balance, change it, write it back. When two threads change the same account at the same moment, one of the two changes is lost. A lost debit creates money and a lost credit destroys it, so the total drifts, often by millions of cents. Nothing throws, because a plain array checks nothing. `ConcurrentModificationException` comes from collections such as `ArrayList`, and only when they notice a change in the middle of a loop."
- },
- "sections": [
-  {
-   "h": "Three rules before any code: what a correct ledger must keep",
-   "body": """Over three sittings, we'll build the ledger from the inside out. This sitting builds the core: accounts, locks, transfers and a test. The next one runs the ledger on a thread pool, a small team of threads that takes tasks from a queue. The last one serves thousands of customers at once on virtual threads, threads so light that a program can run thousands of them. Each piece comes from an earlier lesson, and we'll name that lesson when we lean on it.
-
-The core starts with the smallest ledger that can be wrong. It keeps 50 balances in an array, in cents, and has no locks at all. A thread, one path of work running beside others in the same program, calls `transfer` to move money:
-
-```java
-long[] balance = new long[50];          // 10,000 cents each, 500,000 in total
+{pair('''long[] balance = new long[50];          // 10,000 cents each: 500,000 in total
 
 void transfer(int from, int to, long cents) {
     if (balance[from] >= cents) {       // check
         balance[from] -= cents;         // read, subtract, write
         balance[to] += cents;           // read, add, write
     }
-}
-```
-
-```kotlin
-val balance = LongArray(50) { 10_000L } // 500,000 cents in total
+}''', '''val balance = LongArray(50) { 10_000L } // 500,000 cents in total
 
 fun transfer(from: Int, to: Int, cents: Long) {
     if (balance[from] >= cents) {       // check
         balance[from] -= cents          // read, subtract, write
         balance[to] += cents            // read, add, write
     }
-}
-```
+}''')}
 
-Every transfer takes out what it puts in, so the total should stay at 500,000 cents forever. Let's run eight threads that each make 100,000 random transfers. One run on the busy machine used for this course printed:
+Each transfer subtracts and adds the same amount, so the total must stay at 500,000 cents. `BrokenLedgerDemo` starts eight threads, and each thread makes 100,000 random transfers. On the test Mac (Apple M2 Max, 12 cores, JDK 25), one launch printed:
 
 ```text
-run 1: total 1,306,080 cents, expected 500,000, off by 806,080
-run 2: total 4,043,302 cents, expected 500,000, off by 3,543,302
-run 3: total 4,941,343 cents, expected 500,000, off by 4,441,343
+run 1: total 6,161,121 cents, expected 500,000, off by 5,661,121
+run 2: total 7,898,509 cents, expected 500,000, off by 7,398,509
+run 3: total 5,958,265 cents, expected 500,000, off by 5,458,265
 ```
 
-By the third run, the bank holds ten times the money its customers ever paid in. Generous, and very wrong.
+The bank now holds more than ten times its money, and the program printed no error. The lesson on race conditions gives the cause. `balance[from] -= cents` is a read, a subtract and a write. Two threads read the same balance, and one of the two writes is lost. A lost debit makes money, and a lost credit destroys money.
 
-Race conditions: why count++ lies showed the cause. `balance[from] -= cents` is three steps: read the balance, subtract, write it back. Say account 3 holds 100. Thread 1 reads 100 to send 20, and at the same moment thread 2 reads 100 to send 30. Thread 1 writes 80. Thread 2 writes 70. Both transfers paid out, but only one debit stuck, so 20 cents now exist twice. That is a lost update, and a lost credit destroys money the same way.
+What is a correct ledger? An invariant is a rule about the data that is true at each moment when a second thread can look. This ledger has three invariants:
 
-Before we fix it, let's decide what fixed means. An **invariant** is a rule about the data that must be true whenever another thread can look. Our ledger has three:
+1. The sum of all balances does not change.
+2. No balance is below zero.
+3. A transfer is complete or absent: no thread sees the debit without the credit.
 
-1. Money is conserved: the sum of all balances never changes.
-2. No balance ever goes below zero.
-3. A transfer happens whole or not at all: nobody sees the debit without the credit.
+Each rule decides a part of the design. Rules 1 and 3 make the debit and the credit one step that no thread can divide, and that step changes two accounts. Rule 2 puts the balance check into the same step. The words "at each moment" decide the test: it must check the rules during the run, and not only at the end.
 
-Each rule decides part of the design. Rules 1 and 3 say the debit and the credit must be one step that no other thread can split, and that step touches two accounts. Rule 2 says the balance check belongs inside that same step. A check in one step and a debit in another is **check-then-act**, the second shape of race from Race conditions. Another thread can act in the gap between the two. And "whenever another thread can look" tells us when to test: while the threads run, not only at the end.
+Next action: run the box below, and write the total that you expect before each run."""
 
-**A ledger is correct only against rules you can name. Write them down before the code.**
+RUNS = [("Run 1", 6_161_121), ("Run 2", 7_898_509), ("Run 3", 5_958_265)]
+rows0 = [("Correct total", 500_000, "500,000", "mint")] + [(n, v, f"{v:,}", "sky") for n, v in RUNS]
+aria0 = ("Bars: three runs of the ledger with no lock ended with 6,161,121 cents, then 7,898,509, then 5,958,265. "
+         "The correct total is 500,000 cents.")
+FIG0 = figure("With no lock, three runs ended with 6 to 8 million cents, and the correct total is 500,000",
+              "The total that `BrokenLedgerDemo` printed at the end of each run, in cents. The first bar is the correct total.",
+              bars(rows0, 8_000_000, aria0, accent=2), bars(rows0, 8_000_000, aria0, accent=2, wide=False),
+              "One launch on the test Mac. In nine runs, the lowest total was 4,656,335 cents and the highest was 8,987,725. Your totals will be different.")
 
-The rest of this lesson builds the ledger so that every line points at one of these three rules. We'll start with the thing that moves between threads: the transfer itself.""",
-   "try": {
-    "title": "Count what a ledger without locks loses",
-    "minutes": 3,
-    "steps": [
-     "Open `BrokenLedgerDemo` (or its Kotlin twin). Before you run it, write down the total you expect after each run.",
-     "Run it with the command below. Note how far off each run is, and in which direction.",
-     "Run it again with `-Pargs=1000`, so each thread makes only 1,000 transfers. The threads still wait at a start line and leave together. Predict first: will the total be right now?"
-    ],
-    "code": demo("BrokenLedgerDemo"),
-    "expect": "With 100,000 transfers per thread, the total is off by hundreds of thousands or millions of cents, by a different amount every run (from 300,421 to 4,848,480 cents in Java and Kotlin runs here). Once, while the machine was very busy, two runs out of three came out exactly right. That is the most dangerous result of all, because a correct run proves nothing. With 1,000 transfers per thread, most runs are still wrong, by thousands of cents, because the start line releases all eight threads at the same moment. Without a start line, short runs often look correct, because each thread finishes before the next one starts."
-   }
-  },
-  {
-   "h": "A transfer travels between threads, so make it a value that can't change",
-   "body": """A transfer is built in one place and used in others. Say the bank imports a file of transfers each night. One thread reads the file line by line, and a thread pool applies each line to the ledger. Later, a log line prints the same transfer. If anyone can change the transfer after it is built, the others can see two different versions of it.
+# ------------------------------------------------------------------ part 2: the transfer is a value
+S1 = f"""Make `Transfer` a record: a value with `final` fields that no code can change after the constructor. A transfer starts on one thread, and other threads use it. An importer reads a file of transfers, a thread pool applies each line, and a log prints the transfer later.
 
-Here is the most common way that goes wrong. The importer reuses one row object for every line, to save memory, and hands the row to the pool:
+A usual mistake is to fill one row object again for each line:
 
-```java
-TransferRow row = new TransferRow();             // changeable, and reused for every line
+{pair('''TransferRow row = new TransferRow();             // one object for all lines
 for (String line : file) {
-    row.parse(line);                             // overwrites id, from, to, cents
+    row.parse(line);                             // writes id, from, to, cents
     pool.execute(() -> ledger.apply(row));       // a pool thread reads row later
-}
-```
-
-```kotlin
-val row = TransferRow()                          // changeable, and reused for every line
+}''', '''val row = TransferRow()                          // one object for all lines
 for (line in file) {
-    row.parse(line)                              // overwrites id, from, to, cents
+    row.parse(line)                              // writes id, from, to, cents
     pool.execute { ledger.apply(row) }           // a pool thread reads row later
-}
-```
+}''')}
 
-By the time a pool thread reads `row`, the importer has moved on to later lines. This section's demo imports 100,000 lines this way. One run printed:
+When a pool thread reads `row`, the importer is at a later line. `ReusedTransferDemo` imports 100,000 lines in this way. On the test Mac, one run printed:
 
 ```text
 file: 100,000 lines, 54,910,000 cents
-applied: 13,920 different lines, 48,394,607 cents, 40 rows mixing two lines
+applied: 15,265 different lines, 26,461,820 cents, 110 rows mixing two lines
 ```
 
-The ledger applied 100,000 transfers built from only 13,920 different lines. Forty rows carried the id of one line and the amount of another. In another run, only 15 different lines arrived at all. The bank paid a handful of customers thousands of times and most of them never.
+The pool ran 100,000 tasks, and only 15,265 different lines arrived. In three runs, between 15,265 and 24,625 lines arrived. Between 90 and 139 rows had the id of one line and the amount of a second line.
 
-Happens-before, the rules that matter, named the cause. Happens-before is the memory model's promise that one thread sees what another wrote before a handover. That lesson pictured the handover as a cashier who locks the cabinet and leaves the key for the night manager. Handing a task to a pool is such a handover, but it covers only what was written before `execute`. The importer's later writes to the same row have no handover at all. That's a **data race**: two threads use the same field, at least one of them writes, and no happens-before rule links them. The reader can see any mix of old and new values.
+The lesson on happens-before names the cause. `execute` gives a link for the writes before the call, so the pool thread sees them. The importer writes the same row again after the call, and no link covers those writes. This is a data race: two threads use one field, one of them writes, and no happens-before link orders them.
 
-The fix is a value that can't change once it's built. A Java record, or a Kotlin `data class` with only `val` properties, has final fields and no setters:
+The fix is a new value for each line, with fields that do not change:
 
-```java
-public record Transfer(String id, String from, String to, long cents) {
-    public Transfer {                            // compact constructor: runs before the fields are set
+{pair('''public record Transfer(String id, String from, String to, long cents) {
+    public Transfer {                            // the compact constructor
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(from, "from");
         Objects.requireNonNull(to, "to");
         if (cents <= 0) throw new IllegalArgumentException("amount must be positive");
         if (from.equals(to)) throw new IllegalArgumentException("two different accounts");
     }
-}
-```
-
-```kotlin
-data class Transfer(val id: String, val from: String, val to: String, val cents: Long) {
-    init {                                       // runs on every construction, copy() included
+}''', '''data class Transfer(val id: String, val from: String, val to: String, val cents: Long) {
+    init {                                       // runs for each new Transfer, also for copy()
         require(cents > 0) { "amount must be positive" }
         require(from != to) { "two different accounts" }
     }
-}
-```
+}''')}
 
-The Java version uses a **compact constructor**, a record constructor without a parameter list. It runs before the fields are set, so it can refuse bad values. Kotlin's `init` block does the same job, and Kotlin's non-null types make the three null checks unnecessary.
+The compact constructor of a record runs before the fields get their values, so it can refuse a bad value. With a record for each line, three runs applied all 100,000 lines and all 54,910,000 cents, with no mixed row.
 
-Two things come with this design. First, Safe publication, final fields and escaping this compared an object with final fields to a letter in a sealed envelope. Any thread that receives it reads every page, however it got there. Second, the checks run once, when the transfer is built, so a `Transfer` that exists is a valid one. The ledger never asks whether `cents` is negative or whether `from` equals `to`, and the lock order in the next section relies on two different accounts.
+The record gives two more things:
 
-One more choice hides in that record: money is a `long` count of cents. A `double` can't hold 0.10 exactly. Add 0.10 and 0.20 as doubles and Java prints `0.30000000000000004`, so a ledger of doubles drifts away from rule 1 with no thread involved.
+- The checks run one time. A `Transfer` that exists is valid, so the ledger does not test for a negative amount or for two equal accounts.
+- The amount is a `long` count of cents. A `double` cannot hold 0.1 exactly: on the test Mac, `0.1 + 0.2` printed `0.30000000000000004`.
 
-**A value that crosses threads should never change. Make it a record, and check it in the constructor.**
+Next action: run the box below, and write the number of lines that you expect to arrive."""
 
-The transfer is now safe to hand to any thread. The accounts it touches are not, and two transfers can touch the same account at the same moment.""",
-   "try": {
-    "title": "Reuse one row, then use a record",
-    "minutes": 3,
-    "steps": [
-     "Run `ReusedTransferDemo`. It reads 100,000 lines and hands each one to a pool of 4 threads. Predict first: how many different lines reach the ledger?",
-     "Run it again with `-Pargs=record`, which builds a new `Transfer` record for each line."
-    ],
-    "code": demo("ReusedTransferDemo"),
-    "expect": "With the reused row, only some of the lines arrive (from 15 to 24,580 different lines in Java and Kotlin runs here), the cents never match the file, and up to about a thousand rows mix one line's id with another line's amount. With a record, all 100,000 lines arrive, the cents match the file and nothing is mixed. Each record is built once, handed to the pool (a happens-before handover), and never written again."
-   },
-   "refs": [
-    {"title": "Java Language Specification, section 8.10: Record classes", "url": "https://docs.oracle.com/javase/specs/jls/se25/html/jls-8.html#jls-8.10", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "One lock per account, always taken in the same order",
-   "body": """Rules 1 and 3 need the debit and the credit to happen as one step. Synchronized and intrinsic locks gave us the tool. A **lock** lets one thread at a time into a piece of code, and that lesson pictured it as the key to the bank's vault. A thread takes the key, goes in, changes the balances and hands the key on. Everyone else waits at the door. The code a thread runs while it holds the key is the **critical section**.
+rows1 = [("One reused row", 15_265, "15,265", "sky"), ("A record for each line", 100_000, "100,000", "mint")]
+aria1 = "Bars: of 100,000 lines of the file, 15,265 different lines arrived with one reused row, and all 100,000 arrived with a record for each line."
+FIG1 = figure("With one reused row, 15,265 of the 100,000 lines arrived at the ledger",
+              "Different lines of the file that the pool applied, of 100,000 lines.",
+              bars(rows1, 100_000, aria1, accent=0), bars(rows1, 100_000, aria1, accent=0, wide=False),
+              "One run of `ReusedTransferDemo` on the test Mac, and one run with `-Pargs=record`. In three runs with the reused row, 15,265 to 24,625 lines arrived.")
 
-The simplest design is one key for the whole ledger. It is correct, and it keeps all three rules. Its cost is that every transfer waits for every other one, even a transfer between two strangers that shares no account with yours. So we give each account its own key. Then a transfer between accounts 3 and 7 and another between 12 and 40 can run at the same time.
-
-Two keys per transfer bring back the freeze from Deadlock, livelock and starvation. Ana sends Ben 100 at the same moment Ben sends Ana 50. Ana's transfer takes her key and waits for Ben's. Ben's transfer takes his key and waits for Ana's. Each waits forever for the other: that's a **deadlock**. The fix from that lesson works here as it is. Give every account a unique id that never changes, and always lock the smaller id first, whichever way the money moves:
-
-```java
-""" + APPLY_JAVA + """
-```
-
-```kotlin
-""" + APPLY_KT + """
-```
-
-Let's read it in order. First we look up both accounts and decide which one comes first by id (1). Then we take the two locks in that order. Under both locks we check the balance (2), and only then debit and credit (3). Finally, the `finally` blocks give both locks back on every path (4), including the early return for a refusal.
-
-Each line traces back to a rule. Follow the figure below. A transfer from acc-07 to acc-03 and one from acc-03 to acc-07 start at the same moment, and both ask for acc-03 first. One gets it. The other waits for acc-03 while holding nothing, so nobody can be waiting for it, and no cycle can form. A transfer between acc-12 and acc-40 that comes along later needs neither key, and runs straight through. The check sits under both locks, so no other transfer can spend the same money between the check and the debit. And a thread that takes both locks never sees half a transfer.
-
-The id is a `String`, compared with `compareTo`. It's unique and never changes, and that's all an order needs. `hashCode()` would not do: two accounts can share a hash code, and then two threads can disagree about which one comes first.
-
-Why `ReentrantLock`, the lock object from the lesson on explicit locks, and not `synchronized`? For today's code they behave the same. The choice pays off in lesson 3 of this track, where thousands of virtual threads wait for these locks. On JDK 21, a virtual thread waiting at a `synchronized` block can't let go of the thread that carries it. Keep that promise in mind; we'll come back to it.
-
-The lab's `Account` class is strict about its key. Call `debit` without holding the account's lock, and it refuses at once: `take the lock of account acc-03 first`. A missing lock fails loudly in a test, instead of losing money quietly later.
-
-What do the extra keys buy? This section's demo counts how many transfers are inside a critical section at once, then times both designs. One run printed:
-
-```text
-8 threads x 50,000 transfers, 50 accounts, 50 steps of work inside the lock
-one ledger lock     294 ms, total 500,000, most transfers in progress at once: 1
-per-account locks   336 ms, total 500,000, most transfers in progress at once: 4
-```
-
-The count did what we expected: one at a time with one lock, and about as many as the machine's four cores with a lock per account. The time did not. On this busy machine, the per-account version was no faster. With no work inside the lock, the single lock was often a little quicker, because handing a lock from thread to thread costs more than the few instructions it guards. Both kept the total at 500,000. Count first, then measure, and only then argue.
-
-**Every path that takes two locks must take them in one order. Lower id first, always.**
-
-The design is done, and it looks right. But code that looked right has fooled us all through Part 1, so the last step is a test that tries hard to break it.""",
-   "figure": {"svg": FIGURE, "caption": "T1 and T2 move money in opposite directions, and both lock acc-03 first. T2 waits for that lock while holding nothing, so no cycle can form."},
-   "aside": {
-    "title": "Doesn't a database do this for me?",
-    "body": "If your ledger lives in a database, a program that keeps data on disk and answers queries, it offers the same ideas under other names. A query such as `SELECT ... FOR UPDATE` locks the rows it reads, which is the database's way of taking an account's key. Two transactions, groups of changes the database applies as one, that lock the same two rows in opposite orders deadlock just like Ana and Ben, and the database then cancels one of them with an error. The fix is the same: lock the rows sorted by account id. A rule such as `CHECK (balance >= 0)` on the table refuses any change that takes a balance below zero, which is rule 2 written where nobody can skip it."
-   },
-   "try": {
-    "title": "Count the transfers in progress",
-    "minutes": 4,
-    "steps": [
-     "Run `LockGranularityDemo`. It runs the same 400,000 random transfers under one ledger-wide lock, then under one lock per account, taken in id order. Each transfer does 50 small steps of work inside its locks.",
-     "Before you read the output, predict the last column, \"most transfers in progress at once\", for each design.",
-     "Run it with `-Pargs=0` (no work inside the lock) and with `-Pargs=200`. Compare the times, and explain any surprise."
-    ],
-    "code": demo("LockGranularityDemo"),
-    "expect": "With one lock, the last column is always 1. With a lock per account, it shows about as many as your cores (2 to 5 on the 4-core machine used here; a thread that the operating system pauses inside a lock still counts). The times depend on your machine and on what else it is doing. On this busy machine, the per-account version took 277 to 336 ms against 276 to 294 ms for one lock, with `-Pargs=0` the single lock was a little faster, and with `-Pargs=200` the two came out about even. More work inside the lock gives the extra locks more to overlap, so they help most when cores are free. The total is 500,000 in every row: both designs keep the rules."
-   },
-   "refs": [
-    {"title": "ReentrantLock (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/locks/ReentrantLock.html", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "A stress test that makes threads collide and checks every rule",
-   "body": """A **stress test** runs many threads and many operations at once, on purpose, to make bugs show. Testing and debugging concurrent code told the story of a refund test whose two threads never met. On a quiet machine, the first one finished before the second one started. That lesson's habits fix it: a start line so the threads overlap, more threads than cores, many operations, and checks after every thread has finished.
-
-The start line is a **latch**, a counter that threads can wait on. When it reaches zero, every waiting thread goes at once, like runners at the starting gun in Synchronizers. The lab's harness runs 8 threads that each make 100,000 random transfers between 50 accounts:
-
-```java
-CountDownLatch ready = new CountDownLatch(threads), go = new CountDownLatch(1);
-List<Thread> workers = new ArrayList<>();
-for (int i = 0; i < threads; i++) {
-    int me = i;
-    workers.add(Thread.ofPlatform().start(() -> {
-        ready.countDown();
-        try { go.await(); } catch (InterruptedException e) { return; }   // the start line
-        long ok = 0, no = 0;                       // counted in locals: nothing shared
-        for (int n = 0; n < perThread; n++) {
-            if (ledger.apply(randomTransfer(me, n)) == APPLIED) ok++; else no++;
-        }
-        applied[me] = ok; refused[me] = no;        // one slot per thread
-    }));
-}
-ready.await(); go.countDown();                     // release them together...
-for (Thread w : workers) w.join();                 // ...and wait for all of them
-```
-
-```kotlin
-val ready = CountDownLatch(threads); val go = CountDownLatch(1)
-val workers = List(threads) { me ->
-    thread {
-        ready.countDown()
-        go.await()                                 // the start line
-        var ok = 0L; var no = 0L                   // counted in locals: nothing shared
-        repeat(perThread) { n ->
-            if (ledger.apply(randomTransfer(me, n)) == APPLIED) ok++ else no++
-        }
-        applied[me] = ok; refused[me] = no         // one slot per thread
-    }
-}
-ready.await(); go.countDown()                      // release them together...
-workers.forEach { it.join() }                      // ...and wait for all of them
-```
-
-Let's walk through it. Each worker counts down `ready`, then waits at `go`. The main thread waits until every worker is ready, then counts down `go`, which releases them all together. Each worker counts its own results in local variables, so nothing is shared while it runs, and it writes them into its own slot at the end. Finally, `join()` waits for every worker, and it is also a handover: after it, the main thread sees every slot.
-
-After the joins, the test checks four things. The total is still 500,000. No balance is negative. Applied plus refused is 800,000, so no transfer vanished. And some transfers were refused, which proves the overdraft branch ran at all.
-
-That list has a hole, and this section's demo falls right into it. Take a ledger that locks in id order, but checks the balance before it takes the locks. Here is one run:
-
-```text
-check, then lock and move
-  total 500,000 (conserved), negative at the end: 0, overdrafts while running: 2,129
-lock, then check and move
-  total 500,000 (conserved), negative at the end: 0, overdrafts while running: 0
-```
-
-Money was conserved, because each move was still one step under both locks. No balance was negative at the end. Yet while it ran, 2,129 debits took an account below zero. Later credits topped those accounts up before anyone looked. A test that checks only the final state sees a healthy ledger.
-
-So check each rule where it can break, as well as at the end. The lab's `Account.debit` throws `IllegalStateException` when a debit would overdraw, so a race that overdraws fails the stress test at once. The check costs one comparison, and in a real bank it turns a silent loss into an error someone sees.
-
-**A rule checked only at the end can heal before you look. Check it where it can break.**
-
-Then remember what a pass means. Eight threads and 800,000 transfers that find nothing make the ledger more believable. They don't prove it. The proof is the argument you can make for each rule from the code, which is why we wrote the rules down first.
-
-That argument has an edge, too. Today's ledger runs on whatever threads happen to call it, and nothing decides how many there are. A bank with real customers has to choose its threads, and stop them at night without dropping a transfer. That's the next sitting.""",
-   "try": {
-    "title": "Find the bug that keeps the total right",
-    "minutes": 4,
-    "steps": [
-     "Read `CheckOutsideLockDemo`. Both ledgers lock accounts in id order. The first checks the balance, looks up a fee, then takes the locks and moves the money. The second takes the locks first, then checks.",
-     "Predict which rules each version breaks, then run it.",
-     "Find the line that counts overdrafts. Explain why the \"negative at the end\" column misses what it counts."
-    ],
-    "code": demo("CheckOutsideLockDemo"),
-    "expect": "Both totals are 500,000, and neither ledger ends with a negative balance. The first one still overdrew accounts while it ran (758 to 2,129 times in Java runs here, 1,298 in a Kotlin run); the second never did. Each move was one step under both locks, so rule 1 held. Rule 2 broke in the gap between the check and the locks, and later credits hid the evidence before the end."
-   },
-   "refs": [
-    {"title": "CountDownLatch (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/CountDownLatch.html", "kind": "docs"}
-   ]
-  }
- ],
- "compare": {
-  "title": "The ledger's apply in Java and Kotlin",
-  "java": {"title": "Ledger.java", "src": """public Outcome apply(Transfer t) {
+# ------------------------------------------------------------------ part 3: one lock for each account, one order
+APPLY_JAVA = same_as(f"{lab}/solution/{P}/Ledger.java", '''public Outcome apply(Transfer t) {
     Account from = account(t.from());
     Account to = account(t.to());
-    Account first = from.id().compareTo(to.id()) < 0 ? from : to;
+    Account first = from.id().compareTo(to.id()) < 0 ? from : to;   // 1. the lower id first
     Account second = first == from ? to : from;
     first.lock().lock();
     try {
         second.lock().lock();
         try {
-            if (from.balance() < t.cents()) return Outcome.INSUFFICIENT_FUNDS;
-            from.debit(t.cents());
+            if (from.balance() < t.cents()) return Outcome.INSUFFICIENT_FUNDS;   // 2. the check
+            from.debit(t.cents());                                  // 3. the debit and the credit
             to.credit(t.cents());
             return Outcome.APPLIED;
         } finally {
-            second.lock().unlock();
+            second.lock().unlock();                                 // 4. on each path
         }
     } finally {
         first.lock().unlock();
     }
-}"""},
-  "kotlin": {"title": "Ledger.kt", "src": """fun apply(t: Transfer): Outcome {
+}''')
+APPLY_KT = '''fun apply(t: Transfer): Outcome {
     val from = account(t.from)
     val to = account(t.to)
-    val first = if (from.id < to.id) from else to
+    val first = if (from.id < to.id) from else to                   // 1. the lower id first
     val second = if (first === from) to else from
     return first.lock.withLock {
         second.lock.withLock {
-            if (from.balance < t.cents) return Outcome.INSUFFICIENT_FUNDS
-            from.debit(t.cents)
+            if (from.balance < t.cents) return Outcome.INSUFFICIENT_FUNDS   // 2. the check
+            from.debit(t.cents)                                     // 3. the debit and the credit
             to.credit(t.cents)
             Outcome.APPLIED
         }
+    }                                                               // 4. withLock releases in a finally block
+}'''
+
+S2 = f"""Give each account its own lock, and take the lock of the lower account id first. A lock lets one thread at a time into a piece of code. The code that a thread runs with the lock is the critical section.
+
+Why not one lock for the full ledger? One lock is correct, and it keeps all three rules. Each transfer then waits for each other transfer. With a lock for each account, a transfer between acc-03 and acc-07 and a transfer between acc-12 and acc-40 can run at the same time.
+
+Two locks for one transfer bring back the deadlock of the lesson on deadlock. One transfer holds the lock of acc-03 and waits for acc-07. An opposite transfer holds acc-07 and waits for acc-03. The fix of that lesson is one lock order for all code. The account id is unique and does not change, so the id gives the order:
+
+{pair(APPLY_JAVA, APPLY_KT)}
+
+The numbers in the comments are the four decisions:
+
+1. The lower id is the first lock, for a transfer in each direction.
+2. The balance check runs under the two locks.
+3. The debit and the credit are one critical section, so no thread sees half of a transfer.
+4. The `finally` blocks release the two locks on each path, also after the early `return`.
+
+What does the order prevent? In a copy of the lab solution, `apply` took the lock of `from` first. The lab test with two opposite transfer threads stopped at its limit:
+
+```text
+the two transfer threads deadlocked: lock the lower account id first ==> execution timed out after 15000 ms
+```
+
+Why `ReentrantLock` and not `synchronized`? A `ReentrantLock` can tell if the current thread holds it. The lab class `Account` uses this fact. A `debit` with no lock stops with `IllegalStateException: take the lock of account acc-03 first`.
+
+Next action: do the box below, and write the first lock of each of its four transfers."""
+
+def order(wide):
+    label = ("Two rows in time. Transfer A, from acc-07 to acc-03, locks acc-03, then locks acc-07, moves the money and releases. "
+             "Transfer B, from acc-03 to acc-07, waits for acc-03 and holds no lock. After the release, B locks acc-03.")
+    if wide:
+        s = Svg(700, 166, label)
+        s.text(10, 49, "A: 07 to 03", "lbl", "start").text(10, 109, "B: 03 to 07", "lbl", "start")
+        s.card(150, 26, 120, 38, "lock 03", "sky").card(280, 26, 120, 38, "lock 07", "sky")
+        s.card(410, 26, 140, 38, "check, move", "mint").card(560, 26, 128, 38, "release", "stone")
+        s.card(150, 86, 400, 38, "waits for 03, and holds no lock", "acc").card(560, 86, 128, 38, "lock 03", "sky")
+        s.line(150, 142, 688, 142, "ln", head=True)
+        s.text(419, 160, "time", "cap mute")
+        return s.svg()
+    s = Svg(340, 232, label)
+    s.text(170, 16, "A: acc-07 to acc-03", "cap sm mute")
+    s.card(10, 26, 155, 36, "lock 03", "sky").card(175, 26, 155, 36, "lock 07", "sky")
+    s.card(10, 70, 155, 36, "check, move", "mint").card(175, 70, 155, 36, "release", "stone")
+    s.text(170, 132, "B: acc-03 to acc-07", "cap sm mute")
+    s.card(10, 142, 320, 36, "waits for 03, and holds no lock", "acc")
+    s.card(10, 186, 155, 36, "lock 03", "sky")
+    return s.svg()
+
+FIG2 = figure("Two opposite transfers ask for acc-03 first, so one waits and holds no lock",
+              "The steps of two transfers between acc-03 and acc-07, from left to right in time.",
+              order(True), order(False),
+              "Transfer B holds no lock while it waits, so no thread waits for B, and no circle can form. With the lock of `from` first, the lab test stopped at its limit of 15 seconds on the test Mac.")
+
+# ------------------------------------------------------------------ part 4: count, then measure
+S3 = """Count the transfers in the locks, and measure the time, before you say that more locks are faster. `LockGranularityDemo` runs the same 400,000 random transfers in two designs: one lock for the ledger, and one lock for each account in id order. A counter records how many transfers are in a critical section at the same moment.
+
+Each transfer does 50 small steps of work in its locks. On the test Mac, one run printed these lines after a warm-up round:
+
+```text
+8 threads x 50,000 transfers, 50 accounts, 50 steps of work inside the lock
+one ledger lock      15 ms, total 500,000, most transfers in progress at once: 1
+per-account locks    60 ms, total 500,000, most transfers in progress at once: 5
+one ledger lock      14 ms, total 500,000, most transfers in progress at once: 1
+per-account locks    59 ms, total 500,000, most transfers in progress at once: 5
+```
+
+The count agrees with the design: one transfer at a time with one lock, and five with the account locks. The time is a surprise. In three runs, one lock took 14 to 21 ms, and the account locks took 56 to 68 ms. The design with more locks was about four times slower.
+
+A probable cause: each transfer takes two locks in place of one, and the locks cost more time than the short work in them. No run of this lesson measured the cause.
+
+The result changes when the work in the locks is long. With `-Pargs=20000`, each transfer does 20,000 steps in its locks. In three runs, one lock took 490 to 518 ms. The account locks took 267 to 390 ms, with seven transfers in progress at the same moment.
+
+So a lock for each account gives speed only when the work in the locks is long. The two designs are correct: the total was 500,000 cents in each line.
+
+Which design does the capstone use? It uses the account locks. A real ledger does slow work for each transfer, and the lock order is the skill that this lesson trains. In your code, measure the two designs before you choose. These times also change with the load of the computer.
+
+Next action: run the box below, and write your guess for the last column first."""
+
+rows3 = [("One lock, short work", 14, "14 ms", "stone"), ("Account locks, short work", 59, "59 ms", "sky"),
+         ("One lock, long work", 503, "503 ms", "stone"), ("Account locks, long work", 267, "267 ms", "sky")]
+aria3 = ("Bars: with 50 steps of work in the lock, one lock took 14 milliseconds and the account locks took 59. "
+         "With 20,000 steps, one lock took 503 milliseconds and the account locks took 267.")
+FIG3 = figure("With short work in the locks, the account locks took 59 ms and one lock took 14 ms",
+              "The time of 400,000 transfers on eight threads, in milliseconds. Short work is 50 steps in the locks, and long work is 20,000 steps.",
+              bars(rows3, 520, aria3, accent=1), bars(rows3, 520, aria3, accent=1, wide=False),
+              "The last round of one run of `LockGranularityDemo` for each setting, on the test Mac. The times change with the load of the computer.")
+
+# ------------------------------------------------------------------ part 5: the check is in the locks
+S4 = """Put the balance check in the same locks as the debit. A check before the locks is check-then-act, the second form of race from the lesson on race conditions. A second transfer can spend the money in the gap.
+
+`CheckOutsideLockDemo` runs two ledgers, and each ledger takes the two locks in id order. The first ledger reads the balance, looks up a fee, and then takes the locks and moves the money. The second ledger takes the locks first. On the test Mac, one run printed:
+
+```text
+check, then lock and move
+  total 500,000 (conserved), negative at the end: 0, overdrafts while running: 1,927
+lock, then check and move
+  total 500,000 (conserved), negative at the end: 0, overdrafts while running: 0
+```
+
+The first ledger kept rule 1, and no balance was negative at the end. During the run, 1,927 debits took an account below zero. Later credits filled these accounts before the end. In three runs, the count was 1,916 to 1,952. A test that reads only the final state sees a correct ledger.
+
+So check each rule at the place where it can break. The lab class `Account` does this: `debit` throws an `IllegalStateException` when the amount is larger than the balance. The check costs one comparison.
+
+Does the check find the bug? A copy of the lab solution read the balance before it took the locks. The stress test of the lab failed in three runs of three. Seven of its eight threads stopped with a line such as this one:
+
+```text
+Exception in thread "stress-0" java.lang.IllegalStateException: overdraft on acc-00: 624 - 891
+```
+
+The test then printed `expected: 800000L but was: 100000L`, because only one thread counted its transfers.
+
+Next action: run the box below, and find the line of the demo that counts the overdrafts."""
+
+GAP = [("Balance: 100", "A and B check"), ("A debits 80", "balance: 20"), ("B debits 70", "balance: -50"), ("Credit of 60", "balance: 10")]
+aria4 = ("Four steps in time for one account. The balance is 100, and transfers A and B each check it. A debits 80, and the balance is 20. "
+         "B debits 70, and the balance is minus 50. A later credit of 60 makes the balance 10.")
+FIG4 = figure("The balance goes to -50 during the run, and a later credit hides it before the end",
+              "One account in time. Transfers A and B each check the balance before they take the locks.",
+              flow(True, aria4, GAP, 2), flow(False, aria4, GAP, 2),
+              "Example numbers. In three runs of `CheckOutsideLockDemo` on the test Mac, 1,916 to 1,952 debits took an account below zero. No balance was negative at the end.")
+
+# ------------------------------------------------------------------ part 6: the stress test
+S5 = f"""Release all test threads at the same moment, and check the rules after the last thread ends. A stress test runs many threads and many operations, so that a race shows.
+
+The start line is a pair of latches. A latch is a counter that threads wait on: at zero, each thread that waits continues. The harness of the lab has this form:
+
+{pair('''CountDownLatch ready = new CountDownLatch(threads), go = new CountDownLatch(1);
+List<Thread> workers = new ArrayList<>();
+for (int i = 0; i < threads; i++) {
+    int me = i;
+    workers.add(Thread.ofPlatform().start(() -> {
+        ready.countDown();                         // 1. at the start line
+        try { go.await(); } catch (InterruptedException e) { return; }
+        long ok = 0, no = 0;                       // 2. local counts: no shared data
+        for (int n = 0; n < perThread; n++) {
+            if (ledger.apply(randomTransfer(me, n)) == Outcome.APPLIED) ok++; else no++;
+        }
+        applied[me] = ok; refused[me] = no;        // 3. one slot for each thread
+    }));
+}
+ready.await(); go.countDown();                     // release all threads together
+for (Thread w : workers) w.join();                 // 4. after join(), main sees each slot''', '''val ready = CountDownLatch(threads); val go = CountDownLatch(1)
+val workers = List(threads) { me ->
+    thread {
+        ready.countDown()                          // 1. at the start line
+        go.await()
+        var ok = 0L; var no = 0L                   // 2. local counts: no shared data
+        repeat(perThread) { n ->
+            if (ledger.apply(randomTransfer(me, n)) == Outcome.APPLIED) ok++ else no++
+        }
+        applied[me] = ok; refused[me] = no         // 3. one slot for each thread
     }
-}"""},
-  "note": "Both versions take the same two locks in the same order; Kotlin just writes the `try`/`finally` for you. Its `withLock` is an inline function that calls `lock()`, runs the block and calls `unlock()` in a `finally`, so the two nested `try`/`finally` blocks become two nested blocks. Because `withLock` is inline, `return Outcome.INSUFFICIENT_FUNDS` inside it returns from `apply` itself, and both locks are still released. `from.id < to.id` on strings calls the same `compareTo` as the Java version. The `Transfer` differs only in style: a Kotlin `data class` of `val`s is exactly as shallow as a Java record. Both make the fields final, and neither copies a changeable list you pass in."
+}
+ready.await(); go.countDown()                      // release all threads together
+workers.forEach {{ it.join() }}                      // 4. after join(), main sees each slot''')}
+
+Does the start line matter? A scratch copy of the ledger with no lock made only 100 transfers on each of eight threads. With a start line, 35 runs of 36 had a wrong total. With no start line, no run of 36 had a wrong total: each thread ended before the next thread started.
+
+After the joins, the lab test checks four things:
+
+- The total is 500,000 cents (rule 1).
+- No balance is negative (rule 2). `debit` also checks rule 2 during the run.
+- Applied plus refused is 800,000, so each transfer got an outcome.
+- Some transfers were refused, so the overdraft branch ran.
+
+The test has two limits. No check covers rule 3 during the run, because `total()` reads one account at a time. A pass also proves nothing. On the test Mac, the solution passed nine tests of nine in two runs. The proof is still the argument that you make for each rule from the code.
+
+Next action: start the task below, and run the tests one time before you change a file."""
+S5 = S5.replace("{{ it.join() }}", "{ it.join() }")
+
+rows5 = [("With a start line", 35, "35 of 36", "sky"), ("With no start line", 0, "0 of 36", "stone")]
+aria5 = ("Bars: with 100 transfers for each of eight threads on a ledger with no lock, 35 runs of 36 had a wrong total with a start line, "
+         "and 0 runs of 36 had a wrong total with no start line.")
+FIG5 = figure("With a start line, 35 short runs of 36 showed the bug, and with no start line no run showed it",
+              "Runs with a wrong total, of 36 runs. Each run made 100 transfers on each of eight threads, on a ledger with no lock.",
+              bars(rows5, 36, aria5, accent=0), bars(rows5, 36, aria5, accent=0, wide=False),
+              "A scratch copy of `BrokenLedgerDemo` on the test Mac, four launches of nine runs for each form. The bug is the same in the two forms.")
+
+# ------------------------------------------------------------------ the record
+L = {
+ "id": "cap1-01",
+ "format": 2,
+ "title": "Design the ledger and make it correct",
+ "minutes": 60,
+ "goal": "By the end, you can write the rules of a ledger before its code. You can keep them with one lock for each account in one fixed order, and test them with 8 threads that each make 100,000 transfers.",
+ "before": [
+  {"id": "conc-03", "idea": "`balance -= cents` is a read, a subtract and a write, so two threads can read the same balance and lose one update."},
+  {"id": "conc-06", "idea": "Two threads that take two locks in opposite orders can stop each other, and one lock order for all code removes the circle."},
+  {"id": "jmm-02", "idea": "A call such as `execute`, `start` or `join` gives a happens-before link: the second thread sees each write that came before the link."}
+ ],
+ "warmup": {
+  "q": "A bank has 50 accounts with 500,000 cents in total. Eight threads each make 100,000 random transfers on a `long[]` with no lock. Each transfer subtracts an amount from one account and adds it to a second account. What is the total at the end of a run on the test Mac?",
+  "options": ["500,000 cents, because each transfer adds what it subtracts", "A total below 500,000 cents in each run",
+              "More than 4,000,000 cents in each run", "500,000 cents, with some balances below zero"],
+  "answer": 2,
+  "why": "On the test Mac, nine runs of `BrokenLedgerDemo` ended with 4,656,335 to 8,987,725 cents, and the program printed no error. `-=` and `+=` are each a read, a change and a write. A lost debit makes money, and a lost credit destroys money. With only 1,000 transfers for each thread, three runs of nine ended below 500,000. Your totals will be different."
+ },
+ "sections": [
+  {"h": "Three rules before any code", "body": S0, "figure": FIG0,
+   "try": {"title": "Count what a ledger with no lock loses", "minutes": 3,
+    "steps": ["Open `BrokenLedgerDemo` in the labs project, and write the total that you expect after each run.",
+              "Run the command of the box from the `labs` folder.",
+              "Add `-Pargs=1000` to the command, and run it again. Each thread then makes only 1,000 transfers."],
+    "code": jv("BrokenLedgerDemo"),
+    "expect": "With 100,000 transfers for each thread, each run ends with a wrong total. On the test Mac, nine runs ended with 4,656,335 to 8,987,725 cents. With 1,000 transfers for each thread, nine runs were off by 572 to 360,096 cents: six runs made money, and three runs lost money. The Kotlin twin gave 6,146,737 to 8,892,866 cents in one launch. Your totals will be different."}},
+  {"h": "A transfer is a value that does not change", "body": S1, "figure": FIG1,
+   "refs": [{"title": "Java Language Specification, section 8.10: Record classes", "url": "https://docs.oracle.com/javase/specs/jls/se25/html/jls-8.html#jls-8.10", "kind": "docs"}],
+   "try": {"title": "Use one row again, then use a record", "minutes": 3,
+    "steps": ["Read `ReusedTransferDemo`, and write the number of different lines that you expect to arrive.",
+              "Run the command of the box, and compare the two numbers of cents.",
+              "Add `-Pargs=record` to the command, and run it again."],
+    "code": jv("ReusedTransferDemo"),
+    "expect": "With the reused row, only a part of the lines arrives, and the cents do not agree with the file. On the test Mac, three runs gave 15,265 to 24,625 different lines and 90 to 139 mixed rows. With a record, three runs gave 100,000 lines, 54,910,000 cents and no mixed row. Your numbers for the reused row will be different."}},
+  {"h": "One lock for each account, in one order", "body": S2, "figure": FIG2,
+   "refs": [{"title": "ReentrantLock (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/locks/ReentrantLock.html", "kind": "docs"}],
+   "try": {"title": "Find the first lock of four transfers", "minutes": 2,
+    "steps": ["Write these four transfers on paper: acc-07 to acc-03, acc-03 to acc-07, acc-12 to acc-40, and acc-09 to acc-03.",
+              "Next to each transfer, write the account that `apply` locks first.",
+              "Mark the transfer that can run at the same time as each of the other three."],
+    "expect": "The first locks are acc-03, acc-03, acc-12 and acc-03. The transfer from acc-12 to acc-40 shares no account with the three other transfers. It can run at the same time as each of them. The first, second and fourth transfers each need acc-03, so they run one after the other."}},
+  {"h": "More locks let transfers overlap, and short work gets slower", "body": S3, "figure": FIG3,
+   "try": {"title": "Count the transfers in progress", "minutes": 4,
+    "steps": ["Read `LockGranularityDemo`, and write your guess for the last column of each design.",
+              "Run the command of the box, and compare the two times.",
+              "Add `-Pargs=20000` to the command, and run it again."],
+    "code": jv("LockGranularityDemo"),
+    "expect": "With one lock, the last column is 1 in each line. With the account locks, it was 5 to 7 on the test Mac, which has 12 cores. With 50 steps, one lock took 14 to 21 ms and the account locks took 56 to 68 ms. With 20,000 steps, one lock took 490 to 518 ms and the account locks took 267 to 390 ms. The total is 500,000 in each line. Your times will be different."}},
+  {"h": "Check the balance under the locks", "body": S4, "figure": FIG4,
+   "try": {"title": "Find the bug that keeps the total correct", "minutes": 4,
+    "steps": ["Read `CheckOutsideLockDemo`, and write the rules that you expect each ledger to break.",
+              "Run the command of the box.",
+              "Find the line that counts the overdrafts, and say why the column `negative at the end` does not see them."],
+    "code": jv("CheckOutsideLockDemo"),
+    "expect": "The two totals are 500,000, and no ledger ends with a negative balance. On the test Mac, the first ledger had 1,916 to 1,952 overdrafts during three runs, and the second ledger had 0. The Kotlin twin gave 1,928 and 0. The method `move` counts an overdraft directly after the debit. The last column reads the balances after the joins, when later credits filled the accounts."}},
+  {"h": "A stress test with a start line", "body": S5, "figure": FIG5,
+   "refs": [{"title": "CountDownLatch (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/CountDownLatch.html", "kind": "docs"}]}
+ ],
+ "analogy": "A bank has a wall of safe-deposit boxes, and each box has one key on a hook. A clerk who moves papers between two boxes takes the two keys, and always the key of the lower box number first. Two clerks who need the same two boxes then ask for the same key first, and one of them waits with empty hands. The picture breaks at this point: two clerks who each hold one key can see each other and talk. Two threads cannot, so only the fixed order saves them.",
+ "in_your_world": "You meet these rules in each service that moves a quantity between two rows: money, stock or seats. A database has a lock for each row. The [PostgreSQL manual](https://www.postgresql.org/docs/current/explicit-locking.html) gives the advice of this lesson: take the locks on many objects in one consistent order. The rule \"no balance below zero\" has a place in the table too, as a `CHECK` constraint. The start line and the four checks of the stress test work for each such service.",
+ "mistake": "The usual mistake is to test only the final state. A ledger that checks the balance before it takes the locks ends with the correct total and with no negative balance. On the test Mac, it still had 1,916 to 1,952 overdrafts during a run. Put the check of each rule at the place where the rule can break, such as the check in `debit`. Then a race stops a test thread with an exception.",
+ "compare": {
+  "title": "The apply method in Java and Kotlin",
+  "java": {"title": "Ledger.java", "src": APPLY_JAVA},
+  "kotlin": {"title": "Ledger.kt", "src": APPLY_KT},
+  "note": "The two versions take the same two locks in the same order. `withLock` is an inline function of the Kotlin library: it calls `lock()`, runs the block, and calls `unlock()` in a `finally` block. So `return Outcome.INSUFFICIENT_FUNDS` in the block returns from `apply`, and the two locks are still released. `from.id < to.id` on two strings calls the same `compareTo` as the Java version. The lab file is Java. The Kotlin version ran in a scratch program on the test Mac, and it kept the total of 500,000 cents."
  },
  "worked": {
-  "title": "Add a fee without breaking the rules",
+  "title": "Add a fee, and keep the three rules",
   "steps": [
-   {"say": "The bank decides to charge a small fee on each transfer, paid into a fee account the bank owns. Money is still conserved: the sender pays `cents + fee`, the receiver gets `cents` and the fee account gets `fee`. Now three accounts change in one step. Here is a first attempt. Read it against the three rules and the lock order before you go on.",
+   {"say": "The bank takes a fee for each transfer, and the fee goes to an account of the bank. The sender pays `cents + fee`, the receiver gets `cents`, and the fee account gets `fee`. Three accounts now change in one step. Read this first version, and find its two bugs before you go on.",
     "code": """Outcome applyWithFee(Transfer t, long fee) {
     Account from = account(t.from()), to = account(t.to());
     from.lock().lock();
@@ -450,42 +482,42 @@ That argument has an edge, too. Today's ledger runs on whatever threads happen t
         from.lock.unlock()
     }
 }"""},
-   {"say": "There are two bugs. First, the locks are taken by role, sender first, not by id. A transfer from acc-02 to acc-05 locks 02, then 05, while a transfer from acc-05 to acc-02 locks 05, then 02. That's Ana and Ben again. Second, the check tests `cents`, but the debit takes `cents + fee`, so a sender with exactly `cents` left goes below zero. The lab's `debit` would throw; a plain field would go negative without a word.", "code": "", "lang": ""},
-   {"say": "Sort every account the operation touches by id, lock them in that order, and release them in reverse. The same code works for two accounts, three, or a batch of fifty. `distinct()` covers the case where the sender is the fee account itself, because a `ReentrantLock` taken twice must also be released twice.",
+   {"say": "The first bug: the code takes the locks in the order of the roles, the sender first. Two opposite transfers then take their first locks in opposite orders. The second bug: the check tests `cents`, and the debit takes `cents + fee`. A sender with exactly `cents` goes below zero. In a scratch program on the test Mac, eight threads ran this version three times. Each run stopped in a deadlock, after 115 to 3,461 transfers of 800,000, and one run also had 5 overdrafts.", "code": "", "lang": ""},
+   {"say": "Sort the accounts of the operation by id, lock them in that order, and release them in the opposite order. The same code works for two accounts, for three, and for a batch of fifty. `distinct()` covers the case where the sender is the fee account. A thread that takes a `ReentrantLock` two times must also release it two times.",
     "code": """Outcome applyWithFee(Transfer t, long fee) {
     Account from = account(t.from()), to = account(t.to());
     List<Account> touched = Stream.of(from, to, feeAccount)
             .distinct()
-            .sorted(Comparator.comparing(Account::id))      // 1. one global order, any number of locks
+            .sorted(Comparator.comparing(Account::id))      // 1. one order, for any number of locks
             .toList();
     touched.forEach(a -> a.lock().lock());
     try {
-        if (from.balance() < t.cents() + fee) return Outcome.INSUFFICIENT_FUNDS;   // 2. check what is debited
+        if (from.balance() < t.cents() + fee) return Outcome.INSUFFICIENT_FUNDS;   // 2. check the amount of the debit
         from.debit(t.cents() + fee);                         // 3. three changes, one critical section
         to.credit(t.cents());
         feeAccount.credit(fee);
         return Outcome.APPLIED;
     } finally {
-        for (int i = touched.size() - 1; i >= 0; i--) touched.get(i).lock().unlock();   // 4. reverse order
+        for (int i = touched.size() - 1; i >= 0; i--) touched.get(i).lock().unlock();   // 4. the opposite order
     }
 }""", "lang": "java", "alt_lang": "kotlin",
     "alt_code": """fun applyWithFee(t: Transfer, fee: Long): Outcome {
     val from = account(t.from); val to = account(t.to)
     val touched = listOf(from, to, feeAccount)
         .distinct()
-        .sortedBy { it.id }                                  // 1. one global order, any number of locks
+        .sortedBy { it.id }                                  // 1. one order, for any number of locks
     touched.forEach { it.lock.lock() }
     try {
-        if (from.balance < t.cents + fee) return Outcome.INSUFFICIENT_FUNDS   // 2. check what is debited
+        if (from.balance < t.cents + fee) return Outcome.INSUFFICIENT_FUNDS   // 2. check the amount of the debit
         from.debit(t.cents + fee)                            // 3. three changes, one critical section
         to.credit(t.cents)
         feeAccount.credit(fee)
         return Outcome.APPLIED
     } finally {
-        touched.asReversed().forEach { it.lock.unlock() }    // 4. reverse order
+        touched.asReversed().forEach { it.lock.unlock() }    // 4. the opposite order
     }
 }"""},
-   {"say": "Check it against the rules. Conservation: the sender loses `cents + fee`, and the other two gain exactly that. No overdraft: the check and the debit use the same amount, under the same locks. Whole or nothing: all three changes happen inside one set of locks. No deadlock: plain `apply` locks two accounts in id order and this method locks three in id order, so any two operations agree on which lock comes first. Where the fee account's id sorts among the customers' ids doesn't matter. Only the rule matters.", "code": "", "lang": ""}
+   {"say": "Check the new version against the rules. Rule 1: the sender loses `cents + fee`, and the two other accounts get exactly that sum. Rule 2: the check and the debit use the same amount, under the same locks. Rule 3: the three changes are in one critical section. The plain `apply` and this method each lock their accounts in id order, so two calls never take two locks in opposite orders. In the scratch program, three runs of this version returned all 800,000 transfers, and the total stayed at 500,000 cents.", "code": "", "lang": ""}
   ]
  },
  "lab": {
@@ -494,32 +526,31 @@ That argument has an edge, too. Today's ledger runs on whatever threads happen t
   "files": [f"{lab}/main/{P}/Transfer.java", f"{lab}/main/{P}/Ledger.java", f"{lab}/main/{P}/StressHarness.java", f"{lab}/main/{P}/Account.java"],
   "run": "./gradlew :ledger:test --tests 'workbench.ledger.l01.*'",
   "steps": [
-   "Run the tests once. All nine fail. Then read `Account`. You won't change it, but notice how strict it is: `debit` and `credit` throw unless you hold that account's lock, and `debit` throws on an overdraft.",
-   "In `Transfer`, add the compact constructor from the section on transfers, so every `Transfer` that exists is valid: `Objects.requireNonNull` for `id`, `from` and `to`, and an `IllegalArgumentException` when `cents <= 0` or `from.equals(to)`.",
-   "Write `Ledger.apply` with the lock order from Deadlock, livelock and starvation: look up both accounts, pick `first` and `second` with `id().compareTo`, lock them in that order with nested `try`/`finally`, then check the balance and move the money while you hold both locks.",
-   "Write `StressHarness.run` with the start line from Synchronizers: a `ready` latch and a `go` latch, `threads` workers that each make `perThread` random transfers with `ThreadLocalRandom`, per-thread counts stored in a `long[]` slot at the end, then `join()` every worker and add up the slots.",
-   "Run the tests until all nine pass. Then break `apply` on purpose: lock `from` first and `to` second, and watch the deadlock test fail after its 15 second limit. Put the order back."
+   "Run the tests one time. On the test Mac, all nine tests failed before the work. Then read `Account`: you do not change it.",
+   "In `Transfer`, add the compact constructor. It refuses a `null` id or account, an amount of zero or less, and two equal accounts.",
+   "Write `Ledger.apply`: lock the account with the lower `id()` first, and check the balance under the two locks. Keep each `unlock()` in a `finally` block.",
+   "Write `StressHarness.run` with the two latches `ready` and `go`. Each thread counts in local variables and writes its counts to its own slot.",
+   "Run the tests three times. Then lock `from` first in `apply`, and run the tests again: on the test Mac, two tests stopped at their time limits. Put the order back."
   ],
   "hints": [
-   "Two different random accounts without a retry loop: `int a = rnd.nextInt(n); int b = rnd.nextInt(n - 1); if (b >= a) b++;`.",
-   "Build each transfer's id from the thread number and the loop counter, such as `\"t\" + me + \"-\" + n`. The test checks that no id repeats.",
-   "Call `ThreadLocalRandom.current()` inside the worker's lambda, not before it. Each thread needs its own generator.",
-   "If the overlap test fails, check that each worker counts down `ready` before it waits on `go`, and that `run` waits on `ready` before it counts down `go`."
+   "Two different random accounts with no retry loop: `int a = rnd.nextInt(n); int b = rnd.nextInt(n - 1); if (b >= a) b++;`.",
+   "Make the id of each transfer from the thread number and the loop counter, such as `\"t\" + me + \"-\" + n`. Call `ThreadLocalRandom.current()` in the lambda of the thread.",
+   "If the overlap test fails, look at the order. Each thread counts down `ready` before it waits at `go`, and `run` waits at `ready` before it counts down `go`."
   ],
-  "done_when": "All nine tests in `LedgerTest` pass, three runs in a row."
+  "done_when": "All nine tests in `LedgerTest` pass in three runs in sequence, and with `from` first the deadlock test stops at its limit of 15 seconds."
  },
  "drill": {
-  "title": "Write the ordered two-lock transfer from memory",
+  "title": "Write the transfer with two ordered locks from memory",
   "minutes": 5,
-  "prompt": "Close the lab. In a blank file, write `Outcome move(Account from, Account to, long cents)` for accounts that have a unique `id()` and a `ReentrantLock lock()`. It must never deadlock, never overdraw and always release both locks. Then compare with the answer. Is your balance check inside both locks?",
+  "prompt": "Close this page and the lab. In an empty file, write `Outcome move(Account from, Account to, long cents)` for accounts with a unique `id()` and a `ReentrantLock lock()`. The method must not deadlock, must not overdraw, and must release the two locks on each path. Then compare your code with the answer.",
   "answer": {"lang": "java", "src": """Outcome move(Account from, Account to, long cents) {
-    Account first = from.id().compareTo(to.id()) < 0 ? from : to;   // lower id first, always
+    Account first = from.id().compareTo(to.id()) < 0 ? from : to;   // the lower id first
     Account second = first == from ? to : from;
     first.lock().lock();
     try {
         second.lock().lock();
         try {
-            if (from.balance() < cents) return Outcome.INSUFFICIENT_FUNDS;   // check under both locks
+            if (from.balance() < cents) return Outcome.INSUFFICIENT_FUNDS;   // the check, under the two locks
             from.debit(cents);
             to.credit(cents);
             return Outcome.APPLIED;
@@ -531,11 +562,11 @@ That argument has an edge, too. Today's ledger runs on whatever threads happen t
     }
 }""",
    "alt": {"lang": "kotlin", "src": """fun move(from: Account, to: Account, cents: Long): Outcome {
-    val first = if (from.id < to.id) from else to                   // lower id first, always
+    val first = if (from.id < to.id) from else to                 // the lower id first
     val second = if (first === from) to else from
     return first.lock.withLock {
         second.lock.withLock {
-            if (from.balance < cents) return Outcome.INSUFFICIENT_FUNDS     // check under both locks
+            if (from.balance < cents) return Outcome.INSUFFICIENT_FUNDS   // the check, under the two locks
             from.debit(cents)
             to.credit(cents)
             Outcome.APPLIED
@@ -544,119 +575,105 @@ That argument has an edge, too. Today's ledger runs on whatever threads happen t
 }"""}}
  },
  "recap": [
-  "Write the rules first: money is conserved, no balance goes below zero, a transfer is whole or not at all. Every line of `apply` protects one of them.",
-  "Debit and credit happen in one critical section that holds both accounts' locks, and the balance check sits inside it too. A check outside the locks is check-then-act.",
-  "Lock accounts in one global order, by a unique id that never changes (`compareTo`, never `hashCode`). For more than two accounts, sort them all, lock in order, release in reverse.",
-  "A transfer is a value that can't change, checked in its constructor: safe to hand to any thread, and never invalid. A reused, changeable row handed to a pool delivers the wrong data.",
-  "A stress test needs a start line, more threads than cores, many operations, and checks of every rule, at the end and where each one can break. A pass is evidence, not proof.",
-  "Where today's ledger stops: it runs on whatever threads call it. Nothing yet decides how many threads there are, or how to stop them without dropping a transfer."
+  "Write the rules first: the sum does not change, no balance is below zero, and a transfer is complete or absent.",
+  "A transfer is a record that is checked in its constructor, so each thread gets a valid value that does not change.",
+  "Each account has its own lock, and each piece of code takes the lock of the lower account id first.",
+  "More locks let transfers overlap. On the test Mac, they were faster only with long work in the locks.",
+  "The balance check is in the same locks as the debit, and `debit` checks rule 2 at the place where it can break.",
+  "A stress test needs a start line and a check for each rule. A pass is evidence, and the proof is the argument from the code."
  ],
- "closing": """We started with a bank that created money and destroyed it again, without a single error. Now the ledger keeps its three rules on purpose: a sealed transfer, a key per account, one order for taking keys, and a test that checks each rule where it can break.
-
-Now look in your own code for one lock taken inside another. For each pair, ask what decides the order. If the answer is "whichever argument comes first", that pair can freeze the way Ana and Ben did.
-
-Next, we'll run the ledger on a pool of threads we size ourselves. How many threads does a busy bank need, and what happens to the transfers still waiting at closing time?""",
  "quiz": [
-  {"q": "A teammate orders the two locks in `apply` by `System.identityHashCode(account)` instead of by account id. What can go wrong?",
-   "options": ["Nothing: every object has a different identity hash code",
-               "Two accounts can share a hash code, and then two transfers may lock them in opposite orders and deadlock",
-               "The hash code changes when the garbage collector moves the object, so the order changes",
-               "Nothing serious: ReentrantLock notices the deadlock and throws"],
+  {"q": "A refund method locks the account of the shop and then the account of the customer. A payment method locks the account of the customer and then the account of the shop. Each method is correct on one thread. What can occur under load?",
+   "options": ["The two methods lose updates, because they use two different locks",
+               "Each of two threads holds one lock and waits for the other lock",
+               "Nothing: a `ReentrantLock` sees the circle and throws an exception",
+               "The refund always waits, because a payment has priority"],
    "answer": 1,
-   "why": "Identity hash codes are not unique. When two accounts tie, neither one sorts first, so one thread may lock A first and another B first, which is the cycle Ana and Ben fell into. Java Concurrency in Practice breaks the tie with one extra lock; a unique account id avoids the problem. An identity hash code stays the same for the object's whole life, even when the garbage collector moves it, and no lock notices a deadlock for you.",
+   "why": "The two methods take the same two locks in opposite orders. A refund and a payment for the same pair can each hold one lock and wait with no end. No lock breaks the circle for you. Sort the two accounts by id, and take the lower id first in the two methods.",
    "from": "conc-06"},
-  {"q": "This `apply` locks both accounts in id order, but first it calls `if (balanceOf(from) < cents) return INSUFFICIENT_FUNDS;`, which takes and releases `from`'s lock. Eight threads stress it. Which rule can break?",
+  {"q": "An `apply` method first runs `if (balanceOf(from) < cents) return INSUFFICIENT_FUNDS;`. Then it locks the two accounts in id order and moves the money. Eight threads stress it. Which rule can break?",
    "options": ["A balance can go below zero",
-               "Money is no longer conserved",
-               "Two opposite transfers can deadlock",
-               "None: every step holds a lock"],
+               "The sum of the balances changes",
+               "Two opposite transfers stop each other",
+               "No rule: each step of the method holds a lock"],
    "answer": 0,
-   "why": "It's check-then-act: another transfer can spend the money between `balanceOf` and the locks. Each move is still one step under both locks, so the total is conserved, which is exactly why a test that only checks totals passes. Locks taken in id order can't deadlock. \"Every step holds a lock\" is the trap: two locked steps in a row are not one locked step.",
+   "why": "This is check-then-act: a second transfer can spend the money between `balanceOf` and the locks. Each move is still one step under the two locks, so the sum stays correct, and a test of the final state passes. Two steps that each hold a lock are not one step.",
    "from": "conc-03"},
-  {"q": "`record Transfer(String id, List<String> tags, long cents)`. The importer fills an `ArrayList` of tags, builds the record, hands it to a pool, then clears the list and reuses it for the next line. What can the pool thread see in `tags()`?",
-   "options": ["The original tags, because records can't change",
-               "A copy, because records copy their components",
-               "An empty or half-changed list, because the record holds the importer's own list",
-               "Nothing: `clear()` throws UnsupportedOperationException"],
+  {"q": "An importer fills one `TransferRow` object, calls `pool.execute(() -> ledger.apply(row))`, and then fills the same object for the next line. Which writes does the pool thread see with a guarantee?",
+   "options": ["All writes, because the queue of the pool is thread-safe",
+               "The writes of the line that the task belongs to",
+               "Only the writes that came before the `execute` call",
+               "No write, because the row has no `volatile` field"],
    "answer": 2,
-   "why": "A record is only shallowly immutable. Its field can't point at another list, but the list itself is still the importer's `ArrayList`, and clearing it changes what the pool thread reads. Copy it in the compact constructor with `tags = List.copyOf(tags)`, which also gives the record a list nobody can change. Records never copy their components for you.",
-   "from": "conc-11"},
-  {"q": "The ledger's stress test passed 50 runs in a row on your laptop. What have you shown?",
-   "options": ["The ledger is thread-safe",
-               "The ledger is thread-safe on Intel and AMD processors, but maybe not on ARM",
-               "The JIT compiled the race away",
-               "These runs found no failure; the argument that each rule holds has to come from the code"],
+   "why": "`execute` gives a happens-before link for the writes before the call. The later writes of the importer have no link to the pool thread, so the task can read a mix of two lines. On the test Mac, only 15,265 to 24,625 of 100,000 lines arrived. Give each task its own record.",
+   "from": "jmm-02"},
+  {"q": "The stress test of the ledger passed 50 runs in sequence on your laptop, with a start line and eight threads. What do the runs show?",
+   "options": ["The ledger is thread-safe on this laptop and on each other computer",
+               "The JIT compiler removed the race from the hot loop",
+               "The ledger is thread-safe for eight threads or fewer",
+               "These runs found no failure, and that is not a proof"],
    "answer": 3,
-   "why": "A stress test can show that a race exists, never that none does. Fifty clean runs with a start line and many threads make a bug less likely. The proof is the reasoning: which lock guards which field, and why each rule holds inside the critical section.",
-   "from": "conc-13"},
-  {"q": "Which change to the ledger breaks rule 3, \"a transfer happens whole or not at all\"?",
-   "options": ["Locking `to` first whenever `to` has the lower id",
-               "Replacing the `ReentrantLock`s with `synchronized` blocks taken in the same order",
-               "Debiting inside one locked block, releasing both locks, then crediting inside a second locked block",
-               "Making `Transfer` a Kotlin data class instead of a Java record"],
-   "answer": 2,
-   "why": "Between the two blocks, a thread that locks both accounts (a snapshot, an audit) sees the money gone from one account and not yet in the other, and an exception at that point loses it for good. The other changes keep debit and credit in one critical section: locking the lower id first is the rule itself, `synchronized` gives the same one-at-a-time access, and a data class can't change any more than a record can."}
+   "why": "A stress test can show that a race exists. It cannot show that no race exists. The proof is the argument for each rule: which lock guards which field, and why the rule holds in the critical section."},
+  {"q": "Which change to the ledger breaks rule 3, \"a transfer is complete or absent\"?",
+   "options": ["A debit in one locked block, and the credit in a second locked block",
+               "The lock of `to` first, each time that `to` has the lower id",
+               "A `synchronized` block in place of each `ReentrantLock`, in the same order",
+               "A Kotlin data class with `val` properties in place of the Java record"],
+   "answer": 0,
+   "why": "Between the two blocks, a thread that locks the two accounts sees the money in no account. An exception at that point loses the money. The three other changes keep the debit and the credit in one critical section."}
  ],
  "flashcards": [
-  {"front": "Ledger rule 1: what must the sum of all balances do?", "back": "Never change. A transfer moves money between accounts; it never creates or destroys any."},
-  {"front": "Why must the balance check sit inside the same locks as the debit?", "back": "Otherwise it is check-then-act: another transfer can spend the money between the check and the debit, and the balance goes below zero."},
-  {"front": "What stops `transfer(A, B)` and `transfer(B, A)` from deadlocking when each takes two locks?", "back": "One global lock order: always lock the account with the lower id first, whichever way the money moves."},
-  {"front": "Why not order locks by `hashCode()`?", "back": "Two accounts can share a hash code. On a tie, two threads may lock in opposite orders. Use a unique id that never changes."},
-  {"front": "How do you lock N accounts for one operation without deadlock?", "back": "Sort them by id, lock in that order, release in reverse. Call `distinct()` first if one account can appear twice."},
-  {"front": "What does a record's compact constructor give a `Transfer`?", "back": "Checks that run before the fields are set, so every `Transfer` that exists is valid. With final fields, any thread sees it whole."},
-  {"front": "A stress test checks only the final state. What can it miss?", "back": "Broken rules that heal: an account that went below zero and was topped up later. Also check each rule where it can break."}
+  {"front": "What are the three rules of the ledger?", "back": "The sum of all balances does not change. No balance is below zero. A transfer is complete or absent: no thread sees the debit without the credit."},
+  {"front": "Why is the balance check in the same locks as the debit?", "back": "A check before the locks is check-then-act. A second transfer can spend the money in the gap, and the balance goes below zero."},
+  {"front": "What stops a deadlock between `transfer(A, B)` and `transfer(B, A)`?", "back": "One lock order for all code: take the lock of the account with the lower id first, in each direction."},
+  {"front": "How do you lock three or more accounts for one operation?", "back": "Sort the accounts by id, lock them in that order, and release them in the opposite order. Call `distinct()` first if one account can come two times."},
+  {"front": "What does the compact constructor of a record give a `Transfer`?", "back": "Checks that run before the fields get their values. A `Transfer` that exists is valid, and its `final` fields do not change."},
+  {"front": "A stress test checks only the final state. What can it miss?", "back": "A rule that breaks and then heals, such as an account that goes below zero before a later credit. Check each rule at the place where it can break."},
+  {"front": "Is a lock for each account faster than one lock for the ledger?", "back": "Only with long work in the locks. On the test Mac, short work took 59 ms with account locks and 14 ms with one lock."}
  ],
  "terms": [
-  {"term": "Ledger", "plain": "The bank's book of accounts and of every movement of money between them. In the lab, the class that holds the accounts and applies transfers."},
-  {"term": "Invariant", "plain": "A rule about your data that must be true whenever another thread can look, such as \"the total never changes\"."},
-  {"term": "Global lock order", "plain": "One rule, such as \"lower account id first\", that every piece of code follows when it takes more than one lock. It makes a cycle of waiting threads impossible."},
-  {"term": "Lock granularity", "plain": "How much data one lock guards: the whole ledger, or one account. Finer locks let more work run at once, and they need a lock order."},
-  {"term": "Compact constructor", "plain": "A record constructor without a parameter list. It runs before the fields are set, so it can check or clean up the values."},
-  {"term": "Stress test", "plain": "A test that starts many threads at once, runs many operations, then checks the rules. It can find a race, but never prove there is none."},
+  {"term": "Ledger", "plain": "The book of a bank: its accounts, and each transfer of money between them. In the lab, the class that holds the accounts and applies transfers."},
+  {"term": "Invariant", "plain": "A rule about the data that is true at each moment when a second thread can look."},
+  {"term": "Critical section", "plain": "The code that a thread runs with a lock. One thread at a time is in it."},
+  {"term": "Lock order", "plain": "One rule, such as \"the lower account id first\", that all code follows when it takes more than one lock."},
+  {"term": "Compact constructor", "plain": "A record constructor with no parameter list. It runs before the fields get their values, so it can check them."},
+  {"term": "Stress test", "plain": "A test that starts many threads at the same moment, runs many operations, and then checks the rules."},
   {"term": "Overdraft", "plain": "A debit that takes a balance below zero. In this ledger it is a bug, so `debit` refuses it."}
  ],
  "explain_back": {
-  "prompt": "A reviewer looks at your `apply` and says: \"Why two locks and all this ordering? Put `synchronized` on the method and be done.\" Explain what that would give you, what it would cost, and why the balance check sits where it does.",
-  "answer": "`synchronized` on `apply` locks the whole ledger, so every transfer waits for every other one. It is correct: it protects all three rules, and with one lock there is no order to get wrong. The cost is that transfers never overlap. A transfer between two accounts nobody else touches still waits in line, and at most one transfer is ever in progress. With one lock per account, transfers on different accounts run at the same time, at the price of a rule everyone must follow: lock the lower id first, or two opposite transfers can deadlock. Whether that overlap buys speed depends on the work inside the lock and on the free cores, so I'd measure it. I'd also avoid `synchronized` for code that virtual threads will call on JDK 21, where waiting at a `synchronized` block holds on to the carrier thread. Wherever the locks are, the balance check stays inside them: a check before them is check-then-act, and another transfer could spend the money between the check and the debit."
+  "prompt": "A reviewer reads your `apply` and says: \"Why two locks and a lock order? Put one lock on the full ledger.\" Say what one lock gives, what it costs, and where the balance check goes in each design.",
+  "answer": "One lock for the ledger is correct: it keeps all three rules, and it has no order that a programmer can get wrong. Its cost is that one transfer runs at a time. On the test Mac, that was still the faster design for short work: 14 ms against 59 ms for 400,000 transfers. A lock for each account was faster only with long work in the locks, 267 ms against 503 ms, and it needs the rule \"the lower id first\". In each design, the balance check stays in the same locks as the debit."
  },
  "deeper": {
-  "minutes": 10,
-  "body": """Two ways this design grows in a real bank.
+  "minutes": 8,
+  "body": f"""One account can work with no lock. The lesson on atomics gives the tool: a compare-and-set loop. The check is a part of the loop:
 
-The first is a busy account. Say one shop's account receives a third of all transfers. Every one of them waits for that account's single lock, whatever the order. A common fix is to split the account into a few smaller accounts, each with its own lock, credit a random one, and add them up when someone asks for the balance. For a single account, you could also drop the lock and use a compare-and-set loop, as Atomics and compare-and-set showed. The check becomes part of the loop:
-
-```java
-boolean debit(AtomicLong balance, long cents) {
+{pair('''boolean debit(AtomicLong balance, long cents) {
     while (true) {
         long current = balance.get();
-        if (current < cents) return false;                   // the check is inside the loop
+        if (current < cents) return false;                   // the check is in the loop
         if (balance.compareAndSet(current, current - cents)) return true;
     }
-}
-```
-
-```kotlin
-fun debit(balance: AtomicLong, cents: Long): Boolean {
+}''', '''fun debit(balance: AtomicLong, cents: Long): Boolean {
     while (true) {
         val current = balance.get()
-        if (current < cents) return false                    // the check is inside the loop
+        if (current < cents) return false                    // the check is in the loop
         if (balance.compareAndSet(current, current - cents)) return true
     }
-}
-```
+}''')}
 
-That works for one account without any lock. A transfer touches two, and two compare-and-sets in a row are not one step: between them, the money is in neither account, which breaks rule 3. That's why locks are the simpler tool for transfers.
+A transfer changes two accounts, and two compare-and-set calls in sequence are not one step. Between the calls, the money is in no account, and that breaks rule 3. So a transfer keeps its two locks.
 
-The second is the database. A ledger kept on disk uses the same ideas with other tools: row locks taken in account id order, a `CHECK (balance >= 0)` rule on the table, and a unique key on the transfer id, so a transfer that arrives twice is applied once. Many real ledgers never change a balance in place at all. They add entries that never change, one debit and one credit per transfer, and compute each balance by adding up its entries. That's double-entry bookkeeping, a method traders and banks have used for centuries, and rule 1 becomes \"the entries of every transfer add up to zero\", which you can check one transfer at a time."""
+A ledger in a database uses the same ideas with other tools. The [PostgreSQL manual](https://www.postgresql.org/docs/current/explicit-locking.html) describes row locks and deadlocks between transactions, and it advises one consistent lock order. A [CHECK constraint](https://www.postgresql.org/docs/current/ddl-constraints.html) on the balance column is rule 2 in the table."""
  },
  "sources": [
   {"title": "ReentrantLock (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/locks/ReentrantLock.html"},
   {"title": "Java Language Specification, section 8.10: Record classes", "url": "https://docs.oracle.com/javase/specs/jls/se25/html/jls-8.html#jls-8.10"},
-  {"title": "Deadlock (The Java Tutorials)", "url": "https://docs.oracle.com/javase/tutorial/essential/concurrency/deadlock.html"},
-  {"title": "Java Concurrency in Practice, Goetz et al., chapter 10 (lock ordering)", "url": "https://jcip.net/"}
+  {"title": "CountDownLatch (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/CountDownLatch.html"},
+  {"title": "PostgreSQL manual: Explicit Locking (row locks, deadlocks)", "url": "https://www.postgresql.org/docs/current/explicit-locking.html"},
+  {"title": "PostgreSQL manual: Constraints", "url": "https://www.postgresql.org/docs/current/ddl-constraints.html"}
  ]
 }
-
 out = ROOT / "content/lessons/cap1-01.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
-print("wrote", out)
+print(out)
