@@ -2,15 +2,16 @@ package workbench.functional.l01.demo;
 
 import java.util.List;
 
-/** Java twin of ReplaceTheCall.kt: swapping a call for its value is safe only when the call is pure. */
+/** Java twin of ReplaceTheCall.kt: a call and its value give the same program only when the call is pure. */
 public class ReplaceTheCallJava {
 
-    // Pure: the result depends only on the argument, and calling it changes nothing.
+    /** Pure: the result depends only on the argument, and the call changes nothing. */
     static int batterGrams(int pancakes) {
+        // System.out.println("weighing batter");    // a side effect: remove the slashes, and count the lines
         return pancakes * 55;
     }
 
-    // Impure: taking an egg out of the fridge is the whole point of the call. This fake fridge counts them.
+    /** Impure: the call takes one egg out of the fridge. This fake fridge counts the eggs. */
     static int taken = 0;
 
     static String takeEgg() {
@@ -19,12 +20,12 @@ public class ReplaceTheCallJava {
     }
 
     public static void main(String[] args) {
-        // 1. With a pure function, a call and its value are interchangeable.
+        // 1. A call of a pure method and its value give the same program.
         int b = batterGrams(8);
         System.out.println("batterGrams(8) + batterGrams(8) = " + (batterGrams(8) + batterGrams(8)));
         System.out.println("int b = batterGrams(8); b + b   = " + (b + b));
 
-        // 2. The same "harmless" refactoring on an impure call changes what the program does.
+        // 2. The same change on an impure call gives a different program.
         String e = takeEgg();
         System.out.println("String e = takeEgg(); List.of(e, e) -> " + List.of(e, e) + ", eggs taken: " + taken);
 

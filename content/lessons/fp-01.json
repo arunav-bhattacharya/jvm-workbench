@@ -1,380 +1,475 @@
 {
-  "id": "fp-01",
-  "title": "Pure functions: the idea everything else builds on",
-  "minutes": 35,
-  "goal": "By the end you can tell a pure function from an impure one, name its hidden inputs and side effects, and pull the pure rule out of code that reads the calendar and a global so it can be tested with plain values.",
-  "opening": "Picture a recipe card for pancakes: 200 g of flour, two eggs, 300 ml of milk, makes eight. Follow it with the same ingredients and you get the same eight pancakes. The kitchen ends up the way you found it, apart from the pancakes and a pan to wash.\n\nNow picture a cook with the same card who glances at the clock and makes half a batch because it's late. They weigh the flour on a scale someone left set to ounces, and eat a spoonful of batter on the way. Same card, same ingredients, different pancakes.\n\nCode is full of that second cook, and it's an easy trap: each glance costs one line and looks harmless. The generics track ended by asking how a function can have more inputs than parameters. The cook just answered: the clock and the scale were inputs, and nobody passed them in.\n\nIn this lesson, we'll catch a shopping helper reading what it was never given, and define a pure function. Then we'll swap calls for their values, let `if`, `when` and `try` produce values, and push the effects to the edge. Before we start, make a guess, and keep it in mind.",
-  "warmup": {
-    "q": "`flourToBuy(1500)` reads a global `Cupboard.flour` and `LocalDate.now()`. A test calls it and expects `1000`. It passes on your laptop all through March. What can make the same test fail with no code change?",
-    "options": [
-      "Nothing: same argument, same answer",
-      "Only a JDK upgrade that changes how integers divide",
-      "The date the build runs, and the order the tests run in",
-      "Only running the test class twice in a row"
-    ],
-    "answer": 2,
-    "why": "The function has two inputs that are not in its parameter list: the calendar and the global cupboard. The test controls only the argument. On the first of April the bag in the cupboard is past its best-before date, so it stops counting and the answer doubles. After a test that put a new bag in the cupboard and never took it out, the answer changes again. A function whose every input is a parameter can't fail this way, and the first section takes both cases slowly."
-  },
-  "sections": [
-    {
-      "h": "A shopping helper with three inputs, and only one is a parameter",
-      "body": "Here's a small piece of a recipe app. Before you cook, it looks in the cupboard and tells you how much flour to buy. A `Bag` holds three facts: the size the shop sells (1 kg), how much is left at home, and the best-before date printed on it. The shop only sells whole bags, so the helper rounds up, and then it writes a line on the shopping list:\n\n```java\nstatic int flourToBuy(int neededGrams) {\n    Bag bag = Cupboard.flour;                      // a global: whoever cooked last may have changed it\n    LocalDate today = LocalDate.now();             // the calendar\n    int usable = today.isAfter(bag.bestBefore()) ? 0 : bag.leftGrams();\n    int missing = Math.max(neededGrams - usable, 0);\n    int toBuy = (missing + bag.sizeGrams() - 1) / bag.sizeGrams() * bag.sizeGrams();   // whole bags only\n    ShoppingList.lines.add(today + \": buy \" + toBuy + \" g flour\");\n    return toBuy;\n}\n```\n\n```kotlin\nfun flourToBuy(neededGrams: Int): Int {\n    val bag = Cupboard.flour                       // a global: whoever cooked last may have changed it\n    val today = LocalDate.now()                    // the calendar\n    val usable = if (today.isAfter(bag.bestBefore)) 0 else bag.leftGrams\n    val missing = maxOf(neededGrams - usable, 0)\n    val toBuy = (missing + bag.sizeGrams - 1) / bag.sizeGrams * bag.sizeGrams   // whole bags only\n    ShoppingList.lines.add(\"$today: buy $toBuy g flour\")\n    return toBuy\n}\n```\n\nRead it top to bottom. First it takes the bag from `Cupboard`, a global object that any part of the program can change. Then it asks the calendar for today's date, and a bag past its best-before date counts as empty. The missing grams round up to whole bags. The one tricky line, `(missing + size - 1) / size * size`, is integer division that rounds up instead of down. Finally it writes the line and returns the grams.\n\nThe signature says it takes the grams you need and returns the grams to buy. That isn't the whole truth. It also takes today's date and whatever bag is in the cupboard at that moment, and it writes to the shopping list. Those two inputs and that one output are hidden. You can't see them where the function is called, and a test can't pass them in.\n\nSo every test of it is fragile. Say the bag holds 700 g and is good until 31 March. `assertEquals(1000, flourToBuy(1500))` passes all through March. On the first of April it fails with 2000, and nobody touched the code. The test didn't break. Its flour went off.\n\nOrder matters too. Another test puts a fresh bag into `Cupboard.flour` and forgets to take it out. Now your test fails only when JUnit, the tool that runs the tests, happens to run that one first. And every call writes a real line on the shopping list, so a test that wants to check the line has to go and read the global list.\n\nThe usual fixes add machinery. You pass in a `Clock` and use `Clock.fixed(...)` in tests, a clock that always says the same time. You reset `Cupboard` in a `@BeforeEach` method, which JUnit runs before every test. You clear the list after every test. All of that works. All of it exists only because the function reaches outside its own parameters.\n\nThere's a simpler fix. Make every input a parameter, and make the return value the only output. That kind of function has a name, and the rest of this lesson shows why it pays off so much.",
-      "try": {
-        "title": "Two tests, one cupboard",
-        "minutes": 3,
-        "steps": [
-          "Open `OrderDependentTests.kt` (or its Java twin, `OrderDependentTestsJava.java`). It runs two little tests that share one global, `Cupboard.flourLeft`. Both pass in the order they are written. Predict what happens if you swap the order.",
-          "Run it with the command below. Then run it again with `-Pargs=reverse` added.",
-          "Find the line that makes `halfBagTest` fail. Notice that it isn't in `halfBagTest`."
-        ],
-        "code": {
-          "lang": "kotlin",
-          "title": "OrderDependentTests.kt",
-          "src": "package workbench.functional.l01.demo\n\n// A global the shopping helper reads. Whoever cooked last, or a test, can change it at any time.\nobject Cupboard {\n    var flourLeft = 700                      // grams still in the bag\n}\n\n// Looks harmless. But its answer depends on something that is not in its parameter list.\nfun flourMissing(neededGrams: Int): Int = maxOf(neededGrams - Cupboard.flourLeft, 0)\n\n// Two little \"tests\". The second puts a new bag in the cupboard and never takes it out again.\nfun halfBagTest(): String {\n    val missing = flourMissing(1_500)\n    return if (missing == 800) \"pass\" else \"FAIL (expected 800, got $missing)\"\n}\n\nfun newBagTest(): String {\n    Cupboard.flourLeft = 1_700               // a new 1 kg bag next to the old one\n    val missing = flourMissing(1_500)\n    return if (missing == 0) \"pass\" else \"FAIL (expected 0, got $missing)\"\n}\n\nfun main(args: Array<String>) {\n    val tests = listOf(\"halfBag\" to ::halfBagTest, \"newBag\" to ::newBagTest)\n    val order = if (args.firstOrNull() == \"reverse\") tests.reversed() else tests\n    for ((name, test) in order) println(\"$name: ${test()}\")\n}\n",
-          "run": "./gradlew :functional:demo -Pmain=workbench.functional.l01.demo.OrderDependentTestsKt",
-          "file": "labs/functional/src/demo/kotlin/workbench/functional/l01/demo/OrderDependentTests.kt",
-          "alt": {
-            "lang": "java",
-            "title": "OrderDependentTestsJava.java",
-            "src": "package workbench.functional.l01.demo;\n\nimport java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.function.Supplier;\n\n/** Java twin of OrderDependentTests.kt: two tests share a static field, so their order decides the result. */\npublic class OrderDependentTestsJava {\n\n    // A global the shopping helper reads. Whoever cooked last, or a test, can change it at any time.\n    static int flourLeft = 700;                  // grams still in the bag\n\n    // Looks harmless. But its answer depends on something that is not in its parameter list.\n    static int flourMissing(int neededGrams) {\n        return Math.max(neededGrams - flourLeft, 0);\n    }\n\n    static String halfBagTest() {\n        int missing = flourMissing(1_500);\n        return missing == 800 ? \"pass\" : \"FAIL (expected 800, got \" + missing + \")\";\n    }\n\n    // Puts a new bag in the cupboard and never takes it out again.\n    static String newBagTest() {\n        flourLeft = 1_700;                       // a new 1 kg bag next to the old one\n        int missing = flourMissing(1_500);\n        return missing == 0 ? \"pass\" : \"FAIL (expected 0, got \" + missing + \")\";\n    }\n\n    public static void main(String[] args) {\n        List<Map.Entry<String, Supplier<String>>> tests = new ArrayList<>(List.of(\n                Map.entry(\"halfBag\", OrderDependentTestsJava::halfBagTest),\n                Map.entry(\"newBag\", OrderDependentTestsJava::newBagTest)));\n        if (args.length > 0 && args[0].equals(\"reverse\")) Collections.reverse(tests);\n        for (var t : tests) System.out.println(t.getKey() + \": \" + t.getValue().get());\n    }\n}\n",
-            "run": "./gradlew :functional:demo -Pmain=workbench.functional.l01.demo.OrderDependentTestsJava",
-            "file": "labs/functional/src/demo/java/workbench/functional/l01/demo/OrderDependentTestsJava.java"
-          }
-        },
-        "expect": "In the written order both tests print `pass`. Reversed, `newBag` still passes, but `halfBag` prints `FAIL (expected 800, got 0)`. The cause is in the other test, which set `Cupboard.flourLeft` to 1,700 g and never put it back. `flourMissing` can't protect itself, because what's in the cupboard is not one of its inputs."
-      }
-    },
-    {
-      "h": "What makes a function pure: it depends only on its arguments and changes nothing",
-      "body": "A **pure function** follows two rules. Its result depends only on its arguments, so two calls with the same values give the same answer. And calling it changes nothing outside it. Break either rule and the function is impure.\n\nThat's the recipe card from the opening. The same ingredients give the same pancakes, and following the card leaves the kitchen as you found it. The second cook broke both rules: they used things that weren't on the card, and they changed the kitchen on the way.\n\nAnything a call does besides hand back its value is a **side effect**: writing a file, sending a message, printing, changing a field or the contents of a parameter. Eating the batter was a side effect, and so is writing the shopping list.\n\nThe first rule has a half that people forget. Reading something that can change also breaks purity: `LocalDate.now()`, `Random.nextInt()`, a mutable global like `Cupboard`, or a cache (a store of saved answers) that some other code fills. These are **hidden inputs**. The answer depends on them, so the same arguments can give different answers. The clock and the scale left on ounces were the cook's hidden inputs.\n\nHere is the shopping rule with every input moved into the parameter list:\n\n```java\nstatic int gramsToBuy(int neededGrams, Bag bag, LocalDate today) {\n    int usable = today.isAfter(bag.bestBefore()) ? 0 : bag.leftGrams();\n    int missing = Math.max(neededGrams - usable, 0);\n    int bags = (missing + bag.sizeGrams() - 1) / bag.sizeGrams();\n    return bags * bag.sizeGrams();\n}\n```\n\n```kotlin\nfun gramsToBuy(neededGrams: Int, bag: Bag, today: LocalDate): Int {\n    val usable = if (today.isAfter(bag.bestBefore)) 0 else bag.leftGrams\n    val missing = maxOf(neededGrams - usable, 0)\n    val bags = (missing + bag.sizeGrams - 1) / bag.sizeGrams\n    return bags * bag.sizeGrams\n}\n```\n\nTwo things changed. The bag and the date arrive as arguments, so nothing is read from outside. And nothing is written: the grams come back as the return value, and that's all. `Bag` is a record in Java and a data class with `val`s in Kotlin, so it's a plain value that can't change under you. Now the test:\n\n```java\nassertEquals(2000, gramsToBuy(1500, bag, LocalDate.of(2026, 4, 1)));\n```\n\n```kotlin\nassertEquals(2000, gramsToBuy(1500, bag, LocalDate.of(2026, 4, 1)))\n```\n\nNo fake clock, no reset, no clean-up. You can test 31 March and 1 April in two lines, run the tests in any order, and run them on eight threads at once. (A thread is one path of work running through a program, and several can run at the same moment.) Nothing is shared, so nothing can race, which means no two threads can change the same data at once and get a wrong answer.\n\n**A function that reads only its arguments is tested with plain values. Pass everything in.**\n\nThe recipe card picture breaks in one place, and it's worth knowing where. A real recipe never gives exactly the same pancakes twice, because eggs and pans differ. A pure function gives exactly the same value every time, to the last digit. That's stronger than any kitchen.\n\nPurity is a property of what a function does, not of the language. Kotlin has no `pure` keyword, and neither compiler checks it. The clues are in the signature: plain value parameters, a real return type instead of `Unit` or `void`, and no clock, file or logger among the things it uses.\n\nSo the rule is easy to test now. Pure functions also let you do things with the code itself that the first version would not survive.",
-      "try": {
-        "title": "Pure or not?",
-        "minutes": 3,
-        "steps": [
-          "For each function, decide pure or impure. For the impure ones, name the hidden input or the side effect. Write your answers down before you read the expected result.",
-          "1: `fun gramsFor(cups: Int) = cups * FLOUR_GRAMS_PER_CUP`, where `FLOUR_GRAMS_PER_CUP` is a `const val`.",
-          "2: `fun isFresh(bag: Bag) = !LocalDate.now().isAfter(bag.bestBefore)`.",
-          "3: `fun totalGrams(items: MutableList<Item>): Int { items.sortBy { it.name }; return items.sumOf { it.grams } }`.",
-          "4: `fun newJarLabel() = UUID.randomUUID().toString()`.",
-          "5: `fun shortName(recipe: String) = recipe.take(12)`.",
-          "6: `fun portion(grams: Int): Int { stats.portions++; return grams / 4 }`, where `stats` is a shared object."
-        ],
-        "expect": "Pure: 1 (a `const val` can never change) and 5. Impure: 2 reads the calendar, a hidden input. 3 sorts the caller's list in place, a side effect the caller can see, even though the total is right. 4 reads a random source, so two calls never agree. 6 returns the right portion but bumps a shared counter on every call, a side effect. If you hesitated on 3, that's the one that bites in practice: the caller's list comes back reordered."
-      }
-    },
-    {
-      "h": "Swapping a call for its value: referential transparency",
-      "body": "Pure functions have a property with a long name and a simple meaning. **Referential transparency** means you can replace a call with the value it returns, and the program does exactly the same thing.\n\nIn the kitchen, it's a bowl of batter. If you've already made batter from the card, you can use that bowl instead of making it again, and nobody can tell. Here's the same move in code. `batterGrams(pancakes)` says how much batter a batch needs, 55 g a pancake:\n\n```java\nint total = batterGrams(8) + batterGrams(8);\nint b = batterGrams(8);\nint same = b + b;                          // always equal to total\n```\n\n```kotlin\nval total = batterGrams(8) + batterGrams(8)\nval b = batterGrams(8)\nval same = b + b                           // always equal to total\n```\n\nYou make this kind of change every day without thinking about it: extract a variable, inline a variable, move a call out of a loop. It's only safe when the call is pure. Try the same move on a call with a side effect. `fridge.takeEgg()` takes one egg out of the fridge and returns its label:\n\n```java\nString e = fridge.takeEgg();\nList<String> eggs = List.of(e, e);                                   // one egg\nList<String> inlined = List.of(fridge.takeEgg(), fridge.takeEgg());  // two eggs\n```\n\n```kotlin\nval e = fridge.takeEgg()\nval eggs = listOf(e, e)                                              // one egg\nval inlined = listOf(fridge.takeEgg(), fridge.takeEgg())             // two eggs\n```\n\nThe demo below runs both halves and counts the eggs that leave the fridge:\n\n```text\nbatterGrams(8) + batterGrams(8) = 880\nval b = batterGrams(8); b + b   = 880\nval e = takeEgg(); listOf(e, e)  -> [egg_1, egg_1], eggs taken: 1\nlistOf(takeEgg(), takeEgg())     -> [egg_1, egg_2], eggs taken: 2\n```\n\nThe batter came to 880 g both ways. Inlining the egg variable, though, took a second egg out of the fridge. Nothing in the syntax warned you. Both versions look like the same expression, and only what you know about `takeEgg` tells them apart.\n\nThat's what purity buys you in practice: the call site tells you everything. You can reorder pure calls, because no call depends on another one's effects. You can cache the result, because the same arguments always give the same answer (lesson 3 of this track builds `memoize` on exactly this). You can retry after a failure, because a second call can't do anything twice. You can run it on many threads at once, because it touches nothing shared.\n\nWith an impure function, each of those moves first needs you to read its body, and often the bodies of everything it calls.\n\n**A pure call can be swapped for its value. An impure call can't. Know which one you hold before you refactor.**\n\nPure code works with values rather than changing variables, and Kotlin has a feature that pushes you that way.",
-      "try": {
-        "title": "One egg or two",
-        "minutes": 4,
-        "steps": [
-          "Run `ReplaceTheCall` (or `ReplaceTheCallJava`). Before you read the output, predict how many eggs leave the fridge in each half.",
-          "Add `println(\"weighing batter\")` as the first line of `batterGrams` (in Java, `System.out.println(...)`). Predict how many times it prints, then run again.",
-          "Is `batterGrams` still pure? Decide before you read the expected result."
-        ],
-        "code": {
-          "lang": "kotlin",
-          "title": "ReplaceTheCall.kt",
-          "src": "package workbench.functional.l01.demo\n\n// Pure: the result depends only on the argument, and calling it changes nothing.\nfun batterGrams(pancakes: Int): Int = pancakes * 55\n\n// Impure: taking an egg out of the fridge is the whole point of the call. This fake fridge counts them.\nobject FakeFridge {\n    var taken = 0\n    fun takeEgg(): String {\n        taken++\n        return \"egg_$taken\"\n    }\n}\n\nfun main() {\n    // 1. With a pure function, a call and its value are interchangeable.\n    val b = batterGrams(8)\n    println(\"batterGrams(8) + batterGrams(8) = ${batterGrams(8) + batterGrams(8)}\")\n    println(\"val b = batterGrams(8); b + b   = ${b + b}\")\n\n    // 2. The same \"harmless\" refactoring on an impure call changes what the program does.\n    val e = FakeFridge.takeEgg()\n    println(\"val e = takeEgg(); listOf(e, e)  -> ${listOf(e, e)}, eggs taken: ${FakeFridge.taken}\")\n\n    FakeFridge.taken = 0\n    val both = listOf(FakeFridge.takeEgg(), FakeFridge.takeEgg())\n    println(\"listOf(takeEgg(), takeEgg())     -> $both, eggs taken: ${FakeFridge.taken}\")\n}\n",
-          "run": "./gradlew :functional:demo -Pmain=workbench.functional.l01.demo.ReplaceTheCallKt",
-          "file": "labs/functional/src/demo/kotlin/workbench/functional/l01/demo/ReplaceTheCall.kt",
-          "alt": {
-            "lang": "java",
-            "title": "ReplaceTheCallJava.java",
-            "src": "package workbench.functional.l01.demo;\n\nimport java.util.List;\n\n/** Java twin of ReplaceTheCall.kt: swapping a call for its value is safe only when the call is pure. */\npublic class ReplaceTheCallJava {\n\n    // Pure: the result depends only on the argument, and calling it changes nothing.\n    static int batterGrams(int pancakes) {\n        return pancakes * 55;\n    }\n\n    // Impure: taking an egg out of the fridge is the whole point of the call. This fake fridge counts them.\n    static int taken = 0;\n\n    static String takeEgg() {\n        taken++;\n        return \"egg_\" + taken;\n    }\n\n    public static void main(String[] args) {\n        // 1. With a pure function, a call and its value are interchangeable.\n        int b = batterGrams(8);\n        System.out.println(\"batterGrams(8) + batterGrams(8) = \" + (batterGrams(8) + batterGrams(8)));\n        System.out.println(\"int b = batterGrams(8); b + b   = \" + (b + b));\n\n        // 2. The same \"harmless\" refactoring on an impure call changes what the program does.\n        String e = takeEgg();\n        System.out.println(\"String e = takeEgg(); List.of(e, e) -> \" + List.of(e, e) + \", eggs taken: \" + taken);\n\n        taken = 0;\n        List<String> both = List.of(takeEgg(), takeEgg());\n        System.out.println(\"List.of(takeEgg(), takeEgg())       -> \" + both + \", eggs taken: \" + taken);\n    }\n}\n",
-            "run": "./gradlew :functional:demo -Pmain=workbench.functional.l01.demo.ReplaceTheCallJava",
-            "file": "labs/functional/src/demo/java/workbench/functional/l01/demo/ReplaceTheCallJava.java"
-          }
-        },
-        "expect": "The pure half prints 880 twice. The egg half takes one egg for `listOf(e, e)`, which holds the same label twice, and two eggs for the inlined version, `[egg_1, egg_2]`. After you add the print, `weighing batter` appears three times: once for `val b`, twice for `batterGrams(8) + batterGrams(8)`. Printing is a side effect, so `batterGrams` is no longer strictly pure: inlining `b` would now change the output. A debug print is harmless, but it is the same mechanism as the second egg."
-      }
-    },
-    {
-      "h": "Computing values instead of changing variables: if, when and try as expressions",
-      "body": "Pure code computes values instead of changing variables. Kotlin helps more than Java here, because `if`, `when` and `try` are **expressions**: code that produces a value you can assign or return. In Java, `if` and `try` are **statements**: they do something, and produce nothing.\n\nOur recipe book marks each recipe with one, two or three stars for how hard it is. Here's the habit both languages allow, a variable declared first and assigned in branches:\n\n```java\nDifficulty level;\nif (stars == 1) level = Difficulty.EASY;\nelse if (stars == 2) level = Difficulty.MEDIUM;\nelse level = Difficulty.HARD;\n```\n\n```kotlin\nvar level: Difficulty\nif (stars == 1) level = Difficulty.EASY\nelse if (stars == 2) level = Difficulty.MEDIUM\nelse level = Difficulty.HARD\n```\n\nAnd this is the expression form:\n\n```java\nDifficulty level = switch (stars) {          // switch expression, JDK 14\n    case 1 -> Difficulty.EASY;\n    case 2 -> Difficulty.MEDIUM;\n    default -> Difficulty.HARD;\n};\n```\n\n```kotlin\nval level = when (stars) {\n    1 -> Difficulty.EASY\n    2 -> Difficulty.MEDIUM\n    else -> Difficulty.HARD\n}\n```\n\nThe expression version is a `val`, so nothing can reassign it later. It also can't be left without a value. Delete the `else` branch and Kotlin refuses to compile it: `'when' expression must be exhaustive. Add an 'else' branch.`\n\nWhen the subject is an enum or a sealed type (a type whose subtypes are all listed in one place), you can name every case and leave out `else`. Then adding a new case to the type breaks every `when` that doesn't handle it yet, which is exactly the reminder you want.\n\n`try` works the same way in Kotlin. Its value is the last expression of the `try` block, or of the `catch` block that ran. Here it reads a weight that someone typed into the app:\n\n```java\nint grams;\ntry { grams = Integer.parseInt(raw); } catch (NumberFormatException e) { grams = -1; }\n```\n\n```kotlin\nval grams = try { raw.toInt() } catch (e: NumberFormatException) { -1 }\n```\n\nJava has no `try` expression, so you assign in each block or return from each block. The demo feeds it `\"25O\"`, typed with a letter O where the zero should be, and gets -1. (Returning -1 for bad input only keeps the example short. Lesson 7 of this track shows better ways to return a failure.)\n\nYou can't write a whole program as expressions, and you shouldn't try. Inside the rules, though, expressions push you toward pure code: each line computes one value from the values before it. The rest, reading the cupboard and writing the list, still has to live somewhere. That's the last step.",
-      "try": {
-        "title": "Let the compiler catch the missing branch",
-        "minutes": 4,
-        "steps": [
-          "Run `Expressions` (or `ExpressionsJava`). Check that the statement and expression versions agree for one, two and three stars.",
-          "In `difficultyOf`, delete the `else ->` line (in Java, the `default ->` line). Run the demo again and read the compiler error.",
-          "Put the line back. In `difficultyStatement`, delete the last `else level = ...` line and run once more. Predict first: will the statement version compile?"
-        ],
-        "code": {
-          "lang": "kotlin",
-          "title": "Expressions.kt",
-          "src": "package workbench.functional.l01.demo\n\n// A recipe book marks each recipe with one, two or three stars.\nenum class Difficulty { EASY, MEDIUM, HARD }\n\n// Statement style: declare a var, then assign it in every branch and hope you didn't miss one.\nfun difficultyStatement(stars: Int): Difficulty {\n    var level: Difficulty\n    if (stars == 1) level = Difficulty.EASY\n    else if (stars == 2) level = Difficulty.MEDIUM\n    else level = Difficulty.HARD\n    return level\n}\n\n// Expression style: the when IS the value. No var, nothing to forget, nothing to reassign later.\nfun difficultyOf(stars: Int): Difficulty = when (stars) {\n    1 -> Difficulty.EASY\n    2 -> Difficulty.MEDIUM\n    else -> Difficulty.HARD\n}\n\n// try is an expression too: the value of the try block, or the value of the catch block.\nfun parseGrams(raw: String): Int = try {\n    raw.toInt()\n} catch (e: NumberFormatException) {\n    -1\n}\n\nfun main() {\n    for (stars in listOf(1, 2, 3)) {\n        println(\"$stars stars -> ${difficultyOf(stars)} (statement version: ${difficultyStatement(stars)})\")\n    }\n    println(\"parseGrams(\\\"250\\\") = ${parseGrams(\"250\")}\")\n    println(\"parseGrams(\\\"25O\\\") = ${parseGrams(\"25O\")}\")      // typed with a letter O\n}\n",
-          "run": "./gradlew :functional:demo -Pmain=workbench.functional.l01.demo.ExpressionsKt",
-          "file": "labs/functional/src/demo/kotlin/workbench/functional/l01/demo/Expressions.kt",
-          "alt": {
-            "lang": "java",
-            "title": "ExpressionsJava.java",
-            "src": "package workbench.functional.l01.demo;\n\nimport java.util.List;\n\n/** Java twin of Expressions.kt. Java's if and try are statements; the switch expression (JDK 14) is the expression form. */\npublic class ExpressionsJava {\n\n    // A recipe book marks each recipe with one, two or three stars.\n    enum Difficulty { EASY, MEDIUM, HARD }\n\n    // Statement style: declare a variable, then assign it in every branch.\n    static Difficulty difficultyStatement(int stars) {\n        Difficulty level;\n        if (stars == 1) level = Difficulty.EASY;\n        else if (stars == 2) level = Difficulty.MEDIUM;\n        else level = Difficulty.HARD;\n        return level;\n    }\n\n    // Expression style: the switch expression IS the value.\n    static Difficulty difficultyOf(int stars) {\n        return switch (stars) {\n            case 1 -> Difficulty.EASY;\n            case 2 -> Difficulty.MEDIUM;\n            default -> Difficulty.HARD;\n        };\n    }\n\n    // Java's try is a statement, so the value has to leave through a return in each block.\n    static int parseGrams(String raw) {\n        try {\n            return Integer.parseInt(raw);\n        } catch (NumberFormatException e) {\n            return -1;\n        }\n    }\n\n    public static void main(String[] args) {\n        for (int stars : List.of(1, 2, 3)) {\n            System.out.println(stars + \" stars -> \" + difficultyOf(stars) + \" (statement version: \" + difficultyStatement(stars) + \")\");\n        }\n        System.out.println(\"parseGrams(\\\"250\\\") = \" + parseGrams(\"250\"));\n        System.out.println(\"parseGrams(\\\"25O\\\") = \" + parseGrams(\"25O\"));      // typed with a letter O\n    }\n}\n",
-            "run": "./gradlew :functional:demo -Pmain=workbench.functional.l01.demo.ExpressionsJava",
-            "file": "labs/functional/src/demo/java/workbench/functional/l01/demo/ExpressionsJava.java"
-          }
-        },
-        "expect": "Step 2 fails to compile in both languages. Kotlin: `'when' expression must be exhaustive. Add an 'else' branch.` javac: `the switch expression does not cover all possible input values`. Step 3 fails too: Kotlin says `variable 'level' must be initialized.`, javac says `variable level might not have been initialized`. Both compilers track the missing value either way. The expression form reports it where you made the mistake, and leaves you a `val` that nobody can reassign afterwards."
-      },
-      "refs": [
-        {
-          "title": "Conditions and loops: if and when expressions (Kotlin docs)",
-          "url": "https://kotlinlang.org/docs/control-flow.html",
-          "kind": "docs"
-        },
-        {
-          "title": "Exceptions: try is an expression (Kotlin docs)",
-          "url": "https://kotlinlang.org/docs/exceptions.html",
-          "kind": "docs"
-        },
-        {
-          "title": "JEP 361: Switch Expressions",
-          "url": "https://openjdk.org/jeps/361",
-          "kind": "read"
-        }
-      ]
-    },
-    {
-      "h": "Keeping the effects at the edge: functional core, imperative shell",
-      "body": "A real app can't be pure. It has to read the calendar, look in the cupboard and write the shopping list. Pure functions don't remove those effects. They let you push them to the edges.\n\nThink of the kitchen again. The recipe card decides: how much flour, how long in the pan. The cook does the errands: opens the cupboard, reads the date on the bag, writes the list. Keep the card free of errands, and keep the cook free of decisions.\n\nThe shape has a name, **functional core, imperative shell**, usually credited to Gary Bernhardt's Destroy All Software screencasts. The core holds the decisions and is pure. The shell does the input and output, and stays so thin that it has almost no decisions left in it. (Imperative code works by doing things in order: read this, then write that.)\n\nFor the shopping helper, the shell is three steps:\n\n```java\nstatic int flourToBuy(int neededGrams, Clock clock) {\n    Bag bag = Cupboard.flour;                              // 1. gather the inputs\n    LocalDate today = LocalDate.now(clock);\n    int grams = gramsToBuy(neededGrams, bag, today);       // 2. decide, purely\n    ShoppingList.lines.add(shoppingLine(\"flour\", grams, today));   // 3. do the effect\n    return grams;\n}\n```\n\n```kotlin\nfun flourToBuy(neededGrams: Int, clock: Clock): Int {\n    val bag = Cupboard.flour                               // 1. gather the inputs\n    val today = LocalDate.now(clock)\n    val grams = gramsToBuy(neededGrams, bag, today)        // 2. decide, purely\n    ShoppingList.lines.add(shoppingLine(\"flour\", grams, today))    // 3. do the effect\n    return grams\n}\n```\n\nLook at `shoppingLine`. Deciding what to write is a decision, so it moves into the core as a pure function that returns a `String`. Writing the line is an effect, so it stays in the shell.\n\nThe payoff shows in where the tests go. The core has all the branches: the best-before date, the never-below-zero rule, the rounding, and every rule you add later. It gets many fast unit tests with plain values. The shell has no branches, so two tests with `Clock.fixed` cover it. You still need a fixed clock, but in two tests instead of twenty.\n\n**Decide in the core, act in the shell. Keep the shell too thin to hide a bug.**\n\nThis is the target shape for the whole track. Function values, higher-order functions, collection pipelines and errors as values are all tools for making the core bigger and the shell smaller. The last lesson of the track puts a whole program into this shape.\n\nThe shape has a limit, and it's best said plainly. A pure core can't do anything on its own: no file, no screen, no network. The shell still reads and writes, it's still the part that's hard to test, and no compiler checks that the core stayed pure. Purity makes a rule easy to test. It doesn't make the rule right.\n\nSo far, every rule was a function we called by name. Rules can also be things you hold, store and hand to other code, and that's where the track goes next.",
-      "aside": {
-        "title": "Isn't passing in a Clock enough?",
-        "body": "It's a good first step, and it's where most people stop. A `ShoppingHelper(clock, cupboard, list)` class with a `flourFor(grams)` method can be tested, but it isn't pure. Each call still reads a clock and a cupboard and writes a list, so every test needs fakes, and two calls with the same grams can still disagree. Passing the dependencies in moves the hidden inputs into the constructor; it doesn't remove them. Go one step further: let the helper gather the inputs and pass them as values to `gramsToBuy(neededGrams, bag, today)`, and keep the fakes for the two or three tests of the helper itself."
-      },
-      "figure": {
-        "svg": "<svg viewBox=\"0 0 680 300\" role=\"img\" aria-label=\"Functional core, imperative shell. The shell reads the date, the cupboard and the amount the recipe needs, passes them as plain values to the pure core, gramsToBuy and shoppingLine, and then performs the effects: write the shopping line and return the grams.\"><rect class=\"box-dim\" x=\"10\" y=\"10\" width=\"660\" height=\"280\" rx=\"8\"/><text class=\"t-s t-m\" x=\"340\" y=\"34\" text-anchor=\"middle\">imperative shell: the cook. Reads the inputs, does the errands, almost no branches</text><text class=\"t-s t-m\" x=\"115\" y=\"66\" text-anchor=\"middle\">read the inputs</text><rect class=\"box\" x=\"30\" y=\"78\" width=\"170\" height=\"38\" rx=\"8\"/><text class=\"t-s t-code\" x=\"115\" y=\"102\" text-anchor=\"middle\">LocalDate.now(clock)</text><rect class=\"box\" x=\"30\" y=\"138\" width=\"170\" height=\"38\" rx=\"8\"/><text class=\"t-s t-code\" x=\"115\" y=\"162\" text-anchor=\"middle\">Cupboard.flour</text><rect class=\"box\" x=\"30\" y=\"198\" width=\"170\" height=\"38\" rx=\"8\"/><text class=\"t-s t-code\" x=\"115\" y=\"222\" text-anchor=\"middle\">neededGrams (recipe)</text><rect class=\"box-a\" x=\"250\" y=\"88\" width=\"190\" height=\"122\" rx=\"8\"/><text class=\"t\" x=\"345\" y=\"116\" text-anchor=\"middle\">functional core</text><text class=\"t-s t-code\" x=\"345\" y=\"146\" text-anchor=\"middle\">gramsToBuy(...)</text><text class=\"t-s t-code\" x=\"345\" y=\"170\" text-anchor=\"middle\">shoppingLine(...)</text><text class=\"t-s t-m\" x=\"345\" y=\"194\" text-anchor=\"middle\">the card: values in, values out</text><text class=\"t-s t-m\" x=\"570\" y=\"66\" text-anchor=\"middle\">do the effects</text><rect class=\"box-b\" x=\"490\" y=\"98\" width=\"160\" height=\"38\" rx=\"8\"/><text class=\"t-s t-code\" x=\"570\" y=\"122\" text-anchor=\"middle\">ShoppingList.add</text><rect class=\"box-b\" x=\"490\" y=\"158\" width=\"160\" height=\"38\" rx=\"8\"/><text class=\"t-s t-code\" x=\"570\" y=\"182\" text-anchor=\"middle\">return grams</text><line class=\"ln-a\" x1=\"200\" y1=\"97\" x2=\"246\" y2=\"126\" marker-end=\"url(#arr)\"/><line class=\"ln-a\" x1=\"200\" y1=\"157\" x2=\"246\" y2=\"150\" marker-end=\"url(#arr)\"/><line class=\"ln-a\" x1=\"200\" y1=\"217\" x2=\"246\" y2=\"176\" marker-end=\"url(#arr)\"/><line class=\"ln-a\" x1=\"440\" y1=\"130\" x2=\"486\" y2=\"117\" marker-end=\"url(#arr)\"/><line class=\"ln-a\" x1=\"440\" y1=\"168\" x2=\"486\" y2=\"177\" marker-end=\"url(#arr)\"/><text class=\"t-s t-ok\" x=\"345\" y=\"236\" text-anchor=\"middle\">many unit tests with plain values</text><text class=\"t-s t-m\" x=\"340\" y=\"272\" text-anchor=\"middle\">a couple of tests with Clock.fixed cover the shell</text></svg>",
-        "caption": "The shell, like the cook, gathers the inputs, hands them to the pure core as values, and performs whatever the core decided."
-      }
-    }
+ "id": "fp-01",
+ "format": 2,
+ "title": "Pure functions: the idea everything else builds on",
+ "minutes": 65,
+ "goal": "By the end, you can find the hidden inputs and the side effects of a function. You can move its rule into a pure function, and test that rule with plain values.",
+ "before": [
+  {
+   "id": "conc-03",
+   "idea": "When two threads change one shared variable with no lock, updates are lost. A function that shares nothing does not have this problem."
+  }
+ ],
+ "warmup": {
+  "q": "`flourToBuy(1500)` reads a global `Cupboard.flour` and the date of today. A test expects 1000, and it passes all through March. What can make it fail with no change of the code?",
+  "options": [
+   "Nothing, because the argument is the same",
+   "Only a new JDK with a different integer division",
+   "The date of the run, and the order of the tests",
+   "Only a second run of the same test class"
   ],
-  "compare": {
-    "title": "The same core and shell in Java and Kotlin",
-    "java": {
-      "title": "Shopping.java",
-      "src": "record Bag(int sizeGrams, int leftGrams, LocalDate bestBefore) {}\n\nfinal class Shopping {\n    // core: static, every input is a parameter, the result is the only output\n    static int gramsToBuy(int neededGrams, Bag bag, LocalDate today) {\n        int usable = today.isAfter(bag.bestBefore()) ? 0 : bag.leftGrams();\n        int missing = Math.max(neededGrams - usable, 0);\n        int bags = (missing + bag.sizeGrams() - 1) / bag.sizeGrams();\n        return bags * bag.sizeGrams();\n    }\n\n    static String shoppingLine(String ingredient, int grams, LocalDate today) {\n        return today + \": buy \" + grams + \" g \" + ingredient;\n    }\n\n    // shell: gather, decide, act\n    static int flourToBuy(int neededGrams, Clock clock, List<String> list) {\n        Bag bag = Cupboard.flour;\n        LocalDate today = LocalDate.now(clock);\n        int grams = gramsToBuy(neededGrams, bag, today);\n        list.add(shoppingLine(\"flour\", grams, today));\n        return grams;\n    }\n}"
-    },
-    "kotlin": {
-      "title": "Shopping.kt",
-      "src": "data class Bag(val sizeGrams: Int, val leftGrams: Int, val bestBefore: LocalDate)\n\n// core: a top-level function, every input is a parameter, the result is the only output\nfun gramsToBuy(neededGrams: Int, bag: Bag, today: LocalDate): Int {\n    val usable = if (today.isAfter(bag.bestBefore)) 0 else bag.leftGrams\n    val missing = maxOf(neededGrams - usable, 0)\n    val bags = (missing + bag.sizeGrams - 1) / bag.sizeGrams\n    return bags * bag.sizeGrams\n}\n\nfun shoppingLine(ingredient: String, grams: Int, today: LocalDate) = \"$today: buy $grams g $ingredient\"\n\n// shell: gather, decide, act\nfun flourToBuy(neededGrams: Int, clock: Clock, list: MutableList<String>): Int {\n    val bag = Cupboard.flour\n    val today = LocalDate.now(clock)\n    val grams = gramsToBuy(neededGrams, bag, today)\n    list.add(shoppingLine(\"flour\", grams, today))\n    return grams\n}"
-    },
-    "note": "The idea is the same in both languages, and so is the risk: neither compiler checks purity, so a Java method or a Kotlin function can call `LocalDate.now()` and nothing complains. Kotlin makes pure code a little easier to write. `val` and data classes make values the default, top-level functions need no holder class, and `if`, `when` and `try` produce values, so you rarely need a temporary `var`. Java gets close with records (JDK 16), switch expressions (JDK 14) and the `?:` ternary operator, which covers the simple `if` but not a block with several lines, and `try` stays a statement."
-  },
-  "worked": {
-    "title": "Pull a pure decision out of a 'cook it tonight' button",
+  "answer": 2,
+  "why": "The date and the cupboard are inputs that the test does not control. On the test Mac, `HiddenInputs` gave 1000 on 31 March and 2000 on 1 April. `OrderDependentTests` in the reverse order gave `FAIL (expected 800, got 0)`."
+ },
+ "sections": [
+  {
+   "h": "One parameter, and three inputs",
+   "body": "Run one call on two dates, and the answer changes. `flourToBuy(1500)` gave 1,000 g on 31 March and 2,000 g on 1 April, with no change of the code.\n\nThe helper is a small piece of a recipe app. Before you cook, it tells you the grams of flour to buy. A `Bag` holds three facts: the size that the shop sells, the grams that are left, and the best-before date. The shop sells only whole bags, so the helper rounds up. Then it writes a line on the shopping list.\n\n```kotlin\nfun flourToBuy(neededGrams: Int): Int {\n    val bag = Cupboard.flour                       // hidden input 1: a global\n    val today = LocalDate.now(Today.clock)         // hidden input 2: the calendar\n    val usable = if (today.isAfter(bag.bestBefore)) 0 else bag.leftGrams\n    val missing = maxOf(neededGrams - usable, 0)\n    val toBuy = (missing + bag.sizeGrams - 1) / bag.sizeGrams * bag.sizeGrams   // whole bags only\n    ShoppingList.lines.add(\"$today: buy $toBuy g flour\")                         // a hidden output\n    return toBuy\n}\n```\n\n```java\nstatic int flourToBuy(int neededGrams) {\n    Bag bag = flour;                               // hidden input 1: a global\n    LocalDate today = LocalDate.now(clock);        // hidden input 2: the calendar\n    int usable = today.isAfter(bag.bestBefore()) ? 0 : bag.leftGrams();\n    int missing = Math.max(neededGrams - usable, 0);\n    int toBuy = (missing + bag.sizeGrams() - 1) / bag.sizeGrams() * bag.sizeGrams();   // whole bags only\n    shoppingList.add(today + \": buy \" + toBuy + \" g flour\");                           // a hidden output\n    return toBuy;\n}\n```\n\nThe signature says: grams in, grams out. The body says more. It reads a global cupboard that each part of the program can change. It reads the date. It writes to a global list. A caller does not see these two inputs and this output, and a test cannot pass them in.\n\n`HiddenInputs` sets the clock to two dates, and calls the helper with the same argument. On the test Mac (Apple M2 Max, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21), it printed:\n\n```text\non 2026-03-31: flourToBuy(1500) = 1000\non 2026-04-01: flourToBuy(1500) = 2000\non your date, 2026-12-15: flourToBuy(1500) = 2000\nlines on the shopping list: 3\n```\n\nThe bag has 700 g, and it is good until 31 March. On that date 800 g are missing, so one bag is sufficient. One day later the bag counts as empty, and the helper buys two bags. A test that expects 1,000 passes in March and fails in April.\n\nThe order of the tests is the second problem. `OrderDependentTests` has a function that reads the same cupboard, and two small tests of it. The test `newBag` puts 1,700 g in the cupboard, and leaves it there. In the written order the two tests pass. In the reverse order, `halfBag` printed `FAIL (expected 800, got 0)`. The line that broke it is in the other test.\n\nThe usual fixes add work around the function: a fixed clock, a reset of the cupboard, a clean list for each test. They are necessary only because the function reaches outside its parameters.\n\nNext action: run the box below, and find the line with the date of your computer.",
+   "figure": {
+    "title": "The same call gives 1,000 g on 31 March and 2,000 g on 1 April",
+    "lead": "The grams of flour to buy, from `flourToBuy(1500)` on two dates.",
+    "svg": "<svg viewBox=\"0 0 700 88\" role=\"img\" aria-label=\"Two bars on one scale: the grams of flour to buy for the same call, flourToBuy of 1500. On 31 March 2026 the answer is 1,000 grams. On 1 April 2026 the answer is 2,000 grams.\"><line class=\"axis\" x1=\"128.125\" y1=\"12\" x2=\"128.125\" y2=\"80\"/><text class=\"lbl\" x=\"10\" y=\"33\">31 March 2026</text><rect class=\"bar mint\" x=\"128.125\" y=\"17\" width=\"244.75\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"33\" text-anchor=\"end\">1,000 g</text><text class=\"lbl\" x=\"10\" y=\"67\">1 April 2026</text><rect class=\"bar acc\" x=\"128.125\" y=\"51\" width=\"489.5\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"67\" text-anchor=\"end\">2,000 g</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 102\" role=\"img\" aria-label=\"Two bars on one scale: the grams of flour to buy for the same call, flourToBuy of 1500. On 31 March 2026 the answer is 1,000 grams. On 1 April 2026 the answer is 2,000 grams.\"><text class=\"lbl\" x=\"10\" y=\"21\">31 March 2026</text><rect class=\"bar mint\" x=\"10\" y=\"26\" width=\"123.812\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"40\" text-anchor=\"end\">1,000 g</text><text class=\"lbl\" x=\"10\" y=\"67\">1 April 2026</text><rect class=\"bar acc\" x=\"10\" y=\"72\" width=\"247.625\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"86\" text-anchor=\"end\">2,000 g</text></svg>",
+    "caption": "From `HiddenInputs` on the test Mac, the same in each of three runs. The bag in the cupboard has 700 g, and is good until 31 March 2026."
+   },
+   "try": {
+    "title": "Change the date, and then the order",
+    "minutes": 4,
     "steps": [
-      {
-        "say": "The recipe app has a 'cook it tonight' button. Its handler loads the recipe, checks two rules and starts cooking: it sets a timer and marks the ingredients as used. Before reading on, list every hidden input and every side effect in it.",
-        "code": "fun cookTonight(recipeName: String) {\n    val recipe = book.load(recipeName)\n    val now = LocalTime.now()\n    if (now.plusMinutes(recipe.minutes.toLong()).isAfter(DINNER_TIME)) { log.warn(\"$recipeName: not enough time\"); return }\n    if (!cupboard.hasAll(recipe.ingredients)) { log.warn(\"$recipeName: something is missing\"); return }\n    timer.start(recipe.minutes)\n    cupboard.use(recipe.ingredients)\n}",
-        "lang": "kotlin",
-        "alt_lang": "java",
-        "alt_code": "void cookTonight(String recipeName) {\n    Recipe recipe = book.load(recipeName);\n    LocalTime now = LocalTime.now();\n    if (now.plusMinutes(recipe.minutes()).isAfter(DINNER_TIME)) { log.warn(recipeName + \": not enough time\"); return; }\n    if (!cupboard.hasAll(recipe.ingredients())) { log.warn(recipeName + \": something is missing\"); return; }\n    timer.start(recipe.minutes());\n    cupboard.use(recipe.ingredients());\n}"
-      },
-      {
-        "say": "Hidden inputs: `book.load`, `LocalTime.now()` and `cupboard.hasAll`, which reads what's in the cupboard right now. Side effects: two `log.warn` calls, `timer.start` and `cupboard.use`. The decision is tangled with all of them. 1. Give the decision a type, so the core can return it as a value instead of acting on it.",
-        "code": "sealed interface Plan {\n    data class Cook(val recipe: String, val minutes: Int, val ingredients: Set<String>) : Plan\n    data class Skip(val recipe: String, val reason: String) : Plan\n}",
-        "lang": "kotlin",
-        "alt_lang": "java",
-        "alt_code": "sealed interface Plan {\n    record Cook(String recipe, int minutes, Set<String> ingredients) implements Plan {}\n    record Skip(String recipe, String reason) implements Plan {}\n}"
-      },
-      {
-        "say": "2. Write the core. The recipe, the time and the cupboard's contents come in as values, and the decision goes out as a value. Self-check: how many tests does it need, and which fakes? (Three, one per branch, and no fakes at all.)",
-        "code": "fun decide(recipe: Recipe, now: LocalTime, inCupboard: Set<String>): Plan = when {\n    now.plusMinutes(recipe.minutes.toLong()).isAfter(DINNER_TIME) ->\n        Plan.Skip(recipe.name, \"not enough time\")\n    !inCupboard.containsAll(recipe.ingredients) ->\n        Plan.Skip(recipe.name, \"something is missing\")\n    else -> Plan.Cook(recipe.name, recipe.minutes, recipe.ingredients)\n}",
-        "lang": "kotlin",
-        "alt_lang": "java",
-        "alt_code": "static Plan decide(Recipe recipe, LocalTime now, Set<String> inCupboard) {\n    if (now.plusMinutes(recipe.minutes()).isAfter(DINNER_TIME))\n        return new Plan.Skip(recipe.name(), \"not enough time\");\n    if (!inCupboard.containsAll(recipe.ingredients()))\n        return new Plan.Skip(recipe.name(), \"something is missing\");\n    return new Plan.Cook(recipe.name(), recipe.minutes(), recipe.ingredients());\n}"
-      },
-      {
-        "say": "3. The shell gathers, calls the core and carries out the decision. Its `when` has no rules of its own, only one branch per kind of decision, and because `Plan` is sealed the compiler checks that every kind is handled.",
-        "code": "fun cookTonight(recipeName: String) {\n    val recipe = book.load(recipeName)                                         // 1. gather\n    when (val plan = decide(recipe, LocalTime.now(clock), cupboard.contents())) {  // 2. decide\n        is Plan.Cook -> {                                                       // 3. act\n            timer.start(plan.minutes)\n            cupboard.use(plan.ingredients)\n        }\n        is Plan.Skip -> log.warn(\"${plan.recipe}: ${plan.reason}\")\n    }\n}",
-        "lang": "kotlin",
-        "alt_lang": "java",
-        "alt_code": "void cookTonight(String recipeName) {\n    Recipe recipe = book.load(recipeName);                                         // 1. gather\n    switch (decide(recipe, LocalTime.now(clock), cupboard.contents())) {           // 2. decide\n        case Plan.Cook c -> {                                                      // 3. act\n            timer.start(c.minutes());\n            cupboard.use(c.ingredients());\n        }\n        case Plan.Skip s -> log.warn(s.recipe() + \": \" + s.reason());\n    }\n}"
-      }
+     "Run the command of the box from the `labs` folder, and read the four lines.",
+     "Run `./gradlew :functional:demo -Pmain=workbench.functional.l01.demo.OrderDependentTestsKt`.",
+     "Add `-Pargs=reverse` to that command, and run it again.",
+     "Open `OrderDependentTests.kt`, and find the line that makes `halfBag` fail."
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "HiddenInputs.kt",
+     "src": "package workbench.functional.l01.demo\n\nimport java.time.Clock\nimport java.time.Instant\nimport java.time.LocalDate\nimport java.time.ZoneOffset\n\n/** One bag in the cupboard: the size that the shop sells, the grams that are left, and the date on the bag. */\ndata class Bag(val sizeGrams: Int, val leftGrams: Int, val bestBefore: LocalDate)\n\n// Three globals. Each part of the program can read them and change them.\nobject Cupboard {\n    var flour = Bag(sizeGrams = 1_000, leftGrams = 700, bestBefore = LocalDate.of(2026, 3, 31))\n}\n\nobject Today {\n    var clock: Clock = Clock.systemDefaultZone()\n}\n\nobject ShoppingList {\n    val lines = mutableListOf<String>()\n}\n\n/** The shopping helper. The signature has one input. The body has three inputs and two outputs. */\nfun flourToBuy(neededGrams: Int): Int {\n    val bag = Cupboard.flour                       // hidden input 1: a global\n    val today = LocalDate.now(Today.clock)         // hidden input 2: the calendar\n    val usable = if (today.isAfter(bag.bestBefore)) 0 else bag.leftGrams\n    val missing = maxOf(neededGrams - usable, 0)\n    val toBuy = (missing + bag.sizeGrams - 1) / bag.sizeGrams * bag.sizeGrams   // whole bags only\n    ShoppingList.lines.add(\"$today: buy $toBuy g flour\")                         // a hidden output\n    return toBuy\n}\n\nfun clockOn(date: String): Clock = Clock.fixed(Instant.parse(\"${date}T10:00:00Z\"), ZoneOffset.UTC)\n\nfun main() {\n    for (date in listOf(\"2026-03-31\", \"2026-04-01\")) {\n        Today.clock = clockOn(date)                // the calendar turns one page\n        println(\"on $date: flourToBuy(1500) = ${flourToBuy(1_500)}\")\n    }\n    Today.clock = Clock.systemDefaultZone()\n    println(\"on your date, ${LocalDate.now()}: flourToBuy(1500) = ${flourToBuy(1_500)}\")\n    println(\"lines on the shopping list: ${ShoppingList.lines.size}\")\n}\n",
+     "run": "./gradlew :functional:demo -Pmain=workbench.functional.l01.demo.HiddenInputsKt",
+     "file": "labs/functional/src/demo/kotlin/workbench/functional/l01/demo/HiddenInputs.kt",
+     "alt": {
+      "lang": "java",
+      "title": "HiddenInputsJava.java",
+      "src": "package workbench.functional.l01.demo;\n\nimport java.time.Clock;\nimport java.time.Instant;\nimport java.time.LocalDate;\nimport java.time.ZoneOffset;\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Java twin of HiddenInputs.kt: one call with one argument gives two answers on two dates. */\npublic class HiddenInputsJava {\n\n    /** One bag in the cupboard: the size that the shop sells, the grams that are left, and the date on the bag. */\n    record Bag(int sizeGrams, int leftGrams, LocalDate bestBefore) {}\n\n    // Three globals. Each part of the program can read them and change them.\n    static Bag flour = new Bag(1_000, 700, LocalDate.of(2026, 3, 31));\n    static Clock clock = Clock.systemDefaultZone();\n    static final List<String> shoppingList = new ArrayList<>();\n\n    /** The shopping helper. The signature has one input. The body has three inputs and two outputs. */\n    static int flourToBuy(int neededGrams) {\n        Bag bag = flour;                               // hidden input 1: a global\n        LocalDate today = LocalDate.now(clock);        // hidden input 2: the calendar\n        int usable = today.isAfter(bag.bestBefore()) ? 0 : bag.leftGrams();\n        int missing = Math.max(neededGrams - usable, 0);\n        int toBuy = (missing + bag.sizeGrams() - 1) / bag.sizeGrams() * bag.sizeGrams();   // whole bags only\n        shoppingList.add(today + \": buy \" + toBuy + \" g flour\");                           // a hidden output\n        return toBuy;\n    }\n\n    static Clock clockOn(String date) {\n        return Clock.fixed(Instant.parse(date + \"T10:00:00Z\"), ZoneOffset.UTC);\n    }\n\n    public static void main(String[] args) {\n        for (String date : List.of(\"2026-03-31\", \"2026-04-01\")) {\n            clock = clockOn(date);                     // the calendar turns one page\n            System.out.println(\"on \" + date + \": flourToBuy(1500) = \" + flourToBuy(1_500));\n        }\n        clock = Clock.systemDefaultZone();\n        System.out.println(\"on your date, \" + LocalDate.now() + \": flourToBuy(1500) = \" + flourToBuy(1_500));\n        System.out.println(\"lines on the shopping list: \" + shoppingList.size());\n    }\n}\n",
+      "run": "./gradlew :functional:demo -Pmain=workbench.functional.l01.demo.HiddenInputsJava",
+      "file": "labs/functional/src/demo/java/workbench/functional/l01/demo/HiddenInputsJava.java"
+     }
+    },
+    "expect": "The first command prints 1000 for 2026-03-31 and 2000 for 2026-04-01. The third line has your date. The four tests print `pass` in the written order. In the reverse order, three print `pass`, and the last line is `halfBag: FAIL (expected 800, got 0)`. The cause is the new bag of `newBagTest`. The two tests with plain values pass in each order."
+   }
+  },
+  {
+   "h": "A pure function reads only its arguments, and changes nothing",
+   "body": "Give a function each input as a parameter, and make the return value its only output. Such a function is pure. It obeys two rules:\n\n1. Its result depends only on its arguments. The same values give the same answer.\n2. The call changes nothing outside the function.\n\nPicture a recipe card for pancakes. Cook A reads only the card, so the same card gives the same pancakes. Cook B reads the same card, and then looks at the clock. It is late, so cook B makes half a batch.\n\nThe clock is a hidden input: a thing that a function reads, that can change, and that is not a parameter. The date, a random number and a mutable global are hidden inputs.\n\nCook B also eats a spoon of batter. That is a side effect: a thing that a call does in addition to the return of its value. A write to a file, a printed line and a change of a field are side effects.\n\nHere is the shopping rule with each input as a parameter:\n\n```kotlin\nfun gramsToBuy(neededGrams: Int, bag: Bag, today: LocalDate): Int {\n    val usable = if (today.isAfter(bag.bestBefore)) 0 else bag.leftGrams\n    val missing = maxOf(neededGrams - usable, 0)\n    val bags = (missing + bag.sizeGrams - 1) / bag.sizeGrams      // round up to whole bags\n    return bags * bag.sizeGrams\n}\n```\n\n```java\nstatic int gramsToBuy(int neededGrams, Bag bag, LocalDate today) {\n    int usable = today.isAfter(bag.bestBefore()) ? 0 : bag.leftGrams();\n    int missing = Math.max(neededGrams - usable, 0);\n    int bags = (missing + bag.sizeGrams() - 1) / bag.sizeGrams();     // round up to whole bags\n    return bags * bag.sizeGrams();\n}\n```\n\nA test now needs only plain values: `gramsToBuy(1500, bag, april1)` is 2,000 on each day of the year.\n\nHow do you find a hidden input or a side effect? Call the function two times with the same arguments, and look at the things outside it. `PureOrNot` does that with six functions:\n\n```text\n1 gramsFor(2):      240, 240\n2 isFresh(bag):     true on 2026-03-31, false on 2026-04-01\n3 totalGrams(list): 330, 330; the list was [sugar, flour, eggs], and is now [eggs, flour, sugar]\n4 newJarLabel():    two different labels\n5 shortName(name):  Sunday panca, Sunday panca\n6 portion(600):     150, 150; Stats.portions went from 0 to 2\n```\n\nOnly 1 and 5 are pure. Look at 3 and 6: the number is correct two times, and the function is still impure. `totalGrams` sorts the list of the caller. `portion` adds 1 to a shared counter.\n\nTwo equal answers are not a proof. The compiler gave no error for these six functions, so you must read the body.\n\nNext action: do the box below, and write your six answers before you run it.",
+   "figure": {
+    "title": "Cook B also reads the clock, an input that is not on the card",
+    "lead": "Two cooks with the same recipe card. Cook A reads only the card. Cook B reads the card and the clock.",
+    "svg": "<svg viewBox=\"0 0 700 318\" role=\"img\" aria-label=\"Two cooks and one recipe card for pancakes. 1: cook A reads only the card, so the same card gives the same pancakes. Cook A is a pure function, and the card has the arguments. 2: cook B reads the same card. 3: cook B also reads the clock on the wall, and makes half a batch because it is late. The clock is a hidden input: it is not on the card, and it changes the result. Cook B is an impure function.\" class=\"o-svg\"><defs><marker id=\"o-head-fp-01-cooks-w\" viewBox=\"0 0 10 10\" refX=\"8.4\" refY=\"5\" markerWidth=\"7.5\" markerHeight=\"7.5\" orient=\"auto-start-reverse\"><path d=\"M1 1.2 L9 5 L1 8.8 Z\" fill=\"var(--d-ink)\" stroke=\"var(--d-ink)\" stroke-width=\"1\" stroke-linejoin=\"round\"></path></marker><marker id=\"o-head-q-fp-01-cooks-w\" viewBox=\"0 0 10 10\" refX=\"8.4\" refY=\"5\" markerWidth=\"7.5\" markerHeight=\"7.5\" orient=\"auto-start-reverse\"><path d=\"M1 1.2 L9 5 L1 8.8 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-quiet)\" stroke-width=\"1\" stroke-linejoin=\"round\"></path></marker></defs><g data-ground=\"\"><defs><pattern id=\"og-fp-01-cooks-w-0\" width=\"28\" height=\"14\" patternUnits=\"userSpaceOnUse\" x=\"350\" y=\"190\"><path d=\"M0 0 L28 14 M0 14 L28 0\" stroke=\"var(--d-grid)\" stroke-width=\"0.75\" fill=\"none\"></path></pattern><radialGradient id=\"og-fp-01-cooks-w-1\" cx=\"50%\" cy=\"52%\" r=\"62%\"><stop offset=\"0.45\" stop-color=\"#fff\" stop-opacity=\"1\"></stop><stop offset=\"1\" stop-color=\"#fff\" stop-opacity=\"0\"></stop></radialGradient><mask id=\"og-fp-01-cooks-w-2\"><rect width=\"700\" height=\"318\" fill=\"url(#og-fp-01-cooks-w-1)\"></rect></mask></defs><rect width=\"700\" height=\"318\" fill=\"url(#og-fp-01-cooks-w-0)\" mask=\"url(#og-fp-01-cooks-w-2)\"></rect></g><path d=\"M218.3606797749979 201.18033988749895 L329.42817460700195 256.71408730350095\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" marker-end=\"url(#o-head-q-fp-01-cooks-w)\"></path><path d=\"M481.6393202250021 201.18033988749895 L370.57182539299805 256.71408730350095\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" marker-end=\"url(#o-head-q-fp-01-cooks-w)\"></path><path d=\"M481.6393202250021 178.81966011250105 L370.57182539299805 123.28591269649903\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" marker-end=\"url(#o-head-q-fp-01-cooks-w)\"></path><g class=\"o-obj\"><ellipse cx=\"350\" cy=\"116.5\" rx=\"20.6\" ry=\"10.3\" fill=\"var(--d-contact)\"></ellipse><path d=\"M339 109 V113 A11 5.5 0 0 0 361 113 V109 Z\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></path><path d=\"M350 118.5 A11 5.5 0 0 0 361 113 V109 A11 5.5 0 0 1 350 114.5 Z\" fill=\"var(--m-stone-3)\" opacity=\"0.55\"></path><ellipse cx=\"350\" cy=\"109\" rx=\"11\" ry=\"5.5\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\"></ellipse><path d=\"M350 109 L350 95\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"4.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><path d=\"M350 109 L350 95\" fill=\"none\" stroke=\"var(--m-stone-1)\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"350\" cy=\"79\" r=\"17\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\"></circle><circle cx=\"350\" cy=\"79\" r=\"13\" fill=\"var(--d-face)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\"></circle><path d=\"M350 79 L344.3 75\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><path d=\"M350 79 L358.7 74\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"350\" cy=\"79\" r=\"1.6\" fill=\"var(--accent)\" stroke=\"var(--d-ink)\" stroke-width=\"1\"></circle></g><g class=\"o-obj\"><ellipse cx=\"196\" cy=\"194.5\" rx=\"19\" ry=\"9.5\" fill=\"var(--d-contact)\"></ellipse><g transform=\"translate(196 190) scale(1)\"><g><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"var(--m-stone-2)\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"var(--m-stone-1)\"></ellipse><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.3\" stroke-linejoin=\"round\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.3\"></ellipse></g><g><g><path d=\"M-7.6,-24 V-7 A3.4,1.7 0 0 0 -0.8,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.3\"></path><ellipse cx=\"-3\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M0.8,-24 V-7 A3.4,1.7 0 0 0 7.6,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.3\"></path><ellipse cx=\"5.4\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M-10.5,-21 L-10.5,-39 C-10.5,-47.5 10.5,-47.5 10.5,-39 L10.5,-21 A10.5,4.6 0 0 1 -10.5,-21 Z\" fill=\"var(--m-mint-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></path><path d=\"M-4,-44.4 Q0,-40.6 4,-44.4\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-opacity=\".55\" stroke-width=\"1.1\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"6.6\" stroke-linecap=\"round\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--m-mint-2)\" stroke-width=\"4.2\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"6.6\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--m-mint-2)\" stroke-width=\"4.2\" stroke-linecap=\"round\"></path><circle cx=\"-12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\"></circle><circle cx=\"12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\"></circle><circle cx=\"0.6\" cy=\"-54.5\" r=\"8.8\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\"></circle><path d=\"M-8.4,-53.7 A8.8,8.8 0 0 1 9.6,-53.7 Q4.6,-58.7 -0.9,-57.5 Q-5.4,-56.5 -8.4,-53.7 Z\" fill=\"var(--d-chip-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></path><circle cx=\"0\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><circle cx=\"5.6\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><path d=\"M1.2,-49.5 Q2.8,-48.3 4.4,-49.5\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1\" stroke-linecap=\"round\"></path></g></g></g><path d=\"M190.2 132 L189.6 126.5 C183.7 124.6 185.6 114.5 192.5 116.8 C193.8 111.8 199.4 111.8 200.7 116.8 C207.6 114.5 209.5 124.6 203.6 126.5 L203 132 Q196.6 134.4 190.2 132 Z\" fill=\"var(--d-face)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></path><path d=\"M189.7 127 Q196.6 129.4 203.5 127\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\" opacity=\"0.6\"></path></g><g class=\"o-obj\"><ellipse cx=\"504\" cy=\"194.5\" rx=\"19\" ry=\"9.5\" fill=\"var(--d-contact)\"></ellipse><g transform=\"translate(504 190) scale(1)\"><g><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"var(--m-stone-2)\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"var(--m-stone-1)\"></ellipse><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.3\" stroke-linejoin=\"round\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.3\"></ellipse></g><g><g><path d=\"M-7.6,-24 V-7 A3.4,1.7 0 0 0 -0.8,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.3\"></path><ellipse cx=\"-5.4\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M0.8,-24 V-7 A3.4,1.7 0 0 0 7.6,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.3\"></path><ellipse cx=\"3\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M-10.5,-21 L-10.5,-39 C-10.5,-47.5 10.5,-47.5 10.5,-39 L10.5,-21 A10.5,4.6 0 0 1 -10.5,-21 Z\" fill=\"var(--m-sky-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></path><path d=\"M-4,-44.4 Q0,-40.6 4,-44.4\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-opacity=\".55\" stroke-width=\"1.1\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"6.6\" stroke-linecap=\"round\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--m-sky-2)\" stroke-width=\"4.2\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"6.6\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--m-sky-2)\" stroke-width=\"4.2\" stroke-linecap=\"round\"></path><circle cx=\"-12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\"></circle><circle cx=\"12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\"></circle><circle cx=\"-0.6\" cy=\"-54.5\" r=\"8.8\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\"></circle><path d=\"M-9.6,-53.7 A8.8,8.8 0 0 1 8.4,-53.7 Q-4.6,-58.7 0.9,-57.5 Q5.4,-56.5 -9.6,-53.7 Z\" fill=\"var(--d-chip-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></path><circle cx=\"-5.6\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><circle cx=\"0\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><path d=\"M-4.4,-49.5 Q-2.8,-48.3 -1.2,-49.5\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1\" stroke-linecap=\"round\"></path></g></g></g><path d=\"M497 132 L496.4 126.5 C490.5 124.6 492.4 114.5 499.3 116.8 C500.6 111.8 506.2 111.8 507.5 116.8 C514.4 114.5 516.3 124.6 510.4 126.5 L509.8 132 Q503.4 134.4 497 132 Z\" fill=\"var(--d-face)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></path><path d=\"M496.5 127 Q503.4 129.4 510.3 127\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\" opacity=\"0.6\"></path></g><g class=\"o-obj\"><ellipse cx=\"350\" cy=\"270.5\" rx=\"19.4\" ry=\"9.7\" fill=\"var(--d-contact)\"></ellipse><path d=\"M340 263 V267 A10 5 0 0 0 360 267 V263 Z\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></path><path d=\"M350 272 A10 5 0 0 0 360 267 V263 A10 5 0 0 1 350 268 Z\" fill=\"var(--m-stone-3)\" opacity=\"0.55\"></path><ellipse cx=\"350\" cy=\"263\" rx=\"10\" ry=\"5\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\"></ellipse><path d=\"M350 263 L350 253\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"4.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><path d=\"M350 263 L350 253\" fill=\"none\" stroke=\"var(--m-stone-1)\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><polygon points=\"338.8,221.4 361.2,232.6 361.2,260.6 338.8,249.4\" fill=\"var(--m-peach-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><path d=\"M343.3 234.3 L356.7 241\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.7\"></path><path d=\"M343.3 241 L352.2 245.5\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.7\"></path></g><g class=\"o-tag o-tag--plain\"><rect x=\"94.5\" y=\"69\" width=\"182\" height=\"22\" rx=\"5\"></rect><text x=\"185.5\" y=\"84.3\" text-anchor=\"middle\">Cook A: a pure function</text></g><g class=\"o-tag o-tag--plain\"><rect x=\"400.5\" y=\"69\" width=\"207\" height=\"22\" rx=\"5\"></rect><text x=\"504\" y=\"84.3\" text-anchor=\"middle\">Cook B: an impure function</text></g><g class=\"o-tag o-tag--accent\"><rect x=\"206\" y=\"22.799999999999997\" width=\"288\" height=\"22\" rx=\"5\"></rect><text x=\"350\" y=\"38.099999999999994\" text-anchor=\"middle\">Clock: a hidden input, LocalDate.now()</text></g><g class=\"o-tag o-tag--plain\"><rect x=\"245.5\" y=\"286.5\" width=\"209\" height=\"22\" rx=\"5\"></rect><text x=\"350\" y=\"301.8\" text-anchor=\"middle\">Recipe card: the arguments</text></g><g class=\"o-step o-step--quiet\"><circle cx=\"265.0090276044396\" cy=\"224.50451380221978\" r=\"10\"></circle><text x=\"265.0090276044396\" y=\"228.8045138022198\" text-anchor=\"middle\">1</text></g><text x=\"250.0090276044396\" y=\"243.50451380221978\" text-anchor=\"end\" class=\"o-note\">reads the card</text><g class=\"o-step o-step--quiet\"><circle cx=\"434.9909723955604\" cy=\"224.50451380221978\" r=\"10\"></circle><text x=\"434.9909723955604\" y=\"228.8045138022198\" text-anchor=\"middle\">2</text></g><text x=\"449.9909723955604\" y=\"243.50451380221978\" text-anchor=\"start\" class=\"o-note\">reads the card</text><g class=\"o-step o-step--quiet\"><circle cx=\"434.9909723955604\" cy=\"155.4954861977802\" r=\"10\"></circle><text x=\"434.9909723955604\" y=\"159.7954861977802\" text-anchor=\"middle\">3</text></g><text x=\"419.9909723955604\" y=\"174.4954861977802\" text-anchor=\"end\" class=\"o-note\">reads the clock too</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 252\" role=\"img\" aria-label=\"Two cooks and one recipe card for pancakes. 1: cook A reads only the card, so the same card gives the same pancakes. Cook A is a pure function, and the card has the arguments. 2: cook B reads the same card. 3: cook B also reads the clock on the wall, and makes half a batch because it is late. The clock is a hidden input: it is not on the card, and it changes the result. Cook B is an impure function.\" class=\"o-svg\"><defs><marker id=\"o-head-fp-01-cooks-p\" viewBox=\"0 0 10 10\" refX=\"8.4\" refY=\"5\" markerWidth=\"7.5\" markerHeight=\"7.5\" orient=\"auto-start-reverse\"><path d=\"M1 1.2 L9 5 L1 8.8 Z\" fill=\"var(--d-ink)\" stroke=\"var(--d-ink)\" stroke-width=\"1\" stroke-linejoin=\"round\"></path></marker><marker id=\"o-head-q-fp-01-cooks-p\" viewBox=\"0 0 10 10\" refX=\"8.4\" refY=\"5\" markerWidth=\"7.5\" markerHeight=\"7.5\" orient=\"auto-start-reverse\"><path d=\"M1 1.2 L9 5 L1 8.8 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-quiet)\" stroke-width=\"1\" stroke-linejoin=\"round\"></path></marker></defs><g data-ground=\"\"><defs><pattern id=\"og-fp-01-cooks-p-0\" width=\"28\" height=\"14\" patternUnits=\"userSpaceOnUse\" x=\"170\" y=\"146\"><path d=\"M0 0 L28 14 M0 14 L28 0\" stroke=\"var(--d-grid)\" stroke-width=\"0.75\" fill=\"none\"></path></pattern><radialGradient id=\"og-fp-01-cooks-p-1\" cx=\"50%\" cy=\"52%\" r=\"62%\"><stop offset=\"0.45\" stop-color=\"#fff\" stop-opacity=\"1\"></stop><stop offset=\"1\" stop-color=\"#fff\" stop-opacity=\"0\"></stop></radialGradient><mask id=\"og-fp-01-cooks-p-2\"><rect width=\"340\" height=\"252\" fill=\"url(#og-fp-01-cooks-p-1)\"></rect></mask></defs><rect width=\"340\" height=\"252\" fill=\"url(#og-fp-01-cooks-p-0)\" mask=\"url(#og-fp-01-cooks-p-2)\"></rect></g><path d=\"M77.67739820199814 155.83869910099907 L152.33506297775165 193.16753148887582\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" marker-end=\"url(#o-head-q-fp-01-cooks-p)\"></path><path d=\"M262.32260179800187 155.83869910099907 L187.66493702224835 193.16753148887582\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" marker-end=\"url(#o-head-q-fp-01-cooks-p)\"></path><path d=\"M262.32260179800187 136.16130089900093 L187.66493702224835 98.83246851112418\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" marker-end=\"url(#o-head-q-fp-01-cooks-p)\"></path><g class=\"o-obj\"><ellipse cx=\"170\" cy=\"93.5\" rx=\"15.4\" ry=\"7.7\" fill=\"var(--d-contact)\"></ellipse><path d=\"M161.7 87 V90 A8.3 4.2 0 0 0 178.3 90 V87 Z\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></path><path d=\"M170 94.2 A8.3 4.2 0 0 0 178.3 90 V87 A8.3 4.2 0 0 1 170 91.2 Z\" fill=\"var(--m-stone-3)\" opacity=\"0.55\"></path><ellipse cx=\"170\" cy=\"87\" rx=\"8.3\" ry=\"4.2\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\"></ellipse><path d=\"M170 87 L170 76.5\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"4.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><path d=\"M170 87 L170 76.5\" fill=\"none\" stroke=\"var(--m-stone-1)\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"170\" cy=\"64.5\" r=\"12.8\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\"></circle><circle cx=\"170\" cy=\"64.5\" r=\"9.8\" fill=\"var(--d-face)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\"></circle><path d=\"M170 64.5 L165.7 61.5\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><path d=\"M170 64.5 L176.5 60.8\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"170\" cy=\"64.5\" r=\"1.2\" fill=\"var(--accent)\" stroke=\"var(--d-ink)\" stroke-width=\"1\"></circle></g><g class=\"o-obj\"><ellipse cx=\"58\" cy=\"150.5\" rx=\"15.200000000000001\" ry=\"7.6000000000000005\" fill=\"var(--d-contact)\"></ellipse><g transform=\"translate(58 146) scale(0.8)\"><g><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"var(--m-stone-2)\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"var(--m-stone-1)\"></ellipse><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\" stroke-linejoin=\"round\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></ellipse></g><g><g><path d=\"M-7.6,-24 V-7 A3.4,1.7 0 0 0 -0.8,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></path><ellipse cx=\"-3\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M0.8,-24 V-7 A3.4,1.7 0 0 0 7.6,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></path><ellipse cx=\"5.4\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M-10.5,-21 L-10.5,-39 C-10.5,-47.5 10.5,-47.5 10.5,-39 L10.5,-21 A10.5,4.6 0 0 1 -10.5,-21 Z\" fill=\"var(--m-mint-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.875\" stroke-linejoin=\"round\"></path><path d=\"M-4,-44.4 Q0,-40.6 4,-44.4\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-opacity=\".55\" stroke-width=\"1.375\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"8.249999999999998\" stroke-linecap=\"round\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--m-mint-2)\" stroke-width=\"5.25\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"8.249999999999998\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--m-mint-2)\" stroke-width=\"5.25\" stroke-linecap=\"round\"></path><circle cx=\"-12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.375\"></circle><circle cx=\"12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.375\"></circle><circle cx=\"0.6\" cy=\"-54.5\" r=\"8.8\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.875\"></circle><path d=\"M-8.4,-53.7 A8.8,8.8 0 0 1 9.6,-53.7 Q4.6,-58.7 -0.9,-57.5 Q-5.4,-56.5 -8.4,-53.7 Z\" fill=\"var(--d-chip-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.4999999999999998\" stroke-linejoin=\"round\"></path><circle cx=\"0\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><circle cx=\"5.6\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><path d=\"M1.2,-49.5 Q2.8,-48.3 4.4,-49.5\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.25\" stroke-linecap=\"round\"></path></g></g></g><path d=\"M53.3 99.6 L52.9 95.2 C48.2 93.7 49.6 85.6 55.2 87.5 C56.3 83.4 60.7 83.4 61.8 87.5 C67.3 85.6 68.8 93.7 64.1 95.2 L63.6 99.6 Q58.5 101.5 53.3 99.6 Z\" fill=\"var(--d-face)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></path><path d=\"M53 95.6 Q58.5 97.5 64 95.6\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\" opacity=\"0.6\"></path></g><g class=\"o-obj\"><ellipse cx=\"282\" cy=\"150.5\" rx=\"15.200000000000001\" ry=\"7.6000000000000005\" fill=\"var(--d-contact)\"></ellipse><g transform=\"translate(282 146) scale(0.8)\"><g><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"var(--m-stone-2)\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"var(--m-stone-1)\"></ellipse><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\" stroke-linejoin=\"round\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></ellipse></g><g><g><path d=\"M-7.6,-24 V-7 A3.4,1.7 0 0 0 -0.8,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></path><ellipse cx=\"-5.4\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M0.8,-24 V-7 A3.4,1.7 0 0 0 7.6,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></path><ellipse cx=\"3\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M-10.5,-21 L-10.5,-39 C-10.5,-47.5 10.5,-47.5 10.5,-39 L10.5,-21 A10.5,4.6 0 0 1 -10.5,-21 Z\" fill=\"var(--m-sky-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.875\" stroke-linejoin=\"round\"></path><path d=\"M-4,-44.4 Q0,-40.6 4,-44.4\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-opacity=\".55\" stroke-width=\"1.375\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"8.249999999999998\" stroke-linecap=\"round\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--m-sky-2)\" stroke-width=\"5.25\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"8.249999999999998\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--m-sky-2)\" stroke-width=\"5.25\" stroke-linecap=\"round\"></path><circle cx=\"-12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.375\"></circle><circle cx=\"12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.375\"></circle><circle cx=\"-0.6\" cy=\"-54.5\" r=\"8.8\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.875\"></circle><path d=\"M-9.6,-53.7 A8.8,8.8 0 0 1 8.4,-53.7 Q-4.6,-58.7 0.9,-57.5 Q5.4,-56.5 -9.6,-53.7 Z\" fill=\"var(--d-chip-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.4999999999999998\" stroke-linejoin=\"round\"></path><circle cx=\"-5.6\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><circle cx=\"0\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><path d=\"M-4.4,-49.5 Q-2.8,-48.3 -1.2,-49.5\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.25\" stroke-linecap=\"round\"></path></g></g></g><path d=\"M276.4 99.6 L275.9 95.2 C271.2 93.7 272.7 85.6 278.2 87.5 C279.3 83.4 283.7 83.4 284.8 87.5 C290.4 85.6 291.8 93.7 287.1 95.2 L286.7 99.6 Q281.5 101.5 276.4 99.6 Z\" fill=\"var(--d-face)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></path><path d=\"M276 95.6 Q281.5 97.5 287 95.6\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\" opacity=\"0.6\"></path></g><g class=\"o-obj\"><ellipse cx=\"170\" cy=\"205.5\" rx=\"14.6\" ry=\"7.3\" fill=\"var(--d-contact)\"></ellipse><path d=\"M162.5 199 V202 A7.5 3.8 0 0 0 177.5 202 V199 Z\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></path><path d=\"M170 205.8 A7.5 3.8 0 0 0 177.5 202 V199 A7.5 3.8 0 0 1 170 202.8 Z\" fill=\"var(--m-stone-3)\" opacity=\"0.55\"></path><ellipse cx=\"170\" cy=\"199\" rx=\"7.5\" ry=\"3.8\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\"></ellipse><path d=\"M170 199 L170 191.5\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"4.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><path d=\"M170 199 L170 191.5\" fill=\"none\" stroke=\"var(--m-stone-1)\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><polygon points=\"161.6,167.8 178.4,176.2 178.4,197.2 161.6,188.8\" fill=\"var(--m-peach-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><path d=\"M165 177.5 L175 182.5\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.7\"></path><path d=\"M165 182.5 L171.7 185.9\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.7\"></path></g><g class=\"o-tag o-tag--plain\"><rect x=\"8\" y=\"41\" width=\"108\" height=\"22\" rx=\"5\"></rect><text x=\"62\" y=\"56.3\" text-anchor=\"middle\">Cook A: pure</text></g><g class=\"o-tag o-tag--plain\"><rect x=\"208\" y=\"41\" width=\"124\" height=\"22\" rx=\"5\"></rect><text x=\"270\" y=\"56.3\" text-anchor=\"middle\">Cook B: impure</text></g><g class=\"o-tag o-tag--accent\"><rect x=\"87.5\" y=\"15.349999999999994\" width=\"165\" height=\"22\" rx=\"5\"></rect><text x=\"170\" y=\"30.649999999999995\" text-anchor=\"middle\">Clock: a hidden input</text></g><g class=\"o-tag o-tag--plain\"><rect x=\"90\" y=\"218.875\" width=\"160\" height=\"22\" rx=\"5\"></rect><text x=\"170\" y=\"234.175\" text-anchor=\"middle\">Card: the arguments</text></g><g class=\"o-step o-step--quiet\"><circle cx=\"109.03361740781462\" cy=\"171.51680870390732\" r=\"10\"></circle><text x=\"109.03361740781462\" y=\"175.81680870390733\" text-anchor=\"middle\">1</text></g><g class=\"o-step o-step--quiet\"><circle cx=\"230.9663825921854\" cy=\"171.51680870390732\" r=\"10\"></circle><text x=\"230.9663825921854\" y=\"175.81680870390733\" text-anchor=\"middle\">2</text></g><g class=\"o-step o-step--quiet\"><circle cx=\"230.9663825921854\" cy=\"120.4831912960927\" r=\"10\"></circle><text x=\"230.9663825921854\" y=\"124.7831912960927\" text-anchor=\"middle\">3</text></g></svg>",
+    "caption": "The card stands for the arguments. In `HiddenInputs`, the clock is the line `LocalDate.now(Today.clock)`.",
+    "legend": [
+     {
+      "n": 1,
+      "text": "Cook A reads only the card",
+      "on": false
+     },
+     {
+      "n": 2,
+      "text": "Cook B reads the same card",
+      "on": false
+     },
+     {
+      "n": 3,
+      "text": "Cook B also reads the clock, and makes half a batch",
+      "on": false
+     }
     ]
-  },
-  "lab": {
-    "title": "Pull the pure shopping rule out of flourToBuy",
-    "minutes": 12,
-    "files": [
-      "labs/functional/src/main/kotlin/workbench/functional/l01/Shopping.kt"
-    ],
-    "run": "./gradlew :functional:test --tests 'workbench.functional.l01.*'",
+   },
+   "try": {
+    "title": "Pure or impure?",
+    "minutes": 4,
     "steps": [
-      "Open `Shopping.kt`. `Bag` is one bag in the cupboard: the size the shop sells, what's left and its best-before date. `Cupboard` is the global the old helper reads, and `ShoppingList` is the global it writes.",
-      "Run the tests. Six fail with `NotImplementedError`. Three already pass: they pin the behaviour of the old `flourToBuy`, which you are about to refactor, and they must stay green.",
-      "Write `gramsToBuy` from the rules in its KDoc, the doc comment above it. Use only its three arguments: no `Cupboard`, no clock, no `ShoppingList`. Try to write it with `val`s and one `if` expression.",
-      "Write `shoppingLine`. Match the format exactly: `2026-03-02: buy 1000 g flour`.",
-      "Rewrite the body of `flourToBuy` as a three-step shell: read `Cupboard.flour` and the date from `clock`, call `gramsToBuy`, add `shoppingLine(...)` to `ShoppingList.lines`, return the grams.",
-      "Run the tests until all nine pass. Then open `PureShoppingTest.kt` and notice which tests need the `@BeforeEach` reset and `Clock.fixed`. None of the core tests do."
+     "Read the six functions of `PureOrNot.kt`. For each one, write `pure`, or the name of its hidden input or side effect.",
+     "Run the command of the box, and compare the six lines with your answers.",
+     "Find the two impure functions that give the same number two times."
     ],
-    "hints": [
-      "`today.isAfter(bag.bestBefore)` is only true from the day after the date, so the bag still counts on the date itself. `!today.isBefore(bag.bestBefore)` would throw it out a day early, and one test checks the date itself.",
-      "`maxOf(neededGrams - usable, 0)` stops a full cupboard from asking you to buy a negative amount.",
-      "`(missing + size - 1) / size` rounds up in integer arithmetic. `missing / size + 1` looks similar but buys one bag too many whenever the missing amount is an exact number of bags, zero included, and two tests check that."
-    ],
-    "done_when": "All nine tests in `PureShoppingTest` pass, and `flourToBuy` has no arithmetic left in it."
+    "code": {
+     "lang": "kotlin",
+     "title": "PureOrNot.kt",
+     "src": "package workbench.functional.l01.demo\n\nimport java.time.LocalDate\nimport java.util.UUID\n\n// Bag, Today and clockOn are in HiddenInputs.kt.\n\nconst val FLOUR_GRAMS_PER_CUP = 120\n\ndata class Item(val name: String, val grams: Int)\n\nobject Stats {\n    var portions = 0\n}\n\n// Six functions. Which of them are pure?\nfun gramsFor(cups: Int): Int = cups * FLOUR_GRAMS_PER_CUP                              // 1\n\nfun isFresh(bag: Bag): Boolean = !LocalDate.now(Today.clock).isAfter(bag.bestBefore)   // 2\n\nfun totalGrams(items: MutableList<Item>): Int {                                        // 3\n    items.sortBy { it.name }\n    return items.sumOf { it.grams }\n}\n\nfun newJarLabel(): String = UUID.randomUUID().toString().take(8)                       // 4\n\nfun shortName(recipe: String): String = recipe.take(12)                                // 5\n\nfun portion(grams: Int): Int {                                                         // 6\n    Stats.portions++\n    return grams / 4\n}\n\n// The test: call each function two times with the same arguments, and look at the things outside it.\nfun main() {\n    println(\"1 gramsFor(2):      ${gramsFor(2)}, ${gramsFor(2)}\")\n\n    val bag = Bag(sizeGrams = 1_000, leftGrams = 700, bestBefore = LocalDate.of(2026, 3, 31))\n    Today.clock = clockOn(\"2026-03-31\")\n    val march = isFresh(bag)\n    Today.clock = clockOn(\"2026-04-01\")\n    println(\"2 isFresh(bag):     $march on 2026-03-31, ${isFresh(bag)} on 2026-04-01\")\n\n    val items = mutableListOf(Item(\"sugar\", 100), Item(\"flour\", 200), Item(\"eggs\", 30))\n    val before = items.map { it.name }\n    println(\"3 totalGrams(list): ${totalGrams(items)}, ${totalGrams(items)}; the list was $before, and is now ${items.map { it.name }}\")\n\n    println(\"4 newJarLabel():    ${if (newJarLabel() == newJarLabel()) \"two equal labels\" else \"two different labels\"}\")\n    println(\"5 shortName(name):  ${shortName(\"Sunday pancakes\")}, ${shortName(\"Sunday pancakes\")}\")\n    println(\"6 portion(600):     ${portion(600)}, ${portion(600)}; Stats.portions went from 0 to ${Stats.portions}\")\n}\n",
+     "run": "./gradlew :functional:demo -Pmain=workbench.functional.l01.demo.PureOrNotKt",
+     "file": "labs/functional/src/demo/kotlin/workbench/functional/l01/demo/PureOrNot.kt",
+     "alt": {
+      "lang": "java",
+      "title": "PureOrNotJava.java",
+      "src": "package workbench.functional.l01.demo;\n\nimport java.time.Clock;\nimport java.time.Instant;\nimport java.time.LocalDate;\nimport java.time.ZoneOffset;\nimport java.util.ArrayList;\nimport java.util.Comparator;\nimport java.util.List;\nimport java.util.UUID;\n\n/** Java twin of PureOrNot.kt: call each method two times with the same arguments, and look at the things outside it. */\npublic class PureOrNotJava {\n\n    static final int FLOUR_GRAMS_PER_CUP = 120;\n\n    record Bag(int sizeGrams, int leftGrams, LocalDate bestBefore) {}\n    record Item(String name, int grams) {}\n\n    static Clock clock = Clock.systemDefaultZone();\n    static int portions = 0;\n\n    // Six methods. Which of them are pure?\n    static int gramsFor(int cups) { return cups * FLOUR_GRAMS_PER_CUP; }                            // 1\n\n    static boolean isFresh(Bag bag) { return !LocalDate.now(clock).isAfter(bag.bestBefore()); }     // 2\n\n    static int totalGrams(List<Item> items) {                                                       // 3\n        items.sort(Comparator.comparing(Item::name));\n        return items.stream().mapToInt(Item::grams).sum();\n    }\n\n    static String newJarLabel() { return UUID.randomUUID().toString().substring(0, 8); }            // 4\n\n    static String shortName(String recipe) { return recipe.substring(0, Math.min(12, recipe.length())); }   // 5\n\n    static int portion(int grams) {                                                                 // 6\n        portions++;\n        return grams / 4;\n    }\n\n    static Clock clockOn(String date) {\n        return Clock.fixed(Instant.parse(date + \"T10:00:00Z\"), ZoneOffset.UTC);\n    }\n\n    public static void main(String[] args) {\n        System.out.println(\"1 gramsFor(2):      \" + gramsFor(2) + \", \" + gramsFor(2));\n\n        Bag bag = new Bag(1_000, 700, LocalDate.of(2026, 3, 31));\n        clock = clockOn(\"2026-03-31\");\n        boolean march = isFresh(bag);\n        clock = clockOn(\"2026-04-01\");\n        System.out.println(\"2 isFresh(bag):     \" + march + \" on 2026-03-31, \" + isFresh(bag) + \" on 2026-04-01\");\n\n        List<Item> items = new ArrayList<>(List.of(new Item(\"sugar\", 100), new Item(\"flour\", 200), new Item(\"eggs\", 30)));\n        List<String> before = items.stream().map(Item::name).toList();\n        int first = totalGrams(items);\n        int second = totalGrams(items);\n        System.out.println(\"3 totalGrams(list): \" + first + \", \" + second + \"; the list was \" + before\n                + \", and is now \" + items.stream().map(Item::name).toList());\n\n        System.out.println(\"4 newJarLabel():    \" + (newJarLabel().equals(newJarLabel()) ? \"two equal labels\" : \"two different labels\"));\n        System.out.println(\"5 shortName(name):  \" + shortName(\"Sunday pancakes\") + \", \" + shortName(\"Sunday pancakes\"));\n        int p1 = portion(600);\n        int p2 = portion(600);\n        System.out.println(\"6 portion(600):     \" + p1 + \", \" + p2 + \"; portions went from 0 to \" + portions);\n    }\n}\n",
+      "run": "./gradlew :functional:demo -Pmain=workbench.functional.l01.demo.PureOrNotJava",
+      "file": "labs/functional/src/demo/java/workbench/functional/l01/demo/PureOrNotJava.java"
+     }
+    },
+    "expect": "Pure: 1 `gramsFor` and 5 `shortName`. Hidden inputs: 2 reads the date, and 4 reads a random source. Side effects: 3 sorts the list of the caller, and 6 adds 1 to `Stats.portions`. Functions 3 and 6 print the same number two times: `330, 330` and `150, 150`."
+   }
   },
-  "drill": {
-    "title": "Write a core and its shell from memory",
+  {
+   "h": "A pure call and its value are the same",
+   "body": "Replace a pure call with its value, and the program does the same thing. This property is referential transparency.\n\n`batterGrams(pancakes)` is pure: it gives 55 g of batter for each pancake. `takeEgg()` is impure: it takes one egg out of a fake fridge, and returns the label of the egg. `ReplaceTheCall` has each of them in two forms. The first form keeps the value in a `val`. The second form has the call two times.\n\n```kotlin\n// 1. A call of a pure function and its value give the same program.\nval b = batterGrams(8)\nprintln(\"batterGrams(8) + batterGrams(8) = ${batterGrams(8) + batterGrams(8)}\")\nprintln(\"val b = batterGrams(8); b + b   = ${b + b}\")\n\n// 2. The same change on an impure call gives a different program.\nval e = FakeFridge.takeEgg()\nprintln(\"val e = takeEgg(); listOf(e, e)  -> ${listOf(e, e)}, eggs taken: ${FakeFridge.taken}\")\n\nFakeFridge.taken = 0\nval both = listOf(FakeFridge.takeEgg(), FakeFridge.takeEgg())\nprintln(\"listOf(takeEgg(), takeEgg())     -> $both, eggs taken: ${FakeFridge.taken}\")\n```\n\n```java\n// 1. A call of a pure method and its value give the same program.\nint b = batterGrams(8);\nSystem.out.println(\"batterGrams(8) + batterGrams(8) = \" + (batterGrams(8) + batterGrams(8)));\nSystem.out.println(\"int b = batterGrams(8); b + b   = \" + (b + b));\n\n// 2. The same change on an impure call gives a different program.\nString e = takeEgg();\nSystem.out.println(\"String e = takeEgg(); List.of(e, e) -> \" + List.of(e, e) + \", eggs taken: \" + taken);\n\ntaken = 0;\nList<String> both = List.of(takeEgg(), takeEgg());\nSystem.out.println(\"List.of(takeEgg(), takeEgg())       -> \" + both + \", eggs taken: \" + taken);\n```\n\nOn the test Mac, it printed:\n\n```text\nbatterGrams(8) + batterGrams(8) = 880\nval b = batterGrams(8); b + b   = 880\nval e = takeEgg(); listOf(e, e)  -> [egg_1, egg_1], eggs taken: 1\nlistOf(takeEgg(), takeEgg())     -> [egg_1, egg_2], eggs taken: 2\n```\n\nThe batter is 880 g in the two forms. The egg is different: the second form took a second egg out of the fridge. The syntax gives no warning. Only the body of `takeEgg` tells you.\n\nYou make this change often. You extract a variable, you inline a variable, or you move a call out of a loop. Each of these is safe when the call is pure.\n\nThree more moves are safe for the same reason:\n\n- You can keep the result and use it again, because the same arguments give the same answer.\n- You can call again after a failure, because a call leaves nothing half done.\n- You can call from many threads, because the calls share nothing that changes. `CoreAndShell` made 100,000 calls of `gramsToBuy` on each of 8 threads, with no lock, and got 0 wrong answers.\n\nA printed line is a side effect too. With a `println` in `batterGrams`, the demo printed `weighing batter` three times: one time for `val b`, and two times for the sum. So the two forms are no longer the same program.\n\nBefore you inline or extract a call, read its body. If it is impure, count how many times it runs.\n\nNext action: run the box below, and count the eggs before you read the output.",
+   "figure": {
+    "title": "Two calls of `takeEgg()` take two eggs, and one saved value takes one egg",
+    "lead": "Each call in two forms: one call with its value in a `val`, and two calls.",
+    "svg": "<svg viewBox=\"0 0 700 118\" role=\"img\" aria-label=\"A comparison of two calls in two forms. batterGrams of 8, which is pure: with a val 880 grams, with two calls 880 grams. takeEgg, which is impure: with a val 1 egg is taken, with two calls 2 eggs are taken.\"><text class=\"lbl\" x=\"319.5\" y=\"18\" text-anchor=\"middle\">One call, saved in a val</text><text class=\"lbl\" x=\"570.5\" y=\"18\" text-anchor=\"middle\">Two calls</text><text class=\"lbl\" x=\"10\" y=\"51\">batterGrams(8), pure</text><rect class=\"card mint\" x=\"200\" y=\"30\" width=\"239\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"319.5\" y=\"50.5\" text-anchor=\"middle\">880 g</text><rect class=\"card mint\" x=\"451\" y=\"30\" width=\"239\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"570.5\" y=\"50.5\" text-anchor=\"middle\">880 g</text><text class=\"lbl\" x=\"10\" y=\"93\">takeEgg(), impure</text><rect class=\"card stone\" x=\"200\" y=\"72\" width=\"239\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"319.5\" y=\"92.5\" text-anchor=\"middle\">1 egg taken</text><rect class=\"card acc\" x=\"451\" y=\"72\" width=\"239\" height=\"32\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"570.5\" y=\"92.5\" text-anchor=\"middle\">2 eggs taken</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 150\" role=\"img\" aria-label=\"A comparison of two calls in two forms. batterGrams of 8, which is pure: with a val 880 grams, with two calls 880 grams. takeEgg, which is impure: with a val 1 egg is taken, with two calls 2 eggs are taken.\"><text class=\"lbl sm\" x=\"88\" y=\"16\" text-anchor=\"middle\">One call, in a val</text><text class=\"lbl sm\" x=\"252\" y=\"16\" text-anchor=\"middle\">Two calls</text><text class=\"cap sm\" x=\"170\" y=\"40\" text-anchor=\"middle\">batterGrams(8), pure</text><rect class=\"card mint\" x=\"10\" y=\"48\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm\" x=\"88\" y=\"67.5\" text-anchor=\"middle\">880 g</text><rect class=\"card mint\" x=\"174\" y=\"48\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm\" x=\"252\" y=\"67.5\" text-anchor=\"middle\">880 g</text><text class=\"cap sm\" x=\"170\" y=\"102\" text-anchor=\"middle\">takeEgg(), impure</text><rect class=\"card stone\" x=\"10\" y=\"110\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm\" x=\"88\" y=\"129.5\" text-anchor=\"middle\">1 egg taken</text><rect class=\"card acc\" x=\"174\" y=\"110\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm on-acc\" x=\"252\" y=\"129.5\" text-anchor=\"middle\">2 eggs taken</text></svg>",
+    "caption": "From `ReplaceTheCall` on the test Mac, the same in each of three runs."
+   },
+   "try": {
+    "title": "One egg or two",
+    "minutes": 4,
+    "steps": [
+     "Read `main` of `ReplaceTheCall.kt`. Write the number of eggs that each half takes.",
+     "Run the command of the box, and compare.",
+     "In `batterGrams`, remove the slashes of the `println`. Write how many times it will print, and run again.",
+     "Put the slashes back."
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "ReplaceTheCall.kt",
+     "src": "package workbench.functional.l01.demo\n\n/** Pure: the result depends only on the argument, and the call changes nothing. */\nfun batterGrams(pancakes: Int): Int {\n    // println(\"weighing batter\")                // a side effect: remove the slashes, and count the lines\n    return pancakes * 55\n}\n\n/** Impure: the call takes one egg out of the fridge. This fake fridge counts the eggs. */\nobject FakeFridge {\n    var taken = 0\n    fun takeEgg(): String {\n        taken++\n        return \"egg_$taken\"\n    }\n}\n\nfun main() {\n    // 1. A call of a pure function and its value give the same program.\n    val b = batterGrams(8)\n    println(\"batterGrams(8) + batterGrams(8) = ${batterGrams(8) + batterGrams(8)}\")\n    println(\"val b = batterGrams(8); b + b   = ${b + b}\")\n\n    // 2. The same change on an impure call gives a different program.\n    val e = FakeFridge.takeEgg()\n    println(\"val e = takeEgg(); listOf(e, e)  -> ${listOf(e, e)}, eggs taken: ${FakeFridge.taken}\")\n\n    FakeFridge.taken = 0\n    val both = listOf(FakeFridge.takeEgg(), FakeFridge.takeEgg())\n    println(\"listOf(takeEgg(), takeEgg())     -> $both, eggs taken: ${FakeFridge.taken}\")\n}\n",
+     "run": "./gradlew :functional:demo -Pmain=workbench.functional.l01.demo.ReplaceTheCallKt",
+     "file": "labs/functional/src/demo/kotlin/workbench/functional/l01/demo/ReplaceTheCall.kt",
+     "alt": {
+      "lang": "java",
+      "title": "ReplaceTheCallJava.java",
+      "src": "package workbench.functional.l01.demo;\n\nimport java.util.List;\n\n/** Java twin of ReplaceTheCall.kt: a call and its value give the same program only when the call is pure. */\npublic class ReplaceTheCallJava {\n\n    /** Pure: the result depends only on the argument, and the call changes nothing. */\n    static int batterGrams(int pancakes) {\n        // System.out.println(\"weighing batter\");    // a side effect: remove the slashes, and count the lines\n        return pancakes * 55;\n    }\n\n    /** Impure: the call takes one egg out of the fridge. This fake fridge counts the eggs. */\n    static int taken = 0;\n\n    static String takeEgg() {\n        taken++;\n        return \"egg_\" + taken;\n    }\n\n    public static void main(String[] args) {\n        // 1. A call of a pure method and its value give the same program.\n        int b = batterGrams(8);\n        System.out.println(\"batterGrams(8) + batterGrams(8) = \" + (batterGrams(8) + batterGrams(8)));\n        System.out.println(\"int b = batterGrams(8); b + b   = \" + (b + b));\n\n        // 2. The same change on an impure call gives a different program.\n        String e = takeEgg();\n        System.out.println(\"String e = takeEgg(); List.of(e, e) -> \" + List.of(e, e) + \", eggs taken: \" + taken);\n\n        taken = 0;\n        List<String> both = List.of(takeEgg(), takeEgg());\n        System.out.println(\"List.of(takeEgg(), takeEgg())       -> \" + both + \", eggs taken: \" + taken);\n    }\n}\n",
+      "run": "./gradlew :functional:demo -Pmain=workbench.functional.l01.demo.ReplaceTheCallJava",
+      "file": "labs/functional/src/demo/java/workbench/functional/l01/demo/ReplaceTheCallJava.java"
+     }
+    },
+    "expect": "The two batter lines print 880. The `val` form takes 1 egg and has the same label two times. The other form takes 2 eggs: `[egg_1, egg_2]`. With the `println`, `weighing batter` comes three times before the first 880."
+   }
+  },
+  {
+   "h": "`if`, `when` and `try` give a value in Kotlin",
+   "body": "Compute a `val` from an expression. Do not declare a `var` and fill it in branches. An expression is code that gives a value. In Kotlin, `if`, `when` and `try` are expressions. In Java, `if` and `try` are statements: they do something, and give no value.\n\nA recipe book marks each recipe with one, two or three stars. Here is the statement form:\n\n```kotlin\nfun difficultyStatement(stars: Int): Difficulty {\n    var level: Difficulty\n    if (stars == 1) level = Difficulty.EASY\n    else if (stars == 2) level = Difficulty.MEDIUM\n    else level = Difficulty.HARD\n    return level\n}\n```\n\n```java\nstatic Difficulty difficultyStatement(int stars) {\n    Difficulty level;\n    if (stars == 1) level = Difficulty.EASY;\n    else if (stars == 2) level = Difficulty.MEDIUM;\n    else level = Difficulty.HARD;\n    return level;\n}\n```\n\nAnd here is the expression form:\n\n```kotlin\nfun difficultyOf(stars: Int): Difficulty = when (stars) {\n    1 -> Difficulty.EASY\n    2 -> Difficulty.MEDIUM\n    else -> Difficulty.HARD\n}\n```\n\n```java\nstatic Difficulty difficultyOf(int stars) {\n    return switch (stars) {\n        case 1 -> Difficulty.EASY;\n        case 2 -> Difficulty.MEDIUM;\n        default -> Difficulty.HARD;\n    };\n}\n```\n\nNo later line can assign the result again, and each path has a value. Leave out the `else`, as wrong line 1 does, and the build stops:\n\n```text\ne: .../Expressions.kt:39:38 'when' expression must be exhaustive. Add an 'else' branch.\n```\n\nA `when` on an enum with each case needs no `else`. `minutesFor` in the demo is one. Wrong line 2 leaves out one case, and the message names that case:\n\n```text\ne: .../Expressions.kt:42:38 'when' expression must be exhaustive. Add the 'HARD' branch or an 'else' branch.\n```\n\nSo a new case in the enum gives an error at each `when` that does not know it.\n\nThe statement form has a check too. Wrong line 3 gave `Variable 'level' must be initialized.`\n\n`try` gives the value of its `try` block, or of the `catch` block that ran. A `finally` block runs, and does not change the value. `parseGrams(\"25O\")`, with a letter O at the end, printed `finally ran for \"25O\"`, and gave -1:\n\n```kotlin\nfun parseGrams(raw: String): Int = try {\n    raw.toInt()\n} catch (e: NumberFormatException) {\n    -1\n} finally {\n    println(\"  finally ran for \\\"$raw\\\"\")\n}\n```\n\n```java\nstatic int parseGrams(String raw) {\n    try {\n        return Integer.parseInt(raw);\n    } catch (NumberFormatException e) {\n        return -1;\n    } finally {\n        System.out.println(\"  finally ran for \\\"\" + raw + \"\\\"\");\n    }\n}\n```\n\nThe Java method has a `return` in each block. Wrong lines 4 and 5 of the Java twin put `try` and `if` in the place of a value, and each one stopped with `illegal start of expression`.\n\nThe value -1 keeps this example short. The lesson on errors as values shows better ways to report a failure.\n\nNext action: turn on wrong line 1 in the box below, and read the message.",
+   "figure": {
+    "title": "In Kotlin, `if`, `when` and `try` give a value. In Java, only `switch` does",
+    "lead": "Three constructs of each language, in the place where the code needs a value.",
+    "svg": "<svg viewBox=\"0 0 700 160\" role=\"img\" aria-label=\"A comparison of Kotlin and Java. if: in Kotlin it gives a value, in Java it is a statement. when in Kotlin and switch in Java: each gives a value. try: in Kotlin it gives a value, in Java it is a statement.\"><text class=\"lbl\" x=\"289.5\" y=\"18\" text-anchor=\"middle\">Kotlin</text><text class=\"lbl\" x=\"560.5\" y=\"18\" text-anchor=\"middle\">Java</text><text class=\"lbl\" x=\"10\" y=\"51\">if</text><rect class=\"card mint\" x=\"160\" y=\"30\" width=\"259\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"289.5\" y=\"50.5\" text-anchor=\"middle\">gives a value</text><rect class=\"card stone\" x=\"431\" y=\"30\" width=\"259\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"560.5\" y=\"50.5\" text-anchor=\"middle\">a statement</text><text class=\"lbl\" x=\"10\" y=\"93\">when, switch</text><rect class=\"card mint\" x=\"160\" y=\"72\" width=\"259\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"289.5\" y=\"92.5\" text-anchor=\"middle\">gives a value</text><rect class=\"card mint\" x=\"431\" y=\"72\" width=\"259\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"560.5\" y=\"92.5\" text-anchor=\"middle\">gives a value</text><text class=\"lbl\" x=\"10\" y=\"135\">try</text><rect class=\"card acc\" x=\"160\" y=\"114\" width=\"259\" height=\"32\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"289.5\" y=\"134.5\" text-anchor=\"middle\">gives a value</text><rect class=\"card stone\" x=\"431\" y=\"114\" width=\"259\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"560.5\" y=\"134.5\" text-anchor=\"middle\">a statement</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 212\" role=\"img\" aria-label=\"A comparison of Kotlin and Java. if: in Kotlin it gives a value, in Java it is a statement. when in Kotlin and switch in Java: each gives a value. try: in Kotlin it gives a value, in Java it is a statement.\"><text class=\"lbl sm\" x=\"88\" y=\"16\" text-anchor=\"middle\">Kotlin</text><text class=\"lbl sm\" x=\"252\" y=\"16\" text-anchor=\"middle\">Java</text><text class=\"cap sm\" x=\"170\" y=\"40\" text-anchor=\"middle\">if</text><rect class=\"card mint\" x=\"10\" y=\"48\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm\" x=\"88\" y=\"67.5\" text-anchor=\"middle\">gives a value</text><rect class=\"card stone\" x=\"174\" y=\"48\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm\" x=\"252\" y=\"67.5\" text-anchor=\"middle\">a statement</text><text class=\"cap sm\" x=\"170\" y=\"102\" text-anchor=\"middle\">when, switch</text><rect class=\"card mint\" x=\"10\" y=\"110\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm\" x=\"88\" y=\"129.5\" text-anchor=\"middle\">gives a value</text><rect class=\"card mint\" x=\"174\" y=\"110\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm\" x=\"252\" y=\"129.5\" text-anchor=\"middle\">gives a value</text><text class=\"cap sm\" x=\"170\" y=\"164\" text-anchor=\"middle\">try</text><rect class=\"card acc\" x=\"10\" y=\"172\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm on-acc\" x=\"88\" y=\"191.5\" text-anchor=\"middle\">gives a value</text><rect class=\"card stone\" x=\"174\" y=\"172\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm\" x=\"252\" y=\"191.5\" text-anchor=\"middle\">a statement</text></svg>",
+    "caption": "From `Expressions` and its Java twin on the test Mac. Each \"gives a value\" compiled, and each \"a statement\" gave `illegal start of expression`."
+   },
+   "refs": [
+    {
+     "title": "Conditions and loops (Kotlin documentation)",
+     "url": "https://kotlinlang.org/docs/control-flow.html",
+     "kind": "docs"
+    },
+    {
+     "title": "Exceptions (Kotlin documentation)",
+     "url": "https://kotlinlang.org/docs/exceptions.html",
+     "kind": "docs"
+    }
+   ],
+   "try": {
+    "title": "Let the compiler find the missing branch",
     "minutes": 5,
-    "prompt": "Close this page. Write a pure function `useSoon(jar, today)`: true when the jar is open and its best-before date is at most two days after `today` (or already past). Then write a shell `checkFridge(jarId)` that loads the jar, gets today's date from an injected `Clock`, and adds a note to the fridge door when the jar should be used soon. Finally, write one test of the core. Which of the three pieces needs a fake?",
-    "answer": {
-      "lang": "kotlin",
-      "src": "data class Jar(val id: String, val bestBefore: LocalDate, val open: Boolean)\n\n// core: pure\nfun useSoon(jar: Jar, today: LocalDate): Boolean =\n    jar.open && !jar.bestBefore.isAfter(today.plusDays(2))\n\n// shell: gather, decide, act\nclass FridgeCheck(private val jars: JarRepo, private val door: Notes, private val clock: Clock) {\n    fun checkFridge(jarId: String) {\n        val jar = jars.load(jarId)\n        if (useSoon(jar, LocalDate.now(clock))) door.add(\"use ${jar.id} soon\")\n    }\n}\n\n// a core test: no clock, no repository, no reset\n// assertTrue(useSoon(Jar(\"jam\", LocalDate.of(2026, 3, 4), open = true), LocalDate.of(2026, 3, 2)))\n// Only tests of FridgeCheck need fakes and Clock.fixed.",
-      "alt": {
-        "lang": "java",
-        "src": "record Jar(String id, LocalDate bestBefore, boolean open) {}\n\n// core: pure\nstatic boolean useSoon(Jar jar, LocalDate today) {\n    return jar.open() && !jar.bestBefore().isAfter(today.plusDays(2));\n}\n\n// shell: gather, decide, act\nclass FridgeCheck {\n    private final JarRepo jars;\n    private final Notes door;\n    private final Clock clock;\n    FridgeCheck(JarRepo jars, Notes door, Clock clock) { this.jars = jars; this.door = door; this.clock = clock; }\n\n    void checkFridge(String jarId) {\n        Jar jar = jars.load(jarId);\n        if (useSoon(jar, LocalDate.now(clock))) door.add(\"use \" + jar.id() + \" soon\");\n    }\n}\n\n// a core test: no clock, no repository, no reset\n// assertTrue(useSoon(new Jar(\"jam\", LocalDate.of(2026, 3, 4), true), LocalDate.of(2026, 3, 2)));"
-      }
-    }
+    "steps": [
+     "Run the command of the box, and make sure that the two forms agree for each number of stars.",
+     "Remove the slashes of wrong line 1, and run. Then put them back.",
+     "Do the same with wrong lines 2 and 3, one at a time.",
+     "In the Java twin, turn on wrong line 4, and read the message."
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "Expressions.kt",
+     "src": "package workbench.functional.l01.demo\n\n// A recipe book marks each recipe with one, two or three stars.\nenum class Difficulty { EASY, MEDIUM, HARD }\n\n/** Statement form: declare a `var`, and give it a value in each branch. */\nfun difficultyStatement(stars: Int): Difficulty {\n    var level: Difficulty\n    if (stars == 1) level = Difficulty.EASY\n    else if (stars == 2) level = Difficulty.MEDIUM\n    else level = Difficulty.HARD\n    return level\n}\n\n/** Expression form: the `when` is the value. */\nfun difficultyOf(stars: Int): Difficulty = when (stars) {\n    1 -> Difficulty.EASY\n    2 -> Difficulty.MEDIUM\n    else -> Difficulty.HARD\n}\n\n/** A `when` on an enum with each case has no `else`. */\nfun minutesFor(level: Difficulty): Int = when (level) {\n    Difficulty.EASY -> 15\n    Difficulty.MEDIUM -> 40\n    Difficulty.HARD -> 90\n}\n\n/** `try` is an expression: its value is the value of the `try` block, or of the `catch` block that ran. */\nfun parseGrams(raw: String): Int = try {\n    raw.toInt()\n} catch (e: NumberFormatException) {\n    -1\n} finally {\n    println(\"  finally ran for \\\"$raw\\\"\")\n}\n\n// Wrong line 1: a `when` on an Int as a value, with no `else`.\n// fun wrong1(stars: Int): Difficulty = when (stars) { 1 -> Difficulty.EASY; 2 -> Difficulty.MEDIUM }\n\n// Wrong line 2: a `when` on the enum as a value, with one case less.\n// fun wrong2(level: Difficulty): Int = when (level) { Difficulty.EASY -> 15; Difficulty.MEDIUM -> 40 }\n\n// Wrong line 3: the statement form with one branch less.\n// fun wrong3(stars: Int): Difficulty { var level: Difficulty; if (stars == 1) level = Difficulty.EASY; return level }\n\nfun main() {\n    for (stars in listOf(1, 2, 3)) {\n        val level = difficultyOf(stars)\n        println(\"$stars stars -> $level, ${minutesFor(level)} min (statement form: ${difficultyStatement(stars)})\")\n    }\n    println(\"parseGrams(\\\"250\\\") = ${parseGrams(\"250\")}\")\n    println(\"parseGrams(\\\"25O\\\") = ${parseGrams(\"25O\")}\")      // typed with a letter O\n}\n",
+     "run": "./gradlew :functional:demo -Pmain=workbench.functional.l01.demo.ExpressionsKt",
+     "file": "labs/functional/src/demo/kotlin/workbench/functional/l01/demo/Expressions.kt",
+     "alt": {
+      "lang": "java",
+      "title": "ExpressionsJava.java",
+      "src": "package workbench.functional.l01.demo;\n\nimport java.util.List;\n\n/** Java twin of Expressions.kt. In Java, `if` and `try` are statements. The switch expression is the expression form. */\npublic class ExpressionsJava {\n\n    // A recipe book marks each recipe with one, two or three stars.\n    enum Difficulty { EASY, MEDIUM, HARD }\n\n    /** Statement form: declare a variable, and give it a value in each branch. */\n    static Difficulty difficultyStatement(int stars) {\n        Difficulty level;\n        if (stars == 1) level = Difficulty.EASY;\n        else if (stars == 2) level = Difficulty.MEDIUM;\n        else level = Difficulty.HARD;\n        return level;\n    }\n\n    /** Expression form: the switch expression is the value. */\n    static Difficulty difficultyOf(int stars) {\n        return switch (stars) {\n            case 1 -> Difficulty.EASY;\n            case 2 -> Difficulty.MEDIUM;\n            default -> Difficulty.HARD;\n        };\n    }\n\n    /** A switch expression on an enum with each case has no `default`. */\n    static int minutesFor(Difficulty level) {\n        return switch (level) {\n            case EASY -> 15;\n            case MEDIUM -> 40;\n            case HARD -> 90;\n        };\n    }\n\n    /** `try` is a statement in Java, so the value leaves through a `return` in each block. */\n    static int parseGrams(String raw) {\n        try {\n            return Integer.parseInt(raw);\n        } catch (NumberFormatException e) {\n            return -1;\n        } finally {\n            System.out.println(\"  finally ran for \\\"\" + raw + \"\\\"\");\n        }\n    }\n\n    // Wrong line 1: a switch expression on an int, with no `default`.\n    // static Difficulty wrong1(int stars) { return switch (stars) { case 1 -> Difficulty.EASY; case 2 -> Difficulty.MEDIUM; }; }\n\n    // Wrong line 2: a switch expression on the enum, with one case less.\n    // static int wrong2(Difficulty level) { return switch (level) { case EASY -> 15; case MEDIUM -> 40; }; }\n\n    // Wrong line 3: the statement form with one branch less.\n    // static Difficulty wrong3(int stars) { Difficulty level; if (stars == 1) level = Difficulty.EASY; return level; }\n\n    // Wrong line 4: `try` in the place of a value.\n    // static int wrong4(String raw) { int grams = try { Integer.parseInt(raw); } catch (NumberFormatException e) { -1; }; return grams; }\n\n    // Wrong line 5: `if` in the place of a value.\n    // static int wrong5(boolean fresh) { int grams = if (fresh) { 700; } else { 0; }; return grams; }\n\n    public static void main(String[] args) {\n        for (int stars : List.of(1, 2, 3)) {\n            Difficulty level = difficultyOf(stars);\n            System.out.println(stars + \" stars -> \" + level + \", \" + minutesFor(level) + \" min (statement form: \" + difficultyStatement(stars) + \")\");\n        }\n        System.out.println(\"parseGrams(\\\"250\\\") = \" + parseGrams(\"250\"));\n        System.out.println(\"parseGrams(\\\"25O\\\") = \" + parseGrams(\"25O\"));      // typed with a letter O\n    }\n}\n",
+      "run": "./gradlew :functional:demo -Pmain=workbench.functional.l01.demo.ExpressionsJava",
+      "file": "labs/functional/src/demo/java/workbench/functional/l01/demo/ExpressionsJava.java"
+     }
+    },
+    "expect": "Kotlin: line 1 gives `'when' expression must be exhaustive. Add an 'else' branch.` Line 2 gives `Add the 'HARD' branch or an 'else' branch.` Line 3 gives `Variable 'level' must be initialized.`\n\nJava: lines 1 and 2 give `the switch expression does not cover all possible input values`, and line 3 gives `variable level might not have been initialized`. Lines 4 and 5 give `illegal start of expression`."
+   }
   },
-  "recap": [
-    "A pure function's result depends only on its arguments, and calling it changes nothing outside it, like a recipe card that gives the same pancakes and leaves the kitchen as it was.",
-    "Hidden inputs (the clock, `Random`, a mutable global) break purity just as side effects (writing, printing, changing shared state) do.",
-    "Referential transparency: a pure call can be replaced by its value. Only then are extract, inline, cache, retry and parallel calls safe without reading the body.",
-    "In Kotlin, `if`, `when` and `try` are expressions. Compute a `val` from them instead of assigning a `var` in branches.",
-    "Functional core, imperative shell: decisions in pure functions with many plain-value tests, effects in a thin shell with a few.",
-    "The limit: no compiler checks purity, and a pure core does nothing on its own. The shell still reads and writes, and it stays the part that's harder to test."
-  ],
-  "closing": "We started with two cooks and one recipe card. The shopping helper was the second cook: it read the calendar and the cupboard and wrote the list, so its test passed in March and failed in April. Moving every input into the parameter list gave us `gramsToBuy`, which can be swapped for its value and tested in one line, inside a thin shell that does the errands.\n\nLook in your code for `now()`, `Random` or a global object inside a function that makes a decision. Each one is a hidden input waiting for the wrong day.\n\nNext, we'll hold a function as a value. How do you keep a rule in a list and hand it on?",
-  "quiz": [
+  {
+   "h": "The core decides, and the shell reads and writes",
+   "body": "Put each decision in a pure function. Put the reads and the writes in a thin function around it. The pure part is the functional core, and the thin part is the imperative shell.\n\nAn app that is fully pure is of no use: it cannot read the calendar, and it cannot write the list. So the effects stay, at the edge. Think of the kitchen. The recipe card decides how much flour. The cook opens the cupboard, reads the date, and writes the list.\n\n```kotlin\nfun flourToBuy(neededGrams: Int, clock: Clock): Int {\n    val bag = Cupboard.flour                                          // 1. read the inputs\n    val today = LocalDate.now(clock)\n    val grams = gramsToBuy(neededGrams, bag, today)                   // 2. decide\n    ShoppingList.lines.add(shoppingLine(\"flour\", grams, today))       // 3. do the effect\n    return grams\n}\n```\n\n```java\nstatic int flourToBuy(int neededGrams, Clock clock) {\n    Bag bag = flour;                                                  // 1. read the inputs\n    LocalDate today = LocalDate.now(clock);\n    int grams = gramsToBuy(neededGrams, bag, today);                  // 2. decide\n    shoppingList.add(shoppingLine(\"flour\", grams, today));            // 3. do the effect\n    return grams;\n}\n```\n\nThe shell has three steps and no decision: read, call the core, write. Look at `shoppingLine`. The text of the line is a decision, so a pure function makes it. The `add` is an effect, so it stays in the shell.\n\n`CoreAndShell` calls the core first, and then the shell one time. On the test Mac, it printed:\n\n```text\ngramsToBuy(1500, bag, 2026-03-31) = 1000\ngramsToBuy(1500, bag, 2026-04-01) = 2000\ngramsToBuy(1700, bag, 2026-03-31) = 1000\ngramsToBuy(500, bag, 2026-03-31)  = 0\n8 threads, 100000 calls each: 0 wrong answers\nlines on the shopping list after the calls of the core: 0\nflourToBuy(1500, clockOn(\"2026-04-01\")) = 2000\nshopping list: [2026-04-01: buy 2000 g flour]\n```\n\nThe core made 800,004 calls and wrote 0 lines. The shell made one call and wrote one line.\n\nWhere do the tests go? Most of them go to the core, because the branches are there. The lab of this lesson has nine tests. Six test the core with plain values. Three test the shell, and those three need a fixed clock and a reset of two globals.\n\nThis design has limits. The core alone does nothing. The shell is still the part that is hard to test. No compiler message tells you that a core function started to read a clock. And a pure rule can still be a wrong rule: purity makes it easy to test, and does not make it correct.\n\nNext action: run the box below, and find the two lines that count the shopping list.",
+   "figure": {
+    "title": "The shell reads and writes, and the pure core decides in the middle",
+    "lead": "One call of `flourToBuy(neededGrams, clock)`, in three steps.",
+    "svg": "<svg viewBox=\"0 0 700 72\" role=\"img\" aria-label=\"A flow with three steps. Read, in the shell: the cupboard and the clock. Then decide, in the core: gramsToBuy and shoppingLine, from plain values. Then write, in the shell: one line on the shopping list.\"><rect class=\"card stone\" x=\"10\" y=\"8\" width=\"204\" height=\"56\" rx=\"6\"/><text class=\"lbl\" x=\"112\" y=\"34\" text-anchor=\"middle\">Shell: read</text><text class=\"cap sm\" x=\"112\" y=\"50\" text-anchor=\"middle\">the cupboard, the clock</text><rect class=\"card acc\" x=\"248\" y=\"8\" width=\"204\" height=\"56\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"350\" y=\"34\" text-anchor=\"middle\">Core: decide</text><text class=\"cap sm on-acc\" x=\"350\" y=\"50\" text-anchor=\"middle\">gramsToBuy, shoppingLine</text><line class=\"ln\" x1=\"218\" y1=\"36\" x2=\"242\" y2=\"36\"/><path class=\"ah\" d=\"M242 36L234.0 32.4L234.0 39.6Z\"/><rect class=\"card stone\" x=\"486\" y=\"8\" width=\"204\" height=\"56\" rx=\"6\"/><text class=\"lbl\" x=\"588\" y=\"34\" text-anchor=\"middle\">Shell: write</text><text class=\"cap sm\" x=\"588\" y=\"50\" text-anchor=\"middle\">one line on the list</text><line class=\"ln\" x1=\"456\" y1=\"36\" x2=\"480\" y2=\"36\"/><path class=\"ah\" d=\"M480 36L472.0 32.4L472.0 39.6Z\"/></svg>",
+    "phone": "<svg viewBox=\"0 0 340 220\" role=\"img\" aria-label=\"A flow with three steps. Read, in the shell: the cupboard and the clock. Then decide, in the core: gramsToBuy and shoppingLine, from plain values. Then write, in the shell: one line on the shopping list.\"><rect class=\"card stone\" x=\"10\" y=\"4\" width=\"320\" height=\"52\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"28\" text-anchor=\"middle\">Shell: read</text><text class=\"cap sm\" x=\"170\" y=\"44\" text-anchor=\"middle\">the cupboard and the clock</text><rect class=\"card acc\" x=\"10\" y=\"82\" width=\"320\" height=\"52\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"106\" text-anchor=\"middle\">Core: decide</text><text class=\"cap sm on-acc\" x=\"170\" y=\"122\" text-anchor=\"middle\">gramsToBuy and shoppingLine</text><line class=\"ln\" x1=\"170\" y1=\"60\" x2=\"170\" y2=\"77\"/><path class=\"ah\" d=\"M170 77L173.6 69.0L166.4 69.0Z\"/><rect class=\"card stone\" x=\"10\" y=\"160\" width=\"320\" height=\"52\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"184\" text-anchor=\"middle\">Shell: write</text><text class=\"cap sm\" x=\"170\" y=\"200\" text-anchor=\"middle\">one line on the shopping list</text><line class=\"ln\" x1=\"170\" y1=\"138\" x2=\"170\" y2=\"155\"/><path class=\"ah\" d=\"M170 155L173.6 147.0L166.4 147.0Z\"/></svg>",
+    "caption": "From `CoreAndShell`. Six of the nine lab tests call the middle step alone, with plain values."
+   },
+   "refs": [
     {
-      "q": "Which of these functions is pure?",
-      "options": [
-        "`fun grams(cups: Int) = cups * densityCache.current()`, where a background thread refreshes `densityCache`",
-        "`fun grams(cups: Int, gramsPerCup: Int) = cups * gramsPerCup`",
-        "`fun grams(cups: Int): Int { log.debug(\"grams for $cups\"); return cups * 120 }`",
-        "`fun portion(grams: Int) = if (LocalTime.now().hour >= 18) grams * 2 else grams`"
-      ],
-      "answer": 1,
-      "why": "Only the second depends on nothing but its arguments and changes nothing. The first reads a hidden input that another thread changes. The third returns the right number but writes a log line on every call, which is a side effect. The fourth reads the clock, so the same grams give two different portions in one day."
-    },
-    {
-      "q": "`val label = UUID.randomUUID().toString(); val labels = listOf(label, label)`. A teammate inlines the variable: `listOf(UUID.randomUUID().toString(), UUID.randomUUID().toString())`. What changed?",
-      "options": [
-        "Nothing: inlining a `val` never changes behaviour",
-        "Nothing, because `UUID` objects are immutable",
-        "The list used to hold one label twice; now it holds two different labels",
-        "It no longer compiles, because `randomUUID` can't be called twice in one expression"
-      ],
-      "answer": 2,
-      "why": "`randomUUID` reads a random source, so it isn't referentially transparent: the call and its value are not interchangeable. Inlining is only safe for pure calls. The tempting answer is the first one, which is true only when the call is pure. Immutability of the result doesn't help; the call itself gives a different value each time."
-    },
-    {
-      "q": "What does `g` hold? `val g = try { \"25O\".toInt() } catch (e: NumberFormatException) { -1 } finally { println(\"done\") }` (the string has a letter O at the end)",
-      "options": [
-        "`-1`, and it prints `done`",
-        "`Unit`, because `finally` runs last",
-        "It doesn't compile: `try` is a statement",
-        "`25`, because `toInt` stops at the first bad character"
-      ],
-      "answer": 0,
-      "why": "In Kotlin, `try` is an expression. Its value is the last expression of the `try` block, or of the `catch` block that ran, here `-1`. `finally` always runs, but it doesn't change the value. `toInt` doesn't stop early: any bad character makes it throw. In Java the same code would need a variable assigned in each block, because Java's `try` is a statement."
-    },
-    {
-      "q": "A meal-planning app has 14 rules and talks to three outside systems: a recipe website, an online shop and a calendar. With functional core, imperative shell, where do most of the unit tests go?",
-      "options": [
-        "In the shell, with a fake for each outside system",
-        "Split evenly between the shell and the core",
-        "Neither: only end-to-end tests catch real bugs",
-        "In the pure core, called with plain values and no fakes"
-      ],
-      "answer": 3,
-      "why": "The core holds all 14 rules, so it holds almost all the branches, and pure functions are tested with plain values in a line each. The shell gathers inputs and carries out decisions with almost no branches, so a couple of tests with fakes cover it. Testing the rules through the shell is what makes test suites full of fakes."
-    },
-    {
-      "q": "From Race conditions: why count++ lies: eight threads call `gramsToBuy(needed, bag, today)` at the same time, each with its own arguments. `Bag` is a data class with only `val`s of immutable types. What do you need to make the calls thread-safe?",
-      "options": [
-        "A `synchronized` block around each call",
-        "Nothing: the function reads only its arguments and writes nothing shared",
-        "An `AtomicReference` to hold the result",
-        "A `ThreadLocal` copy of the bag for each thread"
-      ],
-      "answer": 1,
-      "why": "A race needs shared state that at least one thread writes: read-modify-write or check-then-act on something both threads can see. A pure function writes nothing outside itself, and the immutable `Bag` can't change under a reader, so there is nothing to race on. A lock would only make the threads wait in line for no reason.",
-      "from": "conc-03"
+     "title": "Functional Core, Imperative Shell (Destroy All Software, screencast)",
+     "url": "https://www.destroyallsoftware.com/screencasts/catalog/functional-core-imperative-shell",
+     "kind": "watch"
     }
-  ],
-  "flashcards": [
-    {
-      "front": "What two rules make a function pure?",
-      "back": "Its result depends only on its arguments, and calling it changes nothing outside it: no writing, no printing, no changes to shared state."
+   ],
+   "try": {
+    "title": "Break a rule of the core, and see it in one line",
+    "minutes": 4,
+    "steps": [
+     "Run the command of the box, and read the eight lines.",
+     "In `gramsToBuy`, change `today.isAfter(bag.bestBefore)` to `!today.isBefore(bag.bestBefore)`.",
+     "Write which of the first four lines will change. Run again, and compare.",
+     "Undo the change."
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "CoreAndShell.kt",
+     "src": "package workbench.functional.l01.demo\n\nimport java.time.Clock\nimport java.time.LocalDate\nimport java.util.concurrent.atomic.AtomicInteger\n\n// Bag, Cupboard, ShoppingList and clockOn are in HiddenInputs.kt.\n\n/** The core. Each input is a parameter, and the return value is the only output. */\nfun gramsToBuy(neededGrams: Int, bag: Bag, today: LocalDate): Int {\n    val usable = if (today.isAfter(bag.bestBefore)) 0 else bag.leftGrams\n    val missing = maxOf(neededGrams - usable, 0)\n    val bags = (missing + bag.sizeGrams - 1) / bag.sizeGrams      // round up to whole bags\n    return bags * bag.sizeGrams\n}\n\n/** Also the core: it decides the text of the line. It does not write the line. */\nfun shoppingLine(ingredient: String, grams: Int, today: LocalDate): String = \"$today: buy $grams g $ingredient\"\n\n/** The shell: read the inputs, call the core, do the effect. It has no `if` and no arithmetic. */\nfun flourToBuy(neededGrams: Int, clock: Clock): Int {\n    val bag = Cupboard.flour                                          // 1. read the inputs\n    val today = LocalDate.now(clock)\n    val grams = gramsToBuy(neededGrams, bag, today)                   // 2. decide\n    ShoppingList.lines.add(shoppingLine(\"flour\", grams, today))       // 3. do the effect\n    return grams\n}\n\nfun main() {\n    val bag = Bag(sizeGrams = 1_000, leftGrams = 700, bestBefore = LocalDate.of(2026, 3, 31))\n    val march31 = LocalDate.of(2026, 3, 31)\n    val april1 = LocalDate.of(2026, 4, 1)\n\n    // The core, with plain values: no clock, no cupboard, no list.\n    println(\"gramsToBuy(1500, bag, 2026-03-31) = ${gramsToBuy(1_500, bag, march31)}\")\n    println(\"gramsToBuy(1500, bag, 2026-04-01) = ${gramsToBuy(1_500, bag, april1)}\")\n    println(\"gramsToBuy(1700, bag, 2026-03-31) = ${gramsToBuy(1_700, bag, march31)}\")\n    println(\"gramsToBuy(500, bag, 2026-03-31)  = ${gramsToBuy(500, bag, march31)}\")\n\n    // The core on 8 threads at the same time. No lock: the calls share nothing that changes.\n    val wrong = AtomicInteger()\n    val threads = List(8) { Thread { repeat(100_000) { if (gramsToBuy(1_500, bag, april1) != 2_000) wrong.incrementAndGet() } } }\n    threads.forEach { it.start() }\n    threads.forEach { it.join() }\n    println(\"8 threads, 100000 calls each: ${wrong.get()} wrong answers\")\n    println(\"lines on the shopping list after the calls of the core: ${ShoppingList.lines.size}\")\n\n    // The shell, one time, with a fixed clock.\n    println(\"flourToBuy(1500, clockOn(\\\"2026-04-01\\\")) = ${flourToBuy(1_500, clockOn(\"2026-04-01\"))}\")\n    println(\"shopping list: ${ShoppingList.lines}\")\n}\n",
+     "run": "./gradlew :functional:demo -Pmain=workbench.functional.l01.demo.CoreAndShellKt",
+     "file": "labs/functional/src/demo/kotlin/workbench/functional/l01/demo/CoreAndShell.kt",
+     "alt": {
+      "lang": "java",
+      "title": "CoreAndShellJava.java",
+      "src": "package workbench.functional.l01.demo;\n\nimport java.time.Clock;\nimport java.time.Instant;\nimport java.time.LocalDate;\nimport java.time.ZoneOffset;\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.concurrent.atomic.AtomicInteger;\n\n/** Java twin of CoreAndShell.kt: a pure core with the rule, and a thin shell that reads and writes. */\npublic class CoreAndShellJava {\n\n    record Bag(int sizeGrams, int leftGrams, LocalDate bestBefore) {}\n\n    // The globals that the shell reads and writes.\n    static Bag flour = new Bag(1_000, 700, LocalDate.of(2026, 3, 31));\n    static final List<String> shoppingList = new ArrayList<>();\n\n    /** The core. Each input is a parameter, and the return value is the only output. */\n    static int gramsToBuy(int neededGrams, Bag bag, LocalDate today) {\n        int usable = today.isAfter(bag.bestBefore()) ? 0 : bag.leftGrams();\n        int missing = Math.max(neededGrams - usable, 0);\n        int bags = (missing + bag.sizeGrams() - 1) / bag.sizeGrams();     // round up to whole bags\n        return bags * bag.sizeGrams();\n    }\n\n    /** Also the core: it decides the text of the line. It does not write the line. */\n    static String shoppingLine(String ingredient, int grams, LocalDate today) {\n        return today + \": buy \" + grams + \" g \" + ingredient;\n    }\n\n    /** The shell: read the inputs, call the core, do the effect. It has no `if` and no arithmetic. */\n    static int flourToBuy(int neededGrams, Clock clock) {\n        Bag bag = flour;                                                  // 1. read the inputs\n        LocalDate today = LocalDate.now(clock);\n        int grams = gramsToBuy(neededGrams, bag, today);                  // 2. decide\n        shoppingList.add(shoppingLine(\"flour\", grams, today));            // 3. do the effect\n        return grams;\n    }\n\n    static Clock clockOn(String date) {\n        return Clock.fixed(Instant.parse(date + \"T10:00:00Z\"), ZoneOffset.UTC);\n    }\n\n    public static void main(String[] args) throws InterruptedException {\n        Bag bag = new Bag(1_000, 700, LocalDate.of(2026, 3, 31));\n        LocalDate march31 = LocalDate.of(2026, 3, 31);\n        LocalDate april1 = LocalDate.of(2026, 4, 1);\n\n        // The core, with plain values: no clock, no cupboard, no list.\n        System.out.println(\"gramsToBuy(1500, bag, 2026-03-31) = \" + gramsToBuy(1_500, bag, march31));\n        System.out.println(\"gramsToBuy(1500, bag, 2026-04-01) = \" + gramsToBuy(1_500, bag, april1));\n        System.out.println(\"gramsToBuy(1700, bag, 2026-03-31) = \" + gramsToBuy(1_700, bag, march31));\n        System.out.println(\"gramsToBuy(500, bag, 2026-03-31)  = \" + gramsToBuy(500, bag, march31));\n\n        // The core on 8 threads at the same time. No lock: the calls share nothing that changes.\n        AtomicInteger wrong = new AtomicInteger();\n        List<Thread> threads = new ArrayList<>();\n        for (int t = 0; t < 8; t++) {\n            threads.add(new Thread(() -> {\n                for (int i = 0; i < 100_000; i++) if (gramsToBuy(1_500, bag, april1) != 2_000) wrong.incrementAndGet();\n            }));\n        }\n        for (Thread t : threads) t.start();\n        for (Thread t : threads) t.join();\n        System.out.println(\"8 threads, 100000 calls each: \" + wrong.get() + \" wrong answers\");\n        System.out.println(\"lines on the shopping list after the calls of the core: \" + shoppingList.size());\n\n        // The shell, one time, with a fixed clock.\n        System.out.println(\"flourToBuy(1500, clockOn(\\\"2026-04-01\\\")) = \" + flourToBuy(1_500, clockOn(\"2026-04-01\")));\n        System.out.println(\"shopping list: \" + shoppingList);\n    }\n}\n",
+      "run": "./gradlew :functional:demo -Pmain=workbench.functional.l01.demo.CoreAndShellJava",
+      "file": "labs/functional/src/demo/java/workbench/functional/l01/demo/CoreAndShellJava.java"
+     }
     },
-    {
-      "front": "Why does calling `LocalDate.now()` make a function impure?",
-      "back": "The calendar is a hidden input. The same arguments can give a different answer on a different day."
-    },
-    {
-      "front": "What is referential transparency?",
-      "back": "You can replace a call with the value it returns without changing what the program does. Only pure calls have it."
-    },
-    {
-      "front": "`val e = takeEgg(); listOf(e, e)` vs `listOf(takeEgg(), takeEgg())`: how many eggs does each take?",
-      "back": "One, then two. Inlining a variable is only safe when the call is pure."
-    },
-    {
-      "front": "What does Kotlin 2.4 say about `val d = when (stars) { 1 -> EASY; 2 -> MEDIUM }` with an `Int` subject?",
-      "back": "It won't compile: `'when' expression must be exhaustive. Add an 'else' branch.`"
-    },
-    {
-      "front": "What is the value of a Kotlin `try { ... } catch (...) { ... }` expression?",
-      "back": "The last expression of the `try` block, or of the `catch` block that ran. `finally` runs but doesn't change the value."
-    },
-    {
-      "front": "In functional core, imperative shell, what belongs in the shell?",
-      "back": "Reading inputs (clock, files, globals) and performing effects (writes, calls, logs), with as few decisions as possible."
-    }
-  ],
-  "terms": [
-    {
-      "term": "Pure function",
-      "plain": "A function whose result depends only on its arguments, and whose call changes nothing outside it."
-    },
-    {
-      "term": "Side effect",
-      "plain": "Anything a call does besides return its value: writing, sending, printing, changing shared state."
-    },
-    {
-      "term": "Hidden input",
-      "plain": "Something a function reads that isn't a parameter: the clock, a random source, a mutable global."
-    },
-    {
-      "term": "Referential transparency",
-      "plain": "A call can be replaced by its value without changing the program."
-    },
-    {
-      "term": "Expression",
-      "plain": "Code that produces a value. In Kotlin, `if`, `when` and `try` are expressions."
-    },
-    {
-      "term": "Functional core, imperative shell",
-      "plain": "A design where pure functions make the decisions and a thin outer layer does the reading and writing."
-    }
-  ],
-  "explain_back": {
-    "prompt": "A teammate says: \"`flourToBuy` is already testable, we pass in a `Clock`.\" In your own words, explain why pulling out `gramsToBuy(neededGrams, bag, today)` is still worth doing.",
-    "answer": "Passing in a `Clock` makes the date controllable, but `flourToBuy` still has other hidden inputs and effects. It reads the global cupboard, so every test has to reset it or depend on test order, and it writes to the shopping list, so tests have to clear or read that list. Each test of a rule also needs a fixed clock built just right. If I pull the rule into `gramsToBuy(neededGrams, bag, today)`, every input is a parameter and the grams are the only output. I can test each rule in one line with plain values, in any order, on any number of threads. The old function becomes a three-step shell (read, decide, write), and two tests with `Clock.fixed` are enough for it."
+    "expect": "First run: 1000, 2000, 1000 and 0, then `0 wrong answers` and 0 lines on the list. After the change, the bag does not count on its last day. The three lines for 2026-03-31 become 2000, 2000 and 1000. The line for 2026-04-01 stays 2000."
+   }
+  }
+ ],
+ "analogy": "Picture a recipe card for pancakes, and two cooks. Cook A reads only the card, and leaves the kitchen as it was. Cook B reads the same card, looks at the clock, and makes half a batch because it is late. Cook B also eats a spoon of batter.\n\nThe card has the arguments, and the pancakes are the return value. The clock is a hidden input, and the spoon of batter is a side effect. Cook A is a pure function.\n\nThe picture breaks in one place. Two batches from one card are never fully equal, because eggs and pans are different. A pure function gives the same value each time, to the last digit.",
+ "in_your_world": "You meet hidden inputs in service code each day: `LocalDate.now()` in a price rule, `Random` in a retry, a static cache in a validator. The sign is a test class with a fixed clock, three fakes and a reset method, for one rule of five lines. In a review, look for `now()`, `Random` or a global inside a function that also makes a decision. Ask for that value as a parameter.",
+ "mistake": "The usual mistake is to stop when the function takes a `Clock`. `flourToBuy(neededGrams, clock)` still reads the global cupboard, and still writes the list. In the lab, its three tests need a fixed clock and a reset of two globals.\n\nTake one more step. Let that function read the inputs, and give them as plain values to `gramsToBuy(neededGrams, bag, today)`. The six tests of the core need no clock and no reset.",
+ "compare": {
+  "title": "The same core and shell in Kotlin and Java",
+  "java": {
+   "title": "CoreAndShellJava.java",
+   "src": "/** The core. Each input is a parameter, and the return value is the only output. */\nstatic int gramsToBuy(int neededGrams, Bag bag, LocalDate today) {\n    int usable = today.isAfter(bag.bestBefore()) ? 0 : bag.leftGrams();\n    int missing = Math.max(neededGrams - usable, 0);\n    int bags = (missing + bag.sizeGrams() - 1) / bag.sizeGrams();     // round up to whole bags\n    return bags * bag.sizeGrams();\n}\n\n/** Also the core: it decides the text of the line. It does not write the line. */\nstatic String shoppingLine(String ingredient, int grams, LocalDate today) {\n    return today + \": buy \" + grams + \" g \" + ingredient;\n}\n\n/** The shell: read the inputs, call the core, do the effect. It has no `if` and no arithmetic. */\nstatic int flourToBuy(int neededGrams, Clock clock) {\n    Bag bag = flour;                                                  // 1. read the inputs\n    LocalDate today = LocalDate.now(clock);\n    int grams = gramsToBuy(neededGrams, bag, today);                  // 2. decide\n    shoppingList.add(shoppingLine(\"flour\", grams, today));            // 3. do the effect\n    return grams;\n}"
   },
-  "deeper": {
-    "minutes": 10,
-    "body": "Purity has fuzzy edges, and it helps to know where they are.\n\nCreating an object changes the heap, the memory where objects live, but nobody calls a function impure because it creates a `String`. What counts is whether a caller can observe the change. The same goes for a cache inside a function: `memoize` in lesson 3 stores results in a map, yet from the outside the function still returns the same answer for the same arguments, so callers can treat it as pure.\n\nThrowing is the contested case. `require(neededGrams >= 0)` makes a function partial: it has no answer for some inputs. Many people still call it pure, because the same bad input always throws the same way. What hurts is using exceptions for expected outcomes, like a recipe that can't be cooked tonight, because the signature no longer tells you what can come back. Lesson 7 of this track returns those outcomes as values.\n\nKotlin can't check purity, but it can catch the most common bug with pure functions: calling one and dropping the result. Compile with `-Xreturn-value-checker=full` and Kotlin 2.4.21 warns on a call like `plusExtra(grams, 50)` on a line of its own:\n\n```kotlin\nfun plusExtra(grams: Int, extra: Int): Int = grams + extra\n\nfun total(grams: Int): Int {\n    plusExtra(grams, 50)          // warning: unused return value of 'plusExtra'.\n    return grams\n}\n```\n\n```java\nstatic int plusExtra(int grams, int extra) { return grams + extra; }\n\nstatic int total(int grams) {\n    plusExtra(grams, 50);         // javac says nothing\n    return grams;\n}\n```\n\nIn a quick test the warning covered Kotlin functions, including stdlib ones like `map`, but not Java methods: a dropped call to `BigDecimal.add` got no warning. That one stays a code-review catch."
+  "kotlin": {
+   "title": "CoreAndShell.kt",
+   "src": "/** The core. Each input is a parameter, and the return value is the only output. */\nfun gramsToBuy(neededGrams: Int, bag: Bag, today: LocalDate): Int {\n    val usable = if (today.isAfter(bag.bestBefore)) 0 else bag.leftGrams\n    val missing = maxOf(neededGrams - usable, 0)\n    val bags = (missing + bag.sizeGrams - 1) / bag.sizeGrams      // round up to whole bags\n    return bags * bag.sizeGrams\n}\n\n/** Also the core: it decides the text of the line. It does not write the line. */\nfun shoppingLine(ingredient: String, grams: Int, today: LocalDate): String = \"$today: buy $grams g $ingredient\"\n\n/** The shell: read the inputs, call the core, do the effect. It has no `if` and no arithmetic. */\nfun flourToBuy(neededGrams: Int, clock: Clock): Int {\n    val bag = Cupboard.flour                                          // 1. read the inputs\n    val today = LocalDate.now(clock)\n    val grams = gramsToBuy(neededGrams, bag, today)                   // 2. decide\n    ShoppingList.lines.add(shoppingLine(\"flour\", grams, today))       // 3. do the effect\n    return grams\n}"
   },
-  "sources": [
-    {
-      "title": "Conditions and loops (Kotlin docs)",
-      "url": "https://kotlinlang.org/docs/control-flow.html"
-    },
-    {
-      "title": "Exceptions (Kotlin docs)",
-      "url": "https://kotlinlang.org/docs/exceptions.html"
-    },
-    {
-      "title": "Functions: single-expression functions (Kotlin docs)",
-      "url": "https://kotlinlang.org/docs/functions.html"
-    },
-    {
-      "title": "JEP 361: Switch Expressions",
-      "url": "https://openjdk.org/jeps/361"
-    }
+  "note": "The design is the same, and the two demos printed the same eight lines. In the two languages, a rule can call `LocalDate.now()` and the code still compiles.\n\nKotlin has a little less to write. `val usable = if (...) 0 else ...` is an `if`, and Java uses the `?:` operator for it. `gramsToBuy` is a function on its own in Kotlin, and a static method of a class in Java. For the data, Kotlin has a data class with `val` properties, and Java has a record."
+ },
+ "worked": {
+  "title": "Take the decision out of a \"cook it tonight\" button",
+  "steps": [
+   {
+    "say": "The button of the recipe app checks two rules, and then starts the timer and takes the ingredients. Before you read on, write each hidden input and each side effect of this function.",
+    "code": "fun cookTonightBefore(recipe: Recipe) {\n    val now = Evening.now\n    if (now.plusMinutes(recipe.minutes.toLong()).isAfter(DINNER_TIME)) { Evening.log.add(\"${recipe.name}: not enough time\"); return }\n    if (!Evening.inCupboard.containsAll(recipe.ingredients)) { Evening.log.add(\"${recipe.name}: something is missing\"); return }\n    Evening.log.add(\"timer: ${recipe.minutes} min\")\n    Evening.inCupboard.removeAll(recipe.ingredients)\n}",
+    "lang": "kotlin",
+    "alt_code": "static void cookTonightBefore(Recipe recipe) {\n    if (now.plusMinutes(recipe.minutes()).isAfter(DINNER_TIME)) { log.add(recipe.name() + \": not enough time\"); return; }\n    if (!inCupboard.containsAll(recipe.ingredients())) { log.add(recipe.name() + \": something is missing\"); return; }\n    log.add(\"timer: \" + recipe.minutes() + \" min\");\n    inCupboard.removeAll(recipe.ingredients());\n}",
+    "alt_lang": "java"
+   },
+   {
+    "say": "The hidden inputs are the time and the content of the cupboard. The side effects are the lines in the log, the timer and the removal of the ingredients. The decision is between them. Give the decision a type, so that a function can return it.",
+    "code": "sealed interface Plan {\n    data class Cook(val recipe: String, val minutes: Int, val ingredients: Set<String>) : Plan\n    data class Skip(val recipe: String, val reason: String) : Plan\n}",
+    "lang": "kotlin",
+    "alt_code": "sealed interface Plan {\n    record Cook(String recipe, int minutes, Set<String> ingredients) implements Plan {}\n    record Skip(String recipe, String reason) implements Plan {}\n}",
+    "alt_lang": "java"
+   },
+   {
+    "say": "Write the core. The recipe, the time and the cupboard come in as values, and a `Plan` goes out. It has three branches, so it needs three tests and no fake. On the test Mac, the demo printed `Cook(recipe=pancakes, ...)`, `Skip(recipe=stew, reason=not enough time)` and `Skip(recipe=omelette, reason=something is missing)`.",
+    "code": "fun decide(recipe: Recipe, now: LocalTime, inCupboard: Set<String>): Plan = when {\n    now.plusMinutes(recipe.minutes.toLong()).isAfter(DINNER_TIME) -> Plan.Skip(recipe.name, \"not enough time\")\n    !inCupboard.containsAll(recipe.ingredients) -> Plan.Skip(recipe.name, \"something is missing\")\n    else -> Plan.Cook(recipe.name, recipe.minutes, recipe.ingredients)\n}",
+    "lang": "kotlin",
+    "alt_code": "static Plan decide(Recipe recipe, LocalTime now, Set<String> inCupboard) {\n    if (now.plusMinutes(recipe.minutes()).isAfter(DINNER_TIME)) return new Plan.Skip(recipe.name(), \"not enough time\");\n    if (!inCupboard.containsAll(recipe.ingredients())) return new Plan.Skip(recipe.name(), \"something is missing\");\n    return new Plan.Cook(recipe.name(), recipe.minutes(), recipe.ingredients());\n}",
+    "alt_lang": "java"
+   },
+   {
+    "say": "The shell reads, calls the core, and does the effect of each kind of plan. `Plan` is sealed, so the `when` has no `else`. After one omelette and one batch of pancakes, the log was `[omelette: something is missing, timer: 25 min]`, and the cupboard was empty.",
+    "code": "fun cookTonight(recipe: Recipe) {\n    when (val plan = decide(recipe, Evening.now, Evening.inCupboard.toSet())) {\n        is Plan.Cook -> {\n            Evening.log.add(\"timer: ${plan.minutes} min\")\n            Evening.inCupboard.removeAll(plan.ingredients)\n        }\n        is Plan.Skip -> Evening.log.add(\"${plan.recipe}: ${plan.reason}\")\n    }\n}",
+    "lang": "kotlin",
+    "alt_code": "static void cookTonight(Recipe recipe) {\n    switch (decide(recipe, now, Set.copyOf(inCupboard))) {\n        case Plan.Cook plan -> {\n            log.add(\"timer: \" + plan.minutes() + \" min\");\n            inCupboard.removeAll(plan.ingredients());\n        }\n        case Plan.Skip plan -> log.add(plan.recipe() + \": \" + plan.reason());\n    }\n}",
+    "alt_lang": "java"
+   }
   ]
+ },
+ "lab": {
+  "title": "Take the pure rule out of `flourToBuy`",
+  "minutes": 15,
+  "files": [
+   "labs/functional/src/main/kotlin/workbench/functional/l01/Shopping.kt"
+  ],
+  "run": "./gradlew :functional:test --tests 'workbench.functional.l01.*'",
+  "steps": [
+   "Run the tests from the `labs` folder. On the test Mac, six of nine failed with `NotImplementedError`. The three that pass hold the behavior of the old `flourToBuy`.",
+   "In `Shopping.kt`, write `gramsToBuy` from the three rules in its comment. Use only its three arguments.",
+   "Write `shoppingLine`. The format is `2026-03-02: buy 1000 g flour`.",
+   "Change `flourToBuy` into a shell: read the bag and the date, call the core, add the line, return the grams.",
+   "Run the tests again, until all nine pass."
+  ],
+  "hints": [
+   "The bag still counts on its best-before date. `today.isAfter(bag.bestBefore)` is true only from the day after it.",
+   "`maxOf(neededGrams - usable, 0)` stops a full cupboard from a negative result.",
+   "`(missing + size - 1) / size` rounds up. `missing / size + 1` buys one bag too many when the missing grams are exactly one bag."
+  ],
+  "done_when": "All nine tests in `PureShoppingTest` pass, and `flourToBuy` has no arithmetic."
+ },
+ "drill": {
+  "title": "Write a core and its shell from memory",
+  "minutes": 5,
+  "prompt": "Close this page. Write the pure function `gramsToBuy(neededGrams, bag, today)`: an old bag counts as empty, and the shop sells whole bags. Write `shoppingLine(ingredient, grams, today)`. Then write the shell `flourToBuy(neededGrams, clock)` with its three steps. Which of the three functions needs a fixed clock in its test?",
+  "answer": {
+   "lang": "kotlin",
+   "src": "/** The core. Each input is a parameter, and the return value is the only output. */\nfun gramsToBuy(neededGrams: Int, bag: Bag, today: LocalDate): Int {\n    val usable = if (today.isAfter(bag.bestBefore)) 0 else bag.leftGrams\n    val missing = maxOf(neededGrams - usable, 0)\n    val bags = (missing + bag.sizeGrams - 1) / bag.sizeGrams      // round up to whole bags\n    return bags * bag.sizeGrams\n}\n\n/** Also the core: it decides the text of the line. It does not write the line. */\nfun shoppingLine(ingredient: String, grams: Int, today: LocalDate): String = \"$today: buy $grams g $ingredient\"\n\n/** The shell: read the inputs, call the core, do the effect. It has no `if` and no arithmetic. */\nfun flourToBuy(neededGrams: Int, clock: Clock): Int {\n    val bag = Cupboard.flour                                          // 1. read the inputs\n    val today = LocalDate.now(clock)\n    val grams = gramsToBuy(neededGrams, bag, today)                   // 2. decide\n    ShoppingList.lines.add(shoppingLine(\"flour\", grams, today))       // 3. do the effect\n    return grams\n}\n\n// Only flourToBuy needs a fixed clock. The two core functions take plain values.",
+   "alt": {
+    "lang": "java",
+    "title": "CoreAndShellJava.java",
+    "src": "/** The core. Each input is a parameter, and the return value is the only output. */\nstatic int gramsToBuy(int neededGrams, Bag bag, LocalDate today) {\n    int usable = today.isAfter(bag.bestBefore()) ? 0 : bag.leftGrams();\n    int missing = Math.max(neededGrams - usable, 0);\n    int bags = (missing + bag.sizeGrams() - 1) / bag.sizeGrams();     // round up to whole bags\n    return bags * bag.sizeGrams();\n}\n\n/** Also the core: it decides the text of the line. It does not write the line. */\nstatic String shoppingLine(String ingredient, int grams, LocalDate today) {\n    return today + \": buy \" + grams + \" g \" + ingredient;\n}\n\n/** The shell: read the inputs, call the core, do the effect. It has no `if` and no arithmetic. */\nstatic int flourToBuy(int neededGrams, Clock clock) {\n    Bag bag = flour;                                                  // 1. read the inputs\n    LocalDate today = LocalDate.now(clock);\n    int grams = gramsToBuy(neededGrams, bag, today);                  // 2. decide\n    shoppingList.add(shoppingLine(\"flour\", grams, today));            // 3. do the effect\n    return grams;\n}\n\n// Only flourToBuy needs a fixed clock. The two core functions take plain values."
+   }
+  }
+ },
+ "recap": [
+  "A function can have more inputs than parameters. `flourToBuy(1500)` gave 1,000 g on one date and 2,000 g on the next.",
+  "A pure function reads only its arguments and changes nothing outside it. The date, a random number and a global are hidden inputs.",
+  "A pure call and its value are the same, so you can extract it, inline it, save it, or call it from many threads.",
+  "In Kotlin, `if`, `when` and `try` give a value, so you can compute a `val` and leave out the `var`.",
+  "Put the decisions in a pure core, and the reads and the writes in a thin shell. No compiler checks this for you."
+ ],
+ "quiz": [
+  {
+   "q": "Which of these four functions is pure?",
+   "options": [
+    "`fun grams(cups: Int) = cups * prices.current()`, where a thread refreshes `prices`",
+    "`fun grams(cups: Int, perCup: Int) = cups * perCup`",
+    "`fun grams(cups: Int): Int { log.info(\"$cups\"); return cups * 120 }`",
+    "`fun portion(g: Int) = if (LocalTime.now().hour > 17) g * 2 else g`"
+   ],
+   "answer": 1,
+   "why": "It reads only its two arguments, and changes nothing. The function with `prices` and the function with `LocalTime.now()` have a hidden input. The function with `log.info` writes a line at each call, and that is a side effect, also when the number is correct."
+  },
+  {
+   "q": "The code is `val e = fridge.takeEgg(); cook(e, e)`. A person on your team changes it to `cook(fridge.takeEgg(), fridge.takeEgg())`. What is different?",
+   "options": [
+    "Nothing: a `val` and its value are the same thing",
+    "Nothing, because each label is an immutable `String`",
+    "It does not compile, because the call has a side effect",
+    "The fridge now gives out two eggs"
+   ],
+   "answer": 3,
+   "why": "`takeEgg` is impure, so the call and its value are not the same. `ReplaceTheCall` took 1 egg with the `val`, and 2 eggs with two calls. The compiler gave no message in the two cases."
+  },
+  {
+   "q": "What is `g` after `val g = try { \"25O\".toInt() } catch (e: NumberFormatException) { -1 } finally { println(\"done\") }`? The text ends with a letter O.",
+   "options": [
+    "`-1`, and the code prints `done`",
+    "`Unit`, because `finally` runs last",
+    "`25`, because `toInt` stops at the letter",
+    "Nothing: `try` gives no value, so it does not compile"
+   ],
+   "answer": 0,
+   "why": "In Kotlin, `try` gives the value of the block that ran, here the `catch` block. `finally` runs, and does not change the value. `parseGrams(\"25O\")` in `Expressions` printed its `finally` line and gave -1."
+  },
+  {
+   "q": "A meal planner has 14 rules, and it talks to a web site, a shop and a calendar. It has a functional core and an imperative shell. Where do most of its tests go?",
+   "options": [
+    "In the shell, with one fake for each of the three systems",
+    "In the core, with plain values",
+    "In equal parts in the core and the shell",
+    "In end-to-end tests, because only they use the real systems"
+   ],
+   "answer": 1,
+   "why": "The 14 rules are in the core, so the branches are there too. A test of a rule needs only plain values. The lab has the same split: six tests of the core with plain values, and three tests of the shell with a fixed clock."
+  },
+  {
+   "q": "Eight threads call `gramsToBuy(needed, bag, today)` at the same time. `Bag` has only `val` properties with immutable types. What is necessary to make the calls safe?",
+   "options": [
+    "A `synchronized` block around each call",
+    "An `AtomicReference` for the result of each thread",
+    "Nothing more",
+    "A copy of the bag for each thread, in a `ThreadLocal`"
+   ],
+   "answer": 2,
+   "why": "A lost update needs a shared variable that a thread writes, such as the counter of `count++`. This function writes nothing outside itself, and the bag cannot change. `CoreAndShell` made 800,000 such calls on 8 threads with no lock, and got 0 wrong answers.",
+   "from": "conc-03"
+  }
+ ],
+ "flashcards": [
+  {
+   "front": "What are the two rules of a pure function?",
+   "back": "Its result depends only on its arguments, and the call changes nothing outside it."
+  },
+  {
+   "front": "Why is a function that calls `LocalDate.now()` impure?",
+   "back": "The date is a hidden input. The same arguments can give a different answer on a different day."
+  },
+  {
+   "front": "What is referential transparency?",
+   "back": "You can replace a call with its value, and the program does the same thing. Only a pure call has this property."
+  },
+  {
+   "front": "`val e = takeEgg(); listOf(e, e)` and `listOf(takeEgg(), takeEgg())`: how many eggs does each take?",
+   "back": "One, and two. An inline of a variable is safe only when the call is pure."
+  },
+  {
+   "front": "What does Kotlin say about a `when` on an `Int`, used as a value, with no `else`?",
+   "back": "`'when' expression must be exhaustive. Add an 'else' branch.`"
+  },
+  {
+   "front": "What is the value of a Kotlin `try` with a `catch` and a `finally`?",
+   "back": "The value of the `try` block, or of the `catch` block that ran. `finally` runs, and does not change the value."
+  },
+  {
+   "front": "What goes into the imperative shell?",
+   "back": "The reads (clock, files, globals) and the writes (lists, logs, calls), with no decision."
+  }
+ ],
+ "terms": [
+  {
+   "term": "Pure function",
+   "plain": "A function whose result depends only on its arguments, and whose call changes nothing outside it."
+  },
+  {
+   "term": "Hidden input",
+   "plain": "A thing that a function reads, that can change, and that is not a parameter: the date, a random number, a mutable global."
+  },
+  {
+   "term": "Side effect",
+   "plain": "A thing that a call does in addition to the return of its value: it writes, prints, or changes a field."
+  },
+  {
+   "term": "Referential transparency",
+   "plain": "The property that a call and its value are the same for the program."
+  },
+  {
+   "term": "Expression",
+   "plain": "Code that gives a value. In Kotlin, `if`, `when` and `try` are expressions."
+  },
+  {
+   "term": "Statement",
+   "plain": "Code that does something and gives no value, such as `if` in Java."
+  },
+  {
+   "term": "Functional core, imperative shell",
+   "plain": "A design where pure functions decide, and a thin function around them reads and writes."
+  }
+ ],
+ "explain_back": {
+  "prompt": "A person on your team says: \"`flourToBuy` is easy to test now, because we pass in a `Clock`.\" Explain why `gramsToBuy(neededGrams, bag, today)` is still a good change.",
+  "answer": "The clock controls only one of the hidden inputs. `flourToBuy` still reads the global cupboard, so each test must reset it, or the order of the tests decides the result. It also writes to the list, so a test must clean the list. With `gramsToBuy`, each input is a parameter and the grams are the only output. I can test each rule in one line of plain values, in each order, on each thread. The old function becomes a shell with three steps, and it needs only a few tests with a fixed clock."
+ },
+ "deeper": {
+  "minutes": 5,
+  "body": "Two cases are at the edge of the rules. A new object changes the heap, but no caller can see that change, so it does not count. What counts is the thing that a caller can see. A function that throws has no answer for some arguments. `\"25O\".toInt()` throws a `NumberFormatException` each time, so the same argument still gives the same result.\n\nA common error with a pure function is to call it and drop the result. The call then does nothing. Kotlin has a check for this, the unused return value checker. Not measured on the test Mac. Source: the Kotlin documentation.\n\nThe compiler option is `-Xreturn-value-checker`. In the mode `check`, it warns about functions that are marked with `@MustUseReturnValues`. In the mode `full`, it treats each function of your project as marked. `@IgnorableReturnValue` turns the warning off for one function, such as a function like `MutableList.add`."
+ },
+ "sources": [
+  {
+   "title": "Conditions and loops (Kotlin documentation)",
+   "url": "https://kotlinlang.org/docs/control-flow.html"
+  },
+  {
+   "title": "Exceptions (Kotlin documentation)",
+   "url": "https://kotlinlang.org/docs/exceptions.html"
+  },
+  {
+   "title": "Unused return value checker (Kotlin documentation)",
+   "url": "https://kotlinlang.org/docs/unused-return-value-checker.html"
+  },
+  {
+   "title": "Functional Core, Imperative Shell (Destroy All Software)",
+   "url": "https://www.destroyallsoftware.com/screencasts/catalog/functional-core-imperative-shell"
+  }
+ ]
 }

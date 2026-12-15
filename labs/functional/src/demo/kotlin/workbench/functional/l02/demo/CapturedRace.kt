@@ -3,11 +3,11 @@ package workbench.functional.l02.demo
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 
-// Four pool threads add to one captured var. The var lives in a Ref.LongRef box with a plain field.
+// Four pool threads add to one captured `var`. The `var` is in a Ref.LongRef box, with a plain field.
 fun main() {
     val pool = Executors.newFixedThreadPool(4)
     repeat(10) { run ->
-        var total = 0L                                     // captured below, so it becomes a Ref.LongRef
+        var total = 0L                                     // a lambda captures it: it goes into a Ref.LongRef
         val go = CountDownLatch(1)                         // start all four tasks at the same moment
         val tasks = List(4) {
             pool.submit {

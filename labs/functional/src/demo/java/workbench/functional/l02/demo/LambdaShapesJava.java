@@ -3,8 +3,8 @@ package workbench.functional.l02.demo;
 import java.util.function.LongUnaryOperator;
 
 /**
- * Java twin of LambdaShapes.kt. In Java both lambdas and method references go through invokedynamic,
- * so neither leaves a class file behind. Compare the last two lines with the Kotlin version.
+ * Java twin of LambdaShapes.kt. A Java lambda and a Java method reference are the two in a hidden class,
+ * with no class file. Compare the last two lines with the Kotlin demo.
  */
 public class LambdaShapesJava {
 

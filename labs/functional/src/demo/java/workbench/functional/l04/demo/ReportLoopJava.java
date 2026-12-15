@@ -22,7 +22,7 @@ public class ReportLoopJava {
 
     static int biteOf(Cookie c) { return c.nibbledGrams() == null ? 0 : c.nibbledGrams(); }
 
-    // The loop: four results built at once, and every line changes one of them.
+    /** The loop makes four results at the same time, and each line changes one of them. */
     static String reportLoop(List<Cookie> cookies) {
         int golden = 0;
         Map<String, Integer> net = new LinkedHashMap<>();
@@ -42,7 +42,7 @@ public class ReportLoopJava {
         return "golden=" + golden + " net=" + net + " burnt=" + burnt + " largest=" + largest.id();
     }
 
-    // The same report with streams. groupingBy needs LinkedHashMap::new to keep first-seen order.
+    /** The same report with streams. `LinkedHashMap::new` keeps the order of the first cookie of each flavor. */
     static String reportChain(List<Cookie> cookies) {
         List<Cookie> goldenCookies = cookies.stream().filter(c -> c.status() == Status.GOLDEN).toList();
         int golden = goldenCookies.stream().mapToInt(Cookie::grams).sum();
@@ -56,7 +56,9 @@ public class ReportLoopJava {
     }
 
     public static void main(String[] args) {
-        List<Cookie> cookies = args.length > 0 && args[0].equals("empty") ? List.of() : DAY;
+        String day = args.length > 0 ? args[0] : "";
+        List<Cookie> cookies = new ArrayList<>(day.equals("empty") ? List.of() : DAY);
+        if (day.equals("raw")) cookies.add(0, new Cookie("c0", "oat", 99, Status.RAW, null));   // a heavy raw cookie comes first
         System.out.println("chain: " + reportChain(cookies));
         try {
             System.out.println("loop:  " + reportLoop(cookies));

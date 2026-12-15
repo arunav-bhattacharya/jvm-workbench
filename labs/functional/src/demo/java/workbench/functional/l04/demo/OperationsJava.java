@@ -23,7 +23,7 @@ public class OperationsJava {
         System.out.println("filter:      " + DAY.stream().filter(c -> c.status() == Status.GOLDEN).map(Cookie::id).toList());
         System.out.println("mapNotNull:  " + DAY.stream().map(Cookie::nibbledGrams).filter(Objects::nonNull).toList());
 
-        List<List<Cookie>> trays = List.of(DAY.subList(0, 3), DAY.subList(3, 5));   // two trays out of the oven
+        List<List<Cookie>> trays = List.of(DAY.subList(0, 3), DAY.subList(3, 5));
         System.out.println("flatMap:     " + trays.stream().flatMap(t -> t.stream().map(Cookie::id)).toList());
 
         System.out.println("sumOf:       " + DAY.stream().mapToInt(Cookie::grams).sum());

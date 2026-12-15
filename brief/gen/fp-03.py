@@ -1,591 +1,434 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
-LAB = "labs/functional/src"
+"""Lesson fp-03, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/fp-03.py
+
+Each output and each compiler message in this lesson comes from a run or a compile of a lab demo on the test Mac
+(Apple M2 Max, 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, Gradle with --offline). The runs are listed in
+brief/retrofit/fp-03.md. The isometric scene of part 1 is in brief/gen/iso/fp-03.js.
+"""
+import json, pathlib, re, sys, textwrap
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, figure, iso
+
+UNIT = "l03"
+SRC = "labs/functional/src"
+P = f"kotlin/workbench/functional/{UNIT}/demo"
+J = f"java/workbench/functional/{UNIT}/demo"
 read = lambda p: (ROOT / p).read_text()
-RUN = "./gradlew :functional:demo -Pmain="
-PKG = "workbench.functional.l03.demo"
+run = lambda cls: f"./gradlew :functional:demo -Pmain=workbench.functional.{UNIT}.demo.{cls}"
+def demo(name):
+    """A Kotlin demo Foo.kt (class FooKt) and its Java twin FooJava.java, read from the lab files."""
+    k = {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{SRC}/demo/{P}/{name}.kt"), "run": run(name + "Kt"), "file": f"{SRC}/demo/{P}/{name}.kt"}
+    k["alt"] = {"lang": "java", "title": f"{name}Java.java", "src": read(f"{SRC}/demo/{J}/{name}Java.java"), "run": run(name + "Java"), "file": f"{SRC}/demo/{J}/{name}Java.java"}
+    return k
+def cut(path, first, last):
+    """The lines of a demo from the line that contains `first` to the next line that contains `last`, with no indent."""
+    rows = read(f"{SRC}/demo/{path}").splitlines()
+    a = next(i for i, r in enumerate(rows) if first in r)
+    b = next(i for i, r in enumerate(rows) if i >= a and last in r)
+    return textwrap.dedent("\n".join(rows[a:b + 1]))
+def kt(name, first, last): return cut(f"{P}/{name}.kt", first, last)
+def jv(name, first, last): return cut(f"{J}/{name}Java.java", first, last)
+def pair(kotlin, java):
+    """A Kotlin fence and its Java twin, side by side, as the validator expects."""
+    return f"```kotlin\n{kotlin}\n```\n\n```java\n{java}\n```"
+def grid(label, cols, rows, wide, left=190):
+    """A comparison: the same rows for each column. rows: (name, [(text, hue), ...]). A cell text can be (wide, phone)."""
+    n, pick = len(cols), (lambda t: t if isinstance(t, str) else t[0 if wide else 1])
+    if wide:
+        s, w = Svg(700, 34 + len(rows) * 42, label), (690 - left - 12 * (n - 1)) / n
+        for c, name in enumerate(cols):
+            s.text(left + c * (w + 12) + w / 2, 18, pick(name), "lbl")
+        for r, (name, cells) in enumerate(rows):
+            y = 30 + r * 42
+            s.text(10, y + 21, pick(name), "lbl", "start")
+            for c, (t, hue) in enumerate(cells):
+                s.card(left + c * (w + 12), y, w, 32, pick(t), hue)
+        return s.svg()
+    s, w = Svg(340, 26 + len(rows) * 62, label), (320 - 8 * (n - 1)) / n
+    for c, name in enumerate(cols):
+        s.text(10 + c * (w + 8) + w / 2, 16, pick(name), "lbl sm")
+    for r, (name, cells) in enumerate(rows):
+        y = 26 + r * 62
+        s.text(170, y + 14, pick(name), "cap sm")
+        for c, (t, hue) in enumerate(cells):
+            s.card(10 + c * (w + 8), y + 22, w, 30, pick(t), hue, "lbl sm")
+    return s.svg()
+def flow(label, steps, wide):
+    """A path with steps in order. steps: (text, sub, hue), each text can be (wide, phone)."""
+    n, pick = len(steps), (lambda t: t if isinstance(t, str) else t[0 if wide else 1])
+    if wide:
+        s, w = Svg(700, 72, label), (680 - 34 * (n - 1)) / n
+        for i, (t, sub, hue) in enumerate(steps):
+            x = 10 + i * (w + 34)
+            s.card(x, 8, w, 56, pick(t), hue, sub=pick(sub))
+            if i:
+                s.line(x - 30, 36, x - 6, 36, "ln", True)
+        return s.svg()
+    s = Svg(340, n * 78 - 14, label)
+    for i, (t, sub, hue) in enumerate(steps):
+        y = 4 + i * 78
+        s.card(10, y, 320, 52, pick(t), hue, sub=pick(sub))
+        if i:
+            s.line(170, y - 22, 170, y - 5, "ln", True)
+    return s.svg()
+def save(L, video_min=0.0):
+    """Write the record, and print the time estimate: read time, boxes, task, questions, drill, video."""
+    words = sum(len(re.sub(r"```.*?```", " ", s["body"], flags=re.S).split()) for s in L["sections"])
+    m = words / 130 + sum(s["try"]["minutes"] for s in L["sections"] if "try" in s) + 3 * len(L["lab"]["steps"]) + 5 + L["drill"]["minutes"] + video_min
+    out = ROOT / f"content/lessons/{L['id']}.json"
+    out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
+    print(out, f"{words} words, estimate {m:.0f} min, record says {L['minutes']}")
 
+# ------------------------------------------------------------------ part 1 (the video is at this index)
+S0 = """Pass the work in as a function, and write the loop one time. Then each call that can fail uses the same loop.
 
-def kdemo(name, alt=True):
-    path = f"{LAB}/demo/kotlin/workbench/functional/l03/demo/{name}.kt"
-    d = {"lang": "kotlin", "title": f"{name}.kt", "src": read(path), "run": f"{RUN}{PKG}.{name}Kt", "file": path}
-    if alt:
-        d["alt"] = jdemo(name + "Java")
-    else:
-        d["solo"] = True
-    return d
+Three places in a recipe app fetch something from a slow site. Each place has the same retry loop, and only one line is different. A person corrects an error in one of the three loops, and the other two keep it.
 
+The first idea is a function with the fetched page as a plain argument. It does not work. Java and Kotlin compute an argument before the call, so the fetch runs before the loop starts. In the demo `Retry`, the site has a timeout on its first two calls. `retryValue(3, site.fetch("pancakes"))` stopped at `site timeout on call 1`. The loop did not start.
 
-def jdemo(name):
-    path = f"{LAB}/demo/java/workbench/functional/l03/demo/{name}.java"
-    return {"lang": "java", "title": f"{name}.java", "src": read(path), "run": f"{RUN}{PKG}.{name}", "file": path}
+Think of a friend in the kitchen. You do not give the friend a dinner. You give a card, and the friend does the work on it, again if it fails. Here the card is a lambda:
 
+""" + pair(kt("Retry", "fun <T> retry(times", "throw IllegalStateException(\"gave up") + "\n}", jv("Retry", "static <T> T retry(int times", "throw new IllegalStateException(\"gave up") + "\n}") + """
 
-def pair(java, kotlin):
-    """A Java fence and its Kotlin twin, side by side, as the validator expects."""
-    return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+The type `() -> T` says: no input, one result. `retry` calls `block` when it wants, and as many times as it wants. A function that takes a function, or returns one, is a higher-order function.
 
-
-def step(x, y, w, label, cls="box-a"):
-    return (f'<rect class="{cls}" x="{x}" y="{y}" width="{w}" height="40" rx="8"/>'
-            f'<text class="t-s" x="{x + w // 2}" y="{y + 25}" text-anchor="middle">{label}</text>')
-
-
-def val(x, y, label, cls="t-s t-code"):
-    return f'<text class="{cls}" x="{x}" y="{y}" text-anchor="middle">{label}</text>'
-
-
-def arrow(x1, x2, y):
-    return f'<line class="ln-a" x1="{x1}" y1="{y}" x2="{x2}" y2="{y}" marker-end="url(#arr)"/>'
-
-
-FIG = (
-    '<svg viewBox="0 0 720 250" role="img" aria-label="Three small steps composed into one. A recipe asks for 200 g of sugar: scaled for six guests it becomes 300, ten percent less makes 270, '
-    'and the cap of 250 g left in the bag gives 250. Composed in the other order, with the cap first, the same 200 g becomes 270 g, more sugar than the bag holds.">'
-    '<rect class="box-dim" x="72" y="40" width="586" height="70" rx="8"/>'
-    '<text class="t-s t-code" x="365" y="30" text-anchor="middle">sugar = forSixGuests andThen tenPercentLess andThen atMostTheBag</text>'
-    + val(35, 80, "200") + arrow(58, 78, 75)
-    + step(80, 55, 140, "x 6/4, six guests") + arrow(220, 240, 75)
-    + val(265, 80, "300") + arrow(288, 308, 75)
-    + step(310, 55, 140, "10 % less") + arrow(450, 470, 75)
-    + val(495, 80, "270") + arrow(518, 538, 75)
-    + step(540, 55, 110, "at most 250") + arrow(650, 668, 75)
-    + val(690, 80, "250", "t-s t-code t-ok")
-    + '<text class="t-s t-m" x="365" y="150" text-anchor="middle">capFirst = atMostTheBag andThen forSixGuests andThen tenPercentLess</text>'
-    + val(35, 195, "200") + arrow(58, 78, 190)
-    + step(80, 170, 140, "at most 250", "box") + arrow(220, 240, 190)
-    + val(265, 195, "200") + arrow(288, 308, 190)
-    + step(310, 170, 140, "x 6/4, six guests", "box") + arrow(450, 470, 190)
-    + val(495, 195, "300") + arrow(518, 538, 190)
-    + step(540, 170, 110, "10 % less", "box") + arrow(650, 668, 190)
-    + val(690, 195, "270", "t-s t-code t-bad")
-    + '<text class="t-s t-bad" x="560" y="236" text-anchor="middle">270 g: more sugar than the bag holds</text>'
-    + '</svg>'
-)
-
-OPENING = """Picture a friend who is good in the kitchen. You hand them any recipe card, and they hand back a new card: "the same, but for six people", or "the same, but vegan", or "the same, and if it burns, try again". They don't need to know what the recipe makes. They change the card, not the dinner.
-
-Code needs friends like that. Function types, lambdas and closures turned checks into values you can hold. The next step is a function whose arguments, or whose result, are such values. That sounds abstract until you notice the same loop copied around three calls, with one line changed each time.
-
-The easy trap is to trust every such friend equally. One that "remembers last time's answer" is only right for recipes whose answer never changes, and it can't taste the difference.
-
-In this lesson, we'll write retry and timed, return a function that is set up once, clip small functions together where order matters, build a memo that remembers, and see why `inline` makes Kotlin's own versions free. Before we start, make a guess, and keep it in mind."""
-
-# ---------------------------------------------------------------- section 0
-J_LOOPS = """// fetch a recipe page from the website
-for (int attempt = 1; ; attempt++) {
-    try { page = site.fetch("pancakes"); break; }
-    catch (SiteTimeoutException e) { if (attempt == 3) throw e; }
-}
-// the same loop around shop.prices(basket)
-// the same loop around weather.today()"""
-K_LOOPS = """// fetch a recipe page from the website
-var attempt = 1
-while (true) {
-    try { page = site.fetch("pancakes"); break }
-    catch (e: SiteTimeoutException) { if (attempt++ == 3) throw e }
-}
-// the same loop around shop.prices(basket)
-// the same loop around weather.today()"""
-J_RETRY = """static <T> T retry(int times, Supplier<T> block) {
-    RuntimeException last = null;
-    for (int attempt = 1; attempt <= times; attempt++) {
-        try { return block.get(); }
-        catch (RuntimeException e) { last = e; }
-    }
-    throw new IllegalStateException("gave up after " + times + " attempts", last);
-}
-
-String page = retry(3, () -> site.fetch("pancakes"));"""
-K_RETRY = """fun <T> retry(times: Int, block: () -> T): T {
-    var last: Exception? = null
-    repeat(times) {
-        try { return block() } catch (e: Exception) { last = e }
-    }
-    throw IllegalStateException("gave up after $times attempts", last)
-}
-
-val page = retry(3) { site.fetch("pancakes") }"""
-
-S0 = """Look at three places in a recipe app that call something flaky. A **flaky** call is one that fails now and then for reasons outside your code, like a website that is slow to answer and times out:
-
-""" + pair(J_LOOPS, K_LOOPS) + """
-
-The three loops are identical except for one call. An ordinary helper method can't pull that call out, because a method's parameters are values, and the call has to happen inside the loop, up to three times. What you need to pass in is the work itself.
-
-A **higher-order function** is a function that takes a function as a parameter, returns one, or both. It's the friend from the opening: hand it a card, and it does something with the card. Here is retry written as one:
-
-""" + pair(J_RETRY, K_RETRY) + """
-
-The loop is written once. The part that varies, the call, arrives as `block`, and `retry` decides when and how often to run it. That's the whole idea of this lesson: keep the shape of a computation (retry it, time it, remember it) apart from the work inside it. (The `return` inside `repeat` leaves `retry` itself. That only works because `repeat` is `inline`, which the last section explains.)
-
-The demo's fake website times out twice, then answers. It also wraps the call in `timed`, a second higher-order function that runs any block and reports how long it took:
+When the last argument is a lambda, Kotlin lets you write it after the parentheses: `retry(3) { site.fetch("pancakes") }`. This is a trailing lambda. `timed` in the demo is a second such function. It prints the time of any work. On the test Mac (Apple M2 Max, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21), `timed` around `retry` printed:
 
 ```text
   attempt 1 failed: site timeout on call 1
   attempt 2 failed: site timeout on call 2
-  fetch with retry took 41.14 ms
-result: page:pancakes after 3 calls
+  fetch with retry took 1.62 ms
+retry: page:pancakes, calls: 3
 ```
 
-Three calls, one page, and neither function knows what a recipe is. (The 41 ms is from a busy machine, and most of it is the JVM running brand-new code for the first time.)
+The time was between 1.54 and 1.63 ms in four runs, and yours will differ.
 
-Kotlin makes the call site read like a language feature. When the last parameter is a function, you can write the lambda after the parentheses. That's a **trailing lambda**, and if it's the only argument, you drop the parentheses too: `retry(3) { ... }`, `timed("fetch") { ... }`. That's why `repeat`, `synchronized`, `use` and `buildList` look built in. They're ordinary library functions.
+Java uses a `Supplier<T>`, and calls it with `get()`. `get()` has no `throws`, so work with a checked exception does not compile. The wrong line of the twin gave `unreported exception IOException; must be caught or declared to be thrown`. Use a `Callable<T>` for such work.
 
-Java needs an interface for the parameter, and checked exceptions get in the way. Those are exceptions the compiler makes you catch or declare, like `IOException`. `Supplier.get()` can't throw one, so retrying file or network code needs a `Callable<T>` and a `throws Exception` on `retry`. Kotlin has no checked exceptions, so `() -> T` fits every call.
+The friend does not read the card, and that is the limit. The demo retries work that takes an egg and then fails one time. It took two eggs for one egg. Retry only work that is safe to do again.
 
-**When code differs by one call, pass the call in. Write the loop once.**
+Next action: run the box below, and count the calls to the site."""
+ISO0 = iso("fp-03", "friend")   # the scene is in brief/gen/iso/fp-03.js
+FIG0 = figure("You give the work, and `retry` decides how many times to do it",
+              "A friend takes your card, and calls the recipe site. You do not call the site.",
+              ISO0["svg"], ISO0["phone"],
+              "The card stands for the lambda `{ site.fetch(\"pancakes\") }`. In `Retry` the site answered on the third call.",
+              legend=ISO0["legend"])
 
-That's functions in. The friend can also hand back a new card."""
+# ------------------------------------------------------------------ part 2
+S1 = """Give one argument now, and get a function that waits for the other argument. Use this when one value stays the same for many calls.
 
-# ---------------------------------------------------------------- section 1
-J_GRAMSFOR = """static Function<Integer, Integer> gramsFor(String ingredient) {
-    int perLitre = WEIGHT_PER_LITRE.get(ingredient);       // looked up once
-    return ml -> ml * perLitre / 1_000;
-}
+A jug gives milliliters, and a scale gives grams. The ingredient stays the same while you measure, and the volume changes. So `gramsFor` takes the ingredient, and returns a converter:
 
-Function<Integer, Integer> honey = gramsFor("honey");
-honey.apply(250);                                          // 355"""
-K_GRAMSFOR = """fun gramsFor(ingredient: String): (Int) -> Int {
-    val perLitre = WEIGHT_PER_LITRE.getValue(ingredient)    // looked up once
-    return { ml -> ml * perLitre / 1_000 }
-}
+""" + pair(kt("GramsFor", "fun gramsFor(", "return { ml") + "\n}", jv("GramsFor", "static Function<Integer, Integer> gramsFor(", "return ml ->") + "\n}") + """
 
-val honey = gramsFor("honey")
-honey(250)                                                 // 355"""
-J_CURRY = """Function<String, Function<Integer, Integer>> curriedGrams = ingredient -> ml -> grams(ingredient, ml);
-curriedGrams.apply("flour").apply(500);                    // 265"""
-K_CURRY = """val curriedGrams: (String) -> (Int) -> Int = { ingredient -> { ml -> grams(ingredient, ml) } }
-curriedGrams("flour")(500)                                 // 265"""
+`gramsFor("honey")` is a function. `gramsFor("honey")(250)` is 355 g. You can give the converter to `map`, and `listOf(100, 250, 1_000).map(honey)` gave `[142, 355, 1420]`. To fix some of the arguments is partial application.
 
-S1 = """Higher-order works in the other direction too. A function can build another function and hand it back.
+Look at the place of the lookup. It is outside the lambda, so it runs one time, when you make the converter. The place also decides when an error comes. `gramsForLate` in the demo has the lookup inside the lambda:
 
-Here's a kitchen problem that needs it. Some recipes measure in millilitres, with a jug, but your scale wants grams. A litre of honey weighs roughly 1,420 g, and a litre of loosely spooned flour roughly 530 g. So the grams depend on two things: which ingredient, and how many millilitres. A plain function `grams(ingredient, ml)` takes both at once. This one takes the ingredient and returns a function that waits for the millilitres:
+```text
+gramsFor("sand"): Key sand is missing in the map.
+gramsForLate("sand"): no error
+gramsForLate("sand")(250): Key sand is missing in the map.
+```
 
-""" + pair(J_GRAMSFOR, K_GRAMSFOR) + """
+Build the converters when the app starts. Then a wrong name stops the start, and not the dinner.
 
-Fixing some of a function's arguments and getting back a function of the rest is called **partial application**. In the kitchen, it's a card with one blank already filled in: "honey", so only the amount is left to write.
+Currying is a related idea. A function with two arguments becomes a chain of functions with one argument each: `curriedGrams("flour")(500)` is 265. In Kotlin, you seldom need it. A lambda such as `{ ml -> grams("milk", ml) }` fixes an argument in one line, and it reads better.
 
-It pays off when the first argument is known early and the second arrives many times. Baking a honey cake, you know the ingredient once and measure many times. `gramsFor` looks the weight up once, and the closure it returns (lesson 2 of this track) keeps only the number it needs.
+Next action: run the box below, and find the line where `sand` gives no error."""
+L1 = ("A comparison of two functions for the unknown ingredient sand. gramsFor, with the lookup outside the lambda: an error when you make the converter. "
+      "gramsForLate, with the lookup in the lambda: no error when you make it, and an error at the first use.")
+R1 = [("gramsFor", [("error", "mint"), ("not reached", "stone")]), ("gramsForLate", [("no error", "stone"), ("error", "acc")])]
+FIG1 = figure("A lookup in the lambda hides the error until the first use",
+              "The ingredient `sand` is not in the table. The two moments when an error can come.",
+              grid(L1, ["You make the converter", "You measure 250 ml"], R1, True, left=160), grid(L1, ["You make it", "You measure"], R1, False),
+              "From `GramsFor` on the test Mac, the same in each of three runs. The error is `NoSuchElementException` in Kotlin.")
 
-It also moves failure to the right moment. An unknown ingredient fails when you build the function, not halfway through the cake. Ask for `gramsFor("sand")` and you hear about it at once, before a single gram is weighed.
+# ------------------------------------------------------------------ part 3
+S2 = """Join two functions into one with `andThen`, and write the order of the steps in one line. `f andThen g` runs `f` first, and then gives its result to `g`. To join functions in this way is composition.
 
-**Currying** takes the same idea all the way: every function takes exactly one argument and returns a function for the next. A curried converter has the type `(String) -> (Int) -> Int`. The arrows group to the right, so read it as `(String) -> ((Int) -> Int)`.
+A recipe gives the sugar for four people. You cook for six, you like ten percent less, and the bag has only 250 g:
 
-""" + pair(J_CURRY, K_CURRY) + """
+""" + pair(kt("Compose", "infix fun", "infix fun") + "\n\n" + kt("Compose", "val forSixGuests", "val atMostTheBag") + "\n\nval sugar = forSixGuests andThen tenPercentLess andThen atMostTheBag",
+           jv("Compose", "FOR_SIX_GUESTS =", "AT_MOST_THE_BAG =") + "\n\nFunction<Integer, Integer> sugar =\n        FOR_SIX_GUESTS.andThen(TEN_PERCENT_LESS).andThen(AT_MOST_THE_BAG);") + """
 
-Some languages, Haskell for one, curry every function. In Kotlin, don't. The signatures get hard to read and the IDE hints get noisy. And Kotlin already covers what currying is for: a lambda that fixes one argument (`{ ml: Int -> grams("milk", ml) }`), default and named arguments, and bound references like `oven::adjust` from the last lesson.
+In Java, `andThen` and `compose` are methods of `Function`. The Kotlin standard library has none for function types. The wrong line of the demo gave `Unresolved reference 'compose' on receiver of type '(Int) -> Int'.` So the first line above is your own `andThen`, in one line of code. `infix` lets you write it between its two functions.
 
-**Return a function when you mean "set up now, run many times". That's the case that earns its keep.**
-
-One card at a time is useful. Clipping several cards together is where real recipes come from."""
-
-# ---------------------------------------------------------------- section 2
-J_COMPOSE = """Function<Integer, Integer> sugar = FOR_SIX_GUESTS.andThen(TEN_PERCENT_LESS).andThen(AT_MOST_THE_BAG);
-sugar.apply(200);                                          // 250"""
-K_COMPOSE = """infix fun <A, B, C> ((A) -> B).andThen(next: (B) -> C): (A) -> C = { a -> next(this(a)) }
-
-val sugar = forSixGuests andThen tenPercentLess andThen atMostTheBag
-sugar(200)                                                 // 250"""
-J_FOLDFN = """Function<Integer, Integer> fromList = steps.stream()
-        .reduce(Function.identity(), (acc, step) -> acc.andThen(step));"""
-K_FOLDFN = """val fromList = steps.fold({ x: Int -> x }) { acc, step -> acc andThen step }"""
-
-S2 = """Adjustments to a recipe come in small pieces. Scale it from four people to six. Use 10 % less sugar, as plenty of cooks do. Never use more than the 250 g left in the bag. Each piece is an `(Int) -> Int` on grams. The amount you actually weigh out is some of those pieces run one after another, and every cook has a different set.
-
-Running one function on the result of another is called **composition**. Java's `Function` interface has it built in, as two default methods, `andThen` and `compose`:
-
-""" + pair(J_COMPOSE, K_COMPOSE) + """
-
-Kotlin's standard library has no `andThen` or `compose` for function types. Without the one-line extension above, `forSixGuests andThen tenPercentLess` fails with `unresolved reference 'andThen' on receiver of type '(Int) -> Int'.` Arrow, the best-known functional library for Kotlin, ships `andThen`, `compose` and `curried` in a separate `arrow-functions` module. This track's lab doesn't depend on it.
-
-One line is all you need, and writing it shows there's no magic: `this` is the first function, `this(a)` calls it, and `next` gets the result. `infix` lets you write it without dots and parentheses, so the steps read left to right in the order they run. `compose` is the same with the arguments swapped, `(g compose f)(x) == g(f(x))`, as mathematicians write it. Pick one and stay with it. `andThen` matches the way people read.
-
-Two things about composition matter in practice. The first is that the order is part of the result. The demo runs the same three steps both ways:
+The order is a part of the result. On the test Mac:
 
 ```text
 recipe says 100 g -> 135 g   (cap first: 135 g)
 recipe says 200 g -> 250 g   (cap first: 270 g)
 ```
 
-For 100 g the cap never bites, so the order doesn't show. For 200 g, scaling gives 300 g, 10 % less gives 270 g, and the cap brings it down to the 250 g you have. Cap first, and you check the bag before you've scaled: the recipe then asks for 270 g of sugar you don't own. It's the same with mixing, baking and icing. Ice before you bake and you still get something, just not a cake.
+For 200 g, the correct order gives 300, 270, 250. With the cap first, it gives 200, 300, 270, and the bag does not have 270 g. The test with 100 g does not show the error.
 
-The second is that a list of steps folds into one function, starting from the function that returns its input unchanged:
+A list of steps can become one function too. Start with the function that returns its input, and join each step to it with `fold`. The cook can then save the steps, and change them with no new code. The example at the end of this lesson does that.
 
-""" + pair(J_FOLDFN, K_FOLDFN) + """
+The types must fit: the result type of `f` is the input type of `g`. The compiler checks each joint.
 
-That's how saved settings become code. Read a cook's adjustments when the app starts, turn each one into a function, fold them into one `(Int) -> Int`, and call it for every ingredient. Every piece stays small, pure and testable on its own. (Lesson 4 of this track covers `fold` properly.)
+Next action: do the box below, and put the cap first in the list."""
+L2 = ("Two paths for 200 grams of sugar. Cap last: 200, then 300 for six guests, then 270 with ten percent less, then 250 after the cap. "
+      "Cap first: 200, then 200 after the cap, then 300 for six guests, then 270 with ten percent less.")
+R2 = [("cap last", [("300", "mint"), ("270", "mint"), ("250", "mint")]), ("cap first", [("200", "stone"), ("300", "stone"), ("270", "acc")])]
+FIG2 = figure("With the cap first, the result is 270 g, and the bag has 250 g",
+              "The grams after each of the three steps, for a recipe that says 200 g.",
+              grid(L2, ["After step 1", "After step 2", "After step 3"], R2, True, left=120), grid(L2, ["Step 1", "Step 2", "Step 3"], R2, False),
+              "The last column is from `Compose` on the test Mac. The other two columns are calculated from the three functions.")
 
-**The order of the steps is part of the function. Test them in the order you'll run them.**
+# ------------------------------------------------------------------ part 4
+S3 = """Keep the answers of a slow function, but only when the function is pure. A function that returns such a function is `memoize`.
 
-Composition builds new functions out of old ones. The next higher-order function improves a function without changing a single one of its answers."""
+""" + pair(kt("Memoize", "fun <A : Any, R : Any> memoize(", "return { a -> cache.computeIfAbsent") + "\n}", jv("Memoize", "static <A, R> Function<A, R> memoize(", "return a -> cache.computeIfAbsent") + "\n}") + """
 
-# ---------------------------------------------------------------- section 3
-J_MEMO = """static <A, R> Function<A, R> memoize(Function<A, R> f) {
-    Map<A, R> cache = new ConcurrentHashMap<>();
-    return a -> cache.computeIfAbsent(a, f);
-}
+`memoize` takes a function, and returns one with the same type. The lambda captures `cache`, so each memoized function has its own map. The caller sees no difference, except the time.
 
-Function<String, Integer> kcal = memoize(Foods::kcalPer100g);"""
-K_MEMO = """fun <A : Any, R : Any> memoize(f: (A) -> R): (A) -> R {
-    val cache = ConcurrentHashMap<A, R>()
-    return { a -> cache.computeIfAbsent(a) { f(it) } }
-}
-
-val kcal = memoize(::kcalPer100g)"""
-
-S3 = """A higher-order function can also take a function and return an improved version of it. `memoize` returns a function that gives the same answers as the original but works each one out only once. Picture the friend writing the answer on the back of the card the first time, and reading it off after that.
-
-""" + pair(J_MEMO, K_MEMO) + """
-
-Everything from the last lesson is in those few lines. `memoize` takes a function and returns one. The returned lambda is a closure over `cache`, so each memoized function gets its own map that nobody else can reach.
-
-It's safe on many threads because the captured state is a `ConcurrentHashMap`, a map built to be shared by threads, held in a `val` rather than a `var`. `computeIfAbsent` runs `f` at most once per key, even when two threads ask for the same key at the same moment, as the concurrent collections lesson showed. The `A : Any, R : Any` bounds are there because `ConcurrentHashMap` can't store null.
-
-The demo's food table is slow on purpose, 50 ms a lookup, like a long table searched from the top every time. Five calls for oats and honey:
+The demo has a food table with a search time of 50 ms. It asks five times, for two foods:
 
 ```text
-[389, 304, 389, 389, 304]
-lookups: 2 for 5 calls, 129 ms
+plain     [389, 304, 389, 389, 304], lookups: 5, 275 ms
+memoized  [389, 304, 389, 389, 304], lookups: 2, 110 ms
 ```
 
-Two lookups instead of five, and the same answers.
+The answers are the same, with two lookups in place of five. Your times will differ.
 
-Memoizing is only correct for pure functions. Referential transparency, from lesson 1, says a pure call can be replaced by its value, and a cache does exactly that replacement for you. Memoize something impure and you get stale answers. The demo also memoizes `eggsIn("fridge")`, which reads how many eggs are left:
+Now the trap. `eggsIn("fridge")` reads a number that changes. The memoized form gave 6. Then a person made an omelette with four eggs. The memoized form gave 6 again, and the correct answer was 2.
 
-```text
-eggs in the fridge now:        6
-eggs after someone's omelette: 6   (really: 2)
-```
+A saved answer is correct only when the function gives the same answer each time. That is the first rule of a pure function.
 
-The memo says six. The fridge holds two, and the memo will keep saying six until the program restarts. Here the friend picture breaks: a real cook can open the fridge and look, but a memo has no way to tell that its answer went stale.
+Can many threads use one memoized function? The map decides that. `computeIfAbsent` is one step for each key. Eight threads asked for `oats` at the same moment, and the table had one lookup. With "look, and then store" in two steps, it had eight lookups.
 
-Calories per 100 g of oats from a fixed table is a good fit. How many eggs are left, today's price of butter, or anything you read from a file or a database is not.
+This cache has two limits. It keeps each answer until the program ends, so a function with many different arguments fills the memory. A cache library with a maximum size is better there. And the function must not call its own memoized form. `sumTo(20)` in the demo stopped with `IllegalStateException: Recursive update`.
 
-**Memoize only pure functions. A saved answer is right only if the function would have given it again.**
+Next action: run the box below, and compare the two lines with eight threads."""
+L3 = "Two bars on one scale: the lookups in the food table when eight threads ask for oats at the same moment. With computeIfAbsent, 1 lookup. With look and then store, 8 lookups."
+B3 = [("computeIfAbsent", 1, "1 lookup", "mint"), ("look, then store", 8, "8 lookups", "stone")]
+FIG3 = figure("With `computeIfAbsent`, eight threads cause one lookup",
+              "Lookups in the food table, when eight threads ask for the same food at the same moment.",
+              bars(B3, 8, L3, 0, True), bars(B3, 8, L3, 0, False),
+              "From `Memoize` on the test Mac, the same in each of three runs. A lookup takes 50 ms, so all eight threads look before the first one stores.")
 
-Two practical limits. The cache never forgets, so only memoize over a small, known set of keys (ingredients, units, recipe names), never over something that keeps growing, like timestamps. When you need expiry or a size limit, use a real cache library such as Caffeine, which is the same idea plus eviction, throwing old entries out. And the function you pass to `computeIfAbsent` must not change the same map, so this `memoize` can't wrap a recursive function that calls its own memoized version.
+# ------------------------------------------------------------------ part 5
+S4 = """Write `inline` before a small Kotlin function that takes a lambda. The compiler then copies the body of the function and the body of the lambda into the caller. There is no lambda object, and no Ref box.
 
-Each of these higher-order functions takes a lambda, and a lambda is an object. So what do all those objects cost?"""
+`InlineCost` has one function in two forms. The bodies are the same:
 
-# ---------------------------------------------------------------- section 4
-J_INLINE = """// Java has no inline functions. The method reference is a lambda object
-// (shared, since it captures nothing), and only the JIT may inline it at runtime.
-long total = grams.stream().mapToLong(Long::longValue).sum();"""
-K_INLINE = """inline fun <T> measuredInline(block: () -> T): T {
-    val start = System.nanoTime()
-    val result = block()
-    lastNanos = System.nanoTime() - start
-    return result
+```kotlin
+""" + kt("InlineCost", "fun <T> measured(", "return result") + """
 }
 
-var total = 0L
-measuredInline { grams.forEach { total += it } }   // becomes a plain loop; total stays a local"""
+inline fun <T> measuredInline(block: () -> T): T { ... }   // the same body
+```
 
-S4 = """Every lambda you pass to `retry` or `memoize` is an object (lesson 2), and a `var` it changes becomes a `Ref` box. So you might expect `recipes.filter { ... }.map { ... }` to create two lambda objects on every call. It creates none, because `filter`, `map`, `forEach`, `fold`, `sumOf` and almost every other collection function on `Iterable` are declared **`inline`**.
+```java
+// Java has no `inline` word. Each lambda is an object for javac.
+static <T> T measured(Supplier<T> block) {
+    long start = System.nanoTime();
+    T result = block.get();
+    lastNanos = System.nanoTime() - start;
+    return result;
+}
+```
 
-When you call an inline function, the compiler doesn't emit a call. It copies the function's body into the call site, and the lambda's body with it. The lambda never exists as an object.
+Each caller changes a local `total` in the lambda. The demo counted the bytes that the thread allocates in the first 1,000 calls:
 
-""" + pair(J_INLINE, K_INLINE) + """
+```text
+with a lambda object: 56 bytes for each call
+inline:               0 bytes for each call
+with a lambda object, after 5,000,000 calls: 0 bytes for each call
+```
 
-The `InlineCost` demo compiles two versions of the same code and adds up 500 g, 250 g and 1,000 g, the flour, sugar and milk for one cake. With a non-inline `measured`, the bytecode (the instructions the JVM actually runs) has `new Ref$LongRef`, a box for `total`. It also has an `invokedynamic`, the instruction that creates the lambda object, and a call through `Function0.invoke`.
+The 56 bytes are the lambda and the box of `total`. After many calls, the JIT compiler removed them. So `inline` is a promise of the compiler, from the first call. Without it, you hope for the JIT compiler.
 
-With `measuredInline` it has none of them: the `System.nanoTime()` calls, the iterator loop and an `ladd` on a local variable are pasted straight into `totalInlined`. (`ladd` is the bytecode instruction that adds two `long` values.) The JIT compiler, the part of the JVM that turns busy code into machine code while the program runs, may inline Java's lambda later. Kotlin's `inline` does it before the program ever starts.
+`inline` also changes `return`. `forEach` and `repeat` are inline, so a `return` in their lambda leaves the function around it. `firstHeavy` uses that: it looked at 50 and 250, and did not look at 30. This is a non-local return. With `return@forEach`, you leave only the lambda, and the loop goes on. In a lambda of `measured`, which is not inline, the plain `return` gave `'return' is prohibited here.`
 
-That's also why `return` inside `repeat` worked in `retry`. After inlining, the lambda body is part of `retry`, so `return` leaves `retry`. This is called a **non-local return**, and it's only allowed when the lambda is inlined.
+In Java, `return` in a `forEach` lambda always leaves only the lambda. Look for this difference when you move code from Java to Kotlin.
 
-**Inline a small higher-order function that calls its lambda right away. Leave the rest alone.**
+Do not write `inline` on each function. The compiler copies the body to each call, so a large body makes large class files. It also cannot help when you store the lambda, as `memoize` does: an object is then necessary.
 
-So mark your own small higher-order functions `inline` when they take a lambda and call it straight away, as `measuredInline` and `retry` do. Don't mark everything `inline`. The body is copied into every call site, so a big inline function bloats the code. And a lambda you keep for later, like the `f` that `memoize` stores in its closure, can't be inlined: the compiler needs a real object to keep. The Advanced Kotlin track, later in this part of the course, has a whole lesson on `inline`, `noinline`, `crossinline` and non-local returns.
+Next action: run the box below, and then look for the `Ref` box in the bytecode."""
+L4 = ("Three bars on one scale: bytes allocated for each call. With a lambda object, 56 bytes. Inline, 0 bytes. "
+      "With a lambda object after 5 million calls, 0 bytes.")
+B4 = [("lambda object", 56, "56 bytes", "stone"), ("inline", 0, "0 bytes", "mint"), ("lambda, later", 0, "0 bytes", "stone")]
+FIG4 = figure("An inline function allocates nothing, from the first call",
+              "Bytes for each call. The last bar is the form with a lambda object after 5,000,000 calls.",
+              bars(B4, 56, L4, 0, True), bars(B4, 56, L4, 0, False),
+              "From `InlineCost` on the test Mac, the same in each of three runs. The JVM counted the bytes for one thread.")
 
-`inline` removes the lambda objects, not the work. Each `filter` or `map` on a list still builds a whole new list, and that's the cost the next lesson puts on the table."""
-
+# ------------------------------------------------------------------ the record
+# InlineCost has no Java twin, because Java has no `inline`.
+INLINE = {"lang": "kotlin", "solo": True, "title": "InlineCost.kt", "src": read(f"{SRC}/demo/{P}/InlineCost.kt"), "run": run("InlineCostKt"), "file": f"{SRC}/demo/{P}/InlineCost.kt"}
+CK = kt("Compose", "infix fun", "infix fun") + "\n\n" + kt("GramsFor", "fun gramsFor(", "return { ml") + "\n}\n\n" + kt("Memoize", "fun <A : Any, R : Any> memoize(", "return { a -> cache.computeIfAbsent") + "\n}\n\n" + kt("ReturnFromLambda", "fun firstHeavy", "return null") + "\n}"
+CJ = "// `andThen` is a method of java.util.function.Function.\n\n" + jv("GramsFor", "static Function<Integer, Integer> gramsFor(", "return ml ->") + "\n}\n\n" + jv("Memoize", "static <A, R> Function<A, R> memoize(", "return a -> cache.computeIfAbsent") + "\n}\n\n" + jv("ReturnFromLambda", "static Integer firstHeavy", "return null") + "\n}"
+DK = kt("Retry", "fun <T> retry(times", "throw IllegalStateException(\"gave up") + "\n}\n\n" + kt("Compose", "infix fun", "infix fun") + "\n\n// `return block()` is in the lambda of `repeat`. It leaves `retry`, because `repeat` is inline."
+DJ = jv("Retry", "static <T> T retry(int times", "throw new IllegalStateException(\"gave up") + "\n}\n\n// Java has `andThen` in java.util.function.Function. Your own form:\nstatic <A, B, C> Function<A, C> andThen(Function<A, B> first, Function<B, C> next) {\n    return a -> next.apply(first.apply(a));\n}"
 L = {
-    "id": "fp-03",
-    "title": "Higher-order functions: functions in, functions out",
-    "minutes": 35,
-    "goal": "By the end you can write your own higher-order functions (retry, timed, memoize), return functions to set up behaviour once, compose small functions into a pipeline, and say when inline makes a lambda free.",
-    "opening": OPENING,
-    "warmup": {
-        "q": "In Kotlin, `recipes.filter { it.vegan }.map { it.name }` runs on a `List`. How many lambda objects does one call create?",
-        "options": [
-            "Two, one per lambda",
-            "One, shared by both steps",
-            "None: `filter` and `map` are inline, so the lambda bodies are copied into plain loops",
-            "Two per element"
-        ],
-        "answer": 2,
-        "why": "`filter` and `map` on `Iterable` are `inline` functions. The compiler pastes their loops, and the bodies of your lambdas, into the calling method, so no lambda object is ever created. The call still builds two new `ArrayList`s, one per step: that is the real cost of a chain, and the next lessons deal with it. Lesson 2's answer, one object per capturing lambda, applies to functions that are not inline. The last section shows the bytecode."
-    },
-    "sections": [
-        {
-            "h": "Passing in the part that changes: retry and timed take a function",
-            "body": S0,
-            "try": {
-                "title": "One retry loop for every flaky call",
-                "minutes": 4,
-                "steps": [
-                    "Run `Retry` (or `RetryJava`). Predict first: how many calls reach the website in each half?",
-                    "Wrap the second `retry` in `timed(\"gave up\") { ... }` as well. Predict whether its timing line prints, even though the block throws.",
-                    "Change the first `retry(3)` to `retry(1)` and run again."
-                ],
-                "code": kdemo("Retry"),
-                "expect": "The first half takes three calls: two timeouts, then `page:pancakes`. The second gives up after three: `gave up after 3 attempts (last cause: site timeout on call 3)`. `timed` prints its line even when the block throws, because the print is in a `finally`. With `retry(1)`, the program stops with `IllegalStateException: gave up after 1 attempts`, a message that never expected to be used with one attempt. `retry` never changed in any of these runs; only the function you handed it did."
-            }
-        },
-        {
-            "h": "Handing back a function: set up the converter once",
-            "body": S1,
-            "try": {
-                "title": "When does a bad ingredient fail?",
-                "minutes": 4,
-                "steps": [
-                    "Run `GramsFor` (or `GramsForJava`) and check one number: 250 ml of honey at 1,420 g a litre is 355 g.",
-                    "Add `val broken = gramsFor(\"sand\")` as the first line of `main`, without calling `broken`. Predict whether the program fails, and where.",
-                    "Move the lookup into the returned lambda: `return { ml -> ml * WEIGHT_PER_LITRE.getValue(ingredient) / 1_000 }` (Java: `WEIGHT_PER_LITRE.get(ingredient)` inside the lambda). Run again. Now when does it fail?"
-                ],
-                "code": kdemo("GramsFor"),
-                "expect": "With the lookup outside the lambda, `gramsFor(\"sand\")` fails right away: Kotlin throws `NoSuchElementException: Key sand is missing in the map.`, and Java throws a `NullPointerException` when it unboxes the missing weight. With the lookup inside the lambda, `gramsFor(\"sand\")` succeeds and returns a function that fails on its first call, which could be much later. Same code, different moment of failure. You want the first one."
-            }
-        },
-        {
-            "h": "Clipping small functions together: composition, where order matters",
-            "body": S2,
-            "figure": {"svg": FIG, "caption": "Composition turns three small steps into one. The order is part of the function: capping last gives the 250 g in the bag, capping first asks for 270 g."},
-            "try": {
-                "title": "Compose, reorder, extend",
-                "minutes": 4,
-                "steps": [
-                    "Run `Compose` (or `ComposeJava`). Predict both amounts for 100 g and for 200 g before you look.",
-                    "Delete the `andThen` extension at the top of `Compose.kt` and run again. Read the error, then put the line back.",
-                    "Add a fourth step, `val roundToTen: (Int) -> Int = { it / 10 * 10 }`, at the end of `steps`, and print `fromList(130)`. Predict it first."
-                ],
-                "code": kdemo("Compose"),
-                "expect": "100 g gives 135 g both ways, because the cap never bites. 200 g gives 250 g with the cap last and 270 g with the cap first. Without the extension, Kotlin reports `unresolved reference 'andThen' on receiver of type '(Int) -> Int'.` The Java version has nothing to delete: `andThen` is a default method on `Function`. With `roundToTen`, `fromList(130)` goes 195, then 175, then 175 again (under the cap), then 170."
-            },
-            "refs": [
-                {"title": "Function: andThen, compose, identity (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/Function.html", "kind": "docs"}
-            ]
-        },
-        {
-            "h": "memoize: a function that remembers its answers, and when that lies",
-            "body": S3,
-            "try": {
-                "title": "A memo that helps, and one that lies",
-                "minutes": 4,
-                "steps": [
-                    "Run `Memoize` (or `MemoizeJava`). Predict the number of lookups for the five foods, and roughly how long they take (each real lookup sleeps 50 ms).",
-                    "Replace `memoize(::kcalPer100g)` with plain `::kcalPer100g` and run again.",
-                    "Explain the last line of the output to yourself before you read the expected result. Why is the memoized egg count wrong?"
-                ],
-                "code": kdemo("Memoize"),
-                "expect": "Memoized: 2 lookups for 5 calls, a little over 100 ms. Without `memoize`: 5 lookups, about 250 ms, and the same answers. The egg line prints 6 after the fridge dropped to 2. `eggsIn` reads a mutable global, so it is impure, and the memo froze its first answer. A cache is only invisible when the function it wraps is pure."
-            },
-            "refs": [
-                {"title": "ConcurrentHashMap.computeIfAbsent (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ConcurrentHashMap.html", "kind": "docs"}
-            ]
-        },
-        {
-            "h": "inline: why map and filter create no lambdas",
-            "body": S4,
-            "try": {
-                "title": "Find the missing lambda in the bytecode",
-                "minutes": 4,
-                "steps": [
-                    "Run `InlineCost`. Both totals print 1750. (Java has no `inline` functions, so this demo has no Java twin.)",
-                    "From `labs/`, run `javap -c -p functional/build/classes/kotlin/demo/workbench/functional/l03/demo/InlineCostKt.class`. Compare `totalWithLambda` with `totalInlined`: look for `Ref$LongRef`, `invokedynamic` and `System.nanoTime`.",
-                    "Predict what changes in `totalInlined` if you delete the word `inline` from `measuredInline`. Then try it."
-                ],
-                "code": kdemo("InlineCost", alt=False),
-                "expect": "`totalWithLambda` has `new kotlin/jvm/internal/Ref$LongRef`, an `invokedynamic` that makes a `Function0`, and a call to `measured`. `totalInlined` has none of them: it calls `System.nanoTime` itself and adds into a local with `ladd`. Without `inline`, `totalInlined` looks like `totalWithLambda`: a `Ref$LongRef`, an `invokedynamic` and a call to `measuredInline`. `measuredInline` also exists as an ordinary method in the class, for callers such as Java code that can't inline it."
-            },
-            "refs": [
-                {"title": "Inline functions (Kotlin docs)", "url": "https://kotlinlang.org/docs/inline-functions.html", "kind": "docs"}
-            ]
-        }
-    ],
-    "compare": {
-        "title": "Functions in, functions out, functions combined",
-        "java": {
-            "title": "Kitchen.java",
-            "src": "import java.util.Map;\nimport java.util.concurrent.ConcurrentHashMap;\nimport java.util.function.Function;\nimport java.util.function.Supplier;\n\nfinal class Kitchen {\n    // functions in\n    static <T> T retry(int times, Supplier<T> block) {\n        RuntimeException last = null;\n        for (int i = 0; i < times; i++) {\n            try { return block.get(); } catch (RuntimeException e) { last = e; }\n        }\n        throw new IllegalStateException(\"gave up after \" + times + \" attempts\", last);\n    }\n\n    // functions out: partial application\n    static Function<Integer, Integer> gramsFor(int perLitre) {\n        return ml -> ml * perLitre / 1_000;\n    }\n\n    // composition is built into Function\n    static Function<Integer, Integer> sugarToWeigh(int perLitre) {\n        return gramsFor(perLitre).andThen(g -> g * 90 / 100).andThen(g -> Math.min(g, 250));\n    }\n\n    static <A, R> Function<A, R> memoize(Function<A, R> f) {\n        Map<A, R> cache = new ConcurrentHashMap<>();\n        return a -> cache.computeIfAbsent(a, f);\n    }\n}"
-        },
-        "kotlin": {
-            "title": "Kitchen.kt",
-            "src": "import java.util.concurrent.ConcurrentHashMap\n\n// functions in; inline, so the lambda is pasted into the caller\ninline fun <T> retry(times: Int, block: () -> T): T {\n    var last: Exception? = null\n    repeat(times) {\n        try { return block() } catch (e: Exception) { last = e }\n    }\n    throw IllegalStateException(\"gave up after $times attempts\", last)\n}\n\n// functions out: partial application\nfun gramsFor(perLitre: Int): (Int) -> Int = { ml -> ml * perLitre / 1_000 }\n\n// composition is not in the stdlib: one line of your own\ninfix fun <A, B, C> ((A) -> B).andThen(next: (B) -> C): (A) -> C = { a -> next(this(a)) }\n\nfun sugarToWeigh(perLitre: Int): (Int) -> Int =\n    gramsFor(perLitre) andThen { g -> g * 90 / 100 } andThen { g -> minOf(g, 250) }\n\nfun <A : Any, R : Any> memoize(f: (A) -> R): (A) -> R {\n    val cache = ConcurrentHashMap<A, R>()\n    return { a -> cache.computeIfAbsent(a) { f(it) } }\n}"
-        },
-        "note": "Both languages make the same three moves: functions in, functions out, functions combined. The differences are in the plumbing. Java's `Function` comes with `andThen` and `compose`, and Kotlin's function types don't, so you write the extension yourself or use Arrow's `arrow-functions` module. Java needs a different interface per shape (`Supplier`, `Function`, `Callable` once checked exceptions appear), while Kotlin uses `() -> T` and `(A) -> R` everywhere. And Kotlin can declare a higher-order function `inline`, so the lambda passed to `retry` is pasted into the caller and never allocated. Java leaves that to the JIT, which may or may not inline at runtime."
-    },
-    "worked": {
-        "title": "Turn a cook's saved adjustments into one function",
-        "steps": [
-            {
-                "say": "A cook's adjustments are saved as rows: a kind of adjustment and a number. We want one `(Int) -> Int` per ingredient, built once when the app starts and called for every measurement. The base step is the jug-to-scale converter, `gramsFor(ingredient)`, from the second section.",
-                "code": "data class AdjustmentRow(val kind: String, val value: Int)\n\nval myRows = listOf(\n    AdjustmentRow(\"less\", 10),       // 10 % less\n    AdjustmentRow(\"atLeast\", 50),    // at least 50 g\n    AdjustmentRow(\"atMost\", 300),    // at most 300 g\n)",
-                "lang": "kotlin",
-                "alt_lang": "java",
-                "alt_code": "record AdjustmentRow(String kind, int value) {}\n\nList<AdjustmentRow> myRows = List.of(\n        new AdjustmentRow(\"less\", 10),       // 10 % less\n        new AdjustmentRow(\"atLeast\", 50),    // at least 50 g\n        new AdjustmentRow(\"atMost\", 300));   // at most 300 g"
-            },
-            {
-                "say": "1. Turn each row into a function with a `when` expression. Each branch returns a function, and nothing is computed yet. An unknown kind is a bug in the saved settings, so it throws here.",
-                "code": "fun toAdjust(row: AdjustmentRow): (Int) -> Int = when (row.kind) {\n    \"add\" -> { g -> g + row.value }\n    \"less\" -> { g -> g * (100 - row.value) / 100 }\n    \"atLeast\" -> { g -> maxOf(g, row.value) }\n    \"atMost\" -> { g -> minOf(g, row.value) }\n    else -> throw IllegalArgumentException(\"unknown adjustment ${row.kind}\")\n}",
-                "lang": "kotlin",
-                "alt_lang": "java",
-                "alt_code": "static Function<Integer, Integer> toAdjust(AdjustmentRow row) {\n    return switch (row.kind()) {\n        case \"add\" -> g -> g + row.value();\n        case \"less\" -> g -> g * (100 - row.value()) / 100;\n        case \"atLeast\" -> g -> Math.max(g, row.value());\n        case \"atMost\" -> g -> Math.min(g, row.value());\n        default -> throw new IllegalArgumentException(\"unknown adjustment \" + row.kind());\n    };\n}"
-            },
-            {
-                "say": "2. Fold the adjustments onto the ingredient's converter. Self-check: when does a row with an unknown kind fail, at startup or at the first measurement? (At startup: `toAdjust` runs inside `map`, while the function is being built.)",
-                "code": "fun measure(ingredient: String, rows: List<AdjustmentRow>): (Int) -> Int =\n    rows.map(::toAdjust)                                      // 1. rows to functions\n        .fold(gramsFor(ingredient)) { acc, f -> acc andThen f } // 2. one function, converter first",
-                "lang": "kotlin",
-                "alt_lang": "java",
-                "alt_code": "static Function<Integer, Integer> measure(String ingredient, List<AdjustmentRow> rows) {\n    return rows.stream()\n            .map(Kitchen::toAdjust)                               // 1. rows to functions\n            .reduce(gramsFor(ingredient), Function::andThen);     // 2. one function, converter first\n}"
-            },
-            {
-                "say": "3. Build once per ingredient, call per measurement. Each measurement now costs four small calls and no lookups, and every adjustment can be tested on its own with plain numbers.",
-                "code": "val sugar = measure(\"sugar\", myRows)\n\nsugar(500)    // 425 -> 382 -> 382 -> 300\nsugar(50)     // 42 -> 37 -> 50 -> 50",
-                "lang": "kotlin",
-                "alt_lang": "java",
-                "alt_code": "Function<Integer, Integer> sugar = measure(\"sugar\", myRows);\n\nsugar.apply(500);   // 425 -> 382 -> 382 -> 300\nsugar.apply(50);    // 42 -> 37 -> 50 -> 50"
-            }
-        ]
-    },
-    "lab": {
-        "title": "Compose a measuring pipeline, and memoize a slow lookup",
-        "minutes": 13,
-        "files": [
-            "labs/functional/src/main/kotlin/workbench/functional/l03/Pipeline.kt",
-            "labs/functional/src/main/kotlin/workbench/functional/l03/Memo.kt"
-        ],
-        "run": "./gradlew :functional:test --tests 'workbench.functional.l03.*'",
-        "steps": [
-            "Run the tests. All ten fail with `NotImplementedError`. Read the four finished building blocks at the top of `Pipeline.kt` (`add`, `percentLess`, `atMost`, `atLeast`): each one is a function that returns a function.",
-            "Write `andThen` and `compose`. Each body is one lambda.",
-            "Write `pipeline` with `fold`, starting from `{ x: T -> x }`. An empty list must give back that identity function.",
-            "Write `gramsFor`. Do the lookup outside the lambda you return, and throw `IllegalArgumentException(\"unknown ingredient $ingredient\")` for an ingredient that isn't in `GRAMS_PER_LITRE`.",
-            "Write `weighOut` from `gramsFor`, `andThen` and `pipeline`. Then write `curried`.",
-            "Write `memoize` in `Memo.kt`. Run the tests until all ten pass."
-        ],
-        "hints": [
-            "`andThen` is `{ a -> next(this(a)) }`. Inside an extension on a function type, `this` is the function, and `this(a)` calls it.",
-            "`requireNotNull(GRAMS_PER_LITRE[ingredient]) { \"unknown ingredient $ingredient\" }` returns the weight, or throws `IllegalArgumentException` with that message.",
-            "`ConcurrentHashMap.computeIfAbsent(key) { f(it) }` calls `f` only when the key is missing. A `HashMap` with `getOrPut` also passes these tests, but it isn't safe once several threads share the memoized function."
-        ],
-        "done_when": "All ten tests in `HigherOrderTest` pass."
-    },
-    "drill": {
-        "title": "Write retry and andThen from memory",
-        "minutes": 5,
-        "prompt": "Close this page. Write an `inline` function `retry(times, block)` that calls `block` until it returns, at most `times` times, and then throws `IllegalStateException` with the last failure as its cause. Write `andThen` for function types. Use both: retry a call that fetches a recipe's sugar in grams from a website, then run the grams through `{ it * 90 / 100 } andThen { minOf(it, 250) }`. Then write the Java version of both functions.",
-        "answer": {
-            "lang": "kotlin",
-            "src": "inline fun <T> retry(times: Int, block: () -> T): T {\n    var last: Exception? = null\n    repeat(times) {\n        try { return block() } catch (e: Exception) { last = e }   // non-local return: repeat is inline\n    }\n    throw IllegalStateException(\"gave up after $times attempts\", last)\n}\n\ninfix fun <A, B, C> ((A) -> B).andThen(next: (B) -> C): (A) -> C = { a -> next(this(a)) }\n\nval adjust: (Int) -> Int = { g: Int -> g * 90 / 100 } andThen { g -> minOf(g, 250) }\nval sugar = adjust(retry(3) { site.sugarGrams(\"pancakes\") })",
-            "alt": {
-                "lang": "java",
-                "src": "static <T> T retry(int times, Supplier<T> block) {\n    RuntimeException last = null;\n    for (int i = 0; i < times; i++) {\n        try { return block.get(); } catch (RuntimeException e) { last = e; }\n    }\n    throw new IllegalStateException(\"gave up after \" + times + \" attempts\", last);\n}\n\n// andThen is already a default method on java.util.function.Function\nFunction<Integer, Integer> lessSugar = g -> g * 90 / 100;\nFunction<Integer, Integer> adjust = lessSugar.andThen(g -> Math.min(g, 250));\nint sugar = adjust.apply(retry(3, () -> site.sugarGrams(\"pancakes\")));"
-            }
-        }
-    },
-    "recap": [
-        "A higher-order function takes a function, returns one, or both. It keeps the shape of a computation (retry, time, remember) apart from the work inside it.",
-        "Trailing lambdas make higher-order calls read like built-ins: `retry(3) { site.fetch(\"pancakes\") }`.",
-        "Returning a function gives you partial application: `gramsFor(ingredient)` looks the weight up once and returns an `(Int) -> Int`. Prefer that, or a plain lambda, to curried signatures.",
-        "Kotlin's stdlib has no `andThen` or `compose` for function types; write the one-line infix extension (Java's `Function` has both). Order matters, and a list of steps folds into one function.",
-        "Memoize only pure functions, over a small set of keys. A memoized impure function returns stale answers until restart, and it can't tell.",
-        "`inline` pastes a function and its lambda into the call site: no lambda object, no `Ref` box, and `return` leaves the enclosing function. Its limit: each `map` or `filter` on a list still builds a whole new list."
-    ],
-    "closing": "We started with a friend who takes any recipe card and hands back a new one. `retry` and `timed` took the work as a function, `gramsFor` handed back a converter set up once, `andThen` clipped small steps together in an order that matters, and `memoize` remembered answers, honestly only for pure functions.\n\nSearch your code for two loops that differ by one call, and for a `fun` that takes a lambda and calls it right away without `inline`. The first wants a higher-order function; the second wants one word.\n\nNext, we'll put these functions to work on whole collections. What does a loop that builds four results at once look like without the loop?",
-    "quiz": [
-        {
-            "q": "`val a = atMost(250) andThen add(25)` and `val b = add(25) andThen atMost(250)`. What are `a(240)` and `b(240)`?",
-            "options": [
-                "265 and 250",
-                "250 and 265",
-                "265 and 265",
-                "250 and 250"
-            ],
-            "answer": 0,
-            "why": "`andThen` runs the left function first. `a` caps 240 (no change) and then adds 25, giving 265. `b` adds 25 (265) and then caps at 250. Composition is not commutative: the order of the steps is part of the function."
-        },
-        {
-            "q": "`fun gramsFor(ingredient: String): (Int) -> Int { val perLitre = weights.getValue(ingredient); return { it * perLitre / 1000 } }`. A recipe typo passes `\"hony\"`. When does it fail?",
-            "options": [
-                "At the first measurement that uses the function",
-                "When `gramsFor(\"hony\")` is called, before anything is weighed",
-                "Never: the weight comes out as 0",
-                "At compile time"
-            ],
-            "answer": 1,
-            "why": "The lookup sits outside the returned lambda, so it runs when the function is built, and `getValue` throws `NoSuchElementException: Key hony is missing in the map.` Building converters when the app starts turns typos into startup failures. If the lookup were inside the lambda, the first measurement would fail instead."
-        },
-        {
-            "q": "Which of these functions is safe to memoize?",
-            "options": [
-                "`fun eggsLeft(fridge: String): Int`, which counts what's in the fridge now",
-                "`fun butterPrice(shop: String): Int`, which asks the shop's website",
-                "`fun gramsPerCup(ingredient: String): Int`, which reads a fixed table printed in the recipe book",
-                "`fun nextJarNumber(shelf: String): Int`"
-            ],
-            "answer": 2,
-            "why": "Only `gramsPerCup` is pure: the same ingredient always gives the same weight, so a saved answer is always right. The eggs and the price change over time, so a memoized version would freeze them. `nextJarNumber` is supposed to return a new value on every call, so memoizing it would hand out the same number forever."
-        },
-        {
-            "q": "`fun <T> timed(block: () -> T): T` is not `inline`. You call it as `var n = 0; timed { n++ }`. What does the compiler create at that call site?",
-            "options": [
-                "Nothing extra: Kotlin inlines small lambdas on its own",
-                "A new `.class` file for the lambda",
-                "A compile error: a lambda can't change a captured `var`",
-                "A lambda object through `invokedynamic`, and a `Ref$IntRef` box for `n`"
-            ],
-            "answer": 3,
-            "why": "Without `inline`, the lambda is a real object, created with `invokedynamic` (no class file in Kotlin 2.x), and the captured `var n` moves into a `Ref$IntRef`. Kotlin never inlines a function you didn't mark `inline`. Mark `timed` inline and both disappear: the body and the lambda are pasted into the caller, and `n` stays a local."
-        },
-        {
-            "q": "From Concurrent collections: two threads call a memoized function with the same new key at the same moment. The cache is a `ConcurrentHashMap` and uses `computeIfAbsent(key) { f(it) }`. How many times does `f` run for that key?",
-            "options": [
-                "Exactly once: the second thread waits and gets the first one's result",
-                "Twice, once per thread",
-                "Once or twice, depending on timing",
-                "Zero: the second thread throws"
-            ],
-            "answer": 0,
-            "why": "`ConcurrentHashMap.computeIfAbsent` is atomic per key: it runs the mapping function at most once, and a second caller for the same key waits for that result. A `HashMap` with `getOrPut`, or `get` followed by `put`, is check-then-act and can run `f` twice.",
-            "from": "conc-09"
-        }
-    ],
-    "flashcards": [
-        {"front": "What makes a function higher-order?", "back": "It takes a function as a parameter, returns a function, or both."},
-        {"front": "What is partial application?", "back": "Fixing some of a function's arguments now and getting back a function of the rest. `gramsFor(\"honey\")` returns an `(Int) -> Int`."},
-        {"front": "Does Kotlin's stdlib have `andThen` for function types?", "back": "No: `f andThen g` gives `unresolved reference 'andThen'`. Write `infix fun <A, B, C> ((A) -> B).andThen(next: (B) -> C): (A) -> C = { a -> next(this(a)) }`."},
-        {"front": "What do you start a `fold` from to compose a list of `(T) -> T` steps?", "back": "The identity function, `{ x: T -> x }`. An empty pipeline is exactly that function."},
-        {"front": "When is it safe to memoize a function?", "back": "When it's pure: the same argument always gives the same answer. Otherwise the cache keeps a stale answer."},
-        {"front": "What does `inline` do to `measuredInline { total += x }`?", "back": "The compiler copies the function's body and the lambda's body into the caller. No lambda object is created, and `total` stays a local instead of a `Ref` box."},
-        {"front": "Why can `return` inside `repeat { }` leave the enclosing function?", "back": "`repeat` is inline, so the lambda's body becomes part of the enclosing function. That non-local return is only allowed for inlined lambdas."}
-    ],
-    "terms": [
-        {"term": "Higher-order function", "plain": "A function that takes a function as a parameter, returns one, or both."},
-        {"term": "Trailing lambda", "plain": "A lambda written after the parentheses when it is the last argument: `retry(3) { ... }`."},
-        {"term": "Partial application", "plain": "Fixing some arguments now and getting back a function of the rest."},
-        {"term": "Currying", "plain": "Turning `(A, B) -> C` into `(A) -> (B) -> C`: one argument at a time."},
-        {"term": "Composition", "plain": "Running one function on another's result: `f andThen g` is `{ x -> g(f(x)) }`."},
-        {"term": "Memoization", "plain": "Remembering a pure function's results so each one is worked out only once."},
-        {"term": "Inline function", "plain": "A function whose body, and the bodies of the lambdas passed to it, the compiler copies into each call site."}
-    ],
-    "explain_back": {
-        "prompt": "A teammate asks why `recipes.filter { it.vegan }.map { it.name }` creates no lambda objects, while their own `fun <T> timed(block: () -> T): T` does. Explain it in your own words, and say what you'd change in `timed`.",
-        "answer": "A lambda is normally an object: a function value that something has to create, and if it changes a captured `var`, that `var` moves into a `Ref` box. `filter` and `map` on lists are declared `inline`, so the compiler never calls them. It copies their loops into my method and pastes my lambda bodies into those loops, and no lambda object ever exists. `timed` isn't inline, so its `block` has to be a real object passed to a real call. Since `timed` only calls `block` once, right away, I'd mark it `inline`. Then the timing code and the block are pasted into each caller, with no allocation and no `Ref` box. I wouldn't do that for a function that stores its lambda, like `memoize`, because a stored lambda has to be an object."
-    },
-    "deeper": {
-        "minutes": 10,
-        "body": "Kotlin gives you partial application in a few forms besides returning a lambda. A bound reference fixes the receiver, which is often all you need:\n\n```kotlin\nclass Oven(private val extraMinutes: Int) {\n    fun adjust(minutes: Int): Int = minutes + extraMinutes\n}\n\nval myOven = Oven(extraMinutes = 5)               // this oven runs a little cold\nval bake: (Int) -> Int = myOven::adjust           // a bound reference: the receiver is fixed\nlistOf(20, 35).map(bake)                          // [25, 40]\n```\n\n```java\nfinal class Oven {\n    private final int extraMinutes;\n    Oven(int extraMinutes) { this.extraMinutes = extraMinutes; }\n    int adjust(int minutes) { return minutes + extraMinutes; }\n}\n\nOven myOven = new Oven(5);\nFunction<Integer, Integer> bake = myOven::adjust;    // a bound method reference\nList.of(20, 35).stream().map(bake).toList();          // [25, 40]\n```\n\nThis is the strategy pattern with the ceremony removed: an object with one behaviour, passed around as a function. Remember lesson 2's detail, though: in Kotlin 2.4.21 a bound reference compiles to a small class and allocates one object each time the expression runs.\n\nArrow 2.3.0 puts its function utilities in the `io.arrow-kt:arrow-functions` artifact, separate from `arrow-core`. Its jar contains `andThen` and `compose`, `curried` and `uncurried` with overloads up to 22 parameters, `partially1` and its siblings, and `memoize`. If your codebase already uses Arrow, use those rather than your own. If it doesn't, the one-line versions in this lesson are not a reason to add a dependency.\n\nOne more look at `inline` and `return`. Inside an inline higher-order function's lambda, a bare `return` leaves the enclosing function, and `return@forEach` (or any label) leaves only the lambda, acting like `continue`. Java developers moving to Kotlin trip on this in `forEach`, because a `return` in a Java `Stream.forEach` lambda only ends that one call. The Advanced Kotlin track's inline lesson goes through `noinline` and `crossinline`, the two modifiers that control which lambdas get pasted and where `return` may go."
-    },
-    "sources": [
-        {"title": "Higher-order functions and lambdas (Kotlin docs)", "url": "https://kotlinlang.org/docs/lambdas.html"},
-        {"title": "Inline functions (Kotlin docs)", "url": "https://kotlinlang.org/docs/inline-functions.html"},
-        {"title": "Function (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/Function.html"},
-        {"title": "ConcurrentHashMap (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ConcurrentHashMap.html"}
-    ]
+ "id": "fp-03", "format": 2,
+ "title": "Higher-order functions: functions in, functions out",
+ "minutes": 60,
+ "goal": "By the end, you can write a function that takes the work as a lambda, and one that returns a function. You can join steps with `andThen`, keep the answers of a pure function, and choose `inline`.",
+ "before": [{"id": "fp-02", "idea": "A function type such as `(Int) -> Int` is a type like `Int`. A lambda that captures a variable is a new object, and a captured `var` goes into a Ref box."},
+            {"id": "fp-01", "idea": "A pure function gives the same answer for the same arguments, and changes nothing."}],
+ "warmup": {
+  "q": "A site has a timeout on its first two calls. You write `retryValue(3, site.fetch(\"pancakes\"))`, and `page` is a parameter of the type `String`. How many calls does the site get?",
+  "options": ["Three, because the loop tries three times", "Two, and then the program stops", "One, and the loop does not start", "None, because the fetch waits for the loop"],
+  "answer": 2,
+  "why": "An argument is computed before the call. So the fetch runs one time, throws, and the loop does not start. The demo printed `retryValue: site timeout on call 1, calls: 1`. The loop needs the work, and not its result."
+ },
+ "sections": [
+  {"h": "Pass in the work, and not its result", "body": S0, "figure": FIG0,
+   "refs": [{"title": "Higher-order functions and lambdas (Kotlin documentation)", "url": "https://kotlinlang.org/docs/lambdas.html", "kind": "docs"}],
+   "try": {"title": "Count the calls to the site", "minutes": 4,
+    "steps": ["Run the command of the box from the `labs` folder. Compare the number of calls of `retryValue` and `retry`.",
+              "Change `retry(3) { site.fetch` to `retry(2) { site.fetch`. Write what the program will do, and run.",
+              "Undo the change. In the last block, change `eggsTaken == 1` to `eggsTaken <= 2`, and run.",
+              "Undo that change too."],
+    "code": demo("Retry"),
+    "expect": "The first run gives 1 call for `retryValue` and 3 calls for `retry`. With `retry(2)`, the program stops with `IllegalStateException: gave up after 2 attempts`, and the cause is `site timeout on call 2`. With `eggsTaken <= 2`, the last line is `eggs taken for one egg: 3`."}},
+  {"h": "Return a function that waits for the rest", "body": S1, "figure": FIG1,
+   "try": {"title": "Find the late error", "minutes": 3,
+    "steps": ["Run the command of the box, and read the last three lines.",
+              "Add `\"sand\" to 1_600` to `WEIGHT_PER_LITER`. Write how the last three lines change, and run.",
+              "Undo the change."],
+    "code": demo("GramsFor"),
+    "expect": "The first run gives an error for `gramsFor(\"sand\")`, no error for `gramsForLate(\"sand\")`, and an error for `gramsForLate(\"sand\")(250)`. With `sand` in the table, each of the three lines ends with `no error`."}},
+  {"h": "Join two functions into one", "body": S2, "figure": FIG2,
+   "refs": [{"title": "Function (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/Function.html", "kind": "docs"}],
+   "try": {"title": "Change the order of the steps", "minutes": 4,
+    "steps": ["Run the command of the box, and read the last line.",
+              "In the list `steps`, move `atMostTheBag` to the first place. Write the new value, and run.",
+              "Undo the change. Remove the slashes of the line `val wrong`, and read the message.",
+              "Put the slashes back."],
+    "code": demo("Compose"),
+    "expect": "The first run ends with `fromList(200) = 250`. With the cap first, it is 270: 200, then 300, then 270. The wrong line gives `Unresolved reference 'compose' on receiver of type '(Int) -> Int'.` In Java, `TEN_PERCENT_LESS.compose(FOR_SIX_GUESTS)` compiles, because `Function` has that method."}},
+  {"h": "Keep the answers of a pure function", "body": S3, "figure": FIG3,
+   "refs": [{"title": "ConcurrentHashMap (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ConcurrentHashMap.html", "kind": "docs"}],
+   "try": {"title": "A fast answer, and an old answer", "minutes": 4,
+    "steps": ["Run the command of the box. Read the two lines with the food table.",
+              "Find the line where the memoized answer is wrong. Say which rule of a pure function `eggsIn` breaks.",
+              "Change the second `\"oats\"` in the list `foods` to `\"rice\"`. Write the two numbers of lookups, and run.",
+              "Undo the change."],
+    "code": demo("Memoize"),
+    "expect": "The first run gives 5 lookups and 2 lookups. The wrong answer is `after the omelette, memoized: 6, correct: 2`: the result of `eggsIn` depends on more than its argument. With `rice`, the plain form has 5 lookups, and the memoized form has 3."}},
+  {"h": "`inline` removes the lambda object", "body": S4, "figure": FIG4,
+   "refs": [{"title": "Inline functions (Kotlin documentation)", "url": "https://kotlinlang.org/docs/inline-functions.html", "kind": "docs"}],
+   "try": {"title": "Look for the box in the bytecode", "minutes": 5,
+    "steps": ["Run the command of the box, and read the three lines with bytes.",
+              "Run `javap -p -c -cp functional/build/classes/kotlin/demo workbench.functional.l03.demo.InlineCostKt`.",
+              "Compare `totalWithLambda` and `totalInlined`. Look for `Ref$LongRef` and `invokedynamic`.",
+              "Run `./gradlew :functional:demo -Pmain=workbench.functional.l03.demo.ReturnFromLambdaKt`, and find the number that `firstHeavy` does not look at."],
+    "code": INLINE,
+    "expect": "The bytes are 56, 0 and 0. `totalWithLambda` has `new kotlin/jvm/internal/Ref$LongRef` and `invokedynamic`. `totalInlined` has none of them: it has two `ladd` instructions between two calls of `nanoTime`. `firstHeavy` does not look at 30."}}
+ ],
+ "analogy": "Picture a friend who is good in the kitchen. You give a recipe card, and the friend does the work on it. If it burns, the friend tries again. You can also ask for a changed card: the same recipe, for six people. The friend does not need to know what the recipe makes.\n\nThe card is a function, and the friend is a higher-order function. `retry` does the work on the card. `gramsFor` and `memoize` give you a new card.\n\nThe picture breaks in one place. A real friend reads the card, and stops when a second try is a bad idea. `retry` does not read it. It takes a second egg, and it does not ask.",
+ "in_your_world": "You use such functions each day. Examples are the retry of a client library, a transaction template, and a filter of a web framework. The sign for a new one is two blocks of code that are the same except for one call. Before you write your own retry for a service, look at the library that you have. A retry in production also needs a wait time between the tries, and a list of the errors that are safe to try again.",
+ "mistake": "The usual mistake is to write `memoize` or `retry` around work that is not safe for it. The code compiles, and the first tests pass. `eggsIn` gave an old answer, and the egg of the demo was taken two times.\n\nBefore you pass a function in, ask one question about it: what occurs when it runs zero times, or two times? `memoize` can run it zero times, and `retry` can run it three times. When the answer is \"a second payment\", do not pass it in.",
+ "compare": {
+  "title": "Functions in and functions out, in Kotlin and Java",
+  "java": {"title": "Java twins of the demos", "src": CJ}, "kotlin": {"title": "From the Kotlin demos", "src": CK},
+  "note": "The ideas are the same. Java has `andThen` and `compose` in `Function`, and Kotlin needs one line of your own.\n\nJava has a different interface for each form: `Supplier`, `Function`, and `Callable` for checked exceptions. Kotlin writes `() -> T` and `(A) -> R`, and has no checked exceptions.\n\nKotlin has `inline`, and Java does not. So a `return` in the lambda of `forEach` leaves the function in Kotlin, and only the lambda in Java. In Java, `firstHeavy` is a loop."
+ },
+ "worked": {
+  "title": "Make one function from the saved steps of a cook",
+  "steps": [
+   {"say": "A cook saves adjustments as rows: a kind and a number. The app needs one function for each ingredient. It makes the function one time at the start, and calls it for each measurement. Before you read on, write the type of that function.",
+    "code": kt("SavedSteps", "data class Row", "Row(\"atMost\"") + "\n)", "lang": "kotlin", "alt_code": jv("SavedSteps", "record Row", "new Row(\"atMost\""), "alt_lang": "java"},
+   {"say": "It is `(Int) -> Int`: milliliters in, grams out. Make one such function from each row. Each branch returns a lambda, so nothing is weighed at this point. An unknown kind is an error in the saved data, and it throws here.",
+    "code": kt("SavedSteps", "fun toStep", "else -> throw") + "\n}", "lang": "kotlin", "alt_code": jv("SavedSteps", "toStep(Row row)", "default -> throw") + "\n    };\n}", "alt_lang": "java"},
+   {"say": "Join them. Start with the converter of the ingredient, and join each step with `andThen`. The rows with 10 percent less, at least 10 g and at most 300 g become one function.",
+    "code": kt("SavedSteps", "fun measure", "rows.map"), "lang": "kotlin", "alt_code": jv("SavedSteps", "measure(String ingredient", "return rows.stream()") + "\n}", "alt_lang": "java"},
+   {"say": "Use it. On the test Mac, 250 ml of honey gave 300 g, 5 ml gave 10 g, and 100 ml gave 127 g. A row with the wrong name `doble` gave `unknown kind doble` when the program made the function, before the first measurement.",
+    "code": kt("SavedSteps", "val honey", "for (ml in"), "lang": "kotlin", "alt_code": jv("SavedSteps", "Function<Integer, Integer> honey", "for (int ml"), "alt_lang": "java"}
+  ]
+ },
+ "lab": {
+  "title": "Join measuring steps, and keep the answers of a lookup",
+  "minutes": 15,
+  "files": ["labs/functional/src/main/kotlin/workbench/functional/l03/Pipeline.kt", "labs/functional/src/main/kotlin/workbench/functional/l03/Memo.kt"],
+  "run": "./gradlew :functional:test --tests 'workbench.functional.l03.*'",
+  "steps": [
+   "Run the tests from the `labs` folder. On the test Mac, ten of ten failed with `NotImplementedError`. Read the four finished functions at the top of `Pipeline.kt`.",
+   "Write `andThen` and `compose`. Each body is one lambda.",
+   "Write `pipeline` with `fold`. Its start is `{ x: T -> x }`, so an empty list changes nothing.",
+   "Write `gramsFor`, with the lookup outside the lambda. Then write `weighOut` and `curried`.",
+   "Write `memoize` in `Memo.kt`. Run the tests again, until all ten pass."
+  ],
+  "hints": [
+   "In an extension on a function type, `this` is the function. So the body of `andThen` is `{ a -> next(this(a)) }`.",
+   "`requireNotNull(GRAMS_PER_LITRE[ingredient]) { \"unknown ingredient $ingredient\" }` gives the weight, or throws `IllegalArgumentException` with that message.",
+   "`cache.computeIfAbsent(a) { f(it) }` calls `f` only when the key is not in the map."
+  ],
+  "done_when": "All ten tests in `HigherOrderTest` pass."
+ },
+ "drill": {
+  "title": "Write `retry` and `andThen` from memory",
+  "minutes": 5,
+  "prompt": "Close this page. Write `retry(times, block)`: it calls `block` until it returns, not more than `times` times. Then it throws an `IllegalStateException` with the last error as its cause. Write `andThen` for two functions. Why can a lambda in `retry` contain `return block()` in Kotlin?",
+  "answer": {"lang": "kotlin", "src": DK, "alt": {"lang": "java", "title": "RetryJava.java", "src": DJ}}
+ },
+ "recap": [
+  "A higher-order function takes a function, or returns one. Pass in the work, and the loop decides how many times it runs.",
+  "A function that returns a function can fix one argument now. Put the lookup outside the lambda, and an error comes early.",
+  "`f andThen g` runs `f` first. The order of the steps changes the result.",
+  "`memoize` keeps the answers of a pure function. For a function that reads a changing number, it gives old answers.",
+  "`inline` copies the lambda into the caller, so there is no object. A `return` in that lambda leaves the caller."
+ ],
+ "quiz": [
+  {"q": "`val a = atMost(250) andThen add(25)` and `val b = add(25) andThen atMost(250)`. What are `a(240)` and `b(240)`?",
+   "options": ["250 and 265", "265 and 250", "265 and 265", "250 and 250"],
+   "answer": 1,
+   "why": "`andThen` runs its left function first. `a` keeps 240, and then adds 25: 265. `b` adds 25, and then cuts 265 to 250. The order of the steps is a part of the function."},
+  {"q": "`gramsFor(ingredient)` does its lookup outside the lambda that it returns. A recipe has the wrong name `\"hony\"`. When does the error come?",
+   "options": ["At the first measurement", "When the code compiles", "At no time: the weight is 0", "When the program calls `gramsFor(\"hony\")`"],
+   "answer": 3,
+   "why": "The lookup runs when you make the converter. In `GramsFor`, `gramsFor(\"sand\")` gave `Key sand is missing in the map.` With the lookup in the lambda, the error came at the first measurement."},
+  {"q": "Which function is safe for `memoize`?",
+   "options": ["`gramsPerCup(ingredient)`, from a fixed table in a book", "`eggsLeft(fridge)`, which counts the eggs of this moment", "`butterPrice(shop)`, from the web site of the shop", "`nextJarNumber(shelf)`, which gives a new number at each call"],
+   "answer": 0,
+   "why": "Only `gramsPerCup` gives the same answer for the same argument each time. The eggs and the price change, so a saved answer becomes wrong. A memoized `nextJarNumber` gives the same number again and again."},
+  {"q": "`fun <T> timed(block: () -> T): T` is not `inline`. You write `var n = 0; timed { n++ }`. What does the compiler make at this call?",
+   "options": ["Nothing more: Kotlin copies short lambdas by itself", "A compile error, because the lambda changes `n`", "A lambda object, and a Ref box for `n`", "A copy of `n` for the lambda"],
+   "answer": 2,
+   "why": "Without `inline`, the lambda is an object and the captured `var` goes into a box. In `InlineCost`, the two were 56 bytes for each call. With `inline`, the bytecode had neither of them."},
+  {"q": "Two threads call a memoized function with the same new key at the same moment. The cache is a `ConcurrentHashMap` with `computeIfAbsent`. How many times does the slow function run for this key?",
+   "options": ["One time", "Two times, one for each thread", "One or two times, by luck", "Zero times: the second thread throws"],
+   "answer": 0,
+   "why": "`computeIfAbsent` is one step for each key, and the second thread waits for the answer of the first. In `Memoize`, eight threads caused one lookup. With a look and a store in two steps, they caused eight.",
+   "from": "conc-09"}
+ ],
+ "flashcards": [
+  {"front": "What is a higher-order function?", "back": "A function that takes a function as a parameter, or returns a function."},
+  {"front": "Why does `retry(3, site.fetch(x))` with a plain `String` parameter not retry?", "back": "The argument is computed before the call. The fetch runs one time, and the loop gets only its result."},
+  {"front": "What is partial application?", "back": "You give some of the arguments now, and get a function of the others: `gramsFor(\"honey\")`."},
+  {"front": "In `f andThen g`, which function runs first?", "back": "`f`. Its result is the input of `g`."},
+  {"front": "Which functions are safe for `memoize`?", "back": "Pure functions. For each other function, a saved answer can be old."},
+  {"front": "What does `inline` remove from a call with a lambda?", "back": "The lambda object, and the Ref box of a captured `var`. The compiler copies the two bodies into the caller."},
+  {"front": "What does a plain `return` do in the lambda of Kotlin's `forEach`?", "back": "It leaves the function around the `forEach`. `return@forEach` leaves only the lambda."}
+ ],
+ "terms": [
+  {"term": "Higher-order function", "plain": "A function that takes a function, or returns one."},
+  {"term": "Trailing lambda", "plain": "In Kotlin, a last argument that is a lambda, written after the parentheses: `retry(3) { ... }`."},
+  {"term": "Partial application", "plain": "To give some of the arguments now, and get a function that takes the others."},
+  {"term": "Currying", "plain": "To change a function with two arguments into a chain of functions with one argument each."},
+  {"term": "Composition", "plain": "To join two functions into one. The result of the first is the input of the second."},
+  {"term": "Memoize", "plain": "To keep the answers of a function, so that each different argument is computed one time."},
+  {"term": "Inline function", "plain": "A Kotlin function whose body, with the body of its lambda, is copied into each caller."},
+  {"term": "Non-local return", "plain": "A `return` in a lambda that leaves the function around it. It is possible only with an inline function."}
+ ],
+ "explain_back": {
+  "prompt": "A person on your team puts `memoize` around `currentStock(productId)`, because the call takes 50 ms. Explain what goes wrong, and which function is a good choice for `memoize`.",
+  "answer": "`memoize` keeps the first answer for each product until the program ends. The stock changes with each sale, so after the first call the answer is old, and no error tells us. It is the same as the eggs of the demo: 6 from the cache, and 2 in the fridge. Only a pure function is safe, because its answer for one argument does not change. A conversion table is a good choice. For the stock, we can use a cache with a short life, and we must then accept an answer that is some seconds old. The map also needs `computeIfAbsent`, so that many threads do not do the same slow call."
+ },
+ "deeper": {
+  "minutes": 4,
+  "body": "Why does `sumTo(20)` fail, when `sumTo(3)` gives 6? The documentation of `computeIfAbsent` says that the function must not change the same map while it runs. `sumTo(20)` breaks this rule: inside its first call, it asks the map for 19, and then for 18.\n\nWith few keys, the map did not find the error. With 20 keys, it did, and it threw `Recursive update`. So a test with small numbers passes. Compute such a function with a loop, or store the answers outside `computeIfAbsent`.\n\nThe JIT compiler removed the 56 bytes after many calls, because the lambda did not leave the method. This is escape analysis. When `measured` gets lambdas from many callers, the JIT compiler can stop doing it. That last sentence is not measured here: the demo has one caller for each form.\n\nWhen you need `andThen`, `curried` and `memoize` in many files, a library can be better than your own copies. Arrow is one such library for Kotlin. This lab does not use it, so compare its functions with yours before you add it."
+ },
+ "sources": [
+  {"title": "Higher-order functions and lambdas (Kotlin documentation)", "url": "https://kotlinlang.org/docs/lambdas.html"},
+  {"title": "Inline functions (Kotlin documentation)", "url": "https://kotlinlang.org/docs/inline-functions.html"},
+  {"title": "Function (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/Function.html"},
+  {"title": "ConcurrentHashMap (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ConcurrentHashMap.html"}
+ ]
 }
-
-out = ROOT / "content/lessons/fp-03.json"
-out.write_text(json.dumps(L, indent=2, ensure_ascii=False) + "\n")
-print("wrote", out)
+save(L, 5.5)
