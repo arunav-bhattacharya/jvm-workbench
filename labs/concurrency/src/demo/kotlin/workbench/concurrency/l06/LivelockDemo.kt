@@ -10,15 +10,20 @@ private val handovers = LongArray(2)
 
 fun main(args: Array<String>) {
     val fixed = args.firstOrNull() == "fixed"
+    val t0 = System.nanoTime()
     val d0 = thread(name = "diner-0") { dine(0, fixed) }
     val d1 = thread(name = "diner-1") { dine(1, fixed) }
-    d0.join(1_000)
-    d1.join(1_000)
+    d0.join(500)
+    d1.join(10)
+    println("after ${(System.nanoTime() - t0) / 1_000_000} ms: diner-0 is ${d0.state}, diner-1 is ${d1.state}")
+    d0.join(500)                                    // about 1 second in total, at most
+    d1.join(10)
     stop = true
     d0.join()
     d1.join()
     val meals = (if (hungry[0]) 0 else 1) + (if (hungry[1]) 0 else 1)
-    println("spoon handed over %,d times; meals eaten: %d".format(handovers[0] + handovers[1], meals))
+    println("spoon handed over %,d times in %,d ms; meals eaten: %d"
+        .format(handovers[0] + handovers[1], (System.nanoTime() - t0) / 1_000_000, meals))
 }
 
 private fun dine(me: Int, fixed: Boolean) {

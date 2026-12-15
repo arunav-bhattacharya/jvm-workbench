@@ -2,8 +2,9 @@ package workbench.concurrency.l09
 
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.concurrent.thread
 
-// ConcurrentModificationException needs no second thread. And concurrent collections never throw it.
+// ConcurrentModificationException needs no second thread, concurrent collections never throw it, and a real race can stay silent.
 fun main() {
     // 1. one thread, an ArrayList, a remove inside a for loop
     var pending = mutableListOf("pay-1", "pay-2", "pay-3", "pay-4")
@@ -36,4 +37,20 @@ fun main() {
     pending = mutableListOf("pay-1", "pay-2", "pay-3", "pay-4")
     pending.removeIf { it == "pay-2" }
     println("ArrayList.removeIf:         $pending")
+
+    // 5. a real race: two threads add to one ArrayList. Does the exception report it?
+    val shared = ArrayList<Int>()
+    var thrown = "none"
+    val adds = {
+        try {
+            for (n in 0 until 100_000) shared.add(n)
+        } catch (e: RuntimeException) {
+            thrown = e.javaClass.simpleName
+        }
+    }
+    val t1 = thread { adds() }
+    val t2 = thread { adds() }
+    t1.join()
+    t2.join()
+    println("ArrayList, two threads add: size %,d of 200,000, exception: %s".format(shared.size, thrown))
 }

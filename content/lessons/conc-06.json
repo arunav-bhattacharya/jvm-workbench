@@ -1,27 +1,37 @@
 {
  "id": "conc-06",
+ "format": 2,
  "title": "Deadlock, livelock and starvation",
- "minutes": 38,
- "goal": "By the end you can explain the four conditions for deadlock, remove one with lock ordering or timed `tryLock`, tell deadlock from livelock and starvation, and find a deadlock in a thread dump.",
- "opening": "A bank keeps a balance for each account, and a transfer moves money between two accounts. In synchronized and intrinsic locks, every transfer took the same lock, so only one transfer could run at a time. That design is easy to trust, and its one cost is speed: a transfer between two friends waits behind one between two strangers, though they share no account.\n\nSo the next version gives each account its own lock, and a transfer takes the two it needs. It passes every test. Then, on a busy day, the program stops answering. The processor goes quiet, with no error and no log line. The JVM knows exactly what happened. It just won't say a word until someone asks.\n\nThe kitchen in the last lesson stalled with its lock free. This time, threads (lines of work running side by side in one program) stall while holding locks. In this lesson, we'll freeze two transfers, ask the JVM why, and find the four conditions every such freeze needs. Then we'll break them with one lock order, and with a lock that gives up. Before we start, make a guess, and keep it in mind.",
+ "minutes": 75,
+ "goal": "By the end, you can find a deadlock in a thread dump and name the four conditions that it needs. You can remove one condition with a lock order or with `tryLock`, and you can tell a deadlock from a livelock and from starvation.",
+ "before": [
+  {
+   "id": "conc-04",
+   "idea": "A `synchronized` block takes the monitor of an object. A second thread that wants this monitor is `BLOCKED` until the first thread leaves the block."
+  },
+  {
+   "id": "conc-02",
+   "idea": "`jcmd <pid> Thread.print` prints a thread dump: the name, the state and the stack of each thread."
+  }
+ ],
  "warmup": {
-  "q": "`transfer(from, to)` locks `from`, then `to`. One thread runs `transfer(a, b)` while another runs `transfer(b, a)`, many times. What is the worst that can happen?",
+  "q": "Two threads run 100,000 transfers each between the same two accounts, in opposite directions. `transfer(from, to)` locks `from` and then `to`. The program runs five times on a Mac with 12 cores. How many runs finish?",
   "options": [
-   "A few transfers run slower because they wait for each other",
-   "Money is lost, because the two transfers race on the balances",
-   "Both threads stop for good, each holding one lock and waiting for the other",
-   "The JVM detects the problem and throws a DeadlockException"
+   "All five runs, because the window is very small",
+   "Two or three of the five runs",
+   "No run: each run stops before transfer 100",
+   "No run: each run ends with an exception"
   ],
   "answer": 2,
-  "why": "If each thread takes its first lock before the other takes its second, T1 holds `a` and waits for `b` while T2 holds `b` and waits for `a`. Neither can ever move. The balances stay correct, because the locks still exclude each other, but nothing progresses. Java has no DeadlockException: the threads just sit there, BLOCKED, until someone restarts the program. The first section traces it step by step."
+  "why": "On the test Mac, five runs of five stopped, after 3 to 78 transfers of 200,000. Each thread held one lock and waited for the other lock, and the program printed no exception. With the lower account id first, three runs finished all 200,000 transfers in 10 to 12 ms. Your numbers will be different."
  },
  "sections": [
   {
-   "h": "One lock per account, and two transfers that freeze each other",
-   "body": "Here's the version with one lock per account. A lock, remember, lets only one thread at a time into the code it guards. Here each account object's built-in lock, its monitor, does the job, and `synchronized` takes it. A transfer locks the account it takes money from, then the account it adds money to, so the two changes still happen as one step:\n\n```java\n// Naive: correct alone, freezes in pairs\nvoid transfer(Account from, Account to, long cents) {\n    synchronized (from) {\n        synchronized (to) {\n            from.debit(cents);\n            to.credit(cents);\n        }\n    }\n}\n// thread 1: transfer(a, b, 100)        thread 2: transfer(b, a, 50)\n```\n\n```kotlin\n// Naive: correct alone, freezes in pairs\nfun transfer(from: Account, to: Account, cents: Long) {\n    synchronized(from) {\n        synchronized(to) {\n            from.debit(cents)\n            to.credit(cents)\n        }\n    }\n}\n// thread 1: transfer(a, b, 100)        thread 2: transfer(b, a, 50)\n```\n\nEach call is correct on its own, and transfers between different pairs of accounts now run side by side, which was the point. The trouble starts when two transfers touch the same two accounts in opposite directions. Picture two friends who keep paying each other back. Ana's account is `a` and Ben's is `b`, and Ana sends Ben 100 for lunch at the same moment Ben sends Ana 50 for the cinema.\n\nLet's trace the smallest case. Thread 1 runs `transfer(a, b, 100)` and locks `a`. At the same moment, thread 2 runs `transfer(b, a, 50)` and locks `b`. Thread 1 now asks for `b`, which thread 2 holds. Thread 2 asks for `a`, which thread 1 holds. Each releases its first lock only after it gets its second, so neither ever will. A third transfer that needs `a` arrives a second later and joins the line behind them, for good.\n\nThose two threads will wait for each other forever: that's a **deadlock**. Nothing throws, and nothing logs. Both threads sit in `BLOCKED`, the state of a thread waiting for a lock. The processor has nothing to do, and every other transfer that needs either account piles up behind them.\n\nThe nasty part is timing. Both threads must take their first lock inside the same tiny window, so a test that runs one transfer at a time never sees it. On a busy day, with thousands of transfers a second between the same busy accounts, it's only a matter of when. The simulator below lets you play the scheduler, the part of the system that decides which thread runs next, and find the freeze by hand.\n\nThe Try it widens the window with a 300 ms sleep, so it freezes every time. Its last lines come from asking the JVM which threads are deadlocked, and the JVM answers with names. When a real program freezes, you'd ask from outside it, before anyone restarts it. That's next.",
+   "h": "Two transfers freeze each other",
+   "body": "Run `DeadlockDemo`, and the two transfers stop without end. The program prints no exception.\n\nA bank gives each account its own lock, so that transfers between different accounts can run at the same time. A transfer takes the lock of the account that pays, and then the lock of the account that receives:\n\n```java\nvoid transfer(Account from, Account to, long cents) {\n    synchronized (from) {\n        synchronized (to) {\n            from.debit(cents);\n            to.credit(cents);\n        }\n    }\n}\n```\n\n```kotlin\nfun transfer(from: Account, to: Account, cents: Long) {\n    synchronized(from) {\n        synchronized(to) {\n            from.debit(cents)\n            to.credit(cents)\n        }\n    }\n}\n```\n\nAna and Ben are friends who pay each other back. Ana sends Ben 100 for lunch: `transfer(a, b, 100)`. At the same moment, Ben sends Ana 50 for the cinema: `transfer(b, a, 50)`. Follow the two threads:\n\n1. T1 takes the lock of `a`.\n2. T2 takes the lock of `b`.\n3. T1 asks for the lock of `b`. T2 holds it, so T1 waits.\n4. T2 asks for the lock of `a`. T1 holds it, so T2 waits.\n\nEach thread releases its first lock only after it gets its second lock. So no thread releases a lock. This is a deadlock: each thread of a group waits for a lock that a second thread of the group holds.\n\n`DeadlockDemo` runs the two transfers, with a sleep of 300 ms between the first lock and the second lock. After 1 second, `main` asks the JVM which threads are in a deadlock. On the test Mac (Apple M2 Max, 12 cores, JDK 25), three runs printed the same lines:\n\n```text\ndeadlocked threads: 2\n  transfer-A-to-B is BLOCKED, wants a lock held by transfer-B-to-A\n  transfer-B-to-A is BLOCKED, wants a lock held by transfer-A-to-B\n```\n\nNo run printed `moved the money`. `BLOCKED` is the state of a thread that waits for a monitor. The balances stay correct, because the locks still work. But each later transfer that needs `a` or `b` waits behind the two threads.\n\nWhy do tests pass? The two threads must take their first locks at almost the same time. In a copy of the demo with no sleep, the two transfers ended in ten runs of ten. The bug was still in the code.\n\nNext action: in the simulator below, give each thread its first lock, and then click each thread again.",
    "sim": {
-    "title": "Two transfers, two locks, opposite orders",
-    "intro": "T1 runs transfer(a, b), T2 runs transfer(b, a). First let them finish one after the other. Then reset and find the order that freezes both.",
+    "title": "Two transfers that take two locks in opposite orders can stop each other",
+    "intro": "You are the scheduler. T1 runs transfer(a, b), and T2 runs transfer(b, a). Click a thread to run its next line. First let the two transfers end. Then click Reset, and find the order that stops the two threads.",
     "vars": {
      "transfers": 0
     },
@@ -120,16 +130,16 @@
     "goal": {
      "var": "transfers",
      "eq": 2,
-     "say": "Both transfers finished. Now reset and give each thread its first lock before either takes its second."
+     "say": "The two transfers ended. Click Reset. Then give each thread its first lock before a thread takes its second lock."
     }
    },
    "try": {
     "title": "Freeze two transfers",
-    "minutes": 3,
+    "minutes": 4,
     "steps": [
-     "Read `DeadlockDemo`. Each thread takes its first lock, sleeps 300 ms, then asks for the second.",
-     "Write down what you expect it to print, then run it. After one second, `main` asks the JVM which threads are deadlocked.",
-     "Delete the `sleep(300)` line and run it a few times. Does it still freeze every time?"
+     "Read `DeadlockDemo`, and write the lines that you expect.",
+     "Run the command of the box from the `labs` folder.",
+     "Delete the sleep of 300 ms in `move`, and run the demo three times."
     ],
     "code": {
      "lang": "java",
@@ -145,148 +155,273 @@
       "file": "labs/concurrency/src/demo/kotlin/workbench/concurrency/l06/DeadlockDemo.kt"
      }
     },
-    "expect": "With the sleep: `deadlocked threads: 2`, both BLOCKED, each wanting a lock held by the other, and no `moved the money` line. Without the sleep it freezes only sometimes, and often both transfers finish. It's the same bug, now hiding: the sleep only widens a window that is always there."
+    "expect": "With the sleep, the demo prints `deadlocked threads: 2` and no line with `moved the money`. On the test Mac, three runs gave this result. Without the sleep, each transfer prints `moved the money`, and the last line is `deadlocked threads: 0`. On the test Mac, ten runs of ten ended in this way. The sleep only makes the window wide."
    }
   },
   {
-   "h": "Asking the JVM: a deadlock in a thread dump",
-   "body": "A frozen program tempts everyone to restart it. Take a thread dump first. A **thread dump** is a printout of every thread in a running JVM: its name, its state and its stack (the chain of method calls it is in the middle of). The restart brings the program back, and it throws away the only record of why it stopped.\n\nThe JDK's `jcmd` tool sends commands to a running JVM. It finds the program by its PID, the process id that the operating system gives each running program:\n\n```bash\njcmd                      # lists Java processes with their PIDs\njcmd <pid> Thread.print   # every thread's state and stack, plus deadlock detection\n```\n\n`jstack <pid>`, an older tool, prints the same dump. Each thread starts with a header line and its state. Here are our two transfers, from the demo on JDK 21, trimmed:\n\n```text\n\"transfer-A-to-B\" #19 ... cpu=1.79ms elapsed=34.69s ... waiting for monitor entry\n   java.lang.Thread.State: BLOCKED (on object monitor)\n\"transfer-B-to-A\" #20 ... cpu=1.40ms elapsed=34.69s ... waiting for monitor entry\n   java.lang.Thread.State: BLOCKED (on object monitor)\n```\n\nBoth threads are `BLOCKED`, and in 35 seconds each one used under 2 ms of CPU time. That's a deadlock seen from outside: threads that exist, hold their locks and do nothing. Asked with `jcmd`, though, the JVM turns out to be a very precise witness. When it finds a cycle of threads waiting for each other's locks, it says so near the end of the dump:\n\n```text\nFound one Java-level deadlock:\n=============================\n\"transfer-A-to-B\":\n  waiting to lock monitor 0x00007fb14c0019a0 (object 0x00000006f794b518, a java.lang.Object),\n  which is held by \"transfer-B-to-A\"\n\n\"transfer-B-to-A\":\n  waiting to lock monitor 0x00007fb150000fe0 (object 0x00000006f794b508, a java.lang.Object),\n  which is held by \"transfer-A-to-B\"\n\nJava stack information for the threads listed above:\n===================================================\n\"transfer-A-to-B\":\n\tat workbench.concurrency.l06.DeadlockDemo.move(DeadlockDemo.java:42)\n\t- waiting to lock <0x00000006f794b518> (a java.lang.Object)\n\t- locked <0x00000006f794b508> (a java.lang.Object)\n\t...\n\"transfer-B-to-A\":\n\tat workbench.concurrency.l06.DeadlockDemo.move(DeadlockDemo.java:42)\n\t- waiting to lock <0x00000006f794b508> (a java.lang.Object)\n\t- locked <0x00000006f794b518> (a java.lang.Object)\n\t...\n\nFound 1 deadlock.\n```\n\nRead it from the bottom up. Each thread's stack shows what it holds (`- locked <...>`) and what it wants (`- waiting to lock <...>`). The report above the stacks names who holds the lock it wants. Follow the two addresses and you've drawn the cycle: `...b508` is held by the first thread and wanted by the second, and `...b518` the other way round. Both stacks point at `DeadlockDemo.java:42`, the inner `synchronized`.\n\nThe detector finds deadlocks on `ReentrantLock` too. That's a lock object, used by the lab's accounts, that you take by calling `lock()` and release by calling `unlock()`. There the dump says `waiting for ownable synchronizer ... which is held by`, and the stacks show `parking to wait for` instead of `waiting to lock`. Those threads are parked (put to sleep until the lock comes free), so they show `WAITING (parking)`, not `BLOCKED`. Don't search a dump for `BLOCKED` alone. `Thread.print -l` also lists the `java.util.concurrent` locks each thread owns.\n\nInside the program, the same question is one call to `ThreadMXBean`, the JDK's window onto the JVM's threads. It's the call the demo made:\n\n```java\nlong[] ids = ManagementFactory.getThreadMXBean().findDeadlockedThreads();   // null if none\n```\n\n```kotlin\nval ids: LongArray? = ManagementFactory.getThreadMXBean().findDeadlockedThreads()   // null if none\n```\n\nIf you write web services, this call makes a cheap health check: a small test the service runs on itself, so whatever watches it can see that it's stuck.\n\nTwo limits to know. The detector only sees cycles of Java locks. A program that uses a database often keeps a pool of open connections that threads borrow and give back. Twenty threads that each hold one of 20 pooled connections and wait for a second one are deadlocked too, but the dump shows only twenty threads waiting inside the pool. And Java Flight Recorder (JFR), the event recorder built into the JVM, has no deadlock event, so thread dumps and `ThreadMXBean` are how you find them.\n\nThe dump tells us what happened: two threads, two locks, one cycle. To stop it happening, we need to know why a cycle can form at all.",
-   "aside": {
-    "title": "If the JVM can find the cycle, why doesn't it break it?",
-    "body": "Because nothing it could do would be safe. Breaking a deadlock means taking a lock away from a thread in the middle of its critical section (the code it runs under the lock), and that leaves half-changed data behind. It's the same reason `Thread.stop()` was removed from Java. A database can do it, because it can undo unfinished work, which is called rolling it back. Oracle, a widely used database, for example, fails one of the deadlocked statements with error `ORA-00060` and lets your code retry. A Java method has no rollback, and the Java Language Specification says outright that Java neither prevents deadlock nor requires the JVM to detect it. So the fix has to live in your code."
+   "h": "Take a thread dump before you restart",
+   "body": "Take a thread dump before you restart a program that stopped. The dump names the threads and the locks of a deadlock, and a restart deletes this record.\n\n`jcmd` is a JDK tool that sends a command to a running JVM. It needs the process id (PID) of the program:\n\n```bash\njcmd                      # list the Java processes with their PIDs\njcmd <pid> Thread.print   # the state and the stack of each thread\n```\n\nOn the test Mac, the dump of `DeadlockDemo` ended with this block. Each stack is shortened to its first lines:\n\n```text\nFound one Java-level deadlock:\n=============================\n\"transfer-A-to-B\":\n  waiting to lock monitor 0x0000007cca95ee60 (object 0x000000702048b820, a java.lang.Object),\n  which is held by \"transfer-B-to-A\"\n\n\"transfer-B-to-A\":\n  waiting to lock monitor 0x0000007cca95ef40 (object 0x000000702048b810, a java.lang.Object),\n  which is held by \"transfer-A-to-B\"\n\nJava stack information for the threads listed above:\n===================================================\n\"transfer-A-to-B\":\n\tat workbench.concurrency.l06.DeadlockDemo.move(DeadlockDemo.java:42)\n\t- waiting to lock <0x000000702048b820> (a java.lang.Object)\n\t- locked <0x000000702048b810> (a java.lang.Object)\n\"transfer-B-to-A\":\n\tat workbench.concurrency.l06.DeadlockDemo.move(DeadlockDemo.java:42)\n\t- waiting to lock <0x000000702048b810> (a java.lang.Object)\n\t- locked <0x000000702048b820> (a java.lang.Object)\n\nFound 1 deadlock.\n```\n\nRead the two stacks first. Each thread shows the lock that it holds (`- locked`) and the lock that it wants (`- waiting to lock`). The first thread holds the object that ends in `b810`, and the second thread wants it. The object that ends in `b820` has the opposite roles. The two stacks give one line of code: `DeadlockDemo.java:42`, the inner `synchronized`.\n\nThe two threads did almost no work. After 11.69 seconds, the dump showed 0.27 ms and 0.11 ms of CPU time for them.\n\nIs each thread of a deadlock `BLOCKED`? No. `ReentrantLock` is a lock object of the JDK, and the lab uses it. In a dump of two threads that stopped at two `ReentrantLock` objects, the state was `WAITING (parking)`. The block said `waiting for ownable synchronizer`. So do not search a dump only for `BLOCKED`.\n\nA program can ask the same question about itself, for example in a health check:\n\n```java\nlong[] ids = ManagementFactory.getThreadMXBean().findDeadlockedThreads();   // null: no deadlock\n```\n\n```kotlin\nval ids: LongArray? = ManagementFactory.getThreadMXBean().findDeadlockedThreads()   // null: no deadlock\n```\n\nThe JVM finds the cycle, and it does not break the cycle. The Java Language Specification says that the language \"neither prevents nor requires detection of deadlock conditions\". The fix must be in your code.\n\nNext action: do the box below, and find the two `locked` lines in your own dump.",
+   "figure": {
+    "title": "Each thread holds the lock that the other thread waits for",
+    "lead": "The two threads and the two lock objects of the dump. A dotted line is \"holds\", and an arrow is \"waits for\".",
+    "svg": "<svg viewBox=\"0 0 700 196\" role=\"img\" aria-label=\"Diagram of a cycle. The thread transfer-A-to-B holds the object that ends in b810 and waits for the object that ends in b820. The thread transfer-B-to-A holds b820 and waits for b810.\"><rect class=\"card stone\" x=\"270\" y=\"12\" width=\"160\" height=\"40\" rx=\"6\"/><text class=\"lbl\" x=\"350\" y=\"36.5\" text-anchor=\"middle\">Object …b810</text><rect class=\"card stone\" x=\"270\" y=\"144\" width=\"160\" height=\"40\" rx=\"6\"/><text class=\"lbl\" x=\"350\" y=\"168.5\" text-anchor=\"middle\">Object …b820</text><rect class=\"card sky\" x=\"20\" y=\"70\" width=\"200\" height=\"56\" rx=\"6\"/><text class=\"lbl\" x=\"120\" y=\"96\" text-anchor=\"middle\">transfer-A-to-B</text><text class=\"cap sm\" x=\"120\" y=\"112\" text-anchor=\"middle\">stopped at line 42</text><rect class=\"card sky\" x=\"480\" y=\"70\" width=\"200\" height=\"56\" rx=\"6\"/><text class=\"lbl\" x=\"580\" y=\"96\" text-anchor=\"middle\">transfer-B-to-A</text><text class=\"cap sm\" x=\"580\" y=\"112\" text-anchor=\"middle\">stopped at line 42</text><rect class=\"card acc\" x=\"300\" y=\"80\" width=\"100\" height=\"36\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"350\" y=\"102.5\" text-anchor=\"middle\">a cycle</text><line class=\"ln-b\" x1=\"120\" y1=\"70\" x2=\"268\" y2=\"33\"/><text class=\"cap mute\" x=\"160\" y=\"38\" text-anchor=\"middle\">holds</text><line class=\"ln\" x1=\"120\" y1=\"126\" x2=\"264\" y2=\"162\"/><path class=\"ah\" d=\"M264 162L257.1 156.6L255.4 163.6Z\"/><text class=\"cap mute\" x=\"160\" y=\"168\" text-anchor=\"middle\">waits for</text><line class=\"ln-b\" x1=\"580\" y1=\"126\" x2=\"432\" y2=\"163\"/><text class=\"cap mute\" x=\"540\" y=\"168\" text-anchor=\"middle\">holds</text><line class=\"ln\" x1=\"580\" y1=\"70\" x2=\"436\" y2=\"34\"/><path class=\"ah\" d=\"M436 34L442.9 39.4L444.6 32.4Z\"/><text class=\"cap mute\" x=\"540\" y=\"38\" text-anchor=\"middle\">waits for</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 246\" role=\"img\" aria-label=\"Diagram of a cycle. The thread transfer-A-to-B holds the object that ends in b810 and waits for the object that ends in b820. The thread transfer-B-to-A holds b820 and waits for b810.\"><rect class=\"card stone\" x=\"90\" y=\"10\" width=\"160\" height=\"40\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"34.5\" text-anchor=\"middle\">Object …b810</text><rect class=\"card stone\" x=\"90\" y=\"196\" width=\"160\" height=\"40\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"220.5\" text-anchor=\"middle\">Object …b820</text><rect class=\"card sky\" x=\"10\" y=\"98\" width=\"110\" height=\"50\" rx=\"6\"/><text class=\"lbl\" x=\"65\" y=\"121\" text-anchor=\"middle\">A to B</text><text class=\"cap sm\" x=\"65\" y=\"137\" text-anchor=\"middle\">line 42</text><rect class=\"card sky\" x=\"220\" y=\"98\" width=\"110\" height=\"50\" rx=\"6\"/><text class=\"lbl\" x=\"275\" y=\"121\" text-anchor=\"middle\">B to A</text><text class=\"cap sm\" x=\"275\" y=\"137\" text-anchor=\"middle\">line 42</text><rect class=\"card acc\" x=\"130\" y=\"106\" width=\"80\" height=\"34\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"127.5\" text-anchor=\"middle\">a cycle</text><line class=\"ln-b\" x1=\"65\" y1=\"98\" x2=\"108\" y2=\"52\"/><text class=\"cap sm mute\" x=\"44\" y=\"72\" text-anchor=\"middle\">holds</text><line class=\"ln\" x1=\"65\" y1=\"148\" x2=\"106\" y2=\"192\"/><path class=\"ah\" d=\"M106 192L103.2 183.7L97.9 188.6Z\"/><text class=\"cap sm mute\" x=\"44\" y=\"180\" text-anchor=\"middle\">waits for</text><line class=\"ln-b\" x1=\"275\" y1=\"148\" x2=\"232\" y2=\"194\"/><text class=\"cap sm mute\" x=\"296\" y=\"180\" text-anchor=\"middle\">holds</text><line class=\"ln\" x1=\"275\" y1=\"98\" x2=\"234\" y2=\"54\"/><path class=\"ah\" d=\"M234 54L236.8 62.3L242.1 57.4Z\"/><text class=\"cap sm mute\" x=\"296\" y=\"72\" text-anchor=\"middle\">waits for</text></svg>",
+    "caption": "From `jcmd <pid> Thread.print` on the test Mac. The addresses of the objects are different in each run."
    },
+   "refs": [
+    {
+     "title": "ThreadMXBean.findDeadlockedThreads (Java SE 25 API)",
+     "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.management/java/lang/management/ThreadMXBean.html",
+     "kind": "docs"
+    }
+   ],
    "try": {
-    "title": "Take the dump yourself",
+    "title": "Take the dump of a deadlock",
     "minutes": 5,
     "steps": [
-     "Run `./gradlew :concurrency:demo -Pmain=workbench.concurrency.l06.DeadlockDemo -Pargs=wait`. It freezes, prints its PID, and stays alive for 60 seconds.",
-     "In a second terminal, run `jcmd <pid> Thread.print` with that PID. Find `Found one Java-level deadlock` and follow each thread's `locked` and `waiting to lock` lines to a line number.",
-     "Run `jcmd <pid> Thread.dump_to_file -format=json /tmp/dump.json` and open the file. Which fields does each thread have on your JDK?"
+     "Add `-Pargs=wait` to the command of `DeadlockDemo`, and run it. The demo prints its PID and stays alive for 60 seconds.",
+     "In a second terminal, run `jcmd <pid> Thread.print` with that PID.",
+     "Find `Found one Java-level deadlock`. Write the line number that the two stacks give.",
+     "Run the second command of the box two times, and open the file."
     ],
     "code": {
      "lang": "bash",
      "title": "terminal 2",
-     "src": "jcmd                                   # find the PID of DeadlockDemo\njcmd <pid> Thread.print\njcmd <pid> Thread.dump_to_file -format=json /tmp/dump.json",
-     "run": ""
+     "src": "jcmd <pid> Thread.print\njcmd <pid> Thread.dump_to_file -format=json dump.json\n"
     },
-    "expect": "The text dump ends with `Found 1 deadlock.` and points both threads at `DeadlockDemo.java:42`. The JSON has `tid`, `name` and `stack` per thread on JDK 21, plus state and lock fields on JDK 25 and later. `Thread.dump_to_file` refuses to overwrite an existing file unless you add `-overwrite`."
-   },
-   "refs": [
-    {
-     "title": "diagnosticCommand.hpp at jdk-27-ga: the jcmd Thread.* commands",
-     "url": "https://github.com/openjdk/jdk/blob/jdk-27-ga/src/hotspot/share/services/diagnosticCommand.hpp",
-     "kind": "docs"
-    }
-   ]
-  },
-  {
-   "h": "Four conditions every deadlock needs, so break one",
-   "body": "Look back at the dump and you'll find four things true at once. Together they're known as the Coffman conditions, after a 1971 paper. Each one is about a resource, which means anything a thread must hold to get its work done, such as a lock:\n\n1. **Mutual exclusion.** A resource can be held by only one thread at a time. Each of our locks had one owner.\n2. **Hold and wait.** A thread holds one resource while it waits for another, as each transfer held its first account.\n3. **No preemption.** Nobody can take a resource away from the thread that holds it (taking it away is called preemption), so neither transfer could take the other's lock.\n4. **Circular wait.** There's a cycle: T1 waits for T2, which waits for T1, just as the dump showed. Longer cycles count too.\n\nTake away any one of the four, and a deadlock can't form. The figure draws our cycle as a **wait-for graph**: an arrow from each thread to the lock it wants, and from each lock to the thread that holds it. A deadlock is a loop in that graph, and that loop is what the JVM's detector looks for.\n\n**A deadlock needs all four conditions. Break any one, and it can't happen.**\n\nIn practice you pick one of three moves. A **global lock order** breaks circular wait, and the next section builds it. A **timed lock** breaks no preemption: a thread that can't get its second lock in time gives back the first, and the last section takes that one. **Needing only one lock** breaks hold and wait, as the one-lock bank we started from did. Mutual exclusion is the one you rarely remove, since it's the reason you took a lock. Data that never changes, or one owning thread per account (lesson 11 of this track), can still design it away.\n\nThe four conditions apply to any resource, not only Java locks. Test the model on the kitchen from the last lesson, with 20 cooks and 20 pans. Every dish needs two pans, so each cook grabs one pan and then reaches for a second. Which conditions hold, and which move would you pick? (All four hold, and once every pan is taken, every cook waits forever. Taking both pans in one step, or cooking with one, breaks hold and wait. A rule that a cook who can't get a second pan within a minute puts the first one back breaks no preemption.)\n\nOf the three moves, a lock order costs the least, so let's start there.",
-   "figure": {
-    "svg": "<svg viewBox=\"0 0 640 240\" role=\"img\" aria-label=\"Wait-for cycle: T1 holds lock a and waits for lock b; T2 holds lock b and waits for lock a\"><rect class=\"box-a\" x=\"30\" y=\"92\" width=\"160\" height=\"56\" rx=\"8\"/><text class=\"t\" x=\"110\" y=\"115\" text-anchor=\"middle\">T1</text><text class=\"t-s t-code\" x=\"110\" y=\"135\" text-anchor=\"middle\">transfer(a, b)</text><rect class=\"box-b\" x=\"450\" y=\"92\" width=\"160\" height=\"56\" rx=\"8\"/><text class=\"t\" x=\"530\" y=\"115\" text-anchor=\"middle\">T2</text><text class=\"t-s t-code\" x=\"530\" y=\"135\" text-anchor=\"middle\">transfer(b, a)</text><rect class=\"box\" x=\"250\" y=\"16\" width=\"140\" height=\"44\" rx=\"8\"/><text class=\"t t-code\" x=\"320\" y=\"43\" text-anchor=\"middle\">lock a</text><rect class=\"box\" x=\"250\" y=\"180\" width=\"140\" height=\"44\" rx=\"8\"/><text class=\"t t-code\" x=\"320\" y=\"207\" text-anchor=\"middle\">lock b</text><line class=\"ln\" x1=\"250\" y1=\"44\" x2=\"185\" y2=\"90\" marker-end=\"url(#arr)\"/><text class=\"t-s\" x=\"205\" y=\"56\" text-anchor=\"end\">held by</text><line class=\"ln-bad\" x1=\"185\" y1=\"150\" x2=\"250\" y2=\"196\" marker-end=\"url(#arr)\"/><text class=\"t-s t-bad\" x=\"205\" y=\"190\" text-anchor=\"end\">waits for</text><line class=\"ln\" x1=\"390\" y1=\"196\" x2=\"455\" y2=\"150\" marker-end=\"url(#arr)\"/><text class=\"t-s\" x=\"435\" y=\"190\" text-anchor=\"start\">held by</text><line class=\"ln-bad\" x1=\"455\" y1=\"90\" x2=\"390\" y2=\"44\" marker-end=\"url(#arr)\"/><text class=\"t-s t-bad\" x=\"435\" y=\"56\" text-anchor=\"start\">waits for</text><text class=\"t t-bad\" x=\"320\" y=\"118\" text-anchor=\"middle\">a cycle:</text><text class=\"t-s t-bad\" x=\"320\" y=\"136\" text-anchor=\"middle\">nobody can move</text></svg>",
-    "caption": "A wait-for graph. Each thread holds one lock and waits for the other's. The loop is the deadlock."
+    "expect": "The dump ends with `Found 1 deadlock.`, and the two stacks give `DeadlockDemo.java:42`. On the test Mac, each of the two threads used less than 0.3 ms of CPU time. The JSON file gives each thread a `state`, a `blockedOn` object and its `monitorsOwned`. The second run of the command prints `dump.json exists, use -overwrite to overwrite`. Your addresses and your PID are different."
    }
   },
   {
-   "h": "The first fix: every transfer takes the locks in one order",
-   "body": "Circular wait needs two threads that disagree about which lock comes first. So let's make them agree. Give every account a stable, unique key, and always lock the lower key first, whichever way the money moves:\n\n```java\n// Fixed: every transfer locks the lower id first\nvoid transfer(Account from, Account to, long cents) {\n    Account first = from.id() < to.id() ? from : to;   // one order for everyone\n    Account second = first == from ? to : from;\n    synchronized (first) {\n        synchronized (second) {\n            from.debit(cents);\n            to.credit(cents);\n        }\n    }\n}\n```\n\n```kotlin\n// Fixed: every transfer locks the lower id first\nfun transfer(from: Account, to: Account, cents: Long) {\n    val first = if (from.id < to.id) from else to      // one order for everyone\n    val second = if (first === from) to else from\n    synchronized(first) {\n        synchronized(second) {\n            from.debit(cents)\n            to.credit(cents)\n        }\n    }\n}\n```\n\nRead the two lines that pick the locks as a sentence: the first lock is the account with the lower id, and the second is the other one. Now `transfer(a, b)` and `transfer(b, a)` both lock `a` first. Whoever gets `a` runs. The other waits for `a` while holding nothing. That's plain contention, threads taking turns at a lock: it waits its turn, then goes.\n\nThe Try it below runs the exact traffic that froze the naive version: 200,000 transfers between the same two accounts, half in each direction. Correctness first: the total stayed at 2,000,000. Then time: it finished in 33 to 50 ms on runs here. With the locks put back in argument order (`from` first, then `to`), it hung on five runs out of six, anywhere from about 1,500 to 53,000 transfers in. The sixth run finished, which is the same bug, hiding.\n\nThree details make or break the fix.\n\nThe key must be unique and must never change. An account number works. `hashCode()` doesn't: two different objects can share one, and then two threads may disagree about the order again.\n\nThe rule must be global, which means all the code follows it. Each method locking in a sensible-looking order isn't enough. One method that locks the account and then the customer, and another that locks the customer and then the account, rebuild the cycle. Put the ordering in one helper method and make every caller use it.\n\n**A lock order only works if every caller follows it. Write it once, and use it everywhere.**\n\nThe order must also survive calls you don't see. Alien code, meaning code you don't control such as a listener, may take locks of its own, in its own order, if you call it while you hold a lock. That's the alien-code rule from synchronized and intrinsic locks, and the worked example below finds a deadlock hiding exactly there.\n\nIf you keep accounts in a database, the same rule applies there. Two database transactions that lock the same two account rows in opposite orders deadlock too. (A transaction is a group of changes that succeed or fail together.) Locking rows in account-number order cures it.\n\nA lock order works when you know every lock up front. Sometimes you don't, for example when the second account is known only after you've read the first. For that, we need a lock that can give up.",
+   "h": "Four conditions, and you remove one",
+   "body": "Remove one of four conditions, and a deadlock cannot form. A deadlock needs all four at the same time. A paper from 1971 gave this list, and its authors are Coffman, Elphick and Shoshani. A resource is a thing that a thread must hold to do its work, such as a lock.\n\n1. Mutual exclusion: only one thread at a time can hold a resource.\n2. Hold and wait: a thread holds one resource while it waits for a second resource.\n3. No preemption: nothing can take a resource away from the thread that holds it.\n4. Circular wait: the threads wait in a circle. T1 waits for T2, and T2 waits for T1.\n\nFind the four conditions in the dump of `DeadlockDemo`. Each monitor had one owner. Each thread held its first lock and waited for its second lock. No thread had a way to take a lock from the other thread. The two `which is held by` lines made the circle.\n\nWhich condition do you remove? You have three fixes:\n\n- One lock order removes the circular wait. It costs the least, so use it first.\n- A lock that gives up removes \"no preemption\". A thread that cannot get its second lock releases its first lock.\n- One lock for the full job removes \"hold and wait\". The cost is speed: only one transfer runs at a time.\n\nMutual exclusion usually stays, because it is the reason for the lock.\n\nThe four conditions are not only about locks. A kitchen has 20 cooks and 20 pans, and each dish needs two pans. Each cook takes one pan and then reaches for a second pan. All four conditions are true, so the kitchen can stop with one pan in each hand.\n\nNext action: do the box below, and choose a fix for the kitchen.",
+   "figure": {
+    "title": "Each fix removes one condition, and one lock order removes the circle",
+    "lead": "Left: the four conditions that a deadlock needs at the same time. Right: the fix that removes each condition.",
+    "svg": "<svg viewBox=\"0 0 700 214\" role=\"img\" aria-label=\"Grid with four rows. Mutual exclusion: no fix, because the lock needs it. Hold and wait: one lock for the full job removes it. No preemption: a lock that gives up removes it. Circular wait: one lock order removes it.\"><text class=\"cap mute\" x=\"180\" y=\"18\" text-anchor=\"middle\">A deadlock needs</text><text class=\"cap mute\" x=\"520\" y=\"18\" text-anchor=\"middle\">The fix that removes it</text><rect class=\"card stone\" x=\"50\" y=\"30\" width=\"260\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"180\" y=\"52.5\" text-anchor=\"middle\">Mutual exclusion</text><rect class=\"card stone\" x=\"390\" y=\"30\" width=\"260\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"520\" y=\"52.5\" text-anchor=\"middle\">stays: the lock needs it</text><rect class=\"card stone\" x=\"50\" y=\"76\" width=\"260\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"180\" y=\"98.5\" text-anchor=\"middle\">Hold and wait</text><rect class=\"card mint\" x=\"390\" y=\"76\" width=\"260\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"520\" y=\"98.5\" text-anchor=\"middle\">one lock for the full job</text><line class=\"ln\" x1=\"314\" y1=\"94\" x2=\"386\" y2=\"94\"/><path class=\"ah\" d=\"M386 94L378.0 90.4L378.0 97.6Z\"/><rect class=\"card stone\" x=\"50\" y=\"122\" width=\"260\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"180\" y=\"144.5\" text-anchor=\"middle\">No preemption</text><rect class=\"card mint\" x=\"390\" y=\"122\" width=\"260\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"520\" y=\"144.5\" text-anchor=\"middle\">a lock that gives up</text><line class=\"ln\" x1=\"314\" y1=\"140\" x2=\"386\" y2=\"140\"/><path class=\"ah\" d=\"M386 140L378.0 136.4L378.0 143.6Z\"/><rect class=\"card stone\" x=\"50\" y=\"168\" width=\"260\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"180\" y=\"190.5\" text-anchor=\"middle\">Circular wait</text><rect class=\"card acc\" x=\"390\" y=\"168\" width=\"260\" height=\"36\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"520\" y=\"190.5\" text-anchor=\"middle\">one lock order</text><line class=\"ln\" x1=\"314\" y1=\"186\" x2=\"386\" y2=\"186\"/><path class=\"ah\" d=\"M386 186L378.0 182.4L378.0 189.6Z\"/></svg>",
+    "phone": "<svg viewBox=\"0 0 340 214\" role=\"img\" aria-label=\"Grid with four rows. Mutual exclusion: no fix, because the lock needs it. Hold and wait: one lock for the full job removes it. No preemption: a lock that gives up removes it. Circular wait: one lock order removes it.\"><text class=\"cap sm mute\" x=\"88\" y=\"18\" text-anchor=\"middle\">A deadlock needs</text><text class=\"cap sm mute\" x=\"260\" y=\"18\" text-anchor=\"middle\">The fix</text><rect class=\"card stone\" x=\"10\" y=\"30\" width=\"156\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"88\" y=\"52.5\" text-anchor=\"middle\">Mutual exclusion</text><rect class=\"card stone\" x=\"200\" y=\"30\" width=\"120\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"260\" y=\"52.5\" text-anchor=\"middle\">stays</text><rect class=\"card stone\" x=\"10\" y=\"76\" width=\"156\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"88\" y=\"98.5\" text-anchor=\"middle\">Hold and wait</text><rect class=\"card mint\" x=\"200\" y=\"76\" width=\"120\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"260\" y=\"98.5\" text-anchor=\"middle\">one lock</text><line class=\"ln\" x1=\"169\" y1=\"94\" x2=\"197\" y2=\"94\"/><path class=\"ah\" d=\"M197 94L189.0 90.4L189.0 97.6Z\"/><rect class=\"card stone\" x=\"10\" y=\"122\" width=\"156\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"88\" y=\"144.5\" text-anchor=\"middle\">No preemption</text><rect class=\"card mint\" x=\"200\" y=\"122\" width=\"120\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"260\" y=\"144.5\" text-anchor=\"middle\">give up</text><line class=\"ln\" x1=\"169\" y1=\"140\" x2=\"197\" y2=\"140\"/><path class=\"ah\" d=\"M197 140L189.0 136.4L189.0 143.6Z\"/><rect class=\"card stone\" x=\"10\" y=\"168\" width=\"156\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"88\" y=\"190.5\" text-anchor=\"middle\">Circular wait</text><rect class=\"card acc\" x=\"200\" y=\"168\" width=\"120\" height=\"36\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"260\" y=\"190.5\" text-anchor=\"middle\">one order</text><line class=\"ln\" x1=\"169\" y1=\"186\" x2=\"197\" y2=\"186\"/><path class=\"ah\" d=\"M197 186L189.0 182.4L189.0 189.6Z\"/></svg>",
+    "caption": "The four conditions come from the paper \"System Deadlocks\" (Coffman, Elphick and Shoshani, 1971)."
+   },
+   "refs": [
+    {
+     "title": "System Deadlocks (Coffman, Elphick, Shoshani, 1971)",
+     "url": "https://doi.org/10.1145/356586.356588",
+     "kind": "read"
+    }
+   ],
    "try": {
-    "title": "Same transfers, one order",
+    "title": "Choose a fix for the kitchen",
     "minutes": 3,
     "steps": [
-     "Read `OrderedLocks`. It runs 100,000 transfers in each direction between the same two accounts, with the ordering rule above.",
-     "Predict whether it finishes, then run it.",
-     "Break it on purpose: change `move` to lock `from` first and `to` second. Run it again a few times, and stop it with Ctrl+C when it hangs."
+     "Read the kitchen case again: 20 cooks, 20 pans, and two pans for each dish.",
+     "For each of the four conditions, write one sentence that shows it in the kitchen.",
+     "Write two rules for the cooks. Each rule removes one condition."
+    ],
+    "expect": "A pan has one user, and no cook takes a pan from a second cook. A cook holds one pan and waits for a second pan, and the cooks wait in a circle. Rule 1 removes \"hold and wait\": a cook takes two pans in one step, or cooks with one pan. Rule 2 removes \"no preemption\": a cook that gets no second pan in 1 minute puts the first pan back."
+   }
+  },
+  {
+   "h": "One lock order for each transfer",
+   "body": "Give each account a key that is unique and does not change, and always lock the lower key first. The direction of the money does not change the order:\n\n```java\nvoid transfer(Account from, Account to, long cents) {\n    Account first = from.id() < to.id() ? from : to;   // one order for each caller\n    Account second = first == from ? to : from;\n    synchronized (first) {\n        synchronized (second) {\n            from.debit(cents);\n            to.credit(cents);\n        }\n    }\n}\n```\n\n```kotlin\nfun transfer(from: Account, to: Account, cents: Long) {\n    val first = if (from.id < to.id) from else to      // one order for each caller\n    val second = if (first === from) to else from\n    synchronized(first) {\n        synchronized(second) {\n            from.debit(cents)\n            to.credit(cents)\n        }\n    }\n}\n```\n\nNow `transfer(a, b)` and `transfer(b, a)` each lock `a` first. One thread gets `a`. The other thread waits for `a`, and it holds nothing. So no circle can form: the second thread waits for its turn, and then it runs.\n\n`OrderedLocks` runs the same traffic as before: 200,000 transfers between two accounts, half in each direction. On the test Mac, three runs printed:\n\n```text\n200,000 opposite transfers in 12 ms, total still 2,000,000\n200,000 opposite transfers in 12 ms, total still 2,000,000\n200,000 opposite transfers in 10 ms, total still 2,000,000\n```\n\nWith `-Pargs=argument`, the demo locks `from` first and then `to`. Five runs of five stopped, after 3 to 78 transfers:\n\n```text\nstopped after 78 transfers: A-to-B is BLOCKED, B-to-A is BLOCKED\n```\n\nThe times change with the load of the computer. The number of transfers before the stop is different in each run.\n\nA lock order has three conditions:\n\n- The key is unique and does not change. An account number is a good key.\n- Each piece of code follows the order. Put the order in one helper method, and let each caller use it.\n- The code calls no unknown code while it holds a lock. A listener can take its own locks in its own order.\n\nOne lock order needs all the locks before the first `lock`. Sometimes the code learns the second account only after it reads the first account. That case needs a lock that gives up.\n\nNext action: run the box below, and write the number of transfers before the stop.",
+   "figure": {
+    "title": "With one lock order, transfer B waits for its first lock and holds nothing",
+    "lead": "The steps of two opposite transfers. In each group, the top row is transfer A and the bottom row is transfer B, from left to right in time.",
+    "svg": "<svg viewBox=\"0 0 700 150\" role=\"img\" aria-label=\"Two timelines. In the order of the arguments, transfer A takes lock a, transfer B takes lock b, and then each waits for the lock of the other. With the lower id first, transfer A takes a and then b, and transfer B waits for a and holds nothing.\"><text class=\"cap mute\" x=\"175\" y=\"16\" text-anchor=\"middle\">Order of the arguments</text><rect class=\"card sky\" x=\"15\" y=\"28\" width=\"155\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"92.5\" y=\"49\" text-anchor=\"middle\">A: takes a</text><text class=\"cap sm\" x=\"92.5\" y=\"65\" text-anchor=\"middle\">first lock</text><rect class=\"card stone\" x=\"180\" y=\"28\" width=\"155\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"257.5\" y=\"49\" text-anchor=\"middle\">A: waits for b</text><text class=\"cap sm\" x=\"257.5\" y=\"65\" text-anchor=\"middle\">holds a</text><rect class=\"card sky\" x=\"15\" y=\"84\" width=\"155\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"92.5\" y=\"105\" text-anchor=\"middle\">B: takes b</text><text class=\"cap sm\" x=\"92.5\" y=\"121\" text-anchor=\"middle\">first lock</text><rect class=\"card stone\" x=\"180\" y=\"84\" width=\"155\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"257.5\" y=\"105\" text-anchor=\"middle\">B: waits for a</text><text class=\"cap sm\" x=\"257.5\" y=\"121\" text-anchor=\"middle\">holds b</text><text class=\"cap mute\" x=\"525\" y=\"16\" text-anchor=\"middle\">Lower id first</text><rect class=\"card mint\" x=\"365\" y=\"28\" width=\"155\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"442.5\" y=\"49\" text-anchor=\"middle\">A: takes a</text><text class=\"cap sm\" x=\"442.5\" y=\"65\" text-anchor=\"middle\">first lock</text><rect class=\"card mint\" x=\"530\" y=\"28\" width=\"155\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"607.5\" y=\"49\" text-anchor=\"middle\">A: takes b</text><text class=\"cap sm\" x=\"607.5\" y=\"65\" text-anchor=\"middle\">moves the money</text><rect class=\"card acc\" x=\"365\" y=\"84\" width=\"155\" height=\"46\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"442.5\" y=\"105\" text-anchor=\"middle\">B: waits for a</text><text class=\"cap sm on-acc\" x=\"442.5\" y=\"121\" text-anchor=\"middle\">holds nothing</text><rect class=\"card mint\" x=\"530\" y=\"84\" width=\"155\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"607.5\" y=\"105\" text-anchor=\"middle\">B: takes a and b</text><text class=\"cap sm\" x=\"607.5\" y=\"121\" text-anchor=\"middle\">moves the money</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 292\" role=\"img\" aria-label=\"Two timelines. In the order of the arguments, transfer A takes lock a, transfer B takes lock b, and then each waits for the lock of the other. With the lower id first, transfer A takes a and then b, and transfer B waits for a and holds nothing.\"><text class=\"cap sm mute\" x=\"170\" y=\"16\" text-anchor=\"middle\">Order of the arguments</text><rect class=\"card sky\" x=\"10\" y=\"28\" width=\"155\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"87.5\" y=\"49\" text-anchor=\"middle\">A: takes a</text><text class=\"cap sm\" x=\"87.5\" y=\"65\" text-anchor=\"middle\">first lock</text><rect class=\"card stone\" x=\"175\" y=\"28\" width=\"155\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"252.5\" y=\"49\" text-anchor=\"middle\">A: waits for b</text><text class=\"cap sm\" x=\"252.5\" y=\"65\" text-anchor=\"middle\">holds a</text><rect class=\"card sky\" x=\"10\" y=\"84\" width=\"155\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"87.5\" y=\"105\" text-anchor=\"middle\">B: takes b</text><text class=\"cap sm\" x=\"87.5\" y=\"121\" text-anchor=\"middle\">first lock</text><rect class=\"card stone\" x=\"175\" y=\"84\" width=\"155\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"252.5\" y=\"105\" text-anchor=\"middle\">B: waits for a</text><text class=\"cap sm\" x=\"252.5\" y=\"121\" text-anchor=\"middle\">holds b</text><text class=\"cap sm mute\" x=\"170\" y=\"164\" text-anchor=\"middle\">Lower id first</text><rect class=\"card mint\" x=\"10\" y=\"176\" width=\"155\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"87.5\" y=\"197\" text-anchor=\"middle\">A: takes a</text><text class=\"cap sm\" x=\"87.5\" y=\"213\" text-anchor=\"middle\">first lock</text><rect class=\"card mint\" x=\"175\" y=\"176\" width=\"155\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"252.5\" y=\"197\" text-anchor=\"middle\">A: takes b</text><text class=\"cap sm\" x=\"252.5\" y=\"213\" text-anchor=\"middle\">moves the money</text><rect class=\"card acc\" x=\"10\" y=\"232\" width=\"155\" height=\"46\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"87.5\" y=\"253\" text-anchor=\"middle\">B: waits for a</text><text class=\"cap sm on-acc\" x=\"87.5\" y=\"269\" text-anchor=\"middle\">holds nothing</text><rect class=\"card mint\" x=\"175\" y=\"232\" width=\"155\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"252.5\" y=\"253\" text-anchor=\"middle\">B: takes a and b</text><text class=\"cap sm\" x=\"252.5\" y=\"269\" text-anchor=\"middle\">moves the money</text></svg>",
+    "caption": "On the test Mac, the order of the arguments stopped five runs of five of `OrderedLocks`. The lock order finished 200,000 transfers in three runs of three."
+   },
+   "try": {
+    "title": "Run the transfers in two lock orders",
+    "minutes": 4,
+    "steps": [
+     "Read `OrderedLocks`, and find the two lines that choose the first lock.",
+     "Run the command of the box three times.",
+     "Add `-Pargs=argument` to the command, and run it three times."
     ],
     "code": {
      "lang": "java",
      "title": "OrderedLocks.java",
-     "src": "package workbench.concurrency.l06;\n\n/** The same opposite transfers, with every thread taking the locks in one global order. */\npublic class OrderedLocks {\n    record Acct(int id, long[] balance) {}\n\n    public static void main(String[] args) throws InterruptedException {\n        Acct a = new Acct(1, new long[] {1_000_000});\n        Acct b = new Acct(2, new long[] {1_000_000});\n        Thread t1 = new Thread(() -> { for (int i = 0; i < 100_000; i++) move(a, b, 1); }, \"A-to-B\");\n        Thread t2 = new Thread(() -> { for (int i = 0; i < 100_000; i++) move(b, a, 1); }, \"B-to-A\");\n        long t0 = System.nanoTime();\n        t1.start();\n        t2.start();\n        t1.join();\n        t2.join();\n        System.out.printf(\"200,000 opposite transfers in %d ms, total still %,d%n\",\n                (System.nanoTime() - t0) / 1_000_000, a.balance()[0] + b.balance()[0]);\n    }\n\n    static void move(Acct from, Acct to, long cents) {\n        Acct first = from.id() < to.id() ? from : to;    // lower id first, whatever the direction\n        Acct second = first == from ? to : from;\n        synchronized (first) {\n            synchronized (second) {\n                from.balance()[0] -= cents;\n                to.balance()[0] += cents;\n            }\n        }\n    }\n}\n",
+     "src": "package workbench.concurrency.l06;\n\nimport java.util.concurrent.atomic.AtomicInteger;\n\n/** 200,000 opposite transfers with one global lock order. Try -Pargs=argument for the order of the arguments. */\npublic class OrderedLocks {\n    record Acct(int id, long[] balance) {}\n\n    static final AtomicInteger done = new AtomicInteger();\n\n    public static void main(String[] args) throws InterruptedException {\n        boolean ordered = !(args.length > 0 && args[0].equals(\"argument\"));\n        Acct a = new Acct(1, new long[] {1_000_000});\n        Acct b = new Acct(2, new long[] {1_000_000});\n        Thread t1 = new Thread(() -> { for (int i = 0; i < 100_000; i++) move(a, b, 1, ordered); }, \"A-to-B\");\n        Thread t2 = new Thread(() -> { for (int i = 0; i < 100_000; i++) move(b, a, 1, ordered); }, \"B-to-A\");\n        t1.setDaemon(true);                  // daemon, so the JVM can exit after a deadlock\n        t2.setDaemon(true);\n        long t0 = System.nanoTime();\n        t1.start();\n        t2.start();\n        t1.join(3_000);                      // wait 3 seconds at most\n        t2.join(100);\n        if (t1.isAlive() || t2.isAlive()) {\n            System.out.printf(\"stopped after %,d transfers: A-to-B is %s, B-to-A is %s%n\",\n                    done.get(), t1.getState(), t2.getState());\n        } else {\n            System.out.printf(\"200,000 opposite transfers in %d ms, total still %,d%n\",\n                    (System.nanoTime() - t0) / 1_000_000, a.balance()[0] + b.balance()[0]);\n        }\n    }\n\n    static void move(Acct from, Acct to, long cents, boolean ordered) {\n        Acct first = from, second = to;      // the order of the arguments\n        if (ordered && to.id() < from.id()) {\n            first = to;                      // lower id first, whatever the direction\n            second = from;\n        }\n        synchronized (first) {\n            synchronized (second) {\n                from.balance()[0] -= cents;\n                to.balance()[0] += cents;\n                done.incrementAndGet();\n            }\n        }\n    }\n}\n",
      "run": "./gradlew :concurrency:demo -Pmain=workbench.concurrency.l06.OrderedLocks",
      "file": "labs/concurrency/src/demo/java/workbench/concurrency/l06/OrderedLocks.java",
      "alt": {
       "lang": "kotlin",
       "title": "OrderedLocks.kt",
-      "src": "package workbench.concurrency.l06\n\nimport kotlin.concurrent.thread\n\n// The same opposite transfers, with every thread taking the locks in one global order.\nprivate class Acct(val id: Int, var balance: Long)\n\nfun main() {\n    val a = Acct(1, 1_000_000)\n    val b = Acct(2, 1_000_000)\n    val t0 = System.nanoTime()\n    val t1 = thread(name = \"A-to-B\") { repeat(100_000) { move(a, b, 1) } }\n    val t2 = thread(name = \"B-to-A\") { repeat(100_000) { move(b, a, 1) } }\n    t1.join()\n    t2.join()\n    println(\"200,000 opposite transfers in %d ms, total still %,d\"\n        .format((System.nanoTime() - t0) / 1_000_000, a.balance + b.balance))\n}\n\nprivate fun move(from: Acct, to: Acct, cents: Long) {\n    val first = if (from.id < to.id) from else to    // lower id first, whatever the direction\n    val second = if (first === from) to else from\n    synchronized(first) {\n        synchronized(second) {\n            from.balance -= cents\n            to.balance += cents\n        }\n    }\n}\n",
+      "src": "package workbench.concurrency.l06\n\nimport java.util.concurrent.atomic.AtomicInteger\nimport kotlin.concurrent.thread\n\n// 200,000 opposite transfers with one global lock order. Try -Pargs=argument for the order of the arguments.\nprivate class Acct(val id: Int, var balance: Long)\n\nprivate val done = AtomicInteger()\n\nfun main(args: Array<String>) {\n    val ordered = args.firstOrNull() != \"argument\"\n    val a = Acct(1, 1_000_000)\n    val b = Acct(2, 1_000_000)\n    val t0 = System.nanoTime()\n    // daemon, so the JVM can exit after a deadlock\n    val t1 = thread(name = \"A-to-B\", isDaemon = true) { repeat(100_000) { move(a, b, 1, ordered) } }\n    val t2 = thread(name = \"B-to-A\", isDaemon = true) { repeat(100_000) { move(b, a, 1, ordered) } }\n    t1.join(3_000)                           // wait 3 seconds at most\n    t2.join(100)\n    if (t1.isAlive || t2.isAlive) {\n        println(\"stopped after %,d transfers: A-to-B is %s, B-to-A is %s\".format(done.get(), t1.state, t2.state))\n    } else {\n        println(\"200,000 opposite transfers in %d ms, total still %,d\"\n            .format((System.nanoTime() - t0) / 1_000_000, a.balance + b.balance))\n    }\n}\n\nprivate fun move(from: Acct, to: Acct, cents: Long, ordered: Boolean) {\n    var first = from                         // the order of the arguments\n    var second = to\n    if (ordered && to.id < from.id) {\n        first = to                           // lower id first, whatever the direction\n        second = from\n    }\n    synchronized(first) {\n        synchronized(second) {\n            from.balance -= cents\n            to.balance += cents\n            done.incrementAndGet()\n        }\n    }\n}\n",
       "run": "./gradlew :concurrency:demo -Pmain=workbench.concurrency.l06.OrderedLocksKt",
       "file": "labs/concurrency/src/demo/kotlin/workbench/concurrency/l06/OrderedLocks.kt"
      }
     },
-    "expect": "With ordered locks, 200,000 opposite transfers finish in well under a second (33 to 50 ms in runs here), and the total stays 2,000,000. In argument order it usually hangs, often within the first few thousand transfers. With no sleep to widen the window it comes down to luck, so now and then a run survives."
+    "expect": "With the lock order, each run prints `200,000 opposite transfers` and `total still 2,000,000`. On the test Mac, three runs took 10 to 12 ms. With `-Pargs=argument`, the demo waits 3 seconds and prints `stopped after ... transfers`, with the two threads `BLOCKED`. On the test Mac, five runs stopped after 3 to 78 transfers. Your numbers will be different."
    }
   },
   {
-   "h": "A lock that gives up: tryLock, livelock and starvation",
-   "body": "Every lock so far waits as long as it takes, which is the no-preemption condition at work. `ReentrantLock`, the lock in the lab's `Account` class, offers a way out. Like `synchronized`, its `lock()` waits until the lock is free. Unlike it, `tryLock(10, TimeUnit.MILLISECONDS)` waits at most 10 ms and returns `false` if the lock is still taken. (The next lesson covers `ReentrantLock` in full.) So a transfer can try for both locks, and let go if it can't get them:\n\n```java\nif (from.lock().tryLock(10, TimeUnit.MILLISECONDS)) {\n    try {\n        if (to.lock().tryLock(10, TimeUnit.MILLISECONDS)) {\n            try { /* move the money */ return true; }\n            finally { to.lock().unlock(); }\n        }\n    } finally {\n        from.lock().unlock();      // couldn't get both: let go of everything\n    }\n}\nThread.sleep(ThreadLocalRandom.current().nextLong(1, 10));   // random back-off, then retry\n```\n\n```kotlin\nif (from.lock().tryLock(10, TimeUnit.MILLISECONDS)) {\n    try {\n        if (to.lock().tryLock(10, TimeUnit.MILLISECONDS)) {\n            try { /* move the money */ return true }\n            finally { to.lock().unlock() }\n        }\n    } finally {\n        from.lock().unlock()       // couldn't get both: let go of everything\n    }\n}\nThread.sleep(ThreadLocalRandom.current().nextLong(1, 10))    // random back-off, then retry\n```\n\nFirst we try the account we take money from, for 10 ms. If we get it, we try the other one, for 10 ms more. If both succeed, the money moves and we return. If the second fails, the `finally` gives back the first, so we hold nothing while we wait to retry. That release is the whole fix: a thread that can't finish lets go of everything.\n\nThe random back-off on the last line, a short pause before trying again, matters more than it looks. Leave it out, or sleep a fixed time, and two threads can fall into step: both take their first lock, both fail on the second, both release, and both retry at the same moment, over and over. That's **livelock**. The threads are busy and change state all the time, and nothing gets done. A thread dump looks healthy, which makes livelock harder to spot than deadlock.\n\nThe Try it shows a livelock with no locks at all. Picture two very polite diners at a table with one spoon. Both are hungry, and each hands the spoon over whenever the other is hungry too. In one second, the demo's diners passed it about 6 million times. Nobody ate. The fix is to break the symmetry: a random back-off, or a rule such as \"after three polite turns, eat anyway\". With that rule, they passed the spoon 6 times and both diners ate.\n\n**Two threads that retry in step can retry forever. Back off for a random time.**\n\nThe third failure is **starvation**: the program makes progress, but one thread never does. A `ReentrantLock` is non-fair by default, so a thread that just released it can take it again before a waiting thread wakes up. That's faster overall, but one unlucky thread can wait a long time. A fair lock, `new ReentrantLock(true)`, serves the longest-waiting thread first instead, at some cost in throughput, the work done per second. A writer (a thread that changes shared data) that never gets past a crowd of readers (threads that only look at it) starves the same way, and lesson 12 of this track comes back to that.\n\nA timeout, a lock that gives up and a fair queue are all things `synchronized` can't offer. They come from the explicit locks, and the second part of the lab puts `tryLock` to work.",
+   "h": "A lock that gives up: tryLock",
+   "body": "Use `tryLock` when you cannot order the locks: it returns `false` in place of a wait with no end. `ReentrantLock` is a lock object with the methods `lock()` and `unlock()`. It also has two forms of `tryLock`:\n\n- `tryLock()` does not wait. It returns `true` if the lock was free, and `false` if not.\n- `tryLock(10, TimeUnit.MILLISECONDS)` waits 10 ms at most.\n\nA transfer that cannot get its second lock releases its first lock, and tries again later:\n\n```java\nif (from.lock().tryLock(10, TimeUnit.MILLISECONDS)) {\n    try {\n        if (to.lock().tryLock(10, TimeUnit.MILLISECONDS)) {\n            try { /* move the money */ return true; }\n            finally { to.lock().unlock(); }\n        }\n    } finally {\n        from.lock().unlock();      // no second lock: give the first lock back\n    }\n}\nThread.sleep(ThreadLocalRandom.current().nextLong(1, 10));   // rest, then try again\n```\n\n```kotlin\nif (from.lock().tryLock(10, TimeUnit.MILLISECONDS)) {\n    try {\n        if (to.lock().tryLock(10, TimeUnit.MILLISECONDS)) {\n            try { /* move the money */ return true }\n            finally { to.lock().unlock() }\n        }\n    } finally {\n        from.lock().unlock()       // no second lock: give the first lock back\n    }\n}\nThread.sleep(ThreadLocalRandom.current().nextLong(1, 10))    // rest, then try again\n```\n\nThe `finally` block is the fix. A thread that cannot end its work holds no lock while it rests. This removes the condition \"no preemption\": the thread gives up its own lock.\n\n`GiveUpDemo` runs two opposite transfers on two `ReentrantLock` objects. Each transfer holds its first lock for 5 ms, and then calls `tryLock()` for its second lock. On the test Mac, one run printed:\n\n```text\n  15 ms  transfer-B-to-A gave up in attempt 1\n  17 ms  transfer-A-to-B moved the money in attempt 1\n  49 ms  transfer-B-to-A moved the money in attempt 2\n  49 ms  attempts that gave up: 1; the threads are TERMINATED and TERMINATED\ndeadlocked threads: 0\n```\n\nIn six runs, one attempt gave up, and the two transfers ended after 41 to 58 ms. With `-Pargs=lock`, the demo uses `lock()` for the second lock. Then the two threads were `WAITING` after 2 seconds, and the JVM found a deadlock of 2 threads.\n\nThe limits:\n\n- A time limit is also a delay. With `tryLock(5, TimeUnit.SECONDS)`, a transfer can stop for 5 seconds before it gives up.\n- The caller must handle `false`: try again, or report that the transfer did not run.\n- `synchronized` has no `tryLock`. A thread that waits for a monitor cannot give up.\n\nNext action: run the box below, and find the line where a transfer gives up.",
+   "figure": {
+    "title": "Transfer B gave up at 15 ms, released its lock, and moved the money at 49 ms",
+    "lead": "The attempts of the two transfers in one run of `GiveUpDemo`, with the time of each printed line.",
+    "svg": "<svg viewBox=\"0 0 700 150\" role=\"img\" aria-label=\"Flow of one run. Transfer A to B got its two locks in attempt 1 and moved the money at 17 milliseconds. Transfer B to A got no second lock and gave up at 15 milliseconds. It rested with no lock, and it moved the money in attempt 2 at 49 milliseconds.\"><text class=\"lbl\" x=\"10\" y=\"44\">A to B</text><text class=\"lbl\" x=\"10\" y=\"110\">B to A</text><rect class=\"card mint\" x=\"90\" y=\"16\" width=\"190\" height=\"50\" rx=\"6\"/><text class=\"lbl\" x=\"185\" y=\"39\" text-anchor=\"middle\">Attempt 1: two locks</text><text class=\"cap sm\" x=\"185\" y=\"55\" text-anchor=\"middle\">17 ms: moves the money</text><rect class=\"card acc\" x=\"90\" y=\"82\" width=\"190\" height=\"50\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"185\" y=\"105\" text-anchor=\"middle\">Attempt 1: one lock</text><text class=\"cap sm on-acc\" x=\"185\" y=\"121\" text-anchor=\"middle\">15 ms: gives up</text><rect class=\"card stone\" x=\"300\" y=\"82\" width=\"180\" height=\"50\" rx=\"6\"/><text class=\"lbl\" x=\"390\" y=\"105\" text-anchor=\"middle\">Rest</text><text class=\"cap sm\" x=\"390\" y=\"121\" text-anchor=\"middle\">holds no lock</text><rect class=\"card mint\" x=\"500\" y=\"82\" width=\"190\" height=\"50\" rx=\"6\"/><text class=\"lbl\" x=\"595\" y=\"105\" text-anchor=\"middle\">Attempt 2: two locks</text><text class=\"cap sm\" x=\"595\" y=\"121\" text-anchor=\"middle\">49 ms: moves the money</text><line class=\"ln\" x1=\"282\" y1=\"107\" x2=\"297\" y2=\"107\"/><path class=\"ah\" d=\"M297 107L289.0 103.4L289.0 110.6Z\"/><line class=\"ln\" x1=\"482\" y1=\"107\" x2=\"497\" y2=\"107\"/><path class=\"ah\" d=\"M497 107L489.0 103.4L489.0 110.6Z\"/></svg>",
+    "phone": "<svg viewBox=\"0 0 340 282\" role=\"img\" aria-label=\"Flow of one run. Transfer A to B got its two locks in attempt 1 and moved the money at 17 milliseconds. Transfer B to A got no second lock and gave up at 15 milliseconds. It rested with no lock, and it moved the money in attempt 2 at 49 milliseconds.\"><text class=\"cap sm mute\" x=\"170\" y=\"16\" text-anchor=\"middle\">Transfer A to B</text><rect class=\"card mint\" x=\"60\" y=\"24\" width=\"220\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"45\" text-anchor=\"middle\">Attempt 1: two locks</text><text class=\"cap sm\" x=\"170\" y=\"61\" text-anchor=\"middle\">17 ms: moves the money</text><text class=\"cap sm mute\" x=\"170\" y=\"96\" text-anchor=\"middle\">Transfer B to A</text><rect class=\"card acc\" x=\"60\" y=\"104\" width=\"220\" height=\"46\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"125\" text-anchor=\"middle\">Attempt 1: one lock</text><text class=\"cap sm on-acc\" x=\"170\" y=\"141\" text-anchor=\"middle\">15 ms: gives up</text><rect class=\"card stone\" x=\"60\" y=\"166\" width=\"220\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"187\" text-anchor=\"middle\">Rest</text><text class=\"cap sm\" x=\"170\" y=\"203\" text-anchor=\"middle\">holds no lock</text><rect class=\"card mint\" x=\"60\" y=\"228\" width=\"220\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"249\" text-anchor=\"middle\">Attempt 2: two locks</text><text class=\"cap sm\" x=\"170\" y=\"265\" text-anchor=\"middle\">49 ms: moves the money</text><line class=\"ln\" x1=\"170\" y1=\"151\" x2=\"170\" y2=\"164\"/><path class=\"ah\" d=\"M170 164L173.6 156.0L166.4 156.0Z\"/><line class=\"ln\" x1=\"170\" y1=\"213\" x2=\"170\" y2=\"226\"/><path class=\"ah\" d=\"M170 226L173.6 218.0L166.4 218.0Z\"/></svg>",
+    "caption": "One run on the test Mac. In six runs, the two transfers ended after 41 to 58 ms. The times change with the load of the computer."
+   },
+   "refs": [
+    {
+     "title": "ReentrantLock (Java SE 25 API)",
+     "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/locks/ReentrantLock.html",
+     "kind": "docs"
+    }
+   ],
    "try": {
-    "title": "Watch a livelock, then break the symmetry",
-    "minutes": 3,
+    "title": "Let a transfer give up",
+    "minutes": 4,
     "steps": [
-     "Run `LivelockDemo`. Both diners are hungry, and both are polite.",
-     "Read the count of handovers and meals.",
-     "Predict what a rule of \"three polite turns, then eat anyway\" will print. Then run it again with `-Pargs=fixed`."
+     "Read `move` in `GiveUpDemo`, and find the `finally` block that releases the first lock.",
+     "Run the command of the box three times.",
+     "Add `-Pargs=lock` to the command, and run it one time."
+    ],
+    "code": {
+     "lang": "java",
+     "title": "GiveUpDemo.java",
+     "src": "package workbench.concurrency.l06;\n\nimport java.lang.management.ManagementFactory;\nimport java.util.concurrent.ThreadLocalRandom;\nimport java.util.concurrent.atomic.AtomicInteger;\nimport java.util.concurrent.locks.ReentrantLock;\n\n/** Two transfers take two ReentrantLocks in opposite orders. -Pargs=lock waits with no limit, -Pargs=norest retries at once. */\npublic class GiveUpDemo {\n    static final ReentrantLock accountA = new ReentrantLock();\n    static final ReentrantLock accountB = new ReentrantLock();\n    static final AtomicInteger gaveUp = new AtomicInteger();\n    static final long start = System.nanoTime();\n\n    public static void main(String[] args) throws InterruptedException {\n        String mode = args.length > 0 ? args[0] : \"rest\";\n        Thread t1 = new Thread(() -> move(accountA, accountB, mode), \"transfer-A-to-B\");\n        Thread t2 = new Thread(() -> move(accountB, accountA, mode), \"transfer-B-to-A\");\n        t1.setDaemon(true);                  // daemon, so the JVM can exit after a deadlock\n        t2.setDaemon(true);\n        t1.start();\n        t2.start();\n        t1.join(2_000);                      // wait 2 seconds at most\n        t2.join(100);\n        System.out.printf(\"%4d ms  attempts that gave up: %d; the threads are %s and %s%n\",\n                ms(), gaveUp.get(), t1.getState(), t2.getState());\n        long[] ids = ManagementFactory.getThreadMXBean().findDeadlockedThreads();\n        System.out.println(\"deadlocked threads: \" + (ids == null ? 0 : ids.length));\n    }\n\n    static void move(ReentrantLock from, ReentrantLock to, String mode) {\n        String me = Thread.currentThread().getName();\n        try {\n            for (int attempt = 1; ; attempt++) {\n                from.lock();\n                try {\n                    Thread.sleep(5);                           // work that needs only the first account\n                    if (mode.equals(\"lock\")) to.lock();        // waits with no limit\n                    if (mode.equals(\"lock\") || to.tryLock()) { // tryLock() does not wait: true or false at once\n                        try {\n                            System.out.printf(\"%4d ms  %s moved the money in attempt %d%n\", ms(), me, attempt);\n                            return;\n                        } finally {\n                            to.unlock();\n                        }\n                    }\n                } finally {\n                    from.unlock();                             // no second lock: give the first lock back\n                }\n                gaveUp.incrementAndGet();\n                if (mode.equals(\"rest\")) {\n                    System.out.printf(\"%4d ms  %s gave up in attempt %d%n\", ms(), me, attempt);\n                    Thread.sleep(ThreadLocalRandom.current().nextLong(1, 20));   // rest for a random time\n                }\n            }\n        } catch (InterruptedException e) {\n            Thread.currentThread().interrupt();\n        }\n    }\n\n    static long ms() {\n        return (System.nanoTime() - start) / 1_000_000;\n    }\n}\n",
+     "run": "./gradlew :concurrency:demo -Pmain=workbench.concurrency.l06.GiveUpDemo",
+     "file": "labs/concurrency/src/demo/java/workbench/concurrency/l06/GiveUpDemo.java",
+     "alt": {
+      "lang": "kotlin",
+      "title": "GiveUpDemo.kt",
+      "src": "package workbench.concurrency.l06\n\nimport java.lang.management.ManagementFactory\nimport java.util.concurrent.ThreadLocalRandom\nimport java.util.concurrent.atomic.AtomicInteger\nimport java.util.concurrent.locks.ReentrantLock\nimport kotlin.concurrent.thread\n\n// Two transfers take two ReentrantLocks in opposite orders. -Pargs=lock waits with no limit, -Pargs=norest retries at once.\nprivate val accountA = ReentrantLock()\nprivate val accountB = ReentrantLock()\nprivate val gaveUp = AtomicInteger()\nprivate val start = System.nanoTime()\n\nfun main(args: Array<String>) {\n    val mode = args.firstOrNull() ?: \"rest\"\n    // daemon, so the JVM can exit after a deadlock\n    val t1 = thread(name = \"transfer-A-to-B\", isDaemon = true) { move(accountA, accountB, mode) }\n    val t2 = thread(name = \"transfer-B-to-A\", isDaemon = true) { move(accountB, accountA, mode) }\n    t1.join(2_000)                           // wait 2 seconds at most\n    t2.join(100)\n    println(\"%4d ms  attempts that gave up: %d; the threads are %s and %s\".format(ms(), gaveUp.get(), t1.state, t2.state))\n    val ids = ManagementFactory.getThreadMXBean().findDeadlockedThreads()\n    println(\"deadlocked threads: ${ids?.size ?: 0}\")\n}\n\nprivate fun move(from: ReentrantLock, to: ReentrantLock, mode: String) {\n    val me = Thread.currentThread().name\n    var attempt = 1\n    while (true) {\n        from.lock()\n        try {\n            Thread.sleep(5)                                    // work that needs only the first account\n            if (mode == \"lock\") to.lock()                      // waits with no limit\n            if (mode == \"lock\" || to.tryLock()) {              // tryLock() does not wait: true or false at once\n                try {\n                    println(\"%4d ms  %s moved the money in attempt %d\".format(ms(), me, attempt))\n                    return\n                } finally {\n                    to.unlock()\n                }\n            }\n        } finally {\n            from.unlock()                                      // no second lock: give the first lock back\n        }\n        gaveUp.incrementAndGet()\n        if (mode == \"rest\") {\n            println(\"%4d ms  %s gave up in attempt %d\".format(ms(), me, attempt))\n            Thread.sleep(ThreadLocalRandom.current().nextLong(1, 20))   // rest for a random time\n        }\n        attempt++\n    }\n}\n\nprivate fun ms() = (System.nanoTime() - start) / 1_000_000\n",
+      "run": "./gradlew :concurrency:demo -Pmain=workbench.concurrency.l06.GiveUpDemoKt",
+      "file": "labs/concurrency/src/demo/kotlin/workbench/concurrency/l06/GiveUpDemo.kt"
+     }
+    },
+    "expect": "Without an argument, one transfer gives up in attempt 1 and moves the money in attempt 2. The last line is `deadlocked threads: 0`. On the test Mac, six runs ended after 41 to 58 ms. With `-Pargs=lock`, the demo prints `the threads are WAITING and WAITING` and `deadlocked threads: 2`. Your times will be different."
+   }
+  },
+  {
+   "h": "Livelock: the threads run, and no work ends",
+   "body": "Rest for a random time before each new attempt. Without the rest, two threads can fail in step. Each thread takes its first lock, fails at its second lock, and tries again at the same time as the other thread.\n\nThis is a livelock: the threads run and change state, and no work ends. No thread waits for a lock without end, so the JVM reports no deadlock.\n\n`GiveUpDemo` with `-Pargs=norest` tries again at once. On the test Mac, eight runs gave these results:\n\n- In seven runs, 9 to 230 attempts gave up before the two transfers ended.\n- In one run, 615 attempts gave up in 2 seconds, and no transfer ended. The two threads were `TIMED_WAITING`, and the demo printed `deadlocked threads: 0`.\n\nEach of these runs ended only when the timing of the two threads moved apart by chance. With the random rest, 1 attempt gave up in each of six runs.\n\n`LivelockDemo` shows a livelock with no end. Two polite diners share one spoon. Each diner gives the spoon to the other diner while the other diner is hungry. On the test Mac, three runs printed lines such as these:\n\n```text\nafter 511 ms: diner-0 is RUNNABLE, diner-1 is RUNNABLE\nspoon handed over 10,243,469 times in 1,053 ms; meals eaten: 0\n```\n\nIn about 1 second, the spoon moved 9.3 to 10.8 million times, and no diner ate. With `-Pargs=fixed`, a diner eats after three polite turns. Then the spoon moved 6 times, and the two diners ate.\n\nHow do you find a livelock? A thread dump does not help much: the threads look healthy. Count the work that ends. If the processor is busy and the count stays the same, look for a loop that tries again with no rest.\n\nNext action: run the box below, and compare the number of meals in the two runs.",
+   "figure": {
+    "title": "With no rest, the transfers gave up 9 to 230 times, and with a random rest 1 time",
+    "lead": "Attempts that gave up before the two transfers of `GiveUpDemo` moved the money.",
+    "svg": "<svg viewBox=\"0 0 700 224\" role=\"img\" aria-label=\"Bars: the attempts that gave up before the two transfers ended. With no rest, five runs gave 230, 104, 97, 117 and 9. With a random rest, 1.\"><line class=\"axis\" x1=\"136.75\" y1=\"12\" x2=\"136.75\" y2=\"216\"/><text class=\"lbl\" x=\"10\" y=\"33\">No rest: run 1</text><rect class=\"bar acc\" x=\"136.75\" y=\"17\" width=\"515.375\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"33\" text-anchor=\"end\">230</text><text class=\"lbl\" x=\"10\" y=\"67\">No rest: run 2</text><rect class=\"bar sky\" x=\"136.75\" y=\"51\" width=\"233.039\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"67\" text-anchor=\"end\">104</text><text class=\"lbl\" x=\"10\" y=\"101\">No rest: run 3</text><rect class=\"bar sky\" x=\"136.75\" y=\"85\" width=\"217.354\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"101\" text-anchor=\"end\">97</text><text class=\"lbl\" x=\"10\" y=\"135\">No rest: run 4</text><rect class=\"bar sky\" x=\"136.75\" y=\"119\" width=\"262.169\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"135\" text-anchor=\"end\">117</text><text class=\"lbl\" x=\"10\" y=\"169\">No rest: run 5</text><rect class=\"bar sky\" x=\"136.75\" y=\"153\" width=\"20.1668\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"169\" text-anchor=\"end\">9</text><text class=\"lbl\" x=\"10\" y=\"203\">Random rest</text><rect class=\"bar mint\" x=\"136.75\" y=\"187\" width=\"2.24076\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"203\" text-anchor=\"end\">1</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 286\" role=\"img\" aria-label=\"Bars: the attempts that gave up before the two transfers ended. With no rest, five runs gave 230, 104, 97, 117 and 9. With a random rest, 1.\"><text class=\"lbl\" x=\"10\" y=\"21\">No rest: run 1</text><rect class=\"bar acc\" x=\"10\" y=\"26\" width=\"282.125\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"40\" text-anchor=\"end\">230</text><text class=\"lbl\" x=\"10\" y=\"67\">No rest: run 2</text><rect class=\"bar sky\" x=\"10\" y=\"72\" width=\"127.57\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"86\" text-anchor=\"end\">104</text><text class=\"lbl\" x=\"10\" y=\"113\">No rest: run 3</text><rect class=\"bar sky\" x=\"10\" y=\"118\" width=\"118.983\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"132\" text-anchor=\"end\">97</text><text class=\"lbl\" x=\"10\" y=\"159\">No rest: run 4</text><rect class=\"bar sky\" x=\"10\" y=\"164\" width=\"143.516\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"178\" text-anchor=\"end\">117</text><text class=\"lbl\" x=\"10\" y=\"205\">No rest: run 5</text><rect class=\"bar sky\" x=\"10\" y=\"210\" width=\"11.0397\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"224\" text-anchor=\"end\">9</text><text class=\"lbl\" x=\"10\" y=\"251\">Random rest</text><rect class=\"bar mint\" x=\"10\" y=\"256\" width=\"2\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"270\" text-anchor=\"end\">1</text></svg>",
+    "caption": "Five runs with `-Pargs=norest` on the test Mac. With the random rest, each of six runs gave 1. Your numbers will be different."
+   },
+   "refs": [
+    {
+     "title": "Starvation and Livelock (The Java Tutorials)",
+     "url": "https://docs.oracle.com/javase/tutorial/essential/concurrency/starvelive.html",
+     "kind": "read"
+    }
+   ],
+   "try": {
+    "title": "See a livelock, then end it",
+    "minutes": 4,
+    "steps": [
+     "Run `LivelockDemo` with the command of the box, and read the two lines.",
+     "Write the number of meals that you expect with the rule \"three polite turns, then eat\".",
+     "Add `-Pargs=fixed` to the command, and run it again.",
+     "Run `GiveUpDemo` three times with `-Pargs=norest`, and write the attempts that gave up."
     ],
     "code": {
      "lang": "java",
      "title": "LivelockDemo.java",
-     "src": "package workbench.concurrency.l06;\n\n/** Two polite diners share one spoon. Each hands it over while the other is hungry. Try -Pargs=fixed. */\npublic class LivelockDemo {\n    static volatile int spoonOwner = 0;                 // diner 0 or diner 1\n    static final boolean[] hungry = {true, true};       // written by its owner only, read by the other\n    static volatile boolean stop;\n    static final long[] handovers = new long[2];\n\n    public static void main(String[] args) throws InterruptedException {\n        boolean fixed = args.length > 0 && args[0].equals(\"fixed\");\n        Thread d0 = new Thread(() -> dine(0, fixed), \"diner-0\");\n        Thread d1 = new Thread(() -> dine(1, fixed), \"diner-1\");\n        d0.start();\n        d1.start();\n        d0.join(1_000);\n        d1.join(1_000);\n        stop = true;\n        d0.join();\n        d1.join();\n        System.out.printf(\"spoon handed over %,d times; meals eaten: %d%n\",\n                handovers[0] + handovers[1], (hungry[0] ? 0 : 1) + (hungry[1] ? 0 : 1));\n    }\n\n    static void dine(int me, boolean fixed) {\n        int other = 1 - me;\n        int politeTurns = 0;\n        while (!stop) {\n            if (spoonOwner != me) {                     // not my spoon: wait for it\n                Thread.onSpinWait();\n                continue;\n            }\n            boolean otherHungry;\n            synchronized (hungry) { otherHungry = hungry[other]; }\n            if (otherHungry && (!fixed || politeTurns < 3)) {\n                politeTurns++;\n                handovers[me]++;\n                spoonOwner = other;                     // \"you first\": both keep saying it\n                continue;\n            }\n            synchronized (hungry) { hungry[me] = false; } // eat\n            spoonOwner = other;                         // then pass the spoon on\n            return;\n        }\n    }\n}\n",
+     "src": "package workbench.concurrency.l06;\n\n/** Two polite diners share one spoon. Each hands it over while the other is hungry. Try -Pargs=fixed. */\npublic class LivelockDemo {\n    static volatile int spoonOwner = 0;                 // diner 0 or diner 1\n    static final boolean[] hungry = {true, true};       // written by its owner only, read by the other\n    static volatile boolean stop;\n    static final long[] handovers = new long[2];\n\n    public static void main(String[] args) throws InterruptedException {\n        boolean fixed = args.length > 0 && args[0].equals(\"fixed\");\n        Thread d0 = new Thread(() -> dine(0, fixed), \"diner-0\");\n        Thread d1 = new Thread(() -> dine(1, fixed), \"diner-1\");\n        long t0 = System.nanoTime();\n        d0.start();\n        d1.start();\n        d0.join(500);\n        d1.join(10);\n        System.out.printf(\"after %d ms: diner-0 is %s, diner-1 is %s%n\",\n                (System.nanoTime() - t0) / 1_000_000, d0.getState(), d1.getState());\n        d0.join(500);                                   // about 1 second in total, at most\n        d1.join(10);\n        stop = true;\n        d0.join();\n        d1.join();\n        System.out.printf(\"spoon handed over %,d times in %,d ms; meals eaten: %d%n\",\n                handovers[0] + handovers[1], (System.nanoTime() - t0) / 1_000_000,\n                (hungry[0] ? 0 : 1) + (hungry[1] ? 0 : 1));\n    }\n\n    static void dine(int me, boolean fixed) {\n        int other = 1 - me;\n        int politeTurns = 0;\n        while (!stop) {\n            if (spoonOwner != me) {                     // not my spoon: wait for it\n                Thread.onSpinWait();\n                continue;\n            }\n            boolean otherHungry;\n            synchronized (hungry) { otherHungry = hungry[other]; }\n            if (otherHungry && (!fixed || politeTurns < 3)) {\n                politeTurns++;\n                handovers[me]++;\n                spoonOwner = other;                     // \"you first\": both keep saying it\n                continue;\n            }\n            synchronized (hungry) { hungry[me] = false; } // eat\n            spoonOwner = other;                         // then pass the spoon on\n            return;\n        }\n    }\n}\n",
      "run": "./gradlew :concurrency:demo -Pmain=workbench.concurrency.l06.LivelockDemo",
      "file": "labs/concurrency/src/demo/java/workbench/concurrency/l06/LivelockDemo.java",
      "alt": {
       "lang": "kotlin",
       "title": "LivelockDemo.kt",
-      "src": "package workbench.concurrency.l06\n\nimport kotlin.concurrent.thread\n\n// Two polite diners share one spoon. Each hands it over while the other is hungry. Try -Pargs=fixed.\n@Volatile private var spoonOwner = 0                // diner 0 or diner 1\nprivate val hungry = booleanArrayOf(true, true)     // guarded by synchronized(hungry)\n@Volatile private var stop = false\nprivate val handovers = LongArray(2)\n\nfun main(args: Array<String>) {\n    val fixed = args.firstOrNull() == \"fixed\"\n    val d0 = thread(name = \"diner-0\") { dine(0, fixed) }\n    val d1 = thread(name = \"diner-1\") { dine(1, fixed) }\n    d0.join(1_000)\n    d1.join(1_000)\n    stop = true\n    d0.join()\n    d1.join()\n    val meals = (if (hungry[0]) 0 else 1) + (if (hungry[1]) 0 else 1)\n    println(\"spoon handed over %,d times; meals eaten: %d\".format(handovers[0] + handovers[1], meals))\n}\n\nprivate fun dine(me: Int, fixed: Boolean) {\n    val other = 1 - me\n    var politeTurns = 0\n    while (!stop) {\n        if (spoonOwner != me) {                     // not my spoon: wait for it\n            Thread.onSpinWait()\n            continue\n        }\n        val otherHungry = synchronized(hungry) { hungry[other] }\n        if (otherHungry && (!fixed || politeTurns < 3)) {\n            politeTurns++\n            handovers[me]++\n            spoonOwner = other                      // \"you first\": both keep saying it\n            continue\n        }\n        synchronized(hungry) { hungry[me] = false } // eat\n        spoonOwner = other                          // then pass the spoon on\n        return\n    }\n}\n",
+      "src": "package workbench.concurrency.l06\n\nimport kotlin.concurrent.thread\n\n// Two polite diners share one spoon. Each hands it over while the other is hungry. Try -Pargs=fixed.\n@Volatile private var spoonOwner = 0                // diner 0 or diner 1\nprivate val hungry = booleanArrayOf(true, true)     // guarded by synchronized(hungry)\n@Volatile private var stop = false\nprivate val handovers = LongArray(2)\n\nfun main(args: Array<String>) {\n    val fixed = args.firstOrNull() == \"fixed\"\n    val t0 = System.nanoTime()\n    val d0 = thread(name = \"diner-0\") { dine(0, fixed) }\n    val d1 = thread(name = \"diner-1\") { dine(1, fixed) }\n    d0.join(500)\n    d1.join(10)\n    println(\"after ${(System.nanoTime() - t0) / 1_000_000} ms: diner-0 is ${d0.state}, diner-1 is ${d1.state}\")\n    d0.join(500)                                    // about 1 second in total, at most\n    d1.join(10)\n    stop = true\n    d0.join()\n    d1.join()\n    val meals = (if (hungry[0]) 0 else 1) + (if (hungry[1]) 0 else 1)\n    println(\"spoon handed over %,d times in %,d ms; meals eaten: %d\"\n        .format(handovers[0] + handovers[1], (System.nanoTime() - t0) / 1_000_000, meals))\n}\n\nprivate fun dine(me: Int, fixed: Boolean) {\n    val other = 1 - me\n    var politeTurns = 0\n    while (!stop) {\n        if (spoonOwner != me) {                     // not my spoon: wait for it\n            Thread.onSpinWait()\n            continue\n        }\n        val otherHungry = synchronized(hungry) { hungry[other] }\n        if (otherHungry && (!fixed || politeTurns < 3)) {\n            politeTurns++\n            handovers[me]++\n            spoonOwner = other                      // \"you first\": both keep saying it\n            continue\n        }\n        synchronized(hungry) { hungry[me] = false } // eat\n        spoonOwner = other                          // then pass the spoon on\n        return\n    }\n}\n",
       "run": "./gradlew :concurrency:demo -Pmain=workbench.concurrency.l06.LivelockDemoKt",
       "file": "labs/concurrency/src/demo/kotlin/workbench/concurrency/l06/LivelockDemo.kt"
      }
     },
-    "expect": "Without the fix: millions of handovers in one second (about 5.7 to 6 million in runs here) and `meals eaten: 0`. Both threads were RUNNABLE the whole time. With `-Pargs=fixed`: 6 handovers and 2 meals, done at once."
+    "expect": "The first run prints two `RUNNABLE` diners, millions of handovers and `meals eaten: 0`. On the test Mac, the spoon moved 9.3 to 10.8 million times in about 1 second. With `-Pargs=fixed`, the demo prints 6 handovers and `meals eaten: 2`. `GiveUpDemo` with `-Pargs=norest` gave up 9 to 230 times in seven runs, and one run did not end in 2 seconds. Your numbers will be different."
+   }
+  },
+  {
+   "h": "Starvation: one thread gets almost no turn",
+   "body": "Use a fair lock when one thread must not wait behind the others without a limit: `new ReentrantLock(true)`. A fair lock gives the next turn to the thread that waited longest.\n\nStarvation is the third way to make no progress. The program works, and one thread gets almost no turn. The default `ReentrantLock` is not fair. A thread that releases the lock can take it again before a thread that waits is awake.\n\n`StarvationDemo` shows it. Four teller threads take one lock in a loop for 2 seconds, and each turn holds the lock for 1 ms. On the test Mac, one run with the default lock printed:\n\n```text\ndefault lock, 2 seconds, 4 threads\n  teller-0:       731 turns (55.5%), longest wait   469 ms\n  teller-1:       219 turns (16.6%), longest wait   743 ms\n  teller-2:        24 turns ( 1.8%), longest wait   726 ms\n  teller-3:       342 turns (26.0%), longest wait   503 ms\n  total:        1,316 turns\n```\n\nIn three runs, the teller with the fewest turns got 24, 63 and 142 turns. The longest wait of a teller was 469 to 924 ms. With `-Pargs=fair`, each teller got 333 to 340 turns in three runs, and the longest wait was 4 to 7 ms.\n\nIs the fair lock free? No. With a turn of 1 ms, the two locks did about the same number of turns. With a turn of less than 1 microsecond, the result was different:\n\n- The default lock did 31.7 to 31.9 million turns in 2 seconds.\n- The fair lock did 671,000 to 682,000 turns, about 47 times fewer.\n\nSo keep the default lock for short turns, and measure before you change it. The same problem has a second fix: hold the lock for less time.\n\n`synchronized` has no fair mode. The documentation of `ReentrantLock` has one more warning: the untimed `tryLock()` takes a free lock at once, also on a fair lock.\n\nNext action: run the box below, and find the teller with the fewest turns.",
+   "figure": {
+    "title": "With the default lock, one teller got 24 turns of 1,316",
+    "lead": "Turns of each teller thread at one `ReentrantLock` in 2 seconds. The dashed mark is an equal share: 329 turns.",
+    "svg": "<svg viewBox=\"0 0 700 174\" role=\"img\" aria-label=\"Bars: the turns of four teller threads at one default lock in 2 seconds. teller-0 got 731, teller-1 got 219, teller-2 got 24 and teller-3 got 342. An equal share is 329 turns.\"><line class=\"ln-r\" x1=\"316.954\" y1=\"22\" x2=\"316.954\" y2=\"166\"/><text class=\"cap mute\" x=\"316.954\" y=\"14\" text-anchor=\"middle\">equal share: 329</text><line class=\"axis\" x1=\"85\" y1=\"30\" x2=\"85\" y2=\"166\"/><text class=\"lbl\" x=\"10\" y=\"51\">teller-0</text><rect class=\"bar sky\" x=\"85\" y=\"35\" width=\"515.375\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"51\" text-anchor=\"end\">731 turns</text><text class=\"lbl\" x=\"10\" y=\"85\">teller-1</text><rect class=\"bar sky\" x=\"85\" y=\"69\" width=\"154.401\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"85\" text-anchor=\"end\">219 turns</text><text class=\"lbl\" x=\"10\" y=\"119\">teller-2</text><rect class=\"bar acc\" x=\"85\" y=\"103\" width=\"16.9207\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"119\" text-anchor=\"end\">24 turns</text><text class=\"lbl\" x=\"10\" y=\"153\">teller-3</text><rect class=\"bar sky\" x=\"85\" y=\"137\" width=\"241.119\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"153\" text-anchor=\"end\">342 turns</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 214\" role=\"img\" aria-label=\"Bars: the turns of four teller threads at one default lock in 2 seconds. teller-0 got 731, teller-1 got 219, teller-2 got 24 and teller-3 got 342. An equal share is 329 turns.\"><line class=\"ln-r\" x1=\"113.685\" y1=\"20\" x2=\"113.685\" y2=\"204\"/><text class=\"cap sm mute\" x=\"113.685\" y=\"13\" text-anchor=\"middle\">equal share: 329</text><text class=\"lbl\" x=\"10\" y=\"41\">teller-0</text><rect class=\"bar sky\" x=\"10\" y=\"46\" width=\"230.375\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"60\" text-anchor=\"end\">731 turns</text><text class=\"lbl\" x=\"10\" y=\"87\">teller-1</text><rect class=\"bar sky\" x=\"10\" y=\"92\" width=\"69.018\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"106\" text-anchor=\"end\">219 turns</text><text class=\"lbl\" x=\"10\" y=\"133\">teller-2</text><rect class=\"bar acc\" x=\"10\" y=\"138\" width=\"7.56361\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"152\" text-anchor=\"end\">24 turns</text><text class=\"lbl\" x=\"10\" y=\"179\">teller-3</text><rect class=\"bar sky\" x=\"10\" y=\"184\" width=\"107.781\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"198\" text-anchor=\"end\">342 turns</text></svg>",
+    "caption": "One run of `StarvationDemo` on the test Mac. With the fair lock, each teller got 340 turns. Your numbers will be different."
+   },
+   "try": {
+    "title": "Starve a teller, then use a fair lock",
+    "minutes": 4,
+    "steps": [
+     "Run `StarvationDemo` with the command of the box, and find the teller with the fewest turns.",
+     "Add `-Pargs=fair` to the command, and run it again.",
+     "Run it with `-Pargs='default short'`, and then with `-Pargs='fair short'`. Compare the two totals."
+    ],
+    "code": {
+     "lang": "java",
+     "title": "StarvationDemo.java",
+     "src": "package workbench.concurrency.l06;\n\nimport java.util.concurrent.locks.ReentrantLock;\n\n/** Four tellers take one ReentrantLock in a loop for 2 seconds. Try -Pargs=fair, and -Pargs='default short'. */\npublic class StarvationDemo {\n    static volatile boolean stop;\n\n    public static void main(String[] args) throws InterruptedException {\n        boolean fair = args.length > 0 && args[0].equals(\"fair\");\n        boolean shortWork = args.length > 1 && args[1].equals(\"short\");\n        ReentrantLock lock = new ReentrantLock(fair);          // true: the thread that waited longest is next\n        long[] turns = new long[4];\n        long[] longestWait = new long[4];\n        Thread[] tellers = new Thread[4];\n        for (int i = 0; i < tellers.length; i++) {\n            int me = i;\n            tellers[i] = new Thread(() -> {\n                while (!stop) {\n                    long asked = System.nanoTime();\n                    lock.lock();\n                    try {\n                        longestWait[me] = Math.max(longestWait[me], System.nanoTime() - asked);\n                        turns[me]++;\n                        work(shortWork);\n                    } finally {\n                        lock.unlock();\n                    }\n                }                                              // no pause: the thread asks for the lock again at once\n            }, \"teller-\" + i);\n            tellers[i].start();\n        }\n        Thread.sleep(2_000);\n        stop = true;\n        for (Thread t : tellers) t.join();\n\n        long total = turns[0] + turns[1] + turns[2] + turns[3];\n        System.out.println((fair ? \"fair lock\" : \"default lock\") + \", 2 seconds, 4 threads\");\n        for (int i = 0; i < tellers.length; i++) {\n            System.out.printf(\"  teller-%d: %,9d turns (%4.1f%%), longest wait %,5d ms%n\",\n                    i, turns[i], 100.0 * turns[i] / total, longestWait[i] / 1_000_000);\n        }\n        System.out.printf(\"  total:    %,9d turns%n\", total);\n    }\n\n    static void work(boolean shortWork) {\n        if (shortWork) {\n            for (int k = 0; k < 200; k++) Thread.onSpinWait();  // less than 1 microsecond\n        } else {\n            try { Thread.sleep(1); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }\n        }\n    }\n}\n",
+     "run": "./gradlew :concurrency:demo -Pmain=workbench.concurrency.l06.StarvationDemo",
+     "file": "labs/concurrency/src/demo/java/workbench/concurrency/l06/StarvationDemo.java",
+     "alt": {
+      "lang": "kotlin",
+      "title": "StarvationDemo.kt",
+      "src": "package workbench.concurrency.l06\n\nimport java.util.concurrent.locks.ReentrantLock\nimport kotlin.concurrent.thread\nimport kotlin.concurrent.withLock\n\n// Four tellers take one ReentrantLock in a loop for 2 seconds. Try -Pargs=fair, and -Pargs='default short'.\n@Volatile private var stop = false\n\nfun main(args: Array<String>) {\n    val fair = args.firstOrNull() == \"fair\"\n    val shortWork = args.getOrNull(1) == \"short\"\n    val lock = ReentrantLock(fair)                             // true: the thread that waited longest is next\n    val turns = LongArray(4)\n    val longestWait = LongArray(4)\n    val tellers = List(4) { me ->\n        thread(name = \"teller-$me\") {\n            while (!stop) {\n                val asked = System.nanoTime()\n                lock.withLock {\n                    longestWait[me] = maxOf(longestWait[me], System.nanoTime() - asked)\n                    turns[me]++\n                    work(shortWork)\n                }\n            }                                                  // no pause: the thread asks for the lock again at once\n        }\n    }\n    Thread.sleep(2_000)\n    stop = true\n    tellers.forEach { it.join() }\n\n    val total = turns.sum()\n    println((if (fair) \"fair lock\" else \"default lock\") + \", 2 seconds, 4 threads\")\n    for (i in tellers.indices) {\n        println(\"  teller-%d: %,9d turns (%4.1f%%), longest wait %,5d ms\"\n            .format(i, turns[i], 100.0 * turns[i] / total, longestWait[i] / 1_000_000))\n    }\n    println(\"  total:    %,9d turns\".format(total))\n}\n\nprivate fun work(shortWork: Boolean) {\n    if (shortWork) {\n        repeat(200) { Thread.onSpinWait() }                    // less than 1 microsecond\n    } else {\n        Thread.sleep(1)\n    }\n}\n",
+      "run": "./gradlew :concurrency:demo -Pmain=workbench.concurrency.l06.StarvationDemoKt",
+      "file": "labs/concurrency/src/demo/kotlin/workbench/concurrency/l06/StarvationDemo.kt"
+     }
+    },
+    "expect": "With the default lock, the turns are not equal. On the test Mac, the teller with the fewest turns got 24, 63 and 142 turns in three runs. With `fair`, each teller gets 25% of the turns, and the longest wait was 4 to 7 ms. With `short`, the default lock did 31.7 to 31.9 million turns, and the fair lock did 671,000 to 682,000. Your numbers will be different."
    }
   }
  ],
+ "analogy": "Two cars meet in the middle of a bridge with one lane. Each car holds its half of the bridge and waits for the other half. No car moves, and the cars behind them wait too. One rule removes the problem: the car from the north always goes first. The picture breaks at one point. A driver can go back, and a thread in a `synchronized` block cannot give up its lock.",
+ "in_your_world": "You meet this bug where one piece of code holds two locks. Examples are a transfer between two accounts, a merge of two carts, and a cache that calls a second cache. The usual sign is a service that stops with an idle processor. Take a thread dump before the restart. A database has the same problem with its row locks. The [PostgreSQL manual](https://www.postgresql.org/docs/current/explicit-locking.html) says that the database detects a deadlock and aborts one transaction, and it recommends one consistent lock order.",
+ "mistake": "The usual mistake is a lock order that comes from the arguments: `from` first, and then `to`. Each method is correct alone. The program stops only when two calls run in opposite directions at the same time. A test with one thread does not find the bug. Put the order in one helper method that compares a unique key. Then let each caller use that helper.",
  "compare": {
-  "title": "Ordered locking in Java and Kotlin",
+  "title": "The same lock order in Java and Kotlin",
   "java": {
    "title": "Java",
    "src": "void transfer(Account from, Account to, long cents) {\n    Account first = from.id() < to.id() ? from : to;\n    Account second = first == from ? to : from;\n    first.lock().lock();\n    try {\n        second.lock().lock();\n        try {\n            from.debit(cents);\n            to.credit(cents);\n        } finally {\n            second.lock().unlock();\n        }\n    } finally {\n        first.lock().unlock();\n    }\n}"
   },
   "kotlin": {
    "title": "Kotlin",
-   "src": "fun transfer(from: Account, to: Account, cents: Long) {\n    val first = if (from.id < to.id) from else to\n    val second = if (first === from) to else from\n    first.lock().withLock {                 // kotlin.concurrent.withLock: lock, try, finally unlock\n        second.lock().withLock {\n            from.debit(cents)\n            to.credit(cents)\n        }\n    }\n}"
+   "src": "fun transfer(from: Account, to: Account, cents: Long) {\n    val first = if (from.id() < to.id()) from else to\n    val second = if (first === from) to else from\n    first.lock().withLock {                 // kotlin.concurrent.withLock: lock, try, finally unlock\n        second.lock().withLock {\n            from.debit(cents)\n            to.credit(cents)\n        }\n    }\n}"
   },
-  "note": "Both versions take the same two locks in the same order, so both are safe for the same reason. Drop the ordering, and both deadlock the same way: Kotlin adds no protection here. One thing differs. Kotlin's `withLock { }` extension on `Lock` writes the `lock()`, the `try` and the `finally` for you, so the release can't go missing. The Java version spells out that discipline by hand, which makes every `lock()` and its matching `finally` easy to check line by line when you read it. `jcmd` is the neutral referee here: both compile to the same `ReentrantLock` calls, and a deadlock in either one produces the same dump."
+  "note": "The two versions take the same two locks in the same order, so the two versions are safe for the same reason. Without the order, the two versions stop in the same way: Kotlin adds no protection here. One thing is different. The Kotlin function `withLock` writes the `lock()`, the `try` and the `finally` for you. In Java, you write each `unlock()` in a `finally` block by hand. The thread dump is the same for the two languages, because the two versions call the same `ReentrantLock`."
  },
  "worked": {
-  "title": "Find a deadlock that hides behind a callback",
+  "title": "Find a deadlock behind a callback",
   "steps": [
    {
-    "say": "The bank keeps a `Ledger`, the record of every entry (each amount paid in or out). It also keeps an `AuditLog`, a file that lists recent entries so someone can check them later. Every time the ledger records an entry, it tells the log. Once a second, a timer thread flushes the log: it writes the waiting entries to the file, along with the ledger's current balance. Each class looks fine on its own. Before you read on, find the cycle.",
-    "code": "class Ledger {\n    synchronized void post(Entry e) {\n        entries.add(e);\n        auditLog.record(e);              // calls AuditLog while holding the Ledger lock\n    }\n    synchronized long balance() { return sum(entries); }\n}\n\nclass AuditLog {\n    synchronized void record(Entry e) { pending.add(e); }\n    synchronized void flush() {\n        long b = ledger.balance();       // calls Ledger while holding the AuditLog lock\n        write(pending, b);\n        pending.clear();\n    }\n}",
+    "say": "A bank has a `Ledger` that records each entry, and an `AuditLog` that writes the entries to a file. `post` tells the log about each entry. A timer thread calls `flush`, which writes the entries with the balance of the ledger. Each class is correct alone. Find the circle before you read the next step.",
+    "code": "class Ledger {\n    synchronized void post(Entry e) {\n        entries.add(e);\n        auditLog.record(e);              // calls AuditLog with the Ledger lock held\n    }\n    synchronized long balance() { return sum(entries); }\n}\n\nclass AuditLog {\n    synchronized void record(Entry e) { pending.add(e); }\n    synchronized void flush() {\n        long b = ledger.balance();       // calls Ledger with the AuditLog lock held\n        write(pending, b);\n        pending.clear();\n    }\n}",
     "lang": "java",
-    "alt_code": "class Ledger(private val auditLog: AuditLog) {\n    @Synchronized fun post(e: Entry) {\n        entries += e\n        auditLog.record(e)               // calls AuditLog while holding the Ledger lock\n    }\n    @Synchronized fun balance(): Long = sum(entries)\n}\n\nclass AuditLog {\n    @Synchronized fun record(e: Entry) { pending += e }\n    @Synchronized fun flush() {\n        val b = ledger.balance()         // calls Ledger while holding the AuditLog lock\n        write(pending, b)\n        pending.clear()\n    }\n}",
+    "alt_code": "class Ledger(private val auditLog: AuditLog) {\n    @Synchronized fun post(e: Entry) {\n        entries += e\n        auditLog.record(e)               // calls AuditLog with the Ledger lock held\n    }\n    @Synchronized fun balance(): Long = sum(entries)\n}\n\nclass AuditLog {\n    @Synchronized fun record(e: Entry) { pending += e }\n    @Synchronized fun flush() {\n        val b = ledger.balance()         // calls Ledger with the AuditLog lock held\n        write(pending, b)\n        pending.clear()\n    }\n}",
     "alt_lang": "kotlin"
    },
    {
-    "say": "A teller thread, one serving a customer, is in `post`: it holds the Ledger lock and wants the AuditLog lock. The timer thread is in `flush`: it holds the AuditLog lock and wants the Ledger lock. It's our two transfers again, with the two locks split across two classes. The dump would show it like this:",
-    "code": "\"teller-7\":     waiting to lock <0x...a0> (a AuditLog), locked <0x...b8> (a Ledger)\n\"log-flusher\":  waiting to lock <0x...b8> (a Ledger),   locked <0x...a0> (a AuditLog)",
+    "say": "A teller thread is in `post`: it holds the lock of the ledger and wants the lock of the log. The timer thread is in `flush`: it holds the lock of the log and wants the lock of the ledger. These are the two transfers again, with the two locks in two classes. A test program with these two classes stopped in three runs of three on the test Mac, after 1 to 8 entries. It printed these lines (shortened):",
+    "code": "deadlocked threads: 2\n  teller-7 waits for AuditLog, holds [Ledger]\n  log-flusher waits for Ledger, holds [AuditLog]",
     "lang": "text"
    },
    {
-    "say": "You could impose an order, but the cleaner fix is to stop holding one lock while calling the other class. Each method keeps its own lock only around its own state. Before reading the fix, decide: which call in each method is the alien one, the call into code this class doesn't control?",
-    "code": "void post(Entry e) {\n    synchronized (this) { entries.add(e); }\n    auditLog.record(e);                  // 1. no Ledger lock held while calling out\n}\n\nvoid flush() {\n    long b = ledger.balance();           // 2. read the balance before taking our own lock\n    List<Entry> batch;\n    synchronized (this) { batch = List.copyOf(pending); pending.clear(); }\n    write(batch, b);                     // 3. slow file writing with no lock at all\n}",
+    "say": "The fix removes \"hold and wait\": no method holds its own lock while it calls the other class. Each method keeps its lock only around its own data.",
+    "code": "void post(Entry e) {\n    synchronized (this) { entries.add(e); }\n    auditLog.record(e);                  // 1. no Ledger lock during the call\n}\n\nvoid flush() {\n    long b = ledger.balance();           // 2. read the balance before the own lock\n    List<Entry> batch;\n    synchronized (this) { batch = List.copyOf(pending); pending.clear(); }\n    write(batch, b);                     // 3. the slow write with no lock\n}",
     "lang": "java",
-    "alt_code": "fun post(e: Entry) {\n    synchronized(this) { entries += e }\n    auditLog.record(e)                   // 1. no Ledger lock held while calling out\n}\n\nfun flush() {\n    val b = ledger.balance()             // 2. read the balance before taking our own lock\n    val batch = synchronized(this) {\n        pending.toList().also { pending.clear() }\n    }\n    write(batch, b)                      // 3. slow file writing with no lock at all\n}",
+    "alt_code": "fun post(e: Entry) {\n    synchronized(this) { entries += e }\n    auditLog.record(e)                   // 1. no Ledger lock during the call\n}\n\nfun flush() {\n    val b = ledger.balance()             // 2. read the balance before the own lock\n    val batch = synchronized(this) {\n        pending.toList().also { pending.clear() }\n    }\n    write(batch, b)                      // 3. the slow write with no lock\n}",
     "alt_lang": "kotlin"
    },
    {
-    "say": "Now no thread ever holds one of the two locks while asking for the other, so hold and wait is gone and no cycle can form. The balance written with the batch may be a moment older than the last entry. For an audit log that's fine. If it weren't, you'd need one lock over both, which is the one-lock design we started from.",
+    "say": "Now no thread holds one of the two locks while it asks for the other lock, so no circle can form. With this fix, the test program ended 200,000 calls of `post` and 200,000 calls of `flush` in three runs of three. The cost: the balance in a batch can be older than the last entry of the batch. If that is not acceptable, use one lock for the two classes.",
     "code": "",
     "lang": ""
    }
   ]
  },
  "lab": {
-  "title": "Fix a transfer deadlock, then add a transfer that gives up",
+  "title": "Fix a transfer that stops, then add a transfer that gives up",
   "minutes": 15,
   "files": [
    "labs/concurrency/src/main/java/workbench/concurrency/l06/Transfers.java",
@@ -294,192 +429,191 @@
   ],
   "run": "./gradlew :concurrency:test --tests 'workbench.concurrency.l06.*'",
   "steps": [
-   "Run the tests. Two transfer tests time out after 10 seconds: they deadlocked. The three `tryTransfer` tests fail with `UnsupportedOperationException`.",
-   "Read `Account`, a bank account with an id, a balance and its own `ReentrantLock`. You don't change it. `debit` (take money out) and `credit` (put money in) throw unless you hold that account's lock, so a forgotten lock fails loudly.",
-   "Part 1: fix `Transfers.transfer` so it always locks the account with the lower `id()` first. Keep the `try`/`finally` around each `unlock()`.",
-   "Part 2: write `tryTransfer`. Loop until the deadline: `tryLock` the first account for 10 ms, then the second for 10 ms. If you get both, move the money and return true. If not, release what you hold, sleep a random 1 to 10 ms, and loop. Return false when time is up.",
-   "Run the tests until all five pass, then run them twice more."
+   "Run the tests, and read the messages. On the test Mac, all five tests failed, and two of them stopped at the limit of 10 seconds.",
+   "Read `Account`. You do not change it. `debit` and `credit` throw an exception if the thread does not hold the lock of the account.",
+   "Fix `Transfers.transfer`: lock the account with the lower `id()` first. Keep each `unlock()` in a `finally` block.",
+   "Write `tryTransfer` as a loop that ends at the deadline. In the loop, try each lock for 10 ms. After a failure, release each lock that you hold, and rest for a random 1 to 10 ms.",
+   "Run the tests three times, and write the result of each run."
   ],
   "hints": [
-   "A transfer from an account to itself (`from == to`) takes the same `ReentrantLock` twice. That's fine, because it's reentrant, as long as you release it twice.",
-   "In part 2, put the `from.lock().unlock()` in a `finally` that runs whether or not you got `to`. The test checks that `from` is free after a failed attempt.",
-   "`ThreadLocalRandom.current().nextLong(1, 10)` gives a random back-off without sharing a `Random` between threads."
+   "A transfer from an account to the same account takes one `ReentrantLock` two times. That is correct, because the lock is reentrant. Release it two times.",
+   "In `tryTransfer`, put `from.lock().unlock()` in a `finally` block that runs with and without the lock of `to`. One test checks that `from` is free after a failure.",
+   "`ThreadLocalRandom.current().nextLong(1, 10)` gives a random rest, and the threads share no `Random` object."
   ],
-  "done_when": "All five tests in `TransfersTest` pass, three runs in a row."
+  "done_when": "All five tests in `TransfersTest` pass in three runs in sequence."
  },
  "drill": {
-  "title": "Ordered locking from memory",
+  "title": "Write the lock order from memory",
   "minutes": 4,
-  "prompt": "Close this page. Write `transfer(Account from, Account to, long cents)` using each account's `ReentrantLock`, so that two transfers in opposite directions can never deadlock. Then check your work: does every `lock()` have its `unlock()` in a `finally`?",
+  "prompt": "Close this page and the lab. In an empty file, write `transfer(Account from, Account to, long cents)` with the `ReentrantLock` of each account. Two transfers in opposite directions must not stop each other. Then compare your code with the answer, and check that each `unlock()` is in a `finally` block.",
   "answer": {
    "lang": "java",
    "src": "void transfer(Account from, Account to, long cents) {\n    Account first = from.id() < to.id() ? from : to;\n    Account second = first == from ? to : from;\n    first.lock().lock();\n    try {\n        second.lock().lock();\n        try {\n            from.debit(cents);\n            to.credit(cents);\n        } finally {\n            second.lock().unlock();\n        }\n    } finally {\n        first.lock().unlock();\n    }\n}",
    "alt": {
     "lang": "kotlin",
     "title": "Kotlin",
-    "src": "fun transfer(from: Account, to: Account, cents: Long) {\n    val first = if (from.id < to.id) from else to\n    val second = if (first === from) to else from\n    first.lock().lock()\n    try {\n        second.lock().lock()\n        try {\n            from.debit(cents)\n            to.credit(cents)\n        } finally {\n            second.lock().unlock()\n        }\n    } finally {\n        first.lock().unlock()\n    }\n}"
+    "src": "fun transfer(from: Account, to: Account, cents: Long) {\n    val first = if (from.id() < to.id()) from else to\n    val second = if (first === from) to else from\n    first.lock().lock()\n    try {\n        second.lock().lock()\n        try {\n            from.debit(cents)\n            to.credit(cents)\n        } finally {\n            second.lock().unlock()\n        }\n    } finally {\n        first.lock().unlock()\n    }\n}"
    }
   }
  },
  "recap": [
-  "A deadlock is a cycle of threads, each holding a lock the next one wants. Nothing throws: the threads sit BLOCKED, and the processor goes idle.",
-  "Deadlock needs all four conditions: mutual exclusion, hold and wait, no preemption, circular wait. Break any one.",
-  "The usual fix is a global lock order by a unique, stable key, written once in a helper and used everywhere.",
-  "Timed `tryLock` with release and a random back-off means no wait lasts forever. Retrying in step gives livelock, and a lock that always lets the fast threads go first can starve a slow one.",
-  "`jcmd <pid> Thread.print` (or `jstack`) names the threads and locks in a Java-level deadlock, on monitors and on `ReentrantLock`. Take it before you restart.",
-  "The limit: the detector sees only Java locks, so a deadlock over pooled things such as database connections shows up only in the stacks, and `synchronized` can't time out. Timeouts need the explicit locks of the next lesson."
+  "A deadlock is a circle of threads: each thread holds a lock and waits for a lock that the next thread holds.",
+  "Take a thread dump with `jcmd <pid> Thread.print` before the restart. It names the threads, the locks and the line of code.",
+  "A deadlock needs four conditions at the same time. Remove one of them.",
+  "One lock order by a unique key removes the circle. Put the order in one helper method.",
+  "`tryLock` gives up in place of a wait with no end. Release each lock after a failure, and rest for a random time.",
+  "In a livelock the threads run and no work ends. In starvation one thread gets almost no turn, and a fair lock gives each thread its turn."
  ],
- "closing": "We started with a bank that gave each account its own lock and froze on a busy day without a word. We froze two transfers, asked the JVM what happened, found the four conditions behind it, and broke them twice: with one lock order, and with a lock that gives up.\n\nNow search your own code for a lock taken inside another: a nested `synchronized`, or `withLock` inside `withLock`. For each pair, ask what decides the order. If the answer is \"whichever argument comes first\", that pair can freeze just as Ana's and Ben's transfers did.\n\nNext, we'll look properly at the lock that gives up, `ReentrantLock`, and its partners `Condition` and `ReadWriteLock`. What can they do that `synchronized` can't, and what do they ask in return?",
  "quiz": [
   {
-   "q": "Which change makes `transfer(from, to)` safe from deadlock when transfers run in both directions?",
+   "q": "`transfer(from, to)` takes `synchronized (from)` and then `synchronized (to)`. In production, two transfers in opposite directions stop each other. Which change removes the deadlock?",
    "options": [
-    "Mark the field that holds each balance `volatile`",
-    "Always lock the account with the lower id first, then the other",
+    "Make the balance field of each account `volatile`",
+    "Lock the account with the lower id first",
     "Add `Thread.sleep(1)` between the two locks",
-    "Make `transfer` a `synchronized` instance method on each account"
+    "Make `transfer` a `synchronized` method of the account that pays"
    ],
    "answer": 1,
-   "why": "One global order means no thread can hold the second lock while waiting for the first, so circular wait can't happen. `volatile` has nothing to do with locking, and a sleep only changes the odds. The tempting one is the `synchronized` method: on the source account it is still \"lock `from`, then `to`\", the same broken order."
+   "why": "With one order for each caller, no thread holds the second lock while it waits for the first lock, so no circle can form. A sleep only changes the timing. A `synchronized` method of the account that pays still locks `from` first and then `to`."
   },
   {
-   "q": "Two threads use `tryLock` with a fixed 5 ms sleep between attempts. A thread dump shows both RUNNABLE or TIMED_WAITING, their stacks change between dumps, and no deadlock is reported. Nothing has completed in a minute. What is this?",
+   "q": "Two threads call `tryLock()` in a loop and try again at once after a failure. A thread dump shows no deadlock, and the stacks change between two dumps. No transfer ended in the last minute. What is this?",
    "options": [
-    "A deadlock that the JVM failed to detect",
-    "Starvation of one thread",
-    "Livelock: they keep retrying in step and both keep failing",
-    "A pause for garbage collection"
+    "A deadlock that the JVM did not find in this dump",
+    "Starvation of one of the two threads by the other thread",
+    "A livelock: the threads fail in step",
+    "A long pause of the garbage collector"
    ],
    "answer": 2,
-   "why": "The threads are active, they release and retake locks, and neither makes progress. That's livelock, and the fixed sleep keeps them in step; a random back-off breaks the symmetry. It isn't deadlock, because nobody waits forever on a held lock. It isn't starvation either, because starvation needs other threads that do make progress."
+   "why": "The threads run, release their locks and take them again, and no thread makes progress. That is a livelock. A random rest before each new attempt moves the two threads apart. It is not starvation, because no thread makes progress."
   },
   {
-   "q": "A program stops answering. You suspect a lock cycle. Which tool tells you for sure?",
+   "q": "A payment service stopped 10 minutes ago, and its processor use is near zero. What do you do first?",
    "options": [
-    "A JFR recording, filtered on the jdk.Deadlock event",
-    "The garbage collector's log",
-    "Restarting the program and watching whether it happens again",
-    "`jcmd <pid> Thread.print`, which prints \"Found one Java-level deadlock\" with the threads and locks involved"
-   ],
-   "answer": 3,
-   "why": "The thread dump's deadlock detector finds cycles on monitors and on `ReentrantLock`, and names who holds what. JFR has no deadlock event, so the first option sounds right and finds nothing. Restarting destroys the evidence. Take the dump first."
-  },
-  {
-   "q": "A report thread needs a `ReentrantLock` for 50 ms once a minute. Transfer threads take the same lock thousands of times a second and grab it again the moment they release it. The report sometimes waits for minutes. What is this, and what is one fix?",
-   "options": [
-    "Starvation; a fair lock, `new ReentrantLock(true)`, gives the longest waiter the next turn",
-    "Deadlock; order the locks",
-    "Livelock; add random back-off",
-    "A race condition; make the field volatile"
-   ],
-   "answer": 0,
-   "why": "Everyone else makes progress and one thread never gets its turn: that's starvation. A non-fair lock lets a running thread take the lock again ahead of waiting threads. A fair lock serves them in order, at some cost in throughput. It isn't deadlock, because the lock keeps changing hands. Making the transfers hold the lock for less time also helps."
-  },
-  {
-   "q": "From wait, notify and guarded blocks: the kitchen's rail with room for one ticket, using `notify()`, stalls with all four threads WAITING. Will `jcmd Thread.print` report a Java-level deadlock?",
-   "options": [
-    "Yes, every stall is reported as a deadlock",
-    "No: no thread holds the monitor, they are all waiting for a notification that will never come",
-    "Yes, but only with the -l flag",
-    "No, because jcmd can't see WAITING threads"
+    "Restart the service, and read the log after the restart",
+    "Run `jcmd <pid> Thread.print`, and keep the output",
+    "Start a JFR recording, and search it for a deadlock event",
+    "Add `tryLock` to each lock, and deploy the service again"
    ],
    "answer": 1,
-   "why": "The deadlock detector looks for threads blocked on locks that the others hold. Threads in `wait()` hold nothing, and the monitor is free. They're stuck because a signal went to the wrong thread, not because of a lock cycle, so the dump shows four WAITING threads and no deadlock section. jcmd sees WAITING threads perfectly well; there's just no cycle to report.",
-   "from": "conc-05"
+   "why": "The thread dump names the threads, the locks and the line of code of a deadlock. A restart deletes this record. On the test Mac, the list of JFR event types of JDK 25 had no event with \"deadlock\" in its name."
+  },
+  {
+   "q": "A report thread needs a `ReentrantLock` one time each minute. Teller threads take the same lock in a loop, and the report waits behind them for minutes. The tellers make progress. What is this, and what is one fix?",
+   "options": [
+    "Starvation; use `new ReentrantLock(true)`",
+    "A deadlock; make each thread take the locks in one order",
+    "A livelock; add a random rest before each new attempt",
+    "A race condition; make the shared field `volatile`"
+   ],
+   "answer": 0,
+   "why": "The program works, and one thread gets almost no turn: that is starvation. A fair lock gives the next turn to the thread that waited longest. On the test Mac, the longest wait went from 469 to 924 ms to 4 to 7 ms with the fair lock. A shorter time in the lock also helps."
+  },
+  {
+   "q": "A thread dump shows two threads in `WAITING (parking)`, each in `ReentrantLock.lock()`. A teammate says: \"No thread is `BLOCKED`, so this is not a deadlock.\" What is correct?",
+   "options": [
+    "The teammate is right: a deadlock needs two threads that are `BLOCKED`",
+    "A thread at a `ReentrantLock` shows `WAITING`, so a deadlock is possible",
+    "`WAITING` means that the two threads wait for `notify()`, so a signal was lost",
+    "The dump is not complete, because `jcmd` prints only the threads that run"
+   ],
+   "answer": 1,
+   "why": "Only a thread that waits for a monitor is `BLOCKED`. A thread that waits at a `ReentrantLock` is parked, and its state is `WAITING`. Look for `Found one Java-level deadlock` in the dump: the JVM also finds a circle of `ReentrantLock` objects.",
+   "from": "conc-02"
   }
  ],
  "flashcards": [
   {
-   "front": "Deadlock condition 1: what is mutual exclusion?",
-   "back": "A resource can be held by only one thread at a time. Every lock has it."
+   "front": "What is a deadlock?",
+   "back": "A circle of threads. Each thread holds a lock and waits for a lock that the next thread holds, so no thread can continue."
   },
   {
-   "front": "Deadlock condition 2: what is hold and wait?",
-   "back": "A thread holds one resource while waiting for another."
+   "front": "Name the four conditions that a deadlock needs.",
+   "back": "Mutual exclusion, hold and wait, no preemption, circular wait. Remove one, and no deadlock can form."
   },
   {
-   "front": "Deadlock condition 3: what is no preemption?",
-   "back": "Nobody can take a resource away from the thread that holds it; only the holder can release it."
+   "front": "How does one lock order prevent a deadlock?",
+   "back": "Each thread locks the lower key first. A thread that waits for its first lock holds nothing, so no circle can form."
   },
   {
-   "front": "Deadlock condition 4: what is circular wait?",
-   "back": "A cycle of threads, each waiting for a resource the next one holds: T1 waits for T2, T2 waits for T1."
+   "front": "A program stopped, and the processor is idle. What do you do first?",
+   "back": "Take a thread dump with `jcmd <pid> Thread.print`, and look for `Found one Java-level deadlock`. Restart after that."
   },
   {
-   "front": "How does a global lock order prevent deadlock?",
-   "back": "Every thread takes locks in the same order (for example lower id first), so no cycle can form. It breaks circular wait."
+   "front": "Which state do two threads show in a deadlock on `ReentrantLock`?",
+   "back": "`WAITING (parking)`, and not `BLOCKED`. The dump says `waiting for ownable synchronizer`."
   },
   {
-   "front": "Deadlock vs livelock vs starvation, in one line each.",
-   "back": "Deadlock: threads wait forever for each other. Livelock: threads stay busy reacting to each other and make no progress. Starvation: others progress, one thread never gets a turn."
+   "front": "What must a thread do after `tryLock` returns `false` for its second lock?",
+   "back": "Release its first lock, rest for a random time, and try again. Without the rest, two threads can fail in step: a livelock."
   },
   {
-   "front": "What does `jcmd <pid> Thread.print` print when it finds a lock cycle?",
-   "back": "`Found one Java-level deadlock:`, then each thread, the lock it waits for and who holds it, then their stacks, ending with `Found 1 deadlock.`"
+   "front": "Deadlock, livelock, starvation: one line each.",
+   "back": "Deadlock: the threads wait for each other without end. Livelock: the threads run and no work ends. Starvation: the program works and one thread gets almost no turn."
   }
  ],
  "terms": [
   {
    "term": "Deadlock",
-   "plain": "Threads that each wait for a resource another one holds, so none can ever proceed."
-  },
-  {
-   "term": "Livelock",
-   "plain": "Threads that keep reacting to each other, busy but making no progress."
-  },
-  {
-   "term": "Starvation",
-   "plain": "One thread never gets the resource it needs while others keep getting it."
-  },
-  {
-   "term": "Lock ordering",
-   "plain": "A rule that every thread takes locks in the same global order."
-  },
-  {
-   "term": "Wait-for graph",
-   "plain": "A picture of which thread waits for which. A cycle in it is a deadlock."
+   "plain": "A circle of threads in which each thread waits for a lock that the next thread holds."
   },
   {
    "term": "Thread dump",
-   "plain": "A snapshot of every thread's state and stack, from `jcmd Thread.print` or `jstack`."
+   "plain": "A list of each thread of a JVM with its name, its state and its stack."
   },
   {
-   "term": "Back-off",
-   "plain": "A short pause, ideally of random length, before a thread tries again."
+   "term": "Circular wait",
+   "plain": "T1 waits for T2, and T2 waits for T1. A circle can have more than two threads."
+  },
+  {
+   "term": "Lock order",
+   "plain": "A rule that each thread takes its locks in the same order, for example the lower id first."
+  },
+  {
+   "term": "tryLock",
+   "plain": "A method of `ReentrantLock` that returns `false` if it does not get the lock, at once or after a time limit."
+  },
+  {
+   "term": "Livelock",
+   "plain": "Threads that run and answer each other, and no work ends."
+  },
+  {
+   "term": "Starvation",
+   "plain": "One thread gets almost no turn while the other threads make progress."
   },
   {
    "term": "Fair lock",
-   "plain": "A lock that serves the longest-waiting thread first, so no thread starves, at some cost in speed."
+   "plain": "A lock that gives the next turn to the thread that waited longest."
   }
  ],
  "explain_back": {
-  "prompt": "A friend says: \"We added `tryLock(5, SECONDS)` everywhere, so we can't have deadlocks any more.\" Explain what they got right, and what can still go wrong.",
-  "answer": "They're right that a timed `tryLock` means no thread waits forever, so the classic deadlock can't freeze the program: a thread that can't get its second lock gives up after the timeout. But giving up only helps if the code then releases what it holds and tries again later, ideally after a random back-off. If two threads retry in step, they can livelock, failing over and over. A 5-second timeout also means a transfer can stall for 5 seconds before it even notices. Lock ordering removes the cycle altogether, so I'd use that where we can, and keep timed `tryLock` for the cases where we can't know the order up front."
+  "prompt": "A teammate says: \"We use `tryLock(5, TimeUnit.SECONDS)` for each lock now, so the service cannot have a deadlock.\" Explain what is correct, and what can still go wrong.",
+  "answer": "It is correct that no thread waits without end: a thread that gets no second lock gives up after 5 seconds. That helps only if the code then releases each lock that it holds and tries again after a random rest. Without the rest, two threads can fail in step, and that is a livelock. A limit of 5 seconds is also a delay of 5 seconds for a transfer. Where the code knows the two locks before it starts, one lock order is the better fix."
  },
  "deeper": {
   "minutes": 10,
-  "body": "The JVM's detector covers two kinds of lock. `ThreadMXBean.findDeadlockedThreads()` looks for cycles on monitors and on ownable synchronizers, locks that one thread owns, such as `ReentrantLock` and the write lock of `ReentrantReadWriteLock` (a lock with separate sides for readers and writers, from the next lesson). The older `findMonitorDeadlockedThreads()` sees monitors only. Neither sees semaphores and latches (the counters and one-time gates of lesson 10 of this track), `Object.wait()`, futures waiting on each other or pooled connections, because none of those has a single owning thread the JVM could point at.\n\nThat blind spot covers a common case: two thread pools waiting on each other. A thread pool is a fixed group of threads that runs the tasks you hand it, and a `Future` is a handle to a task's result that may not be ready yet. Task A runs on pool 1 and waits for a `Future` from pool 2, while pool 2's only thread waits for a `Future` from pool 1. No lock is involved, so the detector stays silent. The dump still gives it away if you read the stacks: every pool thread is parked in `FutureTask.get` or `CompletableFuture.join`. *Java Concurrency in Practice* calls this thread-starvation deadlock.\n\nFor tooling, `jcmd <pid> Thread.dump_to_file -format=json dump.json` writes the dump as JSON, and the format keeps improving. On JDK 21 each thread has only `tid`, `name` and `stack`. JDK 25 added per-thread `state`, `parkBlocker`, `blockedOn`, `waitingOn`, `owner` and the monitors each thread owns, which is enough to rebuild the wait-for graph. JDK 26 added `java.util.concurrent` lock information. JDK 27 added a `formatVersion` field. If you build tooling on these dumps, check that field and the JDK version first.\n\nTwo smaller notes. Ordering needs a unique key; with none, *Java Concurrency in Practice* breaks ties with `System.identityHashCode` and one extra global lock. And a fair `ReentrantLock` only orders the lock's own queue: its Javadoc warns that fairness of locks doesn't guarantee fairness of thread scheduling.\n\nDatabases take the opposite approach to the JVM. Oracle, for example, detects deadlocks between sessions (open connections to the database) and breaks them by failing one statement. Your code must be ready to retry that transaction, ideally after ordering its row locks so the retry doesn't deadlock again."
+  "body": "The detector of the JVM finds only a circle of locks that have an owner.\n\nThe documentation of [ThreadMXBean](https://docs.oracle.com/en/java/javase/25/docs/api/java.management/java/lang/management/ThreadMXBean.html) says that `findDeadlockedThreads()` finds cycles on object monitors and on ownable synchronizers, such as `ReentrantLock`. The older `findMonitorDeadlockedThreads()` finds cycles on monitors only. The two methods do not find a cycle that includes a virtual thread.\n\nA wait for a result has no owner, so the detector does not see it. A test on the test Mac used a thread pool with one thread. A task of the pool gave a second task to the same pool and called `get()` on its result. The second task needs the one thread of the pool, and that thread waits. After 2 seconds the program had no result, and `findDeadlockedThreads()` returned `null`. The stack of the pool thread showed the cause: `FutureTask.get`.\n\nA thread dump as JSON is easier to read with a program. `jcmd <pid> Thread.dump_to_file -format=json dump.json` writes it. On JDK 25 on the test Mac, each thread of the deadlock had a `state`, a `blockedOn` object and a list `monitorsOwned`. That is the data for the circle.\n\nA fair lock has limits. The documentation of [ReentrantLock](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/locks/ReentrantLock.html) says that fairness of locks does not guarantee fairness of thread scheduling. It also says that `tryLock(0, TimeUnit.SECONDS)` follows the fair order, and the untimed `tryLock()` does not."
  },
  "sources": [
   {
-   "title": "Deadlock (The Java Tutorials)",
-   "url": "https://docs.oracle.com/javase/tutorial/essential/concurrency/deadlock.html"
-  },
-  {
-   "title": "Starvation and livelock (The Java Tutorials)",
-   "url": "https://docs.oracle.com/javase/tutorial/essential/concurrency/starvelive.html"
+   "title": "Java Language Specification, chapter 17: Threads and Locks",
+   "url": "https://docs.oracle.com/javase/specs/jls/se25/html/jls-17.html"
   },
   {
    "title": "ThreadMXBean (Java SE 25 API)",
    "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.management/java/lang/management/ThreadMXBean.html"
   },
   {
-   "title": "ReentrantLock.java at jdk-25-ga (tryLock and fairness notes)",
-   "url": "https://github.com/openjdk/jdk/blob/jdk-25-ga/src/java.base/share/classes/java/util/concurrent/locks/ReentrantLock.java"
+   "title": "ReentrantLock (Java SE 25 API)",
+   "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/locks/ReentrantLock.html"
   },
   {
-   "title": "Java Concurrency in Practice, Goetz et al., chapter 10",
-   "url": "https://jcip.net/"
+   "title": "Starvation and Livelock (The Java Tutorials)",
+   "url": "https://docs.oracle.com/javase/tutorial/essential/concurrency/starvelive.html"
+  },
+  {
+   "title": "System Deadlocks (Coffman, Elphick, Shoshani, ACM Computing Surveys, 1971)",
+   "url": "https://doi.org/10.1145/356586.356588"
   }
  ]
 }

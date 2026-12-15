@@ -5,13 +5,16 @@ import java.util.concurrent.locks.ReentrantLock;
 
 /**
  * The end-of-day interest job holds the ledger lock for 1.5 s.
- * Three threads want in, each in a different way.
+ * Three threads want in, each in a different way. Each line starts with the time since they started.
+ * -Pargs=2000 lets the cash machine wait 2,000 ms in place of 200 ms.
  */
 public class TryLockDemo {
     static final ReentrantLock ledger = new ReentrantLock();
     static final Object monitor = new Object();          // older code still guards the ledger with this
+    static long start;
 
     public static void main(String[] args) throws InterruptedException {
+        long limit = args.length > 0 ? Long.parseLong(args[0]) : 200;
         Thread interest = new Thread(() -> {
             ledger.lock();
             try {
@@ -26,13 +29,11 @@ public class TryLockDemo {
         Thread.sleep(100);                                // let the interest job get in first
 
         Thread cashMachine = new Thread(() -> {
-            long t0 = System.nanoTime();
             try {
-                if (ledger.tryLock(200, TimeUnit.MILLISECONDS)) {      // wait at most 200 ms
-                    try { System.out.println("cash-machine: got the lock"); } finally { ledger.unlock(); }
+                if (ledger.tryLock(limit, TimeUnit.MILLISECONDS)) {    // wait at most `limit` ms
+                    try { say("cash-machine: got the lock"); } finally { ledger.unlock(); }
                 } else {
-                    System.out.printf("cash-machine: gave up after %d ms, asked the customer to try again%n",
-                            (System.nanoTime() - t0) / 1_000_000);
+                    say("cash-machine: no lock, asks the customer to try again");
                 }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
@@ -42,26 +43,31 @@ public class TryLockDemo {
         Thread statement = new Thread(() -> {
             try {
                 ledger.lockInterruptibly();                            // an interrupt can cancel this wait
-                try { System.out.println("statement: got the lock"); } finally { ledger.unlock(); }
+                try { say("statement: got the lock"); } finally { ledger.unlock(); }
             } catch (InterruptedException e) {
-                System.out.println("statement: interrupted while waiting, gave up cleanly");
+                say("statement: interrupted while it waited, and stops");
             }
         }, "statement");
 
         Thread teller = new Thread(() -> {
             synchronized (monitor) {                                   // no way to give up here
-                System.out.println("teller: got the monitor at last, interrupted=" + Thread.currentThread().isInterrupted());
+                say("teller: got the monitor, interrupted=" + Thread.currentThread().isInterrupted());
             }
         }, "teller");
 
+        start = System.nanoTime();
         cashMachine.start();
         statement.start();
         teller.start();
         Thread.sleep(400);
-        System.out.println("states: statement=" + statement.getState() + ", teller=" + teller.getState());
+        say("main: statement is " + statement.getState() + ", teller is " + teller.getState() + "; main interrupts the two");
         statement.interrupt();                            // the program is shutting down
         teller.interrupt();
         for (Thread t : new Thread[] {cashMachine, statement, teller, interest}) t.join();
+    }
+
+    static void say(String line) {
+        System.out.printf("%5d ms  %s%n", (System.nanoTime() - start) / 1_000_000, line);
     }
 
     static void pause(long ms) {
