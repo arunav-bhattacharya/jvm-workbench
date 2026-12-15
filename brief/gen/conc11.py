@@ -234,32 +234,25 @@ Kotlin has one more trap. Its `List` type is a read-only interface, not an immut
 
 Next action: run the box below, and write the three lines that you expect."""
 
-def shallow(wide):
-    label = ("Grid with three rows. Row 1: the caller adds to its list. Row 2: the caller writes its array. Row 3: a reader "
-             "writes the array that the quote returned. With no copy, each of the three changes the quote. With copies, no row changes it.")
-    if wide:
-        s = Svg(700, 178, label)
-        cols, w, jw = (125, 350, 575), 170, 216
-        heads, yes, no = ("Record with no copy", "Who writes", "Record with copies"), "quote changed", "no change"
-        jobs = ("caller adds to its list", "caller writes its array", "reader writes the array")
-    else:
-        s = Svg(340, 178, label)
-        cols, w, jw = (52, 170, 288), 84, 128
-        heads, yes, no = ("No copy", "Who writes", "Copies"), "changed", "same"
-        jobs = ("caller: list", "caller: array", "reader: array")
-    for x, t in zip(cols, heads):
-        s.text(x, 18, t, "cap mute" if wide else "cap sm mute")
-    for i, job in enumerate(jobs):
-        y = 30 + i * 50
-        s.card(cols[0] - w / 2, y, w, 38, yes, "acc" if i == 0 else "stone")
-        s.card(cols[1] - jw / 2, y, jw, 38, job, "sky")
-        s.card(cols[2] - w / 2, y, w, 38, no, "mint")
-    return s.svg()
+def tiers(copied):
+    def draw(s, x, y):
+        s.card(x + 10, y, 130, 46, "caller", "sky", sub="adds a tier").card(x + 180, y, 130, 46, "quote", "mint", sub="final field")
+        for lx, new in ((0, True), (170, False)) if copied else ((85, True),):
+            s.card(x + lx, y + 94, 150, 32, "1 to 9 loaves", "lilac")
+            if new:
+                s.card(x + lx, y + 126, 150, 32, "10 or more", "lilac" if copied else "acc")
+            s.text(x + lx + 75, y + 176, ("list of the caller" if new else "copy") if copied else "one list", "cap")
+        a, b = (75, 245) if copied else (130, 190)
+        s.line(x + 75, y + 52, x + a, y + 88, "ln", True).line(x + 245, y + 52, x + b, y + 88, "ln", True)
+    return draw
 
-FIG2 = figure("The caller added a tier to its own list, and the record with no copy got that tier",
-              "Three writes from outside the quote, and what each write did to the two records.",
-              shallow(True), shallow(False),
-              "`ShallowRecord` on the test Mac. The record with no copy showed `10 or more at 0.01` and the signature `[0, 0, 7]`. The record with copies kept one tier and `[7, 7, 7]`.")
+L2 = ("Two versions of a quote. With no copy, the caller and the quote point at one list, so the tier that the caller adds, 10 or more, is also in the quote. "
+      "With a copy, the caller adds the tier to its own list, and the copy of the quote keeps one tier.")
+V2 = [("No copy", tiers(False)), ("List.copyOf in the constructor", tiers(True))]
+FIG2 = figure("With no copy, the caller and the quote share one list",
+              "The list of tiers after the caller added one. An arrow is a reference.",
+              compare(L2, 182, *V2), compare(L2, 182, *V2, wide=False),
+              "`ShallowRecord` on the test Mac. The array had the same fault: the signature was `[0, 0, 7]` with no copy, and `[7, 7, 7]` with copies.")
 
 # ------------------------------------------------------------------ part 4: confinement
 S3 = f"""Keep state that changes on one thread, and it needs no lock. This is confinement: only one thread can reach the state.

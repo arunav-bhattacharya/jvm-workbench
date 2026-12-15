@@ -32,31 +32,6 @@ def cut(name, ext, first, last):
     return textwrap.dedent(src[a:b])
 
 # One helper that the kit (fig2.py) does not have: rows of cards, one row for each chain.
-def tgrid(wide, rows, label, cw, left=200, heads=None):
-    """rows: (name, [(text, sub, hue)]). cw: (card width of the wide drawing, of the phone drawing).
-    left: where the cards of the wide drawing start. A text can be a pair: (wide text, phone text)."""
-    pick = lambda t: (t[0] if wide else t[1]) if isinstance(t, tuple) else t
-    n = len(rows)
-    if wide:
-        w, gap, top = cw[0], 12, (24 if heads else 8)
-        s = Svg(700, top + n * 54, label)
-        for j, h in enumerate(heads or []):
-            s.text(left + j * (w + gap) + w / 2, 15, h, "cap mute")
-        for i, (name, cards) in enumerate(rows):
-            y = top + i * 54
-            s.text(10, y + 26.5, name, "lbl", "start")
-            for j, (text, sub, hue) in enumerate(cards):
-                s.card(left + j * (w + gap), y, w, 44, pick(text), hue, sub=pick(sub))
-        return s.svg()
-    w, gap = cw[1], 6
-    s = Svg(340, 6 + n * 72, label)
-    for i, (name, cards) in enumerate(rows):
-        y = 6 + i * 72
-        s.text(10, y + 14, name, "lbl", "start")
-        for j, (text, sub, hue) in enumerate(cards):
-            s.card(10 + j * (w + gap), y + 22, w, 42, pick(text), hue, sub=pick(sub))
-    return s.svg()
-
 # ------------------------------------------------------------------ part 1
 J_BASE = """Flux.range(1, 4)
         .doOnRequest(n -> System.out.println("   request(" + n + ")"))
@@ -184,17 +159,36 @@ The operator has two limits:
 
 Next action: run the box below, and write the number of requests of each of the four runs before you read the output."""
 
-L1 = ("Four ways to count 1,000 rows. With no limitRate: 1 request with no limit, and 1,000 rows arrived. With limitRate(100): 14 requests, "
-      "100 and then 75, and 1,000 rows arrived. With limitRate(100, 0): 11 requests of 100, and 1,000 rows arrived. "
-      "With take(100): 1 request of 100, and 100 rows arrived.")
-ROWS1 = [("No limitRate", [("1 request", "no limit", "stone"), ("1,000 rows", None, "mint")]),
-         ("limitRate(100)", [("14 requests", "100, and then 75", "acc"), ("1,000 rows", None, "mint")]),
-         ("limitRate(100, 0)", [("11 requests", "100 each", "sky"), ("1,000 rows", None, "mint")]),
-         ("take(100)", [("1 request", "100", "sky"), ("100 rows", None, "stone")])]
+def lanes7(wide, label, rows, top, ticks, unit, acc):
+    """One lane for each run, on one scale. rows: (name, the marks, the end of the bar, the text at the right). acc: the lane with the accent."""
+    n = len(rows)
+    s, a, span, rh = (Svg(700, 34 + n * 40, label), 170, 400, 40) if wide else (Svg(340, 34 + n * 54, label), 12, 312, 54)
+    X = lambda v: a + span * v / top
+    for i, (name, marks, end, text) in enumerate(rows):
+        y = 8 + i * rh + (0 if wide else 20)
+        if wide:
+            s.text(10, y + 19, name, "lbl", "start").text(690, y + 19, text, "cap", "end")
+        else:
+            s.text(a, y - 4, name, "lbl", "start").text(a + span, y - 4, text, "cap", "end")
+        s.rect(X(0), y + 8, max(5, X(end) - X(0)), 13, "bar acc" if i == acc else "bar stone", rx=2)
+        if n == 5 and i == 1:
+            s.rect(X(0), y, X(end) - X(0), 28, "bar sky", rx=1)      # readings in order: no gap, so one mark
+            marks = []
+        for v in marks:
+            s.rect(X(v) - 1.5 if v else X(0), y, 3, 28, "bar sky", rx=1)
+    for t in ticks:
+        s.text(X(t), 24 + n * rh, f"{t:,}" + (unit if t == ticks[-1] else ""), "cap sm mute", "middle" if t and t < top else "end" if t else "start")
+    return s.svg()
+
+L1 = ("Four runs on a scale of 1,000 rows, with a mark for each request. With no limitRate: 1 request at the start, and 1,000 rows. With limitRate(100): 14 requests, "
+      "one after each 75 rows. With limitRate(100, 0): 11 requests, one after each 100 rows. With take(100): 1 request, and 100 rows.")
+ROWS1 = [("No limitRate", [0], 1000, "1 request"), ("limitRate(100)", range(0, 1000, 75), 1000, "14 requests"),
+         ("limitRate(100, 0)", range(0, 1001, 100), 1000, "11 requests"), ("take(100)", [0], 100, "1 request")]
+assert [len(r[1]) for r in ROWS1] == [1, 14, 11, 1]
 FIG1 = figure("limitRate(100) asked for 1,000 rows in 14 requests, and no request was larger than 100",
-              "One row for each run of `LimitRateDemo`. The first card is what the source saw, and the second card is what arrived.",
-              tgrid(True, ROWS1, L1, (240, 157), heads=("requests to the source", "rows that arrived")), tgrid(False, ROWS1, L1, (240, 157)),
-              "`LimitRateDemo` on the test Mac, for a source of 1,000 rows. Three runs in Java and one run in Kotlin printed the same lines.")
+              "The bar is the rows that arrived, from 0 to 1,000. Each thin mark is one request to the source.",
+              *[lanes7(w, L1, ROWS1, 1000, (0, 250, 500, 750, 1000), "", 1) for w in (True, False)],
+              "`LimitRateDemo` on the test Mac. The counts are from the output. The places of the marks follow from the rule: the next request after 75 rows, or after 100.")
 
 # ------------------------------------------------------------------ part 3 (the video is on this part)
 S2 = """Choose what to lose when a source cannot slow down. An `onBackpressure` operator does not slow the source. It decides what happens to the items that no one asked for.
@@ -233,18 +227,17 @@ Which policy fits your data? Ask what one lost item costs:
 
 Next action: run the box below, and write for each of the five runs if it ends with an error before you read the output."""
 
-L2 = ("What a slow screen got from a thermometer that sends a reading each millisecond, for five chains. With no operator: reading 0, and then "
-      "an error. With a buffer of 10: readings 0 to 10 in order, and then an error. With drop: 20 readings that are 11 to 16 apart, no error, "
-      "and 243 to 264 readings dropped. With latest: 20 readings, the newest each time, and no error. With onBackpressureError: reading 0, and then an error.")
-ROWS2 = [("No operator", [("reading 0", None, "stone"), ("error", "lack of requests", "stone")]),
-         ("Buffer of 10", [("readings 0 to 10", "in order", "sky"), ("error", "after the buffer", "stone")]),
-         ("Drop", [("20 readings", "11 to 16 apart", "sky"), ("no error", "243 to 264 dropped", "stone")]),
-         ("Latest", [("20 readings", ("the newest each time", "newest each time"), "acc"), ("no error", None, "stone")]),
-         ("Error", [("reading 0", None, "stone"), ("error", "at reading 1", "stone")])]
-FIG2 = figure("For the screen, onBackpressureLatest fits: 20 readings, the newest each time, and no error",
-              "One row for each run of `OverflowDemo`. \"Buffer of 10\" is `onBackpressureBuffer(10)`, and the last three rows are `onBackpressureDrop`, `onBackpressureLatest` and `onBackpressureError`.",
-              tgrid(True, ROWS2, L2, (240, 157), heads=("the screen got", "the end of the run")), tgrid(False, ROWS2, L2, (240, 157)),
-              "`OverflowDemo` on the test Mac: a reading each millisecond, and a screen that needs 10 ms for each reading. The ranges are from three runs in Java and one run in Kotlin. Your numbers will be different.")
+L2 = ("What a slow screen got from a thermometer, for five chains, on a scale of the readings 0 to 280. With no operator: reading 0, and then an error. With a buffer of 10: "
+      "readings 0 to 10, and then an error. With drop and with latest: 20 readings with gaps between them, and no error. With onBackpressureError: reading 0, and then an error.")
+DROP = [0, 11, 26, 42, 58, 69, 80, 96, 107, 122, 137, 153, 166, 182, 198, 213, 224, 237, 248, 264]
+LATEST = [0, 15, 26, 38, 53, 63, 75, 89, 101, 111, 126, 140, 152, 167, 182, 193, 207, 222, 235, 250]
+assert ", ".join(map(str, DROP)) in S2 and ", ".join(map(str, LATEST)) in S2
+ROWS2 = [("No operator", [0], 0, "error"), ("Buffer of 10", range(11), 10, "error"), ("Drop", DROP, 264, "no error"),
+         ("Latest", LATEST, 250, "no error"), ("Error", [0], 0, "error")]
+FIG2 = figure("Drop and latest lose readings and go on; the other three forms end with an error",
+              "The scale is the number of the reading. Each thin mark is a reading that the screen got, and the wide mark is 11 readings in order. The accent is the form that fits a screen.",
+              *[lanes7(w, L2, ROWS2, 280, (0, 100, 200), "", 3) for w in (True, False)],
+              "One run of `OverflowDemo` on the test Mac: a reading each millisecond, and a screen that needs 10 ms. In four runs, drop lost 243 to 264 readings. Your numbers will be different.")
 
 # ------------------------------------------------------------------ part 4
 J_BRIDGE = """Flux<Reading> readings = Flux.<Reading>create(

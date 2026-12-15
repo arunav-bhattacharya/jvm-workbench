@@ -7,7 +7,7 @@ brief/retrofit/gen-08.md. A line that says "Not run on the test Mac" gives a fac
 import json, pathlib, sys, textwrap
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, figure, flow
+from fig2 import Svg, compare, figure, flow
 
 lab = "labs/generics/src"
 P = "kotlin/workbench/generics/l08/demo"
@@ -134,14 +134,24 @@ Java has no such word. The caller gives the `Class` object, and the method calls
 
 Next action: run the box below, and predict which items `filterIsInstance` leaves out."""
 
-ROWS1 = [("delivery[0].isA<Apple>()", "instanceof Apple", "acc"), ("delivery.filterIsInstance<Lemon>()", "instanceof Lemon", "mint"),
-         ("inline only: this is T", "error: T is erased", "stone"), ("reified only: x is T", "error: no copy", "stone")]
-L1 = ("A table of four lines. A call of isA with Apple: in the class file it is instanceof Apple. A call of filterIsInstance with Lemon: in the class file it is instanceof Lemon. "
-      "A function with inline only: an error, T is erased. A function with reified only: an error, there is no copy for each call.")
-FIG1 = figure("Each call of an inline function with a reified `T` gets its own class",
-              "Two calls of `ReifiedDemo` with the instruction in the class file, and two functions with one of the two words.",
-              rows_fig(ROWS1, L1, True), rows_fig(ROWS1, L1, False),
-              "From `javap -c` on `ReifiedDemoKt`, and from the two wrong lines, on the test Mac with Kotlin 2.4.21.")
+def bodies(copied):
+    """Two calls with two type arguments, and the body or the bodies that they run."""
+    def draw(s, x, y):
+        s.card(x, y, 148, 34, "a call, <Apple>", "sky").card(x + 172, y, 148, 34, "a call, <Lemon>", "sky")
+        if copied:
+            s.line(x + 74, y + 40, x + 74, y + 68, "ln", True).line(x + 246, y + 40, x + 246, y + 68, "ln", True)
+            s.card(x, y + 74, 148, 50, "its own copy", "acc", sub="instanceof Apple").card(x + 172, y + 74, 148, 50, "its own copy", "mint", sub="instanceof Lemon")
+        else:
+            s.line(x + 84, y + 40, x + 122, y + 68, "ln", True).line(x + 236, y + 40, x + 198, y + 68, "ln", True)
+            s.card(x + 76, y + 74, 168, 50, "one body: x is T", "bad", sub="T is erased: error")
+    return draw
+L1 = ("A comparison of two kinds of function with two calls, one with Apple and one with Lemon. An ordinary function has one body for the two calls, T is erased there, and x is T is an error. "
+      "A function with inline and reified has a copy of the body at each call: instanceof Apple in the first, and instanceof Lemon in the second.")
+V1 = [("an ordinary function", bodies(False)), ("inline and reified", bodies(True))]
+FIG1 = figure("Each call of an inline function with a reified `T` gets its own copy, with its own class",
+              "Two calls with two type arguments. An arrow goes from a call to the body that it uses.",
+              compare(L1, 126, *V1), compare(L1, 126, *V1, wide=False),
+              "From `javap -c` on `ReifiedDemoKt` on the test Mac, with Kotlin 2.4.21. `filterIsInstance<Lemon>()` gave `instanceof Lemon`.")
 
 # ------------------------------------------------------------------ part 3
 K_FW = cut(f"{P}/ForwardDemo.kt", "// Way 1", "fun <T : Any> countOf")

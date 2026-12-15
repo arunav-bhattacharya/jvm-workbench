@@ -105,3 +105,9 @@ no longer gives.**
 The lesson has no isometric scene in its parts now, and `brief/gen/iso/gen-05.js` is deleted.
 
 - Part 1: isometric scene -> map. Reason: the claim is the direction of two subtype arrows between four types (question 7); the pair of gen-04 part 1.
+
+### Figures, third pass (tables in cards)
+
+- Part 2: table in cards -> flow. Reason: two lists go through one comparator and change their order.
+- Part 4: table in cards -> anatomy. Reason: the direction of the T is the rule; the mirror of gen-04 part 2.
+- Part 5: table in cards -> flow. Reason: the T goes from the producer to the consumer, and the direction gives the word.

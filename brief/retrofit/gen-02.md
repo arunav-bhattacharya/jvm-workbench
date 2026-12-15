@@ -127,3 +127,9 @@ no longer gives.**
 The lesson has no isometric scene in its parts now, and `brief/gen/iso/gen-02.js` is deleted.
 
 - Part 2: isometric scene -> compare. Reason: the same callers and the same body, with no bound and with the bound (question 3).
+
+### Figures, third pass (tables in cards)
+
+- Part 3: table in cards -> compare. Reason: the place of the order is the cause: in the type, or in a second argument.
+- Part 4: table in cards -> flow. Reason: a type passes two bounds one after the other, and an Int stops at the first.
+- Part 5: table in cards -> compare. Reason: two states have arrows to one null, or to two answers.

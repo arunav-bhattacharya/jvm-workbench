@@ -67,3 +67,9 @@ Gala, emptied 2 names and 3 weights", and the demo prints `first = Gala, ...`.
 The lesson has no isometric scene in its parts now, and `brief/gen/iso/gen-07.js` is deleted.
 
 - Part 1: isometric scene -> anatomy. Reason: one type and its members, open or closed (question 2).
+
+### Figures, third pass (tables in cards)
+
+- Part 2: table in cards -> no figure. Reason: the text has a list with the same three rows; the claim sentence is in the text now.
+- Part 3: table in cards -> compare. Reason: the same two lists come to two functions, and one list stops.
+- Part 4: table in cards -> compare. Reason: the 42 goes three steps with a raw List and stops at the first step with List<?>.

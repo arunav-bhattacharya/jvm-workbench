@@ -75,3 +75,9 @@ compiled in a copy of the lab module in the scratchpad).
 The lesson has no isometric scene in its parts now, and `brief/gen/iso/gen-11.js` is deleted.
 
 - Part 3: isometric scene -> flow. Reason: one delivery goes through a check with two ways out (question 5).
+
+### Figures, third pass (tables in cards)
+
+- Part 1: table in cards -> compare. Reason: two names point to one object, or to two.
+- Part 2: table in cards -> anatomy. Reason: the display case is a part of the storeroom, and an item goes in or out.
+- Part 5: table in cards -> compare. Reason: the key and the value must fit one T, and with out this T is Any.

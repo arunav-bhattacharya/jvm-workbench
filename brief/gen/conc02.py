@@ -6,7 +6,7 @@ OpenJDK 25.0.5). The runs are listed in brief/retrofit/conc-02.md.
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, tw
+from fig2 import Svg, bars, compare, figure, tw
 
 lab = "labs/concurrency/src"
 P = "java/workbench/concurrency/l02"
@@ -312,30 +312,28 @@ main: done, returning
 "So when is a daemon thread correct? Use one for work that the program can lose at any line. The relay must not stop between \"sent\" and \"marked as sent\", so the relay is not a daemon.",
 "Next action: run the box below, and look for the line of the `finally` block.")
 
-def daemon(wide):
-    label = ("Grid with two rows. Row one, the flush lines: the daemon thread printed 4, and the thread with interrupt and join printed 4. "
-             "Row two, the finally block: it did not run for the daemon thread, and it ran for the thread with interrupt and join.")
-    if wide:
-        s = Svg(700, 128, label)
-        cols, w, jw = (125, 350, 575), 190, 170
-        heads, no, yes = ("A daemon thread", "The output", "interrupt() and join()"), "did not run", "ran"
-    else:
-        s = Svg(340, 128, label)
-        cols, w, jw = (53, 170, 287), 86, 128
-        heads, no, yes = ("Daemon", "The output", "With join()"), "not run", "ran"
-    for x, t in zip(cols, heads):
-        s.text(x, 18, t, "cap mute" if wide else "cap sm mute")
-    for i, (row, a, b) in enumerate((("Flush lines", "4", "4"), ("finally block", no, yes))):
-        y = 30 + i * 50
-        s.card(cols[0] - w / 2, y, w, 38, a, "acc" if i == 1 else "stone")
-        s.card(cols[1] - jw / 2, y, jw, 38, row, "stone")
-        s.card(cols[2] - w / 2, y, w, 38, b, "mint" if i == 1 else "stone")
-    return s.svg()
+def daemon(joined):
+    """Two lanes on one time scale: 230 units are the 700 ms of main."""
+    def draw(s, x, y):
+        s.text(x, y + 10, "main", "cap mute", "start").text(x, y + 72, "metrics", "cap mute", "start")
+        s.card(x, y + 18, 230, 32, "700 ms", "sky")
+        for i in range(4):
+            s.card(x + i * 66, y + 80, 32, 32, str(i + 1), "mint")
+        if joined:
+            s.card(x + 236, y + 18, 70, 32, "join()", "sky", "lbl sm").card(x + 236, y + 80, 70, 32, "finally", "mint", "lbl sm")
+            s.rect(x + 312, y + 18, 8, 94, "bar stone", 3).text(x + 320, y + 10, "JVM exits", "cap", "end")
+        else:
+            s.rect(x + 236, y + 18, 8, 94, "bar acc", 3).text(x + 240, y + 10, "JVM exits", "cap")
+            s.card(x + 250, y + 80, 70, 32, "finally", "ghost", "cap sm mute")
+    return draw
 
-FIG5 = figure("The JVM left the daemon thread, and its finally block did not run",
-              "The output of `DaemonDemo` in two forms. On each side: the result of one form.",
-              daemon(True), daemon(False),
-              "Three runs of each form on the test Mac. The thread with `interrupt()` and `join()` was not a daemon.")
+L5 = ("Two timelines of main and the thread metrics. The daemon thread prints lines 1 to 4. After 700 milliseconds main returns and the JVM exits, "
+      "so the finally block is after the exit and does not run. With interrupt and join, main waits, the finally block runs, and then the JVM exits.")
+V5 = [("A daemon thread", daemon(False)), ("interrupt(), then join()", daemon(True))]
+FIG5 = figure("The JVM exits before the finally block of the daemon thread",
+              "The threads `main` and `metrics-flusher`, with time from left to right. The numbers are the flush lines.",
+              compare(L5, 116, *V5), compare(L5, 116, *V5, wide=False),
+              "`DaemonDemo` on the test Mac, three runs of each form. The time of `join()` is not to scale. The thread on the right side was not a daemon.")
 
 # ------------------------------------------------------------------ the record
 L = {

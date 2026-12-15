@@ -129,3 +129,7 @@ The lesson has no isometric scene in its parts now, and `brief/gen/iso/gen-01.js
 
 - Part 1: isometric scene -> sequence. Reason: a writer and a reader take turns on one box, and the order is the bug (question 4).
 - Part 5: table -> none. Reason: the list in the text has the same five types (no_figure).
+
+### Figures, third pass (tables in cards)
+
+- Part 2: table in cards -> compare. Reason: the 12 goes three steps in one box and stops at the first step in the other.

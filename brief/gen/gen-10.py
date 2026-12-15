@@ -31,39 +31,6 @@ def pair(kotlin, java):
     return f"```kotlin\n{kotlin}\n```\n\n```java\n{java}\n```"
 
 # ------------------------------------------------------------------ shared drawings
-def rows_fig(rows, label, wide, left=400):
-    """Rows of a text and a result card."""
-    if wide:
-        s = Svg(700, 12 + len(rows) * 36, label)
-        for i, (expr, res, hue) in enumerate(rows):
-            y = 8 + i * 36
-            s.text(10, y + 19, expr, "cap", "start")
-            s.card(left, y, 690 - left, 28, res, hue)
-        return s.svg()
-    s = Svg(340, 6 + len(rows) * 56, label)
-    for i, (expr, res, hue) in enumerate(rows):
-        y = 4 + i * 56
-        s.text(10, y + 14, expr, "cap sm", "start")
-        s.card(10, y + 20, 320, 28, res, hue)
-    return s.svg()
-def grid_fig(heads, rows, label, wide):
-    """A table with two result columns: heads = (a, b), rows = (name, (a, hue), (b, hue))."""
-    if wide:
-        s = Svg(700, 40 + len(rows) * 36, label)
-        s.text(325, 20, heads[0], "lbl").text(575, 20, heads[1], "lbl")
-        for i, (name, a, b) in enumerate(rows):
-            y = 34 + i * 36
-            s.text(10, y + 19, name, "cap", "start")
-            s.card(210, y, 230, 28, *a).card(460, y, 230, 28, *b)
-        return s.svg()
-    s = Svg(340, 28 + len(rows) * 54, label)
-    s.text(87, 16, heads[0], "lbl").text(253, 16, heads[1], "lbl")
-    for i, (name, a, b) in enumerate(rows):
-        y = 24 + i * 54
-        s.text(170, y + 15, name, "cap sm")
-        s.card(6, y + 21, 162, 28, *a).card(172, y + 21, 162, 28, *b)
-    return s.svg()
-
 # ------------------------------------------------------------------ part 1
 K_PL = cut(f"{P}/SelfTypeDemo.kt", "open class PlainBuilder", "fun grams") + "\n}"
 J_PL = cut(f"{J}/SelfTypeDemoJava.java", "static class PlainBuilder", "PlainBuilder grams") + "\n}"
@@ -163,12 +130,22 @@ A `self()` with one word in its body, `this`, is the safe form. In a review, loo
 
 Next action: run the box below, and find the line where the cast fails."""
 
-ROWS1 = [("The correct name in B", ("works", "stone"), ("works", "mint")), ("A wrong name in B", ("fails at run time", "stone"), ("does not compile", "acc"))]
-L1 = ("A table of two forms of the base class. With the correct name in B, the two forms work. With a wrong name in B, the cast in the base class fails at run time, "
-      "and the abstract self does not compile.")
-FIG1 = figure("With `self()`, the compiler finds a wrong name in the blank",
-              "Two forms of the base class, with a correct and a wrong name in `B`. The body of `self()` is `this`.",
-              grid_fig(("A cast in the base class", "An abstract self()"), ROWS1, L1, True), grid_fig(("A cast", "self()"), ROWS1, L1, False),
+def stations(rows):
+    """The way of a wrong value from the top to the bottom. rows: (text, second line, hue), or (text,) for a place that it does not reach."""
+    def draw(s, x, y):
+        for i, (text, *more) in enumerate(rows):
+            yy = y + i * 76
+            s.card(x + 30, yy, 260, 48, text, *((more[1], "lbl", more[0]) if more else ("ghost", "cap mute")))
+            if more and i + 1 < len(rows):
+                s.line(x + 160, yy + 54, x + 160, yy + 70, "ln", True) if len(rows[i + 1]) > 1 else stop(s, x + 160, yy + 54, x + 160, yy + 65)
+    return draw
+L1 = ("A comparison of the same mistake, a wrong name in B, with two forms of the base class. With the cast this as B, the build has no error, and the call of grams throws a ClassCastException. "
+      "With an abstract self, the build stops with a return type mismatch, and the call never runs.")
+V1 = [("this as B", stations([("a wrong name in B", "a copied class", "peach"), ("the build", "no error", "stone"), ("the call of grams", "ClassCastException", "bad")])),
+      ("self()", stations([("a wrong name in B", "a copied class", "peach"), ("the build", "return type mismatch", "acc"), ("the call of grams",)]))]
+FIG1 = figure("With `self()`, the wrong name stops at the build, and with the cast it goes on to the run",
+              "The same mistake in two forms of the base class: a person copies a class and keeps the old name in `B`. The body of `self()` is `this`.",
+              compare(L1, 202, *V1), compare(L1, 202, *V1, wide=False),
               "From `SelfCastDemo` and its wrong line on the test Mac, with Kotlin 2.4.21.")
 
 # ------------------------------------------------------------------ part 3
@@ -206,13 +183,22 @@ Two limits:
 
 Next action: run the box below, and predict the message of each wrong line."""
 
-ROWS2 = [("firstNotNullValue() on a List<String?>", "the result is a String", "acc"), ("return x, where x is a T", "error: x can be null", "stone"), ("transform(null), with T as String?", "error: a String is not null", "stone"), ("T & Any, with T : Any", "error: no null to take out", "stone")]
-L2 = ("A table of four uses of T and Any. firstNotNullValue on a list of nullable strings: the result is a String. Return x, where x is a T: an error, x can be null. "
-      "transform with null: an error, a String is not null. T and Any with the bound Any: an error, there is no null to take out.")
-FIG2 = figure("For `T` as `String?`, the type `T & Any` is `String`",
-              "Four uses of `T & Any` in `NonNullDemo`, and the result of each one.",
-              rows_fig(ROWS2, L2, True), rows_fig(ROWS2, L2, False),
-              "From `NonNullDemo` and its wrong lines on the test Mac, with Kotlin 2.4.21.")
+def fig2(wide):
+    label = ("The values of a type T, where T is a nullable String. The large box T has the texts Gala and no note, and null. The box T and Any is inside it: it has the two texts, and null is outside.")
+    s = Svg(700 if wide else 340, 152, label)
+    (x, w), (ix, iw), chips, nx, nw = ((80, 540), (100, 350), (122, 284), 480, 110) if wide else ((10, 320), (20, 212), (30, 130), 248, 70)
+    s.rect(x, 4, w, 144, "card stone")
+    s.text(x + w / 2, 28, "T is String?")
+    s.rect(ix, 42, iw, 92, "card acc")
+    s.text(ix + iw / 2, 66, "T & Any is String", "lbl on-acc")
+    cw = 144 if wide else 92
+    s.card(chips[0], 80, cw, 38, "\"Gala\"", "peach").card(chips[1], 80, cw, 38, "\"no note\"", "peach")
+    s.card(nx, 80, nw, 38, "null", "bad")
+    return s.svg()
+FIG2 = figure("`T & Any` is the part of `T` with no `null` in it",
+              "The values that each type can have, when `T` is `String?`. The small box is inside the large one, and the `null` is outside it.",
+              fig2(True), fig2(False),
+              "From `NonNullDemo` on the test Mac, with Kotlin 2.4.21: `elvis(note, \"no note\")` gave a `String` for a `note` that was `null`.")
 
 # ------------------------------------------------------------------ part 4
 K_UV = cut(f"{P}/UnsafeVarianceDemo.kt", "class DisplayCase<out T>", "fun last") + "\n}\n\n" + cut(f"{P}/UnsafeVarianceDemo.kt", "val apples: DisplayCase", "anyFruit.add") + "\n" + cut(f"{P}/UnsafeVarianceDemo.kt", "val last: Apple", "val last: Apple")
@@ -252,13 +238,24 @@ To check a use of the annotation, follow the parameter through the body. Does it
 
 Next action: run the box below, and say which call put the lemon in."""
 
-ROWS3 = [("The body", ("compares", "mint"), ("keeps", "stone")), ("With a wrong type", ("gives false", "mint"), ("puts a lemon in", "stone")), ("The next read", ("correct", "mint"), ("a cast fails", "acc"))]
-L3 = ("A table of two functions with the annotation UnsafeVariance. contains of List compares its argument, gives false for a wrong type, and the next read is correct. "
-      "add of DisplayCase keeps its argument, puts a lemon in, and a cast fails at the next read with a ClassCastException.")
-FIG3 = figure("The annotation is safe on `contains`, and it breaks `add`",
-              "Two functions with `@UnsafeVariance`, and what each one does with its argument.",
-              grid_fig(("contains of List", "add of DisplayCase"), ROWS3, L3, True), grid_fig(("contains", "add"), ROWS3, L3, False),
-              "From `UnsafeVarianceDemo` on the test Mac.")
+def argument(kept):
+    """The way of an argument: the function compares it, or puts it into the list."""
+    def draw(s, x, y):
+        s.card(x + 50, y, 220, 34, "a Lemon" if kept else "2.5", "peach")
+        s.line(x + 160, y + 40, x + 160, y + 60, "ln", True)
+        s.card(x + 50, y + 66, 220, 48, "add" if kept else "contains", "sky", sub="it keeps its argument" if kept else "it only compares")
+        s.line(x + 160, y + 120, x + 160, y + 142, "ln", True) if kept else stop(s, x + 160, y + 120, x + 160, y + 136)
+        s.card(x + 50, y + 148, 220, 48, "Gala, Eureka" if kept else "180, 150", "acc" if kept else "lilac", sub="a lemon with the apples" if kept else "the list is the same")
+        s.line(x + 160, y + 202, x + 160, y + 222, "ln", True)
+        s.card(x + 50, y + 228, 220, 48, "the next read", "bad" if kept else "mint", sub="ClassCastException" if kept else "correct")
+    return draw
+L3 = ("A comparison of two functions with UnsafeVariance. contains only compares its argument, 2.5, so nothing goes into the list with 180 and 150, and the next read is correct. "
+      "add keeps its argument, a Lemon, in the case of apples, and the next read throws a ClassCastException.")
+V3 = [("contains of List", argument(False)), ("add of DisplayCase", argument(True))]
+FIG3 = figure("`contains` lets nothing into the list, and `add` puts a lemon with the apples",
+              "The argument of two functions with `@UnsafeVariance`. Follow it from the top to the bottom.",
+              compare(L3, 278, *V3), compare(L3, 278, *V3, wide=False),
+              "From `UnsafeVarianceDemo` on the test Mac: `contains(2.5)` gave `false`, and `apples.last()` threw.")
 
 # ------------------------------------------------------------------ part 5
 K_FT = "fun <A, B, C> andThen(first: (A) -> B, second: (B) -> C): (A) -> C\n\n" + cut(f"{P}/FunctionTypesDemo.kt", "val toGrams", "val pipeline")

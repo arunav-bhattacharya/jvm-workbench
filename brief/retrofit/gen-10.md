@@ -70,3 +70,9 @@ compiled in a copy of the lab module in the scratchpad).
 The lesson has no isometric scene in its parts now, and `brief/gen/iso/gen-10.js` is deleted.
 
 - Part 1: isometric scene -> compare. Reason: the same chain with the first try and with the repair (question 3).
+
+### Figures, third pass (tables in cards)
+
+- Part 2: table in cards -> compare. Reason: the same mistake goes to the run, or stops at the build.
+- Part 3: table in cards -> anatomy. Reason: one set of values is inside the other, and null is outside.
+- Part 4: table in cards -> compare. Reason: the argument stops at contains, or goes into the list with add.

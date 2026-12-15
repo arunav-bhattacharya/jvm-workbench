@@ -6,7 +6,7 @@ OpenJDK 25.0.5). The runs are listed in brief/retrofit/jmm-01.md.
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure
+from fig2 import Svg, bars, compare, figure
 
 lab = "labs/jmm/src"
 P = "java/workbench/jmm/l01"
@@ -26,22 +26,6 @@ def pair(java, kotlin):
 
 JCS = "https://github.com/openjdk/jcstress/blob/master/jcstress-samples/src/main/java/org/openjdk/jcstress/samples/jmm/basic"
 JLS = "https://docs.oracle.com/javase/specs/jls/se25/html/jls-17.html"
-
-def table(rows, wide, label, heads, lw, rw):
-    """A comparison in two columns: a stone card on the left (the case), a result card on the right.
-    rows: (case, result, sub of the result or None, hue of the result). lw, rw: the two card widths."""
-    W = 700 if wide else 340
-    gap = 20 if wide else 10
-    x0 = (W - lw - rw - gap) / 2
-    rh = 46 if any(r[2] for r in rows) else 38
-    s = Svg(W, 26 + len(rows) * (rh + 10), label)
-    cls = "cap mute" if wide else "cap sm mute"
-    s.text(x0 + lw / 2, 16, heads[0], cls).text(x0 + lw + gap + rw / 2, 16, heads[1], cls)
-    for i, (case, result, sub, hue) in enumerate(rows):
-        y = 26 + i * (rh + 10)
-        s.card(x0, y, lw, rh, case, "stone")
-        s.card(x0 + lw + gap, y, rw, rh, result, hue, sub=sub)
-    return s.svg()
 
 # ------------------------------------------------------------------ part 1
 C0 = pair('''static boolean stop;                 // a plain field
@@ -147,16 +131,27 @@ The limit of this evidence: nobody read the machine code of C2 for this lesson. 
 
 Next action: run the box below, and write which of the three runs hangs."""
 
-M0 = "Table with three rows. With the interpreter only, the worker stops after 229 to 246 million passes. With the C1 compiler only, the worker stops after 2.5 to 2.7 billion passes. With C1 and C2, the default, the worker never stops."
-FIG1 = figure("The loop hangs only when the C2 compiler is on",
-              "Three ways to run `StopFlagDemo` with the plain flag, and what the worker did in three runs of each.",
-              table([("Interpreter only: -Xint", "stops", "229 to 246 million passes", "mint"),
-                     ("C1 only: TieredStopAtLevel=1", "stops", "2.5 to 2.7 billion passes", "mint"),
-                     ("C1 and C2: the default", "never stops", "still in the loop after 3 s", "acc")], True, M0,
-                    ("How the JVM runs the loop", "The worker"), 280, 280),
-              table([("Interpreter", "stops", None, "mint"), ("C1 only", "stops", None, "mint"),
-                     ("C1 and C2", "never stops", None, "acc")], False, M0, ("The JVM runs", "The worker"), 155, 155),
-              "Measured on the test Mac with the plain flag. The passes are the count that the worker printed after one second of work.")
+def loop(hoisted):
+    """One loop: the read of the flag and one pass. hoisted: the read is before the loop, so the way back does not go through it."""
+    def draw(s, x, y):
+        x -= 14
+        s.card(x + 64, y + 8, 160, 46, "read stop", "acc" if hoisted else "sky", sub="one time" if hoisted else "in each pass")
+        s.line(x + 144, y + 58, x + 144, y + 100, "ln", True)
+        s.card(x + 64, y + 104, 160, 38, "spins++", "stone")
+        top, way = (84, x + 248) if hoisted else (31, x + 264)
+        s.line(x + 227, y + 123, way, y + 123).line(way, y + 123, way, y + top)
+        s.line(way, y + top, x + (148 if hoisted else 228), y + top, "ln", True)
+        s.text(way + 8, y + 108, "back", "cap", "start")
+        s.text(x + 158, y + 172, "never stops" if hoisted else "stops", "lbl")
+    return draw
+
+aria1 = ("Two panels with one loop: the read of stop, and spins++. With the interpreter or C1, the way back of the loop goes through the read, and the worker stops. "
+         "With C2, the read is before the loop, one time. The way back does not go through it, and the worker never stops.")
+FIG1 = figure("C2 can read the flag one time, before the loop, so the loop never sees the change",
+              "The same `while (!stop)` loop in two versions. The arrow on the right side is the way back of the loop.",
+              compare(aria1, 180, ("Interpreter, or C1", loop(False)), ("C2, the default", loop(True))),
+              compare(aria1, 180, ("Interpreter, or C1", loop(False)), ("C2, the default", loop(True)), wide=False),
+              "The results are from three runs of each on the test Mac. The place of the read in C2 is the explanation of the jcstress comment, and not a measurement.")
 
 # ------------------------------------------------------------------ part 3
 S2 = """The old value of `stop` lives in a register, and not in a cache. A usual explanation blames the cache: each core keeps a copy of `stop`, and the copy of the worker stays old. The runs above show that this explanation is wrong. The interpreter run and the C1 run used the same caches, and the worker stopped.

@@ -126,38 +126,35 @@ For a log line, use `doOnError`. It runs your code and passes the same error on.
 
 Next action: run the box below, and write the four results before you read the output."""
 
-def grid0(wide):
-    label = ("A grid with four rows. With no error operator, the subscriber got 8, 4 and the error. With onErrorReturn it got 8, 4 "
-             "and minus 1. With onErrorResume it got 8, 4 and then 100 and 200. With onErrorMap it got 8, 4 and a new error. "
-             "In no row is there a result for the box count 4.")
-    rows = [("No error operator", "error"), ("onErrorReturn", "-1"), ("onErrorResume", "100, 200"), ("onErrorMap", "new error")]
+def streams(wide):
+    """The box counts as a stream, and below it what the subscriber got from each chain. The line of a stream stops at its last signal."""
+    label = ("Five streams. The box counts are 1, 2 and 0, and the count 4 never comes. With no error operator, the subscriber got 8, 4 and the error. With "
+             "onErrorReturn it got 8, 4 and then minus 1. With onErrorResume it got 8, 4 and then 100 and 200. With onErrorMap it got 8, 4 and a new error.")
+    rows = [("the box counts", ("1", "2", "0", "4"), "sky"), ("no operator", ("8", "4", "error"), "acc"), ("onErrorReturn", ("8", "4", "-1"), "lilac"),
+            ("onErrorResume", ("8", "4", "100", "200"), "lilac"), ("onErrorMap", ("8", "4", "new error"), "peach")]
     if wide:
-        s = Svg(700, 222, label)
-        cx = (300, 390, 500, 630)
-        for x, t in zip(cx, ("count 1", "count 2", "count 0", "count 4")):
-            s.text(x, 18, t, "cap mute")
-        for i, (name, rep) in enumerate(rows):
-            y = 30 + i * 48
-            s.text(10, y + 23.5, name, "lbl", "start")
-            s.card(cx[0] - 35, y, 70, 38, "8", "mint").card(cx[1] - 35, y, 70, 38, "4", "mint")
-            s.card(cx[2] - 55, y, 110, 38, rep, "stone")
-        s.card(cx[3] - 55, 30, 110, 182, "no result", "acc")
-        return s.svg()
-    s = Svg(340, 276, label)
-    cx = (34, 92, 176, 288)
-    for x, t in zip(cx, ("1", "2", "0", "count 4")):
-        s.text(x, 14, t, "cap sm mute")
-    for i, (name, rep) in enumerate(rows):
-        y = 22 + i * 64
-        s.text(10, y + 15, name, "lbl", "start")
-        s.card(cx[0] - 24, y + 22, 48, 32, "8", "mint").card(cx[1] - 24, y + 22, 48, 32, "4", "mint")
-        s.card(cx[2] - 50, y + 22, 100, 32, rep, "stone")
-    s.card(cx[3] - 47, 44, 94, 224, "no result", "acc")
+        s, cx, ws, a, rh = Svg(700, 244, label), (264, 354, 484, 624), (56, 56, 104, 104), 184, 44
+    else:
+        s, cx, ws, a, rh = Svg(340, 302, label), (46, 110, 196, 286), (44, 44, 92, 70), 10, 56
+    for i, (name, items, hue) in enumerate(rows):
+        y = (22 if wide else 36) + i * rh + (12 if i and wide else 0)
+        if wide:
+            s.text(24, y + 4.5, name, "lbl", "start")
+        else:
+            s.text(a, y - 20, name, "lbl", "start")
+        s.line(a, y, cx[len(items) - 1 - (i == 0)], y, "ln")
+        for j, t in enumerate(items):
+            w = ws[j]
+            h = "ghost" if i == 0 and j == 3 else "sky" if i == 0 else "mint" if j < 2 else hue
+            s.rect(cx[j] - w / 2, y - 14, w, 28, "card " + h, rx=14)
+            s.text(cx[j], y + 4.5, t, "lbl" + (" on-acc" if h == "acc" else ""))
+    if wide:
+        s.line(419, 8, 419, 236, "ln-b")
     return s.svg()
 
 FIG0 = figure("No error operator gave a result for the box count 4",
-              "One row for each chain of `ErrorsDemo`. A card is what the subscriber got for one box count.",
-              grid0(True), grid0(False),
+              "The stream of box counts ends at the 0. Below it: what the subscriber got from each chain of `ErrorsDemo`, from left to right.",
+              streams(True), streams(False),
               "`ErrorsDemo` on the test Mac, with Reactor 3.8.8. Three runs in Java and one run in Kotlin printed the same lines.")
 
 # ------------------------------------------------------------------ part 2

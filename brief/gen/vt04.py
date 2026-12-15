@@ -197,32 +197,33 @@ So on JDK 25, a run with this property and no output proves nothing.
 
 Next action: run the box below, and find the line of the demo in the stack."""
 
-def tools(wide):
-    label = ("Grid with two tools and two JDK versions. The trace property prints a stack on JDK 21 and prints nothing on "
-             "JDK 25. The JFR event gives the duration and the stack on JDK 21, and the stack with the reason on JDK 25.")
+def event(wide):
+    """One event of JFR and its parts, in the order of the output."""
+    label = ("The parts of one jdk.VirtualThreadPinned event. duration, 206 milliseconds: how long the carrier waited. pinnedReason, VM call to clinit: why the thread did "
+             "not unmount. The first frames of the stack are from the JDK. PinningDemo.sleep, line 83, is the first frame of your code.")
+    parts = [("duration = 206 ms", "how long the carrier waited", "sky"), ("pinnedReason = VM call", "why it did not unmount", "acc"),
+             ("Thread.sleep, line 540", "a frame of the JDK", "stone"), ("PinningDemo.sleep, line 83", "the first frame of your code", "mint")]
     if wide:
-        s = Svg(700, 128, label)
-        cols, w, jw, cls = (125, 350, 575), 170, 190, "lbl"
-        tool = ("tracePinnedThreads", "JFR event")
-        left, right = ("prints a stack", "duration, stack"), ("prints nothing", "stack and reason")
-    else:
-        s = Svg(340, 128, label)
-        cols, w, jw, cls = (51, 170, 289), 92, 124, "lbl sm"
-        tool = ("trace property", "JFR event")
-        left, right = ("a stack", "a stack"), ("nothing", "+ reason")
-    for x, t in zip(cols, ("JDK 21", "The tool", "JDK 25")):
-        s.text(x, 18, t, "cap mute" if wide else "cap sm mute")
-    for i in range(2):
-        y = 30 + i * 50
-        s.card(cols[0] - w / 2, y, w, 38, left[i], "stone", cls=cls)
-        s.card(cols[1] - jw / 2, y, jw, 38, tool[i], "sky", cls=cls)
-        s.card(cols[2] - w / 2, y, w, 38, right[i], "acc" if i == 0 else "mint", cls=cls)
+        s = Svg(700, 206, label)
+        s.rect(109, 6, 264, 194, "card")
+        s.text(241, 25, "jdk.VirtualThreadPinned", "cap")
+        for i, (a, b, hue) in enumerate(parts):
+            y = 36 + i * 40
+            s.card(121, y, 240, 32, a, hue)
+            s.line(379, y + 16, 409, y + 16, "ln-b")
+            s.text(417, y + 20.5, b, "lbl" if hue == "acc" else "cap", "start")
+        return s.svg()
+    s = Svg(340, 252, label)
+    s.rect(10, 6, 320, 240, "card")
+    s.text(170, 25, "jdk.VirtualThreadPinned", "cap")
+    for i, (a, b, hue) in enumerate(parts):
+        s.card(22, 36 + i * 51, 296, 46, a, hue, sub=b)
     return s.svg()
 
-FIG2 = figure("On JDK 25, the trace property prints nothing, and the JFR event gives the reason",
-              "Two tools in the middle. On each side: what the tool gave for a pin in `PinningDemo`, with JDK 21 and with JDK 25.",
-              tools(True), tools(False),
-              "Runs on the test Mac. With JDK 21, the pin was the sleep in `synchronized`. With JDK 25, it was the sleep in the class initializer.")
+FIG2 = figure("One pin event says how long the carrier waited, why, and in which line of your code",
+              "The parts of the event of `PinningDemo`, in the order of the output, and what each part tells you.",
+              event(True), event(False),
+              "From one recording with JDK 25 on the test Mac, with some lines left out. With JDK 21, the event had only the duration and the stack.")
 
 # ------------------------------------------------------------------ part 4
 CACHE = pair("""// SimpleDateFormat is not thread safe, so each thread keeps its own

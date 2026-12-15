@@ -7,7 +7,7 @@ listed in brief/retrofit/fp-05.md.
 import json, pathlib, re, sys, textwrap
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure
+from fig2 import Svg, bars, compare, figure
 
 UNIT = "l05"
 SRC = "labs/functional/src"
@@ -52,24 +52,6 @@ def grid(label, cols, rows, wide, left=190):
         s.text(170, y + 14, pick(name), "cap sm")
         for c, (t, hue) in enumerate(cells):
             s.card(10 + c * (w + 8), y + 22, w, 30, pick(t), hue, "lbl sm")
-    return s.svg()
-def flow(label, steps, wide):
-    """A path with steps in order. steps: (text, sub, hue), each text can be (wide, phone)."""
-    n, pick = len(steps), (lambda t: t if isinstance(t, str) else t[0 if wide else 1])
-    if wide:
-        s, w = Svg(700, 72, label), (680 - 34 * (n - 1)) / n
-        for i, (t, sub, hue) in enumerate(steps):
-            x = 10 + i * (w + 34)
-            s.card(x, 8, w, 56, pick(t), hue, sub=pick(sub))
-            if i:
-                s.line(x - 30, 36, x - 6, 36, "ln", True)
-        return s.svg()
-    s = Svg(340, n * 78 - 14, label)
-    for i, (t, sub, hue) in enumerate(steps):
-        y = 4 + i * 78
-        s.card(10, y, 320, 52, pick(t), hue, sub=pick(sub))
-        if i:
-            s.line(170, y - 22, 170, y - 5, "ln", True)
     return s.svg()
 def save(L, video_min=0.0):
     """Write the record, and print the time estimate: read time, boxes, task, questions, drill, video."""
@@ -257,14 +239,25 @@ In Kotlin code, you can call `stream()` on each collection when you need one of 
 But more threads are not always faster. In `SumCostJava`, a sum of 600,000 values took 0.83 to 0.84 ms with one thread. The parallel form took 1.40 to 1.52 ms. Divide the work only when you measured that it helps.
 
 Next action: run the box below, and count the `weigh` lines in Kotlin and in Java."""
-L3 = ("A comparison of the first and the second read. Kotlin List: the values, then the same values with no work. Kotlin sequence: the work runs, then the work runs again. "
-      "Sequence from an iterator: the work runs, then an exception. Java stream: the work runs, then an exception.")
-R3 = [("a List", [("the values", "mint"), ("the same values", "mint")]), ("a sequence", [("3 lines", "sky"), (("3 more lines, no message", "3 more lines"), "acc")]),
-      (("a sequence from an iterator", "a sequence from an iterator"), [("the values", "sky"), ("an exception", "stone")]), ("a Java stream", [("3 lines", "sky"), ("an exception", "stone")])]
-FIG3 = figure("The second read of a sequence does the work again, with no message",
-              "The result of the first and the second terminal operation, for four sources.",
-              grid(L3, ["First read", "Second read"], R3, True, left=215), grid(L3, ["First read", "Second read"], R3, False),
-              "From `Reuse` and its Java twin on the test Mac, the same in each of three runs. A line is one `weigh` line.")
+def reads(kept):
+    def draw(s, x, y):
+        s.card(x + 80, y, 160, 34, "basket: 3 items", "peach")
+        for k, cx in enumerate([160] if kept else [80, 240]):
+            s.line(x + (160 if kept else (125, 195)[k]), y + 40, x + cx, y + 66, "ln", True)
+            s.card(x + cx - 65, y + 72, 130, 46, "map", "acc" if k else "mint", sub="3 weigh lines")
+        if kept:
+            s.line(x + 160, y + 124, x + 160, y + 144, "ln", True).card(x + 95, y + 150, 130, 34, "toList()", "lilac")
+        for k, cx in enumerate([80, 240]):
+            a, b = ((125, 195)[k], y + 190) if kept else (cx, y + 124)
+            s.line(x + a, b, x + cx, y + 214, "ln", True).card(x + cx - 55, y + 220, 110, 34, ("sum()", "count()")[k], "sky")
+    return draw
+L3 = ("Two ways to read the weights of a basket with three items. With the sequence, sum and count each go through the map from the start, so the map prints three weigh lines two times. "
+      "With one toList, the map runs one time, and sum and count read the list.")
+V3 = [("A sequence, read two times", reads(False)), ("One toList(), read two times", reads(True))]
+FIG3 = figure("Each read of a sequence goes through the `map` again",
+              "The path of the weights from the basket to `sum()` and to `count()`.",
+              compare(L3, 258, *V3), compare(L3, 258, *V3, wide=False),
+              "The left side is from `Reuse` on the test Mac, the same in each of three runs. The right side is from a small program with one `toList()`: three lines. In the Java twin, the second read threw an exception.")
 
 # ------------------------------------------------------------------ part 5
 S4 = """Use a sequence when the end of the chain can stop early. If each element is necessary, use one operation, such as `sumOf`.

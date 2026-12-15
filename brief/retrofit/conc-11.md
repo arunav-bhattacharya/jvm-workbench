@@ -110,3 +110,4 @@ the drill and 5 for the video.
 - Part 2, An immutable object: chart to compare. The field keeps its reference, and the object changes or does not change.
 - Part 4, Confinement: chart to compare. The figure shows which threads reach a builder.
 - Part 7, Clear the value in finally: chart to flow. The value of one pool thread at each stage.
+- Part 3, A record with a list: grid to compare. Two references go to one list, or each goes to its own list. The array is in the caption.

@@ -129,31 +129,34 @@ Java writes `? super` at each use. `List.sort` takes a `Comparator<? super E>` (
 
 Next action: run the box below, and predict the type of `loose`."""
 
-ROWS1 = [("apples.sortedWith(byWeight)", "Comparator<in T>: it sorts", "mint"),
-         ("val forApples: Comparator<in Apple>", "in at the use: it compiles", "mint"),
-         ("val strict: Comparator<Apple>", "plain type: error", "acc"),
-         ("val lost: Apple = lightestStrict(...)", "T is Fruit: error", "stone")]
-def rows_fig(rows, label, wide, left=400):
+def stop(s, x1, y1, x2, y2):
+    """A link that does not get through: a line with a bar at its end."""
+    s.line(x1, y1, x2, y2)
+    s.line(*((x2 - 9, y2, x2 + 9, y2) if x1 == x2 else (x2, y2 - 9, x2, y2 + 9)))
+def fig1(wide):
+    label = ("One comparator, byWeight, is a Comparator of Fruit, and two lists go through it. The apples Gala 180 g and Fuji 150 g come out as Fuji, Gala. "
+             "The lemons Eureka 120 g and Eureka 95 g come out as Eureka 95 g, Eureka 120 g.")
+    rows = [(["Gala 180 g", "Fuji 150 g"], "peach"), (["Eureka 120 g", "Eureka 95 g"], "butter")]
+    s = Svg(700, 132, label) if wide else Svg(340, 290, label)
     if wide:
-        s = Svg(700, 12 + len(rows) * 36, label)
-        for i, (expr, res, hue) in enumerate(rows):
-            y = 8 + i * 36
-            s.text(10, y + 19, expr, "cap", "start")
-            s.card(left, y, 690 - left, 28, res, hue)
+        s.card(275, 4, 150, 124, "byWeight", "acc", sub="Comparator<Fruit>")
+        for r, (items, hue) in enumerate(rows):
+            y = 8 + r * 72
+            for k in (0, 1):
+                s.card(10 + k * 112, y, 108, 44, items[k], hue, "lbl sm").card(470 + k * 112, y, 108, 44, items[1 - k], hue, "lbl sm")
+            s.line(235, y + 22, 268, y + 22, "ln", True).line(431, y + 22, 463, y + 22, "ln", True)
         return s.svg()
-    s = Svg(340, 6 + len(rows) * 56, label)
-    for i, (expr, res, hue) in enumerate(rows):
-        y = 4 + i * 56
-        s.text(10, y + 14, expr, "cap sm", "start")
-        s.card(10, y + 20, 320, 28, res, hue)
+    s.card(10, 112, 320, 50, "byWeight", "acc", sub="Comparator<Fruit>")
+    for r, (items, hue) in enumerate(rows):
+        x = 10 + r * 168
+        for k in (0, 1):
+            s.card(x, 4 + k * 38, 152, 34, items[k], hue).card(x, 190 + k * 38, 152, 34, items[1 - k], hue)
+        s.line(x + 76, 82, x + 76, 106, "ln", True).line(x + 76, 167, x + 76, 184, "ln", True)
     return s.svg()
-L1 = ("A table of four uses of byWeight, a Comparator of Fruit, with a list of apples. apples.sortedWith of byWeight: the parameter is Comparator in T, and it sorts. "
-      "val forApples of type Comparator in Apple: in at the use, it compiles. val strict of type Comparator of Apple: the plain type, a compile error. "
-      "val lost of type Apple from lightestStrict: T is Fruit, a compile error.")
-FIG1 = figure("A `Comparator<Fruit>` passes where the type says `Comparator<in Apple>`, and not as a plain `Comparator<Apple>`",
-              "Four uses of `byWeight`, a `Comparator<Fruit>`, with a list of apples in `ComparatorDemo`, and the answer of the compiler.",
-              rows_fig(ROWS1, L1, True), rows_fig(ROWS1, L1, False),
-              "From `ComparatorDemo` on the test Mac, with Kotlin 2.4.21: one run, and one compile for each wrong line.")
+FIG1 = figure("One `Comparator<Fruit>` puts the apples in order, and the lemons too",
+              "Two lists of `ComparatorDemo` before and after `sortedWith(byWeight)`. The lightest fruit comes out first.",
+              fig1(True), fig1(False),
+              "From one run of `ComparatorDemo` on the test Mac. It works because the parameter of `sortedWith` is a `Comparator<in T>`. A plain `Comparator<Apple>` refuses `byWeight`.")
 
 # ------------------------------------------------------------------ part 3
 K_HAND = cut(f"{P}/HandlerDemo.kt", "val weighAny", "// val tooNarrow")
@@ -253,20 +256,36 @@ Java checks at the use. The `SortingBin<T>` of the Java twin has a `drop` and a 
 
 Next action: do the box below, and write your guess for lines 1 to 5 first."""
 
-ROWS3 = [("fun drop(item: T)", "in-position: it compiles", "mint"),
-         ("fun dropAll(items: List<T>)", "in-position: it compiles", "mint"),
-         ("fun dropper(): (T) -> Unit", "in-position: it compiles", "mint"),
-         ("fun peek(): T", "out-position: error", "acc"),
-         ("fun forEachInside(f: (T) -> Unit)", "out-position: error", "stone"),
-         ("fun dropInto(crate: MutableList<T>)", "invariant position: error", "stone")]
-L3 = ("A table of six members of the interface SortingBin with in T. fun drop with a parameter of type T: an in-position, it compiles. "
-      "fun dropAll with a List of T: an in-position, it compiles. fun dropper that returns a function from T to Unit: an in-position, it compiles. "
-      "fun peek that returns T: an out-position, a compile error. fun forEachInside with a function from T to Unit as its parameter: an out-position, a compile error. "
-      "fun dropInto with a MutableList of T: an invariant position, a compile error.")
-FIG3 = figure("In `SortingBin<in T>`, a parameter of type `T` compiles, and a return type `T` does not",
-              "Six members of `interface SortingBin<in T>` in `SignDemo`, the position of `T` in each one, and the answer of the compiler.",
-              rows_fig(ROWS3, L3, True, 420), rows_fig(ROWS3, L3, False),
-              "From `SignDemo` on the test Mac, with Kotlin 2.4.21. Lines 1 and 3 gave `occurs in 'out' position`, and line 5 gave `occurs in 'invariant' position`.")
+def sides(label, name, rows, wide):
+    """One interface and its members. The left side is the way in, and the right side is the way out.
+    rows: (member, hue, way in, way out). A way is True (open), False (refused) or None."""
+    s = Svg(700 if wide else 340, 52 + 36 * len(rows), label)
+    m = -18 if any(r[3] for r in rows) else 14   # the long words at one side move the drawing to the other side
+    x, w = (180 + m, 340) if wide else (44, 252)
+    if wide:
+        s.rect(x, 4, w, 44 + 36 * len(rows), "card stone")
+    s.text(x + w / 2, 26, name)
+    for i, (member, hue, go_in, go_out) in enumerate(rows):
+        y = 38 + i * 36
+        s.card(x + (10 if wide else 0), y, w - (20 if wide else 0), 28, member, hue, "lbl" if wide else "lbl sm")
+        a, b, c, d = (134 + m, 173 + m, 527 + m, 566 + m) if wide else (10, 38, 302, 330)
+        if go_in is not None:
+            s.line(a, y + 14, b, y + 14, "ln", True) if go_in else stop(s, a, y + 14, b - 3, y + 14)
+        if go_out is not None:
+            s.line(c, y + 14, d, y + 14, "ln", True) if go_out else stop(s, c, y + 14, d - 3, y + 14)
+        if wide and go_in is not None:
+            s.text(124 + m, y + 19, "a T goes in" if go_in else "refused", "cap", "end")
+        if wide and go_out is not None:
+            s.text(576 + m, y + 19, "a T comes out" if go_out else "refused", "cap", "start")
+    return s.svg()
+L3 = ("The interface SortingBin with in T and five members. drop has a parameter of type T, and dropper gives a function that takes a T: a T goes in, and the two compile. peek returns a T, and forEachInside gives a T to its function: "
+      "the way out is refused. dropInto has a MutableList of T, which goes the two ways, and its way out is refused.")
+ROWS3 = [("drop(item: T)", "mint", True, None), ("dropper(): (T) -> Unit", "mint", True, None), ("peek(): T", "acc", None, False),
+         ("forEachInside(f: (T) -> Unit)", "bad", None, False), ("dropInto(crate: MutableList<T>)", "bad", True, False)]
+FIG3 = figure("In `SortingBin<in T>`, a `T` can go in, and each way out is closed",
+              "Five members in `SignDemo`. An arrow at the left is a `T` that goes in. A line at the right is a `T` that cannot come out.",
+              sides(L3, "SortingBin<in T>", ROWS3, True), sides(L3, "SortingBin<in T>", ROWS3, False),
+              "From `SignDemo` on the test Mac, with Kotlin 2.4.21. `peek` and `forEachInside` gave `occurs in 'out' position`, and `dropInto` gave `occurs in 'invariant' position`.")
 
 # ------------------------------------------------------------------ part 5
 K_PECS = cut(f"{P}/PecsDemo.kt", "/** Copy from a producer", "for (x in from) to.add(x)") + "\n}\n\n" + cut(f"{P}/PecsDemo.kt", "copyInto(apples, shelf)", "// copyInto(shelf, mutableListOf<Apple>())")
@@ -301,30 +320,32 @@ A parameter that gives and takes gets the plain `T`. `MutableList` is such a typ
 Next action: run the box below, and say which parameter is the consumer."""
 
 def fig4(wide):
-    label = ("A table of three roles of a parameter, with the Kotlin word and the Java wildcard. A parameter that gives you values of T is a producer: out T in Kotlin, "
-             "question mark extends T in Java. A parameter that takes values of T from you is a consumer: in T in Kotlin, question mark super T in Java. "
-             "A parameter that gives and takes: plain T in the two languages.")
+    label = ("The way of a T through copyInto. The producer, from, gives a T to copyInto, and its word is out, or question mark extends T in Java. "
+             "copyInto gives the T to the consumer, to, and its word is in, or question mark super T in Java.")
+    parts = [("from: the producer", "it gives a T", "peach", "out, or ? extends"), ("copyInto", "it moves each item", "sky", None), ("to: the consumer", "it takes a T", "lilac", "in, or ? super")]
     if wide:
-        s = Svg(700, 172, label)
-        s.text(380, 18, "Kotlin", "lbl").text(590, 18, "Java", "lbl")
-        s.text(10, 54, "Gives you a T: producer", "lbl", "start").text(10, 100, "Takes a T from you: consumer", "lbl", "start").text(10, 146, "Gives and takes", "lbl", "start")
-        s.card(280, 32, 200, 36, "List<T>, with out", "stone").card(490, 32, 200, 36, "List<? extends T>", "stone")
-        s.card(280, 78, 200, 36, "MutableList<in T>", "acc").card(490, 78, 200, 36, "List<? super T>", "stone")
-        s.card(280, 124, 200, 36, "MutableList<T>", "stone").card(490, 124, 200, 36, "List<T>", "stone")
+        s = Svg(700, 126, label)
+        for i, (t, sub, hue, word) in enumerate(parts):
+            x = 10 + i * 248
+            s.card(x, 8, 184, 50, t, hue, sub=sub)
+            if i:
+                s.line(x - 57, 33, x - 7, 33, "ln", True).text(x - 32, 25, "a T", "cap")
+            if word:
+                s.line(x + 92, 64, x + 92, 82, "ln-b").card(x, 86, 184, 34, word, "acc" if i == 2 else "stone")
         return s.svg()
-    s = Svg(340, 262, label)
-    s.text(10, 16, "Gives you a T: producer", "lbl", "start")
-    s.card(5, 24, 162, 46, "List<T>", "stone", sub="Kotlin, with out").card(173, 24, 162, 46, "List<? extends T>", "stone", sub="Java")
-    s.text(10, 102, "Takes a T from you: consumer", "lbl", "start")
-    s.card(5, 110, 162, 46, "MutableList<in T>", "acc", sub="Kotlin").card(173, 110, 162, 46, "List<? super T>", "stone", sub="Java")
-    s.text(10, 188, "Gives and takes", "lbl", "start")
-    s.card(5, 196, 162, 46, "MutableList<T>", "stone", sub="Kotlin").card(173, 196, 162, 46, "List<T>", "stone", sub="Java")
+    s = Svg(340, 222, label)
+    for i, (t, sub, hue, word) in enumerate(parts):
+        y = 4 + i * 82
+        s.card(10, y, 160, 50, t, hue, "lbl sm", sub=sub)
+        if i:
+            s.line(90, y - 26, 90, y - 6, "ln", True).text(104, y - 11, "a T", "cap", "start")
+        if word:
+            s.line(174, y + 25, 184, y + 25, "ln-b").card(188, y + 8, 142, 34, word.replace(", or", " or"), "acc" if i == 2 else "stone", "cap sm")
     return s.svg()
-
-FIG4 = figure("A parameter that takes a `T` from you gets `in` in Kotlin, and `? super` in Java",
-              "The three roles of a list parameter, with the types of `copyInto` and `stockUp` in `PecsDemo` and its Java twin.",
+FIG4 = figure("A `T` leaves the producer and goes into the consumer, and the direction gives the word",
+              "The two parameters of `copyInto(from, to)` in `PecsDemo`. Follow the arrows of the `T`. A dotted line goes to the Kotlin word and the Java wildcard.",
               fig4(True), fig4(False),
-              "The types are the parameter types of `PecsDemo.kt` and `PecsDemoJava.java`. The two files compile and run on the test Mac.")
+              "In `PecsDemo.kt`, `from` is a `List`, so its `out` is on the declaration of the type. A parameter that gives and takes has no word.")
 
 # ------------------------------------------------------------------ worked example
 B = f"{P}/BellDemo.kt"

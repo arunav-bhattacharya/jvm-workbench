@@ -84,3 +84,4 @@ are an estimate: 13 to read, 16 for the boxes, 15 for the lab, 6 for the questio
 - Part 1 (index 0). Was: chart, averages. Now: chart, a timeline (question 1). Reason: the point where each method counts is in the measured starts, and not in the averages 101 and 151 ms, which are no longer in the lesson.
 - Part 3 (index 2). Was: chart. Now: compare (question 3). Reason: the cause is the way back into the queue. Two bars gave only 3 and 11 runs.
 - Part 4 (index 3). Was: chart, two bars. Now: chart, a timeline (question 1). Reason: the report holds the thread, and then five heartbeats run at 636 ms.
+- Part 5 (index 4), round 2. Was: cards with words in rows and columns. Now: compare on one time scale (questions 1 and 3). Reason: the one-time task runs after the stop, or not; a grid of words is not a figure.

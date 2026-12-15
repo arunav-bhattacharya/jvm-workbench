@@ -7,7 +7,7 @@ brief/retrofit/gen-07.md. A line that says "Not run on the test Mac" gives a fac
 import json, pathlib, sys, textwrap
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, figure
+from fig2 import Svg, compare, figure
 
 lab = "labs/generics/src"
 P = "kotlin/workbench/generics/l07/demo"
@@ -31,21 +31,6 @@ def pair(kotlin, java):
     return f"```kotlin\n{kotlin}\n```\n\n```java\n{java}\n```"
 
 # ------------------------------------------------------------------ shared drawing: rows with a result card
-def rows_fig(rows, label, wide, left=400):
-    if wide:
-        s = Svg(700, 12 + len(rows) * 36, label)
-        for i, (expr, res, hue) in enumerate(rows):
-            y = 8 + i * 36
-            s.text(10, y + 19, expr, "cap", "start")
-            s.card(left, y, 690 - left, 28, res, hue)
-        return s.svg()
-    s = Svg(340, 6 + len(rows) * 56, label)
-    for i, (expr, res, hue) in enumerate(rows):
-        y = 4 + i * 56
-        s.text(10, y + 14, expr, "cap sm", "start")
-        s.card(10, y + 20, 320, 28, res, hue)
-    return s.svg()
-
 # ------------------------------------------------------------------ part 1
 K_LIST = cut(f"{P}/StarListDemo.kt", "/** Prints a list", "return n") + "\n}"
 J_LIST = cut(f"{J}/StarListDemoJava.java", "static void printAll", "return n;") + "\n}"
@@ -114,7 +99,7 @@ Three types of the shop have three declarations: a dispenser gives fruit, a bin 
 
 """ + pair(K_RULE, J_RULE) + """
 
-Run the substitution test with each type that the star can be:
+A star keeps the bound for a read, and takes `Nothing` for a write. Run the substitution test with each type that the star can be:
 
 - `Dispenser<*>` can be a `Dispenser<Apple>` or a `Dispenser<Lemon>`. Each one gives a `Fruit`, because the bound says so. So `Dispenser<*>` is `Dispenser<out Fruit>`.
 - `Bin<*>` can be a `Bin<Fruit>`, a `Bin<Apple>` or a `Bin<String>`. No value fits all of them. So `Bin<*>` is `Bin<in Nothing>`. `Nothing` is the Kotlin type that has no values.
@@ -141,28 +126,6 @@ Wrong line 1, `someBin.drop(Apple("Fuji", 150))`, stopped with `Receiver type 'B
 In Java, the `?` also keeps the bound: `Fruit peek(Dispenser<?> dispenser)` compiles. `someBin.drop(null)` compiles too, and the Java twin printed `compost: null`.
 
 Next action: run the box below, and write the type of `peek(apples)` before you read the messages."""
-
-def fig2(wide):
-    label = ("A table of three declarations and the meaning of a star for each one. Dispenser with out T and the bound Fruit: a read gives a Fruit, and the type has no way in. "
-             "Bin with in T: no read, and a write takes Nothing. Box with an invariant T: a read gives Any?, and a write takes Nothing.")
-    rows = [("Dispenser<out T : Fruit>", "a Fruit", "mint", "no such member", "stone"), ("Bin<in T>", "no such member", "stone", "Nothing", "butter"), ("Box<T>", "an Any?", "mint", "Nothing", "acc")]
-    if wide:
-        s = Svg(700, 150, label)
-        s.text(10, 16, "The declaration", "lbl", "start").text(390, 16, "Through *, a read gives", "lbl").text(590, 16, "a write takes", "lbl")
-        for i, (a, r, h1, w, h2) in enumerate(rows):
-            y = 28 + i * 40
-            s.text(10, y + 20, a, "cap", "start").card(295, y, 190, 30, r, h1).card(495, y, 190, 30, w, h2)
-        return s.svg()
-    s = Svg(340, 236, label)
-    s.text(86, 16, "A read gives", "cap sm").text(254, 16, "A write takes", "cap sm")
-    for i, (a, r, h1, w, h2) in enumerate(rows):
-        y = 24 + i * 70
-        s.text(10, y + 15, a, "lbl", "start").card(6, y + 24, 160, 30, r, h1).card(174, y + 24, 160, 30, w, h2)
-    return s.svg()
-FIG1 = figure("A star keeps the bound for a read, and takes `Nothing` for a write",
-              "Three declarations of `StarRulesDemo`, and what the star of each one gives and takes.",
-              fig2(True), fig2(False),
-              "From the messages of `StarRulesDemo` on the test Mac, with Kotlin 2.4.21, and from the rules in the Kotlin documentation.")
 
 # ------------------------------------------------------------------ part 3
 K_ANY = cut(f"{P}/StarVsAnyDemo.kt", "/** Puts a String", "fun countItems")
@@ -198,24 +161,26 @@ For the read-only `List`, the difference is gone. Its declaration has `out`, so 
 
 Next action: run the box below, and then change the type of the parameter."""
 
-def fig3(wide):
-    label = ("A table of two functions and two lists. addPriceTag takes a MutableList of Any?: the drawer passes, and the list of names is refused. "
-             "countItems takes a MutableList with a star: the drawer passes, and the list of names passes.")
-    if wide:
-        s = Svg(700, 120, label)
-        s.text(375, 16, "drawer: list of Any?", "lbl").text(590, 16, "varieties: list of String", "lbl")
-        s.text(10, 49, "addPriceTag: MutableList<Any?>", "cap", "start").text(10, 93, "countItems: MutableList<*>", "cap", "start")
-        s.card(275, 28, 200, 34, "passes", "mint").card(490, 28, 200, 34, "refused", "acc")
-        s.card(275, 72, 200, 34, "passes", "mint").card(490, 72, 200, 34, "passes", "mint")
-        return s.svg()
-    s = Svg(340, 186, label)
-    s.text(10, 16, "addPriceTag: MutableList<Any?>", "cap sm", "start").text(10, 106, "countItems: MutableList<*>", "cap sm", "start")
-    s.card(6, 26, 160, 46, "passes", "mint", sub="drawer").card(174, 26, 160, 46, "refused", "acc", sub="list of names")
-    s.card(6, 116, 160, 46, "passes", "mint", sub="drawer").card(174, 116, 160, 46, "passes", "mint", sub="list of names")
-    return s.svg()
+def stop(s, x1, y1, x2, y2):
+    """A link that does not get through: a line with a bar at its end."""
+    s.line(x1, y1, x2, y2)
+    s.line(*((x2 - 9, y2, x2 + 9, y2) if x1 == x2 else (x2, y2 - 9, x2, y2 + 9)))
+def two_lists(star):
+    """The drawer and the list of names come to one function."""
+    def draw(s, x, y):
+        s.card(x, y, 150, 48, "the drawer", "lilac", sub="pencil, 3, null").card(x + 170, y, 150, 48, "the names", "lilac", sub="Gala")
+        s.line(x + 75, y + 54, x + 75, y + 80, "ln", True)
+        s.line(x + 245, y + 54, x + 245, y + 80, "ln", True) if star else stop(s, x + 245, y + 54, x + 245, y + 70)
+        s.card(x, y + 86, 320, 50, "countItems" if star else "addPriceTag", "acc" if star else "sky", sub="MutableList<*>" if star else "MutableList<Any?>")
+        s.line(x + 160, y + 142, x + 160, y + 162, "ln", True)
+        s.card(x + 50, y + 168, 220, 34, "it only counts" if star else "it puts a String in", "stone")
+    return draw
+L2 = ("A comparison of two functions with the same two lists. addPriceTag has a MutableList of Any? and puts a String in: the drawer passes, and the list of names is stopped. "
+      "countItems has a MutableList with a star and only counts: the drawer and the list of names pass.")
+V2 = [("Any?: each value goes in", two_lists(False)), ("*: one type, not known", two_lists(True))]
 FIG2 = figure("`MutableList<Any?>` refuses a list of names, and `MutableList<*>` takes it",
-              "Two functions of `StarVsAnyDemo`, each with the drawer and with the list of names.",
-              fig3(True), fig3(False),
+              "The drawer and the list of names come to two functions of `StarVsAnyDemo`. The last box says what the function does with a list.",
+              compare(L2, 204, *V2), compare(L2, 204, *V2, wide=False),
               "From `StarVsAnyDemo` on the test Mac: three calls ran, and `addPriceTag(varieties)` stopped the build.")
 
 # ------------------------------------------------------------------ part 4
@@ -252,14 +217,23 @@ Kotlin reads a raw `List` as a range of types, from `MutableList<Any?>` to `List
 
 Next action: run the box below, and find the line that puts the wrong value in."""
 
-ROWS3 = [("Java: List<?>", "it stops the build", "mint"), ("Kotlin: MutableList<*>", "it stops the build", "mint"),
-         ("Java: a raw List", "it runs: 42 goes in", "acc"), ("Kotlin: a raw List from Java", "it runs: 42 goes in", "stone")]
-L3 = ("A table of four list types, and what add of 42 does. A Java List with a question mark: it stops the build. A Kotlin MutableList with a star: it stops the build. "
-      "A raw List in Java: it runs, and 42 goes in. A raw List from Java, used in Kotlin: it runs, and 42 goes in.")
-FIG3 = figure("A raw `List` lets `add(42)` through, and a wildcard or a star stops it",
-              "Four types for a list of names, and the result of `add(42)` with each one.",
-              rows_fig(ROWS3, L3, True), rows_fig(ROWS3, L3, False),
-              "From `RawListDemo` and its Java twin on the test Mac, with Kotlin 2.4.21 and OpenJDK 25.0.5.")
+def stations(rows):
+    """The way of a wrong value from the top to the bottom. rows: (text, second line, hue), or (text,) for a place that it does not reach."""
+    def draw(s, x, y):
+        for i, (text, *more) in enumerate(rows):
+            yy = y + i * 76
+            s.card(x + 30, yy, 260, 48, text, *((more[1], "lbl", more[0]) if more else ("ghost", "cap mute")))
+            if more and i + 1 < len(rows):
+                s.line(x + 160, yy + 54, x + 160, yy + 70, "ln", True) if len(rows[i + 1]) > 1 else stop(s, x + 160, yy + 54, x + 160, yy + 65)
+    return draw
+L3 = ("A comparison of the way of the number 42 with two Java types for a list of names. With List of question mark, add of 42 is a compile error, and the 42 goes nowhere. "
+      "With a raw List, add of 42 compiles, the list holds Gala and 42, and a later read of the second item throws a ClassCastException.")
+V3 = [("List<?>", stations([("add(42)", "compile error", "mint"), ("the list of names",), ("a later read",)])),
+      ("a raw List", stations([("add(42)", "no check", "acc"), ("[Gala, 42]", "the list of names", "lilac"), ("varieties[1]", "ClassCastException", "bad")]))]
+FIG3 = figure("A raw `List` lets the 42 through, and the error comes at a later read",
+              "The same `add(42)` in a Java method, with two types for its parameter. Follow the 42 from the top to the bottom.",
+              compare(L3, 202, *V3), compare(L3, 202, *V3, wide=False),
+              "From `RawListDemo` and its Java twin on the test Mac, with Kotlin 2.4.21 and OpenJDK 25.0.5. A Kotlin `MutableList<*>` also stops the `add(42)`.")
 
 # ------------------------------------------------------------------ part 5
 K_IS = cut(f"{P}/IsCheckDemo.kt", "/** Checks each element", "return note.mapNotNull") + "\n}"
@@ -359,7 +333,7 @@ L = {
     "expect": """The demo prints the two names, the three weights, and `first = Gala, emptied 2 names and 3 weights`. Wrong line 1 gives `... contains star projection which prohibits the use of 'fun add(element: E): Boolean'.` Wrong line 2 gives `Null cannot be a value of a non-null type 'CapturedType(*)'.` Wrong line 3 gives `expected 'String', actual 'CapturedType(*)'.`
 
 The Java twin also prints `after add(null): [null]`. Its wrong lines give `String cannot be converted to CAP#1` and `CAP#1 cannot be converted to String`. """ + MSG}},
-  {"h": "The declaration decides what a star allows", "body": S1, "figure": FIG1,
+  {"h": "The declaration decides what a star allows", "body": S1, "no_figure": "The text has a list with the three declarations and what each star gives and takes, so a figure shows the same rows again.",
    "refs": [{"title": "Generics: star projections, the three rules (Kotlin documentation)", "url": "https://kotlinlang.org/docs/generics.html#star-projections", "kind": "docs"}],
    "try": {"title": "Take from a Dispenser<*>, and try to fill a Bin<*>", "minutes": 4,
     "steps": ["Run the command of the box, and read the three lines.",

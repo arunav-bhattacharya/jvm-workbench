@@ -69,3 +69,5 @@ different). The `close()` path after an interrupt. The advice for a service with
 ### Figures, second pass
 
 - Part 2 (index 1). Was: flow. Now: compare (question 3). Reason: the heading names a thread for each task, and the old drawing had only the pool.
+- Part 3 (index 2), round 2. Was: cards with words in rows and columns. Now: sequence (question 4). Reason: the exception waits in the Future until get(); a grid of words is not a figure.
+- Part 5 (index 4), round 2. Was: cards with words in rows and columns. Now: compare (question 3). Reason: the orders of the queue go to the threads, or back to main; a grid of words is not a figure.

@@ -64,3 +64,9 @@ opened, and no fact is from them. The page was not built: the figures were check
 The lesson has no isometric scene in its parts now, and `brief/gen/iso/gen-09.js` is deleted.
 
 - Part 5: isometric scene -> compare. Reason: the same two shelves in two maps with different keys (question 3).
+
+### Figures, third pass (tables in cards)
+
+- Part 1: table in cards -> anatomy. Reason: a type has three parts, and each object covers a different width of it.
+- Part 2: table in cards -> table in the text. Reason: the expressions have one property, the type, and no relation.
+- Part 4: table in cards -> compare. Reason: a question goes to a library, and without the jar it stops.

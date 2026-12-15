@@ -6,7 +6,7 @@ OpenJDK 25.0.5). The runs are listed in brief/retrofit/jmm-02.md.
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure
+from fig2 import Svg, bars, compare, figure
 
 lab = "labs/jmm/src"
 P = "java/workbench/jmm/l02"
@@ -26,22 +26,6 @@ def pair(java, kotlin):
 
 JLS = "https://docs.oracle.com/javase/specs/jls/se25/html/jls-17.html"
 JUC = "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/package-summary.html#MemoryVisibility"
-
-def table(rows, wide, label, heads, lw, rw):
-    """A comparison in two columns: a stone card on the left (the case), a result card on the right.
-    rows: (case, result, sub of the result or None, hue of the result). lw, rw: the two card widths."""
-    W = 700 if wide else 340
-    gap = 20 if wide else 10
-    x0 = (W - lw - rw - gap) / 2
-    rh = 46 if any(r[2] for r in rows) else 38
-    s = Svg(W, 26 + len(rows) * (rh + 10), label)
-    cls = "cap mute" if wide else "cap sm mute"
-    s.text(x0 + lw / 2, 16, heads[0], cls).text(x0 + lw + gap + rw / 2, 16, heads[1], cls)
-    for i, (case, result, sub, hue) in enumerate(rows):
-        y = 26 + i * (rh + 10)
-        s.card(x0, y, lw, rh, case, "stone")
-        s.card(x0 + lw + gap, y, rw, rh, result, hue, sub=sub)
-    return s.svg()
 
 # ------------------------------------------------------------------ part 1
 S0 = f"""A read is sure to see a write only when the write happens-before the read. The order on the clock gives no promise. In `StopFlagDemo`, `main` wrote the stop flag, and 3 seconds later the worker still read the old value.
@@ -132,17 +116,30 @@ The same mistake has a more usual form: a `synchronized` setter with a plain get
 
 Next action: run the box below, and write which reader stops."""
 
-M1 = ("Table with three rows. A reader that locks a new object in each pass never sees the write. A reader that locks LEDGER_LOCK, "
-      "the lock of the writer, sees 12000. A reader with a new lock and a volatile balance field also sees 12000.")
+def link(same):
+    """The writer, the reader, and the lock of each. same: the two use one lock, so a path goes from the writer to the reader."""
+    def draw(s, x, y):
+        s.card(x + 10, y + 4, 130, 46, "writer", "sky", sub="balance = 12000")
+        s.card(x + 180, y + 4, 130, 46, "reader", "mint" if same else "stone", sub="sees 12000" if same else "never sees it")
+        if same:
+            s.card(x + 90, y + 112, 140, 40, "LEDGER_LOCK", "lilac")
+            s.line(x + 84, y + 54, x + 128, y + 108, "ln", True).line(x + 192, y + 108, x + 236, y + 54, "ln", True)
+            s.text(x + 96, y + 92, "release", "cap", "end").text(x + 224, y + 92, "take", "cap", "start")
+        else:
+            s.card(x + 10, y + 112, 130, 40, "LEDGER_LOCK", "lilac")
+            s.card(x + 180, y + 112, 130, 40, "a new object", "acc")
+            s.line(x + 75, y + 54, x + 75, y + 108, "ln", True).line(x + 245, y + 108, x + 245, y + 54, "ln", True)
+            s.text(x + 85, y + 85, "release", "cap", "start").text(x + 235, y + 85, "take", "cap", "end")
+        s.text(x + 160, y + 178, "one path" if same else "no path between the two", "cap")
+    return draw
+
+M1 = ("Two panels with a writer and a reader. The writer releases LEDGER_LOCK, and the reader takes a new object: no path goes from the writer to the reader, "
+      "and the reader never sees the balance. When the reader takes LEDGER_LOCK too, the path goes through the lock, and the reader sees 12000.")
 FIG1 = figure("The reader with its own lock never saw the balance, and the reader with the lock of the writer saw it",
-              "Three ways to read `balance` in `LockScopeDemo`, and what the reader did in three runs of each.",
-              table([("Reader locks a new object", "never sees the write", "still in the loop after 3 s", "acc"),
-                     ("Reader locks LEDGER_LOCK", "sees 12000", "the lock of the writer", "mint"),
-                     ("New object, volatile balance", "sees 12000", "the same volatile field", "mint")], True, M1,
-                    ("The read side", "The reader"), 280, 280),
-              table([("A new lock", "never sees it", None, "acc"), ("LEDGER_LOCK", "sees 12000", None, "mint"),
-                     ("volatile field", "sees 12000", None, "mint")], False, M1, ("The read side", "The reader"), 155, 155),
-              "Measured on the test Mac. The writer always wrote inside `synchronized (LEDGER_LOCK)`.")
+              "The arrows show the path from the write to the read. The path goes only through a lock that the two threads use.",
+              compare(M1, 186, ("The reader locks a new object", link(False)), ("The reader locks LEDGER_LOCK", link(True))),
+              compare(M1, 186, ("The reader locks a new object", link(False)), ("The reader locks LEDGER_LOCK", link(True)), wide=False),
+              "Three runs of each case of `LockScopeDemo` on the test Mac. With a `volatile` balance, the reader with a new object also saw 12000.")
 
 # ------------------------------------------------------------------ part 3
 C2A = pair('''worker.start();

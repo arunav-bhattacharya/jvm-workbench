@@ -32,23 +32,6 @@ def body(text, **pairs):
     assert not re.search(r"@[A-Z]+@", text), "a pair has no place"
     return text
 
-def grid(wide, label, heads, rows, hue):
-    """A comparison: the case of each row in the middle, and the answer of each option on its side.
-    rows: (left, middle, right). hue(row, column) gives the hue of a cell; one cell is "acc"."""
-    if wide:
-        s = Svg(700, 30 + len(rows) * 50 - 2, label)
-        cols, w, mw, hc = (115, 350, 585), 210, 170, "cap mute"
-    else:
-        s = Svg(340, 30 + len(rows) * 50 - 2, label)
-        cols, w, mw, hc = (56, 170, 284), 96, 120, "cap sm mute"
-    for x, t in zip(cols, heads):
-        s.text(x, 18, t, hc)
-    for i, cells in enumerate(rows):
-        y = 30 + i * 50
-        for c, (x, cw) in enumerate(zip(cols, (w, mw, w))):
-            s.card(x - cw / 2, y, cw, 38, cells[c], hue(i, c))
-    return s.svg()
-
 # ------------------------------------------------------------------ part 1
 S0 = body("""Use a `ScheduledExecutorService` for work that runs later, or again and again. It is a pool with three more methods:
 
@@ -371,18 +354,31 @@ Two methods of `ScheduledThreadPoolExecutor` change these defaults: `setExecuteE
 
 Next action: run the box below, and find the time at which each scheduler ended."""
 
-def fig_stop(wide):
-    label = ("Grid with two kinds of task. A one-time task that waits still runs at its due time after shutdown, and it never runs "
-             "after shutdownNow. A repeating task has no more runs after shutdown and after shutdownNow.")
-    rows = ([("still runs at its time", "One-time, waits", "never runs"), ("no more runs", "Repeating", "no more runs")] if wide else
-            [("runs", "One-time", "no run"), ("stops", "Repeating", "stops")])
-    return grid(wide, label, ("shutdown()", "The task", "shutdownNow()"), rows,
-                lambda i, c: "stone" if c == 1 else "acc" if (i, c) == (0, 0) else "sky")
+def stopped(now):
+    """The two tasks and the scheduler on one scale in ms. now: shutdownNow() in place of shutdown()."""
+    def draw(s, x, y):
+        X = lambda t: x + 76 + t * 0.72
+        for i, lane in enumerate(("repeating", "one-time", "scheduler")):
+            s.text(x, y + 41 + i * 38, lane, "cap", "start")
+            s.line(X(0), y + 52 + i * 38, X(335), y + 52 + i * 38, "axis")
+        for t in (0, 100, 200, 300):
+            s.rect(X(t), y + 24, 10, 26, "bar mint" if t < 150 else "ghost", rx=2)
+            s.text(X(t) + (4 if t else 0), y + 146, str(t) if t else "0", "cap sm mute")
+        s.rect(X(300 if now else 304), y + 62, 10, 26, "ghost" if now else "bar acc", rx=2)
+        s.text(X(300) - 8, y + 80, "never runs" if now else "runs at 304", "cap", "end")
+        s.rect(X(0), y + 100, (157 if now else 304) * 0.72, 26, "bar stone", rx=3)
+        s.text(X(0) + 50, y + 118, "ends at 157" if now else "ends at 304", "cap")
+        s.line(X(150), y + 16, X(150), y + 128, "ln")
+        s.text(X(150), y + 11, "stop at 150", "cap sm")
+    return draw
 
+aria4 = ("Two panels on one scale in milliseconds, with a stop at 150. In the two panels, the repeating task ran at 0 and at 100, and then no more. After "
+         "shutdown(), the one-time task still runs at 304, and the scheduler ends then. After shutdownNow(), the one-time task never runs, and the scheduler ends at 157.")
 FIG4 = figure("After `shutdown()`, a one-time task that waits still runs at its due time",
-              "Two kinds of task in the middle. On each side: what one way to stop does to a task that is in the queue.",
-              fig_stop(True), fig_stop(False),
-              "From `StopScheduleDemo` on the test Mac: after `shutdown()` at 150 ms, the one-time task ran at 304 to 312 ms in three runs.")
+              "Time in milliseconds. Each small bar is one run, and a dashed bar is a run that did not occur.",
+              compare(aria4, 154, ("shutdown()", stopped(False)), ("shutdownNow()", stopped(True))),
+              compare(aria4, 154, ("shutdown()", stopped(False)), ("shutdownNow()", stopped(True)), wide=False),
+              "One run of `StopScheduleDemo` on the test Mac. In three runs, the one-time task ran at 304 to 312 ms. The starts of the repeating task are the times of its setting.")
 
 # ------------------------------------------------------------------ the record
 SAFE_J = '''Runnable check = () -> {

@@ -89,3 +89,8 @@ idempotency key at a real bank. A JDK before 19. `invokeAny` with a task that ne
 (the lesson states only that the task gets the same interrupt). The example with 400 payments in a
 second is a calculation. The minutes (65) are an estimate: 14 to read, 20 for the boxes, 15 for the
 lab, 6 for the questions, 4 for the drill, 5 for the video.
+
+### Figures, second pass
+
+- Part 3 (index 2), round 2. Was: cards with words in rows and columns. Now: compare on a time line (question 3). Reason: the Future is CANCELLED in the two versions, and only the work is different; a grid of words is not a figure.
+- Part 5 (index 4), round 2. Was: cards with words in rows and columns. Now: no figure. Reason: the output block and the sentence below it give the eight results; a grid of words is not a figure.

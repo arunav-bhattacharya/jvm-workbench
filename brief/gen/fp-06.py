@@ -31,28 +31,6 @@ def jv(name, first, last): return cut(f"{J}/{name}Java.java", first, last)
 def pair(kotlin, java):
     """A Kotlin fence and its Java twin, side by side, as the validator expects."""
     return f"```kotlin\n{kotlin}\n```\n\n```java\n{java}\n```"
-def grid(label, cols, rows, wide, left=190):
-    """A comparison: the same rows for each column. rows: (name, [(text, hue), ...]). A cell text can be (wide, phone)."""
-    n, pick = len(cols), (lambda t: t if isinstance(t, str) else t[0 if wide else 1])
-    if wide:
-        s, w = Svg(700, 34 + len(rows) * 42, label), (690 - left - 12 * (n - 1)) / n
-        for c, name in enumerate(cols):
-            s.text(left + c * (w + 12) + w / 2, 18, pick(name), "lbl")
-        for r, (name, cells) in enumerate(rows):
-            y = 30 + r * 42
-            s.text(10, y + 21, pick(name), "lbl", "start")
-            for c, (t, hue) in enumerate(cells):
-                s.card(left + c * (w + 12), y, w, 32, pick(t), hue)
-        return s.svg()
-    s, w = Svg(340, 26 + len(rows) * 62, label), (320 - 8 * (n - 1)) / n
-    for c, name in enumerate(cols):
-        s.text(10 + c * (w + 8) + w / 2, 16, pick(name), "lbl sm")
-    for r, (name, cells) in enumerate(rows):
-        y = 26 + r * 62
-        s.text(170, y + 14, pick(name), "cap sm")
-        for c, (t, hue) in enumerate(cells):
-            s.card(10 + c * (w + 8), y + 22, w, 30, pick(t), hue, "lbl sm")
-    return s.svg()
 def flow(label, steps, wide):
     """A path with steps in order. steps: (text, sub, hue), each text can be (wide, phone)."""
     n, pick = len(steps), (lambda t: t if isinstance(t, str) else t[0 if wide else 1])
@@ -220,15 +198,24 @@ The compiler does not test the promise. If you write a contract that is not true
 `inline` also means that a scope function makes no lambda object. Its cost is not the time of the computer. It is the time of the reader.
 
 Next action: run the box below, and remove the contract."""
-L2 = ("A comparison of four functions and the result of a val that gets its value in the block. also from the library: compiles. plainAlso, no inline and no contract: error. "
-      "Inline with no contract: error. Inline with a contract: compiles.")
-R2 = [("`also` of the library", [("yes", "stone"), ("it compiles", "mint")]), ("your own, plain", [("no", "stone"), ("an error", "stone")]),
-      ("your own, `inline`", [("no", "stone"), ("an error", "acc")]), ("`inline` and a contract", [("yes", "stone"), ("it compiles", "mint")])]
-R2 = [(n.replace("`", ""), c) for n, c in R2]
-FIG2 = figure("The contract permits the `val`, and `inline` alone does not",
-              "Four functions with the same body. Each block gives a `val` its value.",
-              grid(L2, ["Has a contract?", "The val in the block"], R2, True, left=190), grid(L2, ["A contract?", "The val"], R2, False),
-              "From compiles of `ValInit` on the test Mac with Kotlin 2.4.21. The function with `inline` alone is `contractAlso` without its contract line.")
+def runs(contract):
+    def draw(s, x, y):
+        for k, (cx, t) in enumerate([(50, "0 times"), (160, "1 time"), (270, "2 times")]):
+            if contract and k != 1:
+                s.card(x + cx - 48, y, 96, 34, t, "ghost", "cap mute")
+                continue
+            s.card(x + cx - 48, y, 96, 34, t, "acc" if contract else "sky")
+            for d in [[], [0], [-14, 14]][k]:
+                s.line(x + cx + d, y + 40, x + cx + d, y + 76, "ln", True)
+        s.card(x + 2, y + 82, 316, 46, "val label", "mint" if contract else "stone", sub="one value: it compiles" if contract else "no value, one or two: an error")
+    return draw
+L2 = ("What the compiler knows about a block that gives a val its value. With no contract, the block can run 0 times, 1 time or 2 times, so the val can get no value or two values, and the compiler gives an error. "
+      "With the contract, only 1 time is left, so the val gets one value and the code compiles.")
+V2 = [("No contract", runs(False)), ("With the contract", runs(True))]
+FIG2 = figure("The contract leaves one case, so the `val` gets one value",
+              "How many times the block can run, as the compiler sees it. An arrow gives the `val` a value.",
+              compare(L2, 132, *V2), compare(L2, 132, *V2, wide=False),
+              "From compiles of `ValInit` on the test Mac with Kotlin 2.4.21. `inline` with no contract gave an error too.")
 
 # ------------------------------------------------------------------ part 4
 S3 = """Before you use `?.let { } ?: run { }` as an if and an else, ask if the left block can give `null`. If it can, the two blocks run.

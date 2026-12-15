@@ -7,7 +7,7 @@ brief/retrofit/fp-02.md.
 import json, pathlib, re, sys, textwrap
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, figure, sequence
+from fig2 import Svg, sequence, compare, figure
 
 UNIT = "l02"
 SRC = "labs/functional/src"
@@ -31,46 +31,6 @@ def jv(name, first, last): return cut(f"{J}/{name}Java.java", first, last)
 def pair(kotlin, java):
     """A Kotlin fence and its Java twin, side by side, as the validator expects."""
     return f"```kotlin\n{kotlin}\n```\n\n```java\n{java}\n```"
-def grid(label, cols, rows, wide, left=190):
-    """A comparison: the same rows for each column. rows: (name, [(text, hue), ...]). A cell text can be (wide, phone)."""
-    n, pick = len(cols), (lambda t: t if isinstance(t, str) else t[0 if wide else 1])
-    if wide:
-        s, w = Svg(700, 34 + len(rows) * 42, label), (690 - left - 12 * (n - 1)) / n
-        for c, name in enumerate(cols):
-            s.text(left + c * (w + 12) + w / 2, 18, pick(name), "lbl")
-        for r, (name, cells) in enumerate(rows):
-            y = 30 + r * 42
-            s.text(10, y + 21, pick(name), "lbl", "start")
-            for c, (t, hue) in enumerate(cells):
-                s.card(left + c * (w + 12), y, w, 32, pick(t), hue)
-        return s.svg()
-    s, w = Svg(340, 26 + len(rows) * 62, label), (320 - 8 * (n - 1)) / n
-    for c, name in enumerate(cols):
-        s.text(10 + c * (w + 8) + w / 2, 16, pick(name), "lbl sm")
-    for r, (name, cells) in enumerate(rows):
-        y = 26 + r * 62
-        s.text(170, y + 14, pick(name), "cap sm")
-        for c, (t, hue) in enumerate(cells):
-            s.card(10 + c * (w + 8), y + 22, w, 30, pick(t), hue, "lbl sm")
-    return s.svg()
-def flow(label, steps, wide):
-    """A path with steps in order. steps: (text, sub, hue), each text can be (wide, phone)."""
-    n, pick = len(steps), (lambda t: t if isinstance(t, str) else t[0 if wide else 1])
-    if wide:
-        s, w = Svg(700, 72, label), (680 - 34 * (n - 1)) / n
-        for i, (t, sub, hue) in enumerate(steps):
-            x = 10 + i * (w + 34)
-            s.card(x, 8, w, 56, pick(t), hue, sub=pick(sub))
-            if i:
-                s.line(x - 30, 36, x - 6, 36, "ln", True)
-        return s.svg()
-    s = Svg(340, n * 78 - 14, label)
-    for i, (t, sub, hue) in enumerate(steps):
-        y = 4 + i * 78
-        s.card(10, y, 320, 52, pick(t), hue, sub=pick(sub))
-        if i:
-            s.line(170, y - 22, 170, y - 5, "ln", True)
-    return s.svg()
 def save(L, video_min=0.0):
     """Write the record, and print the time estimate: read time, boxes, task, questions, drill, video."""
     words = sum(len(re.sub(r"```.*?```", " ", s["body"], flags=re.S).split()) for s in L["sections"])
@@ -164,14 +124,6 @@ Two more types appear in real code. `Int.() -> Boolean` has a receiver: in the l
 `((Int) -> Unit)?` is a function that can be absent. The parentheses are necessary. Without them, the `?` belongs to the result. Call it with `onHit?.invoke(minutes)`. In the demo, `check(90, tooSlowRef)` with no callback returned `true` and printed no line.
 
 Next action: turn on the wrong line in the box below, and read the message."""
-L1 = ("A comparison of four forms of one check, with three inputs. The lambda, the reference and the object say false for 45, true for 90 and false for minus 5. "
-      "The anonymous function says false for 45, true for 90 and true for minus 5.")
-n1 = [("false", "stone"), ("true", "mint"), ("false", "stone")]
-R1 = [("lambda", n1), ("anonymous function", [("false", "stone"), ("true", "mint"), ("true", "acc")]), ("reference", n1), ("object of a class", n1)]
-FIG1 = figure("The four forms agree on 45 and 90, and the early `return` changes the answer for -5",
-              "The answer of each form to \"more than 60 minutes?\", for three times in minutes.",
-              grid(L1, ["45", "90", "-5"], R1, True, left=170), grid(L1, ["45", "90", "-5"], R1, False),
-              "From `FourWays` on the test Mac, the same in each of three runs. The four values are in one `List`.")
 
 # ------------------------------------------------------------------ part 3
 S2 = """Look at what your lambda becomes, because it decides how many objects a loop makes. A lambda that uses nothing from outside its body gave one object for each evaluation of the same line. A lambda that captures a value gave a new object each time.
@@ -199,14 +151,27 @@ A Kotlin function reference is different. The build folder has the files `Lambda
 When is this important? Not for one click on a button. A capturing lambda in a loop that runs millions of times makes millions of objects, unless the JIT compiler removes them.
 
 Next action: read the bytecode with the command in the box below."""
-L2 = ("A comparison of four function values in Kotlin. Lambda with no capture: one object, no class file. Lambda that captures: a new object each time, no class file. "
-      "Reference to a function: one object, a class file. Reference bound to an object: a new object each time, a class file.")
-R2 = [("lambda, no capture", [("one", "mint"), ("no", "mint")]), ("lambda, captures", [("new each time", "acc"), ("no", "mint")]),
-      ("::addRest", [("one", "mint"), ("yes", "stone")]), ("oven::adjust", [("new each time", "stone"), ("yes", "stone")])]
-FIG2 = figure("A function value that holds something is a new object each time",
-              "Four Kotlin function values: the number of objects, and a class file in the build folder.",
-              grid(L2, ["Objects", "Class file"], R2, True, left=200), grid(L2, ["Objects", "Class file"], R2, False),
-              "From `LambdaShapes` and from the files of the build folder on the test Mac, with Kotlin 2.4.21. In Java, the two references have no class file.")
+def objects(captures):
+    def draw(s, x, y):
+        for k, cx in enumerate([80, 240]):
+            s.card(x + cx - 60, y, 120, 34, ("first call", "second call")[k], "sky")
+            s.line(x + cx, y + 40, x + (cx if captures else (130, 190)[k]), y + 74, "ln", True)
+        for k, cx in enumerate([80, 240] if captures else [160]):
+            on = " on-acc" if captures and k else ""
+            s.rect(x + cx - 65, y + 80, 130, 74, "card " + ("acc" if on else "lilac"))
+            s.text(x + cx, y + 101, "new object" if captures else "one object", "lbl" + on)
+            if captures:
+                s.card(x + cx - 45, y + 112, 90, 30, "extra", "butter")
+            else:
+                s.text(x + cx, y + 132, "no field", "cap")
+    return draw
+L2 = ("Two lambdas that are each made two times. The lambda that uses nothing from outside: the two calls get one object, and it has no field. "
+      "The lambda that captures extra: each call gets a new object, and each object has a field with extra.")
+V2 = [("{ it + 10 }", objects(False)), ("{ it + extra }", objects(True))]
+FIG2 = figure("A captured value needs a field, so each call makes a new object",
+              "Two calls of the function that makes the lambda, and the object that each call gets.",
+              compare(L2, 158, *V2), compare(L2, 158, *V2, wide=False),
+              "From `LambdaShapes` on the test Mac. `::addRest` gave one object, as on the left side. The bound reference `oven::adjust` gave a new object each time.")
 
 # ------------------------------------------------------------------ part 4 (the video is at this index)
 S3 = """Find each `var` that a lambda changes, and make sure that only one thread runs that lambda. Such a `var` is not local any more.
@@ -276,7 +241,7 @@ L = {
               "Read the last line. Find the check that prints it, and read its type."],
     "code": demo("ChecksAsValues"),
     "expect": "After the change, the cake gives `Alex=out-of-season`, because `autumnOnly` now runs before `noNuts`. The last line starts with `looked at Dish`. It comes from `logAll`, which has the type `(Any) -> Problem?`. A function that takes any object also fits in a `List<Check>`."}},
-  {"h": "Four forms give a function value", "body": S1, "figure": FIG1,
+  {"h": "Four forms give a function value", "body": S1, "no_figure": "The output block in the text has the answer of each form, so a figure shows the same rows again.",
    "try": {"title": "Use `return` in a lambda", "minutes": 4,
     "steps": ["Run the command of the box, and read the line for -5.",
               "Remove the slashes of the line `val wrong`, and run. Read the message.",

@@ -96,3 +96,7 @@ object" with `final` fields agree with the source that the lesson links. These l
 Still correct: the letter and the courier, the three steps of `new`, "It can get null" and "a VISA fee
 of 0" (the demo printed `currency=null visa=0 mc=135 amex=300`), the `volatile` fix, the promise for
 `final` fields, "glue doesn't post letters" (measured with `WaitForCardDemo`), and the quick check.
+
+### Figures, second pass
+
+- Part 5 (index 4), round 2. Was: cards with words in rows and columns. Now: a table in the text, no figure. Reason: four mixes with the same two questions; a grid of words is not a figure.
