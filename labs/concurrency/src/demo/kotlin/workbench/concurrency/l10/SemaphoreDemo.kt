@@ -4,7 +4,9 @@ import java.util.concurrent.Semaphore
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 
-// 20 card checks, 5 permits, a slow web service that takes 120 ms per call. Then the bug that adds permits out of thin air.
+// 20 threads each make one call of 120 ms to the bank. A Semaphore limits the calls that run at the same time.
+//   no argument:   5 permits
+//   -Pargs=20:     20 permits, so no call waits
 private inline fun <T> Semaphore.withPermit(block: () -> T): T {
     acquire()                                                          // before the try
     try {
@@ -14,8 +16,9 @@ private inline fun <T> Semaphore.withPermit(block: () -> T): T {
     }
 }
 
-fun main() {
-    val bank = Semaphore(5)                                            // the bank's service allows 5 calls at once
+fun main(args: Array<String>) {
+    val permits = args.firstOrNull()?.toInt() ?: 5
+    val bank = Semaphore(permits)
     val inFlight = AtomicInteger()
     val peak = AtomicInteger()
     val t0 = System.nanoTime()
@@ -23,16 +26,11 @@ fun main() {
         thread {
             bank.withPermit {
                 peak.accumulateAndGet(inFlight.incrementAndGet(), Math::max)
-                Thread.sleep(120)                                      // the call to the slow web service
+                Thread.sleep(120)                                      // the call to the bank
                 inFlight.decrementAndGet()
             }
         }
     }
     requests.forEach { it.join() }
-    println("20 calls, peak in flight ${peak.get()}, took ${(System.nanoTime() - t0) / 1_000_000} ms")
-
-    // permits belong to nobody: any thread can release, even one that never acquired
-    val carPark = Semaphore(5)
-    carPark.release()
-    println("new Semaphore(5), then one stray release(): ${carPark.availablePermits()} permits")
+    println("$permits permits: 20 calls, most calls at one time ${peak.get()}, took ${(System.nanoTime() - t0) / 1_000_000} ms")
 }

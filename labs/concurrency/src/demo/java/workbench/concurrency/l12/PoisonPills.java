@@ -4,27 +4,32 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Closing time in the kitchen: two waiters (producers), three cooks (consumers), one bounded rail,
- * shut down with poison pills. Run with -Pargs=onepill to send a single pill instead of one per cook.
+ * Closing time in the kitchen: two waiters (producers), three cooks (consumers), one rail with room for 4 tickets.
+ * As is: one pill for each cook, after the last waiter ended.
+ * -Pargs=onepill : one pill for the three cooks.
+ * -Pargs=early   : three pills, put while the waiters still work.
  */
 public class PoisonPills {
     @SuppressWarnings("StringOperationCanBeSimplified")
-    static final String PILL = new String("PILL");             // compared by identity
+    static final String PILL = new String("PILL");             // a new object: compared by identity
 
     public static void main(String[] args) throws InterruptedException {
-        boolean onePill = args.length > 0 && args[0].equals("onepill");
-        BlockingQueue<String> queue = new ArrayBlockingQueue<>(4);
+        String mode = args.length > 0 ? args[0] : "pills";
+        BlockingQueue<String> rail = new ArrayBlockingQueue<>(4);
+        AtomicInteger cooked = new AtomicInteger();
         List<Thread> cooks = new ArrayList<>();
         for (int c = 0; c < 3; c++) {
             Thread t = new Thread(() -> {
                 int done = 0;
                 try {
                     while (true) {
-                        String r = queue.take();
-                        if (r == PILL) break;                  // this cook stops; the others keep going
+                        String ticket = rail.take();           // waits while the rail is empty
+                        if (ticket == PILL) break;             // this cook stops; the others go on
                         done++;
+                        cooked.incrementAndGet();
                     }
                     System.out.println(Thread.currentThread().getName() + " got its pill after " + done + " orders");
                 } catch (InterruptedException e) {
@@ -35,23 +40,36 @@ public class PoisonPills {
             t.start();
             cooks.add(t);
         }
-        Thread[] waiters = new Thread[2];
+        List<Thread> waiters = new ArrayList<>();
         for (int p = 0; p < 2; p++) {
             int me = p;
-            waiters[p] = new Thread(() -> {
+            Thread t = new Thread(() -> {
                 try {
-                    for (int i = 0; i < 1_000; i++) queue.put("order-" + me + "-" + i);
+                    for (int i = 0; i < 1_000; i++) rail.put("order-" + me + "-" + i);   // waits while the rail is full
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                 }
             }, "waiter-" + p);
-            waiters[p].start();
+            t.setDaemon(true);
+            t.start();
+            waiters.add(t);
         }
-        for (Thread t : waiters) t.join();                      // 1. every waiter is done...
-        for (int c = 0; c < (onePill ? 1 : cooks.size()); c++) queue.put(PILL);   // 2. ...then one pill each
+        if (mode.equals("early")) {
+            for (int c = 0; c < cooks.size(); c++) rail.put(PILL);          // too early: the waiters still work
+            for (Thread t : waiters) t.join(1_000);
+        } else {
+            for (Thread t : waiters) t.join();                              // 1. each waiter ended...
+            int pills = mode.equals("onepill") ? 1 : cooks.size();
+            for (int c = 0; c < pills; c++) rail.put(PILL);                 // 2. ...then the pills
+        }
         for (Thread t : cooks) t.join(1_000);
-        List<Thread> stuck = cooks.stream().filter(Thread::isAlive).toList();
-        System.out.println("cooks still waiting: " + stuck.size()
-                + (stuck.isEmpty() ? "" : " (" + stuck.get(0).getState() + " in take)"));
+        System.out.printf("orders cooked: %,d of 2,000%n", cooked.get());
+        System.out.println("cooks still waiting: " + waiting(cooks, "take"));
+        System.out.println("waiters still waiting: " + waiting(waiters, "put"));
+    }
+
+    static String waiting(List<Thread> threads, String call) {
+        List<Thread> alive = threads.stream().filter(Thread::isAlive).toList();
+        return alive.size() + (alive.isEmpty() ? "" : " (" + alive.get(0).getState() + " in " + call + ")");
     }
 }

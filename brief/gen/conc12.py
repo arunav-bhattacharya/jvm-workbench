@@ -1,136 +1,296 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
+"""Lesson conc-12, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/conc12.py
+
+Each number in this lesson comes from a run on the test Mac (Apple M2 Max, 12 cores, macOS 27.0.1,
+OpenJDK 25.0.5). The runs are listed in brief/retrofit/conc-12.md.
+"""
+import json, pathlib, sys
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, figure, tw
+
 lab = "labs/concurrency/src"
 P = "java/workbench/concurrency/l12"
 K = "kotlin/workbench/concurrency/l12"
 read = lambda p: (ROOT / p).read_text()
 demo = lambda name: f"./gradlew :concurrency:demo -Pmain=workbench.concurrency.l12.{name}"
-def code(name):
-    """A Java demo with its Kotlin twin (Foo.kt with a top-level main, class FooKt)."""
+def kt(name):
+    """The Kotlin twin of a Java demo: Foo.kt with a top-level main, class FooKt."""
+    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{K}/{name}.kt"),
+            "run": demo(f"{name}Kt"), "file": f"{lab}/demo/{K}/{name}.kt"}
+def jv(name):
     return {"lang": "java", "title": f"{name}.java", "src": read(f"{lab}/demo/{P}/{name}.java"),
-            "run": demo(name), "file": f"{lab}/demo/{P}/{name}.java",
-            "alt": {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{K}/{name}.kt"),
-                    "run": demo(f"{name}Kt"), "file": f"{lab}/demo/{K}/{name}.kt"}}
+            "run": demo(name), "file": f"{lab}/demo/{P}/{name}.java", "alt": kt(name)}
 def pair(java, kotlin):
     """A Java fence and its Kotlin twin, side by side, as the validator expects."""
     return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+def fill(text, *pairs):
+    """Put the code pairs into the text at [[1]], [[2]] and so on. The text is a plain string, so braces stay as they are."""
+    for i, (j, k) in enumerate(pairs, 1):
+        assert f"[[{i}]]" in text
+        text = text.replace(f"[[{i}]]", pair(j, k))
+    assert "[[" not in text
+    return text
 
-# ---------------------------------------------------------------- code samples in the prose
-J_ONEPILL = """// Naive: one pill for three cooks
-for (Thread w : waiters) w.join();      // every order is on the rail
-rail.put(PILL);                          // "kitchen closed"
-for (Thread c : cooks) c.join();         // waits for all three cooks"""
-K_ONEPILL = """// Naive: one pill for three cooks
-waiters.forEach { it.join() }           // every order is on the rail
-rail.put(PILL)                           // "kitchen closed"
-cooks.forEach { it.join() }              // waits for all three cooks"""
+API = "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent"
 
-J_PILL = """// each cook
-while (true) {
-    String ticket = rail.take();          // waits while the rail is empty
-    if (ticket == PILL) break;            // identity: a ticket that reads "PILL" is still a ticket
+# ------------------------------------------------------------------ part 1: one pill for each cook (the video)
+S0 = fill("""Put one poison pill on the queue for each consumer. A consumer that takes a pill stops.
+
+A thread that puts work into a queue is a producer. A thread that takes work out is a consumer. In the kitchen, two waiters are the producers, and three cooks are the consumers. The rail between them is a `BlockingQueue` with room for 4 tickets:
+
+[[1]]
+
+The limit has a purpose. When the rail is full, `put` waits, so a fast waiter slows down to the speed of the cooks. This is backpressure. A queue with no limit grows until the memory is full.
+
+The hard part is the end of the evening. An empty rail does not tell a cook that the work is over, because the next ticket can be late. A cook in `take()` waits until a `put` wakes it. After the last waiter left, no `put` comes.
+
+A poison pill is a special item that means: no more work. It goes on the rail as a ticket does:
+
+[[2]]
+
+`PoisonPills` runs two waiters with 1,000 orders each, and three cooks. With `-Pargs=onepill`, `main` puts one pill for the three cooks. On the test Mac (Apple M2 Max, 12 cores, JDK 25), one run printed:
+
+```text
+cook-1 got its pill after 975 orders
+orders cooked: 2,000 of 2,000
+cooks still waiting: 2 (WAITING in take)
+waiters still waiting: 0
+```
+
+A pill is an item. The cook that takes it removes it from the rail. The other two cooks find an empty rail, and they wait in `take()` with no end. Code that joins these cooks waits with them.
+
+With one pill for each cook, the demo printed:
+
+```text
+cook-0 got its pill after 1065 orders
+cook-1 got its pill after 357 orders
+cook-2 got its pill after 578 orders
+orders cooked: 2,000 of 2,000
+cooks still waiting: 0
+waiters still waiting: 0
+```
+
+Each cook stopped at its own pill, and no order was lost. The number of orders for each cook changes from run to run, because a free cook takes the next ticket.
+
+Next action: run the box below, and write the number of cooks that still wait with one pill.""",
+('''BlockingQueue<String> rail = new ArrayBlockingQueue<>(4);
+
+rail.put(ticket);                 // a waiter: waits while the rail is full
+String ticket = rail.take();      // a cook: waits while the rail is empty''',
+ '''val rail = ArrayBlockingQueue<String>(4)
+
+rail.put(ticket)                  // a waiter: waits while the rail is full
+val ticket = rail.take()          // a cook: waits while the rail is empty'''),
+('''while (true) {
+    String ticket = rail.take();
+    if (ticket == PILL) break;    // this cook stops
     cook(ticket);
-}
-
-// the head chef, after every waiter has finished:
-for (int i = 0; i < cooks; i++) rail.put(PILL);   // one pill per cook"""
-K_PILL = """// each cook
-while (true) {
-    val ticket = rail.take()              // waits while the rail is empty
-    if (ticket === PILL) break            // identity: a ticket that reads "PILL" is still a ticket
+}''',
+ '''while (true) {
+    val ticket = rail.take()
+    if (ticket === PILL) break    // this cook stops
     cook(ticket)
-}
+}'''))
 
-// the head chef, after every waiter has finished:
-repeat(cooks) { rail.put(PILL) }          // one pill per cook"""
+rows0 = [("One pill", 2, "2 of 3", "sky"), ("One pill for each cook", 0, "0 of 3", "mint")]
+aria0 = ("Bars: the cooks that still wait in take one second after the pills, of 3 cooks. With one pill: 2 of 3. "
+         "With one pill for each cook: 0 of 3.")
+FIG0 = figure("One pill stopped one cook, and the other two waited in take()",
+              "Cooks that still wait in `take()` one second after the pills, of 3 cooks.",
+              bars(rows0, 3, aria0, accent=0), bars(rows0, 3, aria0, accent=0, wide=False),
+              "`PoisonPills` on the test Mac, in three runs of each mode. All 2,000 orders were cooked in the two modes.")
 
-J_ORDER = """int left = seat, right = (seat + 1) % forks.length;
-ReentrantLock first = forks[Math.min(left, right)];    // philosopher 4 takes fork 0 first
-ReentrantLock second = forks[Math.max(left, right)];"""
-K_ORDER = """val left = seat
-val right = (seat + 1) % forks.size
-val first = forks[minOf(left, right)]     // philosopher 4 takes fork 0 first
-val second = forks[maxOf(left, right)]"""
-J_WAITER = """Semaphore seats = new Semaphore(forks.length - 1);   // the waiter: one chair short
+# ------------------------------------------------------------------ part 2: three rules
+S1 = fill("""Put the pills only after each producer ended. A pill that comes early stops a cook while orders still come.
 
-seats.acquire();
+Three rules make the pills work:
+
+1. Put the pills after the last producer ended. Then each pill is behind each real ticket.
+2. Put one pill for each consumer, because each pill is taken one time.
+3. Compare a ticket with the pill by identity: `==` in Java, `===` in Kotlin.
+
+The part before this one broke rule 2. This part breaks rule 1. With `-Pargs=early`, `PoisonPills` puts the three pills while the waiters start their work. On the test Mac, three runs printed these lines, with the cooks in a different sequence:
+
+```text
+cook-2 got its pill after 0 orders
+cook-1 got its pill after 0 orders
+cook-0 got its pill after 0 orders
+orders cooked: 0 of 2,000
+cooks still waiting: 0
+waiters still waiting: 2 (WAITING in put)
+```
+
+Each cook took a pill and stopped before the first order. The waiters then put 4 orders on the rail. The rail was full, and the two waiters wait in `put` with no end. Backpressure with no consumer is a wait that does not stop. So join each producer first:
+
+[[1]]
+
+Rule 3 is about the data. A ticket is text that a person types, and a person can type the text of your pill. So the pill is an object that no real ticket can be:
+
+[[2]]
+
+`new String("PILL")` makes an object of its own. A real ticket with the text `PILL` is equal to the pill for `equals`, and it is a different object for `==`. So the cook cooks that order. One test of the lab sends a record with the text `PILL` through your pipeline, and the record must come out.
+
+Next action: run the box below, and write the number of orders that you expect.""",
+('''for (Thread w : waiters) w.join();                        // 1. each order is on the rail
+for (int i = 0; i < cooks.size(); i++) rail.put(PILL);    // 2. one pill for each cook
+for (Thread c : cooks) c.join();                          // 3. each cook stopped''',
+ '''waiters.forEach { it.join() }                 // 1. each order is on the rail
+repeat(cooks.size) { rail.put(PILL) }         // 2. one pill for each cook
+cooks.forEach { it.join() }                   // 3. each cook stopped'''),
+('''static final String PILL = new String("PILL");   // a new object, not the literal
+
+if (ticket == PILL) break;                       // identity: the same object''',
+ '''val PILL = String(charArrayOf('P', 'I', 'L', 'L'))   // a new object, not the literal
+
+if (ticket === PILL) break                           // identity: the same object'''))
+
+def rails(wide):
+    label = ("Two sequences in which the cooks take items from the rail. Pills after the last waiter: the cooks take 2,000 orders, "
+             "and then three pills, and each cook stops. Pills too early: the cooks take three pills and stop. Then 4 orders fill "
+             "the rail, no cook takes them, and two waiters wait in put.")
+    if wide:
+        s = Svg(700, 176, label)
+        s.text(20, 20, "Pills after the last waiter: the cooks take, from left to right", "cap mute", "start")
+        for i, (t, hue) in enumerate([("2,000 orders", "sky"), ("pill", "lilac"), ("pill", "lilac"), ("pill", "lilac")]):
+            s.card(18 + i * 168, 30, 162, 40, t, hue)
+        s.text(20, 106, "Pills too early: the cooks take, from left to right", "cap mute", "start")
+        for i, (t, hue) in enumerate([("pill", "lilac"), ("pill", "lilac"), ("pill", "lilac"), ("4 orders, no cook", "acc")]):
+            s.card(18 + i * 168, 116, 162, 40, t, hue)
+        return s.svg()
+    s = Svg(340, 252, label)
+    s.text(10, 18, "Pills after the last waiter", "cap sm mute", "start")
+    s.card(10, 26, 320, 36, "2,000 orders", "sky")
+    for i in range(3):
+        s.card(10 + i * 110, 68, 100, 36, "pill", "lilac")
+    s.text(10, 142, "Pills too early", "cap sm mute", "start")
+    for i in range(3):
+        s.card(10 + i * 110, 150, 100, 36, "pill", "lilac")
+    s.card(10, 192, 320, 36, "4 orders, no cook", "acc")
+    return s.svg()
+
+FIG1 = figure("Pills that came too early stopped the three cooks before the first order",
+              "The items in the sequence in which the cooks take them from the rail, for two moments of the pills.",
+              rails(True), rails(False),
+              "`PoisonPills` with `-Pargs=early` on the test Mac: 0 of 2,000 orders cooked, and the two waiters stayed `WAITING` in `put`. Three runs gave the same numbers.")
+
+# ------------------------------------------------------------------ part 3: interrupt and poll
+S2 = fill("""Use pills when each order on the rail must be cooked. Two other ways to stop a cook are shorter to write, and each one has a cost.
+
+The first way is an interrupt. `cook.interrupt()` ends the wait in `take()` with an `InterruptedException`. The source of `ArrayBlockingQueue.take()` gets its lock with `lockInterruptibly()`. So a cook with the interrupt flag set throws before it looks at the rail, also when tickets are there.
+
+The second way is a wait with a time limit and a flag. `poll(1, TimeUnit.SECONDS)` returns `null` when no ticket came for one second. The cook then reads a `volatile` flag:
+
+[[1]]
+
+`ClosingTime` measures the three ways. Two waiters put 100 orders each on a rail with room for 50, and a cook needs 2 ms for one order. After the last waiter ended, `main` stops the three cooks. On the test Mac, one run printed:
+
+```text
+interrupt the cooks   : 147 of 200 orders cooked, 50 tickets left on the rail, cooks ended after 0 ms
+poll(1 s) and a flag  : 200 of 200 orders cooked, 0 tickets left on the rail, cooks ended after 1,060 ms
+one pill for each cook: 200 of 200 orders cooked, 0 tickets left on the rail, cooks ended after 50 ms
+```
+
+- The interrupt was the fastest, and it lost 53 orders: 50 tickets on the rail, and 3 orders that the cooks had in work. No exception told the customers.
+- The poll loop cooked each order, and then each cook waited one full second for a ticket that did not come.
+- The pills cooked each order, and the cooks ended after the time for the last 50 tickets.
+
+Three runs gave the same order counts. The poll loop took 1,058 to 1,061 ms, and the pills took 49 to 50 ms.
+
+An interrupt is still the correct tool for a stop that cannot wait. A thread pool uses it: `shutdownNow()` of a `ThreadPoolExecutor` interrupts its worker threads. In your own shutdown, make it the last step, after the pills and a time limit.
+
+Next action: run the box below, and compare the three lines with your guess.""",
+('''while (true) {
+    String ticket = rail.poll(1, TimeUnit.SECONDS);
+    if (ticket == null) {             // no ticket for 1 second
+        if (closed) break;            // a volatile flag
+        continue;
+    }
+    cook(ticket);
+}''',
+ '''while (true) {
+    val ticket = rail.poll(1, TimeUnit.SECONDS)
+    if (ticket == null) {             // no ticket for 1 second
+        if (closed) break             // a @Volatile flag
+        continue
+    }
+    cook(ticket)
+}'''))
+
+def stops(wide):
+    label = ("Grid with three rows. Interrupt the cooks: 147 of 200 orders cooked, the cooks ended after 0 ms. Poll with a limit "
+             "of 1 second and a flag: 200 of 200 orders cooked, after 1,060 ms. One pill for each cook: 200 of 200 orders cooked, after 50 ms.")
+    if wide:
+        s = Svg(700, 178, label)
+        cols, ws = (125, 350, 575), (210, 170, 170)
+        heads = ("Way to stop", "Orders cooked", "Time until the cooks ended")
+        rows = [("interrupt the cooks", "147 of 200", "0 ms"), ("poll(1 s) and a flag", "200 of 200", "1,060 ms"),
+                ("one pill for each cook", "200 of 200", "50 ms")]
+    else:
+        s = Svg(340, 178, label)
+        cols, ws = (58, 171, 286), (96, 110, 100)
+        heads = ("Way to stop", "Cooked", "Time")
+        rows = [("interrupt", "147 of 200", "0 ms"), ("poll", "200 of 200", "1,060 ms"), ("pills", "200 of 200", "50 ms")]
+    for x, t in zip(cols, heads):
+        s.text(x, 18, t, "cap mute" if wide else "cap sm mute")
+    for i, (a, b, c) in enumerate(rows):
+        y = 30 + i * 50
+        s.card(cols[0] - ws[0] / 2, y, ws[0], 38, a, "sky")
+        s.card(cols[1] - ws[1] / 2, y, ws[1], 38, b, "acc" if i == 0 else "mint", "lbl num")
+        s.card(cols[2] - ws[2] / 2, y, ws[2], 38, c, "stone", "lbl num")
+    return s.svg()
+
+FIG2 = figure("The interrupt stopped the cooks at once, and 53 of 200 orders were not cooked",
+              "Three ways to stop three cooks after the last waiter ended: the orders cooked, and the time until the last cook ended.",
+              stops(True), stops(False),
+              "One run of `ClosingTime` on the test Mac. Three runs gave the same order counts, 1,058 to 1,061 ms for the poll loop, and 49 to 50 ms for the pills.")
+
+# ------------------------------------------------------------------ part 4: the philosophers freeze (the simulator)
+S3 = fill("""Threads that each hold one lock and wait for the next lock in a circle stop with no end. This is the deadlock of the two bank transfers, with more locks.
+
+Five philosophers sit at a round table. One fork is between each pair of neighbours, so the table has five forks. To eat, a philosopher needs the two forks next to its plate. Each philosopher takes the left fork first, and then the right fork.
+
+In code, each philosopher is a thread, and each fork is a `ReentrantLock`:
+
+[[1]]
+
+Most of the time, this works. The bad case is easy to see with three philosophers:
+
+1. Philosopher 0 takes fork 0, philosopher 1 takes fork 1, and philosopher 2 takes fork 2.
+2. Philosopher 0 waits for fork 1, and philosopher 1 waits for fork 2.
+3. Philosopher 2 waits for fork 0. Each fork is in a hand, and no philosopher can eat.
+
+The simulator below has these three philosophers. The four conditions of a deadlock all hold:
+
+- Each fork has one owner at a time.
+- Each philosopher holds one fork while it waits for a second one.
+- No philosopher takes a fork out of the hand of a neighbour.
+- The waiting goes around the table in a circle.
+
+`Philosophers` runs five philosophers with 200 meals each. A pause of 1 ms between the two forks makes the bad case probable. The demo waits 3 seconds, and then it asks the JVM with `findDeadlockedThreads()`. On the test Mac, one run printed:
+
+```text
+naive: 0 of 1,000 meals in 3,040 ms, deadlocked philosophers: 5
+```
+
+Four runs gave 0 meals and 5 deadlocked threads. A `ReentrantLock` has an owner, so the JVM can follow the circle and name the five threads.
+
+Next action: in the simulator, let the three philosophers eat, then click Reset and stop the table.""",
+('''forks[left].lock();                // the left fork
 try {
-    eatWithBothForks();
+    forks[right].lock();           // the right fork
+    try {
+        eat();
+    } finally {
+        forks[right].unlock();
+    }
 } finally {
-    seats.release();
-}"""
-K_WAITER = """val seats = Semaphore(forks.size - 1)                // the waiter: one chair short
-
-seats.acquire()
-try {
-    eatWithBothForks()
-} finally {
-    seats.release()
-}"""
-
-J_RW = """new ReentrantReadWriteLock();        // non-fair: a new reader waits if a writer is next in line
-new ReentrantReadWriteLock(true);    // fair: strict arrival order, less work done per second"""
-K_RW = """ReentrantReadWriteLock()        // non-fair: a new reader waits if a writer is next in line
-ReentrantReadWriteLock(true)    // fair: strict arrival order, less work done per second"""
-
-J_SHUT = """void closeKitchen() throws InterruptedException {
-    open = false;                                      // 1. waiters stop taking new orders
-    for (Thread w : waiters) w.join();                 // 2. wait until no waiter can put again
-    for (int i = 0; i < cooks.size(); i++) {
-        rail.put(PILL);                                // 3. one pill per cook, behind every real ticket
+    forks[left].unlock();
+}''',
+ '''forks[left].withLock {             // the left fork
+    forks[right].withLock {        // the right fork
+        eat()
     }
-    long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
-    for (Thread c : cooks) {
-        c.join(Math.max(1, TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime())));   // 4. one deadline for all
-    }
-    for (Thread c : cooks) if (c.isAlive()) c.interrupt();   // 5. still busy: interrupt as a last resort
-}"""
-K_SHUT = """fun closeKitchen() {
-    open = false                                       // 1. waiters stop taking new orders
-    waiters.forEach { it.join() }                      // 2. wait until no waiter can put again
-    repeat(cooks.size) { rail.put(PILL) }              // 3. one pill per cook, behind every real ticket
-    val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
-    for (c in cooks) {
-        c.join(maxOf(1L, TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime())))   // 4. one deadline for all
-    }
-    cooks.filter { it.isAlive }.forEach { it.interrupt() }   // 5. still busy: interrupt as a last resort
-}"""
-J_SHUT_BAD = """// Naive: stop now, whatever is on the rail
-void closeKitchen() {
-    for (Thread c : cooks) c.interrupt();
-    for (Thread w : waiters) w.interrupt();
-}"""
-K_SHUT_BAD = """// Naive: stop now, whatever is on the rail
-fun closeKitchen() {
-    cooks.forEach { it.interrupt() }
-    waiters.forEach { it.interrupt() }
-}"""
-
-J_DRILL = """static final String PILL = new String("PILL");   // a unique object, compared by identity
-
-static void runPipeline(List<Thread> producers, List<Thread> consumers, BlockingQueue<String> queue)
-        throws InterruptedException {
-    for (Thread c : consumers) c.start();
-    for (Thread p : producers) p.start();
-    for (Thread p : producers) p.join();          // every item is in the queue
-    for (Thread c : consumers) queue.put(PILL);   // one pill each, behind the items
-    for (Thread c : consumers) c.join();
-}
-
-// each consumer's loop:
-// while (true) { String item = queue.take(); if (item == PILL) return; process(item); }"""
-K_DRILL = """val PILL = String(charArrayOf('P', 'I', 'L', 'L'))   // a unique object, compared by identity
-
-fun runPipeline(producers: List<Thread>, consumers: List<Thread>, queue: BlockingQueue<String>) {
-    consumers.forEach { it.start() }
-    producers.forEach { it.start() }
-    producers.forEach { it.join() }               // every item is in the queue
-    consumers.forEach { queue.put(PILL) }         // one pill each, behind the items
-    consumers.forEach { it.join() }
-}
-
-// each consumer's loop:
-// while (true) { val item = queue.take(); if (item === PILL) return; process(item) }"""
+}'''))
 
 def phil(i):
     left, right = f"f{i}", f"f{(i + 1) % 3}"
@@ -144,220 +304,170 @@ def phil(i):
         {"op": "unlock", "lock": left, "code": "left.unlock();"}]}
 
 SIM = {
- "title": "Three philosophers, three forks, left fork first",
- "intro": "Each philosopher takes the left fork, then the right one. First let them eat one at a time. Then reset and give each philosopher exactly one step before anyone takes a second.",
+ "title": "Three philosophers who each take the left fork first can stop each other",
+ "intro": "You are the scheduler. Each philosopher takes the left fork, and then the right fork. Click a thread to run its next line. First let the three philosophers eat. Then click Reset, and find the order that stops the table.",
  "vars": {"meals": 0},
  "locks": ["f0", "f1", "f2"],
  "threads": [phil(0), phil(1), phil(2)],
- "goal": {"var": "meals", "eq": 3, "say": "All three ate, one after another. Now reset and let each philosopher pick up a left fork first: every fork is held, every philosopher waits for the next one's fork, and the table freezes."}
+ "goal": {"var": "meals", "eq": 3, "say": "The three philosophers ate. Click Reset. Then give each philosopher its left fork before a philosopher takes its right fork."}
 }
 
-FIG = (
-    '<svg viewBox="0 0 680 230" role="img" aria-label="Two waiters put orders on a bounded rail; three cooks take them. After the waiters finish, three pills follow the last order, one for each cook">'
-    '<rect class="box-a" x="20" y="40" width="120" height="44" rx="8"/><text class="t" x="80" y="67" text-anchor="middle">waiter 1</text>'
-    '<rect class="box-a" x="20" y="130" width="120" height="44" rx="8"/><text class="t" x="80" y="157" text-anchor="middle">waiter 2</text>'
-    '<line class="ln" x1="140" y1="62" x2="196" y2="98" marker-end="url(#arr)"/>'
-    '<line class="ln" x1="140" y1="152" x2="196" y2="118" marker-end="url(#arr)"/>'
-    '<rect class="box" x="200" y="84" width="280" height="46" rx="8"/>'
-    + "".join(f'<rect class="{c}" x="{212 + 44 * k}" y="95" width="36" height="24" rx="6"/>' for k, c in enumerate(["box-bad", "box-bad", "box-bad", "box-ok", "box-ok", "box-ok"]))
-    + '<text class="t-s t-bad" x="274" y="148" text-anchor="middle">3 pills, last</text>'
-    '<text class="t-s t-ok" x="406" y="148" text-anchor="middle">orders first</text>'
-    '<text class="t-s t-m" x="340" y="76" text-anchor="middle">bounded rail: put waits when full</text>'
-    '<line class="ln" x1="480" y1="100" x2="536" y2="56" marker-end="url(#arr)"/>'
-    '<line class="ln" x1="480" y1="107" x2="536" y2="107" marker-end="url(#arr)"/>'
-    '<line class="ln" x1="480" y1="114" x2="536" y2="158" marker-end="url(#arr)"/>'
-    + "".join(f'<rect class="box-b" x="540" y="{y}" width="120" height="40" rx="8"/><text class="t" x="600" y="{y + 25}" text-anchor="middle">cook {n}</text>' for n, y in ((1, 36), (2, 87), (3, 138)))
-    + '<text class="t-s t-m" x="340" y="210" text-anchor="middle">each cook stops at its own pill, after every real order</text>'
-    '</svg>'
-)
+# ------------------------------------------------------------------ part 5: two fixes
+S4 = fill("""Take the forks in one order, and the circle cannot close. Give each lock a number, and always take the lower number first. This is resource ordering.
 
-OPENING = """Picture the kitchen from wait, notify and guarded blocks at closing time. The waiters have stopped taking orders. A few tickets are still on the rail, and three cooks are working through them. (In code, each cook is a thread, one path of work running beside the others, and the rail is a queue.) When the rail is empty, each cook waits for the next ticket. Tonight there won't be one.
+[[1]]
 
-How does a cook know it's time to go home? An empty rail can mean the evening is over, or just that the next ticket is late. The quickest answers both go wrong. Tell every cook to stop at once, and the tickets still on the rail are never cooked. Put one "kitchen closed" card on the rail, and one cook goes home while two wait by the empty rail all night.
+Philosophers 0 to 3 still take the left fork first. Philosopher 4 sits between fork 4 and fork 0, so it now takes fork 0 first. Philosopher 0 also takes fork 0 first. One of the two gets it, and the other one waits with no fork in its hand.
 
-Don't share ended with the state you can't take away. This lesson puts the whole track's tools to work on three classic problems: closing the kitchen, five philosophers sharing forks at a round table, and a price board that many read and one person changes. Before we start, make a guess, and keep it in mind."""
+A philosopher that holds a fork now always waits for a fork with a higher number. A circle needs one philosopher that waits for a lower number. So no circle can close, with 5 locks or with 5,000. It is the lock order of the bank transfers.
 
-# ---------------------------------------------------------------- section 0
-S0 = """Let's name the parts first. A thread that puts work into a queue is a **producer**, and a thread that takes work out is a **consumer**. Our waiters are producers and our cooks are consumers, and the whole shape is called producer-consumer. Most concurrent programs have one somewhere: something makes work at one speed, and something else does it at another.
+The second fix is a waiter who lets only four of the five philosophers sit down. Four philosophers at five forks cannot all wait: one of them can get two forks. A `Semaphore` with one permit less than the seats is the waiter:
 
-In Java, the rail is a `BlockingQueue` from Concurrent collections. `put` adds a ticket, and `take` removes one, waiting while the queue is empty. Give the queue a limit, as the rail in wait, notify and guarded blocks had. A bounded queue, one with a fixed capacity, makes `put` wait while it's full, so a fast waiter slows to the cooks' pace instead of piling up tickets until memory runs out. That's **backpressure**: a full queue pushing back on whoever fills it.
+[[2]]
 
-The hard part is stopping. A cook waits in `take()`, and `take()` never returns from an empty queue. Inside, it parks (sleeps until woken) on the queue's own "not empty" condition, a wait set like the one from guarded blocks, and only a `put` wakes it. Once the waiters have gone home, nothing ever will.
-
-There are three ways out. Interrupting the cooks, that is, asking each thread to stop, is fast. But it drops whatever is still queued: `take()` checks the interrupt flag before it looks at the queue, so it throws even when tickets are waiting. Polling with a timeout, `poll(1, SECONDS)` in a loop that checks a stop flag, works too. But every cook can wait up to one timeout before it notices, and every loop has to check the flag correctly. The clean answer is a **poison pill**: a special item that means "no more work", put on the rail like any other ticket. A cook that takes it stops.
-
-Here's the naive version, with one pill for the whole kitchen:
-
-""" + pair(J_ONEPILL, K_ONEPILL) + """
-
-The Try it runs two waiters, three cooks and a rail with room for four tickets. With `-Pargs=onepill` it printed:
+On the test Mac, the two fixes printed:
 
 ```text
-cook-1 got its pill after 1004 orders
-cooks still waiting: 2 (WAITING in take)
+ordered: 1,000 of 1,000 meals in 1,474 ms, deadlocked philosophers: 0
+waiter: 1,000 of 1,000 meals in 1,399 ms, deadlocked philosophers: 0
 ```
 
-A pill is just an item, so the first cook to take it removes it from the rail and goes home. The other two find an empty rail and wait in `take()`, all night. Anything that waits for them to finish, such as the program's own shutdown, hangs with them.
+In seven runs of each mode, all 1,000 meals were eaten. The fork order took 1,469 to 2,078 ms, and the waiter took 1,358 to 1,905 ms.
 
-Three rules make pills work:
+Each fix removes a different condition. The fork order removes the circle. The waiter removes the moment in which each philosopher holds one fork. Use the order when you can give your locks a number, such as an account number. Use the semaphore when you cannot.
 
-- Put the pills only after every producer has finished, so they land behind every real ticket.
-- Put one pill per consumer, because each pill is taken once.
-- Compare against the pill by identity, with `==`. A pill made with `new String("PILL")` is an object of its own, so a real ticket that happens to read `PILL` is still a ticket.
+A third fix is `tryLock` for the second fork: a philosopher that fails puts the first fork down, and tries again. Without a random pause, the philosophers can repeat the same moves and eat nothing. That is a livelock.
 
-""" + pair(J_PILL, K_PILL) + """
+Next action: run the box below with `-Pargs=ordered`, and then with `-Pargs=waiter`.""",
+('''int left = seat, right = (seat + 1) % forks.length;
+ReentrantLock first = forks[Math.min(left, right)];     // philosopher 4: fork 0 first
+ReentrantLock second = forks[Math.max(left, right)];''',
+ '''val left = seat
+val right = (seat + 1) % forks.size
+val first = forks[minOf(left, right)]                   // philosopher 4: fork 0 first
+val second = forks[maxOf(left, right)]'''),
+('''Semaphore seats = new Semaphore(forks.length - 1);      // 4 permits for 5 seats
 
-The same run with one pill per cook printed:
+seats.acquire();
+try {
+    eatWithTwoForks();
+} finally {
+    seats.release();
+}''',
+ '''val seats = Semaphore(forks.size - 1)                   // 4 permits for 5 seats
+
+seats.acquire()
+try {
+    eatWithTwoForks()
+} finally {
+    seats.release()
+}'''))
+
+def order(wide):
+    label = ("Table of the fork order for five philosophers. Philosophers 0 to 3 take their left fork first: fork 0, fork 1, fork 2, "
+             "fork 3. Their second forks are fork 1, fork 2, fork 3, fork 4. Philosopher 4 takes fork 0 first, and fork 4 second.")
+    firsts, seconds = (0, 1, 2, 3, 0), (1, 2, 3, 4, 4)
+    if wide:
+        s = Svg(700, 150, label)
+        s.text(20, 62, "First fork", "lbl", "start")
+        s.text(20, 112, "Second fork", "lbl", "start")
+        for i in range(5):
+            x = 130 + i * 112
+            s.text(x + 50, 20, f"Philosopher {i}", "cap mute")
+            s.card(x, 38, 100, 38, f"fork {firsts[i]}", "acc" if i == 4 else "sky")
+            s.card(x, 88, 100, 38, f"fork {seconds[i]}", "stone")
+        return s.svg()
+    s = Svg(340, 296, label)
+    s.text(168, 18, "First fork", "cap sm mute")
+    s.text(280, 18, "Second fork", "cap sm mute")
+    for i in range(5):
+        y = 28 + i * 52
+        s.text(10, y + 24, f"Philosopher {i}", "lbl", "start")
+        s.card(120, y, 96, 38, f"fork {firsts[i]}", "acc" if i == 4 else "sky")
+        s.card(232, y, 96, 38, f"fork {seconds[i]}", "stone")
+    return s.svg()
+
+FIG4 = figure("With one fork order, philosopher 4 takes fork 0 first, and the circle has a gap",
+              "The first fork and the second fork of each of the five philosophers, with the lower number first.",
+              order(True), order(False),
+              "In `Philosophers` on the test Mac, left fork first gave 0 of 1,000 meals. This order gave 1,000 of 1,000 meals in 1,469 to 2,078 ms, in seven runs.")
+
+# ------------------------------------------------------------------ part 6: readers and writers
+S5 = fill("""Do not let new readers pass a writer that waits. A lock that does this can keep the writer out for as long as readers come.
+
+The shop has a price board. Many till threads read it, and readers can share, because a read changes nothing. Now and then, the owner writes new prices. The writer needs the board alone, so that no reader sees half of a change. The question is: who waits when readers and a writer want the board? Three policies answer it.
+
+- Readers first: a new reader enters when no writer is inside. If the readers overlap, the count of readers does not get to 0, and the writer stays out.
+- Writers first: a new reader waits as soon as a writer waits. With a stream of writers, the readers stay out.
+- Fair order: threads enter in the order of their arrival. Readers that are able to share now wait behind a writer.
+
+A thread that stays out while the program works is in starvation.
+
+`ReadersWriters` shows the first policy. Four readers hold the read side for 2 ms at a time, and they overlap for 1.5 seconds. After 100 ms, the owner asks for the write side. On the test Mac, one run printed:
 
 ```text
-cook-1 got its pill after 511 orders
-cook-2 got its pill after 177 orders
-cook-0 got its pill after 1312 orders
-cooks still waiting: 0
+readers-first lock:           writer waited 1376 ms
+ReentrantReadWriteLock:       writer waited 3 ms
+ReentrantReadWriteLock(true): writer waited 2 ms
 ```
 
-The three counts add up to 2,000, every order the waiters put, and no cook was left waiting. The split changes from run to run, because whichever cook is free takes the next ticket. The figure shows the rail at closing time: the last real orders, then the pills.
+With the readers-first lock, the owner got in only when the readers stopped. With the lock of the JDK, the owner waited 0 to 3 ms in three runs.
 
-**One pill stops one consumer. Put one per consumer, after the last producer.**
+[[1]]
 
-The kitchen now closes without losing an order. The next problem has no queue at all, just five threads, five locks and a table."""
+The [API page]([[API]]/locks/ReentrantReadWriteLock.html) says that the default mode gives no order of entry. The source of the JDK has one rule against this starvation: a new reader waits if the first thread in the queue is a writer. The fair mode gives an order near the order of arrival. The API page also says that the default mode normally does more work in a second.
 
-ASIDE0 = {
- "title": "Why are these three called classic?",
- "body": "Because people have argued about them for over fifty years. Edsger Dijkstra set the dining philosophers as an exam problem in 1965, with five computers competing for shared tape drives, and Tony Hoare soon retold it with philosophers and forks. The readers-writers problem got its name in a 1971 paper by Courtois, Heymans and Parnas. They have lasted because nearly every concurrency bug you'll meet is one of the three in another setting. It's a queue that won't stop, locks taken in a circle, or a thread that never gets its turn."
-}
+Before you select a policy, ask if the readers need a lock. If the writer replaces the full board, use an immutable snapshot in a `volatile` field. Then readers take no lock, and no thread starves.
 
-# ---------------------------------------------------------------- section 1
-S1 = """Here's the most famous puzzle in concurrency, and it needs only a table. Five philosophers sit around a round table, with one fork between each pair of neighbours, so five forks in all. A philosopher thinks for a while, then gets hungry. To eat, each one needs both forks next to them, the one on the left and the one on the right, and each picks up the left fork first.
+The limit of this lesson: each tool fixes one shape of problem. No tool here shows that your code is correct under load. That needs a test that makes threads collide.
 
-In code, each philosopher is a thread and each fork is a lock, a `ReentrantLock` from Explicit locks: an object a thread takes with `lock()` and gives back with `unlock()`. It works most of the time. Then, one day, all five get hungry at the same moment and each picks up a left fork. Let's trace the smallest version, with three philosophers:
+Next action: run the box below, and write the three waits that you expect.""".replace("[[API]]", API),
+('''new ReentrantReadWriteLock();        // default: a new reader waits if a writer is first in the queue
+new ReentrantReadWriteLock(true);    // fair: near the order of arrival''',
+ '''ReentrantReadWriteLock()             // default: a new reader waits if a writer is first in the queue
+ReentrantReadWriteLock(true)         // fair: near the order of arrival'''))
 
-1. Philosopher 0 takes fork 0. At the same moment, philosopher 1 takes fork 1 and philosopher 2 takes fork 2.
-2. Philosopher 0 reaches for fork 1, which philosopher 1 holds. Philosopher 1 reaches for fork 2, held by philosopher 2.
-3. Philosopher 2 reaches for fork 0, held by philosopher 0. Every fork is in a hand, and nobody can eat.
+rows5 = [("Readers-first lock", 1376, "1,376 ms", "sky"), ("ReentrantReadWriteLock", 3, "3 ms", "mint"),
+         ("ReentrantReadWriteLock(true)", 2, "2 ms", "mint")]
+aria5 = ("Bars: the time that one writer waited for the lock while four readers overlapped. Readers-first lock: 1,376 ms. "
+         "ReentrantReadWriteLock in its default mode: 3 ms. ReentrantReadWriteLock in fair mode: 2 ms.")
+FIG5 = figure("With the readers-first lock the writer waited 1,376 ms, and with the lock of the JDK 3 ms",
+              "The wait of one writer in milliseconds, while four readers hold the read side for 2 ms at a time.",
+              bars(rows5, 1376, aria5, accent=0), bars(rows5, 1376, aria5, accent=0, wide=False),
+              "One run of `ReadersWriters` on the test Mac. Three runs gave 1,370 to 1,377 ms, 0 to 3 ms and 2 to 3 ms. The readers stop after 1.5 seconds.")
 
-Nobody puts a fork down, because the code never says to. That's the deadlock from Deadlock, livelock and starvation, threads that wait for each other forever, with three locks instead of two. All four of its conditions hold. Each fork has one owner (mutual exclusion). Each philosopher holds one fork while waiting for another (hold and wait). Nobody takes a fork from a neighbour (no preemption). And the waiting goes all the way round the table (circular wait). It's also what the bank's transfers look like when each one locks two of many accounts.
-
-The simulator below has three philosophers. First let them eat one at a time. Then reset it and give each philosopher a single step before anyone takes a second.
-
-The Try it runs five philosophers, 200 meals each, with a 1 ms pause between the two forks to make the bad moment likely. Left fork first, it printed:
-
-```text
-naive: 0 of 1,000 meals in 3045 ms, deadlocked philosophers: 5
-```
-
-Zero meals, and the JVM itself, the program that runs your Java code, names all five philosophers as deadlocked, because forks that are `ReentrantLock`s have owners its deadlock detector can follow. There are two standard fixes, and each removes a different condition.
-
-**Resource ordering** removes the circular wait. Number the forks and always take the lower-numbered one first. Philosophers 0 to 3 still take left, then right. Philosopher 4 needs forks 4 and 0, so it takes fork 0 first:
-
-""" + pair(J_ORDER, K_ORDER) + """
-
-Now a philosopher who holds a fork and waits always wants a higher-numbered one. A cycle would need someone, somewhere, to wait for a lower number than the one they hold, so the cycle can't close, however many forks or accounts there are. It's the lock order from the bank's transfers, applied to a table.
-
-**A waiter** removes the moment when everyone holds one fork. Only four of the five may sit down at once. Four philosophers share five forks. Even if each seated one holds a fork, one fork is still free, and the seated philosopher next to it can pick it up and eat. A `Semaphore(n - 1)` from Synchronizers is the waiter, one chair short:
-
-""" + pair(J_WAITER, K_WAITER) + """
-
-Both fixes served all 1,000 meals in the Try it, in about 1.2 seconds, with no deadlock. A third fix, `tryLock` on the second fork with a random back-off, removes no preemption, but it brings back the livelock risk of the two polite diners in Deadlock, livelock and starvation. Use ordering when you can number your resources. Use the waiter when you can't, or when you want to cap how many threads compete at all.
-
-**Any number of locks can freeze in a circle. Take them in one global order.**
-
-A table of philosophers needs every lock to itself. The last problem is gentler, because most of its threads are happy to share."""
-
-# ---------------------------------------------------------------- section 2
-S2 = """The last puzzle brings back the price board from Don't share, with one change: this time the shop updates its prices in place, so readers and the writer have to take turns. Many threads at the tills (the cash registers) read prices all day, and readers can share, because two readers never get in each other's way. Now and then the owner changes the prices, and the writer needs the board to itself, so that no reader sees half a change. That's the readers-writers problem. Its real question is what happens when both are waiting, and every answer makes somebody wait longer than they'd like.
-
-**Readers first** lets a new reader in whenever no writer is inside. It looks generous. But with a steady stream of readers that overlap, the reader count never drops to zero, so the writer never gets in. That's **starvation**: the program makes progress, but one thread never does.
-
-**Writers first** makes new readers wait as soon as a writer is waiting. The owner gets in quickly, but with a stream of writers, the readers starve instead.
-
-**Fair order** serves threads in the order they arrived. Nobody starves, and throughput, the work done per second, drops, because readers that could have shared now wait behind a writer who came first.
-
-Let's watch the first policy fail. The Try it has four readers, each holding the read side for 2 ms at a time, overlapping, for one and a half seconds. After 100 ms, the owner asks for the write side. A textbook readers-first lock, written with `synchronized` and `wait()`, let the owner in only when the readers stopped on their own:
-
-```text
-readers-first lock:     writer waited 1379 ms
-ReentrantReadWriteLock: writer waited 2 ms
-```
-
-The new prices waited in the owner's hand until the shop went quiet. The second line is Java's own `ReentrantReadWriteLock` from Explicit locks, a lock with a read side that many threads can hold together and a write side for one. In its default, non-fair mode it promises no order, but a thread asking for the read side waits if the thread at the head of the queue wants to write. In practice, that keeps a stream of new readers from starving a writer. Fair mode gives strict arrival order:
-
-""" + pair(J_RW, K_RW) + """
-
-**A lock that lets new readers pass a waiting writer can starve the writer. Make them queue behind it.**
-
-Before you choose a policy, ask whether the readers need a lock at all. If the writer replaces the whole board, the snapshot from Don't share lets readers read an immutable map with no lock and no waiting, and the question of who starves goes away. Many databases, the programs that store data for other programs, do something similar, which they call multiversion reads: a reader sees a complete older version while a writer works on the new one.
-
-That's also where this lesson's tools stop. A pill, a lock order and a read-write lock each solve one shape of problem. None of them tells you whether your version works on a busy day. For that you need a test that makes threads collide on purpose, and that's where the next lesson goes."""
-
-L = {
- "id": "conc-12",
- "title": "Classic problems: producer-consumer, philosophers, readers-writers",
- "minutes": 38,
- "goal": "By the end you can stop a producer-consumer pipeline cleanly with poison pills, fix the dining philosophers deadlock two ways, and say who starves under each readers-writers policy.",
- "opening": OPENING,
- "warmup": {
-  "q": "Three cook threads take orders from a `BlockingQueue`, a queue whose `take()` waits while it's empty. At closing time, the head chef puts ONE special \"kitchen closed\" item in the queue, and each cook stops when it takes that item. What happens?",
-  "options": ["All three cooks stop, because they all see the item", "One cook stops; the other two wait in `take()` forever", "The queue throws, because the item can only be taken once", "Nothing stops until the queue is garbage collected"],
-  "answer": 1,
-  "why": "The special item, a poison pill, is just an element: the first cook to take it removes it from the queue and stops. The other two find an empty queue and wait in `take()` forever, and anything that waits for them, such as the program's shutdown, hangs too. You need one pill per cook. The first section runs exactly this."
- },
- "sections": [
-  {
-   "h": "Closing the kitchen: a bounded queue and one poison pill per cook",
-   "body": S0,
-   "aside": ASIDE0,
-   "figure": {"svg": FIG, "caption": "Orders first, pills last, one pill per cook. Each cook stops at its own pill, after every real order has been taken."},
-   "try": {
-    "title": "One pill per cook, or not",
-    "minutes": 3,
-    "steps": [
-     "Read `PoisonPills`. Two waiters put 1,000 orders each on a rail with room for 4, and three cooks take them. After the waiters finish, `main` puts the pills.",
-     "Run it. Note how many orders each cook handled.",
-     "Run it with `-Pargs=onepill`. Predict how many cooks are still waiting after one second, and in which thread state."
-    ],
-    "code": code("PoisonPills"),
-    "expect": "With one pill each, all three cooks report their pill, their counts add up to 2,000, and `cooks still waiting: 0`. The split changes from run to run. With `onepill`, one cook stops and two are still waiting: `cooks still waiting: 2 (WAITING in take)`. In a real program, that's a shutdown that never finishes."
-   }
-  },
-  {
-   "h": "Five philosophers, five forks: the table that freezes, and two fixes",
-   "body": S1,
-   "sim": SIM,
-   "try": {
-    "title": "Freeze the table, then fix it two ways",
-    "minutes": 4,
-    "steps": [
-     "Read `Philosophers`. Five philosophers try to eat 200 meals each, pausing 1 ms between their two forks. After 3 seconds, the demo asks the JVM which threads are deadlocked.",
-     "Run it as it is. Then run it with `-Pargs=ordered` and with `-Pargs=waiter`.",
-     "Compare the meal counts, the times and the deadlock counts."
-    ],
-    "code": code("Philosophers"),
-    "expect": "As it is: no meals at all in runs here (a lucky run may get one) and `deadlocked philosophers: 5`, found by `ThreadMXBean`, the JDK's window onto the JVM's threads, because the forks are `ReentrantLock`s. Ordered and waiter: all 1,000 meals in about 1.2 seconds, and `deadlocked philosophers: 0`."
-   }
-  },
-  {
-   "h": "Many readers, one writer: who waits at the price board",
-   "body": S2,
-   "try": {
-    "title": "Starve a writer",
-    "minutes": 3,
-    "steps": [
-     "Read `ReadersWriters`. Four readers hold the read side for 2 ms at a time, overlapping, for 1.5 seconds. After 100 ms, one writer asks for the lock. The demo measures how long it waits, first with a hand-written readers-first lock, then with `ReentrantReadWriteLock`.",
-     "Predict both waits.",
-     "Run it."
-    ],
-    "code": code("ReadersWriters"),
-    "expect": "Readers-first: the writer waits about 1,400 ms (1,379 and 1,362 ms in runs here), until the readers stop on their own. `ReentrantReadWriteLock`: 0 to 2 ms, because new readers queue behind the waiting writer instead of passing it."
-   },
-   "refs": [
-    {"title": "jcstress samples, including Classic_01_DiningPhilosophers and Classic_02_ProducerConsumerProblem", "url": "https://github.com/openjdk/jcstress/tree/master/jcstress-samples", "kind": "read"}
-   ]
-  }
- ],
- "compare": {
-  "title": "Stopping consumers: pills in Java, a closed channel in Kotlin coroutines",
-  "java": {"title": "Java, BlockingQueue", "src": """for (int i = 0; i < 4; i++) {
+# ------------------------------------------------------------------ code of the other blocks
+J_W0 = """void closeKitchen() {
+    for (Thread c : cooks) c.interrupt();
+    for (Thread w : waiters) w.interrupt();
+}"""
+K_W0 = """fun closeKitchen() {
+    cooks.forEach { it.interrupt() }
+    waiters.forEach { it.interrupt() }
+}"""
+J_W1 = """void closeKitchen() throws InterruptedException {
+    open = false;                                      // 1. the waiters take no new order
+    for (Thread w : waiters) w.join();                 // 2. no waiter can put again
+    for (int i = 0; i < cooks.size(); i++) {
+        rail.put(PILL);                                // 3. one pill for each cook, after the last ticket
+    }
+    long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
+    for (Thread c : cooks) {
+        c.join(Math.max(1, TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime())));   // 4. one time limit
+    }
+    for (Thread c : cooks) if (c.isAlive()) c.interrupt();   // 5. a cook that is still busy
+}"""
+K_W1 = """fun closeKitchen() {
+    open = false                                       // 1. the waiters take no new order
+    waiters.forEach { it.join() }                      // 2. no waiter can put again
+    repeat(cooks.size) { rail.put(PILL) }              // 3. one pill for each cook, after the last ticket
+    val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
+    for (c in cooks) {
+        c.join(maxOf(1L, TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime())))   // 4. one time limit
+    }
+    cooks.filter { it.isAlive }.forEach { it.interrupt() }   // 5. a cook that is still busy
+}"""
+J_CMP = """for (int i = 0; i < 4; i++) {
     cooks.add(start(() -> {
         while (true) {
             String ticket = rail.take();
@@ -368,113 +478,212 @@ L = {
 }
 for (Thread w : waiters) w.join();
 for (int i = 0; i < 4; i++) rail.put(PILL);   // 4 cooks, 4 pills
-for (Thread c : cooks) c.join();"""},
-  "kotlin": {"title": "Kotlin, kotlinx.coroutines Channel", "src": """// a Channel can be closed, so there are no pills
+for (Thread c : cooks) c.join();"""
+K_CMP = """// a Channel can be closed, so it needs no pill
 coroutineScope {
     val rail = Channel<String>(capacity = 8)
     val waiters = tables.map { table -> launch { for (t in table) rail.send(t) } }
-    repeat(4) { launch { for (t in rail) cook(t) } }   // each loop ends when the channel is closed AND empty
+    repeat(4) { launch { for (t in rail) cook(t) } }   // each loop ends when the channel is closed and empty
     waiters.joinAll()
-    rail.close()                                        // "no more tickets": cooks finish the rail, then stop
-}"""},
-  "note": "With threads and a `BlockingQueue`, Kotlin code looks just like the Java version: the queue has no idea of \"closed\", so you still need one pill per consumer, compared with `===`. Java's queue does its job well, and the pill is a small, honest workaround for what it lacks. The real difference comes with coroutines, Kotlin's lightweight tasks that the coroutines track covers. A `Channel` is a queue for coroutines, and it can be closed: `close()` means no more items, and every `for (t in rail)` loop ends once the channel is closed and empty, however many consumers there are. That removes the whole family of pill-counting bugs. `coroutineScope` also waits for every coroutine it launched, so there is no join loop to forget."
+    rail.close()                                        // no more tickets: the cooks empty the rail, then stop
+}"""
+J_DRILL = """static final String PILL = new String("PILL");   // a new object, compared by identity
+
+static void runPipeline(List<Thread> producers, List<Thread> consumers, BlockingQueue<String> queue)
+        throws InterruptedException {
+    for (Thread c : consumers) c.start();
+    for (Thread p : producers) p.start();
+    for (Thread p : producers) p.join();          // each item is in the queue
+    for (Thread c : consumers) queue.put(PILL);   // one pill for each consumer, after the items
+    for (Thread c : consumers) c.join();
+}
+
+// the loop of each consumer:
+// while (true) { String item = queue.take(); if (item == PILL) return; process(item); }"""
+K_DRILL = """val PILL = String(charArrayOf('P', 'I', 'L', 'L'))   // a new object, compared by identity
+
+fun runPipeline(producers: List<Thread>, consumers: List<Thread>, queue: BlockingQueue<String>) {
+    consumers.forEach { it.start() }
+    producers.forEach { it.start() }
+    producers.forEach { it.join() }               // each item is in the queue
+    consumers.forEach { _ -> queue.put(PILL) }    // one pill for each consumer, after the items
+    consumers.forEach { it.join() }
+}
+
+// the loop of each consumer:
+// while (true) { val item = queue.take(); if (item === PILL) break; process(item) }"""
+
+# ------------------------------------------------------------------ the record
+L = {
+ "id": "conc-12",
+ "format": 2,
+ "title": "Classic problems: producer-consumer, philosophers, readers-writers",
+ "minutes": 60,
+ "goal": "By the end, you can stop the consumers of a queue with poison pills and lose no item. You can remove the deadlock of the dining philosophers in two ways. You can say which thread starves with each policy for readers and writers.",
+ "before": [
+  {"id": "conc-09", "idea": "A `BlockingQueue` with a capacity moves work between threads: `put` waits while it is full, and `take` waits while it is empty."},
+  {"id": "conc-06", "idea": "A deadlock needs four conditions, and one lock order for all threads removes the circle."},
+  {"id": "conc-07", "idea": "Many threads can hold the read lock of a `ReentrantReadWriteLock` together, and the write lock is for one thread."}
+ ],
+ "warmup": {
+  "q": "Three cook threads take orders from a `BlockingQueue`. `take()` waits while the queue is empty. After the last order, `main` puts one special item into the queue, and a cook that takes this item stops. One second later, what do the three cooks do?",
+  "options": ["The three cooks stopped, because each cook saw the item", "One cook stopped, and two cooks wait in `take()`", "The queue threw an exception, because three threads wanted one item", "No cook stopped, because the item stays in the queue"],
+  "answer": 1,
+  "why": "On the test Mac, `PoisonPills` with `-Pargs=onepill` printed `cooks still waiting: 2 (WAITING in take)`. The special item is an element of the queue. The first cook that takes it removes it, and the other two find an empty queue. Put one such item for each cook."
+ },
+ "sections": [
+  {"h": "One poison pill for each cook closes the kitchen", "body": S0, "figure": FIG0,
+   "refs": [{"title": "BlockingQueue (Java SE 25 API)", "url": f"{API}/BlockingQueue.html", "kind": "docs"}],
+   "try": {"title": "One pill for three cooks", "minutes": 3,
+    "steps": ["Read `PoisonPills`, and find the line that puts the pills.",
+              "Run the command of the box from the `labs` folder, and add the orders of the three cooks.",
+              "Run it with `-Pargs=onepill` at the end, and read the line `cooks still waiting`."],
+    "code": jv("PoisonPills"),
+    "expect": "With one pill for each cook, the three counts add up to 2,000, and no cook waits. With `onepill`, one cook gets the pill, and the demo prints `cooks still waiting: 2 (WAITING in take)`. On the test Mac, three runs of each mode gave these results. The orders of each cook change from run to run."}},
+  {"h": "Three rules for the pills", "body": S1, "figure": FIG1,
+   "try": {"title": "Put the pills too early", "minutes": 3,
+    "steps": ["Find the `early` branch in `PoisonPills`, in the box of the part before this one.",
+              "Write the number of orders that you expect, and the threads that still wait.",
+              "Run that demo with `-Pargs=early` at the end."],
+    "expect": "The demo prints `orders cooked: 0 of 2,000`, `cooks still waiting: 0` and `waiters still waiting: 2 (WAITING in put)`. On the test Mac, three runs gave these lines. If a cook is faster than `main` on your computer, some orders are cooked, and the two waiters still wait."}},
+  {"h": "An interrupt and a poll loop also stop the cooks, at a cost", "body": S2, "figure": FIG2,
+   "refs": [{"title": "ThreadPoolExecutor.shutdownNow (Java SE 25 API)", "url": f"{API}/ThreadPoolExecutor.html#shutdownNow()", "kind": "docs"}],
+   "try": {"title": "Stop the cooks in three ways", "minutes": 3,
+    "steps": ["Read `run` in `ClosingTime`, and find the three ways to stop the cooks.",
+              "For each way, write the orders cooked and the time that you expect.",
+              "Run the command of the box."],
+    "code": jv("ClosingTime"),
+    "expect": "The interrupt gives about 147 of 200 orders with 50 tickets on the rail, in 0 ms. The poll loop gives 200 of 200 in a little more than 1,000 ms. The pills give 200 of 200 in about 50 ms. On the test Mac, three runs gave 147, 200 and 200 orders."}},
+  {"h": "Five philosophers freeze in a circle", "body": S3, "sim": SIM,
+   "try": {"title": "Stop the table", "minutes": 3,
+    "steps": ["Read `Philosophers`, and find the pause between the two forks.",
+              "Write the number of meals that you expect of 1,000.",
+              "Run the command of the box. It takes 3 seconds."],
+    "code": jv("Philosophers"),
+    "expect": "The demo prints `naive: 0 of 1,000 meals` and `deadlocked philosophers: 5`, after about 3,040 ms. On the test Mac, four runs gave this result."}},
+  {"h": "Two fixes: one fork order, or one seat less", "body": S4, "figure": FIG4,
+   "try": {"title": "Fix the table in two ways", "minutes": 3,
+    "steps": ["In `Philosophers`, find the lines that use the mode `ordered` and the mode `waiter`.",
+              "Run that demo with `-Pargs=ordered` at the end.",
+              "Run it with `-Pargs=waiter`, and compare the meals and the times."],
+    "expect": "The two modes print `1,000 of 1,000 meals` and `deadlocked philosophers: 0`. On the test Mac, the fork order took 1,469 to 2,078 ms, and the waiter took 1,358 to 1,905 ms, in seven runs each. Your times will be different."}},
+  {"h": "Readers and one writer: who waits at the price board", "body": S5, "figure": FIG5,
+   "refs": [{"title": "ReentrantReadWriteLock (Java SE 25 API)", "url": f"{API}/locks/ReentrantReadWriteLock.html", "kind": "docs"}],
+   "try": {"title": "Starve a writer", "minutes": 4,
+    "steps": ["Read the class `ReadersFirst` in `ReadersWriters`, and find the condition of `writeLock`.",
+              "Write the wait of the writer that you expect for each of the three locks.",
+              "Run the command of the box. It takes about 5 seconds."],
+    "code": jv("ReadersWriters"),
+    "expect": "The readers-first lock makes the writer wait until the readers stop: 1,370 to 1,377 ms in three runs on the test Mac. The two forms of `ReentrantReadWriteLock` let the writer in after 0 to 3 ms. Your numbers will be different by some milliseconds."}}
+ ],
+ "analogy": "At the end of the evening, the head chef clips a card with the words KITCHEN CLOSED to the rail, behind the last ticket. A cook that takes the card goes home. Three cooks need three cards, because each cook takes its card off the rail. The picture breaks at the wording. A cook reads the words on a card. The code does not read the text of the pill: it tests if the item is that one object.",
+ "in_your_world": "Search your code for loops around `take()`, and ask how each loop ends. A log writer, a mail sender and a batch job that reads from a queue are consumers. If the loop ends with an interrupt, find out what becomes of the items in the queue. Your code has the philosophers too: each operation that locks two rows, two accounts or two files in the order of its arguments. A cache that many threads read and one job refreshes is the price board.",
+ "mistake": "The usual mistake is to count the pills wrongly, or to put them too early. With fewer pills than consumers, some consumers wait in `take()` with no end, and the shutdown of the program waits with them. With pills before the last `put`, the consumers stop and the producers wait in `put`. Join each producer first. Then put one pill for each consumer, and join the consumers with a time limit.",
+ "compare": {
+  "title": "Stop the consumers: pills in Java, a closed channel in Kotlin coroutines",
+  "java": {"title": "Java, BlockingQueue", "src": J_CMP},
+  "kotlin": {"title": "Kotlin, a Channel of kotlinx.coroutines", "src": K_CMP},
+  "note": "With threads and a `BlockingQueue`, Kotlin code has the same form as the Java code. The queue has no closed state, so you put one pill for each consumer and compare with `===`. Coroutines are the tasks of Kotlin that the coroutines track of this course teaches. A `Channel` is a queue for coroutines, and it has a closed state. After `close()`, each `for (t in rail)` loop ends when the channel is empty, for each number of consumers. `coroutineScope` also waits for each coroutine that it started, so the code needs no join loop."
  },
  "worked": {
-  "title": "Close the kitchen without losing an order",
+  "title": "Close the kitchen and lose no order",
   "steps": [
-   {"say": "The kitchen's program has two waiter threads that take orders from the tables and four cook threads, with a bounded rail between them. At closing time, someone wrote this. What happens to the tickets still on the rail, and to the dish a cook is halfway through?",
-    "code": J_SHUT_BAD, "lang": "java", "alt_code": K_SHUT_BAD, "alt_lang": "kotlin"},
-   {"say": "Interrupting a cook that waits in `take()` stops it at once, so every ticket still on the rail is dropped. A cook in the middle of a dish may stop halfway and leave it unfinished. And a waiter interrupted inside `put` loses the order it was holding. Nothing throws, and nothing tells the customers.", "code": "", "lang": ""},
-   {"say": "Here's the orderly version, with a label on each step. `open` is a `volatile` flag the waiters check before they take each new order.",
-    "code": J_SHUT, "lang": "java", "alt_code": K_SHUT, "alt_lang": "kotlin"},
-   {"say": "Before reading on, explain to yourself why step 2 must finish before step 3 starts. Answer: a pill put while a waiter is still working can land in front of that waiter's last tickets. A cook that takes the pill goes home. With every cook gone and the rail bounded, the waiter then waits in `put` forever, and the shutdown hangs in step 2. Joining the waiters first means every real ticket is already ahead of the pills.", "code": "", "lang": ""},
-   {"say": "Step 5 is the safety net. If the oven breaks, the cooks can't finish the rail before the deadline, and interrupting them is then the right call. The orders they didn't finish were never marked as served. A program that records each finished order, as the bank recorded each payment in Race conditions, knows exactly which ones to pick up when it starts again.", "code": "", "lang": ""}
+   {"say": "The kitchen has two waiter threads and four cook threads, with a rail of 8 tickets between them. For the end of the evening, a person wrote this method. Before you read on: what becomes of the tickets on the rail, and of the order that a cook has in work?",
+    "code": J_W0, "lang": "java", "alt_code": K_W0, "alt_lang": "kotlin"},
+   {"say": "A cook that waits in `take()` stops at once, so each ticket on the rail stays there. A cook in the middle of an order stops too. A waiter in `put` loses the order in its hand. In `ClosingTime`, the interrupt lost 53 of 200 orders, and no exception told the customers.", "code": "", "lang": ""},
+   {"say": "This is the version with five steps. `open` is a `volatile` flag, and each waiter reads it before it takes a new order.",
+    "code": J_W1, "lang": "java", "alt_code": K_W1, "alt_lang": "kotlin"},
+   {"say": "Step 2 must end before step 3 starts. A pill that goes on the rail while a waiter still works can be in front of the last tickets of that waiter. The cooks then stop early, the rail fills, and the waiter waits in `put`. In `PoisonPills` with `early`, the two waiters stayed `WAITING` in `put`.", "code": "", "lang": ""},
+   {"say": "Step 5 is for the bad evening. If the cooks cannot empty the rail in 30 seconds, an interrupt is the correct last step. The orders that were not cooked were not marked as served. A program that records each cooked order knows which orders to do again after a restart.", "code": "", "lang": ""}
   ]
  },
  "lab": {
-  "title": "A pipeline that stops cleanly, and a table that can't deadlock",
+  "title": "A pipeline that stops, and a table with no deadlock",
   "minutes": 15,
   "files": [f"{lab}/main/{P}/SettlementPipeline.java", f"{lab}/main/{P}/DiningTable.java"],
   "run": "./gradlew :concurrency:test --tests 'workbench.concurrency.l12.*'",
   "steps": [
-   "Meet the two classes. `SettlementPipeline` is this lesson's kitchen in general form: producer threads put records (plain strings) into one bounded queue, and consumer threads take them and call `process` on each. `DiningTable` is the philosophers' table: `dine(seat, meals, eat)` has the philosopher in `seat` take two forks and eat, `meals` times.",
-   "Run the tests. All six fail. The three pipeline tests hit `UnsupportedOperationException`. The three `DiningTable` tests time out after 15 seconds each: the philosophers deadlocked.",
-   "Part 1: write `SettlementPipeline.run`. Create an `ArrayBlockingQueue` of `capacity` and a unique pill (`new String(\"PILL\")`). Start the consumers: each loops on `take()`, stops at the pill (compared with `==`), and otherwise calls `process` and counts.",
-   "Start one producer thread per inner list. Join all producers, then put one pill per consumer, then join all consumers, then return the count.",
-   "Part 2: fix `DiningTable.dine` so every philosopher takes the lower-numbered fork first. Keep `reachForTheOtherFork()` between the two forks.",
-   "Run the tests until all six pass, then twice more."
+   "Read `SettlementPipeline` and `DiningTable`, and run the tests. On the test Mac, all six tests failed, after 48 seconds.",
+   "Write the consumers of `SettlementPipeline.run`: each one takes records, stops at the pill, and calls `process` for each other record.",
+   "Start one producer thread for each inner list. Join the producers, put one pill for each consumer, join the consumers, and return the count.",
+   "Fix `DiningTable.dine`, so that each philosopher takes the fork with the lower number first.",
+   "Run the tests three times, and write the result of each run."
   ],
   "hints": [
-   "Count processed records with an `AtomicInteger`, because several consumers add to it at once.",
-   "The second pipeline test checks that `process` is never called after `run` returns. If it fails, you return before joining every consumer.",
-   "For the table, compute `a = seat` and `b = (seat + 1) % seats`, then lock `forks[min(a, b)]` before `forks[max(a, b)]`. Only the last philosopher's order actually changes, and that's enough to break the cycle."
+   "The pipeline moves records, which are plain strings, from producer threads to consumer threads through one `ArrayBlockingQueue` of `capacity`. Make the pill with `new String(\"PILL\")`, and compare with `==`.",
+   "Count the records with an `AtomicInteger`, because many consumers add to the count. If the second pipeline test fails, `run` returns before it joined each consumer.",
+   "For the table, use `a = seat` and `b = (seat + 1) % seats`. Lock `forks[min(a, b)]` first, and then `forks[max(a, b)]`. Keep `reachForTheOtherFork()` between the two locks."
   ],
-  "done_when": "All six tests in `ClassicProblemsTest` pass, three runs in a row."
+  "done_when": "All six tests in `ClassicProblemsTest` pass in three runs in sequence."
  },
  "drill": {
-  "title": "A poison-pill shutdown from memory",
+  "title": "Write a shutdown with poison pills from memory",
   "minutes": 4,
-  "prompt": "Close this page. You're given producer and consumer threads that are created but not yet started, and their shared `BlockingQueue<String>`. Write the code that runs them to completion with poison pills, plus the consumer's loop. Then check: when are the pills put, how many, and how does a consumer recognize one?",
+  "prompt": "Close this page. You have a list of producer threads and a list of consumer threads that did not start yet, and their `BlockingQueue<String>`. Write the method that runs them to the end with poison pills, and the loop of a consumer. Then compare with the answer: when do the pills go in, how many, and how does a consumer know a pill?",
   "answer": {"lang": "java", "src": J_DRILL, "alt": {"lang": "kotlin", "title": "Kotlin", "src": K_DRILL}}
  },
  "recap": [
-  "Producer-consumer: a bounded `BlockingQueue` between two speeds. A full queue that makes `put` wait is backpressure.",
-  "Poison pills: put them only after every producer has finished, one per consumer, and compare them by identity.",
-  "Dining philosophers is a circular wait. Take resources in one global order, or let at most n - 1 threads compete with a semaphore.",
-  "Readers first starves writers, writers first starves readers, and fair order starves nobody but gets less done per second.",
-  "`ReentrantReadWriteLock` makes new readers wait behind a queued writer, and fair mode gives strict arrival order. If writers replace the whole thing, an immutable snapshot removes the problem.",
-  "The limit: these tools fix the shape of a problem. Only a test that makes threads collide shows that your version works."
+  "A producer puts work into a queue, and a consumer takes it out. A queue with a capacity makes a fast producer wait: backpressure.",
+  "Put the pills after the last producer ended, one for each consumer, and compare them by identity.",
+  "An interrupt stops the consumers at once and leaves the items in the queue. A poll loop with a flag waits one more time limit.",
+  "The dining philosophers are a circle of threads that each hold one lock. One order for all locks removes the circle.",
+  "A `Semaphore` with one permit less than the seats also removes the deadlock.",
+  "A readers-first lock starves the writer. `ReentrantReadWriteLock` makes a new reader wait behind a writer that is first in the queue."
  ],
- "closing": "We started at closing time, with three cooks by an empty rail who couldn't tell the evening was over. One pill per cook sent them home after the last order. Then we unfroze a table of philosophers with one fork order, and let the owner change prices without waiting for the shop to empty.\n\nNow search your own code for loops around `take()`, and ask how each one ends. If it's an interrupt, check what happens to the work still queued. If it's a pill, count the pills.\n\nEvery fix here passed its demo. Next, we'll ask how you know a fix really works: how do you write a test that makes threads collide, and what do you do when a program hangs anyway?",
  "quiz": [
-  {"q": "The head chef puts the poison pills for 4 cooks right after starting the waiters, without waiting for them to finish. The rail is bounded. What can happen?",
-   "options": ["Nothing: the pills wait at the back of the queue", "The cooks take the pills early and stop, the rail fills up, and the waiters wait in `put` forever", "The pills are rejected because the queue is full", "Each cook cooks exactly one order"],
-   "answer": 1, "why": "Pills are ordinary elements, taken in arrival order. Put early, they sit in front of tickets that the waiters add later. The cooks stop at them, nothing drains the rail any more, and the waiters block once it's full. Join the producers first."},
-  {"q": "Five philosophers each take the left fork, then the right one, and sometimes they all freeze. Which change removes the deadlock?",
-   "options": ["Make every fork a fair `ReentrantLock`", "Add a random sleep before picking up the left fork", "Always take the lower-numbered fork first, so the last philosopher reaches right first", "Use `synchronized` instead of `ReentrantLock`"],
-   "answer": 2, "why": "With one global order, no cycle of waiting can form, so circular wait is gone. Fair locks change who gets a free fork next, not the cycle. A random sleep only makes the bad timing rarer. `synchronized` deadlocks in exactly the same way."},
-  {"q": "A hand-written readers-first lock protects the shop's price table. Readers arrive all the time and overlap. Once an hour, the owner calls `writeLock()` to change the prices. What happens?",
-   "options": ["The owner waits until the readers stop arriving, which may be never: writer starvation", "The owner gets in within one read's duration", "The owner's call throws `IllegalStateException`", "Readers and the writer take turns"],
-   "answer": 0, "why": "Readers first lets a new reader in whenever no writer is inside, so the reader count never reaches zero while readers overlap. The writer waits for a moment that never comes. `ReentrantReadWriteLock` makes new readers queue behind a waiting writer, and a snapshot avoids locking reads at all."},
-  {"q": "From Synchronizers: the waiter fix for five philosophers uses a `Semaphore`. Why `new Semaphore(4)` and not `new Semaphore(5)`?",
-   "options": ["To save one thread", "With at most 4 seated, at least one of them can always pick up both forks, so the cycle can't involve everyone", "A semaphore can't have more permits than threads", "Fairness needs one permit fewer than there are threads"],
-   "answer": 1, "why": "With five permits, all five can sit, each take a left fork and freeze as before. With four, at most four hold a fork, and five forks between four people means at least one of them can take both. The permits limit how many compete, and that's what breaks the cycle here.",
+  {"q": "The head chef puts the pills for 4 cooks on the rail directly after the waiters start. The rail has a capacity. What is the result?",
+   "options": ["No problem: the pills wait at the end of the queue", "The queue refuses the pills, because orders come later", "The cooks take the pills and stop, the rail fills, and the waiters wait in `put`", "Each cook cooks one order, and then stops"],
+   "answer": 2,
+   "why": "A pill is an element, and the cooks take the elements in the sequence of their arrival. In `PoisonPills` with `early`, 0 of 2,000 orders were cooked, and the two waiters stayed `WAITING` in `put`. Join the producers first."},
+  {"q": "Five philosophers each take the left fork, and then the right fork. Sometimes all five stop. Which change removes the deadlock?",
+   "options": ["Each philosopher takes the fork with the lower number first", "Each fork is a fair `ReentrantLock`", "Each philosopher sleeps for a random time before the left fork", "Each fork is a `synchronized` block and not a `ReentrantLock`"],
+   "answer": 0,
+   "why": "With one order for all locks, no circle of waiting threads can close. A fair lock changes which thread gets a free fork next, not the circle. A random sleep makes the bad case less frequent. A `synchronized` block deadlocks in the same way."},
+  {"q": "A readers-first lock guards the price table of a shop. Readers come all the time, and they overlap. The owner calls `writeLock()`. What is the result?",
+   "options": ["The owner gets in after one read ends", "The call throws `IllegalStateException`", "Readers and the writer take turns", "The owner waits until the readers stop, and that can be never"],
+   "answer": 3,
+   "why": "A readers-first lock lets a new reader in while no writer is inside. With readers that overlap, the count of readers does not get to 0. In `ReadersWriters`, the writer waited 1,376 ms, until the readers stopped. `ReentrantReadWriteLock` let the writer in after 3 ms."},
+  {"q": "The waiter fix for five philosophers uses a `Semaphore`. Why does it have 4 permits, and not 5?",
+   "options": ["A semaphore cannot have as many permits as threads", "With 4 philosophers at 5 forks, one of them can get two forks", "It saves one thread", "A fair order needs one permit less than the threads"],
+   "answer": 1,
+   "why": "With 5 permits, all five philosophers sit down, each one takes a left fork, and the table stops as before. With 4 permits, four philosophers hold four forks at most. One fork is free, and a philosopher next to it can eat. The permits limit the number of threads in the block.",
    "from": "conc-10"},
-  {"q": "A cook checks `if (ticket.equals(\"POISON\")) break;`, and the pill is the string literal `\"POISON\"`. What's the risk?",
-   "options": ["`equals` is too slow for a busy loop", "None: a real ticket never contains that text", "The pill might be garbage collected", "A real ticket with that text stops a cook early and is never cooked"],
-   "answer": 3, "why": "A ticket's text can be anything a waiter types, including the pill's text. With `equals`, such a ticket sends a cook home and is silently dropped. A pill created as a unique object and compared with `==` (or `===` in Kotlin) can't be confused with real data."}
+  {"q": "A cook tests `if (ticket.equals(\"POISON\")) break;`, and the pill is the string literal `\"POISON\"`. What is the risk?",
+   "options": ["`equals` is too slow for this loop", "The garbage collector can remove the pill", "A real ticket with that text stops a cook, and the order is not cooked", "No risk: a ticket does not have that text"],
+   "answer": 2,
+   "why": "The text of a ticket comes from a person, and it can be the text of the pill. With `equals`, that ticket stops a cook. Make the pill an object of its own with `new String(\"POISON\")`, and compare with `==` in Java or `===` in Kotlin."}
  ],
  "flashcards": [
-  {"front": "Poison pills: how many, and when do you put them?", "back": "One per consumer, and only after every producer has finished putting."},
-  {"front": "Why compare a poison pill with `==` rather than `equals`?", "back": "So a real item with the same text isn't mistaken for the pill. Make the pill a unique object, such as `new String(\"PILL\")`."},
-  {"front": "Why bound the queue between producers and consumers?", "back": "So `put` makes producers wait when consumers fall behind (backpressure), instead of filling memory."},
-  {"front": "Which deadlock condition does \"always take the lower-numbered fork first\" remove?", "back": "Circular wait: with one global order, no cycle of waiting threads can form."},
-  {"front": "How does a `Semaphore(n - 1)` \"waiter\" prevent the dining philosophers deadlock?", "back": "At most n - 1 philosophers compete for n forks, so at least one can always get both."},
-  {"front": "Readers-first lock: who starves?", "back": "Writers. With overlapping readers the reader count never reaches zero, so the writer never gets in."},
-  {"front": "What does non-fair `ReentrantReadWriteLock` do when a writer is waiting and a new reader arrives?", "back": "The reader usually waits if the writer is at the head of the queue, so a stream of readers doesn't starve the writer."}
+  {"front": "Poison pills: how many, and when?", "back": "One for each consumer, and only after each producer ended."},
+  {"front": "Why do you compare a poison pill with `==`, and not with `equals`?", "back": "A real item can have the same text. The pill is an object of its own, such as `new String(\"PILL\")`."},
+  {"front": "Why does the queue between producers and consumers have a capacity?", "back": "`put` waits when the queue is full. A fast producer slows down, and the memory does not fill. This is backpressure."},
+  {"front": "What does an interrupt of the consumers cost?", "back": "The items in the queue stay there, and an item in work is lost. In `ClosingTime`, 53 of 200 orders were not cooked."},
+  {"front": "Which condition of a deadlock does one lock order remove?", "back": "The circle of waiting threads. A thread that holds a lock waits only for a lock with a higher number."},
+  {"front": "How does a `Semaphore` with n - 1 permits stop the deadlock of n philosophers?", "back": "Only n - 1 philosophers go for n forks, so one of them can get two forks."},
+  {"front": "Readers-first lock: which thread starves?", "back": "The writer. If the readers overlap, the count of readers does not get to 0."}
  ],
  "terms": [
-  {"term": "Producer-consumer", "plain": "Threads that make work hand it to threads that do it, usually through a queue."},
-  {"term": "Poison pill", "plain": "A special queue item that tells one consumer to stop."},
-  {"term": "Backpressure", "plain": "A full bounded queue making producers wait, so they slow to the consumers' pace."},
-  {"term": "Dining philosophers", "plain": "The classic deadlock: each thread holds one resource and waits for its neighbour's."},
-  {"term": "Resource ordering", "plain": "Taking locks in one global order so that no cycle of waiting can form."},
-  {"term": "Readers-writers", "plain": "Sharing data between many readers and a few writers, and deciding who waits."},
-  {"term": "Writer starvation", "plain": "A writer that never gets in because readers keep holding the lock."}
+  {"term": "Producer-consumer", "plain": "Threads that make work give it through a queue to threads that do the work."},
+  {"term": "Poison pill", "plain": "A special item in a queue that tells one consumer to stop."},
+  {"term": "Backpressure", "plain": "A full queue makes the producers wait, so they slow down to the speed of the consumers."},
+  {"term": "Dining philosophers", "plain": "The usual example of a deadlock in a circle: each thread holds one lock and waits for the lock of its neighbour."},
+  {"term": "Resource ordering", "plain": "To take locks in one order in all threads, so that no circle of waiting threads can close."},
+  {"term": "Readers-writers", "plain": "Data that many threads read and few threads change, with a rule for which thread waits."},
+  {"term": "Starvation", "plain": "One thread gets no turn while the program still does work."}
  ],
  "explain_back": {
-  "prompt": "Explain to a friend how you'd close a kitchen with 2 waiter threads and 4 cook threads so that no order on the rail is lost and no thread is left waiting.",
-  "answer": "First stop the waiters from taking new orders and wait for them to finish, so every real ticket is already on the rail. Then put four poison pills, one per cook, behind those tickets. Each cook keeps taking tickets until it takes a pill, so the rail empties completely and each cook stops exactly once. The pill is a unique object compared with `==`, so no real ticket can look like one. Finally, wait for the cooks with one overall deadline, and interrupt any that are still busy when it passes. Whatever they didn't finish was never marked as served, so it can be picked up again later."
+  "prompt": "Explain to a friend how you close a kitchen with 2 waiter threads and 4 cook threads. No order on the rail is lost, and no thread waits with no end.",
+  "answer": "First the waiters stop to take new orders, and I join them, so each real ticket is on the rail. Then I put four poison pills, one for each cook, behind those tickets. Each cook takes tickets until it takes a pill, so the rail gets empty and each cook stops one time. The pill is an object of its own, and the cook compares with `==`, so no real ticket is a pill. Last, I join the cooks with one time limit, and I interrupt a cook that is still busy after it."
  },
  "deeper": {
   "minutes": 10,
-  "body": "Poison pills are one of several ways to stop consumers. Thread pools use interruption: `shutdownNow()` interrupts every worker, and tasks are expected to stop when interrupted, as A thread's life described. A `poll(timeout)` loop that checks a `volatile` flag is simple, but it makes shutdown wait for up to one timeout, and every loop must check the flag. Kotlin channels and reactive streams have completion built in, which is why they need no pills.\n\nThe dining philosophers problem has more solutions than the two here. Chandy and Misra's solution passes \"dirty\" and \"clean\" forks between neighbours on request, which avoids both deadlock and starvation and works across machines, at the cost of messages. A plain `tryLock` with back-off works too, but it needs randomness to avoid livelock. All of them remove one of the four conditions from Deadlock, livelock and starvation.\n\nReaders-writers shows up all over databases. Many of them use multiversion reads: a query reads each row as it was when the query started, so readers don't wait for writers and writers don't wait for readers. That is the immutable-snapshot idea from Don't share applied to storage, and it's why you rarely meet this problem in plain database queries. Writers still wait for other writers on the same rows.\n\nIf you want to see these problems under a real stress harness, the jcstress samples include `Classic_01_DiningPhilosophers` and `Classic_02_ProducerConsumerProblem`. The next lesson shows how to run jcstress and read its results."
+  "body": f"Other tools have the end of the work in their design. A Kotlin `Channel` has `close()`, as the compare block shows. A thread pool has two calls. [`shutdown()`]({API}/ExecutorService.html) lets the tasks in the queue run. `shutdownNow()` gives them back as a list and interrupts the workers. They are the pills and the interrupt of this lesson, for tasks.\n\nThe non-fair rule of `ReentrantReadWriteLock` is a comment in the source of the JDK. The method `readerShouldBlock` of the non-fair lock calls it a heuristic against writer starvation. The comment also gives the limit: a new reader does not wait if the writer is behind other readers in the queue. So the default mode makes writer starvation improbable, and it does not make it impossible. The fair mode gives the guarantee, and the API page describes its cost.\n\nReaders and writers are a daily problem of databases. The [PostgreSQL manual](https://www.postgresql.org/docs/current/mvcc-intro.html) describes multiversion concurrency control. A query sees a snapshot of the data, so a read does not block a write, and a write does not block a read. That is the immutable snapshot of this track, in storage.\n\nThe [jcstress samples](https://github.com/openjdk/jcstress/tree/master/jcstress-samples) have `Classic_01_DiningPhilosophers` and `Classic_02_ProducerConsumerProblem`, which run these problems in a stress harness."
  },
  "sources": [
-  {"title": "BlockingQueue (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/BlockingQueue.html"},
-  {"title": "ReentrantReadWriteLock (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/locks/ReentrantReadWriteLock.html"},
-  {"title": "jcstress samples (classic problems, mutual exclusion)", "url": "https://github.com/openjdk/jcstress/tree/master/jcstress-samples"},
-  {"title": "Java Concurrency in Practice, Goetz et al., chapters 5 and 7", "url": "https://jcip.net/"}
+  {"title": "BlockingQueue (Java SE 25 API)", "url": f"{API}/BlockingQueue.html"},
+  {"title": "ReentrantReadWriteLock (Java SE 25 API)", "url": f"{API}/locks/ReentrantReadWriteLock.html"},
+  {"title": "ThreadPoolExecutor (Java SE 25 API)", "url": f"{API}/ThreadPoolExecutor.html"},
+  {"title": "jcstress samples (classic problems)", "url": "https://github.com/openjdk/jcstress/tree/master/jcstress-samples"}
  ]
 }
 out = ROOT / "content/lessons/conc-12.json"
