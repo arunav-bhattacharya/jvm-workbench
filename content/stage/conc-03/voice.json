@@ -1,0 +1,468 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 29.95,
+   "sha": "9b2d9b723f",
+   "take": "1201964:1797353423",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.44,
+     "s": [
+      [
+       0.5,
+       2.88
+      ],
+      [
+       3.93,
+       4.01
+      ]
+     ]
+    },
+    {
+     "t": 8.69,
+     "d": 4.28,
+     "s": [
+      [
+       8.69,
+       4.28
+      ]
+     ]
+    },
+    {
+     "t": 13.73,
+     "d": 8.32,
+     "s": [
+      [
+       13.73,
+       3.62
+      ],
+      [
+       17.9,
+       4.15
+      ]
+     ]
+    },
+    {
+     "t": 22.8,
+     "d": 5.85,
+     "s": [
+      [
+       22.8,
+       2.71
+      ],
+      [
+       26.65,
+       1.99
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Two cashiers share one paper tally.",
+     "A cashier is a thread, and the tally is one shared counter."
+    ],
+    [
+     "Each cashier adds one million sales, so the tally must show two million."
+    ],
+    [
+     "We run the program, and the tally shows about one point six million.",
+     "The program prints no error: it is wrong, and it tells nobody."
+    ],
+    [
+     "So where did almost four hundred thousand sales go?",
+     "Next, we follow one sale."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 30.7,
+   "sha": "06d75ba0d1",
+   "take": "1213486:1797353761",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.95,
+     "s": [
+      [
+       0.5,
+       4.95
+      ]
+     ]
+    },
+    {
+     "t": 6.2,
+     "d": 6.3,
+     "s": [
+      [
+       6.2,
+       2.06
+      ],
+      [
+       8.8,
+       3.69
+      ]
+     ]
+    },
+    {
+     "t": 13.24,
+     "d": 7.12,
+     "s": [
+      [
+       13.24,
+       2.7
+      ],
+      [
+       16.5,
+       3.86
+      ]
+     ]
+    },
+    {
+     "t": 21.11,
+     "d": 8.29,
+     "s": [
+      [
+       21.11,
+       5.41
+      ],
+      [
+       27.27,
+       2.13
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A sale looks like one move, but it is three: read, add one, write."
+    ],
+    [
+     "Cashier A reads forty-one.",
+     "Before A writes, cashier B also reads forty-one."
+    ],
+    [
+     "Each cashier adds one and writes forty-two.",
+     "The shop made two sales, and the tally moved by one."
+    ],
+    [
+     "That is a lost update, and count plus plus in the code has the same three steps.",
+     "Next, we try a fix that looks safe."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 28.41,
+   "sha": "55807fbb7c",
+   "take": "1113644:1797354031",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.84,
+     "s": [
+      [
+       0.5,
+       2.07
+      ],
+      [
+       3.12,
+       3.21
+      ]
+     ]
+    },
+    {
+     "t": 7.09,
+     "d": 5.51,
+     "s": [
+      [
+       7.09,
+       2.31
+      ],
+      [
+       10.15,
+       2.45
+      ]
+     ]
+    },
+    {
+     "t": 13.35,
+     "d": 4.5,
+     "s": [
+      [
+       13.35,
+       4.5
+      ]
+     ]
+    },
+    {
+     "t": 18.6,
+     "d": 8.52,
+     "s": [
+      [
+       18.6,
+       4.52
+      ],
+      [
+       23.67,
+       3.44
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "So the shop buys one pen.",
+     "A cashier holds the pen for one read, or for one write."
+    ],
+    [
+     "A reads the balance and puts the pen back.",
+     "Then B reads the same balance."
+    ],
+    [
+     "Each cashier writes the old balance plus one, and one deposit is gone."
+    ],
+    [
+     "That is a thread-safe map with two calls, get, then put.",
+     "One call does the full update and loses nothing: merge."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 28.7,
+   "sha": "6863b7cfc7",
+   "take": "1186604:1797353518",
+   "match": 0.986,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.71,
+     "s": [
+      [
+       0.5,
+       5.71
+      ]
+     ]
+    },
+    {
+     "t": 6.96,
+     "d": 6.71,
+     "s": [
+      [
+       6.96,
+       2.67
+      ],
+      [
+       10.18,
+       3.49
+      ]
+     ]
+    },
+    {
+     "t": 14.42,
+     "d": 3.72,
+     "s": [
+      [
+       14.42,
+       3.72
+      ]
+     ]
+    },
+    {
+     "t": 18.89,
+     "d": 8.51,
+     "s": [
+      [
+       18.89,
+       4.04
+      ],
+      [
+       23.48,
+       3.92
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A phone app sends payment P seven two times, and each cashier gets one copy."
+    ],
+    [
+     "A checks the tally, and P seven is not there.",
+     "B checks before A writes, so B gets the same answer."
+    ],
+    [
+     "Each cashier records P seven, and the money moves two times."
+    ],
+    [
+     "This is check, then act: a check, a gap, then the action.",
+     "One call, put if absent, does the check and the action with no gap."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 27.47,
+   "sha": "f3c6bffa70",
+   "take": "1113644:1797353587",
+   "match": 0.986,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 3.94,
+     "s": [
+      [
+       0.5,
+       3.94
+      ]
+     ]
+    },
+    {
+     "t": 5.19,
+     "d": 3.93,
+     "s": [
+      [
+       5.19,
+       3.93
+      ]
+     ]
+    },
+    {
+     "t": 9.87,
+     "d": 3.87,
+     "s": [
+      [
+       9.87,
+       3.87
+      ]
+     ]
+    },
+    {
+     "t": 14.49,
+     "d": 5.14,
+     "s": [
+      [
+       14.49,
+       5.14
+      ]
+     ]
+    },
+    {
+     "t": 20.38,
+     "d": 5.79,
+     "s": [
+      [
+       20.38,
+       2.52
+      ],
+      [
+       23.45,
+       2.72
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Now A keeps the pen for the full sale, and B waits."
+    ],
+    [
+     "A reads forty-one, adds one and writes forty-two."
+    ],
+    [
+     "Then B takes the pen and reads forty-two, so no sale is gone."
+    ],
+    [
+     "The three steps are now one atomic step, and in the code the pen is a lock."
+    ],
+    [
+     "One atomic call covers one key.",
+     "A transfer changes two accounts, so it needs a lock."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 25.86,
+   "sha": "81335f944c",
+   "take": "1002284:1797353677",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.67,
+     "s": [
+      [
+       0.5,
+       5.67
+      ]
+     ]
+    },
+    {
+     "t": 6.92,
+     "d": 3.64,
+     "s": [
+      [
+       6.92,
+       1.68
+      ],
+      [
+       9.34,
+       1.21
+      ]
+     ]
+    },
+    {
+     "t": 11.31,
+     "d": 6.3,
+     "s": [
+      [
+       11.31,
+       6.3
+      ]
+     ]
+    },
+    {
+     "t": 18.36,
+     "d": 6.2,
+     "s": [
+      [
+       18.36,
+       2.54
+      ],
+      [
+       21.45,
+       3.11
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A lock fixes the counter, and so does an atomic integer: each fix prints two million in each run."
+    ],
+    [
+     "But B waits for the pen.",
+     "So is a fix slow?"
+    ],
+    [
+     "Ten runs took seven to fifty-six milliseconds with the lock, and eight to sixteen milliseconds with atomic integer."
+    ],
+    [
+     "One small test does not show the faster fix.",
+     "Make the code correct first, then measure more than one time."
+    ]
+   ]
+  }
+ ]
+}

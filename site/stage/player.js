@@ -10,8 +10,11 @@
    - The scene is data, not code. The model has one scene function for each lesson (redo/site/scenes/<id>.js). Here the
      key "stage" of the lesson record names the things, the links and what each beat shows, marks and moves, and
      sceneOf() below makes the same { links, ents, packets, over, anims } from it. brief/LESSON2.md gives the shape.
-   - A beat is one sentence of the step text. There is no voice in this course, so a beat lasts as long as its
-     sentence takes to read, and the voice button and the audio are left out.
+   - A beat is one or two sentences of the step text. A stage with audio (stage.voice: one MP3 for each step and the
+     time of each sentence, made by site/stagevoice.py) has the voice button of the model. A stage with no audio has
+     no voice button, and a beat lasts as long as its text takes to read.
+   - The voice: the caption marks the sentence that the voice says now, not the full beat. The choice of the reader is
+     kept. With the voice on, the stage does not start on its own, so sound comes only after a click or a key.
    - Two drawings: wide (700 units) and phone (340 units), as each figure of this site. A label is 12.6 units.
    - The colours and the fonts come from the Origin tokens (site/stage/stage.css) and from the Style menu (OriginStyle). */
 (function () {
@@ -118,19 +121,41 @@
   /* ---------------- the player ---------------- */
   var IC = {
     play: '<path d="M8.2 4.8 19.6 12 8.2 19.2z" fill="currentColor"/>',
-    pause: '<path d="M9 5.5v13M15 5.5v13" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>'
+    pause: '<path d="M9 5.5v13M15 5.5v13" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>',
+    on: '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.8a4.6 4.6 0 0 1 0 6.4"/><path d="M18.4 6a8.6 8.6 0 0 1 0 12"/>',
+    off: '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M21.5 9.5l-5 5M16.5 9.5l5 5"/>'
   };
   var SVG = function (inner, w) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (w || 2.6) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>'; };
   var PACES = [0.75, 1, 1.25, 1.5, 1.75];
   // Changed for JVM Workbench: what the app must not lose when it draws the page again: the lesson, the step, play or pause
   var keep = null, live = null, n = 0;
   var words = function (t) { return bare(t).trim().split(/\s+/).length; };
+  // the sentences of a caption: the same rule as site/validate.py and site/stagevoice.py
+  function sentences(t) {
+    var out = [], re = /([.!?])\s+(?=[A-Z0-9"'`])/g, i = 0, m; t = String(t).replace(/\s+/g, ' ').trim();
+    while ((m = re.exec(t))) { out.push(t.slice(i, m.index + 1)); i = re.lastIndex; }
+    out.push(t.slice(i)); return out;
+  }
+  /* The voice of the guided tour: one audio element for the page. It plays the MP3 of one step. `armed` is true after
+     the first click or key on a stage: no sound starts before that. One sound at a time: a video or an audio of the
+     page that starts to play stops the tour. */
+  var aud = null, armed = false;
+  function audio() {
+    if (aud) return aud;
+    aud = new Audio(); aud.preload = 'auto';
+    aud.preservesPitch = aud.mozPreservesPitch = aud.webkitPreservesPitch = true;
+    aud.addEventListener('error', function () { if (live && live.noSound) live.noSound(); });
+    document.addEventListener('play', function (e) { if (e.target !== aud && live && live.hush) live.hush(); }, true);
+    return aud;
+  }
 
   function mount(el, data, opts) {
     opts = opts || {};
-    if (live) live.stop();
+    if (live) live.stop(!!keep && keep.id === opts.id);   // the same lesson drawn again: the speech goes on
     if (!keep || keep.id !== opts.id) keep = { id: opts.id, s: 0, playing: false, started: false, done: false };
     var L = data, N = L.steps.length, uid = 'jw' + (++n), parts = opts.parts || [];
+    // the audio of the stage: { v, steps: [{ src, dur, beats: [{ t, d, s: [[start, length] for each sentence] }] }] }
+    var VO = L.voice && L.voice.steps && L.voice.steps.length === N ? L.voice : null;
     var pace = store.get('jvmwb-stage-pace', 1); if (PACES.indexOf(pace) < 0) pace = 1;
     el.classList.add('jw-stage', 'ido-stage');
     el.setAttribute('tabindex', '0'); el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'The lesson in ' + N + ' steps');
@@ -141,6 +166,7 @@
       '<button type="button" class="ido-ctl ido-ctl--main" data-k="play" aria-label="Play" title="Play or pause (space)"><svg viewBox="0 0 24 24" aria-hidden="true"></svg></button>' +
       '<button type="button" class="ido-ctl" data-k="next" aria-label="Next step" title="Next step (right arrow)">' + SVG('<path d="M9 6l6 6-6 6"/>') + '</button>' +
       '<button type="button" class="ido-ctl" data-k="replay" aria-label="Replay from the start" title="Replay (R)">' + SVG('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>', 2.4) + '</button>' +
+      (VO ? '<button type="button" class="ido-ctl ido-ctl--voice" data-k="voice" aria-label="Guided tour voice" aria-pressed="false" title="Guided tour voice: off (V)">' + SVG('', 2.2) + '</button>' : '') +
       '<div class="ido-pace" role="group" aria-label="Pace"><button type="button" class="ido-ctl" data-k="slower" aria-label="Slower" title="Slower (-)">' + SVG('<path d="M6 12h12"/>') + '</button>' +
       '<output aria-live="polite">1×</output><button type="button" class="ido-ctl" data-k="faster" aria-label="Faster" title="Faster (+)">' + SVG('<path d="M12 6v12M6 12h12"/>') + '</button></div>' +
       '</div></div>' +
@@ -148,18 +174,27 @@
       '<div class="ido-stage__foot"><div class="ido-dots" role="group" aria-label="Steps"></div><div class="ido-stage__legend"></div></div>';
     var $ = function (q) { return el.querySelector(q); }, B = function (k) { return $('[data-k="' + k + '"]'); };
     var canvas = $('.ido-stage__canvas'), cap = $('.ido-stage__cap');
-    var st = { s: Math.min(keep.s, N - 1), b: -1, t: 0, playing: false, done: keep.done, vis: false, phone: false };
-    var stops = [], lastChips = {}, raf = 0, last = 0, dead = false;
+    var st = { s: Math.min(keep.s, N - 1), b: -1, k: -2, t: 0, playing: false, done: keep.done, vis: false, phone: false,
+      voice: VO ? !!store.get('jvmwb-stage-voice', false) : false };
+    var stops = [], lastChips = {}, raf = 0, last = 0, dead = false, TL = {};
+    var sound = function () { return !!(VO && st.voice && armed); };
 
-    // Changed for JVM Workbench: a step's timeline comes from its text. A beat lasts as long as its sentence takes to
-    // read (about 150 words a minute, 3 seconds or more), and as long as its packets move.
+    // A step's timeline: from the voice clips when the stage has audio (the same timeline with the voice off, as in the
+    // model). Changed for JVM Workbench: with no audio it comes from the text. A beat then lasts as long as its text
+    // takes to read (about 150 words a minute, 3 seconds or more), and as long as its packets move.
+    // `at` has the start of each sentence of a beat, when the audio gives it.
     function tl(s) {
-      var t = 0, beats = L.steps[s].beats.map(function (x) {
+      if (TL[s]) return TL[s];
+      var V = VO && VO.steps[s], t = 0, beats = L.steps[s].beats.map(function (x, i) {
+        var ss = sentences(x.say), vb = V && V.beats && V.beats[i];
+        if (vb) return { t: vb.t, d: vb.d, sents: ss, at: vb.s && vb.s.length === ss.length ? vb.s.map(function (q) { return q[0]; }) : null };
         var end = 0; (x.move || []).forEach(function (m) { end = Math.max(end, (m[2] || 0) + 1100); });
-        var d = Math.max(3, 1 + words(x.say) * 0.4, end / 1000 + 0.8), r = { t: t, d: d, text: x.say }; t += d; return r;
+        var d = Math.max(3, 1 + words(x.say) * 0.4, end / 1000 + 0.8), r = { t: t, d: d, sents: ss, at: null }; t += d; return r;
       });
-      return { dur: t, beats: beats };
+      return (TL[s] = { dur: V ? V.dur : t, beats: beats });
     }
+    // the sentence of beat b at the time t: its index, or -1 for the full beat (no times of the sentences)
+    function sentAt(T, b, t) { var at = T.beats[b].at, k = 0; if (!at) return -1; at.forEach(function (x, i) { if (t >= x - 0.08) k = i; }); return k; }
     var NB = function (s) { return L.steps[s].beats.length; };
     function paceUI() {
       var i = PACES.indexOf(pace);
@@ -167,28 +202,43 @@
       $('.ido-pace output').textContent = pace + '×';
       B('slower').disabled = i === 0; B('faster').disabled = i === PACES.length - 1;
     }
+    // One pace for the picture and the voice: the voice plays at the pace (the pitch is kept) and the clock of the tour
+    // reads the voice, so the steps and the beats follow it.
     function setPace(d) {
       var i = Math.max(0, Math.min(PACES.length - 1, PACES.indexOf(pace) + d));
       if (PACES[i] === pace) return;
       pace = PACES[i]; store.set('jvmwb-stage-pace', pace); paceUI();
+      if (aud) aud.defaultPlaybackRate = aud.playbackRate = pace;
     }
+    function playAudio(s, at) {
+      var a = audio(), src = VO.steps[s].src + (VO.v ? '?v=' + VO.v : '');
+      if (a.getAttribute('src') !== src) a.setAttribute('src', src);
+      // one sound at a time: a video or an audio of the page that plays now stops
+      document.querySelectorAll('video, audio').forEach(function (m) { if (!m.paused) m.pause(); });
+      a.defaultPlaybackRate = a.playbackRate = pace;
+      try { a.currentTime = at || 0; } catch (e) {}
+      // a new step or a pause can stop a start that is not complete (AbortError): that is not an error of the sound
+      var p = a.play(); if (p && p.catch) p.catch(function (e) { if (!e || e.name !== 'AbortError') noSound(); });
+    }
+    // the browser did not let the sound start, or the file did not load: the tour goes on with no voice
+    function noSound() { if (dead || !st.voice) return; st.voice = false; if (aud) aud.pause(); icons(); }
     function stopAnims() { stops.forEach(function (f) { f(); }); stops = []; }
     function chips(s) {
       var lv = ['good', 'good', 'warn'];
       return (L.steps[s].chips || []).map(function (c, i) { return Array.isArray(c) ? [L.labels[i], c[0], c[1] || lv[i]] : [L.labels[i], c, lv[i]]; });
     }
     // the words of a beat: the step number, the title, the three facts, the caption
-    function text(s, b, moving) {
+    function text(s, b, moving, k) {
       $('.ido-stage__no').textContent = 'Step ' + (s + 1) + ' of ' + N;
       $('.ido-stage__name').innerHTML = fmt(L.steps[s].title);
       $('.ido-stage__hud').innerHTML = chips(s).map(function (c) {
         var changed = lastChips[c[0]] != null && lastChips[c[0]] !== c[1]; lastChips[c[0]] = c[1];
         return '<div class="ido-chip' + (changed && moving ? ' is-changed' : '') + '" data-level="' + c[2] + '"><span class="ido-chip__label">' + esc(c[0]) + '</span><span class="ido-chip__value">' + fmt(c[1]) + '</span></div>';
       }).join('');
-      caption(s, b);
+      caption(s, b, k == null ? -2 : k);
     }
     function draw(s, b, moving) {
-      st.b = b; text(s, b, moving);
+      st.b = b; st.k = moving ? sentAt(tl(s), b, st.t) : -2; text(s, b, moving, st.k);
       var sc = sceneOf(L, s, b, st.phone, moving && !reduced(), uid);
       stopAnims(); D.Stage(canvas, sc);
       (sc.anims || []).forEach(function (a) {
@@ -200,10 +250,16 @@
         stops.push(function () { clearTimeout(tm); });
       });
     }
-    // the caption: the sentences of the step, with the sentence of this beat marked; the rule comes with the last beat
-    function caption(s, b) {
+    // the caption: the sentences of the step; the rule comes with the last beat. k is the sentence of beat b that is
+    // said now and gets the mark; -1 marks the full beat (no times of the sentences); -2 is the step at rest: no mark.
+    function caption(s, b, k) {
       var T = tl(s), rule = L.steps[s].callout, part = L.steps[s].part;
-      var said = T.beats.map(function (x, i) { return '<span class="' + (i < b ? 'is-said' : i === b ? 'is-now' : '') + '">' + fmt(x.text) + '</span>'; }).join(' ');
+      var said = T.beats.map(function (x, i) {
+        return x.sents.map(function (t, j) {
+          var c = k === -2 || i < b || (i === b && k >= 0 && j < k) ? 'is-said' : i === b && (k < 0 || j === k) ? 'is-now' : '';
+          return '<span class="' + c + '">' + fmt(t) + '</span>';
+        }).join(' ');
+      }).join(' ');
       cap.innerHTML = '<p>' + said + '</p>' +
         (rule && b === NB(s) - 1 ? '<div class="ido-rule ido-rule--' + esc(rule[0]) + '"><b>' + esc(rule[1]) + '</b><span>' + fmt(rule[2]) + '</span></div>' : '') +
         // Changed for JVM Workbench: each step links to its part of the lesson (the app scrolls on data-act="scroll")
@@ -223,21 +279,32 @@
       // a screen reader hears a new step when the reader asks for it, not each beat of a run
       if (st.playing) cap.removeAttribute('aria-live'); else cap.setAttribute('aria-live', 'polite');
       keep.playing = st.playing; keep.done = st.done;
+      var v = B('voice');
+      if (v) {
+        v.firstChild.innerHTML = st.voice ? IC.on : IC.off;
+        v.setAttribute('aria-pressed', String(st.voice));
+        v.title = st.voice ? 'Guided tour voice: on (V)' : 'Guided tour voice: off (V)';
+      }
     }
     // Start step s at its first beat, moving
-    function enter(s) { setStep(s); st.t = 0; draw(s, 0, true); prog(0); }
+    function enter(s) { setStep(s); st.t = 0; if (sound()) playAudio(s, 0); draw(s, 0, true); prog(0); }
     // Show step s still: its full picture (the last beat)
-    function show(s) { setStep(s); st.t = tl(s).dur; draw(s, NB(s) - 1, false); prog(1); }
+    function show(s) { if (aud) aud.pause(); setStep(s); st.t = tl(s).dur; draw(s, NB(s) - 1, false); prog(1); }
     function frame(ts) {
       raf = 0; if (!st.playing || dead) return;
       var dt = last ? Math.min(1, (ts - last) / 1000) : 0, T = tl(st.s); last = ts;   // capped, so a long stall does not skip beats
-      if (st.vis) st.t += dt * pace;                                                  // the run holds while the stage is off screen
+      if (sound() && aud) {
+        // the clock reads the voice. While the file loads, the picture waits; after its last sound the clock runs on.
+        if (!aud.paused && !aud.ended && aud.readyState > 1) st.t = aud.currentTime;
+        else if (aud.ended) st.t += dt * pace;
+      } else if (st.vis) st.t += dt * pace;                                            // the run holds while the stage is off screen
       var b = 0; T.beats.forEach(function (x, i) { if (st.t >= x.t - 0.08) b = i; });
       if (b !== st.b) draw(st.s, b, true);
+      else { var k = sentAt(T, b, st.t); if (k !== st.k) { st.k = k; caption(st.s, b, k); } }
       prog(st.t / T.dur);
       if (st.t >= T.dur) {
         if (st.s < N - 1) enter(st.s + 1);
-        else { st.playing = false; st.done = true; stopAnims(); icons(); return; }
+        else { st.playing = false; st.done = true; if (aud) aud.pause(); stopAnims(); icons(); return; }
       }
       raf = requestAnimationFrame(frame);
     }
@@ -246,10 +313,18 @@
       if (st.playing) return;
       st.playing = true; keep.started = true; icons();
       if (st.done || st.t >= tl(st.s).dur - 0.05) { var s0 = st.done ? 0 : st.s; st.done = false; if (s0 === 0) lastChips = {}; enter(s0); }
-      else draw(st.s, Math.max(0, st.b), true);
+      else { if (sound()) playAudio(st.s, st.t); draw(st.s, Math.max(0, st.b), true); }
       loop();
     }
-    function pause() { st.playing = false; if (raf) cancelAnimationFrame(raf); raf = 0; stopAnims(); icons(); }
+    function pause() { st.playing = false; if (aud) aud.pause(); if (raf) cancelAnimationFrame(raf); raf = 0; stopAnims(); icons(); }
+    // The voice button. On: the step starts again at its first beat, with the voice. Off: the run goes on with no voice.
+    // The choice is kept in this browser.
+    function setVoice(on) {
+      if (!VO) return;
+      st.voice = on; store.set('jvmwb-stage-voice', on); icons();
+      if (on) { st.done = false; keep.started = true; st.playing = true; icons(); enter(st.s); loop(); }
+      else if (aud) aud.pause();
+    }
     function go(s) { s = Math.max(0, Math.min(N - 1, s)); st.done = false; keep.started = true; if (st.playing) enter(s); else show(s); icons(); }
     function replay() { lastChips = {}; st.done = false; keep.started = true; if (!st.playing) { st.playing = true; icons(); } enter(0); loop(); }
     // Changed for JVM Workbench: the stage keeps the height of its tallest step, so the page under it does not move
@@ -260,13 +335,14 @@
       var chipsNow = Object.assign({}, lastChips), al = cap.getAttribute('aria-live'), h = 0;
       cap.removeAttribute('aria-live'); el.style.minHeight = '';
       for (var i = 0; i < N; i++) { text(i, NB(i) - 1, false); h = Math.max(h, el.offsetHeight); }
-      lastChips = chipsNow; text(st.s, st.b < 0 ? NB(st.s) - 1 : st.b, false);
+      lastChips = chipsNow; text(st.s, st.b < 0 ? NB(st.s) - 1 : st.b, false, st.k);
       el.style.minHeight = h + 'px';
       if (al) cap.setAttribute('aria-live', al);
     }
     function redraw() { if (!dead && st.b >= 0) { setMeasure(); aspect(); draw(st.s, st.b, false); fit(); } }
 
     el.addEventListener('click', function (e) {
+      armed = true;
       var d = e.target.closest('[data-s]'); if (d) { go(+d.dataset.s); return; }
       var c = e.target.closest('[data-k]'); if (!c) return;
       var k = c.dataset.k;
@@ -274,6 +350,7 @@
       else if (k === 'back') go(st.s - 1);
       else if (k === 'next') go(st.s + 1);
       else if (k === 'replay') replay();
+      else if (k === 'voice') setVoice(!st.voice);
       else if (k === 'slower') setPace(-1);
       else if (k === 'faster') setPace(1);
     });
@@ -281,9 +358,11 @@
     el.addEventListener('keydown', function (e) {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       var k = e.key;
+      if (k !== 'Tab' && k !== 'Shift') armed = true;
       if (k === 'ArrowRight') { e.preventDefault(); go(st.s + 1); }
       else if (k === 'ArrowLeft') { e.preventDefault(); go(st.s - 1); }
       else if (k === 'r' || k === 'R') replay();
+      else if (k === 'v' || k === 'V') setVoice(!st.voice);
       else if (k === '-' || k === '_') setPace(-1);
       else if (k === '+' || k === '=') setPace(1);
       // Space on a button presses that button; anywhere else on the stage it plays or pauses
@@ -309,19 +388,27 @@
     st.phone = narrow(); el.classList.toggle('is-phone', st.phone); wide0 = el.offsetWidth;
 
     setMeasure(); paceUI(); aspect();
-    if (keep.playing) { st.playing = true; icons(); enter(st.s); loop(); } else { show(st.s); icons(); }
+    if (keep.playing && sound() && aud && !aud.paused && aud.getAttribute('src') === VO.steps[st.s].src + (VO.v ? '?v=' + VO.v : '')) {
+      // the app drew the page again while the voice speaks: go on at the place of the voice
+      st.playing = true; setStep(st.s); st.t = aud.currentTime;
+      var b0 = 0; tl(st.s).beats.forEach(function (x, i) { if (st.t >= x.t - 0.08) b0 = i; });
+      draw(st.s, b0, true); icons(); loop();
+    } else if (keep.playing) { st.playing = true; icons(); enter(st.s); loop(); } else { show(st.s); icons(); }
     fit();
     // The run starts the first time the stage comes into view, and holds while the stage is off screen.
+    // With the voice on, the stage waits for the reader: sound starts only after a click or a key.
     if ('IntersectionObserver' in window) {
       io = new IntersectionObserver(function (es) {
-        es.forEach(function (en) { st.vis = en.isIntersecting; if (st.vis && !keep.started && !reduced() && !dead) play(); });
+        es.forEach(function (en) { st.vis = en.isIntersecting; if (st.vis && !keep.started && !reduced() && !dead && !st.voice) play(); });
       }, { threshold: 0.35 });
       io.observe(el);
     } else st.vis = true;
 
     live = {
-      redraw: redraw,
-      stop: function () { dead = true; if (raf) cancelAnimationFrame(raf); raf = 0; stopAnims(); if (ro) ro.disconnect(); if (io) io.disconnect(); if (live === this) live = null; }
+      redraw: redraw, noSound: noSound,
+      // a video or an audio of the page starts: the tour with its voice stops
+      hush: function () { if (st.playing && sound()) pause(); },
+      stop: function (keepSound) { dead = true; if (aud && !keepSound) aud.pause(); if (raf) cancelAnimationFrame(raf); raf = 0; stopAnims(); if (ro) ro.disconnect(); if (io) io.disconnect(); if (live === this) live = null; }
     };
     return live;
   }
@@ -344,7 +431,7 @@
   window.JWStage = {
     mount: function (el, data, opts) { hook(); var m = mount(el, data, opts); fonts(); return m; },
     // the page shows no stage now: stop the run and forget the step, so the next visit starts at step 1
-    drop: function () { if (live) live.stop(); keep = null; },
+    drop: function () { if (live) live.stop(); if (aud) aud.pause(); keep = null; },
     scene: sceneOf, kinds: kinds
   };
 })();

@@ -173,7 +173,7 @@ The pilot is conc-03: `brief/gen/conc03_stage.py`. Copy its form.
 The stage is the optional key `stage` of the record. A lesson with no `stage` has no stage, and nothing else changes.
 The engine is in `site/stage/`: `bundle.js` and `library.js` are copies from the course "AI Engineer from Zero",
 `things-jvm.js` has the objects of this course, and `player.js` reads the data. Do not change `bundle.js` or `library.js`.
-The stage has no voice.
+A stage can have a voice: see "The narration of a stage".
 
 ### The shape of `stage`
 
@@ -200,7 +200,8 @@ STAGE = {
          "show": ["tally", "a"],                                       # the things of this step
          "set": {"tally": {"total": "41"}},                            # options of a thing for this step
          "beats": [
-             {"say": "Two cashiers share one paper tally, as two threads share one counter.",
+             {"say": "Each cashier adds 1,000,000 sales, so the tally must show 2,000,000.",   # the caption
+              "voice": "Each cashier adds one million sales, so the tally must show two million.",   # for the voice
               "mark": ["tally"],                                       # the thing that the sentence is about
               "move": [["at", "req", 0], ["at", "back", 900, "back"]], # [link, packet kind, delay in ms, "back"]
               "notes": [["top", "the tally is the shared counter", "sand"]]},   # [slot, words, tone]
@@ -213,8 +214,11 @@ STAGE = {
   Node `(u, v)` mirrors node `(-v, -u)`. Two things with a link have the same `u` or the same `v`.
 - `phone` is the place in the phone drawing. `None` leaves the thing out of the phone drawing.
 - `"tag": "over"` puts the name above the thing. Use it for the upper object.
-- A beat is one sentence of the step. A step has one or two beats. A beat can also have `add` and `remove`
+- A beat is one or two sentences of the step. A step has 1 to 5 beats. `say` is the caption. `voice` is the same
+  text as the voice says it, and only when that is different. A beat can also have `add` and `remove`
   (things), `set`, `links` (`{"id": "off"}`, or `solid`, `dashed`, `hide`) and `dim`.
+- With audio, a packet starts `delay` ms after the start of its beat. Read the length of each beat in
+  `content/stage/<id>/voice.json` (`d`, in seconds) and keep each move inside its beat.
 - A slot shows the notes of the last beat that wrote to it. Put two notes at most in one slot. A note has 44
   characters at most.
 - The tones of a note are `plain`, `sand` (a name from the analogy), `mint` (correct) and `danger` (wrong).
@@ -266,6 +270,66 @@ a function that draws it, an outline in `G`, and an entry in the catalog. Then a
 - Mark one thing in a beat, or the two things of a mirror pair.
 - The main object is on the centre line. The wide drawing is 700 units and the phone drawing is 340 units.
 - The words follow the text rules of the lesson. `site/validate.py` reads them.
+
+### The narration of a stage
+
+A stage can have a voice. The voice says the text of each step, and the caption marks the sentence that the voice
+says now. The reader sets the voice on with the voice button (or the key V). The voice is off until the reader
+sets it on, and a stage with no audio has no voice button. The pilot is conc-03.
+
+**Write the text for the ear.** The order of the ideas comes from the book voice (`brief/VOICE.md`, the skill
+`venkat-voice`). Each sentence obeys ASD-STE100 (the skill `asd-ste100`). If the two do not agree on a sentence,
+STE100 gives the words, and the book voice gives the order and the choice of the ideas.
+
+The order of the ideas:
+
+1. Start from the scene that the learner sees: "Two cashiers share one paper tally."
+2. Show the plain way fail before the fix. Say the result that we expect, then the result that we get.
+3. Give the picture first and the name after it. "That is a lost update" comes after the two cashiers wrote 42.
+4. Keep one example for the full stage. The same cashiers, the same tally, the same pen.
+5. Give a short rule one time, after the step earned it.
+6. Say the limit of the fix: "A transfer changes two accounts, so it needs a lock."
+7. End a step with a bridge to the next step: "Next, we follow one sale."
+8. One dry line in a stage is sufficient, and not in the sentence with the key fact.
+
+The sentences:
+
+- 20 words or fewer, the active voice, one idea. No contraction, no "should", no dash. Do not name the style.
+- A beat is one or two sentences, and a step has 1 to 5 beats. The picture of a beat shows that which its sentences say.
+- A step is 60 to 70 words for the voice. That is 25 to 32 seconds with the pauses. The six steps of conc-03 are
+  26 to 31 seconds.
+- `say` is the caption: numbers as digits, code in backticks. `voice` is the same text as the voice says it. Write
+  `voice` only when it is different from `say`. It has the same number of sentences, no digit and no code.
+- A number: in words ("forty-one"). The voice says a long number as a round number with "about" or "almost"
+  ("about one point six million"), and the caption keeps the exact number (1,604,271).
+- Code: say it as a person says it, and keep one form in the full course. `count++` is "count plus plus",
+  `putIfAbsent` is "put if absent", `AtomicInteger` is "atomic integer", `p7` is "P seven", ms is "milliseconds".
+- Each fact and each number is in the lesson text.
+
+Two examples from conc-03, a weak line and the better line:
+
+| Weak | Better | Why |
+|---|---|---|
+| "A lost update occurs when two threads read one value and each thread writes a new value." | "Cashier A reads 41. Before A writes, cashier B also reads 41." Two beats later: "That is a lost update." | The weak line starts with the name. The better line shows the thing, and gives the name after it. |
+| "Each thread adds 1 to the counter 1,000,000 times, and one run got 1,604,271, not 2,000,000." | "Each cashier adds 1,000,000 sales, so the tally must show 2,000,000." Then: "We run the program, and the tally shows 1,604,271." | The weak line gives the result in one move. The better line says that which we expect, and then the program fails. |
+
+**Make the audio.** `python3 site/stagevoice.py <id>` makes one MP3 for each step in `content/stage/<id>/`, and
+`voice.json` with the time of each sentence. The voice is the clone Algieba of the skill `my-clone-voices` (Qwen3-TTS
+on MLX, on the Mac of the owner; no service, no key). The tool voices one full step in one take, hears the take
+with a speech-to-text model, cuts it into its sentences, puts the pauses of a lecture between them, and sets the
+loudness to -16 LUFS. A second run voices only the steps with new text. `site/build.py` copies the MP3 files to
+`web/stage/<id>/` and gives the times to the page. Commit the MP3 files and `voice.json`. Use no other voice.
+
+**Check the narration.**
+
+1. `python3 site/validate.py content/lessons/<id>.json`: the rules of text for a voice (no digit, no code, 20 words),
+   the audio says the script of the record, and each step is 12 to 34 seconds.
+2. `python3 site/stagevoice.py <id> --check` hears each MP3 with two speech-to-text models and lists each word that
+   is different from the script. A listener makes errors of its own ("lock" as "lot"). So a difference counts when
+   the two listeners agree on it. It must print `0 differences`. If the two agree on a word, change the sentence
+   so that the word is at the end of the sentence or has a different word after it, and make the audio again.
+3. Listen to each file one time. A tool does not hear a wrong tone or a cut word end.
+4. On the page: set the voice on, press play, and make sure that the mark in the caption moves with the voice.
 
 ### Checks of a stage
 

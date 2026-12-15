@@ -156,8 +156,42 @@ def lesson(L, n, track):
         "deeper": {"minutes": L["deeper"].get("minutes", 10), "html": md(L["deeper"].get("body", ""))} if L.get("deeper") else None,
         "sources": [{"title": inline(s["title"]), "url": s["url"]} for s in L.get("sources", [])],
         # the stage: the lesson in steps, at the top of the page (brief/LESSON2.md). The player reads the record as it is.
-        **({"stage": L["stage"]} if L.get("stage") else {}),
+        **stage_of(L),
     }
+
+
+def stage_of(L):
+    """The stage of a lesson, as the player reads it. A stage with audio (content/stage/<id>/voice.json and one MP3 for
+    each step, made by site/stagevoice.py) gets stage.voice: the address and the times of each step. main() copies the
+    MP3 files to web/stage/<id>/. The text for the voice ("voice" of a beat) is not for the page."""
+    S = L.get("stage")
+    if not S:
+        return {}
+    vf = ROOT / "content/stage" / L["id"] / "voice.json"
+    if vf.exists():
+        import hashlib
+        A = json.loads(vf.read_text())["steps"]
+        fits = len(A) == len(S["steps"]) and all((vf.parent / a["file"]).exists() and len(a["beats"]) == len(st["beats"]) for a, st in zip(A, S["steps"]))
+        if fits:
+            S = dict(S, voice={"v": hashlib.sha1("".join(a["sha"] for a in A).encode()).hexdigest()[:8],
+                               "steps": [{"src": f"stage/{L['id']}/{a['file']}", "dur": a["dur"],
+                                          "beats": [{"t": b["t"], "d": b["d"], "s": b["s"]} for b in a["beats"]]} for a in A]})
+        else:
+            print(f"stage of {L['id']}: the audio does not fit the steps, so the page gets no voice (run site/stagevoice.py)", file=sys.stderr)
+    S = dict(S, steps=[dict(st, beats=[{k: v for k, v in b.items() if k != "voice"} for b in st["beats"]]) for st in S["steps"]])
+    return {"stage": S}
+
+
+def copy_stage_audio():
+    """The voice of each stage: content/stage/<id>/<step>.mp3 -> web/stage/<id>/<step>.mp3."""
+    import shutil
+    shutil.rmtree(WEB / "stage", ignore_errors=True)
+    for vf in sorted((ROOT / "content/stage").glob("*/voice.json")):
+        d = WEB / "stage" / vf.parent.name
+        d.mkdir(parents=True, exist_ok=True)
+        for a in json.loads(vf.read_text())["steps"]:
+            if (vf.parent / a["file"]).exists():
+                shutil.copyfile(vf.parent / a["file"], d / a["file"])
 
 
 def compile_course():
@@ -404,6 +438,7 @@ def main():
     import shutil
     shutil.rmtree(WEB / "art", ignore_errors=True)  # the old cover plate is no longer used
     copy_fonts()
+    copy_stage_audio()
     core, bodies = split(course)
     les = WEB / "lessons"
     les.mkdir(exist_ok=True)
