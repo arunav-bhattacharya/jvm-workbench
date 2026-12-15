@@ -138,7 +138,7 @@ STAGE = {
                  "notes": [["left", "handler: the scones burned", "mint"], ["br", "muffins: 122 ms", "mint"], ["bl", "cookies: 322 ms", "mint"]]},
                 {"say": "Under a supervisor, a child fails alone. But a cancel from Zoe still goes down to each tray.",
                  "mark": ["oven"]},
-                {"say": "So two trays are good. But which trays are they? Zoe does not know.",
+                {"say": "So two trays are good. But Zoe cannot see in her code which trays they are.",
                  "mark": ["zoe"]},
             ],
         },
