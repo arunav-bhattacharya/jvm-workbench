@@ -140,6 +140,17 @@ of order tickets is the queue. A closed door with a red sign is the rejection. A
 - A tag names the thing and its meaning: "Rail for 2 orders: work queue". On a phone it is shorter: "Rail of 2: queue".
 - Give the two tags of a mirror pair almost the same length. If not, `figshot.cjs` reports `OFFCENTRE`.
 
+The layout decides if the links read well. `figshot.cjs` does not see a link that ends on empty floor, so look.
+
+- Put a tall object (`door`, `board`, `rail`, `cabinet`, `lockers`) at the back, on the centre line. Put the people
+  and the low objects in front of it, as a mirror pair. Then each link reaches the tall object from the front.
+- Each link ends 8 to 14 px from the outline of its object, at both ends, in the wide and in the phone drawing.
+- In the phone drawing each link shows 36 units of line or more outside its step mark. No arrowhead touches a mark.
+  If there is no room, move the objects, make them smaller, or leave the link out and let the legend say it.
+- The accent is on a thing of the scene: the tag of an object, or one step mark. No tag is without an object.
+- Each word in a note names a thing that the scene shows.
+- `brief/gen/iso/co-10.js` and `co-11.js` are models of this layout.
+
 | Object | It stands for | Material |
 |---|---|---|
 | `person` with `hat: 'cook'`, `stove`, `oven` | a worker thread at its work | mint |
