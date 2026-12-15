@@ -8,10 +8,11 @@ import java.util.concurrent.Semaphore;
  * Each checkout calls the stock service (60 ms, no limit) and then saves the order in the
  * shop's database (10 ms, at most 20 at once). Two ways to respect the database limit:
  * a pool of 20 virtual threads, or one virtual thread per request plus a Semaphore(20).
+ *
+ * <p>Arg: the limit of the database. Default: 20.
  */
 public class PoolVsSemaphoreDemo {
     static final int REQUESTS = 1_000;
-    static final int DB_LIMIT = 20;
 
     static void sleep(long ms) {
         try {
@@ -22,6 +23,8 @@ public class PoolVsSemaphoreDemo {
     }
 
     public static void main(String[] args) {
+        final int DB_LIMIT = args.length > 0 ? Integer.parseInt(args[0]) : 20;
+
         // A: the anti-pattern. The pool size limits the database, and also everything else.
         long t0 = System.nanoTime();
         try (ExecutorService pool = Executors.newFixedThreadPool(DB_LIMIT, Thread.ofVirtual().factory())) {
