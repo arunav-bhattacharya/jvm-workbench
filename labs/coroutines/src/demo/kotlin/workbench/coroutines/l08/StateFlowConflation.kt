@@ -6,24 +6,34 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
-data class Menu(val soup: String)
+interface Soup { val soup: String }
+data class Menu(override val soup: String) : Soup          // two menus with the same soup are equal
+class PlainMenu(override val soup: String) : Soup          // no equals: a menu is equal to itself only
 
-fun main() = runBlocking {
-    val board = MutableStateFlow(Menu("tomato"))
+/**
+ * A collector that needs 100 ms for each menu, and a cook who sets three menus in that time.
+ * Then the cook sets a menu that has the same soup. With the argument "class", the menu is a plain class.
+ */
+fun main(args: Array<String>) = runBlocking {
+    val plain = args.firstOrNull() == "class"
+    fun menu(soup: String): Soup = if (plain) PlainMenu(soup) else Menu(soup)
+    println(if (plain) "the menu is a plain class" else "the menu is a data class")
+
+    val board = MutableStateFlow(menu("tomato"))
     val hall = launch(start = CoroutineStart.UNDISPATCHED) {
         board.collect { menu ->
             println("the board in the hall shows ${menu.soup} soup")
-            delay(100) // chalking up the board is slow
+            delay(100) // to write the menu on the board is slow
         }
     }
-    // the cook changes her mind three times while the board is being chalked up
-    board.value = Menu("leek")
-    board.value = Menu("pea")
-    board.value = Menu("onion")
+    // the cook sets three menus while the helper writes the first one
+    board.value = menu("leek")
+    board.value = menu("pea")
+    board.value = menu("onion")
     delay(150)
-    println("setting an equal menu again (a new object, same fields)")
-    board.value = Menu("onion")
+    println("the cook sets onion again (a new object, the same soup)")
+    board.value = menu("onion")
     delay(150)
-    println("value is ${board.value.soup}; the collector is still waiting, because a StateFlow never completes")
+    println("the end: value = ${board.value.soup}")
     hall.cancel()
 }
