@@ -96,3 +96,8 @@ and 6 for the video.
 5. Threads that wait need no core: figure "1,000 threads that wait took 161 ms, and 12 threads took 131 ms".
 6. What a thread costs: figure "A new thread for each sale took 401 ms, and one loop took 0.1 ms".
 7. The JVM waits for each thread that is not a daemon: figure "The JVM exits after the worker ends, 1.5 seconds after main returned".
+
+## Figures, second pass
+
+- Part 3, join() waits for a thread: chart to compare. The text says that `main` adds the slots before the workers write them. The bars gave only the result.
+- Part 6, What a thread costs: chart to no figure. The part has two times, and the text gives the two. The text now also says "about 0.1 ms", because the stage uses this number.

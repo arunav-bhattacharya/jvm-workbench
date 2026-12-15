@@ -95,3 +95,8 @@ the validator only, not clicked in a browser. The minutes (60) are an estimate: 
 5. A string literal is a lock that all classes share: figure "Metrics waited 897 ms for a lock that TokenCache held".
 6. Keep slow calls out of the lock: figure "With the fraud check in the lock, 40 transfers took 1,842 ms in place of 233 ms".
 7. Call listener code after you release the lock: figure "publish() holds the lock for two steps, and it calls the listeners after the release".
+
+## Figures, second pass
+
+- Part 1, Lock the transfer: chart to sequence. The order of the debit, the read and the credit is the cause of the wrong total. The next action no longer names the figure.
+- Part 6, Keep slow calls out of the lock: chart to compare. The shape of the 40 checks shows why the time fell.

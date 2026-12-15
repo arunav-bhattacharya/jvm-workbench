@@ -6,7 +6,7 @@ OpenJDK 25.0.5). The runs are listed in brief/retrofit/conc-11.md.
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, tw
+from fig2 import Svg, bars, flow, compare, figure
 
 lab = "labs/concurrency/src"
 P = "java/workbench/concurrency/l11"
@@ -26,22 +26,6 @@ def pair(java, kotlin):
 
 API = "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java"
 JLS = "https://docs.oracle.com/javase/specs/jls/se25/html/jls-17.html"
-
-def bars_phone(rows, top, label, accent, ref):
-    """Phone bars with a mark that crosses only the bars. The kit draws one line through all rows, and that
-    line runs over the names when the mark is near the left edge."""
-    valw = max(tw(r[2], "lbl num") for r in rows)
-    span = 340 - 20 - valw - 12
-    s = Svg(340, 26 + len(rows) * 46 + 4, label)
-    xr = 10 + span * ref[0] / top
-    s.text(max(tw(ref[1], "cap sm") / 2 + 4, min(xr, 340 - tw(ref[1], "cap sm") / 2 - 4)), 13, ref[1], "cap sm mute")
-    for i, (name, val, txt, hue) in enumerate(rows):
-        y = 26 + i * 46
-        s.text(10, y + 15, name, "lbl", "start")
-        s.rect(10, y + 20, max(2, span * val / top), 18, "bar " + ("acc" if i == accent else hue), rx=3)
-        s.line(xr, y + 21, xr, y + 42, "ln-r")
-        s.text(330, y + 34, txt, "lbl num", "end")
-    return s.svg()
 
 # ------------------------------------------------------------------ part 1: the snapshot (the video)
 S0 = f"""Build a new immutable map for each price change, and publish it with one write. Then no read sees half of a change.
@@ -172,13 +156,29 @@ The `record` lines of the output show the result: each total is 1,300, and the f
 
 Next action: run the box below, and read the fee after each order."""
 
-rows1 = [("Mutable class", 3300, "3,300 cents", "sky"), ("Record", 300, "300 cents", "mint")]
-aria1 = ("Bars: the delivery fee in a static final field after three orders. With a mutable class, the fee is 3,300 cents. "
-         "With a record, the fee is 300 cents, the correct value.")
-FIG1 = figure("Three orders changed a static final fee from 300 cents to 3,300",
-              "The delivery fee after three orders, in cents. The field is `static final` in the two cases.",
-              bars(rows1, 3300, aria1, accent=0, ref=(300, "the fee: 300 cents")),
-              bars_phone(rows1, 3300, aria1, 0, (300, "the fee: 300 cents")),
+def fee(record):
+    """The final field, its object and three orders. A solid arrow changes the object, and a dashed arrow only reads it."""
+    def draw(s, x, y):
+        s.card(x, y, 112, 46, "FEE", "sky", sub="static final")
+        s.line(x + 115, y + 23, x + 146, y + 23, "ln", True)
+        s.card(x + 152, y, 168, 46, "300 cents" if record else "3,300 cents", "lilac" if record else "acc", sub="no change" if record else "it was 300")
+        for i, total in enumerate(("1,300", "1,300", "1,300") if record else ("1,300", "2,300", "3,300")):
+            m, o = x + 50 + i * 110, x + 190 + i * 46
+            s.card(m - 50, y + 108, 100, 46, f"order {i + 1}", "mint" if record else "stone", sub=("new: " if record else "pays ") + total)
+            if record:
+                s.line(o, y + 49, m, y + 102, "ln-r", True)
+            else:
+                s.line(m, y + 105, o, y + 52, "ln", True)
+        s.text(x + 160, y + 178, "add() makes a new object" if record else "add() changes the object", "cap")
+    return draw
+
+aria1 = ("Two panels. In each one, the static final field FEE points to one object, and three orders use it. With the mutable class, each order "
+         "changes the object, so 300 cents became 3,300, and the orders pay 1,300, 2,300 and 3,300. With the record, each order only reads the object, "
+         "which stays at 300, and gets a new object with 1,300.")
+FIG1 = figure("The final field keeps its object, but three orders changed the amount in it to 3,300",
+              "The fee after three orders, in cents. A solid arrow changes the object, and a dashed arrow only reads it.",
+              compare(aria1, 184, ("Mutable class", fee(False)), ("Record", fee(True))),
+              compare(aria1, 184, ("Mutable class", fee(False)), ("Record", fee(True)), wide=False),
               "`FeeConstant` on the test Mac, with one thread. Three runs printed the same lines.")
 
 # ------------------------------------------------------------------ part 3: shallow records
@@ -289,13 +289,27 @@ The limit of confinement: the compiler does not check it. One line that stores t
 
 Next action: run the box below, and write the number of wrong lines that you expect."""
 
-rows3 = [("One shared builder", 49_937, "49,937", "sky"), ("A local builder", 0, "0", "mint")]
-aria3 = ("Bars: wrong receipt lines of 800,000 that eight threads made. With one shared StringBuilder: 49,937 wrong lines. "
-         "With a local StringBuilder in each call: 0 wrong lines.")
-FIG3 = figure("One shared StringBuilder gave 49,937 wrong lines, and a local builder gave 0",
-              "Wrong receipt lines of 800,000. Eight threads made 100,000 lines each.",
-              bars(rows3, 49_937, aria3, accent=0), bars(rows3, 49_937, aria3, accent=0, wide=False),
-              "One run of `LocalBuilder` on the test Mac. In three runs, the shared builder gave 39,317 to 49,937 wrong lines. Your number will be different.")
+def builders(local):
+    """Three threads at the same places in the two panels. local: each thread has its own builder."""
+    def draw(s, x, y):
+        for i in range(3):
+            m = x + 46 + i * 114
+            s.card(m - 46, y, 92, 34, "thread", "sky")
+            s.line(m, y + 37, m if local else x + 160 + (i - 1) * 34, y + 77, "ln", True)
+            if local:
+                s.card(m - 46, y + 82, 92, 34, "builder", "mint")
+        if not local:
+            s.card(x + 90, y + 82, 140, 34, "one builder", "acc")
+        s.text(x + 160, y + 142, "0 wrong lines" if local else "49,937 wrong lines", "lbl num")
+    return draw
+
+aria3 = ("Two panels with three threads. With one builder in a static field, all threads append to one builder: 49,937 wrong lines. "
+         "With a local builder, each thread has its own builder: 0 wrong lines.")
+FIG3 = figure("All threads reach the shared builder, and only one thread reaches a local builder",
+              "Three of the eight threads, and the `StringBuilder` that each one can reach.",
+              compare(aria3, 148, ("Builder in a static field", builders(False)), ("Builder in a local variable", builders(True))),
+              compare(aria3, 148, ("Builder in a static field", builders(False)), ("Builder in a local variable", builders(True)), wide=False),
+              "One run of `LocalBuilder` on the test Mac: eight threads made 800,000 lines. In three runs, the shared builder gave 39,317 to 49,937 wrong lines. Your number will be different.")
 
 # ------------------------------------------------------------------ part 5: hand over through a queue
 S4 = f"""After you put an object into a queue, do not use it again. The object now belongs to the thread that takes it.
@@ -474,13 +488,16 @@ The limit of this lesson: some state is shared and changes by its nature, such a
 
 Next action: read the second half of the output of the box of the part before this one, and then start the lab."""
 
-rows6 = [("No remove()", 3, "3 of 3", "sky"), ("remove() in finally", 0, "0 of 3", "mint")]
-aria6 = ("Bars: the requests with no user that ran as the user of an earlier request, of 3. With no remove: 3 of 3. "
-         "With remove in a finally block: 0 of 3.")
-FIG6 = figure("With no remove(), 3 of 3 requests with no user ran as an earlier user",
-              "Requests with no user that ran as the user of an earlier request, of 3 such requests on one pool thread.",
-              bars(rows6, 3, aria6, accent=0), bars(rows6, 3, aria6, accent=0, wide=False),
-              "`ThreadLocalBleed` on the test Mac, in three runs. With `remove()` in a `finally` block, each of the three requests ran as `null`.")
+def cleared(wide):
+    label = ("One pool thread in four stages, with its value under each. set alice: the value is alice. The request runs: the value is alice. "
+             "remove in the finally block: no value. The next request has no user and reads null.")
+    return flow(label, [("set(alice)", "value: alice", "sky"), ("request runs", "value: alice", "sky"), ("remove()", ("finally: no value", "in finally: no value"), "acc"),
+                        ("next request", ("no user: null", "it has no user, and reads null"), "mint")], wide)
+
+FIG6 = figure("remove() in finally sends the thread back to the pool with no value",
+              "One pool thread, and the value of its `ThreadLocal` at each stage.",
+              cleared(True), cleared(False),
+              "`ThreadLocalBleed` on the test Mac, in three runs. With no `remove()`, 3 of 3 requests with no user ran as an earlier user. With `remove()`, each of the three ran as `null`.")
 
 # ------------------------------------------------------------------ code of the other blocks
 J_W0 = """class Settings {

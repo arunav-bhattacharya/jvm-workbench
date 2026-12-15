@@ -6,7 +6,7 @@ OpenJDK 25.0.5). The runs are listed in brief/retrofit/conc-13.md.
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, tw
+from fig2 import Svg, bars, sequence, compare, figure, tw
 
 lab = "labs/concurrency/src"
 P = "java/workbench/concurrency/l13"
@@ -109,13 +109,25 @@ val threads = List(8) {
 go.countDown()                                 // all threads go together
 threads.forEach { it.join() }'''))
 
-rows0 = [("Usual test: 2 threads, no start line", 2, "2 of 20", "sky"), ("Stress test: 8 threads, start latch", 20, "20 of 20", "mint")]
-aria0 = ("Bars: the failed runs of 20 for two tests of the same counter with a race. The usual test with 2 threads and 1,000 "
-         "additions each failed 2 of 20 runs. The stress test with 8 threads, 100,000 additions each and a start latch failed 20 of 20 runs.")
-FIG0 = figure("The usual test found the race in 2 of 20 runs, and the stress test in 20 of 20",
-              "Failed runs of 20, for two tests of one counter that loses updates.",
-              bars(rows0, 20, aria0, accent=0), bars(rows0, 20, aria0, accent=0, wide=False),
-              "One run of `NaiveVsStress` on the test Mac. In three runs, the usual test failed 0, 6 and 2 times of 20. Your numbers will be different.")
+def overlap(stress):
+    """Threads as bars on a time line, from left to right. stress: all threads leave one start line."""
+    def draw(s, x, y):
+        for r, (a, w) in enumerate(((20, 276), (20, 292), (20, 268), (20, 300)) if stress else ((20, 96), (136, 96))):
+            s.card(x + a, y + 22 + r * 30, w, 26, f"thread {r + 1}", "mint" if stress else "sky")
+        if stress:
+            s.text(x + 4, y + 12, "start line", "cap", "start")
+            s.rect(x + 8, y + 18, 6, 122, "bar acc", rx=2)
+        s.text(x + 20, y + 160, "100,000 adds each" if stress else "1,000 adds each", "cap", "start")
+        s.text(x + 320, y + 160, "failed 20 of 20" if stress else "failed 2 of 20", "lbl num", "end")
+    return draw
+
+aria0 = ("Two panels with threads as bars, and time from left to right. In the usual test, thread 1 ends before thread 2 starts, and the test failed in 2 of 20 runs. "
+         "In the stress test, the threads leave one start line together and overlap for the full time, and the test failed in 20 of 20 runs.")
+FIG0 = figure("In the usual test the threads rarely meet, and in the stress test they overlap",
+              "One bar for each thread, with time from left to right. The stress test has eight threads, and the drawing shows four.",
+              compare(aria0, 166, ("Usual test: 2 threads", overlap(False)), ("Stress test: 8 threads", overlap(True))),
+              compare(aria0, 166, ("Usual test: 2 threads", overlap(False)), ("Stress test: 8 threads", overlap(True)), wide=False),
+              "One run of `NaiveVsStress` on the test Mac. The bars are not measured times. In three runs, the usual test failed 0, 6 and 2 times of 20. Your numbers will be different.")
 
 # ------------------------------------------------------------------ part 2: the invariant and the time limit
 S1 = fill("""After all threads ended, check an invariant. An invariant is a fact that must be true for each possible timing. Do not check how long the work took.
@@ -300,13 +312,22 @@ while (callers.count { it.state == Thread.State.BLOCKED || it.state == Thread.St
     Thread.sleep(5)                  // look again, with a time limit
 }'''))
 
-rows3 = [("Sleep test", 1, "1 of 20", "sky"), ("Held test", 20, "20 of 20", "mint")]
-aria3 = ("Bars: the runs of 20 in which a test failed a cache with a race. The test with a sleep of 100 ms failed it in 1 of 20 runs. "
-         "The test that holds the first load with a latch failed it in 20 of 20 runs.")
-FIG3 = figure("The sleep test found the racy cache in 1 of 20 runs, and the held test in 20 of 20",
-              "The runs of 20 in which each test failed a cache that calls `get`, then the loader, then `put`.",
-              bars(rows3, 20, aria3, accent=0), bars(rows3, 20, aria3, accent=0, wide=False),
-              "One run of `LoadsOnce` on the test Mac. In three runs, the sleep test found the racy cache 1, 2 and 1 times of 20. The held test found it 20 times of 20.")
+def held(wide):
+    label = ("Three parties: the test, the eight callers, and the fake loader with a latch. The test starts the callers. The first caller goes into the loader, "
+             "and the loader holds it. The test looks until all eight callers wait. Then it opens the latch, and it counts 8 loads for the racy cache.")
+    return sequence(label, [("Test", "sky"), (("Eight callers", "8 callers"), "mint"), (("Fake loader", "Loader"), "stone")], [
+        ("call", 0, 1, "starts them"),
+        ("call", 1, 2, "the first load"),
+        ("note", 2, "holds the caller", "acc", "latch closed"),
+        ("call", 0, 1, "looks: all eight wait"),
+        ("call", 0, 2, "opens the latch"),
+        ("reply", 2, 0, "8 loads: the test fails"),
+    ], wide)
+
+FIG3 = figure("The test holds the first load until all callers wait, so the race comes in each run",
+              "The held test of `LoadsOnce` on the racy cache, from the top down.",
+              held(True), held(False),
+              "One run of `LoadsOnce` on the test Mac: the held test failed the racy cache in 20 of 20 runs. The sleep test failed it in 1 of 20. In three runs, the sleep test failed it 1, 2 and 1 times.")
 
 # ------------------------------------------------------------------ part 5: jcstress
 S4 = """Use jcstress when a race needs millions of tries. jcstress is a test tool of the OpenJDK project. It runs one small test many millions of times, and it counts each result.
@@ -493,13 +514,13 @@ One limit: the recording of the test Mac has no event type for a deadlock. For a
 
 Next action: run the box below, and then read the file with the `jfr` tool."""
 
-rows6 = [("synchronized block", 3, "3 waits, 1,996 ms", "sky"), ("ReentrantLock", 332, "332 waits, 1,680 ms", "mint")]
-aria6 = ("Bars: the number of waits of more than 1 ms that JFR recorded in one second, for two kinds of lock with three threads each. "
-         "The synchronized block: 3 waits with a total of 1,996 ms. The ReentrantLock: 332 waits with a total of 1,680 ms.")
-FIG6 = figure("The monitor gave 3 long waits in one second, and the ReentrantLock gave 332 short waits",
-              "The waits of more than 1 ms in a recording of one second, and their total time. Three threads share each lock.",
-              bars(rows6, 332, aria6, accent=0), bars(rows6, 332, aria6, accent=0, wide=False),
-              "One run of `JfrContention` on the test Mac. In three runs, the monitor had 2, 5 and 3 waits, and the lock had 332 or 333. A busy computer can give more and shorter waits.")
+rows6 = [("ledger-4, monitor", 997, "997 ms", "sky"), ("ledger-0, monitor", 937, "937 ms", "sky"), ("ReentrantLock, mean wait", 5, "5 ms", "mint")]
+aria6 = ("Bars on a scale of one second. At the monitor, the thread ledger-4 waited 997 milliseconds in one wait, and ledger-0 waited 937 milliseconds. "
+         "A wait for the ReentrantLock took about 5 milliseconds.")
+FIG6 = figure("Two threads waited for the monitor for almost the full second",
+              "The time of one wait, in milliseconds. The dashed mark is the end of the recording.",
+              bars(rows6, 1000, aria6, accent=0, ref=(1000, "one second")), bars(rows6, 1000, aria6, accent=0, wide=False, ref=(1000, "one second")),
+              "One run of `JfrContention` on the test Mac. The monitor had 3 waits with a total of 1,996 ms. The `ReentrantLock` had 332 waits with a total of 1,680 ms: about 5 ms for each one. A busy computer can give more and shorter waits.")
 
 # ------------------------------------------------------------------ code of the other blocks
 J_W0 = """@Test

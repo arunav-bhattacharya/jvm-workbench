@@ -6,7 +6,7 @@ OpenJDK 25.0.5). The runs are listed in brief/retrofit/conc-08.md.
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure
+from fig2 import Svg, bars, flow, compare, figure
 
 lab = "labs/concurrency/src"
 P = "java/workbench/concurrency/l08"
@@ -231,12 +231,16 @@ Two more methods of this family:
 
 Next action: run the box below, and compare the two numbers."""
 
-rows3 = [("Deposits (updates)", 1_000_000, "1,000,000", "sky"), ("Calls of the function", 1_772_314, "1,772,314", "sky")]
-aria3 = "Bars: four threads made 1,000,000 updates with updateAndGet. The update function ran 1,772,314 times."
-FIG3 = figure("The function ran 1,772,314 times for 1,000,000 updates",
-              "Updates of the balance and calls of the update function, with four threads and `updateAndGet`.",
-              bars(rows3, 1_772_314, aria3, accent=1), bars(rows3, 1_772_314, aria3, accent=1, wide=False),
-              "One run of `UpdateTwice` on the test Mac. In six runs, the function ran 1,772,314 to 2,159,690 times. Your numbers will be different.")
+def again(wide):
+    label = ("One update in five stages. The library reads the value, and it calls your function f. The compare-and-set fails. "
+             "The library calls f again with the new value, and this compare-and-set writes.")
+    return flow(label, [("read", "the value", "lilac"), ("call f", ("old value", "with the old value"), "sky"), ("CAS fails", ("no write", "a second thread was first"), "stone"),
+                        ("call again", ("new value", "with the new value"), "acc"), ("CAS writes", ("the result", "the result of the second call"), "mint")], wide)
+
+FIG3 = figure("After a failed compare-and-set, the library calls your function again",
+              "One call of `updateAndGet(f)` that needs two tries. CAS is the compare-and-set.",
+              again(True), again(False),
+              "One run of `UpdateTwice` on the test Mac: the function ran 1,772,314 times for 1,000,000 updates. In six runs, it ran 1,772,314 to 2,159,690 times. Your numbers will be different.")
 
 # ------------------------------------------------------------------ part 5: two calls are two steps
 J_W1 = """private final AtomicLong balance = new AtomicLong(100);
@@ -350,12 +354,32 @@ So the rule has two parts:
 
 Next action: run the box below with eight threads, and then with one thread."""
 
-rows5 = [("AtomicLong", 383, "383 ms", "sky"), ("LongAdder", 33, "33 ms", "mint")]
-aria5 = "Bars: the time for eight threads to count 16,000,000 deposits. On one AtomicLong: 383 milliseconds. On a LongAdder: 33 milliseconds."
-FIG5 = figure("Eight threads counted 16,000,000 deposits in 383 ms on an AtomicLong, and in 33 ms on a LongAdder",
-              "Time for eight threads to add 2,000,000 each to one counter, in milliseconds.",
-              bars(rows5, 383, aria5, accent=1), bars(rows5, 383, aria5, accent=1, wide=False),
-              "Round 1 of one run of `AdderVsAtomic` on the test Mac. With one thread, the `AtomicLong` was faster: 4 to 6 ms and 10 to 13 ms.")
+def counters(cells):
+    """Three threads that add, at the same places in the two panels. cells: each thread has a variable of its own."""
+    def draw(s, x, y):
+        for i in range(3):
+            m = x + 46 + i * 114
+            s.card(m - 46, y, 92, 34, "thread", "sky")
+            if cells:
+                s.card(m - 46, y + 82, 92, 34, "variable", "lilac")
+                s.line(m, y + 37, m, y + 77, "ln", True)
+                s.line(m, y + 119, x + 160 + (i - 1) * 24, y + 151, "ln-r", True)
+            else:
+                s.line(m, y + 37, x + 160 + (i - 1) * 34, y + 77, "ln", True)
+        if cells:
+            s.card(x + 92, y + 156, 136, 34, "sum() adds them", "stone", "cap")
+        else:
+            s.card(x + 92, y + 82, 136, 34, "one variable", "acc")
+        s.text(x + 160, y + (214 if cells else 138), "33 ms" if cells else "383 ms", "lbl num")
+    return draw
+
+aria5 = ("Two panels with three threads. With an AtomicLong, all threads add to one variable: 383 milliseconds. With a LongAdder, the threads add to "
+         "separate variables, and sum adds these variables: 33 milliseconds.")
+FIG5 = figure("All threads compete for the one variable of an AtomicLong, and a LongAdder spreads them",
+              "Three of the eight threads. Each arrow from a thread is an add, and a dashed arrow is a value that `sum()` reads.",
+              compare(aria5, 220, ("AtomicLong", counters(False)), ("LongAdder", counters(True))),
+              compare(aria5, 220, ("AtomicLong", counters(False)), ("LongAdder", counters(True)), wide=False),
+              "Round 1 of one run of `AdderVsAtomic` on the test Mac: 8 threads, 16,000,000 deposits. With one thread, the `AtomicLong` was faster: 4 to 6 ms and 10 to 13 ms.")
 
 # ------------------------------------------------------------------ part 7: AtomicReference and ABA
 J_PAIR = """record Balances(long a, long b) {}           // immutable: a transfer makes a new one

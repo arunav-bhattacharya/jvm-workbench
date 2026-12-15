@@ -6,7 +6,7 @@ OpenJDK 25.0.5). The runs are listed in brief/retrofit/conc-10.md.
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, tw
+from fig2 import Svg, bars, sequence, figure, tw, iso
 
 lab = "labs/concurrency/src"
 P = "java/workbench/concurrency/l10"
@@ -273,34 +273,21 @@ One event does not break a barrier: a thread that ends before its `await()`. The
 Next action: run the box below three times, and write which till gets `TimeoutException`."""
 
 def broken(wide):
-    label = ("Three rows, one for each till thread on day 4. Till 0 waits 300 milliseconds at the barrier and gets TimeoutException. "
-             "Till 1 waits at the same barrier and gets BrokenBarrierException. Till 2 ended before it called await.")
-    if wide:
-        s = Svg(700, 190, label)
-        s.text(190, 16, "day 4 starts at 656 ms", "cap mute").text(510, 16, "at 967 ms", "cap mute")
-        for i, (who, res, hue) in enumerate((("till-0: await(300 ms)", "TimeoutException", "acc"),
-                                             ("till-1: await(300 ms)", "BrokenBarrierException", "stone"))):
-            y = 28 + i * 54
-            s.card(70, y, 240, 42, who, "sky")
-            s.line(310, y + 21, 380, y + 21, "ln", head=True)
-            s.card(390, y, 240, 42, res, hue)
-        s.card(70, 136, 240, 42, "till-2: ended", "stone")
-        s.card(390, 136, 240, 42, "no await(), no exception", "stone")
-        return s.svg()
-    s = Svg(340, 196, label)
-    s.text(63, 16, "from 656 ms", "cap sm mute").text(227, 16, "at 967 ms", "cap sm mute")
-    for i, (who, res, hue) in enumerate((("till-0", "TimeoutException", "acc"), ("till-1", "BrokenBarrierException", "stone"))):
-        y = 26 + i * 58
-        s.card(10, y, 106, 46, who, "sky", sub="waits 300 ms")
-        s.card(124, y, 206, 46, res, hue)
-    s.card(10, 142, 106, 46, "till-2", "stone", sub="ended")
-    s.card(124, 142, 206, 46, "no await()", "stone", sub="no exception")
-    return s.svg()
+    label = ("Three parties on day 4: till 0, the barrier and till 1. The two tills call await with a limit of 300 milliseconds, and till 2 does not come. "
+             "The limit of till 0 ends, and till 0 leaves with TimeoutException. That breaks the barrier, and till 1 gets BrokenBarrierException.")
+    return sequence(label, [("till-0", "sky"), (("Barrier for 3 tills", "Barrier"), "lilac"), ("till-1", "sky")], [
+        ("call", 0, 1, "await(300 ms)"),
+        ("call", 2, 1, "await(300 ms)"),
+        ("note", 0, "TimeoutException", "stone", "its 300 ms ended"),
+        ("call", 0, 1, "leaves early"),
+        ("note", 1, "the barrier breaks", "acc"),
+        ("reply", 1, 2, "BrokenBarrierException"),
+    ], wide)
 
-FIG3 = figure("One till ran out of time, and the barrier then failed the second till too",
-              "What each till thread did on day 4 of `BarrierDemo`, and the exception that it got.",
+FIG3 = figure("The timeout of till-0 breaks the barrier, and the broken barrier fails till-1 too",
+              "The last round of `BarrierDemo`, from the top down. till-2 ended, so the barrier waits for a third till that does not come.",
               broken(True), broken(False),
-              "One run on the test Mac. In two of three runs, till-1 got `TimeoutException` and till-0 got `BrokenBarrierException`.")
+              "One run on the test Mac: the two exceptions came at 967 ms. In two of three runs, the two tills changed roles.")
 
 # ------------------------------------------------------------------ part 5: the semaphore
 S4 = f"""Put a `Semaphore` in front of a service that accepts only some calls at one time. A semaphore holds a number of permits. `acquire()` takes one permit, and waits while no permit is free. `release()` gives one permit back.
@@ -344,14 +331,12 @@ A `Semaphore` counts in one running program. Three copies of the shop program wi
 
 Next action: run the box below with `-Pargs=20`, and then with no argument."""
 
-rows4 = [("20 permits", 20, "20 calls", "sky"), ("5 permits", 5, "5 calls", "sky")]
-aria4 = ("Bars: the most calls that ran at one time, of 20 calls. With 20 permits: 20 calls. With 5 permits: 5 calls. "
-         "A dashed mark shows the limit of the bank, 5 calls.")
-FIG4 = figure("A Semaphore of 5 permits kept 20 callers at 5 calls at one time",
-              "The most calls to the bank that ran at one time, of 20 calls of 120 ms each.",
-              bars(rows4, 20, aria4, accent=1, ref=(5, "limit of the bank: 5")),
-              bars_phone(rows4, 20, aria4, 1, (5, "limit of the bank: 5")),
-              "Two runs of `SemaphoreDemo` on the test Mac. With 5 permits, the 20 calls took 528 ms, and with 20 permits they took 142 ms.")
+s4 = iso("conc-10", "permits")
+FIG4 = figure("The semaphore lets five calls in, and the other callers wait in front of it",
+              "A caller takes a permit first, and then it calls the bank. With no free permit, it waits.",
+              s4["svg"], s4["phone"],
+              "Two runs of `SemaphoreDemo` on the test Mac. With 5 permits, the most was 5 calls at one time, and 20 calls of 120 ms took 528 ms. With 20 permits, they took 142 ms.",
+              legend=s4["legend"])
 
 # ------------------------------------------------------------------ part 6: a permit has no owner
 S5 = f"""Release only a permit that your thread took. A permit has no owner, so a semaphore accepts each `release()`.
@@ -438,13 +423,42 @@ If the group is fixed, use a `CyclicBarrier`. Its code is shorter, and its name 
 
 Next action: run the box below, and write the number of parties that you expect in each phase."""
 
-rows6 = [("Phase 0: count", 3, "3 parties", "sky"), ("Phase 1: check", 2, "2 parties", "sky"), ("Phase 2: report", 2, "2 parties", "sky")]
-aria6 = ("Bars: the parties that the phaser counted at the end of each phase. Phase 0, count: 3 parties. Phase 1, check: 2 parties. "
-         "Phase 2, report: 2 parties.")
-FIG6 = figure("Helper 2 left after the count, and the phaser then waited for 2 parties",
-              "The number of parties that `onAdvance` printed at the end of each phase.",
-              bars(rows6, 3, aria6, accent=1), bars(rows6, 3, aria6, accent=1, wide=False),
-              "`PhaserDemo` on the test Mac. A `CyclicBarrier(3)` keeps its 3 parties, so it waits for the helper that left.")
+def phases(wide):
+    label = ("Three phases from left to right. In phase 0, count, helpers 0 and 1 and helper 2 work: 3 parties. In phase 1, check, helper 2 "
+             "leaves with arriveAndDeregister, and helpers 0 and 1 work: 2 parties. In phase 2, report, helpers 0 and 1 work: 2 parties.")
+    rows = (("Phase 0: count", "3 parties"), ("Phase 1: check", "2 parties"), ("Phase 2: report", "2 parties"))
+    def helper2(s, i, x, y, w):
+        if i == 0:
+            s.card(x, y, w, 46, "helper 2", "mint")
+        elif i == 1:
+            s.card(x, y, w, 46, "helper 2 leaves", "acc", sub="arriveAndDeregister()")
+        else:
+            s.rect(x, y, w, 46, "ghost").text(x + w / 2, y + 27, "not here", "cap mute")
+    if wide:
+        s = Svg(700, 166, label)
+        for i, (name, n) in enumerate(rows):
+            x = 10 + i * 240
+            s.text(x + 100, 18, name, "lbl")
+            s.card(x, 30, 200, 46, "helpers 0 and 1", "mint")
+            helper2(s, i, x, 84, 200)
+            s.text(x + 100, 154, n, "lbl num")
+            if i:
+                s.line(x - 34, 80, x - 6, 80, "ln", True)
+        return s.svg()
+    s = Svg(340, 290, label)
+    for i, (name, n) in enumerate(rows):
+        y = i * 102
+        s.text(10, y + 18, name, "lbl", "start").text(330, y + 18, n, "lbl num", "end")
+        s.card(10, y + 28, 134, 46, "helpers 0, 1", "mint")
+        helper2(s, i, 152, y + 28, 178)
+        if i:
+            s.line(170, y - 24, 170, y - 2, "ln", True)
+    return s.svg()
+
+FIG6 = figure("Helper 2 leaves after the count, and the later phases wait for two parties",
+              "The helpers in each phase, and the number of parties that `onAdvance` printed at its end.",
+              phases(True), phases(False),
+              "`PhaserDemo` on the test Mac, the same in three runs. A `CyclicBarrier(3)` keeps its 3 parties, so it waits for the helper that left.")
 
 # ------------------------------------------------------------------ code of the other blocks
 J_NAIVE = """// Wrong: one bad receipt, and this does not end

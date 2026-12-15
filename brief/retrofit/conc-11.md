@@ -104,3 +104,9 @@ the drill and 5 for the video.
 5. Hand an object over through a queue, and do not use it again: figure "After put(), the ticket belongs to the cook thread".
 6. A pool thread keeps its ThreadLocal value: figure "The request with no user ran as alice, the user of the request before it".
 7. Clear the value in finally, or use a scoped value: figure "With no remove(), 3 of 3 requests with no user ran as an earlier user".
+
+## Figures, second pass
+
+- Part 2, An immutable object: chart to compare. The field keeps its reference, and the object changes or does not change.
+- Part 4, Confinement: chart to compare. The figure shows which threads reach a builder.
+- Part 7, Clear the value in finally: chart to flow. The value of one pool thread at each stage.

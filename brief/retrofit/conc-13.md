@@ -115,3 +115,9 @@ video.
 5. Let jcstress run one small test millions of times: figure "In 3.19 billion samples, jcstress saw the lost refund in 43.80% of them".
 6. A thread dump shows what each thread waits for: figure "Three tills wait for one lock, and its owner sleeps in a slow call".
 7. A JFR recording shows who waited, and for how long: figure "The monitor gave 3 long waits in one second, and the ReentrantLock gave 332 short waits".
+
+## Figures, second pass
+
+- Part 1, A stress test: chart to compare. The threads meet or do not meet. The lengths of the bars are not measured.
+- Part 4, Hold a thread with a latch: chart to sequence. The order between the test, the callers and the loader makes the race come each time.
+- Part 7, A JFR recording: a chart with different bars. The bars are now the times of the waits, not the counts. The mean of 5 ms is 1,680 ms divided by 332 waits.

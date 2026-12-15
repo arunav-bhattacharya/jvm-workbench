@@ -6,7 +6,7 @@ OpenJDK 25.0.5). The runs are listed in brief/retrofit/conc-02.md.
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure
+from fig2 import Svg, bars, figure, tw
 
 lab = "labs/concurrency/src"
 P = "java/workbench/concurrency/l02"
@@ -99,7 +99,7 @@ def states(wide):
         s.card(10, 158 + i * 50, 320, 44, name, "sky", sub=sub)
     return s.svg()
 
-FIG0 = figure("A thread leaves RUNNABLE only to wait, and it comes back to RUNNABLE after each wait",
+FIG0 = figure("A thread comes back to RUNNABLE after each wait, and only TERMINATED is final",
               "The six states of `Thread.State`. A solid arrow starts a move, and a dashed arrow is the way back.",
               states(True), states(False),
               "`ThreadStates` printed each of the six states on the test Mac, with JDK 25.")

@@ -98,3 +98,9 @@ questions, 6 for the drill and 5 for the video.
 4. Change the data first, and wait for the data: figure "The waiter that waited for a signal was still in wait() after 2 seconds".
 5. Two kinds of threads on one monitor: use notifyAll(): figure "With notify(), the kitchen stopped after 5 orders, and with notifyAll() it cooked 525,930".
 6. Build the bounded buffer in three steps: figure "put() is a guard, an act and a signal, in one synchronized block".
+
+## Figures, second pass
+
+- Part 1, Wait for an order with wait(): chart to sequence. The three things that `wait()` does are an order between the cook, the lock and the waiter.
+- Part 4, Change the data first: chart to sequence. The signal comes before the wait.
+- Part 5, Two kinds of threads on one monitor: chart to sequence. The figure shows which thread each `notify()` wakes.

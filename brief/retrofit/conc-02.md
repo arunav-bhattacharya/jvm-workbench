@@ -88,3 +88,7 @@ and 5 for the video.
 4. The exception clears the flag: figure "sleep() clears the flag before it throws, so the catch block reads false".
 5. Wait with join() and a time limit: figure "A join with a limit of 2 seconds returned after 512 ms, when the worker ended".
 6. A daemon thread is left, not stopped: figure "The JVM left the daemon thread, and its finally block did not run".
+
+## Figures, second pass
+
+- Part 1, The six states: flow, a new title only. The old title said that a thread leaves `RUNNABLE` only to wait, and the drawing also has `TERMINATED`.

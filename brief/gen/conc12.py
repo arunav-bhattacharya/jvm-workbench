@@ -6,7 +6,7 @@ OpenJDK 25.0.5). The runs are listed in brief/retrofit/conc-12.md.
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, tw
+from fig2 import Svg, bars, compare, figure
 
 lab = "labs/concurrency/src"
 P = "java/workbench/concurrency/l12"
@@ -92,12 +92,28 @@ val ticket = rail.take()          // a cook: waits while the rail is empty'''),
     cook(ticket)
 }'''))
 
-rows0 = [("One pill", 2, "2 of 3", "sky"), ("One pill for each cook", 0, "0 of 3", "mint")]
-aria0 = ("Bars: the cooks that still wait in take one second after the pills, of 3 cooks. With one pill: 2 of 3. "
-         "With one pill for each cook: 0 of 3.")
-FIG0 = figure("One pill stopped one cook, and the other two waited in take()",
-              "Cooks that still wait in `take()` one second after the pills, of 3 cooks.",
-              bars(rows0, 3, aria0, accent=0), bars(rows0, 3, aria0, accent=0, wide=False),
+def pills(n):
+    """The rail, the pills and three cooks. n: the number of pills that main put on the rail."""
+    def draw(s, x, y):
+        s.card(x, y, 320, 36, "rail: 3 pills" if n == 3 else "rail: empty", "lilac" if n == 3 else "acc")
+        for i in range(3):
+            m = x + 50 + i * 110
+            gets = n == 3 or i == 1
+            if gets:
+                s.line(m, y + 39, m, y + 55, "ln")
+                s.card(m - 28, y + 58, 56, 28, "pill", "peach")
+                s.line(m, y + 89, m, y + 109, "ln", True)
+            else:
+                s.line(m, y + 111, m, y + 42, "ln", True)
+            s.card(m - 50, y + 114, 100, 46, f"cook-{i}", "mint" if gets else "stone", sub="stopped" if gets else "in take()")
+    return draw
+
+aria0 = ("Two panels with a rail and three cooks. With one pill, cook 1 takes the pill and stops, the rail is empty, and cooks 0 and 2 wait in take. "
+         "With one pill for each cook, each cook takes its own pill and stops.")
+FIG0 = figure("One pill stops one cook, and the other two wait at an empty rail",
+              "A pill goes down to the cook that takes it. An arrow up is a cook that asks the rail for a ticket.",
+              compare(aria0, 164, ("One pill", pills(1)), ("One pill for each cook", pills(3))),
+              compare(aria0, 164, ("One pill", pills(1)), ("One pill for each cook", pills(3)), wide=False),
               "`PoisonPills` on the test Mac, in three runs of each mode. All 2,000 orders were cooked in the two modes.")
 
 # ------------------------------------------------------------------ part 2: three rules
@@ -217,30 +233,42 @@ Next action: run the box below, and compare the three lines with your guess.""",
 }'''))
 
 def stops(wide):
-    label = ("Grid with three rows. Interrupt the cooks: 147 of 200 orders cooked, the cooks ended after 0 ms. Poll with a limit "
-             "of 1 second and a flag: 200 of 200 orders cooked, after 1,060 ms. One pill for each cook: 200 of 200 orders cooked, after 50 ms.")
+    label = ("Two groups of bars for three ways to stop the cooks. Orders cooked of 200: interrupt 147, poll loop 200, pills 200. "
+             "Time until the last cook ended: interrupt 0 milliseconds, poll loop 1,060, pills 50.")
+    names = ("interrupt", "poll and a flag", "pills")
+    groups = (("Orders cooked, of 200", (147, 200, 200), 200, ("147", "200", "200")),
+              ("Time until the cooks ended", (0, 1060, 50), 1060, ("0 ms", "1,060 ms", "50 ms")))
+    def bar(s, g, i, x, y, span, h):
+        _, vals, top, _ = groups[g]
+        if g == 0 and vals[i] < top:
+            s.rect(x, y, span, h, "ghost", rx=3)                        # the orders that were lost
+        hue = "acc" if g == 0 and i == 0 else ("mint", "stone")[g]
+        s.rect(x, y, max(2, span * vals[i] / top), h, "bar " + hue, rx=3)
     if wide:
-        s = Svg(700, 178, label)
-        cols, ws = (125, 350, 575), (210, 170, 170)
-        heads = ("Way to stop", "Orders cooked", "Time until the cooks ended")
-        rows = [("interrupt the cooks", "147 of 200", "0 ms"), ("poll(1 s) and a flag", "200 of 200", "1,060 ms"),
-                ("one pill for each cook", "200 of 200", "50 ms")]
-    else:
-        s = Svg(340, 178, label)
-        cols, ws = (58, 171, 286), (96, 110, 100)
-        heads = ("Way to stop", "Cooked", "Time")
-        rows = [("interrupt", "147 of 200", "0 ms"), ("poll", "200 of 200", "1,060 ms"), ("pills", "200 of 200", "50 ms")]
-    for x, t in zip(cols, heads):
-        s.text(x, 18, t, "cap mute" if wide else "cap sm mute")
-    for i, (a, b, c) in enumerate(rows):
-        y = 30 + i * 50
-        s.card(cols[0] - ws[0] / 2, y, ws[0], 38, a, "sky")
-        s.card(cols[1] - ws[1] / 2, y, ws[1], 38, b, "acc" if i == 0 else "mint", "lbl num")
-        s.card(cols[2] - ws[2] / 2, y, ws[2], 38, c, "stone", "lbl num")
+        s = Svg(700, 144, label)
+        for g, (head, _, _, txt) in enumerate(groups):
+            x, span = (150, 190) if g == 0 else (410, 200)
+            s.text(x, 18, head, "cap mute", "start").line(x, 30, x, 136, "axis")
+            for i, t in enumerate(txt):
+                y = 34 + i * 34
+                if g == 0:
+                    s.text(10, y + 17, names[i], "lbl", "start")
+                bar(s, g, i, x, y, span, 24)
+                s.text(x + span + (40 if g == 0 else 80), y + 17, t, "lbl num", "end")
+        return s.svg()
+    s = Svg(340, 344, label)
+    for g, (head, _, _, txt) in enumerate(groups):
+        y0 = g * 176
+        s.text(10, y0 + 16, head, "cap mute", "start")
+        for i, t in enumerate(txt):
+            y = y0 + 26 + i * 46
+            s.text(10, y + 13, names[i], "lbl", "start")
+            bar(s, g, i, 10, y + 19, 236, 18)
+            s.text(330, y + 33, t, "lbl num", "end")
     return s.svg()
 
-FIG2 = figure("The interrupt stopped the cooks at once, and 53 of 200 orders were not cooked",
-              "Three ways to stop three cooks after the last waiter ended: the orders cooked, and the time until the last cook ended.",
+FIG2 = figure("The interrupt was the fastest way to stop the cooks, and it lost 53 of 200 orders",
+              "Three ways to stop three cooks after the last waiter ended. The dashed part of the first bar is the orders that were lost.",
               stops(True), stops(False),
               "One run of `ClosingTime` on the test Mac. Three runs gave the same order counts, 1,058 to 1,061 ms for the poll loop, and 49 to 50 ms for the pills.")
 
@@ -363,33 +391,31 @@ try {
     seats.release()
 }'''))
 
-def order(wide):
-    label = ("Table of the fork order for five philosophers. Philosophers 0 to 3 take their left fork first: fork 0, fork 1, fork 2, "
-             "fork 3. Their second forks are fork 1, fork 2, fork 3, fork 4. Philosopher 4 takes fork 0 first, and fork 4 second.")
-    firsts, seconds = (0, 1, 2, 3, 0), (1, 2, 3, 4, 4)
-    if wide:
-        s = Svg(700, 150, label)
-        s.text(20, 62, "First fork", "lbl", "start")
-        s.text(20, 112, "Second fork", "lbl", "start")
-        for i in range(5):
-            x = 130 + i * 112
-            s.text(x + 50, 20, f"Philosopher {i}", "cap mute")
-            s.card(x, 38, 100, 38, f"fork {firsts[i]}", "acc" if i == 4 else "sky")
-            s.card(x, 88, 100, 38, f"fork {seconds[i]}", "stone")
-        return s.svg()
-    s = Svg(340, 296, label)
-    s.text(168, 18, "First fork", "cap sm mute")
-    s.text(280, 18, "Second fork", "cap sm mute")
-    for i in range(5):
-        y = 28 + i * 52
-        s.text(10, y + 24, f"Philosopher {i}", "lbl", "start")
-        s.card(120, y, 96, 38, f"fork {firsts[i]}", "acc" if i == 4 else "sky")
-        s.card(232, y, 96, 38, f"fork {seconds[i]}", "stone")
-    return s.svg()
+def ring(ordered):
+    """Five forks in a ring. Each arrow is one philosopher: from the first fork that it takes to the second fork."""
+    def draw(s, x, y):
+        for i, (fx, fy) in enumerate(((270, 50), (286, 118), (160, 180), (34, 118), (50, 50))):
+            s.card(x + fx - 34, y + fy - 15, 68, 30, f"fork {i}", "stone")
+        for a, b, c, d in ((273, 68, 281, 97), (276, 136, 200, 173), (120, 173, 44, 139), (39, 100, 47, 71)):
+            s.line(x + a, y + b, x + c, y + d, "ln", True)
+        if ordered:
+            s.line(x + 233, y + 50, x + 90, y + 50, "ln", True)
+        else:
+            s.line(x + 87, y + 50, x + 230, y + 50, "ln", True)
+        if ordered:
+            s.card(x + 93, y + 2, 134, 30, "philosopher 4", "acc")
+        else:
+            s.card(x + 93, y + 2, 134, 30, "philosopher 4", "sky")
+        s.text(x + 160, y + 116, "the circle has a gap" if ordered else "the circle is closed", "cap")
+    return draw
 
-FIG4 = figure("With one fork order, philosopher 4 takes fork 0 first, and the circle has a gap",
-              "The first fork and the second fork of each of the five philosophers, with the lower number first.",
-              order(True), order(False),
+aria4 = ("Two panels with forks 0 to 4 in a ring. Each arrow is one philosopher, from the first fork to the second fork. With the left fork first, "
+         "the arrow of philosopher 4 goes from fork 4 to fork 0 and closes the circle. With the lower number first, its arrow goes from fork 0 to fork 4, "
+         "so no arrow goes to a lower number, and the circle has a gap.")
+FIG4 = figure("With the lower fork first, the arrow of philosopher 4 turns around, and the circle has a gap",
+              "Each arrow is one philosopher: from the first fork that it takes to the second fork.",
+              compare(aria4, 200, ("Left fork first", ring(False)), ("Lower number first", ring(True))),
+              compare(aria4, 200, ("Left fork first", ring(False)), ("Lower number first", ring(True)), wide=False),
               "In `Philosophers` on the test Mac, left fork first gave 0 of 1,000 meals. This order gave 1,000 of 1,000 meals in 1,469 to 2,078 ms, in seven runs.")
 
 # ------------------------------------------------------------------ part 6: readers and writers
