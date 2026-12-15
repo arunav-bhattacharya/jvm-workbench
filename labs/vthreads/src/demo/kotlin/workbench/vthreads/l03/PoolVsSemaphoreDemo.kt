@@ -7,11 +7,14 @@ import java.util.concurrent.Semaphore
  * Each checkout calls the stock service (60 ms, no limit) and then saves the order in the
  * shop's database (10 ms, at most 20 at once). Two ways to respect the database limit:
  * a pool of 20 virtual threads, or one virtual thread per request plus a Semaphore(20).
+ *
+ * Arg: the limit of the database. Default: 20.
  */
 private const val REQUESTS = 1_000
-private const val DB_LIMIT = 20
 
-fun main() {
+fun main(args: Array<String>) {
+    val DB_LIMIT = args.getOrNull(0)?.toInt() ?: 20
+
     // A: the anti-pattern. The pool size limits the database, and also everything else.
     val t0 = System.nanoTime()
     Executors.newFixedThreadPool(DB_LIMIT, Thread.ofVirtual().factory()).use { pool ->

@@ -1,390 +1,467 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
+"""Lesson vt-02, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/vt02.py
+
+Each number in this lesson comes from a run on the test Mac (Apple M2 Max, 12 cores, macOS 27.0.1,
+OpenJDK 25.0.5). The runs are listed in brief/retrofit/vt-02.md.
+"""
+import json, pathlib, sys
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, figure
+
 lab = "labs/vthreads/src"
 P = "java/workbench/vthreads/l02"
 K = "kotlin/workbench/vthreads/l02"
 read = lambda p: (ROOT / p).read_text()
-
-
-def demo(name):
+demo = lambda name: f"./gradlew :vthreads:demo -Pmain=workbench.vthreads.l02.{name}"
+def kt(name):
+    """The Kotlin twin of a Java demo: Foo.kt with a top-level main, class FooKt."""
+    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{K}/{name}.kt"),
+            "run": demo(f"{name}Kt"), "file": f"{lab}/demo/{K}/{name}.kt"}
+def jv(name):
     return {"lang": "java", "title": f"{name}.java", "src": read(f"{lab}/demo/{P}/{name}.java"),
-            "run": f"./gradlew :vthreads:demo -Pmain=workbench.vthreads.l02.{name}",
-            "file": f"{lab}/demo/{P}/{name}.java",
-            "alt": {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{K}/{name}.kt"),
-                    "run": f"./gradlew :vthreads:demo -Pmain=workbench.vthreads.l02.{name}Kt",
-                    "file": f"{lab}/demo/{K}/{name}.kt"}}
+            "run": demo(name), "file": f"{lab}/demo/{P}/{name}.java", "alt": kt(name)}
+def pair(java, kotlin):
+    """A Java fence and its Kotlin twin, side by side, as the validator expects."""
+    return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
 
+# ------------------------------------------------------------------ part 1
+SINGLE = f"{lab}/single/l02/ContinuationDemo.java"
+RUN_SINGLE = "java --add-exports java.base/jdk.internal.vm=ALL-UNNAMED vthreads/src/single/l02/ContinuationDemo.java"
 
-FIG = (
-    '<svg viewBox="0 0 680 320" role="img" aria-label="Three carrier threads, the waiters, run virtual threads taken from a ready queue. A virtual thread that blocks unmounts and is parked on the heap, like a slip on the board, then goes back to the ready queue when its timer or I/O event fires.">'
-    '<text class="t-s t-m" x="105" y="44" text-anchor="middle">ready queue: the rail</text>'
-    '<rect class="box" x="20" y="56" width="170" height="196" rx="8"/>'
-    '<rect class="box-b" x="45" y="72" width="120" height="34" rx="8"/>'
-    '<text class="t" x="105" y="94" text-anchor="middle">VT 7</text>'
-    '<rect class="box-b" x="45" y="120" width="120" height="34" rx="8"/>'
-    '<text class="t" x="105" y="142" text-anchor="middle">VT 12</text>'
-    '<rect class="box-b" x="45" y="168" width="120" height="34" rx="8"/>'
-    '<text class="t" x="105" y="190" text-anchor="middle">VT 3</text>'
-    '<text class="t-s t-m" x="105" y="232" text-anchor="middle">waiting for a carrier</text>'
-    '<text class="t-s t-m" x="345" y="44" text-anchor="middle">carrier threads: the waiters</text>'
-    '<rect class="box" x="250" y="56" width="190" height="60" rx="8"/>'
-    '<text class="t-s t-m" x="345" y="74" text-anchor="middle">carrier: worker-1</text>'
-    '<text class="t-s t-m" x="345" y="100" text-anchor="middle">idle: takes the next VT</text>'
-    '<rect class="box" x="250" y="128" width="190" height="60" rx="8"/>'
-    '<text class="t-s t-m" x="345" y="146" text-anchor="middle">carrier: worker-2</text>'
-    '<rect class="box-a" x="270" y="154" width="150" height="26" rx="8"/>'
-    '<text class="t-s" x="345" y="172" text-anchor="middle">VT 21 mounted</text>'
-    '<rect class="box" x="250" y="200" width="190" height="60" rx="8"/>'
-    '<text class="t-s t-m" x="345" y="218" text-anchor="middle">carrier: worker-3</text>'
-    '<rect class="box-a" x="270" y="226" width="150" height="26" rx="8"/>'
-    '<text class="t-s" x="345" y="244" text-anchor="middle">VT 8 mounted</text>'
-    '<text class="t-s t-m" x="580" y="44" text-anchor="middle">heap: the board of slips</text>'
-    '<rect class="box-dim" x="500" y="56" width="160" height="196" rx="8"/>'
-    '<rect class="box" x="515" y="72" width="130" height="34" rx="8"/>'
-    '<text class="t-s" x="580" y="94" text-anchor="middle">VT 5: sleep</text>'
-    '<rect class="box" x="515" y="120" width="130" height="34" rx="8"/>'
-    '<text class="t-s" x="580" y="142" text-anchor="middle">VT 9: socket read</text>'
-    '<rect class="box" x="515" y="168" width="130" height="34" rx="8"/>'
-    '<text class="t-s" x="580" y="190" text-anchor="middle">VT 14: lock</text>'
-    '<text class="t-s t-m" x="580" y="232" text-anchor="middle">frames saved here</text>'
-    '<line class="ln-a" x1="190" y1="88" x2="246" y2="88" marker-end="url(#arr)"/>'
-    '<text class="t-s t-a" x="218" y="80" text-anchor="middle">mount</text>'
-    '<line class="ln-a" x1="440" y1="158" x2="496" y2="158" marker-end="url(#arr)"/>'
-    '<text class="t-s t-a" x="468" y="150" text-anchor="middle">unmount</text>'
-    '<path class="ln-a" d="M 580 252 L 580 292 L 105 292 L 105 256" marker-end="url(#arr)"/>'
-    '<text class="t-s t-a" x="342" y="284" text-anchor="middle">timer or I/O event fires: back in the queue</text>'
-    '</svg>'
-)
+S0 = """A virtual thread is a normal `Thread` object that holds a continuation. A continuation is a task that can stop in the middle and go on later from the same line.
 
-# ---------------------------------------------------------------- opening
-OPENING = """Picture last lesson's restaurant, run differently. It keeps only four waiters, and writes each table's service on an order slip: what the table has had, and what comes next. When a table waits for the kitchen, the waiter clips its slip to a board by the kitchen door and picks up a slip that's ready. When the dish is ready, any free waiter takes that slip and carries on from its last line. Four waiters serve two hundred tables, because nobody stands at the door.
+What must the JDK save to stop a method in the middle? It must save the line where the method is, and the values of its local variables. It must save the same for each method that called it. Each method call that did not return yet has a frame with these two things. The frames of a thread make its stack.
 
-Java's virtual threads work like that restaurant. In The thread-per-request wall, 2,000 virtual threads each slept 100 ms, and the run took about 150 ms on four cores. `Thread.sleep` used to hold a thread for the whole wait, so something put 2,000 threads down and picked them up again, and the code never noticed.
+A continuation is a task with its frames. The JDK has an internal class for it, `jdk.internal.vm.Continuation`, with two operations:
 
-It's tempting to picture a virtual thread as a tiny operating system thread, or a faster one. Both pictures lead to wrong guesses. In this lesson, we'll find the slip inside a virtual thread, watch threads change waiters mid-task, see where a thread lets go and weigh a waiting thread. Before we start, make a guess, and keep it in mind."""
+- `run()` starts the task, or resumes it at the line where it stopped.
+- `yield()`, called inside the task, stops the task and returns to the caller of `run()`. The frames stay.
 
-# ---------------------------------------------------------------- section 0
-S0 = """Start with what you can see. `Thread.ofVirtual().start(task)` returns an ordinary `java.lang.Thread`, and `isVirtual()` on it returns `true`. Inside the JDK, the object is a `java.lang.VirtualThread`, a subclass your code can't use directly. It holds two things that a platform thread, one backed by a thread of the operating system, doesn't have: a continuation and a scheduler.
-
-Before we name the first one, do a small job by hand. Suppose you had to stop a method halfway and finish it tomorrow. What would you write down? The line you're on and the values of its local variables. Then the same again for the method that called it, and the one that called that, all the way up.
-
-That list already has a name. Each method call that hasn't returned yet has a **frame**, a small record of its local variables and of the line to go back to. The frames, piled one on another, make the thread's **stack**. To pause a thread, you save its frames. To resume it, you put them back.
-
-A **continuation** is exactly that: a piece of work that can stop in the middle and carry on later from the same line, with its frames intact. It's the order slip from the opening. The JDK has an internal class for it, `jdk.internal.vm.Continuation`, with two operations that matter here. In outline (the real class also takes a scope argument, which we skip):
-
-```text
-cont = new Continuation(() -> { a(); yield(); b(); })
-cont.run()    // runs a(), stops at yield(), returns here
-cont.run()    // carries on with b()
-```
-
-`run()` starts the work, or resumes it where it stopped. `yield()`, called from inside the work, stops it and returns to whoever called `run()`, with the frames kept. The next `run()` carries on from the line after the `yield()`.
-
-You can't call this class yourself, because Java doesn't export its package. The virtual thread uses it for you. It wraps your task in a continuation, and when the task is about to block, the JDK calls `yield()`. The task stops, and no thread of the operating system waits for it.
-
-The second part, the **scheduler**, decides which stopped continuation runs next, and on which platform thread. In the restaurant, it's the manager who decides which waiter takes which slip.
-
-To your code, a virtual thread is just a thread. `Thread.currentThread()` returns it, `ThreadLocal`s (variables with a separate value for each thread) work, `interrupt()` works, and `sleep` throws `InterruptedException` the same way. A few things differ, all listed in the `Thread` Javadoc. Virtual threads are always **daemon** threads, which the JVM doesn't wait for when the program ends. Their priority is fixed, they have no name unless you give one, and `Thread.getAllStackTraces()` leaves them out.
-
-A slip needs someone to carry it, though. In the JDK, that someone is called a carrier."""
-
-# ---------------------------------------------------------------- section 1
-S1 = """The default scheduler is a `ForkJoinPool`, the pool from the executors track whose threads take work from each other's queues. The JDK creates one just for virtual threads, separate from `ForkJoinPool.commonPool()`, which parallel streams use. It works first in, first out, so ready virtual threads run roughly in the order they became ready.
-
-Its workers are platform threads, and they have a name of their own: **carrier threads**. By default there's one per core, a part of the processor that runs one thread at a time (`Runtime.availableProcessors()` gives the count, and `-Djdk.virtualThreadScheduler.parallelism=N` changes it). The carriers are the restaurant's four waiters.
-
-Two words describe a virtual thread's life on a carrier. To **mount** is to start running a virtual thread on a carrier. The carrier takes a ready virtual thread and runs its continuation, so the thread's top frames sit on the carrier's own stack. To **unmount** is the reverse. At a blocking call, the continuation yields and its frames are copied to the heap, the memory where Java keeps its objects. The carrier goes back for the next ready thread.
-
-Let's trace the smallest case: two carriers, C1 and C2, and three virtual threads.
-
-- VT1 and VT2 are ready at the same moment. C1 mounts VT1, and C2 mounts VT2.
-- VT1 calls `sleep(50)`. It unmounts, its frames go to the heap, and C1 is free.
-- VT3 arrives a moment later. C1 mounts it while VT1 sleeps.
-- VT2 finishes, so C2 is free. VT1's 50 ms run out, and it goes back in the queue.
-- C2 mounts VT1, which carries on after `sleep`. It started on C1 and finishes on C2.
-
-That move is normal: a virtual thread that unmounts can come back on any carrier. `CarrierDemo`, in the Try it below, makes it visible. It starts 8 virtual threads that each print `Thread.currentThread()`, sleep 50 ms, and print it again. A virtual thread's `toString()` names its carrier after the `@`. On this 4-core machine, while other programs were busy, one run printed this (three of the eight rows):
-
-```text
-before: VirtualThread[#19,checkout-0]/runnable@ForkJoinPool-1-worker-1  after: VirtualThread[#19,checkout-0]/runnable@ForkJoinPool-1-worker-3
-before: VirtualThread[#22,checkout-1]/runnable@ForkJoinPool-1-worker-2  after: VirtualThread[#22,checkout-1]/runnable@ForkJoinPool-1-worker-2
-before: VirtualThread[#24,checkout-2]/runnable@ForkJoinPool-1-worker-1  after: VirtualThread[#24,checkout-2]/runnable@ForkJoinPool-1-worker-3
-
-8 virtual threads ran on 3 carrier threads [ForkJoinPool-1-worker-1, ForkJoinPool-1-worker-2, ForkJoinPool-1-worker-3] (this machine has 4 cores).
-7 of them woke up on a different carrier than the one they slept on.
-All 8 finished after 109 ms.
-```
-
-Seven of the eight woke up on a different carrier, and not one of them was told.
-
-The carrier is hidden from your code on purpose. `Thread.currentThread()` returns the virtual thread, never the carrier, and the carrier's own `ThreadLocal`s are out of reach. If they weren't, a value one checkout left on a carrier would leak into whichever checkout mounted there next. The `@ForkJoinPool-1-worker-3` part of `toString()` is there for debugging only, and its format isn't specified anywhere.
-
-So the restaurant holds up: the slip never knows which waiter carries it, and it doesn't need to.
-
-**A virtual thread can come back on any carrier after every blocking call. Never write code that cares which one.**
-
-Check yourself: a virtual thread runs a task that sleeps three times and then returns. How many times does its continuation yield, and how many times is it mounted? It yields three times, once per sleep. It's mounted four times: once to start, and once after each sleep.
-
-So far our threads only slept. Which other calls let a thread put its slip down, and which don't?"""
-
-ASIDE1 = {
-    "title": "Can I see these threads in a thread dump?",
-    "body": "Partly. A thread dump is a snapshot of every thread and what it's doing, and the lesson A thread's life took one with `jcmd <pid> Thread.print`. That dump shows the carriers, as platform threads named `ForkJoinPool-1-worker-N`, but it doesn't list the virtual threads themselves. The JDK has a newer kind of dump for them: `jcmd <pid> Thread.dump_to_file -format=json threads.json` writes the virtual threads too, grouped by the executor that started them. (`jcmd` is a tool that comes with the JDK, and `<pid>` is the number the operating system gives your running program.) With 50,000 virtual threads that file gets long, which is one more reason to name the threads you care about.",
-}
-
-# ---------------------------------------------------------------- section 2
-S2 = """Unmounting isn't magic inside the JVM. The JDK team rewrote the blocking parts of Java's class library. Each one now checks whether the current thread is virtual and, if it is, yields instead of blocking. Here is `parkNanos`, the method underneath `sleep`, from `java.lang.VirtualThread`, trimmed to its core:
+`ContinuationDemo` uses this class directly:
 
 ```java solo
-// simplified from java.lang.VirtualThread.parkNanos (JDK 25)
-void parkNanos(long nanos) {
-    timeout = nanos;
-    setState(TIMED_PARKING);
-    boolean yielded = yieldContinuation();   // unmount: frames to the heap, carrier is free
-    if (!yielded) {
-        parkOnCarrierThread(true, nanos);    // couldn't unmount: block the carrier instead
-    }
-}
+Continuation checkout = new Continuation(scope, () -> {
+    int items = 3;                          // a local variable in a frame
+    System.out.println("  task: reserved " + items + " items");
+    Continuation.yield(scope);              // stop here, and keep the frames
+    System.out.println("  task: charged for " + items + " items");
+});
+checkout.run();     // runs to the yield
+checkout.run();     // goes on after the yield
 ```
 
-First the method notes the timeout and the thread's new state, and the JDK arranges a timer that will make the thread ready again. Then `yieldContinuation()` unmounts it. The tricky line is the last one. If the thread can't unmount, it blocks its carrier instead, just as a platform thread would.
-
-These operations unmount a virtual thread:
-
-- `Thread.sleep`, and `LockSupport.park` with everything built on it: `ReentrantLock`, `Semaphore`, `CountDownLatch`, `BlockingQueue.take` and `Future.get`.
-- Network reads and writes on sockets, including the JDK's `HttpClient`, its class for calling web services, and database drivers that use plain sockets. The JDK switches the socket to a mode where it never blocks and hands it to a **poller**, a part of the JDK that watches many sockets at once. Then it parks the virtual thread until data arrives.
-- From JDK 24 (JEP 491), `synchronized` and `Object.wait()`. On JDK 21 to 23, these **pin** the virtual thread instead: it stays mounted, and its carrier blocks with it.
-
-Some operations can't unmount. Most file reads and writes block inside the operating system, so the virtual thread keeps its carrier for the whole call. The scheduler adds a temporary extra carrier to make up for it, up to 256 by default. Blocking while a native method (one written in C, say) or a class's static initializer, the code that sets up a class the first time it's used, is on the stack pins the carrier. Lesson 4 of this track is about pinning, and how to find it.
-
-The last rule surprises people. Let's replace the `sleep` in `CarrierDemo` with 50 ms of busy work, a loop that just watches the clock. Predict first: eight 50 ms loops on one carrier should take about 400 ms, and on four carriers about 100 ms. Here is the end of a one-carrier run, on the busy machine:
+On the test Mac with JDK 25, the full demo printed:
 
 ```text
-0 of them woke up on a different carrier than the one they slept on.
-All 8 finished after 532 ms.
+main: first run()
+  task: reserved 3 items, on main
+main: run() returned, done = false
+main: second run()
+  task: charged for 3 items, on main
+main: run() returned, done = true
 ```
 
-A second one-carrier run took 415 ms, and two runs on four carriers took 172 and 155 ms. The loops ran one after another, with the busy machine adding its share. And no thread changed carrier, because none of them ever blocked, so none of them ever unmounted.
+The second `run()` did not start the task again. It went on after the `yield`, and `items` was still 3. JDK 21 printed the same lines.
 
-There's **no time slicing** for virtual threads. The operating system takes turns among its threads every few milliseconds, but nothing takes a carrier away from a virtual thread that's computing. The scheduler never taps a busy thread on the shoulder.
+A virtual thread puts your task in such a continuation. When the task comes to a blocking call, the JDK calls `yield()` for you. Your code cannot use the class in a normal build: Java does not export its package, and an internal class can change in each release.
 
-In the restaurant, it's a waiter chopping onions: the slip stays in his pocket until the chopping is done. Here the picture breaks a little. A real manager would send a second waiter to help. The scheduler doesn't, so four waiters chopping leave every other slip on the rail.
+For your code, a virtual thread is a thread. On the test Mac, its class was `java.lang.VirtualThread`, and `isVirtual()` and `isDaemon()` returned `true`. A daemon thread does not keep the JVM alive after `main` ends.
 
-**Virtual threads make waiting cheap, not computing. A thread that never blocks keeps its carrier.**
+Next action: run the box below, and write the six lines that you expect before the run."""
 
-Each time a thread does put its slip down, though, its frames have to go somewhere. Where, and what do they weigh?"""
+def seq(wide):
+    label = ("Sequence between main and the task of a continuation. Main calls run, and the task prints that it reserved 3 items. "
+             "The task calls yield, and run returns to main. Main calls run again, and the task goes on after the yield and prints "
+             "that it charged for 3 items. The task ends, and run returns with done.")
+    if wide:
+        s = Svg(700, 244, label)
+        lx, rx, w, h, step = 70, 430, 200, 40, 52
+        heads = ("The caller: main", "The task in the continuation")
+        left = ("run()", "run() returns", "run() again", "run() returns: done")
+        right = ("reserved 3 items", "yield()", "charged for 3 items", "end of the task")
+        hc = "cap mute"
+    else:
+        s = Svg(340, 224, label)
+        lx, rx, w, h, step = 10, 190, 140, 36, 48
+        heads = ("Caller: main", "The task")
+        left = ("run()", "returns", "run() again", "returns: done")
+        right = ("reserved 3", "yield()", "charged for 3", "end of task")
+        hc = "cap sm mute"
+    s.text(lx + w / 2, 18, heads[0], hc).text(rx + w / 2, 18, heads[1], hc)
+    for i in range(4):
+        y = 30 + i * step
+        s.card(lx, y, w, h, left[i], "sky")
+        s.card(rx, y, w, h, right[i], "acc" if i == 1 else "stone")
+        m = y + h / 2
+        if i % 2 == 0:
+            s.line(lx + w + 4, m, rx - 5, m, "ln", head=True)       # run(): main starts or resumes the task
+        else:
+            s.line(rx - 4, m, lx + w + 5, m, "ln-r", head=True)     # the task stops, and run() returns
+    return s.svg()
 
-# ---------------------------------------------------------------- section 3
-S3 = """A platform thread's stack is a fixed block of memory reserved when the thread starts. It's 1 MB by default on 64-bit Linux, whether the thread goes three calls deep or three hundred. A virtual thread's stack works differently. When it unmounts, the JDK copies its frames off the carrier's stack into **stack chunk** objects on the heap. A chunk is only as big as the frames really there. The garbage collector, the part of the JVM that frees memory nobody uses any more, looks after it like any other object.
+FIG0 = figure("The second run() went on after the yield, with the same local variable",
+              "The steps of `ContinuationDemo`, from top to bottom. A solid arrow starts or resumes the task. A dashed arrow returns to the caller.",
+              seq(True), seq(False),
+              "One run on the test Mac with JDK 25. The local variable `items` was 3 before the yield and after it. JDK 21 gave the same output.")
 
-When the virtual thread mounts again, the JDK doesn't copy the whole stack back. It copies the top few frames, enough to carry on. If the code returns into a frame that's still on the heap, the JDK copies more at that moment. So a thread parked deep inside a library pays for its depth when it parks, not all over again each time it wakes.
+# ------------------------------------------------------------------ part 2
+S1 = """A carrier is a platform thread that runs virtual threads, one at a time. At a blocking call, the virtual thread leaves its carrier, and the carrier takes the next virtual thread.
 
-`StackOnHeapDemo`, in the Try it below, weighs it. It parks 10,000 virtual threads one call deep, measures the heap, lets them go, and does the same 200 calls deep. Predict: will the deep ones cost 200 times as much? One run printed:
+The scheduler of the JDK decides which virtual thread runs on which carrier. It is a `ForkJoinPool` that the JDK makes only for virtual threads, and its worker threads are the carriers. [JEP 444](https://openjdk.org/jeps/444) gives its two rules. By default, it has one carrier for each core. It runs the ready virtual threads first in, first out.
+
+Two words describe the work of a carrier:
+
+- To mount a virtual thread is to run its continuation on the carrier. The frames of the virtual thread are then on the stack of the carrier.
+- To unmount it is the opposite. At a blocking call, the continuation yields, the JDK copies the frames to the heap, and the carrier is free.
+
+Follow two carriers, C1 and C2, and three virtual threads:
+
+1. VT1 and VT2 are ready. C1 mounts VT1, and C2 mounts VT2.
+2. VT1 calls `sleep(50)`. VT1 unmounts, and C1 is free.
+3. VT3 arrives, and C1 mounts it while VT1 sleeps.
+4. VT2 ends, so C2 is free. The 50 ms of VT1 end, and VT1 is ready again.
+5. C2 mounts VT1, and VT1 goes on after its `sleep`.
+
+No operating system thread waited for VT1 in steps 2 to 4. The lesson "The thread-per-request wall" showed the result: 2,000 sleeps of 100 ms took 118 to 124 ms on the test Mac.
+
+`CarrierDemo` shows the carriers. It starts 8 virtual threads. Each one prints `Thread.currentThread()`, sleeps for 50 ms, and prints it again. The text of a virtual thread names its carrier after the `@`. On the test Mac (12 cores, JDK 25), the first line of one run was:
 
 ```text
-depth   1: 10,000 parked virtual threads use about 22 MB of heap (2,344 bytes each)
-depth 200: 10,000 parked virtual threads use about 95 MB of heap (10,012 bytes each)
+before: VirtualThread[#23,checkout-0]/runnable@ForkJoinPool-1-worker-1  after: VirtualThread[#23,checkout-0]/runnable@ForkJoinPool-1-worker-6
 ```
 
-Not 200 times: about four times. The `Thread` object and its bookkeeping are a fixed part of every parked thread, and each frame of this small method is small. At 1,000 calls deep, another run gave 27,085 bytes each, still about a fortieth of the megabyte a platform thread reserves up front.
+The summary of that run said that the 8 virtual threads ran on 8 carrier threads, and that all 8 finished after 74 ms. With 24 virtual threads, three runs used 12 carriers: one for each core.
 
-Those numbers are what make a million virtual threads possible. On the restaurant's board, a slip with long notes takes more room than a short one, but no slip needs a table of its own.
+Next action: run the box below, and count the carriers in the summary line."""
 
-The heap also explains a difference from Kotlin. A coroutine saves only the local variables of its `suspend` functions, in objects the compiler writes for it. A virtual thread saves the whole real stack, so a blocking call deep inside an old library, written before virtual threads existed, can still unmount. The compare block below shows both side by side.
+def cycle(wide):
+    label = ("Cycle with three stations. A carrier mounts a virtual thread from the ready queue. At a blocking call the thread "
+             "unmounts: its frames go to the heap, and the carrier is free. When the wait ends, the thread goes back to the ready queue.")
+    if wide:
+        s = Svg(700, 160, label)
+        s.card(30, 40, 192, 52, "Ready queue", "stone", sub="threads that can run")
+        s.card(254, 40, 192, 52, "Carrier", "sky", sub="runs one virtual thread")
+        s.card(478, 40, 192, 52, "Heap", "acc", sub="the frames wait here")
+        s.line(225, 66, 250, 66, "ln", head=True).line(449, 66, 474, 66, "ln", head=True)
+        s.text(238, 28, "mount", "cap mute").text(462, 28, "unmount", "cap mute")
+        s.line(574, 92, 574, 124, "ln-r").line(574, 124, 126, 124, "ln-r").line(126, 124, 126, 97, "ln-r", head=True)
+        s.text(350, 146, "the wait ends: the thread is ready again", "cap mute")
+        return s.svg()
+    s = Svg(340, 300, label)
+    s.card(90, 10, 210, 48, "Ready queue", "stone", sub="threads that can run")
+    s.card(90, 96, 210, 48, "Carrier", "sky", sub="runs one virtual thread")
+    s.card(90, 182, 210, 48, "Heap", "acc", sub="the frames wait here")
+    s.line(195, 58, 195, 91, "ln", head=True).line(195, 144, 195, 177, "ln", head=True)
+    s.text(212, 80, "1", "lbl").text(212, 166, "2", "lbl")
+    s.line(90, 206, 56, 206, "ln-r").line(56, 206, 56, 34, "ln-r").line(56, 34, 85, 34, "ln-r", head=True)
+    s.text(40, 124, "3", "lbl")
+    s.text(170, 254, "1: mount", "cap sm mute").text(170, 272, "2: unmount at a blocking call", "cap sm mute")
+    s.text(170, 290, "3: the wait ends, ready again", "cap sm mute")
+    return s.svg()
 
-**A parked virtual thread costs heap in proportion to its real stack. Nothing is reserved for the worst case.**
+FIG1 = figure("At a blocking call, the frames go to the heap, and the carrier takes the next thread",
+              "The path of one virtual thread. The thread goes around one time for each blocking call.",
+              cycle(True), cycle(False),
+              "The carrier is a platform thread. A thread that waits is only frames on the heap, and it holds no carrier.")
 
-In the lab you build the other half of the machine: a tiny scheduler with a ready queue, a timer queue and one carrier. It mounts and unmounts continuations written by hand."""
+# ------------------------------------------------------------------ part 3
+S2 = """Do not write code that depends on the carrier. After each blocking call, a virtual thread can go on with a different carrier.
 
-# ---------------------------------------------------------------- closing
-CLOSING = """We started in a restaurant with four waiters and a board full of order slips. A virtual thread works the same way: a `Thread` plus a continuation, carried by a few carrier threads, put down at a blocking call and picked up by any free carrier. Its frames wait on the heap, a few kilobytes of them.
+In the first run of `CarrierDemo` on the test Mac, 7 of the 8 virtual threads woke on a different carrier. Two of its lines:
 
-Now look in your own code for a long loop that never calls anything that waits, such as a big calculation or parsing a large file. On a virtual thread, that loop holds its carrier until it's done.
+```text
+before: VirtualThread[#23,checkout-0]/runnable@ForkJoinPool-1-worker-1  after: VirtualThread[#23,checkout-0]/runnable@ForkJoinPool-1-worker-6
+before: VirtualThread[#35,checkout-6]/runnable@ForkJoinPool-1-worker-7  after: VirtualThread[#35,checkout-6]/runnable@ForkJoinPool-1-worker-7
+```
 
-Next, we'll put virtual threads to work, one per task. If they're this cheap, why does a database with 20 connections still need a limit?"""
+`checkout-0` slept on `worker-1` and woke on `worker-6`. Only `checkout-6` came back to its carrier. In the next two runs, 5 and then 8 of the 8 threads moved. Nothing told the threads.
 
+Why does the carrier change? When the sleep ends, the virtual thread goes back to the queue of the scheduler. The carrier that is free at that time mounts it.
+
+The JDK hides the carrier from your code. [JEP 444](https://openjdk.org/jeps/444) gives the rules:
+
+- `Thread.currentThread()` returns the virtual thread, before and after the sleep. It never returns the carrier.
+- A `ThreadLocal` is a variable with one value for each thread. The `ThreadLocal` values of the carrier are not available to the virtual thread.
+- The carrier shows only in the text of `toString()`, after the `@`. Use that text only when you debug.
+
+Does a move cost time? The demo gives no sign of it. With one carrier, no thread can move, and three runs took 72 to 82 ms. With the default carriers, three runs took 71 to 78 ms. The 8 sleeps of 50 ms overlap in the two cases, because a virtual thread that sleeps holds no carrier.
+
+A thread dump hides virtual threads too. On the test Mac, `jcmd <pid> Thread.print` listed the carriers, and none of 100 virtual threads with names. The command `jcmd <pid> Thread.dump_to_file -format=json <file>` listed all 100.
+
+Next action: run the box below, and predict the time of 8 sleeps on one carrier."""
+
+BEFORE = (1, 2, 3, 4, 6, 5, 7, 8)     # run 1 of CarrierDemo: the carrier of checkout-0 .. checkout-7 before the sleep
+AFTER = (6, 8, 4, 1, 3, 2, 7, 5)      # and the carrier where each one woke
+def moves(wide):
+    label = ("Eight virtual threads, checkout-0 to checkout-7, with the carrier before the sleep and the carrier after it. "
+             + " ".join(f"checkout-{i} slept on worker-{b} and woke on worker-{a}." for i, (b, a) in enumerate(zip(BEFORE, AFTER)))
+             + " Seven of the eight threads moved.")
+    if wide:
+        s = Svg(700, 290, label)
+        lx, lw, rx, rw, h, step, y0 = 50, 220, 430, 220, 26, 32, 30
+        s.text(lx + lw / 2, 18, "Before the sleep", "cap mute").text(rx + rw / 2, 18, "After the sleep", "cap mute")
+        name = lambda i: f"checkout-{i} on worker-{BEFORE[i]}"
+    else:
+        s = Svg(340, 270, label)
+        lx, lw, rx, rw, h, step, y0 = 10, 120, 220, 110, 26, 30, 26
+        s.text(lx + lw / 2, 16, "Before the sleep", "cap sm mute").text(rx + rw / 2, 16, "After the sleep", "cap sm mute")
+        name = lambda i: f"{i}: worker-{BEFORE[i]}"
+    for i in range(8):
+        y = y0 + i * step
+        s.card(lx, y, lw, h, name(i), "sky")
+        s.card(rx, y, rw, h, f"worker-{i + 1}", "acc" if i + 1 == AFTER[0] else "stone")
+    for i in range(8):
+        y1, y2 = y0 + i * step + h / 2, y0 + (AFTER[i] - 1) * step + h / 2
+        s.line(lx + lw + 4, y1, rx - 5, y2, "ln" if i == 0 else "ln-b", head=True)
+    return s.svg()
+
+FIG2 = figure("7 of 8 virtual threads woke on a different carrier",
+              "One run of `CarrierDemo`. Left: each virtual thread (`checkout-0` to `checkout-7`) with its carrier before the sleep. Right: the carrier where it woke.",
+              moves(True), moves(False),
+              "Run 1 of three on the test Mac. The solid arrow is `checkout-0`, from `worker-1` to `worker-6`. In runs 2 and 3, 5 and 8 of the 8 threads moved.")
+
+# ------------------------------------------------------------------ part 4
+S3 = """A virtual thread leaves its carrier only at a blocking call of the JDK. Code that calculates keeps the carrier until it blocks or ends.
+
+The JDK team changed the blocking methods of the class library. Each one tests if the current thread is virtual. If it is, the method yields the continuation, and no operating system thread blocks. In the JDK 25 source, `VirtualThread.parkNanos` is the method below `sleep`, and it calls `yieldContinuation()`.
+
+`LetGoDemo` tests five waits. It gives the scheduler one carrier. Virtual thread A waits for 200 ms. Virtual thread B starts 20 ms later, and records when it got the carrier. On the test Mac with JDK 25, one run printed:
+
+```text
+Thread.sleep           A waits 200 ms, B got the carrier after   2 ms
+BlockingQueue.poll     A waits 200 ms, B got the carrier after   0 ms
+sleep in synchronized  A waits 200 ms, B got the carrier after   0 ms
+socket read            A waits 200 ms, B got the carrier after   0 ms
+loop that calculates   A waits 200 ms, B got the carrier after 175 ms
+```
+
+Three runs gave 0 to 2 ms for the first four waits, and 170 to 176 ms for the loop.
+
+What do the lines show?
+
+- `sleep`, the queue and the socket read unmount. [JEP 444](https://openjdk.org/jeps/444) says the same for the classes that park a thread, such as `ReentrantLock` and `Semaphore`.
+- A sleep in a `synchronized` block unmounts on JDK 25. With JDK 21 on the test Mac, B waited 181 ms in each of three runs. The virtual thread was pinned: it kept its carrier during the wait. [JEP 491](https://openjdk.org/jeps/491) removed this limit in JDK 24.
+- The loop keeps the carrier. Virtual threads have no time slicing: the scheduler does not take a carrier from a thread that calculates.
+
+A file read also keeps the carrier. In a test on the test Mac, thread A waited 300 ms in a `FileInputStream` read. Thread B got the one carrier only after that read ended.
+
+The lesson "Pinning, ThreadLocals and other traps" gives the cases that still pin on JDK 25.
+
+Next action: run the box below, and guess which of the five waits makes B wait."""
+
+rows3 = [("Thread.sleep", 2, "2 ms", "sky"), ("BlockingQueue.poll", 0, "0 ms", "sky"), ("Sleep in synchronized", 0, "0 ms", "sky"),
+         ("Socket read", 0, "0 ms", "sky"), ("Loop that calculates", 175, "175 ms", "sky")]
+aria3 = ("Bars: with one carrier, virtual thread B got the carrier after 2 milliseconds when thread A slept, after 0 milliseconds "
+         "when A waited on a queue, slept in a synchronized block or waited in a socket read, and after 175 milliseconds when A ran "
+         "a loop that calculates for 200 milliseconds.")
+FIG3 = figure("With one carrier, only the loop that calculates made thread B wait",
+              "Milliseconds before virtual thread B got the one carrier, for five waits of virtual thread A. The dashed mark is the wait of A.",
+              bars(rows3, 200, aria3, accent=4, ref=(200, "A waits 200 ms")),
+              bars(rows3, 200, aria3, accent=4, wide=False, ref=(200, "A waits 200 ms")),
+              "One run of `LetGoDemo` on the test Mac with JDK 25. B starts about 20 ms after A, so 175 ms is the rest of the loop. With JDK 21, the bar of the sleep in `synchronized` was 181 ms.")
+
+# ------------------------------------------------------------------ part 5
+S4 = """The frames of a waiting virtual thread are objects on the heap, and their size follows the real depth of the stack. A platform thread reserves its full stack at the start: 2 MB on the test Mac.
+
+When a virtual thread unmounts, the JDK copies its frames from the stack of the carrier into a stack chunk. A stack chunk is an object of the class `jdk.internal.vm.StackChunk`. The garbage collector manages it as it manages each object. When the thread mounts again, the JDK copies frames back to the stack of a carrier.
+
+`StackOnHeapDemo` measures the size. It starts 10,000 virtual threads. Each one calls a method to a chosen depth, and then waits on a latch. The demo reads the used heap before and after. On the test Mac, one run printed:
+
+```text
+depth   1: 10,000 parked virtual threads use about 21 MB of heap (2,293 bytes each)
+depth 200: 10,000 parked virtual threads use about 120 MB of heap (12,635 bytes each)
+```
+
+Three runs gave 2,153 to 2,293 bytes at depth 1, and 7,712 to 13,791 bytes at depth 200. At depth 1,000, three runs gave 19,283 to 19,497 bytes. The numbers at depth 200 change much between runs. A probable cause: the JIT compiler changes the size of the frames while the program runs.
+
+So 200 times the depth cost about 3 to 6 times the memory. Each waiting thread has a fixed part: the `Thread` object, and the frames of the JDK methods that wait. A class histogram of 10,000 waiting virtual threads on the test Mac showed 10,000 `StackChunk` objects of about 1,592 bytes each. It also showed 10,000 `VirtualThread` objects of 168 bytes each.
+
+At depth 1,000, one waiting virtual thread used about 19 KB. That is about 1% of the 2 MB that a platform thread reserves.
+
+The limit of the measure: the demo subtracts two readings of the used heap after `System.gc()`. That method is rough, and your numbers can be different.
+
+Next action: run the box below, and guess the factor between depth 1 and depth 200."""
+
+rows4 = [("Depth 1", 2230, "2,230", "butter"), ("Depth 200", 12635, "12,635", "butter"), ("Depth 1,000", 19466, "19,466", "butter")]
+aria4 = ("Bars: one waiting virtual thread used 2,230 bytes of heap with a call stack of depth 1, 12,635 bytes at depth 200 "
+         "and 19,466 bytes at depth 1,000.")
+FIG4 = figure("A virtual thread that waits 1,000 calls deep used about 19 KB of heap",
+              "Heap bytes for one waiting virtual thread, by the depth of its call stack.",
+              bars(rows4, 19466, aria4, accent=2), bars(rows4, 19466, aria4, accent=2, wide=False),
+              "The middle run of three of `StackOnHeapDemo` on the test Mac, with 10,000 threads in each run. At depth 200, the three runs gave 7,712 to 13,791 bytes. A platform thread reserves 2,097,152 bytes.")
+
+# ------------------------------------------------------------------ the record
 L = {
  "id": "vt-02",
+ "format": 2,
  "title": "How virtual threads work: carriers and continuations",
- "minutes": 35,
- "goal": "By the end you can explain what happens to a virtual thread when it blocks: how it unmounts from its carrier, where its stack goes, and how the scheduler brings it back.",
- "opening": OPENING,
+ "minutes": 60,
+ "goal": "By the end, you can say how a blocked virtual thread leaves its carrier, where its stack goes, and how the scheduler brings it back. You can name the waits that keep the carrier.",
+ "before": [
+  {"id": "conc-01", "idea": "Each thread has its own stack for its method calls, and all threads share the heap."},
+  {"id": "exec-08", "idea": "A `ForkJoinPool` is a thread pool where each worker thread takes tasks from queues."},
+  {"id": "vt-01", "idea": "A virtual thread is a `Thread` that the JDK schedules, and a virtual thread that waits holds no operating system thread."}
+ ],
  "warmup": {
-  "q": "A virtual thread prints `Thread.currentThread()`, sleeps for 50 ms, and prints it again. What do you expect to see?",
-  "options": [
-   "The same platform thread both times, because a thread can't change its operating system thread",
-   "The same virtual thread both times, possibly running on a different carrier thread after the sleep",
-   "Two different virtual threads, because the JDK creates a new one after each blocking call",
-   "The carrier thread, because `currentThread()` returns the operating system thread that runs the code"
-  ],
-  "answer": 1,
-  "why": "`Thread.currentThread()` always returns the virtual thread itself, never its carrier. During the sleep the virtual thread is set aside, and when it wakes, any free carrier can pick it up. Its `toString()` names the current carrier after the `@`, which is how the demo in the second section makes the move visible."
+  "q": "8 virtual threads each print `Thread.currentThread()`, sleep for 50 ms, and print it again. The text names the platform thread that runs the virtual thread. On a Mac with 12 cores, how many of the 8 threads name a different platform thread after the sleep?",
+  "options": ["None, because a thread cannot change its operating system thread",
+              "All 8, in each run",
+              "5 to 8, different in each run",
+              "Exactly 4, one half of them"],
+  "answer": 2,
+  "why": "In three runs on the test Mac, 7, then 5, then 8 of the 8 threads woke on a different platform thread. During the sleep, a virtual thread holds no platform thread. After the sleep, the platform thread that is free at that time runs it. Your numbers can be different."
  },
  "sections": [
-  {
-   "h": "What a virtual thread is made of: a Thread plus a continuation",
-   "body": S0
-  },
-  {
-   "h": "Mount, unmount, mount again: how a few carriers run every virtual thread",
-   "body": S1,
-   "figure": {"svg": FIG, "caption": "A few carriers, the waiters, run whichever virtual thread is ready. A virtual thread that blocks unmounts and waits on the heap, like a slip on the board, then goes back to the ready queue when its timer or I/O event fires."},
-   "aside": ASIDE1,
-   "try": {
-    "title": "Watch virtual threads change carriers",
-    "minutes": 4,
-    "steps": [
-     "Run `CarrierDemo` with the command below. It starts 8 virtual threads that print `Thread.currentThread()`, sleep 50 ms, and print it again.",
-     "Count the carriers in the summary line, and compare that with your number of cores. How many threads woke up on a different carrier?",
-     "Predict, then run with one carrier: `-Pargs='8 1'`. Does it take 8 times as long?"
-    ],
-    "code": demo("CarrierDemo"),
-    "expect": "On a 4-core machine the 8 virtual threads share up to four carriers, `worker-1` to `worker-4`, and most of them wake up on a different carrier than they slept on (7 of 8 in runs here). With one carrier every line shows `worker-1`, and the run still takes about 50 ms plus start-up (126 ms on this busy machine). The 8 sleeps overlap, because a sleeping virtual thread doesn't hold its carrier."
-   },
-   "refs": [
-    {"title": "Thread (Java SE 25 API): the virtual threads section", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Thread.html", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "Where a virtual thread lets go, and where it holds on",
-   "body": S2,
-   "try": {
-    "title": "Replace the sleep with real work",
-    "minutes": 4,
-    "steps": [
-     "In `CarrierDemo.java`, replace `Thread.sleep(50);` with a 50 ms busy loop: `long end = System.nanoTime() + 50_000_000; while (System.nanoTime() < end) { }`. The compiler then complains that nothing in the `try` can throw `InterruptedException`, so remove the `try` and `catch` too. In `CarrierDemo.kt` the loop is `val end = System.nanoTime() + 50_000_000; while (System.nanoTime() < end) { }`, and Kotlin doesn't mind the leftover `catch`.",
-     "Predict the total time with one carrier (`-Pargs='8 1'`) and with the default number of carriers. Then run both.",
-     "Look at the before and after carriers. Did any thread change carrier this time?"
-    ],
-    "expect": "With one carrier the 8 loops run one after another: about 400 ms on an idle machine (415 and 532 ms in busy runs here). With 4 carriers it takes about 100 ms (155 and 172 ms here), more if other programs are busy. No thread changes carrier, because none of them ever blocks, so none of them ever unmounts. Computing is limited by carriers, which means cores."
-   }
-  },
-  {
-   "h": "Where the saved stack lives, and what it weighs",
-   "body": S3,
-   "try": {
-    "title": "Weigh a parked virtual thread",
-    "minutes": 4,
-    "steps": [
-     "Run `StackOnHeapDemo`. It parks 10,000 virtual threads at call depth 1, measures the heap, releases them, then does the same at depth 200.",
-     "Before you look: how many times bigger will the depth-200 number be?",
-     "Run it with `-Pargs=1000` for depth 1,000, and compare with the 1 MB a platform thread reserves."
-    ],
-    "code": demo("StackOnHeapDemo"),
-    "expect": "At depth 1 each parked virtual thread costs about 2 KB of heap (2,184 to 2,344 bytes in runs here). At depth 200 it costs about 10 KB, depending on the JDK and on whether the JIT, the part of the JVM that compiles busy code while it runs, has compiled `descend` yet. Even at depth 1,000 it stays far below 1 MB (about 27 KB here). The heap grows with the real depth of the stack, nothing more. The numbers are rough, because `totalMemory - freeMemory` after `System.gc()` is a rough measure."
-   }
-  }
+  {"h": "What a virtual thread is made of: a Thread and a continuation", "body": S0, "figure": FIG0,
+   "try": {"title": "Stop a task in the middle, and resume it", "minutes": 4,
+    "steps": ["Read `ContinuationDemo`, and write the six lines that you expect.",
+              "Run the command of the box from the `labs` folder.",
+              "Run it again with no `--add-exports` option, and read the error."],
+    "code": {"lang": "java", "solo": True, "title": "ContinuationDemo.java", "src": read(SINGLE), "run": RUN_SINGLE, "file": SINGLE},
+    "expect": "The task prints `reserved 3 items`, and then `main` prints that `run()` returned with `done = false`. The second `run()` prints `charged for 3 items`, and then `done = true`. The two task lines end with `on main`: a continuation runs on the thread that calls `run()`. With no `--add-exports` option, the compiler stops with `package jdk.internal.vm is not visible`."}},
+  {"h": "Mount, unmount, mount again: a few carriers run all virtual threads", "body": S1, "figure": FIG1,
+   "refs": [{"title": "JEP 444: Virtual Threads (the section on the scheduler)", "url": "https://openjdk.org/jeps/444", "kind": "read"}],
+   "try": {"title": "Count the carriers", "minutes": 3,
+    "steps": ["Run the command of the box from the `labs` folder.",
+              "Count the carriers in the summary line, and compare the number with your cores.",
+              "Add `-Pargs='24'` for 24 virtual threads, and count the carriers again."],
+    "code": jv("CarrierDemo"),
+    "expect": "On the test Mac (12 cores), 8 virtual threads ran on 8 carriers in three runs, and each run took 71 to 78 ms. With 24 virtual threads, three runs used 12 carriers and took 71 to 79 ms. The scheduler has one carrier for each core, and it does not start more for threads that sleep."}},
+  {"h": "A virtual thread wakes on any carrier, and its code cannot tell", "body": S2, "figure": FIG2,
+   "try": {"title": "Run all threads on one carrier", "minutes": 3,
+    "steps": ["Predict the time of 8 sleeps of 50 ms on one carrier.",
+              "Run the command of the box from the `labs` folder.",
+              "Read the last line of the output: `isVirtual()` and `daemon`."],
+    "code": {"lang": "bash", "title": "CarrierDemo with one carrier", "src": f"{demo('CarrierDemo')} -Pargs='8 1'\n"},
+    "expect": "Each line shows `worker-1` before and after the sleep, and 0 threads moved. On the test Mac, three runs took 72 to 82 ms, and not 400 ms: the sleeps overlap. The last line prints `true` for `isVirtual()` and `true` for `daemon`."}},
+  {"h": "Where a virtual thread lets go of its carrier, and where it keeps it", "body": S3, "figure": FIG3,
+   "try": {"title": "Find the wait that keeps the carrier", "minutes": 4,
+    "steps": ["Read `LetGoDemo`, and guess which of the five waits makes B wait.",
+              "Run the command of the box from the `labs` folder.",
+              "Add `Thread.sleep(1);` to the body of the loop that calculates, and run the demo again."],
+    "code": jv("LetGoDemo"),
+    "expect": "On the test Mac with JDK 25, B got the carrier after 0 to 2 ms for the first four waits. For the loop, B waited 170 to 176 ms. With `Thread.sleep(1)` in the body of the loop, B got the carrier after 0 to 1 ms in a test. Each sleep is a blocking call, so A unmounts. On a JDK older than 24, the line `sleep in synchronized` also shows a long wait."}},
+  {"h": "Where the saved stack is, and how large it is", "body": S4, "figure": FIG4,
+   "try": {"title": "Measure a waiting virtual thread", "minutes": 4,
+    "steps": ["Guess the factor between the heap at depth 1 and the heap at depth 200.",
+              "Run the command of the box from the `labs` folder.",
+              "Add `-Pargs=1000` for depth 1,000, and run it again."],
+    "code": jv("StackOnHeapDemo"),
+    "expect": "On the test Mac, one waiting virtual thread used 2,153 to 2,293 bytes at depth 1 and 7,712 to 13,791 bytes at depth 200. The factor is about 3 to 6, and not 200. At depth 1,000, it used 19,283 to 19,497 bytes: about 1% of the 2 MB of a platform thread. Your numbers can be different."}}
  ],
+ "analogy": "A restaurant has four waiters, and it writes the service of each table on an order slip. When a table waits for the kitchen, the waiter puts its slip on a board and takes a slip that is ready. When the dish is ready, a free waiter takes that slip and goes on from its last line. The slip is the virtual thread with its frames, the waiters are the carriers, and the board is the heap. The picture breaks at long work: a waiter who cuts onions for one table keeps that slip in his hand. A real manager sends a second waiter, and the scheduler does not.",
+ "in_your_world": "You meet the carriers in each thread dump of a service that uses virtual threads. `jcmd <pid> Thread.print` shows threads with the name `ForkJoinPool-1-worker-N`: these are the carriers, and the virtual threads are not in that list. Use `jcmd <pid> Thread.dump_to_file -format=json <file>` to see the virtual threads with their stacks. Give a name to each virtual thread that you want to find in that file. In a log line, the text after the `@` is the carrier at that time, and it is different after the next wait.",
+ "mistake": "The usual mistake is to think of a virtual thread as a faster platform thread, and to run a long calculation on it. The calculation keeps its carrier, because nothing takes a carrier from a thread that calculates. With 12 carriers, 12 such threads stop each other virtual thread of the program: requests wait, and timers fire late. Run long calculations on a pool of platform threads with one thread for each core. Keep virtual threads for code that waits.",
  "compare": {
-  "title": "Stackful virtual threads and stackless coroutines",
-  "java": {"title": "Java: the JDK saves the real stack", "src": "// any method can block, even deep inside an old library\nvoid checkout(Basket b) throws InterruptedException {\n    Payment paid = bank.charge(b);         // a blocking network read: unmounts here\n    Thread.sleep(Duration.ofMillis(30));   // unmounts here too\n    orders.save(b, paid);                  // a plain database call over a socket: unmounts\n}\n\n// run it on a virtual thread; nothing in checkout() knows\nThread.ofVirtual().name(\"checkout-\", 0).start(() -> {\n    try { checkout(basket); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }\n});"},
-  "kotlin": {"title": "Kotlin: the compiler builds a state machine", "src": "// only suspend calls can pause; the compiler rewrites this function\nsuspend fun checkout(b: Basket) {\n    val paid = bank.charge(b)      // must be a suspend fun to free the thread\n    delay(30)\n    orders.save(b, paid)           // a blocking database call here would block the thread\n}\n\n// roughly what the compiler generates (simplified):\n// class CheckoutContinuation(var label: Int, var paid: Payment?)\n// label 0: call charge(b); label = 1; return COROUTINE_SUSPENDED\n// label 1: paid = result; call delay(30); label = 2; return COROUTINE_SUSPENDED\n// label 2: orders.save(b, paid)"},
-  "note": "Both pause in the middle of a function and carry on later, possibly on another thread. Kotlin coroutines are stackless: the compiler turns each `suspend` function into a state machine, a class with a counter that says which step comes next, and keeps its local variables in fields. So only `suspend` calls can pause. Virtual threads are stackful: the JVM copies the real frames, so any blocking JDK call anywhere on the stack can unmount, even inside a library compiled before virtual threads existed. The fibers in this lesson's lab are written by hand in the Kotlin style, with a counter, so you can see what the JDK saves you from writing."
+  "title": "Virtual threads save the stack, and coroutines save a state machine",
+  "java": {"title": "Java: the JDK saves the real stack",
+           "src": "// each method can block, also deep inside an old library\nvoid checkout(Basket b) throws InterruptedException {\n    Payment paid = bank.charge(b);         // a blocking network read: unmounts here\n    Thread.sleep(Duration.ofMillis(30));   // unmounts here too\n    orders.save(b, paid);                  // a blocking database call on a socket: unmounts\n}\n\n// run it on a virtual thread; no line of checkout() changes\nThread.ofVirtual().name(\"checkout-\", 0).start(() -> {\n    try { checkout(basket); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }\n});"},
+  "kotlin": {"title": "Kotlin: the compiler makes a state machine",
+             "src": "// only a suspend call can pause; the compiler changes this function\nsuspend fun checkout(b: Basket) {\n    val paid = bank.charge(b)      // must be a suspend function to free the thread\n    delay(30)\n    orders.save(b, paid)           // a blocking database call here blocks the thread\n}\n\n// about what the compiler makes (shortened):\n// class CheckoutContinuation(var label: Int, var paid: Payment?)\n// label 0: call charge(b); label = 1; return COROUTINE_SUSPENDED\n// label 1: paid = result; call delay(30); label = 2; return COROUTINE_SUSPENDED\n// label 2: orders.save(b, paid)"},
+  "note": "Each version stops in the middle of a function and goes on later, possibly on a different thread. Kotlin coroutines are stackless. The compiler changes each `suspend` function into a state machine: a class with a counter for the next step, and fields for the local variables. The [design document of coroutines](https://github.com/Kotlin/KEEP/blob/master/proposals/coroutines.md) describes it. So only a `suspend` call can pause.\n\nVirtual threads are stackful. The JVM copies the real frames, so a blocking JDK call at each depth of the stack can unmount. This is also true in a library that is older than virtual threads. The fibers of the lab are state machines with a counter, in the Kotlin style."
  },
  "worked": {
   "title": "Follow one checkout through a sleep",
   "steps": [
-   {"say": "Here is the task. The numbered comments mark the points where the virtual thread's life changes. (`sleepQuietly` is a small helper that calls `Thread.sleep` and handles the interrupt, so the Java lambda stays short.)",
-    "code": "Thread vt = Thread.ofVirtual().name(\"checkout-1\").start(() -> {   // 1. start: queued in the scheduler\n    Stock stock = warehouse.reserve(basket);   // 2. mounted on some carrier, say worker-2\n    sleepQuietly(Duration.ofMillis(50));       // 3. unmounts here; worker-2 is free\n    bank.charge(basket, stock);                // 4. resumed, maybe on worker-4\n});",
-    "lang": "java",
+   {"say": "Read the task. The comments with numbers mark the four points where the state of the virtual thread changes. `sleepQuietly` is a small helper that calls `Thread.sleep` and handles the interrupt.",
+    "code": "Thread vt = Thread.ofVirtual().name(\"checkout-1\").start(() -> {   // 1. start: in the queue of the scheduler\n    Stock stock = warehouse.reserve(basket);   // 2. mounted on a carrier, for example worker-2\n    sleepQuietly(Duration.ofMillis(50));       // 3. unmounts here; worker-2 is free\n    bank.charge(basket, stock);                // 4. goes on, possibly on worker-4\n});", "lang": "java",
     "alt_lang": "kotlin",
-    "alt_code": "val vt = Thread.ofVirtual().name(\"checkout-1\").start {   // 1. start: queued in the scheduler\n    val stock = warehouse.reserve(basket)      // 2. mounted on some carrier, say worker-2\n    Thread.sleep(Duration.ofMillis(50))        // 3. unmounts here; worker-2 is free\n    bank.charge(basket, stock)                 // 4. resumed, maybe on worker-4\n}"},
-   {"say": "Start. `start()` runs nothing on the caller's thread. It puts the virtual thread's continuation in the scheduler's queue as a task, and the caller carries on at once."},
-   {"say": "Mount. A free carrier, `worker-2`, takes the task and calls `run()` on the continuation. The frames of the lambda and of `warehouse.reserve` now sit on `worker-2`'s stack, and inside them `Thread.currentThread()` is `checkout-1`. The network reads inside `warehouse.reserve` may unmount and mount it again several times on their own."},
-   {"say": "Unmount. `sleep` reaches `parkNanos`, which arranges a timer for 50 ms and calls `yieldContinuation()`. The JDK copies the frames into a stack chunk on the heap, and `run()` returns on `worker-2`. `worker-2` goes back to the queue and mounts another virtual thread. No operating system thread is blocked."},
-   {"say": "Wake and mount again. The timer fires and makes `checkout-1` ready, which puts its continuation back in the queue. Whichever carrier is free next, say `worker-4`, mounts it and copies the top frames back, and `sleep` returns. The code calls `bank.charge` without knowing it moved."}
+    "alt_code": "val vt = Thread.ofVirtual().name(\"checkout-1\").start {   // 1. start: in the queue of the scheduler\n    val stock = warehouse.reserve(basket)      // 2. mounted on a carrier, for example worker-2\n    Thread.sleep(Duration.ofMillis(50))        // 3. unmounts here; worker-2 is free\n    bank.charge(basket, stock)                 // 4. goes on, possibly on worker-4\n}"},
+   {"say": "Point 1, the start. `start()` runs no line of the task on the thread of the caller. It puts the continuation of the virtual thread in the queue of the scheduler, and the caller goes on."},
+   {"say": "Point 2, the mount. A free carrier, for example `worker-2`, takes the task and calls `run()` on the continuation. The frames of the lambda and of `warehouse.reserve` are now on the stack of `worker-2`. In these frames, `Thread.currentThread()` is `checkout-1`."},
+   {"say": "Point 3, the unmount. `sleep` comes to `parkNanos`, which sets a timer of 50 ms and yields the continuation. The JDK copies the frames into a stack chunk on the heap, and `run()` returns on `worker-2`. Then `worker-2` mounts a different virtual thread. No operating system thread is blocked."},
+   {"say": "Point 4, the second mount. The timer makes `checkout-1` ready, and its continuation goes back to the queue. The next free carrier, for example `worker-4`, mounts it, and `sleep` returns. The code calls `bank.charge`, and no line of it can see the move."}
   ]
  },
  "lab": {
-  "title": "Build a one-carrier scheduler",
-  "minutes": 14,
+  "title": "Build a scheduler with one carrier",
+  "minutes": 15,
   "files": [f"{lab}/main/{P}/ToyScheduler.java", f"{lab}/main/{P}/Fiber.java", f"{lab}/main/{P}/Step.java"],
   "run": "./gradlew :vthreads:test --tests 'workbench.vthreads.l02.*'",
   "steps": [
-   "Read `Fiber` and `Step`. A `Fiber` is a continuation written by hand: each `resume()` runs to the next blocking point and returns `Step.Sleep(ms)` or `Step.Done`. You don't change these two files.",
-   "Run the tests once. All six fail. Read `ToySchedulerTest.sleeper`: it's a fiber written as a state machine, with a counter that says which step comes next, like a Kotlin suspend function.",
-   "In `ToyScheduler`, add a ready queue (`ArrayDeque<Fiber>`), a timer queue (a `PriorityQueue` of a small record holding the wake-up time, a sequence number and the fiber), and a `long now`.",
-   "Write `run()` as one loop that runs while either queue has something. If nothing is ready, jump `now` to the earliest wake-up and move every fiber due at that time into the ready queue. Then take one ready fiber, count a mount, call `resume()`, and put it in the timer queue if it asked to sleep.",
-   "Run the tests until all six pass. Look at the 10,000-fiber test: 30,000 mounts on one thread, and the clock ends at 150 ms."
+   "Read `Fiber` and `Step`. A `Fiber` is a continuation that a person wrote: each `resume()` runs to the next wait and returns a `Step`.",
+   "Run the tests, and read the messages. On the test Mac, all six tests failed with `UnsupportedOperationException`.",
+   "In `ToyScheduler`, add a ready queue (`ArrayDeque<Fiber>`), a timer queue (`PriorityQueue`) and a clock (`long now`).",
+   "Write `run()` as one loop. If no fiber is ready, move the clock to the first wake-up time, and make the fibers of that time ready. Then mount one ready fiber with `resume()`.",
+   "Run the tests two times. Read the test with 10,000 fibers: 30,000 mounts on one thread, and the clock ends at 150 ms."
   ],
   "hints": [
-   "Order the timer queue by wake-up time, then by a sequence number you increase on every park. That keeps fibers that wake at the same moment in the order they went to sleep.",
-   "Java 21 can switch on the sealed `Step`: `switch (step) { case Step.Sleep s -> ...; case Step.Done d -> { } }`. The compiler checks that you covered both.",
-   "Move fibers out of the timer queue only when the ready queue is empty. Running code takes no virtual time, so the clock moves only when nothing can run."
+   "Sort the timer queue by the wake-up time, and then by a sequence number that you increase at each park. Fibers with the same wake-up time then keep their order.",
+   "Java 21 has a `switch` on the sealed `Step`: `switch (step) { case Step.Sleep s -> ...; case Step.Done d -> { } }`. The compiler tests that the two cases are there.",
+   "Move fibers out of the timer queue only when the ready queue is empty. Code takes no virtual time, so the clock moves only when no fiber can run."
   ],
-  "done_when": "All six tests in `ToySchedulerTest` pass."
+  "done_when": "All six tests in `ToySchedulerTest` pass in two runs in sequence."
  },
  "drill": {
-  "title": "The scheduler loop from memory",
+  "title": "The scheduler loop, from memory",
   "minutes": 5,
-  "prompt": "Close the lab. On paper or in a blank file, write the body of `run()`: a ready queue, a timer queue ordered by wake-up time, a virtual clock, and the mount and unmount steps. Then label each part with the real thing it stands for in the JDK (the ForkJoinPool's queue, the carrier, `yield()`, the timer that wakes a sleeping thread).",
-  "answer": {"lang": "java", "src": "int mounts = 0;\nwhile (!ready.isEmpty() || !sleeping.isEmpty()) {\n    if (ready.isEmpty()) {                          // JDK: carriers idle, waiting for events\n        now = sleeping.peek().wakeAt();\n        while (!sleeping.isEmpty() && sleeping.peek().wakeAt() <= now) {\n            ready.addLast(sleeping.poll().fiber()); // JDK: the timer unparks, thread is resubmitted\n        }\n    }\n    Fiber f = ready.pollFirst();                    // JDK: a carrier takes the next task (FIFO)\n    mounts++;\n    Step step = f.resume();                         // JDK: mount, Continuation.run()\n    if (step instanceof Step.Sleep s) {             // JDK: Continuation.yield() at sleep, unmount\n        sleeping.add(new Parked(now + s.millis(), seq++, f));\n    }\n}\nreturn mounts;",
-             "alt": {"lang": "kotlin", "src": "var mounts = 0\nwhile (ready.isNotEmpty() || sleeping.isNotEmpty()) {\n    if (ready.isEmpty()) {                          // JDK: carriers idle, waiting for events\n        now = sleeping.peek().wakeAt\n        while (sleeping.isNotEmpty() && sleeping.peek().wakeAt <= now) {\n            ready.addLast(sleeping.poll().fiber)    // JDK: the timer unparks, thread is resubmitted\n        }\n    }\n    val f = ready.removeFirst()                     // JDK: a carrier takes the next task (FIFO)\n    mounts++\n    when (val step = f.resume()) {                  // JDK: mount, Continuation.run()\n        is Step.Sleep -> sleeping.add(Parked(now + step.millis(), seq++, f))   // JDK: yield() at sleep, unmount\n        is Step.Done -> {}\n    }\n}\nreturn mounts"}}
+  "prompt": "Close the lab. In an empty file, write the body of `run()`. It needs a ready queue, a timer queue in the order of the wake-up time, a virtual clock, and the mount and unmount steps. Then write next to each part the thing of the JDK that it stands for.",
+  "answer": {"lang": "java", "src": "int mounts = 0;\nwhile (!ready.isEmpty() || !sleeping.isEmpty()) {\n    if (ready.isEmpty()) {                          // JDK: the carriers are idle\n        now = sleeping.peek().wakeAt();\n        while (!sleeping.isEmpty() && sleeping.peek().wakeAt() <= now) {\n            ready.addLast(sleeping.poll().fiber()); // JDK: a timer makes the thread ready again\n        }\n    }\n    Fiber f = ready.pollFirst();                    // JDK: a carrier takes the next task (first in, first out)\n    mounts++;\n    Step step = f.resume();                         // JDK: mount, Continuation.run()\n    if (step instanceof Step.Sleep s) {             // JDK: Continuation.yield() at sleep, unmount\n        sleeping.add(new Parked(now + s.millis(), seq++, f));\n    }\n}\nreturn mounts;",
+             "alt": {"lang": "kotlin", "src": "var mounts = 0\nwhile (ready.isNotEmpty() || sleeping.isNotEmpty()) {\n    if (ready.isEmpty()) {                          // JDK: the carriers are idle\n        now = sleeping.peek().wakeAt\n        while (sleeping.isNotEmpty() && sleeping.peek().wakeAt <= now) {\n            ready.addLast(sleeping.poll().fiber)    // JDK: a timer makes the thread ready again\n        }\n    }\n    val f = ready.removeFirst()                     // JDK: a carrier takes the next task (first in, first out)\n    mounts++\n    when (val step = f.resume()) {                  // JDK: mount, Continuation.run()\n        is Step.Sleep -> sleeping.add(Parked(now + step.millis(), seq++, f))   // JDK: yield() at sleep, unmount\n        is Step.Done -> {}\n    }\n}\nreturn mounts"}}
  },
  "recap": [
-  "A virtual thread is a `Thread` whose task runs inside a continuation: work that can stop at `yield()` and carry on later with its frames intact.",
-  "Carrier threads are the platform-thread workers of a `ForkJoinPool` made for virtual threads, one per core by default. Mount means a carrier runs the virtual thread; unmount means it lets go at a blocking call.",
-  "`Thread.currentThread()` always returns the virtual thread. A virtual thread may come back on a different carrier after every blocking call.",
-  "Sleep, `park` (locks, queues, latches, futures) and socket I/O unmount. `synchronized` unmounts from JDK 24 only. File I/O holds on to the carrier, and native frames pin it.",
-  "The limit: there is no time slicing. A virtual thread that computes keeps its carrier until it blocks or ends.",
-  "A parked virtual thread's frames live on the heap in stack chunks sized to the real depth, about 2 KB for a shallow stack."
+  "A virtual thread is a `Thread` that runs its task in a continuation. The task stops at `yield()` and goes on later with the same frames.",
+  "A carrier is a platform thread of the scheduler. It mounts a ready virtual thread, and the thread unmounts at a blocking call.",
+  "A virtual thread can wake on a different carrier after each blocking call, and `Thread.currentThread()` always returns the virtual thread.",
+  "A sleep, a queue, a lock and a socket read unmount. A loop that calculates and a file read keep the carrier, and virtual threads have no time slicing.",
+  "The frames of a waiting virtual thread are stack chunks on the heap: about 2 KB for a short stack on the test Mac."
  ],
- "closing": CLOSING,
  "quiz": [
-  {"q": "Inside a virtual thread that is mounted on `ForkJoinPool-1-worker-3`, what does `Thread.currentThread()` return?",
-   "options": ["The carrier thread `ForkJoinPool-1-worker-3`", "The virtual thread", "`null`, because virtual threads aren't registered with the JVM", "The scheduler's `ForkJoinPool`"],
+  {"q": "A virtual thread is mounted on `ForkJoinPool-1-worker-3`. What does `Thread.currentThread()` return in its code?",
+   "options": ["The carrier thread `ForkJoinPool-1-worker-3`", "The virtual thread", "`null`, because the JVM does not register virtual threads", "The `ForkJoinPool` of the scheduler"],
    "answer": 1,
-   "why": "The JDK hides the carrier on purpose. Code in a virtual thread always sees the virtual thread as the current thread, so `ThreadLocal`s and `interrupt()` work per virtual thread. The carrier shows up only in `toString()`, as help for debugging."},
-  {"q": "On an 8-core machine with default settings, you start 100,000 virtual threads that each sleep for 10 seconds. About how many carrier threads exist while they sleep?",
-   "options": ["100,000, one per virtual thread", "256, the scheduler's maximum", "About 8", "One, because the scheduler has a single thread"],
+   "why": "The JDK hides the carrier. Code in a virtual thread always sees the virtual thread as the current thread, so a `ThreadLocal` and `interrupt()` work for each virtual thread. The carrier shows only in the text of `toString()`."},
+  {"q": "On a computer with 8 cores and default settings, 100,000 virtual threads each sleep for 10 seconds. How many carrier threads does the scheduler need while they sleep?",
+   "options": ["100,000: one for each virtual thread", "256: the maximum of the scheduler", "No more than 8", "1: the scheduler has one thread"],
    "answer": 2,
-   "why": "The scheduler's parallelism defaults to the number of cores. Sleeping virtual threads are unmounted and need no carrier at all. The pool grows toward 256 only for a while, when something holds on to a carrier, such as file I/O."},
-  {"q": "A program has 4 carriers. Four virtual threads each run a 2-second loop that computes checksums without ever blocking. A fifth virtual thread should log a heartbeat every 100 ms. What happens to the heartbeat?",
-   "options": ["It logs on time, because the JVM time-slices virtual threads", "It stalls for about 2 seconds, until a checksum thread finishes and frees a carrier", "The JVM moves the heartbeat to a new platform thread automatically", "The checksum threads are paused every 10 ms so others can run"],
+   "why": "By default, the scheduler has one carrier for each core. A virtual thread that sleeps is unmounted and needs no carrier. On the test Mac with 12 cores, 24 virtual threads that sleep ran on 12 carriers."},
+  {"q": "A scheduler has 4 carriers. Four virtual threads each run a loop that calculates for 2 seconds with no blocking call. A fifth virtual thread must write a log line each 100 ms. What occurs with the log lines?",
+   "options": ["They come on time, because the JVM gives each virtual thread a short turn", "They stop for about 2 seconds, until one loop ends", "The JVM moves the fifth thread to a new platform thread", "The loops stop each 10 ms, so that other threads can run"],
    "answer": 1,
-   "why": "Virtual threads have no time slicing. A virtual thread gives up its carrier only when it blocks or ends. Four computing virtual threads hold all four carriers, so the heartbeat waits in the queue. Keep long computations off the virtual thread scheduler."},
-  {"q": "A virtual thread is parked inside `queue.take()`, 120 frames deep inside a library. Where are those 120 frames right now?",
-   "options": ["On the carrier thread's stack, which stays reserved for it", "In a 1 MB native stack reserved when the virtual thread started", "On the Java heap, in stack chunk objects", "Nowhere: the JDK will rerun the method from the start when it wakes"],
+   "why": "Virtual threads have no time slicing. A virtual thread leaves its carrier only when it blocks or ends. On the test Mac with one carrier, a loop of 200 ms made a second virtual thread wait 170 to 176 ms."},
+  {"q": "A virtual thread waits in `queue.take()`, 120 calls deep in a library. Where are its 120 frames?",
+   "options": ["On the stack of its carrier, which stays reserved for it", "In a native stack of 2 MB that the thread reserved at its start", "On the heap, in stack chunk objects", "Nowhere: the JDK runs the method again from its first line"],
    "answer": 2,
-   "why": "When a virtual thread unmounts, the JDK copies its frames into stack chunk objects on the heap and frees the carrier. Nothing is reserved up front, and the chunks are as big as the real stack. When it mounts again, the top frames are copied back first and the rest only when needed."},
-  {"q": "From the lesson \"A thread's life: start, join, sleep, interrupt\": you call `t.interrupt()` on a virtual thread that is inside `Thread.sleep(10_000)`. What happens?",
-   "options": ["`sleep` throws `InterruptedException` right away, and the interrupt flag is cleared", "Nothing until the 10 seconds are up, because the virtual thread is unmounted", "The virtual thread is killed", "The carrier thread gets the interrupt instead"],
+   "why": "At the unmount, the JDK copies the frames into stack chunk objects on the heap, and the carrier is free. The size follows the real depth: on the test Mac, about 19 KB at depth 1,000."},
+  {"q": "You call `t.interrupt()` on a virtual thread that is in `Thread.sleep(10_000)`. What occurs?",
+   "options": ["`sleep` throws `InterruptedException` at once", "Nothing for 10 seconds, because the thread is unmounted", "The JVM stops the virtual thread with no exception", "The carrier thread gets the interrupt"],
    "answer": 0,
-   "why": "Interrupts work on virtual threads exactly as on platform threads. The JDK wakes the sleeping virtual thread, and `sleep` throws `InterruptedException` and clears the flag. Being unmounted doesn't matter: the interrupt goes to the virtual thread, not to a carrier.",
+   "why": "An interrupt works for a virtual thread as it works for a platform thread. On the test Mac, `sleep` threw `InterruptedException` in less than 1 ms, and the interrupt flag was `false` after it.",
    "from": "conc-02"}
  ],
  "flashcards": [
-  {"front": "What is a carrier thread?", "back": "A platform thread, a worker of the virtual thread scheduler's `ForkJoinPool`, that runs a virtual thread while it is mounted."},
-  {"front": "What happens when a virtual thread unmounts?", "back": "At a blocking call its continuation yields: the frames are copied to the heap, and the carrier goes back to run other virtual threads."},
-  {"front": "How many carrier threads does the default scheduler use?", "back": "One per core (`availableProcessors()`), set by `jdk.virtualThreadScheduler.parallelism`. It can add carriers for a while, up to 256 by default."},
-  {"front": "Does the JVM time-slice virtual threads?", "back": "No. A virtual thread keeps its carrier until it blocks or ends."},
-  {"front": "Where are a parked virtual thread's stack frames?", "back": "On the Java heap, in stack chunk objects sized to the real stack depth."},
-  {"front": "Is the virtual thread scheduler `ForkJoinPool.commonPool()`?", "back": "No. It is a separate `ForkJoinPool` that works first in, first out. Parallel streams and the default `CompletableFuture` async methods use the common pool."},
-  {"front": "Name two operations that unmount a virtual thread and one that holds on to the carrier instead.", "back": "Unmount: `Thread.sleep`, socket reads, `ReentrantLock.lock`, `BlockingQueue.take`. Holds the carrier: most file I/O."}
+  {"front": "What is a continuation?", "back": "A task that can stop at `yield()` and go on later from the same line, with the same frames."},
+  {"front": "What is a carrier thread?", "back": "A platform thread of the virtual thread scheduler. It runs one virtual thread at a time, while that thread is mounted."},
+  {"front": "What occurs when a virtual thread unmounts?", "back": "At a blocking call, its continuation yields. The JDK copies the frames to the heap, and the carrier takes the next ready virtual thread."},
+  {"front": "How many carriers does the default scheduler have?", "back": "One for each core. The system property `jdk.virtualThreadScheduler.parallelism` changes the number."},
+  {"front": "Does the JVM give each virtual thread a time slice?", "back": "No. A virtual thread keeps its carrier until it blocks or ends."},
+  {"front": "Where are the frames of a waiting virtual thread?", "back": "On the heap, in stack chunk objects. Their size follows the real depth of the stack."},
+  {"front": "Name two waits that unmount a virtual thread, and one that keeps the carrier.", "back": "Unmount: `Thread.sleep`, a socket read, `BlockingQueue.poll`. Keeps the carrier: a loop that calculates, or a file read."}
  ],
  "terms": [
-  {"term": "Continuation", "plain": "Work that can stop at a point and carry on later from the same line, with its stack intact."},
+  {"term": "Continuation", "plain": "A task that can stop at a point and go on later from the same line, with its frames."},
+  {"term": "Frame", "plain": "The record of one method call that did not return yet: its local variables and the line to go back to."},
   {"term": "Carrier thread", "plain": "A platform thread that runs virtual threads, one at a time."},
-  {"term": "Mount / unmount", "plain": "Start running a virtual thread on a carrier / take it off the carrier at a blocking call."},
-  {"term": "Scheduler", "plain": "The ForkJoinPool that decides which ready virtual thread a free carrier runs next."},
-  {"term": "Stack frame", "plain": "The record of one method call that hasn't returned: its local variables and the line to go back to."},
-  {"term": "Stack chunk", "plain": "A heap object holding the saved frames of an unmounted virtual thread."},
-  {"term": "Pinning", "plain": "A virtual thread that blocks but can't unmount, so its carrier blocks with it."},
-  {"term": "Time slicing", "plain": "Taking a running thread off the processor after a short turn. The operating system does it to its threads; nothing does it to virtual threads."}
+  {"term": "Mount", "plain": "To start or resume a virtual thread on a carrier."},
+  {"term": "Unmount", "plain": "To take a virtual thread off its carrier at a blocking call."},
+  {"term": "Scheduler", "plain": "The `ForkJoinPool` that gives each ready virtual thread to a free carrier."},
+  {"term": "Stack chunk", "plain": "An object on the heap that holds the frames of an unmounted virtual thread."},
+  {"term": "Time slicing", "plain": "A scheduler stops a thread that runs after a short turn. The operating system does this, and the virtual thread scheduler does not."}
  ],
  "explain_back": {
-  "prompt": "A friend asks: \"If a virtual thread is a real `Thread`, how can a million of them run on 8 operating system threads? Doesn't `Thread.sleep` block the thread?\" Explain what happens to a virtual thread when it sleeps.",
-  "answer": "A virtual thread runs its task inside a continuation, on a carrier thread taken from a small ForkJoinPool, about one per core. When the code calls `sleep`, the JDK sees that the current thread is virtual. It sets a timer and yields the continuation: the stack frames are copied to the heap, and the carrier goes back to run another virtual thread. No operating system thread waits. When the timer fires, the virtual thread goes back into the queue, and whichever carrier is free mounts it, copies the top frames back, and `sleep` returns. So a million sleeping virtual threads are a million small heap objects, and only the ones actually running need a carrier. The same happens for socket reads, locks and queues, but not for long computations, which keep the carrier until they finish."
+  "prompt": "A friend asks: \"A virtual thread is a real `Thread`. How can 100,000 of them run on 12 operating system threads? `Thread.sleep` blocks the thread.\" Explain what occurs when a virtual thread sleeps.",
+  "answer": "A virtual thread runs its task in a continuation, on a carrier thread from a small `ForkJoinPool` with one thread for each core. When the code calls `sleep`, the JDK sets a timer and yields the continuation: it copies the frames to the heap, and the carrier runs a different virtual thread. When the timer ends, the virtual thread goes back to the queue, and a free carrier mounts it. So 100,000 threads that sleep are objects on the heap, and only the threads that run need a carrier."
  },
  "deeper": {
-  "minutes": 10,
-  "body": "Three details of the machinery are worth knowing, because they explain behavior you'll see in real programs.\n\n**How sockets unmount.** A socket used from a virtual thread is put in non-blocking mode, where a read returns at once even when no data has arrived. When a read would have to wait, the JDK hands the socket to its poller and parks the virtual thread. The poller uses the operating system's way of waiting on many sockets at once (epoll on Linux, kqueue on macOS) and wakes each virtual thread when its socket is ready. One wait covers thousands of connections, which is what event-loop libraries do by hand.\n\n**Why file I/O is different.** Linux has no general non-blocking way to read regular files that the JDK uses here, so a file read really blocks the operating system thread. The JDK lets the virtual thread keep its carrier for the whole call, and asks the scheduler for a temporary extra carrier so the other virtual threads keep running. That's why `jdk.virtualThreadScheduler.maxPoolSize` exists. A program that does heavy file I/O on virtual threads can see the carrier count grow toward 256.\n\n**Why first in, first out.** A ForkJoinPool normally runs a worker's own newest task first, which suits splitting a big job into pieces. For virtual threads the JDK creates it in async mode, which runs tasks first in, first out, so a virtual thread that became ready long ago runs before one that became ready a moment ago. That keeps waits fair across requests.\n\nThe scheduler itself is not a public API in JDK 21 or 25. You can tune its size with the system properties, but you can't plug in a scheduler of your own. Libraries that need special scheduling still use platform threads."
+  "minutes": 8,
+  "body": "Read the scheduler in the JDK 25 source: the method `VirtualThread.createDefaultScheduler` makes the `ForkJoinPool`. Its parallelism is `Runtime.availableProcessors()`, or the value of the system property `jdk.virtualThreadScheduler.parallelism`. The pool runs in async mode, which is first in, first out. The property `jdk.virtualThreadScheduler.maxPoolSize` limits the platform threads of the pool. Its default is 256, or the parallelism if that number is larger.\n\nWhy is a file read different? [JEP 444](https://openjdk.org/jeps/444) gives the cause: many file operations of the operating system have no form that does not block. The same document says that the scheduler can add a platform thread temporarily in such a case. In the test with the `FileInputStream` read on JDK 25, thread B still got a carrier only after the read ended.\n\n`Thread.yield()` did not help the loop in a test. On the test Mac with one carrier, a loop with `Thread.yield()` in its body kept thread B away for 170 to 178 ms. With `Thread.sleep(1)` in its body, B got the carrier after 0 to 1 ms. Do not count on `yield` to share a carrier."
  },
  "sources": [
   {"title": "JEP 444: Virtual Threads", "url": "https://openjdk.org/jeps/444"},
+  {"title": "JEP 491: Synchronize Virtual Threads without Pinning", "url": "https://openjdk.org/jeps/491"},
   {"title": "Thread (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Thread.html"},
-  {"title": "Virtual Threads (Java SE 21 Core Libraries guide)", "url": "https://docs.oracle.com/en/java/javase/21/core/virtual-threads.html"},
-  {"title": "JEP 491: Synchronize Virtual Threads without Pinning", "url": "https://openjdk.org/jeps/491"}
+  {"title": "Virtual Threads (Java SE 25 Core Libraries guide)", "url": "https://docs.oracle.com/en/java/javase/25/core/virtual-threads.html"},
+  {"title": "Kotlin coroutines design document (KEEP): state machines", "url": "https://github.com/Kotlin/KEEP/blob/master/proposals/coroutines.md"}
  ]
 }
 out = ROOT / "content/lessons/vt-02.json"
