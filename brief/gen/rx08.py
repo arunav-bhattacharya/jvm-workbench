@@ -330,6 +330,44 @@ FIG4 = figure("No stack frame named priceRow(), and checkpoint added the name pr
               tgrid(True, ROWS4, L4, (470, 320), left=210), tgrid(False, ROWS4, L4, (470, 320)),
               "`DebugDemo` on the test Mac, with Reactor 3.8.8. Three runs in Java printed the same lines. The Kotlin twin printed `DebugDemoKt.main(DebugDemo.kt:32)` for the line.")
 
+# ------------------------------------------------------------------ part 6 (restored: the choice between Reactor and plain code)
+SPRING = "https://docs.spring.io/spring-framework/reference/web/webflux/new-framework.html"
+S5 = """Use plain code on virtual threads for one request and one reply. Use Reactor when the problem is a stream, or when the service is reactive from end to end.
+
+The runs of this track give the reason. `WaitingCallsDemo` started 1,000 calls that each wait 120 ms. On the test Mac, blocking code on virtual threads took 134 to 140 ms, and Reactor took 168 to 174 ms. Reactor did not make the calls faster. Its gain is in the operators:
+
+- Demand: with no limit in `flatMap`, the courier refused 180 of 200 bookings.
+- A loss policy for a slow reader, such as `onBackpressureLatest`.
+- A cancel signal that reaches the source, as with `switchMap`.
+- A timeout, or a retry with backoff, in one line.
+
+The [Spring reference](""" + SPRING + """) gives the same advice for a web service. A Spring MVC application that works needs no change. A service with blocking database calls, such as JDBC or JPA, fits Spring MVC best. For a large team, the reference names the steep learning curve. It tells you to start small and to measure the gain.
+
+Choose with four questions:
+
+1. Is the job one request and one reply, with clients that block? Use virtual threads.
+2. Is the job a stream with readers of different speeds? Use Reactor.
+3. Does the job join many calls with timeouts, retries and fan-out? Reactor fits. Coroutines are the alternative that reads from top to bottom.
+4. Is the service reactive from end to end? Stay reactive, and keep each blocking call on `boundedElastic`.
+
+In Kotlin, the library `kotlinx-coroutines-reactor` joins the two styles. `ReactorBridge.kt` in the coroutines lab uses its `mono { }` and `awaitSingle()`.
+
+Two pages of the bakery show the difference. The first page reads one order from the database and shows it. One virtual thread waits for the one reply, and that wait is cheap. The second page sends the oven temperature to browsers that read at different speeds. Only demand or a loss policy stops the readings from growing in memory for a slow browser.
+
+Next action: write the four questions for one service of your own, and name the tool for each endpoint."""
+
+L5 = ("The tool that fits four kinds of job. One request and one reply: virtual threads, with plain code that blocks. A stream with slow readers: Reactor, "
+      "with demand or a loss policy. Many calls that are joined: Reactor or coroutines. A service that is reactive from end to end: stay with Reactor.")
+ROWS5 = [("One request, one reply", [("Virtual threads", "plain code that blocks", "sky")]),
+         ("A stream, slow readers", [("Reactor", "demand or a loss policy", "acc")]),
+         ("Many calls, joined", [("Reactor or coroutines", "timeouts, retries, fan-out", "sky")]),
+         ("Reactive end to end", [("Stay with Reactor", ("blocking calls on boundedElastic", "blocking calls: boundedElastic"), "stone")])]
+FIG5 = figure("Virtual threads fit one request and one reply, and Reactor fits a stream",
+              "Four kinds of job, and the tool that fits each one.",
+              tgrid(True, ROWS5, L5, (470, 320), left=210), tgrid(False, ROWS5, L5, (470, 320)),
+              "Row 1 follows `WaitingCallsDemo` on the test Mac: 1,000 calls took 134 to 140 ms on virtual threads and 168 to 174 ms with Reactor. Rows 2 to 4 are advice, and no run of this lesson measured them.")
+
+
 # ------------------------------------------------------------------ compare, worked, drill
 CJ = ("// One connection to the thermometer for all screens, and a bell that 8 tills can ring\n"
       + cut("GraceDemo", "java", "static Flux<String> shared(", "\n    }") + "\n\n"
@@ -370,7 +408,7 @@ L = {
  "id": "rx-08",
  "format": 2,
  "title": "Hot and cold publishers, Sinks, and StepVerifier",
- "minutes": 60,
+ "minutes": 65,
  "goal": "By the end, you can share one source between many subscribers and choose what a late subscriber gets. You can send values to a sink from many threads with no loss. You can test a chain that waits with `StepVerifier`, and find a failed operator with `checkpoint`.",
  "before": [
   {"id": "rx-02", "idea": "A cold publisher does its work again for each subscriber, and no work starts before a subscription."},
@@ -428,7 +466,9 @@ L = {
               "Run the command of the box from the `labs` folder.",
               "In chain 4, remove `.take(2)`, and run the demo again."],
     "code": jv("DebugDemo"),
-    "expect": "The three errors print `Source emitted more than one item`, the top frame `MonoSingle.java:135` and `false` for a frame in `priceRow()`. Chain 2 adds `checkpoint -> price-row`, and chain 3 adds `DebugDemo.main(DebugDemo.java:37)`. The log prints `request(2)`, two `onNext` lines and `cancel()`. With no `take(2)`, a copy of the demo on the test Mac printed `request(unbounded)`, `onNext(1)` to `onNext(5)` and `onComplete()`."}}
+    "expect": "The three errors print `Source emitted more than one item`, the top frame `MonoSingle.java:135` and `false` for a frame in `priceRow()`. Chain 2 adds `checkpoint -> price-row`, and chain 3 adds `DebugDemo.main(DebugDemo.java:37)`. The log prints `request(2)`, two `onNext` lines and `cancel()`. With no `take(2)`, a copy of the demo on the test Mac printed `request(unbounded)`, `onNext(1)` to `onNext(5)` and `onComplete()`."}},
+  {"h": "Choose Reactor for a stream, and plain code on virtual threads for one request and one reply", "body": S5, "figure": FIG5,
+   "refs": [{"title": "Spring Framework reference: WebFlux overview, Applicability", "url": SPRING, "kind": "docs"}]}
  ],
  "analogy": "A cold `Flux` is a recording of a radio show: each person who presses play gets it from the first word. A hot `Flux` is the live show: a person who comes late gets what comes after that moment. `replay(1)` is a show that repeats its last message for each new person.\n\nThe picture breaks at the empty room. A radio station sends its show to an empty room. With `refCount`, the show stops when the last subscriber leaves, and the next subscriber starts it again.",
  "in_your_world": "You meet this where many readers need one source: a live price, a status feed, a configuration that the program reads again after some minutes. Search your code for `.cache()` on a `Flux` with no end and for `tryEmitNext(` with a result that no code reads. Search your tests for a `StepVerifier` chain with no `verify`. For a method that builds a chain and returns it, add a `checkpoint` with a name.",
@@ -482,7 +522,8 @@ L = {
   "A sink sends values from your code to subscribers, and its kind decides who gets an item: multicast, replay or unicast.",
   "A sink refuses a call that overlaps a call from a different thread. Use `emitNext` with `busyLooping`, or a lock.",
   "A `StepVerifier` checks nothing before `verify()`. `withVirtualTime` tests a long wait in milliseconds when the supplier makes the chain.",
-  "`checkpoint(name)` adds a name of a place in your code to an error, and `log()` prints each signal at one place."
+  "`checkpoint(name)` adds a name of a place in your code to an error, and `log()` prints each signal at one place.",
+  "Use plain code on virtual threads for one request and one reply. Use Reactor for a stream, or in a service that is reactive from end to end."
  ],
  "quiz": [
   {"q": "`thermometer()` returns a cold `Flux` that opens a connection to the oven. Six screens subscribe to it, with no operator between. How many connections does the oven get?",
