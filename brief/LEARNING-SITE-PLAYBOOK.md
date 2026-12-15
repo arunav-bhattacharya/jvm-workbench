@@ -1,0 +1,399 @@
+# Playbook: redesign a learning site
+
+This file tells a Claude session how to redo a learning site: the text of the lessons, the pages, the figures, a
+step-by-step isometric scene with a voice, and the videos. It comes from one real project, the redo of JVM Workbench
+(159 lessons, Java and Kotlin). That project is the example here, not the subject.
+
+Two sites show the target. Open them before you plan.
+
+| Site | Look at it for |
+|---|---|
+| AI Engineer, from zero: https://ai-engineer-from-zero.ai-arunav.workers.dev/lessons/w00/ | The model of the page: groups, TOC, sidebar, the stage at the top, the Style menu, the video playlist page |
+| JVM Workbench: https://jvm-workbench.ai-arunav.workers.dev/#conc-03 | The pilot of the stage with a voice, and lessons redone with this playbook |
+
+Paths that start with `brief/`, `site/` or `web/` are in the repository `jvm-workbench`
+(https://github.com/arunav-bhattacharya/jvm-workbench, branch `redo/format-2` until it is merged). On the Mac of the
+owner it is `~/workspace/claude-code/jvm-workbench`.
+
+## 1. How to use this file
+
+Attach this file to a new session, or put it in the repository, and send this prompt:
+
+```text
+Redesign my learning site with the attached playbook.
+
+Site:        <live address>
+Repository:  <local path or address>
+Subject:     <what the course teaches, and to whom>
+Pilot:       <lesson id, or "choose one">
+Keep:        <videos, links, features that must stay>
+Deploy:      <command and address, or "ask me">
+
+Read the full playbook first. Look at my site and at the two model sites. Then give me a short plan: the steps, the
+skill for each step, and an estimate of the time. Do one pilot lesson completely, deploy it, send me the link, and
+wait for my go-ahead. After that, redo the rest with parallel subagents.
+```
+
+If a skill that this file names is not in the session, say which one is missing, and use the rules in this file.
+
+## 2. What the owner wants
+
+**[O]** is a request or a decision of the owner. **[W]** is a working rule that we added; change it if you have a good
+reason. When an older playbook (`~/.claude/playbooks/`) does not agree with this file, this file wins.
+
+### Content
+
+- [O] Redo each lesson with the skill `lesson-writer`. Do not only edit the old text.
+- [O] Redo the text first. The other work follows it.
+- [O] From the skill of the owner: measure each number first; no key and no cost in a lab; text for a reader with ADHD
+  (the action first, numbered steps, one next action); one figure with a reason for each concept; no calendar words.
+- [W] A fact that you cannot run stays only with a source that you read now, and the page says "Not measured. Source: ...".
+- [W] Keep the lesson id, the title and each subject. List what you removed, and why.
+
+### Page
+
+- [O] The Origin design system is the baseline for all pages and all diagrams.
+- [O] No switch to the old look. Put the old font in the Style menu as one more choice.
+- [O] The summary after the title is smaller than the regular text, on each page.
+- [O] Group each page: Lesson diagram; Lesson and practice; Recap and references. The TOC shows the same groups.
+- [O] The text of the TOC and of the sidebar is a bit smaller, as on the model site.
+- [O] Thin scroll bars. On the sidebar and on the TOC they are hidden when the reader does not scroll.
+- [O] The next and previous buttons follow the accent colour.
+
+### Style menu
+
+- [O] The reader can change the style, as on the model site: theme, accent, paper, fonts, sizes, weights, code theme.
+
+### Figures and isometric scenes
+
+- [O] The course has isometric 3D diagrams, not only flat ones.
+- [O] The objects have a meaning, and they match real life: a cook at a stove, a rail of orders, a door with a sign.
+- [W] One isometric scene for each lesson, from the analogy of that lesson. Numbers, time scales and code stay flat.
+
+### Stage: the lesson in steps
+
+- [O] An isometric diagram is the first thing on the page. It gives the full lesson in steps, as on the model site.
+- [O] Roll it out to the other lessons (approved after the pilot).
+- [W] Add the stage after the text of the lesson is final. A later change of the text breaks finished audio.
+
+### Voice
+
+- [O] The stage has an audio narration: the style of `venkat-voice`, in sentences that obey `asd-ste100`.
+- [O] From the skills of the owner: the voice is the clone Algieba, and no other voice.
+- [W] No sound before the reader asks for it. The choice is remembered.
+
+### Video
+
+- [O] Redo the videos with the skill `explainer-video`.
+- [O] Keep the existing videos as their own version with their own name ("Manim" here). Give the new style a name
+  ("Spotlight" here). The reader can choose the version.
+- [O] Make one sample video, deploy it with its lesson, and send the link. Make the rest only after the go-ahead.
+- [O] Add a page with a video playlist that plays the videos in order, as on the model site.
+
+### Way of work
+
+- [O] Give a plan first: how, which skill for which purpose, and an estimate of the time.
+- [O] Use parallel subagents. The owner chose the model Fable 5.2 for them. Use a separate subagent for the object
+  library, for the stage, for page changes and for the playlist.
+- [O] Pilot first, for each new kind of work. Then the rest.
+- [O] Put each lasting decision back into the skill that owns it (for example into `lesson-writer`).
+- [O] Chat replies are short: skill `caveman`. Lesson text, code, commits and documents stay normal prose.
+- [O] Default branch `main`. Concise and clear answers.
+- [W] The coordinator does all git work, all builds and all deploys. A writer does none of these.
+
+### Approvals
+
+| Wait for the owner | Do it without a new question |
+|---|---|
+| The plan; the pilot lesson; the first new video; the first stage with a voice; a roll-out to all lessons | The next batch of work that the owner approved |
+| Merge to `main`; delete content or old videos; a new host; a new cost; public or private | Commit, push and deploy checked batches on the work branch, when the owner approved this |
+| A voice, a font or a service that needs a key, a licence or money | Fixes of your own errors |
+
+The report of a subagent is not an approval of the owner.
+
+## 3. Which skill for which work
+
+| Work | Skill | It decides |
+|---|---|---|
+| Write or redo a lesson | `lesson-writer` | The method, the parts, the record, the labs, the checks |
+| The shape for the reader | `i-have-adhd:i-have-adhd` | Action first, lists of 5 or fewer, one next action. Only the owner can start it; `lesson-writer` repeats its rules |
+| The sentences | `asd-ste100:asd-ste100` | Words, 20 or 25 words in a sentence, active voice, one name for one thing |
+| A last read | `human-voice-writing:human-voice-writing` | Text that sounds like a machine |
+| Pages and figures | `origin-design-system:origin-design-system` | Colours, type, layout, blocks, the diagram kit, the Style menu |
+| The narration of a stage | `venkat-voice:venkat-voice` | The order and the choice of the ideas |
+| The audio | `my-clone-voices` | The voice and how to make the files |
+| A video | `explainer-video` | The form for each idea, the frame, the highlight |
+| The deploy | `wrangler`, `workers-best-practices` | Cloudflare commands and rules |
+| Chat with the owner | `caveman:caveman` | The style of replies, never of files |
+
+Who wins when two do not agree:
+
+1. The last message of the owner wins over each file and each skill.
+2. Facts: a run or a source wins over each text rule.
+3. Look: Origin wins over `web-design-system.md` and over other design skills.
+4. Lesson text: `lesson-writer` gives the structure. `asd-ste100` gives the sentence.
+5. Narration: `venkat-voice` gives the order of the ideas. `asd-ste100` gives the words.
+6. Old contractions, "we will see", jokes and long openings of a book voice do not go into the lesson text.
+
+## 4. The process
+
+1. **Look.** Pull the newest code. Read the README, the build, the content format, the checks and the deploy. Open the
+   site at 1280 and 390 px. List the pages, the blocks, the fonts, the videos and what is weak.
+2. **Plan.** Give the steps, the skill for each step, the order and an estimate. *Owner approves.*
+3. **Branch.** Work on one branch, for example `redo/format-2`. Keep changes of the owner that are not committed.
+4. **Pilot lesson.** Redo one lesson completely: measure, text, figures, labs, checks. Add Origin and the Style menu.
+   Deploy it and send the link. *Owner approves.*
+5. **Write the guide for writers.** One file in the repository has the format, the look, the checks and the report
+   (model: `brief/LESSON2.md`). Update it each time the owner decides something. Writers read it first.
+6. **Writers in parallel.** Three or four lesson writers, three or four lessons each, from one track. One writer owns
+   its lessons and its lab folders, and nothing else.
+7. **Pilots of the other parts.** Do each in its own subagent: the object library, the stage, the voice, the new video.
+   Ship one, and wait. *Owner approves each one, then the roll-out.*
+8. **Check each report** (section 7). Send weak work back to the same writer with the exact defect.
+9. **Commit** only the files of that batch. Then build from the commit, not from the working folder: other writers have
+   half-written files there.
+10. **Deploy and verify live.** Fetch the changed files from the live address. Open one page in a browser.
+11. **Report** in short form: what is live, with links; what you checked; what you did not check; what still runs.
+12. **Repeat** 6 to 11. Add the stage to a lesson when its text is final. Merge to `main` when the owner asks.
+
+## 5. The page
+
+Where a number is missing, measure the model site and use its number.
+
+### Order of a lesson page
+
+| Group | Blocks, in order |
+|---|---|
+| Head | Breadcrumb, title, summary (smaller than the body text), minutes |
+| **Lesson diagram** | The stage. A lesson with no stage does not show this group |
+| **Lesson and practice** | Before you start; the guess; the parts (text, figure, code, try box, video, "Next action"); comparison; worked example; lab; from memory; quiz; explain it back |
+| **Recap and references** | Recap; key terms; go deeper; sources |
+| Foot | Previous and next |
+
+The owner named the groups. The place of each block is our proposal: check it against the model site.
+
+### Frame of the page
+
+- Sidebar on the left, content in the middle, TOC on the right. The reader can close the sidebar and the TOC.
+- The TOC shows the groups, and the items of each group below it. The current item is marked on scroll.
+- TOC and sidebar text is smaller than the body text, and never under 12 px.
+- Scroll bars are thin. On the sidebar and the TOC they show only on scroll, and they cause no shift of the layout.
+- One text column of 700 px, also for code, figures and captions: one right edge. 900 px when the TOC is closed.
+- Body text 18 px, never under 17 px. No text under 12 px.
+- No borders and no shadows around figures, code and notes. Use tone and space.
+
+### Colour, font, theme
+
+- One accent. It marks the one thing to look at. Each control follows the accent that the reader chose: next, previous,
+  play, progress, links of the TOC. Use the token, never a fixed colour. Test each accent, light and dark.
+- One hue has one role: sky is your code, mint is a worker or the good path, peach is input, lilac is stored data,
+  butter is cache and memory, stone is ground.
+- Diagram text is Inter. Code is a mono font. The text fonts are choices in the Style menu.
+- A font with no web licence (SF Pro, Anthropic Sans) is only a local choice. Do not host its files.
+- Light is the default. Each page and each figure works in dark.
+
+### Phone
+
+- Test at 390 px. Nothing scrolls sideways. The sidebar is a drawer.
+- Each figure has its own phone drawing (340 units). Do not shrink the wide drawing. Link words go into a legend.
+
+### Video playlist page
+
+- One page lists each lesson video in course order, in its tracks. One player plays them one after the other.
+- It shows the current video, the lesson of each video with a link, the durations, and which videos are done.
+- The next video starts when one ends. The place is remembered.
+- A link to the page is in the header. Copy the behaviour of the playlist page of the model site.
+
+## 6. Figure, scene, stage and voice
+
+### Figures
+
+- Choose the form first: bars for numbers on one scale, a sequence for messages in time, a flow for a decision, cards for
+  a comparison, an isometric scene for things with a place.
+- A figure answers one question of the text. Its title is the claim: "Each clerk reads 41 and writes 42, so one sale is
+  gone", not "Lost update".
+- One accent in a figure. The drawing is symmetric about its centre line. No line runs over an object or a label.
+- Labels have 15% spare room, because the reader can make them larger.
+
+### Isometric scenes with real-life objects
+
+- The scene is the analogy of the lesson. A plain block is the last choice.
+- A tag names the thing and its meaning: "Rail for 2 orders: work queue".
+- Put a tall object (door, board, rail, cabinet) at the back, on the centre line. Put people and low objects in front of
+  it as a mirror pair. Then each link reaches the tall object from the front.
+- Each link ends 8 to 14 px from its object, at both ends. No link ends on empty floor.
+- On a phone, each link shows 36 units or more outside its number mark. If there is no room, leave the link out.
+- The accent is on a thing of the scene. Each word in a note names a thing that the scene shows.
+- Three people at most.
+
+### The stage
+
+- It is the first thing under the head. One scene for the full lesson, one step for each part.
+- Each step has a title that is a claim, three short answers to three fixed questions (the third one is the risk), and a
+  link to its part.
+- Things stay in their places. A step shows, marks and moves them. That which moves is that which the part teaches.
+- Controls: previous, play or pause, next, replay, slower, faster, voice, step dots, and the keys.
+- Each number of the stage is in the text of the lesson. The stage adds no new fact.
+- The scene is data in the lesson record. The player is one file for the full site.
+
+### The narration
+
+Order of the ideas, from the book voice:
+
+1. Start from the scene that the learner sees.
+2. Let the plain way fail: the result that we expect, then the result that we get.
+3. Give the picture first and the technical name after it.
+4. Keep one example for the full stage.
+5. Say the rule one time, after the step earned it. Say the limit of the fix.
+6. End a step with a bridge to the next one.
+
+Sentences: 20 words or fewer, active, one idea, no contraction. A step has 60 to 70 words, 25 to 32 seconds.
+
+Write two texts. The caption has digits and code (`count++`, 1,604,271). The voice text has words ("count plus plus",
+"about one point six million"). Vary the openers and the bridges between lessons.
+
+### The audio
+
+- Algieba, made on the Mac of the owner with Qwen3-TTS on MLX. No service, no key. Another computer needs a set-up first.
+- One MP3 for each step, made in one take. One channel, 24 kHz, 48 kbit/s, -16 LUFS. About 1 MB for a lesson.
+- A file with the time of each sentence. The caption marks the sentence that the voice says.
+- Check each file with two speech-to-text models. A difference counts when the two agree. Then a person listens.
+- One voice run at a time. `site/stagevoice.py` has a lock for this.
+- The server must answer a byte-range request with `206`. Safari usually does not play audio without it. Cloudflare
+  static assets send the full file, so a small Worker runs first for the media folders.
+- The address of the audio has a hash of the content, so the browser can keep the file for a year (`immutable`).
+
+### Tools that you can copy
+
+| File in `jvm-workbench` | What it does |
+|---|---|
+| `brief/LESSON2.md` | The guide for lesson writers and stage writers |
+| `brief/gen/conc03.py`, `brief/gen/conc03_stage.py` | The pilot: a lesson and its stage as data |
+| `brief/gen/fig2.py` | Flat figures as SVG, wide and phone |
+| `site/kit/origin.js`, `characters.js`, `things.js` | The isometric kit, the people, 27 real-life objects |
+| `brief/gen/iso/co-10.js`, `co-11.js` | Two scenes with a good layout |
+| `site/isofig.cjs`, `site/figshot.cjs` | Draw the scenes; draw and check each figure, light and dark |
+| `site/stage/` | The stage: `player.js`, `stage.css`, `bundle.js`, `library.js`, `things-jvm.js` |
+| `site/stageshot.cjs`, `site/stagevoice.py` | Draw and check each step; make and check the audio |
+| `site/origin-style.js`, `site/style.css` | The Style menu and the Origin tokens |
+| `site/validate.py`, `site/lessoncheck.py` | Check the record, the text and the stage |
+| `site/worker.js`, `wrangler.jsonc`, `web/_headers` | Byte ranges, the Cloudflare set-up, the cache rules |
+| `brief/SPOTLIGHT.md`, `videos/spot/render.sh` | The guide and the renderer for the new videos |
+
+The browser tools need Google Chrome and `playwright-core`.
+
+## 7. Briefs and checks
+
+### Brief for a lesson writer
+
+```text
+You are a lesson writer in <repository path>, branch <branch>. Redo these lessons: <ids>. One lesson completely, then
+the next. Models: <finished lesson, its generator, its note>.
+
+Read first: <guide for writers>; the skill lesson-writer with its references; the old lessons, their labs, their videos.
+
+Rules:
+- Each number, output and error in the text comes from a run that you made on this computer. Run a timing three times.
+  Name the computer. An old claim is not a source.
+- A fact that you cannot run stays only with a source that you read now, and the text says so. Do not drop a subject of
+  the title. Drop only a claim with no run and no source, and list it.
+- Run each command of the text one time as the text gives it.
+- Keep the ids, the titles and the part of each video. List each spoken line that is now wrong.
+- One figure with a reason for each part; the title is the claim. One isometric scene from the analogy, with real-life
+  objects. Follow the layout rules of the guide. Look at each picture, wide and phone, light and dark.
+- Do not change tests or solutions, unless one is wrong. Then say so.
+- Do not write a stage.
+
+Do not: use git; run the site build; edit <site folder>, <output folder>, the guide, shared kits, or files of other
+lessons. Scratch files go in <scratch folder>.
+
+Done when: <validator> gives 0 errors, <figure check> gives 0 problems, <tests> pass, and the note is in <notes folder>.
+
+Report in under 250 words: minutes, parts, the scene, changed facts, lines with a source and no run, lab changes and test
+results, wrong video lines, missing objects, and what you did not test.
+```
+
+### Brief for a stage writer
+
+```text
+Add the stage with its voice to these lessons: <ids>, in <repository path>. The text of these lessons is final.
+Pilot: <lesson id, stage file>.
+
+Read first: the stage section of <guide for writers>; the pilot and its audio times; the skills venkat-voice and
+asd-ste100; the object library.
+
+For each lesson:
+1. Copy the record. Write the stage file and take it into the generator. Only the key "stage" of the record changes.
+2. The scene is the analogy of this lesson. One scene, one step for each part. Each number is in the lesson text.
+3. Write the caption and the voice text. Vary the openers, the questions and the bridges.
+4. Make the audio with <voice tool>. No other voice. If it needs a key or an installation, stop and report.
+   Then put each movement inside the time of its sentence.
+5. Checks: <validator> 0 errors; <stage check> 0 problems and you looked at each sheet; <voice check> 0 differences.
+
+New objects go in <objects file> with small edits. Read the file again before each edit: another agent can use it.
+Do not: use git; run the site build; change the text, the figures or the labs; touch other lessons.
+
+Report in under 250 words: the scene, the step titles, the length of each step, the size, the new objects, each check
+result, the full narration of your weakest step, and what you did not test.
+```
+
+### What the coordinator checks on each report
+
+1. Run the validator and the figure check again. Do not trust the report.
+2. Draw the scenes again and compare them with the record.
+3. Look at each scene: links that end on empty floor, a tag with no object, a word for a thing that is not drawn.
+4. Run each command of the lessons and the tests. If a test fails under load, run it again alone, and report both.
+5. Compare the title with the content. A subject of the title that is gone is a defect.
+6. Make sure that only the files of the writer changed, and that no test or solution changed in silence.
+7. For a stage: read each sentence against the lesson text. On the built page: no sound before a click; play, pause, next
+   and leaving the page stop or move the voice; 0 console errors; 0 requests to another host.
+8. Build from the commit. Check one page at 1280 and 390 px, light and dark.
+9. After the deploy: fetch the live files. Ask for bytes 0 to 1 of an audio file, and expect `206`.
+
+## 8. Mistakes that we made
+
+| Mistake | Rule |
+|---|---|
+| We planned the new look for after the text, and the owner had to ask for it | Put the design system and the Style menu in the pilot |
+| We showed no isometric scenes until the owner asked | List the parts of the model site, and say in the plan when each one comes |
+| A writer dropped the main subject of a lesson, because the Mac could not run it | Keep the subject, read a source, label it |
+| Scenes passed the tool, but links ended on empty floor | A tool does not see this. Look at each picture |
+| The check page had no style for the phone legend, so a correct figure looked broken | Give the check page the same CSS as the real page |
+| Audio worked in Chrome, and the server had no byte ranges | Test `206` on the live site for each new media folder |
+| A live file gave 404 some seconds after the deploy | Wait 30 seconds and ask again before you look for an error |
+| A build script hid an error in a pipe | Use `set -eo pipefail`. Stop on each failed step |
+| After a restart, `python3` was another version with no `markdown` module | Write the needed Python into the build script |
+| The scratch folder was empty after a restart | Keep long-lived tools in the repository |
+| A shell variable with many file names failed in zsh | Write the paths, or use brace lists |
+| `git push` refused the commits because of a private email setting | Use the no-reply address of the GitHub account |
+| Timing tests failed with many agents on one computer | Fewer writers, one voice run at a time, and repeat alone |
+| Old videos say numbers that are now wrong | List the wrong lines for each lesson, and tell the owner |
+
+## 9. Acceptance
+
+### A lesson page
+
+- [ ] The first sentence of each part gives the action or the answer. Each part ends with one next action.
+- [ ] Each number has a run or a source, and the page says which.
+- [ ] Each part has one figure with a claim as its title. One scene shows the analogy with real-life objects.
+- [ ] The groups are on the page and in the TOC, in the order of the owner. No group is empty.
+- [ ] The summary is smaller than the body text. TOC and sidebar text is smaller than the body text.
+- [ ] Each button follows the accent, with each accent, in light and dark.
+- [ ] Scroll bars of the sidebar and the TOC are hidden at rest.
+- [ ] 1280 and 390 px, light and dark: nothing is cut, nothing scrolls sideways, one right edge, 0 console errors.
+- [ ] Labels at 115% and weight 600 still fit.
+- [ ] If there is a stage: one step for each part, each part link is correct, the voice is off at the start, and the
+      caption follows the voice. A person listened to it.
+- [ ] Each command of the page runs. The tests pass.
+
+### The site
+
+- [ ] All lessons have the same format, or the report says which ones do not.
+- [ ] Old links and lesson ids work. The progress of a reader is still there.
+- [ ] Search, the sidebar, the TOC, the Style menu and the playlist page work, also with the keyboard.
+- [ ] The Style menu keeps its choices after a reload. No page flashes in the wrong theme.
+- [ ] Old and new videos are there as two versions, with names.
+- [ ] Media answer byte ranges. The site needs no other host to work, except for a font that the reader chooses.
+- [ ] No key, no password and no private data is in the repository or on a page.
+- [ ] The guide for writers and the skills have the last decisions of the owner.
+- [ ] The report names what nobody tested: for example Safari, Firefox, a screen reader, the estimated minutes.
