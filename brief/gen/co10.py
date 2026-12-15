@@ -7,7 +7,7 @@ brief/retrofit/co-10.md.
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, tw
+from fig2 import Svg, bars, compare, figure, tw
 
 lab = "labs/coroutines/src"
 P = "kotlin/workbench/coroutines/l10"
@@ -382,22 +382,22 @@ The Java twin uses two executors. An executor with a queue keeps a task until th
 Next action: run the box below, and write the four lists that you expect."""
 
 def dispfig(wide):
-    label = ("A comparison of two test dispatchers. On the standard test dispatcher, launch puts the collector in a queue, the emit of soup comes "
-             "first, and the collector got no value. On the unconfined test dispatcher, the collector starts in launch, and it got soup.")
-    if wide:
-        s = Svg(700, 142, label)
-        s.text(335, 18, "StandardTestDispatcher", "lbl").text(575, 18, "UnconfinedTestDispatcher", "lbl")
-        s.text(10, 56, "After launch, the collector", "lbl", "start").text(10, 110, "The collector got", "lbl", "start")
-        s.card(230, 30, 210, 42, "waits in the queue", "stone").card(470, 30, 210, 42, "waits at collect", "mint")
-        s.card(230, 84, 210, 42, "[ ]", "acc").card(470, 84, 210, 42, "[soup]", "mint")
-        return s.svg()
-    s = Svg(340, 124, label)
-    s.card(10, 6, 320, 50, "StandardTestDispatcher", "acc", sub="collector in the queue: it got [ ]")
-    s.card(10, 68, 320, 50, "UnconfinedTestDispatcher", "mint", sub="collector at collect: it got [soup]")
-    return s.svg()
+    label = ("The test emits soup after launch, with two test dispatchers. The standard dispatcher: the new collector is still in the queue, nobody waits at collect, and the collector got no value. "
+             "The unconfined dispatcher: the queue is empty, the collector already waits at collect, and it got soup.")
+    def draw(queued):
+        def d(s, x, y):
+            s.card(x + 170, y, 150, 40, 'emit("soup")', "sky")
+            for c, name in ((0, "in the queue"), (170, "at collect")):
+                s.rect(x + c, y + 76, 150, 92, "card ghost")
+                s.text(x + c + 75, y + 96, name, "cap sm")
+            s.line(x + 245, y + 43, x + 245, y + 71, "ln", True)
+            s.text(x + (245 if queued else 75), y + 136, "nobody" if queued else "empty", "cap mute")
+            s.card(x + (0 if queued else 170) + 11, y + 106, 128, 48, "The collector", "acc" if queued else "mint", sub="got [ ]" if queued else "got [soup]")
+        return d
+    return compare(label, 172, ("StandardTestDispatcher", draw(True)), ("UnconfinedTestDispatcher", draw(False)), wide)
 
 FIG5 = figure("On the standard test dispatcher, the collector was still in the queue and got no value",
-              "The state of a collector that the test starts with `launch`, and the values that it got from a `SharedFlow` with no replay.",
+              "The place of the collector when the next line of the test emits `soup` into a `SharedFlow` with no replay.",
               dispfig(True), dispfig(False),
               "From the last two lines of `TestDispatchers` on the test Mac, the same in three runs.")
 

@@ -212,39 +212,39 @@ Why not use `ctx.channel()` each time? A write from `ctx` does not go through th
 Next action: run the box below, and name the handlers that each write passes before you look."""
 
 def paths(wide):
-    label = ("Two writes from the business handler, across four handlers: tap near the head, encoder, business handler, logger. "
-             "The write from ctx passes the encoder and the tap, and it skips the logger. "
-             "The write from ctx.channel passes the logger, the encoder and the tap.")
-    heads = ("tap", "encoder", "business", "logger")
-    rows = [("ctx.writeAndFlush", ("passes", "passes", "starts", "skipped")),
-            ("ctx.channel().writeAndFlush", ("passes", "passes", "inbound", "passes"))]
-    hue = {"passes": "mint", "starts": "sky", "skipped": "acc", "inbound": "stone"}
+    label = ("Two writes in one pipeline. In the order of addLast, from the head: tap, encoder, business handler, logger, and then the tail. The write from ctx starts at the business handler and goes to the head: "
+             "it passes the encoder and the tap, and it skips the logger. The write from ctx.channel starts at the tail: it passes the logger, the encoder and the tap.")
+    names = [("head", "stone"), ("tap", "lilac"), ("encoder", "lilac"), ("business", "sky"), ("logger", "lilac"), ("tail", "stone")]
     if wide:
-        s = Svg(700, 124, label)
-        x0, w, gap = 250, 104, 8
-        for i, h in enumerate(heads):
-            s.text(x0 + i * (w + gap) + w / 2, 16, h, "cap sm mute")
-        for r, (name, cells) in enumerate(rows):
-            y = 28 + r * 52
-            s.text(10, y + 25, name, "lbl", "start")
-            for i, c in enumerate(cells):
-                s.card(x0 + i * (w + gap), y, w, 40, c, hue[c])
+        s = Svg(700, 190, label)
+        c = lambda i: 57 + i * 117.2
+        for i, (t, hue) in enumerate(names):
+            s.card(c(i) - 48, 8, 96, 40, t, hue)
+        for y, start, t in ((96, 3, "ctx.writeAndFlush"), (160, 5, "ctx.channel().writeAndFlush")):
+            s.text(c(start) - 10, y - 18, t, "cap", "end")
+            s.line(c(start), y, c(0), y, "ln", True).line(c(start), y - 10, c(start), y + 10, "ln")
+            for i in range(1, start):
+                if i != 3:
+                    s.rect(c(i) - 7, y - 7, 14, 14, "bar mint", rx=7)
+        s.card(c(4) - 48, 79, 96, 34, "skipped", "acc")
         return s.svg()
-    s = Svg(340, 196, label)
-    x0, w, gap = 5, 78, 6
-    for r, (name, cells) in enumerate(rows):
-        y = 6 + r * 94
-        s.text(10, y + 12, name, "lbl", "start")
-        for i, h in enumerate(heads):
-            s.text(x0 + i * (w + gap) + w / 2, y + 32, h, "cap sm mute")
-        for i, c in enumerate(cells):
-            s.card(x0 + i * (w + gap), y + 40, w, 38, c, hue[c])
+    s = Svg(340, 350, label)
+    c = lambda i: 52 + i * 54
+    s.text(202, 18, "ctx", "cap").text(286, 18, "ctx.channel()", "cap")
+    for i, (t, hue) in enumerate(names):
+        s.card(10, c(i) - 19, 110, 38, t, hue)
+    for x, start in ((202, 3), (286, 5)):
+        s.line(x, c(start), x, c(0), "ln", True).line(x - 10, c(start), x + 10, c(start), "ln")
+        for i in range(1, start):
+            if i != 3:
+                s.rect(x - 7, c(i) - 7, 14, 14, "bar mint", rx=7)
+    s.card(158, c(4) - 17, 88, 34, "skipped", "acc")
     return s.svg()
 
 FIG2 = figure("A write from ctx skipped the logger, and a write from the channel passed it",
-              "The handlers that each write passed in `WriteStartDemo`. The columns are in the order of `addLast`, with the head on the left.",
+              "The pipeline of `WriteStartDemo` in the order of `addLast`, and the way of two writes to the head. A green square is a handler that the write passes.",
               paths(True), paths(False),
-              "From the first two lines of `WriteStartDemo` on the test Mac. The logger is on the tail side of the business handler. The business handler is an inbound handler, so no write passes through it.")
+              "From the first two lines of `WriteStartDemo` on the test Mac. The business handler is an inbound handler, so the write from the channel has no square there.")
 
 # ------------------------------------------------------------------ part 4
 has("FrameLimitDemo", "java", "int held() { return actualReadableBytes(); }")
@@ -421,11 +421,12 @@ kqueue handler + kqueue channel class -> bound, loop thread multiThreadIoEventLo
 kqueue handler + NIO channel class    -> IllegalStateException: incompatible event loop type: io.netty.channel.SingleThreadIoEventLoop
 ```
 
-Read the output as four facts:
+Read the output as five facts:
 
 - `NioEventLoopGroup` is deprecated. Use `MultiThreadIoEventLoopGroup` with a factory such as `NioIoHandler.newFactory()`.
 - The channel class must agree with the factory. A kqueue factory with the NIO channel class failed at the bind.
 - The default allocator is the adaptive allocator. The property `-Dio.netty.allocator.type=pooled` selects the old one.
+- `addLast` with an executor group is deprecated. Give the slow work of a handler to your own pool.
 - A loop is a platform thread (`virtual=false`), so a blocking call still holds it.
 
 The migration guide of Netty 4.2 lists more changes. Three of them give errors that are hard to read:
@@ -442,36 +443,7 @@ The rules for threads did not change. A channel has one loop, its handlers run o
 
 Next action: run the box below, and find the line that fails."""
 
-def names(wide):
-    label = ("Three names in Netty 4.1 and in Netty 4.2. The event loop group: NioEventLoopGroup in 4.1, MultiThreadIoEventLoopGroup "
-             "with an IO handler factory in 4.2. The default allocator: pooled in 4.1, adaptive in 4.2. A slow handler: addLast with "
-             "an executor group in 4.1, your own pool in 4.2.")
-    rows = [("the group", "NioEventLoopGroup", "MultiThreadIoEventLoopGroup", "acc"),
-            ("the allocator", "pooled", "adaptive", "mint"),
-            ("a slow handler", "addLast(group, ...)", "your own pool", "mint")]
-    if wide:
-        s = Svg(700, 180, label)
-        s.text(100, 18, "The subject", "cap mute")
-        s.text(315, 18, "Netty 4.1", "cap mute")
-        s.text(555, 18, "Netty 4.2", "cap mute")
-        for i, (job, old, new, hue) in enumerate(rows):
-            y = 30 + i * 50
-            s.card(15, y, 170, 38, job, "stone")
-            s.card(215, y, 200, 38, old, "stone", "lbl num")
-            s.card(425, y, 260, 38, new, hue, "lbl num")
-        return s.svg()
-    s = Svg(340, 3 * 118, label)
-    for i, (job, old, new, hue) in enumerate(rows):
-        y = i * 118
-        s.text(10, y + 16, job + ": 4.1, then 4.2", "cap sm mute", "start")
-        s.card(10, y + 24, 320, 36, old, "stone", "lbl num")
-        s.card(10, y + 66, 320, 36, new, hue, "lbl num")
-    return s.svg()
-
-FIG6 = figure("Netty 4.2 has a new name for the group, a new default allocator and no executor for one handler",
-              "Three subjects, with the Netty 4.1 name and the Netty 4.2 name. `Netty42Demo` printed the 4.2 column from the library.",
-              names(True), names(False),
-              "On the test Mac with Netty 4.2.20.Final: `NioEventLoopGroup` is deprecated, the default allocator is `AdaptiveByteBufAllocator`, and `addLast` with an executor group is deprecated.")
+NO6 = "The part has names that changed, each with one new name: the list and the output block give them all, and no relation is left to draw."
 
 QH_J = """final class QuoteHandler extends SimpleChannelInboundHandler<String> {
     private final Executor backOffice;
@@ -595,7 +567,7 @@ L = {
               "Run the command of the box three times."],
     "code": jv("HopBackDemo"),
     "expect": "The version `hop-back` prints `served = 100,000` and `0 lost` in each run. The version `pool` loses counts, and the number changes: 650 to 1,848 in four runs on the test Mac. In the two versions, hundreds or thousands of replies come after a later reply."}},
-  {"h": "Netty 4.2 changed the group and the allocator", "body": S6, "figure": FIG6,
+  {"h": "Netty 4.2 changed the group and the allocator", "body": S6, "no_figure": NO6,
    "refs": [{"title": "Netty 4.2 Migration Guide", "url": "https://github.com/netty/netty/wiki/Netty-4.2-Migration-Guide", "kind": "docs"}],
    "try": {"title": "Ask the library what changed", "minutes": 3,
     "steps": ["Run the first command of the box, and find the line that fails.",

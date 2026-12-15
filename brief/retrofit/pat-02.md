@@ -52,3 +52,10 @@ the demo prints `test notices -> fake: nothing sent`, and it does. The demo now 
 The lesson has no isometric scene now, and `brief/gen/iso/pat-02.js` is deleted.
 
 - Part 2: isometric scene -> compare. Reason: the same job with a subclass and with a function (question 3).
+
+### Figures, third pass: tables in cards
+
+- Part 1: table of classes -> flow. Reason: one question about the input picks the class (question 5).
+- Part 3: table -> compare. Reason: the branch of `PIGEON` stops, or it goes to the fake messenger (question 3).
+- Part 4: table of results -> flow. Reason: a text goes through two questions, and each way out is a result (question 5).
+- Part 5: table of answers -> compare. Reason: the reference stays in one company, or it goes to the other one (question 3).

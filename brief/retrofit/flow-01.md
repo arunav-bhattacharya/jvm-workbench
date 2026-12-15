@@ -110,3 +110,7 @@ spoken lines that the lesson no longer gives.**
 The lesson has no isometric scene now, and `brief/gen/iso/flow-01.js` is deleted.
 
 - Part 5: isometric scene -> sequence. Reason: calls and returns in order, and the scene had no return (question 4). One sentence of the text spoke about the figure, and it changed.
+
+### Figures, third pass: tables in cards
+
+- Part 7: table -> compare. Reason: the value goes to the diner directly, or through the checker; the two interfaces are in the code block (question 3).

@@ -64,3 +64,10 @@ The lesson has no isometric scene now, and `brief/gen/iso/pat-01.js` is deleted.
 
 - Part 3: isometric scene -> sequence, in the form of the race figure. Reason: two threads take turns on one class (question 4).
 - Part 4: chart -> flow. Reason: no figure showed the two checks of double-checked locking; the three rows of the chart are in the table (question 5).
+
+### Figures, third pass: tables in cards
+
+- Part 1: table of four patterns -> compare of 127 and 128. Reason: the list in the text has the forms; two variables point to one object or to two (question 3).
+- Part 2: table of steps -> sequence. Reason: two threads take turns on one field (question 4).
+- Part 3: table of steps -> sequence. Reason: thread B waits for the class that thread A started (question 4).
+- Part 5: table of results -> compare. Reason: two tests use one price list or two (question 3).
