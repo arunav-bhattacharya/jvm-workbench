@@ -3,8 +3,8 @@ package workbench.generics.l11.demo;
 import java.util.function.Function;
 
 /**
- * Java twin of EitherDemo.kt, with a sealed interface and records (Java 21 pattern matching).
- * Java has no Nothing, so Left must carry an R it never uses, and mapLeft must build a new Right.
+ * Java twin of EitherDemo.kt, with a sealed interface and records.
+ * Java has no Nothing, so a Left has an R that it does not use, and mapLeft makes a new Right.
  */
 public class EitherDemoJava {
 
@@ -15,7 +15,8 @@ public class EitherDemoJava {
     static <L, R, L2> Either<L2, R> mapLeft(Either<L, R> e, Function<? super L, ? extends L2> f) {
         return switch (e) {
             case Left<L, R> l -> new Left<>(f.apply(l.value()));
-            case Right<L, R> r -> new Right<>(r.value());        // can't reuse r: it is an Either<L, R>
+            case Right<L, R> r -> new Right<>(r.value());        // r is an Either<L, R>, not an Either<L2, R>
+            // case Right<L, R> r -> r;                          // wrong line, in the place of the line above
         };
     }
 
@@ -39,8 +40,10 @@ public class EitherDemoJava {
         Either<String, Long> bad = parseGrams("a handful");
         System.out.println(EitherDemoJava.<String, Long, String>fold(ok, l -> "error: " + l, r -> "grams: " + r));
         System.out.println(mapLeft(bad, String::toUpperCase));
+        Object same = mapLeft(ok, String::length);
+        System.out.println("mapLeft of a Right, the same object? " + (same == ok));
 
-        Either<? extends Object, ? extends Number> wider = ok;     // Java: wildcards at the use site
+        Either<? extends Object, ? extends Number> wider = ok;     // Java: the wildcards are here
         System.out.println("wider = " + wider);
     }
 }

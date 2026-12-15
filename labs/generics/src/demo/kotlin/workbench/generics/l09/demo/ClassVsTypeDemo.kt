@@ -20,4 +20,7 @@ fun main() {
 
     // 3. What a KType knows that a KClass doesn't.
     println("classifier is List::class: ${t.classifier == List::class}, arguments: ${t.arguments.size}, nullable: ${t.isMarkedNullable}")
+
+    // Wrong line. Remove the slashes, predict the error, and run.
+    // println(List<String>::class)
 }

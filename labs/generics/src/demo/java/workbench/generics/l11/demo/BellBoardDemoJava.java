@@ -4,15 +4,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-/** Java twin of BellBoardDemo.kt. The listener parameter says ? super E: Consumer Super. */
+/** Java twin of BellBoardDemo.kt. The listener parameter has ? super E, because a listener takes values. */
 public class BellBoardDemoJava {
 
     static final class Bells {
         private final List<Consumer<Fruit>> adapters = new ArrayList<>();
 
         <E extends Fruit> void listen(Class<E> type, Consumer<? super E> listener) {
-            adapters.add(item -> {                                     // takes any fruit...
-                if (type.isInstance(item)) listener.accept(type.cast(item));   // ...passes on only an E
+            adapters.add(item -> {                                     // the adapter takes each fruit
+                if (type.isInstance(item)) listener.accept(type.cast(item));   // and gives only an E
             });
         }
 
@@ -28,5 +28,8 @@ public class BellBoardDemoJava {
 
         bells.ring(new Apple("Gala", 180));
         bells.ring(new Lemon("Eureka", 120));
+
+        // Wrong line. Remove the slashes, predict the error, and run.
+        // Consumer<Apple> sign = a -> { }; bells.listen(Fruit.class, sign);
     }
 }

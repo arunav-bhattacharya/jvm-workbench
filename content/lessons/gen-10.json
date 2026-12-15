@@ -1,381 +1,523 @@
 {
-  "id": "gen-10",
-  "title": "Advanced generics: recursive bounds, T & Any, @UnsafeVariance",
-  "minutes": 38,
-  "goal": "By the end you can write a self-typed builder hierarchy with a recursive bound in Kotlin and Java, use `T & Any` for values known not to be null, explain why `List<out E>` may take an `E` in `contains` and when `@UnsafeVariance` is a lie, and use function-type variance, `Nothing` and generic type aliases on purpose.",
-  "opening": "Orders at the fruit shop come on printed forms. Every form starts with the same lines: the variety, the weight, a note. A gift-box form adds a line for the ribbon, and a delivery form adds a line for the address. A helper fills it in one line at a time.\n\nHere is the odd part. The helper fills in the weight on a gift-box form, and what comes back is \"an order form\". The ribbon line is still printed on the paper, but nobody is allowed to look at it any more.\n\nIn code, the form is a builder, and the trap sits in its base class. A shared setter can only promise to return the base class, so a chain of calls loses the subclass halfway along.\n\nKClass, Class and type tokens ended on that question. In this lesson, we'll give the base form a blank that each kind of form fills with its own name, take null out of a type with `T & Any`, see how `List<out E>` can take an `E` in `contains`, and finish with function types, `Nothing` and type aliases. Before we start, make a guess, and keep it in mind.",
-  "warmup": {
-    "q": "`open class Base { fun grams(g: Int): Base = this }` and `class GiftBox : Base() { fun ribbon(c: String): GiftBox = this }`. Which chain compiles?",
-    "options": [
-      "`GiftBox().grams(1_200).ribbon(\"red\")`",
-      "`GiftBox().ribbon(\"red\").grams(1_200)`",
-      "Both, because the object is a `GiftBox` either way",
-      "Neither"
-    ],
-    "answer": 1,
-    "why": "Each call returns its declared type. `ribbon` returns a `GiftBox`, so `grams` can follow. `grams` returns a `Base`, and `Base` has no `ribbon`, even though the object really is a `GiftBox`. The compiler goes by static types, which is the problem self types solve."
+ "id": "gen-10",
+ "format": 2,
+ "title": "Advanced generics: recursive bounds, T & Any, @UnsafeVariance",
+ "minutes": 70,
+ "goal": "By the end, you can write a base builder that returns its subclass, in Kotlin and in Java. You can use `T & Any`, `Nothing` and a type alias, and say when `@UnsafeVariance` is safe.",
+ "before": [
+  {
+   "id": "gen-02",
+   "idea": "A bound such as `T : Comparable<T>` limits the type argument, and gives you the members of the bound."
   },
-  "sections": [
-    {
-      "h": "A form that names itself: a recursive bound keeps the builder chain typed",
-      "body": "A builder is an object you fill in one setting at a time and then ask to build the finished thing. Each setter returns the builder, so the calls can follow each other on one line, a style called a fluent chain. Put the shared setters in a base class, add a subclass with a setter of its own, and the chain breaks as soon as a base setter runs:\n\n```java\nclass PlainBuilder {\n    protected int grams;\n    PlainBuilder grams(int grams) { this.grams = grams; return this; }\n}\nclass PlainGiftBoxBuilder extends PlainBuilder {\n    PlainGiftBoxBuilder ribbon(String colour) { ... }\n}\n\nnew PlainGiftBoxBuilder().grams(1_200).ribbon(\"red\");   // error: cannot find symbol\n```\n\n```kotlin\nopen class PlainBuilder {\n    protected var grams = 0\n    fun grams(grams: Int): PlainBuilder { this.grams = grams; return this }\n}\nclass PlainGiftBoxBuilder : PlainBuilder() {\n    fun ribbon(colour: String): PlainGiftBoxBuilder { ... }\n}\n\nPlainGiftBoxBuilder().grams(1_200).ribbon(\"red\")\n// error: Unresolved reference 'ribbon' on receiver of type 'PlainBuilder'.\n```\n\n`grams` returns a `PlainBuilder`, because that's all the base class knows about itself. The object is still a `PlainGiftBoxBuilder`, and the demo prints that run-time class. But the static type, the one the compiler goes by, has lost it. The form has forgotten what kind of form it is.\n\nThe base class needs a way to say \"I return whatever subclass I really am\". The answer is a **self type**, a type parameter that stands for \"my own subclass\", written with a **recursive bound**, a bound that mentions the type parameter itself:\n\n```java\nabstract class Builder<B extends Builder<B>> {\n    protected int grams;\n    B grams(int grams) { this.grams = grams; return self(); }\n    protected abstract B self();\n}\nfinal class GiftBoxBuilder extends Builder<GiftBoxBuilder> {\n    GiftBoxBuilder ribbon(String colour) { ...; return this; }\n    @Override protected GiftBoxBuilder self() { return this; }\n}\n```\n\n```kotlin\nabstract class Builder<B : Builder<B>> {\n    protected var grams = 0\n    fun grams(grams: Int): B { this.grams = grams; return self() }\n    protected abstract fun self(): B\n}\nclass GiftBoxBuilder : Builder<GiftBoxBuilder>() {\n    fun ribbon(colour: String): GiftBoxBuilder { ...; return this }\n    override fun self() = this\n}\n```\n\nRead `B : Builder<B>` as \"B is a builder whose own B is B\". It's the blank at the top of the base form: \"this is a ___ form\". The only types that fit are subclasses that write their own name in it, as `GiftBoxBuilder : Builder<GiftBoxBuilder>()` does. Then substitute, as in lesson 1 of this track: for a `GiftBoxBuilder`, every `B` in the base class reads as `GiftBoxBuilder`. So `GiftBoxBuilder().grams(1_200)` has the static type `GiftBoxBuilder`, and `.ribbon(\"red\")` is in reach again. You've met the shape before. Lesson 2's `T : Comparable<T>`, \"a T that compares with its own kind\", is a recursive bound, and so is Java's own `Enum<E extends Enum<E>>`.\n\nTwo details matter. The abstract `self()` keeps the code checked: each subclass returns `this`, and the compiler verifies that it is a `B`. The tempting shortcut, `return this as B` in the base class, is an unchecked cast, and erasure turns it into no check at all. And the bound can't force honesty. `class Liar : Builder<GiftBoxBuilder>()` compiles, because the blank only asks for the name of *some* builder. Here the form picture breaks just as the code does: anyone can write another form's name in the blank. With an abstract `self()`, the liar must hand back a `GiftBoxBuilder` it doesn't have, which is where you notice.\n\n**A recursive bound lets a base class return its subclass. Fill the blank with the subclass's own name.**\n\nIn pure Kotlin code you often don't need a builder at all: a data class with default arguments and `copy` covers most cases. Reach for self types when Java callers need a builder, or when you extend a Java class that already uses one. Next, a smaller tool with a big promise: this box is never empty.",
-      "figure": {
-        "svg": "<svg viewBox=\"0 0 700 280\" role=\"img\" aria-label=\"Two builder chains. With a self type, GiftBoxBuilder().grams(1_200) returns B, which is GiftBoxBuilder, so ribbon can be called next. Without one, PlainGiftBoxBuilder().grams(1_200) returns PlainBuilder, and ribbon is an unresolved reference. The subclass declaration, class GiftBoxBuilder extends Builder of GiftBoxBuilder, writes the subclass's own name into the blank B.\"><text class=\"t-s t-m\" x=\"15\" y=\"20\">with a self type</text><rect class=\"box\" x=\"15\" y=\"30\" width=\"190\" height=\"38\" rx=\"8\"/><text class=\"t-s t-code\" x=\"110\" y=\"54\" text-anchor=\"middle\">GiftBoxBuilder()</text><line class=\"ln-a\" x1=\"207\" y1=\"49\" x2=\"243\" y2=\"49\" marker-end=\"url(#arr)\"/><rect class=\"box-a\" x=\"245\" y=\"30\" width=\"210\" height=\"38\" rx=\"8\"/><text class=\"t-s t-code\" x=\"350\" y=\"54\" text-anchor=\"middle\">.grams(1_200): B</text><line class=\"ln-a\" x1=\"457\" y1=\"49\" x2=\"493\" y2=\"49\" marker-end=\"url(#arr)\"/><rect class=\"box-ok\" x=\"495\" y=\"30\" width=\"190\" height=\"38\" rx=\"8\"/><text class=\"t-s t-code\" x=\"590\" y=\"54\" text-anchor=\"middle\">.ribbon(\"red\")</text><text class=\"t-s t-a\" x=\"350\" y=\"88\" text-anchor=\"middle\">B = GiftBoxBuilder</text><text class=\"t-s t-m\" x=\"15\" y=\"126\">without one</text><rect class=\"box\" x=\"15\" y=\"136\" width=\"190\" height=\"38\" rx=\"8\"/><text class=\"t-s t-code\" x=\"110\" y=\"160\" text-anchor=\"middle\">PlainGiftBoxBuilder()</text><line class=\"ln-a\" x1=\"207\" y1=\"155\" x2=\"243\" y2=\"155\" marker-end=\"url(#arr)\"/><rect class=\"box\" x=\"245\" y=\"136\" width=\"210\" height=\"38\" rx=\"8\"/><text class=\"t-s t-code\" x=\"350\" y=\"160\" text-anchor=\"middle\">.grams(1_200)</text><line class=\"ln-a\" x1=\"457\" y1=\"155\" x2=\"493\" y2=\"155\" marker-end=\"url(#arr)\"/><rect class=\"box-bad\" x=\"495\" y=\"136\" width=\"190\" height=\"38\" rx=\"8\"/><text class=\"t-s t-code\" x=\"590\" y=\"160\" text-anchor=\"middle\">.ribbon(\"red\")</text><text class=\"t-s t-m\" x=\"350\" y=\"194\" text-anchor=\"middle\">returns PlainBuilder</text><text class=\"t-s t-bad\" x=\"590\" y=\"194\" text-anchor=\"middle\">Unresolved reference</text><rect class=\"box-dim\" x=\"15\" y=\"214\" width=\"670\" height=\"38\" rx=\"8\"/><text class=\"t-s t-code\" x=\"350\" y=\"238\" text-anchor=\"middle\">class GiftBoxBuilder : Builder&lt;GiftBoxBuilder&gt;()    // the subclass writes its own name in B</text></svg>",
-        "caption": "A recursive bound lets the base class return its own subclass, so a chain keeps the subclass's setters in reach. Each subclass writes its own name into the blank."
-      },
-      "try": {
-        "title": "Break a builder chain, then fix it with B : Builder<B>",
-        "minutes": 4,
-        "steps": [
-          "Run `SelfTypeDemo` (or `SelfTypeDemoJava`). Compare the static type and the run-time class on the first line.",
-          "Uncomment wrong move 1. Predict, then run.",
-          "Uncomment wrong move 2, the `Liar` class. It compiles. Add `println(Liar().grams(5)::class.simpleName)` below it and predict what prints."
-        ],
-        "code": {
-          "lang": "kotlin",
-          "title": "SelfTypeDemo.kt",
-          "src": "package workbench.generics.l10.demo\n\n// 1. Without a self type: the base setters return the base class, and the chain loses the subclass.\nopen class PlainBuilder {\n    protected var grams = 0\n    fun grams(grams: Int): PlainBuilder { this.grams = grams; return this }\n}\nclass PlainGiftBoxBuilder : PlainBuilder() {\n    private var ribbon = \"\"\n    fun ribbon(colour: String): PlainGiftBoxBuilder { ribbon = colour; return this }\n    fun build() = \"gift box, $grams g, $ribbon ribbon\"\n}\n\n// 2. With a self type: B names \"my own subclass\", so the base setters return it.\nabstract class Builder<B : Builder<B>> {\n    protected var grams = 0\n    fun grams(grams: Int): B { this.grams = grams; return self() }\n    protected abstract fun self(): B\n}\nclass GiftBoxBuilder : Builder<GiftBoxBuilder>() {\n    private var ribbon = \"\"\n    fun ribbon(colour: String): GiftBoxBuilder { ribbon = colour; return this }\n    override fun self() = this\n    fun build() = \"gift box, $grams g, $ribbon ribbon\"\n}\n\nfun main() {\n    val lost: PlainBuilder = PlainGiftBoxBuilder().ribbon(\"red\").grams(1_200)   // grams() returns a PlainBuilder\n    println(\"after grams(): static type PlainBuilder, run-time class ${lost::class.simpleName}\")\n    println(GiftBoxBuilder().grams(1_200).ribbon(\"red\").build())    // the chain keeps GiftBoxBuilder\n\n    // Wrong moves. Uncomment one at a time, predict the error, then run.\n    // println(PlainGiftBoxBuilder().grams(1_200).ribbon(\"red\").build())          // 1\n    // class Liar : Builder<GiftBoxBuilder>() { override fun self() = GiftBoxBuilder() }   // 2 (compiles: what does it break?)\n}\n",
-          "run": "./gradlew :generics:demo -Pmain=workbench.generics.l10.demo.SelfTypeDemoKt",
-          "file": "labs/generics/src/demo/kotlin/workbench/generics/l10/demo/SelfTypeDemo.kt",
-          "alt": {
-            "lang": "java",
-            "title": "SelfTypeDemoJava.java",
-            "src": "package workbench.generics.l10.demo;\n\n/** Java twin of SelfTypeDemo.kt. The same recursive bound that java.lang.Enum uses: Enum<E extends Enum<E>>. */\npublic class SelfTypeDemoJava {\n\n    static class PlainBuilder {\n        protected int grams;\n        PlainBuilder grams(int grams) { this.grams = grams; return this; }\n    }\n    static final class PlainGiftBoxBuilder extends PlainBuilder {\n        private String ribbon = \"\";\n        PlainGiftBoxBuilder ribbon(String colour) { ribbon = colour; return this; }\n        String build() { return \"gift box, \" + grams + \" g, \" + ribbon + \" ribbon\"; }\n    }\n\n    static abstract class Builder<B extends Builder<B>> {\n        protected int grams;\n        B grams(int grams) { this.grams = grams; return self(); }\n        protected abstract B self();\n    }\n    static final class GiftBoxBuilder extends Builder<GiftBoxBuilder> {\n        private String ribbon = \"\";\n        GiftBoxBuilder ribbon(String colour) { ribbon = colour; return this; }\n        @Override protected GiftBoxBuilder self() { return this; }\n        String build() { return \"gift box, \" + grams + \" g, \" + ribbon + \" ribbon\"; }\n    }\n\n    public static void main(String[] args) {\n        PlainBuilder lost = new PlainGiftBoxBuilder().ribbon(\"red\").grams(1_200);   // grams() returns a PlainBuilder\n        System.out.println(\"after grams(): static type PlainBuilder, run-time class \" + lost.getClass().getSimpleName());\n        System.out.println(new GiftBoxBuilder().grams(1_200).ribbon(\"red\").build());\n\n        // Wrong move. Uncomment, predict the error, then run.\n        // System.out.println(new PlainGiftBoxBuilder().grams(1_200).ribbon(\"red\").build());\n    }\n}\n",
-            "run": "./gradlew :generics:demo -Pmain=workbench.generics.l10.demo.SelfTypeDemoJava",
-            "file": "labs/generics/src/demo/java/workbench/generics/l10/demo/SelfTypeDemoJava.java"
-          }
-        },
-        "expect": "Both print `after grams(): static type PlainBuilder, run-time class PlainGiftBoxBuilder` and `gift box, 1200 g, red ribbon`. Wrong move 1 fails with `Unresolved reference 'ribbon' on receiver of type 'PlainBuilder'.` (Java: `cannot find symbol`). The `Liar` compiles because the bound only asks for some builder, and `Liar().grams(5)` prints `GiftBoxBuilder`: a fresh object, not the liar you filled in. Nothing forces a subclass to write its own name in the blank."
-      },
-      "refs": [
-        {
-          "title": "Generics: upper bounds (Kotlin docs)",
-          "url": "https://kotlinlang.org/docs/generics.html",
-          "kind": "docs"
-        }
-      ]
-    },
-    {
-      "h": "This box always holds a real fruit: T & Any takes null out of a type",
-      "body": "A plain `T` may stand for a nullable type, because its default bound is `Any?` (lesson 2). On a label, that's \"Box of ___\", where the caller may write \"apples, or nothing\". Sometimes you know that one particular value is not null, and you want its type to say so: whatever the label allows, this box holds a real fruit. Kotlin writes that as `T & Any`, a **definitely non-nullable type**: \"`T`, with null taken out\".\n\n```java\n// Java's types say nothing about null. The best you can do is a comment and a check at run time.\nstatic <T> T firstNotNullValue(List<T> items) {\n    for (T item : items) if (item != null) return item;\n    throw new NoSuchElementException(\"no non-null element\");\n}\n\nString first = firstNotNullValue(Arrays.asList(null, \"Gala\", \"Fuji\"));\n```\n\n```kotlin\nfun <T> List<T>.firstNotNullValue(): T & Any {\n    for (item in this) if (item != null) return item     // smart cast: item is T & Any here\n    throw NoSuchElementException(\"no non-null element\")\n}\n\nval first: String = listOf(null, \"Gala\", \"Fuji\").firstNotNullValue()   // T = String?, result String\n```\n\nWith `T = String?`, `T & Any` is `String`. With `T = Apple`, it's just `Apple`. Inside the loop, the check `item != null` is what makes `item` fit: a smart cast, Kotlin's narrowing of a value's type after a check, turns `T` into `T & Any`. The compiler holds you to the promise. Return a plain `T`, and it says `Return type mismatch: expected 'T (of fun <T> forget) & Any', actual 'T (of fun <T> forget)'.`\n\nThe Kotlin docs name the main use: overriding Java methods whose generic parameters are annotated `@NotNull`, a marker that tells tools a value is never null. Kotlin reads `@NotNull T` in a Java interface as `T & Any`:\n\n```java\npublic interface NotNullTransformer<T> {\n    @NotNull T transform(@NotNull T value);\n}\n```\n\n```kotlin\nclass UpperCaser<T : CharSequence?> : NotNullTransformer<T> {\n    override fun transform(value: T & Any): T & Any = ...\n}\n```\n\nTwo rules come with it. The left side must be a type parameter with a nullable bound. With `T : Any` there is no null to take out, and the compiler says `Intersection types are supported only for definitely non-nullable types: left part must be a type parameter with nullable bounds.` And the promise is Kotlin's alone: Java sees `<T> T firstNotNullValue(List<T>)`, with no trace of `& Any`.\n\nThe docs add that when you work only with Kotlin, you'll rarely need to write it, because inference handles it. Expect to type `T & Any` at the Java boundary and in small helpers like this one, which turns an optional field into a value the rest of the code can use without `!!`, Kotlin's \"trust me, it isn't null\" operator:\n\n```java\n// Java: the null check happens, but the type can't record it\nstatic <T> T requireValue(T value, String name) {\n    if (value == null) throw new IllegalArgumentException(name + \" is required\");\n    return value;\n}\n```\n\n```kotlin\nfun <T> T.requireValue(name: String): T & Any = this ?: throw IllegalArgumentException(\"$name is required\")\n\nval ribbon: String = order.ribbon.requireValue(\"ribbon\")   // order.ribbon is a String?\n```\n\n**`T & Any` is `T` with null taken out. Use it where a nullable `T` is known to hold a value.**\n\nThat was a type with one door closed. Next, a type with one door opened on purpose.",
-      "try": {
-        "title": "Take null out of a type",
-        "minutes": 4,
-        "steps": [
-          "Run `NonNullDemo` (or `NonNullDemoJava`). Open `NotNullTransformer.java` next to it: a Java interface marked with `@NotNull`.",
-          "Uncomment wrong moves 1 and 2 in `NonNullDemo.kt` one at a time. Predict each error first.",
-          "Uncomment function 3 at the bottom. In the Java twin, uncomment the `oops` line and run: what does Java catch, and when?"
-        ],
-        "code": {
-          "lang": "kotlin",
-          "title": "NonNullDemo.kt",
-          "src": "package workbench.generics.l10.demo\n\n/** T may be nullable (String?), but the result is \"T, definitely not null\". */\nfun <T> List<T>.firstNotNullValue(): T & Any {\n    for (item in this) if (item != null) return item     // smart cast: item is T & Any here\n    throw NoSuchElementException(\"no non-null element\")\n}\n\n/** The docs' example: fall back to a value that is known not to be null. */\nfun <T> elvis(x: T, y: T & Any): T & Any = x ?: y\n\n/** Implements the Java interface in NotNullTransformer.java, whose methods are annotated @NotNull. */\nclass UpperCaser<T : CharSequence?> : NotNullTransformer<T> {\n    @Suppress(\"UNCHECKED_CAST\")\n    override fun transform(value: T & Any): T & Any = value.toString().uppercase() as (T & Any)\n}\n\nfun main() {\n    val varieties: List<String?> = listOf(null, \"Gala\", \"Fuji\")   // the first order form left it blank\n    val first: String = varieties.firstNotNullValue()       // T = String?, result String\n    val note: String? = null\n    val shown: String = elvis(note, \"no note\")\n    println(\"first = $first, shown = $shown\")\n    println(\"transformed = ${UpperCaser<String?>().transform(\"Gala\")}\")\n\n    // Wrong moves. Uncomment one at a time, predict the error, then run.\n    // fun <T> forget(x: T): T & Any = x                    // 1\n    // val n: String = UpperCaser<String?>().transform(null)   // 2\n}\n\n// 3. & Any needs a type parameter whose bound is nullable.\n// fun <T : Any> pointless(x: T & Any) {}\n",
-          "run": "./gradlew :generics:demo -Pmain=workbench.generics.l10.demo.NonNullDemoKt",
-          "file": "labs/generics/src/demo/kotlin/workbench/generics/l10/demo/NonNullDemo.kt",
-          "alt": {
-            "lang": "java",
-            "title": "NonNullDemoJava.java",
-            "src": "package workbench.generics.l10.demo;\n\nimport java.util.Arrays;\nimport java.util.List;\nimport java.util.NoSuchElementException;\nimport java.util.Objects;\n\n/**\n * Java twin of NonNullDemo.kt. Java types say nothing about null, so \"T, but not null\" can only be\n * a convention (or an annotation such as @NotNull), checked at run time.\n */\npublic class NonNullDemoJava {\n\n    static <T> T firstNotNullValue(List<T> items) {\n        for (T item : items) if (item != null) return item;\n        throw new NoSuchElementException(\"no non-null element\");\n    }\n\n    static <T> T elvis(T x, T y) { return x != null ? x : Objects.requireNonNull(y); }\n\n    public static void main(String[] args) {\n        List<String> varieties = Arrays.asList(null, \"Gala\", \"Fuji\");\n        String first = firstNotNullValue(varieties);\n        String shown = elvis(null, \"no note\");\n        System.out.println(\"first = \" + first + \", shown = \" + shown);\n        System.out.println(\"transformed = \" + new UpperCaser<String>().transform(\"Gala\"));\n\n        // Uncomment and run: it compiles in Java. What happens at run time?\n        // String oops = elvis(null, null);\n    }\n}\n",
-            "run": "./gradlew :generics:demo -Pmain=workbench.generics.l10.demo.NonNullDemoJava",
-            "file": "labs/generics/src/demo/java/workbench/generics/l10/demo/NonNullDemoJava.java"
-          }
-        },
-        "expect": "Both print `first = Gala, shown = no note` and `transformed = GALA`. Kotlin's wrong moves: (1) `Return type mismatch: expected 'T (of fun <T> forget) & Any', actual 'T (of fun <T> forget)'.`, (2) `Null cannot be a value of a non-null type 'String'.`, because for `T = String?`, `T & Any` is `String`. Function 3: `Intersection types are supported only for definitely non-nullable types: left part must be a type parameter with nullable bounds.` The Java `oops` line compiles, and throws `NullPointerException` from `Objects.requireNonNull` when it runs."
-      }
-    },
-    {
-      "h": "A display case you can ask but not fill: @UnsafeVariance and List.contains",
-      "body": "Here's a puzzle left over from lesson 4. `List` is declared `interface List<out E>`: it's the glass display case of lesson 3, where things come out and nothing goes in. An `out` type parameter can't appear as a parameter. Yet you call `list.contains(x)` every day, and hand it an `E`. The standard library's source (2.4.21) shows how:\n\n```text\npublic operator fun contains(element: @UnsafeVariance E): Boolean\npublic fun indexOf(element: @UnsafeVariance E): Int\n```\n\n`@UnsafeVariance` \"suppresses errors about variance conflict\" for one use of the type. Think of it as a note the author tapes to the glass: \"this opening is only for pointing\". `contains` compares the element with what's inside and never keeps it. So a `List<Int>` seen as a `List<Number>` can't be damaged by it, and `contains(2.5)` just returns `false`. The clerk reads the note, nods, and stops checking that one spot.\n\nWhy take an `E` at all, when `Any?` would need no annotation? Because the `E` lets the compiler catch a question that makes no sense. Java chose `Object`, and pays for it:\n\n```java\nSet<Long> crateIds = Set.of(42L);\ncrateIds.contains(42);                        // false: 42 is boxed to an Integer, and Integer(42) != Long(42)\nList.of(180, 150).contains(\"180\");            // compiles, always false\n```\n\n```kotlin\nval crateIds: Set<Long> = setOf(42L)\ncrateIds.contains(42)                         // true: the literal 42 is typed as a Long here\nlistOf(180, 150).contains(\"180\")\n// error: Type inference failed. The value of the type parameter 'T' must be mentioned in input types ...\n```\n\nThat first Java line is a real kind of bug: an `int` id looked up in a set of `Long`s, false every time, with no warning.\n\nThe annotation is called unsafe for a reason. It switches the check off, and the compiler believes you. Here is a display case with a secret slot cut into the glass:\n\n```java\n// Java's way to break a ? extends view on purpose is an unchecked cast:\nList<Apple> apples = new ArrayList<>(List.of(new Apple(\"Gala\", 180)));\nList<? extends Fruit> view = apples;\n((List<Fruit>) view).add(new Lemon(\"Eureka\", 120));\nApple last = apples.get(apples.size() - 1);     // ClassCastException\n```\n\n```kotlin\nclass DisplayCase<out T>(first: T) {\n    private val items = mutableListOf(first)\n    fun add(item: @UnsafeVariance T) { items.add(item) }   // keeps it: a broken promise\n    fun last(): T = items.last()\n}\n\nval apples: DisplayCase<Apple> = DisplayCase(Apple(\"Gala\", 180))\nval anyFruit: DisplayCase<Fruit> = apples       // fine: DisplayCase is out T\nanyFruit.add(Lemon(\"Eureka\", 120))              // compiles\nval last: Apple = apples.last()                 // ClassCastException\n```\n\nIt's lesson 3's lemon in the crate of apples, back again. The demo prints `ClassCastException: class workbench.generics.l10.demo.Lemon cannot be cast to class workbench.generics.l10.demo.Apple`.\n\nUse `@UnsafeVariance` only on parameters that are read and compared, such as those of `contains`, `indexOf` or an equality check, never on ones that are kept. To check that a use is honest, follow the parameter through the body. If it only reaches `==`, `equals` or `hashCode`, the promise holds. If it reaches a field, a collection or a callback that keeps it, remove the annotation and make the type invariant, or split it into a read view and a write view, as lesson 11 of this track does.\n\n**`@UnsafeVariance` is a promise, not a check. Put it only on parameters that are compared, never kept.**\n\nThree more tools sit at the edges of the type system, and one of them is a box that can never hold anything.",
-      "try": {
-        "title": "Use the annotation well, then badly",
-        "minutes": 4,
-        "steps": [
-          "Run `UnsafeVarianceDemo` and `UnsafeVarianceDemoJava`. Find the line that compiles in Java and is refused in Kotlin.",
-          "Uncomment wrong move 1 in the Kotlin file. Predict, then run.",
-          "Uncomment wrong move 2 (`DisplayCase2`) and read the error. That's the check `@UnsafeVariance` switched off in `DisplayCase`."
-        ],
-        "code": {
-          "lang": "kotlin",
-          "title": "UnsafeVarianceDemo.kt",
-          "src": "package workbench.generics.l10.demo\n\n// The shop's fruit, used by the demos of this lesson (the Java twins use these Kotlin types too)\ninterface Fruit { val name: String; val grams: Int }\ndata class Apple(override val name: String, override val grams: Int) : Fruit { override fun toString() = name }\ndata class Lemon(override val name: String, override val grams: Int) : Fruit { override fun toString() = name }\n\n/** Declared out, like a glass display case. Then someone cut a slot in the glass for add(). It compiles. */\nclass DisplayCase<out T>(first: T) {\n    private val items = mutableListOf(first)\n    fun add(item: @UnsafeVariance T) { items.add(item) }\n    fun last(): T = items.last()\n}\n\nfun main() {\n    // 1. The standard library uses @UnsafeVariance safely: contains only compares, it never stores.\n    val weights: List<Number> = listOf(180, 150)            // List<Int> seen as List<Number>\n    println(\"contains(150): ${weights.contains(150)}, contains(2.5): ${weights.contains(2.5)}\")\n\n    // 2. And because contains takes an E, the compiler can catch a nonsense check.\n    // println(listOf(180, 150).contains(\"180\"))             // wrong move 1\n\n    // 3. Used carelessly, the same annotation breaks type safety.\n    val apples: DisplayCase<Apple> = DisplayCase(Apple(\"Gala\", 180))\n    val anyFruit: DisplayCase<Fruit> = apples               // fine: DisplayCase is out T\n    anyFruit.add(Lemon(\"Eureka\", 120))                      // compiles, thanks to @UnsafeVariance\n    try {\n        val last: Apple = apples.last()\n        println(last)\n    } catch (e: ClassCastException) {\n        println(\"ClassCastException: ${e.message?.substringBefore(\" (\")}\")\n    }\n}\n\n// Wrong move 2: remove @UnsafeVariance from a copy of DisplayCase and read the error.\n// class DisplayCase2<out T> { fun add(item: T) {} }\n",
-          "run": "./gradlew :generics:demo -Pmain=workbench.generics.l10.demo.UnsafeVarianceDemoKt",
-          "file": "labs/generics/src/demo/kotlin/workbench/generics/l10/demo/UnsafeVarianceDemo.kt",
-          "alt": {
-            "lang": "java",
-            "title": "UnsafeVarianceDemoJava.java",
-            "src": "package workbench.generics.l10.demo;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/**\n * Java twin of UnsafeVarianceDemo.kt. Java's contains takes an Object, so it never needed the\n * annotation, and it can't catch a nonsense check. Java's way to break a ? extends view on purpose\n * is an unchecked cast.\n */\npublic class UnsafeVarianceDemoJava {\n\n    @SuppressWarnings(\"unchecked\")\n    public static void main(String[] args) {\n        List<? extends Number> weights = List.of(180, 150);\n        System.out.println(\"contains(150): \" + weights.contains(150) + \", contains(2.5): \" + weights.contains(2.5));\n\n        System.out.println(\"contains(\\\"180\\\") compiles in Java: \" + List.of(180, 150).contains(\"180\"));\n\n        List<Apple> apples = new ArrayList<>(List.of(new Apple(\"Gala\", 180)));\n        List<? extends Fruit> view = apples;\n        ((List<Fruit>) view).add(new Lemon(\"Eureka\", 120));    // the unchecked cast is the Java \"unsafe variance\"\n        try {\n            Apple last = apples.get(apples.size() - 1);\n            System.out.println(last);\n        } catch (ClassCastException e) {\n            System.out.println(\"ClassCastException: \" + e.getMessage().split(\" \\\\(\")[0]);\n        }\n    }\n}\n",
-            "run": "./gradlew :generics:demo -Pmain=workbench.generics.l10.demo.UnsafeVarianceDemoJava",
-            "file": "labs/generics/src/demo/java/workbench/generics/l10/demo/UnsafeVarianceDemoJava.java"
-          }
-        },
-        "expect": "Both print `contains(150): true, contains(2.5): false` and `ClassCastException: class workbench.generics.l10.demo.Lemon cannot be cast to class workbench.generics.l10.demo.Apple`. Java also prints `contains(\"180\") compiles in Java: false`. In Kotlin, wrong move 1 fails with `Type inference failed. The value of the type parameter 'T' must be mentioned in input types ...`, and `DisplayCase2` fails with `Type parameter 'T' is declared as 'out' but occurs in 'in' position in type 'T (of class DisplayCase2<out T>)'.`"
-      },
-      "refs": [
-        {
-          "title": "UnsafeVariance (Kotlin stdlib API)",
-          "url": "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-unsafe-variance/",
-          "kind": "docs"
-        }
-      ]
-    },
-    {
-      "h": "Three more tools at the edges: function types, Nothing and type aliases",
-      "body": "Function types carry variance on both ends. `(P) -> R` is `Function1<in P, out R>` (lesson 5): a function takes its parameter in and hands its result out. So a helper that joins two steps accepts a more general second step, and its result can be used as something more general:\n\n```java\n// Function<T, R> is invariant, so the JDK writes the variance into the signature:\n// default <V> Function<T, V> andThen(Function<? super R, ? extends V> after)\nFunction<String, Long> toGrams = s -> new BigDecimal(s).movePointRight(3).longValueExact();   // kilograms to grams\nFunction<Object, String> describe = x -> \"<\" + x + \">\";\nFunction<String, String> pipeline = toGrams.andThen(describe);      // <1250> for \"1.25\"\n```\n\n```kotlin\nfun <A, B, C> andThen(first: (A) -> B, second: (B) -> C): (A) -> C = { a -> second(first(a)) }\n\nval toGrams: (String) -> Long = { BigDecimal(it).movePointRight(3).longValueExact() }   // kilograms to grams\nval describe: (Any) -> String = { \"<$it>\" }                  // takes Any, not just Long\nval pipeline: (String) -> CharSequence = andThen(toGrams, describe)   // <1250> for \"1.25\"\n```\n\n`Nothing` is the **bottom type**: a subtype of every type, with no values at all. It's the one box that can never hold anything, so it fits every label. `throw` and `TODO()` have the type `Nothing`, which is why `val strict: Long = text.toLongOrNull() ?: fail(\"not a number\")` type-checks when `fun fail(reason: String): Nothing`. It also explains `emptyList()`. One shared, empty `List<Nothing>` fits every `List<Apple>`, because `List` is `out E` and `Nothing` sits below `Apple`: an empty display case is a fine apple display. Lesson 11 uses the same trick for `Either`. Java has no bottom type. `Collections.emptyList()` is a generic method whose `T` is inferred at each call, and a Kotlin `List<Nothing>` reaches Java as a raw `List`.\n\nA **type alias** gives an existing type a shorter name, and it can be generic:\n\n```java\n// Java has no type aliases. The nearest thing, a functional interface, is a new, separate type.\n@FunctionalInterface interface Listener<E> { void hear(E item); }\n```\n\n```kotlin\ntypealias Listener<E> = (E) -> Unit          // just a name: a Listener<E> IS an (E) -> Unit\ntypealias Index<K> = MutableMap<K, MutableList<K>>\n\nval signWriter: Listener<Apple> = { println(\"sign for ${it.name}\") }\nval plain: (Apple) -> Unit = signWriter      // same type, no conversion\n```\n\nAn alias is a nickname written on the label, not a new kind of box. So it has the variance of what it stands for: a `Listener<Fruit>` is a `Listener<Apple>`, exactly as with the function type. That's how lesson 5's delivery bell took a stock-keeper who counts every fruit. Aliases nested inside a class became Stable in Kotlin 2.3, with one limit: they can't mention the outer class's type parameters.\n\nAll the tools in this lesson share one limit, and it's worth saying plainly: each is a promise the compiler partly takes on trust. A recursive bound can't stop a liar, `T & Any` means nothing to Java, and `@UnsafeVariance` is believed without a second look. The lab puts the first and the last of them to work on the shop's order forms.",
-      "try": {
-        "title": "Compose with variance, fail with Nothing",
-        "minutes": 4,
-        "steps": [
-          "Run `FunctionTypesDemo` (or `FunctionTypesDemoJava`, which also calls the JDK's own `andThen`).",
-          "Uncomment the wrong move and read which type the compiler found for the pipeline.",
-          "Change `fail`'s return type from `Nothing` to `Unit`. Which line breaks, and why?"
-        ],
-        "code": {
-          "lang": "kotlin",
-          "title": "FunctionTypesDemo.kt",
-          "src": "package workbench.generics.l10.demo\n\nimport java.math.BigDecimal\n\n/** A new name for a function type. Not a new type: a Listener<E> IS an (E) -> Unit. */\ntypealias Listener<E> = (E) -> Unit\n\nfun <A, B, C> andThen(first: (A) -> B, second: (B) -> C): (A) -> C = { a -> second(first(a)) }\n\nfun fail(reason: String): Nothing = throw IllegalArgumentException(reason)\n\nfun main() {\n    // 1. Function1<in P, out R>: a more general second function fits.\n    val toGrams: (String) -> Long = { BigDecimal(it).movePointRight(3).longValueExact() }   // kilograms to grams\n    val describe: (Any) -> String = { \"<$it>\" }\n    val pipeline: (String) -> CharSequence = andThen(toGrams, describe)\n    println(\"pipeline(\\\"1.25\\\") = ${pipeline(\"1.25\")}\")\n\n    // 2. Nothing is a subtype of every type.\n    val none: List<Apple> = emptyList()                     // emptyList() is a List<Nothing> here\n    val grams: Long = \"x\".toLongOrNull() ?: 0L\n    val strict: Long = \"180\".toLongOrNull() ?: fail(\"not a number\")   // fail returns Nothing, so this is a Long\n    println(\"none = $none, grams = $grams, strict = $strict\")\n\n    // 3. A type alias is only a name.\n    val signWriter: Listener<Apple> = { println(\"sign for ${it.name}\") }\n    val plain: (Apple) -> Unit = signWriter                 // same type, no conversion\n    plain(Apple(\"Gala\", 180))\n\n    // Wrong move. Uncomment, predict the error, then run.\n    // val tooStrict: (Any) -> String = andThen(toGrams, describe)\n}\n",
-          "run": "./gradlew :generics:demo -Pmain=workbench.generics.l10.demo.FunctionTypesDemoKt",
-          "file": "labs/generics/src/demo/kotlin/workbench/generics/l10/demo/FunctionTypesDemo.kt",
-          "alt": {
-            "lang": "java",
-            "title": "FunctionTypesDemoJava.java",
-            "src": "package workbench.generics.l10.demo;\n\nimport java.math.BigDecimal;\nimport java.util.Collections;\nimport java.util.List;\nimport java.util.function.Consumer;\nimport java.util.function.Function;\n\n/**\n * Java twin of FunctionTypesDemo.kt. Java's Function<T, R> is invariant, so the JDK writes the\n * variance into andThen's signature: andThen(Function<? super R, ? extends V> after).\n */\npublic class FunctionTypesDemoJava {\n\n    static <A, B, C> Function<A, C> andThen(Function<A, ? extends B> first, Function<? super B, ? extends C> second) {\n        return a -> second.apply(first.apply(a));\n    }\n\n    static <T> T fail(String reason) { throw new IllegalArgumentException(reason); }   // no Nothing: fake it with T\n\n    public static void main(String[] args) {\n        Function<String, Long> toGrams = s -> new BigDecimal(s).movePointRight(3).longValueExact();   // kilograms to grams\n        Function<Object, String> describe = x -> \"<\" + x + \">\";\n        Function<String, CharSequence> pipeline = andThen(toGrams, describe);\n        System.out.println(\"pipeline(\\\"1.25\\\") = \" + pipeline.apply(\"1.25\"));\n        System.out.println(\"JDK andThen: \" + toGrams.andThen(describe).apply(\"0.35\"));\n\n        List<Apple> none = Collections.emptyList();            // generic method: T inferred as Apple\n        long strict = Long.parseLong(\"180\");\n        System.out.println(\"none = \" + none + \", strict = \" + strict);\n\n        Consumer<Apple> signWriter = a -> System.out.println(\"sign for \" + a.getName());   // no type aliases in Java\n        signWriter.accept(new Apple(\"Gala\", 180));\n    }\n}\n",
-            "run": "./gradlew :generics:demo -Pmain=workbench.generics.l10.demo.FunctionTypesDemoJava",
-            "file": "labs/generics/src/demo/java/workbench/generics/l10/demo/FunctionTypesDemoJava.java"
-          }
-        },
-        "expect": "Kotlin prints `pipeline(\"1.25\") = <1250>`, `none = [], grams = 0, strict = 180` and `sign for Gala`. Java prints the pipeline line, `JDK andThen: <350>`, `none = [], strict = 180` and `sign for Gala`. The wrong move fails with `Initializer type mismatch: expected '(Any) -> String', actual '(String) -> String'.`: a function that needs a `String` input can't stand in for one that takes `Any`. With `Unit`, the `strict` line fails with `Initializer type mismatch: expected 'Long', actual 'Any'.`, because the type of the `?:` expression becomes the common supertype of `Long` and `Unit`. `Nothing` fits there because it is a subtype of `Long`."
-      },
-      "refs": [
-        {
-          "title": "Type aliases (Kotlin docs)",
-          "url": "https://kotlinlang.org/docs/type-aliases.html",
-          "kind": "docs"
-        }
-      ]
-    }
+  {
+   "id": "gen-04",
+   "idea": "With `out T`, the compiler permits `T` only as a result, so a `List<Apple>` is a `List<Fruit>`."
+  },
+  {
+   "id": "gen-08",
+   "idea": "A cast to a type parameter checks nothing, and the error comes at a later line."
+  }
+ ],
+ "warmup": {
+  "q": "`open class Base { fun grams(g: Int): Base = this }` and `class GiftBox : Base() { fun ribbon(c: String): GiftBox = this }`. Which chain compiles?",
+  "options": [
+   "`GiftBox().grams(1_200).ribbon(\"red\")`",
+   "`GiftBox().ribbon(\"red\").grams(1_200)`",
+   "The two chains, because the object is a `GiftBox`",
+   "No chain, because `Base` is a different class"
   ],
-  "compare": {
-    "title": "A self-typed order builder in Java and Kotlin",
-    "java": {
-      "title": "OrderBuilder.java",
-      "src": "abstract class OrderBuilder<B extends OrderBuilder<B>> {\n    protected int grams;\n    protected String variety;\n\n    B grams(int grams) { this.grams = grams; return self(); }\n    B variety(String name) { this.variety = name; return self(); }\n    protected abstract B self();\n}\n\nfinal class GiftBoxBuilder extends OrderBuilder<GiftBoxBuilder> {\n    private String ribbon;\n\n    GiftBoxBuilder ribbon(String colour) { this.ribbon = colour; return this; }\n    @Override protected GiftBoxBuilder self() { return this; }\n\n    GiftBox build() {\n        if (grams <= 0) throw new IllegalStateException(\"weight must be positive\");\n        return new GiftBox(grams, variety, \"\", ribbon);\n    }\n}\n\n// new GiftBoxBuilder().grams(1_200).variety(\"Gala\").ribbon(\"red\").build();"
-    },
-    "kotlin": {
-      "title": "OrderBuilder.kt",
-      "src": "abstract class OrderBuilder<B : OrderBuilder<B>> {\n    protected var grams: Int = 0\n    protected var variety: String? = null\n\n    fun grams(grams: Int): B { this.grams = grams; return self() }\n    fun variety(name: String): B { variety = name; return self() }\n    protected abstract fun self(): B\n}\n\nclass GiftBoxBuilder : OrderBuilder<GiftBoxBuilder>() {\n    private var ribbon: String? = null\n\n    fun ribbon(colour: String): GiftBoxBuilder { ribbon = colour; return this }\n    override fun self() = this\n\n    fun build(): GiftBox {\n        check(grams > 0) { \"weight must be positive\" }\n        return GiftBox(grams, variety!!, \"\", checkNotNull(ribbon))\n    }\n}\n\n// GiftBoxBuilder().grams(1_200).variety(\"Gala\").ribbon(\"red\").build()"
-    },
-    "note": "The recursive bound is the same idea in both languages: `B extends OrderBuilder<B>` and `B : OrderBuilder<B>`, with each subclass passing itself and an abstract `self()` in place of an unchecked cast. Kotlin adds checks Java can't express. `variety` and `ribbon` are `String?`, so `build()` must deal with a missing value, and `check` and `checkNotNull` throw `IllegalStateException` with your message. Java's `build()` happily passes a `null` ribbon along. The other three tools of this lesson have no Java twin: `T & Any` (Java types carry no nullability), `@UnsafeVariance` (Java has no declaration-site variance to suppress) and `Nothing` (Java has no bottom type). Java has no type aliases either. And in Kotlin you can often skip the builder entirely with a data class, default arguments and `copy`."
-  },
-  "worked": {
-    "title": "Add a pickup order to the builder hierarchy",
-    "steps": [
-      {
-        "say": "The lab's hierarchy has gift boxes and deliveries. The shop wants pickup orders too, collected at the counter at a set time. The quickest path is to copy `GiftBoxBuilder` and edit it, and that's how the classic bug gets in: the type argument still says `GiftBoxBuilder`.",
-        "code": "class PickupBuilder : OrderBuilder<GiftBoxBuilder>() {   // copied, not changed\n    private var time: String? = null\n    fun pickupAt(time: String): PickupBuilder { this.time = time; return this }\n    override fun self(): GiftBoxBuilder = this\n}\n// error: Return type mismatch: expected 'GiftBoxBuilder', actual 'PickupBuilder'.",
-        "lang": "kotlin",
-        "alt_lang": "java",
-        "alt_code": "final class PickupBuilder extends OrderBuilder<GiftBoxBuilder> {   // copied, not changed\n    private String time;\n    PickupBuilder pickupAt(String time) { this.time = time; return this; }\n    @Override protected GiftBoxBuilder self() { return this; }\n}\n// error: incompatible types: PickupBuilder cannot be converted to GiftBoxBuilder"
-      },
-      {
-        "say": "1. The abstract `self()` caught it at compile time. With `return this as B` in the base class, the same slip would compile, and `PickupBuilder().grams(500)` would throw `ClassCastException: class PickupBuilder cannot be cast to class GiftBoxBuilder` at the call. Fix the declaration: the subclass writes its own name in the blank.",
-        "code": "class PickupBuilder : OrderBuilder<PickupBuilder>() {\n    private var time: String? = null\n    fun pickupAt(time: String): PickupBuilder { this.time = time; return this }\n    override fun self() = this       // B is PickupBuilder: no cast",
-        "lang": "kotlin",
-        "alt_lang": "java",
-        "alt_code": "final class PickupBuilder extends OrderBuilder<PickupBuilder> {\n    private String time;\n    PickupBuilder pickupAt(String time) { this.time = time; return this; }\n    @Override protected PickupBuilder self() { return this; }   // no cast"
-      },
-      {
-        "say": "2. Build: check the shared fields with the base class's `checkCommon()`, then the pickup's own field. Self-check before reading the comment: why does `grams(...)` in the chain below return a `PickupBuilder`, with no change to the base class? (Because the declaration fills `B` with `PickupBuilder`, and `grams` returns `B`.)",
-        "code": "    fun build(): Pickup {\n        checkCommon()\n        val t = checkNotNull(time) { \"pickup time is required\" }\n        return Pickup(grams, variety!!, note, t)\n    }\n}\n\nval p = PickupBuilder().grams(2_500).variety(\"Fuji\").pickupAt(\"17:30\").build()",
-        "lang": "kotlin",
-        "alt_lang": "java",
-        "alt_code": "    Pickup build() {\n        checkCommon();\n        if (time == null) throw new IllegalStateException(\"pickup time is required\");\n        return new Pickup(grams, variety, note, time);\n    }\n}\n\nPickup p = new PickupBuilder().grams(2_500).variety(\"Fuji\").pickupAt(\"17:30\").build();"
-      }
+  "answer": 1,
+  "why": "Each call has its declared result type. `ribbon` returns a `GiftBox`, so `grams` can follow. `grams` returns a `Base`, and a `Base` has no `ribbon`. `SelfTypeDemo` shows the message: `Unresolved reference 'ribbon' on receiver of type 'PlainBuilder'.`"
+ },
+ "sections": [
+  {
+   "h": "A recursive bound lets a base class return its subclass",
+   "body": "Give the base class a type parameter for its own subclass. Then each setter of the base class can return the subclass, and a chain of calls keeps all its methods.\n\nPicture the order forms of the shop. Each form has a line for the weight. A gift-box form has one more line, for the ribbon. A helper writes the weight on a gift-box form, and hands it back with the words \"an order form\". The ribbon line is still on the paper, but nobody may use it.\n\nIn code, the form is a builder: an object that takes one setting at a time, and then makes the result. This is the base class of the first try:\n\n```kotlin\nopen class PlainBuilder {\n    protected var grams = 0\n    fun grams(grams: Int): PlainBuilder { this.grams = grams; return this }\n}\n```\n\n```java\nstatic class PlainBuilder {\n    protected int grams;\n    PlainBuilder grams(int grams) { this.grams = grams; return this; }\n}\n```\n\n`PlainGiftBoxBuilder().grams(1_200).ribbon(\"red\")` stopped with:\n\n```text\ne: .../SelfTypeDemo.kt:33:48 Unresolved reference 'ribbon' on receiver of type 'PlainBuilder'.\n```\n\n`grams` returns a `PlainBuilder`, because that is the only name that the base class knows. The object is correct. On the test Mac (Apple M2 Max, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21), the demo printed `static type PlainBuilder, run-time class PlainGiftBoxBuilder`.\n\nThe repair is a blank at the top of the base form: \"this is a ___ form\". The blank is the type parameter `B`, and each subclass writes its own name there:\n\n```kotlin\nabstract class Builder<B : Builder<B>> {\n    protected var grams = 0\n    fun grams(grams: Int): B { this.grams = grams; return self() }\n    protected abstract fun self(): B\n}\nclass GiftBoxBuilder : Builder<GiftBoxBuilder>() {\n    private var ribbon = \"\"\n    fun ribbon(colour: String): GiftBoxBuilder { ribbon = colour; return this }\n    override fun self() = this\n}\n```\n\n```java\nstatic abstract class Builder<B extends Builder<B>> {\n    protected int grams;\n    B grams(int grams) { this.grams = grams; return self(); }\n    protected abstract B self();\n}\nstatic final class GiftBoxBuilder extends Builder<GiftBoxBuilder> {\n    private String ribbon = \"\";\n    GiftBoxBuilder ribbon(String colour) { ribbon = colour; return this; }\n    @Override protected GiftBoxBuilder self() { return this; }\n}\n```\n\n`B : Builder<B>` is a recursive bound: a bound that uses the type parameter itself. Read it as \"`B` is a builder that has its own name in the blank\". For a `GiftBoxBuilder`, each `B` is `GiftBoxBuilder`, so `grams` returns a `GiftBoxBuilder`. The demo printed `gift box, 1200 g, red ribbon`.\n\nYou know the form already. `T : Comparable<T>` is a recursive bound too, and so is the `Enum<E extends Enum<E>>` of Java.\n\nDo you need a builder in Kotlin? Usually not: a data class with default arguments does the work. Write a builder for Java callers, or when you extend a Java class that has one.\n\nNext action: run the box below, and compare the static type with the run-time class.",
+   "figure": {
+    "title": "With `B`, a setter of the base class hands back a gift-box form",
+    "lead": "One form and two helpers. Each helper writes the weight and hands the form back with a type.",
+    "svg": "<svg viewBox=\"0 0 700 290\" role=\"img\" aria-label=\"A gift-box form is on a board, with a line for the weight and a line for the ribbon. Two helpers write the weight. 1: the helper of the plain base class hands it back as an order form, with the type PlainBuilder. The ribbon line is out of reach. 2: the helper of the base class with the type parameter B hands it back as a gift-box form, so the ribbon line stays in reach.\" class=\"o-svg\"><defs><marker id=\"o-head-gen-10-form-w\" viewBox=\"0 0 10 10\" refX=\"8.4\" refY=\"5\" markerWidth=\"7.5\" markerHeight=\"7.5\" orient=\"auto-start-reverse\"><path d=\"M1 1.2 L9 5 L1 8.8 Z\" fill=\"var(--d-ink)\" stroke=\"var(--d-ink)\" stroke-width=\"1\" stroke-linejoin=\"round\"></path></marker><marker id=\"o-head-q-gen-10-form-w\" viewBox=\"0 0 10 10\" refX=\"8.4\" refY=\"5\" markerWidth=\"7.5\" markerHeight=\"7.5\" orient=\"auto-start-reverse\"><path d=\"M1 1.2 L9 5 L1 8.8 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-quiet)\" stroke-width=\"1\" stroke-linejoin=\"round\"></path></marker></defs><g data-ground=\"\"><defs><pattern id=\"og-gen-10-form-w-0\" width=\"28\" height=\"14\" patternUnits=\"userSpaceOnUse\" x=\"350\" y=\"222\"><path d=\"M0 0 L28 14 M0 14 L28 0\" stroke=\"var(--d-grid)\" stroke-width=\"0.75\" fill=\"none\"></path></pattern><radialGradient id=\"og-gen-10-form-w-1\" cx=\"50%\" cy=\"52%\" r=\"62%\"><stop offset=\"0.45\" stop-color=\"#fff\" stop-opacity=\"1\"></stop><stop offset=\"1\" stop-color=\"#fff\" stop-opacity=\"0\"></stop></radialGradient><mask id=\"og-gen-10-form-w-2\"><rect width=\"700\" height=\"290\" fill=\"url(#og-gen-10-form-w-1)\"></rect></mask></defs><rect width=\"700\" height=\"290\" fill=\"url(#og-gen-10-form-w-0)\" mask=\"url(#og-gen-10-form-w-2)\"></rect></g><path d=\"M331.21814702299054 133.39092648850473 L178.14953415699773 209.92523292150113\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" marker-end=\"url(#o-head-q-gen-10-form-w)\"></path><path d=\"M387.9196879760369 142.95984398801846 L521.8504658430023 209.92523292150113\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" marker-end=\"url(#o-head-q-gen-10-form-w)\"></path><g class=\"o-obj\"><polygon points=\"385,143.4 387.3,141.4 388.5,139.1 388.5,136.8 387.3,134.6 385,132.6 339.9,110 335.9,108.8 331.4,108.2 326.8,108.2 322.3,108.8 318.3,110 315,111.6 312.7,113.6 311.5,115.9 311.5,118.2 312.7,120.4 315,122.4 360.1,145 364.1,146.2 368.6,146.8 373.2,146.8 377.7,146.2 381.7,145\" fill=\"var(--d-contact)\"></polygon><polygon points=\"317.8,112.5 321.8,114.5 321.8,118 317.8,116\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"321.8,114.5 337.9,106.5 337.9,109.9 321.8,118\" fill=\"var(--m-stone-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"317.8,112.5 333.9,104.5 337.9,106.5 321.8,114.5\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"362.1,134.6 366.1,136.7 366.1,140.1 362.1,138.1\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"366.1,136.7 382.2,128.6 382.2,132.1 366.1,140.1\" fill=\"var(--m-stone-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"362.1,134.6 378.2,126.6 382.2,128.6 366.1,136.7\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"324.7,92.3 327.8,93.8 327.8,111.1 324.7,109.5\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"327.8,93.8 331,92.2 331,109.4 327.8,111.1\" fill=\"var(--m-stone-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"324.7,92.3 327.9,90.7 331,92.2 327.8,93.8\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"369,114.4 372.1,115.9 372.1,133.2 369,131.7\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"372.1,115.9 375.3,114.3 375.3,131.6 372.1,133.2\" fill=\"var(--m-stone-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"369,114.4 372.2,112.8 375.3,114.3 372.1,115.9\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"318.8,46.2 376.7,75.2 376.7,121.2 318.8,92.2\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"376.7,75.2 381.2,73 381.2,119 376.7,121.2\" fill=\"var(--m-stone-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"318.8,46.2 323.3,44 381.2,73 376.7,75.2\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"322,52.4 373.5,78.2 373.5,115 322,89.2\" fill=\"var(--d-face)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></polygon><path d=\"M326.8 64.1 L368.7 85\" fill=\"none\" stroke=\"var(--m-peach-3)\" stroke-width=\"3.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><path d=\"M326.8 73.3 L354.2 86.9\" fill=\"none\" stroke=\"var(--m-peach-3)\" stroke-width=\"3.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><path d=\"M326.8 82.5 L362.2 100.2\" fill=\"none\" stroke=\"var(--m-peach-3)\" stroke-width=\"3.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path></g><g class=\"o-obj\"><ellipse cx=\"154\" cy=\"226.5\" rx=\"19\" ry=\"9.5\" fill=\"var(--d-contact)\"></ellipse><g transform=\"translate(154 222) scale(1)\"><g><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"var(--m-stone-2)\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"var(--m-stone-1)\"></ellipse><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.3\" stroke-linejoin=\"round\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.3\"></ellipse></g><g><g><path d=\"M-7.6,-24 V-7 A3.4,1.7 0 0 0 -0.8,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.3\"></path><ellipse cx=\"-3\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M0.8,-24 V-7 A3.4,1.7 0 0 0 7.6,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.3\"></path><ellipse cx=\"5.4\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M-10.5,-21 L-10.5,-39 C-10.5,-47.5 10.5,-47.5 10.5,-39 L10.5,-21 A10.5,4.6 0 0 1 -10.5,-21 Z\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></path><path d=\"M-4,-44.4 Q0,-40.6 4,-44.4\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-opacity=\".55\" stroke-width=\"1.1\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"6.6\" stroke-linecap=\"round\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--m-stone-2)\" stroke-width=\"4.2\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"6.6\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--m-stone-2)\" stroke-width=\"4.2\" stroke-linecap=\"round\"></path><circle cx=\"-12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\"></circle><circle cx=\"12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\"></circle><circle cx=\"0.6\" cy=\"-54.5\" r=\"8.8\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\"></circle><path d=\"M-8.4,-53.7 A8.8,8.8 0 0 1 9.6,-53.7 Q4.6,-58.7 -0.9,-57.5 Q-5.4,-56.5 -8.4,-53.7 Z\" fill=\"var(--d-chip-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></path><circle cx=\"0\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><circle cx=\"5.6\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><path d=\"M1.2,-49.5 Q2.8,-48.3 4.4,-49.5\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1\" stroke-linecap=\"round\"></path></g></g></g></g><g class=\"o-obj\"><ellipse cx=\"546\" cy=\"226.5\" rx=\"19\" ry=\"9.5\" fill=\"var(--d-contact)\"></ellipse><g transform=\"translate(546 222) scale(1)\"><g><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"var(--m-stone-2)\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"var(--m-stone-1)\"></ellipse><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.3\" stroke-linejoin=\"round\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.3\"></ellipse></g><g><g><path d=\"M-7.6,-24 V-7 A3.4,1.7 0 0 0 -0.8,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.3\"></path><ellipse cx=\"-5.4\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M0.8,-24 V-7 A3.4,1.7 0 0 0 7.6,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.3\"></path><ellipse cx=\"3\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M-10.5,-21 L-10.5,-39 C-10.5,-47.5 10.5,-47.5 10.5,-39 L10.5,-21 A10.5,4.6 0 0 1 -10.5,-21 Z\" fill=\"var(--m-mint-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></path><path d=\"M-4,-44.4 Q0,-40.6 4,-44.4\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-opacity=\".55\" stroke-width=\"1.1\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"6.6\" stroke-linecap=\"round\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--m-mint-2)\" stroke-width=\"4.2\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"6.6\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--m-mint-2)\" stroke-width=\"4.2\" stroke-linecap=\"round\"></path><circle cx=\"-12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\"></circle><circle cx=\"12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\"></circle><circle cx=\"-0.6\" cy=\"-54.5\" r=\"8.8\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\"></circle><path d=\"M-9.6,-53.7 A8.8,8.8 0 0 1 8.4,-53.7 Q-4.6,-58.7 0.9,-57.5 Q5.4,-56.5 -9.6,-53.7 Z\" fill=\"var(--d-chip-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></path><circle cx=\"-5.6\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><circle cx=\"0\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><path d=\"M-4.4,-49.5 Q-2.8,-48.3 -1.2,-49.5\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1\" stroke-linecap=\"round\"></path></g></g></g></g><g class=\"o-tag o-tag--plain\"><rect x=\"58\" y=\"241\" width=\"192\" height=\"22\" rx=\"5\"></rect><text x=\"154\" y=\"256.3\" text-anchor=\"middle\">Helper 1: \"an order form\"</text></g><g class=\"o-tag o-tag--accent\"><rect x=\"444.5\" y=\"241\" width=\"203\" height=\"22\" rx=\"5\"></rect><text x=\"546\" y=\"256.3\" text-anchor=\"middle\">Helper 2: \"a gift-box form\"</text></g><g class=\"o-tag o-tag--plain\"><rect x=\"225\" y=\"12.085000000000008\" width=\"250\" height=\"22\" rx=\"5\"></rect><text x=\"350\" y=\"27.38500000000001\" text-anchor=\"middle\">The gift-box form: weight, ribbon</text></g><g class=\"o-step o-step--quiet\"><circle cx=\"271.169962020989\" cy=\"163.4150189895055\" r=\"10\"></circle><text x=\"271.169962020989\" y=\"167.71501898950552\" text-anchor=\"middle\">1</text></g><text x=\"286.169962020989\" y=\"182.4150189895055\" text-anchor=\"start\" class=\"o-note\">PlainBuilder</text><g class=\"o-step o-step--quiet\"><circle cx=\"428.830037979011\" cy=\"163.4150189895055\" r=\"10\"></circle><text x=\"428.830037979011\" y=\"167.71501898950552\" text-anchor=\"middle\">2</text></g><text x=\"413.830037979011\" y=\"182.4150189895055\" text-anchor=\"end\" class=\"o-note\">type B</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 238\" role=\"img\" aria-label=\"A gift-box form is on a board, with a line for the weight and a line for the ribbon. Two helpers write the weight. 1: the helper of the plain base class hands it back as an order form, with the type PlainBuilder. The ribbon line is out of reach. 2: the helper of the base class with the type parameter B hands it back as a gift-box form, so the ribbon line stays in reach.\" class=\"o-svg\"><defs><marker id=\"o-head-gen-10-form-p\" viewBox=\"0 0 10 10\" refX=\"8.4\" refY=\"5\" markerWidth=\"7.5\" markerHeight=\"7.5\" orient=\"auto-start-reverse\"><path d=\"M1 1.2 L9 5 L1 8.8 Z\" fill=\"var(--d-ink)\" stroke=\"var(--d-ink)\" stroke-width=\"1\" stroke-linejoin=\"round\"></path></marker><marker id=\"o-head-q-gen-10-form-p\" viewBox=\"0 0 10 10\" refX=\"8.4\" refY=\"5\" markerWidth=\"7.5\" markerHeight=\"7.5\" orient=\"auto-start-reverse\"><path d=\"M1 1.2 L9 5 L1 8.8 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-quiet)\" stroke-width=\"1\" stroke-linejoin=\"round\"></path></marker></defs><g data-ground=\"\"><defs><pattern id=\"og-gen-10-form-p-0\" width=\"28\" height=\"14\" patternUnits=\"userSpaceOnUse\" x=\"170\" y=\"170\"><path d=\"M0 0 L28 14 M0 14 L28 0\" stroke=\"var(--d-grid)\" stroke-width=\"0.75\" fill=\"none\"></path></pattern><radialGradient id=\"og-gen-10-form-p-1\" cx=\"50%\" cy=\"52%\" r=\"62%\"><stop offset=\"0.45\" stop-color=\"#fff\" stop-opacity=\"1\"></stop><stop offset=\"1\" stop-color=\"#fff\" stop-opacity=\"0\"></stop></radialGradient><mask id=\"og-gen-10-form-p-2\"><rect width=\"340\" height=\"238\" fill=\"url(#og-gen-10-form-p-1)\"></rect></mask></defs><rect width=\"340\" height=\"238\" fill=\"url(#og-gen-10-form-p-0)\" mask=\"url(#og-gen-10-form-p-2)\"></rect></g><path d=\"M153.3178148538628 115.3410925730686 L65.46625258399798 159.26687370800101\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" marker-end=\"url(#o-head-q-gen-10-form-p)\"></path><path d=\"M200.36088378489666 122.18044189244833 L274.53374741600203 159.26687370800101\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" marker-end=\"url(#o-head-q-gen-10-form-p)\"></path><g class=\"o-obj\"><polygon points=\"195.9,122.2 197.6,120.7 198.5,119.1 198.5,117.4 197.6,115.7 195.9,114.2 162.5,97.6 159.6,96.7 156.2,96.3 152.8,96.3 149.5,96.7 146.5,97.6 144.1,98.8 142.4,100.3 141.5,101.9 141.5,103.6 142.4,105.3 144.1,106.8 177.5,123.4 180.4,124.3 183.8,124.7 187.2,124.7 190.5,124.3 193.5,123.4\" fill=\"var(--d-contact)\"></polygon><polygon points=\"146.2,98.5 149.2,100 149.2,102.5 146.2,101.1\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"149.2,100 161.1,94 161.1,96.6 149.2,102.5\" fill=\"var(--m-stone-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"146.2,98.5 158.1,92.6 161.1,94 149.2,100\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"178.9,114.9 181.9,116.4 181.9,118.9 178.9,117.4\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"181.9,116.4 193.8,110.4 193.8,113 181.9,118.9\" fill=\"var(--m-stone-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"178.9,114.9 190.8,108.9 193.8,110.4 181.9,116.4\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"151.3,83.5 153.6,84.7 153.6,97.4 151.3,96.3\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"153.6,84.7 156,83.5 156,96.2 153.6,97.4\" fill=\"var(--m-stone-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"151.3,83.5 153.7,82.4 156,83.5 153.6,84.7\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"184,99.9 186.3,101 186.3,113.8 184,112.7\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"186.3,101 188.7,99.9 188.7,112.6 186.3,113.8\" fill=\"var(--m-stone-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"184,99.9 186.4,98.7 188.7,99.9 186.3,101\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"146.9,49.5 189.8,70.9 189.8,104.9 146.9,83.5\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"189.8,70.9 193.1,69.3 193.1,103.3 189.8,104.9\" fill=\"var(--m-stone-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"146.9,49.5 150.2,47.9 193.1,69.3 189.8,70.9\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"149.3,54.1 187.4,73.2 187.4,100.4 149.3,81.3\" fill=\"var(--d-face)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></polygon><path d=\"M152.9 62.7 L183.8 78.2\" fill=\"none\" stroke=\"var(--m-peach-3)\" stroke-width=\"3.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><path d=\"M152.9 69.5 L173.1 79.6\" fill=\"none\" stroke=\"var(--m-peach-3)\" stroke-width=\"3.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><path d=\"M152.9 76.3 L179 89.4\" fill=\"none\" stroke=\"var(--m-peach-3)\" stroke-width=\"3.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path></g><g class=\"o-obj\"><ellipse cx=\"44\" cy=\"174.5\" rx=\"15.200000000000001\" ry=\"7.6000000000000005\" fill=\"var(--d-contact)\"></ellipse><g transform=\"translate(44 170) scale(0.8)\"><g><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"var(--m-stone-2)\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"var(--m-stone-1)\"></ellipse><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\" stroke-linejoin=\"round\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></ellipse></g><g><g><path d=\"M-7.6,-24 V-7 A3.4,1.7 0 0 0 -0.8,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></path><ellipse cx=\"-3\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M0.8,-24 V-7 A3.4,1.7 0 0 0 7.6,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></path><ellipse cx=\"5.4\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M-10.5,-21 L-10.5,-39 C-10.5,-47.5 10.5,-47.5 10.5,-39 L10.5,-21 A10.5,4.6 0 0 1 -10.5,-21 Z\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.875\" stroke-linejoin=\"round\"></path><path d=\"M-4,-44.4 Q0,-40.6 4,-44.4\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-opacity=\".55\" stroke-width=\"1.375\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"8.249999999999998\" stroke-linecap=\"round\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--m-stone-2)\" stroke-width=\"5.25\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"8.249999999999998\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--m-stone-2)\" stroke-width=\"5.25\" stroke-linecap=\"round\"></path><circle cx=\"-12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.375\"></circle><circle cx=\"12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.375\"></circle><circle cx=\"0.6\" cy=\"-54.5\" r=\"8.8\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.875\"></circle><path d=\"M-8.4,-53.7 A8.8,8.8 0 0 1 9.6,-53.7 Q4.6,-58.7 -0.9,-57.5 Q-5.4,-56.5 -8.4,-53.7 Z\" fill=\"var(--d-chip-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.4999999999999998\" stroke-linejoin=\"round\"></path><circle cx=\"0\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><circle cx=\"5.6\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><path d=\"M1.2,-49.5 Q2.8,-48.3 4.4,-49.5\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.25\" stroke-linecap=\"round\"></path></g></g></g></g><g class=\"o-obj\"><ellipse cx=\"296\" cy=\"174.5\" rx=\"15.200000000000001\" ry=\"7.6000000000000005\" fill=\"var(--d-contact)\"></ellipse><g transform=\"translate(296 170) scale(0.8)\"><g><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"var(--m-stone-2)\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"var(--m-stone-1)\"></ellipse><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\" stroke-linejoin=\"round\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></ellipse></g><g><g><path d=\"M-7.6,-24 V-7 A3.4,1.7 0 0 0 -0.8,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></path><ellipse cx=\"-5.4\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M0.8,-24 V-7 A3.4,1.7 0 0 0 7.6,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></path><ellipse cx=\"3\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M-10.5,-21 L-10.5,-39 C-10.5,-47.5 10.5,-47.5 10.5,-39 L10.5,-21 A10.5,4.6 0 0 1 -10.5,-21 Z\" fill=\"var(--m-mint-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.875\" stroke-linejoin=\"round\"></path><path d=\"M-4,-44.4 Q0,-40.6 4,-44.4\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-opacity=\".55\" stroke-width=\"1.375\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"8.249999999999998\" stroke-linecap=\"round\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--m-mint-2)\" stroke-width=\"5.25\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"8.249999999999998\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--m-mint-2)\" stroke-width=\"5.25\" stroke-linecap=\"round\"></path><circle cx=\"-12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.375\"></circle><circle cx=\"12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.375\"></circle><circle cx=\"-0.6\" cy=\"-54.5\" r=\"8.8\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.875\"></circle><path d=\"M-9.6,-53.7 A8.8,8.8 0 0 1 8.4,-53.7 Q-4.6,-58.7 0.9,-57.5 Q5.4,-56.5 -9.6,-53.7 Z\" fill=\"var(--d-chip-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.4999999999999998\" stroke-linejoin=\"round\"></path><circle cx=\"-5.6\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><circle cx=\"0\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><path d=\"M-4.4,-49.5 Q-2.8,-48.3 -1.2,-49.5\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.25\" stroke-linecap=\"round\"></path></g></g></g></g><g class=\"o-tag o-tag--plain\"><rect x=\"9.5\" y=\"189\" width=\"106\" height=\"22\" rx=\"5\"></rect><text x=\"62.5\" y=\"204.3\" text-anchor=\"middle\">\"order form\"</text></g><g class=\"o-tag o-tag--accent\"><rect x=\"208\" y=\"189\" width=\"124\" height=\"22\" rx=\"5\"></rect><text x=\"270\" y=\"204.3\" text-anchor=\"middle\">\"gift-box form\"</text></g><g class=\"o-tag o-tag--plain\"><rect x=\"100.5\" y=\"16.714999999999996\" width=\"139\" height=\"22\" rx=\"5\"></rect><text x=\"170\" y=\"32.01499999999999\" text-anchor=\"middle\">The gift-box form</text></g><g class=\"o-step o-step--quiet\"><circle cx=\"106.6099033699941\" cy=\"138.69504831500296\" r=\"10\"></circle><text x=\"106.6099033699941\" y=\"142.99504831500298\" text-anchor=\"middle\">1</text></g><g class=\"o-step o-step--quiet\"><circle cx=\"233.3900966300059\" cy=\"138.69504831500296\" r=\"10\"></circle><text x=\"233.3900966300059\" y=\"142.99504831500298\" text-anchor=\"middle\">2</text></g></svg>",
+    "caption": "From `SelfTypeDemo` on the test Mac: `ribbon` after `grams` compiles with `Builder<B>`, and not with `PlainBuilder`.",
+    "legend": [
+     {
+      "n": 1,
+      "text": "grams returns PlainBuilder: no ribbon",
+      "on": false
+     },
+     {
+      "n": 2,
+      "text": "grams returns B: the ribbon is in reach",
+      "on": false
+     }
     ]
-  },
-  "lab": {
-    "title": "A self-typed order builder, and functions with variance",
-    "minutes": 13,
-    "files": [
-      "labs/generics/src/main/kotlin/workbench/generics/l10/Builders.kt",
-      "labs/generics/src/main/kotlin/workbench/generics/l10/Functions.kt"
-    ],
-    "run": "./gradlew :generics:test --tests 'workbench.generics.l10.*'",
+   },
+   "refs": [
+    {
+     "title": "Generics: upper bounds (Kotlin documentation)",
+     "url": "https://kotlinlang.org/docs/generics.html#upper-bounds",
+     "kind": "docs"
+    }
+   ],
+   "try": {
+    "title": "Break a chain of setters, and repair it",
+    "minutes": 4,
     "steps": [
-      "Run the tests. All eight fail. The signatures are done, so read them first, especially `OrderBuilder<B : OrderBuilder<B>>` and the two subclass declarations.",
-      "In `Builders.kt`, write the three shared setters: store the value, then `return self()`. Write `checkCommon()` with two `check(...)` calls.",
-      "Write `self()`, the setter and `build()` in `GiftBoxBuilder` and in `DeliveryBuilder`. `build()` calls `checkCommon()` first, then checks its own field.",
-      "In `Functions.kt`, write `andThen` as a lambda, and `fanOut` as a lambda that calls each listener in order. Read the `fanOut` test: it passes a `Listener<Fruit>` where a `Listener<Apple>` is expected.",
-      "Write `firstNotNullValue` with a loop. Notice that returning the smart-cast `item` satisfies `T & Any`.",
-      "Run the tests until all eight pass."
+     "Run the command of the box from the `labs` folder, and read the two lines.",
+     "Remove the slashes of the wrong line, and run. Then put them back.",
+     "In the Java twin, do the same with its wrong line."
     ],
-    "hints": [
-      "`fun grams(grams: Int): B { this.grams = grams; return self() }` is the whole pattern for each shared setter.",
-      "`checkNotNull(ribbon) { \"ribbon is required\" }` returns the value if it isn't null, or throws `IllegalStateException` with that message.",
-      "`andThen` is one line: `= { a -> second(first(a)) }`. `fanOut` is `= { item -> for (l in listeners) l(item) }`."
+    "code": {
+     "lang": "kotlin",
+     "title": "SelfTypeDemo.kt",
+     "src": "package workbench.generics.l10.demo\n\n// 1. Without a self type: the base setters return the base class, and the chain loses the subclass.\nopen class PlainBuilder {\n    protected var grams = 0\n    fun grams(grams: Int): PlainBuilder { this.grams = grams; return this }\n}\nclass PlainGiftBoxBuilder : PlainBuilder() {\n    private var ribbon = \"\"\n    fun ribbon(colour: String): PlainGiftBoxBuilder { ribbon = colour; return this }\n    fun build() = \"gift box, $grams g, $ribbon ribbon\"\n}\n\n// 2. With a self type: B stands for the subclass, so the base setters return the subclass.\nabstract class Builder<B : Builder<B>> {\n    protected var grams = 0\n    fun grams(grams: Int): B { this.grams = grams; return self() }\n    protected abstract fun self(): B\n}\nclass GiftBoxBuilder : Builder<GiftBoxBuilder>() {\n    private var ribbon = \"\"\n    fun ribbon(colour: String): GiftBoxBuilder { ribbon = colour; return this }\n    override fun self() = this\n    fun build() = \"gift box, $grams g, $ribbon ribbon\"\n}\n\nfun main() {\n    val lost: PlainBuilder = PlainGiftBoxBuilder().ribbon(\"red\").grams(1_200)   // grams() returns a PlainBuilder\n    println(\"after grams(): static type PlainBuilder, run-time class ${lost::class.simpleName}\")\n    println(GiftBoxBuilder().grams(1_200).ribbon(\"red\").build())    // the chain keeps GiftBoxBuilder\n\n    // Wrong line. Remove the slashes, predict the error, and run.\n    // println(PlainGiftBoxBuilder().grams(1_200).ribbon(\"red\").build())\n}\n",
+     "run": "./gradlew :generics:demo -Pmain=workbench.generics.l10.demo.SelfTypeDemoKt",
+     "file": "labs/generics/src/demo/kotlin/workbench/generics/l10/demo/SelfTypeDemo.kt",
+     "alt": {
+      "lang": "java",
+      "title": "SelfTypeDemoJava.java",
+      "src": "package workbench.generics.l10.demo;\n\n/** The Java twin of SelfTypeDemo.kt. java.lang.Enum has the same bound: Enum<E extends Enum<E>>. */\npublic class SelfTypeDemoJava {\n\n    static class PlainBuilder {\n        protected int grams;\n        PlainBuilder grams(int grams) { this.grams = grams; return this; }\n    }\n    static final class PlainGiftBoxBuilder extends PlainBuilder {\n        private String ribbon = \"\";\n        PlainGiftBoxBuilder ribbon(String colour) { ribbon = colour; return this; }\n        String build() { return \"gift box, \" + grams + \" g, \" + ribbon + \" ribbon\"; }\n    }\n\n    static abstract class Builder<B extends Builder<B>> {\n        protected int grams;\n        B grams(int grams) { this.grams = grams; return self(); }\n        protected abstract B self();\n    }\n    static final class GiftBoxBuilder extends Builder<GiftBoxBuilder> {\n        private String ribbon = \"\";\n        GiftBoxBuilder ribbon(String colour) { ribbon = colour; return this; }\n        @Override protected GiftBoxBuilder self() { return this; }\n        String build() { return \"gift box, \" + grams + \" g, \" + ribbon + \" ribbon\"; }\n    }\n\n    public static void main(String[] args) {\n        PlainBuilder lost = new PlainGiftBoxBuilder().ribbon(\"red\").grams(1_200);   // grams() returns a PlainBuilder\n        System.out.println(\"after grams(): static type PlainBuilder, run-time class \" + lost.getClass().getSimpleName());\n        System.out.println(new GiftBoxBuilder().grams(1_200).ribbon(\"red\").build());\n\n        // Wrong line. Remove the slashes, predict the error, and run.\n        // System.out.println(new PlainGiftBoxBuilder().grams(1_200).ribbon(\"red\").build());\n    }\n}\n",
+      "run": "./gradlew :generics:demo -Pmain=workbench.generics.l10.demo.SelfTypeDemoJava",
+      "file": "labs/generics/src/demo/java/workbench/generics/l10/demo/SelfTypeDemoJava.java"
+     }
+    },
+    "expect": "The two demos print `after grams(): static type PlainBuilder, run-time class PlainGiftBoxBuilder` and `gift box, 1200 g, red ribbon`. The wrong line gives `Unresolved reference 'ribbon' on receiver of type 'PlainBuilder'.` Java gives `cannot find symbol`, with `location: class PlainBuilder`. From Kotlin 2.4.21 and OpenJDK 25.0.5 on the test Mac. Another version can print other words."
+   }
+  },
+  {
+   "h": "An abstract `self()` finds the wrong name, and a cast does not",
+   "body": "Write `self()` as an abstract function, and let each subclass return `this`. Do not write `this as B` in the base class.\n\nWhy is `self()` necessary? In the base class, `this` is a `Builder<B>`. The compiler does not know that it is a `B`. A cast makes the code shorter:\n\n```kotlin\nabstract class CastBuilder<B : CastBuilder<B>> {\n    protected var grams = 0\n    @Suppress(\"UNCHECKED_CAST\")\n    fun grams(grams: Int): B { this.grams = grams; return this as B }\n}\nclass CastPickup : CastBuilder<CastGiftBox>()          // a copy of CastGiftBox, and the name in B is still the old one\n```\n\n```java\nstatic abstract class CastBuilder<B extends CastBuilder<B>> {\n    protected int grams;\n    @SuppressWarnings(\"unchecked\")\n    B grams(int grams) { this.grams = grams; return (B) this; }\n}\nstatic final class CastPickup extends CastBuilder<CastGiftBox> {}      // a copy, and the name in B is still the old one\n```\n\nThe cast is unchecked, because `B` is erased. Look at `CastPickup`. A person copied the gift-box form for a new order, and did not change the name in the blank. It compiles. On the test Mac, `CastPickup().grams(500).ribbon(\"red\")` gave:\n\n```text\nClassCastException: class workbench.generics.l10.demo.CastPickup cannot be cast to class workbench.generics.l10.demo.CastGiftBox\n```\n\nThe same mistake with an abstract `self()` does not compile. The compiler sees `this` and the name in the blank next to each other:\n\n```text\ne: .../SelfCastDemo.kt:33:85 Return type mismatch: expected 'GiftBoxBuilder', actual 'WrongName'.\n```\n\nJava gives `incompatible types: WrongName cannot be converted to GiftBoxBuilder`.\n\nDoes the bound stop each wrong name? No. `B : Builder<B>` says only that the name in the blank is the name of some correct builder. The class `Liar` in the demo writes `GiftBoxBuilder` in its blank, and its `self()` makes a new `GiftBoxBuilder`. That compiles too. The demo printed:\n\n```text\nthe form is a GiftBoxBuilder, the same object? false\n```\n\nSo `liar.grams(500)` gives you a different form, and the 500 grams are on the first one. The bound cannot say \"my own class\".\n\nA `self()` with one word in its body, `this`, is the safe form. In a review, look for the name after `Builder<`. It must be the name of the class.\n\nNext action: run the box below, and find the line where the cast fails.",
+   "figure": {
+    "title": "With `self()`, the compiler finds a wrong name in the blank",
+    "lead": "Two forms of the base class, with a correct and a wrong name in `B`. The body of `self()` is `this`.",
+    "svg": "<svg viewBox=\"0 0 700 112\" role=\"img\" aria-label=\"A table of two forms of the base class. With the correct name in B, the two forms work. With a wrong name in B, the cast in the base class fails at run time, and the abstract self does not compile.\"><text class=\"lbl\" x=\"325\" y=\"20\" text-anchor=\"middle\">A cast in the base class</text><text class=\"lbl\" x=\"575\" y=\"20\" text-anchor=\"middle\">An abstract self()</text><text class=\"cap\" x=\"10\" y=\"53\">The correct name in B</text><rect class=\"card stone\" x=\"210\" y=\"34\" width=\"230\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"325\" y=\"52.5\" text-anchor=\"middle\">works</text><rect class=\"card mint\" x=\"460\" y=\"34\" width=\"230\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"575\" y=\"52.5\" text-anchor=\"middle\">works</text><text class=\"cap\" x=\"10\" y=\"89\">A wrong name in B</text><rect class=\"card stone\" x=\"210\" y=\"70\" width=\"230\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"325\" y=\"88.5\" text-anchor=\"middle\">fails at run time</text><rect class=\"card acc\" x=\"460\" y=\"70\" width=\"230\" height=\"28\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"575\" y=\"88.5\" text-anchor=\"middle\">does not compile</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 136\" role=\"img\" aria-label=\"A table of two forms of the base class. With the correct name in B, the two forms work. With a wrong name in B, the cast in the base class fails at run time, and the abstract self does not compile.\"><text class=\"lbl\" x=\"87\" y=\"16\" text-anchor=\"middle\">A cast</text><text class=\"lbl\" x=\"253\" y=\"16\" text-anchor=\"middle\">self()</text><text class=\"cap sm\" x=\"170\" y=\"39\" text-anchor=\"middle\">The correct name in B</text><rect class=\"card stone\" x=\"6\" y=\"45\" width=\"162\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"87\" y=\"63.5\" text-anchor=\"middle\">works</text><rect class=\"card mint\" x=\"172\" y=\"45\" width=\"162\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"253\" y=\"63.5\" text-anchor=\"middle\">works</text><text class=\"cap sm\" x=\"170\" y=\"93\" text-anchor=\"middle\">A wrong name in B</text><rect class=\"card stone\" x=\"6\" y=\"99\" width=\"162\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"87\" y=\"117.5\" text-anchor=\"middle\">fails at run time</text><rect class=\"card acc\" x=\"172\" y=\"99\" width=\"162\" height=\"28\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"253\" y=\"117.5\" text-anchor=\"middle\">does not compile</text></svg>",
+    "caption": "From `SelfCastDemo` and its wrong line on the test Mac, with Kotlin 2.4.21."
+   },
+   "try": {
+    "title": "Write the wrong name in the blank",
+    "minutes": 4,
+    "steps": [
+     "Run the command of the box, and read the three lines.",
+     "Remove the slashes of the wrong line, and run. Then put them back.",
+     "Change `CastBuilder<CastGiftBox>` to `CastBuilder<CastPickup>` in `CastPickup`. Predict the message, and run."
     ],
-    "done_when": "All eight tests in `AdvancedTest` pass."
+    "code": {
+     "lang": "kotlin",
+     "title": "SelfCastDemo.kt",
+     "src": "package workbench.generics.l10.demo\n\n/** The short form: a cast in the base class, and no self() in the subclass. The compiler cannot check this cast. */\nabstract class CastBuilder<B : CastBuilder<B>> {\n    protected var grams = 0\n    @Suppress(\"UNCHECKED_CAST\")\n    fun grams(grams: Int): B { this.grams = grams; return this as B }\n}\nclass CastGiftBox : CastBuilder<CastGiftBox>() {\n    fun ribbon(colour: String) = \"gift box, $grams g, $colour ribbon\"\n}\nclass CastPickup : CastBuilder<CastGiftBox>()          // a copy of CastGiftBox, and the name in B is still the old one\n\n/** A wrong name in B also compiles with self(), but only with an object of the other class. */\nclass Liar : Builder<GiftBoxBuilder>() {\n    override fun self() = GiftBoxBuilder()\n}\n\nfun main() {\n    println(CastGiftBox().grams(1_200).ribbon(\"red\"))\n    try {\n        println(CastPickup().grams(500).ribbon(\"red\"))\n    } catch (e: ClassCastException) {\n        println(\"ClassCastException: ${e.message?.substringBefore(\" (\")}\")\n    }\n\n    val liar = Liar()\n    val form = liar.grams(500)\n    println(\"the form is a ${form::class.simpleName}, the same object? ${(form as Any) === liar}\")\n}\n\n// Wrong line. Remove the slashes, predict the error, and run.\n// class WrongName : Builder<GiftBoxBuilder>() { override fun self(): GiftBoxBuilder = this }\n",
+     "run": "./gradlew :generics:demo -Pmain=workbench.generics.l10.demo.SelfCastDemoKt",
+     "file": "labs/generics/src/demo/kotlin/workbench/generics/l10/demo/SelfCastDemo.kt",
+     "alt": {
+      "lang": "java",
+      "title": "SelfCastDemoJava.java",
+      "src": "package workbench.generics.l10.demo;\n\n/** The Java twin of SelfCastDemo.kt. */\npublic class SelfCastDemoJava {\n\n    /** The short form: a cast in the base class, and no self() in the subclass. The compiler cannot check this cast. */\n    static abstract class CastBuilder<B extends CastBuilder<B>> {\n        protected int grams;\n        @SuppressWarnings(\"unchecked\")\n        B grams(int grams) { this.grams = grams; return (B) this; }\n    }\n    static final class CastGiftBox extends CastBuilder<CastGiftBox> {\n        String ribbon(String colour) { return \"gift box, \" + grams + \" g, \" + colour + \" ribbon\"; }\n    }\n    static final class CastPickup extends CastBuilder<CastGiftBox> {}      // a copy, and the name in B is still the old one\n\n    /** A wrong name in B also compiles with self(), but only with an object of the other class. */\n    static final class Liar extends SelfTypeDemoJava.Builder<SelfTypeDemoJava.GiftBoxBuilder> {\n        @Override protected SelfTypeDemoJava.GiftBoxBuilder self() { return new SelfTypeDemoJava.GiftBoxBuilder(); }\n    }\n\n    public static void main(String[] args) {\n        System.out.println(new CastGiftBox().grams(1_200).ribbon(\"red\"));\n        try {\n            System.out.println(new CastPickup().grams(500).ribbon(\"red\"));\n        } catch (ClassCastException e) {\n            System.out.println(\"ClassCastException: \" + e.getMessage().split(\" \\\\(\")[0]);\n        }\n\n        Liar liar = new Liar();\n        Object form = liar.grams(500);\n        System.out.println(\"the form is a \" + form.getClass().getSimpleName() + \", the same object? \" + (form == liar));\n    }\n\n    // Wrong line. Remove the slashes, predict the error, and run.\n    // static class WrongName extends SelfTypeDemoJava.Builder<SelfTypeDemoJava.GiftBoxBuilder> { @Override protected SelfTypeDemoJava.GiftBoxBuilder self() { return this; } }\n}\n",
+      "run": "./gradlew :generics:demo -Pmain=workbench.generics.l10.demo.SelfCastDemoJava",
+      "file": "labs/generics/src/demo/java/workbench/generics/l10/demo/SelfCastDemoJava.java"
+     }
+    },
+    "expect": "The demo prints `gift box, 1200 g, red ribbon`, the `ClassCastException` and `the form is a GiftBoxBuilder, the same object? false`. The wrong line gives `Return type mismatch: expected 'GiftBoxBuilder', actual 'WrongName'.`\n\nWith the correct name in `CastPickup`, the line with `ribbon` does not compile: `Unresolved reference 'ribbon' on receiver of type 'CastPickup'.` That is correct, because a pickup order has no ribbon. From Kotlin 2.4.21 and OpenJDK 25.0.5 on the test Mac. Another version can print other words."
+   }
   },
-  "drill": {
-    "title": "Write a self-typed builder from memory",
-    "minutes": 5,
-    "prompt": "Close this page. Write an abstract `Builder` with a recursive bound, one setter `grams(n)` that returns the subclass type, and an abstract `self()`. Then write `GiftBoxBuilder` with `ribbon(colour)` and `build()`, so that `GiftBoxBuilder().grams(1_200).ribbon(\"red\").build()` compiles. Do it in Kotlin, then in Java.",
-    "answer": {
-      "lang": "kotlin",
-      "src": "abstract class Builder<B : Builder<B>> {\n    protected var grams = 0\n    fun grams(grams: Int): B { this.grams = grams; return self() }\n    protected abstract fun self(): B\n}\n\nclass GiftBoxBuilder : Builder<GiftBoxBuilder>() {      // the subclass writes its own name in B\n    private var ribbon = \"\"\n    fun ribbon(colour: String): GiftBoxBuilder { ribbon = colour; return this }\n    override fun self() = this\n    fun build() = \"gift box, $grams g, $ribbon ribbon\"\n}",
-      "alt": {
-        "lang": "java",
-        "title": "Builder.java",
-        "src": "abstract class Builder<B extends Builder<B>> {\n    protected int grams;\n    B grams(int grams) { this.grams = grams; return self(); }\n    protected abstract B self();\n}\n\nfinal class GiftBoxBuilder extends Builder<GiftBoxBuilder> {   // the subclass writes its own name in B\n    private String ribbon = \"\";\n    GiftBoxBuilder ribbon(String colour) { ribbon = colour; return this; }\n    @Override protected GiftBoxBuilder self() { return this; }\n    String build() { return \"gift box, \" + grams + \" g, \" + ribbon + \" ribbon\"; }\n}"
-      }
+  {
+   "h": "`T & Any` takes `null` out of a type",
+   "body": "Write `T & Any` for a value that is never `null`, also when `T` is a nullable type. Read it as \"`T`, with `null` taken out\".\n\nA plain `T` can be `String?`, because its default bound is `Any?`. Sometimes you know more. `elvis` gives the first value, or the second one if the first is `null`. The second value must not be `null`, and then the result is never `null`:\n\n```kotlin\nfun <T> elvis(x: T, y: T & Any): T & Any = x ?: y\n\nval note: String? = null\nval shown: String = elvis(note, \"no note\")\n```\n\n```java\nstatic <T> T elvis(T x, T y) { return x != null ? x : Objects.requireNonNull(y); }\n\nString shown = elvis(null, \"no note\");\n```\n\nFor `T` as `String?`, the type `T & Any` is `String`. So the result goes into a `String` with no `!!`. The demo printed `first = Gala, shown = no note`.\n\nThe compiler holds you to it. A function that returns a plain `T` as a `T & Any` stopped with:\n\n```text\ne: .../NonNullDemo.kt:31:33 Return type mismatch: expected 'T (of fun <T> forget) & Any', actual 'T (of fun <T> forget)'.\n```\n\nA check repairs it. After `if (item != null)`, the compiler knows that `item` is a `T & Any`.\n\nWhere do you need this type? The Kotlin documentation gives one main use: you override a Java method with `@NotNull` on a generic parameter. This is such an interface, and a Kotlin class that implements it:\n\n```kotlin\nclass UpperCaser<T : CharSequence?> : NotNullTransformer<T> {\n    @Suppress(\"UNCHECKED_CAST\")\n    override fun transform(value: T & Any): T & Any = value.toString().uppercase() as (T & Any)\n}\n```\n\n```java\npublic interface NotNullTransformer<T> {\n    @NotNull T transform(@NotNull T value);\n}\n```\n\nIn a project with only Kotlin code, you will write it rarely, because the compiler finds the type alone. That is also from the documentation.\n\nTwo limits:\n\n1. `T` must have a nullable bound. With `<T : Any>`, there is no `null` to take out, and the compiler stops at `T & Any`.\n2. Java does not check it. In the class file, the result of `firstNotNullValue` is a plain `T` with the annotation `@NotNull`, and `javac` ignores that. The Java form `elvis(null, null)` compiles, and threw a `NullPointerException` from `Objects.requireNonNull`.\n\nNext action: run the box below, and predict the message of each wrong line.",
+   "figure": {
+    "title": "For `T` as `String?`, the type `T & Any` is `String`",
+    "lead": "Four uses of `T & Any` in `NonNullDemo`, and the result of each one.",
+    "svg": "<svg viewBox=\"0 0 700 156\" role=\"img\" aria-label=\"A table of four uses of T and Any. firstNotNullValue on a list of nullable strings: the result is a String. Return x, where x is a T: an error, x can be null. transform with null: an error, a String is not null. T and Any with the bound Any: an error, there is no null to take out.\"><text class=\"cap\" x=\"10\" y=\"27\">firstNotNullValue() on a List&lt;String?&gt;</text><rect class=\"card acc\" x=\"400\" y=\"8\" width=\"290\" height=\"28\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"545\" y=\"26.5\" text-anchor=\"middle\">the result is a String</text><text class=\"cap\" x=\"10\" y=\"63\">return x, where x is a T</text><rect class=\"card stone\" x=\"400\" y=\"44\" width=\"290\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"545\" y=\"62.5\" text-anchor=\"middle\">error: x can be null</text><text class=\"cap\" x=\"10\" y=\"99\">transform(null), with T as String?</text><rect class=\"card stone\" x=\"400\" y=\"80\" width=\"290\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"545\" y=\"98.5\" text-anchor=\"middle\">error: a String is not null</text><text class=\"cap\" x=\"10\" y=\"135\">T &amp; Any, with T : Any</text><rect class=\"card stone\" x=\"400\" y=\"116\" width=\"290\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"545\" y=\"134.5\" text-anchor=\"middle\">error: no null to take out</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 230\" role=\"img\" aria-label=\"A table of four uses of T and Any. firstNotNullValue on a list of nullable strings: the result is a String. Return x, where x is a T: an error, x can be null. transform with null: an error, a String is not null. T and Any with the bound Any: an error, there is no null to take out.\"><text class=\"cap sm\" x=\"10\" y=\"18\">firstNotNullValue() on a List&lt;String?&gt;</text><rect class=\"card acc\" x=\"10\" y=\"24\" width=\"320\" height=\"28\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"42.5\" text-anchor=\"middle\">the result is a String</text><text class=\"cap sm\" x=\"10\" y=\"74\">return x, where x is a T</text><rect class=\"card stone\" x=\"10\" y=\"80\" width=\"320\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"98.5\" text-anchor=\"middle\">error: x can be null</text><text class=\"cap sm\" x=\"10\" y=\"130\">transform(null), with T as String?</text><rect class=\"card stone\" x=\"10\" y=\"136\" width=\"320\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"154.5\" text-anchor=\"middle\">error: a String is not null</text><text class=\"cap sm\" x=\"10\" y=\"186\">T &amp; Any, with T : Any</text><rect class=\"card stone\" x=\"10\" y=\"192\" width=\"320\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"210.5\" text-anchor=\"middle\">error: no null to take out</text></svg>",
+    "caption": "From `NonNullDemo` and its wrong lines on the test Mac, with Kotlin 2.4.21."
+   },
+   "refs": [
+    {
+     "title": "Generics: definitely non-nullable types (Kotlin documentation)",
+     "url": "https://kotlinlang.org/docs/generics.html#definitely-non-nullable-types",
+     "kind": "docs"
     }
+   ],
+   "try": {
+    "title": "Take null out of T",
+    "minutes": 4,
+    "steps": [
+     "Run the command of the box, and read the two lines.",
+     "Remove the slashes of wrong line 1, and run. Then put them back.",
+     "Do the same with wrong lines 2 and 3, one at a time.",
+     "In the Java twin, remove the slashes of the line with `oops`, and run."
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "NonNullDemo.kt",
+     "src": "package workbench.generics.l10.demo\n\n/** T can be a nullable type such as String?. The result is T with null taken out. */\nfun <T> List<T>.firstNotNullValue(): T & Any {\n    for (item in this) if (item != null) return item     // after the check, item is a T & Any\n    throw NoSuchElementException(\"no non-null element\")\n}\n\n/** The example of the Kotlin documentation: a second value that is not null. */\nfun <T> elvis(x: T, y: T & Any): T & Any = x ?: y\n\n/** Implements the Java interface in NotNullTransformer.java, whose methods are annotated @NotNull. */\nclass UpperCaser<T : CharSequence?> : NotNullTransformer<T> {\n    @Suppress(\"UNCHECKED_CAST\")\n    override fun transform(value: T & Any): T & Any = value.toString().uppercase() as (T & Any)\n}\n\nfun main() {\n    val varieties: List<String?> = listOf(null, \"Gala\", \"Fuji\")   // the first form has no variety\n    val first: String = varieties.firstNotNullValue()       // T = String?, result String\n    val note: String? = null\n    val shown: String = elvis(note, \"no note\")\n    println(\"first = $first, shown = $shown\")\n    println(\"transformed = ${UpperCaser<String?>().transform(\"Gala\")}\")\n\n    // Wrong line 2. Remove the slashes, predict the error, and run.\n    // UpperCaser<String?>().transform(null)\n}\n\n// Remove the slashes of one line at a time, predict the error, and run.\n// fun <T> forget(x: T): T & Any = x              // wrong line 1\n// fun <T : Any> pointless(x: T & Any) {}         // wrong line 3\n",
+     "run": "./gradlew :generics:demo -Pmain=workbench.generics.l10.demo.NonNullDemoKt",
+     "file": "labs/generics/src/demo/kotlin/workbench/generics/l10/demo/NonNullDemo.kt",
+     "alt": {
+      "lang": "java",
+      "title": "NonNullDemoJava.java",
+      "src": "package workbench.generics.l10.demo;\n\nimport java.util.Arrays;\nimport java.util.List;\nimport java.util.NoSuchElementException;\nimport java.util.Objects;\n\n/**\n * The Java twin of NonNullDemo.kt. A Java type does not say if null is permitted, so Java checks at run time.\n */\npublic class NonNullDemoJava {\n\n    static <T> T firstNotNullValue(List<T> items) {\n        for (T item : items) if (item != null) return item;\n        throw new NoSuchElementException(\"no non-null element\");\n    }\n\n    static <T> T elvis(T x, T y) { return x != null ? x : Objects.requireNonNull(y); }\n\n    public static void main(String[] args) {\n        List<String> varieties = Arrays.asList(null, \"Gala\", \"Fuji\");\n        String first = firstNotNullValue(varieties);\n        String shown = elvis(null, \"no note\");\n        System.out.println(\"first = \" + first + \", shown = \" + shown);\n        System.out.println(\"transformed = \" + new UpperCaser<String>().transform(\"Gala\"));\n\n        // This line compiles in Java. Remove the slashes, predict the result, and run.\n        // String oops = elvis(null, null);\n    }\n}\n",
+      "run": "./gradlew :generics:demo -Pmain=workbench.generics.l10.demo.NonNullDemoJava",
+      "file": "labs/generics/src/demo/java/workbench/generics/l10/demo/NonNullDemoJava.java"
+     }
+    },
+    "expect": "The two demos print `first = Gala, shown = no note` and `transformed = GALA`. Wrong line 1 gives `Return type mismatch`. Wrong line 2 gives `Null cannot be a value of a non-null type 'String'.` Wrong line 3 gives `Intersection types are supported only for definitely non-nullable types: left part must be a type parameter with nullable bounds.`\n\nThe Java line compiles. At run time, it throws a `NullPointerException` from `Objects.requireNonNull`. From Kotlin 2.4.21 and OpenJDK 25.0.5 on the test Mac. Another version can print other words."
+   }
   },
-  "recap": [
-    "A recursive bound, `B : Builder<B>`, lets a base class name its own subclass, so shared setters can return it and a chain keeps the subclass's methods.",
-    "Each subclass writes its own name in the blank (`GiftBoxBuilder : Builder<GiftBoxBuilder>()`) and implements an abstract `self() = this`. Avoid `this as B`: it is unchecked and fails late.",
-    "`T & Any` is \"T without null\": for `T = String?` it's `String`. Its main use is overriding Java generic methods marked `@NotNull`.",
-    "`List<out E>` declares `contains(element: @UnsafeVariance E)`. That's safe because `contains` only compares, and the `E` lets Kotlin refuse `listOf(180).contains(\"180\")`.",
-    "`Nothing` is a subtype of every type, so `emptyList()` fits any `List<T>` and `?: fail(...)` type-checks. A type alias is only a new name, with the variance of the type it names.",
-    "The limit: these tools are partly taken on trust. A subclass can write the wrong name, Java never sees `& Any`, and `@UnsafeVariance` on a stored parameter ends in a `ClassCastException`."
-  ],
-  "closing": "We started at the counter, where a gift-box form came back as \"an order form\". A recursive bound puts a blank at the top of the base form, and each subclass writes its own name there, so every shared setter hands back the right kind of form. `T & Any` says a box holds a real fruit, `@UnsafeVariance` lets the display case answer without opening, and `Nothing` fits every label.\n\nNow search your code for `return this as` in a base class, or `@UnsafeVariance` on a parameter that gets stored. Each one is a promise nobody checks.\n\nNext, we'll build four small designs that use the whole track. How do you store a listener for apples among listeners for any fruit?",
-  "quiz": [
+  {
+   "h": "`@UnsafeVariance` is a promise that nobody checks",
+   "body": "Use `@UnsafeVariance` only on a parameter that the function compares. Never use it on a parameter that the function keeps.\n\n`List` is `List<out E>`: a display case with a glass front. You take things out, and you put nothing in. An `E` cannot be a parameter. But you call `list.contains(x)` each day, and `x` is an `E`. How is that possible?\n\nThis line is from the source of the standard library, version 2.4.21:\n\n```text\npublic operator fun contains(element: @UnsafeVariance E): Boolean\n```\n\nThe annotation stops the variance check for this one use of `E`. It is a note on the glass: \"you may point at a fruit here\". `contains` compares your fruit with the fruits in the case, and keeps nothing. In the demo, a `List<Int>` is a `List<Number>`, and `contains(2.5)` gave `false`. No damage is possible.\n\nWhy does `contains` not take an `Any?`? With an `E`, the compiler can find a question that makes no sense. `listOf(180, 150).contains(\"180\")` does not compile. In Java, `contains` takes an `Object`, so the same line compiles and gives `false`.\n\nNow the bad use. `DisplayCase` has a slot in the glass:\n\n```kotlin\nclass DisplayCase<out T>(first: T) {\n    private val items = mutableListOf(first)\n    fun add(item: @UnsafeVariance T) { items.add(item) }\n    fun last(): T = items.last()\n}\n\nval apples: DisplayCase<Apple> = DisplayCase(Apple(\"Gala\", 180))\nval anyFruit: DisplayCase<Fruit> = apples\nanyFruit.add(Lemon(\"Eureka\", 120))                      // it compiles, because of the annotation\nval last: Apple = apples.last()\n```\n\n```java\n// Java has no declaration-site variance. An unchecked cast does the same damage.\nList<Apple> apples = new ArrayList<>(List.of(new Apple(\"Gala\", 180)));\nList<? extends Fruit> view = apples;\n((List<Fruit>) view).add(new Lemon(\"Eureka\", 120));    // an unchecked cast\nApple last = apples.get(apples.size() - 1);\n```\n\nIt compiles with no warning. On the test Mac, the last line threw:\n\n```text\nClassCastException: class workbench.generics.l10.demo.Lemon cannot be cast to class workbench.generics.l10.demo.Apple\n```\n\nThe lemon is in the case of apples. With no annotation, the compiler finds the problem at the declaration of `add`:\n\n```text\ne: .../UnsafeVarianceDemo.kt:37:43 Type parameter 'T' is declared as 'out' but occurs in 'in' position in type 'T (of class DisplayCase2<out T>)'.\n```\n\nTo check a use of the annotation, follow the parameter through the body. Does it go only to `==` or `equals`? Then the use is safe. Does it go into a field or a list? Then remove the annotation, and make the type invariant.\n\nNext action: run the box below, and say which call put the lemon in.",
+   "figure": {
+    "title": "The annotation is safe on `contains`, and it breaks `add`",
+    "lead": "Two functions with `@UnsafeVariance`, and what each one does with its argument.",
+    "svg": "<svg viewBox=\"0 0 700 148\" role=\"img\" aria-label=\"A table of two functions with the annotation UnsafeVariance. contains of List compares its argument, gives false for a wrong type, and the next read is correct. add of DisplayCase keeps its argument, puts a lemon in, and a cast fails at the next read with a ClassCastException.\"><text class=\"lbl\" x=\"325\" y=\"20\" text-anchor=\"middle\">contains of List</text><text class=\"lbl\" x=\"575\" y=\"20\" text-anchor=\"middle\">add of DisplayCase</text><text class=\"cap\" x=\"10\" y=\"53\">The body</text><rect class=\"card mint\" x=\"210\" y=\"34\" width=\"230\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"325\" y=\"52.5\" text-anchor=\"middle\">compares</text><rect class=\"card stone\" x=\"460\" y=\"34\" width=\"230\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"575\" y=\"52.5\" text-anchor=\"middle\">keeps</text><text class=\"cap\" x=\"10\" y=\"89\">With a wrong type</text><rect class=\"card mint\" x=\"210\" y=\"70\" width=\"230\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"325\" y=\"88.5\" text-anchor=\"middle\">gives false</text><rect class=\"card stone\" x=\"460\" y=\"70\" width=\"230\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"575\" y=\"88.5\" text-anchor=\"middle\">puts a lemon in</text><text class=\"cap\" x=\"10\" y=\"125\">The next read</text><rect class=\"card mint\" x=\"210\" y=\"106\" width=\"230\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"325\" y=\"124.5\" text-anchor=\"middle\">correct</text><rect class=\"card acc\" x=\"460\" y=\"106\" width=\"230\" height=\"28\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"575\" y=\"124.5\" text-anchor=\"middle\">a cast fails</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 190\" role=\"img\" aria-label=\"A table of two functions with the annotation UnsafeVariance. contains of List compares its argument, gives false for a wrong type, and the next read is correct. add of DisplayCase keeps its argument, puts a lemon in, and a cast fails at the next read with a ClassCastException.\"><text class=\"lbl\" x=\"87\" y=\"16\" text-anchor=\"middle\">contains</text><text class=\"lbl\" x=\"253\" y=\"16\" text-anchor=\"middle\">add</text><text class=\"cap sm\" x=\"170\" y=\"39\" text-anchor=\"middle\">The body</text><rect class=\"card mint\" x=\"6\" y=\"45\" width=\"162\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"87\" y=\"63.5\" text-anchor=\"middle\">compares</text><rect class=\"card stone\" x=\"172\" y=\"45\" width=\"162\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"253\" y=\"63.5\" text-anchor=\"middle\">keeps</text><text class=\"cap sm\" x=\"170\" y=\"93\" text-anchor=\"middle\">With a wrong type</text><rect class=\"card mint\" x=\"6\" y=\"99\" width=\"162\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"87\" y=\"117.5\" text-anchor=\"middle\">gives false</text><rect class=\"card stone\" x=\"172\" y=\"99\" width=\"162\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"253\" y=\"117.5\" text-anchor=\"middle\">puts a lemon in</text><text class=\"cap sm\" x=\"170\" y=\"147\" text-anchor=\"middle\">The next read</text><rect class=\"card mint\" x=\"6\" y=\"153\" width=\"162\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"87\" y=\"171.5\" text-anchor=\"middle\">correct</text><rect class=\"card acc\" x=\"172\" y=\"153\" width=\"162\" height=\"28\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"253\" y=\"171.5\" text-anchor=\"middle\">a cast fails</text></svg>",
+    "caption": "From `UnsafeVarianceDemo` on the test Mac."
+   },
+   "refs": [
     {
-      "q": "`abstract class Builder<B : Builder<B>> { fun grams(n: Int): B; ... }` and `class GiftBoxBuilder : Builder<GiftBoxBuilder>()`. What is the static type of `GiftBoxBuilder().grams(1_200)`?",
-      "options": [
-        "`Builder<GiftBoxBuilder>`",
-        "`GiftBoxBuilder`",
-        "`Builder<*>`",
-        "`B`, which the compiler can't resolve outside the class"
-      ],
-      "answer": 1,
-      "why": "`grams` returns `B`, and the subclass declaration fills `B` with `GiftBoxBuilder`. So at the call site the result is a `GiftBoxBuilder`, and its own methods, such as `ribbon`, are still in reach. That is the whole point of the recursive bound."
-    },
-    {
-      "q": "`fun <T> List<T>.firstNotNullValue(): T & Any`. What is the type of `listOf<String?>(null, \"Gala\").firstNotNullValue()`?",
-      "options": [
-        "`String`",
-        "`String?`",
-        "`Any`",
-        "`String & Any?`"
-      ],
-      "answer": 0,
-      "why": "`T` is `String?`, and `& Any` removes the null: `String?` minus null is `String`. With `T = Apple` it would be `Apple`. That's why the result can go straight into a `val variety: String`."
-    },
-    {
-      "q": "Why can `interface List<out E>` declare `fun contains(element: @UnsafeVariance E): Boolean` without risk?",
-      "options": [
-        "Because the annotation moves the check to run time",
-        "Because `List` is immutable, so nothing can be stored",
-        "Because `contains` only compares the argument and never stores it, so a `List<Int>` seen as a `List<Number>` can't be damaged",
-        "Because `E` is erased, so variance doesn't apply at run time"
-      ],
-      "answer": 2,
-      "why": "Variance protects against storing a wrong value. `contains` stores nothing; asking a list of ints whether it contains `2.5` just returns `false`. The annotation is a promise about that, not a check at run time. And \"immutable\" isn't the reason: `@UnsafeVariance` on a storing method breaks a class however read-only it looks, as the `DisplayCase` demo shows."
-    },
-    {
-      "q": "`val toGrams: (String) -> Long` and `val describe: (Any) -> String`. With `fun <A, B, C> andThen(first: (A) -> B, second: (B) -> C): (A) -> C`, does `val p: (String) -> CharSequence = andThen(toGrams, describe)` compile?",
-      "options": [
-        "No: `describe` must be exactly `(Long) -> String`",
-        "No: the result would be `(String) -> String`, which is not a `(String) -> CharSequence`",
-        "Only with an explicit cast",
-        "Yes: `(Any) -> String` is a `(Long) -> String` (in on the parameter), and `(String) -> String` is a `(String) -> CharSequence` (out on the result)"
-      ],
-      "answer": 3,
-      "why": "Function types are `Function1<in P, out R>`. A function that accepts any value can stand in for one that accepts a `Long`, and a function that returns a `String` can stand in for one that returns a `CharSequence`. It's the \"pick the right variance\" check from lesson 5, applied twice in one call."
-    },
-    {
-      "q": "From \"Covariance with out: producers\": `class DisplayCase<out T> { fun add(item: T) {} }` doesn't compile. What does the compiler object to?",
-      "options": [
-        "`T` appears in an in-position (a parameter) in a class that declared it `out`",
-        "`add` is public; it would compile if it were `protected`",
-        "Classes declared `out` can't have functions with parameters",
-        "`DisplayCase` needs a constructor that takes a `T`"
-      ],
-      "answer": 0,
-      "why": "An `out` type parameter may appear only in out-positions, such as return types; a parameter is an in-position, a slot in the dispenser. `protected` members are checked too; only `private` ones are exempt. `@UnsafeVariance` would silence the error, and this lesson's demo shows what that costs when `add` keeps the value.",
-      "from": "gen-04"
+     "title": "UnsafeVariance (Kotlin standard library)",
+     "url": "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-unsafe-variance/",
+     "kind": "docs"
     }
-  ],
-  "flashcards": [
-    {
-      "front": "What problem does `abstract class Builder<B : Builder<B>>` solve?",
-      "back": "Shared setters in the base class can return `B`, the concrete subclass, so a chain like `GiftBoxBuilder().grams(1_200).ribbon(\"red\")` keeps the subclass's methods."
+   ],
+   "try": {
+    "title": "Use the annotation well, and then badly",
+    "minutes": 4,
+    "steps": [
+     "Run the command of the box, and read the three lines.",
+     "Run the Java twin. Find the answer of `contains` that is different.",
+     "Remove the slashes of wrong line 1, and run. Then put them back.",
+     "Do the same with wrong line 2."
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "UnsafeVarianceDemo.kt",
+     "src": "package workbench.generics.l10.demo\n\n// The shop's fruit, used by the demos of this lesson (the Java twins use these Kotlin types too)\ninterface Fruit { val name: String; val grams: Int }\ndata class Apple(override val name: String, override val grams: Int) : Fruit { override fun toString() = name }\ndata class Lemon(override val name: String, override val grams: Int) : Fruit { override fun toString() = name }\n\n/** A display case with a glass front: out T. The annotation makes a slot in the glass, and add() puts a fruit through it. */\nclass DisplayCase<out T>(first: T) {\n    private val items = mutableListOf(first)\n    fun add(item: @UnsafeVariance T) { items.add(item) }\n    fun last(): T = items.last()\n}\n\nfun main() {\n    // 1. A good use: the contains of List only compares its argument.\n    val weights: List<Number> = listOf(180, 150)            // a List<Int> is a List<Number>\n    println(\"contains(150): ${weights.contains(150)}, contains(2.5): ${weights.contains(2.5)}\")\n    println(\"setOf(42L).contains(42): ${setOf(42L).contains(42)}\")\n\n    // 2. A bad use: the add of DisplayCase keeps its argument.\n    val apples: DisplayCase<Apple> = DisplayCase(Apple(\"Gala\", 180))\n    val anyFruit: DisplayCase<Fruit> = apples\n    anyFruit.add(Lemon(\"Eureka\", 120))                      // it compiles, because of the annotation\n    try {\n        val last: Apple = apples.last()\n        println(last)\n    } catch (e: ClassCastException) {\n        println(\"ClassCastException: ${e.message?.substringBefore(\" (\")}\")\n    }\n\n    // Wrong line 1. Remove the slashes, predict the error, and run.\n    // println(listOf(180, 150).contains(\"180\"))\n}\n\n// Wrong line 2: a display case with no annotation. Remove the slashes, predict the error, and run.\n// class DisplayCase2<out T> { fun add(item: T) {} }\n",
+     "run": "./gradlew :generics:demo -Pmain=workbench.generics.l10.demo.UnsafeVarianceDemoKt",
+     "file": "labs/generics/src/demo/kotlin/workbench/generics/l10/demo/UnsafeVarianceDemo.kt",
+     "alt": {
+      "lang": "java",
+      "title": "UnsafeVarianceDemoJava.java",
+      "src": "package workbench.generics.l10.demo;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Set;\n\n/**\n * The Java twin of UnsafeVarianceDemo.kt. The contains of Java takes an Object, so the compiler accepts each argument.\n * In Java, an unchecked cast breaks a ? extends list.\n */\npublic class UnsafeVarianceDemoJava {\n\n    @SuppressWarnings(\"unchecked\")\n    public static void main(String[] args) {\n        List<? extends Number> weights = List.of(180, 150);\n        System.out.println(\"contains(150): \" + weights.contains(150) + \", contains(2.5): \" + weights.contains(2.5));\n\n        System.out.println(\"Set.of(42L).contains(42): \" + Set.of(42L).contains(42));    // an Integer is not a Long\n        System.out.println(\"contains(\\\"180\\\") compiles in Java: \" + List.of(180, 150).contains(\"180\"));\n\n        List<Apple> apples = new ArrayList<>(List.of(new Apple(\"Gala\", 180)));\n        List<? extends Fruit> view = apples;\n        ((List<Fruit>) view).add(new Lemon(\"Eureka\", 120));    // an unchecked cast\n        try {\n            Apple last = apples.get(apples.size() - 1);\n            System.out.println(last);\n        } catch (ClassCastException e) {\n            System.out.println(\"ClassCastException: \" + e.getMessage().split(\" \\\\(\")[0]);\n        }\n    }\n}\n",
+      "run": "./gradlew :generics:demo -Pmain=workbench.generics.l10.demo.UnsafeVarianceDemoJava",
+      "file": "labs/generics/src/demo/java/workbench/generics/l10/demo/UnsafeVarianceDemoJava.java"
+     }
     },
-    {
-      "front": "Why an abstract `self(): B` instead of `return this as B`?",
-      "back": "`this as B` is unchecked and fails late if a subclass passes the wrong type argument. An overridden `self() = this` is checked by the compiler."
-    },
-    {
-      "front": "What does `T & Any` mean?",
-      "back": "`T` with null removed: a definitely non-nullable type. For `T = String?` it is `String`."
-    },
-    {
-      "front": "What is the main use of `T & Any`?",
-      "back": "Overriding Java generic methods whose parameters or results are annotated `@NotNull`."
-    },
-    {
-      "front": "How does `List<out E>` get away with `contains(element: E)`?",
-      "back": "The parameter is marked `@UnsafeVariance`. It's safe because `contains` only compares the element and never stores it."
-    },
-    {
-      "front": "Why does `val none: List<Apple> = emptyList()` compile?",
-      "back": "`emptyList()` gives a `List<Nothing>`. `Nothing` is a subtype of every type, and `List` is `out E`, so it is a `List<Apple>`."
-    },
-    {
-      "front": "Is `typealias Listener<E> = (E) -> Unit` a new type?",
-      "back": "No. It's only a name: a `Listener<Apple>` is an `(Apple) -> Unit`, with the same variance."
-    }
-  ],
-  "terms": [
-    {
-      "term": "Recursive bound",
-      "plain": "A bound that mentions the type parameter itself: `T : Comparable<T>`, `B : Builder<B>`."
-    },
-    {
-      "term": "Self type",
-      "plain": "A type parameter that stands for \"my own subclass\", so methods in the base class can return it."
-    },
-    {
-      "term": "Definitely non-nullable type",
-      "plain": "`T & Any`: the type parameter `T` with null taken out."
-    },
-    {
-      "term": "@UnsafeVariance",
-      "plain": "An annotation that switches off the variance check for one use of a type. A promise, not a check."
-    },
-    {
-      "term": "Nothing",
-      "plain": "Kotlin's bottom type: a subtype of every type, with no values. The type of `throw` and `TODO()`."
-    },
-    {
-      "term": "Type alias",
-      "plain": "A new name for an existing type, such as `typealias Listener<E> = (E) -> Unit`. Not a new type."
-    }
-  ],
-  "explain_back": {
-    "prompt": "A teammate sees `abstract class OrderBuilder<B : OrderBuilder<B>>` in a code review and says it looks circular and pointless. Explain in your own words what problem it solves, how a subclass uses it, and what it can't prevent.",
-    "answer": "Without it, a setter in the base class can only return the base class type. So after calling `grams()` on a `GiftBoxBuilder`, the compiler thinks it has a plain order builder and won't let you call `ribbon()`. The recursive bound gives the base class a name, `B`, for \"whatever concrete subclass I am\", like a blank at the top of a form. Each subclass fills it in with its own name, as in `class GiftBoxBuilder : OrderBuilder<GiftBoxBuilder>()`, so for that subclass `B` means `GiftBoxBuilder`, and every inherited setter returns that type. The bound only looks circular: it reads \"B is a builder whose B is B\", which only self-naming subclasses satisfy. Each subclass implements `self()` as `this`, which the compiler checks, so no unchecked cast is needed. What it can't prevent is a subclass writing the wrong name, such as a pickup builder that says `OrderBuilder<GiftBoxBuilder>`. The abstract `self()` turns that slip into a compile error, which is why it's better than `this as B`."
+    "expect": "The demo prints `contains(150): true, contains(2.5): false`, `setOf(42L).contains(42): true` and the `ClassCastException`. Java prints `Set.of(42L).contains(42): false` and `contains(\"180\") compiles in Java: false`.\n\nWrong line 1 gives `Type inference failed. The value of the type parameter 'T' must be mentioned in input types`. Wrong line 2 gives `Type parameter 'T' is declared as 'out' but occurs in 'in' position`. From Kotlin 2.4.21 and OpenJDK 25.0.5 on the test Mac. Another version can print other words."
+   }
   },
-  "deeper": {
-    "minutes": 10,
-    "body": "Recursive bounds go further than builders. `java.lang.Enum` is declared `Enum<E extends Enum<E>>` so that `compareTo` takes the same enum type, and `EnumSet.noneOf(Class<E>)` is bounded `<E extends Enum<E>>`. Kotlin's `Enum<E : Enum<E>>` is the same declaration. Lesson 2's `fun <T : Comparable<T>> maxOf2(a: T, b: T)` is the most common recursive bound of all; the Java signature Kotlin generates for it is `<T extends Comparable<? super T>>`, because Kotlin's `Comparable` is declared `in T`.\n\nThe standard library's use of `@UnsafeVariance` is easy to check. In the 2.4.21 sources (`kotlin-stdlib-sources.jar`, file `Collections.kt`) it appears on `contains`, `containsAll` and `indexOf` of `List`, and on `AbstractCollection.contains`. The `contains(\"180\")` error you saw comes from a second safety net. When the member `contains(element: Int)` doesn't accept a `String`, the compiler tries the extension `Iterable<T>.contains(element: T)`, whose `T` is marked so that it must match the receiver's element type, and inference fails with the message you read.\n\nTwo small facts about `Nothing`. The type of the literal `null` is `Nothing?`, which is why `null` fits every nullable type. And when a Kotlin function returns `List<Nothing>`, Java sees a raw `List`, because Java has no bottom type to write there.\n\nType aliases can't create the separate types people sometimes want from them. `typealias CrateId = String` lets you pass any `String` where a `CrateId` is expected. If you want the compiler to keep crate ids and supplier ids apart, use a value class, `@JvmInline value class CrateId(val value: String)`, which is a real type with no wrapper object at run time in most uses."
-  },
-  "sources": [
+  {
+   "h": "A function type has `in` and `out`, and an alias keeps them",
+   "body": "Pass a function that takes more, or that gives something more exact. A function type has an `in` on each parameter and an `out` on its result, so the compiler accepts the two.\n\n`andThen` joins two functions. The second one must take the result of the first one, a `Long`. `describe` takes an `Any`:\n\n```kotlin\nfun <A, B, C> andThen(first: (A) -> B, second: (B) -> C): (A) -> C\n\nval toGrams: (String) -> Long = { BigDecimal(it).movePointRight(3).longValueExact() }   // kilograms to grams\nval describe: (Any) -> String = { \"<$it>\" }\nval pipeline: (String) -> CharSequence = andThen(toGrams, describe)\n```\n\n```java\nstatic <A, B, C> Function<A, C> andThen(Function<A, ? extends B> first, Function<? super B, ? extends C> second)\n\nFunction<String, Long> toGrams = s -> new BigDecimal(s).movePointRight(3).longValueExact();   // kilograms to grams\nFunction<Object, String> describe = x -> \"<\" + x + \">\";\nFunction<String, CharSequence> pipeline = andThen(toGrams, describe);\n```\n\nA function that takes each `Any` also takes a `Long`. And a `String` is a `CharSequence`, so the result fits too. On the test Mac, the demo printed `pipeline(\"1.25\") = <1250>`.\n\nIn the other direction, it stops. `andThen(toGrams, describe)` takes a `String`, and it cannot be an `(Any) -> String`:\n\n```text\ne: .../FunctionTypesDemo.kt:35:36 Initializer type mismatch: expected '(Any) -> String', actual '(String) -> String'.\n```\n\nThe `Function` of Java has no variance of its own. So each method writes `? super` and `? extends` in its signature. The `andThen` of the JDK does that too.\n\nA long function type makes code hard to read. A type alias gives it a short name:\n\n```kotlin\ntypealias Listener<E> = (E) -> Unit\n\nval counter: Listener<Fruit> = { println(\"count ${it.name}\") }\nval forApples: Listener<Apple> = counter\nforApples(Apple(\"Gala\", 180))\n```\n\n```java\n// Java has no alias. The caller writes ? super.\nConsumer<Fruit> counter = f -> System.out.println(\"count \" + f.getName());\nConsumer<? super Apple> forApples = counter;\nforApples.accept(new Apple(\"Gala\", 180));\n```\n\nAn alias is a second name on the label. It makes no new type. So a `Listener<Apple>` is an `(Apple) -> Unit`, and it keeps the `in`: a listener for each fruit is a listener for apples. The demo printed `count Gala`.\n\nIn Kotlin 2.3.0, an alias in a class is stable. Source: the release page of Kotlin 2.3.0. Such an alias cannot use the `T` of its class. Wrong line 2 gave `Unresolved reference 'T'.`\n\nNext action: run the box below, and say why wrong line 1 needs a different `toGrams`.",
+   "figure": {
+    "title": "`describe` takes an `Any`, so the `Long` goes in",
+    "lead": "The way of the text \"1.25\" through the two functions of `pipeline`.",
+    "svg": "<svg viewBox=\"0 0 700 64\" role=\"img\" aria-label=\"A flow of five cards. The text 1.25, a String, goes into toGrams, which takes a String and gives a Long. The result is 1250, a Long. It goes into describe, which takes an Any, so it accepts the Long. The result is a String.\"><rect class=\"card peach\" x=\"6\" y=\"8\" width=\"84\" height=\"48\" rx=\"6\"/><text class=\"lbl\" x=\"48\" y=\"30\" text-anchor=\"middle\">&quot;1.25&quot;</text><text class=\"cap sm\" x=\"48\" y=\"46\" text-anchor=\"middle\">a String</text><line class=\"ln\" x1=\"96\" y1=\"32\" x2=\"115\" y2=\"32\"/><path class=\"ah\" d=\"M115 32L107.0 28.4L107.0 35.6Z\"/><rect class=\"card sky\" x=\"123\" y=\"8\" width=\"150\" height=\"48\" rx=\"6\"/><text class=\"lbl\" x=\"198\" y=\"30\" text-anchor=\"middle\">toGrams</text><text class=\"cap sm\" x=\"198\" y=\"46\" text-anchor=\"middle\">(String) -&gt; Long</text><line class=\"ln\" x1=\"279\" y1=\"32\" x2=\"298\" y2=\"32\"/><path class=\"ah\" d=\"M298 32L290.0 28.4L290.0 35.6Z\"/><rect class=\"card peach\" x=\"306\" y=\"8\" width=\"84\" height=\"48\" rx=\"6\"/><text class=\"lbl\" x=\"348\" y=\"30\" text-anchor=\"middle\">1250</text><text class=\"cap sm\" x=\"348\" y=\"46\" text-anchor=\"middle\">a Long</text><line class=\"ln\" x1=\"396\" y1=\"32\" x2=\"415\" y2=\"32\"/><path class=\"ah\" d=\"M415 32L407.0 28.4L407.0 35.6Z\"/><rect class=\"card acc\" x=\"423\" y=\"8\" width=\"150\" height=\"48\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"498\" y=\"30\" text-anchor=\"middle\">describe</text><text class=\"cap sm on-acc\" x=\"498\" y=\"46\" text-anchor=\"middle\">(Any) -&gt; String</text><line class=\"ln\" x1=\"579\" y1=\"32\" x2=\"598\" y2=\"32\"/><path class=\"ah\" d=\"M598 32L590.0 28.4L590.0 35.6Z\"/><rect class=\"card peach\" x=\"606\" y=\"8\" width=\"88\" height=\"48\" rx=\"6\"/><text class=\"lbl\" x=\"650\" y=\"30\" text-anchor=\"middle\">&quot;&lt;1250&gt;&quot;</text><text class=\"cap sm\" x=\"650\" y=\"46\" text-anchor=\"middle\">a String</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 356\" role=\"img\" aria-label=\"A flow of five cards. The text 1.25, a String, goes into toGrams, which takes a String and gives a Long. The result is 1250, a Long. It goes into describe, which takes an Any, so it accepts the Long. The result is a String.\"><rect class=\"card peach\" x=\"80\" y=\"4\" width=\"180\" height=\"48\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"26\" text-anchor=\"middle\">&quot;1.25&quot;</text><text class=\"cap sm\" x=\"170\" y=\"42\" text-anchor=\"middle\">a String</text><rect class=\"card sky\" x=\"80\" y=\"78\" width=\"180\" height=\"48\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"100\" text-anchor=\"middle\">toGrams</text><text class=\"cap sm\" x=\"170\" y=\"116\" text-anchor=\"middle\">(String) -&gt; Long</text><line class=\"ln\" x1=\"170\" y1=\"57\" x2=\"170\" y2=\"71\"/><path class=\"ah\" d=\"M170 71L173.6 63.0L166.4 63.0Z\"/><rect class=\"card peach\" x=\"80\" y=\"152\" width=\"180\" height=\"48\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"174\" text-anchor=\"middle\">1250</text><text class=\"cap sm\" x=\"170\" y=\"190\" text-anchor=\"middle\">a Long</text><line class=\"ln\" x1=\"170\" y1=\"131\" x2=\"170\" y2=\"145\"/><path class=\"ah\" d=\"M170 145L173.6 137.0L166.4 137.0Z\"/><rect class=\"card acc\" x=\"80\" y=\"226\" width=\"180\" height=\"48\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"248\" text-anchor=\"middle\">describe</text><text class=\"cap sm on-acc\" x=\"170\" y=\"264\" text-anchor=\"middle\">(Any) -&gt; String</text><line class=\"ln\" x1=\"170\" y1=\"205\" x2=\"170\" y2=\"219\"/><path class=\"ah\" d=\"M170 219L173.6 211.0L166.4 211.0Z\"/><rect class=\"card peach\" x=\"80\" y=\"300\" width=\"180\" height=\"48\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"322\" text-anchor=\"middle\">&quot;&lt;1250&gt;&quot;</text><text class=\"cap sm\" x=\"170\" y=\"338\" text-anchor=\"middle\">a String</text><line class=\"ln\" x1=\"170\" y1=\"279\" x2=\"170\" y2=\"293\"/><path class=\"ah\" d=\"M170 293L173.6 285.0L166.4 285.0Z\"/></svg>",
+    "caption": "From `FunctionTypesDemo` on the test Mac: `pipeline(\"1.25\") = <1250>`."
+   },
+   "refs": [
     {
-      "title": "Generics: definitely non-nullable types and variance (Kotlin docs)",
-      "url": "https://kotlinlang.org/docs/generics.html"
-    },
-    {
-      "title": "UnsafeVariance (Kotlin stdlib API)",
-      "url": "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-unsafe-variance/"
-    },
-    {
-      "title": "Type aliases (Kotlin docs)",
-      "url": "https://kotlinlang.org/docs/type-aliases.html"
-    },
-    {
-      "title": "What's new in Kotlin 2.3.0: nested type aliases",
-      "url": "https://kotlinlang.org/docs/whatsnew23.html"
+     "title": "Type aliases (Kotlin documentation)",
+     "url": "https://kotlinlang.org/docs/type-aliases.html",
+     "kind": "docs"
     }
+   ],
+   "try": {
+    "title": "Join two functions",
+    "minutes": 4,
+    "steps": [
+     "Run the command of the box, and read the four lines.",
+     "Remove the slashes of wrong line 1, and run. Then put them back.",
+     "Do the same with wrong line 2.",
+     "Run the Java twin, and do the same with its wrong line."
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "FunctionTypesDemo.kt",
+     "src": "package workbench.generics.l10.demo\n\nimport java.math.BigDecimal\n\n/** A short name for a function type. It is no new type: a Listener<Apple> is an (Apple) -> Unit. */\ntypealias Listener<E> = (E) -> Unit\n\nfun <A, B, C> andThen(first: (A) -> B, second: (B) -> C): (A) -> C = { a -> second(first(a)) }\n\n/** An alias can be in a class (stable in Kotlin 2.3.0). It cannot use the T of the class. */\nclass Bell<T> {\n    typealias Weigher = (Fruit) -> Int\n    // typealias Hook = (T) -> Unit                         // wrong line 2\n}\n\nfun main() {\n    // 1. describe takes an Any, so it also takes a Long. A String is a CharSequence.\n    val toGrams: (String) -> Long = { BigDecimal(it).movePointRight(3).longValueExact() }   // kilograms to grams\n    val describe: (Any) -> String = { \"<$it>\" }\n    val pipeline: (String) -> CharSequence = andThen(toGrams, describe)\n    println(\"pipeline(\\\"1.25\\\") = ${pipeline(\"1.25\")}\")\n\n    // 2. The alias has the in of the function type: a listener for each fruit is a listener for apples.\n    val counter: Listener<Fruit> = { println(\"count ${it.name}\") }\n    val forApples: Listener<Apple> = counter\n    forApples(Apple(\"Gala\", 180))\n\n    // 3. The alias and the function type are one type.\n    val plain: (Apple) -> Unit = forApples\n    plain(Apple(\"Fuji\", 150))\n    val weigher: Bell.Weigher = { it.grams }\n    println(\"weigher: ${weigher(Apple(\"Gala\", 180))}\")\n\n    // Wrong line 1. Remove the slashes, predict the error, and run.\n    // val tooStrict: (Any) -> String = andThen(toGrams, describe)\n}\n",
+     "run": "./gradlew :generics:demo -Pmain=workbench.generics.l10.demo.FunctionTypesDemoKt",
+     "file": "labs/generics/src/demo/kotlin/workbench/generics/l10/demo/FunctionTypesDemo.kt",
+     "alt": {
+      "lang": "java",
+      "title": "FunctionTypesDemoJava.java",
+      "src": "package workbench.generics.l10.demo;\n\nimport java.math.BigDecimal;\nimport java.util.function.Consumer;\nimport java.util.function.Function;\n\n/** The Java twin of FunctionTypesDemo.kt. Function has no variance of its own, so each method writes the wildcards. */\npublic class FunctionTypesDemoJava {\n\n    static <A, B, C> Function<A, C> andThen(Function<A, ? extends B> first, Function<? super B, ? extends C> second) {\n        return a -> second.apply(first.apply(a));\n    }\n\n    public static void main(String[] args) {\n        // 1. The wildcards accept a second function that takes an Object.\n        Function<String, Long> toGrams = s -> new BigDecimal(s).movePointRight(3).longValueExact();   // kilograms to grams\n        Function<Object, String> describe = x -> \"<\" + x + \">\";\n        Function<String, CharSequence> pipeline = andThen(toGrams, describe);\n        System.out.println(\"pipeline(\\\"1.25\\\") = \" + pipeline.apply(\"1.25\"));\n        System.out.println(\"the andThen of the JDK: \" + toGrams.andThen(describe).apply(\"0.35\"));\n\n        // 2. A listener for each fruit is a listener for apples only with ? super.\n        Consumer<Fruit> counter = f -> System.out.println(\"count \" + f.getName());\n        Consumer<? super Apple> forApples = counter;\n        forApples.accept(new Apple(\"Gala\", 180));\n\n        // Wrong line. Remove the slashes, predict the error, and run.\n        // Consumer<Apple> strict = counter;\n    }\n}\n",
+      "run": "./gradlew :generics:demo -Pmain=workbench.generics.l10.demo.FunctionTypesDemoJava",
+      "file": "labs/generics/src/demo/java/workbench/generics/l10/demo/FunctionTypesDemoJava.java"
+     }
+    },
+    "expect": "The demo prints `pipeline(\"1.25\") = <1250>`, `count Gala`, `count Fuji` and `weigher: 180`. Wrong line 1 gives `Initializer type mismatch: expected '(Any) -> String', actual '(String) -> String'.` Wrong line 2 gives `Unresolved reference 'T'.`\n\nThe Java twin also prints `the andThen of the JDK: <350>`. Its wrong line gives `Consumer<Fruit> cannot be converted to Consumer<Apple>`. From Kotlin 2.4.21 and OpenJDK 25.0.5 on the test Mac. Another version can print other words."
+   }
+  },
+  {
+   "h": "`Nothing` fits in each place, because it has no values",
+   "body": "Give a function the result type `Nothing` when it never returns. `Nothing` is a type with no values, and it is a subtype of each other type.\n\nA box with the label \"Nothing\" can hold no thing. So the label is correct for each shelf: an empty box is a good empty box of apples, and a good empty box of lemons.\n\n```kotlin\nfun fail(reason: String): Nothing = throw IllegalArgumentException(reason)\n\nval grams: Long = \"180\".toLongOrNull() ?: fail(\"not a number\")\n\nval empty: List<Nothing> = emptyList()\nval apples: List<Apple> = empty\nval lemons: List<Lemon> = empty\n```\n\n```java\nstatic <T> T fail(String reason) { throw new IllegalArgumentException(reason); }\n\nLong read = toLongOrNull(\"180\");\nLong grams = read != null ? read : NothingDemoJava.<Long>fail(\"not a number\");\n\nList<Apple> apples = Collections.emptyList();\nList<Lemon> lemons = Collections.emptyList();\n```\n\nLook at the line with `?:`. The left side is a `Long?`, and the right side calls `fail`. The line needs a `Long`. `fail` gives a `Nothing`, and a `Nothing` is a `Long`, so the types agree. On the test Mac, the demo printed `grams = 180`.\n\nWhat happens with the result type `Unit`? `Unit` is a type with one value, and it is no `Long`. The line then stopped with `Initializer type mismatch: expected 'Long', actual 'Any'.`\n\nThe second use is the empty list. `List` has an `out`, and `Nothing` is a subtype of `Apple`. So a `List<Nothing>` is a `List<Apple>`, and also a `List<Lemon>`. One object is sufficient for all. The demo printed `apples = [], one object? true`.\n\nThe literal `null` has the type `Nothing?`. That is the reason why `null` fits each nullable type.\n\nJava has no such type. `fail` in the Java twin is a generic method, and the caller gives the `T`. `Collections.emptyList()` is the same: each call has its own `T`, and the JDK gives one object.\n\nYou will use `Nothing` again in the workshop lesson. There, a result has two sides, a problem or a fruit, and `Nothing` is the type of the side that is empty.\n\nNext action: run the box below, and then change the result type of `fail` to `Unit`.",
+   "figure": {
+    "title": "`Nothing` is a subtype of each type, so it fits in each place",
+    "lead": "Three types of the demo, and the type below them.",
+    "svg": "<svg viewBox=\"0 0 700 152\" role=\"img\" aria-label=\"Four types. Nothing is at the bottom, with a line up to each of the three types Long, Apple and Lemon. Nothing is a subtype of each one, and it has no values.\"><rect class=\"card mint\" x=\"60\" y=\"6\" width=\"150\" height=\"40\" rx=\"6\"/><text class=\"lbl\" x=\"135\" y=\"30.5\" text-anchor=\"middle\">Long</text><rect class=\"card mint\" x=\"275\" y=\"6\" width=\"150\" height=\"40\" rx=\"6\"/><text class=\"lbl\" x=\"350\" y=\"30.5\" text-anchor=\"middle\">Apple</text><rect class=\"card mint\" x=\"490\" y=\"6\" width=\"150\" height=\"40\" rx=\"6\"/><text class=\"lbl\" x=\"565\" y=\"30.5\" text-anchor=\"middle\">Lemon</text><rect class=\"card acc\" x=\"255\" y=\"100\" width=\"190\" height=\"46\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"350\" y=\"121\" text-anchor=\"middle\">Nothing</text><text class=\"cap sm on-acc\" x=\"350\" y=\"137\" text-anchor=\"middle\">no values</text><line class=\"ln\" x1=\"290\" y1=\"94\" x2=\"165\" y2=\"54\"/><path class=\"ah\" d=\"M165 54L171.5 59.9L173.7 53.0Z\"/><line class=\"ln\" x1=\"350\" y1=\"94\" x2=\"350\" y2=\"54\"/><path class=\"ah\" d=\"M350 54L346.4 62.0L353.6 62.0Z\"/><line class=\"ln\" x1=\"410\" y1=\"94\" x2=\"535\" y2=\"54\"/><path class=\"ah\" d=\"M535 54L526.3 53.0L528.5 59.9Z\"/><text class=\"cap\" x=\"150\" y=\"84\" text-anchor=\"middle\">is a subtype</text><text class=\"cap\" x=\"550\" y=\"84\" text-anchor=\"middle\">is a subtype</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 158\" role=\"img\" aria-label=\"Four types. Nothing is at the bottom, with a line up to each of the three types Long, Apple and Lemon. Nothing is a subtype of each one, and it has no values.\"><rect class=\"card mint\" x=\"6\" y=\"4\" width=\"102\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"57\" y=\"26.5\" text-anchor=\"middle\">Long</text><rect class=\"card mint\" x=\"119\" y=\"4\" width=\"102\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"26.5\" text-anchor=\"middle\">Apple</text><rect class=\"card mint\" x=\"232\" y=\"4\" width=\"102\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"283\" y=\"26.5\" text-anchor=\"middle\">Lemon</text><rect class=\"card acc\" x=\"90\" y=\"106\" width=\"160\" height=\"46\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"127\" text-anchor=\"middle\">Nothing</text><text class=\"cap sm on-acc\" x=\"170\" y=\"143\" text-anchor=\"middle\">no values</text><line class=\"ln\" x1=\"130\" y1=\"100\" x2=\"70\" y2=\"48\"/><path class=\"ah\" d=\"M70 48L73.7 56.0L78.4 50.5Z\"/><line class=\"ln\" x1=\"170\" y1=\"100\" x2=\"170\" y2=\"48\"/><path class=\"ah\" d=\"M170 48L166.4 56.0L173.6 56.0Z\"/><line class=\"ln\" x1=\"210\" y1=\"100\" x2=\"270\" y2=\"48\"/><path class=\"ah\" d=\"M270 48L261.6 50.5L266.3 56.0Z\"/><text class=\"cap sm\" x=\"50\" y=\"84\" text-anchor=\"middle\">a subtype</text><text class=\"cap sm\" x=\"290\" y=\"84\" text-anchor=\"middle\">a subtype</text></svg>",
+    "caption": "From `NothingDemo` on the test Mac: a `List<Nothing>` went into a `List<Apple>` and a `List<Lemon>`."
+   },
+   "try": {
+    "title": "Change Nothing to Unit",
+    "minutes": 4,
+    "steps": [
+     "Run the command of the box, and read the four lines.",
+     "Change the result type of `fail` from `Nothing` to `Unit`, and run.",
+     "Put `Nothing` back. Run the Java twin, and compare the two forms of `fail`."
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "NothingDemo.kt",
+     "src": "package workbench.generics.l10.demo\n\n/** A function that always throws. Its result type is Nothing, the type with no values. */\nfun fail(reason: String): Nothing = throw IllegalArgumentException(reason)\n\nfun main() {\n    // 1. Nothing is a subtype of Long, so the full expression is a Long.\n    val grams: Long = \"180\".toLongOrNull() ?: fail(\"not a number\")\n    println(\"grams = $grams\")\n\n    // 2. One empty list fits each element type, because List has out and Nothing is a subtype of each type.\n    val empty: List<Nothing> = emptyList()\n    val apples: List<Apple> = empty\n    val lemons: List<Lemon> = empty\n    println(\"apples = $apples, one object? ${(apples as Any) === lemons}\")\n\n    // 3. The type of the literal null is Nothing?, so null fits each nullable type.\n    val none: Nothing? = null\n    val name: String? = none\n    println(\"name = $name\")\n\n    // 4. A Nothing gives no value: the function throws.\n    try {\n        val bad: Long = \"x\".toLongOrNull() ?: fail(\"not a number: x\")\n        println(bad)\n    } catch (e: IllegalArgumentException) {\n        println(\"IllegalArgumentException: ${e.message}\")\n    }\n}\n",
+     "run": "./gradlew :generics:demo -Pmain=workbench.generics.l10.demo.NothingDemoKt",
+     "file": "labs/generics/src/demo/kotlin/workbench/generics/l10/demo/NothingDemo.kt",
+     "alt": {
+      "lang": "java",
+      "title": "NothingDemoJava.java",
+      "src": "package workbench.generics.l10.demo;\n\nimport java.util.Collections;\nimport java.util.List;\n\n/** The Java twin of NothingDemo.kt. Java has no type Nothing, so a generic T takes the type that the caller needs. */\npublic class NothingDemoJava {\n\n    static <T> T fail(String reason) { throw new IllegalArgumentException(reason); }\n\n    static Long toLongOrNull(String s) {\n        try { return Long.valueOf(s); } catch (NumberFormatException e) { return null; }\n    }\n\n    public static void main(String[] args) {\n        // 1. The compiler takes Long for T.\n        Long read = toLongOrNull(\"180\");\n        Long grams = read != null ? read : NothingDemoJava.<Long>fail(\"not a number\");\n        System.out.println(\"grams = \" + grams);\n\n        // 2. emptyList is a generic method. Each call has its own T, and the JDK gives one object.\n        List<Apple> apples = Collections.emptyList();\n        List<Lemon> lemons = Collections.emptyList();\n        System.out.println(\"apples = \" + apples + \", one object? \" + ((Object) apples == lemons));\n    }\n}\n",
+      "run": "./gradlew :generics:demo -Pmain=workbench.generics.l10.demo.NothingDemoJava",
+      "file": "labs/generics/src/demo/java/workbench/generics/l10/demo/NothingDemoJava.java"
+     }
+    },
+    "expect": "The demo prints `grams = 180`, `apples = [], one object? true`, `name = null` and `IllegalArgumentException: not a number: x`. With `Unit`, the two lines with `?: fail(...)` give `Initializer type mismatch: expected 'Long', actual 'Any'.`\n\nThe Java twin prints the first two lines. From Kotlin 2.4.21 and OpenJDK 25.0.5 on the test Mac. Another version can print other words."
+   }
+  }
+ ],
+ "analogy": "Picture a printed order form with a blank at the top: \"this is a ___ form\". A gift-box form has \"gift-box\" in the blank. A helper writes the weight, reads the blank, and hands the paper back as a gift-box form.\n\nThe blank is the type parameter `B`, and the helper is a setter of the base class. `Builder<B>` is the printed paper, and each subclass writes its own name in the blank.\n\nThe picture breaks in one place. A helper in a shop sees a wrong name in the blank. The bound `B : Builder<B>` does not: it accepts the name of each correct builder. Only the line `self() = this` finds the mistake.",
+ "in_your_world": "Search your code for `return this as` in Kotlin, and for `return (B) this` or `return (T) this` in Java. Each one is a builder with a cast in its base class. Replace the cast with an abstract `self()`.\n\nDo you look for an `int` in a Java `Set<Long>`? `Set.of(42L).contains(42)` gave `false` in our demo, with no warning. The argument is an `Integer`, and an `Integer` is not equal to a `Long`. Kotlin reads the `42` as a `Long`, because `contains` takes an `E`.",
+ "mistake": "The usual mistake is to write `@UnsafeVariance` because the compiler asks for a change. The message says that `T` occurs in `in` position, the annotation removes the message, and the code compiles. But the problem is still there. In `DisplayCase`, the result was a lemon in a case of apples.\n\nThe fix is to ask what the body does with the argument. If the body keeps it, remove the `out`, or put the function into a different class with an invariant `T`.",
+ "compare": {
+  "title": "A question for a set, with a wrong type",
+  "java": {
+   "title": "UnsafeVarianceDemoJava.java",
+   "src": "Set.of(42L).contains(42);              // false: an Integer is not a Long\nList.of(180, 150).contains(\"180\");     // it compiles, and it is always false"
+  },
+  "kotlin": {
+   "title": "UnsafeVarianceDemo.kt",
+   "src": "setOf(42L).contains(42)                // true: 42 is a Long here\nlistOf(180, 150).contains(\"180\")       // does not compile"
+  },
+  "note": "The `contains` of Java takes an `Object`, so the compiler accepts each argument. A wrong type gives `false`, and you get no message.\n\nThe `contains` of Kotlin takes an `E`, with the annotation `@UnsafeVariance`. So the compiler knows the type that you need. It makes a `Long` of the `42`, and it stops the `String`. This is the price and the result of the annotation: one use of `E` with no variance check, and a better check of each call."
+ },
+ "worked": {
+  "title": "Add a pickup order to the builders",
+  "steps": [
+   {
+    "say": "A customer takes a pickup order at the counter, at a time of the day. The first draft is a copy of `GiftBoxBuilder`. `PickupDemo` has it as a wrong line: `Return type mismatch: expected 'GiftBoxBuilder', actual 'DraftPickup'.` Java says `DraftPickup cannot be converted to GiftBoxBuilder`.",
+    "code": "class DraftPickup : Builder<GiftBoxBuilder>() {\n    override fun self(): GiftBoxBuilder = this\n}",
+    "lang": "kotlin",
+    "alt_code": "static class DraftPickup extends Builder<GiftBoxBuilder> {\n    @Override protected GiftBoxBuilder self() { return this; }\n}",
+    "alt_lang": "java"
+   },
+   {
+    "say": "The message points at `self()`, and the mistake is in the line above it. Write the name of the class in the blank. Now `this` is a `B`.",
+    "code": "class PickupBuilder : Builder<PickupBuilder>() {\n    private var time: String? = null\n    fun pickupAt(time: String): PickupBuilder { this.time = time; return this }\n    override fun self() = this\n}",
+    "lang": "kotlin",
+    "alt_code": "static final class PickupBuilder extends Builder<PickupBuilder> {\n    private String time;\n    PickupBuilder pickupAt(String time) { this.time = time; return this; }\n    @Override protected PickupBuilder self() { return this; }\n}",
+    "alt_lang": "java"
+   },
+   {
+    "say": "Add `build()`, with a check for the time. `grams` comes from the base class, and needs no change.",
+    "code": "fun build(): Pickup = Pickup(grams, checkNotNull(time) { \"a pickup time is required\" })",
+    "lang": "kotlin",
+    "alt_code": "Pickup build() {\n    if (time == null) throw new IllegalStateException(\"a pickup time is required\");\n    return new Pickup(grams, time);\n}",
+    "alt_lang": "java"
+   },
+   {
+    "say": "Test the chain with the setter of the base class in the first place. `grams` returns a `PickupBuilder`, so `pickupAt` can follow. The demo printed `Pickup(grams=2500, time=17:30)`. With no time, it printed `IllegalStateException: a pickup time is required`.",
+    "code": "println(PickupBuilder().grams(2_500).pickupAt(\"17:30\").build())",
+    "lang": "kotlin",
+    "alt_code": "System.out.println(new PickupBuilder().grams(2_500).pickupAt(\"17:30\").build());",
+    "alt_lang": "java"
+   }
   ]
+ },
+ "lab": {
+  "title": "A builder with a self type, and functions with variance",
+  "minutes": 15,
+  "files": [
+   "labs/generics/src/main/kotlin/workbench/generics/l10/Builders.kt",
+   "labs/generics/src/main/kotlin/workbench/generics/l10/Functions.kt"
+  ],
+  "run": "./gradlew :generics:test --tests 'workbench.generics.l10.*'",
+  "steps": [
+   "Run the tests from the `labs` folder. On the test Mac, all eight failed. Then read the signatures in `Builders.kt`.",
+   "In `OrderBuilder`, write the three setters and `checkCommon()`. Each setter keeps its value and returns `self()`.",
+   "Write the bodies in `GiftBoxBuilder` and `DeliveryBuilder`. Run the tests. Four pass now.",
+   "In `Functions.kt`, write `andThen` and `fanOut`. Each one returns a lambda.",
+   "Write `firstNotNullValue` with a loop. Run, until all eight tests pass."
+  ],
+  "hints": [
+   "`fun grams(grams: Int): B { this.grams = grams; return self() }` is the form of each setter in the base class.",
+   "`checkNotNull(ribbon) { \"ribbon is required\" }` gives the value, or throws an `IllegalStateException` with that message.",
+   "After `if (item != null)`, the compiler accepts `item` as a `T & Any`. You need no cast."
+  ],
+  "done_when": "All eight tests in `AdvancedTest` pass."
+ },
+ "drill": {
+  "title": "Write a builder with a self type",
+  "minutes": 5,
+  "prompt": "Close this page. Write an abstract class `Builder` with a recursive bound, a setter `grams(n)` and an abstract `self()`. Then write `GiftBoxBuilder` with `ribbon(colour)` and `build()`. The chain `GiftBoxBuilder().grams(1_200).ribbon(\"red\").build()` must compile. Do it in Kotlin, and then in Java.",
+  "answer": {
+   "lang": "kotlin",
+   "src": "abstract class Builder<B : Builder<B>> {\n    protected var grams = 0\n    fun grams(grams: Int): B { this.grams = grams; return self() }\n    protected abstract fun self(): B\n}\nclass GiftBoxBuilder : Builder<GiftBoxBuilder>() {\n    private var ribbon = \"\"\n    fun ribbon(colour: String): GiftBoxBuilder { ribbon = colour; return this }\n    override fun self() = this\n    fun build() = \"gift box, $grams g, $ribbon ribbon\"\n}",
+   "alt": {
+    "lang": "java",
+    "title": "The Java form",
+    "src": "static abstract class Builder<B extends Builder<B>> {\n    protected int grams;\n    B grams(int grams) { this.grams = grams; return self(); }\n    protected abstract B self();\n}\nstatic final class GiftBoxBuilder extends Builder<GiftBoxBuilder> {\n    private String ribbon = \"\";\n    GiftBoxBuilder ribbon(String colour) { ribbon = colour; return this; }\n    @Override protected GiftBoxBuilder self() { return this; }\n    String build() { return \"gift box, \" + grams + \" g, \" + ribbon + \" ribbon\"; }\n}"
+   }
+  }
+ },
+ "recap": [
+  "With `B : Builder<B>`, each subclass writes its own name in `B`, and a setter of the base class returns the subclass.",
+  "Write an abstract `self()`, and `this` in each subclass. With `this as B`, a wrong name compiles and fails at run time.",
+  "`T & Any` is `T` with `null` taken out. Its main use is a Java method with `@NotNull` on a generic parameter.",
+  "`@UnsafeVariance` stops the variance check for one use. It is safe when the function compares the argument, and not when it keeps it.",
+  "`(P) -> R` has `in P` and `out R`. A type alias is a second name, so it has the same variance.",
+  "`Nothing` has no values and is a subtype of each type. It is the type of a function that never returns, and of the elements of `emptyList()`."
+ ],
+ "quiz": [
+  {
+   "q": "`class GiftBoxBuilder : Builder<GiftBoxBuilder>()`, and the base class has `fun grams(n: Int): B`. What is the static type of `GiftBoxBuilder().grams(1_200)`?",
+   "options": [
+    "`Builder<GiftBoxBuilder>`",
+    "`GiftBoxBuilder`",
+    "`Builder<*>`",
+    "`B`, a type with no name outside the class"
+   ],
+   "answer": 1,
+   "why": "The declaration of the subclass puts `GiftBoxBuilder` in the place of `B`. So `grams` returns a `GiftBoxBuilder`, and `ribbon` can follow."
+  },
+  {
+   "q": "`fun <T> List<T>.firstNotNullValue(): T & Any`. What is the type of `listOf<String?>(null, \"Gala\").firstNotNullValue()`?",
+   "options": [
+    "`String`",
+    "`String?`",
+    "`Any`",
+    "`CharSequence?`"
+   ],
+   "answer": 0,
+   "why": "`T` is `String?`. `& Any` takes the `null` out, and `String` stays. So the result can go into a `val first: String`."
+  },
+  {
+   "q": "A person on your team writes `class Cache<out V> { fun put(key: String, value: @UnsafeVariance V) { map[key] = value } }`. What do you say in the review?",
+   "options": [
+    "It is safe, because the compiler checks the annotation at run time",
+    "It is safe, because `List` of the standard library has the annotation too",
+    "It is wrong: `put` keeps the value, so a wrong type can come in",
+    "It is wrong: the annotation is only for Java callers"
+   ],
+   "answer": 2,
+   "why": "A `Cache<Apple>` is a `Cache<Fruit>`, and then `put` accepts a lemon. `contains` of `List` is different, because it only compares. The annotation has no check at run time. Here, remove the `out`."
+  },
+  {
+   "q": "`val toGrams: (String) -> Long` and `val describe: (Any) -> String`. Does `val p: (String) -> CharSequence = andThen(toGrams, describe)` compile?",
+   "options": [
+    "No: `describe` must take exactly a `Long`",
+    "No: the result is a `(String) -> String`, a different type",
+    "Only with a cast of `describe` to `(Long) -> String`",
+    "Yes: `in` accepts the `Any`, and `out` accepts the `String`"
+   ],
+   "answer": 3,
+   "why": "A function that takes an `Any` also takes a `Long`. A function that gives a `String` also gives a `CharSequence`. `FunctionTypesDemo` printed `<1250>`."
+  },
+  {
+   "q": "`class DisplayCase<out T> { fun add(item: T) {} }` does not compile. What is the problem?",
+   "options": [
+    "`T` is a parameter, and `out` permits `T` only as a result",
+    "`add` is public, and it must be `protected`",
+    "A class with `out` cannot have functions with parameters",
+    "`DisplayCase` has no constructor with a `T`"
+   ],
+   "answer": 0,
+   "why": "The message is `Type parameter 'T' is declared as 'out' but occurs in 'in' position`. A parameter puts a value in, and `out` permits only the other direction.",
+   "from": "gen-04"
+  }
+ ],
+ "flashcards": [
+  {
+   "front": "What does `B : Builder<B>` give to a base class?",
+   "back": "A name for its own subclass. A setter of the base class can return `B`, and the chain keeps the methods of the subclass."
+  },
+  {
+   "front": "Why `self()`, and not `this as B`?",
+   "back": "The cast checks nothing, so a wrong name in `B` fails at run time. `override fun self() = this` does not compile with a wrong name."
+  },
+  {
+   "front": "What is `T & Any` for `T` as `String?`",
+   "back": "`String`. It is `T` with `null` taken out."
+  },
+  {
+   "front": "When is `@UnsafeVariance` safe?",
+   "back": "When the function only compares the argument, as `contains` does. It is not safe when the function keeps the argument."
+  },
+  {
+   "front": "Java: what does `Set.of(42L).contains(42)` give, and why?",
+   "back": "`false`. The argument is an `Integer`, and an `Integer` is not equal to a `Long`."
+  },
+  {
+   "front": "Why does `val none: List<Apple> = emptyList<Nothing>()` compile?",
+   "back": "`Nothing` is a subtype of `Apple`, and `List` has `out`. So a `List<Nothing>` is a `List<Apple>`."
+  },
+  {
+   "front": "Does `typealias CrateName = String` stop a wrong `String`?",
+   "back": "No. An alias is only a second name. Use a value class for a new type."
+  }
+ ],
+ "terms": [
+  {
+   "term": "Builder",
+   "plain": "An object that takes one setting at a time, and then makes the result."
+  },
+  {
+   "term": "Recursive bound",
+   "plain": "A bound that uses the type parameter itself, such as `B : Builder<B>`."
+  },
+  {
+   "term": "Self type",
+   "plain": "A type parameter that stands for the subclass, so a function of the base class can return it."
+  },
+  {
+   "term": "Definitely non-nullable type",
+   "plain": "The type `T & Any`: `T` with `null` taken out."
+  },
+  {
+   "term": "@UnsafeVariance",
+   "plain": "An annotation that stops the variance check for one use of a type parameter."
+  },
+  {
+   "term": "Nothing",
+   "plain": "The Kotlin type with no values. It is a subtype of each type."
+  },
+  {
+   "term": "Type alias",
+   "plain": "A second name for a type. It makes no new type."
+  }
+ ],
+ "explain_back": {
+  "prompt": "A person on your team reads `abstract class OrderBuilder<B : OrderBuilder<B>>` and says: \"This is a circle. It has no use.\" Explain the problem that it solves, how a subclass uses it, and what it does not stop.",
+  "answer": "With no `B`, a setter of the base class can return only the base class. After `GiftBoxBuilder().grams(1_200)`, the compiler sees an `OrderBuilder`, and `ribbon` is out of reach. `B` is a blank for the name of the subclass. `GiftBoxBuilder` writes its own name there: `OrderBuilder<GiftBoxBuilder>`. Then `grams` returns a `GiftBoxBuilder`. The bound says that the name in the blank is the name of a builder of the same kind. It does not say that the name is correct: a pickup builder can write `GiftBoxBuilder` there. With an abstract `self()` that returns `this`, this mistake does not compile. With a cast to `B`, it compiles and fails later."
+ },
+ "deeper": {
+  "minutes": 6,
+  "body": "Do you want two types for two kinds of text? A type alias does not give you that. Run this command in the `labs` folder:\n\n```text\n./gradlew :generics:demo -Pmain=workbench.generics.l10.demo.AliasDemoKt\n```\n\nOn the test Mac, it printed:\n\n```text\ncrate Orchard Hill\ncrate C-7\nthe type of the parameter in Java: [String, String]\n```\n\nThe first line is a mistake: \"Orchard Hill\" is the name of a supplier. `CrateName` is an alias of `String`, so the compiler accepts it. `CrateId` is a value class, and the same mistake stopped with `Argument type mismatch: actual type is 'String', but 'CrateId' was expected.`\n\nThe third line shows the price of the value class. In the class file, the parameter is a plain `String`. So there is no second object for this call.\n\nIn the Java twin, a record does the work of the value class. It is a real object at run time.\n\nThe annotation of part 4 is on more functions of the standard library. In the source of version 2.4.21, `containsAll` and `indexOf` of `List` have it, and also `containsValue` of `Map`. Each one compares, and keeps nothing."
+ },
+ "sources": [
+  {
+   "title": "Generics (Kotlin documentation)",
+   "url": "https://kotlinlang.org/docs/generics.html"
+  },
+  {
+   "title": "UnsafeVariance (Kotlin standard library)",
+   "url": "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-unsafe-variance/"
+  },
+  {
+   "title": "Type aliases (Kotlin documentation)",
+   "url": "https://kotlinlang.org/docs/type-aliases.html"
+  },
+  {
+   "title": "What's new in Kotlin 2.3.0 (Kotlin documentation)",
+   "url": "https://kotlinlang.org/docs/whatsnew23.html"
+  }
+ ]
 }

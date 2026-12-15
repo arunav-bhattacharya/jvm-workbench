@@ -7,7 +7,7 @@ import kotlin.reflect.safeCast
 fun main() {
     val fruit: Fruit = Apple("Gala", 180)
 
-    // 1. KClass <-> Class
+    // 1. from KClass to Class, and back
     val k: KClass<Apple> = Apple::class
     val c: Class<Apple> = k.java
     println("k.java = ${c.simpleName}, c.kotlin == k: ${c.kotlin == k}, fruit.javaClass == c: ${fruit.javaClass == c}")
@@ -23,9 +23,9 @@ fun main() {
     // 3. names
     println("simpleName = ${k.simpleName}, qualifiedName = ${k.qualifiedName}")
 
-    // 4. the primitive trap from lesson 8
+    // 4. Int has two classes: the primitive int, and Integer, the class of an object
     println("Int::class.java = ${Int::class.java}, Int::class.javaObjectType = ${Int::class.javaObjectType}")
 
-    // Wrong move. Uncomment, predict the error, then run.
+    // Wrong line. Remove the slashes, predict the error, and run.
     // println(k.javaClass)
 }

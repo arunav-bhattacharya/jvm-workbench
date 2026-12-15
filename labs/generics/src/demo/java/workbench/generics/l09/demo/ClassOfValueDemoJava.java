@@ -19,7 +19,7 @@ public class ClassOfValueDemoJava {
             System.out.println("exact = " + exact.getSimpleName() + ", getClass() on null: NullPointerException");
         }
 
-        // Wrong move. Uncomment, predict the error, then run.
+        // Wrong line. Remove the slashes, predict the error, and run.
         // Class<Fruit> strict = delivery.get(0).getClass();
     }
 }

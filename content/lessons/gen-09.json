@@ -1,434 +1,548 @@
 {
-  "id": "gen-09",
-  "title": "KClass, Class and type tokens",
-  "minutes": 40,
-  "goal": "By the end you can tell a `KClass`, a Java `Class` and a `KType` apart, explain why `x::class` is a `KClass<out T>`, convert between Kotlin and Java class objects, predict what fails without kotlin-reflect, and choose a `KClass` key or a `KType` key (or a super type token in Java) for a type-safe container.",
-  "opening": "In the last lesson, a second clerk stood at the storeroom door. Before each label was torn off, the clerk copied it onto a note: \"apples\". Today we pick up that note and look at it closely.\n\nThe shop's office keeps a card index, a small drawer of cards. Each card is filed under a note that names a tool, such as \"Scale\" or \"Label printer\", and says where to find it. Then the shop opens a second shelf. The apple shelf and the lemon shelf are both, in one word, \"Shelf\". The second card pushes the first one out, and nobody notices until someone fetches lemons for an apple order.\n\nIn code, the one-word note is a `KClass`. The trap is easy to fall into, because for plain classes a class behaves exactly like a type.\n\nType erasure and reified type parameters asked what can keep the whole type `List<Apple>`. In this lesson, we'll meet three objects that describe classes and types, ask a fruit for its class, cross over to Java's view, find what needs an extra library, and file the shelves under their whole labels. Before we start, make a guess, and keep it in mind.",
-  "warmup": {
-    "q": "`val fruit: Fruit = Apple(\"Gala\", 180)`. What is the static type of `fruit::class`, the type the compiler gives it?",
-    "options": [
-      "`KClass<Apple>`, because that's what the object really is",
-      "`KClass<Fruit>`, because that's how `fruit` is declared",
-      "`KClass<out Fruit>`",
-      "`KClass<*>`, because classes lose their type at run time"
-    ],
-    "answer": 2,
-    "why": "The compiler knows only that `fruit` is some `Fruit`; the real class shows up at run time. So it gives you \"the class of some subtype of `Fruit`\", which is `KClass<out Fruit>`, the same idea as Java's `Class<? extends Fruit>` from `getClass()`. Printing it at run time does show `Apple`. `KClass<*>` would throw away the useful upper bound, and `KClass<Fruit>` would promise more than the compiler knows."
+ "id": "gen-09",
+ "format": 2,
+ "title": "KClass, Class and type tokens",
+ "minutes": 65,
+ "goal": "By the end, you can say what a `KClass`, a `Class` and a `KType` know, and convert between the first two. You can choose the key of a container for a plain type and for a generic type, and say which calls need `kotlin-reflect`.",
+ "before": [
+  {
+   "id": "gen-08",
+   "idea": "The compiler erases type arguments, so a `List<Apple>` is only a `List` at run time. A reified `T` has a real class."
   },
-  "sections": [
-    {
-      "h": "The one-word note and the whole label: KClass, Class and KType",
-      "body": "Start with what a running program can ask. Lesson 3 of this track pulled classes and types apart. The class `String` backs two types, `String` and `String?`, and the class `List` backs `List<String>`, `List<Int>` and `List<Apple>?`. Lesson 8 added **erasure**: the compiler checks each type argument (the real type in the angle brackets, such as `String` in `List<String>`) and then drops it, so at run time each object keeps its class and nothing more. A box on the shelf still knows it's a box. It no longer knows what its label said.\n\nKotlin's **reflection** API, the part of the library that lets code inspect classes while the program runs, gives each idea its own object. Most confusion about `KClass` comes from mixing them up:\n\n- A `KClass` describes a class: `String::class`, `Apple::class`, `List::class`. It has no type arguments and is never nullable. This is the one-word note.\n- A `Class` is Java's object for the same class: `String.class` in Java, `String::class.java` in Kotlin. It's the same note, written on Java's paper.\n- A `KType` describes a full type: the class, its type arguments, and whether it may be null. `typeOf<List<String>?>()` gives you one. This is the whole label: \"a list of strings, or nothing\".\n\n```java\nClass<String> c = String.class;                                  // Java's class object\nboolean same = new ArrayList<String>().getClass() == new ArrayList<Integer>().getClass();   // true\n// Java has no KType. The closest thing is a Type read from a declaration, such as a field:\nType t = Shop.class.getDeclaredField(\"varieties\").getGenericType();   // java.util.List<java.lang.String>\n```\n\n```kotlin\nval k: KClass<String> = String::class                 // Kotlin's class object\nval c: Class<String> = String::class.java             // the Java one, for Java code\nval t: KType = typeOf<List<String>?>()                 // List, with argument String, nullable\nval same = ArrayList<String>()::class == ArrayList<Int>()::class   // true\n```\n\nTo pick the right one, ask what you want to know. \"What kind of thing is this?\" is a question about a class, and a `KClass` or a `Class` answers it. \"A list of *what*?\" and \"may it be null?\" are questions about a type, and only a `KType` can answer them. In the figure, the arrows from the object at run time reach only the class objects. A `KType` comes from code: the compiler writes it down at a call site.\n\nHere the clerk picture breaks a little. A real clerk could copy the full label onto every note. Kotlin writes a `KType` only where you ask for one with `typeOf`, and never stores it inside the object.\n\nOne warning before you run anything. Without the kotlin-reflect library on the classpath (the list of jars and folders a program loads its classes from), Kotlin prints these objects with a little apology attached:\n\n```text\nclass java.lang.String (Kotlin reflection is not available)\njava.util.List<java.lang.String>? (Kotlin reflection is not available)\n```\n\nNothing is broken. To print Kotlin names such as `kotlin.String`, `toString()` needs that library, so it falls back to Java names and says so. A Gradle project doesn't include kotlin-reflect unless you ask for it, while the `kotlinc` command-line compiler adds it by default, so the same code can print differently in the two. The fourth section of this lesson shows what else the library adds.\n\n**Objects know their class. Only code knows full types.**\n\nWe've named the three objects. Next, we'll ask a piece of fruit for its own note, and see what type the compiler gives the answer.",
-      "figure": {
-        "svg": "<svg viewBox=\"0 0 700 300\" role=\"img\" aria-label=\"Three objects. A KType such as typeOf of List of String nullable knows the class, the type arguments and the nullability: the whole label. Its classifier is a KClass, List::class, which has no arguments and is never nullable: the one-word note. The KClass and Java's Class for java.util.List convert into each other with .java and .kotlin. An object at run time can only give you its class, never its full type.\"><rect class=\"box-a\" x=\"15\" y=\"30\" width=\"230\" height=\"120\" rx=\"8\"/><text class=\"t t-a\" x=\"130\" y=\"54\" text-anchor=\"middle\">KType: the whole label</text><text class=\"t-s t-code\" x=\"130\" y=\"80\" text-anchor=\"middle\">typeOf&lt;List&lt;String&gt;?&gt;()</text><text class=\"t-s t-code\" x=\"130\" y=\"100\" text-anchor=\"middle\">arguments: [String]</text><text class=\"t-s t-code\" x=\"130\" y=\"120\" text-anchor=\"middle\">nullable: true</text><rect class=\"box\" x=\"300\" y=\"30\" width=\"170\" height=\"120\" rx=\"8\"/><text class=\"t t\" x=\"385\" y=\"54\" text-anchor=\"middle\">KClass: the note</text><text class=\"t-s t-code\" x=\"385\" y=\"80\" text-anchor=\"middle\">List::class</text><text class=\"t-s t-code\" x=\"385\" y=\"100\" text-anchor=\"middle\">no arguments</text><text class=\"t-s t-code\" x=\"385\" y=\"120\" text-anchor=\"middle\">never nullable</text><rect class=\"box-b\" x=\"525\" y=\"30\" width=\"160\" height=\"120\" rx=\"8\"/><text class=\"t t-b\" x=\"605\" y=\"54\" text-anchor=\"middle\">Class</text><text class=\"t-s t-code\" x=\"605\" y=\"80\" text-anchor=\"middle\">java.util.List</text><text class=\"t-s t-code\" x=\"605\" y=\"100\" text-anchor=\"middle\">the same note,</text><text class=\"t-s t-code\" x=\"605\" y=\"120\" text-anchor=\"middle\">on Java's paper</text><line class=\"ln-a\" x1=\"247\" y1=\"90\" x2=\"296\" y2=\"90\" marker-end=\"url(#arr)\"/><text class=\"t-s t-m\" x=\"272\" y=\"80\" text-anchor=\"middle\">classifier</text><line class=\"ln\" x1=\"472\" y1=\"80\" x2=\"521\" y2=\"80\" marker-end=\"url(#arr)\"/><line class=\"ln\" x1=\"521\" y1=\"102\" x2=\"472\" y2=\"102\" marker-end=\"url(#arr)\"/><text class=\"t-s t-code\" x=\"497\" y=\"72\" text-anchor=\"middle\">.java</text><text class=\"t-s t-code\" x=\"497\" y=\"120\" text-anchor=\"middle\">.kotlin</text><rect class=\"box-dim\" x=\"300\" y=\"200\" width=\"385\" height=\"44\" rx=\"8\"/><text class=\"t-s t-code\" x=\"492\" y=\"227\" text-anchor=\"middle\">an object at run time: listOf(\"Gala\")</text><line class=\"ln-d\" x1=\"440\" y1=\"198\" x2=\"400\" y2=\"154\" marker-end=\"url(#arr)\"/><text class=\"t-s t-m\" x=\"375\" y=\"182\" text-anchor=\"middle\">x::class</text><line class=\"ln-d\" x1=\"560\" y1=\"198\" x2=\"600\" y2=\"154\" marker-end=\"url(#arr)\"/><text class=\"t-s t-m\" x=\"625\" y=\"182\" text-anchor=\"middle\">x.javaClass</text><text class=\"t-s t-m\" x=\"130\" y=\"190\" text-anchor=\"middle\">only the compiler can</text><text class=\"t-s t-m\" x=\"130\" y=\"208\" text-anchor=\"middle\">write a KType down,</text><text class=\"t-s t-m\" x=\"130\" y=\"226\" text-anchor=\"middle\">at a call site: typeOf&lt;T&gt;()</text><text class=\"t-s t-m\" x=\"350\" y=\"284\" text-anchor=\"middle\">Objects know their class. Only code knows full types.</text></svg>",
-        "caption": "A KType is the whole label: class, arguments and nullability. Its classifier is a KClass, the one-word note, which converts to and from Java's Class. An object can give you only its class."
-      },
-      "try": {
-        "title": "Meet the three objects",
-        "minutes": 4,
-        "steps": [
-          "Run `ClassVsTypeDemo` and read each line. Which of the three objects are printed with Java names and the apology?",
-          "Run it again with `-Preflect` added to the end of the command, and compare the first and third lines.",
-          "Run `ClassVsTypeDemoJava`. Which Kotlin line has no Java twin at all?"
-        ],
-        "code": {
-          "lang": "kotlin",
-          "title": "ClassVsTypeDemo.kt",
-          "src": "package workbench.generics.l09.demo\n\nimport kotlin.reflect.KClass\nimport kotlin.reflect.KType\nimport kotlin.reflect.typeOf\n\nfun main() {\n    // 1. Three different objects.\n    val k: KClass<String> = String::class         // Kotlin's object for a class\n    val c: Class<String> = String::class.java     // Java's object for the same class\n    val t: KType = typeOf<List<String>?>()         // a full type: class, arguments, nullability\n    println(\"KClass: $k\")\n    println(\"Class:  $c\")\n    println(\"KType:  $t\")\n\n    // 2. Different types, one class.\n    println(\"ArrayList<String> and ArrayList<Int> share a class: ${ArrayList<String>()::class == ArrayList<Int>()::class}\")\n    println(\"String? is backed by the class String: ${typeOf<String?>().classifier == String::class}\")\n    println(\"but the types differ: ${typeOf<String>() == typeOf<String?>()}, ${typeOf<List<String>>() == typeOf<List<Int>>()}\")\n\n    // 3. What a KType knows that a KClass doesn't.\n    println(\"classifier is List::class: ${t.classifier == List::class}, arguments: ${t.arguments.size}, nullable: ${t.isMarkedNullable}\")\n}\n",
-          "run": "./gradlew :generics:demo -Pmain=workbench.generics.l09.demo.ClassVsTypeDemoKt",
-          "file": "labs/generics/src/demo/kotlin/workbench/generics/l09/demo/ClassVsTypeDemo.kt",
-          "alt": {
-            "lang": "java",
-            "title": "ClassVsTypeDemoJava.java",
-            "src": "package workbench.generics.l09.demo;\n\nimport java.lang.reflect.ParameterizedType;\nimport java.lang.reflect.Type;\nimport java.util.ArrayList;\nimport java.util.List;\n\n/**\n * Java twin of ClassVsTypeDemo.kt. Java has Class but no KType. The closest thing is\n * java.lang.reflect.Type, which you can read from a declaration (here, a field).\n */\npublic class ClassVsTypeDemoJava {\n\n    static List<String> varieties = List.of(\"Gala\");   // a declaration keeps its generic type\n\n    public static void main(String[] args) throws Exception {\n        Class<String> c = String.class;\n        Type t = ClassVsTypeDemoJava.class.getDeclaredField(\"varieties\").getGenericType();\n        System.out.println(\"Class: \" + c);\n        System.out.println(\"Type:  \" + t + \" (read from the field declaration)\");\n\n        System.out.println(\"ArrayList<String> and ArrayList<Integer> share a class: \"\n            + (new ArrayList<String>().getClass() == new ArrayList<Integer>().getClass()));\n        System.out.println(\"the field's Type keeps its argument: \" + ((ParameterizedType) t).getActualTypeArguments()[0]);\n        // Java types carry no nullability, so there is no twin of typeOf<String?>().\n    }\n}\n",
-            "run": "./gradlew :generics:demo -Pmain=workbench.generics.l09.demo.ClassVsTypeDemoJava",
-            "file": "labs/generics/src/demo/java/workbench/generics/l09/demo/ClassVsTypeDemoJava.java"
-          }
-        },
-        "expect": "Kotlin prints `KClass: class java.lang.String (Kotlin reflection is not available)`, `Class:  class java.lang.String` and `KType:  java.util.List<java.lang.String>? (Kotlin reflection is not available)`, then `true`, `true`, `false, false` and `classifier is List::class: true, arguments: 1, nullable: true`. With `-Preflect` the first line becomes `class kotlin.String` and the third `kotlin.collections.List<kotlin.String>?`. Java prints the class, the field's type `java.util.List<java.lang.String>`, `true`, and the argument `class java.lang.String`. Java has no twin for the nullable type: its types carry no nullability."
-      },
-      "refs": [
-        {
-          "title": "Reflection: class references and KType (Kotlin docs)",
-          "url": "https://kotlinlang.org/docs/reflection.html",
-          "kind": "docs"
-        }
-      ]
-    },
-    {
-      "h": "Asking a fruit what it is: x::class gives a KClass<out T>",
-      "body": "There are two ways to get a `KClass`. A **class literal**, `Apple::class`, names a class you know while you write the code, and its type is exact: `KClass<Apple>`. A **bound class reference**, `fruit::class`, asks a value for its class while the program runs. Its type has an `out` in it:\n\n```java\nFruit fruit = new Apple(\"Gala\", 180);\nClass<? extends Fruit> c = fruit.getClass();        // what getClass() is declared to return\nClass<Fruit> strict = fruit.getClass();             // error: Class<CAP#1> cannot be converted to Class<Fruit>\n```\n\n```kotlin\nval fruit: Fruit = Apple(\"Gala\", 180)\nval k: KClass<out Fruit> = fruit::class             // the class of SOME Fruit\nval strict: KClass<Fruit> = fruit::class            // error: expected 'KClass<Fruit>', actual 'KClass<out Fruit>'\n```\n\nWhy the `out`? The compiler knows only that `fruit` is *some* `Fruit`. When the program runs, it turns out to be an `Apple`, but it could have been a `Lemon`. So the most the compiler can promise is \"the class of some subtype of `Fruit`\". That is what `out` meant in lesson 4: the apple dispenser, which hands out some kind of fruit and takes nothing in. Java says the same with `? extends`. Java's documentation for `Object.getClass()` says the result is `Class<? extends |X|>`, where `|X|` is the erased type of the expression.\n\nThe `out` doesn't stop you from using the answer. Everything that hands information out still works: `fruit::class.simpleName`, `fruit::class == Apple::class`, and `cast`, which hands back a `Fruit`. What you can't do is pass it where an exact `KClass<Fruit>` is required. The compiler makes no exception for final classes either: `\"Gala\"::class` is a `KClass<out String>`.\n\nThe other half of `KClass<T : Any>` is its bound, the \"no nulls\" sign from lesson 2. There is no class for a nullable type, because `String?` is backed by the class `String`. So `KClass<String?>` is an error, and so is asking a value that may be null for its class:\n\n```text\nval kn: KClass<String?>? = null\nType argument is not within its bounds: type parameter 'T (of interface KClass<T : Any>)' must be subtype of 'Any', but actual: 'String?'.\n\nval note: String? = ...\nnote::class\nExpression in class literal has nullable type 'String?'. Use '!!' to make the type non-nullable.\n```\n\nWrite `note?.let { it::class }` instead, and you get a `KClass<out String>?`, which is null when there's no value to ask. Java has no such check at compile time: `note.getClass()` throws `NullPointerException` when `note` is null.\n\n**A value can tell you only the class of some subtype. Use a class literal when you need an exact `KClass<T>`.**\n\nKotlin's note and Java's note describe the same class. Next, we'll move between them, and put them to work.",
-      "try": {
-        "title": "Ask values for their class",
-        "minutes": 4,
-        "steps": [
-          "Run `ClassOfValueDemo` (or `ClassOfValueDemoJava`). The loop variable is declared `Fruit`. What does `simpleName` print for each piece?",
-          "Uncomment the three wrong moves one at a time. Predict each error first.",
-          "In the Java twin, uncomment the wrong move. Find the captured type in the message."
-        ],
-        "code": {
-          "lang": "kotlin",
-          "title": "ClassOfValueDemo.kt",
-          "src": "package workbench.generics.l09.demo\n\nimport kotlin.reflect.KClass\n\n// The shop's fruit, used by the demos of this lesson (the Java twins use these Kotlin types too).\n// Sealed, so that ReflectDemo can ask Fruit for its subclasses.\nsealed interface Fruit { val name: String; val grams: Int }\ndata class Apple(override val name: String, override val grams: Int) : Fruit\ndata class Lemon(override val name: String, override val grams: Int) : Fruit\n\nfun main() {\n    val delivery: List<Fruit> = listOf(Apple(\"Gala\", 180), Lemon(\"Eureka\", 120))\n    for (fruit in delivery) {\n        val k: KClass<out Fruit> = fruit::class             // the class of SOME Fruit\n        println(\"${fruit.name}: ${k.simpleName}, is an apple: ${k == Apple::class}\")\n    }\n\n    val exact: KClass<Apple> = Apple::class                 // a class literal is exact\n    val note: String? = delivery.firstOrNull()?.name\n    val noteClass: KClass<out String>? = note?.let { it::class }  // no value, no class\n    println(\"exact = ${exact.simpleName}, noteClass = ${noteClass?.simpleName}\")\n\n    // Wrong moves. Uncomment one at a time, predict the error, then run.\n    // val strict: KClass<Fruit> = delivery[0]::class       // 1\n    // val nullable = note::class                           // 2\n    // val kn: KClass<String?>? = null                      // 3\n}\n",
-          "run": "./gradlew :generics:demo -Pmain=workbench.generics.l09.demo.ClassOfValueDemoKt",
-          "file": "labs/generics/src/demo/kotlin/workbench/generics/l09/demo/ClassOfValueDemo.kt",
-          "alt": {
-            "lang": "java",
-            "title": "ClassOfValueDemoJava.java",
-            "src": "package workbench.generics.l09.demo;\n\nimport java.util.List;\n\n/** Java twin of ClassOfValueDemo.kt. getClass() is declared to return Class<? extends |X|>. */\npublic class ClassOfValueDemoJava {\n    public static void main(String[] args) {\n        List<Fruit> delivery = List.of(new Apple(\"Gala\", 180), new Lemon(\"Eureka\", 120));\n        for (Fruit fruit : delivery) {\n            Class<? extends Fruit> c = fruit.getClass();           // the class of SOME Fruit\n            System.out.println(fruit.getName() + \": \" + c.getSimpleName() + \", is an apple: \" + (c == Apple.class));\n        }\n\n        Class<Apple> exact = Apple.class;                          // a class literal is exact\n        String note = null;                                        // a value that turns out to be null\n        try {\n            System.out.println(note.getClass());\n        } catch (NullPointerException e) {\n            System.out.println(\"exact = \" + exact.getSimpleName() + \", getClass() on null: NullPointerException\");\n        }\n\n        // Wrong move. Uncomment, predict the error, then run.\n        // Class<Fruit> strict = delivery.get(0).getClass();\n    }\n}\n",
-            "run": "./gradlew :generics:demo -Pmain=workbench.generics.l09.demo.ClassOfValueDemoJava",
-            "file": "labs/generics/src/demo/java/workbench/generics/l09/demo/ClassOfValueDemoJava.java"
-          }
-        },
-        "expect": "Both print `Gala: Apple, is an apple: true` and `Eureka: Lemon, is an apple: false`: the run-time class, not the declared type. Kotlin ends with `exact = Apple, noteClass = String`; Java ends with `exact = Apple, getClass() on null: NullPointerException`. Kotlin's errors: (1) `Initializer type mismatch: expected 'KClass<Fruit>', actual 'KClass<out Fruit>'.`, (2) `Expression in class literal has nullable type 'String?'. Use '!!' to make the type non-nullable.`, (3) `Type argument is not within its bounds: type parameter 'T (of interface KClass<T : Any>)' must be subtype of 'Any', but actual: 'String?'.` Java's: `incompatible types: Class<CAP#1> cannot be converted to Class<Fruit>`, where `CAP#1` is the unknown subtype."
-      },
-      "refs": [
-        {
-          "title": "Object.getClass (Java SE 25 API)",
-          "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html",
-          "kind": "docs"
-        }
-      ]
-    },
-    {
-      "h": "One note on two kinds of paper: converting, checking and casting",
-      "body": "On the JVM, every `KClass` wraps a `java.lang.Class`, and two properties move you between them. You'll do it often at the edge of your code, where it calls a Java library:\n\n```java\nClass<Apple> c = Apple.class;\nboolean isApple = c.isInstance(fruit);          // true\nApple gala = c.cast(fruit);                     // checked: ClassCastException if not\nString name = c.getSimpleName();                // \"Apple\"\nClass<?> runtime = fruit.getClass();            // the object's class\n```\n\n```kotlin\nval k: KClass<Apple> = Apple::class\nval c: Class<Apple> = k.java                    // KClass to Class, for Java code\nval back: KClass<Apple> = c.kotlin              // Class to KClass\nk.isInstance(fruit)                             // true\nval gala: Apple = k.cast(fruit)                 // checked: ClassCastException if not\nval lemon: Lemon? = Lemon::class.safeCast(fruit)   // null instead of throwing\nk.simpleName                                    // \"Apple\"\nfruit.javaClass                                 // the object's Class, like Java's getClass()\n```\n\nThese are lesson 8's class-token tools, in Kotlin's spelling. `isInstance` is a checked `is`, `cast` is a checked `as`, and `safeCast` is a checked `as?`. (`cast` and `safeCast` are extension functions, functions added to `KClass` from outside it, in the package `kotlin.reflect`, so they need an import.) A failed `cast` throws `ClassCastException: Value cannot be cast to workbench.generics.l09.demo.Lemon`. Names work out of the box, `simpleName` and `qualifiedName`, and so does equality: `fruit::class == Apple::class` is `true`.\n\nThese checks are real, unlike the `as T` of lesson 8, because the `KClass` object exists while the program runs and knows what to compare against. The card index's `get` will rely on exactly that.\n\nTwo traps wait here. The first is from lesson 8: `Int::class.java` is the primitive class `int`, and `Int::class.javaObjectType` is `java.lang.Integer`, the boxed class whose objects wrap a number. The second is `javaClass`. On a value, `fruit.javaClass` is the object's `Class`. On a `KClass`, it would be the class of the `KClass` object itself, an internal Kotlin class. Kotlin 2.4.21 rejects it with a deprecation error that says what you meant:\n\n```text\nk.javaClass\n'val <T : Any> KClass<T>.javaClass: Class<KClass<T>>' is deprecated. Use 'java' property to get Java class corresponding to this Kotlin class ...\n```\n\nWhich one should your code hold? Inside Kotlin code, prefer the `KClass`. It has `safeCast`, it's what other Kotlin APIs hand you, and it's what this lesson's card index files its cards under. At the edge, pass `.java` to the Java library and keep the `KClass` on your side.\n\n**Inside Kotlin, keep a `KClass`. Hand `.java` to Java code at the edge.**\n\nA note can name a class, check a value against it and cast. Can it also describe the class: its properties, its subclasses?",
-      "try": {
-        "title": "Check, cast and name a class",
-        "minutes": 3,
-        "steps": [
-          "Run `ClassApiDemo` and `ClassApiDemoJava`. Compare the two `cast failed:` messages.",
-          "Uncomment the wrong move in `ClassApiDemo.kt` and read the whole deprecation message.",
-          "Replace `Lemon::class.safeCast(fruit)` with `Lemon::class.cast(fruit)` in the second `println`. Predict what changes, then run."
-        ],
-        "code": {
-          "lang": "kotlin",
-          "title": "ClassApiDemo.kt",
-          "src": "package workbench.generics.l09.demo\n\nimport kotlin.reflect.KClass\nimport kotlin.reflect.cast\nimport kotlin.reflect.safeCast\n\nfun main() {\n    val fruit: Fruit = Apple(\"Gala\", 180)\n\n    // 1. KClass <-> Class\n    val k: KClass<Apple> = Apple::class\n    val c: Class<Apple> = k.java\n    println(\"k.java = ${c.simpleName}, c.kotlin == k: ${c.kotlin == k}, fruit.javaClass == c: ${fruit.javaClass == c}\")\n\n    // 2. checked is / as / as?\n    println(\"isInstance: ${k.isInstance(fruit)}, cast(...).grams: ${k.cast(fruit).grams}, safeCast to Lemon: ${Lemon::class.safeCast(fruit)}\")\n    try {\n        Lemon::class.cast(fruit)\n    } catch (e: ClassCastException) {\n        println(\"cast failed: ${e.message}\")\n    }\n\n    // 3. names\n    println(\"simpleName = ${k.simpleName}, qualifiedName = ${k.qualifiedName}\")\n\n    // 4. the primitive trap from lesson 8\n    println(\"Int::class.java = ${Int::class.java}, Int::class.javaObjectType = ${Int::class.javaObjectType}\")\n\n    // Wrong move. Uncomment, predict the error, then run.\n    // println(k.javaClass)\n}\n",
-          "run": "./gradlew :generics:demo -Pmain=workbench.generics.l09.demo.ClassApiDemoKt",
-          "file": "labs/generics/src/demo/kotlin/workbench/generics/l09/demo/ClassApiDemo.kt",
-          "alt": {
-            "lang": "java",
-            "title": "ClassApiDemoJava.java",
-            "src": "package workbench.generics.l09.demo;\n\n/** Java twin of ClassApiDemo.kt: the same checks and names, on java.lang.Class. */\npublic class ClassApiDemoJava {\n    public static void main(String[] args) {\n        Fruit fruit = new Apple(\"Gala\", 180);\n\n        Class<Apple> c = Apple.class;\n        System.out.println(\"c.getSimpleName() = \" + c.getSimpleName() + \", fruit.getClass() == c: \" + (fruit.getClass() == c));\n\n        System.out.println(\"isInstance: \" + c.isInstance(fruit) + \", cast(...).getGrams(): \" + c.cast(fruit).getGrams()\n            + \", no safeCast in Java: \" + (Lemon.class.isInstance(fruit) ? Lemon.class.cast(fruit) : null));\n        try {\n            Lemon.class.cast(fruit);\n        } catch (ClassCastException e) {\n            System.out.println(\"cast failed: \" + e.getMessage());\n        }\n\n        System.out.println(\"getSimpleName = \" + c.getSimpleName() + \", getName = \" + c.getName());\n        System.out.println(\"int.class = \" + int.class + \", Integer.class = \" + Integer.class);\n    }\n}\n",
-            "run": "./gradlew :generics:demo -Pmain=workbench.generics.l09.demo.ClassApiDemoJava",
-            "file": "labs/generics/src/demo/java/workbench/generics/l09/demo/ClassApiDemoJava.java"
-          }
-        },
-        "expect": "Kotlin prints `k.java = Apple, c.kotlin == k: true, fruit.javaClass == c: true`, then `isInstance: true, cast(...).grams: 180, safeCast to Lemon: null`, `cast failed: Value cannot be cast to workbench.generics.l09.demo.Lemon`, the two names and `int` / `class java.lang.Integer`. Java's cast message is `Cannot cast workbench.generics.l09.demo.Apple to workbench.generics.l09.demo.Lemon`. The wrong move fails with `'val <T : Any> KClass<T>.javaClass: Class<KClass<T>>' is deprecated. Use 'java' property ...`. With `cast` instead of `safeCast`, the program stops with a `ClassCastException` on that line, before it reaches the `try` block."
-      }
-    },
-    {
-      "h": "The reference book in the other room: what needs kotlin-reflect",
-      "body": "A `KClass` offers many more members: `objectInstance`, `sealedSubclasses`, `isData`, `members`, `constructors`, `supertypes`. Your code compiles against all of them, because the standard library declares them. But the code that *answers* them lives in a separate jar, **kotlin-reflect**, about 3.8 MB in 2.4.21. Think of it as a thick reference book about every class, kept in another room. A Gradle project doesn't fetch the book unless you add it, and without it these calls fail while the program runs:\n\n```text\nStoreroom::class.objectInstance\nKotlinReflectionNotSupportedError: Kotlin reflection implementation is not found at runtime. Make sure you have kotlin-reflect.jar in the classpath\n```\n\n`Storeroom` in the demo is a Kotlin `object`, a class with exactly one instance, and `objectInstance` asks for that instance. A rule of thumb holds up well: **names, identity, instance checks, casts and `typeOf` are free; anything that lists or describes declarations needs kotlin-reflect.** A declaration is a piece of code that introduces a name, such as a class, a property or a function.\n\n| Works with the standard library alone | Needs kotlin-reflect |\n|---|---|\n| `simpleName`, `qualifiedName`, `==`, `.java`, `.kotlin` | `objectInstance`, `sealedSubclasses`, `isData`, `isSealed` |\n| `isInstance`, `cast`, `safeCast` | `members`, `constructors`, `typeParameters`, `supertypes` |\n| `typeOf<T>()` with `classifier`, `arguments`, `isMarkedNullable` | `kotlin.reflect.full` extensions such as `createInstance()` |\n\nThe `kotlin.reflect.full` extensions fail differently, with `NoClassDefFoundError: kotlin/reflect/full/KClasses`, because that class isn't in the standard library at all.\n\nJava reflection needs no extra jar, and it works on Kotlin classes too:\n\n```java\nApple.class.getDeclaredFields();                    // [grams, name]\nStoreroom.class.getField(\"INSTANCE\").get(null);     // a Kotlin object is a static INSTANCE field\n```\n\n```kotlin\nApple::class.java.declaredFields                    // the same Java reflection, from Kotlin\nStoreroom::class.objectInstance                     // the Kotlin way: needs kotlin-reflect\n```\n\nSo when a Java-level answer is enough (fields, methods, annotations), go through `.java` and skip the dependency. When you need Kotlin-level facts, such as whether a class is a data class, which subclasses a sealed interface has, or whether a property may be null, add kotlin-reflect, and add it on purpose.\n\nWhatever you add, a `KClass` still has no room for \"of apples\". Back to the card index and its two shelves.",
-      "try": {
-        "title": "Run one demo with and without kotlin-reflect",
-        "minutes": 4,
-        "steps": [
-          "Run `ReflectDemo` with the command below. Every line under `-- needs kotlin-reflect` fails. Note which error each one gives.",
-          "Run it again with `-Preflect` at the end of the command. That flag adds kotlin-reflect to the demo's runtime classpath (see `labs/generics/build.gradle.kts`).",
-          "Run `ReflectDemoJava`. Which of the Kotlin answers can Java reflection give too?"
-        ],
-        "code": {
-          "lang": "kotlin",
-          "title": "ReflectDemo.kt",
-          "src": "package workbench.generics.l09.demo\n\nimport kotlin.reflect.full.createInstance\nimport kotlin.reflect.typeOf\n\n/** A Kotlin object: exactly one instance. The shop has one storeroom. */\nobject Storeroom { override fun toString() = \"Storeroom\" }\nclass PaperBag { override fun toString() = \"PaperBag()\" }\n\nprivate fun attempt(label: String, block: () -> Any?) {\n    val result = try {\n        block().toString()\n    } catch (e: Throwable) {                        // KotlinReflectionNotSupportedError is an Error\n        \"${e::class.java.simpleName}: ${e.message?.substringBefore(\". \")}\"\n    }\n    println(\"%-24s %s\".format(label, result))\n}\n\n/**\n * Run it twice:\n *   ./gradlew :generics:demo -Pmain=workbench.generics.l09.demo.ReflectDemoKt            (without kotlin-reflect)\n *   ./gradlew :generics:demo -Pmain=workbench.generics.l09.demo.ReflectDemoKt -Preflect  (with it)\n */\nfun main() {\n    println(\"-- standard library only\")\n    attempt(\"simpleName\") { Fruit::class.simpleName }\n    attempt(\"isInstance\") { Apple::class.isInstance(Apple(\"Gala\", 180)) }\n    attempt(\"== and .java\") { Apple::class.java == Apple(\"Gala\", 180).javaClass }\n    attempt(\"typeOf arguments\") { typeOf<List<String>>().arguments.size }\n    attempt(\"toString()\") { String::class }\n    println(\"-- needs kotlin-reflect\")\n    attempt(\"objectInstance\") { Storeroom::class.objectInstance }\n    attempt(\"sealedSubclasses\") { Fruit::class.sealedSubclasses.map { it.simpleName } }\n    attempt(\"isData\") { Apple::class.isData }\n    attempt(\"members\") { Apple::class.members.map { it.name }.sorted() }\n    attempt(\"createInstance()\") { PaperBag::class.createInstance() }\n}\n",
-          "run": "./gradlew :generics:demo -Pmain=workbench.generics.l09.demo.ReflectDemoKt",
-          "file": "labs/generics/src/demo/kotlin/workbench/generics/l09/demo/ReflectDemo.kt",
-          "alt": {
-            "lang": "java",
-            "title": "ReflectDemoJava.java",
-            "src": "package workbench.generics.l09.demo;\n\nimport java.lang.reflect.Field;\nimport java.lang.reflect.Method;\nimport java.util.Arrays;\n\n/**\n * Java twin of ReflectDemo.kt. Java reflection needs no extra jar: it answers Java-level questions\n * (fields, methods) about Kotlin classes too. It doesn't know Kotlin ideas like data classes.\n */\npublic class ReflectDemoJava {\n    public static void main(String[] args) throws Exception {\n        System.out.println(\"fields:  \" + Arrays.stream(Apple.class.getDeclaredFields()).map(Field::getName).sorted().toList());\n        System.out.println(\"methods: \" + Arrays.stream(Apple.class.getDeclaredMethods()).map(Method::getName).sorted().toList());\n        // A Kotlin object is a class with a static INSTANCE field: Java's way to get objectInstance.\n        System.out.println(\"Storeroom.INSTANCE: \" + Storeroom.class.getField(\"INSTANCE\").get(null).getClass().getSimpleName());\n        System.out.println(\"is it a data class? Java reflection can't say: it has no such idea.\");\n    }\n}\n",
-            "run": "./gradlew :generics:demo -Pmain=workbench.generics.l09.demo.ReflectDemoJava",
-            "file": "labs/generics/src/demo/java/workbench/generics/l09/demo/ReflectDemoJava.java"
-          }
-        },
-        "expect": "Without the jar, the first five lines work (`Fruit`, `true`, `true`, `1`, and `class java.lang.String (Kotlin reflection is not available)`). Then four lines show `KotlinReflectionNotSupportedError: Kotlin reflection implementation is not found at runtime`, and `createInstance()` shows `NoClassDefFoundError: kotlin/reflect/full/KClasses`. With `-Preflect`: `class kotlin.String`, `Storeroom`, `[Apple, Lemon]`, `true`, `[component1, component2, copy, equals, grams, hashCode, name, toString]` and `PaperBag()`. Java prints the fields `[grams, name]`, the methods (with getters such as `getGrams` and the hidden `copy$default`), and `Storeroom.INSTANCE: Storeroom`. It has no notion of a data class."
-      }
-    },
-    {
-      "h": "Filing the shelves under their whole labels: typeOf and super type tokens",
-      "body": "Now the problem from the opening. A card index keyed by `KClass` works for the scale and the label printer, because neither has a type argument. It can't hold a `Shelf<Apple>` and a `Shelf<Lemon>` at the same time. Both have the class `Shelf`, so the second card silently replaces the first, and nothing fails until someone asks for apples and gets lemons. You can't even write the class of the type you mean:\n\n```text\nval k = Shelf<Apple>::class\nOnly classes are allowed on the left-hand side of a class literal.\n```\n\nA `KType` keeps the type arguments and the nullability, and in Kotlin `typeOf<T>()` makes one. Java's answer is older, and cleverer than it looks:\n\n```java\n// A super type token. An anonymous subclass's superclass keeps its type arguments.\nabstract class TypeRef<T> {\n    final Type type;\n    protected TypeRef() {\n        type = ((ParameterizedType) getClass().getGenericSuperclass()).getActualTypeArguments()[0];\n    }\n}\n\nType t = new TypeRef<Map<String, List<Integer>>>() {}.type;   // java.util.Map<java.lang.String, java.util.List<java.lang.Integer>>\n```\n\n```kotlin\nval t: KType = typeOf<Map<String, List<Int>>>()\nt.classifier == Map::class                          // true\nt.arguments.size                                    // 2: String and List<Int>\ntypeOf<List<String>>() == typeOf<List<Int>>()        // false\ntypeOf<List<String>>() == typeOf<List<String>?>()    // false: nullability counts\n```\n\nThe Java version is the idea Neal Gafter named **super type tokens**. Lesson 8 said that erasure removes type arguments from objects but not from declarations, and a class's declared superclass is a declaration. So you create a throwaway **anonymous subclass**, a class with no name written right where it's used, `new TypeRef<...>() {}`, and read its superclass back with reflection. It's the label carved into a shelf's frame, where the clerk's hands never reach. The `{}` is the whole trick: two characters that do more work than any others in this lesson. Without them there's no subclass, and javac says `TypeRef is abstract; cannot be instantiated`. The trick has one well-known hole. Inside a generic method, `new TypeRef<List<T>>() {}` records the type *variable* itself, and prints `java.util.List<T>`.\n\n`typeOf` has no such hole. Through a reified type parameter, one whose real type an inline function receives at each call site, it keeps everything: `inline fun <reified T> tokenOf() = typeOf<T>()`, called as `tokenOf<List<String>>()`, gives the full `List<String>`. That's the difference from lesson 8, where `T::class` kept only `List`. `typeOf` works without kotlin-reflect, apart from the apology in `toString()`, and `KType` equality is all a map key needs. File the shelves under `typeOf<Shelf<Apple>>()` and `typeOf<Shelf<Lemon>>()`, and the two cards sit side by side. That's the second half of the lab.\n\nWhen a Java library wants a `java.lang.reflect.Type`, convert with `typeOf<List<Apple>>().javaType`, which in 2.4.21 still needs `@OptIn(ExperimentalStdlibApi::class)`. A super type token written in Kotlin works too, with a twist: it picks up Kotlin's declaration-site variance (the `out` and `in` written on a class) as Java wildcards. `object : TypeRef<Map<String, List<Int>>>() {}` prints `java.util.Map<java.lang.String, ? extends java.util.List<? extends java.lang.Integer>>`, because `Map`'s `V` and `List`'s `E` are declared `out`. `javaType` gives the plain form.\n\n**Key a container by `KClass` for plain types, and by `KType` for generic ones.**\n\nKnow the limit, too. A `KType` exists only where the compiler wrote it, at a call site with a known or reified type. A box pulled off the shelf can still tell you only its class.",
-      "aside": {
-        "title": "Why do JSON libraries ask for a TypeReference?",
-        "body": "JSON is a plain-text format for data, and a JSON library turns that text into objects. To build a `List<Apple>`, it must know the element type, and a `Class` can only say `List`, so it would fill the list with maps instead of apples. Java libraries therefore take a super type token: Jackson, a widely used JSON library, calls it `TypeReference`, and Gson calls it `TypeToken`. From Kotlin you can write `object : TypeReference<List<Apple>>() {}`, or pass `typeOf<List<Apple>>().javaType` where a library accepts a `Type`. Jackson's Kotlin module also reads Kotlin facts such as nullability, which is why it depends on kotlin-reflect."
-      },
-      "try": {
-        "title": "Capture a full type two ways",
-        "minutes": 4,
-        "steps": [
-          "Run `TypeTokenDemo` and `TypeTokenDemoJava`. Compare the two `super type token:` lines.",
-          "Find the line in the Java output where the token failed to capture the real type.",
-          "Uncomment the wrong move in each file. Predict, then run."
-        ],
-        "code": {
-          "lang": "kotlin",
-          "title": "TypeTokenDemo.kt",
-          "src": "package workbench.generics.l09.demo\n\nimport java.lang.reflect.ParameterizedType\nimport java.lang.reflect.Type\nimport kotlin.reflect.KType\nimport kotlin.reflect.javaType\nimport kotlin.reflect.typeOf\n\n/** A super type token written in Kotlin: the anonymous subclass remembers its superclass's type argument. */\nabstract class TypeRef<T> {\n    val type: Type = (javaClass.genericSuperclass as ParameterizedType).actualTypeArguments[0]\n}\n\n/** typeOf through a reified T keeps the whole type. T::class here would keep only the class. */\ninline fun <reified T> tokenOf(): KType = typeOf<T>()\n\n@OptIn(ExperimentalStdlibApi::class)                  // KType.javaType still needs the opt-in in 2.4.21\nfun main() {\n    val t = typeOf<Map<String, List<Int>>>()       // each variety's name, and the grams of each piece\n    println(\"typeOf:           $t\")\n    println(\"arguments:        ${t.arguments.size}, second is ${t.arguments[1]}\")\n    println(\"javaType:         ${t.javaType}\")\n    println(\"tokenOf<List<String>>() == typeOf<List<String>>(): ${tokenOf<List<String>>() == typeOf<List<String>>()}\")\n    println(\"List<String> == List<Int> as KTypes: ${typeOf<List<String>>() == typeOf<List<Int>>()}\")\n    println(\"super type token: ${object : TypeRef<Map<String, List<Int>>>() {}.type}\")\n\n    // Wrong move. Uncomment, predict the error, then run.\n    // val k = List<String>::class\n}\n",
-          "run": "./gradlew :generics:demo -Pmain=workbench.generics.l09.demo.TypeTokenDemoKt",
-          "file": "labs/generics/src/demo/kotlin/workbench/generics/l09/demo/TypeTokenDemo.kt",
-          "alt": {
-            "lang": "java",
-            "title": "TypeTokenDemoJava.java",
-            "src": "package workbench.generics.l09.demo;\n\nimport java.lang.reflect.ParameterizedType;\nimport java.lang.reflect.Type;\nimport java.util.Arrays;\nimport java.util.List;\nimport java.util.Map;\n\n/** Java twin of TypeTokenDemo.kt: the super type token, the trick behind Jackson's TypeReference. */\npublic class TypeTokenDemoJava {\n\n    static abstract class TypeRef<T> {\n        final Type type;\n\n        protected TypeRef() {\n            // getClass() is the anonymous subclass; its generic superclass is TypeRef<the type you wrote>\n            type = ((ParameterizedType) getClass().getGenericSuperclass()).getActualTypeArguments()[0];\n        }\n    }\n\n    // the well-known hole: inside a generic method, the token captures the type VARIABLE\n    static <T> Type listOf() { return new TypeRef<List<T>>() {}.type; }\n\n    public static void main(String[] args) {\n        Type t = new TypeRef<Map<String, List<Integer>>>() {}.type;   // each variety's name, and the grams of each piece\n        System.out.println(\"super type token: \" + t);\n        System.out.println(\"arguments:        \" + Arrays.toString(((ParameterizedType) t).getActualTypeArguments()));\n        System.out.println(\"inside a generic method: \" + TypeTokenDemoJava.<String>listOf());\n\n        // Wrong move. Uncomment, predict the error, then run.\n        // Type k = new TypeRef<String>().type;\n    }\n}\n",
-            "run": "./gradlew :generics:demo -Pmain=workbench.generics.l09.demo.TypeTokenDemoJava",
-            "file": "labs/generics/src/demo/java/workbench/generics/l09/demo/TypeTokenDemoJava.java"
-          }
-        },
-        "expect": "Kotlin prints the `typeOf` result `java.util.Map<java.lang.String, java.util.List<java.lang.Integer>> (Kotlin reflection is not available)`, `arguments:        2, ...`, the same type from `javaType` without the apology, `true`, `false`, and the Kotlin-written token `java.util.Map<java.lang.String, ? extends java.util.List<? extends java.lang.Integer>>`. Java prints its token as `java.util.Map<java.lang.String, java.util.List<java.lang.Integer>>`, its two arguments, and `inside a generic method: java.util.List<T>`: the hole. The wrong moves fail with `Only classes are allowed on the left-hand side of a class literal.` and `TypeRef is abstract; cannot be instantiated`."
-      },
-      "refs": [
-        {
-          "title": "typeOf (Kotlin stdlib API)",
-          "url": "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.reflect/type-of.html",
-          "kind": "docs"
-        },
-        {
-          "title": "KClass (Kotlin stdlib API)",
-          "url": "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.reflect/-k-class/",
-          "kind": "docs"
-        }
-      ]
-    }
+  {
+   "id": "gen-04",
+   "idea": "`out` says that you only take values of the type out, so a `Producer<Apple>` is also a `Producer<Fruit>`."
+  },
+  {
+   "id": "gen-03",
+   "idea": "A class and a type are different: the class `String` has two types, `String` and `String?`."
+  }
+ ],
+ "warmup": {
+  "q": "A map has keys of the type `KClass<*>`. You put in a `Shelf<Apple>` with the key `apples::class`, and then a `Shelf<Lemon>` with the key `lemons::class`. How many entries does the map have?",
+  "options": [
+   "Two, because the two shelves have different types",
+   "One, because the two shelves have the same class",
+   "None: the second `put` throws an exception",
+   "The code does not compile without a cast"
   ],
-  "compare": {
-    "title": "A type-safe card index in Java and Kotlin",
-    "java": {
-      "title": "CardIndex.java",
-      "src": "import java.lang.reflect.Type;\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.NoSuchElementException;\n\nfinal class CardIndex {\n    private final Map<Class<?>, Object> byClass = new HashMap<>();\n    private final Map<Type, Object> byType = new HashMap<>();\n\n    // Class<T> and T tied together: the compiler checks the pair\n    <T> void register(Class<T> type, T impl) { byClass.put(type, impl); }\n\n    <T> T get(Class<T> type) {\n        Object impl = byClass.get(type);\n        if (impl == null) throw new NoSuchElementException(\"no card for \" + type.getSimpleName());\n        return type.cast(impl);                                // checked\n    }\n\n    // generic tools: a super type token supplies the full type\n    <T> void registerTyped(TypeRef<T> type, T impl) { byType.put(type.type, impl); }\n\n    @SuppressWarnings(\"unchecked\")                              // safe: only registerTyped puts values in\n    <T> T getTyped(TypeRef<T> type) { return (T) byType.get(type.type); }\n}\n\n// index.register(Scale.class, scale);\n// index.registerTyped(new TypeRef<Shelf<Apple>>() {}, apples);"
-    },
-    "kotlin": {
-      "title": "CardIndex.kt",
-      "src": "class CardIndex {\n    private val byClass = HashMap<KClass<*>, Any>()\n    private val byType = HashMap<KType, Any>()\n\n    // KClass<T> and T tied together: the compiler checks the pair\n    fun <T : Any> register(type: KClass<T>, impl: T) { byClass[type] = impl }\n\n    fun <T : Any> get(type: KClass<T>): T {\n        val impl = byClass[type] ?: throw NoSuchElementException(\"no card for \" + type.simpleName)\n        return type.cast(impl)                                 // checked, no kotlin-reflect needed\n    }\n    inline fun <reified T : Any> get(): T = get(T::class)\n\n    // generic tools: typeOf supplies the full type\n    fun registerTyped(type: KType, impl: Any) { byType[type] = impl }\n    fun getTyped(type: KType): Any = byType[type] ?: throw NoSuchElementException(\"no card for $type\")\n    inline fun <reified T : Any> registerTyped(impl: T) = registerTyped(typeOf<T>(), impl)\n\n    @Suppress(\"UNCHECKED_CAST\")                                 // safe: only registerTyped<T> puts values in\n    inline fun <reified T : Any> getTyped(): T = getTyped(typeOf<T>()) as T\n}\n\n// index.register(Scale::class, scale); index.get<Scale>()\n// index.registerTyped<Shelf<Apple>>(apples)"
-    },
-    "note": "Both are what Joshua Bloch calls a typesafe heterogeneous container (Effective Java, Item 33): one map holds values of many types, and the key carries the type, so `get` can return a `T` with a checked `cast`. The KClass half is a direct translation: `KClass<T>` for `Class<T>`, `type.cast` in both. The differences show at the call site and for generic types. Kotlin adds reified wrappers, so callers write `get<Scale>()` and `registerTyped<Shelf<Apple>>(apples)`. For generic types Java needs a super type token object at each call (`new TypeRef<Shelf<Apple>>() {}`), while Kotlin's `typeOf<T>()` is computed from the reified `T`, with no subclass and no hole for type variables. In both, the full-type half needs one unchecked cast. It is safe because the map is private and filled only through the typed `registerTyped`."
-  },
-  "worked": {
-    "title": "Build the card index's KClass half, then find where it stops",
+  "answer": 1,
+  "why": "The two keys are `Shelf::class`, so the second entry replaces the first. `ShelfKeyDemo` printed `by class: cards = 1` on the test Mac, with no error and no warning."
+ },
+ "sections": [
+  {
+   "h": "A `KClass` describes a class, and a `KType` describes a full type",
+   "body": "Ask first what you want to know. \"What kind of thing is it?\" is a question about a class. \"A list of what?\" and \"can it be `null`?\" are questions about a type.\n\nPicture the office of the shop. A card index holds one card for each tool and each shelf. A one-word note says where a card goes: \"Shelf\". The full label of the thing says more: \"Shelf of apples\".\n\nA running program has three objects for this:\n\n- A `KClass` describes a class in Kotlin: `String::class`. It is the one-word note. It has no type arguments, and it does not know `null`.\n- A `Class` is the Java object for the same class: `String.class`, or `String::class.java` in Kotlin. It is the same note, on Java paper.\n- A `KType` describes a full type: the class, its type arguments, and the `?`. The function `typeOf` makes one. It is the full label.\n\n```kotlin\nval k: KClass<String> = String::class         // Kotlin's object for a class\nval c: Class<String> = String::class.java     // Java's object for the same class\nval t: KType = typeOf<List<String>?>()         // a full type: class, arguments, nullability\n```\n\n```java\nClass<String> c = String.class;\nType t = ClassVsTypeDemoJava.class.getDeclaredField(\"varieties\").getGenericType();\n```\n\nOn the test Mac (Apple M2 Max, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21), the Kotlin demo printed:\n\n```text\nKClass: class java.lang.String (Kotlin reflection is not available)\nClass:  class java.lang.String\nKType:  java.util.List<java.lang.String>? (Kotlin reflection is not available)\nArrayList<String> and ArrayList<Int> share a class: true\nString? is backed by the class String: true\nbut the types differ: false, false\nclassifier is List::class: true, arguments: 1, nullable: true\n```\n\nThe two messages about reflection are no error. Part 4 gives the reason.\n\nWhere does a `KType` come from? An object cannot give you one, because the compiler erased its type arguments. The compiler writes the `KType` at the place where your code says `typeOf<...>()`.\n\nJava has no `KType`. The nearest thing is a `java.lang.reflect.Type`, and the Java twin reads one from the declaration of a field. A Java type does not say if `null` is permitted.\n\nYou cannot write a class literal for a full type. `List<String>::class` stopped with:\n\n```text\ne: .../ClassVsTypeDemo.kt:25:13 Only classes are allowed on the left-hand side of a class literal.\n```\n\nNext action: run the box below, and find the line that shows one class for two types.",
+   "figure": {
+    "title": "Only a `KType` knows that the list is a list of `String`",
+    "lead": "What two objects know about the type `List<String>?`.",
+    "svg": "<svg viewBox=\"0 0 700 148\" role=\"img\" aria-label=\"A table of what two objects know about the type List of String, nullable. The KClass and the Java Class know the class, List. They do not know the type argument, and they do not know the question mark. The KType knows the class, List, the type argument, String, and that the type is nullable.\"><text class=\"lbl\" x=\"325\" y=\"20\" text-anchor=\"middle\">KClass and Class</text><text class=\"lbl\" x=\"575\" y=\"20\" text-anchor=\"middle\">KType</text><text class=\"cap\" x=\"10\" y=\"53\">The class</text><rect class=\"card stone\" x=\"210\" y=\"34\" width=\"230\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"325\" y=\"52.5\" text-anchor=\"middle\">List</text><rect class=\"card mint\" x=\"460\" y=\"34\" width=\"230\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"575\" y=\"52.5\" text-anchor=\"middle\">List</text><text class=\"cap\" x=\"10\" y=\"89\">The type argument</text><rect class=\"card stone\" x=\"210\" y=\"70\" width=\"230\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"325\" y=\"88.5\" text-anchor=\"middle\">not there</text><rect class=\"card acc\" x=\"460\" y=\"70\" width=\"230\" height=\"28\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"575\" y=\"88.5\" text-anchor=\"middle\">String</text><text class=\"cap\" x=\"10\" y=\"125\">The ?</text><rect class=\"card stone\" x=\"210\" y=\"106\" width=\"230\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"325\" y=\"124.5\" text-anchor=\"middle\">not there</text><rect class=\"card mint\" x=\"460\" y=\"106\" width=\"230\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"575\" y=\"124.5\" text-anchor=\"middle\">nullable</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 190\" role=\"img\" aria-label=\"A table of what two objects know about the type List of String, nullable. The KClass and the Java Class know the class, List. They do not know the type argument, and they do not know the question mark. The KType knows the class, List, the type argument, String, and that the type is nullable.\"><text class=\"lbl\" x=\"87\" y=\"16\" text-anchor=\"middle\">KClass and Class</text><text class=\"lbl\" x=\"253\" y=\"16\" text-anchor=\"middle\">KType</text><text class=\"cap sm\" x=\"170\" y=\"39\" text-anchor=\"middle\">The class</text><rect class=\"card stone\" x=\"6\" y=\"45\" width=\"162\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"87\" y=\"63.5\" text-anchor=\"middle\">List</text><rect class=\"card mint\" x=\"172\" y=\"45\" width=\"162\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"253\" y=\"63.5\" text-anchor=\"middle\">List</text><text class=\"cap sm\" x=\"170\" y=\"93\" text-anchor=\"middle\">The type argument</text><rect class=\"card stone\" x=\"6\" y=\"99\" width=\"162\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"87\" y=\"117.5\" text-anchor=\"middle\">not there</text><rect class=\"card acc\" x=\"172\" y=\"99\" width=\"162\" height=\"28\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"253\" y=\"117.5\" text-anchor=\"middle\">String</text><text class=\"cap sm\" x=\"170\" y=\"147\" text-anchor=\"middle\">The ?</text><rect class=\"card stone\" x=\"6\" y=\"153\" width=\"162\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"87\" y=\"171.5\" text-anchor=\"middle\">not there</text><rect class=\"card mint\" x=\"172\" y=\"153\" width=\"162\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"253\" y=\"171.5\" text-anchor=\"middle\">nullable</text></svg>",
+    "caption": "From `ClassVsTypeDemo` on the test Mac: `arguments: 1, nullable: true` for the `KType`."
+   },
+   "refs": [
+    {
+     "title": "Reflection (Kotlin documentation)",
+     "url": "https://kotlinlang.org/docs/reflection.html",
+     "kind": "docs"
+    }
+   ],
+   "try": {
+    "title": "Print the three objects",
+    "minutes": 4,
     "steps": [
-      {
-        "say": "A first draft files cards by class and hands back `Any`. It compiles, but every caller has to cast, and nothing stops a card being filed under the wrong note.",
-        "code": "class CardIndex {\n    private val byClass = HashMap<KClass<*>, Any>()\n    fun register(type: KClass<*>, impl: Any) { byClass[type] = impl }\n    fun get(type: KClass<*>): Any? = byClass[type]\n}\n\nindex.register(Scale::class, PlainLabels())              // compiles: a label printer filed as the scale\nval scale = index.get(Scale::class) as Scale             // ClassCastException here",
-        "lang": "kotlin",
-        "alt_lang": "java",
-        "alt_code": "final class CardIndex {\n    private final Map<Class<?>, Object> byClass = new HashMap<>();\n    void register(Class<?> type, Object impl) { byClass.put(type, impl); }\n    Object get(Class<?> type) { return byClass.get(type); }\n}\n\nindex.register(Scale.class, new PlainLabels());           // compiles: a label printer filed as the scale\nScale scale = (Scale) index.get(Scale.class);             // ClassCastException here"
-      },
-      {
-        "say": "1. Tie the note and the tool together with one type parameter. Now `Scale::class` is a `KClass<Scale>`, so `T` is `Scale`, and the tool must be one. 2. Hand back a `T` with a checked `cast`. Self-check before reading on: why is `type.cast` safe here when `as T` in lesson 8 was not? (The `KClass` is a real object at run time, so `cast` has something to check against.)",
-        "code": "fun <T : Any> register(type: KClass<T>, impl: T) { byClass[type] = impl }\n\nfun <T : Any> get(type: KClass<T>): T {\n    val impl = byClass[type] ?: throw NoSuchElementException(\"no card for \" + type.simpleName)\n    return type.cast(impl)\n}\n\nindex.register(Scale::class, PlainLabels())\n// error: Argument type mismatch: actual type is 'PlainLabels', but 'Scale' was expected.",
-        "lang": "kotlin",
-        "alt_lang": "java",
-        "alt_code": "<T> void register(Class<T> type, T impl) { byClass.put(type, impl); }\n\n<T> T get(Class<T> type) {\n    Object impl = byClass.get(type);\n    if (impl == null) throw new NoSuchElementException(\"no card for \" + type.getSimpleName());\n    return type.cast(impl);\n}\n\nindex.register(Scale.class, new PlainLabels());\n// error: method register in class CardIndex cannot be applied to given types;\n//   reason: inference variable T has incompatible bounds"
-      },
-      {
-        "say": "3. Add the reified wrapper for Kotlin callers. It touches only the public `get(type)`, as lesson 8 required of public inline functions.",
-        "code": "inline fun <reified T : Any> get(): T = get(T::class)\n\nval scale: Scale = index.get()            // T from the expected type\nval labels = index.get<LabelPrinter>()",
-        "lang": "kotlin",
-        "alt_lang": "java",
-        "alt_code": "// Java keeps passing the class:\nScale scale = index.get(Scale.class);\nLabelPrinter labels = index.get(LabelPrinter.class);"
-      },
-      {
-        "say": "4. Now file a generic tool. `Shelf::class` is a `KClass<Shelf<*>>`, so the best `get` can hand back is a `Shelf<*>`, and a second `register(Shelf::class, lemons)` replaces the apple shelf without a word. Asking for `Shelf<Apple>` fails at compile time. That's the point where the key has to become a `KType`, which is the second half of the lab.",
-        "code": "index.register(Shelf::class, apples)\nindex.register(Shelf::class, lemons)            // replaces the apples: same class\nval any: Shelf<*> = index.get(Shelf::class)\nval p: Shelf<Apple> = index.get(Shelf::class)\n// error: Initializer type mismatch: expected 'Shelf<Apple>', actual 'Shelf<*>'.",
-        "lang": "kotlin",
-        "alt_lang": "java",
-        "alt_code": "index.register(Shelf.class, apples);       // raw Class: Shelf.class has no <Apple>\nindex.register(Shelf.class, lemons);       // replaces the apples\nShelf<?> any = index.get(Shelf.class);"
-      }
+     "Run the command of the box from the `labs` folder, and read the seven lines.",
+     "Add `-Preflect` to the end of the command, and run again. Compare lines 1 and 3.",
+     "Remove the slashes of the wrong line, and run. Then put them back.",
+     "Run the Java twin, and do the same with its wrong line."
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "ClassVsTypeDemo.kt",
+     "src": "package workbench.generics.l09.demo\n\nimport kotlin.reflect.KClass\nimport kotlin.reflect.KType\nimport kotlin.reflect.typeOf\n\nfun main() {\n    // 1. Three different objects.\n    val k: KClass<String> = String::class         // Kotlin's object for a class\n    val c: Class<String> = String::class.java     // Java's object for the same class\n    val t: KType = typeOf<List<String>?>()         // a full type: class, arguments, nullability\n    println(\"KClass: $k\")\n    println(\"Class:  $c\")\n    println(\"KType:  $t\")\n\n    // 2. Different types, one class.\n    println(\"ArrayList<String> and ArrayList<Int> share a class: ${ArrayList<String>()::class == ArrayList<Int>()::class}\")\n    println(\"String? is backed by the class String: ${typeOf<String?>().classifier == String::class}\")\n    println(\"but the types differ: ${typeOf<String>() == typeOf<String?>()}, ${typeOf<List<String>>() == typeOf<List<Int>>()}\")\n\n    // 3. What a KType knows that a KClass doesn't.\n    println(\"classifier is List::class: ${t.classifier == List::class}, arguments: ${t.arguments.size}, nullable: ${t.isMarkedNullable}\")\n\n    // Wrong line. Remove the slashes, predict the error, and run.\n    // println(List<String>::class)\n}\n",
+     "run": "./gradlew :generics:demo -Pmain=workbench.generics.l09.demo.ClassVsTypeDemoKt",
+     "file": "labs/generics/src/demo/kotlin/workbench/generics/l09/demo/ClassVsTypeDemo.kt",
+     "alt": {
+      "lang": "java",
+      "title": "ClassVsTypeDemoJava.java",
+      "src": "package workbench.generics.l09.demo;\n\nimport java.lang.reflect.ParameterizedType;\nimport java.lang.reflect.Type;\nimport java.util.ArrayList;\nimport java.util.List;\n\n/**\n * Java twin of ClassVsTypeDemo.kt. Java has Class but no KType. The closest thing is\n * java.lang.reflect.Type, which you can read from a declaration (here, a field).\n */\npublic class ClassVsTypeDemoJava {\n\n    static List<String> varieties = List.of(\"Gala\");   // a declaration keeps its generic type\n\n    public static void main(String[] args) throws Exception {\n        Class<String> c = String.class;\n        Type t = ClassVsTypeDemoJava.class.getDeclaredField(\"varieties\").getGenericType();\n        System.out.println(\"Class: \" + c);\n        System.out.println(\"Type:  \" + t + \" (read from the field declaration)\");\n\n        System.out.println(\"ArrayList<String> and ArrayList<Integer> share a class: \"\n            + (new ArrayList<String>().getClass() == new ArrayList<Integer>().getClass()));\n        System.out.println(\"the field's Type keeps its argument: \" + ((ParameterizedType) t).getActualTypeArguments()[0]);\n        // A Java type does not say if null is permitted, so there is no twin of typeOf<String?>().\n\n        // Wrong line. Remove the slashes, predict the error, and run.\n        // System.out.println(List<String>.class);\n    }\n}\n",
+      "run": "./gradlew :generics:demo -Pmain=workbench.generics.l09.demo.ClassVsTypeDemoJava",
+      "file": "labs/generics/src/demo/java/workbench/generics/l09/demo/ClassVsTypeDemoJava.java"
+     }
+    },
+    "expect": "The first run prints the lines of the text. With `-Preflect`, line 1 ends with `class kotlin.String`, and line 3 with `kotlin.collections.List<kotlin.String>?`. The wrong line gives `Only classes are allowed on the left-hand side of a class literal.`\n\nThe Java twin prints `Type:  java.util.List<java.lang.String> (read from the field declaration)`. Its wrong line gives `<identifier> expected`. From Kotlin 2.4.21 and OpenJDK 25.0.5 on the test Mac. Another version can print other words."
+   }
+  },
+  {
+   "h": "A value gives you a `KClass<out T>`",
+   "body": "Write `Apple::class` when you know the class. Write `fruit::class` to ask a value for its class at run time. The two forms have different types.\n\n`Apple::class` is a class literal, and its type is exact: `KClass<Apple>`. For `fruit::class`, the compiler knows only that the value is some `Fruit`. So its type is `KClass<out Fruit>`: the class of some subtype of `Fruit`.\n\n```kotlin\nfor (fruit in delivery) {\n    val k: KClass<out Fruit> = fruit::class             // the class of SOME Fruit\n    println(\"${fruit.name}: ${k.simpleName}, is an apple: ${k == Apple::class}\")\n}\n\nval exact: KClass<Apple> = Apple::class                 // a class literal is exact\n```\n\n```java\nfor (Fruit fruit : delivery) {\n    Class<? extends Fruit> c = fruit.getClass();           // the class of SOME Fruit\n    System.out.println(fruit.getName() + \": \" + c.getSimpleName() + \", is an apple: \" + (c == Apple.class));\n}\n\nClass<Apple> exact = Apple.class;                          // a class literal is exact\n```\n\nOn the test Mac, the two demos printed:\n\n```text\nGala: Apple, is an apple: true\nEureka: Lemon, is an apple: false\n```\n\nThe loop variable has the type `Fruit`, and the answer is the real class. Java says the same with `? extends`: the result of `getClass()` is a `Class<? extends Fruit>`.\n\nWhat can you not do with the `out`? You cannot give the result to code that needs an exact `KClass<Fruit>`:\n\n```text\ne: .../ClassOfValueDemo.kt:24:31 Initializer type mismatch: expected 'KClass<Fruit>', actual 'KClass<out Fruit>'.\n```\n\nThe rule has no exception for a final class. `\"Gala\"::class` is a `KClass<out String>`, as wrong line 2 shows.\n\nA value that can be `null` has no class to ask. `note::class` with a `String?` stopped with `Expression in class literal has nullable type 'String?'. Use '!!' to make the type non-nullable.` Write `note?.let { it::class }` in place of that. The result is `null` when there is no value.\n\nThe type `KClass<String?>` is wrong too. The declaration is `KClass<T : Any>`, so `T` cannot be nullable: `String?` uses the class `String`.\n\nJava finds the `null` only at run time. In the Java twin, `note.getClass()` threw a `NullPointerException`.\n\nNext action: run the box below, and predict the message of each wrong line.",
+   "figure": {
+    "title": "A value gives a `KClass` with `out`, and a class literal gives an exact one",
+    "lead": "Four expressions, and the type that the compiler gives to each one.",
+    "svg": "<svg viewBox=\"0 0 700 156\" role=\"img\" aria-label=\"A table of four expressions and their types. Apple::class has the type KClass of Apple. fruit::class, with fruit declared as Fruit, has the type KClass of out Fruit. A String value with ::class has the type KClass of out String. note::class, with a nullable String, is an error.\"><text class=\"cap\" x=\"10\" y=\"27\">Apple::class</text><rect class=\"card mint\" x=\"400\" y=\"8\" width=\"290\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"545\" y=\"26.5\" text-anchor=\"middle\">KClass&lt;Apple&gt;</text><text class=\"cap\" x=\"10\" y=\"63\">fruit::class, with fruit: Fruit</text><rect class=\"card acc\" x=\"400\" y=\"44\" width=\"290\" height=\"28\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"545\" y=\"62.5\" text-anchor=\"middle\">KClass&lt;out Fruit&gt;</text><text class=\"cap\" x=\"10\" y=\"99\">&quot;Gala&quot;::class</text><rect class=\"card mint\" x=\"400\" y=\"80\" width=\"290\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"545\" y=\"98.5\" text-anchor=\"middle\">KClass&lt;out String&gt;</text><text class=\"cap\" x=\"10\" y=\"135\">note::class, with note: String?</text><rect class=\"card stone\" x=\"400\" y=\"116\" width=\"290\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"545\" y=\"134.5\" text-anchor=\"middle\">error: no class for null</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 230\" role=\"img\" aria-label=\"A table of four expressions and their types. Apple::class has the type KClass of Apple. fruit::class, with fruit declared as Fruit, has the type KClass of out Fruit. A String value with ::class has the type KClass of out String. note::class, with a nullable String, is an error.\"><text class=\"cap sm\" x=\"10\" y=\"18\">Apple::class</text><rect class=\"card mint\" x=\"10\" y=\"24\" width=\"320\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"42.5\" text-anchor=\"middle\">KClass&lt;Apple&gt;</text><text class=\"cap sm\" x=\"10\" y=\"74\">fruit::class, with fruit: Fruit</text><rect class=\"card acc\" x=\"10\" y=\"80\" width=\"320\" height=\"28\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"98.5\" text-anchor=\"middle\">KClass&lt;out Fruit&gt;</text><text class=\"cap sm\" x=\"10\" y=\"130\">&quot;Gala&quot;::class</text><rect class=\"card mint\" x=\"10\" y=\"136\" width=\"320\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"154.5\" text-anchor=\"middle\">KClass&lt;out String&gt;</text><text class=\"cap sm\" x=\"10\" y=\"186\">note::class, with note: String?</text><rect class=\"card stone\" x=\"10\" y=\"192\" width=\"320\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"210.5\" text-anchor=\"middle\">error: no class for null</text></svg>",
+    "caption": "From `ClassOfValueDemo` and its wrong lines on the test Mac, with Kotlin 2.4.21."
+   },
+   "refs": [
+    {
+     "title": "Object.getClass (Java SE 25 API)",
+     "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#getClass()",
+     "kind": "docs"
+    }
+   ],
+   "try": {
+    "title": "Ask a value for its class",
+    "minutes": 4,
+    "steps": [
+     "Run the command of the box, and read the three lines.",
+     "Remove the slashes of wrong line 1, and run. Then put them back.",
+     "Do the same with wrong lines 2, 3 and 4, one at a time.",
+     "In the Java twin, remove the slashes of the wrong line, and run."
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "ClassOfValueDemo.kt",
+     "src": "package workbench.generics.l09.demo\n\nimport kotlin.reflect.KClass\n\n// The shop's fruit, used by the demos of this lesson (the Java twins use these Kotlin types too).\n// Sealed, so that ReflectDemo can ask Fruit for its subclasses.\nsealed interface Fruit { val name: String; val grams: Int }\ndata class Apple(override val name: String, override val grams: Int) : Fruit\ndata class Lemon(override val name: String, override val grams: Int) : Fruit\n\nfun main() {\n    val delivery: List<Fruit> = listOf(Apple(\"Gala\", 180), Lemon(\"Eureka\", 120))\n    for (fruit in delivery) {\n        val k: KClass<out Fruit> = fruit::class             // the class of SOME Fruit\n        println(\"${fruit.name}: ${k.simpleName}, is an apple: ${k == Apple::class}\")\n    }\n\n    val exact: KClass<Apple> = Apple::class                 // a class literal is exact\n    val note: String? = delivery.firstOrNull()?.name\n    val noteClass: KClass<out String>? = note?.let { it::class }  // no value, no class\n    println(\"exact = ${exact.simpleName}, noteClass = ${noteClass?.simpleName}\")\n\n    // Remove the slashes of one line at a time, predict the error, and run.\n    // val strict: KClass<Fruit> = delivery[0]::class       // wrong line 1\n    // val text: KClass<String> = \"Gala\"::class             // wrong line 2\n    // val nullable = note::class                           // wrong line 3\n    // val kn: KClass<String?>? = null                      // wrong line 4\n}\n",
+     "run": "./gradlew :generics:demo -Pmain=workbench.generics.l09.demo.ClassOfValueDemoKt",
+     "file": "labs/generics/src/demo/kotlin/workbench/generics/l09/demo/ClassOfValueDemo.kt",
+     "alt": {
+      "lang": "java",
+      "title": "ClassOfValueDemoJava.java",
+      "src": "package workbench.generics.l09.demo;\n\nimport java.util.List;\n\n/** Java twin of ClassOfValueDemo.kt. getClass() is declared to return Class<? extends |X|>. */\npublic class ClassOfValueDemoJava {\n    public static void main(String[] args) {\n        List<Fruit> delivery = List.of(new Apple(\"Gala\", 180), new Lemon(\"Eureka\", 120));\n        for (Fruit fruit : delivery) {\n            Class<? extends Fruit> c = fruit.getClass();           // the class of SOME Fruit\n            System.out.println(fruit.getName() + \": \" + c.getSimpleName() + \", is an apple: \" + (c == Apple.class));\n        }\n\n        Class<Apple> exact = Apple.class;                          // a class literal is exact\n        String note = null;                                        // a value that turns out to be null\n        try {\n            System.out.println(note.getClass());\n        } catch (NullPointerException e) {\n            System.out.println(\"exact = \" + exact.getSimpleName() + \", getClass() on null: NullPointerException\");\n        }\n\n        // Wrong line. Remove the slashes, predict the error, and run.\n        // Class<Fruit> strict = delivery.get(0).getClass();\n    }\n}\n",
+      "run": "./gradlew :generics:demo -Pmain=workbench.generics.l09.demo.ClassOfValueDemoJava",
+      "file": "labs/generics/src/demo/java/workbench/generics/l09/demo/ClassOfValueDemoJava.java"
+     }
+    },
+    "expect": "The last line of the demo is `exact = Apple, noteClass = String`. Wrong lines 1 and 2 give `Initializer type mismatch`, and `out` is in the actual type. Wrong line 3 gives `Expression in class literal has nullable type 'String?'.` Wrong line 4 gives `Type argument is not within its bounds`.\n\nThe Java twin ends with `getClass() on null: NullPointerException`. Its wrong line gives `Class<CAP#1> cannot be converted to Class<Fruit>`. `CAP#1` is the name of `javac` for the unknown subtype. From Kotlin 2.4.21 and OpenJDK 25.0.5 on the test Mac. Another version can print other words."
+   }
+  },
+  {
+   "h": "A `KClass` can check, cast and go to Java",
+   "body": "Keep a `KClass` in Kotlin code, and give `.java` to a Java library. The two objects describe one class, so you can go from one to the other at any time.\n\n```kotlin\nval k: KClass<Apple> = Apple::class\nval c: Class<Apple> = k.java\nval back: KClass<Apple> = c.kotlin\n\nk.isInstance(fruit)              // a check, as with is\nk.cast(fruit)                    // a cast with a check, as with as\nLemon::class.safeCast(fruit)     // null for a wrong class, as with as?\n```\n\n```java\nClass<Apple> c = Apple.class;\n\nc.isInstance(fruit);             // a check, as with instanceof\nc.cast(fruit);                   // a cast with a check\n// Java has no safeCast: call isInstance first, and then cast\n```\n\nOn the test Mac, the first three lines of `ClassApiDemo` were:\n\n```text\nk.java = Apple, c.kotlin == k: true, fruit.javaClass == c: true\nisInstance: true, cast(...).grams: 180, safeCast to Lemon: null\ncast failed: Value cannot be cast to workbench.generics.l09.demo.Lemon\n```\n\nThese checks are real. In the lesson on erasure, `as T` checked nothing, because the program had no class for `T`. Here, the `KClass` object is in the program, so `cast` has something to compare with. A map with values of different types can use it. A read gives an `Any`, and `type.cast(x)` makes a `T` of it or throws an exception.\n\nTwo traps:\n\n1. `Int` has two classes. `Int::class.java` printed `int`, the primitive type. `Int::class.javaObjectType` printed `class java.lang.Integer`, the class of an object.\n2. `javaClass` is for values. `fruit.javaClass` is the `Class` of the fruit. `k.javaClass` is a mistake, because it asks for the class of the `KClass` object.\n\nThe compiler stops the second one:\n\n```text\ne: .../ClassApiDemo.kt:30:15 'val <T : Any> KClass<T>.javaClass: Class<KClass<T>>' is deprecated. Use 'java' property ...\n```\n\nThe names come with the standard library too: `simpleName` gave `Apple`, and `qualifiedName` gave `workbench.generics.l09.demo.Apple`.\n\nNext action: run the box below, and compare the two messages of a failed cast.",
+   "figure": {
+    "title": "`.java` and `.kotlin` go between two objects for one class",
+    "lead": "One object, and the ways to its `KClass` and to its `Class`.",
+    "svg": "<svg viewBox=\"0 0 700 172\" role=\"img\" aria-label=\"An object, fruit, and the two class objects that it can give. fruit::class gives the KClass. fruit.javaClass gives the Class. From the KClass, the property java gives the Class. From the Class, the property kotlin gives the KClass.\"><rect class=\"card peach\" x=\"265\" y=\"6\" width=\"170\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"350\" y=\"26\" text-anchor=\"middle\">fruit</text><text class=\"cap sm\" x=\"350\" y=\"42\" text-anchor=\"middle\">an object</text><rect class=\"card acc\" x=\"20\" y=\"114\" width=\"190\" height=\"44\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"115\" y=\"134\" text-anchor=\"middle\">KClass</text><text class=\"cap sm on-acc\" x=\"115\" y=\"150\" text-anchor=\"middle\">for Kotlin code</text><rect class=\"card lilac\" x=\"490\" y=\"114\" width=\"190\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"585\" y=\"134\" text-anchor=\"middle\">Class</text><text class=\"cap sm\" x=\"585\" y=\"150\" text-anchor=\"middle\">for a Java library</text><line class=\"ln\" x1=\"290\" y1=\"58\" x2=\"160\" y2=\"108\"/><path class=\"ah\" d=\"M160 108L168.8 108.5L166.2 101.8Z\"/><line class=\"ln\" x1=\"410\" y1=\"58\" x2=\"540\" y2=\"108\"/><path class=\"ah\" d=\"M540 108L533.8 101.8L531.2 108.5Z\"/><line class=\"ln\" x1=\"218\" y1=\"128\" x2=\"482\" y2=\"128\"/><path class=\"ah\" d=\"M482 128L474.0 124.4L474.0 131.6Z\"/><line class=\"ln\" x1=\"482\" y1=\"146\" x2=\"218\" y2=\"146\"/><path class=\"ah\" d=\"M218 146L226.0 149.6L226.0 142.4Z\"/><text class=\"cap\" x=\"130\" y=\"80\" text-anchor=\"middle\">fruit::class</text><text class=\"cap\" x=\"570\" y=\"80\" text-anchor=\"middle\">fruit.javaClass</text><text class=\"cap\" x=\"350\" y=\"120\" text-anchor=\"middle\">.java</text><text class=\"cap\" x=\"350\" y=\"164\" text-anchor=\"middle\">.kotlin</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 188\" role=\"img\" aria-label=\"An object, fruit, and the two class objects that it can give. fruit::class gives the KClass. fruit.javaClass gives the Class. From the KClass, the property java gives the Class. From the Class, the property kotlin gives the KClass.\"><rect class=\"card peach\" x=\"100\" y=\"4\" width=\"140\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"24\" text-anchor=\"middle\">fruit</text><text class=\"cap sm\" x=\"170\" y=\"40\" text-anchor=\"middle\">an object</text><rect class=\"card acc\" x=\"6\" y=\"120\" width=\"124\" height=\"44\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"68\" y=\"140\" text-anchor=\"middle\">KClass</text><text class=\"cap sm on-acc\" x=\"68\" y=\"156\" text-anchor=\"middle\">in Kotlin</text><rect class=\"card lilac\" x=\"210\" y=\"120\" width=\"124\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"272\" y=\"140\" text-anchor=\"middle\">Class</text><text class=\"cap sm\" x=\"272\" y=\"156\" text-anchor=\"middle\">in Java</text><line class=\"ln\" x1=\"130\" y1=\"56\" x2=\"80\" y2=\"112\"/><path class=\"ah\" d=\"M80 112L88.0 108.4L82.6 103.6Z\"/><line class=\"ln\" x1=\"210\" y1=\"56\" x2=\"260\" y2=\"112\"/><path class=\"ah\" d=\"M260 112L257.4 103.6L252.0 108.4Z\"/><line class=\"ln\" x1=\"138\" y1=\"134\" x2=\"202\" y2=\"134\"/><path class=\"ah\" d=\"M202 134L194.0 130.4L194.0 137.6Z\"/><line class=\"ln\" x1=\"202\" y1=\"152\" x2=\"138\" y2=\"152\"/><path class=\"ah\" d=\"M138 152L146.0 155.6L146.0 148.4Z\"/><text class=\"cap sm\" x=\"56\" y=\"84\" text-anchor=\"middle\">::class</text><text class=\"cap sm\" x=\"286\" y=\"84\" text-anchor=\"middle\">.javaClass</text><text class=\"cap sm\" x=\"170\" y=\"126\" text-anchor=\"middle\">.java</text><text class=\"cap sm\" x=\"170\" y=\"170\" text-anchor=\"middle\">.kotlin</text></svg>",
+    "caption": "From `ClassApiDemo` on the test Mac: `c.kotlin == k` and `fruit.javaClass == c` are both `true`."
+   },
+   "refs": [
+    {
+     "title": "KClass (Kotlin standard library)",
+     "url": "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.reflect/-k-class/",
+     "kind": "docs"
+    }
+   ],
+   "try": {
+    "title": "Check and cast with a class object",
+    "minutes": 4,
+    "steps": [
+     "Run the command of the box, and read the five lines.",
+     "Run the Java twin, and compare the line `cast failed`.",
+     "Remove the slashes of the wrong line, and run. Then put them back.",
+     "In the second `println`, change `safeCast` to `cast`. Predict the result, and run."
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "ClassApiDemo.kt",
+     "src": "package workbench.generics.l09.demo\n\nimport kotlin.reflect.KClass\nimport kotlin.reflect.cast\nimport kotlin.reflect.safeCast\n\nfun main() {\n    val fruit: Fruit = Apple(\"Gala\", 180)\n\n    // 1. from KClass to Class, and back\n    val k: KClass<Apple> = Apple::class\n    val c: Class<Apple> = k.java\n    println(\"k.java = ${c.simpleName}, c.kotlin == k: ${c.kotlin == k}, fruit.javaClass == c: ${fruit.javaClass == c}\")\n\n    // 2. checked is / as / as?\n    println(\"isInstance: ${k.isInstance(fruit)}, cast(...).grams: ${k.cast(fruit).grams}, safeCast to Lemon: ${Lemon::class.safeCast(fruit)}\")\n    try {\n        Lemon::class.cast(fruit)\n    } catch (e: ClassCastException) {\n        println(\"cast failed: ${e.message}\")\n    }\n\n    // 3. names\n    println(\"simpleName = ${k.simpleName}, qualifiedName = ${k.qualifiedName}\")\n\n    // 4. Int has two classes: the primitive int, and Integer, the class of an object\n    println(\"Int::class.java = ${Int::class.java}, Int::class.javaObjectType = ${Int::class.javaObjectType}\")\n\n    // Wrong line. Remove the slashes, predict the error, and run.\n    // println(k.javaClass)\n}\n",
+     "run": "./gradlew :generics:demo -Pmain=workbench.generics.l09.demo.ClassApiDemoKt",
+     "file": "labs/generics/src/demo/kotlin/workbench/generics/l09/demo/ClassApiDemo.kt",
+     "alt": {
+      "lang": "java",
+      "title": "ClassApiDemoJava.java",
+      "src": "package workbench.generics.l09.demo;\n\n/** Java twin of ClassApiDemo.kt: the same checks and names, on java.lang.Class. */\npublic class ClassApiDemoJava {\n    public static void main(String[] args) {\n        Fruit fruit = new Apple(\"Gala\", 180);\n\n        Class<Apple> c = Apple.class;\n        System.out.println(\"c.getSimpleName() = \" + c.getSimpleName() + \", fruit.getClass() == c: \" + (fruit.getClass() == c));\n\n        System.out.println(\"isInstance: \" + c.isInstance(fruit) + \", cast(...).getGrams(): \" + c.cast(fruit).getGrams()\n            + \", no safeCast in Java: \" + (Lemon.class.isInstance(fruit) ? Lemon.class.cast(fruit) : null));\n        try {\n            Lemon.class.cast(fruit);\n        } catch (ClassCastException e) {\n            System.out.println(\"cast failed: \" + e.getMessage());\n        }\n\n        System.out.println(\"getSimpleName = \" + c.getSimpleName() + \", getName = \" + c.getName());\n        System.out.println(\"int.class = \" + int.class + \", Integer.class = \" + Integer.class);\n    }\n}\n",
+      "run": "./gradlew :generics:demo -Pmain=workbench.generics.l09.demo.ClassApiDemoJava",
+      "file": "labs/generics/src/demo/java/workbench/generics/l09/demo/ClassApiDemoJava.java"
+     }
+    },
+    "expect": "The last line of the demo is `Int::class.java = int, Int::class.javaObjectType = class java.lang.Integer`. The message of Java is `Cannot cast workbench.generics.l09.demo.Apple to workbench.generics.l09.demo.Lemon`. The wrong line gives the message with `Use 'java' property`.\n\nWith `cast` in the second `println`, the program stops at that line with a `ClassCastException`. It is outside the `try` block. From Kotlin 2.4.21 and OpenJDK 25.0.5 on the test Mac. Another version can print other words."
+   }
+  },
+  {
+   "h": "Some questions need the library `kotlin-reflect`",
+   "body": "Add the library `kotlin-reflect` when you must describe a class: its members, its subclasses, its one instance. You need nothing for names, checks, casts and `typeOf`.\n\nYour code compiles in the two cases, because the standard library has the declarations. The code that gives the answers is in a separate jar. The jar `kotlin-reflect-2.4.21.jar` has 3,808,541 bytes, about 3.8 MB.\n\n`ReflectDemo` makes ten calls. Run it one time with no jar, and one time with the flag `-Preflect`, which adds the jar in this lab. These lines are from the test Mac, with no jar:\n\n```text\nsimpleName               Fruit\ntypeOf arguments         1\ntoString()               class java.lang.String (Kotlin reflection is not available)\nobjectInstance           KotlinReflectionNotSupportedError: Kotlin reflection implementation is not found at runtime\ncreateInstance()         NoClassDefFoundError: kotlin/reflect/full/KClasses\n```\n\nWith the jar, the same lines gave `class kotlin.String`, `Storeroom` and `PaperBag()`.\n\nNow you know the reason for the message in part 1. To print the Kotlin name `kotlin.String`, `toString()` needs the jar. With no jar, it prints the Java name, and says so.\n\nThe error comes at run time and not at compile time. So a call that works on your computer can fail in a program with a different list of jars. The command-line compiler `kotlinc` adds the library by default, and a Gradle project does not. Not run on the test Mac. Source: the page on reflection of the Kotlin documentation.\n\nDo you need the jar for the fields of a class? No. Java reflection is a part of the JDK, and it reads Kotlin classes too. `ReflectDemoJava` printed `fields:  [grams, name]`. It also found the one instance of the Kotlin `object`, in the static field `INSTANCE`.\n\nJava reflection does not know the ideas of Kotlin. It cannot say if a class is a data class, or which subclasses a sealed interface has. For that, add the jar.\n\nNext action: run the box below two times, and compare the last five lines.",
+   "figure": {
+    "title": "A question about a declaration fails with no `kotlin-reflect`",
+    "lead": "Five calls of `ReflectDemo`, with no jar and with the jar.",
+    "svg": "<svg viewBox=\"0 0 700 220\" role=\"img\" aria-label=\"A table of five calls with no jar and with the jar kotlin-reflect. simpleName gives Fruit in the two cases. The number of arguments of typeOf is 1 in the two cases. objectInstance: an error with no jar, and Storeroom with it. isData: an error with no jar, and true with it. sealedSubclasses: an error with no jar, and Apple and Lemon with it.\"><text class=\"lbl\" x=\"325\" y=\"20\" text-anchor=\"middle\">No kotlin-reflect</text><text class=\"lbl\" x=\"575\" y=\"20\" text-anchor=\"middle\">With kotlin-reflect</text><text class=\"cap\" x=\"10\" y=\"53\">simpleName</text><rect class=\"card mint\" x=\"210\" y=\"34\" width=\"230\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"325\" y=\"52.5\" text-anchor=\"middle\">Fruit</text><rect class=\"card mint\" x=\"460\" y=\"34\" width=\"230\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"575\" y=\"52.5\" text-anchor=\"middle\">Fruit</text><text class=\"cap\" x=\"10\" y=\"89\">typeOf arguments</text><rect class=\"card mint\" x=\"210\" y=\"70\" width=\"230\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"325\" y=\"88.5\" text-anchor=\"middle\">1</text><rect class=\"card mint\" x=\"460\" y=\"70\" width=\"230\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"575\" y=\"88.5\" text-anchor=\"middle\">1</text><text class=\"cap\" x=\"10\" y=\"125\">objectInstance</text><rect class=\"card stone\" x=\"210\" y=\"106\" width=\"230\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"325\" y=\"124.5\" text-anchor=\"middle\">error</text><rect class=\"card acc\" x=\"460\" y=\"106\" width=\"230\" height=\"28\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"575\" y=\"124.5\" text-anchor=\"middle\">Storeroom</text><text class=\"cap\" x=\"10\" y=\"161\">isData</text><rect class=\"card stone\" x=\"210\" y=\"142\" width=\"230\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"325\" y=\"160.5\" text-anchor=\"middle\">error</text><rect class=\"card mint\" x=\"460\" y=\"142\" width=\"230\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"575\" y=\"160.5\" text-anchor=\"middle\">true</text><text class=\"cap\" x=\"10\" y=\"197\">sealedSubclasses</text><rect class=\"card stone\" x=\"210\" y=\"178\" width=\"230\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"325\" y=\"196.5\" text-anchor=\"middle\">error</text><rect class=\"card mint\" x=\"460\" y=\"178\" width=\"230\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"575\" y=\"196.5\" text-anchor=\"middle\">[Apple, Lemon]</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 298\" role=\"img\" aria-label=\"A table of five calls with no jar and with the jar kotlin-reflect. simpleName gives Fruit in the two cases. The number of arguments of typeOf is 1 in the two cases. objectInstance: an error with no jar, and Storeroom with it. isData: an error with no jar, and true with it. sealedSubclasses: an error with no jar, and Apple and Lemon with it.\"><text class=\"lbl\" x=\"87\" y=\"16\" text-anchor=\"middle\">No jar</text><text class=\"lbl\" x=\"253\" y=\"16\" text-anchor=\"middle\">With the jar</text><text class=\"cap sm\" x=\"170\" y=\"39\" text-anchor=\"middle\">simpleName</text><rect class=\"card mint\" x=\"6\" y=\"45\" width=\"162\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"87\" y=\"63.5\" text-anchor=\"middle\">Fruit</text><rect class=\"card mint\" x=\"172\" y=\"45\" width=\"162\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"253\" y=\"63.5\" text-anchor=\"middle\">Fruit</text><text class=\"cap sm\" x=\"170\" y=\"93\" text-anchor=\"middle\">typeOf arguments</text><rect class=\"card mint\" x=\"6\" y=\"99\" width=\"162\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"87\" y=\"117.5\" text-anchor=\"middle\">1</text><rect class=\"card mint\" x=\"172\" y=\"99\" width=\"162\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"253\" y=\"117.5\" text-anchor=\"middle\">1</text><text class=\"cap sm\" x=\"170\" y=\"147\" text-anchor=\"middle\">objectInstance</text><rect class=\"card stone\" x=\"6\" y=\"153\" width=\"162\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"87\" y=\"171.5\" text-anchor=\"middle\">error</text><rect class=\"card acc\" x=\"172\" y=\"153\" width=\"162\" height=\"28\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"253\" y=\"171.5\" text-anchor=\"middle\">Storeroom</text><text class=\"cap sm\" x=\"170\" y=\"201\" text-anchor=\"middle\">isData</text><rect class=\"card stone\" x=\"6\" y=\"207\" width=\"162\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"87\" y=\"225.5\" text-anchor=\"middle\">error</text><rect class=\"card mint\" x=\"172\" y=\"207\" width=\"162\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"253\" y=\"225.5\" text-anchor=\"middle\">true</text><text class=\"cap sm\" x=\"170\" y=\"255\" text-anchor=\"middle\">sealedSubclasses</text><rect class=\"card stone\" x=\"6\" y=\"261\" width=\"162\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"87\" y=\"279.5\" text-anchor=\"middle\">error</text><rect class=\"card mint\" x=\"172\" y=\"261\" width=\"162\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"253\" y=\"279.5\" text-anchor=\"middle\">[Apple, Lemon]</text></svg>",
+    "caption": "From two runs of `ReflectDemo` on the test Mac. The error is `KotlinReflectionNotSupportedError`."
+   },
+   "refs": [
+    {
+     "title": "Reflection: JVM dependency (Kotlin documentation)",
+     "url": "https://kotlinlang.org/docs/reflection.html#jvm-dependency",
+     "kind": "docs"
+    }
+   ],
+   "try": {
+    "title": "Run one program with and without a jar",
+    "minutes": 4,
+    "steps": [
+     "Run the command of the box, and read the two groups of lines.",
+     "Add `-Preflect` to the end of the command, and run again.",
+     "Run the Java twin. Find the answers that Java gives with no extra jar."
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "ReflectDemo.kt",
+     "src": "package workbench.generics.l09.demo\n\nimport kotlin.reflect.full.createInstance\nimport kotlin.reflect.typeOf\n\n/** A Kotlin object: exactly one instance. The shop has one storeroom. */\nobject Storeroom { override fun toString() = \"Storeroom\" }\nclass PaperBag { override fun toString() = \"PaperBag()\" }\n\nprivate fun attempt(label: String, block: () -> Any?) {\n    val result = try {\n        block().toString()\n    } catch (e: Throwable) {                        // KotlinReflectionNotSupportedError is an Error\n        \"${e::class.java.simpleName}: ${e.message?.substringBefore(\". \")}\"\n    }\n    println(\"%-24s %s\".format(label, result))\n}\n\n/**\n * Run it twice:\n *   ./gradlew :generics:demo -Pmain=workbench.generics.l09.demo.ReflectDemoKt            (without kotlin-reflect)\n *   ./gradlew :generics:demo -Pmain=workbench.generics.l09.demo.ReflectDemoKt -Preflect  (with it)\n */\nfun main() {\n    println(\"-- standard library only\")\n    attempt(\"simpleName\") { Fruit::class.simpleName }\n    attempt(\"isInstance\") { Apple::class.isInstance(Apple(\"Gala\", 180)) }\n    attempt(\"== and .java\") { Apple::class.java == Apple(\"Gala\", 180).javaClass }\n    attempt(\"typeOf arguments\") { typeOf<List<String>>().arguments.size }\n    attempt(\"toString()\") { String::class }\n    println(\"-- needs kotlin-reflect\")\n    attempt(\"objectInstance\") { Storeroom::class.objectInstance }\n    attempt(\"sealedSubclasses\") { Fruit::class.sealedSubclasses.map { it.simpleName } }\n    attempt(\"isData\") { Apple::class.isData }\n    attempt(\"members\") { Apple::class.members.map { it.name }.sorted() }\n    attempt(\"createInstance()\") { PaperBag::class.createInstance() }\n}\n",
+     "run": "./gradlew :generics:demo -Pmain=workbench.generics.l09.demo.ReflectDemoKt",
+     "file": "labs/generics/src/demo/kotlin/workbench/generics/l09/demo/ReflectDemo.kt",
+     "alt": {
+      "lang": "java",
+      "title": "ReflectDemoJava.java",
+      "src": "package workbench.generics.l09.demo;\n\nimport java.lang.reflect.Field;\nimport java.lang.reflect.Method;\nimport java.util.Arrays;\n\n/**\n * Java twin of ReflectDemo.kt. Java reflection needs no extra jar: it answers Java-level questions\n * (fields, methods) about Kotlin classes too. It doesn't know Kotlin ideas like data classes.\n */\npublic class ReflectDemoJava {\n    public static void main(String[] args) throws Exception {\n        System.out.println(\"fields:  \" + Arrays.stream(Apple.class.getDeclaredFields()).map(Field::getName).sorted().toList());\n        System.out.println(\"methods: \" + Arrays.stream(Apple.class.getDeclaredMethods()).map(Method::getName).sorted().toList());\n        // A Kotlin object is a class with a static INSTANCE field: Java's way to get objectInstance.\n        System.out.println(\"Storeroom.INSTANCE: \" + Storeroom.class.getField(\"INSTANCE\").get(null).getClass().getSimpleName());\n        System.out.println(\"is it a data class? Java reflection can't say: it has no such idea.\");\n    }\n}\n",
+      "run": "./gradlew :generics:demo -Pmain=workbench.generics.l09.demo.ReflectDemoJava",
+      "file": "labs/generics/src/demo/java/workbench/generics/l09/demo/ReflectDemoJava.java"
+     }
+    },
+    "expect": "With no jar, four lines of the second group have `KotlinReflectionNotSupportedError`. The line of `createInstance()` has `NoClassDefFoundError: kotlin/reflect/full/KClasses`. With the jar, the second group gives `Storeroom`, `[Apple, Lemon]`, `true`, a list of eight members and `PaperBag()`.\n\nThe Java twin prints the fields, the methods and `Storeroom.INSTANCE: Storeroom`. From Kotlin 2.4.21 and OpenJDK 25.0.5 on the test Mac. Another version can print other words."
+   }
+  },
+  {
+   "h": "A generic type needs a `KType` key",
+   "body": "Use a `KClass` as the key of a map for plain types. Use a `KType` when the type has a type argument.\n\nThe card index of the shop has one card for each tool. The scale and the label printer are plain types, so one word on the note is sufficient. Then the shop opens a second shelf. The note for the shelf of apples says \"Shelf\". The note for the shelf of lemons says \"Shelf\" too.\n\n`ShelfKeyDemo` files the two shelves in two maps:\n\n```kotlin\nval byClass = HashMap<KClass<*>, Any>()\nbyClass[apples::class] = apples\nbyClass[lemons::class] = lemons\n\nval byType = HashMap<KType, Any>()\nbyType[typeOf<Shelf<Apple>>()] = apples\nbyType[typeOf<Shelf<Lemon>>()] = lemons\n```\n\n```java\nMap<Class<?>, Object> byClass = new HashMap<>();\nbyClass.put(apples.getClass(), apples);\nbyClass.put(lemons.getClass(), lemons);\n\nMap<Type, Object> byType = new HashMap<>();\nbyType.put(new TypeRef<Shelf<Apple>>() {}.type, apples);\nbyType.put(new TypeRef<Shelf<Lemon>>() {}.type, lemons);\n```\n\nOn the test Mac, the first two lines of each demo were:\n\n```text\nby class: cards = 1, and Shelf gives [Lemon(name=Eureka, grams=120)]\nby type: cards = 2, and Shelf<Apple> gives [Apple(name=Gala, grams=180)]\n```\n\nIn the first map, the lemons replaced the apples. No error came, and no warning. You see the problem only when a person asks for apples and gets lemons.\n\n`typeOf` also works in an inline function with a reified `T`. There, `T::class` gives only `Shelf`, and `typeOf<T>()` gives the full `Shelf<Apple>`. `keyOf` in the demo is such a function. An ordinary `T` is not sufficient:\n\n```text\ne: .../ShelfKeyDemo.kt:34:38 Cannot use 'T' as reified type parameter. Use a class instead.\n```\n\nThe limit: the key must be exactly the same type. The demo also asked for `Shelf<Apple>?` and for `Shelf<Fruit>`, and got `null` two times. A map compares keys for equality, and knows nothing about subtypes. So write the key with one function, in one form.\n\nNext action: run the box below, and predict the number of cards in each map.",
+   "figure": {
+    "title": "With a `KClass` key, the lemon card replaces the apple card",
+    "lead": "The card index, with the cards of two shelves. The numbers give the order.",
+    "svg": "<svg viewBox=\"0 0 700 290\" role=\"img\" aria-label=\"The card index of the shop: a cabinet with one open drawer. The drawer has the word Shelf. 1: the card of the Shelf of Apple goes into that drawer. 2: the card of the Shelf of Lemon has the same word, so it goes into the same drawer and replaces the first card. One card is left.\" class=\"o-svg\"><defs><marker id=\"o-head-gen-09-drawer-w\" viewBox=\"0 0 10 10\" refX=\"8.4\" refY=\"5\" markerWidth=\"7.5\" markerHeight=\"7.5\" orient=\"auto-start-reverse\"><path d=\"M1 1.2 L9 5 L1 8.8 Z\" fill=\"var(--d-ink)\" stroke=\"var(--d-ink)\" stroke-width=\"1\" stroke-linejoin=\"round\"></path></marker><marker id=\"o-head-q-gen-09-drawer-w\" viewBox=\"0 0 10 10\" refX=\"8.4\" refY=\"5\" markerWidth=\"7.5\" markerHeight=\"7.5\" orient=\"auto-start-reverse\"><path d=\"M1 1.2 L9 5 L1 8.8 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-quiet)\" stroke-width=\"1\" stroke-linejoin=\"round\"></path></marker></defs><g data-ground=\"\"><defs><pattern id=\"og-gen-09-drawer-w-0\" width=\"28\" height=\"14\" patternUnits=\"userSpaceOnUse\" x=\"350\" y=\"222\"><path d=\"M0 0 L28 14 M0 14 L28 0\" stroke=\"var(--d-grid)\" stroke-width=\"0.75\" fill=\"none\"></path></pattern><radialGradient id=\"og-gen-09-drawer-w-1\" cx=\"50%\" cy=\"52%\" r=\"62%\"><stop offset=\"0.45\" stop-color=\"#fff\" stop-opacity=\"1\"></stop><stop offset=\"1\" stop-color=\"#fff\" stop-opacity=\"0\"></stop></radialGradient><mask id=\"og-gen-09-drawer-w-2\"><rect width=\"700\" height=\"290\" fill=\"url(#og-gen-09-drawer-w-1)\"></rect></mask></defs><rect width=\"700\" height=\"290\" fill=\"url(#og-gen-09-drawer-w-0)\" mask=\"url(#og-gen-09-drawer-w-2)\"></rect></g><path d=\"M181.5684820945949 208.21575895270254 L318.09522308003864 139.95238845998068\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" marker-end=\"url(#o-head-q-gen-09-drawer-w)\"></path><path d=\"M518.4315179054051 208.21575895270254 L381.90477691996136 139.95238845998068\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" marker-end=\"url(#o-head-q-gen-09-drawer-w)\"></path><g class=\"o-obj\"><ellipse cx=\"350\" cy=\"127.5\" rx=\"41.5\" ry=\"20.8\" fill=\"var(--d-contact)\"></ellipse><polygon points=\"307.7,63.5 350,84.7 350,145.2 307.7,124\" fill=\"var(--m-lilac-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"350,84.7 392.4,63.5 392.4,124 350,145.2\" fill=\"var(--m-lilac-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"307.7,63.5 350,42.3 392.4,63.5 350,84.7\" fill=\"var(--m-lilac-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"311.9,69.2 345.8,86.2 345.8,100.7 311.9,83.8\" fill=\"var(--m-lilac-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><path d=\"M323.7 82.4 L333.9 87.5\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><polygon points=\"311.9,87.4 345.8,104.3 345.8,118.9 311.9,101.9\" fill=\"var(--d-chip-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"311.9,105.5 345.8,122.5 345.8,137 311.9,120.1\" fill=\"var(--m-lilac-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><path d=\"M323.7 118.7 L333.9 123.8\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><polygon points=\"295.8,95.4 329.7,112.4 329.7,126.9 295.8,110\" fill=\"var(--m-lilac-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"329.7,112.4 345.8,104.3 345.8,118.9 329.7,126.9\" fill=\"var(--m-lilac-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"295.8,95.4 311.9,87.4 345.8,104.3 329.7,112.4\" fill=\"var(--m-lilac-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"300.9,95.4 314.4,88.7 343.2,103.1 329.7,109.8\" fill=\"var(--d-face)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><path d=\"M309.9 91 L338.7 105.4\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.8\"></path><path d=\"M305.4 93.2 L334.2 107.6\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.8\"></path><path d=\"M307.7 108.6 L317.8 113.7\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path></g><g class=\"o-obj\"><ellipse cx=\"154\" cy=\"225.5\" rx=\"21.3\" ry=\"10.7\" fill=\"var(--d-contact)\"></ellipse><path d=\"M143 217.6 V222 A11 5.5 0 0 0 165 222 V217.6 Z\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></path><path d=\"M154 227.5 A11 5.5 0 0 0 165 222 V217.6 A11 5.5 0 0 1 154 223.1 Z\" fill=\"var(--m-stone-3)\" opacity=\"0.55\"></path><ellipse cx=\"154\" cy=\"217.6\" rx=\"11\" ry=\"5.5\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\"></ellipse><path d=\"M154 217.6 L154 206.6\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"4.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><path d=\"M154 217.6 L154 206.6\" fill=\"none\" stroke=\"var(--m-stone-1)\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><polygon points=\"141.7,171.8 166.3,184.2 166.3,215 141.7,202.6\" fill=\"var(--m-peach-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><path d=\"M146.6 186 L161.4 193.4\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.7\"></path><path d=\"M146.6 193.4 L156.5 198.3\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.7\"></path></g><g class=\"o-obj\"><ellipse cx=\"546\" cy=\"225.5\" rx=\"21.3\" ry=\"10.7\" fill=\"var(--d-contact)\"></ellipse><path d=\"M535 217.6 V222 A11 5.5 0 0 0 557 222 V217.6 Z\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></path><path d=\"M546 227.5 A11 5.5 0 0 0 557 222 V217.6 A11 5.5 0 0 1 546 223.1 Z\" fill=\"var(--m-stone-3)\" opacity=\"0.55\"></path><ellipse cx=\"546\" cy=\"217.6\" rx=\"11\" ry=\"5.5\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\"></ellipse><path d=\"M546 217.6 L546 206.6\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"4.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><path d=\"M546 217.6 L546 206.6\" fill=\"none\" stroke=\"var(--m-stone-1)\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><polygon points=\"558.3,171.8 533.7,184.2 533.7,215 558.3,202.6\" fill=\"var(--m-peach-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><path d=\"M553.4 186 L538.6 193.4\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.7\"></path><path d=\"M553.4 193.4 L543.5 198.3\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.7\"></path></g><g class=\"o-tag o-tag--plain\"><rect x=\"56.5\" y=\"243.55\" width=\"195\" height=\"22\" rx=\"5\"></rect><text x=\"154\" y=\"258.85\" text-anchor=\"middle\">Card of the Shelf&lt;Apple&gt;</text></g><g class=\"o-tag o-tag--plain\"><rect x=\"445\" y=\"243.55\" width=\"202\" height=\"22\" rx=\"5\"></rect><text x=\"546\" y=\"258.85\" text-anchor=\"middle\">Card of the Shelf&lt;Lemon&gt;</text></g><g class=\"o-tag o-tag--accent\"><rect x=\"179.5\" y=\"13.324999999999989\" width=\"341\" height=\"22\" rx=\"5\"></rect><text x=\"350\" y=\"28.62499999999999\" text-anchor=\"middle\">Drawer with the word \"Shelf\": space for 1 card</text></g><g class=\"o-step o-step--quiet\"><circle cx=\"238.9097133084813\" cy=\"179.54514334575936\" r=\"10\"></circle><text x=\"238.9097133084813\" y=\"183.84514334575937\" text-anchor=\"middle\">1</text></g><text x=\"253.9097133084813\" y=\"198.54514334575936\" text-anchor=\"start\" class=\"o-note\">goes in</text><g class=\"o-step o-step--quiet\"><circle cx=\"461.09028669151877\" cy=\"179.54514334575936\" r=\"10\"></circle><text x=\"461.09028669151877\" y=\"183.84514334575937\" text-anchor=\"middle\">2</text></g><text x=\"446.09028669151877\" y=\"198.54514334575936\" text-anchor=\"end\" class=\"o-note\">replaces it</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 226\" role=\"img\" aria-label=\"The card index of the shop: a cabinet with one open drawer. The drawer has the word Shelf. 1: the card of the Shelf of Apple goes into that drawer. 2: the card of the Shelf of Lemon has the same word, so it goes into the same drawer and replaces the first card. One card is left.\" class=\"o-svg\"><defs><marker id=\"o-head-gen-09-drawer-p\" viewBox=\"0 0 10 10\" refX=\"8.4\" refY=\"5\" markerWidth=\"7.5\" markerHeight=\"7.5\" orient=\"auto-start-reverse\"><path d=\"M1 1.2 L9 5 L1 8.8 Z\" fill=\"var(--d-ink)\" stroke=\"var(--d-ink)\" stroke-width=\"1\" stroke-linejoin=\"round\"></path></marker><marker id=\"o-head-q-gen-09-drawer-p\" viewBox=\"0 0 10 10\" refX=\"8.4\" refY=\"5\" markerWidth=\"7.5\" markerHeight=\"7.5\" orient=\"auto-start-reverse\"><path d=\"M1 1.2 L9 5 L1 8.8 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-quiet)\" stroke-width=\"1\" stroke-linejoin=\"round\"></path></marker></defs><g data-ground=\"\"><defs><pattern id=\"og-gen-09-drawer-p-0\" width=\"28\" height=\"14\" patternUnits=\"userSpaceOnUse\" x=\"170\" y=\"164\"><path d=\"M0 0 L28 14 M0 14 L28 0\" stroke=\"var(--d-grid)\" stroke-width=\"0.75\" fill=\"none\"></path></pattern><radialGradient id=\"og-gen-09-drawer-p-1\" cx=\"50%\" cy=\"52%\" r=\"62%\"><stop offset=\"0.45\" stop-color=\"#fff\" stop-opacity=\"1\"></stop><stop offset=\"1\" stop-color=\"#fff\" stop-opacity=\"0\"></stop></radialGradient><mask id=\"og-gen-09-drawer-p-2\"><rect width=\"340\" height=\"226\" fill=\"url(#og-gen-09-drawer-p-1)\"></rect></mask></defs><rect width=\"340\" height=\"226\" fill=\"url(#og-gen-09-drawer-p-0)\" mask=\"url(#og-gen-09-drawer-p-2)\"></rect></g><path d=\"M70.86947860197802 153.365260699011 L143.86930961493746 116.86534519253128\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" marker-end=\"url(#o-head-q-gen-09-drawer-p)\"></path><path d=\"M269.130521398022 153.365260699011 L196.13069038506254 116.86534519253128\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" marker-end=\"url(#o-head-q-gen-09-drawer-p)\"></path><g class=\"o-obj\"><ellipse cx=\"170\" cy=\"107.3\" rx=\"30.2\" ry=\"15.1\" fill=\"var(--d-contact)\"></ellipse><polygon points=\"139.2,59.8 170,75.2 170,119.2 139.2,103.8\" fill=\"var(--m-lilac-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"170,75.2 200.8,59.8 200.8,103.8 170,119.2\" fill=\"var(--m-lilac-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"139.2,59.8 170,44.4 200.8,59.8 170,75.2\" fill=\"var(--m-lilac-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"142.3,64 166.9,76.3 166.9,86.9 142.3,74.5\" fill=\"var(--m-lilac-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><path d=\"M150.9 73.6 L158.3 77.3\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><polygon points=\"142.3,77.2 166.9,89.5 166.9,100.1 142.3,87.7\" fill=\"var(--d-chip-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"142.3,90.4 166.9,102.7 166.9,113.3 142.3,100.9\" fill=\"var(--m-lilac-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><path d=\"M150.9 100 L158.3 103.7\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><polygon points=\"130.6,83 155.2,95.4 155.2,105.9 130.6,93.6\" fill=\"var(--m-lilac-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"155.2,95.4 166.9,89.5 166.9,100.1 155.2,105.9\" fill=\"var(--m-lilac-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"130.6,83 142.3,77.2 166.9,89.5 155.2,95.4\" fill=\"var(--m-lilac-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"134.3,83 144.1,78.1 165.1,88.6 155.2,93.5\" fill=\"var(--d-face)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><path d=\"M140.8 79.8 L161.7 90.2\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.8\"></path><path d=\"M137.6 81.4 L158.5 91.8\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.8\"></path><path d=\"M139.2 92.6 L146.6 96.3\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path></g><g class=\"o-obj\"><ellipse cx=\"49.6\" cy=\"167.5\" rx=\"15.5\" ry=\"7.8\" fill=\"var(--d-contact)\"></ellipse><path d=\"M41.6 160.8 V164 A8 4 0 0 0 57.6 164 V160.8 Z\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></path><path d=\"M49.6 168 A8 4 0 0 0 57.6 164 V160.8 A8 4 0 0 1 49.6 164.8 Z\" fill=\"var(--m-stone-3)\" opacity=\"0.55\"></path><ellipse cx=\"49.6\" cy=\"160.8\" rx=\"8\" ry=\"4\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\"></ellipse><path d=\"M49.6 160.8 L49.6 152.8\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"4.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><path d=\"M49.6 160.8 L49.6 152.8\" fill=\"none\" stroke=\"var(--m-stone-1)\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><polygon points=\"40.6,127.5 58.6,136.5 58.6,158.9 40.6,149.9\" fill=\"var(--m-peach-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><path d=\"M44.2 137.8 L55 143.2\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.7\"></path><path d=\"M44.2 143.2 L51.4 146.8\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.7\"></path></g><g class=\"o-obj\"><ellipse cx=\"290.4\" cy=\"167.5\" rx=\"15.5\" ry=\"7.8\" fill=\"var(--d-contact)\"></ellipse><path d=\"M282.4 160.8 V164 A8 4 0 0 0 298.4 164 V160.8 Z\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></path><path d=\"M290.4 168 A8 4 0 0 0 298.4 164 V160.8 A8 4 0 0 1 290.4 164.8 Z\" fill=\"var(--m-stone-3)\" opacity=\"0.55\"></path><ellipse cx=\"290.4\" cy=\"160.8\" rx=\"8\" ry=\"4\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\"></ellipse><path d=\"M290.4 160.8 L290.4 152.8\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"4.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><path d=\"M290.4 160.8 L290.4 152.8\" fill=\"none\" stroke=\"var(--m-stone-1)\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><polygon points=\"299.4,127.5 281.4,136.5 281.4,158.9 299.4,149.9\" fill=\"var(--m-peach-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><path d=\"M295.8 137.8 L285 143.2\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.7\"></path><path d=\"M295.8 143.2 L288.6 146.8\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.7\"></path></g><g class=\"o-tag o-tag--plain\"><rect x=\"4\" y=\"182.4\" width=\"114\" height=\"22\" rx=\"5\"></rect><text x=\"61\" y=\"197.70000000000002\" text-anchor=\"middle\">Shelf&lt;Apple&gt;</text></g><g class=\"o-tag o-tag--plain\"><rect x=\"211\" y=\"182.4\" width=\"121\" height=\"22\" rx=\"5\"></rect><text x=\"271.5\" y=\"197.70000000000002\" text-anchor=\"middle\">Shelf&lt;Lemon&gt;</text></g><g class=\"o-tag o-tag--accent\"><rect x=\"84\" y=\"15.400000000000006\" width=\"172\" height=\"22\" rx=\"5\"></rect><text x=\"170\" y=\"30.700000000000006\" text-anchor=\"middle\">Drawer \"Shelf\": 1 card</text></g><g class=\"o-step o-step--quiet\"><circle cx=\"101.52940762742098\" cy=\"138.03529618628951\" r=\"10\"></circle><text x=\"101.52940762742098\" y=\"142.33529618628953\" text-anchor=\"middle\">1</text></g><g class=\"o-step o-step--quiet\"><circle cx=\"238.470592372579\" cy=\"138.03529618628951\" r=\"10\"></circle><text x=\"238.470592372579\" y=\"142.33529618628953\" text-anchor=\"middle\">2</text></g></svg>",
+    "caption": "From `ShelfKeyDemo` on the test Mac: `cards = 1` with a `KClass` key, and `cards = 2` with a `KType` key.",
+    "legend": [
+     {
+      "n": 1,
+      "text": "The apple card goes into the drawer",
+      "on": false
+     },
+     {
+      "n": 2,
+      "text": "The lemon card replaces it",
+      "on": false
+     }
     ]
-  },
-  "lab": {
-    "title": "A card index keyed by KClass, then by KType",
-    "minutes": 14,
-    "files": [
-      "labs/generics/src/main/kotlin/workbench/generics/l09/CardIndex.kt",
-      "labs/generics/src/main/kotlin/workbench/generics/l09/Model.kt",
-      "labs/generics/src/main/kotlin/workbench/generics/l09/Callers.kt"
-    ],
-    "run": "./gradlew :generics:test --tests 'workbench.generics.l09.*'",
+   },
+   "refs": [
+    {
+     "title": "typeOf (Kotlin standard library)",
+     "url": "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.reflect/type-of.html",
+     "kind": "docs"
+    }
+   ],
+   "try": {
+    "title": "File two shelves in two maps",
+    "minutes": 4,
     "steps": [
-      "Skim `Model.kt`, which holds the fruit, two tools (a `Scale` and a `LabelPrinter`) and a generic `Shelf<T>`. Then skim `Callers.kt`, the same trick as lesson 8: the tests reach your inline functions through it. Run the tests: all seven fail.",
-      "Part 1. In `CardIndex.kt`, write `register` and `get(type)`. Throw `NoSuchElementException(\"no card for \" + type.simpleName)` when no card is filed, and hand the tool back with `type.cast(...)`.",
-      "Make the no-argument `get()` inline with `reified T : Any`, passing `T::class` on. Five tests should now pass, including the one that shows a `KClass` key holding only one shelf.",
-      "Part 2. Write `registerTyped(type: KType, impl)` and `getTyped(type: KType)` with the `byType` map. The missing-card message is `\"no card for \" + type`.",
-      "Make the two one-argument versions inline and reified, using `typeOf<T>()`. In `getTyped<T>()`, cast with `as T` under `@Suppress(\"UNCHECKED_CAST\")`, and write one comment that says why the cast is safe.",
-      "Run the tests until all seven pass."
+     "Run the command of the box, and read the three lines.",
+     "Change the first `byClass[apples::class]` to `byClass[Apple::class]`, and run. Say why there are two cards now.",
+     "Put it back. Then remove the slashes of the wrong line, and run.",
+     "Run the Java twin, and compare the keys."
     ],
-    "hints": [
-      "`val impl = byClass[type] ?: throw NoSuchElementException(\"no card for \" + type.simpleName)`, then `return type.cast(impl)`. `cast` needs `import kotlin.reflect.cast`.",
-      "`typeOf` needs `import kotlin.reflect.typeOf`. It works without kotlin-reflect, and two calls to `typeOf<Shelf<Apple>>()` give equal keys.",
-      "The reified functions must call only the public `get(type)`, `registerTyped(type, impl)` and `getTyped(type)`: a public inline function can't read the private maps."
+    "code": {
+     "lang": "kotlin",
+     "title": "ShelfKeyDemo.kt",
+     "src": "package workbench.generics.l09.demo\n\nimport kotlin.reflect.KClass\nimport kotlin.reflect.KType\nimport kotlin.reflect.typeOf\n\n/** A shelf of the shop. Shelf<Apple> and Shelf<Lemon> are two types with one class. */\nclass Shelf<out T>(private val items: List<T>) { override fun toString() = items.toString() }\n\n/** typeOf keeps the type arguments of a reified T. T::class gives only the class. */\ninline fun <reified T> keyOf(): KType = typeOf<T>()\n\nfun main() {\n    val apples = Shelf(listOf(Apple(\"Gala\", 180)))\n    val lemons = Shelf(listOf(Lemon(\"Eureka\", 120)))\n\n    // 1. The key is a class. The two shelves have one class, so the second card replaces the first.\n    val byClass = HashMap<KClass<*>, Any>()\n    byClass[apples::class] = apples\n    byClass[lemons::class] = lemons\n    println(\"by class: cards = ${byClass.size}, and Shelf gives ${byClass[Shelf::class]}\")\n\n    // 2. The key is a full type. Each shelf has its own card.\n    val byType = HashMap<KType, Any>()\n    byType[typeOf<Shelf<Apple>>()] = apples\n    byType[typeOf<Shelf<Lemon>>()] = lemons\n    println(\"by type: cards = ${byType.size}, and Shelf<Apple> gives ${byType[keyOf<Shelf<Apple>>()]}\")\n\n    // 3. The key must be the same type, with the same ? and the same arguments.\n    println(\"Shelf<Apple>? gives ${byType[typeOf<Shelf<Apple>?>()]}, Shelf<Fruit> gives ${byType[typeOf<Shelf<Fruit>>()]}\")\n}\n\n// Wrong line. Remove the slashes, predict the error, and run.\n// fun <T> plainKeyOf(): KType = typeOf<T>()\n",
+     "run": "./gradlew :generics:demo -Pmain=workbench.generics.l09.demo.ShelfKeyDemoKt",
+     "file": "labs/generics/src/demo/kotlin/workbench/generics/l09/demo/ShelfKeyDemo.kt",
+     "alt": {
+      "lang": "java",
+      "title": "ShelfKeyDemoJava.java",
+      "src": "package workbench.generics.l09.demo;\n\nimport java.lang.reflect.Type;\nimport java.util.HashMap;\nimport java.util.List;\nimport java.util.Map;\nimport workbench.generics.l09.demo.TypeTokenDemoJava.TypeRef;\n\n/** The Java twin of ShelfKeyDemo.kt. Java has no typeOf, so the full type comes from the TypeRef of TypeTokenDemoJava. */\npublic class ShelfKeyDemoJava {\n    public static void main(String[] args) {\n        Shelf<Apple> apples = new Shelf<>(List.of(new Apple(\"Gala\", 180)));\n        Shelf<Lemon> lemons = new Shelf<>(List.of(new Lemon(\"Eureka\", 120)));\n\n        // 1. The key is a class. The two shelves have one class, so the second card replaces the first.\n        Map<Class<?>, Object> byClass = new HashMap<>();\n        byClass.put(apples.getClass(), apples);\n        byClass.put(lemons.getClass(), lemons);\n        System.out.println(\"by class: cards = \" + byClass.size() + \", and Shelf gives \" + byClass.get(Shelf.class));\n\n        // 2. The key is a full type. Each shelf has its own card.\n        Map<Type, Object> byType = new HashMap<>();\n        byType.put(new TypeRef<Shelf<Apple>>() {}.type, apples);\n        byType.put(new TypeRef<Shelf<Lemon>>() {}.type, lemons);\n        System.out.println(\"by type: cards = \" + byType.size() + \", and Shelf<Apple> gives \" + byType.get(new TypeRef<Shelf<Apple>>() {}.type));\n\n        // 3. The key must be the same type, with the same arguments.\n        System.out.println(\"Shelf<Fruit> gives \" + byType.get(new TypeRef<Shelf<Fruit>>() {}.type));\n    }\n}\n",
+      "run": "./gradlew :generics:demo -Pmain=workbench.generics.l09.demo.ShelfKeyDemoJava",
+      "file": "labs/generics/src/demo/java/workbench/generics/l09/demo/ShelfKeyDemoJava.java"
+     }
+    },
+    "expect": "The third line of the demo is `Shelf<Apple>? gives null, Shelf<Fruit> gives null`. With the key `Apple::class`, the first line says `cards = 2`, because the two keys are different classes. But that key does not say that the card is for a shelf.\n\nThe wrong line gives `Cannot use 'T' as reified type parameter. Use a class instead.` The Java twin has the same numbers of cards. From Kotlin 2.4.21 and OpenJDK 25.0.5 on the test Mac. Another version can print other words."
+   }
+  },
+  {
+   "h": "Java gets a full type from a subclass with no name",
+   "body": "In Java, write `new TypeRef<List<String>>() {}` to get a full type at run time. Java has no `typeOf`, and this trick does the same work. It has the name super type token.\n\nWhy does it work? Erasure takes the type argument from an object. It does not take it from a declaration. A class that says `extends TypeRef<List<String>>` keeps these words in its class file.\n\nThe two characters `{}` make such a class: a subclass with no name, at the place where you need it. The constructor of `TypeRef` then asks for the superclass of this new class, and reads the type argument:\n\n```kotlin\nabstract class TypeRef<T> {\n    val type: Type = (javaClass.genericSuperclass as ParameterizedType).actualTypeArguments[0]\n}\n\nval t: Type = object : TypeRef<MutableList<String>>() {}.type\n```\n\n```java\nstatic abstract class TypeRef<T> {\n    final Type type;\n\n    protected TypeRef() {\n        // getClass() is the anonymous subclass. Its declared superclass is TypeRef<the type that you wrote>.\n        type = ((ParameterizedType) getClass().getGenericSuperclass()).getActualTypeArguments()[0];\n    }\n}\n\nType t = new TypeRef<List<String>>() {}.type;\n```\n\nOn the test Mac, the Java demo printed:\n\n```text\ntoken:    java.util.List<java.lang.String>\nin a generic method: java.util.List<T>\ntoken:    java.util.Map<java.lang.String, java.util.List<java.lang.Integer>>\n```\n\nWithout the `{}`, there is no subclass. Java stopped with `TypeRef is abstract; cannot be instantiated`.\n\nThe second line is the limit. `listToken` is a generic method, and its body has `new TypeRef<List<T>>() {}`. The compiler makes that class one time, with the letter `T` in it. The `String` of the caller does not come in. `typeOf<T>()` with a reified `T` does not have this limit, because its body goes to each caller.\n\nThe trick also works in Kotlin code, with one surprise. For `Map<String, List<Int>>`, the Kotlin token printed:\n\n```text\njava.util.Map<java.lang.String, ? extends java.util.List<? extends java.lang.Integer>>\n```\n\nKotlin declares `List<out E>` and the value of a `Map` with `out`, and the compiler writes the `out` as a Java wildcard. For the form with no wildcards, use `typeOf<...>().javaType`. It needs `@OptIn(ExperimentalStdlibApi::class)` in Kotlin 2.4.21.\n\nNext action: run the box below, and find the line where the token lost the `String`.",
+   "figure": {
+    "title": "The type is in the declaration of a subclass, and the token reads it there",
+    "lead": "The way from your line of code to the full type.",
+    "svg": "<svg viewBox=\"0 0 700 64\" role=\"img\" aria-label=\"Three steps from the code to the type. Step one: new TypeRef of List of String with braces makes a subclass with no name. Step two: the class file of the subclass says extends TypeRef of List of String. Step three: the constructor reads the type argument, List of String.\"><rect class=\"card sky\" x=\"6\" y=\"8\" width=\"208\" height=\"48\" rx=\"6\"/><text class=\"lbl\" x=\"110\" y=\"30\" text-anchor=\"middle\">new TypeRef&lt;...&gt;() {}</text><text class=\"cap sm\" x=\"110\" y=\"46\" text-anchor=\"middle\">a subclass with no name</text><rect class=\"card lilac\" x=\"246\" y=\"8\" width=\"208\" height=\"48\" rx=\"6\"/><text class=\"lbl\" x=\"350\" y=\"30\" text-anchor=\"middle\">extends TypeRef&lt;...&gt;</text><text class=\"cap sm\" x=\"350\" y=\"46\" text-anchor=\"middle\">in its class file</text><line class=\"ln\" x1=\"221\" y1=\"32\" x2=\"238\" y2=\"32\"/><path class=\"ah\" d=\"M238 32L230.0 28.4L230.0 35.6Z\"/><rect class=\"card acc\" x=\"486\" y=\"8\" width=\"208\" height=\"48\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"590\" y=\"30\" text-anchor=\"middle\">List&lt;String&gt;</text><text class=\"cap sm on-acc\" x=\"590\" y=\"46\" text-anchor=\"middle\">the type argument</text><line class=\"ln\" x1=\"461\" y1=\"32\" x2=\"478\" y2=\"32\"/><path class=\"ah\" d=\"M478 32L470.0 28.4L470.0 35.6Z\"/></svg>",
+    "phone": "<svg viewBox=\"0 0 340 208\" role=\"img\" aria-label=\"Three steps from the code to the type. Step one: new TypeRef of List of String with braces makes a subclass with no name. Step two: the class file of the subclass says extends TypeRef of List of String. Step three: the constructor reads the type argument, List of String.\"><rect class=\"card sky\" x=\"50\" y=\"4\" width=\"240\" height=\"48\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"26\" text-anchor=\"middle\">new TypeRef&lt;...&gt;() {}</text><text class=\"cap sm\" x=\"170\" y=\"42\" text-anchor=\"middle\">a subclass with no name</text><rect class=\"card lilac\" x=\"50\" y=\"78\" width=\"240\" height=\"48\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"100\" text-anchor=\"middle\">extends TypeRef&lt;...&gt;</text><text class=\"cap sm\" x=\"170\" y=\"116\" text-anchor=\"middle\">in its class file</text><line class=\"ln\" x1=\"170\" y1=\"56\" x2=\"170\" y2=\"71\"/><path class=\"ah\" d=\"M170 71L173.6 63.0L166.4 63.0Z\"/><rect class=\"card acc\" x=\"50\" y=\"152\" width=\"240\" height=\"48\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"174\" text-anchor=\"middle\">List&lt;String&gt;</text><text class=\"cap sm on-acc\" x=\"170\" y=\"190\" text-anchor=\"middle\">the type argument</text><line class=\"ln\" x1=\"170\" y1=\"130\" x2=\"170\" y2=\"145\"/><path class=\"ah\" d=\"M170 145L173.6 137.0L166.4 137.0Z\"/></svg>",
+    "caption": "From `TypeTokenDemo` and its Java twin on the test Mac. `BuildTokenDemo` prints each step."
+   },
+   "refs": [
+    {
+     "title": "Super Type Tokens (Neal Gafter)",
+     "url": "https://gafter.blogspot.com/2006/12/super-type-tokens.html",
+     "kind": "read"
+    }
+   ],
+   "try": {
+    "title": "Read a type from a token",
+    "minutes": 4,
+    "steps": [
+     "Run the Java twin of the box, and read the three lines.",
+     "Remove the slashes of its wrong line, and run. Then put them back.",
+     "Run the Kotlin demo, and compare the two last lines of its output.",
+     "In the Kotlin demo, do the same with its wrong line."
     ],
-    "done_when": "All seven tests in `CardIndexTest` pass."
+    "code": {
+     "lang": "kotlin",
+     "title": "TypeTokenDemo.kt",
+     "src": "package workbench.generics.l09.demo\n\nimport java.lang.reflect.ParameterizedType\nimport java.lang.reflect.Type\nimport kotlin.reflect.javaType\nimport kotlin.reflect.typeOf\n\n/** A super type token. The anonymous subclass is a declaration, so its superclass keeps the type argument. */\nabstract class TypeRef<T> {\n    val type: Type = (javaClass.genericSuperclass as ParameterizedType).actualTypeArguments[0]\n}\n\n/** In a generic function with an ordinary T, the token holds the letter T. */\nfun <T> listToken(): Type = object : TypeRef<MutableList<T>>() {}.type\n\n@OptIn(ExperimentalStdlibApi::class)                  // KType.javaType needs the opt-in in Kotlin 2.4.21\nfun main() {\n    // 1. The token holds the full type.\n    println(\"token:    ${object : TypeRef<MutableList<String>>() {}.type}\")\n\n    // 2. The limit: the letter T, and not String.\n    println(\"in a generic function: ${listToken<String>()}\")\n\n    // 3. A Kotlin List is declared with out, and the token writes that as a wildcard.\n    println(\"token:    ${object : TypeRef<Map<String, List<Int>>>() {}.type}\")\n    println(\"javaType: ${typeOf<Map<String, List<Int>>>().javaType}\")\n\n    // Wrong line. Remove the slashes, predict the error, and run.\n    // println(TypeRef<String>().type)\n}\n",
+     "run": "./gradlew :generics:demo -Pmain=workbench.generics.l09.demo.TypeTokenDemoKt",
+     "file": "labs/generics/src/demo/kotlin/workbench/generics/l09/demo/TypeTokenDemo.kt",
+     "alt": {
+      "lang": "java",
+      "title": "TypeTokenDemoJava.java",
+      "src": "package workbench.generics.l09.demo;\n\nimport java.lang.reflect.ParameterizedType;\nimport java.lang.reflect.Type;\nimport java.util.List;\nimport java.util.Map;\n\n/** The Java form of TypeTokenDemo.kt: a super type token, the only way to write down a full type in Java code. */\npublic class TypeTokenDemoJava {\n\n    static abstract class TypeRef<T> {\n        final Type type;\n\n        protected TypeRef() {\n            // getClass() is the anonymous subclass. Its declared superclass is TypeRef<the type that you wrote>.\n            type = ((ParameterizedType) getClass().getGenericSuperclass()).getActualTypeArguments()[0];\n        }\n    }\n\n    // In a generic method, the token holds the letter T.\n    static <T> Type listToken() { return new TypeRef<List<T>>() {}.type; }\n\n    public static void main(String[] args) {\n        // 1. The token holds the full type.\n        System.out.println(\"token:    \" + new TypeRef<List<String>>() {}.type);\n\n        // 2. The limit: the letter T, and not String.\n        System.out.println(\"in a generic method: \" + TypeTokenDemoJava.<String>listToken());\n\n        // 3. A longer type.\n        System.out.println(\"token:    \" + new TypeRef<Map<String, List<Integer>>>() {}.type);\n\n        // Wrong line. Remove the slashes, predict the error, and run.\n        // System.out.println(new TypeRef<String>().type);\n    }\n}\n",
+      "run": "./gradlew :generics:demo -Pmain=workbench.generics.l09.demo.TypeTokenDemoJava",
+      "file": "labs/generics/src/demo/java/workbench/generics/l09/demo/TypeTokenDemoJava.java"
+     }
+    },
+    "expect": "The Java demo prints the three lines of the text. Its wrong line gives `TypeRef is abstract; cannot be instantiated`.\n\nThe Kotlin demo prints the token with `? extends` two times. The line `javaType:` has the same type with no wildcard. Its wrong line gives `Cannot create an instance of an abstract class.` From Kotlin 2.4.21 and OpenJDK 25.0.5 on the test Mac. Another version can print other words."
+   }
+  }
+ ],
+ "analogy": "Picture the card index in the office of the shop. Each card goes into a drawer, and a note with one word says which drawer. The note of the scale says \"Scale\".\n\nThe one-word note is a `KClass`. A Java `Class` is the same note on other paper. The shelf of apples and the shelf of lemons have the same word, \"Shelf\", so the second card replaces the first. The full label, \"Shelf of apples\", is a `KType`, and with it each shelf has its own card.\n\nThe picture breaks in one place. You can read the label of a real shelf at any time. An object in a program has no label, so only the compiler can write a `KType`, in the code that says `typeOf`.",
+ "in_your_world": "Search your code for a map with the key `KClass<*>` or `Class<?>`. Is one of its values generic? Then two entries can use one key.\n\nYou meet super type tokens in JSON libraries. The library Jackson has the class `TypeReference`, and you write `new TypeReference<List<Integer>>() { }` to say the full type of the result. Not run on the test Mac. Source: the API page of `TypeReference`. The page names the article of Neal Gafter as the source of the idea.",
+ "mistake": "The usual mistake is a generic value with a class as its key. `register(Shelf::class, lemons)` compiles, and it removes the apples with no message. In `ShelfKeyDemo`, the map had one card after two puts.\n\nThe fix is a key with the full type: `typeOf<Shelf<Lemon>>()` in Kotlin, or a super type token in Java. Put the key in one inline function with a reified `T`, so that each caller writes it in the same form.",
+ "compare": {
+  "title": "One line of code for the full type",
+  "java": {
+   "title": "TypeTokenDemoJava.java",
+   "src": "static abstract class TypeRef<T> {\n    final Type type;\n\n    protected TypeRef() {\n        // getClass() is the anonymous subclass. Its declared superclass is TypeRef<the type that you wrote>.\n        type = ((ParameterizedType) getClass().getGenericSuperclass()).getActualTypeArguments()[0];\n    }\n}\n\nType t = new TypeRef<List<String>>() {}.type;"
   },
-  "drill": {
-    "title": "Write a KClass card index from memory",
-    "minutes": 5,
-    "prompt": "Close this page. Write a card index with `register(type, impl)`, `get(type)` and a reified `get<T>()` in Kotlin, using `KClass` keys and a checked cast. Then write the Java version with `Class<T>`. Finally, write the one line that gives you a key for `List<String>` in each language.",
-    "answer": {
-      "lang": "kotlin",
-      "src": "class CardIndex {\n    private val byClass = HashMap<KClass<*>, Any>()\n\n    fun <T : Any> register(type: KClass<T>, impl: T) { byClass[type] = impl }\n\n    fun <T : Any> get(type: KClass<T>): T =\n        type.cast(byClass[type] ?: throw NoSuchElementException(\"no card for ${type.simpleName}\"))\n\n    inline fun <reified T : Any> get(): T = get(T::class)\n}\n\nval key: KType = typeOf<List<String>>()     // List<String>::class does not compile",
-      "alt": {
-        "lang": "java",
-        "title": "CardIndex.java",
-        "src": "final class CardIndex {\n    private final Map<Class<?>, Object> byClass = new HashMap<>();\n\n    <T> void register(Class<T> type, T impl) { byClass.put(type, impl); }\n\n    <T> T get(Class<T> type) {\n        Object impl = byClass.get(type);\n        if (impl == null) throw new NoSuchElementException(\"no card for \" + type.getSimpleName());\n        return type.cast(impl);\n    }\n}\n\n// a key for List<String>: a super type token\nType key = new TypeRef<List<String>>() {}.type;"
-      }
-    }
+  "kotlin": {
+   "title": "ShelfKeyDemo.kt",
+   "src": "/** typeOf keeps the type arguments of a reified T. T::class gives only the class. */\ninline fun <reified T> keyOf(): KType = typeOf<T>()\n\nval t: KType = keyOf<List<String>>()"
   },
-  "recap": [
-    "A `KClass` (or Java's `Class`) describes a class: no type arguments, never nullable. A `KType` describes a full type: the class, its arguments and its nullability. The one-word note and the whole label.",
-    "`Apple::class` is an exact `KClass<Apple>`. `fruit::class` is a `KClass<out Fruit>`, because the real class is some subtype; Java's `getClass()` returns `Class<? extends Fruit>` for the same reason.",
-    "Convert with `.java` and `.kotlin`; a value's `Class` is `x.javaClass`. `isInstance`, `cast` and `safeCast` are the checked `is`, `as` and `as?`.",
-    "Names, identity, checks, casts and `typeOf` work without kotlin-reflect. `objectInstance`, `sealedSubclasses`, `isData`, `members` and `kotlin.reflect.full` need it.",
-    "`typeOf<Shelf<Apple>>()` keeps type arguments, even through a reified `T`, and Java gets the same from a super type token. Key containers by `KClass` for plain types and by `KType` for generic ones.",
-    "The limit: a `KType` exists only where the compiler wrote it, at a call site with a known type. An object at run time still knows only its class."
-  ],
-  "closing": "We started at the office card index, where the apple shelf and the lemon shelf fought over one card. A `KClass` is the one-word note: it names a class, checks values and casts, and on the JVM it's the same class as Java's `Class`. A value's note is a `KClass<out T>`. A `KType` from `typeOf` is the whole label, `Shelf<Apple>`, and Java gets one from a super type token.\n\nSearch your code for a map keyed by `KClass<*>` or `Class<?>`. If anything generic is ever stored in it, two of its entries may share one card.\n\nNext, we'll meet types that must name their own kind. How can a setter in a base class return the subclass that called it?",
-  "quiz": [
-    {
-      "q": "`val fruit: Fruit = pickFruit()`. Which line compiles?",
-      "options": [
-        "`val k: KClass<Fruit> = fruit::class`",
-        "`val k: KClass<Apple> = fruit::class`",
-        "`val k: KClass<out Fruit> = fruit::class`",
-        "`val k: KClass<Fruit?> = fruit::class`"
-      ],
-      "answer": 2,
-      "why": "A bound class reference gives the class of some subtype of the declared type: `KClass<out Fruit>`. The exact `KClass<Fruit>` is what the class literal `Fruit::class` gives. `KClass<Apple>` would need the compiler to know the run-time class, and `KClass<Fruit?>` breaks the `T : Any` bound."
-    },
-    {
-      "q": "A Gradle project without kotlin-reflect runs four lines. Which one throws?",
-      "options": [
-        "`Apple::class.simpleName`",
-        "`Apple::class.isInstance(fruit)`",
-        "`typeOf<List<String>>().arguments`",
-        "`Storeroom::class.objectInstance`"
-      ],
-      "answer": 3,
-      "why": "`objectInstance` describes a declaration, so it needs kotlin-reflect and throws `KotlinReflectionNotSupportedError`. The standard library handles names, instance checks and `typeOf` on its own. Printing a `KClass` or `KType` also works, just with the `(Kotlin reflection is not available)` apology."
-    },
-    {
-      "q": "A card index must hold a `Shelf<Apple>` and a `Shelf<Lemon>` at the same time. Which key type do you use?",
-      "options": [
-        "`KClass<*>`, from `Shelf::class`",
-        "`KType`, from `typeOf<Shelf<Apple>>()`",
-        "`Class<*>`, from `Shelf::class.java`",
-        "The class's `simpleName`"
-      ],
-      "answer": 1,
-      "why": "Both shelves have the same class, so every class-based key (a `KClass`, a `Class` or a name) collides, and the second card replaces the first. A `KType` includes the type argument, so the two keys differ. In Java, a super type token's `Type` plays the same role."
-    },
-    {
-      "q": "Java: `static <T> Type listOf() { return new TypeRef<List<T>>() {}.type; }`, with the usual `TypeRef` super type token. What does `Tokens.<String>listOf()` return?",
-      "options": [
-        "`java.util.List<T>`: the token records the type variable, not `String`",
-        "`java.util.List<java.lang.String>`",
-        "The raw `java.util.List`",
-        "It throws `ClassCastException`, because `T` is not a `ParameterizedType`"
-      ],
-      "answer": 0,
-      "why": "The anonymous subclass is compiled once, inside the generic method, and its declared superclass is literally `TypeRef<List<T>>`. The caller's `String` never reaches it. Kotlin's `typeOf<T>()` with a reified `T` doesn't have this hole, because the compiler writes the real type at each call site."
-    },
-    {
-      "q": "From \"Type erasure and reified type parameters\": `fun <T : Any> lookup(index: CardIndex): T = index.get<T>()`, where `get<T>()` is `inline` with a `reified T`. What happens?",
-      "options": [
-        "It compiles and returns the tool for whatever `T` the caller picks",
-        "It compiles, but always returns the first tool filed",
-        "It doesn't compile: `Cannot use 'T' as reified type parameter. Use a class instead.`",
-        "It compiles and throws `ClassCastException` at run time"
-      ],
-      "answer": 2,
-      "why": "`lookup`'s own `T` is an ordinary, erased type parameter, so there's no class to copy into the inlined `get`: its label is already gone. Make `lookup` itself `inline` with a `reified T`, or give it a `type: KClass<T>` parameter and call `index.get(type)`.",
-      "from": "gen-08"
-    }
-  ],
-  "flashcards": [
-    {
-      "front": "KClass or KType: which one knows that a value is a `List<String>?` and not just a `List`?",
-      "back": "`KType` (from `typeOf<List<String>?>()`). A `KClass` describes only the class: no type arguments, never nullable."
-    },
-    {
-      "front": "Why is `fruit::class` a `KClass<out Fruit>` when `fruit: Fruit`?",
-      "back": "The real class is some unknown subtype of `Fruit`, and `out` means exactly that. Java's `getClass()` returns `Class<? extends Fruit>` for the same reason."
-    },
-    {
-      "front": "Why is `KClass` declared `KClass<T : Any>`?",
-      "back": "There is no class for a nullable type: `String?` is backed by the class `String`. So `KClass<String?>` and `nullableValue::class` don't compile."
-    },
-    {
-      "front": "How do you convert between `KClass` and Java's `Class`?",
-      "back": "`k.java` gives the `Class`; `c.kotlin` gives the `KClass`. A value's `Class` is `x.javaClass`."
-    },
-    {
-      "front": "Without kotlin-reflect, what does `Storeroom::class.objectInstance` do?",
-      "back": "It throws `KotlinReflectionNotSupportedError`. Anything that describes declarations needs kotlin-reflect; names, checks, casts and `typeOf` don't."
-    },
-    {
-      "front": "How do you get a run-time object for the full type `Shelf<Apple>` in Kotlin?",
-      "back": "`typeOf<Shelf<Apple>>()`, a `KType`. `Shelf<Apple>::class` doesn't compile: only classes are allowed on the left of `::class`."
-    },
-    {
-      "front": "What is a super type token?",
-      "back": "An anonymous subclass, `new TypeRef<List<String>>() {}`, whose generic superclass is read back with reflection. It's how Jackson's `TypeReference` works."
-    }
-  ],
-  "terms": [
-    {
-      "term": "KClass",
-      "plain": "Kotlin's run-time object for a class, such as `Apple::class`. No type arguments, never nullable."
-    },
-    {
-      "term": "Class",
-      "plain": "Java's run-time object for a class: `Apple.class`, or `Apple::class.java` from Kotlin."
-    },
-    {
-      "term": "KType",
-      "plain": "A full type at run time: class, type arguments and nullability. Made by `typeOf<T>()`."
-    },
-    {
-      "term": "Class literal",
-      "plain": "`Name::class`: the class you name in code. Its type is exact, `KClass<Name>`."
-    },
-    {
-      "term": "Bound class reference",
-      "plain": "`value::class`: the run-time class of a value, typed `KClass<out DeclaredType>`."
-    },
-    {
-      "term": "kotlin-reflect",
-      "plain": "The separate jar that answers questions about declarations: members, sealed subclasses, data classes."
-    },
-    {
-      "term": "Super type token",
-      "plain": "A Java trick that captures a full generic type through an anonymous subclass's declared superclass."
-    },
-    {
-      "term": "Typesafe heterogeneous container",
-      "plain": "One map holding values of many types, with the type as the key, so `get` can return a `T` safely."
-    }
-  ],
-  "explain_back": {
-    "prompt": "A teammate asks: \"Why do we need `typeOf` at all? `T::class` already tells us the type.\" Explain the difference between a `KClass` and a `KType` in your own words, using the `Shelf<Apple>` and `Shelf<Lemon>` example, and say what Java uses instead.",
-    "answer": "A `KClass` describes a class, and every type built on that class shares it. `Shelf<Apple>` and `Shelf<Lemon>` are two different types, but both have the class `Shelf`, so `T::class` gives the same `KClass` for both, and a map keyed by it can hold only one of them: the second card replaces the first. Nullability is lost the same way, since `String` and `String?` share `String::class`. A `KType` describes the whole type: the class, its type arguments and whether it may be null. `typeOf<Shelf<Apple>>()` and `typeOf<Shelf<Lemon>>()` are different keys, so a card index keyed by `KType` can hold both. The JVM never stores this on objects, because of erasure; the compiler writes the `KType` down at the call site, which is why `typeOf` needs a known or reified type. Java has no `KType`. It uses a super type token: an anonymous subclass like `new TypeRef<Shelf<Apple>>() {}`, whose declared superclass keeps the type arguments and can be read back with reflection."
-  },
-  "deeper": {
-    "minutes": 10,
-    "body": "Why doesn't a `KType` need kotlin-reflect, when so much else does? Because the compiler builds most of `typeOf<T>()`. At each call site it emits code that constructs the type from parts it already knows: the classifier (`List::class`), the arguments, the variance of each argument and the nullability flag. The standard library holds a small implementation of `KType` for that. Answering `sealedSubclasses` is different: it means reading Kotlin's own metadata out of the class file, and the reader for that metadata is what kotlin-reflect contains.\n\n`KType` also records variance and stars. `typeOf<MutableList<out Number>>().arguments.single().variance` is `OUT`, and `typeOf<List<*>>().arguments` prints `[*]`. So a card index keyed by `KType` treats `MutableList<out Number>` and `MutableList<Number>` as different keys. That's correct, but it can surprise you: the key must be written with exactly the same type on both sides.\n\nThe docs page on reflection mentions that the `kotlinc` command-line compiler adds kotlin-reflect by default (you can opt out with `-no-reflect`). That's why a snippet that prints `class kotlin.String` in a quick command-line experiment prints `class java.lang.String (Kotlin reflection is not available)` inside your Gradle project. If you add kotlin-reflect to a program, add it on purpose: it's a 3.8 MB jar, and its first use loads and parses metadata, which costs a little time once per class.\n\nLast, the `javaClass` rule from the third section has a reason. `javaClass` is an extension property on every type, and a `KClass` is a value like any other, so `k.javaClass` would mean the class that implements the `KClass` object, not the class it describes. The standard library declares a deprecated overload for exactly that receiver, and in 2.4.21 using it is an error. `x.javaClass` on ordinary values is unaffected."
-  },
-  "sources": [
-    {
-      "title": "Reflection (Kotlin docs)",
-      "url": "https://kotlinlang.org/docs/reflection.html"
-    },
-    {
-      "title": "KClass (Kotlin stdlib API)",
-      "url": "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.reflect/-k-class/"
-    },
-    {
-      "title": "typeOf (Kotlin stdlib API)",
-      "url": "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.reflect/type-of.html"
-    },
-    {
-      "title": "Object.getClass (Java SE 25 API)",
-      "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html"
-    }
+  "note": "The two lines give an object for `List<String>`. Java gets it from a new class: the `{}` makes a subclass, and reflection reads the declaration of that class. Kotlin gets it from the compiler, which writes the parts of the type at the call.\n\nTwo differences are important. `typeOf` with a reified `T` works in a generic function, and a Java token there has only the letter `T`. And a `KType` knows the `?`, but a Java `Type` does not."
+ },
+ "worked": {
+  "title": "Build a super type token in four steps",
+  "steps": [
+   {
+    "say": "Ask an object for its class. `BuildTokenDemo` printed `1. class workbench.generics.l09.demo.Box`. The `Apple` is not there, because the compiler erased it.",
+    "code": "val plain = Box<Apple>()\nprintln(\"1. ${plain.javaClass}\")",
+    "lang": "kotlin",
+    "alt_code": "Box<Apple> plain = new Box<>();\nSystem.out.println(\"1. \" + plain.getClass());",
+    "alt_lang": "java"
+   },
+   {
+    "say": "Ask a declaration. `AppleBox` is a class that extends `Box<Apple>`. The demo printed `2. workbench.generics.l09.demo.Box<workbench.generics.l09.demo.Apple>`. The type argument is in the class file.",
+    "code": "class AppleBox : Box<Apple>()\n\nprintln(\"2. ${AppleBox::class.java.genericSuperclass}\")",
+    "lang": "kotlin",
+    "alt_code": "static class AppleBox extends Box<Apple> {}\n\nSystem.out.println(\"2. \" + AppleBox.class.getGenericSuperclass());",
+    "alt_lang": "java"
+   },
+   {
+    "say": "Do you need a class with a name for each type? No. An anonymous subclass has a declaration too. Line 3 of the demo has the same type as line 2.",
+    "code": "val unnamed = object : Box<Apple>() {}\nprintln(\"3. ${unnamed.javaClass.genericSuperclass}\")",
+    "lang": "kotlin",
+    "alt_code": "Box<Apple> unnamed = new Box<>() {};\nSystem.out.println(\"3. \" + unnamed.getClass().getGenericSuperclass());",
+    "alt_lang": "java"
+   },
+   {
+    "say": "Take the argument out. The superclass is a `ParameterizedType`, and its first argument is the answer: `4. class workbench.generics.l09.demo.Apple`. Put this line into the constructor of `Box`, and you have the `TypeRef` of part 6.",
+    "code": "val superclass = unnamed.javaClass.genericSuperclass as ParameterizedType\nprintln(\"4. ${superclass.actualTypeArguments[0]}\")",
+    "lang": "kotlin",
+    "alt_code": "ParameterizedType superclass = (ParameterizedType) unnamed.getClass().getGenericSuperclass();\nSystem.out.println(\"4. \" + superclass.getActualTypeArguments()[0]);",
+    "alt_lang": "java"
+   }
   ]
+ },
+ "lab": {
+  "title": "A card index with a KClass key, and then with a KType key",
+  "minutes": 15,
+  "files": [
+   "labs/generics/src/main/kotlin/workbench/generics/l09/CardIndex.kt",
+   "labs/generics/src/main/kotlin/workbench/generics/l09/Model.kt",
+   "labs/generics/src/main/kotlin/workbench/generics/l09/Callers.kt"
+  ],
+  "run": "./gradlew :generics:test --tests 'workbench.generics.l09.*'",
+  "steps": [
+   "Run the tests from the `labs` folder. On the test Mac, all seven failed. Read `Model.kt` and `Callers.kt`, and do not change them.",
+   "In `CardIndex.kt`, write `register` and `get(type)`. Use `type.cast` for the result, and the message of the comment for a card that is not there.",
+   "Make the `get()` with no argument `inline` with a `reified T`. Run the tests. Five pass now.",
+   "Write `registerTyped(type, impl)` and `getTyped(type)` with the map `byType`.",
+   "Make the two short forms `inline` with a `reified T`, and use `typeOf<T>()`. Run, until all seven tests pass."
+  ],
+  "hints": [
+   "`cast` and `typeOf` need an import: `kotlin.reflect.cast` and `kotlin.reflect.typeOf`. They do not need `kotlin-reflect`.",
+   "A public inline function cannot read a private map. Each short form calls the long form.",
+   "`getTyped<T>()` needs `as T` and `@Suppress(\"UNCHECKED_CAST\")`. Write a comment that says why the cast is safe."
+  ],
+  "done_when": "All seven tests in `CardIndexTest` pass."
+ },
+ "drill": {
+  "title": "Write a card index with a KClass key",
+  "minutes": 5,
+  "prompt": "Close this page. Write a `CardIndex` in Kotlin with `register(type, impl)`, `get(type)` and `get<T>()`. Use `KClass` keys and a cast with a check. Then write the Java form with `Class<T>`. At the end, write one line in each language that gives a key for `List<String>`.",
+  "answer": {
+   "lang": "kotlin",
+   "src": "class CardIndex {\n    private val byClass = HashMap<KClass<*>, Any>()\n\n    fun <T : Any> register(type: KClass<T>, impl: T) { byClass[type] = impl }\n\n    fun <T : Any> get(type: KClass<T>): T =\n        type.cast(byClass[type] ?: throw NoSuchElementException(\"no card for ${type.simpleName}\"))\n\n    inline fun <reified T : Any> get(): T = get(T::class)\n}\n\nval key: KType = typeOf<List<String>>()",
+   "alt": {
+    "lang": "java",
+    "title": "The Java form",
+    "src": "final class CardIndex {\n    private final Map<Class<?>, Object> byClass = new HashMap<>();\n\n    <T> void register(Class<T> type, T impl) { byClass.put(type, impl); }\n\n    <T> T get(Class<T> type) {\n        Object impl = byClass.get(type);\n        if (impl == null) throw new NoSuchElementException(\"no card for \" + type.getSimpleName());\n        return type.cast(impl);\n    }\n}\n\n// with the TypeRef of this lesson\nType key = new TypeRef<List<String>>() {}.type;"
+   }
+  }
+ },
+ "recap": [
+  "A `KClass` and a Java `Class` describe a class. A `KType` describes a full type: the class, the type arguments and the `?`.",
+  "`Apple::class` is an exact `KClass<Apple>`. `fruit::class` is a `KClass<out Fruit>`, because the real class is some subtype.",
+  "`.java` and `.kotlin` convert between the two class objects. `isInstance`, `cast` and `safeCast` check the real class.",
+  "Names, checks, casts and `typeOf` need no extra jar. Questions about a declaration, such as `isData`, need `kotlin-reflect`.",
+  "Use a `KClass` key for a plain type and a `KType` key for a generic type. If not, the second shelf replaces the first.",
+  "In Java, `new TypeRef<List<String>>() {}` keeps the full type in the declaration of a subclass. In a generic method, it holds only `T`."
+ ],
+ "quiz": [
+  {
+   "q": "`val fruit: Fruit = pickFruit()`. Which line compiles?",
+   "options": [
+    "`val k: KClass<Fruit> = fruit::class`",
+    "`val k: KClass<Apple> = fruit::class`",
+    "`val k: KClass<out Fruit> = fruit::class`",
+    "`val k: KClass<Fruit?> = fruit::class`"
+   ],
+   "answer": 2,
+   "why": "The compiler knows only that the value is some `Fruit`. `Fruit::class` gives the exact `KClass<Fruit>`. `KClass<Fruit?>` breaks the bound `T : Any`."
+  },
+  {
+   "q": "A Gradle project has no `kotlin-reflect`. Which line throws at run time?",
+   "options": [
+    "`Apple::class.simpleName`",
+    "`Apple::class.isInstance(fruit)`",
+    "`typeOf<List<String>>().arguments`",
+    "`Storeroom::class.objectInstance`"
+   ],
+   "answer": 3,
+   "why": "`objectInstance` is a question about a declaration. `ReflectDemo` gave `KotlinReflectionNotSupportedError` for it. The standard library answers the other three."
+  },
+  {
+   "q": "A service locator holds a `Repository<Order>` and a `Repository<Customer>`. Which key do you use?",
+   "options": [
+    "`Repository::class`, with a cast at each read",
+    "`typeOf<Repository<Order>>()`, a `KType`",
+    "`Repository::class.java`, because a Java class knows more",
+    "`repository::class.qualifiedName`, a `String` key"
+   ],
+   "answer": 1,
+   "why": "The two repositories have one class, so each key from the class is the same key, and the second entry replaces the first. A `KType` has the type argument, so the two keys are different."
+  },
+  {
+   "q": "Java: `static <T> Type listToken() { return new TypeRef<List<T>>() {}.type; }`. What does `Tokens.<String>listToken()` give?",
+   "options": [
+    "`java.util.List<T>`",
+    "`java.util.List<java.lang.String>`",
+    "The class `java.util.List`, with no argument",
+    "A `ClassCastException` in the constructor"
+   ],
+   "answer": 0,
+   "why": "The compiler makes the subclass one time, and its declaration has the letter `T`. The `String` of the caller does not come in. `TypeTokenDemoJava` printed `java.util.List<T>`."
+  },
+  {
+   "q": "`get<T>()` is an inline function with a reified `T`. A person on your team writes `fun <T : Any> lookup(index: CardIndex): T = index.get<T>()`. What happens?",
+   "options": [
+    "It compiles, and gives the tool for each `T`",
+    "It compiles, and always gives the first tool",
+    "It does not compile, because the `T` of `lookup` is erased",
+    "It compiles, and throws a `ClassCastException`"
+   ],
+   "answer": 2,
+   "why": "The message is `Cannot use 'T' as reified type parameter. Use a class instead.` Make `lookup` an `inline` function with a `reified T`, or give it a parameter of the type `KClass<T>`.",
+   "from": "gen-08"
+  }
+ ],
+ "flashcards": [
+  {
+   "front": "Which object knows that a type is `List<String>?`, and not only `List`?",
+   "back": "A `KType`, from `typeOf<List<String>?>()`. A `KClass` knows only the class."
+  },
+  {
+   "front": "`fruit: Fruit`. What is the type of `fruit::class`, and why?",
+   "back": "`KClass<out Fruit>`. The real class is some subtype of `Fruit`. Java gives `Class<? extends Fruit>`."
+  },
+  {
+   "front": "Why does `KClass<String?>` not compile?",
+   "back": "The declaration is `KClass<T : Any>`. `String?` has no class of its own: it uses the class `String`."
+  },
+  {
+   "front": "How do you go from a `KClass` to a `Class`, and back?",
+   "back": "`k.java` gives the `Class`, and `c.kotlin` gives the `KClass`. For a value, `x.javaClass` gives the `Class`."
+  },
+  {
+   "front": "What does `Storeroom::class.objectInstance` do with no `kotlin-reflect`?",
+   "back": "It throws `KotlinReflectionNotSupportedError` at run time. The code compiles."
+  },
+  {
+   "front": "A map has `KClass` keys. You add a `Shelf<Apple>` and a `Shelf<Lemon>`. What is in the map?",
+   "back": "Only the lemons. The two keys are `Shelf::class`. Use `typeOf<Shelf<Apple>>()` as the key."
+  },
+  {
+   "front": "What does the `{}` do in `new TypeRef<List<String>>() {}`?",
+   "back": "It makes a subclass with no name. The declaration of that class keeps `List<String>`, and reflection can read it."
+  }
+ ],
+ "terms": [
+  {
+   "term": "KClass",
+   "plain": "The Kotlin object for a class, such as `Apple::class`."
+  },
+  {
+   "term": "Class",
+   "plain": "The Java object for a class: `Apple.class`, or `Apple::class.java` in Kotlin."
+  },
+  {
+   "term": "KType",
+   "plain": "The Kotlin object for a full type: class, type arguments and `?`. `typeOf<T>()` makes it."
+  },
+  {
+   "term": "Class literal",
+   "plain": "The form `Name::class`. Its type is exact."
+  },
+  {
+   "term": "Reflection",
+   "plain": "The part of a library that gives a program data about its own classes."
+  },
+  {
+   "term": "kotlin-reflect",
+   "plain": "A separate jar that answers questions about Kotlin declarations: members, subclasses, data classes."
+  },
+  {
+   "term": "Anonymous subclass",
+   "plain": "A subclass with no name, written at the place of its one use."
+  },
+  {
+   "term": "Super type token",
+   "plain": "An object of an anonymous subclass that keeps a full generic type in the declaration of its superclass."
+  }
+ ],
+ "explain_back": {
+  "prompt": "A person on your team asks: \"Why do we need `typeOf`? `T::class` gives us the type.\" Explain the difference with a `Shelf<Apple>` and a `Shelf<Lemon>`, and say what Java uses.",
+  "answer": "`T::class` gives the class, and not the type. `Shelf<Apple>` and `Shelf<Lemon>` are two types with one class, so a map with `KClass` keys has space for only one of them. In our demo, the lemons replaced the apples with no message. `typeOf<Shelf<Apple>>()` gives a `KType`. It has the class, the type arguments and the `?`, so the two shelves have two keys. An object does not have this data, because of erasure. The compiler writes it at the place of the `typeOf` call. Java has no `typeOf`. It uses a super type token: `new TypeRef<Shelf<Apple>>() {}` makes a subclass with no name, and its declaration keeps the full type."
+ },
+ "deeper": {
+  "minutes": 6,
+  "body": "Look at the parts of a `KType`. Run this command in the `labs` folder:\n\n```text\n./gradlew :generics:demo -Pmain=workbench.generics.l09.demo.TypeDetailsDemoKt\n```\n\nOn the test Mac, it printed:\n\n```text\nMutableList<Number>:     INVARIANT\nMutableList<out Number>: OUT\nList<*>:                 [*]\none key? false\nList or MutableList? false, one class? true\n```\n\nA `KType` keeps the `out` of each argument and the star. So `MutableList<Number>` and `MutableList<out Number>` are two keys. That is correct, but it can surprise you in a map.\n\nThe last line is a surprise too. `List` and `MutableList` are two types of Kotlin, and they are one class on the JVM: `java.util.List`. So `List::class == MutableList::class` is `true`. The two `KType` objects are different.\n\nThe Java twin, `TypeDetailsDemoJava`, shows the same for wildcards. `List<Number>` and `List<? extends Number>` are two different `Type` objects.\n\nThe container of this lab has a name: a typesafe heterogeneous container. The name is from Joshua Bloch. Source: the article of Neal Gafter on super type tokens. A `Class` key has no space for `List<String>`, and the article starts from that limit."
+ },
+ "sources": [
+  {
+   "title": "Reflection (Kotlin documentation)",
+   "url": "https://kotlinlang.org/docs/reflection.html"
+  },
+  {
+   "title": "typeOf (Kotlin standard library)",
+   "url": "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.reflect/type-of.html"
+  },
+  {
+   "title": "Object.getClass (Java SE 25 API)",
+   "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#getClass()"
+  },
+  {
+   "title": "Super Type Tokens (Neal Gafter)",
+   "url": "https://gafter.blogspot.com/2006/12/super-type-tokens.html"
+  },
+  {
+   "title": "TypeReference (Jackson API)",
+   "url": "https://fasterxml.github.io/jackson-core/javadoc/2.13/com/fasterxml/jackson/core/type/TypeReference.html"
+  }
+ ]
 }

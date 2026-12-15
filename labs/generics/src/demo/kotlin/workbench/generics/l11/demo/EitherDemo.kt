@@ -1,12 +1,12 @@
 package workbench.generics.l11.demo
 
-/** Both parameters are out: an Either only hands values out. Left and Right fill the other side with Nothing. */
+/** A result with one of two values. The two parameters are out. Left and Right put Nothing on the empty side. */
 sealed interface Either<out L, out R> {
     data class Left<out L>(val value: L) : Either<L, Nothing>
     data class Right<out R>(val value: R) : Either<Nothing, R>
 }
 
-/** Maps the failure side. `is Right -> this` type-checks because a Right<R> is an Either<Nothing, R>. */
+/** Changes the problem. A Right<R> is an Either<Nothing, R>, so it is also an Either<L2, R>: return it as it is. */
 fun <L, R, L2> Either<L, R>.mapLeft(f: (L) -> L2): Either<L2, R> = when (this) {
     is Either.Left -> Either.Left(f(value))
     is Either.Right -> this
@@ -25,10 +25,13 @@ fun main() {
     val bad = parseGrams("a handful")
     println(ok.fold({ "error: $it" }, { "grams: $it" }))
     println(bad.mapLeft { it.uppercase() })
+    println("mapLeft of a Right, the same object? ${ok.mapLeft { it.length } === ok}")
 
-    val wider: Either<Any, Number> = ok          // out on both sides: String -> Any, Long -> Number
+    val wider: Either<Any, Number> = ok          // a String is an Any, and a Long is a Number
     println("wider = $wider")
 
-    // Break it: remove both `out`s from `sealed interface Either` (keep them on Left and Right),
-    // run, and read the errors in mapLeft and on the `wider` line.
+    // Wrong line. Remove the slashes, predict the error, and run.
+    // val text = when (bad) { is Either.Left -> bad.value }
+
+    // To try: remove the two `out` words from `sealed interface Either` (keep them on Left and Right), and run.
 }

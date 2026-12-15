@@ -20,8 +20,9 @@ fun main() {
     val noteClass: KClass<out String>? = note?.let { it::class }  // no value, no class
     println("exact = ${exact.simpleName}, noteClass = ${noteClass?.simpleName}")
 
-    // Wrong moves. Uncomment one at a time, predict the error, then run.
-    // val strict: KClass<Fruit> = delivery[0]::class       // 1
-    // val nullable = note::class                           // 2
-    // val kn: KClass<String?>? = null                      // 3
+    // Remove the slashes of one line at a time, predict the error, and run.
+    // val strict: KClass<Fruit> = delivery[0]::class       // wrong line 1
+    // val text: KClass<String> = "Gala"::class             // wrong line 2
+    // val nullable = note::class                           // wrong line 3
+    // val kn: KClass<String?>? = null                      // wrong line 4
 }
