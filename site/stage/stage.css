@@ -14,7 +14,9 @@
 .jw-stage .ido-stage__no { font: 600 12px/1.3 var(--font-text); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .jw-stage .ido-stage__name { font: var(--dwt) calc(22px * var(--ds))/calc(1.2 + var(--dlh)) var(--font-display); letter-spacing: calc(-0.015em * var(--dt)); color: var(--ink); text-wrap: balance; }
 .jw-stage code { font: 500 .86em/1 var(--font-mono); font-variant-ligatures: none; padding: 2px 5px; border-radius: var(--r-1); background: var(--hair); color: var(--ink); }
-.jw-stage .ido-chip code, .jw-stage .ido-stage__name code { white-space: nowrap; }
+.jw-stage .ido-stage__name code { white-space: nowrap; }
+/* long code in a fact goes to a second line: a fact never hides a part of its code. The player puts the good places for a break */
+.jw-stage .ido-chip code { white-space: normal; overflow-wrap: anywhere; line-height: 1.5; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .jw-stage .ido-stage__ctl { display: flex; align-items: center; gap: 2px; flex: none; }
 .jw-stage .ido-ctl { width: 34px; height: 34px; display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--r-2); background: transparent; color: var(--ink); box-shadow: none; cursor: pointer; }
 .jw-stage .ido-ctl:hover { background: var(--hair); }

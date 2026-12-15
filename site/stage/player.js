@@ -23,6 +23,8 @@
   var esc = function (t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
   // text of the record: `code` in backticks becomes a code span
   var fmt = function (t) { return esc(t).replace(/`([^`]+)`/g, '<code>$1</code>'); };
+  // Added for JVM Workbench: long code in a fact can break before a point, after a bracket and between two words of a name
+  var breaks = function (h) { return h.replace(/<code>([^<]*)<\/code>/g, function (_, c) { return '<code>' + c.replace(/(\w)\.(?=\w)/g, '$1<wbr>.').replace(/\((?=\w)/g, '(<wbr>').replace(/([a-z])(?=[A-Z][a-z])/g, '$1<wbr>') + '</code>'; }); };
   var bare = function (t) { return String(t).replace(/`/g, ''); };
   var store = {
     get: function (k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } },
@@ -233,7 +235,7 @@
       $('.ido-stage__name').innerHTML = fmt(L.steps[s].title);
       $('.ido-stage__hud').innerHTML = chips(s).map(function (c) {
         var changed = lastChips[c[0]] != null && lastChips[c[0]] !== c[1]; lastChips[c[0]] = c[1];
-        return '<div class="ido-chip' + (changed && moving ? ' is-changed' : '') + '" data-level="' + c[2] + '"><span class="ido-chip__label">' + esc(c[0]) + '</span><span class="ido-chip__value">' + fmt(c[1]) + '</span></div>';
+        return '<div class="ido-chip' + (changed && moving ? ' is-changed' : '') + '" data-level="' + c[2] + '"><span class="ido-chip__label">' + esc(c[0]) + '</span><span class="ido-chip__value">' + breaks(fmt(c[1])) + '</span></div>';
       }).join('');
       caption(s, b, k == null ? -2 : k);
     }
