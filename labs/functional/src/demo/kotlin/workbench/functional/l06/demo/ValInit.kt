@@ -20,6 +20,12 @@ inline fun <T> T.contractAlso(block: (T) -> Unit): T {
     return this
 }
 
+/** let is inline, so this `return` leaves labelFor, and not only the block. */
+fun labelFor(jar: Jar): String {
+    jar.let { if (it.grams < 50) return "no label for ${it.grams} g" }
+    return jar.label
+}
+
 fun main() {
     val label1: String
     val jar1 = fillJar(450).also { label1 = it.label }          // the stdlib's also: compiles
@@ -28,6 +34,8 @@ fun main() {
     val label2: String
     val jar2 = fillJar(300).contractAlso { label2 = it.label }  // yours, with the contract: compiles
     println("contractAlso: $label2 for ${jar2.grams} g")
+
+    println("labelFor:     ${labelFor(jar1)}, ${labelFor(fillJar(40))}")
 
     // Uncomment the next two lines and run again. The compiler can't know how often plainAlso calls the block.
     // val label3: String

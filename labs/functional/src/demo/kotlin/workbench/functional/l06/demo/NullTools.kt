@@ -36,6 +36,11 @@ fun main() {
     } catch (e: IllegalArgumentException) {
         println("requireNotNull: ${e::class.simpleName}: ${e.message}")
     }
+    try {
+        println(line.grams!!)
+    } catch (e: NullPointerException) {
+        println("!!:             ${e::class.simpleName}: ${e.message}")
+    }
     val scaleUnit: String? = null
     try {
         checkNotNull(scaleUnit) { "scale not switched on" }

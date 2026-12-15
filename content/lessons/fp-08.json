@@ -1,403 +1,507 @@
 {
-  "id": "fp-08",
-  "title": "Immutable data and a functional core",
-  "minutes": 38,
-  "goal": "By the end you can tell read-only from immutable, avoid the `copy()` and `BigDecimal` equality traps, choose between `tailrec`, `DeepRecursiveFunction` and `fold`, and split a job into a pure core that decides and a thin shell that does the I/O.",
-  "opening": "Picture a printed recipe book. Nobody edits the page for lemon cake. When the publisher improves the recipe, a new edition comes out, and the copy on your shelf still says what it always said. Now picture the recipe card on the fridge door that the whole household scribbles on. You can never be sure which version you cooked last time.\n\nData in a program can be either one. A value that never changes can be shared, kept and compared without a second thought. The trap is that Kotlin code can look printed when it isn't: a `val` and a read-only `List` feel frozen, while a list someone else still holds changes underneath.\n\nAll track long, the recipe card decided and the cook did the errands, and the last lesson made failures into values too.\n\nIn this last lesson, we'll see what `val`, `List` and `copy()` really promise, make new editions cheaply, recurse without running out of stack, and split a whole shopping job into a pure core and a thin shell. Before we start, make a guess, and keep it in mind.",
-  "warmup": {
-    "q": "`data class Menu(val id: String, val dishes: List<String>)`. You build `Menu(\"week-7\", dishes)` from a `MutableList` holding `soup`, and later the caller runs `dishes += \"pie\"`. What does `menu.dishes` show?",
-    "options": [
-      "`[soup]`, because `val` and `List` make it immutable",
-      "`[soup, pie]`, because the menu holds the same list",
-      "It throws `UnsupportedOperationException`",
-      "It doesn't compile: a `MutableList` can't be passed as a `List`"
-    ],
-    "answer": 1,
-    "why": "`val` only stops the property from pointing at another list, and `List` only stops writes made through that reference. The menu and the caller hold the same `ArrayList`, so the caller's change shows up in the menu. A `MutableList` is a `List`, so passing it compiles. Copy at the boundary (`dishes.toList()`) to take a snapshot."
+ "id": "fp-08",
+ "format": 2,
+ "title": "Immutable data and a functional core",
+ "minutes": 65,
+ "goal": "By the end, you can tell a read-only list from an immutable one, and make new versions with few bytes. You can also divide a job into a pure core that decides and a thin shell that acts.",
+ "before": [
+  {
+   "id": "fp-01",
+   "idea": "A pure function reads only its arguments, and changes nothing."
   },
-  "sections": [
-    {
-      "h": "Read-only is not immutable: what val and List really promise",
-      "body": "Here's the app's weekly menu. The planner screen builds a `Menu` from the list of dishes the cook is editing, saves it, and then clears the list for next week:\n\n```java\nrecord Menu(String id, List<String> dishes) {}\n\nMenu menu = new Menu(\"week-7\", editing);   // editing is the screen's ArrayList\nsaved.add(menu);\nediting.clear();                           // menu.dishes() is now empty too\n```\n\n```kotlin\ndata class Menu(val id: String, val dishes: List<String>)\n\nval menu = Menu(\"week-7\", editing)        // editing is the screen's MutableList\nsaved.add(menu)\nediting.clear()                           // menu.dishes is now empty too\n```\n\nEverything in `Menu` looks printed: a data class, `val` properties, a read-only `List`. But `val` only means the property can't point at a different list. `List` only means you can't call `add` *through that reference*. Neither one freezes the object behind them, and here both sides hold the same `ArrayList`. A read-only `List` is a shop window: you can't touch the cakes, but the baker behind the glass can.\n\nThe Kotlin docs put it plainly: a read-only interface \"prevents accidental modification through that interface. By contrast, an immutable collection doesn't allow you to change its elements after creation.\" And the read-only part is checked only at compile time. On the JVM, `listOf(\"soup\", \"pie\")` is a `java.util.Arrays$ArrayList`; cast it to `MutableList` and `set(0, \"stew\")` works, while `add` throws `UnsupportedOperationException`.\n\nData classes add two traps of their own. `copy()` is shallow: in the docs' words, \"it doesn't copy components recursively\". A **shallow copy** is a new object whose properties point at the same objects as the original's. `card.copy(recipe = \"waffles\")` makes a new card but staples the same page of notes to both, so a note added through the copy shows up on the original too.\n\nAnd `equals` compares every property with its own `equals`. For `BigDecimal`, Java's exact decimal number, that includes the **scale**, the count of digits after the point. `Price(\"butter\", BigDecimal(\"2.50\")) == Price(\"butter\", BigDecimal(\"2.5\"))` is `false`, although `compareTo` says the amounts are equal. Read `2.5` from one shop's website, compute `2.50` yourself, and your \"same price as last week?\" check says no:\n\n```java\nBigDecimal price = new BigDecimal(text).setScale(2, RoundingMode.UNNECESSARY);   // same fix\n```\n\n```kotlin\nval price = BigDecimal(text).setScale(2, RoundingMode.UNNECESSARY)   // one scale for every price\n```\n\n`UNNECESSARY` throws if rounding would be needed, so a third decimal fails loudly instead of being rounded away. Storing prices as a whole number of cents avoids the question entirely.\n\nSo an **immutable** value, one nobody can change after it's built, needs three layers. Its properties are `val`. Their types are immutable all the way down: `String`, `BigDecimal`, `LocalDate`, other immutable data classes, immutable collections. And nothing mutable leaks in or out, which at a boundary means a copy: `toList()` for a snapshot, or `toImmutableList()` from the next section when you want the type to promise it.\n\n**val and List stop you from changing a value, not everyone else. Copy at the boundary.**\n\nCopying at every change is the price of a printed page. The next section makes that price small.",
-      "try": {
-        "title": "Five ways a printed-looking value changes",
-        "minutes": 4,
-        "steps": [
-          "Read `ReadOnly.kt` and predict each of the five numbered lines before you run it.",
-          "Run it, then run `ReadOnlyJava.java`, where `List.copyOf` takes a real snapshot.",
-          "In `ReadOnly.kt`, change `Menu(\"week-7\", backing)` to `Menu(\"week-7\", backing.toList())`. Predict lines 1 and 2 now."
-        ],
-        "code": {
-          "lang": "kotlin",
-          "title": "ReadOnly.kt",
-          "src": "package workbench.functional.l08.demo\n\nimport java.math.BigDecimal\n\ndata class Menu(val id: String, val dishes: List<String>)\ndata class Price(val item: String, val amount: BigDecimal)\ndata class Card(val recipe: String, val notes: MutableList<String>)\n\nfun main() {\n    // 1. a read-only List can be a view of a list someone else still changes\n    val backing = mutableListOf(\"soup\")\n    val menu = Menu(\"week-7\", backing)\n    backing += \"pie\"\n    println(\"1. menu after the caller adds pie: ${menu.dishes}\")\n\n    // 2. read-only is a compile-time view: a cast gets around it\n    (menu.dishes as MutableList<String>) += \"cake\"\n    println(\"2. after a cast and an add:      ${menu.dishes}\")\n\n    // 3. listOf gives a fixed-size view of an array on the JVM\n    val fixed = listOf(\"soup\", \"pie\")\n    println(\"3. listOf's class: ${fixed.javaClass.name}\")\n    (fixed as MutableList<String>)[0] = \"stew\"\n    println(\"   after set(0, \\\"stew\\\"): $fixed\")\n    try {\n        fixed.add(\"cake\")\n    } catch (e: UnsupportedOperationException) {\n        println(\"   add: UnsupportedOperationException\")\n    }\n\n    // 4. copy() is shallow: both copies share one list\n    val a = Card(\"pancakes\", mutableListOf(\"use buttermilk\"))\n    val b = a.copy(recipe = \"waffles\")\n    b.notes += \"double the sugar\"\n    println(\"4. a.notes = ${a.notes}, same list: ${a.notes === b.notes}\")\n\n    // 5. BigDecimal.equals compares the scale too, and data class equals uses it\n    println(\"5. Price(2.50) == Price(2.5): ${Price(\"butter\", BigDecimal(\"2.50\")) == Price(\"butter\", BigDecimal(\"2.5\"))}\")\n    println(\"   compareTo says equal: ${BigDecimal(\"2.50\").compareTo(BigDecimal(\"2.5\")) == 0}\")\n}\n",
-          "run": "./gradlew :functional:demo -Pmain=workbench.functional.l08.demo.ReadOnlyKt",
-          "file": "labs/functional/src/demo/kotlin/workbench/functional/l08/demo/ReadOnly.kt",
-          "alt": {
-            "lang": "java",
-            "title": "ReadOnlyJava.java",
-            "src": "package workbench.functional.l08.demo;\n\nimport java.math.BigDecimal;\nimport java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.List;\n\n/** The same traps in Java: views that change, and BigDecimal.equals inside a record. */\npublic class ReadOnlyJava {\n    record Menu(String id, List<String> dishes) {}\n    record Price(String item, BigDecimal amount) {}\n\n    public static void main(String[] args) {\n        // 1. a record holding the caller's list sees every later change\n        List<String> backing = new ArrayList<>(List.of(\"soup\"));\n        Menu menu = new Menu(\"week-7\", backing);\n        backing.add(\"pie\");\n        System.out.println(\"1. menu after the caller adds pie: \" + menu.dishes());\n\n        // 2. Collections.unmodifiableList is a view too: it blocks writes through it, not changes behind it\n        List<String> view = Collections.unmodifiableList(backing);\n        backing.add(\"cake\");\n        System.out.println(\"2. unmodifiable view:             \" + view);\n\n        // 3. List.copyOf takes a real snapshot (JDK 10+) and rejects writes\n        Menu safe = new Menu(\"week-8\", List.copyOf(backing));\n        backing.add(\"tart\");\n        System.out.println(\"3. snapshot after another add:    \" + safe.dishes());\n        try {\n            safe.dishes().add(\"jam\");\n        } catch (UnsupportedOperationException e) {\n            System.out.println(\"   add: UnsupportedOperationException\");\n        }\n\n        // 4. BigDecimal.equals compares the scale, and record equals uses it\n        System.out.println(\"4. Price(2.50).equals(Price(2.5)): \"\n                + new Price(\"butter\", new BigDecimal(\"2.50\")).equals(new Price(\"butter\", new BigDecimal(\"2.5\"))));\n        System.out.println(\"   compareTo says equal: \" + (new BigDecimal(\"2.50\").compareTo(new BigDecimal(\"2.5\")) == 0));\n    }\n}\n",
-            "run": "./gradlew :functional:demo -Pmain=workbench.functional.l08.demo.ReadOnlyJava",
-            "file": "labs/functional/src/demo/java/workbench/functional/l08/demo/ReadOnlyJava.java"
-          }
-        },
-        "expect": "Line 1 shows `[soup, pie]`: the menu sees the caller's add. Line 2 shows `[soup, pie, cake]`: a cast gets past the read-only type. `listOf` is a `java.util.Arrays$ArrayList`, so `set` works and `add` throws. `copy()` shares the notes (`same list: true`), and `Price(2.50) == Price(2.5)` is `false` while `compareTo` says equal. Java's `Collections.unmodifiableList` is only a view too, but `List.copyOf` is a snapshot. With `toList()`, line 1 shows `[soup]`: the menu has its own snapshot. Line 2 now throws `UnsupportedOperationException`, but only by luck: for one element, `toList()` returns `java.util.Collections$SingletonList`. From two elements up it returns a plain `ArrayList`, and the cast-and-add would work. The read-only type is the only promise you get."
-      },
-      "refs": [
-        {
-          "title": "Collections overview: read-only and mutable (Kotlin docs)",
-          "url": "https://kotlinlang.org/docs/collections-overview.html",
-          "kind": "docs"
-        }
-      ]
-    },
-    {
-      "h": "Persistent collections: a new edition instead of crossing out",
-      "body": "Immutable values pay you back in three ways. You can share them between threads (paths of work that run at the same time) with no lock, because nobody can write (\"Don't share: immutability, confinement, ThreadLocal\" in the first track). You can keep the old version, the way an old edition stays on the shelf. And a test can hold the \"before\" and \"after\" side by side. The price is that every change makes a new value. Copying a whole list to add one step is what Java does in the Try it, and it costs time and memory in proportion to the list's size, on every change.\n\n**Persistent collections** avoid most of that copy. A new version shares most of its insides with the old one, the way a new edition of a cookbook reuses most of its pages and reprints only the ones that changed. Adding a step builds a few new pieces of the list's inner tree and reuses the rest. The library is `kotlinx-collections-immutable`, version 0.5.2 in the lab. Its README still says \"the library is experimental and the API is subject to change\", so treat it as a dependency that hasn't reached 1.0. `ImmutableList` promises that nobody can change the list; `PersistentList` adds the operations that return a new version:\n\n```java\n// Java equivalent: no persistent collections in the JDK, so copy the whole list per version\nList<String> v1 = List.of(\"preheat the oven\");\nList<String> v2 = Stream.concat(v1.stream(), Stream.of(\"cream butter and sugar\")).toList();\nList<String> tmp = new ArrayList<>(v2);\ntmp.addAll(List.of(\"beat in the eggs\", \"fold in the flour\"));\nList<String> v3 = List.copyOf(tmp);\n```\n\n```kotlin\nval v1 = persistentListOf(\"preheat the oven\")\nval v2 = v1.adding(\"cream butter and sugar\")             // a new list; v1 is untouched\nval v3 = v2.addingAll(listOf(\"beat in the eggs\", \"fold in the flour\"))\nval v4 = v3.mutate { it.removeAt(0); it += \"bake for 25 minutes\" }   // several changes in one go\n```\n\nThe picture breaks in one place. A publisher prints a whole new book, while a persistent list really does share its pages between versions, in memory. That sharing is safe only because no version can ever change.\n\nNotice the names. Until 0.5.0 these methods were called `add`, `remove`, `put` and `set`, like the changing methods on `MutableList`. That invited a quiet bug: `budget.entries.add(entry)` as a statement builds a new list and throws it away, and the budget never changes. Version 0.5.0 renamed the copy-returning methods to `adding`, `removing`, `putting`, `replacingAt` and `removingAt`. It follows a naming proposal (KEEP-0459, still a draft) where a verb like `add` changes the object and a participle like `adding` returns a copy, as `sorted()` does next to `sort()`. The old names still compile, with a warning: `'fun add(element: String): PersistentList<String>' is deprecated. Use adding() instead.`\n\n**A persistent collection makes a new version and leaves the old one alone. Keep the result, or the change is lost.**\n\nIn the lab, the household budget book is a data class around a `PersistentList<Entry>`, and posting returns a new budget with `copy(entries = entries.addingAll(...))`. The budget you posted to is still there, unchanged, for the test to compare against.\n\nImmutable data changes how functional code loops, too. Instead of a `var` that changes, a function often calls itself.",
-      "try": {
-        "title": "Four editions of one recipe",
-        "minutes": 3,
-        "steps": [
-          "Run `Persistent.kt`. Predict what `v1` and `v3` print at the end.",
-          "Uncomment `v1.add(\"lost\")` and run again. Read the build warning and the last line.",
-          "Run `PersistentJava.java` and count how many times it copies the whole list."
-        ],
-        "code": {
-          "lang": "kotlin",
-          "title": "Persistent.kt",
-          "src": "package workbench.functional.l08.demo\n\nimport kotlinx.collections.immutable.mutate\nimport kotlinx.collections.immutable.persistentListOf\n\nfun main() {\n    // the steps of a recipe, one edition at a time\n    val v1 = persistentListOf(\"preheat the oven\")\n    val v2 = v1.adding(\"cream butter and sugar\")             // a new list; v1 is untouched\n    val v3 = v2.addingAll(listOf(\"beat in the eggs\", \"fold in the flour\"))\n    println(\"v1 = $v1\")\n    println(\"v2 = $v2\")\n    println(\"v3 = $v3\")\n    println(\"v1 is a ${v1.javaClass.simpleName}\")\n\n    // several changes at once, through a short-lived mutable builder\n    val v4 = v3.mutate { steps ->\n        steps.removeAt(0)\n        steps += \"bake for 25 minutes\"\n    }\n    println(\"v4 = $v4\")\n    println(\"v3 = $v3 (unchanged)\")\n\n    // Uncomment the next line and run: the old name compiles with a deprecation warning,\n    // returns a new list like adding, and here the new list is thrown away.\n    // v1.add(\"lost\")\n    println(\"v1 = $v1 at the end\")\n}\n",
-          "run": "./gradlew :functional:demo -Pmain=workbench.functional.l08.demo.PersistentKt",
-          "file": "labs/functional/src/demo/kotlin/workbench/functional/l08/demo/Persistent.kt",
-          "alt": {
-            "lang": "java",
-            "title": "PersistentJava.java",
-            "src": "package workbench.functional.l08.demo;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/**\n * Java equivalent: the JDK has no persistent collections. A new edition means copying the old one\n * (every element, on every change) into an unmodifiable list. Sharing structure needs a library.\n */\npublic class PersistentJava {\n    static List<String> adding(List<String> list, String element) {\n        List<String> copy = new ArrayList<>(list);   // copies every element\n        copy.add(element);\n        return List.copyOf(copy);\n    }\n\n    public static void main(String[] args) {\n        List<String> v1 = List.of(\"preheat the oven\");\n        List<String> v2 = adding(v1, \"cream butter and sugar\");\n        List<String> v3 = adding(adding(v2, \"beat in the eggs\"), \"fold in the flour\");\n        System.out.println(\"v1 = \" + v1);\n        System.out.println(\"v2 = \" + v2);\n        System.out.println(\"v3 = \" + v3);\n\n        List<String> builder = new ArrayList<>(v3);  // several changes: copy once, change, freeze\n        builder.remove(0);\n        builder.add(\"bake for 25 minutes\");\n        List<String> v4 = List.copyOf(builder);\n        System.out.println(\"v4 = \" + v4);\n        System.out.println(\"v3 = \" + v3 + \" (unchanged)\");\n    }\n}\n",
-            "run": "./gradlew :functional:demo -Pmain=workbench.functional.l08.demo.PersistentJava",
-            "file": "labs/functional/src/demo/java/workbench/functional/l08/demo/PersistentJava.java"
-          }
-        },
-        "expect": "`v1` stays `[preheat the oven]` and `v3` stays four steps long, even after `v4` is built from it with `mutate`. `v1` is a `SmallPersistentVector`. With `v1.add(\"lost\")`, the build warns `'fun add(element: String): PersistentList<String>' is deprecated. Use adding() instead.` and the last line still shows `[preheat the oven]`: `add` returned a new list that nobody kept. The Java version copies the full list for every version it makes."
-      },
-      "refs": [
-        {
-          "title": "kotlinx.collections.immutable (GitHub)",
-          "url": "https://github.com/Kotlin/kotlinx.collections.immutable",
-          "kind": "read"
-        }
-      ]
-    },
-    {
-      "h": "Recursion: tailrec is a loop, everything else uses the stack",
-      "body": "Functional code often recurses where Java code loops: a function calls itself on a smaller problem. On the JVM that has a hard limit. Every call takes a **stack frame**, a slot that holds the call's local variables until it returns, on the thread's stack: the memory that holds the calls in progress. The stack has room for only so many. The JVM never removes a frame early, even for the last call in a method. Sum the numbers 1 to 1,000,000 by recursion and you get a `StackOverflowError`, in both languages. In Java it overflows even when the recursive call is the last thing the method does.\n\nKotlin's `tailrec` moves the fix into the compiler. \"When a function is marked with the `tailrec` modifier and meets the required formal conditions, the compiler optimizes out the recursion, leaving behind a fast and efficient loop based version instead.\" A **tail call** is a call that is the very last thing a function does. The trick is an **accumulator**, an extra parameter that carries the result so far. The work still pending becomes an argument, so the recursive call can come last:\n\n```java\n// Java has no tailrec: write the loop the Kotlin compiler would write\nstatic long sumTo(long n) {\n    long acc = 0;\n    while (n > 0) { acc += n; n--; }\n    return acc;\n}\n```\n\n```kotlin\ntailrec fun sumTo(n: Long, acc: Long = 0): Long = if (n == 0L) acc else sumTo(n - 1, acc + n)\n// sumTo(1_000_000) == 500000500000, no stack growth\n```\n\n`javap -c`, the JDK tool that prints a class's bytecode, shows what the compiler did. `sumTo` stores the new values into its own parameter slots and ends with `goto 0`, a jump back to its first instruction. There's no `invokestatic sumTo` left. The conditions are strict. The function must call itself as its very last operation, not inside `try`, `catch` or `finally`, and it can't be `open`. Get it wrong and the compiler takes your word for it, mutters a warning and compiles ordinary recursion anyway: `A function is marked as tail-recursive but no tail calls are found.` and `Recursive call is not a tail call.` The code still overflows, so read the warnings.\n\nHere's recursion that fits `tailrec` naturally. A sourdough starter is fed from a spoonful of another starter, which came from another, and friends pass them on for years. Walking back to the very first one makes one call per generation, always as the last thing the function does, so the demo walks 100,000 generations without growing the stack.\n\nSome recursion has no tail form. Counting the parts of a recipe made of parts, each made of more parts, makes several recursive calls per part. `DeepRecursiveFunction` from the standard library runs such a function with its \"stack\" on the heap, the big memory area where objects live, using coroutine machinery. In the Try it, it counts a recipe nested 100,001 levels deep, where the same code as a plain function overflows.\n\nMost of the time you need neither. Adding up a basket or a budget is a `fold` or a `sumOf` (the collections lesson), which says what it means in one line and compiles to the same kind of loop. Recursion that walks a list with `first()` and `drop(1)` is worse than either, because `drop(1)` copies the rest of the list at every step.\n\n**Reach for fold or sumOf first. Keep tailrec for problems that are recursive by nature, and read its warnings.**\n\nWe now have every piece of the track: pure functions, function values, collections, errors as values and data that can't change. The last section puts them into one shape.",
-      "try": {
-        "title": "Watch tailrec become a goto",
-        "minutes": 4,
-        "steps": [
-          "Run `Recursion.kt`. Predict which lines print a number and which print `StackOverflowError`.",
-          "From `labs/`, run `javap -c -p -cp functional/build/classes/kotlin/demo workbench.functional.l08.demo.RecursionKt` and find `sumTo` and `sumNaive`. Which one calls itself?",
-          "Add `tailrec` in front of `fun sumNaive` and run again. Read the warnings in the build output.",
-          "Run `RecursionJava.java`. Does `sumTail`, with its call in tail position, survive?"
-        ],
-        "code": {
-          "lang": "kotlin",
-          "title": "Recursion.kt",
-          "src": "package workbench.functional.l08.demo\n\n/** Sums 1..n with recursion that is NOT in tail position: one stack frame per number. */\nfun sumNaive(n: Long): Long = if (n == 0L) 0 else n + sumNaive(n - 1)\n\n/** The same sum with an accumulator: the recursive call is the last thing it does. */\ntailrec fun sumTo(n: Long, acc: Long = 0): Long = if (n == 0L) acc else sumTo(n - 1, acc + n)\n\n/** A sourdough starter is fed from a spoonful of another starter. Walk back to the very first one. */\ndata class Starter(val id: String, val parentId: String?)\n\ntailrec fun originOf(id: String, byId: Map<String, Starter>): String {\n    val parent = byId.getValue(id).parentId ?: return id\n    return originOf(parent, byId)\n}\n\n/** A recipe made of parts, each part made of parts: counting them is recursion that can't be put in tail form. */\nclass Part(val parts: List<Part>)\n\nval countParts = DeepRecursiveFunction<Part, Long> { part ->\n    var total = 1L\n    for (child in part.parts) total += callRecursive(child)   // the \"stack\" lives on the heap\n    total\n}\n\nfun main() {\n    println(\"tailrec sumTo(1,000,000) = ${sumTo(1_000_000)}\")\n    try {\n        println(\"sumNaive(1,000,000) = ${sumNaive(1_000_000)}\")\n    } catch (e: StackOverflowError) {\n        println(\"sumNaive(1,000,000): StackOverflowError\")\n    }\n    println(\"fold over 1..1,000,000 = ${(1L..1_000_000L).fold(0L) { acc, n -> acc + n }}\")\n\n    val family = (1..100_000).associate { i -> \"s$i\" to Starter(\"s$i\", if (i == 1) null else \"s${i - 1}\") }\n    println(\"origin of s100000 = ${originOf(\"s100000\", family)}\")\n\n    var deep = Part(emptyList())\n    repeat(100_000) { deep = Part(listOf(deep)) }   // absurdly deep, to make the point\n    println(\"parts in a recipe nested 100,001 levels deep = ${countParts(deep)}\")\n}\n",
-          "run": "./gradlew :functional:demo -Pmain=workbench.functional.l08.demo.RecursionKt",
-          "file": "labs/functional/src/demo/kotlin/workbench/functional/l08/demo/Recursion.kt",
-          "alt": {
-            "lang": "java",
-            "title": "RecursionJava.java",
-            "src": "package workbench.functional.l08.demo;\n\nimport java.util.stream.LongStream;\n\n/** Java has no tailrec, and the JVM doesn't remove tail calls: a call in tail position still uses a frame. */\npublic class RecursionJava {\n    static long sumNaive(long n) { return n == 0 ? 0 : n + sumNaive(n - 1); }\n\n    static long sumTail(long n, long acc) { return n == 0 ? acc : sumTail(n - 1, acc + n); }   // tail position, still a call\n\n    static long sumLoop(long n) {                                                               // what tailrec writes for you\n        long acc = 0;\n        while (n > 0) { acc += n; n--; }\n        return acc;\n    }\n\n    public static void main(String[] args) {\n        try {\n            System.out.println(\"sumTail(1,000,000) = \" + sumTail(1_000_000, 0));\n        } catch (StackOverflowError e) {\n            System.out.println(\"sumTail(1,000,000): StackOverflowError\");\n        }\n        try {\n            System.out.println(\"sumNaive(1,000,000) = \" + sumNaive(1_000_000));\n        } catch (StackOverflowError e) {\n            System.out.println(\"sumNaive(1,000,000): StackOverflowError\");\n        }\n        System.out.println(\"loop = \" + sumLoop(1_000_000));\n        System.out.println(\"LongStream.sum = \" + LongStream.rangeClosed(1, 1_000_000).sum());\n    }\n}\n",
-            "run": "./gradlew :functional:demo -Pmain=workbench.functional.l08.demo.RecursionJava",
-            "file": "labs/functional/src/demo/java/workbench/functional/l08/demo/RecursionJava.java"
-          }
-        },
-        "expect": "`sumTo` and `fold` both print `500000500000`; `sumNaive` overflows; `originOf` walks 100,000 starters back to `s1`; `countParts` returns `100001`. In `javap`, `sumTo` ends with `goto 0` and never calls itself, while `sumNaive` has `invokestatic sumNaive`. Marking `sumNaive` as `tailrec` gives `A function is marked as tail-recursive but no tail calls are found.` and `Recursive call is not a tail call.`, and it still overflows. In Java, `sumTail` overflows too: the JVM doesn't remove tail calls, so only a loop helps."
-      },
-      "refs": [
-        {
-          "title": "Functions: tail recursive functions (Kotlin docs)",
-          "url": "https://kotlinlang.org/docs/functions.html",
-          "kind": "docs"
-        }
-      ]
-    },
-    {
-      "h": "A functional core decides, a thin shell does the errands",
-      "body": "Here's the track's last step: put the pieces into one shape. The lab's `LegacyShoppingJob` runs every morning in the recipe app. In one loop it reads the clock and loads the shopping list. It skips crossed-off items, holds back items it's too early to order, adds up a total per shop and works out each shop's member discount. Then it sends the orders, writes each one into the household budget book and saves the book, with `println` in between. It works. But to test one discount rule you need a fake store, a fake shop, a fixed clock, and checks on what the fakes recorded.\n\nThe fix is the shape from the first lesson of this track: the recipe card decides and the cook does the errands. Its usual name is **functional core, imperative shell**. The **functional core** is a pure function. It takes plain values, today's date included, and returns a value that describes what should happen:\n\n```java\nstatic ShoppingPlan planShopping(List<Item> items, Map<String, Shop> shops, LocalDate today)\n```\n\n```kotlin\nfun planShopping(items: List<Item>, shops: Map<String, Shop>, today: LocalDate): ShoppingPlan\n```\n\nEverything from this track fits in there. `filterNot`, `partition`, `groupBy` and `sumOf` from the collections lesson do the work. Data classes of `val`s, with prices as `BigDecimal` at scale 2, carry it. Expected outcomes, like an item from a shop the app doesn't know, come back as values in the plan instead of exceptions or log lines, as the errors lesson taught.\n\nThe **imperative shell** is the thin outer part, the only code that touches the world, and it has almost no branches:\n\n```java\nShoppingPlan run() {\n    LocalDate today = LocalDate.now(clock);                                        // 1. read\n    ShoppingPlan plan = planShopping(store.shoppingList(), store.shops(), today);  // 2. decide\n    plan.orders().forEach(shopApi::send);                                          // 3. act\n    store.saveBudget(posting(store.loadBudget(), plan.orders(), \"shopping-\" + today));\n    return plan;\n}\n```\n\n```kotlin\nfun run(): ShoppingPlan {\n    val today = LocalDate.now(clock)                                         // 1. read\n    val plan = planShopping(store.shoppingList(), store.shops(), today)      // 2. decide\n    plan.orders.forEach(shopApi::send)                                       // 3. act\n    store.saveBudget(store.loadBudget().posting(plan.orders, \"shopping-$today\"))\n    return plan\n}\n```\n\nThe tests change shape with the code. The core gets many small tests that build a list, call a function and compare the result with `equals`: no fakes, no clock, milliseconds each. Because the date is a parameter, \"an item needed in ten days is still waiting\" and \"the same item is ordered three days later\" are two lines. The shell gets one test with fakes that checks the wiring.\n\nThe shell isn't pure and doesn't try to be. The program still does all its errands. What moved is the decisions: each one now lives where you can test it with a value, like a recipe card you can read without lighting the oven.\n\n**Decide in the core, with every input passed in. Let the shell read, call the core and act, and nothing more.**",
-      "figure": {
-        "svg": "<svg viewBox=\"0 0 680 280\" role=\"img\" aria-label=\"Functional core, imperative shell. The shell, on the outside, reads the clock, the shopping list and the shops, passes plain values into the pure core in the middle, gets a shopping plan back, then sends the orders and saves the budget book. The core has no arrows to the outside world.\"><rect class=\"box-dim\" x=\"20\" y=\"20\" width=\"640\" height=\"240\" rx=\"8\"/><text class=\"t-s t-m\" x=\"340\" y=\"44\" text-anchor=\"middle\">imperative shell: the cook does the errands (I/O, few branches, one wiring test)</text><rect class=\"box\" x=\"40\" y=\"80\" width=\"140\" height=\"40\" rx=\"8\"/><text class=\"t-s\" x=\"110\" y=\"105\" text-anchor=\"middle\">clock: today</text><rect class=\"box\" x=\"40\" y=\"140\" width=\"140\" height=\"40\" rx=\"8\"/><text class=\"t-s\" x=\"110\" y=\"165\" text-anchor=\"middle\">shopping list</text><rect class=\"box\" x=\"40\" y=\"200\" width=\"140\" height=\"40\" rx=\"8\"/><text class=\"t-s\" x=\"110\" y=\"225\" text-anchor=\"middle\">shops</text><rect class=\"box-a\" x=\"250\" y=\"100\" width=\"180\" height=\"110\" rx=\"8\"/><text class=\"t\" x=\"340\" y=\"135\" text-anchor=\"middle\">functional core</text><text class=\"t-s t-code\" x=\"340\" y=\"160\" text-anchor=\"middle\">planShopping(...)</text><text class=\"t-s\" x=\"340\" y=\"185\" text-anchor=\"middle\">the card decides</text><line class=\"ln-a\" x1=\"180\" y1=\"100\" x2=\"248\" y2=\"130\" marker-end=\"url(#arr)\"/><line class=\"ln-a\" x1=\"180\" y1=\"160\" x2=\"248\" y2=\"158\" marker-end=\"url(#arr)\"/><line class=\"ln-a\" x1=\"180\" y1=\"220\" x2=\"248\" y2=\"186\" marker-end=\"url(#arr)\"/><rect class=\"box-ok\" x=\"470\" y=\"100\" width=\"170\" height=\"40\" rx=\"8\"/><text class=\"t-s t-code\" x=\"555\" y=\"125\" text-anchor=\"middle\">ShoppingPlan</text><line class=\"ln-a\" x1=\"430\" y1=\"140\" x2=\"468\" y2=\"122\" marker-end=\"url(#arr)\"/><rect class=\"box\" x=\"470\" y=\"160\" width=\"170\" height=\"36\" rx=\"8\"/><text class=\"t-s\" x=\"555\" y=\"183\" text-anchor=\"middle\">send each order</text><rect class=\"box\" x=\"470\" y=\"208\" width=\"170\" height=\"36\" rx=\"8\"/><text class=\"t-s\" x=\"555\" y=\"231\" text-anchor=\"middle\">save the budget once</text><line class=\"ln\" x1=\"555\" y1=\"140\" x2=\"555\" y2=\"158\" marker-end=\"url(#arr)\"/><line class=\"ln\" x1=\"555\" y1=\"196\" x2=\"555\" y2=\"206\" marker-end=\"url(#arr)\"/></svg>",
-        "caption": "The shell reads the world, hands plain values to the pure core, and carries out the plan the core returns."
-      },
-      "try": {
-        "title": "Run a core and its shell",
-        "minutes": 3,
-        "steps": [
-          "Read `CoreShell.kt`. `decideFridge` is the core and `FridgeJob` is the shell. Predict the two decisions and the one reminder.",
-          "Run it, then run `CoreShellJava.java`.",
-          "Change `now` to one day later, `2026-03-11T09:00:00Z`. Without running anything, which decision changes? Then run it to check."
-        ],
-        "code": {
-          "lang": "kotlin",
-          "title": "CoreShell.kt",
-          "src": "package workbench.functional.l08.demo\n\nimport java.time.Clock\nimport java.time.Duration\nimport java.time.Instant\nimport java.time.ZoneOffset\n\ndata class Leftover(val id: String, val dish: String, val cookedAt: Instant)\n\nsealed interface FridgeDecision {\n    data class ThrowOut(val id: String) : FridgeDecision\n    data class Keep(val id: String, val goodFor: Duration) : FridgeDecision\n}\n\nval KEEPS_FOR: Duration = Duration.ofDays(3)\n\n/** The core: leftovers older than three days go. Pure: the time is a parameter. */\nfun decideFridge(leftovers: List<Leftover>, now: Instant): List<FridgeDecision> = leftovers.map { l ->\n    val age = Duration.between(l.cookedAt, now)\n    if (age >= KEEPS_FOR) FridgeDecision.ThrowOut(l.id) else FridgeDecision.Keep(l.id, KEEPS_FOR - age)\n}\n\n/** The shell: reads, calls the core, carries out the decisions. No rules in here. */\nclass FridgeJob(private val load: () -> List<Leftover>, private val remind: (String) -> Unit, private val clock: Clock) {\n    fun run() {\n        val decisions = decideFridge(load(), clock.instant())          // read, then decide\n        decisions.filterIsInstance<FridgeDecision.ThrowOut>().forEach { remind(it.id) }   // act\n    }\n}\n\nfun main() {\n    val now = Instant.parse(\"2026-03-10T09:00:00Z\")\n    val leftovers = listOf(\n        Leftover(\"l1\", \"soup\", Instant.parse(\"2026-03-06T09:00:00Z\")),   // cooked 4 days before now\n        Leftover(\"l2\", \"rice\", Instant.parse(\"2026-03-09T03:00:00Z\")),   // cooked 30 hours before now\n    )\n    println(\"core, called with plain values:\")\n    decideFridge(leftovers, now).forEach { println(\"  $it\") }\n\n    println(\"shell, with a fixed clock and a fake phone:\")\n    FridgeJob({ leftovers }, { println(\"  reminder: throw out leftover $it\") }, Clock.fixed(now, ZoneOffset.UTC)).run()\n}\n",
-          "run": "./gradlew :functional:demo -Pmain=workbench.functional.l08.demo.CoreShellKt",
-          "file": "labs/functional/src/demo/kotlin/workbench/functional/l08/demo/CoreShell.kt",
-          "alt": {
-            "lang": "java",
-            "title": "CoreShellJava.java",
-            "src": "package workbench.functional.l08.demo;\n\nimport java.time.Clock;\nimport java.time.Duration;\nimport java.time.Instant;\nimport java.time.ZoneOffset;\nimport java.util.List;\nimport java.util.function.Consumer;\nimport java.util.function.Supplier;\n\n/** The same core and shell in Java: records for the values, a static method for the pure core. */\npublic class CoreShellJava {\n    record Leftover(String id, String dish, Instant cookedAt) {}\n\n    sealed interface FridgeDecision {}\n    record ThrowOut(String id) implements FridgeDecision {}\n    record Keep(String id, Duration goodFor) implements FridgeDecision {}\n\n    static final Duration KEEPS_FOR = Duration.ofDays(3);\n\n    /** The core: leftovers older than three days go. Pure: the time is a parameter. */\n    static List<FridgeDecision> decideFridge(List<Leftover> leftovers, Instant now) {\n        return leftovers.stream().<FridgeDecision>map(l -> {\n            Duration age = Duration.between(l.cookedAt(), now);\n            return age.compareTo(KEEPS_FOR) >= 0 ? new ThrowOut(l.id()) : new Keep(l.id(), KEEPS_FOR.minus(age));\n        }).toList();\n    }\n\n    /** The shell: reads, calls the core, carries out the decisions. */\n    record FridgeJob(Supplier<List<Leftover>> load, Consumer<String> remind, Clock clock) {\n        void run() {\n            for (FridgeDecision d : decideFridge(load.get(), clock.instant())) {\n                if (d instanceof ThrowOut t) remind.accept(t.id());\n            }\n        }\n    }\n\n    public static void main(String[] args) {\n        Instant now = Instant.parse(\"2026-03-10T09:00:00Z\");\n        List<Leftover> leftovers = List.of(\n                new Leftover(\"l1\", \"soup\", Instant.parse(\"2026-03-06T09:00:00Z\")),    // cooked 4 days before now\n                new Leftover(\"l2\", \"rice\", Instant.parse(\"2026-03-09T03:00:00Z\")));   // cooked 30 hours before now\n        System.out.println(\"core, called with plain values:\");\n        decideFridge(leftovers, now).forEach(d -> System.out.println(\"  \" + d));\n\n        System.out.println(\"shell, with a fixed clock and a fake phone:\");\n        new FridgeJob(() -> leftovers, id -> System.out.println(\"  reminder: throw out leftover \" + id), Clock.fixed(now, ZoneOffset.UTC)).run();\n    }\n}\n",
-            "run": "./gradlew :functional:demo -Pmain=workbench.functional.l08.demo.CoreShellJava",
-            "file": "labs/functional/src/demo/java/workbench/functional/l08/demo/CoreShellJava.java"
-          }
-        },
-        "expect": "The core prints `ThrowOut(id=l1)` (4 days old) and `Keep(id=l2, goodFor=PT42H)` (30 hours old, 42 hours left). The shell sends one reminder: `reminder: throw out leftover l1`. One day later, `l2` is still kept with `PT18H` left, and `l1` goes as before. You could check that from the core alone, with no clock and no phone, which is the point."
-      }
-    }
+  {
+   "id": "fp-04",
+   "idea": "`fold`, `groupBy` and `sumOf` do the work of a loop."
+  },
+  {
+   "id": "fp-07",
+   "idea": "An expected failure is a value in the result, and not an exception."
+  }
+ ],
+ "warmup": {
+  "q": "`Menu` has `val dishes: List<String>`. You make a `Menu` from a `MutableList` with `soup`. Then the caller adds `pie` to that list. What does `menu.dishes` show?",
+  "options": [
+   "`[soup]`, because of `val`",
+   "`[soup, pie]`",
+   "It throws an exception",
+   "It does not compile"
   ],
-  "compare": {
-    "title": "Immutable values and a pure core: Java records vs Kotlin data classes",
-    "java": {
-      "title": "Shopping.java",
-      "src": "record Order(String shopId, BigDecimal total, BigDecimal discount, BigDecimal toPay) {}\nrecord Budget(List<Entry> entries) {\n    Budget { entries = List.copyOf(entries); }               // snapshot: nobody can change it later\n    Budget posting(List<Entry> more) {                       // a new version, by copying everything\n        List<Entry> all = new ArrayList<>(entries);\n        all.addAll(more);\n        return new Budget(all);\n    }\n}\n\nstatic BigDecimal discount(BigDecimal total, BigDecimal rate) {   // pure: same inputs, same output\n    return total.multiply(rate).setScale(2, RoundingMode.HALF_EVEN);\n}"
-    },
-    "kotlin": {
-      "title": "Shopping.kt",
-      "src": "data class Order(val shopId: String, val total: BigDecimal, val discount: BigDecimal, val toPay: BigDecimal)\ndata class Budget(val entries: PersistentList<Entry>)    // the type promises it can't change\n\nfun Budget.posting(more: List<Entry>): Budget =\n    copy(entries = entries.addingAll(more))              // a new version that shares structure\n\nfun discount(total: BigDecimal, rate: BigDecimal): BigDecimal =   // pure: same inputs, same output\n    (total * rate).setScale(2, RoundingMode.HALF_EVEN)"
-    },
-    "note": "Both languages give you a value type whose `equals` compares contents, and in both `equals` uses `BigDecimal.equals`, so the scale counts. Kotlin's data class adds `copy()`, which Java records lack (you write \"wither\" methods by hand), and both are shallow. The real difference is in collections. Java's `List.copyOf` makes a snapshot that refuses changes at run time, but every new version copies the whole list. Kotlin's `List` is only a compile-time read-only view, so you need `toList()` for a snapshot, or kotlinx.collections.immutable for a real promise; its `PersistentList` makes new versions cheaply by sharing structure. The pure functions themselves look the same in both languages. Purity is a habit, not a keyword: neither compiler checks it."
-  },
-  "worked": {
-    "title": "Pull the decisions out of a pantry check",
-    "steps": [
-      {
-        "say": "Each night the app checks the opened jars in the pantry. A jar past its use-by date goes; a jar within two days of it goes on the shopping list, unless it's on there already; anything else waits. Before reading on, label every line as read, decide or act.",
-        "code": "fun checkPantry() {\n    for (jar in pantry.openJars()) {                                         // read\n        val daysLeft = ChronoUnit.DAYS.between(LocalDate.now(), jar.useBy)   // read (the clock!)\n        if (daysLeft < 0) {                                                  // decide\n            pantry.remove(jar.id)                                            // act\n            phone.notify(\"throw out the ${jar.name}\")                        // act\n        } else if (daysLeft <= 2 && !jar.onShoppingList) {                   // decide\n            shoppingList.add(jar.name, \"use within $daysLeft days\")          // act\n        }\n    }\n}",
-        "lang": "kotlin",
-        "alt_lang": "java",
-        "alt_code": "void checkPantry() {\n    for (Jar jar : pantry.openJars()) {                                          // read\n        long daysLeft = ChronoUnit.DAYS.between(LocalDate.now(), jar.useBy());   // read (the clock!)\n        if (daysLeft < 0) {                                                      // decide\n            pantry.remove(jar.id());                                             // act\n            phone.notify(\"throw out the \" + jar.name());                         // act\n        } else if (daysLeft <= 2 && !jar.onShoppingList()) {                     // decide\n            shoppingList.add(jar.name(), \"use within \" + daysLeft + \" days\");    // act\n        }\n    }\n}"
-      },
-      {
-        "say": "1. Name the decisions as values. A sealed type makes the plan explicit and lets the shell's `when` be exhaustive.",
-        "code": "sealed interface JarAction {\n    data class ThrowOut(val jarId: String, val name: String) : JarAction\n    data class Restock(val jarId: String, val name: String, val daysLeft: Long) : JarAction\n    data class Wait(val jarId: String) : JarAction\n}",
-        "lang": "kotlin",
-        "alt_lang": "java",
-        "alt_code": "sealed interface JarAction {}\nrecord ThrowOut(String jarId, String name) implements JarAction {}\nrecord Restock(String jarId, String name, long daysLeft) implements JarAction {}\nrecord Wait(String jarId) implements JarAction {}"
-      },
-      {
-        "say": "2. Write the core as a pure function. The clock becomes a parameter, `today`, and the result is a list of decisions. Every rule is now testable with one line: `decide(listOf(jar), LocalDate.of(2026, 3, 10))`.",
-        "code": "fun decide(jars: List<Jar>, today: LocalDate): List<JarAction> = jars.map { jar ->\n    val daysLeft = ChronoUnit.DAYS.between(today, jar.useBy)\n    when {\n        daysLeft < 0 -> JarAction.ThrowOut(jar.id, jar.name)\n        daysLeft <= 2 && !jar.onShoppingList -> JarAction.Restock(jar.id, jar.name, daysLeft)\n        else -> JarAction.Wait(jar.id)\n    }\n}",
-        "lang": "kotlin",
-        "alt_lang": "java",
-        "alt_code": "static List<JarAction> decide(List<Jar> jars, LocalDate today) {\n    return jars.stream().<JarAction>map(jar -> {\n        long daysLeft = ChronoUnit.DAYS.between(today, jar.useBy());\n        if (daysLeft < 0) return new ThrowOut(jar.id(), jar.name());\n        if (daysLeft <= 2 && !jar.onShoppingList()) return new Restock(jar.id(), jar.name(), daysLeft);\n        return new Wait(jar.id());\n    }).toList();\n}"
-      },
-      {
-        "say": "3. The shell reads, calls the core and carries out each action with an exhaustive `when`. It has no rules left, so one test with fakes covers it. The many rule tests go against `decide` with plain values.",
-        "code": "fun checkPantry() {\n    val actions = decide(pantry.openJars(), LocalDate.now(clock))   // read, then decide\n    for (action in actions) when (action) {                          // act\n        is JarAction.ThrowOut -> { pantry.remove(action.jarId); phone.notify(\"throw out the ${action.name}\") }\n        is JarAction.Restock -> shoppingList.add(action.name, \"use within ${action.daysLeft} days\")\n        is JarAction.Wait -> Unit\n    }\n}",
-        "lang": "kotlin",
-        "alt_lang": "java",
-        "alt_code": "void checkPantry() {\n    List<JarAction> actions = decide(pantry.openJars(), LocalDate.now(clock));   // read, then decide\n    for (JarAction action : actions) {                                           // act\n        switch (action) {\n            case ThrowOut t -> { pantry.remove(t.jarId()); phone.notify(\"throw out the \" + t.name()); }\n            case Restock r -> shoppingList.add(r.name(), \"use within \" + r.daysLeft() + \" days\");\n            case Wait w -> { }\n        }\n    }\n}"
-      }
+  "answer": 1,
+  "why": "The menu and the caller hold the same list. `val` fixes only the reference, and `List` only removes `add` from this name. `ReadOnly` printed `[soup, pie]`."
+ },
+ "sections": [
+  {
+   "h": "A read-only list can change under you",
+   "body": "Copy a list when it enters your object. `val` and `List` do not stop other code that holds the same list.\n\nA screen builds the menu of the week from a list that the cook edits. The class looks safe: a data class, two `val` properties, and a `List` with no `add`. Then the screen adds a pie:\n\n```kotlin\nval backing = mutableListOf(\"soup\")\nval menu = Menu(\"week-7\", backing)\nbacking += \"pie\"\nprintln(menu.dishes)\n```\n\n```java\nList<String> backing = new ArrayList<>(List.of(\"soup\"));\nMenu menu = new Menu(\"week-7\", backing);\nbacking.add(\"pie\");\nSystem.out.println(menu.dishes());\n```\n\nWhat does the menu show? On the test Mac (Apple M2 Max, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21), it showed `[soup, pie]`.\n\n- `val` says only that the property cannot point to a different list.\n- `List` says only that you cannot change the list through this name.\n\nSo `List` is read-only, and not immutable. An immutable object cannot change, through any name. Think of a board on the kitchen wall. You can only read it, but the planner can write on it.\n\nIs a read-only `List` at least safe from your own code? No. A cast to `MutableList` compiled, and `cake` went into the menu. On the JVM, the class of `listOf(\"soup\", \"pie\")` was `java.util.Arrays$ArrayList`: there, `set` worked, and `add` threw an exception.\n\n`copy()` has the same problem, because it is shallow. A shallow copy has new properties that point to the same objects. Two recipe cards shared one list of notes, and a note on the copy came onto the first card too.\n\nSo make a copy at the boundary, where the list enters:\n\n```kotlin\nval menu = Menu(\"week-7\", backing.toList())\n```\n\n```java\nMenu safe = new Menu(\"week-8\", List.copyOf(backing));\n```\n\nThen the menu showed `[soup]`. Use this rule for an immutable value: each property is a `val`, each type in it is immutable, and each list is a copy.\n\nJava has one thing more: the list of `List.copyOf` throws an exception if you call `add`. `Collections.unmodifiableList` is not a copy. It is also a board.\n\nNext action: run the box below, and write each line first.",
+   "figure": {
+    "title": "The board changes under the reader, and the printed page does not",
+    "lead": "The menu can read the list of the planner, or a copy of it. It cannot write on either one.",
+    "svg": "<svg viewBox=\"0 0 700 362\" role=\"img\" aria-label=\"A planner, a board on the wall, a printed page and a reader. 1: the planner writes a dish on the board. 2: the reader looks at the board and sees each change, but cannot write. 3: the planner prints the list one time. 4: the reader of the page sees the same list each time.\" class=\"o-svg\"><defs><marker id=\"o-head-fp-08-board-w\" viewBox=\"0 0 10 10\" refX=\"8.4\" refY=\"5\" markerWidth=\"7.5\" markerHeight=\"7.5\" orient=\"auto-start-reverse\"><path d=\"M1 1.2 L9 5 L1 8.8 Z\" fill=\"var(--d-ink)\" stroke=\"var(--d-ink)\" stroke-width=\"1\" stroke-linejoin=\"round\"></path></marker><marker id=\"o-head-q-fp-08-board-w\" viewBox=\"0 0 10 10\" refX=\"8.4\" refY=\"5\" markerWidth=\"7.5\" markerHeight=\"7.5\" orient=\"auto-start-reverse\"><path d=\"M1 1.2 L9 5 L1 8.8 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-quiet)\" stroke-width=\"1\" stroke-linejoin=\"round\"></path></marker></defs><g data-ground=\"\"><defs><pattern id=\"og-fp-08-board-w-0\" width=\"28\" height=\"14\" patternUnits=\"userSpaceOnUse\" x=\"350\" y=\"208\"><path d=\"M0 0 L28 14 M0 14 L28 0\" stroke=\"var(--d-grid)\" stroke-width=\"0.75\" fill=\"none\"></path></pattern><radialGradient id=\"og-fp-08-board-w-1\" cx=\"50%\" cy=\"52%\" r=\"62%\"><stop offset=\"0.45\" stop-color=\"#fff\" stop-opacity=\"1\"></stop><stop offset=\"1\" stop-color=\"#fff\" stop-opacity=\"0\"></stop></radialGradient><mask id=\"og-fp-08-board-w-2\"><rect width=\"700\" height=\"362\" fill=\"url(#og-fp-08-board-w-1)\"></rect></mask></defs><rect width=\"700\" height=\"362\" fill=\"url(#og-fp-08-board-w-0)\" mask=\"url(#og-fp-08-board-w-2)\"></rect></g><path d=\"M191.03150016824785 196.4842499158761 L314.0708597375334 134.9645701312333\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" marker-end=\"url(#o-head-q-fp-08-board-w)\"></path><path d=\"M508.9684998317522 196.4842499158761 L383.83170849957185 133.91585424978592\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" marker-end=\"url(#o-head-q-fp-08-board-w)\" stroke-dasharray=\"5 4.5\"></path><path d=\"M191.03150016824785 219.5157500841239 L324.04014520841844 286.02007260420925\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" marker-end=\"url(#o-head-q-fp-08-board-w)\"></path><path d=\"M508.9684998317522 219.5157500841239 L374.2801205268837 286.85993973655815\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" marker-end=\"url(#o-head-q-fp-08-board-w)\" stroke-dasharray=\"5 4.5\"></path><g class=\"o-obj\"><polygon points=\"380.5,134.3 382.5,132.6 383.5,130.6 383.5,128.6 382.5,126.6 380.5,124.9 341.2,105.3 337.7,104.3 333.8,103.7 329.8,103.7 325.9,104.3 322.4,105.3 319.5,106.7 317.5,108.4 316.5,110.4 316.5,112.4 317.5,114.4 319.5,116.1 358.8,135.7 362.3,136.7 366.2,137.3 370.2,137.3 374.1,136.7 377.6,135.7\" fill=\"var(--d-contact)\"></polygon><polygon points=\"322,107 325.5,108.8 325.5,111.8 322,110\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"325.5,108.8 339.5,101.8 339.5,104.8 325.5,111.8\" fill=\"var(--m-stone-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"322,107 336,100 339.5,101.8 325.5,108.8\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"360.5,126.3 364,128 364,131 360.5,129.3\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"364,128 378,121 378,124 364,131\" fill=\"var(--m-stone-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"360.5,126.3 374.5,119.3 378,121 364,128\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"328,89.4 330.7,90.7 330.7,105.7 328,104.4\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"330.7,90.7 333.5,89.3 333.5,104.3 330.7,105.7\" fill=\"var(--m-stone-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"328,89.4 330.8,88 333.5,89.3 330.7,90.7\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"366.5,108.7 369.2,110 369.2,125 366.5,123.7\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"369.2,110 372,108.6 372,123.6 369.2,125\" fill=\"var(--m-stone-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"366.5,108.7 369.3,107.3 372,108.6 369.2,110\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"322.8,49.4 373.2,74.6 373.2,114.6 322.8,89.4\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"373.2,74.6 377.2,72.6 377.2,112.6 373.2,114.6\" fill=\"var(--m-stone-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"322.8,49.4 326.8,47.4 377.2,72.6 373.2,74.6\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"325.6,54.8 370.4,77.2 370.4,109.2 325.6,86.8\" fill=\"var(--d-face)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></polygon><path d=\"M329.8 64.9 L366.2 83.1\" fill=\"none\" stroke=\"var(--m-butter-3)\" stroke-width=\"3.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><path d=\"M329.8 72.9 L353.6 84.8\" fill=\"none\" stroke=\"var(--m-butter-3)\" stroke-width=\"3.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><path d=\"M329.8 80.9 L360.6 96.3\" fill=\"none\" stroke=\"var(--m-butter-3)\" stroke-width=\"3.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path></g><g class=\"o-obj\"><ellipse cx=\"168\" cy=\"212.5\" rx=\"19.95\" ry=\"9.975\" fill=\"var(--d-contact)\"></ellipse><g transform=\"translate(168 208) scale(1.05)\"><g><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"var(--m-stone-2)\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"var(--m-stone-1)\"></ellipse><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.2380952380952381\" stroke-linejoin=\"round\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.2380952380952381\"></ellipse></g><g><g><path d=\"M-7.6,-24 V-7 A3.4,1.7 0 0 0 -0.8,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2380952380952381\"></path><ellipse cx=\"-3\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M0.8,-24 V-7 A3.4,1.7 0 0 0 7.6,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2380952380952381\"></path><ellipse cx=\"5.4\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M-10.5,-21 L-10.5,-39 C-10.5,-47.5 10.5,-47.5 10.5,-39 L10.5,-21 A10.5,4.6 0 0 1 -10.5,-21 Z\" fill=\"var(--m-sky-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.4285714285714286\" stroke-linejoin=\"round\"></path><path d=\"M-4,-44.4 Q0,-40.6 4,-44.4\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-opacity=\".55\" stroke-width=\"1.0476190476190477\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"6.285714285714285\" stroke-linecap=\"round\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--m-sky-2)\" stroke-width=\"4\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"6.285714285714285\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--m-sky-2)\" stroke-width=\"4\" stroke-linecap=\"round\"></path><circle cx=\"-12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.0476190476190477\"></circle><circle cx=\"12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.0476190476190477\"></circle><circle cx=\"0.6\" cy=\"-54.5\" r=\"8.8\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.4285714285714286\"></circle><path d=\"M-8.4,-53.7 A8.8,8.8 0 0 1 9.6,-53.7 Q4.6,-58.7 -0.9,-57.5 Q-5.4,-56.5 -8.4,-53.7 Z\" fill=\"var(--d-chip-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.1428571428571428\" stroke-linejoin=\"round\"></path><circle cx=\"0\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><circle cx=\"5.6\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><path d=\"M1.2,-49.5 Q2.8,-48.3 4.4,-49.5\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"0.9523809523809523\" stroke-linecap=\"round\"></path></g></g></g><path d=\"M161.9 147.1 L161.3 141.3 C155.1 139.4 157 128.7 164.3 131.2 C165.7 125.8 171.5 125.8 173 131.2 C180.2 128.7 182.2 139.4 176 141.3 L175.4 147.1 Q168.6 149.6 161.9 147.1 Z\" fill=\"var(--d-face)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></path><path d=\"M161.4 141.9 Q168.6 144.4 175.9 141.9\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\" opacity=\"0.6\"></path></g><g class=\"o-obj\"><ellipse cx=\"532\" cy=\"212.5\" rx=\"19.95\" ry=\"9.975\" fill=\"var(--d-contact)\"></ellipse><g transform=\"translate(532 208) scale(1.05)\"><g><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"var(--m-stone-2)\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"var(--m-stone-1)\"></ellipse><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.2380952380952381\" stroke-linejoin=\"round\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.2380952380952381\"></ellipse></g><g><g><path d=\"M-7.6,-24 V-7 A3.4,1.7 0 0 0 -0.8,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2380952380952381\"></path><ellipse cx=\"-5.4\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M0.8,-24 V-7 A3.4,1.7 0 0 0 7.6,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2380952380952381\"></path><ellipse cx=\"3\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M-10.5,-21 L-10.5,-39 C-10.5,-47.5 10.5,-47.5 10.5,-39 L10.5,-21 A10.5,4.6 0 0 1 -10.5,-21 Z\" fill=\"var(--m-mint-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.4285714285714286\" stroke-linejoin=\"round\"></path><path d=\"M-4,-44.4 Q0,-40.6 4,-44.4\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-opacity=\".55\" stroke-width=\"1.0476190476190477\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"6.285714285714285\" stroke-linecap=\"round\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--m-mint-2)\" stroke-width=\"4\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"6.285714285714285\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--m-mint-2)\" stroke-width=\"4\" stroke-linecap=\"round\"></path><circle cx=\"-12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.0476190476190477\"></circle><circle cx=\"12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.0476190476190477\"></circle><circle cx=\"-0.6\" cy=\"-54.5\" r=\"8.8\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.4285714285714286\"></circle><path d=\"M-9.6,-53.7 A8.8,8.8 0 0 1 8.4,-53.7 Q-4.6,-58.7 0.9,-57.5 Q5.4,-56.5 -9.6,-53.7 Z\" fill=\"var(--d-chip-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.1428571428571428\" stroke-linejoin=\"round\"></path><circle cx=\"-5.6\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><circle cx=\"0\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><path d=\"M-4.4,-49.5 Q-2.8,-48.3 -1.2,-49.5\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"0.9523809523809523\" stroke-linecap=\"round\"></path></g></g></g></g><g class=\"o-obj\"><ellipse cx=\"350\" cy=\"302.5\" rx=\"23.3\" ry=\"11.6\" fill=\"var(--d-contact)\"></ellipse><path d=\"M338 294.2 V299 A12 6 0 0 0 362 299 V294.2 Z\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></path><path d=\"M350 305 A12 6 0 0 0 362 299 V294.2 A12 6 0 0 1 350 300.2 Z\" fill=\"var(--m-stone-3)\" opacity=\"0.55\"></path><ellipse cx=\"350\" cy=\"294.2\" rx=\"12\" ry=\"6\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\"></ellipse><path d=\"M350 294.2 L350 282.2\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"4.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><path d=\"M350 294.2 L350 282.2\" fill=\"none\" stroke=\"var(--m-stone-1)\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><polygon points=\"336.6,244.3 363.4,257.7 363.4,291.3 336.6,277.9\" fill=\"var(--m-peach-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><path d=\"M341.9 259.7 L358.1 267.8\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.7\"></path><path d=\"M341.9 267.8 L352.7 273.2\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.7\"></path></g><g class=\"o-tag o-tag--plain\"><rect x=\"246\" y=\"19.900000000000006\" width=\"208\" height=\"22\" rx=\"5\"></rect><text x=\"350\" y=\"35.2\" text-anchor=\"middle\">The board: one mutable list</text></g><g class=\"o-tag o-tag--accent\"><rect x=\"252.5\" y=\"322.6\" width=\"195\" height=\"22\" rx=\"5\"></rect><text x=\"350\" y=\"337.90000000000003\" text-anchor=\"middle\">The printed page: toList()</text></g><g class=\"o-tag o-tag--plain\"><rect x=\"117.5\" y=\"98\" width=\"101\" height=\"22\" rx=\"5\"></rect><text x=\"168\" y=\"113.3\" text-anchor=\"middle\">The planner</text></g><g class=\"o-tag o-tag--plain\"><rect x=\"455.5\" y=\"98\" width=\"153\" height=\"22\" rx=\"5\"></rect><text x=\"532\" y=\"113.3\" text-anchor=\"middle\">The menu, a reader</text></g><g class=\"o-step o-step--quiet\"><circle cx=\"252.5511799528906\" cy=\"165.7244100235547\" r=\"10\"></circle><text x=\"252.5511799528906\" y=\"170.0244100235547\" text-anchor=\"middle\">1</text></g><text x=\"236.5511799528906\" y=\"157.7244100235547\" text-anchor=\"end\" class=\"o-note\">writes</text><g class=\"o-step o-step--quiet\"><circle cx=\"446.400104165662\" cy=\"165.200052082831\" r=\"10\"></circle><text x=\"446.400104165662\" y=\"169.50005208283102\" text-anchor=\"middle\">2</text></g><text x=\"462.400104165662\" y=\"157.200052082831\" text-anchor=\"start\" class=\"o-note\">looks</text><g class=\"o-step o-step--quiet\"><circle cx=\"246.8951310851195\" cy=\"247.44756554255974\" r=\"10\"></circle><text x=\"246.8951310851195\" y=\"251.74756554255976\" text-anchor=\"middle\">3</text></g><text x=\"230.8951310851195\" y=\"271.44756554255974\" text-anchor=\"end\" class=\"o-note\">prints one time</text><g class=\"o-step o-step--quiet\"><circle cx=\"452.3993805237074\" cy=\"247.8003097381463\" r=\"10\"></circle><text x=\"452.3993805237074\" y=\"252.1003097381463\" text-anchor=\"middle\">4</text></g><text x=\"468.3993805237074\" y=\"271.8003097381463\" text-anchor=\"start\" class=\"o-note\">always the same</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 290\" role=\"img\" aria-label=\"A planner, a board on the wall, a printed page and a reader. 1: the planner writes a dish on the board. 2: the reader looks at the board and sees each change, but cannot write. 3: the planner prints the list one time. 4: the reader of the page sees the same list each time.\" class=\"o-svg\"><defs><marker id=\"o-head-fp-08-board-p\" viewBox=\"0 0 10 10\" refX=\"8.4\" refY=\"5\" markerWidth=\"7.5\" markerHeight=\"7.5\" orient=\"auto-start-reverse\"><path d=\"M1 1.2 L9 5 L1 8.8 Z\" fill=\"var(--d-ink)\" stroke=\"var(--d-ink)\" stroke-width=\"1\" stroke-linejoin=\"round\"></path></marker><marker id=\"o-head-q-fp-08-board-p\" viewBox=\"0 0 10 10\" refX=\"8.4\" refY=\"5\" markerWidth=\"7.5\" markerHeight=\"7.5\" orient=\"auto-start-reverse\"><path d=\"M1 1.2 L9 5 L1 8.8 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-quiet)\" stroke-width=\"1\" stroke-linejoin=\"round\"></path></marker></defs><g data-ground=\"\"><defs><pattern id=\"og-fp-08-board-p-0\" width=\"28\" height=\"14\" patternUnits=\"userSpaceOnUse\" x=\"170\" y=\"160\"><path d=\"M0 0 L28 14 M0 14 L28 0\" stroke=\"var(--d-grid)\" stroke-width=\"0.75\" fill=\"none\"></path></pattern><radialGradient id=\"og-fp-08-board-p-1\" cx=\"50%\" cy=\"52%\" r=\"62%\"><stop offset=\"0.45\" stop-color=\"#fff\" stop-opacity=\"1\"></stop><stop offset=\"1\" stop-color=\"#fff\" stop-opacity=\"0\"></stop></radialGradient><mask id=\"og-fp-08-board-p-2\"><rect width=\"340\" height=\"290\" fill=\"url(#og-fp-08-board-p-1)\"></rect></mask></defs><rect width=\"340\" height=\"290\" fill=\"url(#og-fp-08-board-p-0)\" mask=\"url(#og-fp-08-board-p-2)\"></rect></g><path d=\"M69.27739820199817 150.16130089900093 L141.1257436492643 114.23712817536786\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" marker-end=\"url(#o-head-q-fp-08-board-p)\"></path><path d=\"M270.72260179800185 150.16130089900093 L194.71660099609167 112.15830049804585\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" marker-end=\"url(#o-head-q-fp-08-board-p)\" stroke-dasharray=\"5 4.5\"></path><path d=\"M69.27739820199817 169.83869910099907 L149.01215863192405 209.70607931596203\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" marker-end=\"url(#o-head-q-fp-08-board-p)\"></path><path d=\"M270.72260179800185 169.83869910099907 L189.92960878131632 210.23519560934184\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" marker-end=\"url(#o-head-q-fp-08-board-p)\" stroke-dasharray=\"5 4.5\"></path><g class=\"o-obj\"><polygon points=\"191.9,113.2 193.4,112 194.1,110.6 194.1,109.1 193.4,107.7 191.9,106.5 163.7,92.3 161.2,91.6 158.3,91.2 155.4,91.2 152.6,91.6 150.1,92.3 148.1,93.4 146.6,94.6 145.9,96 145.9,97.5 146.6,98.9 148.1,100.1 176.3,114.3 178.8,115 181.7,115.4 184.6,115.4 187.4,115 189.9,114.3\" fill=\"var(--d-contact)\"></polygon><polygon points=\"149.8,92.6 152.4,93.9 152.4,96 149.8,94.8\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"152.4,93.9 162.4,88.8 162.4,91 152.4,96\" fill=\"var(--m-stone-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"149.8,92.6 159.9,87.6 162.4,88.8 152.4,93.9\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"177.6,106.5 180.1,107.7 180.1,109.9 177.6,108.6\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"180.1,107.7 190.2,102.7 190.2,104.8 180.1,109.9\" fill=\"var(--m-stone-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"177.6,106.5 187.6,101.4 190.2,102.7 180.1,107.7\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"154.2,79.9 156.1,80.9 156.1,91.7 154.2,90.7\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"156.1,80.9 158.1,79.9 158.1,90.7 156.1,91.7\" fill=\"var(--m-stone-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"154.2,79.9 156.2,78.9 158.1,79.9 156.1,80.9\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"181.9,93.8 183.8,94.8 183.8,105.6 181.9,104.6\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"183.8,94.8 185.8,93.7 185.8,104.5 183.8,105.6\" fill=\"var(--m-stone-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"181.9,93.8 183.9,92.8 185.8,93.7 183.8,94.8\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"150.4,51.1 186.7,69.3 186.7,98.1 150.4,79.9\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"186.7,69.3 189.6,67.8 189.6,96.6 186.7,98.1\" fill=\"var(--m-stone-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"150.4,51.1 153.3,49.7 189.6,67.8 186.7,69.3\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"152.5,55 184.7,71.1 184.7,94.2 152.5,78\" fill=\"var(--d-face)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></polygon><path d=\"M155.5 62.3 L181.7 75.4\" fill=\"none\" stroke=\"var(--m-butter-3)\" stroke-width=\"3.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><path d=\"M155.5 68 L172.6 76.6\" fill=\"none\" stroke=\"var(--m-butter-3)\" stroke-width=\"3.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><path d=\"M155.5 73.8 L177.7 84.9\" fill=\"none\" stroke=\"var(--m-butter-3)\" stroke-width=\"3.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path></g><g class=\"o-obj\"><ellipse cx=\"49.600000000000016\" cy=\"164.5\" rx=\"15.200000000000001\" ry=\"7.6000000000000005\" fill=\"var(--d-contact)\"></ellipse><g transform=\"translate(49.600000000000016 160) scale(0.8)\"><g><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"var(--m-stone-2)\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"var(--m-stone-1)\"></ellipse><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\" stroke-linejoin=\"round\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></ellipse></g><g><g><path d=\"M-7.6,-24 V-7 A3.4,1.7 0 0 0 -0.8,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></path><ellipse cx=\"-3\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M0.8,-24 V-7 A3.4,1.7 0 0 0 7.6,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></path><ellipse cx=\"5.4\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M-10.5,-21 L-10.5,-39 C-10.5,-47.5 10.5,-47.5 10.5,-39 L10.5,-21 A10.5,4.6 0 0 1 -10.5,-21 Z\" fill=\"var(--m-sky-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.875\" stroke-linejoin=\"round\"></path><path d=\"M-4,-44.4 Q0,-40.6 4,-44.4\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-opacity=\".55\" stroke-width=\"1.375\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"8.249999999999998\" stroke-linecap=\"round\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--m-sky-2)\" stroke-width=\"5.25\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"8.249999999999998\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--m-sky-2)\" stroke-width=\"5.25\" stroke-linecap=\"round\"></path><circle cx=\"-12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.375\"></circle><circle cx=\"12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.375\"></circle><circle cx=\"0.6\" cy=\"-54.5\" r=\"8.8\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.875\"></circle><path d=\"M-8.4,-53.7 A8.8,8.8 0 0 1 9.6,-53.7 Q4.6,-58.7 -0.9,-57.5 Q-5.4,-56.5 -8.4,-53.7 Z\" fill=\"var(--d-chip-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.4999999999999998\" stroke-linejoin=\"round\"></path><circle cx=\"0\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><circle cx=\"5.6\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><path d=\"M1.2,-49.5 Q2.8,-48.3 4.4,-49.5\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.25\" stroke-linecap=\"round\"></path></g></g></g><path d=\"M44.9 113.6 L44.5 109.2 C39.8 107.7 41.2 99.6 46.8 101.5 C47.9 97.4 52.3 97.4 53.4 101.5 C58.9 99.6 60.4 107.7 55.7 109.2 L55.2 113.6 Q50.1 115.5 44.9 113.6 Z\" fill=\"var(--d-face)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></path><path d=\"M44.6 109.6 Q50.1 111.5 55.6 109.6\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\" opacity=\"0.6\"></path></g><g class=\"o-obj\"><ellipse cx=\"290.4\" cy=\"164.5\" rx=\"15.200000000000001\" ry=\"7.6000000000000005\" fill=\"var(--d-contact)\"></ellipse><g transform=\"translate(290.4 160) scale(0.8)\"><g><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"var(--m-stone-2)\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"var(--m-stone-1)\"></ellipse><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\" stroke-linejoin=\"round\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></ellipse></g><g><g><path d=\"M-7.6,-24 V-7 A3.4,1.7 0 0 0 -0.8,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></path><ellipse cx=\"-5.4\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M0.8,-24 V-7 A3.4,1.7 0 0 0 7.6,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></path><ellipse cx=\"3\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M-10.5,-21 L-10.5,-39 C-10.5,-47.5 10.5,-47.5 10.5,-39 L10.5,-21 A10.5,4.6 0 0 1 -10.5,-21 Z\" fill=\"var(--m-mint-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.875\" stroke-linejoin=\"round\"></path><path d=\"M-4,-44.4 Q0,-40.6 4,-44.4\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-opacity=\".55\" stroke-width=\"1.375\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"8.249999999999998\" stroke-linecap=\"round\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--m-mint-2)\" stroke-width=\"5.25\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"8.249999999999998\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--m-mint-2)\" stroke-width=\"5.25\" stroke-linecap=\"round\"></path><circle cx=\"-12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.375\"></circle><circle cx=\"12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.375\"></circle><circle cx=\"-0.6\" cy=\"-54.5\" r=\"8.8\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.875\"></circle><path d=\"M-9.6,-53.7 A8.8,8.8 0 0 1 8.4,-53.7 Q-4.6,-58.7 0.9,-57.5 Q5.4,-56.5 -9.6,-53.7 Z\" fill=\"var(--d-chip-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.4999999999999998\" stroke-linejoin=\"round\"></path><circle cx=\"-5.6\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><circle cx=\"0\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><path d=\"M-4.4,-49.5 Q-2.8,-48.3 -1.2,-49.5\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.25\" stroke-linecap=\"round\"></path></g></g></g></g><g class=\"o-obj\"><ellipse cx=\"170\" cy=\"223.7\" rx=\"14.7\" ry=\"7.3\" fill=\"var(--d-contact)\"></ellipse><path d=\"M162.4 217.2 V220.2 A7.6 3.8 0 0 0 177.6 220.2 V217.2 Z\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></path><path d=\"M170 224 A7.6 3.8 0 0 0 177.6 220.2 V217.2 A7.6 3.8 0 0 1 170 221 Z\" fill=\"var(--m-stone-3)\" opacity=\"0.55\"></path><ellipse cx=\"170\" cy=\"217.2\" rx=\"7.6\" ry=\"3.8\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\"></ellipse><path d=\"M170 217.2 L170 209.6\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"4.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><path d=\"M170 217.2 L170 209.6\" fill=\"none\" stroke=\"var(--m-stone-1)\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><polygon points=\"161.5,185.7 178.5,194.2 178.5,215.4 161.5,206.9\" fill=\"var(--m-peach-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><path d=\"M164.9 195.5 L175.1 200.5\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.7\"></path><path d=\"M164.9 200.5 L171.7 203.9\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.7\"></path></g><g class=\"o-tag o-tag--plain\"><rect x=\"126\" y=\"24.888000000000012\" width=\"88\" height=\"22\" rx=\"5\"></rect><text x=\"170\" y=\"40.18800000000001\" text-anchor=\"middle\">The board</text></g><g class=\"o-tag o-tag--accent\"><rect x=\"108\" y=\"239.13799999999998\" width=\"124\" height=\"22\" rx=\"5\"></rect><text x=\"170\" y=\"254.438\" text-anchor=\"middle\">A page: toList()</text></g><g class=\"o-tag o-tag--plain\"><rect x=\"14.100000000000016\" y=\"70\" width=\"71\" height=\"22\" rx=\"5\"></rect><text x=\"49.600000000000016\" y=\"85.3\" text-anchor=\"middle\">Planner</text></g><g class=\"o-tag o-tag--plain\"><rect x=\"261.9\" y=\"70\" width=\"57\" height=\"22\" rx=\"5\"></rect><text x=\"290.4\" y=\"85.3\" text-anchor=\"middle\">Menu</text></g><g class=\"o-step o-step--quiet\"><circle cx=\"101.60915365326792\" cy=\"133.99542317336605\" r=\"10\"></circle><text x=\"101.60915365326792\" y=\"138.29542317336606\" text-anchor=\"middle\">1</text></g><g class=\"o-step o-step--quiet\"><circle cx=\"236.51990143714227\" cy=\"133.05995071857114\" r=\"10\"></circle><text x=\"236.51990143714227\" y=\"137.35995071857116\" text-anchor=\"middle\">2</text></g><g class=\"o-step o-step--quiet\"><circle cx=\"105.15804039546481\" cy=\"187.7790201977324\" r=\"10\"></circle><text x=\"105.15804039546481\" y=\"192.0790201977324\" text-anchor=\"middle\">3</text></g><g class=\"o-step o-step--quiet\"><circle cx=\"234.36575494049336\" cy=\"188.01712252975332\" r=\"10\"></circle><text x=\"234.36575494049336\" y=\"192.31712252975333\" text-anchor=\"middle\">4</text></g></svg>",
+    "caption": "The board is the mutable list, and the menu has only a read-only view of it. The page is the copy. From the lines of `ReadOnly`.",
+    "legend": [
+     {
+      "n": 1,
+      "text": "The planner writes on the board",
+      "on": false
+     },
+     {
+      "n": 2,
+      "text": "A reader of the board sees each change",
+      "on": false
+     },
+     {
+      "n": 3,
+      "text": "The planner prints the list one time",
+      "on": false
+     },
+     {
+      "n": 4,
+      "text": "A reader of the page sees the same list",
+      "on": false
+     }
     ]
-  },
-  "lab": {
-    "title": "Split the shopping job into a pure core and a thin shell",
-    "minutes": 15,
-    "files": [
-      "labs/functional/src/main/kotlin/workbench/functional/l08/ShoppingCore.kt",
-      "labs/functional/src/main/kotlin/workbench/functional/l08/ShoppingJob.kt",
-      "labs/functional/src/main/kotlin/workbench/functional/l08/LegacyShoppingJob.kt",
-      "labs/functional/src/main/kotlin/workbench/functional/l08/Model.kt"
-    ],
-    "run": "./gradlew :functional:test --tests 'workbench.functional.l08.*'",
+   },
+   "refs": [
+    {
+     "title": "Collections overview (Kotlin documentation)",
+     "url": "https://kotlinlang.org/docs/collections-overview.html",
+     "kind": "docs"
+    }
+   ],
+   "try": {
+    "title": "Change a list that looks fixed",
+    "minutes": 5,
     "steps": [
-      "Run the tests. All eight fail. Seven of them call `planShopping` or `posting` with plain values: no fakes and no clock.",
-      "Read `LegacyShoppingJob.run` and label each line read, decide or act. `Model.kt` holds the types and needs no changes.",
-      "Write `planShopping` in `ShoppingCore.kt` from the rules in its KDoc. `today` is a parameter; don't touch a clock.",
-      "Write `Budget.posting` with `copy` and `addingAll`.",
-      "Write `ShoppingJob.run` as a thin shell: read, call the core, send each order, post and save the budget once, return the plan.",
-      "Run the tests until all eight pass. Then ask: which test would fail if `planShopping` called `LocalDate.now()` instead of using `today`?"
+     "Read `ReadOnly.kt`. Write the output of lines 1, 2 and 4.",
+     "Run the command of the box from the `labs` folder, and compare.",
+     "Change `Menu(\"week-7\", backing)` to `Menu(\"week-7\", backing.toList())`. Write line 1, and run.",
+     "Undo the change. Run the Java twin, and find the line with a copy that refuses `add`."
     ],
-    "hints": [
-      "`partition` splits a list in two in one pass. Use it twice: first known and unknown shops, then items due today and items still waiting.",
-      "`sumOf { it.price }` has a `BigDecimal` overload. Round the discount with `setScale(2, RoundingMode.HALF_EVEN)`, or the test's `BigDecimal(\"3.64\")` won't equal your `3.63950`.",
-      "`groupBy` keeps first-seen order. `toSortedMap()` sorts the groups by shop id.",
-      "In the shell, `plan.orders.forEach(shopApi::send)` and `store.loadBudget().posting(plan.orders, \"shopping-$today\")` cover steps 3 and 4."
-    ],
-    "done_when": "All eight tests in `FunctionalCoreTest` pass."
+    "code": {
+     "lang": "kotlin",
+     "title": "ReadOnly.kt",
+     "src": "package workbench.functional.l08.demo\n\nimport java.math.BigDecimal\n\ndata class Menu(val id: String, val dishes: List<String>)\ndata class Price(val item: String, val amount: BigDecimal)\ndata class Card(val recipe: String, val notes: MutableList<String>)\n\nfun main() {\n    // 1. a read-only List can be a view of a list someone else still changes\n    val backing = mutableListOf(\"soup\")\n    val menu = Menu(\"week-7\", backing)\n    backing += \"pie\"\n    println(\"1. menu after the caller adds pie: ${menu.dishes}\")\n\n    // 2. read-only is a compile-time view: a cast gets around it\n    (menu.dishes as MutableList<String>) += \"cake\"\n    println(\"2. after a cast and an add:      ${menu.dishes}\")\n\n    // 3. listOf gives a fixed-size view of an array on the JVM\n    val fixed = listOf(\"soup\", \"pie\")\n    println(\"3. listOf's class: ${fixed.javaClass.name}\")\n    (fixed as MutableList<String>)[0] = \"stew\"\n    println(\"   after set(0, \\\"stew\\\"): $fixed\")\n    try {\n        fixed.add(\"cake\")\n    } catch (e: UnsupportedOperationException) {\n        println(\"   add: UnsupportedOperationException\")\n    }\n\n    // 4. copy() is shallow: both copies share one list\n    val a = Card(\"pancakes\", mutableListOf(\"use buttermilk\"))\n    val b = a.copy(recipe = \"waffles\")\n    b.notes += \"double the sugar\"\n    println(\"4. a.notes = ${a.notes}, same list: ${a.notes === b.notes}\")\n\n    // 5. BigDecimal.equals compares the scale too, and data class equals uses it\n    println(\"5. Price(2.50) == Price(2.5): ${Price(\"butter\", BigDecimal(\"2.50\")) == Price(\"butter\", BigDecimal(\"2.5\"))}\")\n    println(\"   compareTo says equal: ${BigDecimal(\"2.50\").compareTo(BigDecimal(\"2.5\")) == 0}\")\n}\n",
+     "run": "./gradlew :functional:demo -Pmain=workbench.functional.l08.demo.ReadOnlyKt",
+     "file": "labs/functional/src/demo/kotlin/workbench/functional/l08/demo/ReadOnly.kt",
+     "alt": {
+      "lang": "java",
+      "title": "ReadOnlyJava.java",
+      "src": "package workbench.functional.l08.demo;\n\nimport java.math.BigDecimal;\nimport java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.List;\n\n/** The same traps in Java: views that change, and BigDecimal.equals inside a record. */\npublic class ReadOnlyJava {\n    record Menu(String id, List<String> dishes) {}\n    record Price(String item, BigDecimal amount) {}\n\n    public static void main(String[] args) {\n        // 1. a record holding the caller's list sees every later change\n        List<String> backing = new ArrayList<>(List.of(\"soup\"));\n        Menu menu = new Menu(\"week-7\", backing);\n        backing.add(\"pie\");\n        System.out.println(\"1. menu after the caller adds pie: \" + menu.dishes());\n\n        // 2. Collections.unmodifiableList is a view too: it blocks writes through it, not changes behind it\n        List<String> view = Collections.unmodifiableList(backing);\n        backing.add(\"cake\");\n        System.out.println(\"2. unmodifiable view:             \" + view);\n\n        // 3. List.copyOf takes a real snapshot (JDK 10+) and rejects writes\n        Menu safe = new Menu(\"week-8\", List.copyOf(backing));\n        backing.add(\"tart\");\n        System.out.println(\"3. snapshot after another add:    \" + safe.dishes());\n        try {\n            safe.dishes().add(\"jam\");\n        } catch (UnsupportedOperationException e) {\n            System.out.println(\"   add: UnsupportedOperationException\");\n        }\n\n        // 4. BigDecimal.equals compares the scale, and record equals uses it\n        System.out.println(\"4. Price(2.50).equals(Price(2.5)): \"\n                + new Price(\"butter\", new BigDecimal(\"2.50\")).equals(new Price(\"butter\", new BigDecimal(\"2.5\"))));\n        System.out.println(\"   compareTo says equal: \" + (new BigDecimal(\"2.50\").compareTo(new BigDecimal(\"2.5\")) == 0));\n    }\n}\n",
+      "run": "./gradlew :functional:demo -Pmain=workbench.functional.l08.demo.ReadOnlyJava",
+      "file": "labs/functional/src/demo/java/workbench/functional/l08/demo/ReadOnlyJava.java"
+     }
+    },
+    "expect": "Line 1 is `[soup, pie]`, and line 2 is `[soup, pie, cake]`. In line 4, the two cards have the same list. With `toList()`, line 1 is `[soup]`. Then the cast in line 2 throws `UnsupportedOperationException`, because `toList()` of one element gives a fixed list. With two elements, the cast worked. So do not count on it."
+   }
   },
-  "drill": {
-    "title": "tailrec from memory",
+  {
+   "h": "A persistent list makes a new version with few bytes",
+   "body": "Use a persistent list when you make many versions of a large list. Each version is immutable, and one more step costs few bytes.\n\nImmutable values help you in three ways. Threads can share them with no lock. You can keep the old version. And a test can compare \"before\" and \"after\". But each change makes a new value. Must you copy the full list each time?\n\nWith the JDK, yes. A persistent collection does it in a better way: the new version shares most of its parts with the old one. A new edition of a book does the same when it uses the old pages again, and prints only one new page. The lab has `kotlinx-collections-immutable` 0.5.2:\n\n```kotlin\nval v1 = persistentListOf(\"preheat the oven\")\nval v2 = v1.adding(\"cream butter and sugar\")             // a new list; v1 is untouched\nval v3 = v2.addingAll(listOf(\"beat in the eggs\", \"fold in the flour\"))\n```\n\n```java\nList<String> v1 = List.of(\"preheat the oven\");\nList<String> v2 = adding(v1, \"cream butter and sugar\");\nList<String> v3 = adding(adding(v2, \"beat in the eggs\"), \"fold in the flour\");   // adding copies each element\n```\n\n`v1` still has one step at the end. `OneMoreStep` measured the bytes for one more step, as a mean of 1,000 calls:\n\n```text\n     10 steps: copy      144 bytes, adding     80 bytes\n  1,000 steps: copy    8,064 bytes, adding    176 bytes\n100,000 steps: copy  800,064 bytes, adding    608 bytes\n```\n\nYour numbers can be a little different. The copy makes two arrays with a reference of 4 bytes for each step: `addAll` makes the first one. In `adding`, only a small part of the list is new. For ten steps, the difference is small, and a plain `List` is sufficient.\n\nFor many changes in one go, use `mutate`. It gives you a mutable builder in its block, and then a new version.\n\nLook at the names. `add` changes a list. `adding` gives a new list back. So what does this line do?\n\n```kotlin solo\nv1.add(\"lost\")\n```\n\nBefore version 0.5.0, the method had the name `add`, and it also gave a new list. The line still compiles, with a warning: `'fun add(element: String): PersistentList<String>' is deprecated. Use adding() instead.` `v1` did not change, and the new list was lost. So always keep the result.\n\nNot measured on the test Mac: the README of the library says that it is experimental and that its API can change. Source: its GitHub page.\n\nNext action: run the box below, and then lose a step.",
+   "figure": {
+    "title": "One more step costs 608 bytes in a persistent list, and 800,064 bytes in a copy",
+    "lead": "The rows are the size of the list before the new step. Each cell is the memory for one new version.",
+    "svg": "<svg viewBox=\"0 0 700 160\" role=\"img\" aria-label=\"The bytes for one more step. With 10 steps: a copy 144 bytes, adding 80 bytes. With 1,000 steps: 8,064 and 176. With 100,000 steps: 800,064 and 608.\"><text class=\"lbl\" x=\"282\" y=\"18\" text-anchor=\"middle\">Copy the list</text><text class=\"lbl\" x=\"558\" y=\"18\" text-anchor=\"middle\">adding</text><text class=\"lbl\" x=\"10\" y=\"51\">10 steps</text><rect class=\"card stone\" x=\"150\" y=\"30\" width=\"264\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"282\" y=\"50.5\" text-anchor=\"middle\">144 bytes</text><rect class=\"card mint\" x=\"426\" y=\"30\" width=\"264\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"558\" y=\"50.5\" text-anchor=\"middle\">80 bytes</text><text class=\"lbl\" x=\"10\" y=\"93\">1,000 steps</text><rect class=\"card stone\" x=\"150\" y=\"72\" width=\"264\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"282\" y=\"92.5\" text-anchor=\"middle\">8,064 bytes</text><rect class=\"card mint\" x=\"426\" y=\"72\" width=\"264\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"558\" y=\"92.5\" text-anchor=\"middle\">176 bytes</text><text class=\"lbl\" x=\"10\" y=\"135\">100,000 steps</text><rect class=\"card stone\" x=\"150\" y=\"114\" width=\"264\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"282\" y=\"134.5\" text-anchor=\"middle\">800,064 bytes</text><rect class=\"card acc\" x=\"426\" y=\"114\" width=\"264\" height=\"32\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"558\" y=\"134.5\" text-anchor=\"middle\">608 bytes</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 212\" role=\"img\" aria-label=\"The bytes for one more step. With 10 steps: a copy 144 bytes, adding 80 bytes. With 1,000 steps: 8,064 and 176. With 100,000 steps: 800,064 and 608.\"><text class=\"lbl sm\" x=\"88\" y=\"16\" text-anchor=\"middle\">Copy the list</text><text class=\"lbl sm\" x=\"252\" y=\"16\" text-anchor=\"middle\">adding</text><text class=\"cap sm\" x=\"170\" y=\"40\" text-anchor=\"middle\">10 steps</text><rect class=\"card stone\" x=\"10\" y=\"48\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm\" x=\"88\" y=\"67.5\" text-anchor=\"middle\">144 bytes</text><rect class=\"card mint\" x=\"174\" y=\"48\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm\" x=\"252\" y=\"67.5\" text-anchor=\"middle\">80 bytes</text><text class=\"cap sm\" x=\"170\" y=\"102\" text-anchor=\"middle\">1,000 steps</text><rect class=\"card stone\" x=\"10\" y=\"110\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm\" x=\"88\" y=\"129.5\" text-anchor=\"middle\">8,064 bytes</text><rect class=\"card mint\" x=\"174\" y=\"110\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm\" x=\"252\" y=\"129.5\" text-anchor=\"middle\">176 bytes</text><text class=\"cap sm\" x=\"170\" y=\"164\" text-anchor=\"middle\">100,000 steps</text><rect class=\"card stone\" x=\"10\" y=\"172\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm\" x=\"88\" y=\"191.5\" text-anchor=\"middle\">800,064 bytes</text><rect class=\"card acc\" x=\"174\" y=\"172\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm on-acc\" x=\"252\" y=\"191.5\" text-anchor=\"middle\">608 bytes</text></svg>",
+    "caption": "From `OneMoreStep` on the test Mac, with the default heap. The numbers were the same in each of ten runs. In a small number of other runs, 80 was 81."
+   },
+   "refs": [
+    {
+     "title": "kotlinx.collections.immutable (GitHub)",
+     "url": "https://github.com/Kotlin/kotlinx.collections.immutable",
+     "kind": "read"
+    }
+   ],
+   "try": {
+    "title": "Measure, and lose a step",
+    "minutes": 5,
+    "steps": [
+     "Run the command of the box. Compare the two columns for 100,000 steps.",
+     "Run `./gradlew -q :functional:demo -Pmain=workbench.functional.l08.demo.PersistentKt --offline`. Find the version that has four steps after `mutate`.",
+     "In `Persistent.kt`, remove the slashes of `v1.add(\"lost\")`. Write the last line, and run.",
+     "Read the warning. Then undo the change."
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "OneMoreStep.kt",
+     "src": "package workbench.functional.l08.demo\n\nimport com.sun.management.ThreadMXBean\nimport kotlinx.collections.immutable.PersistentList\nimport kotlinx.collections.immutable.toPersistentList\nimport java.lang.management.ManagementFactory\nimport java.util.Locale\n\nprivate val threads = ManagementFactory.getThreadMXBean() as ThreadMXBean\nvar kept: Any? = null   // keeps each result, so the JIT cannot remove the work\n\n/** The mean of the bytes that this thread makes for one call. */\nfun bytesOf(block: () -> Any): Long {\n    repeat(2_000) { kept = block() }\n    val before = threads.currentThreadAllocatedBytes\n    repeat(1_000) { kept = block() }\n    return (threads.currentThreadAllocatedBytes - before) / 1_000\n}\n\nfun main() {\n    for (size in listOf(10, 1_000, 100_000)) {\n        val steps: List<String> = List(size) { \"step $it\" }\n        val edition: PersistentList<String> = steps.toPersistentList()\n        println(\"%,7d steps: copy %,8d bytes, adding %,6d bytes\".format(Locale.ROOT,\n            size, bytesOf { steps + \"bake\" }, bytesOf { edition.adding(\"bake\") }))\n    }\n}\n",
+     "run": "./gradlew :functional:demo -Pmain=workbench.functional.l08.demo.OneMoreStepKt",
+     "file": "labs/functional/src/demo/kotlin/workbench/functional/l08/demo/OneMoreStep.kt",
+     "alt": {
+      "lang": "java",
+      "title": "OneMoreStepJava.java",
+      "src": "package workbench.functional.l08.demo;\n\nimport com.sun.management.ThreadMXBean;\nimport java.lang.management.ManagementFactory;\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Locale;\nimport java.util.function.Supplier;\nimport java.util.stream.IntStream;\n\n/** The JDK has no persistent list, so a new version is a copy of the full list. */\npublic class OneMoreStepJava {\n    private static final ThreadMXBean THREADS = (ThreadMXBean) ManagementFactory.getThreadMXBean();\n    static Object kept;   // keeps each result, so the JIT cannot remove the work\n\n    /** The mean of the bytes that this thread makes for one call. */\n    static long bytesOf(Supplier<Object> block) {\n        for (int i = 0; i < 2_000; i++) kept = block.get();\n        long before = THREADS.getCurrentThreadAllocatedBytes();\n        for (int i = 0; i < 1_000; i++) kept = block.get();\n        return (THREADS.getCurrentThreadAllocatedBytes() - before) / 1_000;\n    }\n\n    static List<String> adding(List<String> steps, String step) {\n        List<String> copy = new ArrayList<>(steps.size() + 1);\n        copy.addAll(steps);\n        copy.add(step);\n        return copy;\n    }\n\n    public static void main(String[] args) {\n        for (int size : new int[] {10, 1_000, 100_000}) {\n            List<String> steps = IntStream.range(0, size).mapToObj(i -> \"step \" + i).toList();\n            System.out.printf(Locale.ROOT, \"%,7d steps: copy %,8d bytes%n\", size, bytesOf(() -> adding(steps, \"bake\")));\n        }\n    }\n}\n",
+      "run": "./gradlew :functional:demo -Pmain=workbench.functional.l08.demo.OneMoreStepJava",
+      "file": "labs/functional/src/demo/java/workbench/functional/l08/demo/OneMoreStepJava.java"
+     }
+    },
+    "expect": "The copy needs 800,064 bytes, and `adding` needs 608. In `Persistent`, `v3` still has its four steps after `v4` comes from it. With `v1.add(\"lost\")`, there is a warning, and the last line is still `v1 = [preheat the oven] at the end`."
+   }
+  },
+  {
+   "h": "`tailrec` is a loop, and all other recursion needs the stack",
+   "body": "Use `fold` or `sumOf` first. Use `tailrec` for a problem that is recursive, and read its warnings.\n\nWith immutable data, there is no loop variable that changes. So a function can call itself with a smaller problem. This is recursion. What stops it?\n\nThe stack. Each call needs a stack frame, a small piece of memory for its variables. The frame stays until the call ends. The sum of the numbers 1 to 1,000,000 needs a million frames, and the demo ended with a `StackOverflowError`.\n\nKotlin can remove the frames, if the call to itself is the last thing that the function does. This is a tail call. The word `tailrec` asks for it:\n\n```kotlin\ntailrec fun sumTo(n: Long, acc: Long = 0): Long = if (n == 0L) acc else sumTo(n - 1, acc + n)\n```\n\n```java\nstatic long sumLoop(long n) {                                                               // what tailrec writes for you\n    long acc = 0;\n    while (n > 0) { acc += n; n--; }\n    return acc;\n}\n```\n\n`acc` is an accumulator: a parameter with the result up to now. So no addition waits for the call to end. The result was 500000500000. In the bytecode, `sumTo` has no call to itself. It has `goto 0`, a jump to its start. That is the Java loop.\n\nDoes the JVM do this with no help? No. `sumTail` in the Java demo has the same form, and it also ended with a `StackOverflowError`.\n\nWhat occurs with `tailrec` on the wrong function? It still compiles. For `sumNaive`, there were two warnings:\n\n```text\nA function is marked as tail-recursive but no tail calls are found.\nRecursive call is not a tail call.\n```\n\nThe stack overflowed as before. The cause is `n + sumNaive(n - 1)`: the addition comes after the call.\n\nSome problems have no tail call. A recipe has parts, and each part has parts. For these, the library has `DeepRecursiveFunction`. It keeps the open calls as objects on the heap. It counted a recipe with 100,001 levels. A plain function failed on the same recipe.\n\nFor a list, you need none of these. `fold` gave the same sum in one line, with no recursion.\n\nNext action: run the box below, and write which lines fail.",
+   "figure": {
+    "title": "Only `tailrec` on a tail call gives the sum",
+    "lead": "Four functions that add the numbers 1 to 1,000,000.",
+    "svg": "<svg viewBox=\"0 0 700 202\" role=\"img\" aria-label=\"Four functions and one million calls. sumNaive: an addition comes after the call, StackOverflowError. Java sumTail: nothing comes after the call, StackOverflowError. sumNaive with tailrec: an addition comes after, StackOverflowError. sumTo with tailrec: nothing comes after, the sum.\"><text class=\"lbl\" x=\"312\" y=\"18\" text-anchor=\"middle\">After the call</text><text class=\"lbl\" x=\"568\" y=\"18\" text-anchor=\"middle\">The result</text><text class=\"lbl\" x=\"10\" y=\"51\">sumNaive</text><rect class=\"card stone\" x=\"190\" y=\"30\" width=\"244\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"312\" y=\"50.5\" text-anchor=\"middle\">an addition</text><rect class=\"card stone\" x=\"446\" y=\"30\" width=\"244\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"568\" y=\"50.5\" text-anchor=\"middle\">StackOverflowError</text><text class=\"lbl\" x=\"10\" y=\"93\">sumNaive with tailrec</text><rect class=\"card stone\" x=\"190\" y=\"72\" width=\"244\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"312\" y=\"92.5\" text-anchor=\"middle\">an addition</text><rect class=\"card stone\" x=\"446\" y=\"72\" width=\"244\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"568\" y=\"92.5\" text-anchor=\"middle\">StackOverflowError</text><text class=\"lbl\" x=\"10\" y=\"135\">sumTail in Java</text><rect class=\"card sky\" x=\"190\" y=\"114\" width=\"244\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"312\" y=\"134.5\" text-anchor=\"middle\">nothing</text><rect class=\"card stone\" x=\"446\" y=\"114\" width=\"244\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"568\" y=\"134.5\" text-anchor=\"middle\">StackOverflowError</text><text class=\"lbl\" x=\"10\" y=\"177\">sumTo with tailrec</text><rect class=\"card sky\" x=\"190\" y=\"156\" width=\"244\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"312\" y=\"176.5\" text-anchor=\"middle\">nothing</text><rect class=\"card acc\" x=\"446\" y=\"156\" width=\"244\" height=\"32\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"568\" y=\"176.5\" text-anchor=\"middle\">500000500000</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 274\" role=\"img\" aria-label=\"Four functions and one million calls. sumNaive: an addition comes after the call, StackOverflowError. Java sumTail: nothing comes after the call, StackOverflowError. sumNaive with tailrec: an addition comes after, StackOverflowError. sumTo with tailrec: nothing comes after, the sum.\"><text class=\"lbl sm\" x=\"88\" y=\"16\" text-anchor=\"middle\">After the call</text><text class=\"lbl sm\" x=\"252\" y=\"16\" text-anchor=\"middle\">The result</text><text class=\"cap sm\" x=\"170\" y=\"40\" text-anchor=\"middle\">sumNaive</text><rect class=\"card stone\" x=\"10\" y=\"48\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm\" x=\"88\" y=\"67.5\" text-anchor=\"middle\">an addition</text><rect class=\"card stone\" x=\"174\" y=\"48\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm\" x=\"252\" y=\"67.5\" text-anchor=\"middle\">stack overflow</text><text class=\"cap sm\" x=\"170\" y=\"102\" text-anchor=\"middle\">sumNaive with tailrec</text><rect class=\"card stone\" x=\"10\" y=\"110\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm\" x=\"88\" y=\"129.5\" text-anchor=\"middle\">an addition</text><rect class=\"card stone\" x=\"174\" y=\"110\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm\" x=\"252\" y=\"129.5\" text-anchor=\"middle\">stack overflow</text><text class=\"cap sm\" x=\"170\" y=\"164\" text-anchor=\"middle\">sumTail in Java</text><rect class=\"card sky\" x=\"10\" y=\"172\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm\" x=\"88\" y=\"191.5\" text-anchor=\"middle\">nothing</text><rect class=\"card stone\" x=\"174\" y=\"172\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm\" x=\"252\" y=\"191.5\" text-anchor=\"middle\">stack overflow</text><text class=\"cap sm\" x=\"170\" y=\"226\" text-anchor=\"middle\">sumTo with tailrec</text><rect class=\"card sky\" x=\"10\" y=\"234\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm\" x=\"88\" y=\"253.5\" text-anchor=\"middle\">nothing</text><rect class=\"card acc\" x=\"174\" y=\"234\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm on-acc\" x=\"252\" y=\"253.5\" text-anchor=\"middle\">the sum</text></svg>",
+    "caption": "From `Recursion` and its Java twin on the test Mac, with the default stack. The second row is the edit of the box."
+   },
+   "refs": [
+    {
+     "title": "Tail recursive functions (Kotlin documentation)",
+     "url": "https://kotlinlang.org/docs/functions.html#tail-recursive-functions",
+     "kind": "docs"
+    }
+   ],
+   "try": {
+    "title": "Find the jump",
+    "minutes": 5,
+    "steps": [
+     "Read `Recursion.kt`. Write which of the five lines fails. Then run the command of the box.",
+     "Run `javap -c -p -cp functional/build/classes/kotlin/demo workbench.functional.l08.demo.RecursionKt`. Find `goto 0` in `sumTo`.",
+     "Write `tailrec` before `fun sumNaive`, and run. Read the two warnings.",
+     "Undo the change. Run the Java twin, and see what occurs to `sumTail`."
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "Recursion.kt",
+     "src": "package workbench.functional.l08.demo\n\n/** Sums 1..n with recursion that is NOT in tail position: one stack frame per number. */\nfun sumNaive(n: Long): Long = if (n == 0L) 0 else n + sumNaive(n - 1)\n\n/** The same sum with an accumulator: the recursive call is the last thing it does. */\ntailrec fun sumTo(n: Long, acc: Long = 0): Long = if (n == 0L) acc else sumTo(n - 1, acc + n)\n\n/** A sourdough starter is fed from a spoonful of another starter. Walk back to the very first one. */\ndata class Starter(val id: String, val parentId: String?)\n\ntailrec fun originOf(id: String, byId: Map<String, Starter>): String {\n    val parent = byId.getValue(id).parentId ?: return id\n    return originOf(parent, byId)\n}\n\n/** A recipe made of parts, each part made of parts: counting them is recursion that can't be put in tail form. */\nclass Part(val parts: List<Part>)\n\nval countParts = DeepRecursiveFunction<Part, Long> { part ->\n    var total = 1L\n    for (child in part.parts) total += callRecursive(child)   // the \"stack\" lives on the heap\n    total\n}\n\nfun main() {\n    println(\"tailrec sumTo(1,000,000) = ${sumTo(1_000_000)}\")\n    try {\n        println(\"sumNaive(1,000,000) = ${sumNaive(1_000_000)}\")\n    } catch (e: StackOverflowError) {\n        println(\"sumNaive(1,000,000): StackOverflowError\")\n    }\n    println(\"fold over 1..1,000,000 = ${(1L..1_000_000L).fold(0L) { acc, n -> acc + n }}\")\n\n    val family = (1..100_000).associate { i -> \"s$i\" to Starter(\"s$i\", if (i == 1) null else \"s${i - 1}\") }\n    println(\"origin of s100000 = ${originOf(\"s100000\", family)}\")\n\n    var deep = Part(emptyList())\n    repeat(100_000) { deep = Part(listOf(deep)) }   // absurdly deep, to make the point\n    println(\"parts in a recipe nested 100,001 levels deep = ${countParts(deep)}\")\n}\n",
+     "run": "./gradlew :functional:demo -Pmain=workbench.functional.l08.demo.RecursionKt",
+     "file": "labs/functional/src/demo/kotlin/workbench/functional/l08/demo/Recursion.kt",
+     "alt": {
+      "lang": "java",
+      "title": "RecursionJava.java",
+      "src": "package workbench.functional.l08.demo;\n\nimport java.util.stream.LongStream;\n\n/** Java has no tailrec, and the JVM doesn't remove tail calls: a call in tail position still uses a frame. */\npublic class RecursionJava {\n    static long sumNaive(long n) { return n == 0 ? 0 : n + sumNaive(n - 1); }\n\n    static long sumTail(long n, long acc) { return n == 0 ? acc : sumTail(n - 1, acc + n); }   // tail position, still a call\n\n    static long sumLoop(long n) {                                                               // what tailrec writes for you\n        long acc = 0;\n        while (n > 0) { acc += n; n--; }\n        return acc;\n    }\n\n    public static void main(String[] args) {\n        try {\n            System.out.println(\"sumTail(1,000,000) = \" + sumTail(1_000_000, 0));\n        } catch (StackOverflowError e) {\n            System.out.println(\"sumTail(1,000,000): StackOverflowError\");\n        }\n        try {\n            System.out.println(\"sumNaive(1,000,000) = \" + sumNaive(1_000_000));\n        } catch (StackOverflowError e) {\n            System.out.println(\"sumNaive(1,000,000): StackOverflowError\");\n        }\n        System.out.println(\"loop = \" + sumLoop(1_000_000));\n        System.out.println(\"LongStream.sum = \" + LongStream.rangeClosed(1, 1_000_000).sum());\n    }\n}\n",
+      "run": "./gradlew :functional:demo -Pmain=workbench.functional.l08.demo.RecursionJava",
+      "file": "labs/functional/src/demo/java/workbench/functional/l08/demo/RecursionJava.java"
+     }
+    },
+    "expect": "Only `sumNaive` fails. In the bytecode, `sumNaive` has `invokestatic`, a call to itself, and `sumTo` has none. With `tailrec`, `sumNaive` gives two warnings, and it still fails. In Java, `sumTail` fails too. The loop and `LongStream` give 500000500000."
+   }
+  },
+  {
+   "h": "The core decides, and the shell reads and acts",
+   "body": "Put each decision into a pure function that gets only values. Let a thin shell read, call it, and act.\n\nA program must read the clock, send orders and save files. So where is the place for pure functions? In the middle. This shape has a name: functional core, imperative shell.\n\nHere is a small one. Leftovers stay in the fridge for three days. The core decides what to throw out:\n\n```kotlin\nfun decideFridge(leftovers: List<Leftover>, now: Instant): List<FridgeDecision> = leftovers.map { l ->\n    val age = Duration.between(l.cookedAt, now)\n    if (age >= KEEPS_FOR) FridgeDecision.ThrowOut(l.id) else FridgeDecision.Keep(l.id, KEEPS_FOR - age)\n}\n```\n\n```java\nstatic List<FridgeDecision> decideFridge(List<Leftover> leftovers, Instant now) {\n    return leftovers.stream().<FridgeDecision>map(l -> {\n        Duration age = Duration.between(l.cookedAt(), now);\n        return age.compareTo(KEEPS_FOR) >= 0 ? new ThrowOut(l.id()) : new Keep(l.id(), KEEPS_FOR.minus(age));\n    }).toList();\n}\n```\n\n`now` is a parameter. The core does not read the clock, and it does not send a message. It gives a list of decisions back, as values of a sealed type.\n\nThe shell does the rest. It has no rule:\n\n```kotlin\nclass FridgeJob(private val load: () -> List<Leftover>, private val remind: (String) -> Unit, private val clock: Clock) {\n    fun run() {\n        val decisions = decideFridge(load(), clock.instant())          // read, then decide\n        decisions.filterIsInstance<FridgeDecision.ThrowOut>().forEach { remind(it.id) }   // act\n    }\n}\n```\n\n```java\nrecord FridgeJob(Supplier<List<Leftover>> load, Consumer<String> remind, Clock clock) {\n    void run() {\n        for (FridgeDecision d : decideFridge(load.get(), clock.instant())) {\n            if (d instanceof ThrowOut t) remind.accept(t.id());\n        }\n    }\n}\n```\n\nThe soup was four days old, and the rice 30 hours. The demo printed:\n\n```text\n  ThrowOut(id=l1)\n  Keep(id=l2, goodFor=PT42H)\n```\n\n`PT42H` is 42 hours: 72 hours minus 30. What changes one day later? You can answer with no clock and no fridge, because you only change one argument. The rice then had `PT18H`.\n\nAll the parts of this track are in this shape. The core is a pure function, with `map`, `groupBy` and `sumOf`. Its data is immutable. Its expected failures are values in the result.\n\nTwo limits stay. The compiler does not check that the core is pure: Kotlin has no word for that. And a read-only list can change while the core reads it. So the shell makes a copy where the data enters.\n\nDo not let a rule go into the shell. If you find an `if` about leftovers there, move it into the core.\n\nNext action: run the box below, and change the day.",
+   "figure": {
+    "title": "The core decides in the middle, and only the shell touches the world",
+    "lead": "One run of the fridge job, from the clock to the reminder.",
+    "svg": "<svg viewBox=\"0 0 700 72\" role=\"img\" aria-label=\"A path with three steps. Read, in the shell: the clock and the fridge. Decide, in the core: only values go in and come out. Act, in the shell: one reminder.\"><rect class=\"card sky\" x=\"10\" y=\"8\" width=\"204\" height=\"56\" rx=\"6\"/><text class=\"lbl\" x=\"112\" y=\"34\" text-anchor=\"middle\">Shell: read</text><text class=\"cap sm\" x=\"112\" y=\"50\" text-anchor=\"middle\">the clock, the fridge</text><rect class=\"card acc\" x=\"248\" y=\"8\" width=\"204\" height=\"56\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"350\" y=\"34\" text-anchor=\"middle\">Core: decide</text><text class=\"cap sm on-acc\" x=\"350\" y=\"50\" text-anchor=\"middle\">values in, values out</text><line class=\"ln\" x1=\"218\" y1=\"36\" x2=\"242\" y2=\"36\"/><path class=\"ah\" d=\"M242 36L234.0 32.4L234.0 39.6Z\"/><rect class=\"card sky\" x=\"486\" y=\"8\" width=\"204\" height=\"56\" rx=\"6\"/><text class=\"lbl\" x=\"588\" y=\"34\" text-anchor=\"middle\">Shell: act</text><text class=\"cap sm\" x=\"588\" y=\"50\" text-anchor=\"middle\">it sends one reminder</text><line class=\"ln\" x1=\"456\" y1=\"36\" x2=\"480\" y2=\"36\"/><path class=\"ah\" d=\"M480 36L472.0 32.4L472.0 39.6Z\"/></svg>",
+    "phone": "<svg viewBox=\"0 0 340 220\" role=\"img\" aria-label=\"A path with three steps. Read, in the shell: the clock and the fridge. Decide, in the core: only values go in and come out. Act, in the shell: one reminder.\"><rect class=\"card sky\" x=\"10\" y=\"4\" width=\"320\" height=\"52\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"28\" text-anchor=\"middle\">The shell reads</text><text class=\"cap sm\" x=\"170\" y=\"44\" text-anchor=\"middle\">the clock, the fridge</text><rect class=\"card acc\" x=\"10\" y=\"82\" width=\"320\" height=\"52\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"106\" text-anchor=\"middle\">The core decides</text><text class=\"cap sm on-acc\" x=\"170\" y=\"122\" text-anchor=\"middle\">values in, values out</text><line class=\"ln\" x1=\"170\" y1=\"60\" x2=\"170\" y2=\"77\"/><path class=\"ah\" d=\"M170 77L173.6 69.0L166.4 69.0Z\"/><rect class=\"card sky\" x=\"10\" y=\"160\" width=\"320\" height=\"52\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"184\" text-anchor=\"middle\">The shell acts</text><text class=\"cap sm\" x=\"170\" y=\"200\" text-anchor=\"middle\">it sends one reminder</text><line class=\"ln\" x1=\"170\" y1=\"138\" x2=\"170\" y2=\"155\"/><path class=\"ah\" d=\"M170 155L173.6 147.0L166.4 147.0Z\"/></svg>",
+    "caption": "From `CoreShell`: `FridgeJob` is the shell, and `decideFridge` is the core."
+   },
+   "try": {
+    "title": "One day later",
     "minutes": 4,
-    "prompt": "Close this page. Write `originOf(id, byId)`, which follows `parentId` links from a sourdough starter back to the very first one, as a `tailrec` function. Then write the Java loop. Last, predict: what happens if you add a `log.debug(...)` line after the recursive call?",
-    "answer": {
-      "lang": "kotlin",
-      "src": "tailrec fun originOf(id: String, byId: Map<String, Starter>): String {\n    val parent = byId.getValue(id).parentId ?: return id   // no parent: this is the first starter\n    return originOf(parent, byId)                          // the last thing the function does\n}\n// A log line after the call makes it no longer a tail call: Kotlin warns\n// \"Recursive call is not a tail call.\" and compiles ordinary recursion, which can overflow.",
-      "alt": {
-        "lang": "java",
-        "src": "static String originOf(String id, Map<String, Starter> byId) {\n    String current = id;\n    while (true) {\n        String parent = byId.get(current).parentId();\n        if (parent == null) return current;   // no parent: this is the first starter\n        current = parent;                     // what tailrec's goto does\n    }\n}"
-      }
-    }
+    "steps": [
+     "Read `CoreShell.kt`. Write the two decisions and the reminder.",
+     "Run the command of the box, and compare.",
+     "Change the day in `now` to `2026-03-11`. Before you run, write what is different.",
+     "Undo the change. Find the line of the shell that reads the clock."
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "CoreShell.kt",
+     "src": "package workbench.functional.l08.demo\n\nimport java.time.Clock\nimport java.time.Duration\nimport java.time.Instant\nimport java.time.ZoneOffset\n\ndata class Leftover(val id: String, val dish: String, val cookedAt: Instant)\n\nsealed interface FridgeDecision {\n    data class ThrowOut(val id: String) : FridgeDecision\n    data class Keep(val id: String, val goodFor: Duration) : FridgeDecision\n}\n\nval KEEPS_FOR: Duration = Duration.ofDays(3)\n\n/** The core: leftovers older than three days go. Pure: the time is a parameter. */\nfun decideFridge(leftovers: List<Leftover>, now: Instant): List<FridgeDecision> = leftovers.map { l ->\n    val age = Duration.between(l.cookedAt, now)\n    if (age >= KEEPS_FOR) FridgeDecision.ThrowOut(l.id) else FridgeDecision.Keep(l.id, KEEPS_FOR - age)\n}\n\n/** The shell: reads, calls the core, carries out the decisions. No rules in here. */\nclass FridgeJob(private val load: () -> List<Leftover>, private val remind: (String) -> Unit, private val clock: Clock) {\n    fun run() {\n        val decisions = decideFridge(load(), clock.instant())          // read, then decide\n        decisions.filterIsInstance<FridgeDecision.ThrowOut>().forEach { remind(it.id) }   // act\n    }\n}\n\nfun main() {\n    val now = Instant.parse(\"2026-03-10T09:00:00Z\")\n    val leftovers = listOf(\n        Leftover(\"l1\", \"soup\", Instant.parse(\"2026-03-06T09:00:00Z\")),   // cooked 4 days before now\n        Leftover(\"l2\", \"rice\", Instant.parse(\"2026-03-09T03:00:00Z\")),   // cooked 30 hours before now\n    )\n    println(\"core, called with plain values:\")\n    decideFridge(leftovers, now).forEach { println(\"  $it\") }\n\n    println(\"shell, with a fixed clock and a fake phone:\")\n    FridgeJob({ leftovers }, { println(\"  reminder: throw out leftover $it\") }, Clock.fixed(now, ZoneOffset.UTC)).run()\n}\n",
+     "run": "./gradlew :functional:demo -Pmain=workbench.functional.l08.demo.CoreShellKt",
+     "file": "labs/functional/src/demo/kotlin/workbench/functional/l08/demo/CoreShell.kt",
+     "alt": {
+      "lang": "java",
+      "title": "CoreShellJava.java",
+      "src": "package workbench.functional.l08.demo;\n\nimport java.time.Clock;\nimport java.time.Duration;\nimport java.time.Instant;\nimport java.time.ZoneOffset;\nimport java.util.List;\nimport java.util.function.Consumer;\nimport java.util.function.Supplier;\n\n/** The same core and shell in Java: records for the values, a static method for the pure core. */\npublic class CoreShellJava {\n    record Leftover(String id, String dish, Instant cookedAt) {}\n\n    sealed interface FridgeDecision {}\n    record ThrowOut(String id) implements FridgeDecision {}\n    record Keep(String id, Duration goodFor) implements FridgeDecision {}\n\n    static final Duration KEEPS_FOR = Duration.ofDays(3);\n\n    /** The core: leftovers older than three days go. Pure: the time is a parameter. */\n    static List<FridgeDecision> decideFridge(List<Leftover> leftovers, Instant now) {\n        return leftovers.stream().<FridgeDecision>map(l -> {\n            Duration age = Duration.between(l.cookedAt(), now);\n            return age.compareTo(KEEPS_FOR) >= 0 ? new ThrowOut(l.id()) : new Keep(l.id(), KEEPS_FOR.minus(age));\n        }).toList();\n    }\n\n    /** The shell: reads, calls the core, carries out the decisions. */\n    record FridgeJob(Supplier<List<Leftover>> load, Consumer<String> remind, Clock clock) {\n        void run() {\n            for (FridgeDecision d : decideFridge(load.get(), clock.instant())) {\n                if (d instanceof ThrowOut t) remind.accept(t.id());\n            }\n        }\n    }\n\n    public static void main(String[] args) {\n        Instant now = Instant.parse(\"2026-03-10T09:00:00Z\");\n        List<Leftover> leftovers = List.of(\n                new Leftover(\"l1\", \"soup\", Instant.parse(\"2026-03-06T09:00:00Z\")),    // cooked 4 days before now\n                new Leftover(\"l2\", \"rice\", Instant.parse(\"2026-03-09T03:00:00Z\")));   // cooked 30 hours before now\n        System.out.println(\"core, called with plain values:\");\n        decideFridge(leftovers, now).forEach(d -> System.out.println(\"  \" + d));\n\n        System.out.println(\"shell, with a fixed clock and a fake phone:\");\n        new FridgeJob(() -> leftovers, id -> System.out.println(\"  reminder: throw out leftover \" + id), Clock.fixed(now, ZoneOffset.UTC)).run();\n    }\n}\n",
+      "run": "./gradlew :functional:demo -Pmain=workbench.functional.l08.demo.CoreShellJava",
+      "file": "labs/functional/src/demo/java/workbench/functional/l08/demo/CoreShellJava.java"
+     }
+    },
+    "expect": "The core gives `ThrowOut(id=l1)` and `Keep(id=l2, goodFor=PT42H)`. The shell prints `reminder: throw out leftover l1`. One day later, only the hours are different: `PT18H`. The shell reads the clock with `clock.instant()`."
+   }
   },
-  "recap": [
-    "`val` stops reassignment and `List` stops writes through that reference. Neither freezes the object: a read-only view changes when its backing list does.",
-    "`copy()` is shallow, and data class `equals` uses `BigDecimal.equals`, which compares the scale. Bring prices to one scale when you read them.",
-    "kotlinx.collections.immutable 0.5.2, still marked experimental, gives persistent collections: `adding`, `putting` and `removingAt` return new versions that share structure, and `mutate { }` batches changes.",
-    "`tailrec` turns a self-call in tail position into a `goto`. Anywhere else it's only a warning, and the stack still overflows. `DeepRecursiveFunction` handles deep recursion with no tail form, and `fold` is usually simplest.",
-    "A functional core decides from plain values, with the clock passed in; a thin shell reads, calls the core and does the I/O. Core tests need no fakes, and the shell needs one wiring test.",
-    "The limit: neither compiler checks any of this. Kotlin has no keyword for pure or for deeply immutable, so both stay habits, and the shell stays thin only because you keep it thin."
-  ],
-  "closing": "We started with a printed recipe book and a fridge card everyone scribbles on. `val` and `List` turned out to be a shop window, `copy()` staples one page to two cards, and persistent collections print new editions that share pages. Then the track met in one job: a pure core that decides and a thin shell for the errands.\n\nLook in your code for a function that reads the clock or a store and also decides something. Pass those values in, and the decision becomes testable.\n\nThat ends this track. Next, we'll turn to design patterns, the named designs programmers reuse. Which of them does a modern language make simpler, starting with the one that allows a single instance?",
-  "quiz": [
+  {
+   "h": "A test compares values, so the scale counts",
+   "body": "Give each price the same number of digits when you read it. Then you can test the core with `==`.\n\nA core with values gives you small tests. You build a list, call the function, and compare the result with the plan that you expect. There is no fake store, no fake phone and no clock. The shell needs only one test with fakes, and that test checks the calls.\n\nThe comparison uses `equals`. A data class compares each property with its own `equals`. For `BigDecimal`, the exact number type of Java, there is a trap:\n\n```kotlin\nval lastWeek = PriceTag(\"butter\", BigDecimal(\"2.50\"))\nval today = PriceTag(\"butter\", BigDecimal(\"2.5\"))\nprintln(\"same price?        ${lastWeek == today}\")\nprintln(\"compareTo:         ${lastWeek.amount.compareTo(today.amount)}\")\n```\n\n```java\nPriceTag lastWeek = new PriceTag(\"butter\", new BigDecimal(\"2.50\"));\nPriceTag today = new PriceTag(\"butter\", new BigDecimal(\"2.5\"));\nSystem.out.println(\"same price?        \" + lastWeek.equals(today));\nSystem.out.println(\"compareTo:         \" + lastWeek.amount().compareTo(today.amount()));\n```\n\nAre the two prices equal?\n\n```text\nsame price?        false\ncompareTo:         0\nin a set:          2 prices\n```\n\n`compareTo` says yes, with 0. `equals` says no, because it also compares the scale: the number of digits after the point. So one shop writes 2.50, a different shop writes 2.5, and your set has two prices for the same butter.\n\nRepair it at the boundary, where the text comes in:\n\n```kotlin\nfun readPrice(item: String, text: String): PriceTag =\n    PriceTag(item, BigDecimal(text).setScale(2, RoundingMode.UNNECESSARY))\n```\n\n```java\nstatic PriceTag readPrice(String item, String text) {\n    return new PriceTag(item, new BigDecimal(text).setScale(2, RoundingMode.UNNECESSARY));\n}\n```\n\nWith `readPrice`, the two prices were equal. `UNNECESSARY` is strict. For 2.505, it threw `ArithmeticException: Rounding necessary`. So a third digit is an error that you see, and not a silent change.\n\nA calculation also makes digits. `125.50 * 0.029` gave `3.63950`. The core must decide how to round it. With `setScale(2, RoundingMode.HALF_EVEN)`, the result was `3.64`. The lab has this rule, and its test compares with `BigDecimal(\"3.64\")`.\n\nAn alternative is a whole number of cents in a `Long`. Then there is no scale.\n\nNext action: run the box below, and change one price.",
+   "figure": {
+    "title": "2.50 and 2.5 are different values until you give them one scale",
+    "lead": "The same two texts, 2.50 and 2.5, read in two ways.",
+    "svg": "<svg viewBox=\"0 0 700 118\" role=\"img\" aria-label=\"The prices 2.50 and 2.5, compared in two ways. Read with BigDecimal: equals gives false, compareTo gives 0. Read with readPrice: equals gives true.\"><text class=\"lbl\" x=\"312\" y=\"18\" text-anchor=\"middle\">Are they equal with ==?</text><text class=\"lbl\" x=\"568\" y=\"18\" text-anchor=\"middle\">In a set</text><text class=\"lbl\" x=\"10\" y=\"51\">BigDecimal(text)</text><rect class=\"card acc\" x=\"190\" y=\"30\" width=\"244\" height=\"32\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"312\" y=\"50.5\" text-anchor=\"middle\">false</text><rect class=\"card stone\" x=\"446\" y=\"30\" width=\"244\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"568\" y=\"50.5\" text-anchor=\"middle\">2 prices</text><text class=\"lbl\" x=\"10\" y=\"93\">readPrice(item, text)</text><rect class=\"card mint\" x=\"190\" y=\"72\" width=\"244\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"312\" y=\"92.5\" text-anchor=\"middle\">true</text><rect class=\"card mint\" x=\"446\" y=\"72\" width=\"244\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"568\" y=\"92.5\" text-anchor=\"middle\">1 price</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 150\" role=\"img\" aria-label=\"The prices 2.50 and 2.5, compared in two ways. Read with BigDecimal: equals gives false, compareTo gives 0. Read with readPrice: equals gives true.\"><text class=\"lbl sm\" x=\"88\" y=\"16\" text-anchor=\"middle\">Equal with ==?</text><text class=\"lbl sm\" x=\"252\" y=\"16\" text-anchor=\"middle\">In a set</text><text class=\"cap sm\" x=\"170\" y=\"40\" text-anchor=\"middle\">BigDecimal(text)</text><rect class=\"card acc\" x=\"10\" y=\"48\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm on-acc\" x=\"88\" y=\"67.5\" text-anchor=\"middle\">false</text><rect class=\"card stone\" x=\"174\" y=\"48\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm\" x=\"252\" y=\"67.5\" text-anchor=\"middle\">2 prices</text><text class=\"cap sm\" x=\"170\" y=\"102\" text-anchor=\"middle\">readPrice(item, text)</text><rect class=\"card mint\" x=\"10\" y=\"110\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm\" x=\"88\" y=\"129.5\" text-anchor=\"middle\">true</text><rect class=\"card mint\" x=\"174\" y=\"110\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm\" x=\"252\" y=\"129.5\" text-anchor=\"middle\">1 price</text></svg>",
+    "caption": "From `PriceEquals` on the test Mac. The Java twin printed the same lines."
+   },
+   "refs": [
     {
-      "q": "The planner screen builds `Menu(\"week-9\", editing)` from its `MutableList`, hands the menu to a background task on another thread that prints it, then calls `editing.clear()` for next week. What can the printout show?",
-      "options": [
-        "Always the dishes at the moment the menu was built",
-        "An empty list, or next week's dishes, depending on timing",
-        "`UnsupportedOperationException`, because `List` is read-only",
-        "A compile error, because `dishes` is a `val`"
-      ],
-      "answer": 1,
-      "why": "The menu holds the screen's list, not a copy, so clearing and refilling it changes what the menu shows. On another thread it's also a data race. `Menu(\"week-9\", editing.toList())` takes a snapshot at the boundary; `toImmutableList()` puts the promise in the type."
-    },
-    {
-      "q": "`data class Price(val item: String, val amount: BigDecimal)`. What is `setOf(Price(\"butter\", BigDecimal(\"2.5\")), Price(\"butter\", BigDecimal(\"2.50\"))).size`?",
-      "options": [
-        "1",
-        "It depends on the JVM",
-        "2",
-        "It throws ArithmeticException"
-      ],
-      "answer": 2,
-      "why": "Data class `equals` compares each property with `equals`, and `BigDecimal.equals` treats `2.5` and `2.50` as different because their scales differ. `compareTo` would say they're equal. Bring every price to `setScale(2, ...)` when you read it, or store whole cents."
-    },
-    {
-      "q": "`val steps = persistentListOf<String>()`, then `steps.adding(\"preheat\")` and `steps.adding(\"mix\")` as two statements. What is `steps.size`?",
-      "options": [
-        "0",
-        "2",
-        "1",
-        "It doesn't compile, because `steps` is a `val`"
-      ],
-      "answer": 0,
-      "why": "`adding` returns a new list and leaves the receiver alone, and both results were thrown away. You need `val v2 = steps.adding(\"preheat\").adding(\"mix\")`. This is the exact bug the 0.5 rename from `add` to `adding` makes easier to spot."
-    },
-    {
-      "q": "`tailrec fun depth(s: Starter?): Int = if (s == null) 0 else 1 + depth(s.parent)`, called on a chain of 1,000,000 starters. What happens?",
-      "options": [
-        "It compiles to a loop and returns 1,000,000",
-        "It doesn't compile, because `tailrec` needs an accumulator",
-        "It returns 0",
-        "It compiles with warnings, stays ordinary recursion, and throws StackOverflowError"
-      ],
-      "answer": 3,
-      "why": "`1 + depth(...)` still has work to do after the call, so the call isn't in tail position. Kotlin only warns (`A function is marked as tail-recursive but no tail calls are found.`, `Recursive call is not a tail call.`) and compiles normal recursion. Make the pending work an argument: `tailrec fun depth(s: Starter?, acc: Int = 0): Int = if (s == null) acc else depth(s.parent, acc + 1)`."
-    },
-    {
-      "q": "From the errors lesson: inside `planShopping`, an item names a shop that isn't in the map. What should the pure core do?",
-      "options": [
-        "`shops.getValue(id)`, and let `NoSuchElementException` stop the run",
-        "`shops[id]!!`",
-        "Return it as a value in the plan, such as an `unknownShops` list or a sealed error",
-        "Log a warning and skip it"
-      ],
-      "answer": 2,
-      "why": "An unknown shop is an expected outcome that someone must handle, so it belongs in the result. Throwing would stop the whole morning's shopping for one bad line, `!!` gives a `NullPointerException` with no message, and logging is I/O, which doesn't belong in a pure core and leaves the caller unable to act on it.",
-      "from": "fp-07"
+     "title": "Data classes (Kotlin documentation)",
+     "url": "https://kotlinlang.org/docs/data-classes.html",
+     "kind": "docs"
     }
-  ],
-  "flashcards": [
-    {
-      "front": "Does `val dishes: List<String>` make the list immutable?",
-      "back": "No. `val` stops reassigning the reference and `List` stops writes through it. The list can still change through another reference or a cast."
+   ],
+   "try": {
+    "title": "Two prices for one butter",
+    "minutes": 4,
+    "steps": [
+     "Read `PriceEquals.kt`. Write the first four lines of its output.",
+     "Run the command of the box, and compare.",
+     "Change `\"2.505\"` in the `try` block to `\"2.500\"`. Say if it throws, and run.",
+     "Undo the change. Find a `BigDecimal` in your own code, and say where it gets its scale."
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "PriceEquals.kt",
+     "src": "package workbench.functional.l08.demo\n\nimport java.math.BigDecimal\nimport java.math.RoundingMode\n\ndata class PriceTag(val item: String, val amount: BigDecimal)\n\n/** Reads a price with two digits after the point. A third digit is an error, and not a silent rounding. */\nfun readPrice(item: String, text: String): PriceTag =\n    PriceTag(item, BigDecimal(text).setScale(2, RoundingMode.UNNECESSARY))\n\nfun main() {\n    val lastWeek = PriceTag(\"butter\", BigDecimal(\"2.50\"))\n    val today = PriceTag(\"butter\", BigDecimal(\"2.5\"))\n    println(\"same price?        ${lastWeek == today}\")\n    println(\"compareTo:         ${lastWeek.amount.compareTo(today.amount)}\")\n    println(\"in a set:          ${setOf(lastWeek, today).size} prices\")\n    println(\"with readPrice:    ${readPrice(\"butter\", \"2.50\") == readPrice(\"butter\", \"2.5\")}\")\n    println(\"  in a set:        ${setOf(readPrice(\"butter\", \"2.50\"), readPrice(\"butter\", \"2.5\")).size} price\")\n    try {\n        readPrice(\"butter\", \"2.505\")\n    } catch (e: ArithmeticException) {\n        println(\"readPrice(2.505):  ArithmeticException: ${e.message}\")\n    }\n    val discount = BigDecimal(\"125.50\") * BigDecimal(\"0.029\")\n    println(\"125.50 * 0.029 =   $discount, and in cents ${discount.setScale(2, RoundingMode.HALF_EVEN)}\")\n}\n",
+     "run": "./gradlew :functional:demo -Pmain=workbench.functional.l08.demo.PriceEqualsKt",
+     "file": "labs/functional/src/demo/kotlin/workbench/functional/l08/demo/PriceEquals.kt",
+     "alt": {
+      "lang": "java",
+      "title": "PriceEqualsJava.java",
+      "src": "package workbench.functional.l08.demo;\n\nimport java.math.BigDecimal;\nimport java.math.RoundingMode;\nimport java.util.HashSet;\nimport java.util.List;\n\n/** A record compares each component with equals, so it has the same trap. */\npublic class PriceEqualsJava {\n    record PriceTag(String item, BigDecimal amount) {}\n\n    /** Reads a price with two digits after the point. A third digit is an error, and not a silent rounding. */\n    static PriceTag readPrice(String item, String text) {\n        return new PriceTag(item, new BigDecimal(text).setScale(2, RoundingMode.UNNECESSARY));\n    }\n\n    public static void main(String[] args) {\n        PriceTag lastWeek = new PriceTag(\"butter\", new BigDecimal(\"2.50\"));\n        PriceTag today = new PriceTag(\"butter\", new BigDecimal(\"2.5\"));\n        System.out.println(\"same price?        \" + lastWeek.equals(today));\n        System.out.println(\"compareTo:         \" + lastWeek.amount().compareTo(today.amount()));\n        System.out.println(\"in a set:          \" + new HashSet<>(List.of(lastWeek, today)).size() + \" prices\");\n        System.out.println(\"with readPrice:    \" + readPrice(\"butter\", \"2.50\").equals(readPrice(\"butter\", \"2.5\")));\n        System.out.println(\"  in a set:        \" + new HashSet<>(List.of(readPrice(\"butter\", \"2.50\"), readPrice(\"butter\", \"2.5\"))).size() + \" price\");\n        try {\n            readPrice(\"butter\", \"2.505\");\n        } catch (ArithmeticException e) {\n            System.out.println(\"readPrice(2.505):  ArithmeticException: \" + e.getMessage());\n        }\n        BigDecimal discount = new BigDecimal(\"125.50\").multiply(new BigDecimal(\"0.029\"));\n        System.out.println(\"125.50 * 0.029 =   \" + discount + \", and in cents \" + discount.setScale(2, RoundingMode.HALF_EVEN));\n    }\n}\n",
+      "run": "./gradlew :functional:demo -Pmain=workbench.functional.l08.demo.PriceEqualsJava",
+      "file": "labs/functional/src/demo/java/workbench/functional/l08/demo/PriceEqualsJava.java"
+     }
     },
-    {
-      "front": "Is a data class `copy()` deep or shallow?",
-      "back": "Shallow. Properties are copied as references, so a nested `MutableList` is shared between the original and the copy."
-    },
-    {
-      "front": "`Price(\"butter\", BigDecimal(\"2.50\")) == Price(\"butter\", BigDecimal(\"2.5\"))`?",
-      "back": "`false`. Data class equals uses `BigDecimal.equals`, which compares the scale. `compareTo` returns 0."
-    },
-    {
-      "front": "What did kotlinx.collections.immutable 0.5 rename, and why?",
-      "back": "The copy-returning methods: `add` to `adding`, `put` to `putting`, `set` to `replacingAt` and so on, so a call whose result is dropped looks wrong. The old names are deprecated."
-    },
-    {
-      "front": "What does `tailrec` compile to?",
-      "back": "A loop: the self-call in tail position becomes stores into the parameter slots and a `goto` back to the start. No new stack frame."
-    },
-    {
-      "front": "What if a `tailrec` function isn't really tail-recursive?",
-      "back": "Only a warning, such as `Recursive call is not a tail call.` It compiles to ordinary recursion and can still overflow."
-    },
-    {
-      "front": "Functional core vs imperative shell?",
-      "back": "Core: pure decisions from plain values, with the clock passed in, and many fast tests. Shell: reads inputs, calls the core, does the I/O, with few branches and one wiring test."
-    }
-  ],
-  "terms": [
-    {
-      "term": "Read-only",
-      "plain": "You can't change it through this reference. Someone else may still change it."
-    },
-    {
-      "term": "Immutable",
-      "plain": "Nobody can change it after it is built, through any reference."
-    },
-    {
-      "term": "Shallow copy",
-      "plain": "A copy whose properties point at the same objects as the original's."
-    },
-    {
-      "term": "Persistent collection",
-      "plain": "An immutable collection whose \"change\" operations return a new version that shares most of its structure with the old one."
-    },
-    {
-      "term": "Tail call",
-      "plain": "A call that is the very last thing a function does, with no work left after it returns."
-    },
-    {
-      "term": "Accumulator",
-      "plain": "An extra parameter that carries the result so far, which turns pending work into an argument."
-    },
-    {
-      "term": "Functional core",
-      "plain": "The pure part of a program: it decides from plain values and returns a value."
-    },
-    {
-      "term": "Imperative shell",
-      "plain": "The thin outer part that reads inputs, calls the core and carries out the result."
-    }
-  ],
-  "explain_back": {
-    "prompt": "A new teammate asks why the shopping job was split into `planShopping` and `ShoppingJob`, when the old job \"worked fine\". Explain what changed and how it changes the tests.",
-    "answer": "The old job worked, but its decisions were mixed with its I/O. It read the clock, loaded the list, applied the waiting and discount rules, sent the orders and saved the budget in one loop, so testing a single rule needed a fake store, a fake shop and a fixed clock, plus checks on what the fakes recorded. Now `planShopping` is a pure function: items, shops and today's date go in, and a plan comes out, with the same answer every time. All the rules live there, and each test builds a few values and compares the plan with `equals`, in milliseconds. A different day is just a different argument. `ShoppingJob` keeps only the I/O: read, call the core, send the orders, post and save the budget. It has almost no branches, so one test with fakes is enough to check the wiring. The data is immutable too, so the plan and the budget versions can't change behind our backs while we test or retry."
+    "expect": "The first lines are `false`, `0`, `2 prices` and `true`. With `2.500`, no exception comes, so the line with `ArithmeticException` is not there: the third digit is zero, and no rounding is necessary."
+   }
+  }
+ ],
+ "analogy": "Picture a board on the kitchen wall with the menu of the week. You can read it, but only the planner can write on it. At noon you read \"soup\", and in the evening you read \"soup, pie\". Now picture a printed page with the same menu. It says the same thing each time.\n\nThe board is a mutable list behind a read-only `List`. The page is a copy, or an immutable list. The planner is all other code that holds the list.\n\nThe picture breaks in one place. A new page costs the same each time. A persistent list uses the old pages again, so a new version is small.",
+ "in_your_world": "In a service, the shell is the controller, the repository and the message client. The core is a function with the rules: prices, limits, dates. Move one rule first. Find a function that reads `LocalDate.now()` and also decides. Give the date as a parameter, and write three tests for it. In JPA entities, lists are mutable, so copy them before they go into the core.",
+ "mistake": "The usual mistake is to think that `List` in a data class makes the object immutable. Then you give it to a second thread, and the first thread clears its own list.\n\nCopy at the boundary: `Menu(id, dishes.toList())`. If the type must promise it, use `ImmutableList` for the property, and call `toImmutableList()`.",
+ "compare": {
+  "title": "Four versions of one recipe in Java and Kotlin",
+  "java": {
+   "title": "PersistentJava.java",
+   "src": "static List<String> adding(List<String> list, String element) {\n    List<String> copy = new ArrayList<>(list);   // copies every element\n    copy.add(element);\n    return List.copyOf(copy);\n}\n\nList<String> v1 = List.of(\"preheat the oven\");\nList<String> v2 = adding(v1, \"cream butter and sugar\");\nList<String> v3 = adding(adding(v2, \"beat in the eggs\"), \"fold in the flour\");\n\nList<String> builder = new ArrayList<>(v3);  // several changes: copy once, change, freeze\nbuilder.remove(0);\nbuilder.add(\"bake for 25 minutes\");\nList<String> v4 = List.copyOf(builder);"
   },
-  "deeper": {
-    "minutes": 8,
-    "body": "Immutability is also a concurrency tool, and the memory model track explains why. A `val` property compiles to a `final` field, and the Java memory model gives final fields a special promise: once the constructor has finished, any thread that sees the object sees those fields fully set, without a lock, as long as the constructor didn't let `this` escape (\"Safe publication, final fields and escaping this\"). So an object whose state is all `val`s of immutable types can be handed to another thread with no synchronization at all. A persistent collection extends that: one thread builds a new version with `adding` while other threads keep reading the old one, and neither can disturb the other. The catch is the same as in the first section. A `val` holding a `MutableList` gets the promise only for the reference, not for the list's contents.\n\nThe naming change in kotlinx.collections.immutable came with a compiler feature. The 0.5.0 line builds the library itself with Kotlin's Experimental return-value checker in its strictest mode, `-Xreturn-value-checker=full`. The checker arrived in Kotlin 2.3.0, is off by default, and warns when a call's result is ignored. Both changes go after the same bug: a new version computed and then dropped.\n\nOn recursion, `arrow-core` 2.3.0 also contains a `MemoizedDeepRecursiveFunction`, a variant of the standard library's `DeepRecursiveFunction` that remembers its answers. Reach for either only after a plain `fold` or a loop has been ruled out."
+  "kotlin": {
+   "title": "Persistent.kt",
+   "src": "val v1 = persistentListOf(\"preheat the oven\")\nval v2 = v1.adding(\"cream butter and sugar\")             // a new list; v1 is untouched\nval v3 = v2.addingAll(listOf(\"beat in the eggs\", \"fold in the flour\"))\n\nval v4 = v3.mutate { steps ->\n    steps.removeAt(0)\n    steps += \"bake for 25 minutes\"\n}"
   },
-  "sources": [
-    {
-      "title": "Collections overview (Kotlin docs)",
-      "url": "https://kotlinlang.org/docs/collections-overview.html"
-    },
-    {
-      "title": "Data classes (Kotlin docs)",
-      "url": "https://kotlinlang.org/docs/data-classes.html"
-    },
-    {
-      "title": "Functions: tail recursive functions (Kotlin docs)",
-      "url": "https://kotlinlang.org/docs/functions.html"
-    },
-    {
-      "title": "kotlinx.collections.immutable CHANGELOG",
-      "url": "https://github.com/Kotlin/kotlinx.collections.immutable/blob/master/CHANGELOG.md"
-    },
-    {
-      "title": "KEEP-0459: naming conventions for copy-returning operations",
-      "url": "https://github.com/Kotlin/KEEP/blob/main/proposals/KEEP-0459-naming-conventions-for-copy-returning-operations.md"
-    }
+  "note": "The two demos printed the same four lists, and `v3` did not change.\n\nThe JDK has no persistent list. `List.copyOf` gives a list that refuses changes, but `adding` copies each element before it.\n\nFor more than one change, the two languages use the same idea. They change a mutable list first. Then they give out a version that nobody can change."
+ },
+ "worked": {
+  "title": "Take the rules out of a pantry check",
+  "steps": [
+   {
+    "say": "Each night, the app checks the open jars. A jar that is too old goes out. A jar with two days or less goes on the shopping list, if it is not there. Before you read on, find the lines that read, the lines that decide and the lines that act.",
+    "code": "fun run() {\n    for (jar in jars()) {\n        val daysLeft = ChronoUnit.DAYS.between(LocalDate.now(clock), jar.useBy)\n        if (daysLeft < 0) remove(jar.name)\n        else if (daysLeft <= 2 && !jar.onShoppingList) buy(jar.name)\n    }\n}",
+    "lang": "kotlin",
+    "alt_code": "void run() {\n    for (Jar jar : jars.get()) {\n        long daysLeft = ChronoUnit.DAYS.between(LocalDate.now(clock), jar.useBy());\n        if (daysLeft < 0) remove.accept(jar.name());\n        else if (daysLeft <= 2 && !jar.onShoppingList()) buy.accept(jar.name());\n    }\n}",
+    "alt_lang": "java"
+   },
+   {
+    "say": "Each line of the loop does more than one of the three. So name each decision as a value. Then write the core: the date is a parameter, and each rule is in one `when`.",
+    "code": "sealed interface JarAction {\n    data class ThrowOut(val name: String) : JarAction\n    data class Buy(val name: String, val daysLeft: Long) : JarAction\n    data class Wait(val name: String) : JarAction\n}\n\nfun decideJars(jars: List<Jar>, today: LocalDate): List<JarAction> = jars.map { jar ->\n    val daysLeft = ChronoUnit.DAYS.between(today, jar.useBy)\n    when {\n        daysLeft < 0 -> JarAction.ThrowOut(jar.name)\n        daysLeft <= 2 && !jar.onShoppingList -> JarAction.Buy(jar.name, daysLeft)\n        else -> JarAction.Wait(jar.name)\n    }\n}",
+    "lang": "kotlin",
+    "alt_code": "sealed interface JarAction {}\nrecord ThrowOut(String name) implements JarAction {}\nrecord Buy(String name, long daysLeft) implements JarAction {}\nrecord Wait(String name) implements JarAction {}\n\nstatic List<JarAction> decideJars(List<Jar> jars, LocalDate today) {\n    return jars.stream().<JarAction>map(jar -> {\n        long daysLeft = ChronoUnit.DAYS.between(today, jar.useBy());\n        if (daysLeft < 0) return new ThrowOut(jar.name());\n        if (daysLeft <= 2 && !jar.onShoppingList()) return new Buy(jar.name(), daysLeft);\n        return new Wait(jar.name());\n    }).toList();\n}",
+    "alt_lang": "java"
+   },
+   {
+    "say": "The shell has only the calls. Its `when` has a branch for each action, and no rule about days.",
+    "code": "for (action in decideJars(jars(), LocalDate.now(clock))) when (action) {\n    is JarAction.ThrowOut -> remove(action.name)\n    is JarAction.Buy -> buy(action.name)\n    is JarAction.Wait -> Unit\n}",
+    "lang": "kotlin",
+    "alt_code": "for (JarAction action : decideJars(jars.get(), LocalDate.now(clock))) {\n    switch (action) {\n        case ThrowOut t -> remove.accept(t.name());\n        case Buy b -> buy.accept(b.name());\n        case Wait w -> { }\n    }\n}",
+    "alt_lang": "java"
+   },
+   {
+    "say": "Run `PantryCheck`. The old loop and the new shell did the same two things. But only the core can tell you about 13 March with no clock: you change one argument.",
+    "code": "  10 March: [ThrowOut(name=jam), Buy(name=pesto, daysLeft=2), Wait(name=olives), Wait(name=honey)]\n  13 March: [ThrowOut(name=jam), ThrowOut(name=pesto), ThrowOut(name=olives), Wait(name=honey)]\n  old: remove jam\n  old: buy pesto\n  new: remove jam\n  new: buy pesto",
+    "lang": "text"
+   }
   ]
+ },
+ "lab": {
+  "title": "Divide the shopping job into a core and a shell",
+  "minutes": 15,
+  "files": [
+   "labs/functional/src/main/kotlin/workbench/functional/l08/ShoppingCore.kt",
+   "labs/functional/src/main/kotlin/workbench/functional/l08/ShoppingJob.kt",
+   "labs/functional/src/main/kotlin/workbench/functional/l08/LegacyShoppingJob.kt",
+   "labs/functional/src/main/kotlin/workbench/functional/l08/Model.kt"
+  ],
+  "run": "./gradlew :functional:test --tests 'workbench.functional.l08.*'",
+  "steps": [
+   "Run the tests from the `labs` folder. On the test Mac, all eight failed at a `TODO`. Seven of them need no fake.",
+   "Read `LegacyShoppingJob.kt`. Write \"read\", \"decide\" or \"act\" next to each line. Do not change the file.",
+   "In `ShoppingCore.kt`, write `planShopping` from the rules in its comment. The date is a parameter.",
+   "Write `Budget.posting` with `copy` and `addingAll`. Then write `ShoppingJob.run`: read, call the core, send each order, save the budget one time.",
+   "Run the tests until all eight pass. Then say which test fails if `planShopping` reads the clock."
+  ],
+  "hints": [
+   "Use `partition` two times: first for the known shops, and then for the items that are due today.",
+   "Use `groupBy` and `toSortedMap()` for the shops. Round the discount with `setScale(2, RoundingMode.HALF_EVEN)`.",
+   "In the shell, send with `plan.orders.forEach(shopApi::send)`. The budget is `store.loadBudget().posting(plan.orders, \"shopping-$today\")`."
+  ],
+  "done_when": "All eight tests in `FunctionalCoreTest` pass."
+ },
+ "drill": {
+  "title": "A `tailrec` function from memory",
+  "minutes": 5,
+  "prompt": "Close this page. A sourdough starter comes from a spoon of a different starter. Write `originOf(id, byId)`, which follows `parentId` to the first one, with `tailrec`. Then write the Java loop. What occurs if you add a `println` after the call to itself?",
+  "answer": {
+   "lang": "kotlin",
+   "src": "data class Starter(val id: String, val parentId: String?)\n\ntailrec fun originOf(id: String, byId: Map<String, Starter>): String {\n    val parent = byId.getValue(id).parentId ?: return id\n    return originOf(parent, byId)\n}\n// With a println after the call, it is not a tail call. The compiler gives the warning\n// \"Recursive call is not a tail call.\", and a long chain can overflow the stack.",
+   "alt": {
+    "lang": "java",
+    "src": "static String originOf(String id, Map<String, Starter> byId) {\n    String current = id;\n    while (byId.get(current).parentId() != null) {\n        current = byId.get(current).parentId();\n    }\n    return current;\n}"
+   }
+  }
+ },
+ "recap": [
+  "`val` fixes the reference, and `List` is only read-only. Other code can still change the list. Copy at the boundary.",
+  "`copy()` is shallow: the two objects share their lists.",
+  "A persistent list makes a new version with few bytes. Keep the result of `adding`.",
+  "`tailrec` makes a loop only from a tail call. If not, you get a warning and a stack that can overflow.",
+  "The core decides from values, and the date is one of them. The shell reads, calls the core, and acts.",
+  "`BigDecimal.equals` compares the scale. Give each price one scale when you read it."
+ ],
+ "quiz": [
+  {
+   "q": "A screen makes `Menu(\"week-9\", editing)` from its `MutableList`, and gives the menu to a second thread that prints it. Then the screen calls `editing.clear()`. What can the second thread print?",
+   "options": [
+    "The dishes, or an empty list: it depends on the time",
+    "Always the dishes from the start",
+    "An error, because `List` is read-only",
+    "Nothing, because it does not compile"
+   ],
+   "answer": 0,
+   "why": "The menu holds the list of the screen. So the thread reads a list that changes. `editing.toList()` gives the menu its own copy."
+  },
+  {
+   "q": "What is the size of `setOf(Price(\"butter\", BigDecimal(\"2.5\")), Price(\"butter\", BigDecimal(\"2.50\")))`?",
+   "options": [
+    "0",
+    "1",
+    "It throws `ArithmeticException`",
+    "2"
+   ],
+   "answer": 3,
+   "why": "The data class uses `BigDecimal.equals`, and that compares the scale too. `compareTo` says that they are equal, but a set of data classes does not use it."
+  },
+  {
+   "q": "`val steps = persistentListOf<String>()`. Then two statements: `steps.adding(\"preheat\")` and `steps.adding(\"mix\")`. What is `steps.size`?",
+   "options": [
+    "1",
+    "2",
+    "0",
+    "It does not compile"
+   ],
+   "answer": 2,
+   "why": "`adding` gives a new list and does not change `steps`. Nobody kept the two results. Write `val v2 = steps.adding(\"preheat\").adding(\"mix\")`."
+  },
+  {
+   "q": "`tailrec fun depth(s: Starter?): Int = if (s == null) 0 else 1 + depth(s.parent)` gets a chain of 1,000,000. What occurs?",
+   "options": [
+    "It gives 1,000,000, because it is a loop",
+    "It gives warnings, and then the stack overflows",
+    "It does not compile",
+    "It gives 0"
+   ],
+   "answer": 1,
+   "why": "The `1 +` comes after the call, so it is not a tail call. With an accumulator, `depth(s.parent, acc + 1)` is the last thing, and the same chain gave 1,000,000."
+  },
+  {
+   "q": "In `planShopping`, an item has a shop that is not in the map. What does the pure core do?",
+   "options": [
+    "It throws an exception",
+    "It prints a warning, and goes on",
+    "It uses `!!` on the shop",
+    "It gives the item back in a list of the plan"
+   ],
+   "answer": 3,
+   "why": "You expect this failure, so it is a value in the result. An exception stops the shopping for all items. A print is an action, and it is not for the core.",
+   "from": "fp-07"
+  }
+ ],
+ "flashcards": [
+  {
+   "front": "What is the difference between read-only and immutable?",
+   "back": "Read-only: you cannot change it through this name. Immutable: no code can change it."
+  },
+  {
+   "front": "`a.copy(name = \"b\")`: what occurs with a `MutableList` in `a`?",
+   "back": "The two objects share it. `copy()` is shallow."
+  },
+  {
+   "front": "What does `adding` do to a persistent list?",
+   "back": "It gives a new version that shares most parts with the old one. The old one does not change."
+  },
+  {
+   "front": "When does `tailrec` make a loop?",
+   "back": "When the call to itself is the last thing that the function does. If not, you get only a warning."
+  },
+  {
+   "front": "Does the JVM remove the frames of a tail call in Java?",
+   "back": "No. `sumTail` with a million calls ended with a `StackOverflowError`. Write a loop."
+  },
+  {
+   "front": "Which two parts does a job have, and what does each one do?",
+   "back": "The core decides from values, and it is pure. The shell reads, calls the core, and acts."
+  },
+  {
+   "front": "Why is `BigDecimal(\"2.50\") == BigDecimal(\"2.5\")` false?",
+   "back": "`equals` compares the scale, the number of digits after the point. `compareTo` gives 0."
+  }
+ ],
+ "terms": [
+  {
+   "term": "Read-only",
+   "plain": "You cannot change it through this name. Other code can possibly change it."
+  },
+  {
+   "term": "Immutable",
+   "plain": "No code can change it after it is made."
+  },
+  {
+   "term": "Shallow copy",
+   "plain": "A new object with properties that point to the same objects as before."
+  },
+  {
+   "term": "Persistent collection",
+   "plain": "An immutable collection. A change gives a new version that shares most parts with the old one."
+  },
+  {
+   "term": "Tail call",
+   "plain": "A call that is the last thing that a function does."
+  },
+  {
+   "term": "Accumulator",
+   "plain": "A parameter with the result up to now."
+  },
+  {
+   "term": "Functional core",
+   "plain": "The pure part of a program: values go in, and decisions come out."
+  },
+  {
+   "term": "Imperative shell",
+   "plain": "The thin outer part: it reads, calls the core, and acts."
+  }
+ ],
+ "explain_back": {
+  "prompt": "A new colleague asks: \"The old shopping job gave the correct answers. Why did you divide it into `planShopping` and `ShoppingJob`?\" Explain what changed, and what the tests look like now.",
+  "answer": "The answers are the same. In the old job, one loop read the clock, used the rules, sent orders and saved the budget. To test one discount, we needed a fake store, a fake shop and a fixed clock. Now all rules are in `planShopping`. It gets the items, the shops and the date, and gives a plan back. A test makes a few values and compares the plan. A different day is only a different argument. `ShoppingJob` reads, calls the core, sends and saves. It has no rule, so one test with fakes is sufficient."
+ },
+ "deeper": {
+  "minutes": 4,
+  "body": "A `val` is a `final` field in the bytecode. The memory model of Java has a special rule for these fields. After the constructor ends, each thread sees them with their correct values, and no lock is necessary. The rule is true only if the constructor does not give `this` to other code. The lesson on safe publication has the details. So you can give an object with immutable values to each thread.\n\nThe name `adding` follows a proposal for Kotlin, KEEP-0459. A verb such as `add` changes the object, and a form such as `adding` gives a copy. You know the pair `sort` and `sorted`. On 15 December 2026, the proposal was a draft. The changelog of the library says that 0.5.0 has the new names.\n\n`tailrec` is not permitted on an `open` function: `Tailrec is prohibited on open members.` A subclass can replace such a function, so the compiler cannot make a loop."
+ },
+ "sources": [
+  {
+   "title": "Collections overview (Kotlin documentation)",
+   "url": "https://kotlinlang.org/docs/collections-overview.html"
+  },
+  {
+   "title": "README of kotlinx.collections.immutable",
+   "url": "https://github.com/Kotlin/kotlinx.collections.immutable"
+  },
+  {
+   "title": "Changelog of kotlinx.collections.immutable",
+   "url": "https://github.com/Kotlin/kotlinx.collections.immutable/blob/master/CHANGELOG.md"
+  },
+  {
+   "title": "KEEP-0459: names for operations that return a copy",
+   "url": "https://github.com/Kotlin/KEEP/blob/main/proposals/KEEP-0459-naming-conventions-for-copy-returning-operations.md"
+  },
+  {
+   "title": "The Java Language Specification, 17.5: final field semantics",
+   "url": "https://docs.oracle.com/javase/specs/jls/se25/html/jls-17.html#jls-17.5"
+  }
+ ]
 }

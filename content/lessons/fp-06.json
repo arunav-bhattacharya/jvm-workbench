@@ -1,397 +1,460 @@
 {
-  "id": "fp-06",
-  "title": "Scope functions: let, run, with, apply and also, on purpose",
-  "minutes": 38,
-  "goal": "By the end you can pick `let`, `run`, `with`, `apply` or `also` by answering two questions, spot the four scope-function bugs that compile without a warning, and handle nulls with `?.`, `?:`, `takeIf` and `requireNotNull` instead of reaching for `Optional`.",
-  "opening": "Picture a good cook's small habits. You set up a new tray: paper on it, a little butter, twelve cookies, and the same tray goes into the oven. You note in passing, in the kitchen notebook, that tray two went in at ten past, and the tray goes in unchanged. You dip a spoon in the soup and get an answer back: needs salt. Each habit has one clear job, and from across the room you can tell which job it is.\n\nKotlin has five tiny functions for jobs like these: `let`, `run`, `with`, `apply` and `also`. Each runs a block of code with one value in hand. They look alike, and the compiler accepts almost any choice. Pick the wrong one and the code still compiles. It just hands back the wrong thing, quietly.\n\nThe last lesson's sequences passed each item on to the next step. These five pass one value into a block.\n\nIn this lesson, we'll write two of them by hand, pick one with two questions, run four bugs that compile without a warning, and treat null as a value. Before we start, make a guess, and keep it in mind.",
-  "warmup": {
-    "q": "`dish.stage` is `PLANNED`. After `val cooking = dish.also { it.copy(stage = Stage.COOKING) }`, what is `cooking.stage`?",
-    "options": [
-      "`COOKING`",
-      "`PLANNED`",
-      "It doesn't compile: the block of `also` must return `Unit`",
-      "It throws, because data classes are immutable"
-    ],
-    "answer": 1,
-    "why": "`also` runs the block and then hands back the value it was called on. Its block has the type `(T) -> Unit`, so the copy the block makes is thrown away. Kotlin 2.4.21 compiles this without a warning. `dish.let { it.copy(...) }`, or simply `dish.copy(...)`, gives you the copy."
+ "id": "fp-06",
+ "format": 2,
+ "title": "Scope functions: let, run, with, apply and also, on purpose",
+ "minutes": 65,
+ "goal": "By the end, you can pick a scope function with two questions, and find four bugs that compile with no warning. You can also handle `null` with `?.`, `?:`, `takeIf` and `requireNotNull` where Java has `Optional`.",
+ "before": [
+  {
+   "id": "fp-02",
+   "idea": "A lambda with a receiver has the type `T.() -> R`, and the value is `this` inside it."
   },
-  "sections": [
-    {
-      "h": "A scope function is a two-line function you could write yourself",
-      "body": "Here's code from the recipe app that sets up a program for the oven and writes a line to the app's log, its running record of what it did. It's how most of us write it on day one:\n\n```java\nOvenProgram program = new OvenProgram();\nprogram.setTemperatureC(180);\nprogram.setMinutes(12);\nprogram.setName(\"Oat cookies\");\nlog.info(\"baking {}\", program);\n```\n\n```kotlin\nval program = OvenProgram()\nprogram.temperatureC = 180\nprogram.minutes = 12\nprogram.name = \"Oat cookies\"\nlog.info(\"baking {}\", program)\n```\n\nNothing is wrong with it. It repeats `program.` on every line, and nothing marks where the setup ends. Kotlin code often says the same thing like this:\n\n```java\n// Java equivalent: a helper that takes a Consumer and returns the object\nOvenProgram program = apply(new OvenProgram(), p -> {\n    p.setTemperatureC(180);\n    p.setMinutes(12);\n    p.setName(\"Oat cookies\");\n});\nlog.info(\"baking {}\", program);\n```\n\n```kotlin\nval program = OvenProgram().apply {\n    temperatureC = 180\n    minutes = 12\n    name = \"Oat cookies\"\n}.also { log.info(\"baking {}\", it) }\n```\n\nThose are the first two habits from the opening. `apply` sets up a new tray and hands back the same tray. `also` notes something in passing and lets the value go on unchanged.\n\n`apply` and `also` look like keywords. They're ordinary functions in the standard library, a couple of lines each. Here are `let` and `apply` written by hand:\n\n```java\nstatic <T, R> R let(T value, Function<T, R> block) { return block.apply(value); }\nstatic <T> T apply(T value, Consumer<T> block) { block.accept(value); return value; }\n```\n\n```kotlin\nfun <T, R> T.myLet(block: (T) -> R): R = block(this)                 // value in as `it`, block's result out\nfun <T> T.myApply(block: T.() -> Unit): T { block(); return this }   // value is `this` inside, value out\n```\n\nBoth are **extension functions**: functions you can call on a value of any type `T` as if they were its own methods. The difference is the type of `block`. `(T) -> R` is a plain function type: the value arrives as the lambda's parameter, `it`. `T.() -> Unit` is a **lambda with a receiver**, which \"Function types, lambdas and closures\" showed briefly: inside the lambda the value is `this`, so `minutes = 12` means `this.minutes = 12`. Java has no lambdas with a receiver, which is why the Java helper needs `p.` on every line.\n\nThe real `let` in the Kotlin 2.4.21 standard library is that same line plus two things:\n\n```kotlin solo\n@kotlin.internal.InlineOnly\npublic inline fun <T, R> T.let(block: (T) -> R): R {\n    contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }\n    return block(this)\n}\n```\n\n`inline` makes the compiler paste the block into your code, so no lambda object exists at run time (\"Higher-order functions: functions in, functions out\" explained why). The `contract` line is the next section's business.\n\nSo a **scope function** is one of these five small inline functions that run a block with one value in hand, the **context object**. They differ in exactly two ways: whether the block sees the value as `this` or as `it`, and whether the call hands back **the value itself** or **the block's result**. Two differences make a small grid, and two questions pick a cell.",
-      "try": {
-        "title": "One block, five functions, two answers",
-        "minutes": 3,
-        "steps": [
-          "Open `ScopeReturns.kt`. The same block, `servings * 2`, runs through all five scope functions. Write down what each line prints before you run it.",
-          "Run it.",
-          "On the `also` line, change `also` to `let`. Predict the output, then run it.",
-          "Read `ScopeReturnsJava.java`: what does Java write for each one?"
-        ],
-        "code": {
-          "lang": "kotlin",
-          "title": "ScopeReturns.kt",
-          "src": "package workbench.functional.l06.demo\n\ndata class Recipe(val name: String, val servings: Int, val grams: Int)\n\nclass TraySetup {\n    var paper: Boolean = false\n    var cookies: Int = 0\n    override fun toString() = \"TraySetup(paper=$paper, cookies=$cookies)\"\n}\n\n// The two shapes, written by hand. A scope function is nothing more than this.\nfun <T, R> T.myLet(block: (T) -> R): R = block(this)                 // object as `it`, returns the block's result\nfun <T> T.myApply(block: T.() -> Unit): T { block(); return this }   // object as `this`, returns the object\n\nfun main() {\n    val recipe = Recipe(\"pancakes\", 4, 200)\n\n    // the same block, five ways: what comes back?\n    println(\"let   -> ${recipe.let { it.servings * 2 }}\")\n    println(\"run   -> ${recipe.run { servings * 2 }}\")\n    println(\"with  -> ${with(recipe) { servings * 2 }}\")\n    println(\"also  -> ${recipe.also { it.servings * 2 }}\")\n    println(\"apply -> ${recipe.apply { servings * 2 }}\")\n\n    // the hand-written versions behave the same way\n    println(\"myLet   -> ${recipe.myLet { it.servings * 2 }}\")\n    println(\"myApply -> ${TraySetup().myApply { paper = true; cookies = 12 }}\")\n}\n",
-          "run": "./gradlew :functional:demo -Pmain=workbench.functional.l06.demo.ScopeReturnsKt",
-          "file": "labs/functional/src/demo/kotlin/workbench/functional/l06/demo/ScopeReturns.kt",
-          "alt": {
-            "lang": "java",
-            "title": "ScopeReturnsJava.java",
-            "src": "package workbench.functional.l06.demo;\n\nimport java.util.function.Consumer;\nimport java.util.function.Function;\n\n/**\n * Java has no scope functions and no lambdas with a receiver. This is what each one stands in for,\n * plus the two shapes written as static methods.\n */\npublic class ScopeReturnsJava {\n    record Recipe(String name, int servings, int grams) {}\n\n    static class TraySetup {\n        boolean paper;\n        int cookies;\n        @Override public String toString() { return \"TraySetup(paper=\" + paper + \", cookies=\" + cookies + \")\"; }\n    }\n\n    // let: hand the value to a function, return what it returns\n    static <T, R> R let(T value, Function<T, R> block) { return block.apply(value); }\n\n    // apply/also: hand the value to a block, return the value itself\n    static <T> T apply(T value, Consumer<T> block) { block.accept(value); return value; }\n\n    public static void main(String[] args) {\n        Recipe recipe = new Recipe(\"pancakes\", 4, 200);\n\n        // let, run and with all compute something from the object\n        System.out.println(\"computed -> \" + recipe.servings() * 2);\n        // also and apply keep the object, whatever the block did\n        System.out.println(\"kept     -> \" + recipe);\n\n        System.out.println(\"let      -> \" + let(recipe, r -> r.servings() * 2));\n        // no receiver: the block must name its parameter and write t. on every line\n        System.out.println(\"apply    -> \" + apply(new TraySetup(), t -> { t.paper = true; t.cookies = 12; }));\n    }\n}\n",
-            "run": "./gradlew :functional:demo -Pmain=workbench.functional.l06.demo.ScopeReturnsJava",
-            "file": "labs/functional/src/demo/java/workbench/functional/l06/demo/ScopeReturnsJava.java"
-          }
-        },
-        "expect": "`let`, `run` and `with` print `8`, because they hand back the block's result. `also` and `apply` print `Recipe(name=pancakes, servings=4, grams=200)`: they run the block and drop its result. `myLet` and `myApply` behave the same, because that's all the real ones do, and `myApply` prints `TraySetup(paper=true, cookies=12)`. Changing `also` to `let` changes the value of the whole expression from the recipe to `8`. In Java, \"compute something\" is a plain expression and \"keep the object\" needs a helper that takes a `Consumer`."
-      }
-    },
-    {
-      "h": "Two questions pick the function: this or it, the value or the block's result",
-      "body": "Because the five differ in only two ways, two questions pick one.\n\nFirst, **what should the call hand back?** If you want the same value (to keep chaining it, return it or store it), use `apply` or `also`. If you want something new, a computed value or a different object, use `let`, `run` or `with`.\n\nSecond, how does the block use the value? If it mostly sets or calls the value's own members, a receiver (the value as `this`) reads best: `apply`, `run`, `with`. If it passes the value to other functions, or it also needs the `this` of the class around it, use an argument (the value as `it`): `also`, `let`.\n\nThe figure puts the answers in a grid. The Kotlin docs give the same advice as a list of purposes, and each purpose lands in one cell. Here they are with the kitchen habit that matches:\n\n| You want to | Use | In the kitchen | In the recipe app |\n|---|---|---|---|\n| set up an object | `apply` | set up a new tray | `OvenProgram().apply { minutes = 12; name = title }` |\n| do something extra and keep the value | `also` | note it in passing | `menu.add(dish).also { log.info(\"added {}\", it) }` |\n| run code on a non-null value, or compute from it | `let` | taste with a spoon | `guest.favorite?.let { recipes.find(it) }` |\n| use an object's members to compute a result | `run` | read the oven's own dials | `oven.run { preheat(); minutesLeft() }` |\n| run statements where an expression is needed | `run { }` | | `val grams = run { val base = recipe.grams(); base + extra }` |\n| group calls on a value you already hold | `with` | read off the card in your hand | `with(recipe) { \"$name for $servings\" }` |\n\n`run` and `with` do the same job. `with(x) { }` reads well on a line of its own; `x.run { }` is the one that fits in a chain and after `?.`. There's no `?.with`.\n\nThe picture breaks in one place. A real kitchen habit can only do its own job: a note in the notebook can't change the soup. Kotlin doesn't hold a block to the job its function's name promises. An `also` block can change the object, and a `run` block can change it and return something else besides. The name tells the reader what you meant, and the compiler checks none of it.\n\nThe five share one more property, and it explains code that looks as if it shouldn't compile:\n\n```java\n// Java equivalent: a lambda can't assign a local at all, so this is a plain statement\nJar jar = fillJar(450);\nfinal String label = jar.label();\n```\n\n```kotlin\nval label: String\nval jar = fillJar(450).also { label = it.label }   // compiles\n```\n\nA `val` may be assigned only once, and here the assignment sits inside a lambda. The compiler accepts it because `also` declares a **contract**, `callsInPlace(block, InvocationKind.EXACTLY_ONCE)`: a promise to the compiler that the block runs right here, exactly one time. All five scope functions declare it. Write your own `also` without the contract and the same line fails with `Captured values cannot be initialized because of possible reassignments.` Contracts are an Experimental API that the compiler trusts and never checks; the Advanced Kotlin track covers them in \"Contracts and context parameters\".\n\nBecause the five are `inline`, a bare `return` inside the block returns from the function around it, not just from the block. In `dish?.let { if (it.stage == SKIPPED) return; menu.add(it) }`, a skipped dish leaves the whole function.\n\nOne caution before we go on. The pair `x?.let { ... } ?: run { ... }` looks like an if/else built from these pieces. It isn't always one, and the next section shows when both halves run.",
-      "figure": {
-        "svg": "<svg viewBox=\"0 0 640 300\" role=\"img\" aria-label=\"A two by two grid. Columns: hands back the block result, or hands back the value itself. Rows: the value is this, or the value is it. run and with: this, block result. apply: this, the value. let: it, block result. also: it, the value.\"><text class=\"t\" x=\"300\" y=\"40\" text-anchor=\"middle\">hands back the block's result</text><text class=\"t\" x=\"500\" y=\"40\" text-anchor=\"middle\">hands back the value</text><text class=\"t\" x=\"100\" y=\"106\" text-anchor=\"middle\">value is this</text><text class=\"t-s t-m\" x=\"100\" y=\"126\" text-anchor=\"middle\">(receiver)</text><text class=\"t\" x=\"100\" y=\"196\" text-anchor=\"middle\">value is it</text><text class=\"t-s t-m\" x=\"100\" y=\"216\" text-anchor=\"middle\">(argument)</text><rect class=\"box-a\" x=\"210\" y=\"70\" width=\"180\" height=\"70\" rx=\"8\"/><text class=\"t t-code\" x=\"300\" y=\"100\" text-anchor=\"middle\">run, with</text><text class=\"t-s\" x=\"300\" y=\"124\" text-anchor=\"middle\">read the dials, get a number</text><rect class=\"box-b\" x=\"410\" y=\"70\" width=\"180\" height=\"70\" rx=\"8\"/><text class=\"t t-code\" x=\"500\" y=\"100\" text-anchor=\"middle\">apply</text><text class=\"t-s\" x=\"500\" y=\"124\" text-anchor=\"middle\">set up a new tray</text><rect class=\"box-a\" x=\"210\" y=\"160\" width=\"180\" height=\"70\" rx=\"8\"/><text class=\"t t-code\" x=\"300\" y=\"190\" text-anchor=\"middle\">let</text><text class=\"t-s\" x=\"300\" y=\"214\" text-anchor=\"middle\">taste with a spoon</text><rect class=\"box-b\" x=\"410\" y=\"160\" width=\"180\" height=\"70\" rx=\"8\"/><text class=\"t t-code\" x=\"500\" y=\"190\" text-anchor=\"middle\">also</text><text class=\"t-s\" x=\"500\" y=\"214\" text-anchor=\"middle\">note it in passing</text><text class=\"t-s t-m\" x=\"320\" y=\"262\" text-anchor=\"middle\">Non-extension run { } has no value: a block where an expression is needed.</text><text class=\"t-s t-m\" x=\"320\" y=\"284\" text-anchor=\"middle\">All five are inline and run the block exactly once, right there.</text></svg>",
-        "caption": "Two questions: is the value this or it inside the block, and does the call hand back the block's result or the value?"
-      },
-      "try": {
-        "title": "Assign a val inside a block",
-        "minutes": 4,
-        "steps": [
-          "Run `ValInit.kt`. Both `val`s are assigned inside a block.",
-          "Uncomment the two `plainAlso` lines at the end of `main` and run it again. Read the compiler error, then comment them out again.",
-          "In `contractAlso`, delete the `contract { ... }` line but keep `inline`. Predict: is `inline` enough on its own? Run it.",
-          "Uncomment the two lines in `ValInitJava.java` and run it. Read javac's error."
-        ],
-        "code": {
-          "lang": "kotlin",
-          "title": "ValInit.kt",
-          "src": "package workbench.functional.l06.demo\n\nimport kotlin.contracts.ExperimentalContracts\nimport kotlin.contracts.InvocationKind\nimport kotlin.contracts.contract\n\ndata class Jar(val label: String, val grams: Int)\n\n/** Fills a jam jar and prints a label for it. */\nfun fillJar(grams: Int) = Jar(\"J-${grams % 97}\", grams)\n\n// a hand-written also: not inline, no contract\nfun <T> T.plainAlso(block: (T) -> Unit): T { block(this); return this }\n\n// the same plus what the stdlib adds: inline and an EXACTLY_ONCE contract\n@OptIn(ExperimentalContracts::class)\ninline fun <T> T.contractAlso(block: (T) -> Unit): T {\n    contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }\n    block(this)\n    return this\n}\n\nfun main() {\n    val label1: String\n    val jar1 = fillJar(450).also { label1 = it.label }          // the stdlib's also: compiles\n    println(\"also:         $label1 for ${jar1.grams} g\")\n\n    val label2: String\n    val jar2 = fillJar(300).contractAlso { label2 = it.label }  // yours, with the contract: compiles\n    println(\"contractAlso: $label2 for ${jar2.grams} g\")\n\n    // Uncomment the next two lines and run again. The compiler can't know how often plainAlso calls the block.\n    // val label3: String\n    // fillJar(250).plainAlso { label3 = it.label }\n}\n",
-          "run": "./gradlew :functional:demo -Pmain=workbench.functional.l06.demo.ValInitKt",
-          "file": "labs/functional/src/demo/kotlin/workbench/functional/l06/demo/ValInit.kt",
-          "alt": {
-            "lang": "java",
-            "title": "ValInitJava.java",
-            "src": "package workbench.functional.l06.demo;\n\nimport java.util.function.Consumer;\n\n/** Java equivalent: a Java lambda can't assign a local variable at all, so the assignment is a plain statement. */\npublic class ValInitJava {\n    record Jar(String label, int grams) {}\n\n    static Jar fillJar(int grams) { return new Jar(\"J-\" + grams % 97, grams); }\n\n    public static void main(String[] args) {\n        final String label1;\n        Jar jar1 = fillJar(450);\n        label1 = jar1.label();                                  // a statement, outside any lambda\n        System.out.println(\"statement:    \" + label1 + \" for \" + jar1.grams() + \" g\");\n\n        // Uncomment the next two lines and run again. javac rejects any assignment to a local inside a lambda.\n        // String label3;\n        // Consumer<Jar> keep = j -> label3 = j.label();\n    }\n}\n",
-            "run": "./gradlew :functional:demo -Pmain=workbench.functional.l06.demo.ValInitJava",
-            "file": "labs/functional/src/demo/java/workbench/functional/l06/demo/ValInitJava.java"
-          }
-        },
-        "expect": "The first run prints `also:         J-62 for 450 g` and `contractAlso: J-9 for 300 g`. With `plainAlso`, the build fails with `Captured values cannot be initialized because of possible reassignments.`, because the compiler can't see how often the block runs. Without the contract, `inline` is not enough: the errors are `'val' cannot be reassigned.` and `Variable 'label2' must be initialized.` The contract is what carries the promise. javac says `local variables referenced from a lambda expression must be final or effectively final`: Java never lets a lambda assign a local."
-      },
-      "refs": [
-        {
-          "title": "Scope functions (Kotlin docs)",
-          "url": "https://kotlinlang.org/docs/scope-functions.html",
-          "kind": "docs"
-        }
-      ]
-    },
-    {
-      "h": "Four bugs that compile without a warning",
-      "body": "Scope functions are inlined, so they cost nothing while the program runs. Their cost is in reading. Each of these four compiles on Kotlin 2.4.21 without a warning, and each looks fine at a glance.\n\nThe first is `?.let { } ?: run { }` used as if/else. Here it plans dinner. If a dish is open in the app, add it to the week's menu; if none is, download a suggestion and add that. `menu.add` returns the new slot id, or `null` when the dish is on the menu already:\n\n```java\nString planDish(Dish open, WeekMenu menu, Supplier<Dish> suggest) {\n    return Optional.ofNullable(open).map(menu::add)   // map turns a null result into empty\n            .orElseGet(() -> menu.add(suggest.get()));\n}\n```\n\n```kotlin\nfun planDish(open: Dish?, menu: WeekMenu, suggest: () -> Dish): String? =\n    open?.let { menu.add(it) }          // add returns null for a dish on the menu already\n        ?: run { menu.add(suggest()) }\n```\n\nIt reads as \"if a dish is open, add it, else download one and add that\". But `?:`, the **Elvis operator**, only looks at the value directly to its left: `a ?: b` gives `a` unless `a` is null, and then `b`. Here that value is the result of the `let` block, not `open`. The Elvis operator doesn't know or care where the null came from. So when the open dish is on the menu already, `add` returns `null`, and the planner downloads a suggestion and adds that too: **both branches run**. Java's `Optional.map(...).orElseGet(...)` has exactly the same trap.\n\n**`?:` tests the value on its left, not the value you started with. When the left side can be null, write `if` or `when`.**\n\nOr decide the value first: `val dish = open ?: suggest()`, then add it once.\n\nThe second is `also` or `apply` used to compute. `dish.also { it.copy(stage = COOKING) }` returns the original dish, because the block's type is `(T) -> Unit` and the copy is thrown away. `dishes.apply { sumOf { it.servings } }` returns the list, not the total. A declared type catches the second one: `val total: Int = ...` fails with `Initializer type mismatch: expected 'Int', actual 'List<Dish>'.` Nothing catches the first. When you want the block's result, use `let` or `run`.\n\nThe third is nested receivers. In `tray.apply { timer.apply { minutes = 12 } }`, the bare `minutes` binds to the innermost receiver that has one, `timer`. Delete `minutes` from `Timer` a year later and the same line still compiles, and now it sets `tray.minutes`. A change in one class has changed code in another. Java's double-brace initialization (an anonymous subclass with a block that sets fields) follows the same rule and has the same trap. Don't nest `apply`; name the target, as in `timer.minutes = 12`.\n\nThe fourth is a nested `it`. In `cakes[id]?.let { tins[it.tinId]?.let { \"${it.name}: ${it.sizeCm} cm tin\" } }`, the second `it.name` is the tin's name, not the cake's. Java can't make this mistake: it makes you name both lambda parameters and refuses to reuse a name. In Kotlin, name them, or better, flatten the chain:\n\n```java\nCake cake = cakes.get(id);\nif (cake == null) return id + \": no tin\";\nTin tin = tins.get(cake.tinId());\nif (tin == null) return id + \": no tin\";\nreturn cake.name() + \": \" + tin.sizeCm() + \" cm tin\";\n```\n\n```kotlin\nval cake = cakes[id] ?: return \"$id: no tin\"\nval tin = tins[cake.tinId] ?: return \"$id: no tin\"\nreturn \"${cake.name}: ${tin.sizeCm} cm tin\"\n```\n\nEach of the four hides behind a null or a nested block. Nulls, then, deserve a closer look.",
-      "try": {
-        "title": "Run the four bugs",
-        "minutes": 5,
-        "steps": [
-          "Read `ScopeBugs.kt`. For each of the four numbered parts, predict what it prints.",
-          "Run it.",
-          "In `class Timer`, delete `var minutes: Int = 0` (leave `class Timer`). In part 3, change the `println` to print only `tray.minutes`. Predict the value, then run.",
-          "Run `ScopeBugsJava.java`. Which of the four bugs does Java share, and which can't it have?"
-        ],
-        "code": {
-          "lang": "kotlin",
-          "title": "ScopeBugs.kt",
-          "src": "package workbench.functional.l06.demo\n\nenum class DishStage { PLANNED, COOKING }\n\ndata class Plate(val id: String, val servings: Int, val stage: DishStage)\n\nclass MiniMenu {\n    private val onMenu = mutableSetOf<String>()\n    /** Returns a slot id, or null when this dish is on the menu already. */\n    fun add(p: Plate): String? = if (onMenu.add(p.id)) \"slot-${p.id}\" else null\n}\n\nfun planOpen(open: Plate?, menu: MiniMenu, suggest: () -> Plate): String? =\n    open?.let { menu.add(it) } ?: run {\n        println(\"    no dish open, downloading a suggestion\")\n        menu.add(suggest())\n    }\n\nclass Timer { var minutes: Int = 0 }\nclass Tray { var minutes: Int = 0; val timer = Timer() }\n\ndata class Cake(val name: String, val tinId: String)\ndata class Tin(val name: String, val sizeCm: Int)\n\nfun main() {\n    val soup = Plate(\"d1\", 4, DishStage.PLANNED)\n\n    println(\"1. ?.let { } ?: run { }\")\n    val menu = MiniMenu()\n    println(\"  first plan:  ${planOpen(soup, menu) { soup }}\")\n    println(\"  second plan: ${planOpen(soup, menu) { soup }}\")\n\n    println(\"2. also and apply drop the block's result\")\n    val cooking = soup.also { it.copy(stage = DishStage.COOKING) }\n    println(\"  stage after also { copy }: ${cooking.stage}\")\n    val total = listOf(soup, soup).apply { sumOf { it.servings } }\n    println(\"  total from apply { sumOf }: $total\")\n\n    println(\"3. nested apply\")\n    val tray = Tray().apply { timer.apply { minutes = 12 } }\n    println(\"  tray.minutes = ${tray.minutes}, tray.timer.minutes = ${tray.timer.minutes}\")\n\n    println(\"4. nested it\")\n    val cakes = mapOf(\"k-1\" to Cake(\"Lemon drizzle\", \"round-23\"))\n    val tins = mapOf(\"round-23\" to Tin(\"springform\", 23))\n    val label = cakes[\"k-1\"]?.let { tins[it.tinId]?.let { \"${it.name}: ${it.sizeCm} cm tin\" } }\n    println(\"  label: $label\")\n}\n",
-          "run": "./gradlew :functional:demo -Pmain=workbench.functional.l06.demo.ScopeBugsKt",
-          "file": "labs/functional/src/demo/kotlin/workbench/functional/l06/demo/ScopeBugs.kt",
-          "alt": {
-            "lang": "java",
-            "title": "ScopeBugsJava.java",
-            "src": "package workbench.functional.l06.demo;\n\nimport java.util.HashSet;\nimport java.util.Map;\nimport java.util.Optional;\nimport java.util.Set;\nimport java.util.function.Supplier;\nimport java.util.stream.Stream;\n\n/** The same four bugs, as close as Java gets. Three of them exist in Java too; one Java's compiler prevents. */\npublic class ScopeBugsJava {\n    enum Stage { PLANNED, COOKING }\n\n    record Plate(String id, int servings, Stage stage) {\n        Plate withStage(Stage s) { return new Plate(id, servings, s); }\n    }\n\n    static class MiniMenu {\n        private final Set<String> onMenu = new HashSet<>();\n        /** Returns a slot id, or null when this dish is on the menu already. */\n        String add(Plate p) { return onMenu.add(p.id()) ? \"slot-\" + p.id() : null; }\n    }\n\n    static String planOpen(Plate open, MiniMenu menu, Supplier<Plate> suggest) {\n        // Optional.map turns a null result into empty, so orElseGet runs: the same trap as ?.let ?: run\n        return Optional.ofNullable(open).map(menu::add).orElseGet(() -> {\n            System.out.println(\"    no dish open, downloading a suggestion\");\n            return menu.add(suggest.get());\n        });\n    }\n\n    static class Timer { int minutes; }\n    static class Tray { int minutes; Timer timer = new Timer(); }\n\n    record Cake(String name, String tinId) {}\n    record Tin(String name, int sizeCm) {}\n\n    public static void main(String[] args) {\n        Plate soup = new Plate(\"d1\", 4, Stage.PLANNED);\n\n        System.out.println(\"1. Optional.map(...).orElseGet(...)\");\n        MiniMenu menu = new MiniMenu();\n        System.out.println(\"  first plan:  \" + planOpen(soup, menu, () -> soup));\n        System.out.println(\"  second plan: \" + planOpen(soup, menu, () -> soup));\n\n        System.out.println(\"2. peek drops the block's result, like also\");\n        Plate cooking = Stream.of(soup).peek(p -> p.withStage(Stage.COOKING)).findFirst().orElseThrow();\n        System.out.println(\"  stage after peek { withStage }: \" + cooking.stage());\n\n        System.out.println(\"3. double-brace initialization, Java's nested apply\");\n        Tray tray = new Tray() {{ timer = new Timer() {{ minutes = 12; }}; }};\n        System.out.println(\"  tray.minutes = \" + tray.minutes + \", tray.timer.minutes = \" + tray.timer.minutes);\n\n        System.out.println(\"4. Java makes you name both lambda parameters, and refuses to reuse a name\");\n        Map<String, Cake> cakes = Map.of(\"k-1\", new Cake(\"Lemon drizzle\", \"round-23\"));\n        Map<String, Tin> tins = Map.of(\"round-23\", new Tin(\"springform\", 23));\n        String label = Optional.ofNullable(cakes.get(\"k-1\"))\n                .flatMap(cake -> Optional.ofNullable(tins.get(cake.tinId()))\n                        .map(tin -> cake.name() + \": \" + tin.sizeCm() + \" cm tin\"))\n                .orElse(null);\n        System.out.println(\"  label: \" + label);\n    }\n}\n",
-            "run": "./gradlew :functional:demo -Pmain=workbench.functional.l06.demo.ScopeBugsJava",
-            "file": "labs/functional/src/demo/java/workbench/functional/l06/demo/ScopeBugsJava.java"
-          }
-        },
-        "expect": "The second plan prints `no dish open, downloading a suggestion` and then `null`, although a dish was open: the `let` block returned `null`, so `run` ran too. `also { copy }` leaves the stage `PLANNED`, and `apply { sumOf }` prints the list. The nested `apply` gives `tray.minutes = 0, tray.timer.minutes = 12`; after you delete `Timer.minutes`, the unchanged line sets `tray.minutes = 12` and the compiler says nothing. The label is `springform: 23 cm tin`, the tin's name. Java shares the first three (`orElseGet`, `peek`, double-brace initialization) and gets the label right, `Lemon drizzle: 23 cm tin`, because both parameters have names."
-      },
-      "refs": [
-        {
-          "title": "This expressions: qualified this (Kotlin docs)",
-          "url": "https://kotlinlang.org/docs/this-expressions.html",
-          "kind": "docs"
-        }
-      ]
-    },
-    {
-      "h": "Nulls are values: ?., ?:, takeIf and requireNotNull",
-      "body": "A Java developer new to Kotlin often reaches for `Optional`, Java's box that holds one value or nothing. You don't need it. A **nullable type** such as `String?`, a type whose values may be null, is not a box. In the words of the Kotlin docs, \"at runtime, objects of nullable types and objects of non-nullable types are treated the same\": the checks all happen at compile time. The operators do what `Optional`'s methods do, with no extra object:\n\n| Java `Optional` | Kotlin |\n|---|---|\n| `opt.map(f)` | `x?.let(f)` or `x?.f()` |\n| `opt.orElse(d)` | `x ?: d` |\n| `opt.orElseGet(() -> ...)` | `x ?: run { ... }`, also lazy |\n| `opt.orElseThrow()` | `x ?: throw ...` or `requireNotNull(x)` |\n| `opt.filter(p)` | `x?.takeIf(p)` |\n| `opt.ifPresent(c)` | `x?.let(c)` or `x?.also(c)` |\n\nThe right side of `?:` can `return` or `throw`, because both are expressions in Kotlin. That turns a guard clause into one line, and every line after it works with a non-null value:\n\n```java\nString favorite = guest == null ? null : guest.favorite();\nif (favorite == null) return \"no favorite known: serve soup\";\n```\n\n```kotlin\nval favorite = guest?.favorite ?: return \"no favorite known: serve soup\"\n```\n\n`takeIf { }` is a filter for one value: the value if the test holds, `null` if not. It earns its place inside a chain, as in `grams.takeIf { it > 0 }?.let(::weighOut)`. As a guard on its own, a plain `if` reads better. The test always runs, so keep side effects out of it. For collections, `mapNotNull { }` maps and drops the nulls in one pass.\n\nWhen a `null` means somebody broke a rule, fail loudly and say why. `requireNotNull(x) { \"...\" }` throws `IllegalArgumentException`, for bad input from a caller. `checkNotNull(x) { \"...\" }` throws `IllegalStateException`, for our own broken state. Both carry a contract that tells the compiler `x` isn't null afterwards, so `x` is **smart-cast** from the next line on: the compiler treats it as the non-null type, because it can prove nothing changed in between. `!!` throws a `NullPointerException` with no message at all. Java's `Objects.requireNonNull(x, \"...\")` takes a message but still throws `NullPointerException`.\n\n**A null that means a broken rule should fail loudly. Use requireNotNull or checkNotNull, with a message, not !!.**\n\nSmart casts have one limit you'll hit. A `var` property is never smart-cast, because other code could change it between the check and the use. In the app's `Scale` class, `if (lastReading != null) show(lastReading)` fails with `Smart cast to 'Int' is impossible, because 'lastReading' is a mutable property that could be mutated concurrently.` This is where `?.let` is the right tool: `lastReading?.let(show)` reads the property once. `val reading = lastReading ?: return` works too.\n\nArrow, the library in the next lesson, gives the same advice about its own `Option` type: \"Typically, when working in Kotlin, you should prefer working with nullable types over Option as it is more idiomatic.\" It keeps `Option` for nested nullability in generic code and for libraries that don't allow null values.\n\nThat's the whole toolbox. The last section folds it into a checklist.",
-      "try": {
-        "title": "Four null tools, two languages",
-        "minutes": 4,
-        "steps": [
-          "Run `NullTools.kt`, then `NullToolsJava.java`. Compare the exception each null check throws.",
-          "In `Scale.report`, uncomment the `if` line and run. Read the error, then comment it out again.",
-          "Change the first line of `starterFor` to `val favorite = requireNotNull(guest?.favorite) { \"no favorite\" }`. Predict what happens to the second call in `main`. Is that better or worse here?"
-        ],
-        "code": {
-          "lang": "kotlin",
-          "title": "NullTools.kt",
-          "src": "package workbench.functional.l06.demo\n\ndata class Guest(val name: String, val favorite: String?)\n\ndata class ShoppingLine(val item: String, val grams: Int?, val note: String?)\n\nclass Scale {\n    var lastReading: Int? = null\n\n    fun report(show: (Int) -> Unit) {\n        // Uncomment the next line and run: a var property is never smart-cast, even right after the check.\n        // if (lastReading != null) show(lastReading)\n        lastReading?.let(show)          // reads the property once, then works with that value\n    }\n}\n\nfun starterFor(guest: Guest?): String {\n    val favorite = guest?.favorite ?: return \"no favorite known: serve soup\"   // ?. chains, ?: can return\n    return \"start with ${favorite.lowercase()}\"\n}\n\nfun main() {\n    println(starterFor(Guest(\"Ana\", \"Tomato salad\")))\n    println(starterFor(Guest(\"Ben\", null)))\n    println(starterFor(null))\n\n    // takeIf: a filter for one value; the result is nullable\n    val grams = 250\n    println(\"takeIf positive: ${grams.takeIf { it > 0 }}, takeIf over 1,000: ${grams.takeIf { it > 1_000 }}\")\n\n    // requireNotNull and checkNotNull: a message, the right exception, and a smart cast afterwards\n    val line = ShoppingLine(\"flour\", null, \"the strong kind\")\n    try {\n        val g = requireNotNull(line.grams) { \"shopping line ${line.item} has no amount\" }\n        println(g)\n    } catch (e: IllegalArgumentException) {\n        println(\"requireNotNull: ${e::class.simpleName}: ${e.message}\")\n    }\n    val scaleUnit: String? = null\n    try {\n        checkNotNull(scaleUnit) { \"scale not switched on\" }\n    } catch (e: IllegalStateException) {\n        println(\"checkNotNull:   ${e::class.simpleName}: ${e.message}\")\n    }\n\n    // mapNotNull: transform and drop the nulls in one step\n    val lines = listOf(line, ShoppingLine(\"sugar\", 200, null), ShoppingLine(\"eggs\", null, \"free range\"))\n    println(\"notes: ${lines.mapNotNull { it.note }}\")\n\n    val scale = Scale().apply { lastReading = 450 }\n    scale.report { println(\"the scale says $it g\") }\n}\n",
-          "run": "./gradlew :functional:demo -Pmain=workbench.functional.l06.demo.NullToolsKt",
-          "file": "labs/functional/src/demo/kotlin/workbench/functional/l06/demo/NullTools.kt",
-          "alt": {
-            "lang": "java",
-            "title": "NullToolsJava.java",
-            "src": "package workbench.functional.l06.demo;\n\nimport java.util.List;\nimport java.util.Objects;\nimport java.util.Optional;\n\n/** The same null handling with Optional and Objects. Note which exception each check throws. */\npublic class NullToolsJava {\n    record Guest(String name, String favorite) {}\n    record ShoppingLine(String item, Integer grams, String note) {}\n\n    static String starterFor(Guest guest) {\n        Optional<String> favorite = Optional.ofNullable(guest).map(Guest::favorite);\n        if (favorite.isEmpty()) return \"no favorite known: serve soup\";\n        return \"start with \" + favorite.get().toLowerCase();\n    }\n\n    public static void main(String[] args) {\n        System.out.println(starterFor(new Guest(\"Ana\", \"Tomato salad\")));\n        System.out.println(starterFor(new Guest(\"Ben\", null)));\n        System.out.println(starterFor(null));\n\n        // Optional.filter is the closest thing to takeIf\n        int grams = 250;\n        System.out.println(\"filter positive: \" + Optional.of(grams).filter(g -> g > 0).orElse(null)\n                + \", filter over 1,000: \" + Optional.of(grams).filter(g -> g > 1_000).orElse(null));\n\n        // Objects.requireNonNull throws NullPointerException; Kotlin's requireNotNull throws IllegalArgumentException\n        ShoppingLine line = new ShoppingLine(\"flour\", null, \"the strong kind\");\n        try {\n            Objects.requireNonNull(line.grams(), \"shopping line \" + line.item() + \" has no amount\");\n        } catch (NullPointerException e) {\n            System.out.println(\"requireNonNull: \" + e.getClass().getSimpleName() + \": \" + e.getMessage());\n        }\n\n        // mapNotNull: map, then drop the nulls\n        List<ShoppingLine> lines = List.of(line, new ShoppingLine(\"sugar\", 200, null), new ShoppingLine(\"eggs\", null, \"free range\"));\n        System.out.println(\"notes: \" + lines.stream().map(ShoppingLine::note).filter(Objects::nonNull).toList());\n    }\n}\n",
-            "run": "./gradlew :functional:demo -Pmain=workbench.functional.l06.demo.NullToolsJava",
-            "file": "labs/functional/src/demo/java/workbench/functional/l06/demo/NullToolsJava.java"
-          }
-        },
-        "expect": "Kotlin prints `IllegalArgumentException: shopping line flour has no amount` and `IllegalStateException: scale not switched on`; Java's `Objects.requireNonNull` prints `NullPointerException: shopping line flour has no amount`. The `if` line fails with the smart-cast error, because `lastReading` is a `var` property. With `requireNotNull`, the second call stops `main` with `IllegalArgumentException: no favorite`. That's worse here: a guest without a favorite dish is an everyday case, not a bug, so the answer belongs in the return value. The next lesson makes that idea its whole topic."
-      },
-      "refs": [
-        {
-          "title": "Null safety (Kotlin docs)",
-          "url": "https://kotlinlang.org/docs/null-safety.html",
-          "kind": "docs"
-        }
-      ]
-    },
-    {
-      "h": "A checklist you can run in five seconds",
-      "body": "When your fingers are about to type a scope function, run down this list and stop at the first line that settles it.\n\n1. Do you need one at all? A plain call, `a?.b()`, an `if` on a local `val`, or `val x = y ?: return` is often clearer. A scope function with one line inside is often a plain call in costume. Detekt, a tool that checks Kotlin code for style problems, ships `UnnecessaryLet` and `UnnecessaryApply` rules for exactly this case.\n2. What should the call hand back? The same value: `apply` or `also`. Something new: `let`, `run` or `with`.\n3. How does the block use the value? Its own members: `apply`, `run`, `with`. Passed to other functions, or the outer `this` must stay visible: `also`, `let`.\n4. Is the value nullable? Use `?.let`, `?.run`, `?.also` or `?.apply`, never `with`. If you add `?: something`, make sure the block on the left can never produce `null`. If it can, write `if` or `when`.\n5. Is the block nested, longer than about five lines, or the third link in a chain? Extract a function or use named `val`s. The Kotlin docs ask you not to nest scope functions, because \"it's easy to get confused about the current context object and value of `this` or `it`\".\n\nTry the list on one line: `OvenProgram().apply { name = title }.also { log.info(\"baking {}\", it) }`. Line 1 has something to say about the `apply`: a block with a single assignment is exactly what detekt's `UnnecessaryApply` flags. Line 2 approves of the `also`: it's a side step, and the program flows on unchanged, like a note in the kitchen notebook."
-    }
+  {
+   "id": "fp-03",
+   "idea": "`inline` copies the function and its lambda into the caller, so there is no lambda object, and `return` leaves the caller."
+  }
+ ],
+ "warmup": {
+  "q": "The stage of `dish` is `PLANNED`. What is `cooking.stage` after `val cooking = dish.also { it.copy(stage = COOKING) }`?",
+  "options": [
+   "`COOKING`",
+   "`null`",
+   "`PLANNED`",
+   "No value: it does not compile"
   ],
-  "compare": {
-    "title": "Set up, log and compute: scope functions vs plain Java",
-    "java": {
-      "title": "Bake.java",
-      "src": "OvenProgram program = new OvenProgram();             // set up: a variable and setters\nprogram.setTemperatureC(bake.temperatureC());\nprogram.setMinutes(bake.minutes());\nprogram.setName(bake.recipe());\nlog.info(\"baking {}\", program);                       // a side step is just a statement\n\nLocalTime doneAt = start.plusMinutes(program.getMinutes());   // compute\n\nString favorite = Optional.ofNullable(guest).map(Guest::favorite)   // null check with a message\n        .orElseThrow(() -> new IllegalArgumentException(\"no favorite\"));"
-    },
-    "kotlin": {
-      "title": "Bake.kt",
-      "src": "val program = OvenProgram().apply {                   // set up: this, hands back the program\n    temperatureC = bake.temperatureC\n    minutes = bake.minutes\n    name = bake.recipe\n}.also { log.info(\"baking {}\", it) }                  // side step: it, hands back the program\n\nval doneAt = program.run { start.plusMinutes(minutes.toLong()) }   // compute: this, hands back the time\n\nval favorite = requireNotNull(guest?.favorite) { \"no favorite\" }  // null check with a message"
-    },
-    "note": "When the program runs, the two are the same. Every scope function is inlined, so the bytecode is the same local variable, setter calls and statements the Java version has. What differs is what the code tells the reader and what the compiler can check. `apply` puts the whole setup in one block, so the program is finished when the block ends, and `also` marks the log line as a side step that hands the value on unchanged. Java needs an `Optional` object to chain a null check; Kotlin's `?.` and `requireNotNull` exist only at compile time, and `requireNotNull` smart-casts what follows. Java lambdas have no receiver and can't assign locals. That's why Java has no `apply` and no `val` inside `also`, and also why it can't have the nested-receiver bug."
-  },
-  "worked": {
-    "title": "Untangle a \"cook it again\" button",
-    "steps": [
-      {
-        "say": "The app's \"cook it again\" button orders the ingredients of a recipe you've made before. `shop.order` returns `null` when the shop refuses the order. Here it is written as one expression. Before reading on, find every outcome that ends up in the wrong place.",
-        "code": "fun cookAgain(cmd: CookAgain): Outcome =\n    recipes.find(cmd.recipeId)?.let {\n        it.takeIf { it.cookedBefore }?.let {\n            shop.order(it.ingredients, cmd.servings)\n        }?.let { Outcome.Ordered(it) }\n    } ?: run { Outcome.NotAvailable(cmd.recipeId) }",
-        "lang": "kotlin",
-        "alt_lang": "java",
-        "alt_code": "Outcome cookAgain(CookAgain cmd) {\n    return recipes.find(cmd.recipeId())                              // Optional<Recipe>\n            .filter(Recipe::cookedBefore)\n            .map(r -> shop.order(r.ingredients(), cmd.servings()))   // null when refused: map makes it empty\n            .<Outcome>map(Outcome.Ordered::new)\n            .orElseGet(() -> new Outcome.NotAvailable(cmd.recipeId()));\n}"
-      },
-      {
-        "code": "",
-        "lang": "",
-        "say": "Three different failures come out as one. A recipe that doesn't exist, a recipe you've never cooked, and an order the shop refused all become `null` somewhere in the chain, so `?: run` reports all three as `NotAvailable`. The app tells you the recipe is missing when the shop was only out of eggs. And there are four `it`s with three meanings."
-      },
-      {
-        "say": "Rewrite it top to bottom. 1. Load, and leave early if it's missing. 2. Check the rule. 3. Do the work, and name its failure. 4. Put the happy path last. Each failure now has its own outcome, and no line depends on which `it` is in scope.",
-        "code": "fun cookAgain(cmd: CookAgain): Outcome {\n    val recipe = recipes.find(cmd.recipeId)                    // 1. load\n        ?: return Outcome.NotFound(cmd.recipeId)\n    if (!recipe.cookedBefore)                                  // 2. check the rule\n        return Outcome.NeverCooked(recipe.id)\n    val orderId = shop.order(recipe.ingredients, cmd.servings) // 3. act\n        ?: return Outcome.Refused(recipe.id)\n    return Outcome.Ordered(orderId)                            // 4. the happy path, last\n}",
-        "lang": "kotlin",
-        "alt_lang": "java",
-        "alt_code": "Outcome cookAgain(CookAgain cmd) {\n    Recipe recipe = recipes.find(cmd.recipeId()).orElse(null);         // 1. load\n    if (recipe == null) return new Outcome.NotFound(cmd.recipeId());\n    if (!recipe.cookedBefore())                                        // 2. check the rule\n        return new Outcome.NeverCooked(recipe.id());\n    String orderId = shop.order(recipe.ingredients(), cmd.servings()); // 3. act\n    if (orderId == null) return new Outcome.Refused(recipe.id());\n    return new Outcome.Ordered(orderId);                               // 4. the happy path, last\n}"
-      },
-      {
-        "say": "A scope function still has a place here: a side step that must not change the result. `also` logs the outcome and hands it on unchanged, which is what the reader expects from the word.",
-        "code": "    return Outcome.Ordered(orderId)\n        .also { log.info(\"cook again: {}\", it) }        // side step: the value flows through",
-        "lang": "kotlin",
-        "alt_lang": "java",
-        "alt_code": "    Outcome outcome = new Outcome.Ordered(orderId);\n    log.info(\"cook again: {}\", outcome);               // Java: just a statement\n    return outcome;"
-      }
+  "answer": 2,
+  "why": "`also` runs the block, and then it gives back the value that you called it on. The copy is lost. `ScopeBugs` printed `PLANNED`, and Kotlin 2.4.21 gave no warning. `dish.copy(stage = COOKING)` gives the copy."
+ },
+ "sections": [
+  {
+   "h": "A scope function is two lines that you can write",
+   "body": "A scope function runs a block with one value. The five functions `let`, `run`, `with`, `apply` and `also` look the same, but they do not give back the same thing.\n\nThe value here is a recipe for pancakes with four servings. The block is the same each time: `servings * 2`. `ScopeReturns` printed these lines on the test Mac (Apple M2 Max, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21):\n\n```text\nlet   -> 8\nrun   -> 8\nwith  -> 8\nalso  -> Recipe(name=pancakes, servings=4, grams=200)\napply -> Recipe(name=pancakes, servings=4, grams=200)\n```\n\n`let`, `run` and `with` give back the result of the block. `also` and `apply` give back the value, and the 8 is gone. Think of two cooks with one dish. The first cook does some work, and brings you the same dish. The second cook tastes it, and brings you only an answer.\n\nAre these five words a part of the language? No. They are small functions in the standard library. You can write two of them by hand, with one line for each:\n\n```kotlin\nfun <T, R> T.myLet(block: (T) -> R): R = block(this)                 // object as `it`, returns the block's result\nfun <T> T.myApply(block: T.() -> Unit): T { block(); return this }   // object as `this`, returns the object\n```\n\n```java\nstatic <T, R> R let(T value, Function<T, R> block) { return block.apply(value); }\nstatic <T> T apply(T value, Consumer<T> block) { block.accept(value); return value; }\n```\n\nBoth are extension functions: you call them on a value, as if its class had them. Look at the type of `block`.\n\n- `(T) -> R`: the value comes as the parameter, and its name is `it`.\n- `T.() -> Unit`: the value is `this` in the block. This is a lambda with a receiver. So `cookies = 12` sets a property of the value.\n\nJava has no lambda with a receiver. The Java form must name its parameter, and write `t.cookies = 12`.\n\nWith `apply` and `also`, a setup is one expression:\n\n```kotlin\nval program = OvenProgram().apply {\n    temperatureC = 180\n    minutes = 12\n}.also { println(\"baking for ${it.minutes} minutes\") }\n```\n\n```java\nOvenProgram program = new OvenProgram();\nprogram.setTemperatureC(180);\nprogram.setMinutes(12);\nSystem.out.println(\"baking for \" + program.getMinutes() + \" minutes\");\n```\n\nThe Java code is also good code. The Kotlin form shows where the setup ends.\n\nNext action: run the box below, and change one word.",
+   "figure": {
+    "title": "One cook brings the same dish back, and the other cook brings only the answer",
+    "lead": "The two cooks get the same pancakes and do the same work. The pass shows what each one brings back.",
+    "svg": "<svg viewBox=\"0 0 700 336\" role=\"img\" aria-label=\"One dish of pancakes goes to a cook. 1: the cook does the work of the block, servings times 2. 2: the cook of apply and also brings the same dish to the pass, and the answer is gone. 3: the cook of let, run and with brings only the answer, 8, to the pass.\" class=\"o-svg\"><defs><marker id=\"o-head-fp-06-pass-w\" viewBox=\"0 0 10 10\" refX=\"8.4\" refY=\"5\" markerWidth=\"7.5\" markerHeight=\"7.5\" orient=\"auto-start-reverse\"><path d=\"M1 1.2 L9 5 L1 8.8 Z\" fill=\"var(--d-ink)\" stroke=\"var(--d-ink)\" stroke-width=\"1\" stroke-linejoin=\"round\"></path></marker><marker id=\"o-head-q-fp-06-pass-w\" viewBox=\"0 0 10 10\" refX=\"8.4\" refY=\"5\" markerWidth=\"7.5\" markerHeight=\"7.5\" orient=\"auto-start-reverse\"><path d=\"M1 1.2 L9 5 L1 8.8 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-quiet)\" stroke-width=\"1\" stroke-linejoin=\"round\"></path></marker></defs><g data-ground=\"\"><defs><pattern id=\"og-fp-06-pass-w-0\" width=\"28\" height=\"14\" patternUnits=\"userSpaceOnUse\" x=\"350\" y=\"178\"><path d=\"M0 0 L28 14 M0 14 L28 0\" stroke=\"var(--d-grid)\" stroke-width=\"0.75\" fill=\"none\"></path></pattern><radialGradient id=\"og-fp-06-pass-w-1\" cx=\"50%\" cy=\"52%\" r=\"62%\"><stop offset=\"0.45\" stop-color=\"#fff\" stop-opacity=\"1\"></stop><stop offset=\"1\" stop-color=\"#fff\" stop-opacity=\"0\"></stop></radialGradient><mask id=\"og-fp-06-pass-w-2\"><rect width=\"700\" height=\"336\" fill=\"url(#og-fp-06-pass-w-1)\"></rect></mask></defs><rect width=\"700\" height=\"336\" fill=\"url(#og-fp-06-pass-w-0)\" mask=\"url(#og-fp-06-pass-w-2)\"></rect></g><path d=\"M306.06126424212914 243.53063212106457 L198.03150016824785 189.5157500841239\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" marker-end=\"url(#o-head-q-fp-06-pass-w)\"></path><path d=\"M198.03150016824785 166.4842499158761 L316.48134101727817 107.25932949136093\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" marker-end=\"url(#o-head-q-fp-06-pass-w)\"></path><path d=\"M393.93873575787086 243.53063212106457 L501.9684998317522 189.5157500841239\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" marker-end=\"url(#o-head-q-fp-06-pass-w)\"></path><path d=\"M501.9684998317522 166.4842499158761 L383.51865898272183 107.25932949136093\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" marker-end=\"url(#o-head-q-fp-06-pass-w)\" stroke-dasharray=\"5 4.5\"></path><g class=\"o-obj\"><ellipse cx=\"350\" cy=\"94\" rx=\"41.2\" ry=\"20.6\" fill=\"var(--d-contact)\"></ellipse><polygon points=\"346.6,52.6 350,54.3 350,74.3 346.6,72.6\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"350,54.3 353.4,52.6 353.4,72.6 350,74.3\" fill=\"var(--m-stone-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"346.6,52.6 350,50.9 353.4,52.6 350,54.3\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"310.8,70.5 314.2,72.2 314.2,92.2 310.8,90.5\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"314.2,72.2 317.5,70.5 317.5,90.5 314.2,92.2\" fill=\"var(--m-stone-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"310.8,70.5 314.2,68.8 317.5,70.5 314.2,72.2\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"382.5,70.5 385.8,72.2 385.8,92.2 382.5,90.5\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"385.8,72.2 389.2,70.5 389.2,90.5 385.8,92.2\" fill=\"var(--m-stone-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"382.5,70.5 385.8,68.8 389.2,70.5 385.8,72.2\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"346.6,88.4 350,90.1 350,110.1 346.6,108.4\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"350,90.1 353.4,88.4 353.4,108.4 350,110.1\" fill=\"var(--m-stone-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"346.6,88.4 350,86.7 353.4,88.4 350,90.1\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"308,66.5 350,87.5 350,91.5 308,70.5\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"350,87.5 392,66.5 392,70.5 350,91.5\" fill=\"var(--m-stone-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"308,66.5 350,45.5 392,66.5 350,87.5\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon></g><g class=\"o-obj\"><ellipse cx=\"333\" cy=\"70\" rx=\"18.1\" ry=\"9.1\" fill=\"var(--d-contact)\"></ellipse><path d=\"M321.4 64.9 V66.5 A11.6 5.8 0 0 0 344.6 66.5 V64.9 Z\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></path><path d=\"M333 72.3 A11.6 5.8 0 0 0 344.6 66.5 V64.9 A11.6 5.8 0 0 1 333 70.7 Z\" fill=\"var(--m-stone-3)\" opacity=\"0.55\"></path><ellipse cx=\"333\" cy=\"64.9\" rx=\"11.6\" ry=\"5.8\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\"></ellipse><ellipse cx=\"333\" cy=\"64.9\" rx=\"8.3\" ry=\"4.1\" fill=\"var(--d-face)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\"></ellipse><path d=\"M327.2 64.6 A5.8 5.8 0 0 1 338.8 64.6 A5.8 2.9 0 0 1 327.2 64.6 Z\" fill=\"var(--m-peach-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></path><path d=\"M334.5 59 A5.8 5.8 0 0 1 338.8 64.6 A5.8 2.9 0 0 1 334.5 67.4 Q336.6 62.9 334.5 59 Z\" fill=\"var(--m-peach-3)\" opacity=\"0.6\"></path></g><g class=\"o-obj\"><ellipse cx=\"368\" cy=\"71\" rx=\"11.6\" ry=\"5.8\" fill=\"var(--d-contact)\"></ellipse><path d=\"M362 65.1 V67.5 A6 3 0 0 0 374 67.5 V65.1 Z\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></path><path d=\"M368 70.5 A6 3 0 0 0 374 67.5 V65.1 A6 3 0 0 1 368 68.1 Z\" fill=\"var(--m-stone-3)\" opacity=\"0.55\"></path><ellipse cx=\"368\" cy=\"65.1\" rx=\"6\" ry=\"3\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\"></ellipse><path d=\"M368 65.1 L368 59.1\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"4.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><path d=\"M368 65.1 L368 59.1\" fill=\"none\" stroke=\"var(--m-stone-1)\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><polygon points=\"361.3,40.1 374.7,46.9 374.7,63.7 361.3,56.9\" fill=\"var(--m-peach-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><path d=\"M364 47.9 L372 51.9\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.7\"></path><path d=\"M364 51.9 L369.3 54.6\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.7\"></path></g><g class=\"o-obj\"><ellipse cx=\"175\" cy=\"182.5\" rx=\"19.95\" ry=\"9.975\" fill=\"var(--d-contact)\"></ellipse><g transform=\"translate(175 178) scale(1.05)\"><g><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"var(--m-stone-2)\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"var(--m-stone-1)\"></ellipse><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.2380952380952381\" stroke-linejoin=\"round\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.2380952380952381\"></ellipse></g><g><g><path d=\"M-7.6,-24 V-7 A3.4,1.7 0 0 0 -0.8,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2380952380952381\"></path><ellipse cx=\"-3\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M0.8,-24 V-7 A3.4,1.7 0 0 0 7.6,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2380952380952381\"></path><ellipse cx=\"5.4\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M-10.5,-21 L-10.5,-39 C-10.5,-47.5 10.5,-47.5 10.5,-39 L10.5,-21 A10.5,4.6 0 0 1 -10.5,-21 Z\" fill=\"var(--m-sky-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.4285714285714286\" stroke-linejoin=\"round\"></path><path d=\"M-4,-44.4 Q0,-40.6 4,-44.4\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-opacity=\".55\" stroke-width=\"1.0476190476190477\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"6.285714285714285\" stroke-linecap=\"round\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--m-sky-2)\" stroke-width=\"4\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"6.285714285714285\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--m-sky-2)\" stroke-width=\"4\" stroke-linecap=\"round\"></path><circle cx=\"-12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.0476190476190477\"></circle><circle cx=\"12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.0476190476190477\"></circle><circle cx=\"0.6\" cy=\"-54.5\" r=\"8.8\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.4285714285714286\"></circle><path d=\"M-8.4,-53.7 A8.8,8.8 0 0 1 9.6,-53.7 Q4.6,-58.7 -0.9,-57.5 Q-5.4,-56.5 -8.4,-53.7 Z\" fill=\"var(--d-chip-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.1428571428571428\" stroke-linejoin=\"round\"></path><circle cx=\"0\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><circle cx=\"5.6\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><path d=\"M1.2,-49.5 Q2.8,-48.3 4.4,-49.5\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"0.9523809523809523\" stroke-linecap=\"round\"></path></g></g></g><path d=\"M168.9 117.1 L168.3 111.3 C162.1 109.4 164 98.7 171.3 101.2 C172.7 95.8 178.5 95.8 180 101.2 C187.2 98.7 189.2 109.4 183 111.3 L182.4 117.1 Q175.6 119.6 168.9 117.1 Z\" fill=\"var(--d-face)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></path><path d=\"M168.4 111.9 Q175.6 114.4 182.9 111.9\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\" opacity=\"0.6\"></path></g><g class=\"o-obj\"><ellipse cx=\"525\" cy=\"182.5\" rx=\"19.95\" ry=\"9.975\" fill=\"var(--d-contact)\"></ellipse><g transform=\"translate(525 178) scale(1.05)\"><g><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"var(--m-stone-2)\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"var(--m-stone-1)\"></ellipse><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.2380952380952381\" stroke-linejoin=\"round\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.2380952380952381\"></ellipse></g><g><g><path d=\"M-7.6,-24 V-7 A3.4,1.7 0 0 0 -0.8,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2380952380952381\"></path><ellipse cx=\"-5.4\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M0.8,-24 V-7 A3.4,1.7 0 0 0 7.6,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2380952380952381\"></path><ellipse cx=\"3\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M-10.5,-21 L-10.5,-39 C-10.5,-47.5 10.5,-47.5 10.5,-39 L10.5,-21 A10.5,4.6 0 0 1 -10.5,-21 Z\" fill=\"var(--m-sky-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.4285714285714286\" stroke-linejoin=\"round\"></path><path d=\"M-4,-44.4 Q0,-40.6 4,-44.4\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-opacity=\".55\" stroke-width=\"1.0476190476190477\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"6.285714285714285\" stroke-linecap=\"round\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--m-sky-2)\" stroke-width=\"4\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"6.285714285714285\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--m-sky-2)\" stroke-width=\"4\" stroke-linecap=\"round\"></path><circle cx=\"-12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.0476190476190477\"></circle><circle cx=\"12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.0476190476190477\"></circle><circle cx=\"-0.6\" cy=\"-54.5\" r=\"8.8\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.4285714285714286\"></circle><path d=\"M-9.6,-53.7 A8.8,8.8 0 0 1 8.4,-53.7 Q-4.6,-58.7 0.9,-57.5 Q5.4,-56.5 -9.6,-53.7 Z\" fill=\"var(--d-chip-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.1428571428571428\" stroke-linejoin=\"round\"></path><circle cx=\"-5.6\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><circle cx=\"0\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><path d=\"M-4.4,-49.5 Q-2.8,-48.3 -1.2,-49.5\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"0.9523809523809523\" stroke-linecap=\"round\"></path></g></g></g><path d=\"M517.6 117.1 L517 111.3 C510.8 109.4 512.8 98.7 520 101.2 C521.5 95.8 527.3 95.8 528.7 101.2 C536 98.7 537.9 109.4 531.7 111.3 L531.1 117.1 Q524.4 119.6 517.6 117.1 Z\" fill=\"var(--d-face)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></path><path d=\"M517.1 111.9 Q524.4 114.4 531.6 111.9\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\" opacity=\"0.6\"></path></g><g class=\"o-obj\"><ellipse cx=\"350\" cy=\"269\" rx=\"32.9\" ry=\"16.5\" fill=\"var(--d-contact)\"></ellipse><path d=\"M329 262.5 V265.5 A21 10.5 0 0 0 371 265.5 V262.5 Z\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></path><path d=\"M350 276 A21 10.5 0 0 0 371 265.5 V262.5 A21 10.5 0 0 1 350 273 Z\" fill=\"var(--m-stone-3)\" opacity=\"0.55\"></path><ellipse cx=\"350\" cy=\"262.5\" rx=\"21\" ry=\"10.5\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\"></ellipse><ellipse cx=\"350\" cy=\"262.5\" rx=\"15\" ry=\"7.5\" fill=\"var(--d-face)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\"></ellipse><path d=\"M339.5 262 A10.5 10.5 0 0 1 360.5 262 A10.5 5.3 0 0 1 339.5 262 Z\" fill=\"var(--m-peach-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></path><path d=\"M352.6 251.8 A10.5 10.5 0 0 1 360.5 262 A10.5 5.3 0 0 1 352.6 267.1 Q356.5 258.9 352.6 251.8 Z\" fill=\"var(--m-peach-3)\" opacity=\"0.6\"></path></g><g class=\"o-tag o-tag--plain\"><rect x=\"67\" y=\"68\" width=\"206\" height=\"22\" rx=\"5\"></rect><text x=\"170\" y=\"83.3\" text-anchor=\"middle\">The cook of apply and also</text></g><g class=\"o-tag o-tag--plain\"><rect x=\"416.5\" y=\"68\" width=\"217\" height=\"22\" rx=\"5\"></rect><text x=\"525\" y=\"83.3\" text-anchor=\"middle\">The cook of let, run and with</text></g><g class=\"o-tag o-tag--accent\"><rect x=\"241\" y=\"10.5\" width=\"218\" height=\"22\" rx=\"5\"></rect><text x=\"350\" y=\"25.8\" text-anchor=\"middle\">The pass: what you get back</text></g><g class=\"o-tag o-tag--plain\"><rect x=\"256\" y=\"295.5\" width=\"188\" height=\"22\" rx=\"5\"></rect><text x=\"350\" y=\"310.8\" text-anchor=\"middle\">The pancakes: the value</text></g><g class=\"o-step o-step--quiet\"><circle cx=\"260.688763331099\" cy=\"220.8443816655495\" r=\"10\"></circle><text x=\"260.688763331099\" y=\"225.1443816655495\" text-anchor=\"middle\">1</text></g><text x=\"244.68876333109898\" y=\"240.8443816655495\" text-anchor=\"end\" class=\"o-note\">does the work</text><g class=\"o-step o-step--quiet\"><circle cx=\"247.78043332484057\" cy=\"141.60978333757973\" r=\"10\"></circle><text x=\"247.78043332484057\" y=\"145.90978333757974\" text-anchor=\"middle\">2</text></g><text x=\"261.7804333248406\" y=\"163.60978333757973\" text-anchor=\"start\" class=\"o-note\">the dish</text><g class=\"o-step o-step--quiet\"><circle cx=\"439.311236668901\" cy=\"220.8443816655495\" r=\"10\"></circle><text x=\"439.311236668901\" y=\"225.1443816655495\" text-anchor=\"middle\">1</text></g><text x=\"455.311236668901\" y=\"240.8443816655495\" text-anchor=\"start\" class=\"o-note\">does the work</text><g class=\"o-step o-step--quiet\"><circle cx=\"452.21956667515946\" cy=\"141.60978333757973\" r=\"10\"></circle><text x=\"452.21956667515946\" y=\"145.90978333757974\" text-anchor=\"middle\">3</text></g><text x=\"438.21956667515946\" y=\"163.60978333757973\" text-anchor=\"end\" class=\"o-note\">the answer</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 254\" role=\"img\" aria-label=\"One dish of pancakes goes to a cook. 1: the cook does the work of the block, servings times 2. 2: the cook of apply and also brings the same dish to the pass, and the answer is gone. 3: the cook of let, run and with brings only the answer, 8, to the pass.\" class=\"o-svg\"><defs><marker id=\"o-head-fp-06-pass-p\" viewBox=\"0 0 10 10\" refX=\"8.4\" refY=\"5\" markerWidth=\"7.5\" markerHeight=\"7.5\" orient=\"auto-start-reverse\"><path d=\"M1 1.2 L9 5 L1 8.8 Z\" fill=\"var(--d-ink)\" stroke=\"var(--d-ink)\" stroke-width=\"1\" stroke-linejoin=\"round\"></path></marker><marker id=\"o-head-q-fp-06-pass-p\" viewBox=\"0 0 10 10\" refX=\"8.4\" refY=\"5\" markerWidth=\"7.5\" markerHeight=\"7.5\" orient=\"auto-start-reverse\"><path d=\"M1 1.2 L9 5 L1 8.8 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-quiet)\" stroke-width=\"1\" stroke-linejoin=\"round\"></path></marker></defs><g data-ground=\"\"><defs><pattern id=\"og-fp-06-pass-p-0\" width=\"28\" height=\"14\" patternUnits=\"userSpaceOnUse\" x=\"170\" y=\"132\"><path d=\"M0 0 L28 14 M0 14 L28 0\" stroke=\"var(--d-grid)\" stroke-width=\"0.75\" fill=\"none\"></path></pattern><radialGradient id=\"og-fp-06-pass-p-1\" cx=\"50%\" cy=\"52%\" r=\"62%\"><stop offset=\"0.45\" stop-color=\"#fff\" stop-opacity=\"1\"></stop><stop offset=\"1\" stop-color=\"#fff\" stop-opacity=\"0\"></stop></radialGradient><mask id=\"og-fp-06-pass-p-2\"><rect width=\"340\" height=\"254\" fill=\"url(#og-fp-06-pass-p-1)\"></rect></mask></defs><rect width=\"340\" height=\"254\" fill=\"url(#og-fp-06-pass-p-0)\" mask=\"url(#og-fp-06-pass-p-2)\"></rect></g><path d=\"M134.80988020409706 170.40494010204853 L77.67739820199814 141.83869910099907\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" marker-end=\"url(#o-head-q-fp-06-pass-p)\"></path><path d=\"M77.67739820199814 122.16130089900092 L141.7305105944589 90.13474470277055\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" marker-end=\"url(#o-head-q-fp-06-pass-p)\"></path><path d=\"M205.19011979590294 170.40494010204853 L262.32260179800187 141.83869910099907\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" marker-end=\"url(#o-head-q-fp-06-pass-p)\"></path><path d=\"M262.32260179800187 122.16130089900092 L198.2694894055411 90.13474470277055\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" marker-end=\"url(#o-head-q-fp-06-pass-p)\" stroke-dasharray=\"5 4.5\"></path><g class=\"o-obj\"><ellipse cx=\"170\" cy=\"79.5\" rx=\"30.9\" ry=\"15.4\" fill=\"var(--d-contact)\"></ellipse><polygon points=\"167.5,47.6 170,48.8 170,63.8 167.5,62.6\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"170,48.8 172.5,47.6 172.5,62.6 170,63.8\" fill=\"var(--m-stone-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"167.5,47.6 170,46.3 172.5,47.6 170,48.8\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"140.6,61 143.1,62.3 143.1,77.3 140.6,76\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"143.1,62.3 145.6,61 145.6,76 143.1,77.3\" fill=\"var(--m-stone-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"140.6,61 143.1,59.7 145.6,61 143.1,62.3\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"194.4,61 196.9,62.3 196.9,77.3 194.4,76\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"196.9,62.3 199.4,61 199.4,76 196.9,77.3\" fill=\"var(--m-stone-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"194.4,61 196.9,59.7 199.4,61 196.9,62.3\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"167.5,74.4 170,75.7 170,90.7 167.5,89.4\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"170,75.7 172.5,74.4 172.5,89.4 170,90.7\" fill=\"var(--m-stone-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"167.5,74.4 170,73.2 172.5,74.4 170,75.7\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"138.5,58 170,73.8 170,76.8 138.5,61\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"170,73.8 201.5,58 201.5,61 170,76.8\" fill=\"var(--m-stone-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"138.5,58 170,42.3 201.5,58 170,73.8\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon></g><g class=\"o-obj\"><ellipse cx=\"157.3\" cy=\"61.5\" rx=\"13.6\" ry=\"6.8\" fill=\"var(--d-contact)\"></ellipse><path d=\"M148.6 56.8 V58 A8.7 4.4 0 0 0 166 58 V56.8 Z\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></path><path d=\"M157.3 62.4 A8.7 4.4 0 0 0 166 58 V56.8 A8.7 4.4 0 0 1 157.3 61.2 Z\" fill=\"var(--m-stone-3)\" opacity=\"0.55\"></path><ellipse cx=\"157.3\" cy=\"56.8\" rx=\"8.7\" ry=\"4.4\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\"></ellipse><ellipse cx=\"157.3\" cy=\"56.8\" rx=\"6.2\" ry=\"3.1\" fill=\"var(--d-face)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\"></ellipse><path d=\"M153 56.6 A4.3 4.3 0 0 1 161.6 56.6 A4.3 2.2 0 0 1 153 56.6 Z\" fill=\"var(--m-peach-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></path><path d=\"M158.4 52.4 A4.3 4.3 0 0 1 161.6 56.6 A4.3 2.2 0 0 1 158.4 58.7 Q160 55.3 158.4 52.4 Z\" fill=\"var(--m-peach-3)\" opacity=\"0.6\"></path></g><g class=\"o-obj\"><ellipse cx=\"183.5\" cy=\"62.5\" rx=\"8.7\" ry=\"4.4\" fill=\"var(--d-contact)\"></ellipse><path d=\"M179 57.2 V59 A4.5 2.3 0 0 0 188 59 V57.2 Z\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></path><path d=\"M183.5 61.3 A4.5 2.3 0 0 0 188 59 V57.2 A4.5 2.3 0 0 1 183.5 59.5 Z\" fill=\"var(--m-stone-3)\" opacity=\"0.55\"></path><ellipse cx=\"183.5\" cy=\"57.2\" rx=\"4.5\" ry=\"2.3\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\"></ellipse><path d=\"M183.5 57.2 L183.5 52.7\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"4.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><path d=\"M183.5 57.2 L183.5 52.7\" fill=\"none\" stroke=\"var(--m-stone-1)\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><polygon points=\"178.5,38.5 188.5,43.5 188.5,56.1 178.5,51.1\" fill=\"var(--m-peach-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><path d=\"M180.5 44.3 L186.5 47.3\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.7\"></path><path d=\"M180.5 47.3 L184.5 49.3\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.7\"></path></g><g class=\"o-obj\"><ellipse cx=\"58\" cy=\"136.5\" rx=\"15.200000000000001\" ry=\"7.6000000000000005\" fill=\"var(--d-contact)\"></ellipse><g transform=\"translate(58 132) scale(0.8)\"><g><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"var(--m-stone-2)\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"var(--m-stone-1)\"></ellipse><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\" stroke-linejoin=\"round\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></ellipse></g><g><g><path d=\"M-7.6,-24 V-7 A3.4,1.7 0 0 0 -0.8,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></path><ellipse cx=\"-3\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M0.8,-24 V-7 A3.4,1.7 0 0 0 7.6,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></path><ellipse cx=\"5.4\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M-10.5,-21 L-10.5,-39 C-10.5,-47.5 10.5,-47.5 10.5,-39 L10.5,-21 A10.5,4.6 0 0 1 -10.5,-21 Z\" fill=\"var(--m-sky-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.875\" stroke-linejoin=\"round\"></path><path d=\"M-4,-44.4 Q0,-40.6 4,-44.4\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-opacity=\".55\" stroke-width=\"1.375\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"8.249999999999998\" stroke-linecap=\"round\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--m-sky-2)\" stroke-width=\"5.25\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"8.249999999999998\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--m-sky-2)\" stroke-width=\"5.25\" stroke-linecap=\"round\"></path><circle cx=\"-12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.375\"></circle><circle cx=\"12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.375\"></circle><circle cx=\"0.6\" cy=\"-54.5\" r=\"8.8\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.875\"></circle><path d=\"M-8.4,-53.7 A8.8,8.8 0 0 1 9.6,-53.7 Q4.6,-58.7 -0.9,-57.5 Q-5.4,-56.5 -8.4,-53.7 Z\" fill=\"var(--d-chip-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.4999999999999998\" stroke-linejoin=\"round\"></path><circle cx=\"0\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><circle cx=\"5.6\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><path d=\"M1.2,-49.5 Q2.8,-48.3 4.4,-49.5\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.25\" stroke-linecap=\"round\"></path></g></g></g><path d=\"M53.3 85.6 L52.9 81.2 C48.2 79.7 49.6 71.6 55.2 73.5 C56.3 69.4 60.7 69.4 61.8 73.5 C67.3 71.6 68.8 79.7 64.1 81.2 L63.6 85.6 Q58.5 87.5 53.3 85.6 Z\" fill=\"var(--d-face)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></path><path d=\"M53 81.6 Q58.5 83.5 64 81.6\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\" opacity=\"0.6\"></path></g><g class=\"o-obj\"><ellipse cx=\"282\" cy=\"136.5\" rx=\"15.200000000000001\" ry=\"7.6000000000000005\" fill=\"var(--d-contact)\"></ellipse><g transform=\"translate(282 132) scale(0.8)\"><g><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"var(--m-stone-2)\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"var(--m-stone-1)\"></ellipse><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\" stroke-linejoin=\"round\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></ellipse></g><g><g><path d=\"M-7.6,-24 V-7 A3.4,1.7 0 0 0 -0.8,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></path><ellipse cx=\"-5.4\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M0.8,-24 V-7 A3.4,1.7 0 0 0 7.6,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></path><ellipse cx=\"3\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M-10.5,-21 L-10.5,-39 C-10.5,-47.5 10.5,-47.5 10.5,-39 L10.5,-21 A10.5,4.6 0 0 1 -10.5,-21 Z\" fill=\"var(--m-sky-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.875\" stroke-linejoin=\"round\"></path><path d=\"M-4,-44.4 Q0,-40.6 4,-44.4\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-opacity=\".55\" stroke-width=\"1.375\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"8.249999999999998\" stroke-linecap=\"round\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--m-sky-2)\" stroke-width=\"5.25\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"8.249999999999998\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--m-sky-2)\" stroke-width=\"5.25\" stroke-linecap=\"round\"></path><circle cx=\"-12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.375\"></circle><circle cx=\"12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.375\"></circle><circle cx=\"-0.6\" cy=\"-54.5\" r=\"8.8\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.875\"></circle><path d=\"M-9.6,-53.7 A8.8,8.8 0 0 1 8.4,-53.7 Q-4.6,-58.7 0.9,-57.5 Q5.4,-56.5 -9.6,-53.7 Z\" fill=\"var(--d-chip-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.4999999999999998\" stroke-linejoin=\"round\"></path><circle cx=\"-5.6\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><circle cx=\"0\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><path d=\"M-4.4,-49.5 Q-2.8,-48.3 -1.2,-49.5\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.25\" stroke-linecap=\"round\"></path></g></g></g><path d=\"M276.4 85.6 L275.9 81.2 C271.2 79.7 272.7 71.6 278.2 73.5 C279.3 69.4 283.7 69.4 284.8 73.5 C290.4 71.6 291.8 79.7 287.1 81.2 L286.7 85.6 Q281.5 87.5 276.4 85.6 Z\" fill=\"var(--d-face)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></path><path d=\"M276 81.6 Q281.5 83.5 287 81.6\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\" opacity=\"0.6\"></path></g><g class=\"o-obj\"><ellipse cx=\"170\" cy=\"191.5\" rx=\"24.7\" ry=\"12.3\" fill=\"var(--d-contact)\"></ellipse><path d=\"M154.2 185.8 V188 A15.8 7.9 0 0 0 185.8 188 V185.8 Z\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></path><path d=\"M170 195.9 A15.8 7.9 0 0 0 185.8 188 V185.8 A15.8 7.9 0 0 1 170 193.7 Z\" fill=\"var(--m-stone-3)\" opacity=\"0.55\"></path><ellipse cx=\"170\" cy=\"185.8\" rx=\"15.8\" ry=\"7.9\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\"></ellipse><ellipse cx=\"170\" cy=\"185.8\" rx=\"11.3\" ry=\"5.6\" fill=\"var(--d-face)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\"></ellipse><path d=\"M162.1 185.4 A7.9 7.9 0 0 1 177.9 185.4 A7.9 4 0 0 1 162.1 185.4 Z\" fill=\"var(--m-peach-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></path><path d=\"M172 177.7 A7.9 7.9 0 0 1 177.9 185.4 A7.9 4 0 0 1 172 189.3 Q174.9 183 172 177.7 Z\" fill=\"var(--m-peach-3)\" opacity=\"0.6\"></path></g><g class=\"o-tag o-tag--plain\"><rect x=\"6.5\" y=\"42\" width=\"93\" height=\"22\" rx=\"5\"></rect><text x=\"53\" y=\"57.3\" text-anchor=\"middle\">apply, also</text></g><g class=\"o-tag o-tag--plain\"><rect x=\"229.5\" y=\"42\" width=\"105\" height=\"22\" rx=\"5\"></rect><text x=\"282\" y=\"57.3\" text-anchor=\"middle\">let, run, with</text></g><g class=\"o-tag o-tag--accent\"><rect x=\"115\" y=\"10.25\" width=\"110\" height=\"22\" rx=\"5\"></rect><text x=\"170\" y=\"25.55\" text-anchor=\"middle\">What you get</text></g><g class=\"o-tag o-tag--plain\"><rect x=\"127\" y=\"212.75\" width=\"86\" height=\"22\" rx=\"5\"></rect><text x=\"170\" y=\"228.05\" text-anchor=\"middle\">The value</text></g><g class=\"o-step o-step--quiet\"><circle cx=\"110.81423776321552\" cy=\"158.40711888160774\" r=\"10\"></circle><text x=\"110.81423776321552\" y=\"162.70711888160776\" text-anchor=\"middle\">1</text></g><g class=\"o-step o-step--quiet\"><circle cx=\"104.57970540683166\" cy=\"108.71014729658417\" r=\"10\"></circle><text x=\"104.57970540683166\" y=\"113.01014729658417\" text-anchor=\"middle\">2</text></g><g class=\"o-step o-step--quiet\"><circle cx=\"229.18576223678448\" cy=\"158.40711888160774\" r=\"10\"></circle><text x=\"229.18576223678448\" y=\"162.70711888160776\" text-anchor=\"middle\">1</text></g><g class=\"o-step o-step--quiet\"><circle cx=\"235.42029459316834\" cy=\"108.71014729658417\" r=\"10\"></circle><text x=\"235.42029459316834\" y=\"113.01014729658417\" text-anchor=\"middle\">3</text></g></svg>",
+    "caption": "The dish is the value, the work is the block, and the slip of paper is its result, 8. From the lines of `ScopeReturns`.",
+    "legend": [
+     {
+      "n": 1,
+      "text": "The cook does the work of the block",
+      "on": false
+     },
+     {
+      "n": 2,
+      "text": "The same dish comes back",
+      "on": false
+     },
+     {
+      "n": 3,
+      "text": "Only the answer comes back: 8",
+      "on": false
+     }
     ]
-  },
-  "lab": {
-    "title": "Fix four scope-function bugs in the meal planner",
-    "minutes": 13,
-    "files": [
-      "labs/functional/src/main/kotlin/workbench/functional/l06/Planner.kt",
-      "labs/functional/src/main/kotlin/workbench/functional/l06/Model.kt"
-    ],
-    "run": "./gradlew :functional:test --tests 'workbench.functional.l06.*'",
-    "steps": [
-      "Run the tests. Four of ten fail, one for each function in `Planner.kt`. Read each failure message before you read the code. `Model.kt` holds the types and needs no changes.",
-      "`planDish`: an open dish that is on the menu already must not trigger a download or a second add. Rewrite it without `?: run`.",
-      "`startCooking`: return the copy marked `COOKING`.",
-      "`ovenProgram`: the recipe's name belongs on `program.name`, the oven's screen, not on `program.timer.name`.",
-      "`tinLabel`: show the cake's name, not the tin's. Use named values instead of `it`.",
-      "Run the tests until all ten pass. Then run the five-second checklist over your four functions."
-    ],
-    "hints": [
-      "For `planDish`, decide the dish first (`open ?: suggest()`), then add it once. `?: return` handles the dish that is on the menu already.",
-      "`startCooking` is a two-branch `if` expression. It needs no scope function.",
-      "In `ovenProgram`, a nested `apply` with one line inside can become `timer.beep = \"long\"`.",
-      "In `tinLabel`, two `val`s, each with `?: return \"...\"`, read top to bottom and can't mix up the cake and the tin."
-    ],
-    "done_when": "All ten tests in `ScopeFunctionsTest` pass."
-  },
-  "drill": {
-    "title": "The grid from memory",
+   },
+   "try": {
+    "title": "One block, and five functions",
     "minutes": 4,
-    "prompt": "Close this page. Draw the 2x2 grid (`this` or `it`, the value or the block's result) and put the five functions in it, with the kitchen habit for each. Then write one recipe-app line for each function, and next to it, what the whole expression gives back. Check your grid against the figure.",
-    "answer": {
-      "lang": "kotlin",
-      "src": "//            hands back the value       | hands back the block's result\n// this:      apply (set up a new tray)  | run, with (read the dials)\n// it:        also (note in passing)     | let (taste with a spoon)\n\nval program = OvenProgram().apply { minutes = 12; name = \"Oat cookies\" }   // the program\nval slot = menu.add(dish).also { log.info(\"added {}\", it) }                // the slot id, or null\nval doneAt = program.run { start.plusMinutes(minutes.toLong()) }           // the time\nval line = with(recipe) { \"$name for $servings\" }                          // the String\nval found = guest.favorite?.let { recipes.find(it) }                       // the search result, or null",
-      "alt": {
-        "lang": "java",
-        "src": "// Java has no scope functions; each line is the plain Java it stands for\nOvenProgram program = new OvenProgram(); program.setMinutes(12); program.setName(\"Oat cookies\");\nString slot = menu.add(dish); log.info(\"added {}\", slot);\nLocalTime doneAt = start.plusMinutes(program.getMinutes());\nString line = recipe.name() + \" for \" + recipe.servings();\nRecipe found = guest.favorite() == null ? null : recipes.find(guest.favorite());"
-      }
-    }
+    "steps": [
+     "Open `ScopeReturns.kt`. Write the output of the first five lines of `main`.",
+     "Run the command of the box from the `labs` folder, and compare.",
+     "In the line with `recipe.also`, change `also` to `let`. Write the new output, and run.",
+     "Undo the change. Read `ScopeReturnsJava.java`, and find the two helpers."
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "ScopeReturns.kt",
+     "src": "package workbench.functional.l06.demo\n\ndata class Recipe(val name: String, val servings: Int, val grams: Int)\n\nclass TraySetup {\n    var paper: Boolean = false\n    var cookies: Int = 0\n    override fun toString() = \"TraySetup(paper=$paper, cookies=$cookies)\"\n}\n\n// The two shapes, written by hand. A scope function is nothing more than this.\nfun <T, R> T.myLet(block: (T) -> R): R = block(this)                 // object as `it`, returns the block's result\nfun <T> T.myApply(block: T.() -> Unit): T { block(); return this }   // object as `this`, returns the object\n\nfun main() {\n    val recipe = Recipe(\"pancakes\", 4, 200)\n\n    // the same block, five ways: what comes back?\n    println(\"let   -> ${recipe.let { it.servings * 2 }}\")\n    println(\"run   -> ${recipe.run { servings * 2 }}\")\n    println(\"with  -> ${with(recipe) { servings * 2 }}\")\n    println(\"also  -> ${recipe.also { it.servings * 2 }}\")\n    println(\"apply -> ${recipe.apply { servings * 2 }}\")\n\n    // the hand-written versions behave the same way\n    println(\"myLet   -> ${recipe.myLet { it.servings * 2 }}\")\n    println(\"myApply -> ${TraySetup().myApply { paper = true; cookies = 12 }}\")\n}\n",
+     "run": "./gradlew :functional:demo -Pmain=workbench.functional.l06.demo.ScopeReturnsKt",
+     "file": "labs/functional/src/demo/kotlin/workbench/functional/l06/demo/ScopeReturns.kt",
+     "alt": {
+      "lang": "java",
+      "title": "ScopeReturnsJava.java",
+      "src": "package workbench.functional.l06.demo;\n\nimport java.util.function.Consumer;\nimport java.util.function.Function;\n\n/**\n * Java has no scope functions and no lambdas with a receiver. This is what each one stands in for,\n * plus the two shapes written as static methods.\n */\npublic class ScopeReturnsJava {\n    record Recipe(String name, int servings, int grams) {}\n\n    static class TraySetup {\n        boolean paper;\n        int cookies;\n        @Override public String toString() { return \"TraySetup(paper=\" + paper + \", cookies=\" + cookies + \")\"; }\n    }\n\n    // let: hand the value to a function, return what it returns\n    static <T, R> R let(T value, Function<T, R> block) { return block.apply(value); }\n\n    // apply/also: hand the value to a block, return the value itself\n    static <T> T apply(T value, Consumer<T> block) { block.accept(value); return value; }\n\n    public static void main(String[] args) {\n        Recipe recipe = new Recipe(\"pancakes\", 4, 200);\n\n        // let, run and with all compute something from the object\n        System.out.println(\"computed -> \" + recipe.servings() * 2);\n        // also and apply keep the object, whatever the block did\n        System.out.println(\"kept     -> \" + recipe);\n\n        System.out.println(\"let      -> \" + let(recipe, r -> r.servings() * 2));\n        // no receiver: the block must name its parameter and write t. on every line\n        System.out.println(\"apply    -> \" + apply(new TraySetup(), t -> { t.paper = true; t.cookies = 12; }));\n    }\n}\n",
+      "run": "./gradlew :functional:demo -Pmain=workbench.functional.l06.demo.ScopeReturnsJava",
+      "file": "labs/functional/src/demo/java/workbench/functional/l06/demo/ScopeReturnsJava.java"
+     }
+    },
+    "expect": "`let`, `run` and `with` print 8. `also` and `apply` print the recipe. `myLet` prints 8, and `myApply` prints `TraySetup(paper=true, cookies=12)`. With `let` in place of `also`, the fourth line prints 8."
+   }
   },
-  "recap": [
-    "A scope function is a tiny inline function: it runs a block with the value as `this` (`run`, `with`, `apply`) or `it` (`let`, `also`), and hands back the value (`apply`, `also`) or the block's result (`let`, `run`, `with`).",
-    "Pick by two questions: what should the call hand back, and does the block use the value's members or pass the value along?",
-    "All five are inline and declare `callsInPlace(block, EXACTLY_ONCE)`: no lambda objects, a `val` can be assigned inside, and a bare `return` leaves the enclosing function.",
-    "`x?.let { A } ?: B` runs B whenever A gives null, not only when x is null. When A can be null, write `if` or `when`.",
-    "Nullable types replace `Optional`: `?.` maps, `?:` defaults, returns or throws, `takeIf` filters, and `requireNotNull`/`checkNotNull` fail with a message and smart-cast.",
-    "The limit: a scope function's name only states your intent. The compiler checks types, not jobs, so `also { copy() }`, nested receivers and nested `it` all compile without a warning."
-  ],
-  "closing": "We started with a cook's small habits: set up a tray, note it in passing, taste with a spoon. Each became a scope function, picked by two questions, `this` or `it` and the value or the block's result. Then the picture broke: Kotlin doesn't hold a block to its habit's job, and the Elvis operator only looks at what's on its left.\n\nSearch your code for `?: run {` and read the block just before it. Can it give `null` when the value it started from wasn't?\n\nNext, we'll make failures into values. A null says nothing is here; how does a function say what went wrong?",
-  "quiz": [
+  {
+   "h": "Two questions pick the function",
+   "body": "Ask two questions, and one function is left.\n\n1. What must the call give back? If it is the same value, use `apply` or `also`. If it is a new result, use `let`, `run` or `with`.\n2. How does the block use the value? If it sets or calls members of the value, use `apply`, `run` or `with`. If it gives the value to other code, use `also` or `let`.\n\nEach place in the figure has a job that you can name:\n\n- `apply` sets up a new object: `TraySetup().apply { paper = true; cookies = 12 }`.\n- `also` does a side step, such as a log line, and the value goes on.\n- `let` gives the value to other code, mostly after `?.`: `guest.favorite?.let { recipes[it] }`.\n- `run` and `with` calculate a result from the members: `with(recipe) { \"$name for $servings\" }`.\n\n`run` and `with` do the same job. `run` goes in a chain and after `?.`. `with` takes the value as an argument, so it cannot do that.\n\nThere is one more `run`, with no value in front of it. `run { ... }` is a block at a place where the language needs one expression, such as the right side of `?:`.\n\nDoes the compiler check that you chose correctly? It checks only the types. `soup.also { it.copy(stage = COOKING) }` compiles with no warning, and the stage is still `PLANNED`. `also` gave the first object back, and the copy was lost. The name of the function tells the reader what you want. It does not stop a block that does a different job.\n\nSo first ask a question before these two: is a scope function necessary? A plain call such as `a?.b()`, or a `val` with a good name, is frequently easier to read. Do not put one scope function in a different one. The Kotlin documentation gives the same advice, because you can confuse two `this` or two `it`.\n\nNext action: do the box below with the figure closed.",
+   "figure": {
+    "title": "Two answers pick one place: `let` is the only function with `it` and a new result",
+    "lead": "The rows show how the block names the value. The columns show what the call gives back.",
+    "svg": "<svg viewBox=\"0 0 700 190\" role=\"img\" aria-label=\"A table with two rows and two columns. The value is this: apply gives back the value, run and with give back the result of the block. The value is it: also gives back the value, let gives back the result of the block.\"><text class=\"lbl\" x=\"285\" y=\"18\" text-anchor=\"middle\">gives back the value</text><text class=\"lbl\" x=\"560\" y=\"18\" text-anchor=\"middle\">gives back the result</text><text class=\"lbl\" x=\"10\" y=\"70\">the value is this</text><rect class=\"card mint\" x=\"160\" y=\"32\" width=\"250\" height=\"64\" rx=\"6\"/><text class=\"lbl\" x=\"285\" y=\"62\" text-anchor=\"middle\">apply</text><text class=\"cap sm\" x=\"285\" y=\"78\" text-anchor=\"middle\">set up a new object</text><rect class=\"card sky\" x=\"430\" y=\"32\" width=\"260\" height=\"64\" rx=\"6\"/><text class=\"lbl\" x=\"560\" y=\"62\" text-anchor=\"middle\">run, with</text><text class=\"cap sm\" x=\"560\" y=\"78\" text-anchor=\"middle\">calculate from its members</text><text class=\"lbl\" x=\"10\" y=\"148\">the value is it</text><rect class=\"card mint\" x=\"160\" y=\"110\" width=\"250\" height=\"64\" rx=\"6\"/><text class=\"lbl\" x=\"285\" y=\"140\" text-anchor=\"middle\">also</text><text class=\"cap sm\" x=\"285\" y=\"156\" text-anchor=\"middle\">a side step: a log line</text><rect class=\"card acc\" x=\"430\" y=\"110\" width=\"260\" height=\"64\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"560\" y=\"140\" text-anchor=\"middle\">let</text><text class=\"cap sm on-acc\" x=\"560\" y=\"156\" text-anchor=\"middle\">give the value to other code</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 186\" role=\"img\" aria-label=\"A table with two rows and two columns. The value is this: apply gives back the value, run and with give back the result of the block. The value is it: also gives back the value, let gives back the result of the block.\"><text class=\"lbl sm\" x=\"89\" y=\"16\" text-anchor=\"middle\">the value back</text><text class=\"lbl sm\" x=\"251\" y=\"16\" text-anchor=\"middle\">the result back</text><text class=\"cap sm\" x=\"170\" y=\"40\" text-anchor=\"middle\">the value is this</text><rect class=\"card mint\" x=\"10\" y=\"48\" width=\"158\" height=\"50\" rx=\"6\"/><text class=\"lbl\" x=\"89\" y=\"71\" text-anchor=\"middle\">apply</text><text class=\"cap sm\" x=\"89\" y=\"87\" text-anchor=\"middle\">set up an object</text><rect class=\"card sky\" x=\"176\" y=\"48\" width=\"154\" height=\"50\" rx=\"6\"/><text class=\"lbl\" x=\"253\" y=\"71\" text-anchor=\"middle\">run, with</text><text class=\"cap sm\" x=\"253\" y=\"87\" text-anchor=\"middle\">from its members</text><text class=\"cap sm\" x=\"170\" y=\"120\" text-anchor=\"middle\">the value is it</text><rect class=\"card mint\" x=\"10\" y=\"128\" width=\"158\" height=\"50\" rx=\"6\"/><text class=\"lbl\" x=\"89\" y=\"151\" text-anchor=\"middle\">also</text><text class=\"cap sm\" x=\"89\" y=\"167\" text-anchor=\"middle\">a log line</text><rect class=\"card acc\" x=\"176\" y=\"128\" width=\"154\" height=\"50\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"253\" y=\"151\" text-anchor=\"middle\">let</text><text class=\"cap sm on-acc\" x=\"253\" y=\"167\" text-anchor=\"middle\">use it elsewhere</text></svg>",
+    "caption": "From the types of the functions in the source of Kotlin 2.4.21, and from the lines of `ScopeReturns`."
+   },
+   "refs": [
     {
-      "q": "You set up a new `Tray`, line it with paper, put twelve cookies on it, and pass the tray on in the same chain. Which scope function fits?",
-      "options": [
-        "`let`",
-        "`apply`",
-        "`run`",
-        "`with`"
-      ],
-      "answer": 1,
-      "why": "You want the same tray back, so the chain continues, and the block works on the tray's own members: that's the `this`, hands-back-the-value cell. `let` and `run` would hand back whatever the last line of the block gave. `with` can't sit in a chain."
-    },
-    {
-      "q": "`val size = cake?.let { tins[it.tinId]?.sizeCm } ?: DEFAULT_SIZE`. The cake exists, but its tin is missing from the map. What is `size`?",
-      "options": [
-        "`DEFAULT_SIZE`",
-        "`null`",
-        "It throws a NullPointerException",
-        "It doesn't compile, because `let` can't give null"
-      ],
-      "answer": 0,
-      "why": "`?:` checks the result of the `let` block, which is `null` because the tin is missing, so you get `DEFAULT_SIZE`. Here that's what you want. It's the same mechanism that makes `?.let { } ?: run { }` run both branches when the left block gives null for a reason you didn't mean."
-    },
-    {
-      "q": "What does `val total: Int = dishes.apply { sumOf { it.servings } }` do?",
-      "options": [
-        "Sets `total` to the sum of the servings",
-        "Sets `total` to 0",
-        "Throws ClassCastException at run time",
-        "Fails to compile: `Initializer type mismatch: expected 'Int', actual 'List<Dish>'.`"
-      ],
-      "answer": 3,
-      "why": "`apply` hands back the value it was called on, the list, and drops the block's result. The declared `Int` type makes the compiler catch it. Without the type, `total` would quietly be the list. `run { sumOf { ... } }`, or just `sumOf { }`, gives the sum."
-    },
-    {
-      "q": "A `Scale` class has `var lastReading: Int?`. Which line compiles and uses the reading you checked?",
-      "options": [
-        "`if (scale.lastReading != null) show(scale.lastReading)`",
-        "`with(scale.lastReading) { show(this) }`",
-        "`scale.lastReading?.let { show(it) }`",
-        "`scale.lastReading.takeIf { it != null }.let { show(it) }`"
-      ],
-      "answer": 2,
-      "why": "`?.let` reads the property once and gives the block a non-null `it`. The `if` version fails: a `var` property is never smart-cast. Inside `with`, `this` is still `Int?`. `takeIf` returns `Int?`, and the plain `.let` hands that nullable value to `show`, which doesn't compile either."
-    },
-    {
-      "q": "From the sequences lesson: `val all = allResults(site)` is a `sequence { }` that fetches pages. The code runs `all.also { println(\"${it.count()} results\") }.first { it.minutes < 30 }`. What does the site see?",
-      "options": [
-        "Only the pages `first` needs",
-        "Every page for `count()`, then the pages from page 0 again for `first`",
-        "Nothing, because `also` doesn't run on a sequence",
-        "One pass, then an IllegalStateException on the second read"
-      ],
-      "answer": 1,
-      "why": "`also` runs its block right away, and `count()` is a terminal operation that reads the whole sequence. Then `also` hands back the same sequence, a recipe, and `first` runs it again from page 0. A `sequence { }` can be read twice, so nothing throws; it just fetches twice.",
-      "from": "fp-05"
+     "title": "Scope functions (Kotlin documentation)",
+     "url": "https://kotlinlang.org/docs/scope-functions.html",
+     "kind": "docs"
     }
-  ],
-  "flashcards": [
-    {
-      "front": "Which scope functions hand back the value itself?",
-      "back": "`apply` and `also`. `let`, `run` and `with` hand back the block's result."
-    },
-    {
-      "front": "In which scope functions is the value `this`?",
-      "back": "`run`, `with` and `apply`, whose blocks are lambdas with a receiver. In `let` and `also` it is `it`."
-    },
-    {
-      "front": "`x?.let { f(it) } ?: g()`: x is not null but `f(x)` returns null. Does `g()` run?",
-      "back": "Yes. `?:` tests the result of the `let` block, not `x`."
-    },
-    {
-      "front": "Why does `val label: String; jar.also { label = it.label }` compile?",
-      "back": "`also` declares the contract `callsInPlace(block, EXACTLY_ONCE)`, so the compiler knows the block runs exactly once, right there. `inline` alone isn't enough."
-    },
-    {
-      "front": "What does `dish.also { it.copy(stage = COOKING) }` give back?",
-      "back": "The original dish. The block's type is `(T) -> Unit`, so the copy is thrown away."
-    },
-    {
-      "front": "`requireNotNull`, `checkNotNull` or `!!`?",
-      "back": "`requireNotNull`: IllegalArgumentException with your message (bad input). `checkNotNull`: IllegalStateException (bad state). `!!`: NullPointerException, no message. The first two smart-cast afterwards."
-    },
-    {
-      "front": "Why does `if (prop != null) use(prop)` fail when `prop` is a `var` property?",
-      "back": "A `var` property is never smart-cast: it could change between the check and the use. Use `prop?.let(::use)` or copy it into a local `val`."
-    }
-  ],
-  "terms": [
-    {
-      "term": "Scope function",
-      "plain": "One of `let`, `run`, `with`, `apply`, `also`: a small inline function that runs a block with one value in hand."
-    },
-    {
-      "term": "Context object",
-      "plain": "The value a scope function is called on. Inside the block it is `this` or `it`."
-    },
-    {
-      "term": "Extension function",
-      "plain": "A function you call on a value as if it were one of the value's own methods, written outside its class."
-    },
-    {
-      "term": "Lambda with receiver",
-      "plain": "A lambda of type `T.() -> R`. Inside it, the `T` value is `this`, so its members need no prefix."
-    },
-    {
-      "term": "Contract",
-      "plain": "A promise a function makes to the compiler, such as \"I call this block exactly once\". The compiler trusts it and doesn't check it."
-    },
-    {
-      "term": "Smart cast",
-      "plain": "The compiler treating a value as a narrower type (for example non-null) after a check, when it can prove nothing changed in between."
-    },
-    {
-      "term": "Elvis operator",
-      "plain": "`a ?: b`: the value of `a` if it isn't null, otherwise `b`. `b` can be `return` or `throw`."
-    }
-  ],
-  "explain_back": {
-    "prompt": "A teammate writes `recipes.find(id)?.let { cache.put(id, it) } ?: run { log.warn(\"missing $id\") }` and says it means \"cache it if found, warn if not\". `cache` is a `HashMap`. Explain when it does something else, and what you'd write instead.",
-    "answer": "The Elvis operator doesn't look at what `find` returned. It looks at the value of the whole left side, which is the result of the `let` block, and that is whatever `cache.put` returned. `HashMap.put` returns the previous value for the key, which is null the first time. So every time a recipe is found and cached for the first time, the block gives null and the warning runs too: \"missing\" gets logged for recipes that were found. It only behaves as intended when an older value was already cached. I'd write the branch I mean: `val recipe = recipes.find(id); if (recipe != null) cache[id] = recipe else log.warn(\"missing $id\")`. Or, since caching is only a side step, `recipes.find(id)?.also { cache[id] = it } ?: log.warn(...)`, because `also` hands back the recipe itself, which is not null."
+   ],
+   "try": {
+    "title": "Pick five times",
+    "minutes": 4,
+    "steps": [
+     "Close the figure. Write the function that sets three properties of a new object.",
+     "Write the function for a log line that keeps the value. Then write the one for a value that can be `null`.",
+     "Write the function for two more jobs: make one text from three members, and calculate a number in a chain.",
+     "Compare your answers with the result below, and then with the figure."
+    ],
+    "expect": "The answers are `apply`, `also`, `?.let`, `with` and `run`. For the last two jobs, `run` and `with` give the same result. `with` is usual for a value that you have, and `run` goes in a chain."
+   }
   },
-  "deeper": {
-    "minutes": 8,
-    "body": "Two things are changing around scope functions, and one tool can enforce the checklist for you.\n\n**The return-value checker.** Kotlin 2.3.0 added an Experimental checker that warns when you ignore a function's result. It's off by default; `-Xreturn-value-checker=check` reports ignored results of functions the standard library marks, and `full` treats every function as marked. In Kotlin 2.4.21, all six scope functions (the five plus non-extension `run`) carry `@IgnorableReturnValue`, so `dish.let { it.copy(stage = COOKING) }` as a bare statement is not reported. `takeIf` and `takeUnless` don't carry it. On the standard library's main branch, after 2.4.21, `let`, `run` and `with` have dropped `@IgnorableReturnValue` for a new `returnsResultOf(block)` contract, which Kotlin 2.4.0 introduced as Experimental. With it, the checker can tell `x?.let { builder.append(it) }` (fine to ignore) from `x?.let { \"kotlin.$it\" }` (a value you computed and dropped). Which release will ship that change isn't known yet. `apply` and `also` keep `@IgnorableReturnValue`, so the `also { it.copy() }` bug stays invisible to the checker.\n\n**Labels for nested receivers.** When you can't avoid a nested receiver, `this@label` says which one you mean. Two nested `apply` blocks share the implicit label `@apply`, so you need your own: `tray.apply outer@{ timer.apply { this@outer.minutes = 12 } }`. If you need a label, that's usually a sign to flatten the code instead.\n\n**Detekt.** Detekt 1.23.8, the current stable release, has rules for most of the checklist: `UnnecessaryLet`, `UnnecessaryApply` (active by default since 1.16.0), `AlsoCouldBeApply` and `UseLet` in the style rule set, and `NestedScopeFunctions` in the complexity rule set. Apart from `UnnecessaryApply`, they're off until you enable them. `UseLet` pulls the other way from `UnnecessaryLet`: it wants `if (x != null) f(x) else null` written as `x?.let { f(it) }`. A rule of thumb that satisfies both: use `?.let` when the non-null value flows into an expression, and use `if` on a local `val` for control flow and for branches with more than one statement."
+  {
+   "h": "The compiler knows that the block runs one time",
+   "body": "You can give a `val` its value inside the block of a scope function. The compiler permits it, because it knows that the block runs one time.\n\nA `val` gets its value only one time. Here that occurs inside a lambda, and it compiles:\n\n```kotlin\nval label1: String\nval jar1 = fillJar(450).also { label1 = it.label }          // the stdlib's also: compiles\n```\n\n```java\nJar jar1 = fillJar(450);\nfinal String label1 = jar1.label();   // a statement: a Java lambda cannot do this\n```\n\nWhy does the compiler trust this lambda? Think of your own `also` with the same body, `plainAlso`. The compiler does not know if it calls the block one time, two times or never. `ValInit` has this case as a wrong line, and the message was:\n\n```text\nCaptured values cannot be initialized because of possible reassignments.\n```\n\nThe `also` of the library has two more things: the word `inline`, and a contract. A contract is a promise to the compiler:\n\n```kotlin solo\ncontract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }\n```\n\nIt says that the block runs here, and exactly one time. In the source of Kotlin 2.4.21, all five scope functions have this line. Is `inline` alone sufficient? No. Without the contract, `contractAlso` in the demo gave `'val' cannot be reassigned.`\n\nThe compiler does not test the promise. If you write a contract that is not true, the compiler believes it. So read contracts as a part of the library, and do not write them for daily code. The lesson on contracts and context parameters has the details.\n\n`inline` has a second effect. A `return` in the block leaves the full function around it. `labelFor` in the demo uses that: `jar.let { if (it.grams < 50) return \"no label for ${it.grams} g\" }`. For a jar of 40 g, the function stopped there. In Java, a `return` in a lambda leaves only the lambda.\n\n`inline` also means that a scope function makes no lambda object. Its cost is not the time of the computer. It is the time of the reader.\n\nNext action: run the box below, and remove the contract.",
+   "figure": {
+    "title": "The contract permits the `val`, and `inline` alone does not",
+    "lead": "Four functions with the same body. Each block gives a `val` its value.",
+    "svg": "<svg viewBox=\"0 0 700 202\" role=\"img\" aria-label=\"A comparison of four functions and the result of a val that gets its value in the block. also from the library: compiles. plainAlso, no inline and no contract: error. Inline with no contract: error. Inline with a contract: compiles.\"><text class=\"lbl\" x=\"312\" y=\"18\" text-anchor=\"middle\">Has a contract?</text><text class=\"lbl\" x=\"568\" y=\"18\" text-anchor=\"middle\">The val in the block</text><text class=\"lbl\" x=\"10\" y=\"51\">also of the library</text><rect class=\"card stone\" x=\"190\" y=\"30\" width=\"244\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"312\" y=\"50.5\" text-anchor=\"middle\">yes</text><rect class=\"card mint\" x=\"446\" y=\"30\" width=\"244\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"568\" y=\"50.5\" text-anchor=\"middle\">it compiles</text><text class=\"lbl\" x=\"10\" y=\"93\">your own, plain</text><rect class=\"card stone\" x=\"190\" y=\"72\" width=\"244\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"312\" y=\"92.5\" text-anchor=\"middle\">no</text><rect class=\"card stone\" x=\"446\" y=\"72\" width=\"244\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"568\" y=\"92.5\" text-anchor=\"middle\">an error</text><text class=\"lbl\" x=\"10\" y=\"135\">your own, inline</text><rect class=\"card stone\" x=\"190\" y=\"114\" width=\"244\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"312\" y=\"134.5\" text-anchor=\"middle\">no</text><rect class=\"card acc\" x=\"446\" y=\"114\" width=\"244\" height=\"32\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"568\" y=\"134.5\" text-anchor=\"middle\">an error</text><text class=\"lbl\" x=\"10\" y=\"177\">inline and a contract</text><rect class=\"card stone\" x=\"190\" y=\"156\" width=\"244\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"312\" y=\"176.5\" text-anchor=\"middle\">yes</text><rect class=\"card mint\" x=\"446\" y=\"156\" width=\"244\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"568\" y=\"176.5\" text-anchor=\"middle\">it compiles</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 274\" role=\"img\" aria-label=\"A comparison of four functions and the result of a val that gets its value in the block. also from the library: compiles. plainAlso, no inline and no contract: error. Inline with no contract: error. Inline with a contract: compiles.\"><text class=\"lbl sm\" x=\"88\" y=\"16\" text-anchor=\"middle\">A contract?</text><text class=\"lbl sm\" x=\"252\" y=\"16\" text-anchor=\"middle\">The val</text><text class=\"cap sm\" x=\"170\" y=\"40\" text-anchor=\"middle\">also of the library</text><rect class=\"card stone\" x=\"10\" y=\"48\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm\" x=\"88\" y=\"67.5\" text-anchor=\"middle\">yes</text><rect class=\"card mint\" x=\"174\" y=\"48\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm\" x=\"252\" y=\"67.5\" text-anchor=\"middle\">it compiles</text><text class=\"cap sm\" x=\"170\" y=\"102\" text-anchor=\"middle\">your own, plain</text><rect class=\"card stone\" x=\"10\" y=\"110\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm\" x=\"88\" y=\"129.5\" text-anchor=\"middle\">no</text><rect class=\"card stone\" x=\"174\" y=\"110\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm\" x=\"252\" y=\"129.5\" text-anchor=\"middle\">an error</text><text class=\"cap sm\" x=\"170\" y=\"164\" text-anchor=\"middle\">your own, inline</text><rect class=\"card stone\" x=\"10\" y=\"172\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm\" x=\"88\" y=\"191.5\" text-anchor=\"middle\">no</text><rect class=\"card acc\" x=\"174\" y=\"172\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm on-acc\" x=\"252\" y=\"191.5\" text-anchor=\"middle\">an error</text><text class=\"cap sm\" x=\"170\" y=\"226\" text-anchor=\"middle\">inline and a contract</text><rect class=\"card stone\" x=\"10\" y=\"234\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm\" x=\"88\" y=\"253.5\" text-anchor=\"middle\">yes</text><rect class=\"card mint\" x=\"174\" y=\"234\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm\" x=\"252\" y=\"253.5\" text-anchor=\"middle\">it compiles</text></svg>",
+    "caption": "From compiles of `ValInit` on the test Mac with Kotlin 2.4.21. The function with `inline` alone is `contractAlso` without its contract line."
+   },
+   "try": {
+    "title": "Remove the promise",
+    "minutes": 4,
+    "steps": [
+     "Run the command of the box, and read the three lines.",
+     "Remove the slashes of the two lines at the end of `main`. Run, and read the message.",
+     "Undo the change. In `contractAlso`, remove the line with `contract`, and run.",
+     "Undo the change. Do step 2 in `ValInitJava.java`."
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "ValInit.kt",
+     "src": "package workbench.functional.l06.demo\n\nimport kotlin.contracts.ExperimentalContracts\nimport kotlin.contracts.InvocationKind\nimport kotlin.contracts.contract\n\ndata class Jar(val label: String, val grams: Int)\n\n/** Fills a jam jar and prints a label for it. */\nfun fillJar(grams: Int) = Jar(\"J-${grams % 97}\", grams)\n\n// a hand-written also: not inline, no contract\nfun <T> T.plainAlso(block: (T) -> Unit): T { block(this); return this }\n\n// the same plus what the stdlib adds: inline and an EXACTLY_ONCE contract\n@OptIn(ExperimentalContracts::class)\ninline fun <T> T.contractAlso(block: (T) -> Unit): T {\n    contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }\n    block(this)\n    return this\n}\n\n/** let is inline, so this `return` leaves labelFor, and not only the block. */\nfun labelFor(jar: Jar): String {\n    jar.let { if (it.grams < 50) return \"no label for ${it.grams} g\" }\n    return jar.label\n}\n\nfun main() {\n    val label1: String\n    val jar1 = fillJar(450).also { label1 = it.label }          // the stdlib's also: compiles\n    println(\"also:         $label1 for ${jar1.grams} g\")\n\n    val label2: String\n    val jar2 = fillJar(300).contractAlso { label2 = it.label }  // yours, with the contract: compiles\n    println(\"contractAlso: $label2 for ${jar2.grams} g\")\n\n    println(\"labelFor:     ${labelFor(jar1)}, ${labelFor(fillJar(40))}\")\n\n    // Uncomment the next two lines and run again. The compiler can't know how often plainAlso calls the block.\n    // val label3: String\n    // fillJar(250).plainAlso { label3 = it.label }\n}\n",
+     "run": "./gradlew :functional:demo -Pmain=workbench.functional.l06.demo.ValInitKt",
+     "file": "labs/functional/src/demo/kotlin/workbench/functional/l06/demo/ValInit.kt",
+     "alt": {
+      "lang": "java",
+      "title": "ValInitJava.java",
+      "src": "package workbench.functional.l06.demo;\n\nimport java.util.function.Consumer;\n\n/** Java equivalent: a Java lambda can't assign a local variable at all, so the assignment is a plain statement. */\npublic class ValInitJava {\n    record Jar(String label, int grams) {}\n\n    static Jar fillJar(int grams) { return new Jar(\"J-\" + grams % 97, grams); }\n\n    /** A return inside a Java lambda leaves only the lambda, so this is a plain if. */\n    static String labelFor(Jar jar) {\n        if (jar.grams() < 50) return \"no label for \" + jar.grams() + \" g\";\n        return jar.label();\n    }\n\n    public static void main(String[] args) {\n        final String label1;\n        Jar jar1 = fillJar(450);\n        label1 = jar1.label();                                  // a statement, outside any lambda\n        System.out.println(\"statement:    \" + label1 + \" for \" + jar1.grams() + \" g\");\n\n        System.out.println(\"labelFor:     \" + labelFor(jar1) + \", \" + labelFor(fillJar(40)));\n\n        // Uncomment the next two lines and run again. javac rejects any assignment to a local inside a lambda.\n        // String label3;\n        // Consumer<Jar> keep = j -> label3 = j.label();\n    }\n}\n",
+      "run": "./gradlew :functional:demo -Pmain=workbench.functional.l06.demo.ValInitJava",
+      "file": "labs/functional/src/demo/java/workbench/functional/l06/demo/ValInitJava.java"
+     }
+    },
+    "expect": "The first run prints `J-62 for 450 g`, `J-9 for 300 g`, and `J-62, no label for 40 g`. The first wrong line gives `Captured values cannot be initialized because of possible reassignments.` Without the contract, the message is `'val' cannot be reassigned.` In Java, it is `local variables referenced from a lambda expression must be final or effectively final`."
+   }
   },
-  "sources": [
+  {
+   "h": "Four bugs that compile with no warning",
+   "body": "Before you use `?.let { } ?: run { }` as an if and an else, ask if the left block can give `null`. If it can, the two blocks run.\n\nThis code adds a dish to the menu of the week. If no dish is open, it downloads a suggestion. `add` gives the id of a slot, or `null` if the dish is on the menu before the call:\n\n```kotlin\nfun planOpen(open: Plate?, menu: MiniMenu, suggest: () -> Plate): String? =\n    open?.let { menu.add(it) } ?: run {\n        println(\"    no dish open, downloading a suggestion\")\n        menu.add(suggest())\n    }\n```\n\n```java\nstatic String planOpen(Plate open, MiniMenu menu, Supplier<Plate> suggest) {\n    // Optional.map turns a null result into empty, so orElseGet runs: the same trap as ?.let ?: run\n    return Optional.ofNullable(open).map(menu::add).orElseGet(() -> {\n        System.out.println(\"    no dish open, downloading a suggestion\");\n        return menu.add(suggest.get());\n    });\n}\n```\n\nThe demo planned the same dish two times. The second call printed `no dish open, downloading a suggestion`. But a dish was open. `?:` looks only at the value on its left. That value is the result of the block, and not `open`. `Optional` in Java has the same trap.\n\nWrite an `if`. Or find the value first: `val dish = open ?: suggest()`, and then add it one time.\n\nThe other three bugs in `ScopeBugs` also compile with no warning:\n\n- A lost result. `soup.also { it.copy(stage = COOKING) }` gives the first dish, with the stage `PLANNED`. For a new value, use `copy` alone.\n- Two receivers. In `tray.apply { timer.apply { minutes = 12 } }`, `minutes` is the one of the timer. When the demo removed that property from `Timer`, the same line compiled and set the minutes of the tray.\n- Two `it`. A `let` in a `let` printed `springform: 23 cm tin`. The inner `it` is the tin, so the name of the cake was hidden.\n\nA type can catch some of these. `val total: Int = dishes.apply { sumOf { it.servings } }` does not compile: `Initializer type mismatch`. Without `: Int`, `total` is the list.\n\nJava has the first three bugs in other forms. It cannot have the last one, because you must name each parameter, and javac refuses a name two times. So name the parameter in Kotlin too: `let { cake -> ... }`.\n\nNext action: run the box below, and write each line before you see it.",
+   "figure": {
+    "title": "A dish is open, and the code downloads a suggestion too",
+    "lead": "The second call of `planOpen`, for a dish that is on the menu.",
+    "svg": "<svg viewBox=\"0 0 700 72\" role=\"img\" aria-label=\"A path with four steps. A dish is open. The block calls add, and add gives null, because the dish is on the menu. The operator sees null on its left. The run block downloads a suggestion too.\"><rect class=\"card sky\" x=\"10\" y=\"8\" width=\"144.5\" height=\"56\" rx=\"6\"/><text class=\"lbl\" x=\"82.25\" y=\"34\" text-anchor=\"middle\">A dish is open</text><text class=\"cap sm\" x=\"82.25\" y=\"50\" text-anchor=\"middle\">so let runs</text><rect class=\"card sky\" x=\"188.5\" y=\"8\" width=\"144.5\" height=\"56\" rx=\"6\"/><text class=\"lbl\" x=\"260.75\" y=\"34\" text-anchor=\"middle\">add gives null</text><text class=\"cap sm\" x=\"260.75\" y=\"50\" text-anchor=\"middle\">it is on the menu</text><line class=\"ln\" x1=\"158.5\" y1=\"36\" x2=\"182.5\" y2=\"36\"/><path class=\"ah\" d=\"M182.5 36L174.5 32.4L174.5 39.6Z\"/><rect class=\"card stone\" x=\"367\" y=\"8\" width=\"144.5\" height=\"56\" rx=\"6\"/><text class=\"lbl\" x=\"439.25\" y=\"34\" text-anchor=\"middle\">?: sees null</text><text class=\"cap sm\" x=\"439.25\" y=\"50\" text-anchor=\"middle\">it looks left</text><line class=\"ln\" x1=\"337\" y1=\"36\" x2=\"361\" y2=\"36\"/><path class=\"ah\" d=\"M361 36L353.0 32.4L353.0 39.6Z\"/><rect class=\"card acc\" x=\"545.5\" y=\"8\" width=\"144.5\" height=\"56\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"617.75\" y=\"34\" text-anchor=\"middle\">run runs too</text><text class=\"cap sm on-acc\" x=\"617.75\" y=\"50\" text-anchor=\"middle\">one download</text><line class=\"ln\" x1=\"515.5\" y1=\"36\" x2=\"539.5\" y2=\"36\"/><path class=\"ah\" d=\"M539.5 36L531.5 32.4L531.5 39.6Z\"/></svg>",
+    "phone": "<svg viewBox=\"0 0 340 298\" role=\"img\" aria-label=\"A path with four steps. A dish is open. The block calls add, and add gives null, because the dish is on the menu. The operator sees null on its left. The run block downloads a suggestion too.\"><rect class=\"card sky\" x=\"10\" y=\"4\" width=\"320\" height=\"52\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"28\" text-anchor=\"middle\">A dish is open</text><text class=\"cap sm\" x=\"170\" y=\"44\" text-anchor=\"middle\">so the let block runs</text><rect class=\"card sky\" x=\"10\" y=\"82\" width=\"320\" height=\"52\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"106\" text-anchor=\"middle\">add gives null</text><text class=\"cap sm\" x=\"170\" y=\"122\" text-anchor=\"middle\">the dish is on the menu</text><line class=\"ln\" x1=\"170\" y1=\"60\" x2=\"170\" y2=\"77\"/><path class=\"ah\" d=\"M170 77L173.6 69.0L166.4 69.0Z\"/><rect class=\"card stone\" x=\"10\" y=\"160\" width=\"320\" height=\"52\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"184\" text-anchor=\"middle\">?: sees null</text><text class=\"cap sm\" x=\"170\" y=\"200\" text-anchor=\"middle\">it looks only at its left side</text><line class=\"ln\" x1=\"170\" y1=\"138\" x2=\"170\" y2=\"155\"/><path class=\"ah\" d=\"M170 155L173.6 147.0L166.4 147.0Z\"/><rect class=\"card acc\" x=\"10\" y=\"238\" width=\"320\" height=\"52\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"262\" text-anchor=\"middle\">The run block runs too</text><text class=\"cap sm on-acc\" x=\"170\" y=\"278\" text-anchor=\"middle\">one more download</text><line class=\"ln\" x1=\"170\" y1=\"216\" x2=\"170\" y2=\"233\"/><path class=\"ah\" d=\"M170 233L173.6 225.0L166.4 225.0Z\"/></svg>",
+    "caption": "From `ScopeBugs` on the test Mac, the same in each of three runs. The Java twin with `Optional` printed the same lines."
+   },
+   "refs": [
     {
-      "title": "Scope functions (Kotlin docs)",
-      "url": "https://kotlinlang.org/docs/scope-functions.html"
-    },
-    {
-      "title": "Null safety (Kotlin docs)",
-      "url": "https://kotlinlang.org/docs/null-safety.html"
-    },
-    {
-      "title": "Standard.kt, Kotlin 2.4.21 stdlib source",
-      "url": "https://github.com/JetBrains/kotlin/blob/v2.4.21/libraries/stdlib/src/kotlin/util/Standard.kt"
-    },
-    {
-      "title": "Nullable and Option, Arrow docs source",
-      "url": "https://github.com/arrow-kt/arrow-website/blob/main/content/docs/learn/typed-errors/wrappers/nullable-and-option.md"
+     "title": "This expressions (Kotlin documentation)",
+     "url": "https://kotlinlang.org/docs/this-expressions.html",
+     "kind": "docs"
     }
+   ],
+   "try": {
+    "title": "Run the four bugs",
+    "minutes": 5,
+    "steps": [
+     "Read `ScopeBugs.kt`. Write the output of each of its four parts.",
+     "Run the command of the box, and compare.",
+     "Change the class to `class Timer`, with no property. In part 3, print only `tray.minutes`. Write the number, and run.",
+     "Undo the changes. Run the Java twin, and find the bug that it does not have."
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "ScopeBugs.kt",
+     "src": "package workbench.functional.l06.demo\n\nenum class DishStage { PLANNED, COOKING }\n\ndata class Plate(val id: String, val servings: Int, val stage: DishStage)\n\nclass MiniMenu {\n    private val onMenu = mutableSetOf<String>()\n    /** Returns a slot id, or null when this dish is on the menu already. */\n    fun add(p: Plate): String? = if (onMenu.add(p.id)) \"slot-${p.id}\" else null\n}\n\nfun planOpen(open: Plate?, menu: MiniMenu, suggest: () -> Plate): String? =\n    open?.let { menu.add(it) } ?: run {\n        println(\"    no dish open, downloading a suggestion\")\n        menu.add(suggest())\n    }\n\nclass Timer { var minutes: Int = 0 }\nclass Tray { var minutes: Int = 0; val timer = Timer() }\n\ndata class Cake(val name: String, val tinId: String)\ndata class Tin(val name: String, val sizeCm: Int)\n\nfun main() {\n    val soup = Plate(\"d1\", 4, DishStage.PLANNED)\n\n    println(\"1. ?.let { } ?: run { }\")\n    val menu = MiniMenu()\n    println(\"  first plan:  ${planOpen(soup, menu) { soup }}\")\n    println(\"  second plan: ${planOpen(soup, menu) { soup }}\")\n\n    println(\"2. also and apply drop the block's result\")\n    val cooking = soup.also { it.copy(stage = DishStage.COOKING) }\n    println(\"  stage after also { copy }: ${cooking.stage}\")\n    val total = listOf(soup, soup).apply { sumOf { it.servings } }\n    println(\"  total from apply { sumOf }: $total\")\n\n    println(\"3. nested apply\")\n    val tray = Tray().apply { timer.apply { minutes = 12 } }\n    println(\"  tray.minutes = ${tray.minutes}, tray.timer.minutes = ${tray.timer.minutes}\")\n\n    println(\"4. nested it\")\n    val cakes = mapOf(\"k-1\" to Cake(\"Lemon drizzle\", \"round-23\"))\n    val tins = mapOf(\"round-23\" to Tin(\"springform\", 23))\n    val label = cakes[\"k-1\"]?.let { tins[it.tinId]?.let { \"${it.name}: ${it.sizeCm} cm tin\" } }\n    println(\"  label: $label\")\n}\n",
+     "run": "./gradlew :functional:demo -Pmain=workbench.functional.l06.demo.ScopeBugsKt",
+     "file": "labs/functional/src/demo/kotlin/workbench/functional/l06/demo/ScopeBugs.kt",
+     "alt": {
+      "lang": "java",
+      "title": "ScopeBugsJava.java",
+      "src": "package workbench.functional.l06.demo;\n\nimport java.util.HashSet;\nimport java.util.Map;\nimport java.util.Optional;\nimport java.util.Set;\nimport java.util.function.Supplier;\nimport java.util.stream.Stream;\n\n/** The same four bugs, as close as Java gets. Three of them exist in Java too; one Java's compiler prevents. */\npublic class ScopeBugsJava {\n    enum Stage { PLANNED, COOKING }\n\n    record Plate(String id, int servings, Stage stage) {\n        Plate withStage(Stage s) { return new Plate(id, servings, s); }\n    }\n\n    static class MiniMenu {\n        private final Set<String> onMenu = new HashSet<>();\n        /** Returns a slot id, or null when this dish is on the menu already. */\n        String add(Plate p) { return onMenu.add(p.id()) ? \"slot-\" + p.id() : null; }\n    }\n\n    static String planOpen(Plate open, MiniMenu menu, Supplier<Plate> suggest) {\n        // Optional.map turns a null result into empty, so orElseGet runs: the same trap as ?.let ?: run\n        return Optional.ofNullable(open).map(menu::add).orElseGet(() -> {\n            System.out.println(\"    no dish open, downloading a suggestion\");\n            return menu.add(suggest.get());\n        });\n    }\n\n    static class Timer { int minutes; }\n    static class Tray { int minutes; Timer timer = new Timer(); }\n\n    record Cake(String name, String tinId) {}\n    record Tin(String name, int sizeCm) {}\n\n    public static void main(String[] args) {\n        Plate soup = new Plate(\"d1\", 4, Stage.PLANNED);\n\n        System.out.println(\"1. Optional.map(...).orElseGet(...)\");\n        MiniMenu menu = new MiniMenu();\n        System.out.println(\"  first plan:  \" + planOpen(soup, menu, () -> soup));\n        System.out.println(\"  second plan: \" + planOpen(soup, menu, () -> soup));\n\n        System.out.println(\"2. peek drops the block's result, like also\");\n        Plate cooking = Stream.of(soup).peek(p -> p.withStage(Stage.COOKING)).findFirst().orElseThrow();\n        System.out.println(\"  stage after peek { withStage }: \" + cooking.stage());\n\n        System.out.println(\"3. double-brace initialization, Java's nested apply\");\n        Tray tray = new Tray() {{ timer = new Timer() {{ minutes = 12; }}; }};\n        System.out.println(\"  tray.minutes = \" + tray.minutes + \", tray.timer.minutes = \" + tray.timer.minutes);\n\n        System.out.println(\"4. Java makes you name both lambda parameters, and refuses to reuse a name\");\n        Map<String, Cake> cakes = Map.of(\"k-1\", new Cake(\"Lemon drizzle\", \"round-23\"));\n        Map<String, Tin> tins = Map.of(\"round-23\", new Tin(\"springform\", 23));\n        String label = Optional.ofNullable(cakes.get(\"k-1\"))\n                .flatMap(cake -> Optional.ofNullable(tins.get(cake.tinId()))\n                        .map(tin -> cake.name() + \": \" + tin.sizeCm() + \" cm tin\"))\n                .orElse(null);\n        System.out.println(\"  label: \" + label);\n    }\n}\n",
+      "run": "./gradlew :functional:demo -Pmain=workbench.functional.l06.demo.ScopeBugsJava",
+      "file": "labs/functional/src/demo/java/workbench/functional/l06/demo/ScopeBugsJava.java"
+     }
+    },
+    "expect": "The second plan prints `no dish open, downloading a suggestion`, and then `null`. The stage is `PLANNED`. The total is a list. The nested `apply` gives `tray.minutes = 0, tray.timer.minutes = 12`. Without the property in `Timer`, the same line gives `tray.minutes = 12`, with no message. Java prints the correct name, `Lemon drizzle: 23 cm tin`."
+   }
+  },
+  {
+   "h": "A null needs no box",
+   "body": "Use a nullable type such as `String?` where Java has an `Optional`. It is not a box, and the operators do the work of the methods.\n\n| Java `Optional` | Kotlin |\n|---|---|\n| `map(f)` | `x?.let(f)` or `x?.f()` |\n| `orElse(d)` | `x ?: d` |\n| `orElseThrow()` | `requireNotNull(x) { \"...\" }` |\n| `filter(p)` | `x?.takeIf(p)` |\n\nThe right side of `?:` can be a `return`. So one line can leave the function early, and all lines after it have a value that is not null:\n\n```kotlin\nfun starterFor(guest: Guest?): String {\n    val favorite = guest?.favorite ?: return \"no favorite known: serve soup\"   // ?. chains, ?: can return\n    return \"start with ${favorite.lowercase()}\"\n}\n```\n\n```java\nstatic String starterFor(Guest guest) {\n    Optional<String> favorite = Optional.ofNullable(guest).map(Guest::favorite);\n    if (favorite.isEmpty()) return \"no favorite known: serve soup\";\n    return \"start with \" + favorite.get().toLowerCase();\n}\n```\n\n`takeIf` gives the value if a test passes, and `null` if not. For 250 g, `takeIf { it > 0 }` gave 250, and `takeIf { it > 1_000 }` gave `null`. For a list, `mapNotNull` changes each element and removes each `null`.\n\nSometimes a `null` is an error in the program. Then stop with a message that names the thing. `NullTools` printed three forms:\n\n```text\nrequireNotNull: IllegalArgumentException: shopping line flour has no amount\ncheckNotNull:   IllegalStateException: scale not switched on\n!!:             NullPointerException: null\n```\n\nUse `requireNotNull` for a wrong argument, and `checkNotNull` for a wrong state of your object. After the line, the compiler treats the value as not null. This is a smart cast. `!!` gives no message, so you must search for the cause.\n\nA smart cast does not work on a `var` property. Other code can change it between the test and the use. For `if (lastReading != null) show(lastReading)`, the compiler said `Smart cast to 'Int' is impossible`. Here `?.let` is the correct tool: `lastReading?.let(show)` reads the property one time.\n\nNext action: run the box below, and compare the exceptions.",
+   "figure": {
+    "title": "Of the four null checks, only `!!` has no message",
+    "lead": "The exception of each check when the value is `null`.",
+    "svg": "<svg viewBox=\"0 0 700 202\" role=\"img\" aria-label=\"The exception and its message for four null checks. requireNotNull: IllegalArgumentException with your message. checkNotNull: IllegalStateException with your message. Two exclamation marks: NullPointerException with no message. Objects.requireNonNull in Java: NullPointerException with your message.\"><text class=\"lbl\" x=\"297\" y=\"18\" text-anchor=\"middle\">The exception</text><text class=\"lbl\" x=\"563\" y=\"18\" text-anchor=\"middle\">The message</text><text class=\"lbl\" x=\"10\" y=\"51\">requireNotNull</text><rect class=\"card mint\" x=\"170\" y=\"30\" width=\"254\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"297\" y=\"50.5\" text-anchor=\"middle\">IllegalArgumentException</text><rect class=\"card mint\" x=\"436\" y=\"30\" width=\"254\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"563\" y=\"50.5\" text-anchor=\"middle\">your message</text><text class=\"lbl\" x=\"10\" y=\"93\">checkNotNull</text><rect class=\"card mint\" x=\"170\" y=\"72\" width=\"254\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"297\" y=\"92.5\" text-anchor=\"middle\">IllegalStateException</text><rect class=\"card mint\" x=\"436\" y=\"72\" width=\"254\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"563\" y=\"92.5\" text-anchor=\"middle\">your message</text><text class=\"lbl\" x=\"10\" y=\"135\">!!</text><rect class=\"card stone\" x=\"170\" y=\"114\" width=\"254\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"297\" y=\"134.5\" text-anchor=\"middle\">NullPointerException</text><rect class=\"card acc\" x=\"436\" y=\"114\" width=\"254\" height=\"32\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"563\" y=\"134.5\" text-anchor=\"middle\">no message</text><text class=\"lbl\" x=\"10\" y=\"177\">Java requireNonNull</text><rect class=\"card stone\" x=\"170\" y=\"156\" width=\"254\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"297\" y=\"176.5\" text-anchor=\"middle\">NullPointerException</text><rect class=\"card mint\" x=\"436\" y=\"156\" width=\"254\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"563\" y=\"176.5\" text-anchor=\"middle\">your message</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 274\" role=\"img\" aria-label=\"The exception and its message for four null checks. requireNotNull: IllegalArgumentException with your message. checkNotNull: IllegalStateException with your message. Two exclamation marks: NullPointerException with no message. Objects.requireNonNull in Java: NullPointerException with your message.\"><text class=\"lbl sm\" x=\"88\" y=\"16\" text-anchor=\"middle\">The exception</text><text class=\"lbl sm\" x=\"252\" y=\"16\" text-anchor=\"middle\">The message</text><text class=\"cap sm\" x=\"170\" y=\"40\" text-anchor=\"middle\">requireNotNull</text><rect class=\"card mint\" x=\"10\" y=\"48\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm\" x=\"88\" y=\"67.5\" text-anchor=\"middle\">IllegalArgument</text><rect class=\"card mint\" x=\"174\" y=\"48\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm\" x=\"252\" y=\"67.5\" text-anchor=\"middle\">your message</text><text class=\"cap sm\" x=\"170\" y=\"102\" text-anchor=\"middle\">checkNotNull</text><rect class=\"card mint\" x=\"10\" y=\"110\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm\" x=\"88\" y=\"129.5\" text-anchor=\"middle\">IllegalState</text><rect class=\"card mint\" x=\"174\" y=\"110\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm\" x=\"252\" y=\"129.5\" text-anchor=\"middle\">your message</text><text class=\"cap sm\" x=\"170\" y=\"164\" text-anchor=\"middle\">!!</text><rect class=\"card stone\" x=\"10\" y=\"172\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm\" x=\"88\" y=\"191.5\" text-anchor=\"middle\">NullPointer</text><rect class=\"card acc\" x=\"174\" y=\"172\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm on-acc\" x=\"252\" y=\"191.5\" text-anchor=\"middle\">no message</text><text class=\"cap sm\" x=\"170\" y=\"226\" text-anchor=\"middle\">Java requireNonNull</text><rect class=\"card stone\" x=\"10\" y=\"234\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm\" x=\"88\" y=\"253.5\" text-anchor=\"middle\">NullPointer</text><rect class=\"card mint\" x=\"174\" y=\"234\" width=\"156\" height=\"30\" rx=\"6\"/><text class=\"lbl sm\" x=\"252\" y=\"253.5\" text-anchor=\"middle\">your message</text></svg>",
+    "caption": "From `NullTools` and its Java twin on the test Mac, the same in each of three runs."
+   },
+   "refs": [
+    {
+     "title": "Null safety (Kotlin documentation)",
+     "url": "https://kotlinlang.org/docs/null-safety.html",
+     "kind": "docs"
+    }
+   ],
+   "try": {
+    "title": "Compare the null checks",
+    "minutes": 5,
+    "steps": [
+     "Run the command of the box, and then its Java twin. Compare the exceptions.",
+     "In `Scale.report`, remove the slashes of the `if` line. Run, and read the message. Then put the slashes back.",
+     "In `starterFor`, change the first line to `val favorite = requireNotNull(guest?.favorite) { \"no favorite\" }`, and run.",
+     "Undo the change. Say if an exception is correct for a guest with no favorite dish."
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "NullTools.kt",
+     "src": "package workbench.functional.l06.demo\n\ndata class Guest(val name: String, val favorite: String?)\n\ndata class ShoppingLine(val item: String, val grams: Int?, val note: String?)\n\nclass Scale {\n    var lastReading: Int? = null\n\n    fun report(show: (Int) -> Unit) {\n        // Uncomment the next line and run: a var property is never smart-cast, even right after the check.\n        // if (lastReading != null) show(lastReading)\n        lastReading?.let(show)          // reads the property once, then works with that value\n    }\n}\n\nfun starterFor(guest: Guest?): String {\n    val favorite = guest?.favorite ?: return \"no favorite known: serve soup\"   // ?. chains, ?: can return\n    return \"start with ${favorite.lowercase()}\"\n}\n\nfun main() {\n    println(starterFor(Guest(\"Ana\", \"Tomato salad\")))\n    println(starterFor(Guest(\"Ben\", null)))\n    println(starterFor(null))\n\n    // takeIf: a filter for one value; the result is nullable\n    val grams = 250\n    println(\"takeIf positive: ${grams.takeIf { it > 0 }}, takeIf over 1,000: ${grams.takeIf { it > 1_000 }}\")\n\n    // requireNotNull and checkNotNull: a message, the right exception, and a smart cast afterwards\n    val line = ShoppingLine(\"flour\", null, \"the strong kind\")\n    try {\n        val g = requireNotNull(line.grams) { \"shopping line ${line.item} has no amount\" }\n        println(g)\n    } catch (e: IllegalArgumentException) {\n        println(\"requireNotNull: ${e::class.simpleName}: ${e.message}\")\n    }\n    try {\n        println(line.grams!!)\n    } catch (e: NullPointerException) {\n        println(\"!!:             ${e::class.simpleName}: ${e.message}\")\n    }\n    val scaleUnit: String? = null\n    try {\n        checkNotNull(scaleUnit) { \"scale not switched on\" }\n    } catch (e: IllegalStateException) {\n        println(\"checkNotNull:   ${e::class.simpleName}: ${e.message}\")\n    }\n\n    // mapNotNull: transform and drop the nulls in one step\n    val lines = listOf(line, ShoppingLine(\"sugar\", 200, null), ShoppingLine(\"eggs\", null, \"free range\"))\n    println(\"notes: ${lines.mapNotNull { it.note }}\")\n\n    val scale = Scale().apply { lastReading = 450 }\n    scale.report { println(\"the scale says $it g\") }\n}\n",
+     "run": "./gradlew :functional:demo -Pmain=workbench.functional.l06.demo.NullToolsKt",
+     "file": "labs/functional/src/demo/kotlin/workbench/functional/l06/demo/NullTools.kt",
+     "alt": {
+      "lang": "java",
+      "title": "NullToolsJava.java",
+      "src": "package workbench.functional.l06.demo;\n\nimport java.util.List;\nimport java.util.Objects;\nimport java.util.Optional;\n\n/** The same null handling with Optional and Objects. Note which exception each check throws. */\npublic class NullToolsJava {\n    record Guest(String name, String favorite) {}\n    record ShoppingLine(String item, Integer grams, String note) {}\n\n    static String starterFor(Guest guest) {\n        Optional<String> favorite = Optional.ofNullable(guest).map(Guest::favorite);\n        if (favorite.isEmpty()) return \"no favorite known: serve soup\";\n        return \"start with \" + favorite.get().toLowerCase();\n    }\n\n    public static void main(String[] args) {\n        System.out.println(starterFor(new Guest(\"Ana\", \"Tomato salad\")));\n        System.out.println(starterFor(new Guest(\"Ben\", null)));\n        System.out.println(starterFor(null));\n\n        // Optional.filter is the closest thing to takeIf\n        int grams = 250;\n        System.out.println(\"filter positive: \" + Optional.of(grams).filter(g -> g > 0).orElse(null)\n                + \", filter over 1,000: \" + Optional.of(grams).filter(g -> g > 1_000).orElse(null));\n\n        // Objects.requireNonNull throws NullPointerException; Kotlin's requireNotNull throws IllegalArgumentException\n        ShoppingLine line = new ShoppingLine(\"flour\", null, \"the strong kind\");\n        try {\n            Objects.requireNonNull(line.grams(), \"shopping line \" + line.item() + \" has no amount\");\n        } catch (NullPointerException e) {\n            System.out.println(\"requireNonNull: \" + e.getClass().getSimpleName() + \": \" + e.getMessage());\n        }\n\n        // mapNotNull: map, then drop the nulls\n        List<ShoppingLine> lines = List.of(line, new ShoppingLine(\"sugar\", 200, null), new ShoppingLine(\"eggs\", null, \"free range\"));\n        System.out.println(\"notes: \" + lines.stream().map(ShoppingLine::note).filter(Objects::nonNull).toList());\n    }\n}\n",
+      "run": "./gradlew :functional:demo -Pmain=workbench.functional.l06.demo.NullToolsJava",
+      "file": "labs/functional/src/demo/java/workbench/functional/l06/demo/NullToolsJava.java"
+     }
+    },
+    "expect": "Kotlin gives three different exceptions, and Java's `requireNonNull` gives `NullPointerException` with the message. The `if` line gives `Smart cast to 'Int' is impossible`. With `requireNotNull`, the second guest stops the program with `IllegalArgumentException: no favorite`. That is too strong: a guest with no favorite dish is a normal case."
+   }
+  }
+ ],
+ "analogy": "Picture two cooks and one dish of pancakes. You give each cook the same dish and the same job. The first cook does the job, and brings the dish back to you. The second cook does the job, and brings only an answer on a slip of paper.\n\nThe dish is the value, and the job is the block. The first cook is `apply` or `also`. The second cook is `let`, `run` or `with`.\n\nThe picture breaks in one place. You expect that the dish of the first cook did not change. Kotlin does not promise that. The block of `also` can change the object that it gets.",
+ "in_your_world": "Scope functions are in almost each Kotlin code base, so you will read more of them than you write. In a review, look for three things: `?: run {` after a `let`, a `copy` inside `also`, and an `apply` inside an `apply`. For each one, ask what the call gives back. In Spring code, `apply` is frequent for an object with setters from a Java library.",
+ "mistake": "The usual mistake is to read `x?.let { A } ?: run { B }` as \"if x, then A, else B\". It is correct only when A can never give `null`. `map.put` is a frequent trap: it gives the old value, and that is `null` for a new key.\n\nWrite `if (x != null) A else B` when you mean a branch. For a side step, use `also`: it gives back `x`, and `x` is not `null` there.",
+ "compare": {
+  "title": "One line for each null, in Kotlin and Java",
+  "java": {
+   "title": "Java twins of the demos",
+   "src": "static Outcome cookAgain(String id) {\n    SavedRecipe recipe = RECIPES.get(id);\n    if (recipe == null) return new NotFound(id);\n    if (!recipe.cookedBefore()) return new NeverCooked(id);\n    String orderId = order(recipe.ingredients());\n    if (orderId == null) return new Refused(id);\n    Outcome done = new Ordered(orderId);\n    System.out.println(\"  log: \" + done);\n    return done;\n}\n\nstatic String starterFor(Guest guest) {\n    Optional<String> favorite = Optional.ofNullable(guest).map(Guest::favorite);\n    if (favorite.isEmpty()) return \"no favorite known: serve soup\";\n    return \"start with \" + favorite.get().toLowerCase();\n}"
+  },
+  "kotlin": {
+   "title": "From the Kotlin demos",
+   "src": "fun cookAgain(id: String): Outcome {\n    val recipe = recipes[id] ?: return NotFound(id)\n    if (!recipe.cookedBefore) return NeverCooked(id)\n    val orderId = order(recipe.ingredients) ?: return Refused(id)\n    return Ordered(orderId).also { println(\"  log: $it\") }\n}\n\nfun starterFor(guest: Guest?): String {\n    val favorite = guest?.favorite ?: return \"no favorite known: serve soup\"   // ?. chains, ?: can return\n    return \"start with ${favorite.lowercase()}\"\n}"
+  },
+  "note": "The two languages have the same four steps, and the two demos printed the same outcomes.\n\nIn Kotlin, `?: return` puts the test and the exit on the line that reads the value. After it, the type is not nullable. Java needs a variable and an `if`, or an `Optional`.\n\n`also` writes the log line, and the result goes on. In Java, the same thing is a variable and two statements."
+ },
+ "worked": {
+  "title": "Find three failures that a chain hides",
+  "steps": [
+   {
+    "say": "The app has a button \"cook it again\". It finds the recipe, tests that you cooked it before, and orders the ingredients. `order` gives `null` when the shop refuses. Before you read on, count the things that can go wrong.",
+    "code": "fun cookAgainChain(id: String): Outcome =\n    recipes[id]?.let {\n        it.takeIf { it.cookedBefore }?.let { order(it.ingredients) }?.let { Ordered(it) }\n    } ?: run { NotAvailable(id) }",
+    "lang": "kotlin",
+    "alt_code": "static Outcome cookAgainChain(String id) {\n    return Optional.ofNullable(RECIPES.get(id))\n            .filter(SavedRecipe::cookedBefore)\n            .map(r -> order(r.ingredients()))        // null becomes an empty Optional\n            .<Outcome>map(Ordered::new)\n            .orElseGet(() -> new NotAvailable(id));\n}",
+    "alt_lang": "java"
+   },
+   {
+    "say": "Three things can go wrong, and each one becomes `null` in the chain. The demo used a recipe that does not exist, one that you never cooked, and one with eggs, which the shop refuses. This is the output. The user cannot see what to do.",
+    "code": "stew: NotAvailable(recipeId=stew)\npie: NotAvailable(recipeId=pie)\nomelet: NotAvailable(recipeId=omelet)",
+    "lang": "text"
+   },
+   {
+    "say": "Write one line for each `null`, from the top to the bottom. The correct result comes last. The chain had four `it` with two meanings, and now each value has a name.",
+    "code": "fun cookAgain(id: String): Outcome {\n    val recipe = recipes[id] ?: return NotFound(id)\n    if (!recipe.cookedBefore) return NeverCooked(id)\n    val orderId = order(recipe.ingredients) ?: return Refused(id)\n    return Ordered(orderId).also { println(\"  log: $it\") }\n}",
+    "lang": "kotlin",
+    "alt_code": "static Outcome cookAgain(String id) {\n    SavedRecipe recipe = RECIPES.get(id);\n    if (recipe == null) return new NotFound(id);\n    if (!recipe.cookedBefore()) return new NeverCooked(id);\n    String orderId = order(recipe.ingredients());\n    if (orderId == null) return new Refused(id);\n    Outcome done = new Ordered(orderId);\n    System.out.println(\"  log: \" + done);\n    return done;\n}",
+    "alt_lang": "java"
+   },
+   {
+    "say": "Now each failure has its own outcome. One scope function is left: `also` writes the log line and gives the outcome back. That is the job that its name tells.",
+    "code": "  log: Ordered(orderId=order-7)\nsoup: Ordered(orderId=order-7)\nstew: NotFound(recipeId=stew)\npie: NeverCooked(recipeId=pie)\nomelet: Refused(recipeId=omelet)",
+    "lang": "text"
+   }
   ]
+ },
+ "lab": {
+  "title": "Repair four functions of the meal planner",
+  "minutes": 15,
+  "files": [
+   "labs/functional/src/main/kotlin/workbench/functional/l06/Planner.kt",
+   "labs/functional/src/main/kotlin/workbench/functional/l06/Model.kt"
+  ],
+  "run": "./gradlew :functional:test --tests 'workbench.functional.l06.*'",
+  "steps": [
+   "Run the tests from the `labs` folder. On the test Mac, four of ten failed, one for each function in `Planner.kt`. Read each message before you read the code.",
+   "Repair `planDish`. An open dish that is on the menu must not cause a download or a second `add`.",
+   "Repair `startCooking`, so that it gives back the dish with the stage `COOKING`.",
+   "Repair `ovenProgram` and `tinLabel`. The name goes on the program, and the label has the name of the cake.",
+   "Run the tests again, until all ten pass. Then count the scope functions that are left in the file."
+  ],
+  "hints": [
+   "For `planDish`, find the dish first: `open ?: suggest()`. Then call `add` one time, with `?: return` for the dish that is on the menu.",
+   "`startCooking` is an `if` with two branches. In `ovenProgram`, one line can set the beep: `timer.beep = \"long\"`.",
+   "In `tinLabel`, use two `val`s with names, and `?: return` on each line."
+  ],
+  "done_when": "All ten tests in `ScopeFunctionsTest` pass."
+ },
+ "drill": {
+  "title": "The table from memory",
+  "minutes": 5,
+  "prompt": "Close this page. Draw the table with two rows (`this`, `it`) and two columns (the value back, the result back). Put the five functions in it. Then write one line of code for each function, and write what the full line gives back.",
+  "answer": {
+   "lang": "kotlin",
+   "src": "//                 gives back the value        gives back the result of the block\n// the value: this  apply (set up an object)   run, with (calculate from its members)\n// the value: it    also (a side step)         let (give it to other code)\n\nval tray = TraySetup().apply { paper = true; cookies = 12 }        // the tray\nval kept = recipe.also { println(\"cooking ${it.name}\") }           // the recipe\nval double = recipe.run { servings * 2 }                           // 8\nval line = with(recipe) { \"$name for $servings\" }                  // pancakes for 4\nval length = guest.favorite?.let { it.length }                     // a number, or null",
+   "alt": {
+    "lang": "java",
+    "src": "// Java has no scope functions. Each line is the plain Java for it.\nTraySetup tray = new TraySetup(); tray.paper = true; tray.cookies = 12;\nSystem.out.println(\"cooking \" + recipe.name());\nint twice = recipe.servings() * 2;                                  // 8\nString line = recipe.name() + \" for \" + recipe.servings();          // pancakes for 4\nInteger length = guest.favorite() == null ? null : guest.favorite().length();"
+   }
+  }
+ },
+ "recap": [
+  "`apply` and `also` give back the value. `let`, `run` and `with` give back the result of the block.",
+  "In `apply`, `run` and `with`, the value is `this`. In `let` and `also`, it is `it`.",
+  "Each scope function is `inline` and has a contract: the block runs here, one time. So a `val` can get its value in it.",
+  "`x?.let { A } ?: B` also runs B when A gives `null`. Use an `if` for a branch.",
+  "A nullable type replaces `Optional`. Use `requireNotNull` or `checkNotNull` with a message, and not `!!`."
+ ],
+ "quiz": [
+  {
+   "q": "You make a new `TraySetup`, set two properties, and give the tray to the next call in the chain. Which function do you use for the setup?",
+   "options": [
+    "`let`",
+    "`apply`",
+    "`run`",
+    "`with`"
+   ],
+   "answer": 1,
+   "why": "You want the same tray back, and the block sets its members. `apply` has the two. `let`, `run` and `with` give back the result of the block."
+  },
+  {
+   "q": "`val size = cake?.let { tins[it.tinId]?.sizeCm } ?: 20`. The cake is there, but its tin is not in the map. What is `size`?",
+   "options": [
+    "20",
+    "`null`",
+    "It throws `NullPointerException`",
+    "It does not compile"
+   ],
+   "answer": 0,
+   "why": "`?:` looks at the result of the `let` block, and that is `null`. So `size` is 20. Here you want this. With a `run` block on the right side, the same rule runs the two blocks."
+  },
+  {
+   "q": "What does `val total: Int = dishes.apply { sumOf { it.servings } }` do?",
+   "options": [
+    "`total` is the sum",
+    "`total` is 0",
+    "It throws at run time",
+    "It does not compile"
+   ],
+   "answer": 3,
+   "why": "`apply` gives back the list, so the message is `Initializer type mismatch: expected 'Int'`. Without the type `Int`, the line compiles, and `total` is the list. Use `sumOf` alone."
+  },
+  {
+   "q": "A class has `var lastReading: Int?`, and `show` takes an `Int`. Which line compiles?",
+   "options": [
+    "`if (s.lastReading != null) show(s.lastReading)`",
+    "`with(s.lastReading) { show(this) }`",
+    "`s.lastReading?.let { show(it) }`",
+    "`s.lastReading.takeIf { it != null }.let { show(it) }`"
+   ],
+   "answer": 2,
+   "why": "`?.let` reads the property one time, and `it` is not null in the block. A `var` property has no smart cast. In the other two lines, the block gets an `Int?`."
+  },
+  {
+   "q": "`all` is a `sequence { }` that fetches pages. What does `all.also { println(it.count()) }.first { it.minutes < 30 }` do?",
+   "options": [
+    "It fetches only the pages that `first` needs",
+    "It fetches all pages, and then starts again at the first page",
+    "It fetches nothing, because `also` gives back the sequence",
+    "It throws, because a sequence permits one read"
+   ],
+   "answer": 1,
+   "why": "`count()` is a terminal operation, so it reads all the pages. Then `also` gives back the same sequence, and `first` runs it again from the start. A run on the test Mac printed pages 0, 1, 2 and then page 0 again.",
+   "from": "fp-05"
+  }
+ ],
+ "flashcards": [
+  {
+   "front": "Which scope functions give back the value?",
+   "back": "`apply` and `also`. The other three give back the result of the block."
+  },
+  {
+   "front": "In which scope functions is the value `this`?",
+   "back": "`run`, `with` and `apply`. In `let` and `also`, it is `it`."
+  },
+  {
+   "front": "`x` is not null, but `f(x)` gives `null`. Does `g()` run in `x?.let { f(it) } ?: g()`?",
+   "back": "Yes. `?:` looks at the result of the block, and not at `x`."
+  },
+  {
+   "front": "Why can a `val` get its value in an `also` block?",
+   "back": "`also` has a contract: the block runs here, exactly one time. `inline` alone is not sufficient."
+  },
+  {
+   "front": "What does `dish.also { it.copy(stage = COOKING) }` give back?",
+   "back": "The first dish. The copy is lost, with no warning."
+  },
+  {
+   "front": "When do you use `requireNotNull`, and when `checkNotNull`?",
+   "back": "`requireNotNull` for a wrong argument: `IllegalArgumentException`. `checkNotNull` for a wrong state: `IllegalStateException`. Both take a message."
+  },
+  {
+   "front": "Why does a `var` property have no smart cast?",
+   "back": "Other code can change it between the test and the use. Use `?.let`, or copy it into a `val`."
+  }
+ ],
+ "terms": [
+  {
+   "term": "Scope function",
+   "plain": "One of `let`, `run`, `with`, `apply` and `also`: a small function that runs a block with one value."
+  },
+  {
+   "term": "Context object",
+   "plain": "The value that a scope function works with. In the block, its name is `this` or `it`."
+  },
+  {
+   "term": "Extension function",
+   "plain": "A function that you call on a value as if it were in the class of the value."
+  },
+  {
+   "term": "Lambda with a receiver",
+   "plain": "A lambda in which one value is `this`, so you can use its members with no name before them."
+  },
+  {
+   "term": "Contract",
+   "plain": "A promise of a function to the compiler, such as \"the block runs one time\". The compiler does not test it."
+  },
+  {
+   "term": "Smart cast",
+   "plain": "After a test, the compiler treats a value as the tested type, for example not null."
+  },
+  {
+   "term": "Elvis operator",
+   "plain": "`a ?: b` gives `a` if it is not null, and `b` if it is."
+  }
+ ],
+ "explain_back": {
+  "prompt": "A person on your team writes `recipes[id]?.let { cache.put(id, it) } ?: run { println(\"missing $id\") }`, and says: \"It caches the recipe, or it reports a missing one.\" `cache` is a `HashMap`. Explain when it does a different thing, and write the correct code.",
+  "answer": "`?:` does not look at the recipe. It looks at the result of the `let` block, and that is the result of `cache.put`. `put` gives the old value for the key, and that is `null` the first time. So for each new recipe, the block puts it into the cache, and then the `run` block reports it as missing. A branch is clearer: `val recipe = recipes[id]`, and then `if (recipe != null) cache[id] = recipe else println(...)`. Or I use `also` for the side step, because `also` gives back the recipe, and that is not null."
+ },
+ "deeper": {
+  "minutes": 4,
+  "body": "Kotlin 2.4.21 has an experimental check for a result that nobody uses. The compiler option `-Xreturn-value-checker=check` did not report the lost copy in `also` on the test Mac. With `-Xreturn-value-checker=full`, it did: `Unused return value of 'copy'. It was coerced to 'Unit' due to a functional parameter type.` The option is off by default, and it can change.\n\nIf you must use two receivers, a label names the one that you want. `tray.apply outer@{ timer.apply { this@outer.minutes = 12 } }` sets the minutes of the tray. But a label is a sign that a plain line is better: `tray.minutes = 12`.\n\n`takeUnless` is `takeIf` with the opposite test. Two negative words in one line are hard to read, so use it rarely."
+ },
+ "sources": [
+  {
+   "title": "Scope functions (Kotlin documentation)",
+   "url": "https://kotlinlang.org/docs/scope-functions.html"
+  },
+  {
+   "title": "Null safety (Kotlin documentation)",
+   "url": "https://kotlinlang.org/docs/null-safety.html"
+  },
+  {
+   "title": "Standard.kt in the standard library of Kotlin 2.4.21",
+   "url": "https://github.com/JetBrains/kotlin/blob/v2.4.21/libraries/stdlib/src/kotlin/util/Standard.kt"
+  }
+ ]
 }
