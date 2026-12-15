@@ -1,415 +1,456 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
-lab = "labs/startup/src"
-DJ = "java/workbench/startup/l02/demo"
-DK = "kotlin/workbench/startup/l02/demo"
+"""Lesson boot-02, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/boot-02.py
+
+Each result in this lesson comes from a run of a lab demo on the test Mac (Apple M2 Max, 12 cores, 32 GB, macOS 27.0.1,
+OpenJDK 25.0.5, Kotlin 2.4.21; the counts also with OpenJDK 21.0.13 and 27.0.1). The runs, the sources and the choice of
+each figure are in brief/retrofit/boot-02.md.
+"""
+import json, pathlib, re, sys, textwrap
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, compare, figure, flow, tw
+
+UNIT = "l02"
+SRC = "labs/startup/src"
+P = f"java/workbench/startup/{UNIT}/demo"
+K = f"kotlin/workbench/startup/{UNIT}/demo"
 read = lambda p: (ROOT / p).read_text()
+run = lambda cls, args="": f"./gradlew -q :startup:demo -Pmain=workbench.startup.{UNIT}.demo.{cls}{' -Pargs=' + args if args else ''} --offline"
+def demo(name, args=""):
+    """A Java demo Foo.java and its Kotlin twin Foo.kt (class FooKt), read from the lab files."""
+    d = {"lang": "java", "title": f"{name}.java", "src": read(f"{SRC}/demo/{P}/{name}.java"), "run": run(name, args), "file": f"{SRC}/demo/{P}/{name}.java"}
+    d["alt"] = {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{SRC}/demo/{K}/{name}.kt"), "run": run(name + "Kt", args), "file": f"{SRC}/demo/{K}/{name}.kt"}
+    return d
+def bash(*lines): return {"lang": "bash", "title": "terminal", "src": "\n".join(lines), "run": ""}
+def save(L, video_min=0.0):
+    """Write the record, and print the time estimate: read time, boxes, task, questions, drill, video."""
+    words = sum(len(re.sub(r"```.*?```", " ", s["body"], flags=re.S).split()) for s in L["sections"])
+    m = words / 130 + sum(s["try"]["minutes"] for s in L["sections"] if "try" in s) + 3 * len(L["lab"]["steps"]) + 5 + L["drill"]["minutes"] + video_min
+    out = ROOT / f"content/lessons/{L['id']}.json"
+    out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
+    print(out, f"{words} words, estimate {m:.0f} min, record says {L['minutes']}")
 
+MAN = "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/java.base/share/man/java.md"
+MAN27 = "https://raw.githubusercontent.com/openjdk/jdk/master/src/java.base/share/man/java.md"
+JEP = lambda n: f"https://openjdk.org/jeps/{n}"
+FIX = "https://github.com/openjdk/jdk/commit/b41ba3a496b59c8058067a49617f798606f0a51c"
+QK = "https://raw.githubusercontent.com/quarkusio/quarkus/3.40.1.1/docs/src/main/asciidoc/aot.adoc"
+NT = chr(10)
 
-def demo(name):
-    """A Try-it code object for a Java demo with its Kotlin twin, read from disk."""
-    return {"lang": "java", "title": f"{name}.java", "src": read(f"{lab}/demo/{DJ}/{name}.java"),
-            "run": f"./gradlew :startup:demo -Pmain=workbench.startup.l02.demo.{name}",
-            "file": f"{lab}/demo/{DJ}/{name}.java",
-            "alt": {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{DK}/{name}.kt"),
-                    "run": f"./gradlew :startup:demo -Pmain=workbench.startup.l02.demo.{name}Kt",
-                    "file": f"{lab}/demo/{DK}/{name}.kt"}}
+# ------------------------------------------------------------------ part 1
+S0 = """Keep the archive of the JDK on. It is on by default, and it gives the JVM hundreds of classes that are ready to use.
 
+The archive is one file, `classes.jsa`, in the folder `lib/server` of the JDK. It holds about 1,500 classes of the JDK in the form that the JVM uses in memory. This is class data sharing, or CDS. Each JDK since version 12 has this file.
 
-FIG = (
-    '<svg viewBox="0 0 700 225" role="img" aria-label="The AOT cache workflow: a training run writes an AOT '
-    'configuration, assembly turns it into app.aot, and production runs with the cache. All three need the same JAR, JDK and flags.">'
-    '<rect class="box-a" x="20" y="56" width="130" height="56" rx="8"/>'
-    '<text class="t" x="85" y="80" text-anchor="middle">training run</text>'
-    '<text class="t-s t-code" x="85" y="99" text-anchor="middle">AOTMode=record</text>'
-    '<line class="ln" x1="150" y1="84" x2="172" y2="84" marker-end="url(#arr)"/>'
-    '<rect class="box-dim" x="175" y="56" width="110" height="56" rx="8"/>'
-    '<text class="t" x="230" y="80" text-anchor="middle">config file</text>'
-    '<text class="t-s t-code" x="230" y="99" text-anchor="middle">app.aotconf</text>'
-    '<line class="ln" x1="285" y1="84" x2="307" y2="84" marker-end="url(#arr)"/>'
-    '<rect class="box-a" x="310" y="56" width="130" height="56" rx="8"/>'
-    '<text class="t" x="375" y="80" text-anchor="middle">assembly</text>'
-    '<text class="t-s t-code" x="375" y="99" text-anchor="middle">AOTMode=create</text>'
-    '<line class="ln" x1="440" y1="84" x2="462" y2="84" marker-end="url(#arr)"/>'
-    '<rect class="box-ok" x="465" y="56" width="90" height="56" rx="8"/>'
-    '<text class="t t-code" x="510" y="80" text-anchor="middle">app.aot</text>'
-    '<text class="t-s" x="510" y="99" text-anchor="middle">the cache</text>'
-    '<line class="ln" x1="555" y1="84" x2="577" y2="84" marker-end="url(#arr)"/>'
-    '<rect class="box-b" x="580" y="56" width="110" height="56" rx="8"/>'
-    '<text class="t" x="635" y="80" text-anchor="middle">production</text>'
-    '<text class="t-s t-code" x="635" y="99" text-anchor="middle">-XX:AOTCache</text>'
-    '<text class="t-s t-m" x="85" y="40" text-anchor="middle">a day with a notebook</text>'
-    '<text class="t-s t-m" x="375" y="40" text-anchor="middle">the evening: app does not run</text>'
-    '<text class="t-s t-m" x="635" y="40" text-anchor="middle">every morning after</text>'
-    '<path class="ln-d" d="M 20 124 L 20 134 L 440 134 L 440 124"/>'
-    '<text class="t-s t-a" x="230" y="154" text-anchor="middle">JDK 25+: -XX:AOTCacheOutput=app.aot does both in one command</text>'
-    '<rect class="box-bad" x="20" y="174" width="670" height="36" rx="8"/>'
-    '<text class="t-s" x="355" y="197" text-anchor="middle">valid only for the same JAR files, JDK build, OS and CPU, GC and module options</text>'
-    '</svg>'
-)
+At the start, the JVM maps the file into its memory. The operating system then reads each page of the file at its first use. So the JVM does not look for these classes, and does not parse them.
 
-OPENING = """Back to the corner shop. Unpacking every box each morning is silly when the stock hardly changes. A sensible shopkeeper leaves yesterday's filled shelves in the back room and wheels them out at opening time. A clever one also keeps a note of which shelves she used and which shortcuts she learned, so tomorrow starts further along.
+`java -version` shows how much this is. On the test Mac with JDK 25, it loads 383 classes, and all 383 come from the archive. With `-Xshare:off`, it loads 398 classes and parses each one. The number is higher because the archive also holds small classes that the JVM must then make itself.
 
-The JVM can do both. In the last lesson, 793 of a demo's 818 classes said `shared objects file`: they came ready-made from an archive the JDK ships. You can build a bigger archive that holds your own classes too. On JDK 25 you can build Project Leyden's AOT cache, which keeps the notes as well.
+In the lesson on slow starts, the archive saved about 35 ms for the parcel service.
 
-The catch is that each one is easy to switch off by accident, and the JVM says so only in a warning nobody reads. One mistake even makes start-up slower than having no archive at all. In this lesson, we'll look inside the JDK's own archive, add the tracking service's classes to one, train an AOT cache, and then break it on purpose. Before we start, make a guess, and keep it in mind."""
+Does an archive also run your static code? No. Four steps make a class ready, and one step makes it fast:
 
-# ---------------------------------------------------------------- section 0
-S0 = """Start with the cost of an empty back room. Turn the JDK's archive off with `-Xshare:off`, and `java -version` alone makes the JVM find, parse and verify 411 classes before it prints a line. With the archive on, it loads 396, and 393 of them come ready-made. Lesson 1's tracking service felt the difference. Over nine runs on JDK 25.0.5, `Create VM` took 173 ms instead of 62, and the first answer came at 731 ms instead of 529.
+1. Find the bytes of the class.
+2. Parse them into the form of the JVM.
+3. Verify them, if the JVM does not trust the class.
+4. Run the static code, at the first active use.
+5. Compile the hot methods to machine code, much later.
 
-That archive is **class data sharing**, CDS for short: a file of classes the JVM has already parsed and verified, stored in the JVM's own internal form. Every JDK build since JDK 12 ships one, in `lib/server/classes.jsa`, with about 1,300 core JDK classes. (It came with JEP 341; a JEP, or JDK Enhancement Proposal, is the document that describes a new JDK feature.) In the shop, these are the shelves that came with the shop: the JDK's makers unpacked them before you ever opened.
+A CDS archive saves the steps 1 to 3 for the classes in it. The steps 4 and 5 happen in each start. So a static table that takes 200 ms still takes 200 ms with an archive. We ran `InitOrderDemo` with and without an archive, and its static code ran in the same order.
 
-The file doesn't hold class files. It holds the structures the JVM would otherwise build in metaspace, laid out the way they sit in memory. At start-up the JVM **memory-maps** the file: it asks the operating system to make the file part of the program's memory. Each page is then read from disk only when it's first touched. The JVM fixes up a few pointers and uses the classes as they are. All of that happens by default; `-Xshare:off` turns it off, which is mostly useful for lessons like this one.
+The JDK has more than one file in this folder. The JVM takes the one that fits its settings, for example the form of its object pointers.
 
-There's more than one file in that folder, and the JVM picks the one that matches its settings. JDK 25 ships four. `classes_nocoops.jsa` is for a JVM running without compressed object pointers, the 32-bit object references it uses by default for heaps below 32 GB. The two `_coh` files are for compact object headers, a smaller layout for the hidden header every object carries. JEP 519 made them a product feature in JDK 25, still off by default.
+The archive of the JDK has only classes of the JDK. Your own classes still come from the JAR, and go through all the steps.
 
-That tells you what CDS can save and what it can't. It saves finding, parsing and verifying the archived classes: the unpacking and the checking. It doesn't run static initializers. Those still run on first use, in the same order, so lesson 1's 200,000-row table takes just as long with any archive. The research behind this course logged a program's initializer order with and without a JDK 21 archive and a JDK 25 AOT cache, and the output was identical. And an archive does nothing for the JIT, which still starts cold.
+Next action: run the box below, and see how many classes your JDK takes from the archive."""
+SAVED = ("in the archive", "saved by the archive")
+ST0 = [(("find, parse", "find and parse it"), SAVED, "butter"), (("verify", "verify it"), SAVED, "butter"),
+       (("static code", "run its static code"), "at each start", "acc"), (("compile", "compile hot methods"), "at each start", "stone")]
+L0 = "The five steps of a class. Find the bytes, parse them and verify them: the archive already has the result. Run the static code and compile the hot methods: these happen at each start."
+FIG0 = figure("The archive saves the first steps, and your static code still runs",
+              "The steps of one class, from its bytes to fast code.",
+              flow(L0, ST0), flow(L0, ST0, wide=False),
+              "The log of the JVM shows it: no class of the archive has a line for verification, and each one still runs its static code.")
 
-**An archive saves the unpacking and the checking. Your static initializers and the JIT still run on every start.**
+# ------------------------------------------------------------------ part 2
+S1 = """Put your own classes into an archive too. It takes one more run of your program, and no change of the code.
 
-Check yourself: with the archive on, `java -version` loaded 396 classes, and with it off, 411. Why would turning the archive off make the JVM load *more* classes? (Without the archive, the JVM must generate some classes on the spot that the archive would have supplied ready-made. On JDK 21 the gap is 35: 405 against 440.)
-
-The JDK's shelves arrive ready-made. The tracking service's own classes still come out of boxes, one by one, from `file:`."""
-
-# ---------------------------------------------------------------- section 1
-S1 = """The default archive covers the JDK. **AppCDS**, application class data sharing, adds your own classes to an archive. It has been part of OpenJDK since JDK 10 (JEP 310), and it's the start-up gain you can have on JDK 21 without touching your code. There are three ways to build one.
-
-The dynamic archive (JDK 13 and later, JEP 350) needs one **training run**: an ordinary run of the program whose extra job is to write down what it loaded. The JVM writes the archive when that run exits:
+This is AppCDS, application class data sharing. It is in OpenJDK since version 10, so it also works on JDK 21. One run writes the archive at its end, and each later start uses it:
 
 ```bash
-java -XX:ArchiveClassesAtExit=app.jsa -cp tracker.jar tracker.Main    # training run
-java -XX:SharedArchiveFile=app.jsa -cp tracker.jar tracker.Main       # every start after
+java -XX:ArchiveClassesAtExit=app.jsa -cp service.jar Main     # the training run
+java -XX:SharedArchiveFile=app.jsa -cp service.jar Main        # each start after that
 ```
 
-A dynamic archive stores only what the default archive lacks, so it's small: 221,184 bytes for the demo below.
+`ArchiveLadder` packs a small program into a JAR, and starts it with four setups. It counts the classes of each start:
 
-The static archive takes three steps: record the list of classes, dump them into an archive, then use it.
+```text
+setup                  loaded  from archive
+no sharing                895             0
+default CDS               883           857
+AppCDS (dynamic)          814           813
+AOT cache                 945           945
+```
+
+With the archive of the JDK, 26 classes did not come from it. Some are classes of the program, and most of the others are made for lambdas. With AppCDS, one class is left. The fourth line is for the next part.
+
+The archive of this demo has only 229,376 bytes. It holds what the archive of the JDK does not have, and the JVM uses the two files together.
+
+`ServiceArchiveDemo` does the same for the parcel service, and measures the time to the first answer. The figure shows the middle values of one run. In six runs, the order of the four setups was always the same. The slowest run, with much other work on the Mac, went from 329 ms down to 167 ms.
+
+The rules for the file are strict. The class path must contain JAR files. With a folder of class files, the JVM stops at the end of the training run and says `Cannot have non-empty directory in paths`. The JARs must also be the same, and in the same order.
+
+There is also a flag that does all this in one command, from JDK 19: `-XX:+AutoCreateSharedArchive`. It writes the archive at the end of the first run. That is good on your own computer. It is bad for a server that starts from a disk it cannot write to.
+
+Next action: run the box below, and compare the counts of the four setups."""
+
+# ------------------------------------------------------------------ part 3 (the video is at this index)
+S2 = """On JDK 25, make an AOT cache in place of an AppCDS archive. AOT means ahead of time. The cache holds more finished work, and it takes the same two commands:
 
 ```bash
-java -Xshare:off -XX:DumpLoadedClassList=app.classlist -cp tracker.jar tracker.Main
-java -Xshare:dump -XX:SharedClassListFile=app.classlist -XX:SharedArchiveFile=app.jsa -cp tracker.jar
-java -XX:SharedArchiveFile=app.jsa -cp tracker.jar tracker.Main
+java -XX:AOTCacheOutput=app.aot -cp service.jar Main     # training and assembly
+java -XX:AOTCache=app.aot -cp service.jar Main           # each start after that
 ```
 
-`-XX:+AutoCreateSharedArchive` (JDK 19 and later), used with `-XX:SharedArchiveFile=app.jsa`, folds all this into your normal start command. If the file exists and came from the same JDK, the JVM uses it; if not, it writes one at exit. That's handy on a laptop and wrong for a server that starts from a read-only disk, or one that's thrown away after every run. There, build the archive when you build the program.
+The work has three phases. In the training, your program runs, and the JVM writes down what it loads and links. In the assembly, a second JVM makes the cache from these notes. Your program does not run in this phase. In production, each start maps the cache.
 
-`ArchiveLadder`, in the Try it below, packs a small workload into a JAR and starts it under each setup. On JDK 25.0.5, one run printed:
+The first command does two phases. At the end of the training, the log says `Launching child process` and then `AOTCache creation is complete`.
 
-```text
-setup                  loaded  from archive    wall ms
-no sharing                909             0        388
-default CDS               897           868        187
-AppCDS (dynamic)          826           794        153
-AOT cache                 959           959         86
-```
+What is in the cache that an AppCDS archive does not have?
 
-Read the counts first, because they don't change from run to run. With AppCDS, the demo's own classes join the JDK's on the ready-made shelves, and the JVM generates fewer classes on the spot. The times come from one run on a busy machine, so treat them as a direction. The research behind this course measured more carefully, with 30 interleaved runs of a 300-class app on JDK 21. AppCDS cut its start-up CPU time about in half, from 349 ms to 171 ms. Leave the last row for the next section.
+- Linked classes. A class file names the methods that it calls. Linking replaces each name with a pointer, and normally this happens at the first call.
+- Lambdas. Without the cache, the JVM makes a class for each lambda at its first use.
+- Profiles, from JDK 25. They tell the JIT compiler which methods are hot, so it can start earlier.
 
-The archive comes with rules, and the JVM checks them like a strict stock clerk. The class path must hold JAR files, not folders of class files. It must be the same as when the archive was made, or start with it. And if a JAR changed after the archive was made, the JVM refuses the archive. Here's JDK 21 starting a rebuilt JAR with its old archive, trimmed:
+Look at the last table again. With the cache, the JVM loaded 945 classes, more than in each other setup. It loads all classes of the cache before `main` runs. Even the lambdas of the demo are in the list.
 
-```text
-[0.020s][warning][cds] hello.jar timestamp has changed.
-[0.020s][warning][cds] hello.jar size has changed.
-[0.020s][warning][cds,dynamic] Unable to use shared archive. The top archive failed to load: hello.jsa
-  version TWO, rebuilt
-```
+Project Leyden makes this, one step for each version of the JDK:
 
-It warned, ran the new code from the JAR, and kept the default archive for the JDK's own classes. Remember that last detail, because the AOT cache behaves differently.
-
-**Build the archive with the program, from the same JARs, and ship the two together.**
-
-Check yourself: you add `-XX:ArchiveClassesAtExit=app.jsa` while the class path is a folder of compiled classes. What happens at exit? (JDK 25 refuses with `Cannot have non-empty directory in paths`. Pack the classes into a JAR first, as `ArchiveLadder` does.)
-
-AppCDS saves the unpacking. But a class taken from the shelf still has to be linked, every lambda is still built on the spot, and the JIT still learns everything from scratch. That's the work Project Leyden goes after."""
-
-# ---------------------------------------------------------------- section 2
-S2 = """Project Leyden is the OpenJDK project that moves start-up work out of production runs, the real runs that serve your users. Its first result is the **AOT cache**, where AOT means ahead of time. It arrived one JEP at a time, and every piece of it is a final, standard feature: no preview flag and no special switch.
-
-| JDK | What arrived |
+| JDK | New |
 |---|---|
-| 24 | JEP 483: the AOT cache, with classes already loaded and linked; flags `-XX:AOTMode`, `-XX:AOTConfiguration` and `-XX:AOTCache` |
-| 25 (LTS) | JEP 514: one command, `-XX:AOTCacheOutput`, to create it. JEP 515: method profiles from training, for faster warm-up |
-| 26 | JEP 516: the full cache works with every garbage collector, ZGC included |
-| 27 | no Leyden JEP; `-XX:AOTMode=required` becomes the name for `on` |
-| 28, in development | JEP 544: compiled machine code in the cache |
+| 24 | the AOT cache, in two commands (JEP 483) |
+| 25 | one command for the cache (JEP 514), and profiles (JEP 515) |
+| 26 | a cache that also works with ZGC (JEP 516) |
+| later | machine code in the cache (JEP 544, not in a release yet) |
 
-LTS means a long-term-support release, the kind most teams run in production, and JDK 25 is the current one.
+The lines for JDK 24 and 26 are from the JEPs, and not from a run on the test Mac.
 
-The `java` manual names three phases, and the shop has all three. In training, you run the program on a realistic workload, and the JVM writes what it loaded and linked into an AOT configuration file. That's an ordinary day, with a notebook on the counter. In assembly, the JVM turns that file into the cache, and your program doesn't run: the evening, spent writing up the notes. In production, every start uses the cache. On JDK 25, one command does the first two:
+You do not need to change your code. The cache does not know classes from a class loader of your own. These load in the normal way.
 
-```bash
-java -XX:AOTCacheOutput=app.aot -cp tracker.jar tracker.Main     # training and assembly, JDK 25+
-java -XX:AOTCache=app.aot -cp tracker.jar tracker.Main           # production
-```
+Next action: run the box below, and find the two phases in the log."""
+ST2 = [(("training", "training"), ("runs main", "your program runs"), "sky"), (("notes", "notes"), ("a file", "a file: app.aot.config"), "lilac"), (("assembly", "assembly"), ("new JVM", "a second JVM"), "stone"),
+       (("the cache", "the cache"), "app.aot", "acc"), (("each start", "each start"), ("maps it", "maps the cache"), "sky")]
+L2 = "The way to an AOT cache. In the training, your program runs. It leaves notes in a file. In the assembly, a second JVM makes the cache app.aot from the notes. Each later start maps the cache."
+FIG2 = figure("One training run makes a cache for each later start",
+              "The three phases of the AOT cache, and the two files between them.",
+              flow(L2, ST2), flow(L2, ST2, wide=False),
+              "With `-XX:AOTCacheOutput`, the JVM deletes the notes when the cache is ready. The form with two commands keeps them.")
 
-When training and assembly run at different times, use the two-step form from JDK 24:
+# ------------------------------------------------------------------ part 4
+S3 = """Make the training run look like real work. Send the requests that your users send, and not only a start and a stop.
 
-```bash
-java -XX:AOTMode=record -XX:AOTConfiguration=app.aotconf -cp tracker.jar tracker.Main
-java -XX:AOTMode=create -XX:AOTConfiguration=app.aotconf -XX:AOTCache=app.aot -cp tracker.jar
-```
+The cache knows only what the training used. The lesson on slow starts showed why this matters: the first request loads 235 more classes. A training with no request does not see them.
 
-The one-step command does the same underneath: when the training run ends, it starts a second JVM with `-XX:AOTMode=create`, as the Try it below shows.
+`TrainingDemo` makes two caches for the parcel service. The first training starts the service and stops it. The second one also sends two requests. Then the demo measures the first request of each new start.
 
-The cache holds more than an AppCDS archive. Normally the JVM **links** a class lazily. The first time an instruction runs, the JVM turns a symbolic name in the class file, such as `java/util/Map.get`, into a pointer to the real method. The first run of a lambda costs more. Its `invokedynamic` instruction, the bytecode that asks a helper method how to make a call, builds the lambda's hidden class on the spot. The AOT cache stores the results of that work from the training run. It holds classes already linked, names and lambda call sites already resolved, and Java objects the JVM would otherwise build at every start, such as its map of modules. On JDK 25 it also stores the method profiles that tell the JIT what's hot.
+The figure shows the middle values of one run. In six runs, the second cache made the first request 18 to 39 ms shorter. The first cache changed little: 1 to 6 ms shorter in five runs, and 14 ms longer in one.
 
-Look back at the ladder. The AOT cache row loaded 959 classes, more than any other row, and all 959 came from the archive: the JVM loads and links every cached class before `main` runs. Code the training never ran gets none of this. It loads the usual way, as the lab shows.
+So a training with only a start does almost nothing for the first user.
 
-The research behind this course measured the gain carefully on JDK 25. For a 300-class app, start-up CPU time fell from 504 ms to 81 ms, wall time from 431 ms to 98 ms, and peak memory from 64 MiB to 42 MiB. A small web service's median time to first request fell from 218 ms to 136 ms. None of that needed a code change.
+How do you train a service that never ends? Stop it in the normal way. The JVM writes the cache at its exit, and an exit by `SIGTERM` is enough. This is the signal that a server gets when somebody stops it. `kill -9` ends the process with no chance to write. From JDK 26, a command writes the cache while the service runs: `jcmd <pid> AOT.end_recording`.
 
-**Train on work that looks like production. The cache only knows the shelves you used.**
+A good training has these properties:
 
-A cache built from one day's notes fits that day's shop exactly. Change the stock, the supplier or the layout, and it no longer fits."""
+- It uses each kind of request that is important at the start.
+- It uses the same JARs, in the same order, as production.
+- It talks to test systems, and not to the real database or the real depot.
+- It runs in the build, and not on the server.
 
-ASIDE2 = {
-    "title": "Will my framework build the cache for me?",
-    "body": "Quarkus, a framework for Java services, does from version 3.40. With `quarkus.package.jar.aot.enabled=true`, it trains the cache while your integration tests run (tests that start the whole program and talk to it from outside) and writes `target/quarkus-app/app.aot`, which you use with `java -XX:AOTCache=app.aot -jar quarkus-run.jar`. Its `aot-jar` packaging leaves all class loading to the JDK's own class loaders, the objects that find and define classes, because Leyden doesn't support custom ones yet. The guide repeats the rule from this section: \"The more representative your integration tests are of production traffic, the more effective the AOT cache will be.\" On JDK 21, `quarkus.package.jar.aot.type=app-cds` builds an AppCDS archive instead."
-}
+What happens with a path that the training never used? Nothing bad. Its classes load from the JAR, as without a cache. The program is correct, and only this path is slower at first.
 
-# ---------------------------------------------------------------- section 3
-S3 = """The `java` manual is blunt about it. An AOT cache belongs to one application class path, one JDK release, and one operating system and CPU, and "if any of the above changes, you must recreate the AOT cache". The JVM checks, and in the default `auto` mode it starts without the cache when a check fails.
+A framework can do this for you. Quarkus 3.40 trains the cache with your integration tests. These tests start the full program and send it requests. (Not measured on the test Mac. Source: the AOT guide of Quarkus.)
 
-A changed JAR is the worst case, because on early JDK 25 builds that check was missing. On 25.0.0 to 25.0.3, and on 26.0.0 to 26.0.1, the JVM never compared the application's JARs with the cache (bug JDK-8377932). Rebuild the JAR, keep the old cache, and the JVM serves the **old classes**. The research behind this course reproduced it on JDK 25 GA. The log said the class came from `shared objects file`, and the rebuilt program printed `version ONE`, the text of the build before. A real shopkeeper would notice last week's stock on her shelves. Those builds didn't.
+Next action: run the box below, and compare the first request of the two caches."""
 
-The fix shipped in JDK 27 and was backported to 25.0.4 and 26.0.2. `StaleCacheDemo`, in the Try it below, runs the same experiment. On 25.0.5 the JVM rejects the cache and runs the new code (output trimmed):
+# ------------------------------------------------------------------ part 5
+S4 = """Make a new cache for each new JAR, in the same build step. An old cache is slow in the good case. In the bad case it runs your old code.
+
+The JVM compares each JAR with the notes in the cache: the size of the file, and its time. `StaleCacheDemo` makes an archive for a program that prints `version ONE`. Then it builds a new JAR, and starts it with the old archive:
 
 ```text
-[0.038s][warning][aot] This file is not the one used while building the AOT cache: 'hello.jar', timestamp has changed, size has changed
-[0.038s][error  ][aot] shared class paths mismatch (hint: enable -Xlog:class+path=info to diagnose the failure)
-[0.039s][error  ][aot] Unable to map shared spaces
-  version TWO, rebuilt
+archive   JAR                                    the program prints     classes from an archive
+AppCDS    the same JAR                           version ONE            469
+AppCDS    a new JAR, another size                version TWO, with a fix 532
+AppCDS    a new JAR, the same size and time      version ONE            469
+AOT       the same JAR                           version ONE            820
+AOT       a new JAR, another size                version TWO, with a fix 0
+AOT       a new JAR, the same size and time      version ONE            820
 ```
 
-So require **JDK 25.0.4 or later** (26.0.2 or later on 26), and rebuild the cache with every JAR, in the same build step. On a fixed JDK an old cache can't run old code, but it still costs you the whole gain.
+Look at the last line. The new JAR has new code, and the JVM ran the old code. It printed no warning. JDK 21, 25 and 27 all did this.
 
-Here's the surprise the opening promised. A cache the JVM can't use leaves you with no archive at all: unlike AppCDS, it doesn't fall back to the default CDS archive. The one-class program in that demo loaded 542 classes from the default archive with no flag, and 0 with the stale cache. Even the version line shows it: `java -XX:AOTCache=nope.aot -version` ends with `mixed mode`, where a normal start says `mixed mode, sharing`. A typo in the file name makes start-up slower than no flag at all.
+Can that happen in real work? Yes. Many build tools give each file one fixed time, so that two builds give equal bytes. The size is then the only difference. A fix that changes one number in the code can keep the size of the JAR.
 
-The garbage collector matters on JDK 25 too. A garbage collector, or GC, is the part of the JVM that frees memory no object uses anymore, and you choose one with a flag. On 25.0.5, a cache trained under the default collector, G1, gave 0 archived classes under `-XX:+UseZGC`, and all 959 under the Parallel and Serial collectors. JDK 26's JEP 516 removes this limit. Until then, train with the collector you run.
+The second case is not dangerous, but it is slow. The JVM sees that the JAR changed, and does not use the archive. Here the two kinds are different. With AppCDS, the JVM keeps the archive of the JDK below, so 532 classes still come from an archive. With the AOT cache, nothing is left: 0 classes. The start is then slower than with no flag at all.
 
-Module and agent options must match as well: `--module-path`, `--add-modules` and `--enable-native-access` should be the same in training and production. The manual also lists "certain JVMTI options" as incompatible. JVMTI is the JVM's tool interface. Agents, add-ons loaded into the JVM to watch or change a program, use it to rewrite classes as they load, so this matters the day someone adds a monitoring agent.
+Some versions do not refuse the cache for a changed JAR at all: JDK 25.0.0 to 25.0.3, and 26.0.0 to 26.0.1. The fix is in 25.0.4 and 26.0.2. (Not measured on the test Mac. Source: the commit for the bug JDK-8377932.) So use one of these or a later one.
 
-Two flags catch all of this. `-Xlog:aot` prints `Opened AOT cache app.aot.` when the cache works, and the reason when it doesn't. `-XX:AOTMode=on` (JDK 24 to 26; `required` from JDK 27) makes the JVM stop with `Unable to use AOT cache.` instead of running without it. Use that in your build's checks, and keep it out of production. The JDK 27 manual warns that your application "may fail to launch" if, for example, a cloud provider's monitoring agent adds an incompatible option.
+Next action: find the step of your build that makes the archive, and make sure that it runs after each new JAR."""
 
-**A cache the JVM can't use is worse than none. Check that it opened, in every build.**
+# ------------------------------------------------------------------ part 6
+S5 = """Let your build prove that the cache works. The JVM says only a short warning when it does not use the cache, and the program runs on.
 
-Check yourself: you train on JDK 25.0.4 with G1, then deploy the same JAR on 25.0.5 with G1. Does the cache load? (No. The cache records the exact JDK build, and the JVM refuses one made by any other build.)
+An AOT cache fits one JDK, one operating system, and one set of flags. `CacheFitDemo` makes one cache with the default flags. Then it starts the same program in ten ways:
 
-Even a cache that opens leaves work in every new JVM: the interpreter still runs first, and the JIT still compiles. The next lesson removes the JVM's start-up altogether, at a price."""
+| The start | Classes from the cache |
+|---|---|
+| the same as in training | 945 |
+| `-XX:+UseSerialGC` | 945 |
+| one more JAR at the end of the class path | 945 |
+| the same JAR in another folder | 945 |
+| `-XX:+UseZGC` | 0 |
+| `-Xmx40g`, a heap of more than 32 GB | 0 |
+| one more JAR at the front of the class path | 0 |
+| `--add-modules jdk.compiler` | 0 |
+| a debugger | 0 |
+| a wrong file name | 0 |
 
+There is no small loss in this table. A start has all 945 classes or none. JDK 27 gave the same pattern.
+
+ZGC and a large heap use another form of object pointer, so the cache does not fit. The way out is simple: train with the same garbage collector and the same heap as in production. With a training under ZGC, the demo had its classes again under ZGC.
+
+The JDK must be the same build too. We made a cache with one JDK 25.0.5 and started it with a JDK 25.0.5 from another company. The JVM refused it.
+
+Two flags help you to check:
+
+- `-Xlog:aot` prints `Opened AOT cache app.aot` when it works, and the reason when it does not.
+- `-XX:AOTMode=on` stops the JVM with `Unable to use AOT cache.` when it cannot use the cache. JDK 27 also has the name `-XX:AOTMode=required`.
+
+Use the second flag in your build, and not in production. In production, someone can add a monitoring agent that does not fit the cache. With the default mode, the service then starts slower. With `on`, it does not start.
+
+Next action: add one start with `-XX:AOTMode=on` to the build of a service that uses a cache."""
+
+# ------------------------------------------------------------------ the figures with numbers, and the compare of part 5
+R1 = [("no archive", 149, "149 ms", "stone"), ("archive of the JDK", 110, "110 ms", "stone"), ("AppCDS", 92, "92 ms", "stone"), ("AOT cache", 82, "82 ms", "stone")]
+L1 = "Time to the first answer with four setups. No archive: 149 ms. The archive of the JDK: 110 ms. AppCDS: 92 ms. AOT cache: 82 ms."
+FIG1 = figure("With your own classes in the archive, the first answer comes sooner",
+              "The middle value of 15 starts of the parcel service, from the launch to the first answer, in milliseconds.",
+              bars(R1, R1[0][1], L1, 2), bars(R1, R1[0][1], L1, 2, wide=False),
+              "From `ServiceArchiveDemo` on the test Mac, JDK 25.0.5, with other work on the Mac. Your numbers will be different.")
+R3 = [("no cache", 44.5, "44.5 ms", "stone"), ("trained: start and stop", 43.7, "43.7 ms", "stone"), ("trained: with requests", 26.3, "26.3 ms", "stone")]
+L3 = "Time of the first request. No cache: 44.5 ms. A cache from a start and a stop: 43.7 ms. A cache from a training with requests: 26.3 ms."
+FIG3 = figure("Only a training with requests helps the first request",
+              "The middle time of the first request after a start, in milliseconds.",
+              bars(R3, R3[0][1], L3, 2), bars(R3, R3[0][1], L3, 2, wide=False),
+              "From `TrainingDemo` on the test Mac, JDK 25.0.5: 15 starts each, with other work on the Mac.")
+
+def places(aot):
+    """One start after a refused file: where the JVM gets its classes from."""
+    def draw(s, x, y):
+        s.card(x + 100, y + 2, 120, 36, "the JVM", "sky")
+        for dx, name, hue in ((0, "AOT cache" if aot else "AppCDS", "stone"), (105, "JDK archive", "butter"), (221, "files", "lilac")):
+            s.card(x + dx, y + 96, 110 if dx == 105 else 99, 38, name, hue)
+        s.text(x + 50, y + 160, "refused", "cap")
+        if aot:
+            s.text(x + 160, y + 160, "not used", "cap")
+            s.text(x + 270, y + 160, "all classes", "cap")
+        else:
+            s.line(x + 160, y + 42, x + 160, y + 90, "ln", True)
+            s.card(x + 103, y + 141, 114, 28, "532 classes", "acc")
+            s.text(x + 270, y + 160, "the others", "cap")
+        s.line(x + 190, y + 42, x + 256, y + 90, "ln", True)
+    return draw
+L4 = "A start with a file that does not fit its JAR. With AppCDS, the JVM refuses the file, and an arrow still goes to the archive of the JDK, for 532 classes. The other classes come from class files. With an AOT cache, the JVM refuses the cache, and no arrow goes to the archive of the JDK. All classes come from class files."
+A4, B4 = ("A refused AppCDS file", places(False)), ("A refused AOT cache", places(True))
+FIG4 = figure("A refused AOT cache takes the archive of the JDK away too",
+              "Where the classes come from after the JVM refused a file.",
+              compare(L4, 172, A4, B4), compare(L4, 172, A4, B4, wide=False),
+              "From `StaleCacheDemo` on the test Mac, JDK 25.0.5, with a new JAR of another size.")
+
+# ------------------------------------------------------------------ the record
 L = {
- "id": "boot-02",
- "title": "Class data sharing and Project Leyden's AOT cache",
- "minutes": 40,
- "goal": "By the end you can build and use an AppCDS archive on JDK 21 and an AOT cache on JDK 25, prove from the logs that they're used, and avoid the traps that switch them off or, on JDK 25 builds before 25.0.4, run stale code.",
- "opening": OPENING,
+ "id": "boot-02", "format": 2, "title": "Class data sharing and Project Leyden's AOT cache", "minutes": 70,
+ "goal": "You can make an AppCDS archive on JDK 21 and an AOT cache on JDK 25. You can prove from the log that the JVM uses them. You also know what makes a cache slow, useless or wrong.",
+ "before": [
+  {"id": "boot-01", "idea": "A start loads hundreds of classes, and most of them come from the archive of the JDK."},
+  {"id": "cls-01", "idea": "A class goes through loading, linking and initialization before its first use."},
+  {"id": "cls-03", "idea": "A lambda gets its class at run time, from an `invokedynamic` instruction."}
+ ],
  "warmup": {
-  "q": "You rebuild your service's JAR with a bug fix, but keep the AOT cache from the previous build. You start it on JDK 25.0.5 with `-XX:AOTCache=app.aot`. What happens?",
-  "options": ["It runs the fixed code with the full speed-up from the cache", "It runs the old code, served from the cache", "It warns that the JAR changed, ignores the cache, and runs the fixed code with no archive at all", "It refuses to start"],
+  "q": "You fix a bug and build a new JAR. Its size changes. You start it on JDK 25.0.5 with the AOT cache from the old JAR. What happens?",
+  "options": ["It runs the fixed code, with the full help of the cache", "It runs the old code, from the cache", "It runs the fixed code, and no class comes from an archive", "It does not start, because the cache does not fit"],
   "answer": 2,
-  "why": "On 25.0.4 and later the JVM compares the JAR with the cache, warns, and in the default `auto` mode carries on without the cache, and without the JDK's default archive too, so it starts slower than with no flag. On 25.0.0 to 25.0.3 the check was missing and the old classes really ran (bug JDK-8377932). It refuses to start only if you asked for that with `-XX:AOTMode=on`. The last section takes it apart."
+  "why": "The JVM sees that the JAR changed, and refuses the cache. In our run, 0 classes came from an archive, because the archive of the JDK was also not in use. If the size and the time of the JAR are the same, it is worse: then the old code runs. The fifth part shows both cases."
  },
  "sections": [
-  {
-   "h": "The archive every JDK already ships",
-   "body": S0,
-   "try": {
-    "title": "Look at the default archive",
-    "minutes": 3,
-    "steps": [
-     "List the archives your JDK ships, with the first command.",
-     "Predict: with `-Xshare:off`, will `java -version` load more classes than with the archive, fewer, or the same number? Then count both with the next two commands.",
-     "Run the last command to see which archive file the JVM opened."
-    ],
-    "code": {"lang": "bash", "title": "terminal",
-             "src": "ls -l \"$JAVA_HOME\"/lib/server/*.jsa\njava -Xlog:class+load -version 2>&1 | grep -c 'shared objects file'\njava -Xshare:off -Xlog:class+load -version 2>&1 | grep -c 'source:'\njava -Xlog:cds -version 2>&1 | grep -i opened",
-             "run": ""},
-    "expect": "On Ubuntu's JDK 25.0.5 build: four files (`classes.jsa` is 15,626,240 bytes, plus `classes_coh.jsa`, `classes_nocoops.jsa` and `classes_nocoops_coh.jsa`); 393 shared classes out of 396; 411 classes with sharing off; and `Opened shared archive file .../lib/server/classes.jsa.` On JDK 21: two files, 405 of 405 shared, 440 with sharing off. The archive saves work, and it also saves the JVM from generating classes on the spot."
-   },
-   "refs": [
-    {"title": "The java command, JDK 25: class data sharing and the AOT cache (man page source)", "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/java.base/share/man/java.md", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "AppCDS puts your own classes in the archive",
-   "body": S1,
-   "try": {
-    "title": "Climb the archive ladder",
-    "minutes": 5,
-    "steps": [
-     "Read `ArchiveLadder`. It packs its own package into `startup/build/boot02/app.jar` (CDS wants JARs), then runs the same small workload under each setup and counts the `source:` lines.",
-     "Predict the \"from archive\" column for the AppCDS row, then run it from `labs/`.",
-     "Run it twice more and compare the `wall ms` column between runs. Which columns stay the same?",
-     "Run the Kotlin twin. Its class path is the app JAR plus `kotlin-stdlib`, and both go into the archive.",
-     "Gradle runs demos on the JDK that runs Gradle, and the AOT cache row needs JDK 25. On JDK 21, run the class with a JDK 25 `java` instead: `java -cp startup/build/classes/java/demo workbench.startup.l02.demo.ArchiveLadder`."
-    ],
+  {"h": "The archive every JDK already ships", "body": S0, "figure": FIG0,
+   "refs": [{"title": "The java command (JDK 25): class data sharing", "url": MAN, "kind": "docs"}, {"title": "JEP 341: Default CDS Archives", "url": JEP(341), "kind": "read"}],
+   "try": {"title": "Look into the archive of your JDK", "minutes": 3, "steps": [
+     "Run the first two commands. They find your JDK, and list its archives.",
+     "Guess: does `-Xshare:off` make the number of classes larger or smaller?",
+     "Run the next two commands, and compare the two numbers.",
+     "Run the last command. It shows the file that the JVM opened."],
+    "code": bash("JDK=$(java -XshowSettings:properties -version 2>&1 | awk '/java.home/ {print $3}')", "ls -l \"$JDK\"/lib/server/*.jsa",
+                 "java -Xlog:class+load -version 2>&1 | grep -c 'shared objects file'", "java -Xshare:off -Xlog:class+load -version 2>&1 | grep -c 'source:'", "java -Xlog:cds -version 2>&1 | grep -i opened"),
+    "expect": "On the test Mac with JDK 25 (Homebrew): four files, and `classes.jsa` has 15,646,720 bytes. Then 383, then 398, and a line that ends with `lib/server/classes.jsa.` JDK 21 gave two files, 394 and 430. Another build of the JDK gives other numbers."}},
+  {"h": "AppCDS puts your own classes in the archive", "body": S1, "figure": FIG1,
+   "refs": [{"title": "JEP 350: Dynamic CDS Archives", "url": JEP(350), "kind": "read"}],
+   "try": {"title": "Count the classes of four setups", "minutes": 4, "steps": [
+     "Read the method `run` of the demo. It starts a JVM and keeps the lines of its log.",
+     "Guess the last column of the line for AppCDS.",
+     "Run the demo two times. Which columns stay the same?",
+     "Run `" + run("ServiceArchiveDemo") + "` for the times of the figure. It takes about 20 seconds."],
     "code": demo("ArchiveLadder"),
-    "expect": "On JDK 25.0.5: no sharing 909 loaded, 0 from the archive; default CDS 897 and 868; AppCDS 826 and 794, with a 221,184-byte archive; AOT cache 959 and 959, with an 11,018,240-byte cache. On JDK 21: 855/0, 821/789 and 754/719. The Kotlin twin on JDK 25 gave 875/0, 855/789, 722/656 and 966/966. The counts repeat exactly; the times jumped by a factor of two between runs on a busy machine."
-   }
-  },
-  {
-   "h": "Leyden's AOT cache: train, assemble, then run",
-   "body": S2,
-   "figure": {"svg": FIG, "caption": "Training writes down what the program loaded and linked, assembly turns those notes into the cache without running the program, and every production start maps it."},
-   "aside": ASIDE2,
-   "try": {
-    "title": "Make an AOT cache by hand (JDK 25+)",
-    "minutes": 4,
-    "steps": [
-     "Run `ArchiveLadder` once (previous Try it), so `startup/build/boot02/app.jar` exists. Then `cd labs/startup/build/boot02` and use a JDK 25 `java`.",
-     "Run the first command: training and assembly in one go. Find the `Launching child process` line and the second `Picked up JAVA_TOOL_OPTIONS` line, which hands the child its settings.",
-     "Run the second command and look for `Opened AOT cache`.",
-     "Predict the count the third command prints. It names a cache file that doesn't exist. Then run it."
-    ],
-    "code": {"lang": "bash", "title": "terminal (JDK 25+)",
-             "src": "java -XX:AOTCacheOutput=track.aot -cp app.jar workbench.startup.l02.demo.ArchiveLadder --work\njava -XX:AOTCache=track.aot -Xlog:aot -cp app.jar workbench.startup.l02.demo.ArchiveLadder --work | grep Opened\njava -XX:AOTCache=nope.aot -Xlog:class+load -cp app.jar workbench.startup.l02.demo.ArchiveLadder --work | grep -c 'shared objects file'",
-             "run": ""},
-    "expect": "On 25.0.5 the first command printed `Temporary AOTConfiguration recorded: track.aot.config`, then `Launching child process ... to assemble AOT cache track.aot using configuration track.aot.config`, a `Picked up JAVA_TOOL_OPTIONS: ... -XX:AOTMode=create` line, and `AOTCache creation is complete: track.aot 11010048 bytes`. The second printed `[0.020s][info][aot] Opened AOT cache track.aot.` The third printed errors ending in `Unable to map shared spaces`, still ran the program, and counted 0 shared classes: a bad cache path loses the default archive too."
-   },
-   "refs": [
-    {"title": "JEP 483: Ahead-of-Time Class Loading & Linking", "url": "https://openjdk.org/jeps/483", "kind": "read"},
-    {"title": "JEP 514: Ahead-of-Time Command-Line Ergonomics", "url": "https://openjdk.org/jeps/514", "kind": "read"},
-    {"title": "Quarkus 3.40: AOT and AppCDS guide (aot.adoc)", "url": "https://raw.githubusercontent.com/quarkusio/quarkus/3.40.1.1/docs/src/main/asciidoc/aot.adoc", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "A cache fits one JAR, one JDK and one set of flags",
-   "body": S3,
-   "try": {
-    "title": "Run new code with an old cache",
-    "minutes": 4,
-    "steps": [
-     "Read `StaleCacheDemo`. It compiles a one-class program that prints \"version ONE\", trains a cache on it, rebuilds the JAR to print \"version TWO, rebuilt\", and starts the new JAR with the old cache.",
-     "Run it through Gradle. On JDK 21 it uses a dynamic CDS archive, because there's no AOT cache before JDK 24.",
-     "If Gradle runs on JDK 21 and you have a JDK 25, run the class with that JDK's `java`: `java -cp startup/build/classes/java/demo workbench.startup.l02.demo.StaleCacheDemo`. Check `java -version` first, and predict which output you'll get."
-    ],
+    "expect": "The counts are the same in each run: 895 and 0, 883 and 857, 814 and 813, 945 and 945. The column `wall ms` changes a lot, because it is one start for each setup. JDK 21 has no AOT cache, and gave 845 and 0, 811 and 778, 746 and 744. The Kotlin twin has 952 classes in its cache."}},
+  {"h": "Leyden's AOT cache: train, assemble, then run", "body": S2, "figure": FIG2,
+   "refs": [{"title": "JEP 483: Ahead-of-Time Class Loading & Linking", "url": JEP(483), "kind": "read"}, {"title": "JEP 514: Ahead-of-Time Command-Line Ergonomics", "url": JEP(514), "kind": "read"}, {"title": "JEP 515: Ahead-of-Time Method Profiling", "url": JEP(515), "kind": "read"}],
+   "try": {"title": "Make an AOT cache by hand", "minutes": 4, "steps": [
+     "Run the box of the last part first, because it makes `app.jar`. Then open the folder `labs/startup/build/boot02`.",
+     "Run the first command. Find the line of the child process, and the size of the cache.",
+     "Run the second command, and look for `Opened AOT cache`.",
+     "The third command names a file that does not exist. Guess the number, then run it."],
+    "code": bash("java -XX:AOTCacheOutput=hand.aot -cp app.jar workbench.startup.l02.demo.ArchiveLadder --work",
+                 "java -XX:AOTCache=hand.aot -Xlog:aot -cp app.jar workbench.startup.l02.demo.ArchiveLadder --work | grep Opened",
+                 "java -XX:AOTCache=nope.aot -Xlog:class+load -cp app.jar workbench.startup.l02.demo.ArchiveLadder --work | grep -c 'shared objects file'"),
+    "expect": "The first command prints `Temporary AOTConfiguration recorded: hand.aot.config`, then `Launching child process ... to assemble AOT cache hand.aot`, and `AOTCache creation is complete: hand.aot 10928128 bytes`. The second prints `Opened AOT cache hand.aot.` The third prints 0. The program runs, and it does not even have the archive of the JDK."}},
+  {"h": "Train with real work", "body": S3, "figure": FIG3,
+   "refs": [{"title": "Quarkus 3.40 guide: AOT and AppCDS", "url": QK, "kind": "docs"}],
+   "try": {"title": "Train one service in two ways", "minutes": 4, "steps": [
+     "Read `train` in `ServiceArchiveDemo`. Find the line that stops the service.",
+     "Guess which column changes most with a training that sends requests.",
+     "Run the demo. It takes about 20 seconds.",
+     "Run it again when your computer is quiet, and compare the middle values."],
+    "code": demo("TrainingDemo"),
+    "expect": "Two columns for each line. The last column is the first request alone. In our six runs, it was 45 to 86 ms with no cache. A training with only a start gave 44 to 82 ms, and a training with requests 26 to 47 ms. All values change with the other work on your computer."}},
+  {"h": "A new JAR needs a new cache", "body": S4, "figure": FIG4,
+   "refs": [{"title": "The fix for JDK-8377932: AOT cache is not rejected when JAR file has changed", "url": FIX, "kind": "read"}],
+   "try": {"title": "Run new code with an old cache", "minutes": 4, "steps": [
+     "Read `build` in the demo. It gives each JAR the same time.",
+     "`version ONE` and `version TWO` have the same number of letters. Guess what the third start prints.",
+     "Run the demo, and look at the last column for the second start of each archive.",
+     "Change one letter of `version TWO` in the demo, and run it again. Which code runs now?"],
     "code": demo("StaleCacheDemo"),
-    "expect": "JDK 21 refuses the archive (`hello.jar timestamp has changed`, `hello.jar size has changed`, `Unable to use shared archive`) and prints `version TWO, rebuilt`. JDK 25.0.5 prints the `timestamp has changed, size has changed` warning, `Unable to map shared spaces` and `version TWO, rebuilt`, loaded from `file:hello.jar`. On JDK 25.0.0 to 25.0.3, the research behind this course saw the class come from `shared objects file` and the program print `version ONE` instead: the old class, served from the cache."
-   },
-   "refs": [
-    {"title": "The fix: 8377932, AOT cache is not rejected when JAR file has changed", "url": "https://github.com/openjdk/jdk/commit/b41ba3a496b59c8058067a49617f798606f0a51c", "kind": "read"}
-   ]
-  }
+    "expect": "The table of the text. After your change of a letter, the third start still prints `version ONE`, because the size did not change. JDK 21 gives the lines for AppCDS only, with 496, 559 and 496 classes. JDK 27 gives the same pattern with 467, 542 and 467, then 662, 0 and 662."}},
+  {"h": "A cache fits one JDK and one set of flags", "body": S5,
+   "no_figure": "ten starts with the same property: a table shows them best",
+   "refs": [{"title": "The java command (JDK 25): the modes of -XX:AOTMode", "url": MAN, "kind": "docs"}, {"title": "JEP 516: Ahead-of-Time Object Caching with Any GC", "url": JEP(516), "kind": "read"}],
+   "try": {"title": "Ten starts with one cache", "minutes": 4, "steps": [
+     "Read the rows in the demo. Mark each one that you use in production.",
+     "Run it, and compare with the table.",
+     "Look at the last two lines. They use a second cache, from a training with ZGC.",
+     "Run the Kotlin twin. Why does its line for another folder have 0 classes?"],
+    "code": demo("CacheFitDemo"),
+    "expect": "The table of the text, and then `trained and started with ZGC` with 814 classes, and `trained with ZGC, started without` with 0. The Kotlin twin has 952 classes. It has two JARs, its own and `kotlin-stdlib`, and only the first one moved to another folder. Then the JVM refuses the cache."}}
  ],
+ "analogy": "Think of a corner shop. Each morning, somebody opens boxes and fills the shelves. Then the owner has an idea. In the evening, the full shelves go into the back room, and in the morning they come out again. That is an archive.\n\nThe archive of the JDK is the set of shelves that came with the shop. AppCDS adds shelves with your own goods. The AOT cache also keeps a note: which shelves were in use, and which way is quick.\n\nHere the picture breaks. An owner sees at once that the goods on the shelf are old. The JVM looks only at the size and the time of the JAR. If both are the same, it sells the old goods.",
+ "in_your_world": "You meet this in a build file or in the start script of a service. Search for `SharedArchiveFile`, `AOTCache` and `Xshare`. Then start the service one time with `-Xlog:aot` or `-Xlog:cds`, and look for `Opened`. Many teams have the flag and a file that the JVM refused months ago.\n\nIt is also a question for the day when somebody adds a monitoring agent or changes the garbage collector. Then train again, and look at the log again.",
+ "mistake": "The usual mistake is to make the cache one time by hand, and to copy it to each new version. The first version is fast. The next JAR has another size, so the JVM refuses the cache, and the start is slower than with no cache. Nobody sees it, because the service runs.\n\nThe fix has two lines in the build. One makes the cache from the new JAR. The other starts the program with `-XX:AOTMode=on`, and the build stops when the cache does not fit.",
  "compare": {
-  "title": "A training entry point in Java and Kotlin",
-  "java": {"title": "TrainingMain.java", "src": "/** Starts the service, sends it every kind of request real users send, then exits so the JVM writes the cache. */\npublic final class TrainingMain {\n    public static void main(String[] args) throws Exception {\n        TrackingService service = TrackingService.start();          // the same wiring as production\n        for (String request : List.of(\"track PX-1042\", \"track PX-2001\", \"redirect PX-1042\", \"history PX-2001\")) {\n            service.handle(request);                               // real code paths, test depots\n        }\n        service.stop();\n        System.exit(0);   // JDK 24 and 25 write the training data when the JVM exits\n    }\n}"},
-  "kotlin": {"title": "TrainingMain.kt", "src": "/** Starts the service, sends it every kind of request real users send, then exits so the JVM writes the cache. */\nfun main() {\n    val service = TrackingService.start()                          // the same wiring as production\n    listOf(\"track PX-1042\", \"track PX-2001\", \"redirect PX-1042\", \"history PX-2001\")\n        .forEach { service.handle(it) }                            // real code paths, test depots\n    service.stop()\n    exitProcess(0)    // JDK 24 and 25 write the training data when the JVM exits\n}"},
-  "note": "Both versions do the same three things: start the service exactly as production does, drive every kind of request through it, and exit. The cache doesn't care which language produced the bytecode. What differs is the class path and the entry point. A Kotlin service has `kotlin-stdlib` as a JAR on its class path, and it must be there, in the same order, in training and in production, or the cache is refused. The Kotlin entry point is the class `TrainingMainKt`, not `TrainingMain`. Kotlin 2.x compiles lambdas to `invokedynamic`, like Java, so the cache can resolve those call sites ahead of time in both languages. Before JDK 26 a training run has to exit to write its data, which is why both versions end the process; JDK 26 adds `jcmd <pid> AOT.end_recording` for servers that should keep running."
+  "title": "A training run in Java and in Kotlin",
+  "java": {"title": "ServiceArchiveDemo.java", "src": textwrap.dedent(re.search(r"    /\*\* The training run.*?\n    }\n", read(f"{SRC}/demo/{P}/ServiceArchiveDemo.java"), re.S).group(0)).strip()},
+  "kotlin": {"title": "ServiceArchiveDemo.kt", "src": re.search(r"/\*\* The training run.*?\n}\n", read(f"{SRC}/demo/{K}/ServiceArchiveDemo.kt"), re.S).group(0).strip()},
+  "note": "Both versions start the service with the flag, wait until it is ready, send the requests, and stop it. The JVM does not care which language made the classes.\n\nThe class path is different. A Kotlin service needs `kotlin-stdlib`, so it has at least two JARs. Both must be in the training and in production, in the same order. Kotlin makes most lambdas with `invokedynamic`, as Java does, so they go into the cache too."
  },
  "worked": {
-  "title": "Add the AOT cache to your build",
+  "title": "Put the AOT cache into a build, and break it",
   "steps": [
-   {"say": "Pin the JDK, and use the same build of it where you train and where you run. The cache records the exact JDK build and is refused by any other. Pick 25.0.4 or later, so a changed JAR can never run stale classes.",
-    "code": "# the build machine and the server must print the same line\njava -version 2>&1 | head -1\n# openjdk version \"25.0.5\" ...   must be 25.0.4 or later",
-    "lang": "bash"},
-   {"say": "In the build, put the JAR at the path it will have on the server, then train and assemble in one step. Use the training entry point from the compare block, so the run goes through every kind of request and then exits.",
-    "code": "cp build/libs/tracker.jar /srv/tracker.jar\njava -XX:AOTCacheOutput=/srv/app.aot -cp /srv/tracker.jar tracker.TrainingMain\n# ... AOTCache creation is complete: /srv/app.aot <size> bytes",
-    "lang": "bash"},
-   {"say": "Add a check to the build: start the real entry point with `-XX:AOTMode=on` and `-Xlog:aot`, and fail if the cache doesn't open. A wrong path, a different JDK or a changed JAR all make this check fail, loudly, before any user is affected.",
-    "code": "java -XX:AOTMode=on -XX:AOTCache=/srv/app.aot -Xlog:aot -cp /srv/tracker.jar tracker.SmokeMain \\\n  | grep -q 'Opened AOT cache' || { echo 'AOT cache not used'; exit 1; }   # JDK 27+: AOTMode=required",
-    "lang": "bash"},
-   {"say": "Ship `tracker.jar` and `app.aot` together, as one unit, and start production without `AOTMode`. If someone later adds an agent the cache can't work with, the service starts slower instead of not at all.",
-    "code": "java -XX:AOTCache=/srv/app.aot -cp /srv/tracker.jar tracker.Main",
-    "lang": "bash"}
+   {"say": "Use the same build of the JDK for the training and for production. The JVM refuses a cache from another build, also when the version number is the same.",
+    "code": "$ java -version 2>&1 | tail -1\nOpenJDK 64-Bit Server VM Homebrew (build 25.0.5.0.3, mixed mode, sharing)", "lang": "text"},
+   {"say": "Start the parcel service with the training flag. Send a request, and stop it with `SIGTERM`. The second JVM makes the cache after that.",
+    "code": "$ java -XX:AOTCacheOutput=w.aot -cp w.jar workbench.startup.l01.demo.FirstRequestTimer --serve 8099 &\nstarted in 0.138 s\n$ curl -s localhost:8099/track\n{\"parcel\":\"PX-1042\",\"status\":\"OUT_FOR_DELIVERY\"}\n$ kill %1\nTemporary AOTConfiguration recorded: w.aot.config\n...\nAOTCache creation is complete: w.aot 15958016 bytes", "lang": "text"},
+   {"say": "Now the check of the build. `AOTMode=on` stops the JVM if the cache does not fit. The main class can be a different one, so the check can be a small program in the same JAR.",
+    "code": "$ java -XX:AOTMode=on -XX:AOTCache=w.aot -Xlog:aot -cp w.jar workbench.startup.l02.demo.ArchiveLadder --work | grep Opened\n[0.009s][info][aot] Opened AOT cache w.aot.", "lang": "text"},
+   {"say": "Break it. `touch` changes the time of the JAR and nothing else. The check now fails, and the build stops. That is what you want.",
+    "code": "$ touch w.jar\n$ java -XX:AOTMode=on -XX:AOTCache=w.aot -cp w.jar workbench.startup.l02.demo.ArchiveLadder --work\n[0.014s][warning][aot] This file is not the one used while building the AOT cache: 'w.jar', timestamp has changed\n...\nError occurred during initialization of VM\nUnable to use AOT cache.\n$ echo $?\n1", "lang": "text"},
+   {"say": "Copy the JAR and the cache to the server together, and keep the time of the JAR. Start production with no `AOTMode`. Then a cache that does not fit costs time, and not the service.",
+    "code": "$ java -XX:AOTCache=w.aot -cp w.jar workbench.startup.l01.demo.FirstRequestTimer --serve 8099", "lang": "text"}
   ]
  },
  "lab": {
-  "title": "Write a recording class loader and a training run",
+  "title": "Write a class loader that records, and a training run",
   "minutes": 15,
-  "files": [
-   "labs/startup/src/main/kotlin/workbench/startup/l02/RecordingClassLoader.kt",
-   "labs/startup/src/main/kotlin/workbench/startup/l02/TrainingRun.kt"
-  ],
+  "files": ["labs/startup/src/main/kotlin/workbench/startup/l02/RecordingClassLoader.kt", "labs/startup/src/main/kotlin/workbench/startup/l02/TrainingRun.kt"],
   "run": "./gradlew :startup:test --tests 'workbench.startup.l02.*'",
   "steps": [
-   "Run the tests once. All ten fail with `NotImplementedError`.",
-   "Implement `RecordingClassLoader.loadClass`. A class loader is the object that finds a class's bytes and defines the class; this one writes down every class it defines. Outside the prefix, call `super.loadClass(name, resolve)`. Inside it, take `getClassLoadingLock(name)`, return `findLoadedClass(name)` if the class is already there, otherwise read the class file from `parent.getResourceAsStream`, call `defineClass`, and record the name.",
-   "Implement `defined()` and run `RecordingClassLoaderTest`. Look at the first two tests: `Class.forName(name, false, loader)` defines one class, and `true` defines two, because only initialization runs `ZoneTable`'s static initializer, which touches `ZoneRules`.",
-   "Implement `TrainingRun.classList` (a fresh loader, `Class.forName(entryClass, true, loader)`, `getMethod(\"handle\", String::class.java)`, one `invoke` per request) and `missing` (one line of set arithmetic).",
-   "Run all the tests until the ten pass. Then read the fixtures in `src/test/java/workbench/startup/l02/fixtures/`: `ParcelDesk` is a tiny tracking service, and a training run with tracking requests only never loads `Redirect`."
+   "Run the tests from the `labs` folder. All ten fail with `NotImplementedError`.",
+   "Write `RecordingClassLoader.loadClass`. Inside the prefix, read the class file from the parent, call `defineClass`, and record the name. Outside it, call `super.loadClass`.",
+   "Write `defined()`, and run the tests of `RecordingClassLoaderTest`.",
+   "Write `TrainingRun.classList`. Make a new loader, start the entry class, and call `handle` one time for each request.",
+   "Write `missing`, and run all ten tests."
   ],
   "hints": [
-   "Kotlin's `synchronized(lock) { ... }` is inline, so `return c` inside it returns from `loadClass` itself.",
-   "`parent.getResourceAsStream(path)?.use { it.readBytes() } ?: throw ClassNotFoundException(name)` reads the bytes and handles a missing file in one expression.",
-   "The tests compare sets of class names, never counts. A count of all loaded classes changes between JDK builds; the classes your own loader defined don't."
+   "Take the lock `getClassLoadingLock(name)`, and ask `findLoadedClass(name)` first. Without this, a second call tries to define the class again.",
+   "`Class.forName(entryClass, true, loader)` also runs the static code of the class. With `false`, it only loads the class, and you record fewer names.",
+   "The classes for `missing` are in production and not in training: one line with sets."
   ],
-  "done_when": "All ten tests in `RecordingClassLoaderTest` and `TrainingRunTest` pass."
+  "done_when": "All ten tests pass. One of them shows a class that a training with the wrong requests never sees."
  },
  "drill": {
-  "title": "The commands from memory",
-  "minutes": 4,
-  "prompt": "Close this page. For `tracker.jar` with main class `tracker.Main`, write: (1) the two JDK 21 commands for a dynamic AppCDS archive, (2) the two JDK 25 commands for an AOT cache, (3) the build check that fails if the cache can't be used. Then add a comment saying which JDK 25 update you require, and why.",
-  "answer": {
-   "lang": "bash",
-   "src": "# 1. JDK 21: dynamic AppCDS\njava -XX:ArchiveClassesAtExit=app.jsa -cp tracker.jar tracker.Main\njava -XX:SharedArchiveFile=app.jsa -cp tracker.jar tracker.Main\n\n# 2. JDK 25: AOT cache (training and assembly, then production)\njava -XX:AOTCacheOutput=app.aot -cp tracker.jar tracker.Main\njava -XX:AOTCache=app.aot -cp tracker.jar tracker.Main\n\n# 3. build check only: stop with an error if the cache can't be used (AOTMode=required on JDK 27+)\njava -XX:AOTMode=on -XX:AOTCache=app.aot -Xlog:aot -cp tracker.jar tracker.Main\n\n# Require 25.0.4+ (or 26.0.2+): earlier builds don't check the JAR (JDK-8377932)\n# and can run stale classes. Rebuild app.aot with every tracker.jar."
-  }
+  "title": "The commands from memory", "minutes": 4,
+  "prompt": "Close this page. The JAR is `tracker.jar`, and the main class is `tracker.Main`. Write the two commands for AppCDS on JDK 21. Write the two commands for an AOT cache on JDK 25. Then write the check for the build.",
+  "answer": {"lang": "bash", "src": "# JDK 21: AppCDS\njava -XX:ArchiveClassesAtExit=app.jsa -cp tracker.jar tracker.Main\njava -XX:SharedArchiveFile=app.jsa -cp tracker.jar tracker.Main\n\n# JDK 25: the AOT cache\njava -XX:AOTCacheOutput=app.aot -cp tracker.jar tracker.Main\njava -XX:AOTCache=app.aot -cp tracker.jar tracker.Main\n\n# the check: the JVM ends with an error if the cache does not fit (JDK 27: AOTMode=required)\njava -XX:AOTMode=on -XX:AOTCache=app.aot -cp tracker.jar tracker.Main"}
  },
  "recap": [
-  "CDS maps ready-made classes from a `.jsa` file. The default archive (JDK 12+) holds about 1,300 JDK classes and is on unless you pass `-Xshare:off`. It saves loading and verifying, not static initializers or JIT warm-up.",
-  "AppCDS adds your classes: a dynamic archive with `-XX:ArchiveClassesAtExit` and `-XX:SharedArchiveFile` (JDK 13+), a static one with a class list and `-Xshare:dump`, or `-XX:+AutoCreateSharedArchive` (JDK 19+). On JDK 21 it halved a 300-class app's start-up CPU.",
-  "The AOT cache is final in JDK 24 (JEP 483), with one-step `-XX:AOTCacheOutput` and method profiles in JDK 25 (JEPs 514 and 515). It works in three phases, training, assembly and production, and holds linked classes, resolved lambdas, heap objects and profiles, but only for the code the training ran.",
-  "Require JDK 25.0.4+ or 26.0.2+ for the AOT cache, and rebuild it with every JAR: earlier builds could run stale classes (JDK-8377932).",
-  "A cache the JVM can't use leaves no archive at all, not even the default one. Check it with `-Xlog:aot` and `-XX:AOTMode=on` in your build, never in production, and on JDK 25 train with the GC you run.",
-  "The limit: even a perfect cache leaves a JVM that interprets first and compiles each hot method again in every new process, so a new copy is still slow for a while."
+  "The archive of the JDK saves finding, parsing and verifying its classes, and your static code still runs at each start.",
+  "AppCDS adds your own classes: one run with `-XX:ArchiveClassesAtExit`, then `-XX:SharedArchiveFile`, from JDK 21 and earlier.",
+  "The AOT cache of JDK 25 also holds linked classes, lambdas and profiles, and `-XX:AOTCacheOutput` makes it in one command.",
+  "The cache knows only what the training used, so send real requests in the training.",
+  "Make the cache again for each JAR, because an old cache makes the start slow or runs the old code.",
+  "A cache fits one JDK build, one garbage collector and one class path, and `-XX:AOTMode=on` in the build proves that it fits."
  ],
- "closing": "We started with a shopkeeper who keeps yesterday's shelves in the back room, and a note of what she used. The JDK's default archive is those shelves, AppCDS adds your own goods, and the AOT cache adds the notes: linked classes, resolved lambdas and, on JDK 25, the profiles. Each one fits only the exact stock it was made from.\n\nNow search the start command and build of one of your services for `SharedArchiveFile`, `AOTCache` or `Xshare`. Then start it once with `-Xlog:cds` or `-Xlog:aot`. Did the archive open?\n\nNext, we'll stop starting a JVM at all. What does GraalVM's native image gain by building the whole program ahead of time, and what can it no longer do?",
  "quiz": [
-  {"q": "You add `-XX:SharedArchiveFile=app.jsa`, a dynamic archive, and run with `-Xlog:class+load` on JDK 21. Most JDK classes log `source: shared objects file`, but your own classes log `source: file:/srv/tracker.jar`. What does that tell you?",
-   "options": ["The JVM rejected your dynamic archive and kept only the default one, so look for the warning that says why", "Everything works: your classes are always logged with their JAR", "Your classes are archived, but `-Xlog:class+load` can't see that", "The default archive failed, and your archive replaced it"],
+  {"q": "The log of a start has `source: shared objects file` for most classes of the JDK. Your own classes have `source: file:/srv/tracker.jar`. You gave the flag `-XX:SharedArchiveFile=app.jsa`. What happened?",
+   "options": ["Nothing is wrong: your own classes always show their JAR", "The JVM refused your archive, and kept the one of the JDK", "Your classes are in the archive, but the log cannot show it", "Your archive took the place of the archive of the JDK"],
+   "answer": 1, "from": "boot-01",
+   "why": "A class from an archive has `shared objects file` as its source, also your own class. So your archive is not in use. The archive of the JDK stays, because AppCDS lies on top of it. Read the warnings at the start of the output for the reason."},
+  {"q": "The training of your AOT cache only asks where parcels are. In production, a user sends a parcel to a new address. What happens?",
+   "options": ["The request fails, because the class is not in the cache", "The JVM stops using the cache for all classes", "The classes for it load from the JAR, so this request is slower", "The JVM adds the new classes to the file of the cache"],
+   "answer": 2,
+   "why": "The cache holds what the training used. Other classes load in the normal way. The program is correct, and the first request of this kind gets no help. The JVM does not change the file later."},
+  {"q": "A service uses ZGC on JDK 25. Somebody trained its AOT cache with the default garbage collector. How many classes come from the cache?",
+   "options": ["None of them", "All of them", "Only the classes of the JDK", "Only the lambdas"],
    "answer": 0,
-   "from": "boot-01",
-   "why": "Archived classes log `source: shared objects file`, yours included. When JDK 21 rejects a dynamic archive (a changed JAR, a different class path), it warns and keeps the default archive underneath, so the JDK's classes stay shared and only yours come from the JAR. The warnings at the start of the output say which check failed."},
-  {"q": "The runs that train your AOT cache only ever track parcels. In production, someone redirects a parcel. What happens on the redirect path?",
-   "options": ["The redirect fails with `ClassNotFoundException`", "The JVM throws the whole cache away", "Its classes load the usual way, from the JAR, parsed and verified at that moment, so the first redirect is a little slower", "The JVM retrains the cache in the background"],
-   "answer": 2,
-   "why": "The cache holds what the training run loaded. Anything else loads the usual way, so the program stays correct, but those classes get no head start. That's why training should look like production traffic, which is what the lab's `missing` function measures."},
-  {"q": "A service runs ZGC on JDK 25. Its AOT cache was trained with the default G1. What do you get?",
-   "options": ["The full speed-up, because the cache doesn't depend on the GC", "Only the method profiles", "A crash at start-up", "Nothing: the JVM can't use the G1-trained cache under ZGC and runs with zero archived classes"],
-   "answer": 3,
-   "why": "On JDK 25.0.5 a G1-trained cache gave 0 archived classes under `-XX:+UseZGC`, and the JVM ran on without any archive. Training under ZGC helps only partly on JDK 25. JDK 26's JEP 516 stores the cache's heap objects in a form every GC can load."},
-  {"q": "Your company adds a monitoring agent to every server through `JAVA_TOOL_OPTIONS`. Your service starts with `-XX:AOTMode=on -XX:AOTCache=app.aot`. What's the risk?",
-   "options": ["None: `on` only means the cache is enabled", "If the agent's options don't work with the cache, the JVM stops at start-up instead of running without the cache", "The agent's classes get added to the cache", "The cache is rebuilt on every start"],
+   "why": "In our run, it was 0 of 945, with JDK 25 and also with JDK 27. ZGC uses another form of object pointer. After a training with ZGC, the start with ZGC had 814 classes from the cache."},
+  {"q": "Your build gives each file one fixed time. You change one digit in the code, and the new JAR has the same size. The old AOT cache is still there. What runs?",
+   "options": ["The new code, because the JVM compares the bytes of the JAR", "The old code, and the JVM prints no warning", "Nothing: the JVM stops with an error", "The new code, after a warning"],
    "answer": 1,
-   "why": "`on` (`required` from JDK 27) is a fail-fast setting: if the cache can't be used, the JVM stops with `Unable to use AOT cache.` The manual lists certain JVMTI options, which agents use, among the incompatible ones, and the JDK 27 manual warns about exactly this case. In production leave the mode at the default, `auto`, which runs without the cache instead."},
-  {"q": "A JDK 21 service starts from a read-only disk, and each copy of it is thrown away when it stops. You want AppCDS with no code change. Which setup fits?",
-   "options": ["`-XX:+AutoCreateSharedArchive -XX:SharedArchiveFile=/app/app.jsa` in the start command", "`-XX:AOTCacheOutput=app.aot` in the start command", "A dynamic archive made during the build with `-XX:ArchiveClassesAtExit`, shipped with the program and used with `-XX:SharedArchiveFile`", "`-Xshare:off`, for a predictable start-up"],
+   "why": "The JVM compares the size and the time of the JAR, and not its bytes. Both are the same, so it takes the class from the cache. Make the cache in the same step as the JAR, and this cannot happen."},
+  {"q": "Where is `-XX:AOTMode=on` the right choice?",
+   "options": ["In production, so that the cache is always in use", "In the training run, so that the JVM writes the file", "In the build, so that a cache that does not fit stops the build", "Nowhere: it is the default"],
    "answer": 2,
-   "why": "`AutoCreateSharedArchive` writes the file at the exit of a run that had none, which fails on a read-only disk and is lost with the copy anyway. Building the archive during the build gives every copy the same archive from its first start. `-XX:AOTCacheOutput` needs JDK 25."}
+   "why": "`on` stops the JVM when it cannot use the cache. In a build, that is a good alarm. In production, one new agent can then stop the service. The default mode is `auto`, which runs on without the cache."}
  ],
  "flashcards": [
-  {"front": "What work does a CDS archive save at start-up?", "back": "Finding, parsing and verifying the archived classes: the JVM maps them ready-made from the `.jsa` file. Static initializers still run on first use."},
-  {"front": "The two commands for a dynamic AppCDS archive (JDK 13+)?", "back": "`java -XX:ArchiveClassesAtExit=app.jsa -cp app.jar Main`, then `java -XX:SharedArchiveFile=app.jsa -cp app.jar Main`."},
-  {"front": "The two commands for an AOT cache on JDK 25?", "back": "`java -XX:AOTCacheOutput=app.aot -cp app.jar Main` (training and assembly), then `java -XX:AOTCache=app.aot -cp app.jar Main`."},
-  {"front": "Which JDK builds can run stale classes from an AOT cache after the JAR changed?", "back": "25.0.0 to 25.0.3 and 26.0.0 to 26.0.1 (JDK-8377932). Fixed in 25.0.4, 26.0.2 and 27."},
-  {"front": "`-XX:AOTCache=` names a missing or stale file, in the default mode. What do you get?", "back": "The program runs with no archive at all, not even the default CDS archive, so it starts slower than with no flag."},
-  {"front": "Where does `-XX:AOTMode=on` (JDK 27: `required`) belong?", "back": "In your build's checks, to fail fast when the cache doesn't open. Not in production, where an incompatible agent would stop the JVM from starting."},
-  {"front": "From which JDK does the full AOT cache work with ZGC?", "back": "JDK 26 (JEP 516). On JDK 25 a G1-trained cache gives nothing under ZGC."}
+  {"front": "Which work does a CDS archive save?", "back": "Finding, parsing and verifying the classes in it. The static code and the JIT compiler still work at each start."},
+  {"front": "The two commands for an AppCDS archive?", "back": "`java -XX:ArchiveClassesAtExit=app.jsa -cp app.jar Main`, then `java -XX:SharedArchiveFile=app.jsa -cp app.jar Main`."},
+  {"front": "The two commands for an AOT cache on JDK 25?", "back": "`java -XX:AOTCacheOutput=app.aot -cp app.jar Main`, then `java -XX:AOTCache=app.aot -cp app.jar Main`."},
+  {"front": "The JVM refuses your AOT cache. What is left?", "back": "No archive at all, also not the one of the JDK. In our run, 0 classes came from an archive."},
+  {"front": "When does an old cache run old code?", "back": "When the new JAR has the same size and the same time as the old one. The JVM does not compare the bytes."},
+  {"front": "An AOT cache and ZGC?", "back": "Train with ZGC too. A cache from the default collector gave 0 classes under ZGC, on JDK 25 and on JDK 27."},
+  {"front": "What does `-XX:AOTMode=on` do?", "back": "It stops the JVM if the cache does not fit. Use it in the build. From JDK 27, the name is `required`."}
  ],
  "terms": [
-  {"term": "CDS", "plain": "Class data sharing: classes stored ready-made in a `.jsa` file that the JVM maps into memory at start-up."},
-  {"term": "Default CDS archive", "plain": "The archive of about 1,300 JDK classes in `lib/server/classes.jsa`, used unless you pass `-Xshare:off`."},
-  {"term": "AppCDS", "plain": "A CDS archive that also holds your application's classes."},
-  {"term": "AOT cache", "plain": "Leyden's archive (JDK 24+): classes loaded and linked ahead of time, heap objects and, from JDK 25, method profiles."},
-  {"term": "Training run", "plain": "A run of the program on a realistic workload that records what to put in the archive or cache."},
-  {"term": "Assembly", "plain": "The step that turns the training notes into the AOT cache; the program itself doesn't run."},
-  {"term": "AOTMode", "plain": "The flag that says how the JVM treats the cache: `auto` (the default), `record`, `create`, `on` (`required` on 27+) or `off`."}
+  {"term": "CDS", "plain": "Class data sharing: classes in a file, in the form that the JVM uses in memory."},
+  {"term": "AppCDS", "plain": "A CDS archive that also has the classes of your application."},
+  {"term": "AOT cache", "plain": "A file with loaded and linked classes, lambdas and profiles, from a training run. AOT means ahead of time."},
+  {"term": "Training run", "plain": "A run of your program that tells the JVM what to put into the file."},
+  {"term": "Assembly", "plain": "The phase that makes the cache from the notes of the training. Your program does not run in it."},
+  {"term": "Project Leyden", "plain": "The project of OpenJDK that moves work from each start to an earlier time."},
+  {"term": "Linking", "plain": "The work that joins a class to the classes and methods that it names."}
  ],
  "explain_back": {
-  "prompt": "A teammate wants to keep `app.aot` from the last build and reuse it, because training adds two minutes to every build. Explain why that's a bad idea, and what happens on JDK 25.0.3 compared with 25.0.5 when the JAR has changed.",
-  "answer": "The cache belongs to one exact set of JARs, one JDK build and one set of flags. When the JAR changes, the old cache describes classes that no longer exist in that form. On 25.0.3 the JVM didn't check the application's JARs at all, so it would serve the old classes from the cache and run last build's code with no error. On 25.0.5 it notices the changed timestamp and size, warns, and runs without the cache, so the code is right but every start loses the gain, and the JDK's default archive with it. Either way the cache has to be built in the same step as the JAR and shipped with it. Two minutes are cheaper than either failure."
+  "prompt": "A colleague wants to use the `app.aot` of the last build again, because the training takes two minutes. Explain what can happen, in the good case and in the bad case.",
+  "answer": "The cache belongs to one JAR. In the good case, the new JAR has another size or another time. The JVM sees it and refuses the cache. The new code runs, but no class comes from an archive, also not from the one of the JDK. So the start is slower than with no flag. In the bad case, the size and the time are the same, for example with fixed file times in the build. Then the JVM takes the classes from the cache and runs the old code, with no warning. So the build must make the JAR and the cache together."
  },
  "deeper": {
-  "minutes": 10,
-  "body": "A few details that matter once you run this for real.\n\nThe static archive is dumped in interpreter-only mode, as if `-Xint` were set, so the output is the same bit for bit every time. For long class lists you can add `-Xmixed` to speed up the dump when you don't need that.\n\nYou can also take an archive from a running process: `jcmd <pid> VM.cds dynamic_dump app.jsa`, if the process was started with `-XX:+RecordDynamicDumpInfo`, or `jcmd <pid> VM.cds static_dump app.jsa`. That suits a service whose real warm-up needs real traffic. To try flags without editing start scripts, `JAVA_TOOL_OPTIONS=-XX:SharedArchiveFile=app.jsa` works, because the JVM reads that variable at start-up. In AOT cache file names, `%p` and `%t` are replaced by the process id and the start time, as in `-XX:AOTCacheOutput=tracker%p.aot`, so parallel training runs don't overwrite each other.\n\nOld articles sell CDS as a way for many JVMs on one machine to share memory. Count on start-up time instead. Modern JDKs map each archive at a different, random address by default and then patch its pointers, which writes to most of its pages and makes them private to the process. In one JDK 25 process, 11.5 MiB of the 14.4 MiB resident in the AOT cache's mapping were private.\n\nThe manual lags behind the code in one place: the JDK 25 page still says the cache holds \"Java classes and heap objects\" and that profiles will come in a future release, although JEP 515 shipped them in JDK 25.\n\nWhat's next, as of the JDK 28 development line: JEP 544 moves JIT compilation into the training run and ships the machine code in the cache, while the JIT can still recompile in production, and JEP 545 targets start-up and warm-up with ZGC. Neither is in a released JDK yet, so treat them as previews of where this is going, not as flags to use."
+  "minutes": 8,
+  "body": "There is an older way to make an AppCDS archive, in three steps. It makes one large archive with the classes of the JDK and yours. On the test Mac it had 10,862,592 bytes, and all 813 archived classes came from it.\n\n```bash\njava -Xshare:off -XX:DumpLoadedClassList=app.classlist -cp app.jar Main\njava -Xshare:dump -XX:SharedClassListFile=app.classlist -XX:SharedArchiveFile=app.jsa -cp app.jar\njava -XX:SharedArchiveFile=app.jsa -cp app.jar Main\n```\n\nThe AOT cache also has a form with two commands for the training and the assembly. It is the only form on JDK 24. Use it when the two phases run on different machines:\n\n```bash\njava -XX:AOTMode=record -XX:AOTConfiguration=app.aotconf -cp app.jar Main\njava -XX:AOTMode=create -XX:AOTConfiguration=app.aotconf -XX:AOTCache=app.aot -cp app.jar\n```\n\nThe folder of the JDK has four archives on JDK 25. The names with `nocoops` are for a heap with large object pointers. The names with `coh` are for compact object headers, a smaller header for each object. `-XX:+UseCompactObjectHeaders` with a cache from the default settings gave 0 classes on JDK 25, and all classes on JDK 27.\n\nThe manual of JDK 25 says that profiles will come to the cache in a later release. JEP 515 put them into JDK 25, so the manual is behind here.\n\nWhat comes next? [JEP 544](https://openjdk.org/jeps/544) puts machine code into the cache, so that a start does not wait for the JIT compiler. It is not in a release yet. (Not measured on the test Mac. Source: JEP 544.)"
  },
  "sources": [
-  {"title": "The java command, JDK 25 (man page source): CDS and the AOT cache", "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/java.base/share/man/java.md"},
-  {"title": "JEP 483: Ahead-of-Time Class Loading & Linking", "url": "https://openjdk.org/jeps/483"},
-  {"title": "JEP 515: Ahead-of-Time Method Profiling", "url": "https://openjdk.org/jeps/515"},
-  {"title": "Quarkus 3.40 AOT guide (aot.adoc)", "url": "https://raw.githubusercontent.com/quarkusio/quarkus/3.40.1.1/docs/src/main/asciidoc/aot.adoc"},
-  {"title": "OpenJDK commit b41ba3a: 8377932, AOT cache is not rejected when JAR file has changed", "url": "https://github.com/openjdk/jdk/commit/b41ba3a496b59c8058067a49617f798606f0a51c"}
+  {"title": "The java command (JDK 25): CDS and the AOT cache", "url": MAN},
+  {"title": "JEP 483: Ahead-of-Time Class Loading & Linking (JDK 24)", "url": JEP(483)},
+  {"title": "JEP 516: Ahead-of-Time Object Caching with Any GC (JDK 26)", "url": JEP(516)},
+  {"title": "OpenJDK commit for JDK-8377932, in JDK 25.0.4 and 26.0.2", "url": FIX},
+  {"title": "Quarkus 3.40 guide: AOT", "url": QK}
  ]
 }
-out = ROOT / "content/lessons/boot-02.json"
-out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
-print(out)
+save(L, 5.9)

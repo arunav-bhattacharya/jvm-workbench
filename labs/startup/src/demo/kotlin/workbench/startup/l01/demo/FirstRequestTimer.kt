@@ -9,96 +9,93 @@ import java.net.ServerSocket
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
-import java.net.http.HttpResponse
-import java.nio.file.Files
+import java.net.http.HttpResponse.BodyHandlers
 import java.nio.file.Path
-import java.time.Duration
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.concurrent.thread
 
+/** One start, in ms: the three clocks, and then the first and the second request alone. With -Xlog:class+load, also the class loads. */
+class Start(val createVm: Double, val startedIn: Double, val first200: Double, val firstRequest: Double, val secondRequest: Double, val classes: Int)
+
+const val TIMER = "workbench.startup.l01.demo.FirstRequestTimerKt"
+val javaCommand: String get() = Path.of(System.getProperty("java.home"), "bin", "java").toString()
+
+/** The client of the measurement has its own class, so the service never makes it. */
+private object Outside {
+    val client: HttpClient = HttpClient.newBuilder().proxy(HttpClient.Builder.NO_PROXY).build()
+}
+
 /**
- * Launches a tiny HTTP service in a second JVM and reads three clocks: the JVM's own
- * "Create VM" line (pass -Xlog:startuptime), the service's "started in" line, and the time
- * to the first 200, measured from outside. Then it reads the service's RSS.
+ * Starts the parcel service in a second JVM and reads three clocks: the line "Create VM" of the JVM, the line
+ * "started in" of the service, and the time to the first 200 from outside. Arguments go to the second JVM as flags.
  */
 fun main(args: Array<String>) {
     if (args.size > 1 && args[0] == "--serve") {
         serve(args[1].toInt())
+        sayStarted()
         return
     }
-    val port = ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { it.localPort }
-    val cmd = buildList {
-        add(Path.of(System.getProperty("java.home"), "bin", "java").toString())
-        addAll(args)                                     // e.g. -Xlog:startuptime, -Xshare:off
-        addAll(listOf("-cp", System.getProperty("java.class.path"),
-            "workbench.startup.l01.demo.FirstRequestTimerKt", "--serve", port.toString()))
-    }
-
-    // 1. warm up our own HTTP client (nothing listens yet), then start the clock and the service
-    val client = HttpClient.newBuilder().proxy(HttpClient.Builder.NO_PROXY).build()
-    val track = HttpRequest.newBuilder(URI.create("http://127.0.0.1:$port/track"))
-        .timeout(Duration.ofSeconds(2)).build()
-    try {
-        client.send(track, HttpResponse.BodyHandlers.ofString())
-    } catch (expected: IOException) {
-        // refused: good, the client's own classes are loaded now
-    }
-    val t0 = System.nanoTime()
-    val service = ProcessBuilder(cmd).redirectErrorStream(true).start()
-    val serviceLog = CopyOnWriteArrayList<String>()
-    thread(isDaemon = true) { service.inputReader().lines().forEach(serviceLog::add) }
-
-    // 2. poll from outside every 2 ms until the first 200
-    var attempts = 0
-    var firstOk = -1L
-    while (firstOk < 0 && System.nanoTime() - t0 < Duration.ofSeconds(5).toNanos()) {
-        attempts++
-        try {
-            if (client.send(track, HttpResponse.BodyHandlers.ofString()).statusCode() == 200) {
-                firstOk = System.nanoTime() - t0
-            }
-        } catch (notUpYet: IOException) {
-            Thread.sleep(2)
-        }
-    }
-
-    // 3. footprint of the whole process, as the OS sees it, and the JVM's own accounting
-    val rss = rss(service.pid())
-    val nmt = if (args.any { it.startsWith("-XX:NativeMemoryTracking") }) nmt(service.pid()) else emptyList()
-    service.destroy()
-    service.waitFor()
-
+    warmUpClient()
+    val s = start(TIMER, args.toList())
     println("JDK ${Runtime.version()}, flags ${args.toList()}")
-    serviceLog.filter { "Create VM" in it || "started in" in it }.forEach { println("  log      : $it") }
-    println("  first 200: ${firstOk / 1_000_000} ms after launch, measured outside ($attempts attempts)")
-    println("  RSS      : $rss")
-    nmt.forEach { println("  NMT      : $it") }
+    println("  Create VM, from the JVM       %5.0f ms".format(s.createVm))
+    println("  started in, from the service  %5.0f ms".format(s.startedIn))
+    println("  first 200, from outside       %5.0f ms".format(s.first200))
+    println("  the first request alone       %7.1f ms".format(s.firstRequest))
+    println("  the second request alone      %7.1f ms".format(s.secondRequest))
 }
 
-/** Asks the running service for its Native Memory Tracking summary (needs -XX:NativeMemoryTracking=summary). */
-private fun nmt(pid: Long): List<String> {
-    val jcmd = Path.of(System.getProperty("java.home"), "bin", "jcmd").toString()
-    val p = ProcessBuilder(jcmd, pid.toString(), "VM.native_memory", "summary", "scale=MB")
-        .redirectErrorStream(true).start()
-    return p.inputReader().useLines { lines ->
-        lines.filter { "Total:" in it || "Java Heap (" in it }.map { it.replace("-", "").trim() }.toList()
+/** One start of the service: launch it, ask every 2 ms until the first 200, and stop it. */
+fun start(serviceClass: String, flags: List<String> = emptyList(), classPath: String = System.getProperty("java.class.path")): Start {
+    val port = freePort()
+    val cmd = listOf(javaCommand) + flags +
+        listOf("-Xlog:startuptime", "-cp", classPath, serviceClass, "--serve", "$port")
+    val track = trackRequest(port)
+
+    val t0 = System.nanoTime()                                       // the outside clock starts before the process
+    val service = ProcessBuilder(cmd).redirectErrorStream(true).start()
+    val log = CopyOnWriteArrayList<String>()
+    val reader = thread { service.inputReader().forEachLine(log::add) }
+    var asked = System.nanoTime()
+    while (!answers(track)) {
+        check(service.isAlive) { "the service stopped: $log" }
+        Thread.sleep(2)
+        asked = System.nanoTime()
     }
+    val t1 = System.nanoTime()
+    answers(track)
+    val t2 = System.nanoTime()
+    while (service.isAlive && log.none { "started in " in it }) Thread.sleep(1)
+    service.destroy()
+    reader.join()
+    fun number(before: String, after: String) =                      // the log gives seconds
+        log.first { before in it }.substringAfter(before).substringBefore(after).toDouble() * 1000
+    return Start(number("Create VM, ", " secs"), number("started in ", " s"),
+        (t1 - t0) / 1e6, (t1 - asked) / 1e6, (t2 - t1) / 1e6, log.count { " source: " in it })
 }
 
-/** RSS from /proc on Linux, from ps elsewhere. Both count the whole process, not just the heap. */
-private fun rss(pid: Long): String {
-    val status = Path.of("/proc", pid.toString(), "status")
-    if (Files.exists(status)) {
-        return Files.readAllLines(status)
-            .filter { it.startsWith("VmRSS") || it.startsWith("RssAnon") || it.startsWith("RssFile") }
-            .joinToString(", ") { it.replace(Regex("\\s+"), " ") }
-    }
-    val ps = ProcessBuilder("ps", "-o", "rss=", "-p", pid.toString()).start()
-    return ps.inputStream.readAllBytes().decodeToString().trim() + " kB (ps)"
+fun trackRequest(port: Int): HttpRequest = HttpRequest.newBuilder(URI.create("http://127.0.0.1:$port/track")).build()
+
+/** The first customer of the day: true when the service answers 200. Refused only means "not up yet". */
+fun answers(request: HttpRequest): Boolean = try {
+    Outside.client.send(request, BodyHandlers.ofString()).statusCode() == 200
+} catch (notUpYet: IOException) {
+    false
 }
 
-/** The service: one endpoint, and a framework-style "started in" line, from the JVM's uptime. */
-private fun serve(port: Int) {
+/** Our own client must be warm, or the outside clock also counts the classes that the client loads. */
+fun warmUpClient() {
+    val port = freePort()
+    val practice = serve(port)
+    repeat(300) { answers(trackRequest(port)) }
+    practice.stop(0)
+    answers(trackRequest(port))                                      // refused: this path is warm now too
+}
+
+fun freePort(): Int = ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { it.localPort }
+
+/** The service: one address that answers with the state of a parcel. */
+fun serve(port: Int): HttpServer {
     val server = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), port), 0)
     server.createContext("/track") { exchange ->
         val body = """{"parcel":"PX-1042","status":"OUT_FOR_DELIVERY"}""".toByteArray()
@@ -108,6 +105,8 @@ private fun serve(port: Int) {
         exchange.close()
     }
     server.start()
-    val uptimeMs = ManagementFactory.getRuntimeMXBean().uptime           // since the JVM started
-    println("started in %.3fs. Listening on: http://127.0.0.1:%d".format(uptimeMs / 1000.0, port))
+    return server
 }
+
+/** The line that a framework prints at the end of its start: the time since the JVM started. */
+fun sayStarted() = println("started in %.3f s".format(ManagementFactory.getRuntimeMXBean().uptime / 1000.0))

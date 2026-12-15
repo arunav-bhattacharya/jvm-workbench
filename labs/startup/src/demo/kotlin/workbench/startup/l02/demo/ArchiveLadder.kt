@@ -7,7 +7,6 @@ import java.util.jar.JarEntry
 import java.util.jar.JarOutputStream
 import kotlin.io.path.deleteIfExists
 import kotlin.io.path.fileSize
-import kotlin.io.path.listDirectoryEntries
 
 /**
  * Packs this demo package into build/boot02/app-kt.jar, then starts it under each
@@ -59,7 +58,7 @@ fun main(args: Array<String>) {
 private fun row(name: String, flags: List<String>, app: List<String>) {
     val lines = run(flags + "-Xlog:class+load", app)
     val loaded = lines.count { " source: " in it }
-    val shared = lines.count { it.endsWith("source: shared objects file") }
+    val shared = lines.count { " source: shared objects file" in it }
     val ms = List(3) {
         val t0 = System.nanoTime()
         run(flags, app)
@@ -69,7 +68,7 @@ private fun row(name: String, flags: List<String>, app: List<String>) {
 }
 
 /** Runs a child JVM with these flags and returns its output lines. */
-private fun run(flags: List<String>, app: List<String>): List<String> {
+fun run(flags: List<String>, app: List<String>): List<String> {
     val cmd = listOf(Path.of(System.getProperty("java.home"), "bin", "java").toString()) + flags + app
     val p = ProcessBuilder(cmd).redirectErrorStream(true).start()
     val out = p.inputReader().readLines()
@@ -77,10 +76,11 @@ private fun run(flags: List<String>, app: List<String>): List<String> {
     return out
 }
 
-/** Puts every class file of this package into a JAR. */
-private fun packJar(classes: Path, jar: Path): Path {
+/** Puts every class file of the demos of this lesson and of the parcel service into a JAR. */
+fun packJar(classes: Path, jar: Path): Path {
     JarOutputStream(Files.newOutputStream(jar)).use { out ->
-        for (f in classes.resolve("workbench/startup/l02/demo").listDirectoryEntries("*.class").sorted()) {
+        val files = classes.resolve("workbench/startup").toFile().walk().filter { Regex(".*/l0[12]/demo/.*[.]class").matches(it.path) }
+        for (f in files.map { it.toPath() }.sorted()) {
             out.putNextEntry(JarEntry(classes.relativize(f).toString().replace('\\', '/')))
             out.write(Files.readAllBytes(f))
             out.closeEntry()

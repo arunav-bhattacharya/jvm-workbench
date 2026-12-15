@@ -10,107 +10,103 @@ import java.net.ServerSocket;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
+import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * Launches a tiny HTTP service in a second JVM and reads three clocks: the JVM's own
- * "Create VM" line (pass -Xlog:startuptime), the service's "started in" line, and the time
- * to the first 200, measured from outside. Then it reads the service's RSS.
+ * Starts the parcel service in a second JVM and reads three clocks: the line "Create VM" of the JVM, the line
+ * "started in" of the service, and the time to the first 200 from outside. Arguments go to the second JVM as flags.
  */
 public class FirstRequestTimer {
+    /** One start, in ms: the three clocks, and then the first and the second request alone. With -Xlog:class+load, also the class loads. */
+    public record Start(double createVm, double startedIn, double first200, double firstRequest, double secondRequest, long classes) { }
+
+    /** The client of the measurement has its own class, so the service never makes it. */
+    private static class Outside {
+        static final HttpClient CLIENT = HttpClient.newBuilder().proxy(HttpClient.Builder.NO_PROXY).build();
+    }
+
     public static void main(String[] args) throws Exception {
-        if (args.length > 1 && args[0].equals("--serve")) {
-            serve(Integer.parseInt(args[1]));
-            return;
-        }
-        int port;
-        try (ServerSocket s = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
-            port = s.getLocalPort();                     // a free port for the service
-        }
-        List<String> cmd = new ArrayList<>();
-        cmd.add(Path.of(System.getProperty("java.home"), "bin", "java").toString());
-        cmd.addAll(List.of(args));                       // e.g. -Xlog:startuptime, -Xshare:off
-        cmd.addAll(List.of("-cp", System.getProperty("java.class.path"),
-                FirstRequestTimer.class.getName(), "--serve", Integer.toString(port)));
-
-        // 1. warm up our own HTTP client (nothing listens yet), then start the clock and the service
-        HttpClient client = HttpClient.newBuilder().proxy(HttpClient.Builder.NO_PROXY).build();
-        HttpRequest track = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/track"))
-                .timeout(Duration.ofSeconds(2)).build();
-        try {
-            client.send(track, HttpResponse.BodyHandlers.ofString());
-        } catch (IOException expected) {
-            // refused: good, the client's own classes are loaded now
-        }
-        long t0 = System.nanoTime();
-        Process service = new ProcessBuilder(cmd).redirectErrorStream(true).start();
-        List<String> serviceLog = new CopyOnWriteArrayList<>();
-        Thread.ofPlatform().daemon().start(() -> service.inputReader().lines().forEach(serviceLog::add));
-
-        // 2. poll from outside every 2 ms until the first 200
-        int attempts = 0;
-        long firstOk = -1;
-        while (firstOk < 0 && System.nanoTime() - t0 < Duration.ofSeconds(5).toNanos()) {
-            attempts++;
-            try {
-                if (client.send(track, HttpResponse.BodyHandlers.ofString()).statusCode() == 200) {
-                    firstOk = System.nanoTime() - t0;
-                }
-            } catch (IOException notUpYet) {
-                Thread.sleep(2);
-            }
-        }
-
-        // 3. footprint of the whole process, as the OS sees it, and the JVM's own accounting
-        String rss = rss(service.pid());
-        List<String> nmt = List.of(args).stream().anyMatch(a -> a.startsWith("-XX:NativeMemoryTracking"))
-                ? nmt(service.pid()) : List.of();
-        service.destroy();
-        service.waitFor();
-
+        if (args.length > 1 && args[0].equals("--serve")) { serve(Integer.parseInt(args[1])); sayStarted(); return; }
+        warmUpClient();
+        Start s = start(FirstRequestTimer.class, List.of(args));
         System.out.printf("JDK %s, flags %s%n", Runtime.version(), List.of(args));
-        serviceLog.stream().filter(l -> l.contains("Create VM") || l.contains("started in"))
-                .forEach(l -> System.out.println("  log      : " + l));
-        System.out.printf("  first 200: %d ms after launch, measured outside (%d attempts)%n",
-                firstOk / 1_000_000, attempts);
-        System.out.println("  RSS      : " + rss);
-        nmt.forEach(l -> System.out.println("  NMT      : " + l));
+        System.out.printf("  Create VM, from the JVM       %5.0f ms%n", s.createVm);
+        System.out.printf("  started in, from the service  %5.0f ms%n", s.startedIn);
+        System.out.printf("  first 200, from outside       %5.0f ms%n", s.first200);
+        System.out.printf("  the first request alone       %7.1f ms%n", s.firstRequest);
+        System.out.printf("  the second request alone      %7.1f ms%n", s.secondRequest);
     }
 
-    /** Asks the running service for its Native Memory Tracking summary (needs -XX:NativeMemoryTracking=summary). */
-    static List<String> nmt(long pid) throws Exception {
-        String jcmd = Path.of(System.getProperty("java.home"), "bin", "jcmd").toString();
-        Process p = new ProcessBuilder(jcmd, Long.toString(pid), "VM.native_memory", "summary", "scale=MB")
-                .redirectErrorStream(true).start();
-        try (var lines = p.inputReader().lines()) {
-            return lines.filter(l -> l.contains("Total:") || l.contains("Java Heap ("))
-                    .map(l -> l.replace("-", "").trim()).toList();
+    static Start start(Class<?> serviceClass, List<String> flags) throws Exception {
+        return start(serviceClass, flags, System.getProperty("java.class.path"));
+    }
+
+    /** One start of the service: launch it, ask every 2 ms until the first 200, and stop it. */
+    public static Start start(Class<?> serviceClass, List<String> flags, String classPath) throws Exception {
+        int port = freePort();
+        List<String> cmd = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString()));
+        cmd.addAll(flags);
+        cmd.addAll(List.of("-Xlog:startuptime", "-cp", classPath,
+                serviceClass.getName(), "--serve", "" + port));
+        HttpRequest track = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/track")).build();
+
+        long t0 = System.nanoTime();                                  // the outside clock starts before the process
+        Process service = new ProcessBuilder(cmd).redirectErrorStream(true).start();
+        List<String> log = new CopyOnWriteArrayList<>();
+        Thread reader = Thread.ofPlatform().start(() -> service.inputReader().lines().forEach(log::add));
+        long asked = System.nanoTime();
+        while (!answers(track)) {
+            if (!service.isAlive()) throw new IllegalStateException("the service stopped: " + log);
+            Thread.sleep(2);
+            asked = System.nanoTime();
+        }
+        long t1 = System.nanoTime();
+        answers(track);
+        long t2 = System.nanoTime();
+        while (service.isAlive() && log.stream().noneMatch(l -> l.contains("started in "))) Thread.sleep(1);
+        service.destroy();
+        reader.join();
+        return new Start(number(log, "Create VM, ", " secs"), number(log, "started in ", " s"),
+                (t1 - t0) / 1e6, (t1 - asked) / 1e6, (t2 - t1) / 1e6, log.stream().filter(l -> l.contains(" source: ")).count());
+    }
+
+    /** The first customer of the day: true when the service answers 200. Refused only means "not up yet". */
+    public static boolean answers(HttpRequest request) throws InterruptedException {
+        try {
+            return Outside.CLIENT.send(request, BodyHandlers.ofString()).statusCode() == 200;
+        } catch (IOException notUpYet) {
+            return false;
         }
     }
 
-    /** RSS from /proc on Linux, from ps elsewhere. Both count the whole process, not just the heap. */
-    static String rss(long pid) throws Exception {
-        Path status = Path.of("/proc", Long.toString(pid), "status");
-        if (Files.exists(status)) {
-            List<String> keep = Files.readAllLines(status).stream()
-                    .filter(l -> l.startsWith("VmRSS") || l.startsWith("RssAnon") || l.startsWith("RssFile"))
-                    .map(l -> l.replaceAll("\\s+", " "))
-                    .toList();
-            return String.join(", ", keep);
-        }
-        Process ps = new ProcessBuilder("ps", "-o", "rss=", "-p", Long.toString(pid)).start();
-        return new String(ps.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim() + " kB (ps)";
+    /** Our own client must be warm, or the outside clock also counts the classes that the client loads. */
+    public static void warmUpClient() throws Exception {
+        int port = freePort();
+        HttpServer practice = serve(port);
+        HttpRequest track = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/track")).build();
+        for (int i = 0; i < 300; i++) answers(track);
+        practice.stop(0);
+        answers(track);                                               // refused: this path is warm now too
     }
 
-    /** The service: one endpoint, and a framework-style "started in" line, from the JVM's uptime. */
-    static void serve(int port) throws Exception {
+    public static int freePort() throws IOException {
+        try (ServerSocket s = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) { return s.getLocalPort(); }
+    }
+
+    /** The number in a log line, in ms. The log gives seconds. */
+    private static double number(List<String> log, String before, String after) {
+        String line = log.stream().filter(l -> l.contains(before)).findFirst().orElseThrow();
+        String rest = line.substring(line.indexOf(before) + before.length());
+        return Double.parseDouble(rest.substring(0, rest.indexOf(after))) * 1000;
+    }
+
+    /** The service: one address that answers with the state of a parcel. */
+    static HttpServer serve(int port) throws IOException {
         HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), port), 0);
         server.createContext("/track", exchange -> {
             byte[] body = "{\"parcel\":\"PX-1042\",\"status\":\"OUT_FOR_DELIVERY\"}".getBytes(StandardCharsets.UTF_8);
@@ -120,7 +116,11 @@ public class FirstRequestTimer {
             exchange.close();
         });
         server.start();
-        long uptimeMs = ManagementFactory.getRuntimeMXBean().getUptime();   // since the JVM started
-        System.out.printf("started in %.3fs. Listening on: http://127.0.0.1:%d%n", uptimeMs / 1000.0, port);
+        return server;
+    }
+
+    /** The line that a framework prints at the end of its start: the time since the JVM started. */
+    static void sayStarted() {
+        System.out.println(String.format("started in %.3f s", ManagementFactory.getRuntimeMXBean().getUptime() / 1000.0));
     }
 }
