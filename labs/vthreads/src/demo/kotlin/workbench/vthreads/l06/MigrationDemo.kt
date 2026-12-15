@@ -14,8 +14,10 @@ import java.util.concurrent.atomic.AtomicInteger
  * exchange-rate service.
  * The same handler runs three ways: the old fixed pool, a plain swap to virtual threads,
  * and virtual threads with a Semaphore in front of the database.
+ *
+ * Args: the number of requests (default 300), the permits of the Semaphore in C (default 10).
  */
-private const val REQUESTS = 300
+private var requests = 300
 private const val CONNECTIONS = 10
 
 private val pool = Semaphore(CONNECTIONS)                       // the fake connection pool
@@ -48,7 +50,7 @@ private fun run(label: String, executor: ExecutorService, handler: () -> String)
     var failed = 0
     val t0 = System.nanoTime()
     executor.use {
-        val futures = List(REQUESTS) { executor.submit(Callable { handler() }) }
+        val futures = List(requests) { executor.submit(Callable { handler() }) }
         for (f in futures) {
             try {
                 f.get()
@@ -62,7 +64,10 @@ private fun run(label: String, executor: ExecutorService, handler: () -> String)
         .format(label, (System.nanoTime() - t0) / 1_000_000, ok, failed, ratesPeak.get()))
 }
 
-fun main() {
+fun main(args: Array<String>) {
+    if (args.isNotEmpty()) requests = args[0].toInt()
+    val permits = if (args.size > 1) args[1].toInt() else CONNECTIONS
+
     // A: today: 10 platform threads, sized to the pool
     run("A: fixed pool of 10", Executors.newFixedThreadPool(10)) { query() + rateCall() }
 
@@ -70,8 +75,8 @@ fun main() {
     run("B: virtual threads", Executors.newVirtualThreadPerTaskExecutor()) { query() + rateCall() }
 
     // C: virtual threads, and the limit made explicit around the database call only
-    val dbPermits = Semaphore(CONNECTIONS, true)
-    run("C: virtual threads + Semaphore(10)", Executors.newVirtualThreadPerTaskExecutor()) {
+    val dbPermits = Semaphore(permits, true)
+    run("C: virtual threads + Semaphore($permits)", Executors.newVirtualThreadPerTaskExecutor()) {
         dbPermits.acquire()
         val tier = try {
             query()

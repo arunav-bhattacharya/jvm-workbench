@@ -1,423 +1,544 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
+"""Lesson vt-04, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/vt04.py
+
+Each number in this lesson comes from a run on the test Mac (Apple M2 Max, 12 cores, macOS 27.0.1,
+OpenJDK 25.0.5, and OpenJDK 21.0.13 where the text names JDK 21). The runs are listed in
+brief/retrofit/vt-04.md.
+"""
+import json, pathlib, sys
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, figure
+
 lab = "labs/vthreads/src"
 P = "java/workbench/vthreads/l04"
 K = "kotlin/workbench/vthreads/l04"
+SINGLE = f"{lab}/single/l04/NativePinDemo.java"
+RUN_SINGLE = "java --enable-native-access=ALL-UNNAMED vthreads/src/single/l04/NativePinDemo.java"
 read = lambda p: (ROOT / p).read_text()
-
-
-def demo(name):
-    """Try-it code for a Java demo plus its Kotlin twin."""
+demo = lambda name: f"./gradlew :vthreads:demo -Pmain=workbench.vthreads.l04.{name}"
+def kt(name):
+    """The Kotlin twin of a Java demo: Foo.kt with a top-level main, class FooKt."""
+    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{K}/{name}.kt"),
+            "run": demo(f"{name}Kt"), "file": f"{lab}/demo/{K}/{name}.kt"}
+def jv(name):
     return {"lang": "java", "title": f"{name}.java", "src": read(f"{lab}/demo/{P}/{name}.java"),
-            "run": f"./gradlew :vthreads:demo -Pmain=workbench.vthreads.l04.{name}",
-            "file": f"{lab}/demo/{P}/{name}.java",
-            "alt": {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{K}/{name}.kt"),
-                    "run": f"./gradlew :vthreads:demo -Pmain=workbench.vthreads.l04.{name}Kt",
-                    "file": f"{lab}/demo/{K}/{name}.kt"}}
-
-
+            "run": demo(name), "file": f"{lab}/demo/{P}/{name}.java", "alt": kt(name)}
 def pair(java, kotlin):
     """A Java fence and its Kotlin twin, side by side, as the validator expects."""
     return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
 
-
-FIG = (
-    '<svg viewBox="0 0 680 300" role="img" aria-label="JDK 21 to 23: all four carrier threads are held by virtual threads pinned while entering a synchronized block. The virtual thread that should take the lock next sits in the ready queue and can never get a carrier.">'
-    '<text class="t-s t-m" x="150" y="38" text-anchor="middle">carrier threads (4 cores)</text>'
-    '<rect class="box-bad" x="20" y="50" width="260" height="44" rx="8"/>'
-    '<text class="t-s" x="150" y="68" text-anchor="middle">worker-1: pinned by VT 31</text>'
-    '<text class="t-s t-bad" x="150" y="86" text-anchor="middle">blocked entering synchronized</text>'
-    '<rect class="box-bad" x="20" y="102" width="260" height="44" rx="8"/>'
-    '<text class="t-s" x="150" y="120" text-anchor="middle">worker-2: pinned by VT 44</text>'
-    '<text class="t-s t-bad" x="150" y="138" text-anchor="middle">blocked entering synchronized</text>'
-    '<rect class="box-bad" x="20" y="154" width="260" height="44" rx="8"/>'
-    '<text class="t-s" x="150" y="172" text-anchor="middle">worker-3: pinned by VT 58</text>'
-    '<text class="t-s t-bad" x="150" y="190" text-anchor="middle">blocked entering synchronized</text>'
-    '<rect class="box-bad" x="20" y="206" width="260" height="44" rx="8"/>'
-    '<text class="t-s" x="150" y="224" text-anchor="middle">worker-4: pinned by VT 63</text>'
-    '<text class="t-s t-bad" x="150" y="242" text-anchor="middle">blocked entering synchronized</text>'
-    '<text class="t-s t-m" x="530" y="38" text-anchor="middle">ready queue</text>'
-    '<rect class="box" x="400" y="50" width="260" height="200" rx="8"/>'
-    '<rect class="box-b" x="415" y="78" width="230" height="60" rx="8"/>'
-    '<text class="t-s" x="530" y="102" text-anchor="middle">VT 7: next to take the lock</text>'
-    '<text class="t-s" x="530" y="122" text-anchor="middle">needs a carrier to run</text>'
-    '<rect class="box-dim" x="415" y="160" width="230" height="60" rx="8"/>'
-    '<text class="t-s" x="530" y="184" text-anchor="middle">VT 90, 91, ...: new checkouts</text>'
-    '<text class="t-s" x="530" y="204" text-anchor="middle">also waiting for a carrier</text>'
-    '<line class="ln-bad" x1="413" y1="108" x2="284" y2="108" marker-end="url(#arr)"/>'
-    '<text class="t-s t-bad" x="345" y="98" text-anchor="middle">no free carrier</text>'
-    '<text class="t-s t-bad" x="340" y="284" text-anchor="middle">JDK 21 to 23: the carriers wait for the lock, and the lock waits for a carrier</text>'
-    '</svg>'
-)
-
-OPENING = """Picture the restaurant from How virtual threads work. Four waiters carry the order slips. A slip that has to wait goes on the board by the kitchen door, and its waiter picks up another one. That is how four waiters keep two hundred tables moving.
-
-Now give one dish a hot pan. A waiter holding a hot pan can't clip his slip to the board, because he can't put the pan down. So he stands at the stove, holding both, until the dish is done. If all four waiters hold pans, every slip on the board waits, and the whole room goes still.
-
-Java has hot pans too. On JDK 21, the most common one was `synchronized`, a keyword Java code has used since version 1.0. It sits in old, well-tested code, so the trap is easy to fall into: tests pass, and the program stalls only under load.
-
-Lesson 3 ended at the grill tokens. In this lesson, we'll find the hot pans on JDK 21 and JDK 25, see them with the JVM's flight recorder, and fix two traps that have nothing to do with pans. Before we start, make a guess, and keep it in mind."""
-
-S0 = """Let's start with a cache the shop really needs. The shop also sells to customers abroad, so the checkout shows each price in the customer's own money. For that it needs an **exchange rate**, such as how many dollars one euro buys. A rates service on another computer answers in about 100 ms, and rates change only a few times a day, so the shop keeps each rate after the first lookup.
-
-This lesson's lab calls the class `FxRateCache` (FX is short for foreign exchange). Many virtual threads ask it at once, so it needs a lock. Here is the version most of us would write first:
-
-""" + pair(
-"""// Naive on JDK 21: the slow call runs while the lock is held
-public synchronized BigDecimal rate(String pair) {   // pair: "EURUSD" is euros to dollars
+# ------------------------------------------------------------------ part 1
+RATE = pair("""// the slow call runs while the thread holds the monitor of the cache
+public synchronized BigDecimal rate(String pair) {     // "EURUSD": euros to dollars
     BigDecimal r = rates.get(pair);
     if (r == null) {
-        r = ratesService.apply(pair);   // 100 ms over the network, inside the lock
+        r = ratesService.apply(pair);                  // about 100 ms on the network
         rates.put(pair, r);
     }
     return r;
 }""",
-"""// Naive on JDK 21: the slow call runs while the lock is held
-@Synchronized                                       // the same JVM lock as Java's synchronized
-fun rate(pair: String): BigDecimal =                // pair: "EURUSD" is euros to dollars
-    rates.getOrPut(pair) { ratesService.apply(pair) }   // 100 ms over the network, inside the lock""") + """
+"""// the slow call runs while the thread holds the monitor of the cache
+@Synchronized                                          // the same monitor as synchronized in Java
+fun rate(pair: String): BigDecimal =                   // "EURUSD": euros to dollars
+    rates.getOrPut(pair) { ratesService.apply(pair) }  // about 100 ms on the network""")
 
-`synchronized` takes the lock that every Java object has built in, called a **monitor**: one thread at a time gets in, and the others wait at the door. The code is correct. Each rate loads once, and the lab's first test passes as it stands. The trouble is what a monitor did to a virtual thread on JDK 21 to 23.
+S0 = f"""On JDK 21 to 23, do not hold a `synchronized` lock during a slow call: the virtual thread pins its carrier. On JDK 24 and later, the same code does not pin.
 
-A virtual thread is a cheap Java thread that runs on a few platform threads, each backed by a thread of the operating system and called a **carrier**. When a virtual thread waits, it normally **unmounts**: its saved stack goes to the heap, the memory where Java keeps its objects, and its carrier is free for another.
+A carrier is the platform thread that runs a virtual thread. A virtual thread that waits usually unmounts: its frames move to the heap, and the carrier runs a different virtual thread. A pinned virtual thread cannot unmount. Its carrier waits with it, and runs nothing.
 
-Up to JDK 23, the JVM recorded the owner of a monitor as the carrier, not as the virtual thread. So a virtual thread holding a monitor could not unmount. If it had left, the lock would have seemed to belong to whichever virtual thread mounted on that carrier next. So it stayed, and its carrier blocked with it. That is **pinning**: a virtual thread reaches a blocking call but can't let go of its carrier.
+A shop keeps exchange rates in a cache. A miss calls a rates service on the network:
 
-Here is the hot pan, part by part. The pan is the monitor. It's in the waiter's hands, because the JVM records the carrier as its owner. The slip can't go on the board, because the virtual thread can't unmount. And the waiter stands at the stove for the whole wait, because the carrier is blocked. On JDK 21 to 23, a slip waiting to take the pan was pinned too, so the waiters in line for the pan stood still as well.
+{RATE}
 
-`PinningDemo`, in the Try it below, runs with one carrier, so a single pin stops everything. A small virtual thread, the ticker, has one modest job: note the time every 50 ms. Three other virtual threads each take a lock and sleep 100 ms inside it, standing in for the slow call. Predict first. If nothing pins, the ticker keeps its rhythm, and the longest gap between ticks stays near 50 ms. On JDK 21, on this busy 4-core machine, it printed:
+`synchronized` takes the monitor of the object: the lock that each Java object has. The code is correct, and each rate loads one time.
 
-```text
-JDK 21.0.12.1, 1 carrier thread
-synchronized + sleep     longest gap between ticks: 343 ms   pinned events: 3
-ReentrantLock + sleep    longest gap between ticks: 102 ms   pinned events: 0
-```
+`PinningDemo` shows what the monitor costs. It runs with one carrier. One virtual thread, the ticker, records the time every 50 ms. Three more virtual threads each take a lock and sleep 100 ms inside it. If no thread pins, the longest gap between two ticks stays near 50 ms.
 
-The ticker went quiet for 343 ms, about three sleeps in a row. Each sleeper held the only carrier for its whole 100 ms, and the JVM counted three pins. Then a `ReentrantLock`, the lock class from `java.util.concurrent`, did the same job, and the gap fell to 102 ms on this busy machine (51 ms on the next run). A `ReentrantLock` records the virtual thread as its owner and waits by parking, the JDK's way of setting a thread aside until someone wakes it, so it has always unmounted. It's a cool pan.
-
-**On JDK 21 to 23, blocking while you hold a monitor pins the carrier. There, use a `ReentrantLock` around slow calls.**
-
-Slow is the mild case. In 2024, engineers at Netflix described Java 21 services that stopped answering altogether. Every carrier was held by a virtual thread pinned while it waited to enter one `synchronized` block. The virtual thread that was next in line for that lock was unmounted, and it needed a free carrier to take the lock and let the others through. None was free, and none ever would be. The figure shows the shape. Four waiters stand at the stove waiting for the pan, and the slip that must take it next hangs on the board, waiting for a waiter.
-
-That was JDK 21. What does JDK 25 make of the same demo?"""
-
-S1 = """JDK 24 changed how monitors work (JEP 491; a JEP, a JDK Enhancement Proposal, is the design document for a change to Java). The JVM now records the virtual thread itself as the owner of a monitor. So a virtual thread can take, hold and release one on any carrier, and `synchronized` and `Object.wait()` unmount just as a `ReentrantLock` does. In the restaurant, JDK 24 hung a hook for hot pans on the board: the pan now travels with its slip. JDK 25 is the first long-term-support release with the fix, the kind of release that gets updates for years.
-
-Here is the same demo on JDK 25, on the same busy machine:
+On the test Mac, the demo printed these lines with JDK 21.0.13, and then with JDK 25.0.5:
 
 ```text
-JDK 25.0.5, 1 carrier thread
-synchronized + sleep     longest gap between ticks:  52 ms   pinned events: 0
-ReentrantLock + sleep    longest gap between ticks:  51 ms   pinned events: 0
-class init that sleeps   longest gap between ticks: 216 ms   pinned events: 1
-    reason: VM call to workbench.vthreads.l04.PinningDemo$SlowPriceList.<clinit> on stack
+JDK 21.0.13.0.3, 1 carrier thread
+synchronized + sleep     longest gap between ticks: 337 ms   pinned events: 3
+ReentrantLock + sleep    longest gap between ticks:  59 ms   pinned events: 0
+
+JDK 25.0.5.0.3, 1 carrier thread
+synchronized + sleep     longest gap between ticks:  60 ms   pinned events: 0
+ReentrantLock + sleep    longest gap between ticks:  58 ms   pinned events: 0
 ```
 
-The first line is the fix: no pin, and the ticker kept time. So on JDK 25, leave working `synchronized` code alone. Rewriting it buys you nothing.
+On JDK 21, the ticker stopped for 327 to 338 ms in three runs. Each of the three sleeps held the only carrier for 100 ms. With a `ReentrantLock`, the lock class of `java.util.concurrent`, the gap was 59 to 60 ms. On JDK 25, the two locks gave 57 to 60 ms in six runs.
 
-The third line shows a pan JEP 491 didn't cool. `SlowPriceList` has a **static initializer**, the code that sets up a class the first time anyone uses it. This one sleeps 200 ms, like a class that loads the shop's price list over the network. The JVM runs a static initializer through frames of its own, and it can't move those to the heap. So a virtual thread that blocks inside one is pinned, on JDK 21 and on JDK 25. The ticker lost 216 ms, and the JVM even named the reason: `<clinit>`, its name for a static initializer, was on the stack.
+Why did the monitor pin? [JEP 491](https://openjdk.org/jeps/491) gives the cause. Up to JDK 23, the JVM recorded the carrier as the holder of a monitor, and not the virtual thread. If the virtual thread left, the next virtual thread on that carrier held the monitor too. So the JVM kept the thread on its carrier. JDK 24 changed the record to the virtual thread.
 
-This pin is easy to write by accident:
+The rule depends on your JDK:
 
-""" + pair(
-"""class PriceList {
-    // runs inside <clinit>: a network call here pins the first virtual thread that touches PriceList
+- JDK 21 to 23: put a `ReentrantLock` around a slow call.
+- JDK 24 and later: leave correct `synchronized` code as it is.
+
+A lock of each type still lets one thread in at a time. The pin is gone, and the queue at the lock is not.
+
+Next action: run the box below, and guess the gap of each line first."""
+
+rows0 = [("JDK 21, synchronized", 337, "337 ms", "sky"), ("JDK 21, ReentrantLock", 59, "59 ms", "sky"),
+         ("JDK 25, synchronized", 60, "60 ms", "sky"), ("JDK 25, ReentrantLock", 58, "58 ms", "sky")]
+aria0 = ("Bars: the longest gap between two ticks. With JDK 21, 337 milliseconds for a sleep in synchronized and 59 for a sleep "
+         "in a ReentrantLock. With JDK 25, 60 milliseconds for synchronized and 58 for the ReentrantLock.")
+FIG0 = figure("On JDK 21, three sleeps in synchronized stopped the ticker for 337 ms, and on JDK 25 for 60 ms",
+              "The longest gap between two ticks of a ticker that wants a tick every 50 ms. One carrier, and three threads that each sleep 100 ms inside a lock.",
+              bars(rows0, 337, aria0, accent=0), bars(rows0, 337, aria0, accent=0, wide=False),
+              "One run of `PinningDemo` for each JDK on the test Mac. Three runs with JDK 21 gave 327 to 338 ms for `synchronized`. Your times can be different.")
+
+# ------------------------------------------------------------------ part 2
+PRICES = pair("""class PriceList {
+    // this line runs in <clinit>: a network call here pins the first virtual thread that uses PriceList
     static final Map<String, BigDecimal> PRICES = loadFromPriceService();
 }""",
 """object PriceList {
-    // runs inside <clinit>: a network call here pins the first virtual thread that touches PriceList
+    // this line runs in <clinit>: a network call here pins the first virtual thread that uses PriceList
     val prices: Map<String, BigDecimal> = loadFromPriceService()
-}""") + """
+}""")
 
-A Kotlin `object` is set up in a static initializer too, so it pins the same way. Load slow things in a startup step, or lazily into a cache.
+S1 = f"""Keep slow calls out of class initializers and out of methods that native code calls. On JDK 25, a wait in these two places still pins.
 
-The other pan that stays hot is a **native frame**: a call into code written in another language, such as C, through JNI (Java's old bridge to such code) or the newer Foreign Function and Memory API. If that native code calls back into Java and the Java code blocks, the virtual thread is pinned, because the JVM can't copy native frames to the heap. File reads look similar but have a different name. They block inside the operating system, so the virtual thread keeps its carrier, and the scheduler, the part of the JDK that puts virtual threads on carriers, adds a temporary carrier to make up for it.
+A static initializer is the code that sets up a class at its first use. The JVM names it `<clinit>`. The third line of `PinningDemo` uses a class with a static initializer that sleeps 200 ms. On the test Mac with JDK 25, it printed:
 
-To find pins in a real program, ask **JFR**, the Java Flight Recorder: a recorder built into the JVM that writes down events while the program runs, cheaply enough for production. Its event `jdk.VirtualThreadPinned` is on by default for any pin longer than 20 ms, and it keeps the pinned thread's stack. On JDK 25 it also records the reason and the carrier, as the third line above shows:
+```text
+class init that sleeps   longest gap between ticks: 217 ms   pinned events: 1
+    reason: VM call to workbench.vthreads.l04.PinningDemo$SlowPriceList.<clinit> on stack
+```
+
+Six runs gave 217 to 226 ms. With JDK 21, the gap was 216 to 225 ms.
+
+Why does it pin? The JVM calls the initializer, so a frame of the JVM is on the stack, below the frames of the initializer. The JVM can move Java frames to the heap. It cannot move a frame of its own code. [JEP 491](https://openjdk.org/jeps/491) lists this case as one that stays.
+
+This pin is easy to write:
+
+{PRICES}
+
+A Kotlin `object` gets its values in a static initializer too. The Kotlin demo printed the same reason, with `SlowPriceList.<clinit>` in it.
+
+The second case is a native frame: a frame of code in C or in a different language that is not Java. `NativePinDemo` calls the C function `qsort`, and `qsort` calls a Java method that sleeps 100 ms. On the test Mac, it printed:
+
+```text
+sleep in a callback of qsort   longest gap between ticks: 128 ms   pinned events: 1
+    reason: Native or VM frame on stack
+```
+
+Three runs gave 119 to 128 ms.
+
+What does not pin on JDK 25? In a test, three virtual threads called `Object.wait(100)` inside `synchronized`. The gap was 58 to 60 ms in three runs, with no pinned event.
+
+The fix for the two cases is the same: move the slow call. Load a price list in a start step of the program, or on first use in a cache. Do the wait before or after the native call.
+
+Next action: run the box below, and compare the two reasons."""
+
+FRAMES = (("Thread.sleep", "the wait of 200 ms", "stone", "code"),
+          ("SlowPriceList.<clinit>", "the static initializer", "sky", "code"),
+          ("A frame of the JVM", "cannot move to the heap", "acc", "lbl"),
+          ("PinningDemo.lambda$main$2", "reads SlowPriceList.READY", "sky", "code"),
+          ("VirtualThread.run", "the start of the virtual thread", "stone", "code"))
+def stack(wide):
+    label = ("The stack of the pinned virtual thread, with the newest frame at the top: Thread.sleep, then the static "
+             "initializer of SlowPriceList, then a frame of the JVM that cannot move to the heap, then the lambda of the demo "
+             "that reads the class, then VirtualThread.run.")
+    w, x = (320, 190) if wide else (320, 10)
+    s = Svg(700 if wide else 340, 312, label)
+    s.text(x + w / 2, 16, "newest frame", "cap mute")
+    for i, (name, sub, hue, cls) in enumerate(FRAMES):
+        s.card(x, 26 + i * 52, w, 46, name, hue, cls=cls, sub=sub)
+    s.text(x + w / 2, 300, "oldest frame", "cap mute")
+    return s.svg()
+
+FIG1 = figure("A frame of the JVM is below the initializer, so the thread cannot unmount",
+              "The stack of the pinned virtual thread of `PinningDemo`. The orange frame is the call of the JVM that runs the initializer.",
+              stack(True), stack(False),
+              "The four Java frames are from the JFR event of one run on the test Mac (JDK 25). The event does not list the frame of the JVM. Its reason says `VM call to ... <clinit> on stack`.")
+
+# ------------------------------------------------------------------ part 3
+S2 = """Record the JFR event `jdk.VirtualThreadPinned` to find each pin in a program. JFR, the Java Flight Recorder, is a recorder in the JVM. It writes events to a file while the program runs.
+
+The settings file `lib/jfr/default.jfc` of the JDK turns this event on, with a threshold of 20 ms. So JFR records each pinned wait that takes longer than 20 ms. Two commands record a program and print its pins:
 
 ```bash
-java -XX:StartFlightRecording=filename=pin.jfr,settings=profile -jar shop.jar
-jfr print --events jdk.VirtualThreadPinned --stack-depth 20 pin.jfr
+java -XX:StartFlightRecording=filename=pin.jfr -jar shop.jar
+jfr print --events jdk.VirtualThreadPinned --stack-depth 10 pin.jfr
 ```
 
-In a program that is already running, `jcmd <pid> JFR.start settings=profile` does the same (`jcmd` comes with the JDK, and `<pid>` is the number the operating system gives the running program). To catch shorter pins, add `jdk.VirtualThreadPinned#threshold=5ms` to the recording options.
+For the class initializer of `PinningDemo`, the second command printed this event on the test Mac with JDK 25. Some lines are left out:
 
-Older articles suggest `-Djdk.tracePinnedThreads=full` instead. That property worked on JDK 21 to 23, and JDK 24 removed it. JDK 25 ignores it without a word, like a smoke alarm with no battery: a quiet run proves nothing.
+```text
+jdk.VirtualThreadPinned {
+  duration = 206 ms
+  blockingOperation = "LockSupport.park"
+  pinnedReason = "VM call to workbench.vthreads.l04.PinningDemo$SlowPriceList.<clinit> on stack"
+  carrierThread = "ForkJoinPool-1-worker-1" (javaThreadId = 31)
+  stackTrace = [
+    java.lang.Thread.sleep(long) line: 540
+    workbench.vthreads.l04.PinningDemo.sleep(long) line: 83
+    workbench.vthreads.l04.PinningDemo$SlowPriceList.<clinit>() line: 29
+    workbench.vthreads.l04.PinningDemo.lambda$main$2() line: 43
+  ]
+}
+```
 
-**On JDK 25, class initializers and native frames still pin. Keep JFR's pinned event on, and fix what it reports.**
+Read three things in an event:
 
-Pins are about carriers. The next trap never touches a carrier, and it hides in code that was right for years: a `ThreadLocal`."""
+1. `duration`: how long the carrier waited.
+2. `pinnedReason`: why the thread did not unmount.
+3. The first frame of your code in `stackTrace`: the line to change.
 
-S2 = """A `ThreadLocal` is a variable with a separate value for each thread. Each thread that reads it sees its own copy, and no other thread can touch that copy. It works on virtual threads exactly as on platform threads. The trap is one popular use: a `ThreadLocal` as a cache.
+Without `--stack-depth`, `jfr print` showed five frames in the test, and all five were frames of the JDK.
 
-The shop prints a timestamp on every receipt. The old class for that, `SimpleDateFormat`, is not thread-safe: two threads using one formatter at once can print garbage. So for years people kept one per thread:
+With JDK 21, the event had only the duration and the stack. The reason and the carrier are new fields of JDK 24, and [JEP 491](https://openjdk.org/jeps/491) names them.
 
-""" + pair(
-"""// SimpleDateFormat isn't thread-safe, so keep one per thread
+Articles from 2023 name a different tool: the system property `-Djdk.tracePinnedThreads=full`. On the test Mac with JDK 21, it printed a stack with the text `reason:MONITOR` for the sleep in `synchronized`. With JDK 25, it printed nothing for the class initializer, and JFR recorded that pin in the same run. JEP 491 says that the property is no longer needed.
+
+So on JDK 25, a run with this property and no output proves nothing.
+
+Next action: run the box below, and find the line of the demo in the stack."""
+
+def tools(wide):
+    label = ("Grid with two tools and two JDK versions. The trace property prints a stack on JDK 21 and prints nothing on "
+             "JDK 25. The JFR event gives the duration and the stack on JDK 21, and the stack with the reason on JDK 25.")
+    if wide:
+        s = Svg(700, 128, label)
+        cols, w, jw, cls = (125, 350, 575), 170, 190, "lbl"
+        tool = ("tracePinnedThreads", "JFR event")
+        left, right = ("prints a stack", "duration, stack"), ("prints nothing", "stack and reason")
+    else:
+        s = Svg(340, 128, label)
+        cols, w, jw, cls = (51, 170, 289), 92, 124, "lbl sm"
+        tool = ("trace property", "JFR event")
+        left, right = ("a stack", "a stack"), ("nothing", "+ reason")
+    for x, t in zip(cols, ("JDK 21", "The tool", "JDK 25")):
+        s.text(x, 18, t, "cap mute" if wide else "cap sm mute")
+    for i in range(2):
+        y = 30 + i * 50
+        s.card(cols[0] - w / 2, y, w, 38, left[i], "stone", cls=cls)
+        s.card(cols[1] - jw / 2, y, jw, 38, tool[i], "sky", cls=cls)
+        s.card(cols[2] - w / 2, y, w, 38, right[i], "acc" if i == 0 else "mint", cls=cls)
+    return s.svg()
+
+FIG2 = figure("On JDK 25, the trace property prints nothing, and the JFR event gives the reason",
+              "Two tools in the middle. On each side: what the tool gave for a pin in `PinningDemo`, with JDK 21 and with JDK 25.",
+              tools(True), tools(False),
+              "Runs on the test Mac. With JDK 21, the pin was the sleep in `synchronized`. With JDK 25, it was the sleep in the class initializer.")
+
+# ------------------------------------------------------------------ part 4
+CACHE = pair("""// SimpleDateFormat is not thread safe, so each thread keeps its own
 static final ThreadLocal<SimpleDateFormat> FORMAT =
         ThreadLocal.withInitial(() -> new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'"));""",
-"""// SimpleDateFormat isn't thread-safe, so keep one per thread
+"""// SimpleDateFormat is not thread safe, so each thread keeps its own
 val FORMAT: ThreadLocal<SimpleDateFormat> =
-    ThreadLocal.withInitial { SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'") }""") + """
+    ThreadLocal.withInitial { SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'") }""")
 
-Picture the old restaurant from The thread-per-request wall, with its 200 waiters, each with an apron pocket. On his first order, each waiter puts a pen in his pocket and uses it all evening. That's 200 pens, bought once. The pocket is the `ThreadLocal`, the pen is the formatter, and `withInitial` buys a pen whenever a pocket is empty.
+S3 = f"""Do not keep a cache in a `ThreadLocal` when each task has its own virtual thread. The cache then builds one object for each task.
 
-With slips, the pocket moves to the slip, because each virtual thread has its own thread-local values. Every order is a new slip with an empty pocket. So every order buys a new pen, uses it once and throws it away when the meal ends. A million orders, a million pens.
+A `ThreadLocal` is a variable with one value for each thread. An old pattern uses it as a cache for an object that is not thread safe:
 
-`ThreadLocalCostDemo`, in the Try it below, counts the pens. It formats 100,000 timestamps three ways. Predict the three counts before you look:
+{CACHE}
 
-```text
-ThreadLocal cache, pool of 8 platform threads  formatters built:       8   time:   610 ms
-ThreadLocal cache, virtual thread per task     formatters built: 100,000   time: 1,019 ms
-shared DateTimeFormatter, virtual threads      formatters built:       1   time:   633 ms
-```
+On a pool of 200 threads, this code builds 200 formatters, and each thread uses its formatter again for each request. A virtual thread is new for each task, so it starts with no value. `withInitial` then builds a formatter, the task uses it one time, and the thread ends.
 
-Eight pool threads built eight formatters. One virtual thread per task built 100,000, and nothing failed. The cache did exactly as it was told, a hundred thousand times: build, use once, throw away. It's the busiest cache in the shop, and it never caches anything. You'd only notice it as extra work for the garbage collector, the part of the JVM that frees objects nobody uses.
-
-Per-thread buffers are worse, because they hold memory for as long as the thread lives. A 64 KB scratch buffer in a `ThreadLocal<byte[]>` was 13 MB on 200 threads. On 100,000 live virtual threads it's 6.4 GB.
-
-The third line is the fix the lab asks for. `DateTimeFormatter`, from `java.time`, is **immutable**: once built, nothing can change it, so any number of threads can use one at the same moment. Here the picture breaks, in our favor. Two waiters can't write with one pen at once, but a thousand threads can format with one immutable formatter, because formatting changes nothing inside it.
-
-So there are three fixes, in order of preference. Share an immutable object when one exists. If the object is costly and not thread-safe, keep a small shared pool of it, not one per thread. And if it's cheap, just create it where you need it.
-
-A `ThreadLocal` also carries a request's details, such as the customer's id for the log. That still works within one virtual thread. But the value doesn't follow the work into threads you start, and it stays until someone calls `remove()`. Lesson 5 of this track has a better tool for that job. To list every `ThreadLocal` a program sets on virtual threads, run it with `-Djdk.traceVirtualThreadLocals=true`. It's an unsupported diagnostic property, present on JDK 21 and 25, that prints a stack trace each time a virtual thread sets one.
-
-**A `ThreadLocal` cache builds one object per thread, and with virtual threads that means one per task. Share an immutable object instead.**
-
-Hot pans and apron pockets are traps you can fix in code. The last trap is a limit, and no code makes it go away."""
-
-S3 = """Virtual threads make waiting cheap. They do nothing for computing. There are as many carriers as cores, so at most that many virtual threads compute at the same moment, which is exactly what a fixed pool of that size gives you.
-
-`CpuBoundDemo`, in the Try it below, checks it. Each of 64 tasks computes a checksum of a 1 MB buffer 20 times. A checksum is a short fingerprint of some data, and computing one is pure work for the processor, with no waiting. The tasks run on a pool of 4 platform threads, then with one virtual thread each. Predict which line wins:
+`ThreadLocalCostDemo` formats 100,000 times in three ways, and it counts the formatters. On the test Mac, one run printed:
 
 ```text
-fixed pool of 4 platform threads   64 tasks in   655 ms
-virtual thread per task            64 tasks in   563 ms
+ThreadLocal cache, pool of 8 platform threads  formatters built:       8   time:   164 ms
+ThreadLocal cache, virtual thread per task     formatters built: 100,000   time:   216 ms
+shared DateTimeFormatter, virtual threads      formatters built:       1   time:    96 ms
 ```
 
-Nearly a tie, with the virtual line a little ahead. Is that a gain? Not really. Two more runs gave the same small lead, so we swapped the order of the two lines in a copy of the demo. Then the pool won one run and lost the next. On this busy machine, warm-up and noise decide the last 15 percent. Compare that with lesson 1 of this track, where the same switch finished 2,000 sleeping tasks eight times faster.
+The three counts were the same in each run. No line of the output is an error. The cache did its work 100,000 times: build, use one time, discard.
 
-It's worse than no gain, because there is no time slicing: nothing takes a carrier away from a virtual thread that computes. That is the waiter from How virtual threads work who chops onions with his slip in his pocket. Say the shop resizes product photos on virtual threads, and each photo takes 3 seconds of pure computing. Four of those on a 4-core machine hold every carrier for 3 seconds. Every checkout waits behind them, even one that needs a single millisecond of processor time.
+A buffer in a `ThreadLocal` costs more, because it holds memory while its thread lives. A test on the test Mac gave each thread a buffer of 64 KB:
 
-So keep heavy computing on a bounded pool of platform threads, and let the virtual thread wait for it:
+- A pool of 200 threads handled 10,000 requests, and the heap grew by 17 MB.
+- 10,000 virtual threads waited at the same time, and the heap grew by 658 to 661 MB.
 
-""" + pair(
-"""private final ExecutorService cpu = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors());
+With 100,000 such virtual threads and a heap of 1 GB, the test ended with `OutOfMemoryError`.
+
+Choose the first fix that fits:
+
+1. Share one immutable object. `DateTimeFormatter` of `java.time` is immutable, so all threads can use one. This is the third line of the demo.
+2. For an expensive object that is not thread safe, keep a small shared pool of objects.
+3. For a cheap object, make it at the place of use.
+
+To find the thread locals of a program, start it with `-Djdk.traceVirtualThreadLocals=true`. This property is not in the documentation of the JDK. On the test Mac with JDK 25, it printed a stack trace when a virtual thread set a value.
+
+Next action: run the box below, and guess the three counts first."""
+
+rows3 = [("Pool of 8 platform threads", 8, "8", "butter"), ("One virtual thread for each task", 100_000, "100,000", "butter"),
+         ("One shared DateTimeFormatter", 1, "1", "butter")]
+aria3 = ("Bars: formatters built for 100,000 tasks. A ThreadLocal cache on a pool of 8 platform threads built 8. The same "
+         "cache with one virtual thread for each task built 100,000. One shared DateTimeFormatter is 1 object.")
+FIG3 = figure("With one virtual thread for each task, the ThreadLocal cache built 100,000 formatters",
+              "Formatter objects built for 100,000 tasks. The first two rows use the same `ThreadLocal` cache.",
+              bars(rows3, 100_000, aria3, accent=1), bars(rows3, 100_000, aria3, accent=1, wide=False),
+              "`ThreadLocalCostDemo` on the test Mac: the same counts in three runs. The bars of 8 and of 1 are too short to draw to scale.")
+
+# ------------------------------------------------------------------ part 5
+S4 = """Do not expect a shorter time for work that only calculates. Virtual threads make a wait cheap, and a calculation has no wait.
+
+A calculation needs a core for its full time. [JEP 444](https://openjdk.org/jeps/444) says that the scheduler has one carrier for each processor by default. So on 12 cores, 12 virtual threads calculate at one time. A pool of 12 platform threads gives the same number.
+
+`CpuBoundDemo` tests this. Each of 64 tasks calculates the SHA-256 checksum of a buffer of 1 MB, 20 times. A checksum is a short number that a function calculates from data, and the task never waits. The tasks run on a pool with one platform thread for each core, and then on one virtual thread for each task. On the test Mac, one run printed:
+
+```text
+fixed pool of 12 platform threads  64 tasks in    68 ms
+virtual thread per task            64 tasks in    70 ms
+```
+
+Seven runs gave 65 to 72 ms for the pool, and 69 to 104 ms for the virtual threads. With 256 tasks, five runs gave 238 to 257 ms and 223 to 301 ms. The ranges overlap, so the test shows no gain and no loss.
+
+Compare this with tasks that wait. `WallDemo`, from the lesson "The thread-per-request wall", runs 2,000 tasks that each sleep 100 ms. On the test Mac, a pool of 100 threads took 2,151 to 2,168 ms in three runs. One virtual thread for each task took 117 to 125 ms.
+
+Why is the result so different? A task that sleeps needs no core while it waits, so 2,000 of them overlap on 12 carriers. A task that calculates holds a core until it ends.
+
+JEP 444 says the same in one sentence: virtual threads give scale, and they do not give speed. They do not run code faster than platform threads.
+
+Next action: run the box below, and guess which line is first."""
+
+rows4 = [("Pool of 12 platform threads", 68, "68 ms", "mint"), ("One virtual thread for each task", 70, "70 ms", "mint")]
+aria4 = ("Bars: 64 tasks that only calculate took 68 milliseconds on a pool of 12 platform threads, and 70 milliseconds with "
+         "one virtual thread for each task.")
+FIG4 = figure("64 calculations took 68 ms on a pool of 12 platform threads, and 70 ms on virtual threads",
+              "Time for 64 tasks that each calculate a SHA-256 checksum of 1 MB, 20 times. The computer has 12 cores.",
+              bars(rows4, 70, aria4, accent=1), bars(rows4, 70, aria4, accent=1, wide=False),
+              "One run of `CpuBoundDemo` on the test Mac. Seven runs gave 65 to 72 ms for the pool and 69 to 104 ms for the virtual threads. The times change with the load of the computer.")
+
+# ------------------------------------------------------------------ part 6
+PUBLISH = pair("""private final ExecutorService cpu = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors());
 
 Photo publish(Photo original) throws Exception {
-    Photo small = cpu.submit(() -> resizer.resize(original)).get();   // heavy computing on a bounded pool
-    return storage.save(small);                                       // blocking I/O stays on the virtual thread
+    Photo small = cpu.submit(() -> resizer.resize(original)).get();   // the calculation, on the pool
+    return storage.save(small);                                       // the blocking call, on the virtual thread
 }""",
 """private val cpu = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors())
 
 fun publish(original: Photo): Photo {
-    val small = cpu.submit(Callable { resizer.resize(original) }).get()   // heavy computing on a bounded pool
-    return storage.save(small)                                            // blocking I/O stays on the virtual thread
-}""") + """
+    val small = cpu.submit(Callable { resizer.resize(original) }).get()   // the calculation, on the pool
+    return storage.save(small)                                            // the blocking call, on the virtual thread
+}""")
 
-In the restaurant, the waiter hands the onions to the prep cooks in the back, clips his slip to the board and goes back to his tables. In code, the virtual thread parks in `get()`, so it holds no carrier while the pool computes. The operating system time-slices those pool threads against the carriers, so checkouts keep moving.
+S5 = f"""Send a long calculation to a pool of platform threads, and let the virtual thread wait for the result. On a virtual thread, the calculation holds its carrier until it ends.
 
-The line between waiting and computing is fuzzy for work that does a bit of both. Reading a small request is fine on a virtual thread. Anything that computes for tens of milliseconds without blocking, such as resizing images, compressing files or building a large PDF, belongs on the pool.
+[JEP 444](https://openjdk.org/jeps/444) says that the scheduler has no time sharing for virtual threads. It does not take a carrier away from a thread that calculates. The operating system does this for platform threads: it stops a thread after some milliseconds, and a different thread gets the core.
 
-**Virtual threads give scale to waiting, not to computing. Give heavy computing a bounded pool of its own.**
+`BusyCarriersDemo` shows the cost. It starts one calculation of 1,000 ms for each core. After 20 ms, a small request starts on a new virtual thread. The demo prints how long the small request waited before its first line ran. On the test Mac, one run printed:
 
-That's the last trap. In the lab you unpin the rates cache and retire the receipt's `ThreadLocal`."""
+```text
+12 calculations on virtual threads:      the small request waited   970 ms
+12 calculations on a platform pool:      the small request waited     3 ms
+```
 
-CLOSING = """We started with four waiters and a hot pan. On JDK 21, `synchronized` was that pan: a slip that held it couldn't go on the board, and a few of them could stop the room. JDK 24 cooled it, and on JDK 25 only class initializers and native code stay hot. The apron pocket was a different trap, a new pen for every order.
+In the first line, the 12 calculations held all 12 carriers. The small request waited 954 to 974 ms in six runs: the rest of a calculation.
 
-Now search your own code for `ThreadLocal.withInitial`, and for slow work inside a `static {}` block or a Kotlin `object`.
+In the second line, each virtual thread gives its calculation to a pool of platform threads, and waits in `get()`. A thread that waits in `get()` unmounts, so the carriers are free. The small request waited 0 to 30 ms in six runs.
 
-Next, we'll split one checkout into helpers that work at the same time. When one of them fails, who calls the others back, and what replaces a `ThreadLocal` for the order's own details?"""
+The pattern in code:
+
+{PUBLISH}
+
+The limit: the pool uses all cores too. The carrier of the small request gets a core only when the operating system gives it one, and that took up to 30 ms.
+
+How long is too long? The other requests wait as long as the calculation takes. So decide by the delay that a request can accept.
+
+Next action: run the box below, and guess the wait of each line first."""
+
+rows5 = [("Calculations on virtual threads", 970, "970 ms", "peach"), ("Calculations on a platform pool", 3, "3 ms", "peach")]
+aria5 = ("Bars: the wait of a small request. With 12 calculations of 1,000 milliseconds on virtual threads, it waited 970 "
+         "milliseconds. With the same calculations on a pool of 12 platform threads, it waited 3 milliseconds.")
+FIG5 = figure("Behind 12 calculations on virtual threads, a small request waited 970 ms",
+              "The time before the first line of a small request ran. It started 20 ms after 12 calculations of 1,000 ms each, on 12 cores.",
+              bars(rows5, 970, aria5, accent=0), bars(rows5, 970, aria5, accent=0, wide=False),
+              "One run of `BusyCarriersDemo` on the test Mac. Six runs gave 954 to 974 ms for the first line and 0 to 30 ms for the second line.")
+
+# ------------------------------------------------------------------ the record
+JFR_BOX = ("java -XX:StartFlightRecording=filename=pin.jfr \\\n"
+           "     -cp vthreads/build/classes/java/demo workbench.vthreads.l04.PinningDemo init\n"
+           "jfr print --events jdk.VirtualThreadPinned --stack-depth 10 pin.jfr\n")
 
 L = {
  "id": "vt-04",
+ "format": 2,
  "title": "Pinning, ThreadLocals and other traps",
- "minutes": 35,
- "goal": "By the end you can say what pins a virtual thread on JDK 21 and on JDK 25, find a pin with JFR, and fix the two classic traps of a move to virtual threads: a lock held around a slow call, and a ThreadLocal used as a cache.",
- "opening": OPENING,
+ "minutes": 65,
+ "goal": "By the end, you can say what pins a virtual thread on JDK 21 and on JDK 25, and find a pin with JFR. You can fix three traps: a lock around a slow call, a `ThreadLocal` cache, and a long calculation on a virtual thread.",
+ "before": [
+  {"id": "vt-02", "idea": "A virtual thread that waits unmounts: its frames move to the heap, and its carrier runs a different virtual thread."},
+  {"id": "conc-04", "idea": "`synchronized` takes the monitor of an object, and one thread at a time holds it."},
+  {"id": "conc-11", "idea": "A `ThreadLocal` is a variable with one value for each thread."}
+ ],
  "warmup": {
-  "q": "On JDK 25, a virtual thread runs `synchronized (cache) { rate = ratesService.fetch(pair); }`, where `fetch` asks a web service on another computer and takes 80 ms. What happens to its carrier thread during those 80 ms?",
-  "options": [
-   "It is pinned: the carrier blocks for 80 ms, because `synchronized` always pins a virtual thread",
-   "It is free: since JDK 24, the virtual thread unmounts while it waits, even inside `synchronized`",
-   "The JVM throws, because blocking inside `synchronized` is not allowed on a virtual thread",
-   "The JVM turns the virtual thread into a platform thread until the block ends"
-  ],
-  "answer": 1,
-  "why": "JDK 24 (JEP 491) changed monitors so that a virtual thread can hold one and still unmount. \"synchronized pins\" was true on JDK 21 to 23, and many articles from that time still say so. The lock still lets one caller in at a time, though: only one virtual thread can fetch at once. The first two sections show both JDKs side by side."
+  "q": "A program runs with one carrier thread. A ticker virtual thread records the time every 50 ms. Three more virtual threads each sleep 100 ms inside `synchronized`. On JDK 25, what is the longest gap between two ticks?",
+  "options": ["About 60 ms", "About 110 ms", "About 330 ms", "More than 1 second"],
+  "answer": 0,
+  "why": "On the test Mac with JDK 25, the gap was 57 to 60 ms in six runs. Since JDK 24, a virtual thread that sleeps in `synchronized` unmounts, so the ticker gets the carrier. With JDK 21, the same demo gave 327 to 338 ms: each sleep held the only carrier."
  },
  "sections": [
-  {
-   "h": "A hot pan on JDK 21: how synchronized pinned a virtual thread",
-   "body": S0,
-   "figure": {"svg": FIG, "caption": "On JDK 21 to 23, pinned virtual threads can hold every carrier while they wait for a lock, and the virtual thread that must take the lock next never gets one: four waiters at the stove, and the slip they need is on the board."},
-   "try": {
-    "title": "Pin the only carrier",
-    "minutes": 4,
-    "steps": [
-     "Read `PinningDemo`. It runs with one carrier. The ticker notes the time every 50 ms, while three virtual threads each block for 100 ms: inside `synchronized`, inside a `ReentrantLock`, or inside a class's static initializer.",
-     "Check your JDK with `java -version`. For each of the three lines, write down the longest gap between ticks and the number of pinned events you expect on that JDK.",
-     "Run it. If you have both JDK 21 and JDK 25, run it on both: Gradle uses the JDK that `JAVA_HOME` points at."
-    ],
-    "code": demo("PinningDemo"),
-    "expect": "On JDK 21 (busy runs here): `synchronized` leaves a gap of about 300 ms between ticks (337 and 343 ms) and 3 pinned events, because the three sleepers hold the only carrier one after another. `ReentrantLock` keeps the ticker near 50 ms (51 to 102 ms on this busy machine) with 0 events. On JDK 25, `synchronized` behaves like `ReentrantLock`: about 52 ms and 0 events. The static initializer pins on both JDKs: a gap of about 200 ms (202 to 312 ms here) and 1 event, and on JDK 25 the demo prints the reason, `VM call to ...SlowPriceList.<clinit> on stack`."
-   },
-   "refs": [
-    {"title": "JEP 491: Synchronize Virtual Threads without Pinning", "url": "https://openjdk.org/jeps/491", "kind": "read"}
-   ]
-  },
-  {
-   "h": "JDK 24 cools the pan: what still pins on JDK 25, and how JFR shows it",
-   "body": S1,
-   "aside": {
-    "title": "What about the libraries my program uses?",
-    "body": "They count too, and on JDK 21 to 23 they are where most pins hide. Drivers that talk to a database, clients that call web services and logging libraries often held a `synchronized` lock around a network read. Many have since moved to `ReentrantLock`, but a JFR recording under real load is a better witness than a list of changes. On JDK 25 that whole family of pins is gone, which is the best argument I know for upgrading before you switch to virtual threads."
-   },
-   "try": {
-    "title": "Read a pinned event",
-    "minutes": 4,
-    "steps": [
-     "Run `PinningDemo` once through Gradle (the previous Try it), so its classes are compiled.",
-     "From `labs/`, run the static initializer scenario with a JFR recording, then print the pinned events, with the commands below.",
-     "Find the frame that names `SlowPriceList`. On JDK 25, also read the `pinnedReason`, `blockingOperation` and `carrierThread` fields."
-    ],
-    "code": {"lang": "bash", "title": "terminal", "src": "java -XX:StartFlightRecording=filename=pin.jfr,settings=profile \\\n     -cp vthreads/build/classes/java/demo workbench.vthreads.l04.PinningDemo init\njfr print --events jdk.VirtualThreadPinned --stack-depth 10 pin.jfr", "run": ""},
-    "expect": "One `jdk.VirtualThreadPinned` event of about 200 ms. On JDK 21 you get the stack, and it shows `Thread.sleep` called from `PinningDemo$SlowPriceList.<clinit>()`, which is enough. On JDK 25 the event also says `blockingOperation = \"LockSupport.park\"`, `pinnedReason = \"VM call to workbench.vthreads.l04.PinningDemo$SlowPriceList.<clinit> on stack\"` and `carrierThread = \"ForkJoinPool-1-worker-1\"`. Without `--stack-depth`, `jfr print` shows only the top 5 frames, which stop before the initializer."
-   },
-   "refs": [
-    {"title": "jdk.jfr.Recording (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/jdk.jfr/jdk/jfr/Recording.html", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "The apron pocket: a ThreadLocal cache meets a million slips",
-   "body": S2,
-   "try": {
-    "title": "Count the formatters",
-    "minutes": 3,
-    "steps": [
-     "Read `ThreadLocalCostDemo`. It formats 100,000 receipt timestamps with a `ThreadLocal<SimpleDateFormat>` on a pool of 8 platform threads, then with the same cache and one virtual thread per task, then with one shared `DateTimeFormatter`.",
-     "Write down the three \"formatters built\" numbers you expect.",
-     "Run it, and compare the times as well."
-    ],
-    "code": demo("ThreadLocalCostDemo"),
-    "expect": "8, then 100,000, then 1. The pool built one formatter per thread and reused it, and with virtual threads every task built its own and threw it away. The shared formatter is usually the fastest line, but times swing a lot on a busy machine: runs here gave 610, 1,019 and 633 ms in Java, and 617, 1,473 and 356 ms in Kotlin. The counts never change."
-   }
-  },
-  {
-   "h": "Chopping onions: work that only computes gains nothing",
-   "body": S3,
-   "try": {
-    "title": "Compute on virtual threads",
-    "minutes": 3,
-    "steps": [
-     "Read `CpuBoundDemo`. Each of 64 tasks computes a checksum of a 1 MB buffer 20 times: a fixed amount of pure computing.",
-     "Predict which line finishes first: a pool sized to your cores, or one virtual thread per task.",
-     "Run it twice. Then run it with `-Pargs='256 20'` and predict again: four times the tasks."
-    ],
-    "code": demo("CpuBoundDemo"),
-    "expect": "Both lines take about the same time, under a second for 64 tasks on 4 cores (655 and 563 ms, then 1,003 and 782 ms, in busy runs here). Neither is many times faster, as virtual threads were for sleeping tasks, and the small lead moves when you swap the two lines. With 256 tasks both take about four times as long or more (3,887 and 3,496 ms here). The work is limited by cores, and both setups use all of them."
-   }
-  }
+  {"h": "On JDK 21, a sleep in synchronized pins the carrier", "body": S0, "figure": FIG0,
+   "refs": [{"title": "JEP 491: Synchronize Virtual Threads without Pinning", "url": "https://openjdk.org/jeps/491", "kind": "read"}],
+   "try": {"title": "Stop the ticker with a pin", "minutes": 4,
+    "steps": ["Run `java -version`. Then guess the longest gap of the first two lines for your JDK.",
+              "Run the command of the box from the `labs` folder.",
+              "If your computer has JDK 21, run the class with its `java` command: `java -cp vthreads/build/classes/java/demo workbench.vthreads.l04.PinningDemo`."],
+    "code": jv("PinningDemo"),
+    "expect": "With JDK 24 or later, the first two lines show a gap near 60 ms and 0 pinned events. On the test Mac with JDK 25, the gaps were 57 to 60 ms. With JDK 21, the first line showed 327 to 338 ms and 3 pinned events, and the second line 59 to 60 ms. The third line is the subject of the next part."}},
+  {"h": "A class initializer and a native frame still pin on JDK 25", "body": S1, "figure": FIG1,
+   "try": {"title": "Pin with a native frame", "minutes": 4,
+    "steps": ["Run `PinningDemo` with `-Pargs=init`, and read the reason line.",
+              "Run the command of the box from the `labs` folder. It needs JDK 22 or later.",
+              "Compare the two reason lines."],
+    "code": {"lang": "java", "solo": True, "title": "NativePinDemo.java", "src": read(SINGLE), "run": RUN_SINGLE, "file": SINGLE},
+    "expect": "On the test Mac with JDK 25, the class initializer gave a gap of 217 to 226 ms and the reason `VM call to workbench.vthreads.l04.PinningDemo$SlowPriceList.<clinit> on stack`. The native program gave 119 to 128 ms and the reason `Native or VM frame on stack`. Each run recorded one pinned event. The last line of the native program is `sorted: 1, 2`."}},
+  {"h": "JFR records each pin, with its reason and its stack", "body": S2, "figure": FIG2,
+   "try": {"title": "Read a pinned event", "minutes": 4,
+    "steps": ["Run `PinningDemo` one time with Gradle, so that the classes are compiled.",
+              "Run the two commands of the box from the `labs` folder.",
+              "Find the frame with `<clinit>` in the stack, and read the reason."],
+    "code": {"lang": "bash", "title": "Record and print the pins", "src": JFR_BOX},
+    "expect": "The second command prints one `jdk.VirtualThreadPinned` event. On the test Mac with JDK 25, the duration was 206 ms, and the reason was `VM call to workbench.vthreads.l04.PinningDemo$SlowPriceList.<clinit> on stack`. The stack has `PinningDemo$SlowPriceList.<clinit>() line: 29`. With JDK 21, the event has no reason and no carrier. Your duration and thread numbers can be different."}},
+  {"h": "A ThreadLocal cache builds one object for each task", "body": S3, "figure": FIG3,
+   "try": {"title": "Count the formatters", "minutes": 3,
+    "steps": ["Read `ThreadLocalCostDemo`, and write the three counts that you expect.",
+              "Run the command of the box from the `labs` folder.",
+              "Run it two more times, and compare the times of the three lines."],
+    "code": jv("ThreadLocalCostDemo"),
+    "expect": "The counts are 8, then 100,000, then 1, in each run. On the test Mac, three runs took 139 to 164 ms, 172 to 216 ms and 96 to 116 ms. The times change with the load of the computer. The counts do not change."}},
+  {"h": "Work that only calculates gains nothing", "body": S4, "figure": FIG4,
+   "try": {"title": "Calculate on virtual threads", "minutes": 3,
+    "steps": ["Read `CpuBoundDemo`, and guess which line is first.",
+              "Run the command of the box from the `labs` folder two times.",
+              "Add `-Pargs='256 20'` for 256 tasks, and run again."],
+    "code": jv("CpuBoundDemo"),
+    "expect": "The two lines take about the same time. On the test Mac, 64 tasks took 65 to 72 ms on the pool. They took 69 to 104 ms on virtual threads. 256 tasks took 238 to 257 ms and 223 to 301 ms. The line that is first can change from run to run. Your times depend on the number of cores."}},
+  {"h": "A long calculation holds its carrier", "body": S5, "figure": FIG5,
+   "try": {"title": "Make a small request wait", "minutes": 4,
+    "steps": ["Read `BusyCarriersDemo`, and guess the wait of each line.",
+              "Run the command of the box from the `labs` folder.",
+              "Add `-Pargs=3000` for calculations of 3,000 ms, and run again."],
+    "code": jv("BusyCarriersDemo"),
+    "expect": "On the test Mac, the small request waited 954 to 974 ms behind the virtual threads, and 0 to 30 ms with the platform pool. With calculations of 3,000 ms, it waited 2,959 to 2,977 ms and 1 to 142 ms in four runs. The first wait grows with the calculation. The second wait depends on the load of the computer."}}
  ],
+ "analogy": "In a restaurant, a waiter is a carrier and an order slip is a virtual thread. A slip that waits goes on a board, and its waiter takes a different slip. Now one dish needs a hot pan, and a waiter with a hot pan in his hand cannot put the slip on the board. He stands at the stove until the dish is ready: that is a pin, and the pan is the monitor on JDK 21. The picture breaks at JDK 24: no kitchen has a board that holds a hot pan. The JVM changed its record of the holder, so the pan now goes on the board with its slip.",
+ "in_your_world": "First find the JDK version of each service in production, because the rule for `synchronized` depends on it. Then search your code for `ThreadLocal.withInitial`, and for a `static` block or a Kotlin `object` that calls the network. Search also for a loop that calculates in a request handler. In a load test, start the service with `-XX:StartFlightRecording`, and print the `jdk.VirtualThreadPinned` events after the test. On JDK 21 to 23, the libraries count too: a database driver that holds a monitor during a network read pins in the same way.",
+ "mistake": "The usual mistake is to apply advice from 2023 to JDK 25. A team replaces each `synchronized` with a `ReentrantLock`, and starts the service with `-Djdk.tracePinnedThreads=full` to prove that no pin is left. On the test Mac with JDK 25, `synchronized` and `ReentrantLock` gave the same gap of 57 to 60 ms, so the change gave nothing. The property printed nothing, also for the pin in a class initializer. Record the JFR event, and change only the code that an event names.",
  "compare": {
-  "title": "Taking the monitor out of the slow path",
-  "java": {"title": "Java: synchronized becomes ReentrantLock", "src": "// JDK 21 to 23: this pins for the whole fetch\npublic synchronized BigDecimal rate(String pair) {\n    return rates.computeIfAbsent(pair, ratesService);\n}\n\n// any JDK: a java.util.concurrent lock parks a waiting virtual thread instead\nprivate final ReentrantLock lock = new ReentrantLock();\n\npublic BigDecimal rate(String pair) {\n    lock.lock();\n    try {\n        return rates.computeIfAbsent(pair, ratesService);   // rates is a plain HashMap\n    } finally {\n        lock.unlock();\n    }\n}"},
-  "kotlin": {"title": "Kotlin: @Synchronized becomes withLock", "src": "// JDK 21 to 23: @Synchronized and synchronized(lock) {} are monitors, and pin the same way\n@Synchronized\nfun rate(pair: String): BigDecimal = rates.getOrPut(pair) { ratesService.apply(pair) }\n\n// any JDK: kotlin.concurrent.withLock does lock, try, finally and unlock for you\nprivate val lock = ReentrantLock()\n\nfun rate(pair: String): BigDecimal = lock.withLock {\n    rates.getOrPut(pair) { ratesService.apply(pair) }   // rates is a plain HashMap\n}"},
-  "note": "Both versions make the same change: the monitor goes, and a `ReentrantLock` takes its place around the same lines. Kotlin has no `synchronized` keyword, but `@Synchronized` and the `synchronized(lock) { }` function compile to the same JVM monitor instructions as Java, so they pin on JDK 21 to 23 in exactly the same way. The Kotlin fix is shorter, because the standard library's `withLock` writes the `lock()`, the `try` and the `finally { unlock() }` for you, and it's `inline`, so it costs nothing at run time. Notice what neither version does: it doesn't let two different rates load at the same time. That needs one lock per key, and on JDK 25 it's the only reason left to touch this code."
+  "title": "From a monitor to a ReentrantLock, for JDK 21 to 23",
+  "java": {"title": "Java: synchronized changes to ReentrantLock",
+           "src": "// JDK 21 to 23: this pins for the full call of the rates service\npublic synchronized BigDecimal rate(String pair) {\n    return rates.computeIfAbsent(pair, ratesService);\n}\n\n// each JDK from 21: a thread that waits for this lock unmounts\nprivate final ReentrantLock lock = new ReentrantLock();\n\npublic BigDecimal rate(String pair) {\n    lock.lock();\n    try {\n        return rates.computeIfAbsent(pair, ratesService);   // rates is a plain HashMap\n    } finally {\n        lock.unlock();\n    }\n}"},
+  "kotlin": {"title": "Kotlin: @Synchronized changes to withLock",
+             "src": "// JDK 21 to 23: @Synchronized and synchronized(lock) {} are monitors, and pin in the same way\n@Synchronized\nfun rate(pair: String): BigDecimal = rates.getOrPut(pair) { ratesService.apply(pair) }\n\n// each JDK from 21: withLock does lock, try, finally and unlock\nprivate val lock = ReentrantLock()\n\nfun rate(pair: String): BigDecimal = lock.withLock {\n    rates.getOrPut(pair) { ratesService.apply(pair) }   // rates is a plain HashMap\n}"},
+  "note": "The two versions make the same change: the monitor goes, and a `ReentrantLock` is around the same lines. Kotlin has no `synchronized` modifier. Its `@Synchronized` annotation and its `synchronized(lock) { }` function use the same monitor as Java. In `PinningDemo`, the Kotlin `synchronized` block gave the same result as the Java block: 60 ms and no pinned event on JDK 25.\n\n`withLock` is an `inline` function of the Kotlin standard library. It writes the `lock()`, the `try` and the `finally` for you.\n\nNo version loads two different rates at the same time, because one lock is around all loads."
  },
  "worked": {
-  "title": "Find and fix a pin from a JFR recording (JDK 21)",
+  "title": "Find and fix a pin with a JFR recording, on JDK 21",
   "steps": [
-   {"say": "The shop's checkout runs on JDK 21, with one virtual thread per checkout. In a load test, the slowest checkouts jump from 200 ms to several seconds, while the processor stays mostly idle. Record two minutes of the test with JFR, then print the pinned events. (`jcmd` comes with the JDK and talks to a running JVM, and `pgrep -f checkout` finds the process number of the running checkout program.)", "code": "jcmd $(pgrep -f checkout) JFR.start name=pins settings=profile duration=120s filename=pins.jfr\njfr print --events jdk.VirtualThreadPinned --stack-depth 20 pins.jfr | head -40", "lang": "bash"},
-   {"say": "Read the stack in one event. The pin lasts as long as one call to the rates service, and above the network read sits a `synchronized` method of the cache.", "code": "jdk.VirtualThreadPinned {\n  duration = 103 ms\n  stackTrace = [\n    java.lang.VirtualThread.parkOnCarrierThread(boolean, long)\n    ...\n    sun.nio.ch.NioSocketImpl.read(byte[], int, int)\n    ...\n    workbench.vthreads.l04.FxRateCache.rate(String)   <- synchronized\n  ]\n}", "lang": "text"},
-   {"say": "Replace the monitor with a `ReentrantLock`, and keep the same \"load once\" behavior. The lock still lets one caller in at a time, but a waiting virtual thread now parks and frees its carrier.", "code": "private final ReentrantLock lock = new ReentrantLock();\n\npublic BigDecimal rate(String pair) {\n    lock.lock();                                 // 1. take the lock (parks, doesn't pin)\n    try {\n        BigDecimal r = rates.get(pair);\n        if (r == null) {\n            r = ratesService.apply(pair);        // 2. slow call: the thread can unmount here\n            rates.put(pair, r);\n        }\n        return r;\n    } finally {\n        lock.unlock();                           // 3. always release\n    }\n}", "lang": "java",
-    "alt_lang": "kotlin", "alt_code": "private val lock = ReentrantLock()\n\nfun rate(pair: String): BigDecimal = lock.withLock {   // 1. take the lock (parks, doesn't pin)\n    rates[pair] ?: ratesService.apply(pair)          // 2. slow call: the thread can unmount here\n        .also { rates[pair] = it }\n}                                                    // 3. withLock always releases"},
-   {"say": "Check with the same recording under the same load: no `jdk.VirtualThreadPinned` events from `FxRateCache`, and the slowest checkouts back near 200 ms. Then put the move to JDK 25 on the plan, so the next `synchronized` inside a library doesn't need the same fix."}
+   {"say": "A service runs on JDK 21, with one virtual thread for each request. Four requests ask the rates cache of the lab for four different rates, and the rates service takes 100 ms. Record the program with JFR, and print the pinned events. `shop.jar` is the name of the program in this example.",
+    "code": "java -XX:StartFlightRecording=filename=rates.jfr -jar shop.jar\njfr print --events jdk.VirtualThreadPinned --stack-depth 12 rates.jfr", "lang": "bash", "solo": True},
+   {"say": "Read one event. On the test Mac with JDK 21, the recording had four events of 104 to 110 ms: one for each rate. Go down the stack to the first frame of your code that holds a lock. Here it is `FxRateCache.rate`, a `synchronized` method.",
+    "code": "jdk.VirtualThreadPinned {\n  duration = 110 ms\n  eventThread = \"\" (javaThreadId = 26, virtual)\n  stackTrace = [\n    java.lang.VirtualThread.parkOnCarrierThread(boolean, long) line: 689\n    java.lang.VirtualThread.parkNanos(long) line: 648\n    java.lang.VirtualThread.sleepNanos(long) line: 807\n    java.lang.Thread.sleep(long) line: 507\n    RatesMain.lambda$main$0(String) line: 7\n    workbench.vthreads.l04.FxRateCache.rate(String) line: 30\n    ...\n  ]\n}", "lang": "text"},
+   {"say": "Replace the monitor with a `ReentrantLock`, and keep the rule that each rate loads one time. The lock still lets one caller in at a time. A thread that waits for it, or that waits inside it, now unmounts.",
+    "code": "private final ReentrantLock lock = new ReentrantLock();\n\npublic BigDecimal rate(String pair) {\n    lock.lock();                                 // 1. take the lock, before the try\n    try {\n        BigDecimal r = rates.get(pair);\n        if (r == null) {\n            r = ratesService.apply(pair);        // 2. the slow call: the thread unmounts here\n            rates.put(pair, r);\n        }\n        return r;\n    } finally {\n        lock.unlock();                           // 3. always release\n    }\n}", "lang": "java",
+    "alt_lang": "kotlin", "alt_code": "private val lock = ReentrantLock()\n\nfun rate(pair: String): BigDecimal = lock.withLock {   // 1. take the lock\n    rates[pair] ?: ratesService.apply(pair)          // 2. the slow call: the thread unmounts here\n        .also { rates[pair] = it }\n}                                                    // 3. withLock always releases"},
+   {"say": "Record the program again. On the test Mac with JDK 21, the new recording had no `jdk.VirtualThreadPinned` event. The time did not change: the four rates took 443 ms before the fix and 436 ms after it. One lock is still around all loads. The fix frees the carriers for other requests. It does not make the four loads run at the same time."}
   ]
  },
  "lab": {
-  "title": "Unpin a cache and retire a ThreadLocal",
-  "minutes": 13,
+  "title": "Remove a monitor around a slow call, and remove a ThreadLocal cache",
+  "minutes": 15,
   "files": [f"{lab}/main/{P}/FxRateCache.java", f"{lab}/main/{P}/ReceiptStamp.java"],
   "run": "./gradlew :vthreads:test --tests 'workbench.vthreads.l04.*'",
   "steps": [
-   "Run the tests once. On JDK 21 three fail: the monitor check, the JFR pinning check and the formatter count. On JDK 24 or later the pinning check passes even now, which is JEP 491 at work.",
-   "`FxRateCache` keeps exchange rates and loads each one once from a slow rates service. Remove both `synchronized` modifiers and add a `private final ReentrantLock lock`. Wrap the bodies of `rate` and `size` in `lock.lock(); try { ... } finally { lock.unlock(); }`.",
-   "Read the JFR test in `TrapsTest`. It records `jdk.VirtualThreadPinned` while four virtual threads load four rates, then checks that the recording is empty. The same few lines fit in your own programs' tests.",
-   "`ReceiptStamp` formats the time printed on a receipt. Replace its `ThreadLocal<SimpleDateFormat>` with one `static final DateTimeFormatter`, built once with `.withZone(ZoneOffset.UTC)`. Count it in `BUILT` when you build it, and format with `FORMAT.format(Instant.ofEpochMilli(epochMillis))`.",
-   "Run the tests until all six pass."
+   "Run the tests, and read the messages. On the test Mac with JDK 25, two of six tests failed: the monitor test and the count of formatters. With JDK 21, the JFR test failed too.",
+   "In `FxRateCache`, remove the two `synchronized` modifiers, and add a `ReentrantLock` field. In `rate` and in `size`, call `lock()` before a `try`, and call `unlock()` in the `finally`.",
+   "Read the test `noPinnedEvents` in `TrapsTest`. It records `jdk.VirtualThreadPinned` while four virtual threads load four rates, and it expects no event.",
+   "In `ReceiptStamp`, replace the `ThreadLocal` with one `static final DateTimeFormatter` that has `.withZone(ZoneOffset.UTC)`. Add 1 to `BUILT` at the place that builds it.",
+   "Run the tests two times, and write the result of each run."
   ],
   "hints": [
-   "The monitor test calls `Thread.holdsLock(cache)` from inside the rates service. That returns true only for a `synchronized` monitor on the cache object, never for a `ReentrantLock`.",
-   "Don't drop the lock entirely: the load-once test sends 100 virtual threads at the same rate and expects exactly one call to the rates service.",
-   "`DateTimeFormatter.ofPattern(\"yyyy-MM-dd'T'HH:mm:ss.SSS'Z'\")` needs a time zone to format an `Instant`. Without `withZone` you get an `UnsupportedTemporalTypeException`."
+   "The monitor test calls `Thread.holdsLock(cache)` in the rates service. It returns `true` only for a `synchronized` monitor of the cache, and never for a `ReentrantLock`.",
+   "Keep a lock around the load. One test sends 200 virtual threads for two rates, and it expects exactly one call of the rates service for each rate.",
+   "`DateTimeFormatter.ofPattern(\"yyyy-MM-dd'T'HH:mm:ss.SSS'Z'\")` needs a time zone to format an `Instant`. Format with `FORMAT.format(Instant.ofEpochMilli(epochMillis))`."
   ],
-  "done_when": "All six tests in `TrapsTest` pass."
+  "done_when": "All six tests in `TrapsTest` pass in two runs in sequence."
  },
  "drill": {
-  "title": "Unpin a method from memory",
+  "title": "Remove the monitor from memory",
   "minutes": 4,
-  "prompt": "Close the lab. Rewrite this method for a program on JDK 21, so it never holds a monitor during the slow call, without changing what it does: `synchronized PriceList prices() { if (list.isOld()) list = priceService.fetch(); return list; }`. Then say in one sentence whether you would still change it on JDK 25.",
-  "answer": {"lang": "java", "src": "private final ReentrantLock lock = new ReentrantLock();\n\nPriceList prices() {\n    lock.lock();                              // outside the try\n    try {\n        if (list.isOld()) list = priceService.fetch();   // may block: parks, doesn't pin\n        return list;\n    } finally {\n        lock.unlock();\n    }\n}\n// On JDK 25: no need. synchronized no longer pins (JEP 491), so the original is fine.",
-             "alt": {"lang": "kotlin", "src": "private val lock = ReentrantLock()\n\nfun prices(): PriceList = lock.withLock {      // lock, try, finally unlock\n    if (list.isOld()) list = priceService.fetch()   // may block: parks, doesn't pin\n    list\n}\n// On JDK 25: no need. @Synchronized no longer pins (JEP 491), so the original is fine."}}
+  "prompt": "Close this page and the lab. This method runs on JDK 21: `synchronized PriceList prices() { if (list.isOld()) list = priceService.fetch(); return list; }`. Write it again so that it holds no monitor during the slow call, and does the same work. Then say in one sentence if you change it on JDK 25.",
+  "answer": {"lang": "java", "src": "private final ReentrantLock lock = new ReentrantLock();\n\nPriceList prices() {\n    lock.lock();                              // before the try\n    try {\n        if (list.isOld()) list = priceService.fetch();   // can wait: the thread unmounts\n        return list;\n    } finally {\n        lock.unlock();\n    }\n}\n// On JDK 25: no change. synchronized does not pin there (JEP 491).",
+             "alt": {"lang": "kotlin", "src": "private val lock = ReentrantLock()\n\nfun prices(): PriceList = lock.withLock {      // lock, try, finally, unlock\n    if (list.isOld()) list = priceService.fetch()   // can wait: the thread unmounts\n    list\n}\n// On JDK 25: no change. @Synchronized does not pin there (JEP 491)."}}
  },
  "recap": [
-  "A pinned virtual thread can't unmount at a blocking call, so its carrier blocks with it.",
-  "On JDK 21 to 23, blocking while holding a monitor (`synchronized`, `@Synchronized`, `Object.wait`) pins. JDK 24 (JEP 491) fixed that, and JDK 25 is the first long-term-support release with the fix.",
-  "On JDK 25, blocking inside a static initializer (or a Kotlin `object`'s setup) or under a native frame still pins. File reads keep the carrier, and the scheduler adds a temporary one.",
-  "Find pins with the JFR event `jdk.VirtualThreadPinned`, on by default above 20 ms. `-Djdk.tracePinnedThreads` was removed in JDK 24.",
-  "A `ThreadLocal` cache builds one object per virtual thread, which means one per task. Share an immutable object such as `DateTimeFormatter` instead.",
-  "The limit: work that only computes gains nothing, and with no time slicing it can hold every carrier. Run it on a bounded pool of platform threads."
+  "On JDK 21 to 23, a wait in `synchronized` pins the carrier. On JDK 24 and later it does not, so leave correct `synchronized` code as it is.",
+  "On JDK 25, a wait in a class initializer or below a native frame still pins.",
+  "The JFR event `jdk.VirtualThreadPinned` records each pin over 20 ms. On JDK 25, `-Djdk.tracePinnedThreads` prints nothing.",
+  "A `ThreadLocal` cache builds one object for each virtual thread, and that is one for each task. Share one immutable object.",
+  "Work that only calculates takes the same time on virtual threads and on a pool with one thread for each core.",
+  "A long calculation holds its carrier, so send it to a pool of platform threads and wait for the result."
  ],
  "quiz": [
-  {"q": "A shop's program runs on JDK 25. Its old database code has `synchronized` blocks around each query. You are moving request handling to virtual threads. What should you do about those blocks?",
-   "options": ["Replace every one with `ReentrantLock` before the switch, or the program will pin", "Nothing for pinning: on JDK 24 and later they don't pin. Keep a JFR recording to catch the pins that remain", "Run with `-Djdk.tracePinnedThreads=full` and fix what it prints", "Wrap each query in `Thread.ofPlatform().start(...)`"], "answer": 1,
-   "why": "JEP 491 (JDK 24) lets a virtual thread hold a monitor without pinning, so on JDK 25 these blocks are fine. Rewriting them is the JDK 21 advice, and it's tempting because so many articles still give it. `-Djdk.tracePinnedThreads` no longer exists on JDK 24 and later, so it would print nothing and prove nothing."},
-  {"q": "Which tool shows you, on JDK 25, that a virtual thread pinned its carrier for 180 ms, and why?",
-   "options": ["`jstack <pid>`", "`Thread.getAllStackTraces()` from a debug page", "The JFR event `jdk.VirtualThreadPinned`, printed with `jfr print`", "`-Djdk.tracePinnedThreads=short`"], "answer": 2,
-   "why": "`jdk.VirtualThreadPinned` is recorded for pins over 20 ms by default and keeps the stack, and on JDK 25 it also records the reason and the carrier. `jstack` and `getAllStackTraces()` show platform threads, not parked virtual threads, and the trace property was removed in JDK 24."},
-  {"q": "The shop's checkout computes a checksum of each request with a `ThreadLocal<MessageDigest>` cache (a `MessageDigest` computes checksums). It moves from a 200-thread pool to one virtual thread per request and serves 1 million requests. About how many `MessageDigest` objects does it create?",
-   "options": ["200, the same as before", "One per carrier thread, so about the number of cores", "About 1 million, one per request", "One, because virtual threads share their ThreadLocal values"], "answer": 2,
-   "why": "Each virtual thread has its own thread-local values, and each request runs on a new virtual thread, so `withInitial` runs once per request. The carriers don't matter: the JDK keeps a virtual thread's thread locals apart from its carrier's. Share a thread-safe object, or create one per call on purpose."},
-  {"q": "An 8-core program resizes 10,000 product photos, and each takes about 50 ms of pure computing. It runs on `newFixedThreadPool(8)`. What happens if you switch it to `newVirtualThreadPerTaskExecutor()`?",
-   "options": ["It takes about the same time, about 62 s, because only 8 can compute at once either way", "It finishes in about 50 ms, because all 10,000 run at once", "It finishes about 8 times faster", "It deadlocks, because virtual threads can't run computing work"], "answer": 0,
-   "why": "There are 8 carriers, so at most 8 virtual threads compute at once: 10,000 × 50 ms / 8 = 62.5 s, the same as the pool. Virtual threads help only when tasks spend their time waiting. With no time slicing, they can also hold up other virtual threads in the same program."},
-  {"q": "From the lesson \"Don't share: immutability, confinement, ThreadLocal\": `SimpleDateFormat` is not thread-safe. Which fix works equally well on a platform pool and on one virtual thread per task, with no per-thread state at all?",
-   "options": ["Wrap every `format` call in `synchronized`", "One shared, immutable `DateTimeFormatter`", "A `ThreadLocal<SimpleDateFormat>`", "A `volatile SimpleDateFormat` field"], "answer": 1,
-   "why": "An immutable object is safe to share with any number of threads, so it needs no copies and no locking. The `ThreadLocal` works on a pool but becomes one formatter per task on virtual threads. `synchronized` is correct but makes every caller wait in line. `volatile` makes the reference visible but leaves the formatter's insides open to races.", "from": "conc-11"}
+  {"q": "A service runs on JDK 25. Its old database code has `synchronized` blocks around each query. You move the request handlers to virtual threads. What do you do with these blocks?",
+   "options": ["Replace each block with a `ReentrantLock` before the move, to prevent pins",
+               "Leave them, and record `jdk.VirtualThreadPinned` in a load test",
+               "Start the service with `-Djdk.tracePinnedThreads=full`, and fix what it prints",
+               "Run each query on a new platform thread"],
+   "answer": 1,
+   "why": "Since JDK 24, a wait in `synchronized` does not pin. On the test Mac with JDK 25, `synchronized` and `ReentrantLock` gave the same gap of 57 to 60 ms. The trace property printed nothing on JDK 25, so only the JFR event shows the pins that are left."},
+  {"q": "On JDK 25, a virtual thread reads `PriceList.PRICES` for the first time. The static initializer of `PriceList` loads the prices from the network in 2 seconds. What occurs with the carrier of that thread?",
+   "options": ["It is free, because JDK 24 removed all pins",
+               "It is free, because a network read always unmounts",
+               "It waits for the 2 seconds, with the virtual thread on it",
+               "The JVM adds a new carrier for each such wait"],
+   "answer": 2,
+   "why": "A wait inside a class initializer still pins: a frame of the JVM is on the stack. On the test Mac with JDK 25, a sleep of 200 ms in an initializer stopped the ticker for 217 to 226 ms. JFR gave the reason `VM call to ... <clinit> on stack`."},
+  {"q": "A checkout calculates a checksum of each request with a `ThreadLocal<MessageDigest>` cache. It moves from a pool of 200 threads to one virtual thread for each request, and handles 1,000,000 requests. About how many `MessageDigest` objects does it build?",
+   "options": ["200, the same number as before", "One for each carrier thread", "One, because virtual threads share thread locals", "About 1,000,000"],
+   "answer": 3,
+   "why": "Each request runs on a new virtual thread with no value, so `withInitial` runs one time for each request. On the test Mac, 100,000 tasks built 100,000 formatters in this way."},
+  {"q": "A program on 12 cores resizes 12,000 photos. Each photo takes 50 ms of calculation with no wait. It uses `newFixedThreadPool(12)`. You change it to `newVirtualThreadPerTaskExecutor()`. What is the new time?",
+   "options": ["About the same: 50 seconds", "About 50 ms, because all photos run at one time", "About 12 times shorter", "It never ends, because virtual threads cannot calculate"],
+   "answer": 0,
+   "why": "The scheduler has 12 carriers, so 12 photos calculate at one time: 12,000 × 50 ms / 12 = 50 s, the same as the pool. On the test Mac, 64 calculations took 65 to 72 ms on the pool and 69 to 104 ms on virtual threads."},
+  {"q": "`SimpleDateFormat` is not thread safe. Which fix is correct on a pool of platform threads and also on one virtual thread for each task, with no state for each thread?",
+   "options": ["A `ThreadLocal<SimpleDateFormat>`", "A `volatile SimpleDateFormat` field", "One shared `DateTimeFormatter`", "A `synchronized` block around each `format` call"],
+   "answer": 2,
+   "why": "An immutable object is safe for any number of threads, with no copy and no lock. The `ThreadLocal` builds one formatter for each task on virtual threads. `volatile` protects only the field, and not the state inside the formatter. The `synchronized` block is correct, but each caller waits in a queue.",
+   "from": "conc-11"}
  ],
  "flashcards": [
-  {"front": "What does it mean that a virtual thread is pinned?", "back": "It reaches a blocking call but can't unmount, so it stays on its carrier and the carrier blocks with it."},
-  {"front": "Does blocking inside `synchronized` pin a virtual thread on JDK 25?", "back": "No. Since JDK 24 (JEP 491), monitors don't pin. On JDK 21 to 23 they do."},
-  {"front": "What still pins a virtual thread on JDK 25?", "back": "Blocking while a static initializer (`<clinit>`) or a native frame (JNI, or a Foreign Function call that calls back into Java) is on its stack."},
-  {"front": "How do you detect pinning on JDK 24 and later?", "back": "The JFR event `jdk.VirtualThreadPinned` (on by default, 20 ms threshold). `-Djdk.tracePinnedThreads` was removed in JDK 24."},
-  {"front": "Why does a `ThreadLocal` cache stop working with one virtual thread per task?", "back": "Each task runs on a new virtual thread with empty thread-local values, so the cached object is built once per task and thrown away."},
-  {"front": "Do virtual threads speed up work that only computes?", "back": "No. At most one virtual thread per carrier (per core) computes at once, and there is no time slicing."},
-  {"front": "Kotlin replacement for `@Synchronized` around a slow call on JDK 21?", "back": "`private val lock = ReentrantLock()` and `lock.withLock { ... }` from `kotlin.concurrent`."}
+  {"front": "What is a pinned virtual thread?", "back": "A virtual thread that waits and cannot unmount. Its carrier waits with it."},
+  {"front": "Does a wait inside `synchronized` pin a virtual thread on JDK 25?", "back": "No. JEP 491 removed this pin in JDK 24. On JDK 21 to 23 it pins."},
+  {"front": "What still pins a virtual thread on JDK 25?", "back": "A wait inside a class initializer (`<clinit>`), and a wait in Java code that native code called."},
+  {"front": "How do you find pins on JDK 24 and later?", "back": "Record the JFR event `jdk.VirtualThreadPinned` (on by default, threshold 20 ms), and print it with `jfr print`."},
+  {"front": "Why does a `ThreadLocal` cache fail with one virtual thread for each task?", "back": "Each task has a new thread with no value, so the cache builds one object for each task."},
+  {"front": "Do virtual threads make a calculation faster?", "back": "No. One carrier for each core runs them, and a thread that calculates holds its carrier."},
+  {"front": "Which Kotlin code replaces `@Synchronized` around a slow call on JDK 21?", "back": "`private val lock = ReentrantLock()` and `lock.withLock { ... }` from `kotlin.concurrent`."}
  ],
  "terms": [
-  {"term": "Pinning", "plain": "A virtual thread stuck on its carrier during a blocking call, so the carrier blocks too."},
-  {"term": "Monitor", "plain": "The lock behind `synchronized` and `@Synchronized`, built into every Java object."},
-  {"term": "JEP 491", "plain": "The JDK 24 change that lets virtual threads hold monitors without pinning."},
-  {"term": "Static initializer", "plain": "The code that sets up a class the first time it's used (`static {}`, static fields, a Kotlin `object`). The JVM calls it `<clinit>`."},
-  {"term": "JFR", "plain": "Java Flight Recorder: the JVM's built-in recorder of events, cheap enough for production."},
-  {"term": "jdk.VirtualThreadPinned", "plain": "The JFR event recorded when a virtual thread blocks while pinned for longer than the threshold."},
-  {"term": "ThreadLocal cache", "plain": "Keeping one copy of an object per thread to reuse it. Useless when every task gets a new thread."}
+  {"term": "Pin", "plain": "A virtual thread waits and stays on its carrier, so the carrier waits too."},
+  {"term": "Monitor", "plain": "The lock that each Java object has. `synchronized` and `@Synchronized` take it."},
+  {"term": "ReentrantLock", "plain": "The lock class of `java.util.concurrent`. A virtual thread that waits for it unmounts on each JDK from 21."},
+  {"term": "Static initializer", "plain": "The code that sets up a class at its first use. The JVM names it `<clinit>`."},
+  {"term": "Native frame", "plain": "A frame on the stack that belongs to code in C or in a different language that is not Java."},
+  {"term": "JFR", "plain": "Java Flight Recorder: a recorder in the JVM that writes events to a file while the program runs."},
+  {"term": "jdk.VirtualThreadPinned", "plain": "The JFR event for a pinned wait that takes longer than the threshold."}
  ],
  "explain_back": {
-  "prompt": "A colleague read an article from 2023 and wants to ban `synchronized` before the move to virtual threads. The program runs on JDK 25. Explain what pinning is, whether the ban helps, and what you would check instead.",
-  "answer": "Pinning is when a virtual thread can't unmount at a blocking call, so it keeps its carrier and the carrier blocks with it. On JDK 21 to 23, holding a `synchronized` monitor while blocking caused it, and a few pinned threads could stop every carrier. JDK 24 fixed that with JEP 491, so on JDK 25 a ban on `synchronized` changes nothing for pinning and just churns code. What still pins on JDK 25 is blocking inside a static initializer or under native code, so I'd keep a JFR recording with `jdk.VirtualThreadPinned` running under real load and fix what it reports. I'd also check the traps that have nothing to do with pinning: `ThreadLocal` caches that now build an object per request, and heavy computing that should stay on a bounded pool of platform threads."
+  "prompt": "A person in your team read an article from 2023 and wants to remove each `synchronized` before the move to virtual threads. The service runs on JDK 25. Explain what a pin is, if the change helps, and what you check.",
+  "answer": "A pin is a virtual thread that waits and cannot unmount, so its carrier waits with it. On JDK 21 to 23, a wait in `synchronized` pinned. JDK 24 removed that pin, and on the test Mac with JDK 25 a sleep in `synchronized` gave the same result as a `ReentrantLock`. So the change gives nothing on JDK 25. I record `jdk.VirtualThreadPinned` in a load test, because class initializers and native frames still pin. I also search for `ThreadLocal` caches and for long calculations on virtual threads."
  },
  "deeper": {
   "minutes": 10,
-  "body": "**Why monitors pinned in the first place.** Before JDK 24, HotSpot recorded the owner of a monitor as the operating system thread that held it. If a virtual thread could unmount while holding a monitor, another virtual thread mounted on the same carrier would seem to own it too. Rather than redesign monitors for JDK 21, the team behind virtual threads shipped with pinning and a warning. JEP 491 changed the JVM to record the virtual thread as the owner, so the thread can move freely.\n\n**Object.wait() on JDK 21.** A virtual thread in `Object.wait()` was pinned too, but the scheduler made up for it by adding a temporary carrier, up to `jdk.virtualThreadScheduler.maxPoolSize`. That kept wait-heavy code alive, at the cost of extra operating system threads. Blocking on monitor entry got no such help, which is why the stall in this lesson's figure was possible.\n\n**Waiting for someone else's class initializer.** On JDK 25, a virtual thread that waits for another thread to finish initializing a class is pinned while it waits. JDK 26 changed that case so the waiting thread unmounts. The thread that runs the slow initializer itself still pins, so the advice stays the same: keep slow work out of static initializers.\n\n**Testing for pins.** The lab's JFR test is a pattern you can copy into your own tests: start a `jdk.jfr.Recording` with `jdk.VirtualThreadPinned` enabled, run a realistic slice of work on virtual threads, stop and dump the recording, and check that it has no events. Warm up first, so one-time class loading doesn't show up as a pin. On JDK 24 and later, such a test catches static initializer and native pins. On JDK 21, it also catches every `synchronized` around a slow call.\n\n**Inheritable thread locals.** A new thread copies its parent's `InheritableThreadLocal` values by default, and that includes virtual threads. Creating a million virtual threads from a thread with large inheritable values copies them a million times. `Thread.ofVirtual().inheritInheritableThreadLocals(false)` turns the copy off for threads that don't need it."
+  "body": "A pin can stop a full service, and not only one carrier. [JEP 491](https://openjdk.org/jeps/491) describes the case for JDK 21 to 23. A virtual thread that waits to enter a monitor also blocks its carrier. If all carriers are pinned or blocked in this way, no virtual thread can run. A thread that can release the lock then gets no carrier.\n\nEngineers at Netflix described such a case in production in 2024, in the article [Java 21 Virtual Threads: Dude, Where's My Lock?](https://netflixtechblog.com/java-21-virtual-threads-dude-wheres-my-lock-3052540e231d).\n\nJEP 491 also lists a third case that stays on JDK 24: a virtual thread that waits while a different thread initializes a class. This lesson did not test that case.\n\nThe JFR test of the lab is a pattern for your own tests. Start a `jdk.jfr.Recording`, enable `jdk.VirtualThreadPinned`, run a real piece of work on virtual threads, and stop the recording. Then check that the recording has no such event. Run the work one time before the recording starts, so that class loading is not in it."
  },
- "closing": CLOSING,
  "sources": [
   {"title": "JEP 491: Synchronize Virtual Threads without Pinning", "url": "https://openjdk.org/jeps/491"},
   {"title": "JEP 444: Virtual Threads", "url": "https://openjdk.org/jeps/444"},
   {"title": "ReentrantLock (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/locks/ReentrantLock.html"},
-  {"title": "jdk.jfr.Recording (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/jdk.jfr/jdk/jfr/Recording.html"}
+  {"title": "jdk.jfr.Recording (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/jdk.jfr/jdk/jfr/Recording.html"},
+  {"title": "Java 21 Virtual Threads: Dude, Where's My Lock? (Netflix Technology Blog)", "url": "https://netflixtechblog.com/java-21-virtual-threads-dude-wheres-my-lock-3052540e231d"}
  ]
 }
 out = ROOT / "content/lessons/vt-04.json"

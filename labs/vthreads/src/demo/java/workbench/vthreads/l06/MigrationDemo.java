@@ -16,9 +16,11 @@ import java.util.concurrent.atomic.AtomicInteger;
  * exchange-rate service.
  * The same handler runs three ways: the old fixed pool, a plain swap to virtual threads,
  * and virtual threads with a Semaphore in front of the database.
+ *
+ * <p>Args: the number of requests (default 300), the permits of the Semaphore in C (default 10).
  */
 public class MigrationDemo {
-    static final int REQUESTS = 300;
+    static int requests = 300;
     static final int CONNECTIONS = 10;
 
     static final Semaphore pool = new Semaphore(CONNECTIONS);   // the fake connection pool
@@ -55,7 +57,7 @@ public class MigrationDemo {
         long t0 = System.nanoTime();
         try (executor) {
             List<Future<String>> futures = new ArrayList<>();
-            for (int i = 0; i < REQUESTS; i++) futures.add(executor.submit(handler::handle));
+            for (int i = 0; i < requests; i++) futures.add(executor.submit(handler::handle));
             for (Future<String> f : futures) {
                 try {
                     f.get();
@@ -70,6 +72,9 @@ public class MigrationDemo {
     }
 
     public static void main(String[] args) throws InterruptedException {
+        if (args.length > 0) requests = Integer.parseInt(args[0]);
+        int permits = args.length > 1 ? Integer.parseInt(args[1]) : CONNECTIONS;
+
         // A: today: 10 platform threads, sized to the pool
         run("A: fixed pool of 10", Executors.newFixedThreadPool(10),
                 () -> query() + rateCall());
@@ -79,8 +84,8 @@ public class MigrationDemo {
                 () -> query() + rateCall());
 
         // C: virtual threads, and the limit made explicit around the database call only
-        Semaphore dbPermits = new Semaphore(CONNECTIONS, true);
-        run("C: virtual threads + Semaphore(10)", Executors.newVirtualThreadPerTaskExecutor(), () -> {
+        Semaphore dbPermits = new Semaphore(permits, true);
+        run("C: virtual threads + Semaphore(" + permits + ")", Executors.newVirtualThreadPerTaskExecutor(), () -> {
             String tier;
             dbPermits.acquire();
             try {
