@@ -12,11 +12,13 @@ private val T0 = System.nanoTime()
 private val parallelism = ForkJoinPool.getCommonPoolParallelism()
 private val started = AtomicInteger()
 private val allBusy = CountDownLatch(1)
+private val mostThreads = AtomicInteger()              // the most threads that the common pool had
 
 private fun log(msg: String) = println("%5d ms  %s".format((System.nanoTime() - T0) / 1_000_000, msg))
 
 private fun lookup() {
     if (started.incrementAndGet() == parallelism + 1) allBusy.countDown()   // the common pool and main are all busy
+    mostThreads.accumulateAndGet(ForkJoinPool.commonPool().poolSize, ::maxOf)
     Thread.sleep(300)                                            // a call to the slow stock service
 }
 
@@ -57,4 +59,5 @@ fun main(args: Array<String>) {
     }
     log("all lookups done")
     tiny.join()
+    println("the common pool had ${mostThreads.get()} threads at the most")
 }

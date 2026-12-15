@@ -26,9 +26,12 @@ class ForkJoinTest {
     /** 2.9% plus 30 cents, rounded down: cheap CPU work. */
     private static final FeeModel CARD_FEE = amount -> amount * 29 / 1_000 + 30;
 
+    /** More lookups than a parallel stream has threads: the workers of the common pool, and the caller. */
+    private static final int LOOKUPS = ForkJoinPool.getCommonPoolParallelism() + 5;
+
     private final ForkJoinPool pool = new ForkJoinPool(4);
     private final AtomicInteger ids = new AtomicInteger();
-    private final ExecutorService io = Executors.newFixedThreadPool(8, r -> {
+    private final ExecutorService io = Executors.newFixedThreadPool(LOOKUPS, r -> {
         Thread t = new Thread(r, "stock-io-" + ids.incrementAndGet());
         t.setDaemon(true);
         return t;
@@ -118,19 +121,20 @@ class ForkJoinTest {
     }
 
     @Test
-    @DisplayName("stockLevels runs 8 lookups at the same time on an 8-thread io pool")
+    @DisplayName("stockLevels runs all lookups at the same time, more than the common pool can run")
     void stockLevelsRunsAllAtOnce() {
-        // every lookup waits until all eight are in flight; the common pool is too small for that on most machines
-        CyclicBarrier allEight = new CyclicBarrier(8);
+        // each lookup waits until all of them run. A parallel stream has only the workers of the common pool
+        // and the caller, which is 4 threads fewer than LOOKUPS, so it cannot pass this test on any machine.
+        CyclicBarrier all = new CyclicBarrier(LOOKUPS);
         StockLookup stock = product -> {
             try {
-                allEight.await(5, TimeUnit.SECONDS);
+                all.await(5, TimeUnit.SECONDS);
             } catch (InterruptedException | BrokenBarrierException | TimeoutException e) {
                 throw new IllegalStateException("the lookups did not run at the same time", e);
             }
             return 12;
         };
-        List<String> products = IntStream.range(0, 8).mapToObj(i -> "product-" + i).toList();
-        assertThat(ParallelPitfalls.stockLevels(products, stock, io)).hasSize(8).containsEntry("product-0", 12);
+        List<String> products = IntStream.range(0, LOOKUPS).mapToObj(i -> "product-" + i).toList();
+        assertThat(ParallelPitfalls.stockLevels(products, stock, io)).hasSize(LOOKUPS).containsEntry("product-0", 12);
     }
 }

@@ -1,471 +1,687 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
+"""Lesson exec-08, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/exec-08.py
+
+Each number in this lesson comes from a run of a demo in labs/executors on the test Mac (Apple M2 Max,
+12 cores, macOS 27.0.1, OpenJDK 25.0.5). The runs are listed in brief/retrofit/exec-08.md.
+"""
+import json, pathlib, re, sys
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+import fig2
+from fig2 import Svg, bars, figure, tw
+
 lab = "labs/executors/src"
 P = "java/workbench/executors/l08"
-KP = "kotlin/workbench/executors/l08"
+K = "kotlin/workbench/executors/l08"
 read = lambda p: (ROOT / p).read_text()
-
-def demo(name):
+demo = lambda name: f"./gradlew :executors:demo -Pmain=workbench.executors.l08.{name}"
+def kt(name):
+    """The Kotlin twin of a Java demo: Foo.kt with a top-level main, class FooKt."""
+    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{K}/{name}.kt"),
+            "run": demo(f"{name}Kt"), "file": f"{lab}/demo/{K}/{name}.kt"}
+def jv(name):
     return {"lang": "java", "title": f"{name}.java", "src": read(f"{lab}/demo/{P}/{name}.java"),
-            "run": f"./gradlew :executors:demo -Pmain=workbench.executors.l08.{name}",
-            "file": f"{lab}/demo/{P}/{name}.java",
-            "alt": {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{KP}/{name}.kt"),
-                    "run": f"./gradlew :executors:demo -Pmain=workbench.executors.l08.{name}Kt",
-                    "file": f"{lab}/demo/{KP}/{name}.kt"}}
-
+            "run": demo(name), "file": f"{lab}/demo/{P}/{name}.java", "alt": kt(name)}
 def pair(java, kotlin):
     """A Java fence and its Kotlin twin, side by side, as the validator expects."""
     return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+def body(text, **pairs):
+    """Put each code pair in its place: the text has a line @NAME@ for the pair NAME."""
+    for k, v in pairs.items():
+        assert f"@{k}@" in text, k
+        text = text.replace(f"@{k}@", v)
+    assert not re.search(r"@[A-Z]+@", text), "a pair has no place"
+    return text
+def cut(path, first, stop):
+    """The lines of a lab file from the line that starts with `first` to the line before `stop`."""
+    lines = read(path).split("\n")
+    a = next(i for i, l in enumerate(lines) if l.startswith(first))
+    b = next(i for i, l in enumerate(lines) if i > a and l.startswith(stop))
+    return "\n".join(lines[a:b]).rstrip() + "\n"
 
-def rect(cls, x, y, w, h, label, tcls="t t-code"):
-    return (f'<rect class="{cls}" x="{x}" y="{y}" width="{w}" height="{h}" rx="8"/>'
-            f'<text class="{tcls}" x="{x + w / 2:.0f}" y="{y + h / 2 + 5:.0f}" text-anchor="middle">{label}</text>')
+def grid(wide, label, heads, rows, acc, xs, ws, hues):
+    """A grid of cards with a head for each column. acc: the (row, column) that has the accent."""
+    s = Svg(700 if wide else 340, 30 + len(rows) * 50 - 2, label)
+    for x, w, t in zip(xs, ws, heads):
+        s.text(x + w / 2, 18, t, "cap mute" if wide else "cap sm mute")
+    for i, cells in enumerate(rows):
+        for c, (x, w) in enumerate(zip(xs, ws)):
+            s.card(x, 30 + i * 50, w, 38, cells[c], "acc" if (i, c) == acc else hues[c], "lbl num")
+    return s.svg()
 
-SVG = ('<svg viewBox="0 0 680 300" role="img" aria-label="Work stealing: worker 1 pushes and pops small tasks at the top of its own deque, while idle worker 2 steals the oldest and largest task from the bottom">'
-       '<text class="t" x="170" y="24" text-anchor="middle">worker 1</text>'
-       '<text class="t" x="530" y="24" text-anchor="middle">worker 2</text>'
-       + rect("box-ok", 80, 36, 180, 36, "runs [1.75M, 2M)")
-       + '<text class="t-s t-m" x="170" y="94" text-anchor="middle">its deque, newest on top</text>'
-       + rect("box", 80, 104, 180, 36, "[1.5M, 1.75M)")
-       + rect("box", 80, 148, 180, 36, "[1M, 1.5M)")
-       + rect("box-a", 80, 192, 180, 36, "[0, 1M)")
-       + '<line class="ln" x1="80" y1="100" x2="80" y2="232"/><line class="ln" x1="260" y1="100" x2="260" y2="232"/>'
-       + '<text class="t-s" x="40" y="118" text-anchor="middle">fork</text>'
-       + '<line class="ln-a" x1="40" y1="124" x2="76" y2="124" marker-end="url(#arr)"/>'
-       + '<text class="t-s" x="40" y="148" text-anchor="middle">pop</text>'
-       + '<line class="ln-a" x1="76" y1="132" x2="40" y2="154" marker-end="url(#arr)"/>'
-       + '<text class="t-s t-m" x="170" y="252" text-anchor="middle">oldest task at the bottom</text>'
-       + '<text class="t-s t-m" x="170" y="268" text-anchor="middle">is the biggest piece</text>'
-       + rect("box-dim", 440, 104, 180, 36, "deque empty", "t")
-       + rect("box-a", 440, 192, 180, 36, "steals [0, 1M)")
-       + '<line class="ln-a" x1="262" y1="210" x2="436" y2="210" marker-end="url(#arr)"/>'
-       + '<text class="t-s" x="350" y="200" text-anchor="middle">steal from the bottom</text>'
-       + '<text class="t-s t-m" x="530" y="252" text-anchor="middle">then splits it on its own deque:</text>'
-       + '<text class="t-s t-m" x="530" y="268" text-anchor="middle">one steal brings lots of work</text>'
-       + '</svg>')
+# ------------------------------------------------------------------ part 1
+S0 = body("""A `RecursiveTask` splits its job in two halves until a piece is small, and then it adds that piece up in a loop. A `ForkJoinPool` runs the pieces on its workers.
 
-# ---------------------------------------------------------------- opening
-OPENING = """At the end of the year, the restaurant's owner wants one number: the total card fees. Each time a customer pays by card, the bank keeps a small fee. There are two million payments, and each fee takes a little arithmetic. After closing, four cooks stay to help, so the owner splits the pile four ways.
+The restaurant has the 2,000,000 card payments of one year, and the owner wants the total of the card fees. `WorkStealingDemo` works out each fee with about 100 steps of arithmetic. Its task has one method, `compute`:
 
-That sounds fair until one pile turns out slower, and three cooks stand around while the fourth works. A smarter kitchen lets each cook split their own pile: keep one half, and put the other half on top of their own stack. A cook who runs out takes the bottom of a busy cook's stack, where the biggest bundle waits.
+@COMPUTE@
 
-That trick is called work stealing, and Java's `ForkJoinPool` does it for you. The trap is one line in the wrong order, which makes four cooks exactly as fast as one, with the right total.
+Three words from this code:
 
-The cooks in the last lesson waited on the phone, and these ones only compute. In this lesson, we'll split a big job, watch idle workers steal, meet parallel streams, and see one blocking call stall them all. Before we start, make a guess, and keep it in mind."""
+- The threshold is the size at which a task stops the split.
+- A leaf is a piece that a task adds up in a loop.
+- `fork()` gives a task to the pool, and `join()` returns the result of that task.
 
-# ---------------------------------------------------------------- section 0
-J_SUM = """class SumTask extends RecursiveTask<Long> {
-    static final int THRESHOLD = 10_000;
-    final long[] a; final int from, to;
+The demo has a threshold of 50,000. A piece of 62,500 payments is above it, so it splits one more time. After six splits, the pile is 64 leaves of 31,250 payments.
 
-    SumTask(long[] a, int from, int to) { this.a = a; this.from = from; this.to = to; }
-
-    @Override
-    protected Long compute() {
-        if (to - from <= THRESHOLD) {                   // 1. small enough: just loop
-            long sum = 0;
-            for (int i = from; i < to; i++) sum += a[i];
-            return sum;
-        }
-        int mid = (from + to) >>> 1;                    // 2. split at the middle
-        SumTask left = new SumTask(a, from, mid), right = new SumTask(a, mid, to);
-        left.fork();                                    // 3. let another worker take the left half
-        long r = right.compute();                       // 4. do the right half here
-        return left.join() + r;                         // 5. then collect the left half
-    }
-}
-
-long takings = ForkJoinPool.commonPool().invoke(new SumTask(amounts, 0, amounts.length));"""
-K_SUM = """class SumTask(val a: LongArray, val from: Int, val to: Int) : RecursiveTask<Long>() {
-    override fun compute(): Long {
-        if (to - from <= THRESHOLD) {                   // 1. small enough: just loop
-            var sum = 0L
-            for (i in from until to) sum += a[i]
-            return sum
-        }
-        val mid = (from + to) ushr 1                    // 2. split at the middle
-        val left = SumTask(a, from, mid)
-        val right = SumTask(a, mid, to)
-        left.fork()                                     // 3. let another worker take the left half
-        val r = right.compute()                         // 4. do the right half here
-        return left.join() + r                          // 5. then collect the left half
-    }
-
-    companion object { const val THRESHOLD = 10_000 }
-}
-
-val takings = ForkJoinPool.commonPool().invoke(SumTask(amounts, 0, amounts.size))"""
-
-S0 = """Let's start with the plain version. The year's payments sit in a `long[]` called `amounts`, two million of them, each in cents. One thread, a single path of work through the program, can add them up with a loop, and for the takings, the year's total sales, that loop is the whole program. Our question is how to share such a loop among several threads without a manager handing out the work.
-
-A **`ForkJoinPool`**, added in JDK 7 (version 7 of Java's development kit), is a thread pool, a few reused threads that run tasks for you, built for one shape of work: a big job of computation that splits itself into smaller jobs of the same kind. To **fork** a piece is to hand it to the pool, so that another worker can pick it up. To **join** it is to wait for that piece's answer. The pool's threads are called workers.
-
-You describe the job as a `RecursiveTask<V>`, which returns a value, or a `RecursiveAction`, which doesn't. Both have one method to write, `compute()`, and it nearly always has this shape:
-
-""" + pair(J_SUM, K_SUM) + """
-
-Read `compute()` from the top. If the range holds at most `THRESHOLD` amounts, we just loop over it and return the sum. Otherwise we split the range at the middle into two new tasks. We fork the left one, compute the right one ourselves, and then join the left one and add the two halves. (`(from + to) >>> 1` is a middle that can't overflow, even for huge arrays.) The order of those last three lines matters more than anything else here, and the next section shows why.
-
-The **threshold** is the one number you have to choose: the size below which a task stops splitting and loops. Too big, and there are only a few pieces, so some workers sit idle at the end. Too small, and the cost of making and scheduling task objects eats the gain. The `ForkJoinTask` Javadoc, its official documentation, gives a very rough rule: a task should do more than 100 and fewer than 10,000 basic steps of computation. Then measure.
-
-`WorkStealingDemo`, in the Try it below, does a heavier job than adding: it works out the card fee on each of the two million payments and totals the fees. Its `fee()` method does a hundred rounds of arithmetic per payment, to stand in for real fee rules. It runs once on one thread and once on a `ForkJoinPool` with 4 workers, and it counts the leaves, the small pieces that each worker looped over. With the default threshold of 50,000, every split halves the range until a leaf holds 31,250 payments, so there are 64 leaves:
+The demo adds the fees up on one thread first, and then on a `ForkJoinPool` with 4 workers. On the test Mac (Apple M2 Max, 12 cores, JDK 25), one run printed:
 
 ```text
-one thread:  1,021 ms
-ForkJoinPool-1-worker-1    17 leaves
-ForkJoinPool-1-worker-2    12 leaves
+one thread:  824 ms
+ForkJoinPool-1-worker-1    16 leaves
+ForkJoinPool-1-worker-2    16 leaves
 ForkJoinPool-1-worker-3    16 leaves
-ForkJoinPool-1-worker-4    19 leaves
-right order, threshold 50,000: 869 ms, 7 steals, same total: true
-most leaves running at the same moment: 4
-```
-
-Correctness first: `same total: true`, so the pool did exactly the work of the loop. Then speed, and here I have to be honest. This run was on a machine with 4 cores, the parts of the processor that each run one thread at a time. Other programs were busy on it and kept most of the cores, so the pool was only about 1.2 times faster than one thread. The last line is the neutral referee. It counts how many leaves were running at the same moment, and it said 4. All four workers really did compute side by side. With four cores to itself, the pool could get close to four times faster. I couldn't measure that on this busy machine, so run it on yours and see how close you get.
-
-Run it with a threshold of 500 and there are 4,096 leaves, still well spread and still fast. Run it with 1,000,000 and there are only 2 leaves, so only 2 workers ever get work, and the referee says 2.
-
-Fork/join is for computation on data you already have in memory: summing, sorting, searching, changing every element of a big array. Its tasks should not wait for a network, a disk or a lock, for reasons the last section shows.
-
-The demo printed one more number that deserves a question. Sixty-four leaves ended up spread across four workers, with only 7 steals. Who handed them out?"""
-
-# ---------------------------------------------------------------- section 1
-J_ORDER = """left.fork();                    // the left half becomes stealable
-long r = right.compute();       // this thread works while a thief can take the left half
-return left.join() + r;"""
-K_ORDER = """left.fork()                     // the left half becomes stealable
-val r = right.compute()         // this thread works while a thief can take the left half
-return left.join() + r"""
-
-S1 = """Nobody did. A `ThreadPoolExecutor`, the ordinary pool from the first lessons of this track, has one shared queue, the rail that every cook takes tickets from. A `ForkJoinPool` gives every worker a queue of its own, a **deque** (say "deck"), short for double-ended queue: a line you can add to or take from at either end.
-
-`fork()` pushes the task onto the top of the current worker's deque. The worker takes its own work from the top as well, so it always runs the task it forked most recently. That's the smallest piece, and its data is still in the worker's cache, the processor's small, fast copy of recently used memory.
-
-A worker whose deque is empty becomes a thief. It picks another worker and takes the task at the **bottom** of that worker's deque. That's the oldest task, the one forked highest up in the splitting, so it's the biggest piece of work there is. The thief splits it on its own deque and stays busy for a long time. That's why the demo needed only 7 steals for 64 leaves. Taking work this way from another worker's deque is **work stealing**.
-
-In the kitchen, each cook's deque is a personal stack of payment slips. Splitting means putting half your pile on top of your own stack and carrying on with the other half. A cook with nothing left takes the bottom bundle from a colleague's stack, the biggest one, so he won't need to come back for a while. The figure shows the same moment in code.
-
-`join()` doesn't simply put the thread to sleep, either. If the forked task is still on the worker's own deque, the worker pops it and runs it right there. If a thief took it, the worker helps by running other waiting tasks until the answer is ready. So a fork/join pool needs no spare thread for each task that waits for another.
-
-Now the order. Fork one half, compute the other on this thread, and only then join:
-
-""" + pair(J_ORDER, K_ORDER) + """
-
-Swap the last two steps, `left.fork(); left.join(); right.compute()`, and the worker waits for the left half before it even starts the right one. Run the demo with `wrong`:
-
-```text
-one thread:  905 ms
-ForkJoinPool-1-worker-1    14 leaves
-ForkJoinPool-1-worker-2    17 leaves
-ForkJoinPool-1-worker-3    17 leaves
 ForkJoinPool-1-worker-4    16 leaves
-wrong order, threshold 50,000: 1,002 ms, 29 steals, same total: true
-most leaves running at the same moment: 1
+right order, threshold 50,000: 210 ms, same total: true
+tasks that a thief took: 8, the largest: 1,000,000, 500,000, 500,000, 250,000, 250,000 payments
+most leaves at the same time: 4
 ```
 
-It compiles, it gives the right total, and it's a little slower than one cook. The leaves still landed on all four workers, and there were more steals than before, so at a glance the pool looks busy. The referee tells the truth: one leaf at a time.
+One thread took 819 to 824 ms in three runs, and the pool took 210 to 211 ms. The total was the same. The times change with the load of the computer.
 
-Let's trace a single split. The worker forks the left half, so the left half sits on its deque. Then it joins the left half at once. The right half doesn't exist yet, because `right.compute()` comes later. So there's nothing else to do. Either the worker runs the left half itself, or a thief steals it and the worker waits. Only when the left half is done does the right half start. That happens at every level of the splitting, so the whole job runs one leaf after another, hopping between workers.
+Each worker ran 16 of the 64 leaves, and nobody gave them out. A `ThreadPoolExecutor` has one queue for all of its threads. A `ForkJoinPool` has no such queue for the pieces, and the next part shows how the leaves got to the workers.
 
-`left.compute() + right.compute()` is the same thing written honestly: plain sequential code with extra objects. All three versions give the right total, which is how this bug gets past code review. `invokeAll(left, right)` is the library's shortcut for the right order.
+Use this pool for work that only computes on data in memory. The last part shows what a call that waits does to it.
 
-**Fork one half, compute the other, then join. Any other order runs the halves one after the other.**
+Next action: run the box below, and count the leaves of each worker.""",
+ COMPUTE=pair('''@Override
+protected Long compute() {
+    if (to - from <= threshold) {                    // a leaf: add it up in a loop
+        long sum = 0;
+        for (int i = from; i < to; i++) sum += fee(amounts[i]);
+        return sum;
+    }
+    int mid = (from + to) >>> 1;                     // split at the middle
+    Fees left = new Fees(amounts, from, mid, threshold, order);
+    Fees right = new Fees(amounts, mid, to, threshold, order);
+    left.fork();                                     // the left half goes to the pool
+    long rightFees = right.compute();                // this thread does the right half
+    return left.join() + rightFees;                  // the result of the left half
+}''',
+              '''override fun compute(): Long {
+    if (to - from <= threshold) {                    // a leaf: add it up in a loop
+        var sum = 0L
+        for (i in from until to) sum += fee(amounts[i])
+        return sum
+    }
+    val mid = (from + to) ushr 1                     // split at the middle
+    val left = Fees(amounts, from, mid, threshold, order)
+    val right = Fees(amounts, mid, to, threshold, order)
+    left.fork()                                      // the left half goes to the pool
+    val rightFees = right.compute()                  // this thread does the right half
+    return left.join() + rightFees                   // the result of the left half
+}'''))
 
-You may never write a `RecursiveTask` yourself. You're much more likely to meet this pool through a single word: `parallel`."""
+def fig_split(wide):
+    label = ("A tree of tasks. One task of 2,000,000 payments splits in two tasks of 1,000,000, and each of these splits in two "
+             "tasks of 500,000. After six splits, the pile is 64 leaves of 31,250 payments.")
+    if wide:
+        s = Svg(700, 252, label)
+        w, rows = 140, ((350,), (190, 510), (110, 270, 430, 590))
+        leaf = (40, 202, 620)
+    else:
+        s = Svg(340, 252, label)
+        w, rows = 76, ((170,), (90, 250), (50, 130, 210, 290))
+        leaf = (12, 202, 316)
+    texts = ("2,000,000", "1,000,000", "500,000")
+    for r, cs in enumerate(rows):
+        y = 6 + r * 64
+        cw = w if (wide or r == 2) else 94
+        for c in cs:
+            s.card(c - cw / 2, y, cw, 36, texts[r], "stone", "lbl num")
+        if r < 2:
+            for i, c in enumerate(cs):
+                for child in rows[r + 1][2 * i:2 * i + 2]:
+                    s.line(c + (child - c) * 0.18, y + 40, child, y + 60, "ln", head=True)
+    for c in rows[2]:
+        s.line(c, 178, c, 198, "ln-b")
+    s.card(leaf[0], leaf[1], leaf[2], 44, "64 leaves of 31,250 payments", "acc", sub="after 6 splits")
+    return s.svg()
 
-# ---------------------------------------------------------------- section 2
-S2 = """`list.parallelStream()`, or `.parallel()` on any stream, splits its source into pieces and runs them as fork/join tasks. They run on the **common pool**, `ForkJoinPool.commonPool()`: one `ForkJoinPool` that the whole JVM, the Java Virtual Machine that runs your program, shares. It's ready to use without creating anything. The thread that started the stream takes part too.
+FIG0 = figure("Six splits turn 2,000,000 payments into 64 leaves of 31,250 payments",
+              "The first two splits of the pile, and the leaves at the end. Each card is one task, with its number of payments.",
+              fig_split(True), fig_split(False),
+              "From `WorkStealingDemo` with its threshold of 50,000: each run on the test Mac printed 64 leaves. The dotted lines stand for four more splits.")
 
-The common pool has `availableProcessors() - 1` workers by default, one fewer than the cores the JVM may use, so 3 on our 4-core machine. (You can change that with a setting on the `java` command line, `-Djava.util.concurrent.ForkJoinPool.common.parallelism`.) Many users share them. Every parallel stream runs there. So does every `CompletableFuture` step that names no executor, the object that runs its tasks, as CompletableFuture: composing async steps showed. And since JDK 25, so do tasks scheduled on the common pool, from Scheduled executors. In the kitchen, the common pool is the one team of helpers that every part of the restaurant borrows.
+# ------------------------------------------------------------------ part 2 (the video is here)
+S1 = """An idle worker takes a task from another worker, and it takes the oldest one. The oldest task is the largest piece, so a small number of steals spreads the work over the pool.
 
-Three mistakes cover most parallel stream bugs. The first is writing to shared state. `SharedStateDemo` sends the numbers 0 to 99,999 through a parallel stream twice. First, it adds each one to a plain `ArrayList` and to a shared `long[]` total. Then it lets the stream build the results itself, with `toList()` and `mapToLong().sum()`. Predict what the shared versions get. Here is a run of the Java version:
+Each worker has its own deque, a queue with two ends. `fork()` puts a task on the top of the deque of the worker that calls it. That worker takes its next task from the same top, so it gets the newest and smallest piece. A worker with no work takes from the bottom of the deque of another worker. This is work stealing.
+
+Follow worker 1 at the start of the demo. It gets the full pile, forks the left half of 1,000,000 payments, and goes on with the right half. It splits again and forks 500,000, then 250,000, 125,000, 62,500 and 31,250. Its deque then holds six tasks, with the largest one at the bottom.
+
+The demo records each task that ran on a worker that did not make it. This is the line of one run on the test Mac:
 
 ```text
-shared ArrayList:   50,522 of 100,000 ids, in order: false
+tasks that a thief took: 8, the largest: 1,000,000, 500,000, 500,000, 250,000, 250,000 payments
+```
+
+A thief took the half with 1,000,000 payments, and split it on its own deque. Other thieves took the pieces of 500,000 and 250,000. In three runs, thieves took 5 to 8 tasks, and the five largest sizes were the same.
+
+Now count the forks. 64 leaves need 63 splits, so the tasks forked 63 times. Thieves took 5 to 8 of these tasks. The worker that forked ran the other 55 to 58 tasks itself, in its call of `join()`. So `join()` does not only wait: when the task is still on the deque, the worker takes it back and runs it.
+
+In the video, the workers are four cooks, and each deque is a stack of payment slips.
+
+Next action: run the box below three times, and compare the line of the thieves."""
+
+def fig_deque(wide):
+    label = ("The deque of worker 1 after six forks. It holds six tasks: 1,000,000 payments at the bottom, then 500,000, 250,000, "
+             "125,000, 62,500, and 31,250 at the top. Worker 1 forks and takes at the top. A thief takes the task at the bottom, "
+             "which is the oldest and the largest.")
+    sizes = ("1,000,000", "500,000", "250,000", "125,000", "62,500", "31,250")
+    if wide:
+        s = Svg(700, 134, label)
+        s.text(35, 18, "A thief takes from this end", "cap", "start")
+        s.text(665, 18, "Worker 1 forks and takes at this end", "cap", "end")
+        for i, t in enumerate(sizes):
+            s.card(35 + i * 106, 58, 100, 44, t, "acc" if i == 0 else "sky", "lbl num")
+        s.line(85, 54, 85, 28, "ln", head=True)
+        s.line(600, 28, 600, 54, "ln", head=True)
+        s.line(630, 54, 630, 28, "ln", head=True)
+        s.text(35, 124, "The bottom: the oldest task", "cap mute", "start")
+        s.text(665, 124, "The top: the newest task", "cap mute", "end")
+        return s.svg()
+    s = Svg(340, 352, label)
+    s.text(170, 16, "The top: worker 1 forks and takes here", "cap sm")
+    s.line(150, 24, 150, 46, "ln", head=True)
+    s.line(190, 46, 190, 24, "ln", head=True)
+    for i, t in enumerate(reversed(sizes)):
+        s.card(90, 50 + i * 42, 160, 36, t, "acc" if i == 5 else "sky", "lbl num")
+    s.line(170, 300, 170, 322, "ln", head=True)
+    s.text(170, 342, "The bottom: a thief takes the oldest task", "cap sm")
+    return s.svg()
+
+FIG1 = figure("A thief took the oldest task of the deque, and that was the largest: 1,000,000 payments",
+              "The deque of worker 1 after its first six forks. Each card is one task, with its number of payments.",
+              fig_deque(True), fig_deque(False),
+              "The sizes are the splits of the demo. The line of the thieves on the test Mac started with 1,000,000, 500,000, 500,000 in each of three runs.")
+
+# ------------------------------------------------------------------ part 3
+S2 = body("""Fork one half, compute the other half on this thread, and only then join. With `join` directly after `fork`, the two halves run one after the other.
+
+@ORDER@
+
+The two orders compile, and the two give the right total. The demo counts the leaves that run at the same time. With `-Pargs=wrong`, it uses the second order. One run on the test Mac:
+
+```text
+one thread:  842 ms
+ForkJoinPool-1-worker-1    48 leaves
+ForkJoinPool-1-worker-2    14 leaves
+ForkJoinPool-1-worker-3     2 leaves
+wrong order, threshold 50,000: 825 ms, same total: true
+tasks that a thief took: 2, the largest: 500,000, 62,500 payments
+most leaves at the same time: 1
+```
+
+The pool of 4 workers took 824 to 836 ms in three runs, and one thread took 821 to 842 ms. One leaf ran at a time.
+
+Why? The worker forks the left half and calls `join` at once. At that time, the right half is only an object, and no thread works on it. A thief can take the left half, and then the worker waits for the thief. The right half starts when the left half is complete. This occurs at each split, so one leaf runs at a time.
+
+So a right total does not show that the work ran in parallel. Measure the time, or count as the demo does.
+
+The demo has three more orders. On the test Mac, three runs of each gave these results:
+
+- `late` computes the right half before the fork: 823 to 831 ms, and one leaf at a time.
+- `nofork` calls `compute` on the two halves: 826 to 895 ms, and one leaf at a time.
+- `invokeall` calls `invokeAll(left, right)`: 213 to 229 ms, and four leaves at a time.
+
+`invokeAll` is a method of `ForkJoinTask` that runs the two tasks and returns when the two are done. With it, you cannot write the wrong order.
+
+Next action: run the box below with `wrong`, and read the last line.""",
+ ORDER=pair('''// right: fork, compute, join
+left.fork();
+long rightFees = right.compute();     // this thread works, and a thief can take the left half
+return left.join() + rightFees;
+
+// wrong: fork, join, compute
+left.fork();
+long leftFees = left.join();          // this thread waits, and the right half did not start
+return leftFees + right.compute();''',
+            '''// right: fork, compute, join
+left.fork()
+val rightFees = right.compute()       // this thread works, and a thief can take the left half
+return left.join() + rightFees
+
+// wrong: fork, join, compute
+left.fork()
+val leftFees = left.join()            // this thread waits, and the right half did not start
+return leftFees + right.compute()'''))
+
+rows2 = [("One thread", 842, "842 ms", "stone"), ("Fork, join, compute", 825, "825 ms", "sky"), ("Fork, compute, join", 210, "210 ms", "mint")]
+aria2 = ("Three bars. One thread took 842 milliseconds. The pool of 4 workers with the order fork, join, compute took 825 milliseconds. "
+         "The pool with the order fork, compute, join took 210 milliseconds.")
+FIG2 = figure("With `join` before `compute`, the pool of 4 workers took 825 ms, and one thread took 842 ms",
+              "The time for the fees of 2,000,000 payments, in milliseconds. The two lower bars are the pool of 4 workers.",
+              bars(rows2, 900, aria2, 1, True), bars(rows2, 900, aria2, 1, False),
+              "One run of `WorkStealingDemo` with `wrong` on the test Mac (842 and 825 ms), and one run with no argument (210 ms). Three runs of each: 824 to 836 ms, and 210 to 211 ms.")
+
+# ------------------------------------------------------------------ part 4
+S3 = """Choose a threshold that gives each worker many leaves, and keeps each leaf much larger than the cost of one task. Then measure.
+
+The second argument of the demo is the threshold. On the test Mac, three runs of each threshold gave these times on the pool of 4 workers:
+
+- 1,000,000: 2 leaves, and 420 to 451 ms.
+- 50,000: 64 leaves, and 210 to 211 ms.
+- 500: 4,096 leaves, and 217 to 229 ms.
+- 1: 2,000,000 leaves, and 378 to 396 ms.
+
+One thread took 819 to 850 ms in these runs.
+
+A threshold of 1,000,000 is too large. The pile splits one time, and two leaves are work for only two workers. The last line of the run says `most leaves at the same time: 2`.
+
+A threshold of 1 is too small. Each leaf is one fee, which is about 100 steps of arithmetic. For 2,000,000 leaves, the code makes about 4,000,000 task objects, and it forks about 2,000,000 of them. The time was almost twice the time of 64 leaves.
+
+Between 500 and 50,000, the time was the same within the load of the computer. So the exact value is not important. Two limits are important: many more leaves than workers, and leaves that are much larger than one task object.
+
+The Javadoc of `ForkJoinTask` gives a rough rule for the size of a task: more than 100 and fewer than 10,000 basic steps of computation. A leaf of 500 payments has about 50,000 steps, and a leaf of 31,250 payments has about 3 million. The two were as fast in this demo, where each payment costs the same. Start from the rule, and then measure with your data.
+
+Next action: run the box below with three thresholds, and write the time of each run."""
+
+rows3 = [("1,000,000: 2 leaves", 433, "433 ms", "stone"), ("50,000: 64 leaves", 210, "210 ms", "mint"),
+         ("500: 4,096 leaves", 217, "217 ms", "mint"), ("1: 2,000,000 leaves", 378, "378 ms", "stone")]
+aria3 = ("Four bars, one for each threshold. A threshold of 1,000,000 gives 2 leaves and 433 milliseconds. 50,000 gives 64 leaves and "
+         "210 milliseconds. 500 gives 4,096 leaves and 217 milliseconds. A threshold of 1 gives 2,000,000 leaves and 378 milliseconds.")
+FIG3 = figure("A threshold of 1 gave 2,000,000 leaves and 378 ms; a threshold of 500 gave 4,096 leaves and 217 ms",
+              "The time of the pool of 4 workers for each threshold, in milliseconds. Each row gives the threshold and the number of leaves.",
+              bars(rows3, 480, aria3, 3, True), bars(rows3, 480, aria3, 3, False),
+              "The first run of each threshold on the test Mac. Three runs of each: 420 to 451 ms, 210 to 211 ms, 217 to 229 ms and 378 to 396 ms.")
+
+# ------------------------------------------------------------------ part 5
+S4 = """A parallel stream splits its data in the same way. It runs the pieces on `ForkJoinPool.commonPool()` and on the thread that started the stream.
+
+The common pool is one `ForkJoinPool` that the JVM makes for the full program. The Javadoc of `ForkJoinPool` gives its default size: the number of processors minus one. The test Mac has 12 cores, so its common pool has a parallelism of 11.
+
+`StreamThreadsDemo` sends 2,000 items of arithmetic through `IntStream.range(0, 2_000).parallel()`, and counts the items of each thread. One run on the test Mac:
+
+```text
+cores: 12, parallelism of the common pool: 11
+the parallel stream ran on 12 threads
+  main: 125 of 2,000 items
+  11 workers of the common pool: 1,875 of 2,000 items
+supplyAsync with no pool ran on ForkJoinPool.commonPool-worker-11
+```
+
+The stream ran on 12 threads in each of three runs: the 11 workers and `main`. The thread `main` started the stream, and it did 125 to 188 of the items. The caller works too, and that is the reason for the "minus one" of the default size.
+
+The last line is from `CompletableFuture.supplyAsync` with no pool. Its task ran on a worker of the same common pool. So each parallel stream and each async step with no pool share these 11 workers.
+
+A stream has no parameter for its pool. The size of the common pool is a system property of the JVM, and the pool reads it one time. With `-Pargs=3`, the demo sets the property before the first use of the pool. These are the first three lines of that run:
+
+```text
+cores: 12, parallelism of the common pool: 3
+the parallel stream ran on 4 threads
+  main: 500 of 2,000 items
+```
+
+For a real program, give the property to the `java` command: `-Djava.util.concurrent.ForkJoinPool.common.parallelism=3`. In a test on the test Mac, the demo printed the same three lines with this option.
+
+Next action: run the box below, and count the threads of the stream."""
+
+def fig_common(wide):
+    label = ("Two users and the threads that ran their work. A parallel stream ran on main, the thread of the caller, which did 125 of "
+             "2,000 items, and on the 11 workers of the common pool, which did 1,875 items. A supplyAsync with no pool also ran on "
+             "a worker of the common pool.")
+    if wide:
+        s = Svg(700, 150, label)
+        s.card(20, 8, 270, 50, "A parallel stream", "sky")
+        s.card(20, 92, 270, 50, "supplyAsync with no pool", "sky")
+        s.card(410, 8, 270, 50, "main, the caller", "stone", sub="125 of 2,000 items")
+        s.card(410, 92, 270, 50, "11 workers of the common pool", "acc", sub="1,875 of 2,000 items")
+        s.line(294, 28, 406, 28, "ln", head=True)
+        s.line(294, 46, 406, 104, "ln", head=True)
+        s.line(294, 122, 406, 122, "ln", head=True)
+        return s.svg()
+    s = Svg(340, 182, label)
+    s.card(3, 6, 163, 50, "A parallel stream", "sky")
+    s.card(174, 6, 163, 50, "supplyAsync", "sky", sub="with no pool")
+    s.card(3, 126, 163, 50, "main, the caller", "stone", sub="125 items")
+    s.card(174, 126, 163, 50, "11 workers", "acc", sub="1,875 items")
+    s.line(60, 60, 60, 122, "ln", head=True)
+    s.line(120, 60, 215, 122, "ln", head=True)
+    s.line(285, 60, 285, 122, "ln", head=True)
+    return s.svg()
+
+FIG4 = figure("The stream ran on 12 threads: the 11 workers of the common pool and `main`",
+              "Two users of the common pool on the left or at the top, and the threads that ran their work. An arrow goes from a user to a thread that ran its work.",
+              fig_common(True), fig_common(False),
+              "One run of `StreamThreadsDemo` on the test Mac. In three runs, `main` did 125 to 188 of the 2,000 items. On a phone, the common pool is the card `11 workers`.")
+
+# ------------------------------------------------------------------ part 6
+S5 = """A parallel stream is faster only when the work is large. Measure the two forms with data of the real size before you keep `parallel()`.
+
+`WorthItDemo` adds up an array of numbers with `Arrays.stream(numbers).sum()`, and then with `parallel()` before the `sum()`. It prints the mean time of one sum in microseconds (`us`), after two rounds with no measure. One run on the test Mac:
+
+```text
+     numbers      sequential        parallel
+       1,000          0.3 us         25.5 us
+     100,000         30.2 us         39.9 us
+  10,000,000      3,190.5 us        682.6 us
+```
+
+For 1,000 numbers, the parallel stream took 25.2 to 28.8 us in three runs, and the sequential stream took 0.3 us. The split and the join of the pieces cost about 25 us, and the sum of 1,000 numbers is not worth that cost. For 100,000 numbers, the parallel stream was still slower: 39.9 to 50.6 us against 30.2 to 33.3 us. For 10,000,000 numbers, it was about 4.5 times faster, on 12 threads.
+
+The source of the stream also counts. With `-Pargs=list`, the demo adds up 1,000,000 numbers from an `ArrayList` and from a `LinkedList`:
+
+```text
+1,000,000 in      sequential        parallel
+   ArrayList        600.2 us        302.8 us
+  LinkedList      2,210.5 us      3,055.6 us
+```
+
+In three runs, the parallel stream over the `ArrayList` took about half the time of the sequential one. Over the `LinkedList`, it was slower: 3,035 to 3,085 us against 2,184 to 2,235 us. An `ArrayList` splits at the middle of its array in one step. A `LinkedList` has no middle to jump to, so the stream walks the list to cut each piece off.
+
+This demo is a rough measure with `System.nanoTime()`, and its times change with the load of the computer. For a number that you report, use JMH, the benchmark tool of the OpenJDK project.
+
+Next action: run the box below, and find the size where the parallel stream wins."""
+
+def fig_worth(wide):
+    label = ("A grid with the mean time of one sum. For 1,000 numbers: sequential 0.3 microseconds, parallel 25.5 microseconds. "
+             "For 100,000 numbers: sequential 30.2, parallel 39.9. For 10,000,000 numbers: sequential 3,190.5, parallel 682.6.")
+    rows = (("1,000", "0.3 us", "25.5 us"), ("100,000", "30.2 us", "39.9 us"), ("10,000,000", "3,190.5 us", "682.6 us"))
+    if wide:
+        return grid(True, label, ("Numbers in the array", "Sequential stream", "Parallel stream"), rows, (0, 2),
+                    (20, 250, 480), (200, 200, 200), ("stone", "sky", "sky"))
+    return grid(False, label, ("Numbers", "Sequential", "Parallel"), rows, (0, 2), (5, 119, 233), (102, 102, 102), ("stone", "sky", "sky"))
+
+FIG5 = figure("For 1,000 numbers, the parallel stream took 25.5 us against 0.3 us; for 10,000,000, it took 682.6 us against 3,190.5 us",
+              "The mean time of one sum in microseconds (us), for three sizes of the array. A smaller number is better.",
+              fig_worth(True), fig_worth(False),
+              "One run of `WorthItDemo` on the test Mac. In three runs, the parallel sum of 1,000 numbers took 25.2 to 28.8 us.")
+
+# ------------------------------------------------------------------ part 7
+S6 = body("""In a parallel stream, write to no object that the threads share. Let `toList()`, `collect`, `sum` or `reduce` build the result.
+
+`SharedStateDemo` puts 100,000 ids in a list in four ways. The first way is the mistake, and the last way is the fix:
+
+@SHARED@
+
+One run on the test Mac:
+
+```text
+shared ArrayList:   14,970 of 100,000 ids, in order: false
+synchronized list:  100,000 of 100,000 ids, in order: false
+forEachOrdered:     100,000 of 100,000 ids, in order: true
 toList():           100,000 of 100,000 ids, in order: true
-shared long[] sum:  4,999,950,000
+shared long[] sum:  1,613,199,617
 mapToLong().sum():  4,999,950,000
-threads that ran the first stream: [ForkJoinPool.commonPool-worker-1, ForkJoinPool.commonPool-worker-2, ForkJoinPool.commonPool-worker-3, main]
 ```
 
-Half the ids are gone, and the shared sum came out right by pure luck. The Kotlin run straight after it was less lucky: `4,814,237,001`, off by about 185 million. Both are the read-modify-write races of Race conditions: why count++ lies, where threads read a value, change it and write it back at the same moment. Four threads read the list's size, or the total, at the same moment, and some of their writes land on top of each other. Sometimes the `ArrayList` even throws an `ArrayIndexOutOfBoundsException`, because two threads grow its array at once.
+The shared `ArrayList` kept 14,970 to 22,791 of the 100,000 ids in three runs, with no error and no warning. `ArrayList.add` reads the size, writes the element and writes the new size. Twelve threads do these steps at the same time, and one write replaces another. The shared sum has the same fault: `total[0] += id` is a read, an add and a write. It gave 840,835,061 to 1,613,199,617 in place of 4,999,950,000.
 
-The fix is to let the stream build the result: `toList()`, `collect(...)`, `sum()`, `reduce(...)`. Each thread works on its own piece, and the stream combines the pieces at the end. The last line of the output shows who did the work: the three common pool workers and `main`.
+The result changes from run to run. With `-Pargs=loop`, the demo fills the shared list 300 times in one JVM. In three runs, 38 to 54 of the 300 rounds threw an `ArrayIndexOutOfBoundsException`, and 2 to 4 rounds kept all 100,000 ids. So a test of this code can pass.
 
-The second mistake is expecting order. `forEach` on a parallel stream runs in whatever order the threads reach the elements. `toList()` and `forEachOrdered` keep the order of the source, at some cost.
+A synchronized list kept each id, but not the order. `forEach` on a parallel stream runs in the order in which the threads arrive. `forEachOrdered` kept the order, and it takes one id at a time. `toList()` is the fix. Each thread collects its piece on its own, and the stream joins the pieces in the order of the source.
 
-The third is too little work, or a source that splits badly. Splitting, scheduling and combining all cost time, so a stream of 1,000 cheap elements is faster sequential. How a source splits matters too. An array or an `ArrayList` splits in half by index, in one step, and each half can go to another worker. A `LinkedList` has no middle to jump to. Its `Spliterator`, the object that does the splitting, walks the list from the front and copies the next 1,024 elements into an array, then the next 2,048, each batch a little bigger, all on the one thread that splits. `Stream.iterate` and `BufferedReader.lines()` split badly for the same reason. Measure both versions before you keep `parallel()`.
+Next action: run the box below three times, and write the first line of each run.""",
+ SHARED=pair('''List<Integer> shared = new ArrayList<>();
+ids.parallelStream().forEach(id -> shared.add(id));                      // many threads, one ArrayList
 
-**Never write to shared state from a parallel stream. Let the stream build the result.**
+List<Integer> collected = ids.parallelStream().map(id -> id).toList();   // the stream builds the list''',
+             '''val shared = ArrayList<Int>()
+ids.parallelStream().forEach { id -> shared.add(id) }                    // many threads, one ArrayList
 
-Each of those mistakes stays inside your own stream. The last one reaches every other part of the program."""
+val collected = ids.parallelStream().map { it }.toList()                 // the stream builds the list'''))
 
-ASIDE2 = {
-    "title": "How do I measure whether parallel() helps?",
-    "body": "Timing a loop with `System.nanoTime()` is a start, but the first runs are slow while the JIT compiler, the part of the JVM that turns busy code into fast machine code, warms up. JMH, the Java Microbenchmark Harness from the OpenJDK project, does the careful version for you. It runs your code many times, warms it up first, keeps the JIT from removing work whose result you never use, and reports each time with a margin of error. Benchmark both versions on data the size of your real input. A gain that disappears inside the margin of error isn't a gain."
-}
+rows6 = [("Shared ArrayList", 14970, "14,970 ids", "stone"), ("toList()", 100000, "100,000 ids", "mint")]
+aria6 = ("Two bars. The shared ArrayList kept 14,970 of 100,000 ids. The list from toList kept all 100,000 ids.")
+FIG6 = figure("The shared `ArrayList` kept 14,970 of the 100,000 ids, and `toList()` kept all of them",
+              "The number of ids in the list after a parallel stream over 100,000 ids. The dashed line is the full number.",
+              bars(rows6, 100000, aria6, 0, True, ref=(100000, "100,000 ids")), bars(rows6, 100000, aria6, 0, False, ref=(100000, "100,000 ids")),
+              "One run of `SharedStateDemo` on the test Mac. In three runs, the shared list kept 14,970 to 22,791 ids, and `toList()` kept 100,000 ids in their order.")
 
-# ---------------------------------------------------------------- section 3
-S3 = """A `ForkJoinPool` tries to keep about `parallelism` threads running. When one of them blocks, in `Thread.sleep`, a network read or a database call, the pool normally doesn't know. That worker is simply gone until the call returns.
+# ------------------------------------------------------------------ part 8
+S7 = """Keep each call that waits out of a parallel stream. Such a call holds a worker of the common pool, and each other task of the program waits for a worker.
 
-The kitchen picture breaks here, and the break is the bug. In a real kitchen, a cook who spends ten minutes on the phone is easy to spot, and someone would share out his pile. The pool can't see that a worker is waiting.
-
-`StarvationDemo` shows what that costs. It runs 16 lookups in a parallel stream, each one a 300 ms call to the slow stock service from Sizing a pool, which tells you how many of a product are left. That's four rounds of work for the 3 common pool workers plus `main`. As soon as all four threads are busy, another thread hands the common pool a tiny task, through `supplyAsync` with no executor. The task does nothing but report its thread's name:
+`StarvationDemo` makes 48 lookups at a stock service in one parallel stream. Each lookup waits 300 ms in `Thread.sleep`. When 12 lookups run, a second thread gives the common pool a tiny task with `supplyAsync` and no pool. The tiny task returns the name of its thread. One run on the test Mac:
 
 ```text
-   49 ms  blocking: common pool parallelism 3, 16 lookups of 300 ms
- 1331 ms  tiny task waited 1202 ms, then ran on ForkJoinPool.commonPool-worker-3
- 1335 ms  all lookups done
+   14 ms  blocking: common pool parallelism 11, 48 lookups of 300 ms
+  959 ms  tiny task waited 920 ms, then ran on ForkJoinPool.commonPool-worker-11
+ 1267 ms  all lookups done
+the common pool had 11 threads at the most
 ```
 
-A task that takes microseconds waited 1.2 seconds, until the lookups were nearly done. Every helper in the restaurant was on hold with the stock service. In a real program, that tiny task is somebody else's request, from a part of the code that never heard of the stock service.
+The tiny task waited 918 to 922 ms in three runs. Each of the 11 workers was in a lookup, and the pool started no new thread. A `ForkJoinPool` does not know that a worker waits. For the pool, that worker is busy.
 
-The fix is to keep waiting off the common pool. Run blocking calls on an executor built for waiting, such as a pool with a fixed number of threads, sized for the service you call, as Sizing a pool showed. Then combine the answers with `CompletableFuture`, as in the last lesson. That's the demo's `io` mode:
+In a real program, the tiny task is a request of another part of the code, which knows nothing about the stock service.
+
+The fix is a pool of its own for the calls that wait. With `-Pargs=io`, the demo starts each lookup with `CompletableFuture.runAsync(lookup, io)` on a fixed pool of 48 threads. These are the first three lines of one run:
 
 ```text
-   38 ms  io: common pool parallelism 3, 16 lookups of 300 ms
-  109 ms  tiny task waited 5 ms, then ran on ForkJoinPool.commonPool-worker-1
-  419 ms  all lookups done
+   14 ms  io: common pool parallelism 11, 48 lookups of 300 ms
+   38 ms  tiny task waited 0 ms, then ran on ForkJoinPool.commonPool-worker-1
+  346 ms  all lookups done
 ```
 
-All 16 lookups waited at the same time, so together they took little more than one lookup's 300 ms, and the tiny task waited 5 ms.
+The tiny task waited 0 to 1 ms. The 48 lookups waited at the same time, and they were done at 345 to 347 ms in place of 1,267 to 1,268 ms. The lesson "Sizing a pool" gives the number of threads for such a pool.
 
-There is also a patch for code you can't move. `ForkJoinPool.managedBlock(blocker)` tells the pool "this worker is about to block", and the pool may start a spare worker to keep its parallelism up. `CompletableFuture` uses it internally when a pool thread calls `join()`. In the demo's `managed` mode, the tiny task waited 8 ms and ran on `ForkJoinPool.commonPool-worker-16`, one of the spares. It is still a patch. Every blocked call costs a whole platform thread, an operating system thread with its own stack, and the number of spares is capped.
+The JDK also has `ForkJoinPool.managedBlock`. It tells the pool that a worker starts to wait, and the pool can start a spare thread. With `-Pargs=managed`, the tiny task waited 1 ms, and the common pool grew to 48 threads. Use it for code that you cannot move to another pool. For your own calls, a pool with a size that you chose is easier to control.
 
-You may read that a parallel stream started inside `customPool.submit(...)` runs on `customPool`. It does today, but that's how the implementation behaves, not something the specification promises. Don't build on it.
+Next action: run the box below in the three modes, and write how long the tiny task waited."""
 
-**Keep blocking calls off the common pool. It belongs to the whole program.**
+rows7 = [("Lookups in a parallel stream", 920, "920 ms", "stone"), ("Lookups on a pool of their own", 0, "0 ms", "mint"),
+         ("Lookups with managedBlock", 1, "1 ms", "mint")]
+aria7 = ("Three bars for the wait of the tiny task. With the lookups in a parallel stream, it waited 920 milliseconds. With the lookups "
+         "on a pool of their own, it waited 0 milliseconds. With managedBlock, it waited 1 millisecond.")
+FIG7 = figure("With the lookups in a parallel stream, a tiny task waited 920 ms for a worker of the common pool",
+              "How long the tiny task waited for a thread of the common pool, in milliseconds, for three places of the 48 lookups.",
+              bars(rows7, 1000, aria7, 0, True), bars(rows7, 1000, aria7, 0, False),
+              "The first run of each mode of `StarvationDemo` on the test Mac. In three runs: 918 to 922 ms, 0 to 1 ms, and 1 ms.")
 
-That is the limit of this lesson's tool. Fork/join shines on computation and has nothing to offer a thread that waits. Waiting is cheap only when threads are cheap, and platform threads are not, a problem the virtual threads track takes on."""
-
+# ------------------------------------------------------------------ the record
+DOCS = "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/"
 L = {
  "id": "exec-08",
+ "format": 2,
  "title": "ForkJoinPool, work stealing and parallel streams",
- "minutes": 35,
- "goal": "By the end you can write a RecursiveTask that really runs in parallel, explain how work stealing keeps the workers busy, and say when a parallel stream helps and when it starves the whole JVM.",
- "opening": OPENING,
+ "minutes": 75,
+ "goal": "By the end, you can write a `RecursiveTask` that splits a job with fork, compute and join, and explain how idle workers steal tasks. You can say which threads run a parallel stream, and keep shared state and calls that wait out of it.",
+ "before": [
+  {"id": "exec-03", "idea": "Work that only computes needs about one thread for each core."},
+  {"id": "exec-06", "idea": "With no pool, a `supplyAsync` task runs on the common pool that the whole JVM shares."},
+  {"id": "exec-02", "idea": "A `ThreadPoolExecutor` has one queue, and each of its threads takes tasks from that queue."}
+ ],
  "warmup": {
-  "q": "In a `RecursiveTask`, `compute()` splits the range into `left` and `right`, then runs `left.fork(); long l = left.join(); long r = right.compute(); return l + r;`. On a pool with 4 workers and 4 free cores, how much faster than one thread is it?",
-  "options": [
-   "About 4 times faster, because every split forks a task",
-   "About 2 times faster, because only the top split runs in parallel",
-   "About the same speed as one thread",
-   "It deadlocks, because a worker joins its own task"
-  ],
+  "q": "A `RecursiveTask` splits 2,000,000 payments into 64 leaves on a pool of 4 workers. In `compute()`, it calls `left.fork()`, then `left.join()`, and then `right.compute()`. How many leaves run at the same time?",
+  "options": ["4, because each worker takes leaves from the pool",
+              "2, because the left half and the right half run together",
+              "1",
+              "None: a worker that joins its own task waits for all time"],
   "answer": 2,
-  "why": "`join()` right after `fork()` waits for the left half before the right half even exists, so the two halves of every split run one after the other. The work may hop between workers, but only one piece runs at any moment. It doesn't deadlock: a worker that joins its own task usually just runs it. Put `right.compute()` between the fork and the join, and the same code can keep all four workers busy. The second section measures both."
+  "why": "In three runs of `WorkStealingDemo` with `wrong` on the test Mac, the line said `most leaves at the same time: 1`. The pool of 4 workers took 824 to 836 ms, and one thread took 821 to 842 ms. The total was right in each run. With `right.compute()` between the fork and the join, 4 leaves ran at the same time, and the pool took 210 to 211 ms."
  },
  "sections": [
-  {
-   "h": "One big pile, split in half until it's small: a RecursiveTask",
-   "body": S0,
-   "try": {
-    "title": "Change the threshold",
-    "minutes": 4,
-    "steps": [
-     "Run `WorkStealingDemo`. It totals the card fees on 2,000,000 payments, first on one thread, then on a `ForkJoinPool` with 4 workers. Check `same total`, then note the speed-up, how many leaves each worker ran, and the last line.",
-     "Run it with `-Pargs=\"right 500\"`, then with `-Pargs=\"right 1000000\"`. Before each run, predict the number of leaves and the number on the last line."
-    ],
-    "code": demo("WorkStealingDemo"),
-    "expect": "With the default threshold of 50,000, all four workers run some of the 64 leaves, and the last line says 4. With 4 free cores, the pool can get close to 4 times faster than one thread; on a busy machine, much less. With 500 there are 4,096 leaves, and it is about as fast. With 1,000,000 there are only 2 leaves, so only 2 workers ever get work, and the last line says 2."
-   },
-   "refs": [
-    {"title": "ForkJoinTask (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ForkJoinTask.html", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "Idle workers steal from the bottom: how work stealing works, and the order that keeps it parallel",
-   "body": S1,
-   "figure": {"svg": SVG, "caption": "Each worker pushes and pops at the top of its own deque. An idle worker steals from the bottom, where the oldest and biggest task waits."},
-   "try": {
-    "title": "Join too early",
-    "minutes": 3,
-    "steps": [
-     "Run `WorkStealingDemo` with `-Pargs=wrong`. It joins the left half before computing the right one.",
-     "Compare the time with the one-thread line, then read the last line. Why do leaves land on all four workers when only one runs at a time?"
-    ],
-    "code": demo("WorkStealingDemo"),
-    "expect": "The wrong order takes about as long as one thread, sometimes a little longer, and the last line says 1. The leaves still spread across the workers, because thieves keep taking the forked half. But the worker that forked it just waits for the answer, and the right half doesn't start until then, so only one piece is ever computed at a time."
-   }
-  },
-  {
-   "h": "Parallel streams: the same pool, shared with the whole program",
-   "body": S2,
-   "aside": ASIDE2,
-   "try": {
-    "title": "Collect from many threads",
-    "minutes": 3,
-    "steps": [
-     "Run `SharedStateDemo`. Before you do, predict the size of the shared list, and whether the shared sum is right.",
-     "Run it twice more. Which numbers change between runs, and which never do?"
-    ],
-    "code": demo("SharedStateDemo"),
-    "expect": "The shared `ArrayList` ends up with fewer than 100,000 ids, out of order (one run here kept 50,522), or the stream throws `ArrayIndexOutOfBoundsException`. The shared `long[]` sum is usually wrong, and now and then right by luck. `toList()` always has all 100,000 in order, and `mapToLong().sum()` always prints 4,999,950,000. The thread list shows `main` plus the common pool workers."
-   },
-   "refs": [
-    {"title": "java.util.stream package: parallelism and side effects (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/stream/package-summary.html", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "A cook on the phone: how blocking calls starve the common pool",
-   "body": S3,
-   "try": {
-    "title": "Starve the common pool",
-    "minutes": 4,
-    "steps": [
-     "Run `StarvationDemo`. Note how long the tiny task waits, and which thread finally runs it.",
-     "Run it with `-Pargs=io`, then with `-Pargs=managed`. Predict each time: how long do all the lookups take, and how long does the tiny task wait?"
-    ],
-    "code": demo("StarvationDemo"),
-    "expect": "In the default mode, the lookups take about 1.2 s on a 4-core machine (four rounds of 300 ms for the common pool and `main`), and the tiny task waits about as long, because every common pool worker is blocked. With `io`, the lookups take about 300 ms and the tiny task waits a few milliseconds. With `managed`, the pool adds spare workers, so both numbers drop again, and the tiny task runs on one of the extra threads."
-   }
-  }
+  {"h": "Split a job in half until a piece is small", "body": S0, "figure": FIG0,
+   "refs": [{"title": "RecursiveTask (Java SE 25 API)", "url": DOCS + "concurrent/RecursiveTask.html", "kind": "docs"}],
+   "try": {"title": "Count the leaves", "minutes": 3,
+    "steps": ["Read the class `Fees` in `WorkStealingDemo`, and find the fork, the compute and the join.",
+              "Run the command of the box from the `labs` folder.",
+              "Write the time of one thread, the time of the pool, and the leaves of each worker."],
+    "code": jv("WorkStealingDemo"),
+    "expect": "The run prints `same total: true`, 16 leaves for each of the 4 workers, and `most leaves at the same time: 4`. On the test Mac, one thread took 819 to 824 ms in three runs, and the pool took 210 to 211 ms. Your times are different, and they change with the load of the computer."}},
+  {"h": "An idle worker steals the oldest task, and that task is the largest", "body": S1, "figure": FIG1,
+   "refs": [{"title": "ForkJoinPool (Java SE 25 API)", "url": DOCS + "concurrent/ForkJoinPool.html", "kind": "docs"}],
+   "try": {"title": "Read the line of the thieves", "minutes": 3,
+    "steps": ["Find the field `madeBy` in `WorkStealingDemo`, and read the first line of `compute`.",
+              "Run the command of the box three times.",
+              "Write the number of tasks that a thief took in each run, and the largest size."],
+    "code": jv("WorkStealingDemo"),
+    "expect": "The largest task that a thief took has 1,000,000 payments, and the next ones have 500,000 and 250,000. On the test Mac, thieves took 5 to 8 of the 63 forked tasks in three runs. Your count can be different in each run."}},
+  {"h": "Fork, compute, then join: the other order runs one leaf at a time", "body": S2, "figure": FIG2,
+   "refs": [{"title": "ForkJoinTask (Java SE 25 API): fork, join, invokeAll", "url": DOCS + "concurrent/ForkJoinTask.html", "kind": "docs"}],
+   "try": {"title": "Run the wrong order", "minutes": 4,
+    "steps": ["Add `-Pargs=wrong` to the command of the box, and run it.",
+              "Compare the time of the pool with the time of one thread, and read the last line.",
+              "Run it again with `-Pargs=invokeall`."],
+    "code": jv("WorkStealingDemo"),
+    "expect": "With `wrong`, the last line is `most leaves at the same time: 1`, and the pool is about as slow as one thread. With `invokeall`, the last line says 4. On the test Mac, three runs gave 824 to 836 ms with `wrong`, and 213 to 229 ms with `invokeall`. The total is right in each run."}},
+  {"h": "Choose a threshold that gives each worker many leaves", "body": S3, "figure": FIG3,
+   "try": {"title": "Three thresholds", "minutes": 4,
+    "steps": ["Run the command of the box with `-Pargs=\"right 1000000\"`, and read the last line.",
+              "Run it with `-Pargs=\"right 500\"`.",
+              "Run it with `-Pargs=\"right 1\"`, and compare the three times."],
+    "code": jv("WorkStealingDemo"),
+    "expect": "With 1,000,000, the run has 2 leaves, and the last line says 2. With 500, it has 4,096 leaves and about the time of the default. With 1, it has 2,000,000 leaves and almost twice that time. On the test Mac, three runs gave 420 to 451 ms, 217 to 229 ms and 378 to 396 ms."}},
+  {"h": "A parallel stream runs on the common pool and on the thread of the caller", "body": S4, "figure": FIG4,
+   "refs": [{"title": "ForkJoinPool (Java SE 25 API): the common pool and its properties", "url": DOCS + "concurrent/ForkJoinPool.html", "kind": "docs"}],
+   "try": {"title": "Count the threads of a stream", "minutes": 3,
+    "steps": ["Write the number of threads that you expect for a parallel stream on your computer.",
+              "Run `StreamThreadsDemo` with the command of the box.",
+              "Add `-Pargs=3` to the command, and run it again."],
+    "code": jv("StreamThreadsDemo"),
+    "expect": "The stream runs on one thread for each core: the workers of the common pool, and `main`. On the test Mac with 12 cores, that was 12 threads in three runs, and `main` did 125 to 188 of the 2,000 items. With `3`, the stream ran on 4 threads, and `main` did 500 items."}},
+  {"h": "Measure a parallel stream before you keep it", "body": S5, "figure": FIG5,
+   "refs": [{"title": "JMH, the Java Microbenchmark Harness (OpenJDK)", "url": "https://github.com/openjdk/jmh", "kind": "read"}],
+   "try": {"title": "Find the size where parallel wins", "minutes": 3,
+    "steps": ["Write which of the three sizes you expect to be faster with `parallel()`.",
+              "Run `WorthItDemo` with the command of the box.",
+              "Add `-Pargs=list` to the command, and run it again."],
+    "code": jv("WorthItDemo"),
+    "expect": "On the test Mac, the parallel stream was slower for 1,000 numbers (25.2 to 28.8 us against 0.3 us) and for 100,000 numbers. It was about 4.5 times faster for 10,000,000 numbers. With `list`, it took about half the time over the `ArrayList`, and it was slower over the `LinkedList`. Your sizes and times can be different."}},
+  {"h": "Let the stream build the result, and share no state", "body": S6, "figure": FIG6,
+   "refs": [{"title": "java.util.stream (Java SE 25 API): side effects and mutable reduction", "url": DOCS + "stream/package-summary.html", "kind": "docs"}],
+   "try": {"title": "Lose ids with no error", "minutes": 3,
+    "steps": ["Read `SharedStateDemo`, and write the number of ids that you expect in the shared `ArrayList`.",
+              "Run the command of the box three times.",
+              "Add `-Pargs=loop` to the command, and run it one time."],
+    "code": jv("SharedStateDemo"),
+    "expect": "The shared `ArrayList` has a different number of ids in each run, and `toList()` has 100,000 ids in their order. On the test Mac, the shared list kept 14,970 to 22,791 ids in three runs. With `loop`, 38 to 54 of 300 rounds threw an `ArrayIndexOutOfBoundsException`."}},
+  {"h": "A call that waits holds a worker of the common pool", "body": S7, "figure": FIG7,
+   "try": {"title": "Make a tiny task wait", "minutes": 4,
+    "steps": ["Run `StarvationDemo` with the command of the box, and read how long the tiny task waited.",
+              "Add `-Pargs=io` to the command, and run it again.",
+              "Run it with `-Pargs=managed`, and read the last line."],
+    "code": jv("StarvationDemo"),
+    "expect": "With no argument, the tiny task waits for most of the run. With `io` and with `managed`, it waits about 1 ms. On the test Mac with 11 workers, three runs gave 918 to 922 ms, 0 to 1 ms, and 1 ms. With `managed`, the last line was `the common pool had 48 threads at the most`."}}
  ],
+ "analogy": "Four cooks add up a pile of payment slips after the restaurant closes. Each cook has a stack. A cook halves the pile, puts one half on top of the stack, and halves the other half again. When a bundle is small, the cook adds it up. A cook with no slips takes the bundle at the bottom of the stack of another cook, and that bundle is the largest one. Nobody gives out work.\n\nThe picture breaks at a call that waits. In a real kitchen, each person sees a cook on the phone, and a colleague takes the pile of that cook. The pool does not see that a worker waits.",
+ "in_your_world": "You meet this pool each time back-end code says `parallelStream()` or `parallel()`, and each time a `CompletableFuture` step names no pool. The JVM has one common pool for all of them. Search your code for `parallelStream()` and `.parallel()`. For each place, ask two questions. Does the code inside write to shared state? Does it wait for a network, a disk or a lock?",
+ "mistake": "The usual mistake is a call that waits inside a parallel stream, such as `ids.parallelStream().map(client::load)`. On a test computer, it looks like a fast way to make calls in parallel. In production, the calls hold the workers of the common pool, and each other parallel stream and async step waits. In `StarvationDemo`, a tiny task waited 918 to 922 ms on the test Mac. Start such calls with `supplyAsync(call, io)` on a pool of their own, and join the futures.",
  "compare": {
-  "title": "Divide and conquer: RecursiveTask vs coroutines",
-  "java": {"title": "CountOver.java (ForkJoinPool)", "src": "class CountOver extends RecursiveTask<Integer> {\n    final long[] a; final long limit; final int from, to;\n\n    CountOver(long[] a, long limit, int from, int to) {\n        this.a = a; this.limit = limit; this.from = from; this.to = to;\n    }\n\n    @Override\n    protected Integer compute() {\n        if (to - from <= 10_000) {\n            int n = 0;\n            for (int i = from; i < to; i++) if (a[i] > limit) n++;\n            return n;\n        }\n        int mid = (from + to) >>> 1;\n        CountOver left = new CountOver(a, limit, from, mid);\n        CountOver right = new CountOver(a, limit, mid, to);\n        left.fork();                       // stealable\n        int r = right.compute();           // work here\n        return left.join() + r;            // then collect\n    }\n}\n\n// how many payments were over 5,000.00?\nint big = ForkJoinPool.commonPool().invoke(new CountOver(amounts, 500_000, 0, amounts.length));"},
-  "kotlin": {"title": "CountOver.kt (kotlinx.coroutines)", "src": "suspend fun countOver(a: LongArray, limit: Long, from: Int, to: Int): Int =\n    if (to - from <= 10_000) {\n        (from until to).count { a[it] > limit }\n    } else coroutineScope {\n        val mid = (from + to) ushr 1\n        val left = async { countOver(a, limit, from, mid) }   // like fork()\n        val right = countOver(a, limit, mid, to)              // like compute()\n        left.await() + right                                  // like join()\n    }\n\n// how many payments were over 5,000.00?\nval big = runBlocking(Dispatchers.Default) { countOver(amounts, 500_000, 0, amounts.size) }"},
-  "note": "Kotlin can extend `RecursiveTask` exactly as Java does (the Kotlin `WorkStealingDemo` does). The coroutine version keeps the same shape and the same order rule: start the left half with `async`, compute the right half in place, then `await`. Coroutines are Kotlin's own light tasks, with a track of their own. Two things differ. `Dispatchers.Default` is the coroutine library's own shared pool of threads, sized to the number of cores (at least two). It isn't the common `ForkJoinPool`, so it doesn't compete with parallel streams. And `await()` suspends the coroutine instead of helping with other tasks, so the thread goes back to the dispatcher. Blocking calls are just as wrong on `Dispatchers.Default` as on the common pool; they belong on `Dispatchers.IO`."
+  "title": "The task of the demo in Java and Kotlin",
+  "java": {"title": "WorkStealingDemo.java (the class Fees)", "src": cut(f"{lab}/demo/{P}/WorkStealingDemo.java", "    static final class Fees", "    public static void main")},
+  "kotlin": {"title": "WorkStealingDemo.kt (the class Fees)", "src": cut(f"{lab}/demo/{K}/WorkStealingDemo.kt", "private class Fees(", "/**")},
+  "note": "The two versions ran on the test Mac, and the two printed 64 leaves, the same total and 4 leaves at the same time. The Java version took 210 to 211 ms in three runs. The Kotlin version took 291 ms in one run, at a time when the computer had more load.\n\nThree details are different in Kotlin. The class calls the constructor of its parent: `RecursiveTask<Long>()`. The shift `>>>` is the function `ushr`. And `switch` is `when`, with `ForkJoinTask.invokeAll(left, right)` in place of the plain `invokeAll`."
  },
  "worked": {
-  "title": "Speed up the year's tip report without breaking it",
+  "title": "Make the tip report parallel, and keep it right",
   "steps": [
-   {"say": "The report totals the tips per waiter over the year's 400,000 sales. Someone made it parallel. Before reading on, find what breaks.",
-    "code": "Map<String, Long> tipsByWaiter = new HashMap<>();\nsales.parallelStream().forEach(s ->\n        tipsByWaiter.merge(s.waiter(), s.tipCents(), Long::sum));   // one HashMap, many threads", "lang": "java",
-    "alt_code": "val tipsByWaiter = HashMap<String, Long>()\nsales.parallelStream().forEach { s ->\n    tipsByWaiter.merge(s.waiter, s.tipCents, Long::plus)          // one HashMap, many threads\n}", "alt_lang": "kotlin"},
-   {"say": "Many threads call `merge` on one `HashMap`. That loses updates, and a resize under several writers can corrupt the map. Let the stream build the result instead: with `groupingBy`, each thread fills its own small map, and the stream merges them at the end.",
-    "code": "// 1. computation only, and the stream owns the result\nMap<String, Long> tipsByWaiter = sales.parallelStream()\n        .collect(Collectors.groupingBy(Sale::waiter, Collectors.summingLong(Sale::tipCents)));", "lang": "java",
-    "alt_code": "// 1. computation only, and the stream owns the result\nval tipsByWaiter: Map<String, Long> = sales.parallelStream()\n    .collect(Collectors.groupingBy({ it.waiter }, Collectors.summingLong { it.tipCents }))", "alt_lang": "kotlin"},
-   {"say": "Next, someone wants each waiter's full name in the report. The names come from the staff service, a slow web service that takes 20 ms per call. Calling it inside the parallel stream would block the common pool 400,000 times. There are only 40 waiters, so look the names up after adding up, once each, on a pool built for waiting.",
-    "code": "// 2. waiting goes to a pool built for it, once per waiter\nMap<String, CompletableFuture<String>> names = tipsByWaiter.keySet().stream()\n        .collect(Collectors.toMap(id -> id, id -> CompletableFuture.supplyAsync(() -> staff.name(id), io)));\n// 3. wait at the edge: the report job's own thread may block\nnames.forEach((id, name) -> report.line(name.join(), tipsByWaiter.get(id)));", "lang": "java",
-    "alt_code": "// 2. waiting goes to a pool built for it, once per waiter\nval names = tipsByWaiter.keys.associateWith { id ->\n    CompletableFuture.supplyAsync({ staff.name(id) }, io)\n}\n// 3. wait at the edge: the report job's own thread may block\nnames.forEach { (id, name) -> report.line(name.join(), tipsByWaiter.getValue(id)) }", "alt_lang": "kotlin"},
-   {"say": "Last question: is `parallel()` worth keeping? Adding up tips is cheap work, and for cheap work over a few hundred thousand elements, the sequential stream often wins. Time both versions on data of the real size, with a few warm-up runs or with JMH, and keep `parallel()` only if the numbers say so. Remember, too, that a container's CPU limit sets the size of the common pool, as Sizing a pool showed."}
+   {"say": "The report adds up the tips of each waiter over the 400,000 sales of one year. There are 40 waiters. A teammate made the loop parallel. Before you read on, find what breaks.",
+    "code": "Map<String, Long> shared = new HashMap<>();\nsales.parallelStream().forEach(s -> shared.merge(s.waiter(), s.tipCents(), Long::sum));   // one HashMap, many threads", "lang": "java",
+    "alt_lang": "kotlin", "alt_code": "val shared = HashMap<String, Long>()\nsales.parallelStream().forEach { s -> shared.merge(s.waiter, s.tipCents, Long::plus) }   // one HashMap, many threads"},
+   {"say": "Many threads call `merge` on one `HashMap`. `TipReportDemo` runs this code five times. In three runs on the test Mac, 8 of the 15 rounds lost tips: the map had 57.5% to 71.4% of them. The other 7 rounds threw a `ConcurrentModificationException`. Let the stream build the map. With `groupingBy`, the map had 100.0% of the tips in each run.",
+    "code": "Map<String, Long> tipsByWaiter = sales.parallelStream()\n        .collect(Collectors.groupingBy(Sale::waiter, Collectors.summingLong(Sale::tipCents)));   // the stream builds the map", "lang": "java",
+    "alt_lang": "kotlin", "alt_code": "val tipsByWaiter: Map<String, Long> = sales.parallelStream()\n    .collect(Collectors.groupingBy({ s: Sale -> s.waiter }, Collectors.summingLong { s: Sale -> s.tipCents }))   // the stream builds the map"},
+   {"say": "The report also needs the name of each waiter, and the staff service takes 20 ms for one name. Do not call it in the parallel stream of the sales. There are only 40 waiters, so ask one time for each waiter, after the totals, on a pool for calls that wait. In the demo, the 40 calls took 27 to 33 ms on a pool of 40 threads. They took 101 to 107 ms in a parallel stream, where they also held the common pool.",
+    "code": "Map<String, CompletableFuture<String>> calls = waiters.stream()\n        .collect(Collectors.toMap(id -> id, id -> CompletableFuture.supplyAsync(() -> staffName(id), io)));\nMap<String, String> names = new HashMap<>();\ncalls.forEach((id, name) -> names.put(id, name.join()));          // the thread of the report waits", "lang": "java",
+    "alt_lang": "kotlin", "alt_code": "val calls = waiters.associateWith { id -> CompletableFuture.supplyAsync({ staffName(id) }, io) }\nval names = calls.mapValues { (_, name) -> name.join() }           // the thread of the report waits"},
+   {"say": "Last question: is `parallelStream()` worth it for the totals? Do not guess. The demo runs the two forms 100 times, after two rounds with no measure. On the test Mac, the sequential form took 6.94 to 7.53 ms, and the parallel form took 1.01 to 1.15 ms. So `parallelStream()` stays here. For 1,000 sales, measure again.", "code": "", "lang": ""}
   ]
  },
  "lab": {
-  "title": "Fork the year's card fees, then fix two parallel streams",
-  "minutes": 14,
+  "title": "Fork the card fees of the year, then fix two parallel streams",
+  "minutes": 15,
   "files": [f"{lab}/main/{P}/LedgerFees.java", f"{lab}/main/{P}/ParallelPitfalls.java", f"{lab}/main/{P}/FeeModel.java", f"{lab}/main/{P}/StockLookup.java"],
   "run": "./gradlew :executors:test --tests 'workbench.executors.l08.*'",
   "steps": [
-   "Meet the classes. `LedgerFees` is a `RecursiveTask<Long>` that totals the card fees on a ledger, a long array of payment amounts in cents. `FeeModel` works out the fee on one payment. `ParallelPitfalls` holds two parallel streams from the restaurant's back office, each with a bug. Run the tests: all six fail.",
-   "Write `LedgerFees.compute`. If `to - from <= threshold`, loop over the range and add up `fees.feeCents(amounts[i])`. Otherwise split at the middle into two new `LedgerFees` (use the private constructor), fork one half, compute the other, then join.",
-   "Fix `ParallelPitfalls.flaggedIds`, which returns the ids of the payments above a limit, in order. Keep `parallelStream()`, drop the shared list, and let the stream collect the ids with `map(Payment::id).toList()`.",
-   "Fix `ParallelPitfalls.stockLevels`, which asks the slow stock service how many of each product are left. Start one `supplyAsync(() -> stock.level(product), io)` per product, collect the futures, then join them into the result map on the calling thread.",
-   "Run the tests until all six pass, then run them twice more."
+   "Run the tests, and read the Javadoc of `LedgerFees` and of `ParallelPitfalls`. On the test Mac, all six tests failed before the work.",
+   "Write the leaf of `LedgerFees.compute`. For a range of `threshold` entries or fewer, add up `fees.feeCents(amounts[i])` in a loop.",
+   "Write the split. Make two `LedgerFees` with the private constructor, fork one half, compute the other half, and then join.",
+   "Fix `flaggedIds`. Keep `parallelStream()`, remove the shared list, and end the stream with `.map(Payment::id).toList()`.",
+   "Fix `stockLevels`. Start one `supplyAsync(() -> stock.level(product), io)` for each product, and join the futures after that. Then run the tests three times."
   ],
   "hints": [
-   "`runsHalvesInParallel` makes the first fee on each thread wait until a second thread arrives. If it times out, your two halves ran one after the other: compute the second half before you join the first.",
-   "`(from + to) >>> 1` is a middle that can't overflow.",
-   "In `stockLevels`, create every future before you join any of them. A single stream that maps to `supplyAsync` and then to `join` handles one element at a time, so each lookup finishes before the next one starts, and `stockLevelsRunsAllAtOnce` times out."
+   "`runsHalvesInParallel` fails with `the two halves did not run at the same time` when `join` comes before `compute`. The test waits 5 seconds before it fails.",
+   "`(from + to) >>> 1` gives the middle of the range, also for a very large array.",
+   "In `stockLevels`, make all the futures before you join one of them. One stream that maps to `supplyAsync` and then to `join` runs one lookup at a time, and `stockLevelsRunsAllAtOnce` fails."
   ],
-  "done_when": "All six tests in `ForkJoinTest` pass, three runs in a row."
+  "done_when": "All six tests in `ForkJoinTest` pass in three runs in sequence."
  },
  "drill": {
   "title": "A RecursiveTask from memory",
   "minutes": 5,
-  "prompt": "Close this page. Write a `RecursiveTask<Long>` that finds the largest payment of the year in a `long[]`, with a threshold of 10,000, and the line that runs it on the common pool. Then compare. Is your `compute()` between the `fork()` and the `join()`?",
-  "answer": {"lang": "java", "title": "MaxAmount.java", "src": "class MaxAmount extends RecursiveTask<Long> {\n    final long[] a; final int from, to;\n\n    MaxAmount(long[] a, int from, int to) { this.a = a; this.from = from; this.to = to; }\n\n    @Override\n    protected Long compute() {\n        if (to - from <= 10_000) {\n            long max = Long.MIN_VALUE;\n            for (int i = from; i < to; i++) max = Math.max(max, a[i]);\n            return max;\n        }\n        int mid = (from + to) >>> 1;\n        MaxAmount left = new MaxAmount(a, from, mid);\n        MaxAmount right = new MaxAmount(a, mid, to);\n        left.fork();\n        long r = right.compute();\n        return Math.max(left.join(), r);\n    }\n}\n\nlong max = ForkJoinPool.commonPool().invoke(new MaxAmount(amounts, 0, amounts.length));",
-   "alt": {"lang": "kotlin", "title": "MaxAmount.kt", "src": "class MaxAmount(val a: LongArray, val from: Int, val to: Int) : RecursiveTask<Long>() {\n    override fun compute(): Long {\n        if (to - from <= 10_000) {\n            var max = Long.MIN_VALUE\n            for (i in from until to) max = maxOf(max, a[i])\n            return max\n        }\n        val mid = (from + to) ushr 1\n        val left = MaxAmount(a, from, mid)\n        val right = MaxAmount(a, mid, to)\n        left.fork()\n        val r = right.compute()\n        return maxOf(left.join(), r)\n    }\n}\n\nval max = ForkJoinPool.commonPool().invoke(MaxAmount(amounts, 0, amounts.size))"}}
+  "prompt": "Close this page. Write a `RecursiveTask<Long>` that finds the largest payment in a `long[]`, with a threshold of 10,000. Add the line that runs it on the common pool. Then compare your code with the answer. Is your `compute()` between the `fork()` and the `join()`?",
+  "answer": {"lang": "java", "title": "MaxAmount.java", "src": "class MaxAmount extends RecursiveTask<Long> {\n    final long[] a;\n    final int from, to;\n\n    MaxAmount(long[] a, int from, int to) { this.a = a; this.from = from; this.to = to; }\n\n    @Override\n    protected Long compute() {\n        if (to - from <= 10_000) {                       // a leaf\n            long max = Long.MIN_VALUE;\n            for (int i = from; i < to; i++) max = Math.max(max, a[i]);\n            return max;\n        }\n        int mid = (from + to) >>> 1;\n        MaxAmount left = new MaxAmount(a, from, mid);\n        MaxAmount right = new MaxAmount(a, mid, to);\n        left.fork();\n        long r = right.compute();                        // between the fork and the join\n        return Math.max(left.join(), r);\n    }\n}\n\nlong max = ForkJoinPool.commonPool().invoke(new MaxAmount(amounts, 0, amounts.length));",
+   "alt": {"lang": "kotlin", "title": "MaxAmount.kt", "src": "class MaxAmount(val a: LongArray, val from: Int, val to: Int) : RecursiveTask<Long>() {\n    override fun compute(): Long {\n        if (to - from <= 10_000) {                       // a leaf\n            var max = Long.MIN_VALUE\n            for (i in from until to) max = maxOf(max, a[i])\n            return max\n        }\n        val mid = (from + to) ushr 1\n        val left = MaxAmount(a, from, mid)\n        val right = MaxAmount(a, mid, to)\n        left.fork()\n        val r = right.compute()                          // between the fork and the join\n        return maxOf(left.join(), r)\n    }\n}\n\nval max = ForkJoinPool.commonPool().invoke(MaxAmount(amounts, 0, amounts.size))"}}
  },
  "recap": [
-  "A `RecursiveTask` splits its range until it is below a threshold, then loops. The `ForkJoinTask` Javadoc suggests roughly 100 to 10,000 basic steps per leaf.",
-  "Fork one half, compute the other on this thread, then join. Joining before computing runs every split one half after the other, with the right total.",
-  "Each worker pushes and pops at the top of its own deque. Idle workers steal the oldest, biggest task from the bottom of someone else's, and `join()` helps instead of just waiting.",
-  "Parallel streams run on `ForkJoinPool.commonPool()` plus the calling thread: cores minus one workers, shared with every `CompletableFuture` step that names no executor.",
-  "Never write to shared state from a parallel stream. Let `toList()`, `collect`, `sum` or `reduce` build the result, and measure before you keep `parallel()`.",
-  "The limit: fork/join is for computation. Blocking calls starve the common pool, so run them on an executor built for waiting; `ManagedBlocker` is only a patch."
+  "A `RecursiveTask` splits its range until a piece is at the threshold or below it, and then it adds that leaf up in a loop.",
+  "Each worker forks to the top of its own deque. An idle worker steals the oldest task of another deque, which is the largest.",
+  "Fork one half, compute the other, then join. With `join` before `compute`, one leaf ran at a time, and the total was still right.",
+  "A threshold must give many more leaves than workers, and leaves that are much larger than one task object.",
+  "A parallel stream runs on the common pool and on its caller. Measure it before you keep it, and let the stream build the result.",
+  "A call that waits holds a worker of the common pool. Run such calls on a pool of their own."
  ],
- "closing": "We started with two million payments and four cooks who split their own piles and stole from the bottom of each other's stacks. Fork, compute, join kept four leaves running at once, and one line in the wrong order kept it to one. Parallel streams borrow the same shared team, and one cook on the phone leaves everyone waiting.\n\nNow search your own code for `parallelStream()` and `.parallel()`. For each one, check two things: nothing inside writes to shared state, and nothing inside waits for a network, a disk or a lock.\n\nNext, we'll take our pools into production. When something goes wrong at the busiest hour, how do you tell which pool, which thread and which request?",
  "quiz": [
-  {
-   "q": "Which `compute()` body lets the two halves run at the same time?",
-   "options": [
-    "`left.fork(); long l = left.join(); return l + right.compute();`",
-    "`return left.compute() + right.compute();`",
-    "`left.fork(); long r = right.compute(); return left.join() + r;`",
-    "`long r = right.compute(); left.fork(); return left.join() + r;`"
-   ],
+  {"q": "Which body of `compute()` lets the two halves run at the same time?",
+   "options": ["`left.fork(); long l = left.join(); return l + right.compute();`",
+               "`return left.compute() + right.compute();`",
+               "`left.fork(); long r = right.compute(); return left.join() + r;`",
+               "`long r = right.compute(); left.fork(); long l = left.join(); return l + r;`"],
    "answer": 2,
-   "why": "Only the third one makes the left half stealable and then keeps this thread busy with the right half, while a thief can run the left. The first and the last both wait for one half before the other is available, and the second never forks at all. All four give the right answer, which is why the bug is easy to miss."
-  },
-  {
-   "q": "An 8-core machine runs `products.parallelStream().map(stock::level).toList()`, and each call to the stock service takes 120 ms. What is the biggest risk?",
-   "options": [
-    "None: parallel streams run on virtual threads",
-    "The lookups take the common pool's 7 workers, so other parallel streams and `CompletableFuture` tasks with no executor wait behind them",
-    "The stream quietly falls back to running sequentially, because the calls block",
-    "It throws, because blocking isn't allowed in a `ForkJoinPool`"
-   ],
+   "why": "Only the third body gives the left half to the pool and then keeps this thread at work on the right half. In `WorkStealingDemo` on the test Mac, that order ran 4 leaves at the same time. The modes `wrong`, `nofork` and `late` are the other three bodies, and each ran 1 leaf at a time. All four gave the right total."},
+  {"q": "On the test Mac, a parallel stream makes 48 stock lookups, and each lookup waits 300 ms. At the same time, another thread calls `supplyAsync` with no pool for a tiny task. What occurs with the tiny task?",
+   "options": ["It runs at once on a spare thread that the common pool starts",
+               "It waits until a lookup gives a worker back",
+               "It fails with a `RejectedExecutionException`",
+               "It runs at once on the thread that called `supplyAsync`"],
    "answer": 1,
-   "why": "Parallel streams use the common pool's platform workers, which the whole JVM shares, and the pool can't tell that a worker is blocked. Nothing throws and nothing falls back: everything else that needs the common pool just waits. Run the lookups on an executor built for waiting instead."
-  },
-  {
-   "q": "`List<String> ids = new ArrayList<>(); payments.parallelStream().forEach(p -> ids.add(p.id()));` runs over 100,000 payments. What do you get, most of the time?",
-   "options": [
-    "Fewer than 100,000 ids, or an `ArrayIndexOutOfBoundsException`",
-    "All 100,000 ids, in the original order",
-    "All 100,000 ids, in a scrambled order",
-    "A `ConcurrentModificationException`, every time"
-   ],
+   "why": "The lookups held the 11 workers of the common pool, and the pool started no new thread. In three runs of `StarvationDemo`, the tiny task waited 918 to 922 ms. With the lookups on a pool of their own, it waited 0 to 1 ms."},
+  {"q": "`List<String> ids = new ArrayList<>(); payments.parallelStream().forEach(p -> ids.add(p.id()));` runs over 100,000 payments. What did this code give in most runs on the test Mac?",
+   "options": ["Fewer than 100,000 ids, with no error",
+               "All 100,000 ids, in the order of the source",
+               "All 100,000 ids, in a different order in each run",
+               "A `ConcurrentModificationException` in each run"],
    "answer": 0,
-   "why": "Several threads call `add` on one `ArrayList`, which isn't thread-safe. Their writes race on the size and the backing array, so ids get lost, or the index runs past the end of the array. `ConcurrentModificationException` comes from changing a list while you iterate over it, not from this race. `payments.parallelStream().map(Payment::id).toList()` is correct and keeps the order."
-  },
-  {
-   "q": "Pick the tool for each job: (1) total the card fees on 20 million payments already in memory; (2) make 300 calls to the stock service.",
-   "options": [
-    "(1) virtual threads; (2) a parallel stream",
-    "Both in one parallel stream",
-    "(1) a single-thread executor; (2) `supplyAsync` without an executor",
-    "(1) a parallel stream or a `RecursiveTask`; (2) a pool built for waiting, or virtual threads, combined with `CompletableFuture`"
-   ],
+   "why": "Many threads call `add` on one `ArrayList`, and one write replaces another. `SharedStateDemo` kept 14,970 to 22,791 ids in three runs. In its `loop` mode, 38 to 54 of 300 rounds threw an `ArrayIndexOutOfBoundsException`, and 2 to 4 rounds kept all ids. `payments.parallelStream().map(Payment::id).toList()` keeps each id and the order."},
+  {"q": "Which pair of tools fits the two jobs? Job 1: the total of the card fees of 20 million payments in memory. Job 2: 300 calls to the stock service.",
+   "options": ["Job 1: a pool of 300 threads. Job 2: a parallel stream",
+               "One parallel stream that does the two jobs",
+               "Job 1: a single thread executor. Job 2: `supplyAsync` with no pool",
+               "Job 1: a parallel stream. Job 2: a pool for calls that wait"],
    "answer": 3,
-   "why": "Computation on data in memory splits well and wants about one thread per core, which is what the common pool gives you. Waiting on a web service wants many threads that are cheap to block, and they must not be the common pool's. `supplyAsync` without an executor would put those calls right back on the common pool."
-  },
-  {
-   "q": "From \"CompletableFuture: composing async steps\": one part of a program calls `supplyAsync(task)` with no executor, and another uses `parallelStream()`. Do they compete for threads?",
-   "options": [
-    "No: `CompletableFuture` has its own default pool",
-    "Yes: both use `ForkJoinPool.commonPool()` (on JDK 25 always, on JDK 21 whenever its parallelism is at least 2)",
-    "Only when both run on virtual threads",
-    "No: every parallel stream creates its own pool"
-   ],
-   "answer": 1,
-   "why": "The default async executor is the common pool, and so is the pool behind parallel streams. Before JDK 25, the one exception was a common pool with parallelism below 2, where `CompletableFuture` used a new thread per task instead. Either way, a blocking task in one slows down the other.",
-   "from": "exec-06"
-  }
+   "why": "Work that computes on data in memory splits well, and the common pool has about one thread for each core. Calls that wait need a pool of their own. `supplyAsync` with no pool puts the calls on the common pool again, where they hold the workers."},
+  {"q": "One part of a program calls `supplyAsync(task)` with no pool, and another part runs a `parallelStream()`. On JDK 25, which threads run the two?",
+   "options": ["A new thread for each `supplyAsync` task, and the common pool for the stream",
+               "The pool of the caller for `supplyAsync`, and the common pool for the stream",
+               "The workers of `ForkJoinPool.commonPool()` for the two",
+               "Virtual threads for the two"],
+   "answer": 2,
+   "why": "In `StreamThreadsDemo` on the test Mac, the stream ran on the 11 workers of the common pool and on `main`. The `supplyAsync` task ran on `ForkJoinPool.commonPool-worker-11`. So a task that waits in one of them slows the other.",
+   "from": "exec-06"}
  ],
  "flashcards": [
-  {"front": "In `compute()`, what is the right order of fork, compute and join?", "back": "Fork one half, compute the other half on this thread, then join the forked half. Joining first runs the halves one after the other."},
-  {"front": "Where does a ForkJoinPool worker take its own tasks from, and where does a thief steal from?", "back": "The owner pushes and pops at the top of its deque (newest first). A thief takes from the bottom (oldest, biggest task)."},
-  {"front": "Default parallelism of `ForkJoinPool.commonPool()`?", "back": "`availableProcessors() - 1` (at least 1). Change it with `-Djava.util.concurrent.ForkJoinPool.common.parallelism`."},
-  {"front": "Which threads run a parallel stream?", "back": "Common pool workers, plus the thread that started the stream."},
-  {"front": "Why is a blocking call inside a parallel stream a problem for the whole JVM?", "back": "It holds a common pool worker, and that pool is shared by every parallel stream and every CompletableFuture step with no executor."},
-  {"front": "What does `ForkJoinPool.managedBlock` do?", "back": "It tells the pool that a worker is about to block, so the pool can start a spare thread to keep its parallelism up."},
-  {"front": "How big should a fork/join leaf be, by the ForkJoinTask Javadoc's rough rule?", "back": "More than about 100 and fewer than about 10,000 basic steps of computation. Then measure."}
+  {"front": "In `compute()`, what is the right order of fork, compute and join?", "back": "Fork one half, compute the other half on this thread, then join the forked half. With `join` first, one leaf runs at a time."},
+  {"front": "Where does a `ForkJoinPool` worker take its own tasks, and where does a thief take?", "back": "The worker forks and takes at the top of its deque (the newest task). A thief takes from the bottom (the oldest and largest task)."},
+  {"front": "What is the default parallelism of the common pool?", "back": "The number of processors minus one: 11 on the test Mac with 12 cores. The property `java.util.concurrent.ForkJoinPool.common.parallelism` changes it."},
+  {"front": "Which threads run a parallel stream?", "back": "The workers of the common pool, and the thread that started the stream."},
+  {"front": "Why is a call that waits in a parallel stream a problem for the full program?", "back": "It holds a worker of the common pool. Each parallel stream and each async step with no pool share those workers."},
+  {"front": "What does `ForkJoinPool.managedBlock` do?", "back": "It tells the pool that a worker starts to wait, and the pool can start a spare thread. In the demo, the common pool grew to 48 threads."},
+  {"front": "When is a parallel stream slower than a sequential one?", "back": "When the work is small. On the test Mac, the sum of 1,000 numbers took about 25 us in parallel and 0.3 us in sequence."}
  ],
  "terms": [
-  {"term": "ForkJoinPool", "plain": "A pool where each worker has its own deque, and idle workers steal tasks from busy ones."},
-  {"term": "RecursiveTask", "plain": "A fork/join task that returns a value; RecursiveAction returns nothing."},
-  {"term": "Work stealing", "plain": "An idle worker takes a task from the far end of another worker's deque."},
-  {"term": "Deque", "plain": "A double-ended queue: the owner uses one end, thieves the other."},
-  {"term": "Threshold", "plain": "The size below which a task stops splitting and just loops."},
-  {"term": "Common pool", "plain": "The ForkJoinPool the whole JVM shares, behind parallel streams and async steps with no executor."},
-  {"term": "ManagedBlocker", "plain": "A way to tell a ForkJoinPool a worker will block, so it can add a spare thread."}
+  {"term": "ForkJoinPool", "plain": "A pool in which each worker has its own deque, and an idle worker steals tasks from another worker."},
+  {"term": "RecursiveTask", "plain": "A fork/join task that returns a value. A `RecursiveAction` returns nothing."},
+  {"term": "Work stealing", "plain": "An idle worker takes the oldest task from the deque of another worker."},
+  {"term": "Deque", "plain": "A queue with two ends. Its worker uses the top, and thieves use the bottom."},
+  {"term": "Threshold", "plain": "The size at which a task stops the split and adds its piece up in a loop."},
+  {"term": "Leaf", "plain": "A piece at the threshold or below it, which one task adds up in a loop."},
+  {"term": "Common pool", "plain": "The one `ForkJoinPool` of the JVM, for parallel streams and for async steps with no pool."},
+  {"term": "ManagedBlocker", "plain": "The interface that tells a `ForkJoinPool` that a worker starts to wait, so the pool can add a spare thread."}
  ],
  "explain_back": {
-  "prompt": "Explain to a friend how work stealing keeps four workers busy on a recursive sum of the year's payments, and why `left.fork(); left.join(); right.compute()` gets no speed-up even though it forks.",
-  "answer": "Each worker has its own deque. When a task splits, it forks one half onto the top of its worker's deque and works on the other half itself. Idle workers steal from the bottom of a busy worker's deque, where the oldest and biggest piece sits, split it on their own deques, and so the work spreads across all four with only a few steals. `join` either runs the task itself, if nobody stole it, or helps with other work while it waits. With `fork` followed straight away by `join`, the worker waits for the left half before the right half even exists. A thief may take the left half, but the forking worker just waits for it, so the two halves of a split never overlap. Only one piece is computed at any moment, and the total time is about the same as one thread."
+  "prompt": "Explain to a teammate how four workers share one `RecursiveTask` over 2,000,000 payments, with nobody who gives out the work. Then explain why `left.fork(); left.join(); right.compute()` gives the right total and no speed.",
+  "answer": "Each worker has its own deque. A task that splits forks one half to the top of the deque of its worker, and the worker goes on with the other half. An idle worker steals from the bottom of another deque. The task there is the oldest and the largest, so the thief splits it on its own deque, and a small number of steals spreads the work. `join` runs the forked task on this worker if no thief took it. With `join` directly after `fork`, the worker waits for the left half before the right half starts. A thief can take the left half, but the two halves of a split never run together. So one leaf runs at a time, and the time is about the time of one thread."
  },
  "deeper": {
   "minutes": 8,
-  "body": "The virtual thread scheduler, which the next track covers, is also a `ForkJoinPool`, a separate one from the common pool. JEP 444 describes it as a work-stealing `ForkJoinPool` that operates in FIFO mode, first in, first out. FIFO mode exists for tasks that are handed over and never joined, such as events or messages. You get it with the `asyncMode` argument of the four-argument `ForkJoinPool` constructor, and each worker then takes its own tasks oldest first instead of newest first.\n\nThe common pool has a few more settings, all system properties read once when the pool starts: `java.util.concurrent.ForkJoinPool.common.parallelism`, `.threadFactory`, `.exceptionHandler` and `.maximumSpares`, which caps the spare threads that `managedBlock` can add. Calling `close()` or `shutdown()` on the common pool does nothing, so library code can't switch it off by accident.\n\nWhy does `availableProcessors() - 1` make sense? Because the thread that calls `invoke` or starts a parallel stream works too. Seven workers plus the caller keep eight cores busy. It also means that a container limited to 2 CPUs gets a common pool of one worker, and before JDK 25 that was enough for `CompletableFuture` to stop using it (CompletableFuture: composing async steps).\n\nParallel streams don't use `RecursiveTask` inside. They use `CountedCompleter`, a `ForkJoinTask` that counts its pending subtasks and runs a completion action when the count reaches zero, so no thread ever waits in `join()`. You rarely need to write one yourself, but it's why a parallel stream can split deep trees without piling up joins."
+  "body": "`PoolFactsDemo` in the lab prints four more facts. Run it with `./gradlew :executors:demo -Pmain=workbench.executors.l08.PoolFactsDemo`. On the test Mac, three runs printed the same lines, and each fact below is from them.\n\nA parallel stream that starts in a task of your own `ForkJoinPool` runs on that pool. A stream in a task of `new ForkJoinPool(3)` ran on `ForkJoinPool-1-worker-1`, `ForkJoinPool-1-worker-2` and `ForkJoinPool-1-worker-3`. The Javadoc of `ForkJoinTask.fork` gives the reason: a task forks into the pool that it runs in. So one heavy stream can get its own workers. Test this on your JDK before you depend on it.\n\nThe common pool does not shut down. After `shutdown()` and `shutdownNow()`, `isShutdown()` was `false`, and a parallel stream still gave its sum. The Javadoc of `ForkJoinPool` says the same. So a library cannot stop the pool for the full program.\n\nA parallel stream does not use `RecursiveTask`. The stack of a worker in the stream showed `ForEachOps$ForEachTask.compute`, called from `CountedCompleter.exec`. A `CountedCompleter` is a `ForkJoinTask` that counts its open subtasks, and runs an action when the count is zero. No thread waits in `join()` for it.\n\nThe scheduler of the virtual threads is also a `ForkJoinPool`, and it is not the common pool. A virtual thread printed itself as `VirtualThread[#37]/runnable@ForkJoinPool-2-worker-1`. JEP 444 describes that pool: it works in FIFO mode, so each worker takes its oldest task first. For your own pool, the constructor of `ForkJoinPool` has the parameter `asyncMode` for this mode.\n\nThe common pool has three more system properties, which the Javadoc of `ForkJoinPool` lists: `threadFactory`, `exceptionHandler` and `maximumSpares`. The last one limits the spare threads that `managedBlock` can add, and its default is 256."
  },
  "sources": [
-  {"title": "ForkJoinPool (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ForkJoinPool.html"},
-  {"title": "ForkJoinTask (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ForkJoinTask.html"},
-  {"title": "java.util.stream package summary (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/stream/package-summary.html"},
-  {"title": "JEP 444: Virtual Threads", "url": "https://openjdk.org/jeps/444"},
-  {"title": "Dispatchers.Default (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/-dispatchers/-default.html"}
+  {"title": "ForkJoinPool (Java SE 25 API): work stealing, the common pool, its properties, managedBlock", "url": DOCS + "concurrent/ForkJoinPool.html"},
+  {"title": "ForkJoinTask (Java SE 25 API): fork, join, invokeAll, the size of a task", "url": DOCS + "concurrent/ForkJoinTask.html"},
+  {"title": "RecursiveTask (Java SE 25 API)", "url": DOCS + "concurrent/RecursiveTask.html"},
+  {"title": "java.util.stream (Java SE 25 API): parallelism, side effects, ordering", "url": DOCS + "stream/package-summary.html"},
+  {"title": "JEP 444: Virtual Threads", "url": "https://openjdk.org/jeps/444"}
  ]
 }
 out = ROOT / "content/lessons/exec-08.json"
