@@ -1,6 +1,5 @@
 package workbench.coroutines.l10
 
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -8,15 +7,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.withContext
 
+/** A rehearsal dinner on a fake clock: runTest is for tests, and a plain main can call it too. */
 @OptIn(ExperimentalCoroutinesApi::class)
-fun main() {
+private fun rehearse(round: Int) {
     val realStart = System.nanoTime()
     fun real() = (System.nanoTime() - realStart) / 1_000_000
-    // a rehearsal dinner on a fake clock: runTest is meant for tests, but a plain main can call it too
+    var virtual = 0L
     runTest {
-        fun TestScope.log(what: String) = println("virtual %5d ms (real %4d ms)  %s".format(currentTime, real(), what))
+        fun TestScope.log(what: String) {
+            if (round == 1) println("virtual %5d ms (real %4d ms)  %s".format(currentTime, real(), what))
+        }
         launch {
             delay(1_000); log("soup simmered")
             delay(200); log("soup seasoned")
@@ -28,12 +29,12 @@ fun main() {
         }
         roast.await()
         log("await returned")
+        virtual = currentTime
     }
-    println("whole runTest took %d ms of real time".format(real()))
+    println("round $round: $virtual virtual ms took ${real()} ms of real time")
+}
 
-    runTest {
-        val before = real()
-        withContext(Dispatchers.Default) { delay(1_000) } // escapes the test scheduler
-        println("withContext(Default) { delay(1_000) }: virtual $currentTime ms, real ${real() - before} ms")
-    }
+fun main() {
+    rehearse(1)   // includes the start of the test library
+    rehearse(2)
 }

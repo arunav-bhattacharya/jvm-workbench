@@ -8,6 +8,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.Executors
 import kotlin.system.measureTimeMillis
 
@@ -28,6 +29,25 @@ suspend fun dinnerBlocking(on: CoroutineDispatcher): List<String> = coroutineSco
     listOf(soup.await(), roast.await(), salad.await())
 }
 
+/** The same dinner with one limit for the three dishes. A dish that is not done gets a cancel. */
+suspend fun dinnerWithLimit(limitMs: Long): List<String>? = withTimeoutOrNull(limitMs) {
+    coroutineScope {
+        fun dish(name: String, ms: Long) = async {
+            try {
+                delay(ms)
+                name
+            } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+                println("  [limit] the $name was cancelled")
+                throw e
+            }
+        }
+        val soup = dish("soup", 100)
+        val roast = dish("roast", 300)
+        val salad = dish("salad", 200)
+        listOf(soup.await(), roast.await(), salad.await())
+    }
+}
+
 fun main() = runBlocking {
     repeat(2) { dinnerWithCoroutines() } // warm up
     val c = measureTimeMillis { println("coroutines:                       ${dinnerWithCoroutines()}") }
@@ -40,4 +60,7 @@ fun main() = runBlocking {
         withContext(Dispatchers.IO) { println("blocking code on Dispatchers.IO: ${dinnerBlocking(Dispatchers.IO)}") }
     }
     println("  took $b ms")
+
+    val l = measureTimeMillis { println("coroutines with a limit of 250 ms: ${dinnerWithLimit(250)}") }
+    println("  took $l ms")
 }

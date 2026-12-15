@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.reactive.asFlow
 import kotlinx.coroutines.reactive.awaitSingle
+import kotlinx.coroutines.reactor.awaitSingleOrNull
 import kotlinx.coroutines.reactor.asFlux
 import kotlinx.coroutines.reactor.mono
 import kotlinx.coroutines.runBlocking
@@ -34,6 +35,7 @@ fun main() = runBlocking {
 
     println("2. an empty Mono:")
     try { recipeFor("dragon stew").awaitSingle() } catch (e: NoSuchElementException) { println("  awaitSingle() threw NoSuchElementException") }
+    println("  awaitSingleOrNull() -> ${recipeFor("dragon stew").awaitSingleOrNull()}")
 
     println("3. a Flux consumed as a Flow (cancelling the flow cancels the subscription):")
     val plates = Flux.interval(Duration.ofMillis(10)).map { "plate-$it" }.doOnCancel { println("  [reactor] subscription cancelled") }

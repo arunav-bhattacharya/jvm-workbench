@@ -7,6 +7,7 @@ import java.util.concurrent.TimeUnit;
 
 public class FutureBridgeJava {
     public static void main(String[] args) throws Exception {
+        long limit = args.length > 0 ? Long.parseLong(args[0]) : 50;   // the soup needs 200 ms
         try (SoupKitchen kitchen = new SoupKitchen()) {
             System.out.println("1. compose two Kotlin calls like any futures:");
             CompletableFuture<Integer> bowls = kitchen.cookAsync("leek")
@@ -15,8 +16,8 @@ public class FutureBridgeJava {
 
             System.out.println("2. a Java timeout cancels the Kotlin coroutine:");
             CompletableFuture<Integer> slow = kitchen.cookAsync("onion")
-                .orTimeout(50, TimeUnit.MILLISECONDS);   // fails the future after 50 ms
-            try { slow.join(); } catch (Exception e) { System.out.println("  java caller got: " + e.getCause()); }
+                .orTimeout(limit, TimeUnit.MILLISECONDS);   // fails the future after the limit
+            try { System.out.println("  java caller got: " + slow.join() + " bowls"); } catch (Exception e) { System.out.println("  java caller got: " + e.getCause()); }
             Thread.sleep(50);
 
             System.out.println("3. cancel(true) on the future the kitchen returned:");

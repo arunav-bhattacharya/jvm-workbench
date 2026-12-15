@@ -11,6 +11,7 @@ import kotlinx.coroutines.future.await
 import kotlinx.coroutines.future.future
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 
@@ -60,4 +61,10 @@ fun main() = runBlocking {
         delay(50)
         println("  future cancelled: ${f3.isCancelled}")
     }
+
+    println("4. get() on Dispatchers.IO, then cancel the coroutine:")
+    val f4 = neighboursPie()
+    val t0 = System.nanoTime()
+    launch { withContext(Dispatchers.IO) { f4.get() } }.also { delay(100) }.cancelAndJoin()
+    println("  future cancelled: ${f4.isCancelled}, and the coroutine ended after ${(System.nanoTime() - t0) / 1_000_000} ms")
 }

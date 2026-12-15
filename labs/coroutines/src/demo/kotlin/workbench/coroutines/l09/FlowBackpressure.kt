@@ -14,16 +14,17 @@ fun ovenReadings(): Flow<Int> = flow {
     for (i in 1..3) { delay(100); emit(i) }
 }
 
-fun main() = runBlocking {
-    // the collector takes 300 ms per reading (redrawing the screen on the fridge)
-    val plain = measureTimeMillis { ovenReadings().collect { delay(300); print("$it ") } }
+fun main(args: Array<String>) = runBlocking {
+    // the collector draws one reading on the screen of the fridge: 300 ms, or the number of the argument
+    val draw = args.firstOrNull()?.toLong() ?: 300
+    val plain = measureTimeMillis { ovenReadings().collect { delay(draw); print("$it ") } }
     println(" plain:         $plain ms")
-    val buffered = measureTimeMillis { ovenReadings().buffer().collect { delay(300); print("$it ") } }
+    val buffered = measureTimeMillis { ovenReadings().buffer().collect { delay(draw); print("$it ") } }
     println(" buffer():      $buffered ms")
-    val conflated = measureTimeMillis { ovenReadings().conflate().collect { delay(300); print("$it ") } }
+    val conflated = measureTimeMillis { ovenReadings().conflate().collect { delay(draw); print("$it ") } }
     println(" conflate():    $conflated ms")
     val latest = measureTimeMillis {
-        ovenReadings().collectLatest { print("start $it, "); delay(300); print("done $it ") }
+        ovenReadings().collectLatest { print("start $it, "); delay(draw); print("done $it ") }
     }
     println(" collectLatest: $latest ms")
 }

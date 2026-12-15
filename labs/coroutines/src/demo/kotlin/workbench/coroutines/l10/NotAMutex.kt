@@ -41,4 +41,13 @@ fun main() = runBlocking {
         }
     }
     println("  nested withLock -> ${nested ?: "timed out after 500 ms: it waits for itself"}")
+
+    // With an owner, the Mutex knows the holder, and the second lock fails at once.
+    val pen = Any()
+    val withOwner = try {
+        mutex.withLock(pen) { mutex.withLock(pen) { "inner" } }
+    } catch (e: IllegalStateException) {
+        "IllegalStateException: ${e.message?.substringBefore(" by ")}"
+    }
+    println("  nested withLock(owner) -> $withOwner")
 }
