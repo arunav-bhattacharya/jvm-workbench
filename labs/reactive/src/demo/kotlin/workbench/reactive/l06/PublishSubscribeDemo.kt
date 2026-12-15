@@ -1,7 +1,9 @@
 package workbench.reactive.l06
 
 import reactor.core.publisher.Flux
+import reactor.core.publisher.Mono
 import reactor.core.scheduler.Schedulers
+import java.time.Duration
 
 private fun where(step: String) = println("  %-22s on %s".format(step, Thread.currentThread().name))
 
@@ -29,4 +31,10 @@ fun main() {
         .subscribeOn(Schedulers.boundedElastic())       // only adds a thread hop
         .doOnNext { where("downstream") }
         .blockLast()
+
+    println("4. subscribeOn(boundedElastic) on a timer")
+    Mono.delay(Duration.ofMillis(10))                   // a timer sends its item on a thread of parallel
+        .doOnNext { where("after the timer") }
+        .subscribeOn(Schedulers.boundedElastic())       // moves only the subscribe call
+        .block()
 }

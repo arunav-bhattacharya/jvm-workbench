@@ -1,71 +1,42 @@
 package workbench.reactive.l08
 
+import reactor.core.Disposable
 import reactor.core.publisher.Sinks
-import java.time.Duration
 import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.atomic.AtomicInteger
-import kotlin.concurrent.thread
 
-private val failures = AtomicInteger()
+private fun listen(sink: Sinks.Many<Int>, got: MutableList<String>): Disposable =
+    sink.asFlux().subscribe(
+        { item -> got += "$item" },
+        { error -> got += "error: ${error.message}" },
+        { got += "completed" })
 
-private fun afterEveryoneLeft(flavour: String, sink: Sinks.Many<Int>) {
-    sink.asFlux().subscribe().dispose()                       // the only subscriber leaves
-    val next = CopyOnWriteArrayList<String>()
-    sink.asFlux().subscribe({ v -> next += "got $v" }, { next += "error" }, { next += "completed" })
-    sink.tryEmitNext(42)
-    println("2. %-22s after everyone left, a new subscriber %s".format(flavour, next))
+private fun script(kind: String, sink: Sinks.Many<Int>) {
+    val a = CopyOnWriteArrayList<String>()
+    val b = CopyOnWriteArrayList<String>()
+    val c = CopyOnWriteArrayList<String>()
+    val results = mutableListOf<Sinks.EmitResult>()
+
+    results += sink.tryEmitNext(1)                            // no subscriber is there
+    val first = listen(sink, a)
+    results += sink.tryEmitNext(2)
+    val second = listen(sink, b)
+    results += sink.tryEmitNext(3)
+    first.dispose()
+    second.dispose()                                          // each subscriber left
+    listen(sink, c)
+    results += sink.tryEmitNext(4)
+
+    println(kind)
+    println("   A, there before item 2:   $a")
+    println("   B, there before item 3:   $b")
+    println("   C, after A and B left:    $c")
+    println("   the four results:         $results")
 }
 
-private fun race(title: String, emit: (Sinks.Many<Int>, Int) -> Unit) {
-    val sink = Sinks.many().multicast().onBackpressureBuffer<Int>()
-    val received = AtomicInteger()
-    sink.asFlux().subscribe { received.incrementAndGet() }
-    failures.set(0)
-    val go = CountDownLatch(1)
-    val threads = List(8) {
-        thread {
-            go.await()
-            repeat(10_000) { i -> emit(sink, i) }
-        }
-    }
-    go.countDown()
-    threads.forEach { it.join() }
-    println("%-32s received %,d of 80,000 (%,d emits failed)".format(title, received.get(), failures.get()))
-}
-
-/** Sinks push values into Reactor from ordinary code. Who receives what, and what happens with 8 threads? */
+/** One script on four kinds of sink. Which subscriber gets which item? */
 fun main() {
-    val multicast = Sinks.many().multicast().onBackpressureBuffer<Int>()
-    val early = CopyOnWriteArrayList<Int>()
-    val late = CopyOnWriteArrayList<Int>()
-    multicast.tryEmitNext(10)                                 // nobody is subscribed yet
-    multicast.asFlux().subscribe { early += it }
-    multicast.tryEmitNext(1)
-    multicast.tryEmitNext(2)
-    multicast.asFlux().subscribe { late += it }
-    multicast.tryEmitNext(3)
-    println("1. multicast:        early=$early  late=$late")
-
-    afterEveryoneLeft("onBackpressureBuffer()", Sinks.many().multicast().onBackpressureBuffer())
-    afterEveryoneLeft("directBestEffort()", Sinks.many().multicast().directBestEffort())
-
-    val replay = Sinks.many().replay().limit<Int>(2)
-    replay.tryEmitNext(1)
-    replay.tryEmitNext(2)
-    replay.tryEmitNext(3)
-    val lateReplay = CopyOnWriteArrayList<Int>()
-    replay.asFlux().subscribe { lateReplay += it }
-    println("3. replay().limit(2): late=$lateReplay")
-
-    val unicast = Sinks.many().unicast().onBackpressureBuffer<Int>()
-    unicast.asFlux().subscribe()
-    unicast.asFlux().subscribe({ }, { e -> println("4. unicast, second subscriber: ${e.message}") })
-
-    race("5. tryEmitNext from 8 threads") { sink, i ->
-        if (sink.tryEmitNext(i).isFailure) failures.incrementAndGet()
-    }
-    race("6. emitNext + busyLooping") { sink, i ->
-        sink.emitNext(i, Sinks.EmitFailureHandler.busyLooping(Duration.ofSeconds(1)))
-    }
+    script("1. multicast().onBackpressureBuffer()", Sinks.many().multicast().onBackpressureBuffer())
+    script("2. multicast().directBestEffort()", Sinks.many().multicast().directBestEffort())
+    script("3. replay().limit(2)", Sinks.many().replay().limit(2))
+    script("4. unicast().onBackpressureBuffer()", Sinks.many().unicast().onBackpressureBuffer())
 }

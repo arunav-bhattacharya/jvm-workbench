@@ -10,7 +10,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Function;
 
-/** An oven thermometer that can't slow down (one reading per ms) and a screen that needs 10 ms per reading. */
+/** A thermometer that cannot slow down (one reading each millisecond), and a screen that needs 10 ms for each reading. */
 public class OverflowDemo {
     static void run(String title, Function<Flux<Long>, Flux<Long>> strategy) {
         AtomicLong produced = new AtomicLong();
@@ -19,7 +19,7 @@ public class OverflowDemo {
         try {
             strategy.apply(Flux.interval(Duration.ofMillis(1)).doOnNext(produced::set))
                     .publishOn(Schedulers.single(), 1)          // the screen asks for one reading at a time
-                    .doOnNext(reading -> sleep(10))                // and takes 10 ms to draw it
+                    .doOnNext(reading -> sleep(10))                // and needs 10 ms to draw it
                     .take(20)
                     .doOnNext(seen::add)
                     .blockLast();
@@ -41,12 +41,12 @@ public class OverflowDemo {
     }
 
     public static void main(String[] args) {
-        run("1. no strategy", f -> f);
+        run("1. no operator", f -> f);
+        run("2. onBackpressureBuffer(10)", f -> f.onBackpressureBuffer(10));
         AtomicInteger dropped = new AtomicInteger();
-        run("2. onBackpressureDrop", f -> f.onBackpressureDrop(reading -> dropped.incrementAndGet()));
+        run("3. onBackpressureDrop", f -> f.onBackpressureDrop(reading -> dropped.incrementAndGet()));
         System.out.printf("%30s(%d readings dropped)%n", "", dropped.get());
-        run("3. onBackpressureLatest", Flux::onBackpressureLatest);
-        run("4. onBackpressureBuffer(10)", f -> f.onBackpressureBuffer(10));
-        run("5. onBackpressureBuffer()", Flux::onBackpressureBuffer);
+        run("4. onBackpressureLatest", Flux::onBackpressureLatest);
+        run("5. onBackpressureError", Flux::onBackpressureError);
     }
 }

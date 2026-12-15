@@ -1,25 +1,24 @@
 package workbench.reactive.l05;
 
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
-import reactor.util.retry.Retry;
 
-import java.time.Duration;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/** retry re-subscribes. What gets re-run depends on how the source was built. */
+/** A retry subscribes again. What runs again depends on how the source was built. */
 public class RetryDemo {
     static final AtomicInteger calls = new AtomicInteger();
     static long t0;
 
-    // fails on the first two calls, succeeds on the third
+    // the mill is busy on the first two calls, and it confirms the third call
     static String callMill() {
         int n = calls.incrementAndGet();
-        System.out.printf("  [%3d ms] attempt %d%n", (System.nanoTime() - t0) / 1_000_000, n);
+        System.out.printf("  [%3d ms] call %d to the mill%n", (System.nanoTime() - t0) / 1_000_000, n);
         if (n < 3) throw new IllegalStateException("mill busy");
         return "CONFIRMED";
     }
 
-    static String alwaysFails() {
+    static String millIsDown() {
         callMill();
         throw new IllegalStateException("mill down");
     }
@@ -34,38 +33,35 @@ public class RetryDemo {
     }
 
     public static void main(String[] args) {
-        // warm up Reactor and the formatter, so the first timings don't include class loading
-        Mono.fromCallable(() -> 1).retryWhen(Retry.backoff(1, Duration.ofMillis(1))).block();
+        Mono.fromCallable(() -> 1).retry(1).block();        // warm up, so the times are fair
         String.format("%3d", 0);
 
-        start("1. fromCallable + retryWhen(backoff 50 ms, no jitter)");
-        System.out.println("  -> " + Mono.fromCallable(RetryDemo::callMill)
-                .retryWhen(Retry.backoff(3, Duration.ofMillis(50)).jitter(0))
-                .block());
-
-        start("2. retry(2) on a source that always fails");
+        start("1. retry(2) on a mill that is down");
         try {
-            Mono.fromCallable(RetryDemo::alwaysFails).retry(2).block();
+            Mono.fromCallable(RetryDemo::millIsDown).retry(2).block();
         } catch (RuntimeException e) {
             System.out.println("  -> " + e);
         }
 
-        start("3. backoff exhausted");
+        start("2. retry(3) on an eager client");
+        AtomicInteger eager = new AtomicInteger();
         try {
-            Mono.fromCallable(RetryDemo::alwaysFails)
-                    .retryWhen(Retry.backoff(3, Duration.ofMillis(50)).jitter(0))
-                    .block();
+            eagerClient().doOnSubscribe(s -> eager.incrementAndGet()).retry(3).block();
         } catch (RuntimeException e) {
-            System.out.println("  -> " + e + "\n     cause: " + e.getCause());
+            System.out.println("  -> " + e + ", after " + eager.get() + " subscriptions");
         }
 
-        start("4. retry(3) on a Mono built from one eager call");
-        AtomicInteger subscriptions = new AtomicInteger();
-        try {
-            eagerClient().doOnSubscribe(s -> subscriptions.incrementAndGet()).retry(3).block();
-        } catch (RuntimeException e) {
-            System.out.println("  -> " + e + " after " + subscriptions.get() + " subscriptions");
-        }
+        start("3. retry(3) on the same client in Mono.defer");
+        AtomicInteger lazy = new AtomicInteger();
+        String answer = Mono.defer(RetryDemo::eagerClient).doOnSubscribe(s -> lazy.incrementAndGet()).retry(3).block();
+        System.out.println("  -> " + answer + ", after " + lazy.get() + " subscriptions");
+
+        start("4. retry(1) on a Flux that fails after two loaves, one time");
+        AtomicInteger trays = new AtomicInteger();
+        Flux<String> oven = Flux.defer(() -> trays.incrementAndGet() == 1
+                ? Flux.just("rye-1", "rye-2").concatWith(Flux.error(new IllegalStateException("oven stopped")))
+                : Flux.just("rye-1", "rye-2", "rye-3"));
+        System.out.println("  -> " + oven.retry(1).collectList().block());
     }
 
     static void start(String title) {

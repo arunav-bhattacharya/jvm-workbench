@@ -5,18 +5,18 @@ import reactor.core.scheduler.Schedulers
 import java.math.BigDecimal
 import java.time.Duration
 
-private fun pricePerLoaf(): Mono<BigDecimal> =             // a non-blocking price-list lookup
+private fun pricePerLoaf(): Mono<BigDecimal> =             // the price list: its answer comes later, from a timer
     Mono.delay(Duration.ofMillis(20)).thenReturn(BigDecimal("2.50"))
 
 private fun worth(loaves: Int, price: BigDecimal): BigDecimal = price.multiply(BigDecimal.valueOf(loaves.toLong()))
 
-/** block() on a Reactor parallel thread is refused. flatMap composes instead. */
+/** Reactor refuses block() on a thread of parallel. flatMap continues with the second result and does not wait. */
 fun main() {
-    // a timer emits on a parallel thread, just as a non-blocking client delivers its answer on a Reactor thread
+    // the count comes from a timer, so the steps after it run on a thread of parallel
     val loaves: Mono<Int> = Mono.delay(Duration.ofMillis(10)).thenReturn(100)
 
     try {
-        loaves.map { n -> worth(n, pricePerLoaf().block()!!) }.block()
+        println("1. block() inside map:  " + loaves.map { n -> worth(n, pricePerLoaf().block()!!) }.block())
     } catch (e: IllegalStateException) {
         println("1. block() inside map:  ${e.message}")
     }

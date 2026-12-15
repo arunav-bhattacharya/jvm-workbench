@@ -6,9 +6,9 @@ import reactor.core.scheduler.Schedulers;
 import java.math.BigDecimal;
 import java.time.Duration;
 
-/** block() on a Reactor parallel thread is refused. flatMap composes instead. */
+/** Reactor refuses block() on a thread of parallel. flatMap continues with the second result and does not wait. */
 public class BlockInParallelDemo {
-    static Mono<BigDecimal> pricePerLoaf() {               // a non-blocking price-list lookup
+    static Mono<BigDecimal> pricePerLoaf() {               // the price list: its answer comes later, from a timer
         return Mono.delay(Duration.ofMillis(20)).thenReturn(new BigDecimal("2.50"));
     }
 
@@ -17,11 +17,11 @@ public class BlockInParallelDemo {
     }
 
     public static void main(String[] args) {
-        // a timer emits on a parallel thread, just as a non-blocking client delivers its answer on a Reactor thread
+        // the count comes from a timer, so the steps after it run on a thread of parallel
         Mono<Integer> loaves = Mono.delay(Duration.ofMillis(10)).thenReturn(100);
 
         try {
-            loaves.map(n -> worth(n, pricePerLoaf().block())).block();
+            System.out.println("1. block() inside map:  " + loaves.map(n -> worth(n, pricePerLoaf().block())).block());
         } catch (IllegalStateException e) {
             System.out.println("1. block() inside map:  " + e.getMessage());
         }
