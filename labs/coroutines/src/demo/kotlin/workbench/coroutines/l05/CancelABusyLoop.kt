@@ -30,7 +30,11 @@ fun main() = runBlocking {
     // each loop gets the launched coroutine as its receiver, so isActive and ensureActive() look at
     // that coroutine's job (in a plain lambda they would quietly pick up runBlocking's scope instead)
     val loops: Map<String, suspend CoroutineScope.() -> Long> = mapOf(
-        "no check" to {
+        "waits in delay(10 s)" to {
+            delay(10_000) // no loop: the coroutine is at a suspension point
+            0L
+        },
+        "loop with no check" to {
             var sum = 0L
             for (i in 0 until LENTILS) sum += inspect(i)
             sum
@@ -49,6 +53,14 @@ fun main() = runBlocking {
             }
             sum
         },
+        "ensureActive() every 10,000,000" to {
+            var sum = 0L
+            for (i in 0 until LENTILS) {
+                if (i % 10_000_000 == 0L) ensureActive()
+                sum += inspect(i)
+            }
+            sum
+        },
         "yield() every 1,000" to {
             var sum = 0L
             for (i in 0 until LENTILS) {
@@ -63,6 +75,6 @@ fun main() = runBlocking {
         delay(100) // let it get going
         val asked = System.nanoTime()
         job.cancelAndJoin()
-        println("%-28s stopped %5d ms after cancel()".format(label, (System.nanoTime() - asked) / 1_000_000))
+        println("%-32s stopped %5d ms after cancel()".format(label, (System.nanoTime() - asked) / 1_000_000))
     }
 }

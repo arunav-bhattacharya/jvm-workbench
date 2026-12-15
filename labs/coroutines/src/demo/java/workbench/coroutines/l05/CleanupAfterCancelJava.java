@@ -7,9 +7,12 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 public class CleanupAfterCancelJava {
+    static volatile long asked;
+    static long sinceCancel() { return (System.nanoTime() - asked) / 1_000_000; }
+
     static void giveBack(String ticket) throws InterruptedException {
         Thread.sleep(50); // the phone call to the lending desk
-        System.out.println("  gave back the pan on " + ticket);
+        System.out.println("  gave back the pan on " + ticket + ", " + sinceCancel() + " ms after the interrupt");
     }
 
     public static void main(String[] args) throws Exception {
@@ -27,7 +30,7 @@ public class CleanupAfterCancelJava {
                 try {
                     giveBack(ticket);
                 } catch (InterruptedException e) {
-                    System.out.println("  giving back failed at once: InterruptedException");
+                    System.out.println("  giving back failed, " + sinceCancel() + " ms after the interrupt: InterruptedException");
                     Thread.currentThread().interrupt();
                 }
                 if (wasInterrupted) Thread.currentThread().interrupt(); // and put it back afterwards
@@ -35,6 +38,7 @@ public class CleanupAfterCancelJava {
         });
         Thread.sleep(100);
         System.out.println(fixed ? "interrupt, flag cleared around giveBack:" : "interrupt, plain blocking call in finally:");
+        asked = System.nanoTime();
         pool.shutdownNow();
         pool.awaitTermination(10, TimeUnit.SECONDS);
         System.out.println("  task finished");

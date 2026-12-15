@@ -14,7 +14,9 @@ public class SupervisorTrapJava {
         since = System.nanoTime();
         ExecutorService shared = Executors.newCachedThreadPool();          // what launch(SupervisorJob()) amounts to
         ExecutorService dinner = Executors.newVirtualThreadPerTaskExecutor();
-        shared.submit(() -> {
+        boolean plain = args.length > 0 && args[0].equals("plain");
+        // with the argument plain, the task is a usual task of the dinner
+        (plain ? dinner : shared).submit(() -> {
             try { Thread.sleep(300); stamp("detached task: still running, nobody cancelled me"); }
             catch (InterruptedException e) { stamp("detached task: interrupted"); }
         });

@@ -30,4 +30,6 @@ fun main() = runBlocking {
     timed("withTimeoutOrNull { runInterruptible { sleep } }") {
         withTimeoutOrNull(300) { runInterruptible(Dispatchers.IO) { Thread.sleep(1_500); "bread ready" } }
     }
+    // the block has no suspension point: it never reads the cancel
+    timed("withTimeout { sleep }") { withTimeout(300) { Thread.sleep(1_500); "bread ready" } }
 }
