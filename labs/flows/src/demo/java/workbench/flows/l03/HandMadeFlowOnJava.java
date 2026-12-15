@@ -7,6 +7,7 @@ import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
 public class HandMadeFlowOnJava {
@@ -38,5 +39,22 @@ public class HandMadeFlowOnJava {
                 System.out.println("    at " + f.getClassName().replace("workbench.flows.l03.", "") + "." + f.getMethodName());
         });
         io.shutdown();
+
+        System.out.println("=== the consumer stops early");
+        BlockingQueue<Integer> hatch = new ArrayBlockingQueue<>(64);
+        AtomicInteger returned = new AtomicInteger();
+        Thread slowReader = new Thread(() -> {
+            try {
+                for (int i = 1; i <= 200; i++) { hatch.put(i); returned.set(i); }
+            } catch (InterruptedException e) {
+                System.out.println("reader: interrupted by main");
+            }
+        }, "io-thread-2");
+        slowReader.start();
+        System.out.println("collected " + hatch.take() + ", and wants no more");
+        Thread.sleep(200);
+        System.out.println("after 200 ms: " + returned.get() + " put calls returned, and the reader thread is " + slowReader.getState());
+        slowReader.interrupt();                            // no scope stops the reader: the consumer has to do it
+        slowReader.join();
     }
 }

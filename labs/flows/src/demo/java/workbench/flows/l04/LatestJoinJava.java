@@ -6,14 +6,14 @@ import reactor.core.publisher.Mono;
 import java.time.Duration;
 
 // Closest Java equivalent of collectLatest: Reactor's switchMap. A new reading cancels the
-// drawing in progress. Real time, so expect a few ms of drift.
+// drawing in progress. Real time, so the times change by some milliseconds.
 public class LatestJoinJava {
     static long t0;
     static boolean quiet;
 
     static void log(String msg) {
         long ms = (System.nanoTime() - t0) / 1_000_000;
-        String line = String.format("t=%3d (about %3d) %s", ms, Math.round(ms / 50.0) * 50, msg);
+        String line = String.format("t=%3d %s", ms, msg);
         if (!quiet) System.out.println(line);
     }
 

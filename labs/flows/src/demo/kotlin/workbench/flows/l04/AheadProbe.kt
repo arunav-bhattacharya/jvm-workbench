@@ -26,7 +26,7 @@ private suspend fun probe(label: String, op: (Flow<Int>) -> Flow<Int>) = corouti
     println("%-22s emits returned while the diner held dumpling 1: %3d   eaten: %d".format(label, ahead, eaten.size))
 }
 
-// The buffer KDoc's own sketch of what buffer(n) does: a second coroutine and a channel.
+// The sketch in the documentation of buffer: a second coroutine and a channel.
 @OptIn(ExperimentalCoroutinesApi::class)
 private fun <T> Flow<T>.handMadeBuffer(n: Int): Flow<T> = flow {
     coroutineScope {
@@ -36,7 +36,7 @@ private fun <T> Flow<T>.handMadeBuffer(n: Int): Flow<T> = flow {
 }
 
 fun main(args: Array<String>) {
-    // -Pargs=8 sets the JVM-wide default size of a BUFFERED channel before anything reads it
+    // -Pargs=8 sets the default size of a BUFFERED channel for the JVM, before a channel reads it
     args.firstOrNull()?.let { System.setProperty("kotlinx.coroutines.channels.defaultBuffer", it) }
     runBlocking {
         probe("plain") { it }
@@ -46,5 +46,8 @@ fun main(args: Array<String>) {
         probe("handMadeBuffer(10)") { it.handMadeBuffer(10) }
         probe("buffer()") { it.buffer() }
         probe("buffer(UNLIMITED)") { it.buffer(Channel.UNLIMITED) }
+        println("=== two buffers by hand do not fuse")
+        probe("handMadeBuffer(3)") { it.handMadeBuffer(3) }
+        probe("handMadeBuffer(3) x 2") { it.handMadeBuffer(3).handMadeBuffer(3) }
     }
 }

@@ -3,10 +3,8 @@ package workbench.flows.l03
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.produceIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
@@ -34,17 +32,4 @@ fun main() = runBlocking {
         at("builder block returns (children still running)")
     }.collect { at("collect $it") }
     at("channelFlow completed after both children")
-
-    println("=== produceIn: a hot channel in your scope")
-    t0 = System.currentTimeMillis()
-    coroutineScope {
-        val hatch = flow { at("upstream started"); for (i in 1..4) { emit(i); at("emitted $i") } }
-            .buffer(1)
-            .produceIn(this)
-        at("produceIn returned a ReceiveChannel")
-        delay(100)
-        at("receiving now: ${hatch.receive()}")
-        hatch.cancel()
-        at("cancelled the channel")
-    }
 }

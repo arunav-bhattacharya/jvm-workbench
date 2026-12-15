@@ -18,5 +18,11 @@ public class TakeFirstJava {
 
         System.out.println("next(), Reactor's first():");
         System.out.println("  first = " + source("first").next().block());
+
+        System.out.println("two takes: concat of take(3) and 99, then take(1):");
+        Flux.concat(source("inner").take(3), Flux.just(99)).take(1).doOnNext(v -> System.out.println("  got " + v)).blockLast();
+
+        System.out.println("single():");
+        try { source("single").single().block(); } catch (RuntimeException e) { System.out.println("  single threw " + e.getClass().getSimpleName() + ": " + e.getMessage()); }
     }
 }

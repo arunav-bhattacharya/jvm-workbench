@@ -6,6 +6,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.EmptyCoroutineContext
@@ -35,4 +36,5 @@ fun main() = runBlocking(CoroutineName("collector")) {
     attempt("withContext(CoroutineName)", flow { withContext(CoroutineName("other")) { emit(1) } })
     attempt("withContext(Empty)", flow { withContext(EmptyCoroutineContext) { emit(1) } })
     attempt("coroutineScope", flow { coroutineScope { emit(1) } })
+    attempt("launch", flow { coroutineScope { launch { emit(1) } } })
 }

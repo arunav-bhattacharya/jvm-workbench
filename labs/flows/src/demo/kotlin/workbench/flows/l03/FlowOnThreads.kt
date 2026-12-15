@@ -1,17 +1,14 @@
 package workbench.flows.l03
 
-import kotlinx.coroutines.CoroutineName
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.runBlocking
 import java.util.concurrent.Executors
 
-fun log(stage: String, v: Any?) = println("  %-8s %-3s thread=%s".format(stage, v, Thread.currentThread().name))
+fun log(stage: String, v: Any?) = println("  %-8s %-6s thread=%s".format(stage, v, Thread.currentThread().name))
 
 fun main() {
     // debug mode adds " @coroutine#N" to thread names, so you can count the coroutines
@@ -28,21 +25,19 @@ fun main() {
             .flowOn(cpu)
             .collect { log("collect", it) }
 
-        println("=== flowOn(CoroutineName): same dispatcher, so no wall")
-        flow { for (i in 1..2) { log("emit", i); emit(i) } }
-            .flowOn(CoroutineName("renamed"))
-            .collect { log("collect", it) }
-    }
+        println("=== flowOn at the end of the chain: the store runs behind the wall")
+        flow { for (line in listOf("flour", "eggs")) { log("read", line); emit(line) } }
+            .map { log("parse", it); it }
+            .onEach { log("store", it) }               // above flowOn, so it runs on io
+            .flowOn(io)
+            .collect { }
 
-    println("=== adjacent flowOn calls fuse; toString() is a peek under the hood, not an API")
-    val fused = flowOf(1, 2, 3).flowOn(Dispatchers.IO).flowOn(Dispatchers.Default)
-    println("  " + fused.toString().substringAfter(" -> "))
-
-    println("=== a Job in flowOn is refused when the operator is built")
-    try {
-        flowOf(1).flowOn(Job())
-    } catch (e: IllegalArgumentException) {
-        println("  " + e.message!!.substringBefore("Had"))
+        println("=== flowOn directly below the last line that must move")
+        flow { for (line in listOf("flour", "eggs")) { log("read", line); emit(line) } }
+            .map { log("parse", it); it }
+            .flowOn(io)
+            .onEach { log("store", it) }               // below flowOn, so it runs with the collector
+            .collect { }
     }
     io.close(); cpu.close()
 }

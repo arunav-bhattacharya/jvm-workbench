@@ -1,6 +1,6 @@
 package workbench.flows.l02
 
-// The unchecked toy flow from lesson 1, for comparison with flow { }. TransparencyTrap.kt uses it.
+// The toy flow of the lesson "A flow from scratch", which has no checks. TransparencyTrap.kt compares it with flow { }.
 
 fun interface ToyCollector<in T> {
     suspend fun emit(value: T)

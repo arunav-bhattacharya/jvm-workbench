@@ -37,5 +37,8 @@ public class ToyFlowJava {
 
         System.out.println("--- second collect: the body runs again");
         dishes.collect(v -> System.out.println("  [collector] got " + v));
+
+        System.out.println("--- third collect, through two maps");
+        dishes.map(id -> id + 1).map(id -> id * 2).collect(v -> System.out.println("  [collector] got " + v));
     }
 }

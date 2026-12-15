@@ -1,87 +1,103 @@
-import json, pathlib
+"""Lesson flow-03, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/flow-03.py
 
-ROOT = pathlib.Path("/home/user/jvm-workbench")
-LAB = "labs/flows/src"
+Each number and each output in this lesson comes from a run of a lab demo on the test Mac (Apple M2 Max,
+12 cores, macOS 27.0, OpenJDK 25.0.5, Kotlin 2.4.21, kotlinx.coroutines 1.11.0, Reactor 3.8.8). The runs are
+listed in brief/retrofit/flow-03.md. The scene of part 3 is in brief/gen/iso/flow-03.js.
+"""
+import json, pathlib, sys
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, figure, iso
+
+lab = "labs/flows/src"
 P = "kotlin/workbench/flows/l03"
 J = "java/workbench/flows/l03"
 read = lambda p: (ROOT / p).read_text()
-demo = lambda name: f"{LAB}/demo/{P}/{name}"
-jdemo = lambda name: f"{LAB}/demo/{J}/{name}"
 run = lambda cls: f"./gradlew :flows:demo -Pmain=workbench.flows.l03.{cls}"
+def demo(name):
+    """A Kotlin demo Foo.kt (class FooKt) and its Java twin FooJava.java, read from the lab files."""
+    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{P}/{name}.kt"), "run": run(name + "Kt"),
+            "file": f"{lab}/demo/{P}/{name}.kt",
+            "alt": {"lang": "java", "title": f"{name}Java.java", "src": read(f"{lab}/demo/{J}/{name}Java.java"),
+                    "run": run(name + "Java"), "file": f"{lab}/demo/{J}/{name}Java.java"}}
+def pair(kotlin, java):
+    """A Kotlin fence and its Java twin, side by side, as the validator expects."""
+    return f"```kotlin\n{kotlin}\n```\n\n```java\n{java}\n```"
 
+# Helpers that the kit (fig2.py) does not have.
+def cols(heads, rows, label, wide, arrows=False, h=46):
+    """Two columns with the same rows. rows: pairs of (text, small text or None, hue). arrows: each column is a sequence.
+    From brief/gen/flow-01.py."""
+    gap = 16 if arrows else 10
+    n = len(rows)
+    if wide:
+        s = Svg(700, 24 + n * (h + gap) - gap + 6, label)
+        for j, x in enumerate((50, 370)):
+            s.text(x + 140, 15, heads[j], "cap sm mute")
+            for i, row in enumerate(rows):
+                text, sub, hue = row[j]
+                y = 24 + i * (h + gap)
+                s.card(x, y, 280, h, text, hue, sub=sub)
+                if arrows and i < n - 1:
+                    s.line(x + 140, y + h + 2, x + 140, y + h + gap - 3, "ln", head=True)
+        return s.svg()
+    block = 22 + n * (h + gap) - gap + 14
+    s = Svg(340, 2 * block - 8, label)
+    for j in (0, 1):
+        top = j * block
+        s.text(170, top + 14, heads[j], "cap sm mute")
+        for i, row in enumerate(rows):
+            text, sub, hue = row[j]
+            y = top + 22 + i * (h + gap)
+            s.card(20, y, 300, h, text, hue, sub=sub)
+            if arrows and i < n - 1:
+                s.line(170, y + h + 2, 170, y + h + gap - 3, "ln", head=True)
+    return s.svg()
 
-def tryit(kt, java):
-    k, j = kt.replace(".kt", ""), java.replace(".java", "")
-    return {"lang": "kotlin", "title": kt, "src": read(demo(kt)), "run": run(k + "Kt"), "file": demo(kt),
-            "alt": {"lang": "java", "title": java, "src": read(jdemo(java)), "run": run(j), "file": jdemo(java)}}
+def lanes(rows, label, wide):
+    """Two cases, one below the other: the cause, what the code does, and the result. From brief/gen/co05.py.
+    rows: two lists of three (text, small text, hue). One card has the hue acc."""
+    if wide:
+        s = Svg(700, 136, label)
+        for i, row in enumerate(rows):
+            y = 10 + i * 66
+            for (x, w), (text, sub, hue) in zip(((10, 206), (246, 208), (484, 206)), row):
+                s.card(x, y, w, 50, text, hue, sub=sub)
+            s.line(219, y + 25, 242, y + 25, "ln", head=True).line(457, y + 25, 480, y + 25, "ln", head=True)
+        return s.svg()
+    s = Svg(340, 430, label)
+    for i, row in enumerate(rows):
+        for j, (text, sub, hue) in enumerate(row):
+            y = 6 + i * 218 + j * 70
+            s.card(10, y, 320, 48, text, hue, sub=sub)
+            if j < 2:
+                s.line(170, y + 48, 170, y + 64, "ln", head=True)
+    return s.svg()
 
-
-FIG = (
-    '<svg viewBox="0 0 700 320" role="img" aria-label="Two rooms with a wall between them and a hatch set in the wall. '
-    'Behind the wall, on the io thread, a second coroutine runs the flow block and map and puts values on a 64-spot shelf in the hatch. '
-    'In front, on the collector\'s thread, a loop takes values off and hands them to the collector, which stores them in the pantry. '
-    'Notes below: two flowOn calls make two walls and three rooms, adjacent flowOn calls fuse, flowOn with only a CoroutineName '
-    'builds no wall, and withContext around emit sets off the alarm.">'
-    '<text class="t-s t-m" x="350" y="22" text-anchor="middle">flowOn(io) builds a wall with a hatch in it</text>'
-    '<rect class="box-b" x="10" y="36" width="320" height="200" rx="8"/>'
-    '<text class="t-s t-b" x="170" y="58" text-anchor="middle">behind the wall: io-thread</text>'
-    '<rect class="box" x="40" y="76" width="140" height="40" rx="8"/>'
-    '<text class="t t-code" x="110" y="101" text-anchor="middle">flow { }</text>'
-    '<line class="ln" x1="110" y1="116" x2="110" y2="134" marker-end="url(#arr)"/>'
-    '<rect class="box" x="40" y="136" width="140" height="40" rx="8"/>'
-    '<text class="t t-code" x="110" y="161" text-anchor="middle">map { parse }</text>'
-    '<text class="t-s t-m" x="170" y="212" text-anchor="middle">a second coroutine: the second cook</text>'
-    '<line class="ln" x1="180" y1="156" x2="314" y2="146" marker-end="url(#arr)"/>'
-    '<text class="t-s" x="246" y="138" text-anchor="middle">send</text>'
-    '<rect class="box" x="370" y="36" width="320" height="200" rx="8"/>'
-    '<text class="t-s t-b" x="530" y="58" text-anchor="middle">in front: the collector\'s thread</text>'
-    '<line class="ln" x1="350" y1="36" x2="350" y2="110"/>'
-    '<line class="ln" x1="350" y1="190" x2="350" y2="236"/>'
-    '<rect class="box-a" x="318" y="110" width="64" height="80" rx="8"/>'
-    '<text class="t" x="350" y="146" text-anchor="middle">64</text>'
-    '<text class="t-s" x="350" y="166" text-anchor="middle">spots</text>'
-    '<line class="ln" x1="382" y1="146" x2="426" y2="110" marker-end="url(#arr)"/>'
-    '<rect class="box" x="430" y="76" width="200" height="40" rx="8"/>'
-    '<text class="t-s t-code" x="530" y="101" text-anchor="middle">emitAll: empties the hatch</text>'
-    '<line class="ln" x1="530" y1="116" x2="530" y2="134" marker-end="url(#arr)"/>'
-    '<rect class="box-a" x="430" y="136" width="200" height="40" rx="8"/>'
-    '<text class="t-s t-code" x="530" y="161" text-anchor="middle">onEach { store } + collect</text>'
-    '<text class="t-s t-m" x="530" y="212" text-anchor="middle">the collector never moves</text>'
-    '<text class="t-s" x="350" y="262" text-anchor="middle">Two flowOn calls: two walls, three rooms. Adjacent ones fuse into one wall.</text>'
-    '<text class="t-s" x="350" y="284" text-anchor="middle">flowOn(CoroutineName) only renames the room: same dispatcher, no wall.</text>'
-    '<text class="t-s t-bad" x="350" y="306" text-anchor="middle">withContext around emit carries a plate through the wall by hand: alarm.</text>'
-    '</svg>'
-)
-
-OPENING = """The grocer's van has been. With the shopping comes a delivery note, one line per item, such as `flour,2000,g`, read by the old reader from Flow basics whose `readLine` holds its thread while it waits. Each line means an item to put away and write in the pantry book. Only one person may write in that book at a time, and it lives at the kitchen table. The reading is slow, waiting work, and it belongs in the back room, on another thread.
-
-One line moves it: `flowOn(io)`. The reading goes to the back room, the pantry book stays at the table, and the print order changes in a way that surprises people. The obvious alternative, wrapping the read and the `emit` in `withContext(io)`, is the one the inspector refused in Inside flow { }.
-
-In this lesson, we'll watch `flowOn` let the reader run ahead, build it by hand from a channel, count the rooms when a chain has several walls, and let several cooks share one hatch with `channelFlow`. Before we start, make a guess, and keep it in mind."""
-
-S1 = r"""Here is the delivery note as a flow. A **dispatcher** is the part of the coroutines library that decides which thread runs a coroutine. `flowOn(io)` asks for the code above it to run on `io`, here a dispatcher with one thread named `io-thread`. Putting an item away takes the collector 30 ms. Predict the order of the six lines:
-
-```kotlin
-deliveryItems()                      // prints "read <item> on <thread>", then emits the item
+# ------------------------------------------------------------------ part 1
+K_ORDER = """deliveryItems()                      // prints "read <item> on <thread>", and then emits the item
     .flowOn(io)
     .collect { item ->
-        delay(30)                    // put it away and write it in the pantry book
-        println("stored  $item on ${Thread.currentThread().name}")
-    }
-```
-
-```java
-// Java equivalent: a reader thread puts items into a 64-slot BlockingQueue,
-// and the main thread takes them out and stores them
+        delay(30)                    // put it in the pantry, and write it in the pantry book
+        println("stored  %-6s on %s".format(item, Thread.currentThread().name))
+    }"""
+J_ORDER = """// Java equivalent: a reader thread puts items in a BlockingQueue with 64 places, and main takes them
 BlockingQueue<String> hatch = new ArrayBlockingQueue<>(64);
-new Thread(() -> { for (String item : items) put(hatch, item); put(hatch, END); }, "io-thread").start();
-for (String item = hatch.take(); !item.equals(END); item = hatch.take()) {
-    Thread.sleep(30);                // put it away and write it in the pantry book
-    System.out.println("stored  " + item + " on " + Thread.currentThread().getName());
-}
-```
+Thread reader = new Thread(() -> { /* prints "read", and calls hatch.put(item) for each line, then put(END) */ }, "io-thread");
+reader.start();
 
-Without `flowOn` you get lesson 1's pattern: read, stored, read, stored, all on `main`. With it:
+for (String item = hatch.take(); !item.equals(END); item = hatch.take()) {
+    Thread.sleep(30);                // put it in the pantry, and write it in the pantry book
+    System.out.printf("stored  %-6s on %s%n", item, Thread.currentThread().getName());
+}"""
+
+S0 = """`flowOn(io)` moves the reader to a different thread, and it also changes the order of the lines. Read the code below, and write the order of the six lines before you run it.
+
+A dispatcher is the part of the coroutines library that selects the thread of a coroutine. Here `io` is a dispatcher with one thread, `io-thread`. `deliveryItems()` reads three lines of a delivery note: it prints `read`, and then it emits the item. The collector needs 30 ms to put an item in the pantry.
+
+""" + pair(K_ORDER, J_ORDER) + """
+
+With no `flowOn`, the lines come in the order of the lesson on a flow from scratch: `read`, `stored`, `read`, `stored`, each on `main`. With `flowOn(io)`, `FlowOnOrder` printed this in each of three runs on the test Mac (Apple M2 Max, 12 cores, JDK 25, kotlinx.coroutines 1.11.0):
 
 ```text
 read    flour  on io-thread
@@ -92,463 +108,552 @@ stored  eggs   on main
 stored  milk   on main
 ```
 
-The reader ran ahead. It read all three lines before the first item was put away, so its `emit` calls returned without waiting for the collector. In lesson 1, `emit` couldn't return before the collector did. Something now sits between the two sides and holds values, and the two sides run on different threads. The Java twin prints the same six lines, and it shows what that something is: a queue.
+The reader went ahead: three `read` lines came before the first `stored` line. So each `emit` returned before the collector was done with the value. A flow with no buffer cannot do that, because `emit` is a call into the collector. Something between the two sides now holds the values.
 
-Why not just wrap the read and the `emit` in `withContext(io)`? `withContext` runs one block of code in another context and comes back, as Dispatchers and the coroutine context showed. Lesson 2 showed what `flow { }` says to it here: "Flow invariant is violated". It also showed why. A hand-written raw `Flow` with no inspector ran its collector on `DefaultDispatcher-worker-1`. The collector runs inside `emit`, so an `emit` on an IO thread drags the collector onto that thread too.
+The Java twin shows what holds them. A thread with the name `io-thread` puts the items in a `BlockingQueue` with 64 places, and `main` takes them out. It printed the same six lines.
 
-That's a real bug, not a matter of style. The pantry book is not **thread-safe**: two threads writing in it at the same moment can mix up their lines, so all the writing must happen on one side. To move the reader and leave the collector alone, you have to break the call chain between them. That takes a second coroutine and a place to keep values in between, and we can build both from tools the coroutines track already gave us."""
+Why not `withContext(io)` around the read and the `emit`? The lesson on the three checks of `flow { }` showed the result: `Flow invariant is violated`. The collector runs inside `emit`, so an `emit` on `io-thread` runs the collector on `io-thread`.
 
-S2 = r"""The tools come from Channels, select and pipelines. A **channel** is a queue between coroutines: `send` waits when it is full, and `receive` waits when it is empty. `produce` starts a coroutine that sends into a new channel, and hands you the receiving end. With those two, `flowOn` takes eight lines:
+That is a bug in this kitchen. The pantry book is not thread-safe: only one thread may write in it. To move the reader and not the collector, the call between the two must go. That needs a second coroutine, and a place for the values between the two.
 
-```kotlin
-@OptIn(ExperimentalCoroutinesApi::class)                     // produce is experimental in 1.11.0
-fun <T> Flow<T>.myFlowOn(dispatcher: CoroutineDispatcher): Flow<T> = flow {
+Next action: do the box below, and write the two orders before you run the demo."""
+
+def order(wide):
+    label = ("The order of six lines in two runs of the demo FlowOnOrder. With no flowOn: read flour, stored flour, read eggs, stored eggs, read milk, "
+             "stored milk, each on the thread main. With flowOn(io): read flour, read eggs and read milk on io-thread, and then stored flour, "
+             "stored eggs and stored milk on main.")
+    rows = [(("read flour", "main", "mint"), ("read flour", "io-thread", "mint")),
+            (("stored flour", "main", "sky"), ("read eggs", "io-thread", "mint")),
+            (("read eggs", "main", "mint"), ("read milk", "io-thread", "acc")),
+            (("stored eggs", "main", "sky"), ("stored flour", "main", "sky")),
+            (("read milk", "main", "mint"), ("stored eggs", "main", "sky")),
+            (("stored milk", "main", "sky"), ("stored milk", "main", "sky"))]
+    return cols(("No flowOn: one line at a time", "flowOn(io): three reads first"), rows, label, wide, h=40)
+
+FIG0 = figure("With flowOn(io), the reader read all three lines before the collector stored the first item",
+              "The order of the six lines of `FlowOnOrder`, from the top to the bottom: no `flowOn` on the left, `flowOn(io)` on the right. The small text is the thread.",
+              order(True), order(False),
+              "From `FlowOnOrder` on the test Mac, the same output in three runs. The Java twin with a `BlockingQueue` printed the six lines of the right column.")
+
+# ------------------------------------------------------------------ part 2
+K_MY = """@OptIn(ExperimentalCoroutinesApi::class)                      // produce is experimental in 1.11.0
+fun <T> Flow<T>.myFlowOn(dispatcher: CoroutineDispatcher, capacity: Int = 64): Flow<T> = flow {
     coroutineScope {
-        val hatch = produce(dispatcher, capacity = 64) {      // the second cook, behind the wall
-            this@myFlowOn.collect { send(it) }                 // the upstream's emit now means send
+        val hatch = produce(dispatcher, capacity = capacity) { // the second cook, behind the wall
+            this@myFlowOn.collect { send(it) }                 // the emit of the upstream is now a send
         }
-        for (value in hatch) emit(value)                       // we stay in the collector's coroutine
+        for (value in hatch) emit(value)                       // this emit is in the coroutine of the collector
     }
-}
-```
-
-```java
-// Java equivalent: an executor for the upstream and a 64-slot queue in between
+}"""
+J_MY = """// Java equivalent: an executor for the upstream, and a queue with 64 places between the two sides
 static <T> void flowOn(ExecutorService executor, Consumer<Consumer<T>> upstream, Consumer<T> downstream)
         throws InterruptedException {
     BlockingQueue<Object> hatch = new ArrayBlockingQueue<>(64);
     executor.execute(() -> {
-        upstream.accept(value -> put(hatch, value));     // the upstream's emit now means put
+        upstream.accept(value -> put(hatch, value));     // the emit of the upstream is now a put
         put(hatch, END);
     });
     for (Object v = hatch.take(); v != END; v = hatch.take()) downstream.accept((T) v);
-}
-```
+}"""
 
-Read it as a picture, and the kitchen gets a wall. Across it runs a wall with a hatch in it, the hatch from Channels, select and pipelines, with a shelf that holds 64 plates. Behind the wall, a second cook, the `produce` coroutine, works on `io` and puts each plate on the shelf. In front, the original side takes plates off and hands them to the diner. Your `emit` calls now happen in the collector's own coroutine, so the inspector from lesson 2 has nothing to complain about. Nobody carries a plate through the wall by hand.
+S1 = """Write `flowOn` from two tools of the lesson on channels. A channel is a queue between coroutines: `send` waits if it is full, and `receive` waits if it is empty. `produce` starts a coroutine that sends into a new channel, and returns the receive side.
 
-The real `flowOn` does the same, with one shortcut. `flowOn(ctx)` returns a `ChannelFlowOperatorImpl`. When it is collected, it compares contexts. If the dispatcher is the same as the collector's, it runs the upstream in place with the new context and builds no channel. If the dispatcher differs, it runs `coroutineScope { collector.emitAll(produceImpl(this)) }`. That `produce` collects the upstream into a `SendingCollector`, whose `emit` is `channel.send(value)`. The channel's default capacity is `Channel.BUFFERED`, which is 64.
+""" + pair(K_MY, J_MY) + """
 
-Two measurements show it. The first is a probe: the collector holds the first value and doesn't return, and we count how many `emit` calls return meanwhile. A plain flow gives 0. Both `myFlowOn(io)` and `flowOn(io)` give 65: 64 on the shelf and one in the diner's hands. Then the 66th `send` suspends, because the shelf is full. So `flowOn` doesn't remove backpressure. It moves it from "wait for the collector" to "wait for a free spot", and a slow collector still slows the reader down, 64 lines later.
+Read it as a kitchen with a wall. The wall has a hatch, and the hatch has a shelf with 64 places. Behind the wall, a second cook works on `io`: the `produce` coroutine. That cook puts each plate on the shelf. Before the wall, a loop takes each plate from the shelf and calls `emit`. That `emit` runs in the coroutine of the collector, so the context check passes.
 
-The second is the collector's stack after `flowOn(io)`, with repeated and helper frames trimmed:
+`flowOn` of the library does the same. Its source runs `coroutineScope { collector.emitAll(produceImpl(this)) }`, and the upstream gets a `SendingCollector`, where `emit` is `channel.send(value)`. The capacity is `Channel.BUFFERED`, which is 64.
+
+`HandMadeFlowOn` measures how far the producer goes. The collector holds the first value and does not return. The demo counts the `emit` calls that return in that time. On the test Mac, the count was the same in three runs:
 
 ```text
-    at HandMadeFlowOnKt$main$1$9.emit                                              <- your collector
-    at kotlinx.coroutines.flow.FlowKt__ChannelsKt.emitAllImpl$FlowKt__ChannelsKt   <- the loop that empties the hatch
-    at kotlinx.coroutines.flow.FlowKt__ChannelsKt.emitAll
-    at kotlinx.coroutines.flow.internal.ChannelFlow$collect$2.invokeSuspend
-    at kotlinx.coroutines.CoroutineScopeKt.coroutineScope
-    at kotlinx.coroutines.flow.internal.ChannelFlow.collect
-    at HandMadeFlowOnKt$main$1.invokeSuspend                                       <- main, calling collect
+plain                          emit calls returned while the collector held value 1:   0 (received 200)
+myFlowOn(io, 64)               emit calls returned while the collector held value 1:  65 (received 200)
+flowOn(io)                     emit calls returned while the collector held value 1:  65 (received 200)
 ```
 
-Your `flow { }` block is gone from it. It runs on another thread, in another coroutine, and only the loop that empties the hatch, `emitAllImpl`, calls your collector.
+The 65 are 64 values on the shelf and one value in the collector. Then the next `send` waits for a free place. So `flowOn` does not remove backpressure. The producer no longer waits for the collector: it waits for a place on the shelf.
 
-The hatch picture breaks in one place. A real hatch just sits in the wall. This one makes the cook behind the wall wait when the shelf is full, and when the diner stops collecting, the whole back room is cancelled.
+The demo also prints the stack of the collector after `flowOn(io)`. Its top frames are your lambda and `emitAllImpl`, the loop that empties the channel. No frame of your `flow { }` block is in it, because the block runs in a different coroutine.
 
-**`flowOn` moves the code above it behind a wall. The collector never moves.**
+The last block collects with `take(1)`. The reader printed `the finally block ran on io-thread`: when the collector stops, the scope cancels the coroutine behind the wall.
 
-One wall makes two rooms. Real chains sometimes have more than one `flowOn`, and that's where people lose track of who runs where."""
+Next action: do the box below, and write the three counts before you run the demo."""
 
-S3 = r"""`flowOn` changes the context of the operators above it, up to the previous `flowOn`, and nothing below it. With two of them you get two walls and three rooms:
+def ahead(wide):
+    label = ("The number of emit calls that returned while the collector held value 1, of 200 values. A plain flow: 0. myFlowOn(io) with a channel of "
+             "64 places: 65. flowOn(io) of the library: 65. myFlowOn(io) with a channel of 10 places: 11.")
+    rows = [("A plain flow", 0, "0", "stone"), ("myFlowOn(io), 64 places", 65, "65", "sky"), ("flowOn(io)", 65, "65", "sky"),
+            ("myFlowOn(io), 10 places", 11, "11", "mint")]
+    return bars(rows, 65, label, accent=2, wide=wide, ref=(64, "the channel: 64 places"))
 
-```kotlin
-flow { for (i in 1..2) { log("emit", i); emit(i) } }
+FIG1 = figure("With flowOn(io), 65 emit calls returned while the collector held value 1: 64 in the channel and 1 in the collector",
+              "The number of `emit` calls that returned while the collector held the first of 200 values, in `HandMadeFlowOn`.",
+              ahead(True), ahead(False),
+              "From `HandMadeFlowOn` on the test Mac, the same counts in three runs. The row with 10 places is from a run with `-Pargs=10`.")
+
+# ------------------------------------------------------------------ part 3
+K_TWO = """flow { for (i in 1..2) { log("emit", i); emit(i) } }
     .map { log("map1", it); it }
-    .flowOn(io)                                // wall 1: everything above runs on io
+    .flowOn(io)                                // wall 1: the code above it runs on io
     .map { log("map2", it); it }
     .flowOn(cpu)                               // wall 2: map2 runs on cpu
-    .collect { log("collect", it) }            // the collector's room: main
-```
-
-```java
-// Java equivalent with Reactor: subscribeOn moves the source, publishOn moves what follows,
-// and toStream() hands values back to the calling thread through a queue
+    .collect { log("collect", it) }            // the collector stays on main"""
+J_TWO = """// Java equivalent with Reactor: subscribeOn moves the source, and publishOn moves the steps below it
 Flux.range(1, 2)
     .doOnNext(i -> log("emit", i))
     .map(i -> { log("map1", i); return i; })
     .subscribeOn(io)
     .publishOn(cpu)
     .map(i -> { log("map2", i); return i; })
-    .toStream()
-    .forEach(i -> log("collect", i));
-```
+    .toStream()                                // gives the values to the caller thread through a queue
+    .forEach(i -> log("collect", i));"""
 
-Coroutine debug mode, a JVM setting (`kotlinx.coroutines.debug`) that adds each coroutine's number to its thread's name, counts the coroutines for you:
+S2 = """`flowOn` moves the code above it, up to the `flowOn` before it. It moves nothing below it. Two `flowOn` calls make two walls and three rooms.
+
+""" + pair(K_TWO, J_TWO) + """
+
+`FlowOnThreads` runs in the debug mode of the coroutines library. The JVM property `kotlinx.coroutines.debug` adds the number of the coroutine to the name of the thread. On the test Mac, the first block printed this in three runs:
 
 ```text
-  emit     1   thread=io-thread @coroutine#3
-  map1     1   thread=io-thread @coroutine#3
-  emit     2   thread=io-thread @coroutine#3
-  map1     2   thread=io-thread @coroutine#3
-  map2     1   thread=cpu-thread @coroutine#2
-  collect  1   thread=main @coroutine#1
-  map2     2   thread=cpu-thread @coroutine#2
-  collect  2   thread=main @coroutine#1
+  emit     1      thread=io-thread @coroutine#3
+  map1     1      thread=io-thread @coroutine#3
+  emit     2      thread=io-thread @coroutine#3
+  map1     2      thread=io-thread @coroutine#3
+  map2     1      thread=cpu-thread @coroutine#2
+  collect  1      thread=main @coroutine#1
+  map2     2      thread=cpu-thread @coroutine#2
+  collect  2      thread=main @coroutine#1
 ```
 
-Three coroutines, so two channels. The order of lines across threads can change from run to run, but each stage always stays in its room.
+The output has three coroutines, so the chain has two channels. `emit` and `map1` are above `flowOn(io)`. `map2` is above `flowOn(cpu)` and below `flowOn(io)`. The collector did not move.
 
-Notice the direction. Reactor's `publishOn` moves what comes after it. Kotlin's `flowOn` moves what comes before it: it only ever looks up. If you think in Reactor, read `flowOn` from the bottom up.
+Read a chain from the bottom up, because `flowOn` looks only up. Reactor is different. Its `publishOn` moves the steps below it, and its `subscribeOn` moves the source. The Java twin needs the two operators for the same three rooms. It printed `emit` and `map1` on `io-thread-2`, `map2` on `cpu-thread-1`, and `collect` on `main`.
 
-Three variants surprise people. First, two `flowOn` calls with nothing between them fuse into one wall, and the first one, nearest the source, wins. The `toString()` of `flowOf(1, 2, 3).flowOn(Dispatchers.IO).flowOn(Dispatchers.Default)` ends with `ChannelFlowOperatorImpl[context=Dispatchers.IO]`. (That string is a debug aid, not an API.) A `map` between them stops the fusion. Second, `flowOn(CoroutineName("renamed"))` keeps the dispatcher, so it builds no wall; it only puts a new name on the same room. The lines alternate on `main` like a plain flow, and the upstream's lines show `main @renamed#1`: the collector's coroutine number with a new name on it. Third, a `Job` in `flowOn` is refused as soon as you build the operator, with "Flow context cannot contain job in it."
+The usual error comes from the direction. A person puts `flowOn(io)` at the end of the chain, to move the slow read. The second block of the demo has such a chain: read, parse, store, and then `flowOn(io)`. It printed:
 
-The common slip comes from looking down instead of up. Someone puts `flowOn` at the end of a chain and expects it to cover only the slow part:
-
-```kotlin
-readLines(reader)
-    .map { parseDeliveryLine(it) }
-    .onEach { pantry.store(it) }     // above flowOn, so this runs on io as well
-    .flowOn(io)
-    .collect()
+```text
+  read     flour  thread=io-thread @coroutine#4
+  parse    flour  thread=io-thread @coroutine#4
+  store    flour  thread=io-thread @coroutine#4
 ```
 
-```java
-// Java equivalent with Reactor: subscribeOn moves the source, and with no publishOn the stores run on io too
-readLines(reader)
-    .map(DeliveryLine::parse)
-    .doOnNext(pantry::store)         // runs on the io scheduler too
+The store ran behind the wall, on `io-thread`. That is the thread where the pantry book must not go. The third block puts `flowOn(io)` directly below `parse`. Then each `store` line printed `thread=main @coroutine#1`.
+
+The rule is one line.
+
+**Put `flowOn` directly below the last line that must move.**
+
+`flowOn` does not move the collector. If the code of the collector blocks a thread, put the `collect` call in `withContext`, as the lesson on Flow basics showed.
+
+Next action: do the box below, and write the thread of each of the four steps before you run the demo."""
+
+ISO2 = iso("flow-03", "rooms")   # the scene is in brief/gen/iso/flow-03.js
+FIG2 = figure("Two flowOn calls made three rooms: emit and map1 ran on io-thread, map2 on cpu-thread, and collect stayed on main",
+              "A kitchen with two walls. Each wall is one `flowOn`, and the code above a wall works in the room behind it.",
+              ISO2["svg"], ISO2["phone"],
+              "The threads are from the first block of `FlowOnThreads` on the test Mac, the same in three runs. The debug names showed three coroutines.",
+              legend=ISO2["legend"])
+
+# ------------------------------------------------------------------ part 4
+K_CASES = """ahead("collector on main, flowOn(io)") { it.flowOn(io) }
+withContext(io) { ahead("collector on io, flowOn(io)") { it.flowOn(io) } }
+withContext(Dispatchers.Default) { ahead("on Default, flowOn(IO)") { it.flowOn(Dispatchers.IO) } }
+
+ahead("flowOn(io).flowOn(cpu)") { it.flowOn(io).flowOn(cpu) }
+ahead("flowOn(io).map.flowOn(cpu)") { f -> f.flowOn(io).map { it }.flowOn(cpu) }"""
+J_CASES = """// Java equivalent with Reactor: of two subscribeOn calls in sequence, the call nearest to the source moves the source
+Flux.range(1, 2)
+    .doOnNext(i -> log("emit", i))             // printed: thread=io-thread-2
     .subscribeOn(io)
-    .blockLast();
-```
+    .subscribeOn(cpu)
+    .blockLast();"""
 
-Here the pantry writes end up behind the wall, on `io`, which is exactly where the pantry book must never go. Put `flowOn` directly below the last line that must move: `.map { parseDeliveryLine(it) }.flowOn(io).onEach { pantry.store(it) }`. That one-line move is the first half of this lesson's lab.
+S3 = """`flowOn` builds a channel only if the dispatcher changes. `FlowOnCases` uses the count of the part before: the number of `emit` calls that return while the collector holds value 1. A count of 0 says that no channel is there.
 
-`flowOn` never moves the collector, wherever you put it. If the collecting side blocks, wrap the terminal call instead, `withContext(io) { flow.collect { ... } }`, as Flow basics showed.
+""" + pair(K_CASES, J_CASES) + """
 
-**Read `flowOn` from the bottom up. It moves what's above it, up to the previous `flowOn`.**
+On the test Mac, the five rows printed these counts in three runs:
 
-Every room so far had one cook, emitting one plate at a time. Tonight two cooks share the kitchen, and the diner wants plates from both."""
+- Collector on `main`, `flowOn(io)`: 65. One channel.
+- Collector on `io`, `flowOn(io)`: 0. The dispatcher is the same object, so no channel.
+- Collector on `Dispatchers.Default`, `flowOn(Dispatchers.IO)`: 65. The two dispatchers are different objects.
+- `flowOn(io).flowOn(cpu)`: 65. One channel for two calls.
+- `flowOn(io).map { }.flowOn(cpu)`: 130. Two channels.
 
-S4 = r"""One cook works the grill and one the oven. Each one is a flow of plates, and the diner wants a single flow that delivers both as they are ready. The obvious code is `flow { }` with a child coroutine per cook. (`launch` starts a coroutine that runs alongside the code that started it, from Builders in the coroutines track.)
+Two `flowOn` calls in sequence fuse into one operator, and the first call, the one nearest to the source, sets the dispatcher. The demo printed `emit 1` on `io-thread`. The text of `flowOf(1, 2, 3).flowOn(Dispatchers.IO).flowOn(Dispatchers.Default)` ends with `ChannelFlowOperatorImpl[context=Dispatchers.IO]`. That text is a debug aid and not an API.
 
-```kotlin
-flow {
-    coroutineScope {
-        launch { grill.collect { emit(it) } }
-        launch { oven.collect { emit(it) } }
-    }
-}
-```
+A `map` between the two calls stops the fusion. Then each channel holds 64 values, and each of the two coroutines below holds one: 64 + 64 + 1 + 1 = 130.
 
-```java
-// Java equivalent: two threads calling one consumer. Nothing stops them calling it at the same time.
-Thread.ofVirtual().start(() -> grill.forEach(collector::accept));
-Thread.ofVirtual().start(() -> oven.forEach(collector::accept));
-```
-
-It fails on the first value with an exact, helpful message:
+A `flowOn` with no dispatcher also builds no channel. With `flowOn(CoroutineName("renamed"))`, the demo printed:
 
 ```text
-Flow invariant is violated:
-		Emission from another coroutine is detected.
-		Child of StandaloneCoroutine{Active}@5a8e6209, expected child of BlockingCoroutine{Active}@4b4523f8.
-		FlowCollector is not thread-safe and concurrent emissions are prohibited.
-		To mitigate this restriction please use 'channelFlow' builder instead of 'flow'
+  emit     1      thread=main @renamed#1
+  collect  1      thread=main @coroutine#1
+  emit     2      thread=main @renamed#1
+  collect  2      thread=main @coroutine#1
 ```
 
-This is the second half of the context check from lesson 2. Two launched children could call `emit` at the same moment, and the collector would run twice at once. So the inspector refuses any `emit` from a `launch`ed child, and the message names the cure.
+The lines alternate on `main`, as in a plain flow. The upstream has the same coroutine number, 1, with a different name.
 
-`channelFlow { }` is the builder for this. It's a channel flow like the one `flowOn` builds, with a 64-spot hatch (`Channel.BUFFERED`). Its block runs with a `ProducerScope`, which is both a `CoroutineScope` you can `launch` in and a `SendChannel` you can `send` to. Its KDoc says the scope "can be used concurrently from different contexts". Several cooks, one hatch, which is the fan-in picture from Channels, select and pipelines:
+One element is not permitted. `flowOf(1).flowOn(Job())` threw at the call of `flowOn`, with no `collect`: `IllegalArgumentException: Flow context cannot contain job in it.`
 
-```kotlin
-fun bothCooks(grill: Flow<Plate>, oven: Flow<Plate>): Flow<Plate> = channelFlow {
+Reactor has a rule that looks the same for `subscribeOn`. In the Java twin, the source ran on `io-thread-2` with `subscribeOn(io).subscribeOn(cpu)`.
+
+Next action: do the box below, and write the five counts before you run the demo."""
+
+def cases(wide):
+    label = ("The number of emit calls that returned while the collector held value 1, in five cases. A collector on main with flowOn(io): 65. "
+             "A collector on io with flowOn(io): 0, so no channel. A collector on Dispatchers.Default with flowOn(Dispatchers.IO): 65. "
+             "Two flowOn calls in sequence: 65, one channel. Two flowOn calls with a map between them: 130, two channels.")
+    rows = [("main, flowOn(io)", 65, "65", "sky"), ("io, flowOn(io)", 0, "0", "stone"), ("Default, flowOn(IO)" if wide else "Default, with IO", 65, "65", "sky"),
+            ("flowOn(io).flowOn(cpu)" if wide else "Two flowOn calls", 65, "65", "sky"),
+            ("flowOn(io).map { }.flowOn(cpu)" if wide else "Two calls and a map", 130, "130", "mint")]
+    return bars(rows, 130, label, accent=1, wide=wide, ref=(65, "one channel: 64 + 1"))
+
+FIG3 = figure("With a collector that is on io, flowOn(io) let 0 emit calls go ahead: the same dispatcher gives no channel",
+              "The number of `emit` calls that returned while the collector held the first of 200 values, in five cases of `FlowOnCases`.",
+              cases(True), cases(False),
+              "From `FlowOnCases` on the test Mac, the same counts in three runs. `io` and `cpu` are dispatchers with one thread each.")
+
+# ------------------------------------------------------------------ part 5
+K_BAD = """flow {
+    coroutineScope {
+        launch { emit("grill-1") }
+        launch { emit("oven-1") }
+    }
+}"""
+J_BAD = """// Java equivalent: two threads call one consumer, and nothing stops two calls at the same time
+Thread.ofVirtual().start(() -> grill.forEach(collector::accept));
+Thread.ofVirtual().start(() -> oven.forEach(collector::accept));"""
+K_BOTH = """fun bothCooks(grill: Flow<Plate>, oven: Flow<Plate>): Flow<Plate> = channelFlow {
     launch { grill.collect { send(it) } }
     launch { oven.collect { send(it) } }
-}
-```
-
-```java
-// Java equivalent: Flux.create gives a sink that several threads may call; you complete it yourself
+}"""
+J_BOTH = """// Java equivalent with Reactor: Flux.create gives a sink that more than one thread can call, and you complete it
 Flux<Plate> both = Flux.create(sink -> {
     Thread g = Thread.ofVirtual().start(() -> grill.forEach(sink::next));
     Thread o = Thread.ofVirtual().start(() -> oven.forEach(sink::next));
     Thread.ofVirtual().start(() -> { join(g); join(o); sink.complete(); });
-});
+});"""
+
+S4 = """One cook works at the grill and one at the oven. The diner wants one flow that gives the plates of the two cooks when they are ready. The first idea is a `flow { }` with one `launch` for each cook.
+
+""" + pair(K_BAD, J_BAD) + """
+
+`ChannelFlowDemo` collects that flow. It failed on the first value, the same in three runs on the test Mac:
+
+```text
+  Emission from another coroutine is detected.
+  		Child of StandaloneCoroutine{Active}@63e2203c, expected child of BlockingCoroutine{Active}@1efed156.
+  		FlowCollector is not thread-safe and concurrent emissions are prohibited.
+  		To mitigate this restriction please use 'channelFlow' builder instead of 'flow'
 ```
 
-In a run with real threads, on a busy machine, the builder block returned at t=37 ms. The four sends arrived from `DefaultDispatcher-worker-1`, every `collect` line printed on `main`, and the flow completed only at t=133 ms, after both cooks. The block may return early, and the flow still waits for every child. That's structured concurrency, the coroutines track's rule that a parent waits for its children. The cooks are children of the producer coroutine, and its channel closes only when all of them are done, so the collector's loop ends after the last `send`.
+This is the rule for the `Job` in the context check. Two coroutines can call `emit` at the same time, and then the code of the collector runs two times at the same moment. So `SafeCollector` refuses each `emit` from a coroutine that `launch` started.
 
-`produceIn(scope)` is the hatch without the flow around it. It launches a coroutine in your scope that collects the flow, and at once returns the receiving end of the channel, a `ReceiveChannel`. The collecting starts at the caller's next suspension, whether or not anyone receives. It is **hot**, running whether anyone takes from it or not: in the demo the upstream started and emitted 1 before anyone called `receive`. Consume it fully or `cancel()` it, because the scope waits for that producer coroutine like any other child.
+The message names the builder for this work:
 
-Every hatch in this lesson had the default shelf of 64 spots, and every full shelf made the cook wait. Both are choices, and the next lesson makes them on purpose."""
+""" + pair(K_BOTH, J_BOTH) + """
 
-CLOSING = """We started with a delivery note to read in the back room and a pantry book that must stay at the table. `flowOn` builds the wall: the code above it runs in a second coroutine, a hatch with 64 spots sits between, and the collector never moves. Several walls make several rooms, and `channelFlow` lets several cooks share one hatch.
+`channelFlow { }` is a flow with a channel of 64 places, as `flowOn` builds one. Its block has a `ProducerScope` as the receiver. That scope is a `CoroutineScope`, so the block can call `launch`. It is also a `SendChannel`, so each child can call `send`.
 
-Now find each `flowOn` in your own code and read its chain from the bottom up. Check that nothing which must stay put, such as a client that isn't thread-safe, sits above it.
+The second block of the demo has two cooks on threads of the library, and a collector on `main`. In one run on the test Mac, it printed:
 
-Next, we'll look at the shelf in the hatch. How many plates should it hold, and which plate is lost when it's full?"""
+```text
+  t= 10 builder block returns (children still running) thread=main
+  t= 46 sent grill-0                                   thread=DefaultDispatcher-worker-1
+  t= 46 collect grill-0                                thread=main
+  ...
+  t=104 collect oven-1                                 thread=main
+  t=105 channelFlow completed after both children      thread=main
+```
 
+Each `collect` line was on `main` in three runs. The block returned after 9 to 10 ms, and the flow completed after 105 to 114 ms. The flow waits for each child: the channel closes when the block and all its children are done. Your times are different.
+
+The Reactor twin has no channel between the two sides. Its subscriber ran on the threads of the cooks: the `collect` lines printed `grill-cook` and `oven-cook`.
+
+Next action: do the box below, and write the thread of the `collect` lines before you run the demo."""
+
+def fanin(wide):
+    label = ("Two builders with two launched cooks. flow with launch: each cook calls emit from its own coroutine, SafeCollector refuses the first "
+             "emit, and collect throws IllegalStateException. channelFlow with launch: each cook calls send into one channel of 64 places, "
+             "the collector gets the four plates on the thread main, and the flow completes after the two cooks.")
+    rows = [(("launch { emit(x) }", "in flow { }, for each cook", "stone"), ("launch { send(x) }", "in channelFlow { }, for each cook", "stone")),
+            (("emit from a second coroutine", "SafeCollector refuses it", "bad"), ("send into one channel", "64 places, as flowOn builds", "sky")),
+            (("collect throws", "IllegalStateException", "bad"), ("4 plates, each on main", "the flow ends after the two cooks", "acc"))]
+    return cols(("flow { } with launch", "channelFlow { } with launch"), rows, label, wide, arrows=True)
+
+FIG4 = figure("channelFlow gave the plates of two cooks to one collector on main, and flow { } with launch threw on the first emit",
+              "Two cooks in `launch`, in two builders: `flow { }` on the left, `channelFlow { }` on the right. An arrow is \"and then\".",
+              fanin(True), fanin(False),
+              "From `ChannelFlowDemo` on the test Mac, three runs. The times of the lines changed from run to run, and the threads did not.")
+
+# ------------------------------------------------------------------ part 6
+K_PROD = """coroutineScope {
+    val hatch = flow { at("upstream started"); for (i in 1..4) { emit(i); at("emitted $i") } }
+        .buffer(1)
+        .produceIn(this)
+    at("produceIn returned a ReceiveChannel")
+    delay(100)
+    at("receive: ${hatch.receive()}")
+    hatch.cancel()
+    at("cancelled the channel")
+}"""
+J_PROD = """// Java equivalent: a thread that fills a BlockingQueue starts at once, with no consumer
+BlockingQueue<Integer> hatch = new ArrayBlockingQueue<>(1);
+Thread producer = new Thread(() -> {
+    at("producer started");
+    try {
+        for (int i = 1; i <= 4; i++) { hatch.put(i); at("put " + i); }
+    } catch (InterruptedException e) {
+        at("producer interrupted");
+    }
+}, "producer");
+producer.start();
+Thread.sleep(100);
+at("take: " + hatch.take());"""
+
+S5 = """`produceIn(scope)` gives you the channel with no flow around it. It starts a coroutine in your scope that collects the flow, and it returns the receive side at once.
+
+""" + pair(K_PROD, J_PROD) + """
+
+A flow is cold: it runs when a collector calls `collect`. This channel is hot: its producer runs with no receiver. In one run of `ProduceIn` on the test Mac, the first block printed:
+
+```text
+  t=  7 produceIn returned a ReceiveChannel            thread=main
+  t= 23 upstream started                               thread=main
+  t= 27 emitted 1                                      thread=main
+  t=125 receive: 1                                     thread=main
+  t=126 cancelled the channel                          thread=main
+  t=127 the scope ended                                thread=main
+```
+
+The upstream started and emitted value 1 about 100 ms before the first `receive` call. Then it waited: `buffer(1)` gives the channel one place, and the place was full. The order of the lines was the same in three runs. The times changed by some milliseconds.
+
+The `cancel()` call is not optional. The producer is a child of your scope, and a scope waits for each child. The second block of the demo receives one value and does not cancel. It runs in `withTimeoutOrNull(300)`, and it printed:
+
+```text
+  t=305 the scope did not end: the timeout cancelled it thread=main
+```
+
+The producer waited for a free place, and the scope waited for the producer. So the rule for `produceIn` has two parts: read the channel to its end, or cancel it.
+
+When do you use it? Use it if code needs the values as a channel, for example in a `select` expression. For all other work, collect the flow.
+
+The Java twin has a thread that fills a `BlockingQueue` with one place. It put value 1 before `main` took a value. Then it was in the state `WAITING` until `main` interrupted it. Java has no scope that waits for the thread.
+
+Next action: do the box below, and write the line that comes after `produceIn returned` before you run the demo."""
+
+def hot(wide):
+    label = ("Two cases of produceIn in a scope. With cancel: the producer starts with no receiver and emits value 1, the code receives one value "
+             "and calls cancel, and the scope ends. With no cancel: the producer starts and emits value 1, the code receives one value, "
+             "and the scope did not end in 300 milliseconds.")
+    rows = [[("The producer starts", "it emits 1, no receiver", "sky"), ("receive one value", "then cancel()", "stone"),
+             ("The scope ends", "at about 127 ms", "mint")],
+            [("The producer starts", "it emits 1, no receiver", "sky"), ("receive one value", "no cancel()", "stone"),
+             ("The scope does not end", "the timeout: 300 ms", "acc")]]
+    return lanes(rows, label, wide)
+
+FIG5 = figure("With no cancel, the scope of produceIn did not end in 300 ms: the scope waits for the producer",
+              "Two blocks of `ProduceIn`: with `cancel()` in the first row, and with no `cancel()` in the second row.",
+              hot(True), hot(False),
+              "From `ProduceIn` on the test Mac, three runs. The scope with `cancel()` ended at 127 to 132 ms. The timeout of the second block printed at 305 to 313 ms.")
+
+# ------------------------------------------------------------------ the record
+SRC = "https://github.com/Kotlin/kotlinx.coroutines/blob/1.11.0/kotlinx-coroutines-core/"
+DOC = "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/"
 L = {
  "id": "flow-03",
+ "format": 2,
  "title": "Context and threads: flowOn, the invariant, and channelFlow",
- "minutes": 35,
- "goal": "By the end you can explain why emit may not change context, say exactly what flowOn builds and which part of a chain it moves, predict the threads of a chain with several flowOn calls, and fan in several producers with channelFlow.",
- "opening": OPENING,
+ "minutes": 70,
+ "goal": "By the end, you can say what `flowOn` builds, and which part of a chain it moves. You can give the threads of a chain with two `flowOn` calls, and collect two producers into one flow with `channelFlow`.",
+ "before": [
+  {"id": "flow-02", "idea": "`flow { }` checks that `emit` runs in the context of the collector. `withContext` around `emit` throws `Flow invariant is violated`."},
+  {"id": "co-09", "idea": "A channel is a queue between coroutines: `send` waits if it is full, and `receive` waits if it is empty."},
+  {"id": "co-04", "idea": "A dispatcher selects the thread of a coroutine, and `withContext` runs one block with a different dispatcher."}
+ ],
  "warmup": {
-  "q": "A flow reads three lines of a delivery note at once and emits each item. The collector needs 30 ms to put each item away. You add `.flowOn(io)` before `collect`. What is the order of the `read` and `stored` lines now?",
-  "options": [
-   "read 1, stored 1, read 2, stored 2, read 3, stored 3, the same as without flowOn",
-   "read 1, read 2, read 3, then stored 1, stored 2, stored 3",
-   "stored 1, stored 2, stored 3, then the reads",
-   "The flow throws \"Flow invariant is violated\""
-  ],
+  "q": "A flow reads three lines and emits each item, with no wait. The collector needs 30 ms for each item. You add `.flowOn(io)` before `collect`. What is the order of the `read` and `stored` lines?",
+  "options": ["read 1, stored 1, read 2, stored 2, read 3, stored 3", "read 1, read 2, read 3, and then stored 1, stored 2, stored 3",
+              "stored 1, stored 2, stored 3, and then the three reads", "The flow throws `Flow invariant is violated`"],
   "answer": 1,
-  "why": "With a different dispatcher, `flowOn` runs the reader in a second coroutine and puts a 64-slot channel between the two sides. The reader's `emit` now only puts the item into the channel, so it reads all three lines before the first 30 ms of putting away is done. The invariant error is for `withContext` around `emit`, not for `flowOn`."
+  "why": "`FlowOnOrder` printed three `read` lines on `io-thread`, and then three `stored` lines on `main`, in each run on the test Mac. With a different dispatcher, `flowOn` runs the reader in a second coroutine, with a channel of 64 places between the two. The `emit` of the reader is then a `send` into the channel, and it does not wait for the collector. The error message is for `withContext` around `emit`."
  },
  "sections": [
-  {
-   "h": "Add flowOn and the reader runs ahead of the collector",
-   "body": S1,
-   "try": {
-    "title": "Watch the reader run ahead",
-    "minutes": 3,
-    "steps": [
-     "Read `FlowOnOrder.kt`. It runs the delivery note twice, without and with `.flowOn(io)`. Write down both orders before you run it.",
-     "Run it.",
-     "Replace `.flowOn(io)` with `.flowOn(CoroutineName(\"reader\"))` (import `kotlinx.coroutines.CoroutineName`). Predict the order and the threads, then run it.",
-     "Run the Java twin, `FlowOnOrderJava`."
-    ],
-    "code": tryit("FlowOnOrder.kt", "FlowOnOrderJava.java"),
-    "expect": "Without `flowOn`, read and stored alternate on `main`. With it, the three reads come first on `io-thread`, then the three stores on `main`. With `flowOn(CoroutineName(\"reader\"))` the order goes back to read, stored, read, stored, all on `main`: the dispatcher didn't change, so there is no second coroutine and no channel. The section on several walls comes back to this. The Java twin with a BlockingQueue prints the same six lines as the Kotlin version with `flowOn(io)`."
-   }
-  },
-  {
-   "h": "What flowOn builds: a wall with a hatch and a 64-spot shelf",
-   "body": S2,
-   "figure": {"svg": FIG, "caption": "flowOn(io) is a wall with a hatch in it: a second coroutine cooks behind it on io, and the collector's side empties the hatch without ever moving."},
-   "try": {
-    "title": "Build flowOn by hand and compare",
-    "minutes": 4,
-    "steps": [
-     "Read `HandMadeFlowOn.kt`. Predict the three numbers that `ahead` prints, for the plain flow, `myFlowOn(io)` and `flowOn(io)`.",
-     "Run it. Then find your `flow { }` block in the printed stack. Is it there?",
-     "Change `capacity = 64` in `myFlowOn` to `capacity = 10`. Predict its `ahead` number, then run it.",
-     "Run `HandMadeFlowOnJava` and compare its stack with the Kotlin one."
-    ],
-    "code": tryit("HandMadeFlowOn.kt", "HandMadeFlowOnJava.java"),
-    "expect": "The plain flow gives 0, and both `myFlowOn(io)` and `flowOn(io)` give 65: 64 in the channel plus the one the collector holds. Every version still receives all 200. The stack shows your collector called from `emitAllImpl`, and the flow block is not on it. With `capacity = 10` your version gives 11. The Java consumer's stack has the loop that empties the queue (`flowOn`) and `main`, and none of the reader's frames."
-   }
-  },
-  {
-   "h": "Several flowOn calls: two walls, three rooms, read from the bottom up",
-   "body": S3,
-   "try": {
-    "title": "Count the rooms",
-    "minutes": 4,
-    "steps": [
-     "Read `FlowOnThreads.kt`. For the first chain, predict the thread of each stage and how many coroutines the debug names will show.",
-     "Run it. Check the fused `toString()` and the `CoroutineName` part: which thread and which coroutine number does the upstream use there?",
-     "Swap the first chain's two `flowOn` lines (cpu first, then io). Predict the new rooms, then run it.",
-     "Run `FlowOnThreadsJava`, the Reactor version."
-    ],
-    "code": tryit("FlowOnThreads.kt", "FlowOnThreadsJava.java"),
-    "expect": "`emit` and `map1` run on `io-thread @coroutine#3`, `map2` on `cpu-thread @coroutine#2` and `collect` on `main @coroutine#1`: three coroutines and two channels. The fused flow prints `ChannelFlowOperatorImpl[context=Dispatchers.IO]`. With `CoroutineName`, emit and collect alternate on `main`, and the upstream shows `@renamed#1`. After the swap, `emit` and `map1` run on `cpu-thread` and `map2` on `io-thread`. The Reactor version puts `emit` and `map1` on `io-thread-2`, `map2` on `cpu-thread-1` and `collect` on `main` (Reactor adds a number to each thread name), using `publishOn` for the second wall."
-   }
-  },
-  {
-   "h": "channelFlow: several cooks, one hatch",
-   "body": S4,
-   "try": {
-    "title": "Let two cooks share one hatch",
-    "minutes": 4,
-    "steps": [
-     "Run `ChannelFlowDemo.kt`. Read the error from the `flow { }` version first.",
-     "In the `channelFlow` part, check three things: the thread of the `sent` lines, the thread of the `collect` lines, and when the flow completes compared with the builder block.",
-     "In the `produceIn` part, delete `hatch.cancel()`. Predict what happens, then run it and stop it with Ctrl+C if it hangs.",
-     "Run `ChannelFlowDemoJava`."
-    ],
-    "code": tryit("ChannelFlowDemo.kt", "ChannelFlowDemoJava.java"),
-    "expect": "The `flow { }` version fails with \"Emission from another coroutine is detected\" and the hint to use `channelFlow`. In the `channelFlow` part the sends come from a `DefaultDispatcher-worker` thread, every `collect` line is on `main`, and the flow completes only after both cooks, well after the builder block returned. `produceIn` emits 1 before anyone receives. Without `cancel()` the program never ends: the producer waits forever on a full one-slot buffer, and the scope waits for it. The Java twin's subscriber runs on the cooks' own threads, because a Reactor sink has no hatch."
-   }
-  }
+  {"h": "Predict the order: with `flowOn`, the reader goes ahead of the collector", "body": S0, "figure": FIG0,
+   "refs": [{"title": "flowOn (kotlinx.coroutines API)", "url": DOC + "flow-on.html", "kind": "docs"}],
+   "try": {"title": "Run the delivery note with and with no flowOn", "minutes": 3,
+    "steps": ["Read `FlowOnOrder.kt`. It collects the delivery note two times: plain, and with `.flowOn(io)`. Write the two orders.",
+              "Run the command of the box from the `labs` folder, and compare.",
+              "Run the Java twin, and find the queue in its code."],
+    "code": demo("FlowOnOrder"),
+    "expect": "The plain block prints `read` and `stored` in turns, each on `main`. The block with `flowOn(io)` prints three `read` lines on `io-thread`, and then three `stored` lines on `main`. The Java twin prints those same six lines. The output was the same in three runs on the test Mac."}},
+  {"h": "What `flowOn` builds: a second coroutine and a channel with 64 places", "body": S1, "figure": FIG1,
+   "refs": [{"title": "ChannelFlow.kt at the tag 1.11.0 (kotlinx.coroutines source)", "url": SRC + "common/src/flow/internal/ChannelFlow.kt", "kind": "read"}],
+   "try": {"title": "Build flowOn by hand, and count", "minutes": 5,
+    "steps": ["Read `myFlowOn` and `ahead` in `HandMadeFlowOn.kt`. Write the three counts: plain, `myFlowOn(io)` and `flowOn(io)`.",
+              "Run the command of the box, and compare.",
+              "Add `-Pargs=10` to the command: a channel with 10 places in `myFlowOn`. Write its count first, and then run it.",
+              "Find your `flow { }` block in the stack that the demo prints.",
+              "Run the Java twin, and read its last block."],
+    "code": demo("HandMadeFlowOn"),
+    "expect": "The counts are 0, 65 and 65, and each version received all 200 values. With `-Pargs=10`, `myFlowOn` gives 11, and `flowOn(io)` stays at 65. The stack has six lines: your lambda two times, three frames of `emitAllImpl`, and `BaseContinuationImpl.resumeWith`. The `flow { }` block is not in it. The last block prints `collected 1, and wants no more`, and then `reader: the finally block ran on io-thread`.\n\nThe Java twin prints `collected flour on main` with a stack of four frames. Its last block prints `after 200 ms: 65 put calls returned, and the reader thread is WAITING`. The output was the same in three runs on the test Mac."}},
+  {"h": "Two `flowOn` calls: two walls and three rooms", "body": S2, "figure": FIG2,
+   "refs": [{"title": "Flow context (Kotlin documentation)", "url": "https://kotlinlang.org/docs/flow.html#flow-context", "kind": "read"}],
+   "try": {"title": "Count the rooms", "minutes": 5,
+    "steps": ["Read the first chain of `FlowOnThreads.kt`. Write the thread of `emit`, `map1`, `map2` and `collect`.",
+              "Run the command of the box, and count the coroutine numbers in the first block.",
+              "Read the second and the third block: find the thread of each `store` line.",
+              "Run the Java twin, and compare its three blocks."],
+    "code": demo("FlowOnThreads"),
+    "expect": "`emit` and `map1` run on `io-thread @coroutine#3`, `map2` on `cpu-thread @coroutine#2`, and `collect` on `main @coroutine#1`. In the second block, each `store` line is on `io-thread`. In the third block, each `store` line is on `main @coroutine#1`. The threads were the same in three runs on the test Mac. The order of the lines of two threads can change: in the third block, `store flour` came before or after `parse eggs`.\n\nThe Java twin prints `io-thread-2`, `cpu-thread-1` and `main` for the first chain. With only `subscribeOn(io)`, its `store` lines are on `io-thread-2`."}},
+  {"h": "Where `flowOn` builds no channel, and where it builds two", "body": S3, "figure": FIG3,
+   "refs": [{"title": "Context.kt at the tag 1.11.0: flowOn and its fusion (kotlinx.coroutines source)", "url": SRC + "common/src/flow/operators/Context.kt", "kind": "read"}],
+   "try": {"title": "Find the channels with a count", "minutes": 5,
+    "steps": ["Read `FlowOnCases.kt`. For each of the five `ahead` rows, write the count.",
+              "Run the command of the box, and compare.",
+              "Read the first block: find the name and the number of the coroutine that ran `emit`.",
+              "Run the Java twin, and find the thread of `emit` in each block."],
+    "code": demo("FlowOnCases"),
+    "expect": "The first block prints `emit` on `main @renamed#1` and `collect` on `main @coroutine#1`, in turns. The counts are 65, 0, 65, 65 and 130. After the counts, `emit 1` prints on `io-thread`. The text of the two calls in sequence is `ChannelFlowOperatorImpl[context=Dispatchers.IO]`, and the last line is `IllegalArgumentException: Flow context cannot contain job in it.`\n\nThe Java twin prints `emit` on `io-thread-2` for the two `subscribeOn` calls. For the two `publishOn` calls, it prints `emit` on `main` and `after` on `cpu-thread-1`. The output was the same in three runs on the test Mac."}},
+  {"h": "`channelFlow`: more than one coroutine sends into one channel", "body": S4, "figure": FIG4,
+   "refs": [{"title": "channelFlow (kotlinx.coroutines API)", "url": DOC + "channel-flow.html", "kind": "docs"}],
+   "try": {"title": "Give two cooks one hatch", "minutes": 4,
+    "steps": ["Run the command of the box. Read the error of the `flow { }` block first.",
+              "In the `channelFlow` block, find the thread of the `sent` lines and the thread of the `collect` lines.",
+              "Compare two times: the line `builder block returns`, and the line `channelFlow completed`.",
+              "Run the Java twin, and find the thread of its `collect` lines."],
+    "code": demo("ChannelFlowDemo"),
+    "expect": "The first block prints `Emission from another coroutine is detected`, and the line that names `channelFlow`. In the second block, the `sent` lines are on a `DefaultDispatcher-worker` thread, and each `collect` line is on `main`. On the test Mac, the block returned at 9 to 10 ms, and the flow completed at 105 to 114 ms, after the two cooks. Your times are different.\n\nIn the Java twin, the `collect` lines are on `grill-cook` and `oven-cook`, and the flux completed at 174 to 179 ms."}},
+  {"h": "`produceIn`: a channel in your scope that runs with no receiver", "body": S5, "figure": FIG5,
+   "refs": [{"title": "produceIn (kotlinx.coroutines API)", "url": DOC + "produce-in.html", "kind": "docs"}],
+   "try": {"title": "Start a producer with no receiver", "minutes": 4,
+    "steps": ["Read the first block of `ProduceIn.kt`. Write the lines that you expect before `receive: 1`.",
+              "Run the command of the box, and compare.",
+              "Read the second block, which has no `cancel()`. Find its last line in the output.",
+              "Run the Java twin, and find the state of the producer thread."],
+    "code": demo("ProduceIn"),
+    "expect": "The first block prints `produceIn returned a ReceiveChannel`, `upstream started` and `emitted 1`. About 100 ms later, it prints `receive: 1`, `cancelled the channel` and `the scope ended`. The second block prints `receive: 1`, and at about 300 ms `the scope did not end: the timeout cancelled it`. The order was the same in three runs on the test Mac, and the times changed by some milliseconds.\n\nThe Java twin prints `put 1` before `take: 1`, then `the producer thread is WAITING`, and then `producer interrupted`."}}
  ],
+ "analogy": "The van of the grocer brings a delivery note with one line for each item. A reader in the back room reads the note, and the reading is slow. The pantry book stays on the kitchen table, and only one person writes in it. A wall is between the back room and the kitchen.\n\nThe wall has a hatch with a shelf of 64 places. The reader puts each item on the shelf, and the person at the table takes it and writes the line. Persons do not go through the wall.\n\nThe picture breaks in two places. A real shelf does not stop the reader: this shelf makes the reader wait when it is full. And when the person at the table stops, the work in the back room is cancelled.",
+ "in_your_world": "You meet this in each repository that returns a `Flow` from a blocking driver or a file. The code that blocks must run on `Dispatchers.IO`, and the code of the caller must stay in the context of the caller. Find each `flowOn` in your code, and read its chain from the bottom up. Check that no code above it must stay with the collector. Examples are a client that is not thread-safe, and a write in a transaction of the caller.\n\nAlso look at the tests. A `flowOn(Dispatchers.IO)` that is not injected makes a `runTest` test wait in real time.",
+ "mistake": "The usual mistake is to read `flowOn` in the direction of Reactor's `publishOn`. A person puts `flowOn(io)` at the end of the chain, to move only the slow read. `flowOn` moves all code above it. In `FlowOnThreads`, the chain read, parse, store, `flowOn(io)` printed each `store` line on `io-thread`. With `flowOn(io)` directly below `parse`, each `store` line was on `main`. Read the chain from the bottom up, and put `flowOn` directly below the last line that must move.",
  "compare": {
   "title": "flowOn by hand: a channel in Kotlin, a BlockingQueue in Java",
-  "java": {"title": "HandMadeFlowOnJava.java (abridged)", "src": """// Java equivalent: an executor runs the upstream, a 64-slot queue sits in between
-static <T> void flowOn(ExecutorService executor, Consumer<Consumer<T>> upstream, Consumer<T> downstream)
-        throws InterruptedException {
-    BlockingQueue<Object> hatch = new ArrayBlockingQueue<>(64);
-    executor.execute(() -> {
-        upstream.accept(value -> put(hatch, value));   // blocks a thread when full
-        put(hatch, END);                              // a queue can't be closed: send a marker
-    });
-    for (Object v = hatch.take(); v != END; v = hatch.take()) downstream.accept((T) v);
-}"""},
-  "kotlin": {"title": "HandMadeFlowOn.kt (abridged)", "src": """@OptIn(ExperimentalCoroutinesApi::class)
-fun <T> Flow<T>.myFlowOn(dispatcher: CoroutineDispatcher): Flow<T> = flow {
-    coroutineScope {
-        val hatch = produce(dispatcher, capacity = 64) {
-            this@myFlowOn.collect { send(it) }        // suspends when full
-        }                                              // closes the channel when the block ends
-        for (value in hatch) emit(value)
-    }
-}"""},
-  "note": "Both versions have the same three parts: a second worker, a 64-slot hatch, and a loop on the caller's side that empties it. Three things differ, and all of them matter in real programs. A full `BlockingQueue` blocks a thread, while a full channel suspends a coroutine. A queue can't be closed, so the Java version needs an end marker, while `produce` closes its channel when its block ends. And the Kotlin version stops cleanly: if the collector fails or stops early, `coroutineScope` cancels the `produce` coroutine. In the Java version the reader thread keeps running, blocked on a full queue, until someone interrupts it."
+  "java": {"title": "HandMadeFlowOnJava.java (shortened)", "src": "static <T> void flowOn(ExecutorService executor, Consumer<Consumer<T>> upstream, Consumer<T> downstream)\n        throws InterruptedException {\n    BlockingQueue<Object> hatch = new ArrayBlockingQueue<>(64);\n    executor.execute(() -> {\n        upstream.accept(value -> put(hatch, value));   // blocks its thread if the queue is full\n        put(hatch, END);                               // a queue has no close: an end marker\n    });\n    for (Object v = hatch.take(); v != END; v = hatch.take()) downstream.accept((T) v);\n}"},
+  "kotlin": {"title": "HandMadeFlowOn.kt (shortened)", "src": "fun <T> Flow<T>.myFlowOn(dispatcher: CoroutineDispatcher, capacity: Int = 64): Flow<T> = flow {\n    coroutineScope {\n        val hatch = produce(dispatcher, capacity = capacity) {\n            this@myFlowOn.collect { send(it) }         // suspends the coroutine if the channel is full\n        }                                              // produce closes the channel at the end of its block\n        for (value in hatch) emit(value)\n    }\n}"},
+  "note": "The two versions have the same three parts. They are a second worker, a queue with 64 places, and a loop on the side of the caller. In the two demos, 65 calls returned while the consumer held the first value.\n\nThe difference shows when the consumer stops. In Kotlin, `take(1)` left the `coroutineScope`, and the scope cancelled the `produce` coroutine: the reader printed `the finally block ran on io-thread`. In Java, nothing stopped the reader. After 200 ms, its thread was in the state `WAITING` on a full queue, and `main` had to interrupt it.\n\nTwo more differences are in the code. A full `BlockingQueue` blocks a thread, and a full channel suspends a coroutine. A queue has no close, so the Java version sends an end marker. `produce` closes its channel when its block ends."
  },
  "worked": {
-  "title": "Make the delivery import testable in virtual time",
+  "title": "Make a flow with `flowOn` run in virtual time",
   "steps": [
-   {
-    "say": "Say the grocer's website lets the reader fetch only one line per second, so the reader waits before each read. The first version hard-codes the dispatcher. A test with `runTest` looks fine, but it is slow, and its virtual clock says nothing happened. In a run with three lines on a busy machine, `TestTime.kt` printed `virtual=0 ms, wall=3533 ms`: `Dispatchers.Default` lives outside the test's scheduler, so its `delay` calls are real.",
-    "code": "fun slowReader() = flow { repeat(3) { delay(1_000); emit(it) } }   // one line per second\n\nrunTest {\n    slowReader().flowOn(Dispatchers.Default).toList()   // virtual=0 ms, wall=3533 ms\n}",
-    "lang": "kotlin",
-    "alt_lang": "java",
-    "alt_code": "// Java equivalent: a hard-coded executor makes the test wait in real time too\nExecutorService io = Executors.newFixedThreadPool(4);\nList<Integer> lines = CompletableFuture.supplyAsync(() -> readThreeLinesSlowly(), io).join();   // 3 s of real waiting"
-   },
-   {
-    "say": "Inject the dispatcher instead. The real program passes `Dispatchers.IO`, a test passes something else. Give it a default so callers don't have to care.",
-    "code": "fun importDelivery(\n    reader: LineReader,\n    pantry: Pantry,\n    io: CoroutineDispatcher = Dispatchers.IO,        // 1. injected, with the real default\n): Flow<DeliveryLine> =\n    flow { while (true) emit(reader.readLine() ?: break) }\n        .map { parseDeliveryLine(it) }\n        .flowOn(io)                                  // 2. the wall uses whatever was passed in\n        .onEach { pantry.store(it) }",
-    "lang": "kotlin",
-    "alt_lang": "java",
-    "alt_code": "// Java equivalent: take the Executor as a constructor argument\nfinal class DeliveryImport {\n    private final Executor io;                        // 1. injected\n    DeliveryImport(Executor io) { this.io = io; }\n\n    CompletableFuture<List<DeliveryLine>> readAll(LineReader reader) {\n        return CompletableFuture.supplyAsync(() -> parseAll(reader), io);   // 2. used here\n    }\n}"
-   },
-   {
-    "say": "For timing tests, pass a test dispatcher that shares the test's scheduler. Its `delay` calls move the virtual clock, so the same three lines run in milliseconds and the clock reads exactly 3000. `flowOn` still builds its channel, because a second `StandardTestDispatcher` is a different dispatcher object.",
-    "code": "runTest {\n    slowReader().flowOn(StandardTestDispatcher(testScheduler)).toList()\n    // virtual=3000 ms, wall=15 ms\n}",
-    "lang": "kotlin",
-    "alt_lang": "java",
-    "alt_code": "// Java equivalent: a direct executor runs the task on the test thread, with no real pool\nExecutor direct = Runnable::run;\nList<DeliveryLine> all = new DeliveryImport(direct).readAll(fakeReader).join();"
-   },
-   {
-    "say": "For \"which side ran where\" tests, pass a real executor with one named thread, and record thread names in the fakes. That is how the lab's test checks that `readLine` ran on `test-io` and `pantry.store` on the test thread. Strip the ` @coroutine#N` suffix that debug mode adds when tests run with `-ea`.",
-    "code": "val io = Executors.newSingleThreadExecutor { r -> Thread(r, \"test-io\") }.asCoroutineDispatcher()\nfun threadName() = Thread.currentThread().name.substringBefore(\" @\")\n\nval reader = LineReader { readOn += threadName(); lines.removeFirstOrNull() }\nval pantry = Pantry { storedOn += threadName() }\n// after collecting: readOn contains only \"test-io\", storedOn only the test thread",
-    "lang": "kotlin",
-    "alt_lang": "java",
-    "alt_code": "ExecutorService io = Executors.newSingleThreadExecutor(r -> new Thread(r, \"test-io\"));\nLineReader reader = () -> { readOn.add(Thread.currentThread().getName()); return lines.poll(); };\n// after the run: readOn contains only \"test-io\""
-   }
+   {"say": "A reader gets one line each second from the site of the grocer. The first version has the dispatcher in the code. A test with `runTest` passes, but it is slow. `TestTime` printed `virtual=0 ms`, and a real time of 3,095 to 3,107 ms in three runs on the test Mac. `Dispatchers.Default` is not a part of the test scheduler, so each `delay` waits in real time.",
+    "code": "fun slowFeed() = flow { repeat(3) { delay(1_000); emit(it) } }   // one line each second\n\nrunTest {\n    slowFeed().flowOn(Dispatchers.Default).toList()   // virtual=0 ms, wall=3107 ms\n}", "lang": "kotlin",
+    "alt_code": "// Java equivalent: an executor in the code makes the test wait in real time\nExecutorService io = Executors.newFixedThreadPool(4);\nList<Integer> lines = CompletableFuture.supplyAsync(() -> readThreeLinesSlowly(), io).join();   // 3 s of real time", "alt_lang": "java"},
+   {"say": "Give the dispatcher as a parameter. The program gives `Dispatchers.IO`, and a test gives a different one. This is the signature of the lab function `importDelivery`.",
+    "code": "fun importDelivery(reader: LineReader, pantry: Pantry, io: CoroutineDispatcher): Flow<DeliveryLine> =\n    flow { while (true) emit(reader.readLine() ?: break) }\n        .map { parseDeliveryLine(it) }\n        .flowOn(io)                                  // 1. the wall uses the parameter\n        .onEach { pantry.store(it) }                 // 2. below the wall: the context of the collector", "lang": "kotlin",
+    "alt_code": "// Java equivalent: the Executor is a constructor argument\nfinal class DeliveryImport {\n    private final Executor io;                        // 1. a parameter\n    DeliveryImport(Executor io) { this.io = io; }\n\n    CompletableFuture<List<DeliveryLine>> readAll(LineReader reader) {\n        return CompletableFuture.supplyAsync(() -> parseAll(reader), io);   // 2. used here\n    }\n}", "alt_lang": "java"},
+   {"say": "For a test of the times, give a test dispatcher that uses the scheduler of the test. Its `delay` calls move the virtual clock. `TestTime` printed `virtual=3000 ms`, and a real time of 2 to 3 ms. `flowOn` still builds its channel, because a second `StandardTestDispatcher` is a different dispatcher object.",
+    "code": "runTest {\n    slowFeed().flowOn(StandardTestDispatcher(testScheduler)).toList()\n    // virtual=3000 ms, wall=2 ms\n}", "lang": "kotlin",
+    "alt_code": "// Java equivalent: a direct executor runs the task on the test thread, with no pool\nExecutor direct = Runnable::run;\nList<DeliveryLine> all = new DeliveryImport(direct).readAll(fakeReader).join();", "alt_lang": "java"},
+   {"say": "For a test of the threads, give a real executor with one thread that has a name, and record the thread names in the fakes. The lab test does this: it checks that `readLine` ran on `test-io`, and that `pantry.store` did not. Run the demo with `./gradlew :flows:demo -Pmain=workbench.flows.l03.TestTimeKt`.",
+    "code": "val io = Executors.newSingleThreadExecutor { r -> Thread(r, \"test-io\") }.asCoroutineDispatcher()\nfun threadName() = Thread.currentThread().name.substringBefore(\" @\")   // cut the debug text\n\nval reader = LineReader { readOn += threadName(); lines.removeFirstOrNull() }\nval pantry = Pantry { storedOn += threadName() }\n// after the collect: readOn has only \"test-io\", and storedOn has only the test thread", "lang": "kotlin",
+    "alt_code": "ExecutorService io = Executors.newSingleThreadExecutor(r -> new Thread(r, \"test-io\"));\nLineReader reader = () -> { readOn.add(Thread.currentThread().getName()); return lines.poll(); };\n// after the run: readOn has only \"test-io\"", "alt_lang": "java"}
   ]
  },
  "lab": {
-  "title": "Move only the reader, then let two cooks share one hatch",
+  "title": "Move only the reader, and give two cooks one hatch",
   "minutes": 12,
-  "files": ["labs/flows/src/main/kotlin/workbench/flows/l03/DeliveryImport.kt"],
+  "files": [f"{lab}/main/{P}/DeliveryImport.kt"],
   "run": "./gradlew :flows:test --tests 'workbench.flows.l03.*'",
   "steps": [
-   "Run the tests. Three of the five fail. Read the messages: one lists the threads that called `pantry.store`, and two quote \"Emission from another coroutine is detected\".",
-   "Fix `importDelivery` by moving one line. Reading and parsing must run on `io`; storing and the collector must not.",
-   "Rewrite `bothCooks` with `channelFlow`: one `launch` per cook, and `send` where the stub calls `emit`.",
-   "Run the tests until all five pass, then run them once more."
+   "Run the tests: on the test Mac, three of the five failed. One message lists the threads that called `pantry.store`.",
+   "Correct `importDelivery`: move one line. Run the tests: two fail, with `Emission from another coroutine is detected`.",
+   "Write `bothCooks` with `channelFlow`: one `launch` for each cook, and `send` where the stub calls `emit`.",
+   "Run the tests two times."
   ],
   "hints": [
-   "`flowOn` moves the operators above it, up to the previous `flowOn`. Ask which lines must run on `io`, and put `flowOn` directly below the last of them.",
-   "Inside `channelFlow { }`, `this` is a `ProducerScope`: a `CoroutineScope` you can `launch` in and a `SendChannel` you can `send` to. You don't need `awaitClose`; that's for `callbackFlow`.",
-   "You don't need to close the channel or join the children. `channelFlow` completes by itself when its block and all its children are done.",
-   "The test cooks use `delay`. `runTest`'s virtual clock covers them, because `channelFlow`'s children inherit the test dispatcher. The merged flow should complete at 390 ms of virtual time, the slower cook's last plate."
+   "`flowOn` moves the operators above it. Find the lines that must run on `io`, and put `flowOn` directly below the last one.",
+   "In `channelFlow { }`, `this` is a `ProducerScope`: a `CoroutineScope` for `launch`, and a `SendChannel` for `send`. You do not close the channel or join the children.",
+   "The cooks of the test use `delay`. The children of `channelFlow` get the test dispatcher, so the test runs in virtual time. The flow completes at 390 ms, with the last plate of the slow cook."
   ],
-  "done_when": "All five tests in `DeliveryImportTest` pass."
+  "done_when": "All five tests in `DeliveryImportTest` pass in two runs in sequence."
  },
  "drill": {
   "title": "Write flowOn by hand from memory",
   "minutes": 5,
-  "prompt": "Close this page. Write `myFlowOn(dispatcher)` with `flow { }`, `coroutineScope`, `produce` and a `for` loop over the channel. Then answer without running it: where does the block of `flow { }` run, where does your `emit` run, and how many emits can return while the collector holds the first value?",
-  "answer": {
-   "lang": "kotlin",
-   "src": "@OptIn(ExperimentalCoroutinesApi::class)\nfun <T> Flow<T>.myFlowOn(dispatcher: CoroutineDispatcher): Flow<T> = flow {\n    coroutineScope {\n        val hatch = produce(dispatcher, capacity = 64) {     // the upstream runs on dispatcher\n            this@myFlowOn.collect { send(it) }\n        }\n        for (value in hatch) emit(value)                      // our emit runs in the collector's coroutine\n    }\n}\n// the upstream's flow { } block runs in the produce coroutine, on dispatcher\n// 65 emits can return while the collector holds item 1: 64 in the channel, 1 in hand",
-   "alt": {
-    "lang": "java",
-    "src": "// Java equivalent: an executor for the upstream, a 64-slot queue, a loop on the caller that empties it\nstatic <T> void flowOn(ExecutorService executor, Consumer<Consumer<T>> upstream, Consumer<T> downstream)\n        throws InterruptedException {\n    BlockingQueue<Object> hatch = new ArrayBlockingQueue<>(64);\n    executor.execute(() -> {\n        upstream.accept(value -> put(hatch, value));\n        put(hatch, END);\n    });\n    for (Object v = hatch.take(); v != END; v = hatch.take()) downstream.accept((T) v);\n}"
-   }
-  }
+  "prompt": "Close this page. Write `myFlowOn(dispatcher)` with `flow { }`, `coroutineScope`, `produce` and a `for` loop on the channel. Then answer with no run. Where does the block of the upstream run? Where does your `emit` run? How many `emit` calls of the upstream return while the collector holds the first value?",
+  "answer": {"lang": "kotlin", "src": "@OptIn(ExperimentalCoroutinesApi::class)\nfun <T> Flow<T>.myFlowOn(dispatcher: CoroutineDispatcher): Flow<T> = flow {\n    coroutineScope {\n        val hatch = produce(dispatcher, capacity = 64) {\n            this@myFlowOn.collect { send(it) }       // the upstream: in a second coroutine, on the dispatcher\n        }\n        for (value in hatch) emit(value)             // this emit: in the coroutine of the collector\n    }\n}\n// 65 emit calls return: 64 values in the channel, and one in the collector",
+             "alt": {"lang": "java", "title": "Java equivalent", "src": "static <T> void flowOn(ExecutorService executor, Consumer<Consumer<T>> upstream, Consumer<T> downstream)\n        throws InterruptedException {\n    BlockingQueue<Object> hatch = new ArrayBlockingQueue<>(64);\n    executor.execute(() -> {                             // the upstream: on a thread of the executor\n        upstream.accept(value -> put(hatch, value));\n        put(hatch, END);\n    });\n    for (Object v = hatch.take(); v != END; v = hatch.take()) downstream.accept((T) v);   // on the caller thread\n}\n// 65 put calls return: 64 values in the queue, and one in the consumer"}}
  },
  "recap": [
-  "The collector runs inside `emit`, so `emit` must run in the collector's context. `withContext` around `emit` would drag the collector onto another thread, and `flow { }` refuses it.",
-  "When the dispatcher changes, `flowOn` runs the upstream in a second coroutine and puts a channel between the two halves, 64 slots by default: a wall with a hatch. The producer can get 65 emits ahead.",
-  "`flowOn` moves only the operators above it, up to the previous `flowOn`. Two calls make two walls and three rooms; two adjacent calls fuse, and the first one wins. With the same dispatcher, as in `flowOn(CoroutineName(...))`, there is no channel.",
-  "To emit from several coroutines, use `channelFlow`: `send` is safe from any child, and the flow completes after every child. `produceIn` hands you the channel itself, hot, in your scope.",
-  "In tests, inject the dispatcher that `flowOn` uses. `flowOn(Dispatchers.Default)` inside `runTest` runs on the real clock.",
-  "The limit: every hatch here had the default 64 spots and made the producer wait when full. Choosing the size, and what to drop instead of waiting, is the next lesson."
+  "The collector runs inside `emit`. To move the producer and not the collector, the call between the two must go.",
+  "With a different dispatcher, `flowOn` runs the upstream in a second coroutine, with a channel of 64 places. The producer went 65 `emit` calls ahead.",
+  "`flowOn` moves the code above it, up to the `flowOn` before it. Two calls gave three coroutines: `io-thread`, `cpu-thread` and `main`.",
+  "The same dispatcher gives no channel: the count was 0. Two calls in sequence fuse, and the call nearest to the source sets the dispatcher.",
+  "`channelFlow` lets each child `send` into one channel, and the flow completes after the last child. `flow { }` refuses an `emit` from `launch`.",
+  "`produceIn` starts the producer with no receiver. Read the channel to its end or cancel it, because the scope waits."
  ],
- "closing": CLOSING,
  "quiz": [
-  {
-   "q": "`flow { emit(1) }.map { a(it) }.flowOn(io).map { b(it) }.collect { c(it) }`. Where do `a`, `b` and `c` run?",
-   "options": [
-    "All three on io",
-    "`a` on io; `b` and `c` in the collector's context",
-    "`a` and `b` on io; `c` in the collector's context",
-    "`a` in the collector's context; `b` and `c` on io"
-   ],
+  {"q": "A chain is `flow { emit(1) }.map { a(it) }.flowOn(io).map { b(it) }.collect { c(it) }`. Where do `a`, `b` and `c` run?",
+   "options": ["All three on `io`", "`a` on `io`, and `b` and `c` in the context of the collector", "`a` and `b` on `io`, and `c` in the context of the collector", "`a` in the context of the collector, and `b` and `c` on `io`"],
    "answer": 1,
-   "why": "`flowOn` moves what is above it, up to the previous `flowOn`, and nothing below it. The tempting answer \"`a` and `b` on io\" reads `flowOn` like Reactor's `publishOn`, which moves what follows it."
-  },
-  {
-   "q": "A collector holds the first value and doesn't return. The upstream is `flow { repeat(200) { emit(it) } }.flowOn(io)`. How many `emit` calls return meanwhile?",
+   "why": "`flowOn` moves the code above it, and nothing below it. In the third block of `FlowOnThreads`, `parse` is above `flowOn(io)` and printed `io-thread`. `store` is below it and printed `main @coroutine#1`. The answer with `a` and `b` on `io` reads `flowOn` in the direction of Reactor's `publishOn`."},
+  {"q": "A collector holds the first value and does not return. The upstream is `flow { repeat(200) { emit(it) } }.flowOn(io)`, and the collector is on `main`. How many `emit` calls return in that time?",
    "options": ["0", "1", "64", "65"],
    "answer": 3,
-   "why": "`flowOn` with a new dispatcher puts a `Channel.BUFFERED` channel in between: 64 slots. The producer fills all 64, and one more value is already in the collector's hands, so 65 emits have returned. A plain flow gives 0."
-  },
-  {
-   "q": "`flowOf(1, 2).flowOn(Dispatchers.IO).flowOn(Dispatchers.Default)`. Which dispatcher runs the upstream?",
-   "options": [
-    "Dispatchers.IO: adjacent flowOn calls fuse, and the first one wins",
-    "Dispatchers.Default: the last flowOn wins",
-    "Both, one after the other, through two channels",
-    "Neither: the two calls cancel out and it runs on the collector's thread"
-   ],
+   "why": "`HandMadeFlowOn` printed 65 for `flowOn(io)`, in each run on the test Mac. The channel between the two coroutines has 64 places, and one more value is in the collector. The answer 0 is the count of a plain flow, where `emit` is a call into the collector."},
+  {"q": "A chain has two calls in sequence: `flowOf(1, 2).flowOn(Dispatchers.IO).flowOn(Dispatchers.Default)`. Which dispatcher runs the upstream?",
+   "options": ["`Dispatchers.IO`: the two calls fuse, and the call nearest to the source sets the dispatcher", "`Dispatchers.Default`: the last call sets the dispatcher", "The two dispatchers in sequence, with two channels", "No dispatcher of the two: the upstream runs on the thread of the collector"],
    "answer": 0,
-   "why": "Adjacent `flowOn` calls fuse into one, and the context of the first one, nearest the source, takes precedence for each key. `toString()` shows `ChannelFlowOperatorImpl[context=Dispatchers.IO]`. A `map` between them would stop the fusion and give two walls."
-  },
-  {
-   "q": "You have two flows of plates, `grill` and `oven`, and want one flow that delivers both as they are ready, without waiting for one cook to finish first. Which builder fits?",
-   "options": [
-    "`flow { coroutineScope { launch { grill.collect { emit(it) } }; launch { oven.collect { emit(it) } } } }`",
-    "`flow { withContext(Dispatchers.IO) { grill.collect { emit(it) } } }`",
-    "`channelFlow { launch { grill.collect { send(it) } }; launch { oven.collect { send(it) } } }`",
-    "`flow { grill.collect { emit(it) }; oven.collect { emit(it) } }`"
-   ],
+   "why": "`FlowOnCases` printed `ChannelFlowOperatorImpl[context=Dispatchers.IO]` for this chain. With `flowOn(io).flowOn(cpu)`, it printed `emit 1` on `io-thread`, and a count of 65: one channel. A `map` between the two calls gave 130: two channels."},
+  {"q": "You have two flows, `grill` and `oven`. You want one flow that gives the plates of the two when they are ready. Which code does that?",
+   "options": ["`flow { coroutineScope { launch { grill.collect { emit(it) } }; launch { oven.collect { emit(it) } } } }`", "`flow { withContext(Dispatchers.IO) { grill.collect { emit(it) } } }`", "`channelFlow { launch { grill.collect { send(it) } }; launch { oven.collect { send(it) } } }`", "`flow { grill.collect { emit(it) }; oven.collect { emit(it) } }`"],
    "answer": 2,
-   "why": "`channelFlow` gives each child a `send` that is safe from any coroutine, and completes after both. The `flow { }` with `launch` fails with \"Emission from another coroutine is detected\". The last option is legal but sequential: the oven's plates start only after the grill is done."
-  },
-  {
-   "q": "From lesson 2: `flow { coroutineScope { emit(1) } }` passes the context check, but `flow { coroutineScope { launch { emit(1) } } }` fails. Why the second one?",
-   "options": [
-    "`launch` always switches to another dispatcher",
-    "The emitting Job is a launched child, not a scope, so two coroutines could emit at once into a collector that isn't thread-safe",
-    "`coroutineScope` is not allowed inside `flow { }`",
-    "`launch` runs after the flow has already completed"
-   ],
+   "why": "In `channelFlow`, each child can call `send`, and the flow completes after the two children: `ChannelFlowDemo` printed each `collect` line on `main`. The `flow { }` with `launch` printed `Emission from another coroutine is detected`. The last answer compiles, but it is sequential: the plates of the oven start after the grill is done."},
+  {"q": "The lesson on the three checks of `flow { }` collected two flows. `flow { coroutineScope { emit(1) } }` passed, and `flow { coroutineScope { launch { emit(1) } } }` failed. Why did the second flow fail?",
+   "options": ["`launch` always uses a different dispatcher", "The `emit` is in a different coroutine, and two such coroutines can call a collector at the same time", "`coroutineScope` is not permitted in `flow { }`", "The `launch` runs after the flow completed"],
    "answer": 1,
-   "why": "The check allows a different `Job` only if it reaches the collector's `Job` through scope coroutines such as `coroutineScope`. A `launch`ed child could run at the same time as another, so the inspector refuses its emits and points you to `channelFlow`. `launch` keeps the parent's dispatcher unless you pass one.",
-   "from": "flow-02"
-  }
+   "why": "The context check lets a different `Job` pass only if it is a scope in the coroutine of the collector, as `coroutineScope` is. `launch` starts a different coroutine, and its message says: `FlowCollector is not thread-safe and concurrent emissions are prohibited`. The message names `channelFlow`. `launch` keeps the dispatcher of its parent.",
+   "from": "flow-02"}
  ],
  "flashcards": [
-  {"front": "Why does `flow { }` refuse `withContext(Dispatchers.IO) { emit(x) }`?", "back": "The collector runs inside `emit`, so it would run on an IO thread it never asked for. Use `flowOn` on the upstream instead."},
-  {"front": "What does `flowOn(io)` build when `io` differs from the collector's dispatcher?", "back": "A second coroutine that runs the upstream on `io` and sends into a channel (64 slots by default), plus a loop that emits each value in the collector's coroutine."},
-  {"front": "Which part of a chain does `flowOn` move?", "back": "Only the operators above it, up to the previous `flowOn`. The collector never moves."},
-  {"front": "`.flowOn(CoroutineName(\"x\"))`: is there a channel?", "back": "No. The dispatcher is unchanged, so the upstream runs inline with the new name."},
-  {"front": "`.flowOn(A).flowOn(B)` with nothing between them: which dispatcher runs the upstream?", "back": "A. Adjacent `flowOn` calls fuse into one, and the first one (nearest the source) wins for each context key."},
-  {"front": "When does a `channelFlow` complete?", "back": "When its block and every coroutine launched inside it have finished. The block itself may return much earlier."},
-  {"front": "Why inject the dispatcher you pass to `flowOn`?", "back": "`flowOn(Dispatchers.Default)` inside `runTest` runs on the real clock: three 1 s delays took about 3.5 s of wall time and 0 ms of virtual time."}
+  {"front": "Why does `flow { }` refuse `withContext(Dispatchers.IO) { emit(x) }`?", "back": "The collector runs inside `emit`, so it then runs on a thread of the IO pool. Use `flowOn` on the upstream."},
+  {"front": "What does `flowOn(io)` build if `io` is not the dispatcher of the collector?", "back": "A second coroutine that runs the upstream on `io` and sends into a channel of 64 places. A loop emits each value in the coroutine of the collector."},
+  {"front": "Which part of a chain does `flowOn` move?", "back": "Only the code above it, up to the `flowOn` before it. The collector does not move."},
+  {"front": "Does `.flowOn(CoroutineName(\"x\"))` build a channel?", "back": "No. The dispatcher is the same, so the upstream runs in the same coroutine with a different name."},
+  {"front": "`.flowOn(A).flowOn(B)` with nothing between the two: which dispatcher runs the upstream?", "back": "`A`. The two calls fuse into one operator with one channel, and the call nearest to the source sets the dispatcher."},
+  {"front": "When does a `channelFlow` complete?", "back": "When its block and each coroutine that the block started are done. The block can return much earlier."},
+  {"front": "Why is the dispatcher of `flowOn` a parameter?", "back": "`flowOn(Dispatchers.Default)` in `runTest` runs in real time: three `delay(1_000)` calls took about 3,100 ms, and the virtual clock showed 0 ms."}
  ],
  "terms": [
-  {"term": "flowOn", "plain": "An operator that runs the part of the flow above it in another context, through a channel when the dispatcher changes."},
-  {"term": "Channel", "plain": "A queue between coroutines: `send` suspends when it is full, `receive` suspends when it is empty. In the kitchen, the hatch with its shelf."},
-  {"term": "ChannelFlow", "plain": "The internal base class behind `flowOn`, `buffer`, `channelFlow` and `produceIn`: a flow that can run its upstream in a second coroutine and empty a channel."},
-  {"term": "Operator fusion", "plain": "Adjacent channel-based operators merging into one channel with one combined configuration."},
-  {"term": "channelFlow", "plain": "A builder whose block can launch coroutines that all `send` into one channel. It completes after all of them."},
-  {"term": "produceIn", "plain": "Launches a coroutine in your scope that collects a flow, and returns its channel: a hot stream you must consume or cancel."},
-  {"term": "ProducerScope", "plain": "The receiver of `channelFlow`'s block: a `CoroutineScope` and a `SendChannel` in one."}
+  {"term": "Dispatcher", "plain": "The part of the coroutines library that selects the thread of a coroutine."},
+  {"term": "flowOn", "plain": "An operator that runs the code above it in a different context. With a different dispatcher, it uses a second coroutine and a channel."},
+  {"term": "Channel", "plain": "A queue between coroutines: `send` waits if it is full, and `receive` waits if it is empty. In the kitchen, the hatch with its shelf."},
+  {"term": "Fusion", "plain": "Two channel operators in sequence become one operator with one channel."},
+  {"term": "channelFlow", "plain": "A builder with a channel. Each coroutine that its block starts can `send` into the channel."},
+  {"term": "ProducerScope", "plain": "The receiver of the block of `channelFlow`: a `CoroutineScope` and a `SendChannel` in one object."},
+  {"term": "produceIn", "plain": "An operator that starts a coroutine in your scope to collect a flow, and returns the channel. Read it to the end, or cancel it."},
+  {"term": "Hot", "plain": "A source that runs with no receiver. A flow is cold: it runs in a `collect` call."}
  ],
  "explain_back": {
-  "prompt": "A friend moved a blocking delivery-note reader with `withContext(Dispatchers.IO) { emit(line) }`, got \"Flow invariant is violated\", and asks why Kotlin forbids something so obvious. Explain it, and say what `flowOn` does instead.",
-  "answer": "In a flow, emit isn't a hand-off. It's a direct call into the collector, so the collector's code runs inside emit. If emit ran inside withContext(Dispatchers.IO), our collector, the part that writes in the pantry book, would suddenly run on an IO thread it never asked for, next to code that isn't thread-safe. flow { } checks every emit and refuses that. flowOn solves it by breaking the call chain. When the dispatcher changes, it starts a second coroutine on IO that runs everything above flowOn and sends each value into a channel with 64 slots, and on our side a loop takes values out and calls our collector in its own coroutine. So the reader runs on IO, can get up to 65 values ahead, and the collector stays exactly where it was. It only moves what's above it, so we put it right under the blocking read."
+  "prompt": "A friend moved a blocking reader with `withContext(Dispatchers.IO) { emit(line) }`, and got `Flow invariant is violated`. Tell the friend why `flow { }` refuses that, and what `flowOn` does.",
+  "answer": "In a flow, `emit` is a call into the collector, so the code of the collector runs inside `emit`. With `emit` inside `withContext(Dispatchers.IO)`, the collector runs on a thread of the IO pool, and the caller did not ask for that. `flow { }` checks each `emit` and refuses it. `flowOn` removes the call between the two sides. With a different dispatcher, it starts a second coroutine that runs all code above `flowOn`, and that coroutine sends each value into a channel of 64 places. On the side of the collector, a loop takes each value and calls the collector in its own coroutine. So the reader runs on IO and can go 65 values ahead, and the collector stays in its context. `flowOn` moves only the code above it, so put it directly below the read."
  },
  "deeper": {
-  "minutes": 10,
-  "body": "Some details of `flowOn` only show up in real programs.\n\nIt can lose values in flight on cancellation. Its KDoc says that \"flows operating across different dispatchers might lose some in-flight elements when cancelled\", and that the operator \"ensures that downstream flow does not resume on cancellation even if the element was already emitted by the upstream flow\". For the delivery import that means the reader may have read lines that never reached the pantry book. If that matters, track what was stored, not what was read.\n\nWhether a channel appears depends on dispatcher objects, not threads. With a collector already on `Dispatchers.IO`, `flowOn(Dispatchers.IO)` stays sequential, with no channel. With a collector on `Dispatchers.Default`, `flowOn(Dispatchers.IO)` creates one, even though the two dispatchers share threads, because they are different objects.\n\nStability in 1.11.0: `flowOn`, `channelFlow`, `callbackFlow` and `produceIn` compile with no opt-in. `CoroutineScope.produce`, which the hand-built `myFlowOn` uses, is `@ExperimentalCoroutinesApi`. Use the library's operators in real code and keep `myFlowOn` as the model in your head.\n\n`callbackFlow`, from lesson 9 of the coroutines track, is a subclass of the same `channelFlow` builder. The difference is one check: if its block returns while the channel is still open, it throws an `IllegalStateException` telling you to call `awaitClose { ... }` at the end. Lesson 8 of this track wraps a listener API with it.\n\n`buffer()` is the same machine as `flowOn` without the context change, and neighbouring channel operators fuse into one channel. Lesson 4 of this track takes that apart, using `toString()` as a peek under the hood."
+  "minutes": 8,
+  "body": "The documentation of [`flowOn`](" + DOC + "flow-on.html) has one warning for a chain on two dispatchers. Such a flow can lose elements that are in the channel when it is cancelled. For the import of a delivery note, the reader can read lines that the pantry does not get. So count the lines that are stored, and not the lines that are read.\n\nThe decision for a channel is in `ChannelFlowOperator.collect`, in [`ChannelFlow.kt`](" + SRC + "common/src/flow/internal/ChannelFlow.kt). The function builds the new context. If that context is equal to the context of the collector, it collects the upstream directly. If only the dispatcher is equal, it runs the upstream in place with the new context: this is the case `flowOn(CoroutineName(\"renamed\"))`. In all other cases, it builds the channel. The compare is on dispatcher objects, and `FlowOnCases` showed it: `Dispatchers.Default` and `Dispatchers.IO` gave a channel.\n\nIn 1.11.0, `flowOn`, `channelFlow` and `produceIn` compile with no opt-in. `CoroutineScope.produce` needs `@OptIn(ExperimentalCoroutinesApi::class)`: the demo `HandMadeFlowOn` has that line. Use the operators of the library in your code, and keep `myFlowOn` as a model.\n\n`callbackFlow` is a `channelFlow` with one more check, in [`Builders.kt`](" + SRC + "common/src/flow/Builders.kt). If its block returns and the channel is not closed, it throws an `IllegalStateException` that tells you to call `awaitClose`. The lesson on bridges and tests uses it for a listener.\n\n`buffer()` is the same machine as `flowOn` with no change of the context, and it fuses with a `flowOn` next to it. The lesson on buffers opens that."
  },
  "sources": [
-  {"title": "flowOn (kotlinx.coroutines API, 1.11.0)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/flow-on.html"},
-  {"title": "channelFlow (kotlinx.coroutines API, 1.11.0)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/channel-flow.html"},
-  {"title": "Context.kt at tag 1.11.0: flowOn and buffer (kotlinx.coroutines source)", "url": "https://raw.githubusercontent.com/Kotlin/kotlinx.coroutines/1.11.0/kotlinx-coroutines-core/common/src/flow/operators/Context.kt"},
-  {"title": "ChannelFlow.kt at tag 1.11.0 (kotlinx.coroutines source)", "url": "https://raw.githubusercontent.com/Kotlin/kotlinx.coroutines/1.11.0/kotlinx-coroutines-core/common/src/flow/internal/ChannelFlow.kt"},
-  {"title": "Asynchronous Flow: flowOn and channelFlow (Kotlin docs)", "url": "https://kotlinlang.org/docs/coroutines-flow.html"}
+  {"title": "flowOn (kotlinx.coroutines API)", "url": DOC + "flow-on.html"},
+  {"title": "channelFlow (kotlinx.coroutines API)", "url": DOC + "channel-flow.html"},
+  {"title": "Context.kt at the tag 1.11.0: flowOn (kotlinx.coroutines source)", "url": SRC + "common/src/flow/operators/Context.kt"},
+  {"title": "ChannelFlow.kt at the tag 1.11.0 (kotlinx.coroutines source)", "url": SRC + "common/src/flow/internal/ChannelFlow.kt"},
+  {"title": "Asynchronous Flow: the flow context (Kotlin documentation)", "url": "https://kotlinlang.org/docs/flow.html#flow-context"}
  ]
 }
-
 out = ROOT / "content/lessons/flow-03.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)
