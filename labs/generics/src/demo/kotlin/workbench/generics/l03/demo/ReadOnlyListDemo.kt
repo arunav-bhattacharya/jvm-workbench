@@ -13,4 +13,9 @@ fun main() {
     // display.add(Lemon("Eureka"))               // 3
     // val back: List<Apple> = display            // 4
     println("weights: ${weights.joinToString()}")
+
+    // Nothing is a subtype of each type, so a list of Nothing passes as a list of fruit
+    val empty: List<Nothing> = emptyList()
+    val noFruit: List<Fruit> = empty
+    println("no fruit: $noFruit")
 }

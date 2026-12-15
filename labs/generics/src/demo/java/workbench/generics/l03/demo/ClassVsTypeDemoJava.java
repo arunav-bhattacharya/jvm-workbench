@@ -20,7 +20,7 @@ public class ClassVsTypeDemoJava {
         String widened = sure;
         System.out.println("maybe holds '" + maybe + "', widened holds '" + widened + "'");
 
-        // Wrong moves. Uncomment ONE at a time, predict the error, then run.
+        // Two more lines. Remove the slashes of ONE at a time, predict the result, then run.
         // String narrowed = maybe;
         // Class<List<String>> k = List.class;
     }

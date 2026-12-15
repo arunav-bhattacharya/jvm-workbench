@@ -10,5 +10,10 @@ fun <T> describe(x: T): String = "value=$x, hash=${x.hashCode()}"   // toString 
 fun main() {
     println(describe("Gala"))
     println(describe(180))
-    println(describe(null))        // T is inferred as Nothing?, and null is allowed
+    println(describe(null))        // null is allowed: a T with no bound can be a nullable type
+
+    // A probe: what is the type of a plain null?
+    val nothing = null
+    // val probe: Int = nothing
+    println("a plain null prints as $nothing")
 }

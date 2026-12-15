@@ -1,89 +1,48 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
-LAB = "labs/generics/src"
+"""Lesson gen-03, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/gen-03.py
+
+Each output and each compiler message in this lesson comes from a run or a compile of a lab demo on the test Mac
+(Apple M2 Max, 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, Gradle with --offline). The runs are listed in
+brief/retrofit/gen-03.md. The isometric scene of part 3 is in brief/gen/iso/gen-03.js.
+"""
+import json, pathlib, sys, textwrap
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, figure, iso
+
+lab = "labs/generics/src"
+P = "kotlin/workbench/generics/l03/demo"
+J = "java/workbench/generics/l03/demo"
 read = lambda p: (ROOT / p).read_text()
-RUN = "./gradlew :generics:demo -Pmain="
+run = lambda cls: f"./gradlew :generics:demo -Pmain=workbench.generics.l03.demo.{cls}"
+def demo(name, kt_first=True, jv=None):
+    """A Kotlin demo Foo.kt (class FooKt) and its Java twin, read from the lab files."""
+    jv = jv or name + "Java"
+    k = {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{P}/{name}.kt"), "run": run(name + "Kt"), "file": f"{lab}/demo/{P}/{name}.kt"}
+    j = {"lang": "java", "title": f"{jv}.java", "src": read(f"{lab}/demo/{J}/{jv}.java"), "run": run(jv), "file": f"{lab}/demo/{J}/{jv}.java"}
+    a, b = (k, j) if kt_first else (j, k)
+    a["alt"] = b
+    return a
+def cut(path, first, last):
+    """The lines of a lab file from the line that contains `first` to the next line that contains `last`, with no indent."""
+    rows = read(f"{lab}/demo/{path}").splitlines()
+    a = next(i for i, r in enumerate(rows) if first in r)
+    b = next(i for i, r in enumerate(rows) if i >= a and last in r)
+    return textwrap.dedent("\n".join(rows[a:b + 1]))
+def pair(kotlin, java):
+    """A Kotlin fence and its Java twin, side by side, as the validator expects."""
+    return f"```kotlin\n{kotlin}\n```\n\n```java\n{java}\n```"
 
+# ------------------------------------------------------------------ part 1
+K_CLS = cut(f"{P}/ClassVsTypeDemo.kt", "val varieties: MutableList<String>", "val widened: String?")
+J_CLS = cut(f"{J}/ClassVsTypeDemoJava.java", "List<String> varieties", "String widened = sure;")
 
-def demo(rel, title, main, lang="kotlin", alt=None):
-    path = f"{LAB}/demo/{rel}"
-    d = {"lang": lang, "title": title, "src": read(path), "run": RUN + main, "file": path}
-    if alt:
-        d["alt"] = demo(*alt)
-    return d
+S0 = """Keep two words apart: a class and a type. A class is a declaration, such as `String` or `ArrayList`, and it exists at run time. A type is what the compiler checks: it says which values a variable can hold.
 
+One class gives many types. `String` and `String?` are two types of one class. `MutableList<String>` and `MutableList<Int>` are two types of one class too. `ClassVsTypeDemo` has the two cases:
 
-def jdemo(name):
-    return (f"java/workbench/generics/l03/demo/{name}.java", f"{name}.java", f"workbench.generics.l03.demo.{name}", "java")
+""" + pair(K_CLS, J_CLS) + """
 
-
-def box(x, y, w, label, cls="box"):
-    return (f'<rect class="{cls}" x="{x}" y="{y}" width="{w}" height="36" rx="8"/>'
-            f'<text class="t-s t-code" x="{x + w // 2}" y="{y + 23}" text-anchor="middle">{label}</text>')
-
-
-FIG = (
-    '<svg viewBox="0 0 700 290" role="img" aria-label="Subtype arrows. String points to String? and to Any, which both point to Any?. '
-    'List of String points to List of Any. MutableList of String points to List of String, but there is no arrow from MutableList of String to MutableList of Any.">'
-    '<text class="t-s t-m" x="160" y="18" text-anchor="middle">one class, several types</text>'
-    '<text class="t-s t-m" x="520" y="18" text-anchor="middle">one generic class, many types</text>'
-    + box(110, 30, 100, "Any?")
-    + box(30, 115, 100, "Any")
-    + box(190, 115, 100, "String?")
-    + box(110, 200, 100, "String", "box-a")
-    + '<line class="ln-a" x1="145" y1="200" x2="95" y2="153" marker-end="url(#arr)"/>'
-    '<line class="ln-a" x1="175" y1="200" x2="225" y2="153" marker-end="url(#arr)"/>'
-    '<line class="ln-a" x1="95" y1="115" x2="145" y2="68" marker-end="url(#arr)"/>'
-    '<line class="ln-a" x1="225" y1="115" x2="175" y2="68" marker-end="url(#arr)"/>'
-    + box(360, 30, 140, "List&lt;Any&gt;")
-    + box(520, 30, 170, "MutableList&lt;Any&gt;")
-    + box(360, 200, 140, "List&lt;String&gt;", "box-a")
-    + box(520, 200, 170, "MutableList&lt;String&gt;", "box-a")
-    + '<line class="ln-a" x1="430" y1="200" x2="430" y2="68" marker-end="url(#arr)"/>'
-    '<line class="ln-a" x1="520" y1="218" x2="502" y2="218" marker-end="url(#arr)"/>'
-    '<line class="ln-bad" x1="605" y1="198" x2="605" y2="70"/>'
-    '<rect class="box-bad" x="560" y="117" width="90" height="28" rx="8"/>'
-    '<text class="t-s t-bad" x="605" y="136" text-anchor="middle">no arrow</text>'
-    '<text class="t-s t-ok" x="440" y="140" text-anchor="start">yes</text>'
-    '<text class="t-s t-m" x="160" y="262" text-anchor="middle">arrow = "is a subtype of"</text>'
-    '<text class="t-s t-m" x="520" y="262" text-anchor="middle">List can only be read, so the arrow survives.</text>'
-    '<text class="t-s t-m" x="520" y="280" text-anchor="middle">MutableList can be written, so it breaks.</text>'
-    '</svg>'
-)
-
-OPENING = """The shop's apples arrive in a crate labeled "apples". A helper needs a crate of fruit to carry to the front, and the apple crate seems fine: every apple is a fruit. But the helper was told the crate holds fruit, so they top it up with a lemon. The next customer who reaches in for an apple bites into a lemon.
-
-Kotlin refuses that hand-over in code. A `MutableList<String>` won't pass as a `MutableList<Any>`, although every `String` is an `Any`, and Java refuses the same for `List<String>` and `List<Object>`. Most people's first reaction is that the compiler is being fussy. It isn't.
-
-Bounds and constraints wrote `T : Fruit` and read it as "Fruit or a subtype", without saying exactly what a subtype is. In this lesson, we'll pull classes and types apart and run the test the compiler runs on every assignment. Then we'll see what Java arrays do when they skip it, and why a read-only `List<String>` is a `List<Any>` after all. Before we start, make a guess, and keep it in mind."""
-
-S1 = """Start with two words that sound alike. A **class** is code: a declaration such as `String` or `ArrayList` that exists at run time, and that the JVM, the program that runs your code, loads. A **type** is what the compiler checks: it says which values a variable may hold, and which calls are allowed on it.
-
-Every class gives you at least two types, the plain one and the nullable one. A generic class gives you as many types as there are type arguments, the real types you fill its blank with: `List<String>`, `List<Int>`, `List<Apple?>`, `List<List<String>>`.
-
-The two words come with two relations, and they aren't the same.
-
-**Subclassing** is about classes. `class Apple : Fruit` means the class `Apple` inherits from `Fruit`. It's a fact about declarations.
-
-**Subtyping** is about types. A type `A` is a **subtype** of `B` when a value of type `A` can be used anywhere a `B` is expected, and nothing can go wrong. The compiler checks that with the **substitution test** on every assignment and every argument: "if I secretly hand over an `A` where a `B` is expected, can any allowed move go wrong?"
-
-Usually the two relations agree. `Apple` is a subclass of `Fruit`, and the type `Apple` is a subtype of the type `Fruit`. Here are two places where they come apart. The first exists only in Kotlin, because Java's types say nothing about null:
-
-```java
-String sure = "Fuji";
-String maybe = sure;          // Java has no String?: every String may be null
-String back = maybe;          // compiles, and may hand you a null later
-```
-
-```kotlin
-val sure: String = "Fuji"
-val maybe: String? = sure      // fine: String is a subtype of String?
-val back: String = maybe       // error: expected 'String', actual 'String?'
-```
-
-There is only one class here, yet one type is a subtype of the other. A `String` can stand in for a `String?`, because a `String?` variable is allowed to hold a string. The reverse fails, because the value might be `null`.
-
-The second place is the classic one. `MutableList<String>` and `MutableList<Int>` share a class, and the JVM can't tell them apart. `ClassVsTypeDemo` in the labs compares a list of variety names with a list of weights, and prints:
+The first lines of the output on the test Mac (Apple M2 Max, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21):
 
 ```text
 same runtime class:  true  (java.util.ArrayList)
@@ -91,373 +50,440 @@ MutableList::class == List::class:  true
 MutableList::class.java:  interface java.util.List
 ```
 
-Both lists are a plain `java.util.ArrayList` at run time. Even Kotlin's read-only `List` and its `MutableList` are one JVM interface, `java.util.List`. Those differences live only in the compiler. The next section shows that the compiler has a very good reason to keep them apart."""
+The JVM sees one class, `ArrayList`, for the two lists. And the Kotlin types `List` and `MutableList` are one JVM interface, `java.util.List`.
 
-S2 = """Here is the opening's crate in code, with the shop's fruit: a `Fruit` interface, and `Apple` and `Lemon` as two data classes that implement it. Run the substitution test. If the compiler let you use a `MutableList<Apple>` where a `MutableList<Fruit>` is expected, could anything go wrong?
+The two words have two relations:
 
-```java
-List<Apple> apples = new ArrayList<>(List.of(new Apple("Gala")));
-List<Fruit> anyFruit = apples;           // suppose this compiled
-anyFruit.add(new Lemon("Eureka"));       // legal on a List<Fruit>
-Apple second = apples.get(1);            // ClassCastException
-```
+- Subclassing is a relation of classes. `class Apple : Fruit` says that the class `Apple` inherits from `Fruit`.
+- Subtyping is a relation of types. A type `A` is a subtype of `B` when a value of type `A` is safe in each place that expects a `B`.
 
-```kotlin
-val apples: MutableList<Apple> = mutableListOf(Apple("Gala"))
-val anyFruit: MutableList<Fruit> = apples   // suppose this compiled
-anyFruit.add(Lemon("Eureka"))                // legal on a MutableList<Fruit>
-val second: Apple = apples[1]                // ClassCastException
-```
+The compiler has one test for each assignment and each argument. It is the substitution test: "I give an `A` where a `B` is expected. Can an allowed operation go wrong?"
 
-`anyFruit` and `apples` are two names for one list object: one crate with two labels. Through the "fruit" label, you may add a lemon. Through the "apples" label, someone reads it back as an apple. So both compilers refuse the second line. javac says `incompatible types: List<Apple> cannot be converted to List<Fruit>`, and kotlinc says:
+Try the test on `String` and `String?`. A `String?` variable can hold a string, so `val widened: String? = sure` compiles. The reverse is not safe, because the value can be `null`. `val narrowed: String = maybe` stopped with:
 
 ```text
-error: initializer type mismatch: expected 'MutableList<Fruit>', actual 'MutableList<Apple>'.
+e: .../ClassVsTypeDemo.kt:28:26 Initializer type mismatch: expected 'String', actual 'String?'.
 ```
 
-The lesson's title is the same story with the widest types there are. Swap `Apple` for `String` and `Fruit` for `Object`, and the lemon becomes an `Integer`: through a `List<Object>` view, you could add `42` to a list of strings. That is why Java won't let a `List<String>` pass as a `List<Object>`, and Kotlin won't let a `MutableList<String>` pass as a `MutableList<Any>`.
+So one class has two types, and one of them is a subtype of the other one. Java has no such pair. The same line compiled in the Java twin, because a Java `String` variable can hold `null`.
 
-This rule is called **invariance**. `MutableList<A>` is a subtype of `MutableList<B>` only when `A` and `B` are the same type. It doesn't matter that `Apple` is a subtype of `Fruit`: the subtype arrow between the elements doesn't carry over to the lists. Every Java generic type is invariant in the same way.
+Next action: run the box below, and read the first line of the output."""
 
-You can force the assignment anyway, with an unchecked cast: a cast the compiler can't check, because the type argument is gone at run time. In Kotlin, `apples as MutableList<Fruit>` does it, with a warning: `unchecked cast of 'MutableList<Apple>' to 'MutableList<Fruit>'`. In Java, a cast through `List<?>`, a list of some unknown type, does it: `(List<Fruit>) (List<?>) apples`. Then the compiler does exactly what you asked. `InvarianceDemo` in the labs forces it and adds the lemon:
+def fig0(wide):
+    label = ("Two assignments between the two types of the class String. A String value to a nullable String variable compiles. "
+             "A nullable String value to a String variable does not compile: initializer type mismatch.")
+    if wide:
+        s = Svg(700, 124, label)
+        s.card(10, 8, 310, 48, "val widened: String? = sure", "sky", sub="a String, where a String? is expected")
+        s.card(380, 8, 310, 48, "compiles", "mint", sub="a String? can hold a string")
+        s.card(10, 68, 310, 48, "val narrowed: String = maybe", "sky", sub="a String?, where a String is expected")
+        s.card(380, 68, 310, 48, "Initializer type mismatch", "acc", sub="the value can be null")
+        s.line(328, 32, 370, 32, head=True).line(328, 92, 370, 92, head=True)
+        return s.svg()
+    s = Svg(340, 128, label)
+    s.card(10, 6, 320, 54, "String to String?: compiles", "mint", sub="a String? can hold a string")
+    s.card(10, 68, 320, 54, "String? to String: mismatch", "acc", sub="the value can be null")
+    return s.svg()
+
+FIG0 = figure("A `String` passes where a `String?` is expected, and the reverse does not compile",
+              "The two types of the one class `String`, and an assignment in each direction, from `ClassVsTypeDemo`.",
+              fig0(True), fig0(False),
+              "From `ClassVsTypeDemo` on the test Mac, with Kotlin 2.4.21. The line `val narrowed: String = maybe` gave `expected 'String', actual 'String?'`.")
+
+# ------------------------------------------------------------------ part 2
+K_INV = cut(f"{P}/InvarianceDemo.kt", "interface Fruit", "data class Lemon") + "\n\n" + cut(f"{P}/InvarianceDemo.kt", "val apples: MutableList<Apple>", "// val view")
+J_INV = cut(f"{J}/InvarianceDemoJava.java", "interface Fruit", "record Lemon") + "\n\n" + cut(f"{J}/InvarianceDemoJava.java", "List<Apple> apples", "// List<Fruit> view")
+
+S1 = """Do not expect a `MutableList<Apple>` to pass as a `MutableList<Fruit>`. An `Apple` is a `Fruit`, and the two lists still have no subtype relation.
+
+Run the substitution test on the crates. A function expects a `MutableList<Fruit>`, and you give it a `MutableList<Apple>`. A `MutableList<Fruit>` allows two operations:
+
+1. Read an item as a `Fruit`. Each apple is a fruit, so this is safe.
+2. Add an item of type `Fruit`, such as a lemon. This goes wrong, because the list is a crate of apples.
+
+`InvarianceDemo` starts with that story:
+
+""" + pair(K_INV, J_INV) + """
+
+Suppose that the commented line compiles. Then `view` and `apples` are two names for one list object: one crate with two labels. Through the label "fruit", `add(Lemon("Eureka"))` is correct. Through the label "apples", a reader gets that lemon as an `Apple`. So the two compilers refuse the assignment. With the slashes removed, Gradle printed on the test Mac:
 
 ```text
+e: .../InvarianceDemo.kt:13:34 Initializer type mismatch: expected 'MutableList<Fruit>', actual 'MutableList<Apple>'.
+```
+
+javac printed `incompatible types: List<Apple> cannot be converted to List<Fruit>`.
+
+This rule is invariance. `MutableList<A>` is a subtype of `MutableList<B>` only when `A` and `B` are the same type. The arrow from `Apple` to `Fruit` does not carry over to the lists. A Java `List` follows the same rule.
+
+The title of the lesson is the same story with the widest types. Put `String` in the place of `Apple`, and `Object` in the place of `Fruit`. The lemon is then the number 42 in a list of strings. The last wrong line of the Java twin, `List<Object> anything = varieties`, stopped with `List<String> cannot be converted to List<Object>`. Kotlin printed `expected 'MutableList<Any>', actual 'MutableList<String>'.`
+
+When a call does not compile for this reason, ask what the function does with the list. The worked example gives the two answers.
+
+Next action: do the box below, and stop after the two compile errors."""
+
+def fig1(wide):
+    label = ("The substitution test for a crate of apples used as a MutableList of Fruit. The operation read an item as a Fruit is safe: "
+             "an Apple is a Fruit. The operation add a Lemon is not safe: it puts a lemon in the crate of apples.")
+    if wide:
+        s = Svg(700, 136, label)
+        s.text(165, 18, "Allowed on a MutableList<Fruit>", "lbl").text(520, 18, "On a crate of apples", "lbl")
+        s.card(20, 30, 290, 42, "read an item as a Fruit", "sky").card(390, 30, 290, 42, "safe: an Apple is a Fruit", "mint")
+        s.card(20, 84, 290, 42, "add(Lemon(\"Eureka\"))", "sky").card(390, 84, 290, 42, "a lemon among the apples", "acc")
+        s.line(318, 51, 380, 51, head=True).line(318, 105, 380, 105, head=True)
+        return s.svg()
+    s = Svg(340, 128, label)
+    s.card(10, 6, 320, 54, "read an item as a Fruit", "mint", sub="safe: an Apple is a Fruit")
+    s.card(10, 68, 320, 54, "add(Lemon(\"Eureka\"))", "acc", sub="a lemon among the apples")
+    return s.svg()
+
+FIG1 = figure("Through the label `MutableList<Fruit>`, the read is safe, and the `add` is not",
+              "The substitution test for a `MutableList<Apple>` in the place of a `MutableList<Fruit>`. Each row is an operation that the wider type allows, and its result on a crate of apples.",
+              fig1(True), fig1(False),
+              "The compiler refuses the assignment for the second row. `InvarianceDemo` gave `expected 'MutableList<Fruit>', actual 'MutableList<Apple>'` on the test Mac.")
+
+# ------------------------------------------------------------------ part 3
+K_CAST = cut(f"{P}/InvarianceDemo.kt", "@Suppress(\"UNCHECKED_CAST\")", "println(\"ClassCastException") + "\n}"
+J_CAST = cut(f"{J}/InvarianceDemoJava.java", "List<Fruit> anyFruit = (List<Fruit>)", "System.out.println(\"ClassCastException") + "\n}"
+
+S2 = """Do not force the assignment with a cast. An unchecked cast turns the compile error into a failure at a later read.
+
+An unchecked cast is a cast that the JVM cannot check completely, because a list does not keep its type argument at run time. Kotlin writes `apples as MutableList<Fruit>`. Java goes through a wildcard, `(List<Fruit>) (List<?>) apples`, where `List<?>` is a list of some type that you do not name. The compilers only warn. Without the `@Suppress` line, Kotlin printed:
+
+```text
+w: .../InvarianceDemo.kt:16:27 Unchecked cast of 'MutableList<Apple>' to 'MutableList<Fruit>'.
+```
+
+`InvarianceDemo` forces the cast, and then adds a lemon:
+
+""" + pair(K_CAST, J_CAST) + """
+
+The demo printed:
+
+```text
+one crate, two labels: true
 the apple crate holds 2 items, and nothing failed yet
 ClassCastException: class workbench.generics.l03.demo.Lemon cannot be cast to class workbench.generics.l03.demo.Apple (...)
 ```
 
-The lemon went in without a sound. The failure turned up later, on a read, as a `ClassCastException` on a line with no cast in it. It's the late failure from lesson 1 of this track, with the compiler switched off on purpose.
+Read the three lines in order:
 
-The crate picture breaks in one place, and it's the important one. A real crate holds its apples in plain sight, and you'd spot the lemon when you opened it. At run time, the JVM spots nothing: the list doesn't know it was meant for apples, so nothing checks the lemon until someone reads it as an apple.
+1. `anyFruit === apples` is true: two names, and one list.
+2. The lemon went in with no error. At run time, the list does not know that it is for apples.
+3. The failure came at the read, `apples[1]`. That line has no cast in the source: the compiler put a cast to `Apple` there.
 
-**A list you can write to must match its element type exactly. Don't cast your way past it.**
+The lesson on type parameters showed this failure with a 12 in a box of `Any`. Here, the check of the compiler is off on purpose. The Java twin printed the same three lines, with its own class names.
 
-Invariance annoys people in practice. You have a `MutableList<Apple>` and a function that takes a `MutableList<Fruit>`, and the call doesn't compile. The fix is never the cast. Ask what the function does with the list. If it only reads, it should take a read-only `List<Fruit>`, and the last section shows why that works. If it adds, the compiler just caught a bug: the function could have dropped a lemon into your crate of apples.
+The picture of the crate breaks here. In a real crate, you see the lemon when you open the lid. The JVM sees nothing until a reader asks for an `Apple`.
 
-Java didn't always say no to this kind of hand-over, though. Its arrays said yes."""
+Next action: run the box below, and find the line of the output where the lemon goes in."""
 
-S3 = """Java made the other choice for arrays, back in Java 1.0. An `Apple[]` *is* a `Fruit[]`, and a `String[]` is an `Object[]`:
+ISO2 = iso("gen-03", "crate")   # the scene is in brief/gen/iso/gen-03.js
+FIG2 = figure("The lemon went in through the label \"fruit\", and the read as an `Apple` threw",
+              "The crate of `InvarianceDemo` after the unchecked cast: one list with two labels, the helper who adds, and the customer who reads. The numbers give the order of the events.",
+              ISO2["svg"], ISO2["phone"],
+              "From one run of `InvarianceDemo` on the test Mac: `the apple crate holds 2 items, and nothing failed yet`, and then a `ClassCastException` at `apples[1]`.",
+              legend=ISO2["legend"])
 
-```java
-Apple[] crate = { new Apple("Gala"), new Apple("Fuji") };
-Fruit[] anyFruit = crate;               // compiles: arrays are covariant
-anyFruit[0] = new Lemon("Eureka");      // compiles too: a Lemon is a Fruit
-// java.lang.ArrayStoreException: ...Lemon
-```
+# ------------------------------------------------------------------ part 4
+K_ARR = cut(f"{P}/ArrayStoreDemo.kt", "val crate: Array<Apple>", "println(\"crate[0] is still")
+J_ARR = cut(f"{J}/ArrayStoreDemo.java", "Apple[] crate", "System.out.println(\"ArrayStoreException") + "\n}"
 
-```kotlin
-val crate: Array<Apple> = arrayOf(Apple("Gala"), Apple("Fuji"))
-val anyFruit: Array<Fruit> = crate
-// error: initializer type mismatch: expected 'Array<Fruit>', actual 'Array<Apple>'.
-val forced = crate as Array<Fruit>       // an unchecked cast gets you there...
-forced[0] = Lemon("Eureka")              // ...and to the same ArrayStoreException
-```
+S3 = """Expect a different answer from a Java array: it accepts the wider type, and the JVM checks the store. In Java, an `Apple[]` is a `Fruit[]`. A container whose subtype arrow follows its element type is covariant.
 
-Arrays whose subtype arrow follows their element type, as here, are called covariant. The last section explains the word properly. This is exactly the substitution the previous section showed to be unsafe, and Java allows it anyway, then pays at run time. Every array remembers its element type, and the JVM checks every store into an array of objects. Picture a guard posted at every array, who looks at each item that goes in. When the value doesn't fit, the guard shouts: the JVM throws `ArrayStoreException`. `ArrayStoreDemo` printed:
+`ArrayStoreDemo` runs the story of the lemon with an array:
+
+""" + pair(K_ARR, J_ARR) + """
+
+In Java, `Fruit[] anyFruit = crate` compiles, and the store of the lemon compiles too. The substitution test says that this is not safe, and Java pays at run time. An array keeps its element type, and the JVM checks a store into an array of objects against that type. The Java demo printed:
 
 ```text
 ArrayStoreException: workbench.generics.l03.demo.ArrayStoreDemo$Lemon
 crate[0] is still Gala
 ```
 
-The guard costs a little on every store. And the error still comes at run time, maybe in a library far from the code that passed the `Apple[]` on as a `Fruit[]`. Java arrays said yes in 1996, and the JVM has checked every store ever since.
+The exception came at the store, and the crate still holds its apple. That is better than the list with the cast, where the failure waited for a reader. It is still a failure at run time.
 
-That is why the rule for generics is the way it is. An array knows its element type at run time, so the JVM can check late. A `List<Apple>` doesn't know its type argument at run time (lesson 8 of this track shows why), so nothing could check a late store. Java's generics had to be invariant, and so are Kotlin's.
+Why do lists not work this way? An array knows its element type when the program runs, so the JVM can check late. A list does not keep its type argument. No late check is possible, so the compiler must say no.
 
-Kotlin goes one step further and makes arrays invariant too, as its half of the snippet shows. `Array<T>` is a generic class like any other. So the `ArrayStoreException` can't happen in Kotlin code that uses `Array<T>`, unless you cast your way to it. If you really need to read an `Array<Int>` through an `Array<Any>` view, Kotlin has a safe way to say "read only", `Array<out Any>`, which lesson 6 of this track covers.
-
-You still meet covariant arrays from Kotlin, because Java APIs pass them around. `Arrays.asList`, varargs and `toArray` all hand out arrays whose real element type may be narrower than their declared type. If a library writes into an `Object[]` you gave it, give it a real `Object[]`.
-
-So far, the answer has been "no" for lists you can write to, and "yes, with a guard" for Java arrays. There is one more answer."""
-
-ASIDE = {
-    "title": "Why did Java make arrays covariant at all?",
-    "body": "Because Java 1.0 had no generics. Without them, the only way to write one method that sorts or compares arrays of any kind of object was to take an `Object[]`, the way `Arrays.sort(Object[] a)` still does. For that method to accept a `String[]`, a `String[]` had to count as an `Object[]`. The guard on every store was the price of that convenience. When generics arrived in Java 5, type parameters could solve the same problem without a guard, as long as generic types stayed invariant."
-}
-
-S4 = """After two sections of "no", here is a "yes" that seems to break the rule. Picture the shop window. The apples sit in a glass display case: customers can see every one of them, but there's no way to put anything in. Calling it "a display of fruit" is honest, because everything you can see in it is fruit.
-
-Kotlin's read-only `List` is that display case. Java has no read-only `List` type, so it needs a **wildcard** to say the same thing: a `?` in the angle brackets, which means "some type I don't name". `? extends Fruit` reads as "some subtype of `Fruit`":
-
-```java
-List<Apple> crate = new ArrayList<>(List.of(new Apple("Gala")));
-List<? extends Fruit> display = crate;   // compiles: a read-only view, written where it is used
-```
-
-```kotlin
-val crate: MutableList<Apple> = mutableListOf(Apple("Gala"))
-val display: List<Fruit> = crate        // compiles
-```
-
-Run the substitution test again, on the read-only `List`. What can a caller do with a `List<Fruit>`? Read items, as `Fruit`. Ask the size. Go through them in a loop. There is no `add` and no `set`. Every item of a `List<Apple>` really is a `Fruit`, so every read through the `Fruit` view tells the truth. Nothing can go wrong, so the compiler allows it.
-
-That is the whole idea behind **covariance**: when a type only hands values out and never takes them in, its subtype arrow can follow the element type. `Apple` is a subtype of `Fruit`, so `List<Apple>` is a subtype of `List<Fruit>`, and `List<String>` is a subtype of `List<Any>`. Kotlin's `List` is declared as `List<out E>`, and the `out` is the promise that `E` only comes out. The next lesson is about writing that promise yourself.
-
-Notice what `display` doesn't let you do. Kotlin's `List` has no `add` at all:
+Kotlin makes arrays invariant too: `Array<T>` is a generic class with the same rule as `MutableList<T>`. The line `val refused: Array<Fruit> = crate` stopped with:
 
 ```text
-display.add(Lemon("Eureka"))
-// error: unresolved reference 'add' on receiver of type 'List<Fruit>'.
+e: .../ArrayStoreDemo.kt:10:31 Initializer type mismatch: expected 'Array<Fruit>', actual 'Array<Apple>'.
 ```
 
-javac rejects `display.add(new Lemon("Eureka"))` with `Lemon cannot be converted to CAP#1`. `CAP#1` is javac's name for the unknown type behind the `?`, and no lemon is known to fit it. The arrow also points one way only. `val back: List<Apple> = display` fails with `expected 'List<Apple>', actual 'List<Fruit>'`, because a display of fruit might hold a lemon.
+To get into the trap, the Kotlin twin needs an unchecked cast. The JVM check is then the same: the Kotlin demo printed `ArrayStoreException: workbench.generics.l03.demo.Lemon`.
 
-Here the display case picture breaks. A glass case is closed to customers, but the shopkeeper, who has the key, can still change what's inside. The list object is still the mutable crate: `crate.add(Apple("Fuji"))` works, and `display` sees the new apple. The `List<Fruit>` type only removes the ways to write through *this* reference. Read-only isn't the same as unchanging.
+Next action: run the Java demo of the box below, and say which line throws."""
 
-At run time, `List` and `MutableList` are the same `java.util.List`, so all of this is checked at compile time and costs nothing. Java writes `List<? extends Fruit>` at each use instead, and lesson 6 of this track maps those wildcards onto Kotlin.
+ROWS3 = [("Java array: Apple[] as Fruit[]", "compiles: the store throws", "acc"), ("Kotlin array: Array<Apple> as Array<Fruit>", "compile error", "stone"),
+         ("Java list: List<Apple> as List<Fruit>", "compile error", "stone")]
+def fig3(wide):
+    label = ("A table of three assignments to a wider element type. A Java array of Apple to an array of Fruit compiles, and the store of a lemon throws an ArrayStoreException. "
+             "A Kotlin Array of Apple to an Array of Fruit is a compile error. A Java List of Apple to a List of Fruit is a compile error.")
+    if wide:
+        s = Svg(700, 12 + len(ROWS3) * 36, label)
+        for i, (expr, res, hue) in enumerate(ROWS3):
+            y = 8 + i * 36
+            s.text(10, y + 19, expr, "cap", "start")
+            s.card(400, y, 290, 28, res, hue)
+        return s.svg()
+    s = Svg(340, 6 + len(ROWS3) * 56, label)
+    for i, (expr, res, hue) in enumerate(ROWS3):
+        y = 4 + i * 56
+        s.text(10, y + 14, expr, "cap sm", "start")
+        s.card(10, y + 20, 320, 28, res, hue)
+    return s.svg()
 
-You now have the three answers a generic type can give to "is `C<Apple>` a `C<Fruit>`?". Yes, for a type that only hands values out, like `List`. No, for a type you can write to, like `MutableList` and every Java generic. And "yes, then a guard checks every store", for Java arrays.
+FIG3 = figure("A Java array takes the wider type, and the JVM stops the lemon at the store",
+              "The same assignment to a wider element type, for an array and for a list, in the two languages.",
+              fig3(True), fig3(False),
+              "From `ArrayStoreDemo` and its Kotlin twin on the test Mac, with OpenJDK 25.0.5 and Kotlin 2.4.21. The Java array gave `ArrayStoreException`.")
 
-Here is today's limit. The compiler knows `List` is safe to widen only because the standard library declared it `out`. For a type of your own, a dispenser, say, it can't tell, so it plays safe and says no. Writing the promise is the next step."""
+# ------------------------------------------------------------------ part 5
+K_RO = cut(f"{P}/ReadOnlyListDemo.kt", "val crate: MutableList<Apple>", "// val back")
+J_RO = cut(f"{J}/ReadOnlyListDemoJava.java", "List<Apple> crate", "// List<Apple> back")
 
-CLOSING = """We started with a crate of apples and a helper who topped it up with a lemon. The compiler ran the substitution test and said no: a list you can write to must match its type exactly. Java's arrays said yes and posted a guard on every store. The read-only display case passes as a display of fruit, because nothing can go in.
+S4 = """Give a function a read-only `List<Fruit>` when it only reads. A `MutableList<Apple>` passes as a `List<Fruit>`, with no cast.
 
-Now search your code for `as MutableList<` or `@Suppress("UNCHECKED_CAST")` near a list. Each one is a crate relabeled by hand. If the function on the other side only reads, give it a `List`.
+Picture the shop window. The apples are in a glass display case: a customer sees each one, and has no way to put something in. "A display of fruit" is a correct label, because each item in it is a fruit.
 
-Next, we'll write the promise ourselves. What must a class of your own promise before a `Dispenser<Apple>` may stand in for a `Dispenser<Fruit>`?"""
+The read-only `List` of Kotlin is that display case. Java has no read-only list type, so it uses a wildcard: a `?` in the angle brackets, for a type that you do not name. `List<? extends Fruit>` is a list of some subtype of `Fruit`.
 
+""" + pair(K_RO, J_RO) + """
+
+Run the substitution test on `List<Fruit>`. A caller can read an item as a `Fruit`, ask the size, and loop. The type has no `add` and no `set`. Each item of a `List<Apple>` is a `Fruit`, so no allowed operation goes wrong. The demo printed `as List<Fruit>: [Apple(name=Gala)], first item is an Apple`.
+
+This is covariance: a type that only gives values out can follow the subtype arrow of its element type. Kotlin declares the interface as `List<out E>`, and the word `out` is that promise.
+
+Each of the four commented lines stops the build:
+
+1. `MutableList<Fruit> = crate`: invariance, as in the second part.
+2. `Array<Any> = weights`: a Kotlin array is invariant.
+3. `display.add(Lemon("Eureka"))`: `Unresolved reference 'add' on receiver of type 'List<Fruit>'.`
+4. `val back: List<Apple> = display`: `expected 'List<Apple>', actual 'List<Fruit>'`. The arrow points one way.
+
+The Java twin differs at two lines. `Object[] anys = weights` compiles, because a Java array is covariant. `display.add(new Lemon("Eureka"))` stopped with `Lemon cannot be converted to CAP#1`. `CAP#1` is the name of javac for the type behind the `?`.
+
+Next action: do the box below, and write your four guesses before the first run."""
+
+ROWS4 = [("val display: List<Fruit> = crate", "compiles", "acc"), ("val anyCrate: MutableList<Fruit> = crate", "error: invariant", "stone"),
+         ("val anys: Array<Any> = weights", "error: invariant", "stone"), ("display.add(Lemon(\"Eureka\"))", "error: no add", "stone"),
+         ("val back: List<Apple> = display", "error: one direction", "stone")]
+def fig4(wide):
+    label = ("A table of five lines of ReadOnlyListDemo and the answer of the Kotlin compiler. A MutableList of Apple to a List of Fruit: compiles. "
+             "To a MutableList of Fruit: error, invariant. An Array of Int to an Array of Any: error, invariant. "
+             "display.add of a Lemon: error, a List has no add. A List of Fruit to a List of Apple: error, the arrow points one way.")
+    if wide:
+        s = Svg(700, 12 + len(ROWS4) * 36, label)
+        for i, (expr, res, hue) in enumerate(ROWS4):
+            y = 8 + i * 36
+            s.text(10, y + 19, expr, "cap", "start")
+            s.card(400, y, 290, 28, res, hue)
+        return s.svg()
+    s = Svg(340, 6 + len(ROWS4) * 56, label)
+    for i, (expr, res, hue) in enumerate(ROWS4):
+        y = 4 + i * 56
+        s.text(10, y + 14, expr, "cap sm", "start")
+        s.card(10, y + 20, 320, 28, res, hue)
+    return s.svg()
+
+FIG4 = figure("Only the read-only view compiles: a `List<Fruit>` has no `add`",
+              "Five lines of `ReadOnlyListDemo`, with `crate` of type `MutableList<Apple>`, and the answer of the Kotlin compiler for each one.",
+              fig4(True), fig4(False),
+              "From `ReadOnlyListDemo` on the test Mac, with Kotlin 2.4.21. In the Java twin, the array line compiles, because a Java array is covariant.")
+
+# ------------------------------------------------------------------ worked example
+F = f"{P}/FreeLemonDemo.kt"
+FJ = f"{J}/FreeLemonDemoJava.java"
+W_K0 = cut(F, "/** Writes to the order", "fun addFreeLemon") + "\n\n" + cut(F, "val apples: MutableList<Apple>", "// addFreeLemon(apples)")
+W_J0 = cut(FJ, "/** Writes to the order", "static void addFreeLemon") + "\n\n" + cut(FJ, "List<Apple> apples", "// addFreeLemon(apples);")
+W_K1 = cut(F, "/** Only reads the order", "fun namesOf") + "\n\n" + cut(F, "println(\"the crate: ", "println(\"the crate: ")
+W_J1 = cut(FJ, "/** Only reads the order", "return order.stream()") + "\n}\n\n" + cut(FJ, "System.out.println(\"the crate: ", "System.out.println(\"the crate: ")
+W_K2 = cut(F, "val order: MutableList<Fruit>", "println(\"the crate still")
+W_J2 = cut(FJ, "List<Fruit> order = new ArrayList", "System.out.println(\"the crate still")
+
+# ------------------------------------------------------------------ compare, drill
+D_K = """val apples: MutableList<Apple> = mutableListOf(Apple("Gala"))
+val anyFruit: MutableList<Fruit> = apples   // the compiler refuses this line
+anyFruit.add(Lemon("Eureka"))               // correct for a MutableList<Fruit>
+val second: Apple = apples[1]               // with a forced cast: ClassCastException here"""
+D_J = """List<Apple> apples = new ArrayList<>(List.of(new Apple("Gala")));
+List<Fruit> anyFruit = apples;        // javac refuses this line
+anyFruit.add(new Lemon("Eureka"));    // correct for a List<Fruit>
+Apple second = apples.get(1);         // with a forced cast: ClassCastException here
+
+// the array: it compiles, and it fails at the store
+Apple[] crate = { new Apple("Gala") };
+Fruit[] fruit = crate;                // allowed: a Java array is covariant
+fruit[0] = new Lemon("Eureka");       // ArrayStoreException here"""
+
+# ------------------------------------------------------------------ the record
 L = {
-    "id": "gen-03",
-    "title": "Subtyping, and why List<String> is not List<Object>",
-    "minutes": 35,
-    "goal": "By the end you can tell subclassing from subtyping, use the substitution test to explain why a `MutableList<Apple>` is not a `MutableList<Fruit>` (and `List<String>` is not `List<Object>`), and explain why Java arrays throw `ArrayStoreException` while Kotlin's read-only `List<String>` safely is a `List<Any>`.",
-    "opening": OPENING,
-    "warmup": {
-        "q": "`val crate: MutableList<Apple> = mutableListOf(Apple(\"Gala\"))`, where `Apple` implements `Fruit`. Which of these lines compiles?",
-        "options": [
-            "`val a: MutableList<Fruit> = crate`, because Apple is a subtype of Fruit",
-            "`val b: List<Fruit> = crate`",
-            "Both of them",
-            "Neither: generics never allow a different type argument"
-        ],
-        "answer": 1,
-        "why": "`MutableList` is invariant: if `MutableList<Apple>` were a `MutableList<Fruit>`, you could add a `Lemon` to the crate of apples through it. Read-only `List` has no `add`, so reading apples as `Fruit` is always safe, and Kotlin declares it `List<out E>`."
-    },
-    "sections": [
-        {
-            "h": "One class, many types: why a class is not a type",
-            "body": S1,
-            "try": {
-                "title": "One class, many types",
-                "minutes": 3,
-                "steps": [
-                    "Run `ClassVsTypeDemo` (or `ClassVsTypeDemoJava`) with the command below, and read the comparisons.",
-                    "Uncomment `val narrowed: String = maybe`. Predict the error, then run.",
-                    "Comment it out, and uncomment `String?::class`. Why can't a class literal be nullable?"
-                ],
-                "code": demo("kotlin/workbench/generics/l03/demo/ClassVsTypeDemo.kt", "ClassVsTypeDemo.kt", "workbench.generics.l03.demo.ClassVsTypeDemoKt", alt=jdemo("ClassVsTypeDemoJava")),
-                "expect": "It prints `same runtime class:  true  (java.util.ArrayList)`, `MutableList::class == List::class:  true` and `interface java.util.List`. The narrowing fails with `Initializer type mismatch: expected 'String', actual 'String?'.` The class literal fails with `Type in a class literal cannot be nullable.`: the `?` belongs to the type, and a class literal names a class. In the Java twin, the narrowing compiles (Java has no `String?`), and `Class<List<String>> k = List.class` fails with `Class<List> cannot be converted to Class<List<String>>`: a class literal never carries type arguments."
-            }
-        },
-        {
-            "h": "Why a crate of apples is not a crate of fruit: invariance",
-            "body": S2,
-            "figure": {"svg": FIG, "caption": "Each arrow means \"is a subtype of\". The arrow from String to Any carries over to read-only List but not to MutableList. Apple and Fruit follow the same arrows."},
-            "try": {
-                "title": "Switch off the check and watch it fail",
-                "minutes": 4,
-                "steps": [
-                    "Uncomment the step 1 line in `InvarianceDemo` (or `InvarianceDemoJava`) and run. Read the error, then comment it out again.",
-                    "Run the demo as it is. It forces the same assignment with an unchecked cast, then adds a lemon.",
-                    "Find the line that throws. Is it the line that added the lemon?"
-                ],
-                "code": demo("kotlin/workbench/generics/l03/demo/InvarianceDemo.kt", "InvarianceDemo.kt", "workbench.generics.l03.demo.InvarianceDemoKt", alt=jdemo("InvarianceDemoJava")),
-                "expect": "Step 1 fails with `Initializer type mismatch: expected 'MutableList<Fruit>', actual 'MutableList<Apple>'.` The forced version prints `the apple crate holds 2 items, and nothing failed yet`, then `ClassCastException: class workbench.generics.l03.demo.Lemon cannot be cast to class workbench.generics.l03.demo.Apple`. The add succeeded. The failure is at the read, where the compiler inserted a cast to `Apple`. The Java twin gives `List<Apple> cannot be converted to List<Fruit>` at step 1, and the same `ClassCastException` (for its own nested `Lemon` and `Apple`) after the wildcard cast."
-            }
-        },
-        {
-            "h": "Java arrays said yes, so the JVM checks every store",
-            "body": S3,
-            "aside": ASIDE,
-            "try": {
-                "title": "Store a lemon in an apple array",
-                "minutes": 3,
-                "steps": [
-                    "Run `ArrayStoreDemo`. Before it runs, predict whether `anyFruit[0] = new Lemon(\"Eureka\")` compiles, and whether it runs.",
-                    "Uncomment `List<Fruit> fruitList = apples;` and run again. Compare the two answers Java gives.",
-                    "Run the Kotlin twin, `ArrayStoreDemo.kt`, then uncomment its `val refused` line. What did Kotlin need before it could fall into the same trap?"
-                ],
-                "code": demo("java/workbench/generics/l03/demo/ArrayStoreDemo.java", "ArrayStoreDemo.java", "workbench.generics.l03.demo.ArrayStoreDemo", "java",
-                         alt=("kotlin/workbench/generics/l03/demo/ArrayStoreDemo.kt", "ArrayStoreDemo.kt", "workbench.generics.l03.demo.ArrayStoreDemoKt")),
-                "expect": "It prints `ArrayStoreException: workbench.generics.l03.demo.ArrayStoreDemo$Lemon`, then `crate[0] is still Gala`: the array's guard refused the store at run time. The list line doesn't compile: `incompatible types: List<Apple> cannot be converted to List<Fruit>`. Arrays check late, generics check early. The Kotlin twin prints `ArrayStoreException: workbench.generics.l03.demo.Lemon`, but only after an unchecked cast. Its `val refused: Array<Fruit> = crate` line fails with `Initializer type mismatch: expected 'Array<Fruit>', actual 'Array<Apple>'.`"
-            },
-            "refs": [
-                {"title": "ArrayStoreException (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/ArrayStoreException.html", "kind": "docs"}
-            ]
-        },
-        {
-            "h": "The display case: why a read-only List<String> is a List<Any>",
-            "body": S4,
-            "try": {
-                "title": "Predict four lines",
-                "minutes": 4,
-                "steps": [
-                    "Open `ReadOnlyListDemo` (or `ReadOnlyListDemoJava`). For lines 1 to 4, write down \"compiles\" or \"error\" before you run anything.",
-                    "Uncomment each line on its own, run, and check your answer. Comment it out again before the next one."
-                ],
-                "code": demo("kotlin/workbench/generics/l03/demo/ReadOnlyListDemo.kt", "ReadOnlyListDemo.kt", "workbench.generics.l03.demo.ReadOnlyListDemoKt", alt=jdemo("ReadOnlyListDemoJava")),
-                "expect": "The demo itself prints `as List<Fruit>: [Apple(name=Gala)], first item is an Apple`. All four lines fail. 1: `expected 'MutableList<Fruit>', actual 'MutableList<Apple>'` (invariant). 2: `expected 'Array<Any>', actual 'Array<Int>'` (Kotlin arrays are invariant). 3: `Unresolved reference 'add' on receiver of type 'List<Fruit>'` (read-only). 4: `expected 'List<Apple>', actual 'List<Fruit>'`: covariance goes up the arrow, never down. The Java twin differs on line 2 only: `Object[] anys = weights` compiles, because Java arrays are covariant. Lines 3 and 4 fail with `Lemon cannot be converted to CAP#1` and `List<CAP#1> cannot be converted to List<Apple>`."
-            }
-        }
-    ],
-    "compare": {
-        "title": "Invariance and arrays in Java and Kotlin",
-        "java": {
-            "title": "Variance.java",
-            "src": "import java.util.ArrayList;\nimport java.util.List;\n\nclass Variance {\n    static void demo() {\n        List<String> names = new ArrayList<>();\n        // List<Object> objects = names;       // error: invariant\n        List<? extends Object> view = names;   // OK: a read-only view, written at the use site\n        Object first = view.isEmpty() ? null : view.get(0);\n\n        String[] varieties = { \"Gala\" };\n        Object[] objects = varieties;          // OK: arrays are covariant\n        objects[0] = 42;                       // compiles, throws ArrayStoreException\n    }\n}"
-        },
-        "kotlin": {
-            "title": "Variance.kt",
-            "src": "fun demo() {\n    val names: MutableList<String> = mutableListOf()\n    // val objects: MutableList<Any> = names  // error: invariant\n    val view: List<Any> = names               // OK: List is declared List<out E>\n    val first: Any? = view.firstOrNull()\n\n    val varieties: Array<String> = arrayOf(\"Gala\")\n    // val objects: Array<Any> = varieties     // error: Kotlin arrays are invariant\n    val readOnly: Array<out Any> = varieties  // OK: you can read, not write\n}"
-        },
-        "note": "Both languages make generic types invariant, for the same reason: the type argument is gone at run time, so a bad write could not be caught later. The differences are in the exceptions to that rule. Java made arrays covariant and checks each store at run time. Kotlin makes arrays invariant like everything else. For the safe read-only case, Java asks you to write a wildcard (`List<? extends Object>`) at every use, while Kotlin's `List` declares `out` once, so a plain `List<Any>` parameter already accepts a `List<String>`. Kotlin's `List` and `MutableList` are the same `java.util.List` at run time; the split exists only for the compiler."
-    },
-    "worked": {
-        "title": "Why a crate of apples won't go into addFreeLemon",
-        "steps": [
-            {"say": "Every order that leaves the shop gets a free lemon on top, and a shared helper adds it. A caller has a crate of apples, and the call doesn't compile. Before reading on, run the substitution test yourself: what could the helper do to the caller's crate?", "code": "interface Fruit { val grams: Int }\ndata class Apple(override val grams: Int) : Fruit\ndata class Lemon(override val grams: Int) : Fruit\n\nfun addFreeLemon(order: MutableList<Fruit>) {\n    order.add(Lemon(100))\n}\n\nval apples: MutableList<Apple> = mutableListOf(Apple(180))\naddFreeLemon(apples)\n// error: argument type mismatch: actual type is 'MutableList<Apple>',\n//        but 'MutableList<Fruit>' was expected.", "lang": "kotlin",
-             "alt_lang": "java", "alt_code": "interface Fruit { int grams(); }\nrecord Apple(int grams) implements Fruit {}\nrecord Lemon(int grams) implements Fruit {}\n\nstatic void addFreeLemon(List<Fruit> order) {\n    order.add(new Lemon(100));\n}\n\nList<Apple> apples = new ArrayList<>(List.of(new Apple(180)));\naddFreeLemon(apples);\n// error: incompatible types: List<Apple> cannot be converted to List<Fruit>"},
-            {"say": "1. Imagine it compiled. The helper drops a `Lemon` into the caller's crate. The caller later reads `apples[1]` as an `Apple`, and gets a `ClassCastException`. The compiler's \"no\" was right, and an unchecked cast would only hide it.", "code": "", "lang": ""},
-            {"say": "2. Split reading from writing. Weighing the order only reads, so that part takes a read-only `List<Fruit>` (Java: `List<? extends Fruit>`), which accepts the crate of apples. Adding the lemon needs a list that is allowed to hold any fruit, so the caller builds one: a bag for the whole order.", "code": "fun weightOf(order: List<Fruit>): Int = order.sumOf { it.grams }\n\nval weight = weightOf(apples)                  // compiles: List is covariant\nval bag: MutableList<Fruit> = mutableListOf()\nbag.addAll(apples)\naddFreeLemon(bag)                              // a list that may hold any fruit", "lang": "kotlin",
-             "alt_lang": "java", "alt_code": "static int weightOf(List<? extends Fruit> order) {\n    return order.stream().mapToInt(Fruit::grams).sum();\n}\n\nint weight = weightOf(apples);                 // compiles: ? extends makes it a read-only view\nList<Fruit> bag = new ArrayList<>();\nbag.addAll(apples);\naddFreeLemon(bag);"},
-            {"say": "3. Check the result against the figure's arrows, with `Apple` and `Fruit` in place of `String` and `Any`. `MutableList<Apple>` points to `List<Apple>`, which points to `List<Fruit>`. Every arrow is a read-only one. The only list that receives a lemon is declared to hold any `Fruit`.", "code": "", "lang": ""}
-        ]
-    },
-    "lab": {
-        "title": "Build a tiny subtype checker, then tame Java arrays",
-        "minutes": 14,
-        "files": [
-            f"{LAB}/main/kotlin/workbench/generics/l03/TypeModel.kt",
-            f"{LAB}/main/java/workbench/generics/l03/ArrayChecks.java"
-        ],
-        "run": "./gradlew :generics:test --tests 'workbench.generics.l03.*'",
-        "steps": [
-            "Run the tests once. All eleven fail. Read the small world of classes at the top of `SubtypingTest`: it wires `String`, `Fruit`, `Apple`, `List`, `MutableList` and `ArrayList` the way Kotlin does, with `List` marked covariant.",
-            "In `TypeModel.kt`, write `isSubclass`: the same class, or any of `sub.supers` is a subclass of `sup`. It only needs recursion, a function that calls itself.",
-            "Write `isSubtype` with the three rules from its KDoc, in order: nullability, then classes, then type arguments. Use `sup.klass.covariant` to pick between \"subtype\" and \"equal\" for each argument.",
-            "Run the Kotlin tests. If the nested test fails, check that your covariant branch calls `isSubtype` again rather than comparing classes.",
-            "In `ArrayChecks.java`, write `canStore` by asking the array for its element type, `array.getClass().getComponentType()`, and write `widenSafely` with `Arrays.copyOf(names, names.length, Object[].class)`.",
-            "Run the tests until all eleven pass."
-        ],
-        "hints": [
-            "`isSubclass(sub, sup) = sub === sup || sub.supers.any { isSubclass(it, sup) }`.",
-            "Rule 1 in code: `if (sub.nullable && !sup.nullable) return false`.",
-            "For each `i in sup.args.indices`, compare `sub.args[i]` with `sup.args[i]`. `Type` is a data class, so `==` compares structure.",
-            "`Class.isInstance(value)` is the reflective form of Java's `instanceof`."
-        ],
-        "done_when": "All seven tests in `SubtypingTest` and all four in `ArrayChecksTest` pass."
-    },
-    "drill": {
-        "title": "Run the substitution test from memory",
-        "minutes": 4,
-        "prompt": "Close this page. On paper, write the four-line snippet that shows why `MutableList<String>` must not be a `MutableList<Any>`: declare the list, assign it to the wider type, add a wrong value, read it back. Mark the line the compiler rejects and the line that would throw. Then write the same four lines in Java with `List<String>`, and the Java array version, and mark where each one throws.",
-        "answer": {
-            "lang": "kotlin",
-            "src": "val varieties: MutableList<String> = mutableListOf(\"Gala\")\nval anything: MutableList<Any> = varieties   // rejected: MutableList is invariant\nanything.add(42)                              // would be legal on MutableList<Any>\nval second: String = varieties[1]             // would throw ClassCastException\n\n// Java arrays: compiles, fails at the store\n// String[] names = { \"Gala\" };\n// Object[] objects = names;               // allowed: arrays are covariant\n// objects[0] = 42;                        // ArrayStoreException here",
-            "alt": {"lang": "java", "title": "Substitution.java", "src": "List<String> varieties = new ArrayList<>(List.of(\"Gala\"));\nList<Object> anything = varieties;  // rejected: Java generics are invariant\nanything.add(42);                    // would be legal on List<Object>\nString second = varieties.get(1);    // would throw ClassCastException\n\n// arrays: compiles, fails at the store\nString[] names = { \"Gala\" };\nObject[] objects = names;            // allowed: arrays are covariant\nobjects[0] = 42;                     // ArrayStoreException here"}
-        }
-    },
-    "recap": [
-        "A class is a declaration that exists at run time. A type is what the compiler checks. One class gives many types: `String` and `String?`, `List<String>` and `List<Int>`.",
-        "`A` is a subtype of `B` when an `A` can be used anywhere a `B` is expected without anything going wrong: the substitution test.",
-        "A `MutableList<Apple>` is not a `MutableList<Fruit>`, and a Java `List<String>` is not a `List<Object>`: through the wider type you could add a lemon, or an `Integer`. Generic types you can write to are invariant, in Java and Kotlin, and an unchecked cast only moves the failure to a later read.",
-        "Java arrays are covariant and pay for it with a run-time check on every store (`ArrayStoreException`). Kotlin's `Array<T>` is invariant.",
-        "A read-only `List<Apple>` is a `List<Fruit>`, because a list you can only read can't receive a wrong value. Kotlin declares this with `List<out E>`, and Java spells it `List<? extends Fruit>` at each use.",
-        "The limit: the compiler widens `List` only because the library declared it `out`. For your own generic types, it says no until you make the same promise."
-    ],
-    "closing": CLOSING,
-    "quiz": [
-        {
-            "q": "`fun weigh(fruit: MutableList<Fruit>): Int` only adds up the weights. A caller has a `MutableList<Apple>`. What is the best fix for the compile error?",
-            "options": [
-                "Cast at the call: `weigh(apples as MutableList<Fruit>)`",
-                "Change the parameter to `fruit: List<Fruit>`",
-                "Copy into an `ArrayList<Any>` first",
-                "Make `Apple` extend `MutableList`"
-            ],
-            "answer": 1,
-            "why": "The function only reads, so a read-only `List<Fruit>` describes it honestly, and `List` is covariant. The cast compiles with a warning, but it would let a future version of `weigh` add a lemon to the caller's crate of apples."
-        },
-        {
-            "q": "Java: `Number[] nums = new Integer[2]; nums[0] = 2.5;` What happens?",
-            "options": [
-                "Compile error: incompatible types",
-                "It compiles and stores 2.5",
-                "It compiles, then throws ArrayStoreException at `nums[0] = 2.5`",
-                "It compiles, then throws ClassCastException when you read `nums[0]`"
-            ],
-            "answer": 2,
-            "why": "Arrays are covariant, so `Integer[]` is a `Number[]`, and a `Double` is a `Number`: both lines compile. The array still knows its element type is `Integer`, and the JVM checks the store. The failure is immediate, at the store, not later at a read."
-        },
-        {
-            "q": "Which statement about `String` and `String?` is true?",
-            "options": [
-                "They are one class and two types, and `String` is a subtype of `String?`",
-                "They are two classes, and `String` is a subclass of `String?`",
-                "They are one type; `?` only affects the compiler's warnings",
-                "`String?` is a subtype of `String`, because it can hold more values"
-            ],
-            "answer": 0,
-            "why": "There is one class, `String`. Nullability belongs to the type. A `String` can always stand in for a `String?`, but not the other way round, because a `String?` might be null. That is why `String?::class` is an error: a class literal names a class, not a type."
-        },
-        {
-            "q": "`val ml: MutableList<List<String>> = mutableListOf()`. Does `val x: MutableList<List<Any>> = ml` compile?",
-            "options": [
-                "Yes, because `List<String>` is a `List<Any>`",
-                "Yes, but only with `@Suppress`",
-                "No, because nested generics are not allowed in Kotlin",
-                "No, because the outer `MutableList` is invariant: its argument must match exactly"
-            ],
-            "answer": 3,
-            "why": "The inner `List<String>` is a subtype of `List<Any>`, but `MutableList` needs equal arguments, not subtypes. Through `x` you could add a `List<Int>` to `ml`. A read-only `List<List<String>>` would be a `List<List<Any>>`, because covariance composes."
-        },
-        {
-            "q": "From \"Bounds and constraints\": `class Cache<K, V> { fun get(key: K): V? }`. Which change guarantees that `get` returning `null` means \"no entry\"?",
-            "options": [
-                "Make the return type `V` instead of `V?`",
-                "Declare `class Cache<K, V : Any>`",
-                "Declare `class Cache<K : Comparable<K>, V>`",
-                "Use a `where V : Any?` clause"
-            ],
-            "answer": 1,
-            "why": "With the default bound `Any?`, `V` can be `LocalDate?`, and then a stored null and a missing key look the same. `V : Any` makes nullable type arguments a compile error, so a null from `get` can only mean absent.",
-            "from": "gen-02"
-        }
-    ],
-    "flashcards": [
-        {"front": "What is the difference between subclassing and subtyping?", "back": "Subclassing is about classes: one declaration inherits from another. Subtyping is about types: an `A` can be used wherever a `B` is expected."},
-        {"front": "Is `String` a subtype of `String?`, or the reverse?", "back": "`String` is a subtype of `String?`. A `String?` might be null, so it can't stand in for a `String`."},
-        {"front": "Why can't a `MutableList<Apple>` be used as a `MutableList<Fruit>`?", "back": "Through the `MutableList<Fruit>` reference you could add a `Lemon`, and a reader of the original list would get a `ClassCastException`."},
-        {"front": "What does `Object[] o = new String[1]; o[0] = 1;` do?", "back": "Compiles (arrays are covariant), then throws `ArrayStoreException: java.lang.Integer` at the store."},
-        {"front": "Is a Kotlin `Array<Int>` an `Array<Any>`?", "back": "No. Kotlin arrays are invariant: `initializer type mismatch: expected 'Array<Any>', actual 'Array<Int>'.`"},
-        {"front": "Why is a Kotlin `List<String>` a `List<Any>`?", "back": "Read-only `List` has no `add` or `set`, so reading strings as `Any` can never go wrong. It is declared `List<out E>`."},
-        {"front": "`MutableList::class == List::class`?", "back": "`true`. Both are the JVM interface `java.util.List`; the read-only and mutable split exists only at compile time."}
-    ],
-    "terms": [
-        {"term": "Class", "plain": "A declaration that exists at run time, such as `String` or `ArrayList`."},
-        {"term": "Type", "plain": "What the compiler checks: a class plus its type arguments and nullability, such as `List<String>?`."},
-        {"term": "Subtype", "plain": "`A` is a subtype of `B` when an `A` can be used anywhere a `B` is expected."},
-        {"term": "Substitution test", "plain": "Ask: if I secretly hand over a `C<A>` where a `C<B>` is expected, can any allowed call go wrong?"},
-        {"term": "Invariant", "plain": "`C<A>` is a subtype of `C<B>` only when `A` and `B` are the same. `MutableList` and all Java generics."},
-        {"term": "Covariant", "plain": "`C<A>` is a subtype of `C<B>` whenever `A` is a subtype of `B`. Kotlin's `List`, Java arrays."},
-        {"term": "Wildcard", "plain": "Java's `?` in angle brackets: a type it doesn't name. `? extends Fruit` means some subtype of `Fruit`."},
-        {"term": "ArrayStoreException", "plain": "What the JVM throws when you store a value into an array whose real element type doesn't accept it."}
-    ],
-    "explain_back": {
-        "prompt": "A colleague asks: \"String is a subtype of Any, so why won't Kotlin let me pass my MutableList<String> to a function that takes MutableList<Any>? And why does it accept a List<Any>?\" Explain it in your own words.",
-        "answer": "The compiler checks whether one type can safely stand in for another. A function that takes `MutableList<Any>` is allowed to add anything, say an `Int`. If you could pass your `MutableList<String>`, the `Int` would end up in your list of strings, like a lemon dropped into a crate of apples, and your next read would throw a `ClassCastException`. So mutable generic types are invariant: the type arguments must match exactly. A read-only `List<Any>` has no way to add. The function can only read, and every element of your list really is an `Any`, so passing a `List<String>` is safe. Kotlin marks this with `out` on `List`. Java arrays allow the unsafe version and check every store at run time instead."
-    },
-    "deeper": {
-        "minutes": 8,
-        "body": "Why could Java afford covariant arrays but not covariant generics? Arrays are **reified**: every array object carries its element type, so the JVM can check each store. Generic types are **erased**: an `ArrayList<String>` is just an `ArrayList` at run time, so no check is possible after compilation. Lesson 8 of this track is about erasure.\n\nArray covariance is also why Java has the odd \"generic array creation\" error. `new List<String>[10]` is rejected, because the array would remember only `List`, and its store check could not stop a `List<Integer>` from going in.\n\nIn the lab's toy model, a generic class hands its arguments straight to its supertypes. Real Kotlin is more flexible: `class StringMap<V> : HashMap<String, V>()` fixes one argument and passes the other, and the compiler tracks that mapping for every supertype. The rules in the lab still hold; the real checker just does more bookkeeping.\n\nOne more pair to keep apart: `Nothing` is a subtype of every type, and `Any?` is a supertype of every type. Lesson 10 of this track uses `Nothing` to explain why `emptyList()` fits every `List<T>`."
-    },
-    "sources": [
-        {"title": "Generics: variance (Kotlin docs)", "url": "https://kotlinlang.org/docs/generics.html"},
-        {"title": "Generics, inheritance, and subtypes (The Java Tutorials)", "url": "https://docs.oracle.com/javase/tutorial/java/generics/inheritance.html"},
-        {"title": "ArrayStoreException (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/ArrayStoreException.html"}
-    ]
+ "id": "gen-03",
+ "format": 2,
+ "title": "Subtyping, and why List<String> is not List<Object>",
+ "minutes": 60,
+ "goal": "By the end, you can tell subclassing from subtyping. You can use the substitution test to say why a `MutableList<Apple>` is not a `MutableList<Fruit>`. You can say why a Java array throws `ArrayStoreException`, and why a read-only `List<Apple>` is a `List<Fruit>`.",
+ "before": [
+  {"id": "gen-01", "idea": "A wrong value in a box of `Any` fails at the cast of the reader, far from the line that wrote it."},
+  {"id": "gen-02", "idea": "The bound `T : Fruit` accepts `Fruit` and each subtype of it, such as `Apple`."}
+ ],
+ "warmup": {
+  "q": "`Apple` implements `Fruit`. `val apples: MutableList<Apple> = mutableListOf(Apple(\"Gala\"))`. Does `val view: MutableList<Fruit> = apples` compile?",
+  "options": ["Yes, because each `Apple` is a `Fruit`", "No: the compiler prints an initializer type mismatch", "Yes, with a warning about an unchecked cast", "Yes, and the line throws a `ClassCastException` when it runs"],
+  "answer": 1,
+  "why": "This is the first wrong line of `InvarianceDemo`. Kotlin 2.4.21 printed `Initializer type mismatch: expected 'MutableList<Fruit>', actual 'MutableList<Apple>'.` on the test Mac. Through the wider type, a caller can add a lemon to the crate of apples, so the compiler refuses the assignment."
+ },
+ "sections": [
+  {"h": "One class gives many types", "body": S0, "figure": FIG0,
+   "try": {"title": "Find one class behind two types", "minutes": 3,
+    "steps": ["Run the command of the box from the `labs` folder, and read the five lines.",
+              "Remove the slashes of `val narrowed`, and run. Then put them back.",
+              "In the Java twin, remove the slashes of `String narrowed = maybe;`, and run."],
+    "code": demo("ClassVsTypeDemo"),
+    "expect": "The demo prints `same runtime class:  true  (java.util.ArrayList)`, then `MutableList::class == List::class:  true`, then `interface java.util.List`, then the line with `'Gala'` and `'Fuji'`, then `stock: {Gala=12}`. `val narrowed` gives `Initializer type mismatch: expected 'String', actual 'String?'.`\n\nThe Java twin prints three lines. With `String narrowed = maybe;`, it still compiles and prints the same lines. From Kotlin 2.4.21 and OpenJDK 25.0.5 on the test Mac."}},
+  {"h": "A list that you can write to takes one exact type argument", "body": S1, "figure": FIG1,
+   "refs": [{"title": "Generics, inheritance, and subtypes (The Java Tutorials)", "url": "https://docs.oracle.com/javase/tutorial/java/generics/inheritance.html", "kind": "read"}],
+   "try": {"title": "Ask the compiler for two labels", "minutes": 3,
+    "steps": ["In `InvarianceDemo.kt`, remove the slashes of `val view`, and run the command of the box.",
+              "Put the slashes back. Do the same with `val anything`.",
+              "Do the same with the two wrong lines of the Java twin."],
+    "code": demo("InvarianceDemo"),
+    "expect": "`val view` gives `Initializer type mismatch: expected 'MutableList<Fruit>', actual 'MutableList<Apple>'.` `val anything` gives `expected 'MutableList<Any>', actual 'MutableList<String>'.`\n\nThe Java twin gives `incompatible types: List<Apple> cannot be converted to List<Fruit>` and `List<String> cannot be converted to List<Object>`. From Kotlin 2.4.21 and OpenJDK 25.0.5 on the test Mac."}},
+  {"h": "An unchecked cast moves the failure to a later read", "body": S2, "figure": FIG2,
+   "try": {"title": "Turn the check off, and find the failure", "minutes": 4,
+    "steps": ["Read `InvarianceDemo.kt`, and write the line where you expect the failure.",
+              "Run the command of the box, with each wrong line in its comment.",
+              "Run the Java twin, and compare the three first lines."],
+    "code": demo("InvarianceDemo"),
+    "expect": "Four lines on the test Mac: `one crate, two labels: true`, then `the apple crate holds 2 items, and nothing failed yet`, then `ClassCastException: class workbench.generics.l03.demo.Lemon cannot be cast to class workbench.generics.l03.demo.Apple`, then `varieties: [Gala]`.\n\nThe Java twin prints the same lines, with the class names `InvarianceDemoJava$Lemon` and `InvarianceDemoJava$Apple`. The text of the exception can be different on a different JDK."}},
+  {"h": "A Java array says yes, and the JVM checks the store", "body": S3, "figure": FIG3,
+   "refs": [{"title": "ArrayStoreException (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/ArrayStoreException.html", "kind": "docs"}],
+   "try": {"title": "Store a lemon in an array of apples", "minutes": 4,
+    "steps": ["Read `ArrayStoreDemo.java`, and write which line throws.",
+              "Run the command of the box, and read the two lines.",
+              "Remove the slashes of `List<Fruit> fruitList = apples;`, and run. Then put them back.",
+              "In the Kotlin twin, remove the slashes of `val refused`, and run."],
+    "code": demo("ArrayStoreDemo", kt_first=False, jv="ArrayStoreDemo"),
+    "expect": "The Java demo prints `ArrayStoreException: workbench.generics.l03.demo.ArrayStoreDemo$Lemon` and `crate[0] is still Gala`. The line `List<Fruit> fruitList = apples;` gives `incompatible types: List<Apple> cannot be converted to List<Fruit>`.\n\nThe Kotlin twin prints `ArrayStoreException: workbench.generics.l03.demo.Lemon` and `crate[0] is still Gala`. `val refused` gives `Initializer type mismatch: expected 'Array<Fruit>', actual 'Array<Apple>'.`"}},
+  {"h": "A read-only `List<Apple>` is a `List<Fruit>`", "body": S4, "figure": FIG4,
+   "refs": [{"title": "Generics: variance (Kotlin documentation)", "url": "https://kotlinlang.org/docs/generics.html#variance", "kind": "docs"}],
+   "try": {"title": "Predict four lines", "minutes": 5,
+    "steps": ["Read `ReadOnlyListDemo.kt`, and write for each line 1 to 4 if it compiles.",
+              "Run the command of the box, and read the three lines.",
+              "Remove the slashes of line 1, and run. Put them back, and do lines 2 to 4.",
+              "Do the four lines of the Java twin, and find the one that compiles."],
+    "code": demo("ReadOnlyListDemo"),
+    "expect": "The demo prints `as List<Fruit>: [Apple(name=Gala)], first item is an Apple`, `weights: 180, 150` and `no fruit: []`. Lines 1, 2 and 4 give `Initializer type mismatch`, with `'MutableList<Fruit>'`, `'Array<Any>'` and `'List<Apple>'` as the expected type. Line 3 gives `Unresolved reference 'add' on receiver of type 'List<Fruit>'.`\n\nIn the Java twin, line 2 compiles. Line 3 gives `Lemon cannot be converted to CAP#1`, and line 4 gives `List<CAP#1> cannot be converted to List<Apple>`."}}
+ ],
+ "analogy": "Picture a crate of apples in the storeroom, with the label \"apples\". A helper needs a crate of fruit, and takes this one: each apple is a fruit. The helper reads the crate as \"fruit\", and adds a lemon. The next customer takes an item from the crate of apples, and gets the lemon.\n\nThe crate is a `MutableList<Apple>`. The second label is `MutableList<Fruit>`. The compiler refuses the second label, because it allows the lemon. A glass display case is a read-only `List`: with no way in, the label \"fruit\" is safe.\n\nThe picture breaks at run time. In a real crate, you see the lemon when you open the lid. `InvarianceDemo` printed `nothing failed yet` after the lemon went in, and the exception came at the read.",
+ "in_your_world": "You meet invariance when a function takes a `MutableList<Fruit>` or a Java `List<Object>`, and your list has a narrower type argument. You meet array covariance in each Java API that takes an `Object[]`. In a review, search for `@Suppress(\"UNCHECKED_CAST\")` and for `@SuppressWarnings(\"unchecked\")` next to a cast of a collection. Each one is a place where a wrong element can wait for a reader.",
+ "mistake": "The usual mistake is to make the compile error go away with a cast: `apples as MutableList<Fruit>`. The call then compiles, with a warning. In `InvarianceDemo`, the lemon went in with no error, and the `ClassCastException` came later, at `apples[1]`. Ask what the function does with the list. A function that only reads takes a read-only `List<Fruit>`. A function that adds needs a list with the type argument `Fruit` from the start.",
+ "compare": {
+  "title": "The lemon and the array, in the two languages",
+  "java": {"title": "ArrayStoreDemo.java", "src": J_ARR},
+  "kotlin": {"title": "ArrayStoreDemo.kt", "src": K_ARR},
+  "note": "The two languages make a generic type invariant: `List<Apple>` did not pass as `List<Fruit>` in Java, and `MutableList<Apple>` did not pass as `MutableList<Fruit>` in Kotlin.\n\nThey differ in two places. A Java array is covariant, and the JVM checks the store: the demo printed `ArrayStoreException`. A Kotlin `Array<T>` is invariant, and the twin needs an unchecked cast to get that exception. For a view that only reads, Java writes a wildcard at each use, `List<? extends Fruit>`. Kotlin declares `out` one time, on `List`, so a `List<Fruit>` parameter accepts a `List<Apple>`."
+ },
+ "worked": {
+  "title": "Why a crate of apples does not go into addFreeLemon",
+  "steps": [
+   {"say": "Each order of the shop gets a free lemon, and one function adds it. A caller has a crate of apples. The call stopped with `Argument type mismatch: actual type is 'MutableList<Apple>', but 'MutableList<Fruit>' was expected.` Run the substitution test. The function adds a `Lemon` to the crate of the caller, and a later read as an `Apple` fails. The compiler found a bug.",
+    "code": W_K0, "lang": "kotlin", "alt_code": W_J0, "alt_lang": "java"},
+   {"say": "Split the read from the write. A function that only reads takes a read-only `List<Fruit>`. In Java, it takes a `List<? extends Fruit>`. The crate of apples passes: `FreeLemonDemo` printed `the crate: Gala, Fuji`.",
+    "code": W_K1, "lang": "kotlin", "alt_code": W_J1, "alt_lang": "java"},
+   {"say": "The write needs a list with the label \"fruit\" from the start. The caller makes a new `MutableList<Fruit>` from the apples, and gives that list to `addFreeLemon`. The demo printed `the order: Gala, Fuji, Eureka` and `the crate still holds 2 apples`. No cast, and the crate of apples has no lemon.",
+    "code": W_K2, "lang": "kotlin", "alt_code": W_J2, "alt_lang": "java"}
+  ]
+ },
+ "lab": {
+  "title": "Write a small subtype checker, and two checks for Java arrays",
+  "minutes": 15,
+  "files": [f"{lab}/main/kotlin/workbench/generics/l03/TypeModel.kt", f"{lab}/main/java/workbench/generics/l03/ArrayChecks.java"],
+  "run": "./gradlew :generics:test --tests 'workbench.generics.l03.*'",
+  "steps": [
+   "Run the tests from the `labs` folder. On the test Mac, all eleven failed. Read the classes at the top of `SubtypingTest`.",
+   "In `TypeModel.kt`, write `isSubclass`: the same class, or one of `sub.supers` is a subclass of `sup`.",
+   "Write `isSubtype` with the three rules of its comment, in order: nullability, classes, type arguments.",
+   "In `ArrayChecks.java`, write `canStore` and `widenSafely`. Ask the array for its element type.",
+   "Run the tests again. When the nested test fails, check that the covariant branch calls `isSubtype`."
+  ],
+  "hints": [
+   "`isSubclass(sub, sup) = sub === sup || sub.supers.any { isSubclass(it, sup) }`.",
+   "Rule 1 in code: `if (sub.nullable && !sup.nullable) return false`. For rule 3, compare `sub.args[i]` with `sup.args[i]` for each `i in sup.args.indices`.",
+   "`array.getClass().getComponentType()` is the element type of an array, and `isInstance(value)` is the check. `Arrays.copyOf(names, names.length, Object[].class)` makes a real `Object[]`."
+  ],
+  "done_when": "All seven tests in `SubtypingTest` and all four tests in `ArrayChecksTest` pass."
+ },
+ "drill": {
+  "title": "Write the substitution test from memory",
+  "minutes": 4,
+  "prompt": "Close this page. Write four lines that show why a `MutableList<Apple>` is not a `MutableList<Fruit>`. Make the list, assign it to the wider type, add a wrong value, and read it. Mark the line that the compiler refuses. Mark the line that throws when a cast forces the assignment. Then write the same story with a Java array, and mark the line that throws.",
+  "answer": {"lang": "kotlin", "src": D_K, "alt": {"lang": "java", "title": "Substitution.java", "src": D_J}}
+ },
+ "recap": [
+  "A class exists at run time, and a type is what the compiler checks. One class gives many types, such as `String` and `String?`.",
+  "`A` is a subtype of `B` when an `A` is safe in each place that expects a `B`. A `MutableList<Apple>` is not a `MutableList<Fruit>`, because the wider type allows `add(Lemon(...))`.",
+  "An unchecked cast forces the assignment, and the failure then comes at a later read, as a `ClassCastException`.",
+  "A Java array is covariant, and the JVM checks the store: a lemon in an `Apple[]` gives `ArrayStoreException`. A Kotlin `Array<T>` is invariant.",
+  "A read-only `List<Apple>` is a `List<Fruit>`, because the type has no `add`. Kotlin declares `List<out E>`, and Java writes `List<? extends Fruit>` at each use."
+ ],
+ "quiz": [
+  {"q": "`fun labels(order: MutableList<Fruit>): String` only reads the names of the items. A caller has a `MutableList<Apple>`, and the call does not compile. Which change is correct?",
+   "options": ["Cast the argument: `labels(apples as MutableList<Fruit>)`", "Change the parameter to a read-only `List<Fruit>`", "Change the list of the caller to a `MutableList<Any>`", "Add `@Suppress(\"UNCHECKED_CAST\")` to the function, so that the compiler accepts each list"],
+   "answer": 1,
+   "why": "A function that only reads needs no `add`, and a `MutableList<Apple>` passes as a `List<Fruit>`. `FreeLemonDemo` compiles `namesOf(apples)` with a parameter of type `List<Fruit>`. A cast only hides the error, and an annotation does not change the types."},
+  {"q": "A Java program runs `Apple[] crate = { new Apple(\"Gala\") }; Fruit[] anyFruit = crate; anyFruit[0] = new Lemon(\"Eureka\");`. What occurs?",
+   "options": ["javac stops at `Fruit[] anyFruit = crate`", "javac stops at the store of the lemon", "The lemon goes in, and a later read as an `Apple` throws a `ClassCastException`", "The store throws an `ArrayStoreException`"],
+   "answer": 3,
+   "why": "A Java array is covariant, so the two lines compile. The array keeps its element type, and the JVM checks the store. `ArrayStoreDemo` printed `ArrayStoreException: ...ArrayStoreDemo$Lemon`, and then `crate[0] is still Gala`."},
+  {"q": "Which statement about `String` and `String?` in Kotlin is correct?",
+   "options": ["They are two types of one class", "They are two classes, and `String?` is the subclass", "They are one type, and the `?` is a note for the reader", "They are two classes with no relation"],
+   "answer": 0,
+   "why": "One class, `String`, gives the two types. `String` is a subtype of `String?`: `val widened: String? = sure` compiles in `ClassVsTypeDemo`. The reverse stopped with `expected 'String', actual 'String?'`."},
+  {"q": "`val crate: MutableList<Apple>` holds one apple, and `val display: List<Fruit> = crate` compiles. What does the Kotlin compiler say about `display.add(Lemon(\"Eureka\"))`?",
+   "options": ["Nothing: it compiles, and the lemon goes in the crate", "Argument type mismatch: actual type is 'Lemon', but 'Apple' was expected", "Unresolved reference 'add' on receiver of type 'List<Fruit>'", "Nothing: it compiles, and the line throws an `UnsupportedOperationException` when it runs"],
+   "answer": 2,
+   "why": "The read-only `List` has no `add`, and that is the reason why the wider label is safe. This is line 3 of `ReadOnlyListDemo`, with the message of Kotlin 2.4.21 on the test Mac."},
+  {"q": "The class is `class SafeCache<K : Any, V : Any>`. What does the Kotlin compiler say about `SafeCache<String, String?>()`?",
+   "options": ["Nothing: `String?` is a type, so it passes", "Type argument is not within its bounds", "Null cannot be a value of a non-null type", "Nothing, and each `get` then returns `null`"],
+   "answer": 1,
+   "why": "The bound `V : Any` shuts out each nullable type argument. `NullBoundDemo` gave `Type argument is not within its bounds`, with `must be subtype of 'Any', but actual: 'String?'`. In the words of this lesson: `String?` is not a subtype of `Any`.",
+   "from": "gen-02"}
+ ],
+ "flashcards": [
+  {"front": "What is the difference between a class and a type?", "back": "A class is a declaration that exists at run time. A type is what the compiler checks. One class gives many types: `String` and `String?`, `List<String>` and `List<Int>`."},
+  {"front": "What is the substitution test?", "back": "\"I give an `A` where a `B` is expected. Can an allowed operation go wrong?\" When nothing can go wrong, `A` is a subtype of `B`."},
+  {"front": "Why is a `MutableList<Apple>` not a `MutableList<Fruit>`?", "back": "A `MutableList<Fruit>` allows `add(Lemon(...))`. The lemon lands in the crate of apples, and a later read as an `Apple` fails."},
+  {"front": "What does invariant mean for `MutableList`?", "back": "`MutableList<A>` is a subtype of `MutableList<B>` only when `A` and `B` are the same type."},
+  {"front": "What does a Java array do with a lemon in an `Apple[]` that is used as a `Fruit[]`?", "back": "The assignment compiles, and the store throws `ArrayStoreException`. The array keeps its element type, and the JVM checks the store."},
+  {"front": "Why is a read-only `List<Apple>` a `List<Fruit>`?", "back": "The type has no `add`, so no wrong value can go in. Kotlin declares `List<out E>`. Java writes `List<? extends Fruit>`."}
+ ],
+ "terms": [
+  {"term": "Class", "plain": "A declaration that exists at run time, such as `String` or `ArrayList`."},
+  {"term": "Type", "plain": "What the compiler checks for a variable or an expression. One class gives many types."},
+  {"term": "Subtype", "plain": "`A` is a subtype of `B` when a value of type `A` is safe in each place that expects a `B`."},
+  {"term": "Substitution test", "plain": "The question behind each assignment: with an `A` in the place of a `B`, can an allowed operation go wrong?"},
+  {"term": "Invariant", "plain": "No subtype relation between two types with different type arguments, such as `MutableList<Apple>` and `MutableList<Fruit>`."},
+  {"term": "Covariant", "plain": "The subtype arrow follows the element type: a `List<Apple>` is a `List<Fruit>`, and a Java `Apple[]` is a `Fruit[]`."},
+  {"term": "Unchecked cast", "plain": "A cast to a generic type that the JVM cannot check completely. The compiler warns, and a wrong element fails at a later read."},
+  {"term": "Wildcard", "plain": "The `?` of Java in a type argument, for a type that you do not name: `List<? extends Fruit>`."}
+ ],
+ "explain_back": {
+  "prompt": "A person on your team says: \"An apple is a fruit, so a list of apples is a list of fruit. The compiler is too strict.\" Answer with the substitution test, and say which list type is safe.",
+  "answer": "The compiler asks one question: with a `MutableList<Apple>` in the place of a `MutableList<Fruit>`, can an allowed operation go wrong? A `MutableList<Fruit>` allows `add(Lemon(...))`. The two variables are one list, so the lemon lands in the crate of apples, and a later read as an `Apple` fails. `InvarianceDemo` shows it with an unchecked cast: the lemon went in with no error, and the `ClassCastException` came at `apples[1]`. So a list that you can write to needs the exact type argument. A read-only `List<Fruit>` has no `add`, so a `MutableList<Apple>` passes as a `List<Fruit>`, with no cast."
+ },
+ "deeper": {
+  "minutes": 8,
+  "body": "An array keeps its element type, and a list does not. Java has a second rule for that reason. The last wrong line of `ArrayStoreDemo.java` is `new List<String>[10]`, and it stopped with `error: generic array creation`. The Java Tutorials give the reason on the page \"Restrictions on generics\": the store check of such an array sees only the class `List`.\n\nA class literal shows the split of class and type. In `ClassVsTypeDemo.kt`, `String?::class` stopped with `Type in a class literal cannot be nullable.` In the Java twin, `Class<List<String>> k = List.class` stopped with `Class<List> cannot be converted to Class<List<String>>`. A class has no `?`, and no type argument.\n\nThe model of the lab is simpler than Kotlin. In the model, a generic class gives its type arguments to its supertypes with no change. A real class can fix one argument, and pass the other one on: `class StringMap<V> : HashMap<String, V>()` in `ClassVsTypeDemo.kt`. The line `val stock: Map<String, Int> = StringMap<Int>()` compiles, and the demo printed `stock: {Gala=12}`. The rules of the lab still hold: the compiler does more work to follow the arguments up.\n\n`Nothing` is a subtype of each type. The last lines of `ReadOnlyListDemo.kt` assign a `List<Nothing>` to a `List<Fruit>`, and the demo printed `no fruit: []`."
+ },
+ "sources": [
+  {"title": "Generics: variance (Kotlin documentation)", "url": "https://kotlinlang.org/docs/generics.html#variance"},
+  {"title": "Generics, inheritance, and subtypes (The Java Tutorials)", "url": "https://docs.oracle.com/javase/tutorial/java/generics/inheritance.html"},
+  {"title": "ArrayStoreException (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/ArrayStoreException.html"},
+  {"title": "Restrictions on generics (The Java Tutorials)", "url": "https://docs.oracle.com/javase/tutorial/java/generics/restrictions.html"}
+ ]
 }
-
 out = ROOT / "content/lessons/gen-03.json"
-out.write_text(json.dumps(L, indent=2, ensure_ascii=False) + "\n")
-print("wrote", out)
+out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
+print(out)

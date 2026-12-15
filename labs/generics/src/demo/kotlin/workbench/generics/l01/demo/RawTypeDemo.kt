@@ -20,4 +20,11 @@ fun main() {
     } catch (e: ClassCastException) {
         println("ClassCastException: ${e.message}")
     }
+    // Int is a type argument in Kotlin, and the list holds objects of the Java class Integer
+    val weights: List<Any> = listOf(180, 150)
+    println("a List<Int> holds ${weights[0].javaClass.name}")
+    println("the class of an IntArray is ${intArrayOf(180, 150).javaClass.simpleName}")
+
+    // Wrong move. Remove the two slashes, predict the error, then run.
+    // varieties.add(42)
 }

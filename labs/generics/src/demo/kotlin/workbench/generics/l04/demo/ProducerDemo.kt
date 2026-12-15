@@ -15,6 +15,13 @@ class ListDispenser<out T>(items: List<T>) : Dispenser<T> {
     override fun next(): T? = if (it.hasNext()) it.next() else null
 }
 
+/** The same interface with no `out`: it is invariant. */
+interface PlainDispenser<T> {
+    fun next(): T?
+}
+
+fun firstGrams(dispenser: PlainDispenser<Fruit>): Int = dispenser.next()?.grams ?: 0
+
 /** Needs a Dispenser<Fruit>. Because Dispenser is `out`, a Dispenser<Apple> fits. */
 fun totalGrams(dispenser: Dispenser<Fruit>): Int {
     var sum = 0
@@ -31,4 +38,11 @@ fun main() {
 
     val anything: Dispenser<Any> = ListDispenser(listOf("a paper bag"))   // Dispenser<String> used as Dispenser<Any>
     println("first from anything: ${anything.next()}")
+
+    val plainApples: PlainDispenser<Apple> = object : PlainDispenser<Apple> {
+        override fun next(): Apple? = Apple("Gala", 180)
+    }
+    println("first from the plain dispenser: ${plainApples.next()?.name}")
+    // Wrong move. Remove the two slashes, predict the error, then run.
+    // println(firstGrams(plainApples))
 }

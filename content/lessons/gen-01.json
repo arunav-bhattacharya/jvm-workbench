@@ -1,378 +1,514 @@
 {
-  "id": "gen-01",
-  "title": "Generics from zero: type parameters",
-  "minutes": 35,
-  "goal": "By the end you can write generic classes and functions in Kotlin and Java, read `<T>` as a blank on a label that each caller fills in, and explain why a type parameter moves a ClassCastException from the read to a compile error at the write.",
-  "opening": "Picture the storeroom behind a small fruit shop. Boxes sit on the shelves, each with a label: Gala apples, lemons, paper bags. Someone in the back fills them before the shop opens, and the person at the counter trusts the labels.\n\nOne morning the counter opens the box for \"today's apple\" to write the sign, and finds the number 12 where a name should be. The back room wrote how many apples there were, not which kind. The mistake happened in the back. It shows up at the counter.\n\nA box declared to hold `Any` is a box with no label. The compiler lets anything in, and the mistake waits for whoever opens it. It's an easy trap, because `Any` feels flexible.\n\nPart 2 ended with a service that answered every request inside its deadline, even under load. Those were promises about time. Part 3 starts with promises about types. In this lesson, we'll watch an unlabeled box fail far from its bug, label it with a type parameter, let the compiler fill in labels, and see how Java writes the same. Before we start, make a guess, and keep it in mind.",
-  "warmup": {
-    "q": "A `MutableList<Any>` holds the names of the apples on sale. The back room adds the `Int` 12 by mistake. Much later, the counter runs `val name = names[0] as String`. Where do you first hear about the bug?",
-    "options": [
-      "A compile error on the line that adds 12",
-      "An exception on the line that adds 12",
-      "A ClassCastException on the `as String` line, at the counter",
-      "Nowhere: Kotlin converts 12 to \"12\""
-    ],
-    "answer": 2,
-    "why": "An `Int` is an `Any`, so the add compiles and runs. The cast is the only check, and it runs at the counter. The exception names the counter's line, not the line with the bug. A `MutableList<String>` would have stopped the add at compile time, and a cast never converts a value."
-  },
-  "sections": [
-    {
-      "h": "A box with no label: a cast from Any fails far from the bug",
-      "body": "Java didn't always have generics, the feature this track is about: classes and functions with a blank where a type goes. Before Java 5, a container that could hold anything held `Object`, and Kotlin's version of that habit is `Any`. You put a value in, and you cast it back when you take it out. A **cast**, `(String)` in Java or `as String` in Kotlin, tells the compiler \"trust me, this is a `String`\". The real check happens later, while the program runs.\n\nHere is the storeroom from the opening, written that way. `restock` is the back room, filling the box before the shop opens. `signFor` is the counter, reading the box to write the sign for the day's apple:\n\n```java\nclass AnyBox { Object value; AnyBox(Object v) { value = v; } }\n\nstatic void restock(AnyBox box) {\n    box.value = 12;                       // the bug: how many apples, not which variety\n}\n\nstatic String signFor(AnyBox box) {\n    String variety = (String) box.value;  // ClassCastException here\n    return \"Today's apple: \" + variety;\n}\n```\n\n```kotlin\nclass AnyBox(var value: Any)\n\nfun restock(box: AnyBox) {\n    box.value = 12                    // the bug: how many apples, not which variety\n}\n\nfun signFor(box: AnyBox): String {\n    val variety = box.value as String // ClassCastException here\n    return \"Today's apple: $variety\"\n}\n```\n\nThe bug is in `restock`. It stored the count, 12, where the counter expects a name such as `\"Gala\"`. The compiler accepts it, because an `Int` is an `Any`, and `restock` returns normally. The box didn't complain when the 12 went in. Boxes never do.\n\nBefore you read the output, decide where you expect the program to fail. Here is what `AnyBoxDemo`, the same program in the labs, printed:\n\n```text\nrestock() returned. Nothing has failed yet.\nClassCastException: class java.lang.Integer cannot be cast to class java.lang.String (java.lang.Integer and java.lang.String are in module java.base of loader 'bootstrap')\nthrown in: workbench.generics.l01.demo.AnyBoxDemoKt.signFor(AnyBoxDemo.kt:13)\n```\n\nThe exception names `signFor`, line 13: the cast at the counter. The counter did nothing wrong, and the function with the bug isn't in the trace at all. In a bigger program, the read might come hours later, in code another team owns.\n\nThat is the real cost of `Any` plus casts. The type check still happens, but it happens late, and in the wrong place. The error shows up where the value is read. The bug is where it was written.\n\nGenerics move the check to the write. Give the box a **type parameter**, a name in angle brackets that stands for the type of what goes inside, and say what this box holds:\n\n```java\nclass Box<T> { T value; Box(T v) { value = v; } }\n\nstatic void restock(Box<String> box) {\n    box.value = 12;                       // now a compile error\n}\n```\n\n```kotlin\nclass Box<T>(var value: T)\n\nfun restock(box: Box<String>) {\n    box.value = 12                    // now a compile error\n}\n```\n\nBoth compilers now reject the bad line itself. Think of the compiler as a clerk at the storeroom door who reads every label and turns away anything that doesn't match. javac says `incompatible types: int cannot be converted to String`. kotlinc says:\n\n```text\nerror: assignment type mismatch: actual type is 'Int', but 'String' was expected.\n```\n\nThe counter needs no cast any more. `box.value` is already a `String`, so `signFor` can't throw a `ClassCastException`.\n\n**A cast checks at the read, far from the bug. Put the type on the label instead.**\n\nThe compiler messages in this track come from kotlinc 2.4.21, the command-line Kotlin compiler. Gradle and IntelliJ print the same text with a capital first letter.\n\nSo what exactly is that `<T>`? Let's read the label closely.",
-      "try": {
-        "title": "Watch the cast fail far from the bug",
-        "minutes": 4,
-        "steps": [
-          "Run `AnyBoxDemo` with the command below (or its Java twin, `AnyBoxDemoJava`). Note which function the exception names.",
-          "Make the box generic: change the class to `class AnyBox<T>(var value: T)`, and change both functions to take `AnyBox<String>`. Leave `main` alone. (In the Java twin: `static class AnyBox<T>` with a `T value` field and a `T` constructor parameter, and both methods take `AnyBox<String>`.)",
-          "Before you run it again, predict which line the compiler will reject. Then run it. Undo the change when you're done."
-        ],
-        "code": {
-          "lang": "kotlin",
-          "title": "AnyBoxDemo.kt",
-          "src": "package workbench.generics.l01.demo\n\n/** A storeroom box that holds Any. It compiles fine, and it fails far away from the bug. */\nclass AnyBox(var value: Any)\n\n// the back room: restocks the box before the shop opens\nfun restock(box: AnyBox) {\n    box.value = 12                          // the bug: how many apples, not which variety\n}\n\n// the counter: reads the box much later, in another part of the program\nfun signFor(box: AnyBox): String {\n    val variety = box.value as String       // the cast fails HERE, not where 12 went in\n    return \"Today's apple: $variety\"\n}\n\nfun main() {\n    val box = AnyBox(\"Gala\")\n    restock(box)\n    println(\"restock() returned. Nothing has failed yet.\")\n    try {\n        println(signFor(box))\n    } catch (e: ClassCastException) {\n        println(\"ClassCastException: ${e.message}\")\n        println(\"thrown in: ${e.stackTrace.first()}\")\n    }\n}\n",
-          "run": "./gradlew :generics:demo -Pmain=workbench.generics.l01.demo.AnyBoxDemoKt",
-          "file": "labs/generics/src/demo/kotlin/workbench/generics/l01/demo/AnyBoxDemo.kt",
-          "alt": {
-            "lang": "java",
-            "title": "AnyBoxDemoJava.java",
-            "src": "package workbench.generics.l01.demo;\n\n/** Java twin of AnyBoxDemo.kt: a storeroom box that holds Object. It compiles, and fails far from the bug. */\npublic class AnyBoxDemoJava {\n\n    static class AnyBox {\n        Object value;\n        AnyBox(Object value) { this.value = value; }\n    }\n\n    // the back room: restocks the box before the shop opens\n    static void restock(AnyBox box) {\n        box.value = 12;                             // the bug: how many apples, not which variety\n    }\n\n    // the counter: reads the box much later, in another part of the program\n    static String signFor(AnyBox box) {\n        String variety = (String) box.value;        // the cast fails HERE, not where 12 went in\n        return \"Today's apple: \" + variety;\n    }\n\n    public static void main(String[] args) {\n        AnyBox box = new AnyBox(\"Gala\");\n        restock(box);\n        System.out.println(\"restock() returned. Nothing has failed yet.\");\n        try {\n            System.out.println(signFor(box));\n        } catch (ClassCastException e) {\n            System.out.println(\"ClassCastException: \" + e.getMessage());\n            System.out.println(\"thrown in: \" + e.getStackTrace()[0]);\n        }\n    }\n}\n",
-            "run": "./gradlew :generics:demo -Pmain=workbench.generics.l01.demo.AnyBoxDemoJava",
-            "file": "labs/generics/src/demo/java/workbench/generics/l01/demo/AnyBoxDemoJava.java"
-          }
-        },
-        "expect": "The first run prints `restock() returned. Nothing has failed yet.` and then `ClassCastException: class java.lang.Integer cannot be cast to class java.lang.String`, thrown in `signFor` at line 13. The function with the bug isn't in the trace. After the change, the build stops at compile time on `box.value = 12`. Kotlin says `Assignment type mismatch: actual type is 'Int', but 'String' was expected.`, and javac says `incompatible types: int cannot be converted to String`. The check moved from the counter to the back room."
-      }
-    },
-    {
-      "h": "Putting a label on the box: a type parameter is a blank the caller fills in",
-      "body": "Picture a box whose label comes printed with a gap: \"Box of ________\". The person who made the box has no idea what will go in it. Whoever takes the box writes in the gap, \"Box of apples\", and from then on the clerk at the door turns away anything else.\n\n`class Box<T>` is that printed label. Read it as: \"Box has one blank in it, called `T`. Whoever uses Box fills the blank with a real type.\" `T` is the **type parameter**. The real type you write in, like `String` in `Box<String>`, is the **type argument**. Inside the class, `T` stands for whatever the caller chose, and the class never finds out which one.\n\nHere is the box with one more method. `replace` puts a new value in and hands back the old one:\n\n```java\nclass Box<T> {\n    T value;\n    Box(T value) { this.value = value; }\n    T replace(T newValue) {\n        T old = value;\n        value = newValue;\n        return old;\n    }\n}\n\nBox<String> variety = new Box<>(\"Gala\");\nBox<Integer> count = new Box<>(12);\nvariety.replace(\"Fuji\");      // fine\ncount.replace(\"Fuji\");        // error: String cannot be converted to Integer\n```\n\n```kotlin\nclass Box<T>(var value: T) {\n    fun replace(newValue: T): T {\n        val old = value\n        value = newValue\n        return old\n    }\n}\n\nval variety = Box(\"Gala\")       // Box<String>\nval count = Box(12)             // Box<Int>\nvariety.replace(\"Fuji\")         // fine\ncount.replace(\"Fuji\")           // error: actual type is 'String', but 'Int' was expected\n```\n\nOne class gives you many types: `Box<String>`, `Box<Int>`, `Box<Apple>`. To the compiler, `Box<String>` and `Box<Int>` are as different as `String` and `Int`, and it checks each one on its own.\n\nHow does it check `count.replace(\"Fuji\")`? It fills in the blank. `count` is a `Box<Int>`, so the compiler reads every `T` in `Box` as `Int`. For that call, `replace` is `replace(newValue: Int): Int`, and a `String` doesn't fit. Fill in the blank, then check the call as if the class had been written for `Int` all along. Do that in your head, and you can predict any call on a generic class before the compiler does.\n\nFunctions can have blanks too. In Java, the `<T>` goes before the return type. In Kotlin, it goes right after `fun`, before the function name:\n\n```java\nstatic <T> T firstOrNull(List<T> items) {\n    return items.isEmpty() ? null : items.get(0);\n}\n```\n\n```kotlin\nfun <T> firstOrNull(items: List<T>): T? =\n    if (items.isEmpty()) null else items[0]\n```\n\n`<T>` declares the blank. `List<T>` and `T?` use it, and the two uses are tied together. Pass a `List<Apple>` and you get an `Apple?` back, with no cast. Pass a `List<String>` and you get a `String?`.\n\nA function can have several type parameters, separated by commas: `fun <T, K> indexBy(items: List<T>, key: (T) -> K): Map<K, T>`. The single-letter names are a habit, not a rule: `T` for type, `E` for element, `K` and `V` for key and value, `R` for result.\n\nA method can also have a type parameter that its class doesn't have. In `fun <C> mapSecond(f: (B) -> C): Duo<A, C>` on a class `Duo<A, B>`, `A` and `B` belong to the class. `C` belongs to this one call, and the lambda you pass decides what it is. You'll write that method in the lab.\n\nHere the box picture breaks, and the break matters later. A real label stays on the box, and anyone can read it next week. On the JVM, the program that runs compiled Kotlin and Java code, the compiler checks the label and then tears it off. At run time there is only one `Box` class, and the `<String>` part is gone. Lesson 8 of this track, on type erasure, shows what that costs you.\n\nWriting every label by hand would get tiring, though. Most of the time, the compiler fills in the blank for you.",
-      "figure": {
-        "svg": "<svg viewBox=\"0 0 640 250\" role=\"img\" aria-label=\"One generic class Box of T is filled in three ways, Box of String, Box of Int and Box of Apple, which the compiler checks as three types. At run time all three are one class, Box.\"><text class=\"t-s t-m\" x=\"115\" y=\"22\" text-anchor=\"middle\">you write</text><text class=\"t-s t-m\" x=\"385\" y=\"22\" text-anchor=\"middle\">the compiler checks</text><text class=\"t-s t-m\" x=\"570\" y=\"22\" text-anchor=\"middle\">the JVM runs</text><rect class=\"box-a\" x=\"30\" y=\"100\" width=\"170\" height=\"50\" rx=\"8\"/><text class=\"t t-code\" x=\"115\" y=\"130\" text-anchor=\"middle\">class Box&lt;T&gt;</text><text class=\"t-s t-m\" x=\"115\" y=\"172\" text-anchor=\"middle\">T is a blank on the label</text><rect class=\"box\" x=\"300\" y=\"40\" width=\"170\" height=\"40\" rx=\"8\"/><text class=\"t t-code\" x=\"385\" y=\"65\" text-anchor=\"middle\">Box&lt;String&gt;</text><rect class=\"box\" x=\"300\" y=\"105\" width=\"170\" height=\"40\" rx=\"8\"/><text class=\"t t-code\" x=\"385\" y=\"130\" text-anchor=\"middle\">Box&lt;Int&gt;</text><rect class=\"box\" x=\"300\" y=\"170\" width=\"170\" height=\"40\" rx=\"8\"/><text class=\"t t-code\" x=\"385\" y=\"195\" text-anchor=\"middle\">Box&lt;Apple&gt;</text><line class=\"ln-a\" x1=\"200\" y1=\"125\" x2=\"298\" y2=\"62\" marker-end=\"url(#arr)\"/><line class=\"ln-a\" x1=\"200\" y1=\"125\" x2=\"298\" y2=\"125\" marker-end=\"url(#arr)\"/><line class=\"ln-a\" x1=\"200\" y1=\"125\" x2=\"298\" y2=\"188\" marker-end=\"url(#arr)\"/><rect class=\"box-dim\" x=\"520\" y=\"100\" width=\"100\" height=\"50\" rx=\"8\"/><text class=\"t t-code\" x=\"570\" y=\"130\" text-anchor=\"middle\">Box</text><line class=\"ln-d\" x1=\"470\" y1=\"60\" x2=\"518\" y2=\"118\" marker-end=\"url(#arr)\"/><line class=\"ln-d\" x1=\"470\" y1=\"125\" x2=\"518\" y2=\"125\" marker-end=\"url(#arr)\"/><line class=\"ln-d\" x1=\"470\" y1=\"190\" x2=\"518\" y2=\"133\" marker-end=\"url(#arr)\"/><text class=\"t-s t-m\" x=\"570\" y=\"172\" text-anchor=\"middle\">one class,</text><text class=\"t-s t-m\" x=\"570\" y=\"188\" text-anchor=\"middle\">label torn off</text><text class=\"t-s t-m\" x=\"385\" y=\"236\" text-anchor=\"middle\">three labels, three different types</text></svg>",
-        "caption": "You write one generic class. The compiler checks each filled-in label as its own type. The JVM runs a single class, with the label torn off."
-      },
-      "try": {
-        "title": "Fill the blank, then break it",
-        "minutes": 4,
-        "steps": [
-          "Run `BoxDemo` (or `BoxDemoJava`) with the command below to see it work.",
-          "Uncomment the three wrong moves at the bottom of `main`, one at a time. For each one, write down the error you expect before you run.",
-          "For the last one, decide how you would fix it without changing `firstOrNull`."
-        ],
-        "code": {
-          "lang": "kotlin",
-          "title": "BoxDemo.kt",
-          "src": "package workbench.generics.l01.demo\n\n/** One class with one blank, T. Each use fills the blank with a real type. */\nclass Box<T>(var value: T) {\n    /** Puts [newValue] in and returns the old value. Both have type T. */\n    fun replace(newValue: T): T {\n        val old = value\n        value = newValue\n        return old\n    }\n}\n\n/** A generic function: <T> declares the blank, List<T> and T? use it. */\nfun <T> firstOrNull(items: List<T>): T? = if (items.isEmpty()) null else items[0]\n\nfun main() {\n    val variety = Box(\"Gala\")          // Box<String>\n    val count = Box(12)                // Box<Int>\n    val old = variety.replace(\"Fuji\")\n    println(\"variety was $old, now ${variety.value}\")\n    println(\"count is ${count.value}\")\n    println(\"first on the list: ${firstOrNull(listOf(\"Gala\", \"Fuji\"))}\")\n\n    // Wrong moves. Uncomment ONE at a time, predict the error, then run.\n    // count.replace(\"Fuji\")\n    // val wrong: Box<String> = Box(42)\n    // val first: String = firstOrNull(listOf(\"Gala\"))\n}\n",
-          "run": "./gradlew :generics:demo -Pmain=workbench.generics.l01.demo.BoxDemoKt",
-          "file": "labs/generics/src/demo/kotlin/workbench/generics/l01/demo/BoxDemo.kt",
-          "alt": {
-            "lang": "java",
-            "title": "BoxDemoJava.java",
-            "src": "package workbench.generics.l01.demo;\n\nimport java.util.List;\n\n/** Java twin of BoxDemo.kt: one class with one blank, T. */\npublic class BoxDemoJava {\n\n    static class Box<T> {\n        private T value;\n        Box(T value) { this.value = value; }\n        T get() { return value; }\n\n        /** Puts newValue in and returns the old value. Both have type T. */\n        T replace(T newValue) {\n            T old = value;\n            value = newValue;\n            return old;\n        }\n    }\n\n    /** A generic method: <T> before the return type declares the blank. */\n    static <T> T firstOrNull(List<T> items) {\n        return items.isEmpty() ? null : items.get(0);\n    }\n\n    public static void main(String[] args) {\n        Box<String> variety = new Box<>(\"Gala\");     // diamond: javac infers <String>\n        Box<Integer> count = new Box<>(12);\n        String old = variety.replace(\"Fuji\");\n        System.out.println(\"variety was \" + old + \", now \" + variety.get());\n        System.out.println(\"count is \" + count.get());\n        System.out.println(\"first on the list: \" + firstOrNull(List.of(\"Gala\", \"Fuji\")));\n\n        // Wrong moves. Uncomment ONE at a time, predict the error, then run.\n        // count.replace(\"Fuji\");\n        // Box<String> wrong = new Box<>(42);\n        // String first = firstOrNull(List.<String>of());\n    }\n}\n",
-            "run": "./gradlew :generics:demo -Pmain=workbench.generics.l01.demo.BoxDemoJava",
-            "file": "labs/generics/src/demo/java/workbench/generics/l01/demo/BoxDemoJava.java"
-          }
-        },
-        "expect": "The demo prints `variety was Gala, now Fuji`, `count is 12` and `first on the list: Gala`. `count.replace(\"Fuji\")` gives `Argument type mismatch: actual type is 'String', but 'Int' was expected.` The `Box(42)` line gives `Initializer type mismatch: expected 'Box<String>', actual 'Box<Int>'.` The last one gives `expected 'String', actual 'String?'`: `firstOrNull` returns `T?`, so with `T = String` you get a `String?`. Declare `first` as `String?`, or add a default with `?: \"none\"`. In the Java twin, the first two fail (`String cannot be converted to Integer`, `cannot infer type arguments for Box<>`), and the third compiles: Java has no `T?`, so it hands you a `null` without a word."
-      }
-    },
-    {
-      "h": "Letting the compiler fill in the label: type inference",
-      "body": "You rarely write type arguments in Kotlin. The compiler works them out from the values you pass and from the type you expect. That is **type inference**, and Java does it too, with `var` and the diamond `<>`, which the next section explains.\n\n```java\nvar weights = List.of(180, 150, 210);            // List<Integer>\nvar box = new Box<>(\"Gala\");                     // Box<String>\nvar prices = Map.of(\"apple\", 40, \"mango\", 250L); // Map<String, Number & Comparable<...> & ...>\n```\n\n```kotlin\nval weights = listOf(180, 150, 210)              // List<Int>\nval box = Box(\"Gala\")                            // Box<String>\nval prices = mapOf(\"apple\" to 40, \"mango\" to 250L)  // Map<String, Long>\n```\n\nLook at the last line in each. Kotlin sees `250L`, a `Long`, in the same map, and makes the literal `40` a `Long` too, so both prices fit one type. Java never changes a literal's type: `40` stays an `Integer`, so javac infers a long type for the values, one you couldn't write yourself.\n\nWhen the values really have different types, the compiler picks the closest type they share:\n\n```java\nvar mixed = List.of(180, 2.5);   // List<Number & Comparable<...> & Constable & ConstantDesc>\nvar odd = List.of(1, \"a\");       // another intersection, of Serializable, Comparable and more\n```\n\n```kotlin\nval mixed = listOf(180, 2.5)     // List<Number & Comparable<*>>\nval odd = listOf(1, \"a\")         // List<Comparable<*> & Serializable>\n```\n\n`Number & Comparable<*>` is an **intersection type**: a type that is two types at once, here something that is both a `Number` and a `Comparable`. You can't write that type in your own code, but the compiler uses it. When you see one, you have usually mixed types by accident, a whole number and a decimal in one list, say.\n\nSometimes there is nothing to infer from. `emptyList()` gets no values, so Kotlin has no clue what `T` should be:\n\n```text\nerror: cannot infer type for type parameter 'T'. Specify it explicitly.\n```\n\nJava doesn't complain here. `var none = Collections.emptyList();` quietly becomes a `List<Object>`, which is rarely what you meant: javac shrugs and picks the widest type there is. In both languages, the fix is the same. Write the type argument at the call, or give the variable a type and let the compiler work backwards from it:\n\n```java\nvar none = Collections.<String>emptyList();\nList<String> alsoNone = Collections.emptyList();\n```\n\n```kotlin\nval none = emptyList<String>()\nval alsoNone: List<String> = emptyList()\n```\n\nEach pair means the same thing. I use the first form inside expressions and the second for properties, where the declared type documents the code anyway.\n\nKotlin builders infer too. `buildList { add(\"Gala\"); add(\"Fuji\") }` is a `List<String>`, worked out from the `add` calls inside the lambda. Java has no such builder, so there you name the type up front: `new ArrayList<String>()`.\n\nHere is a trick you'll use for the rest of this track. When you're not sure what the compiler inferred, assign the value to a type you know is wrong, such as `val probe: Int = mixed` in Kotlin or `int probe = mixed;` in Java. The error message prints the real type.\n\nEverything so far works the same in Java, with different punctuation. Let's line the two up, and meet the one box Java kept with no label at all.",
-      "try": {
-        "title": "Make the compiler tell you the type",
-        "minutes": 5,
-        "steps": [
-          "Open `InferenceDemo.kt`. For each of the six values, write down the type you think the compiler inferred.",
-          "Uncomment `probe1` only and run the demo. The build fails, and the message prints the inferred type. Comment it out again.",
-          "Repeat for `probe2` to `probe6`, one at a time. Count how many you predicted right."
-        ],
-        "code": {
-          "lang": "kotlin",
-          "title": "InferenceDemo.kt",
-          "src": "package workbench.generics.l01.demo\n\n/**\n * Make the compiler tell you what it inferred. Each probe assigns a value to an Int,\n * which is wrong on purpose. The error message prints the real, inferred type.\n * Uncomment ONE probe at a time, run, read the message, comment it out again.\n */\nfun main() {\n    val weights = listOf(180, 150, 210)\n    val mixed = listOf(180, 2.5)\n    val tags = listOf(\"ripe\", null)\n    val prices = mapOf(\"apple\" to 40, \"mango\" to 250L)\n    val varieties = buildList { add(\"Gala\"); add(\"Fuji\") }\n    val none = emptyList<String>()\n\n    // val probe1: Int = weights\n    // val probe2: Int = mixed\n    // val probe3: Int = tags\n    // val probe4: Int = prices\n    // val probe5: Int = varieties\n    // val probe6 = emptyList()\n\n    println(\"compiled: ${weights.size + mixed.size + tags.size + prices.size + varieties.size + none.size} values\")\n}\n",
-          "run": "./gradlew :generics:demo -Pmain=workbench.generics.l01.demo.InferenceDemoKt",
-          "file": "labs/generics/src/demo/kotlin/workbench/generics/l01/demo/InferenceDemo.kt",
-          "alt": {
-            "lang": "java",
-            "title": "InferenceDemoJava.java",
-            "src": "package workbench.generics.l01.demo;\n\nimport java.util.ArrayList;\nimport java.util.Arrays;\nimport java.util.Collections;\nimport java.util.List;\nimport java.util.Map;\n\n/**\n * Java twin of InferenceDemo.kt. Make javac tell you what `var` inferred: assign the value to an int,\n * which is wrong on purpose. Uncomment ONE probe at a time, run, read the message, comment it out again.\n */\npublic class InferenceDemoJava {\n    public static void main(String[] args) {\n        var weights = List.of(180, 150, 210);\n        var mixed = List.of(180, 2.5);\n        var tags = Arrays.asList(\"ripe\", null);\n        var prices = Map.of(\"apple\", 40, \"mango\", 250L);\n        var varieties = new ArrayList<String>();          // Java has no buildList: say the type up front\n        varieties.add(\"Gala\");\n        varieties.add(\"Fuji\");\n        var none = Collections.emptyList();               // no error in Java: what did it pick?\n\n        // int probe1 = weights;\n        // int probe2 = mixed;\n        // int probe3 = tags;\n        // int probe4 = prices;\n        // int probe5 = varieties;\n        // int probe6 = none;\n\n        System.out.println(\"compiled: \" + (weights.size() + mixed.size() + tags.size() + prices.size() + varieties.size() + none.size()) + \" values\");\n    }\n}\n",
-            "run": "./gradlew :generics:demo -Pmain=workbench.generics.l01.demo.InferenceDemoJava",
-            "file": "labs/generics/src/demo/java/workbench/generics/l01/demo/InferenceDemoJava.java"
-          }
-        },
-        "expect": "The messages say `actual 'List<Int>'`, `'List<Number & Comparable<*>>'`, `'List<String?>'`, `'Map<String, Long>'` and `'List<String>'`. `probe6` gives `Cannot infer type for type parameter 'T'. Specify it explicitly.` Most people miss `Map<String, Long>` and the intersection type on the first try. The Java twin prints `List<Integer>`, `List<INT#1>` (javac's name for an intersection), `List<String>`, `Map<String,INT#1>` and `ArrayList<String>`, and `probe6` shows `List<Object>`: Java picked `Object` for the empty list without a word."
-      }
-    },
-    {
-      "h": "The same box in Java: the diamond, raw types and Integer",
-      "body": "Java has had generics since Java 5, and Kotlin compiles to the same JVM machinery. The ideas map one to one. Only the punctuation moves:\n\n```java\nclass Box<T> {\n    private T value;\n    Box(T value) { this.value = value; }\n    T get() { return value; }\n}\n\nstatic <T> T firstOrNull(List<T> items) {\n    return items.isEmpty() ? null : items.get(0);\n}\n\nBox<String> box = new Box<>(\"Gala\");                   // diamond\nList<String> none = Collections.emptyList();           // inferred from the target\nList<String> same = Collections.<String>emptyList();   // explicit type argument\n```\n\n```kotlin\nclass Box<T>(private var value: T) {\n    fun get(): T = value\n}\n\nfun <T> firstOrNull(items: List<T>): T? =\n    if (items.isEmpty()) null else items[0]\n\nval box = Box(\"Gala\")                        // no diamond, no new\nval none: List<String> = emptyList()         // inferred from the target\nval same = emptyList<String>()               // explicit type argument\n```\n\nThree differences matter in practice.\n\nIn a Java method, `<T>` comes before the return type: `static <T> T firstOrNull(...)`. In Kotlin it comes before the function name. The meaning is the same. Java also has no nullable types, so its `firstOrNull` returns a plain `T` that may be null, while Kotlin's says `T?` out loud.\n\nJava needs the **diamond**, the empty `<>` in `new Box<>(\"Gala\")`, which asks javac to infer the type argument. Leave it out, and `new Box(\"Gala\")` is a **raw type**: `Box` with its generics switched off. Kotlin has no `new` and no raw types, so `Box(\"Gala\")` is always a `Box<String>`.\n\nJava type arguments must be reference types, that is, classes, never the primitive types such as `int` or `double`. `List<int>` is an error (`unexpected type`, `required: reference`, `found: int`), so you write `List<Integer>`. In Kotlin you write `List<Int>`, and the compiler stores boxed `java.lang.Integer` objects for you, each number wrapped in a small object.\n\nRaw types are the unlabeled boxes Java kept, so that code from before Java 5 still compiles. A raw `List` accepts anything, and javac only warns. Here is a helper written the old way, from `RawTypeDemo` in the labs, with its Kotlin twin:\n\n```java\nstatic void addOldStock(List names) {       // raw: no <...>\n    names.add(42);                           // compiles, with a warning\n}\n\nList<String> varieties = new ArrayList<>();\nvarieties.add(\"Gala\");\naddOldStock(varieties);\nfor (String variety : varieties) {           // throws on the second element\n    System.out.println(variety.toUpperCase());\n}\n```\n\n```kotlin\n// Kotlin has no raw types: an unchecked cast is the closest way to switch the check off\nprivate fun addOldStock(names: MutableList<*>) {\n    @Suppress(\"UNCHECKED_CAST\")\n    (names as MutableList<Any?>).add(42)\n}\n\nval varieties: MutableList<String> = mutableListOf(\"Gala\")\naddOldStock(varieties)\nfor (variety in varieties) {                 // throws on the second element\n    println(variety.uppercase())\n}\n```\n\njavac's warning is easy to miss. By default, it's a single `Note:` line near the top of the build output, the kind people scroll past:\n\n```text\nNote: .../RawTypeDemo.java uses unchecked or unsafe operations.\n```\n\nThen the program runs, and fails on the way out:\n\n```text\nsize = 2, nothing failed yet\nGALA\nClassCastException: class java.lang.Integer cannot be cast to class java.lang.String (...)\n```\n\nWhy does the read fail and not the add? At run time the list holds plain `Object` references, so `add(42)` has nothing to check against. Where your code reads an element as a `String`, javac adds a hidden cast to `String`, and that cast is what throws. Lesson 8 of this track shows that cast in the bytecode, the instructions the compilers write into class files. It is the `AnyBox` failure again, hidden inside a type that claims to be safe.\n\nSo when a Kotlin program gets a `ClassCastException` on a line with no cast in it, look for a raw type or an unchecked cast in the code underneath.\n\nOur labels have one limit left. A plain `T` promises nothing about what goes in, so the code inside `Box` can't ask its value for anything beyond what every type has. Telling the compiler more is the next step.",
-      "try": {
-        "title": "Let a raw type smuggle in an Integer",
-        "minutes": 4,
-        "steps": [
-          "Run `RawTypeDemo` with the command below. Look for javac's `Note:` line near the top of the Gradle output.",
-          "Predict: does `names.add(42)` fail, or does something later fail?",
-          "Change the parameter of `addOldStock` from `List names` to `List<String> names` and run it again. Then undo it. (The Kotlin twin has no raw type to remove: it switches the check off with an unchecked cast instead, and fails the same way.)"
-        ],
-        "code": {
-          "lang": "java",
-          "title": "RawTypeDemo.java",
-          "src": "package workbench.generics.l01.demo;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** A raw type switches the checks off. The bad value goes in quietly and fails on the way out. */\npublic class RawTypeDemo {\n\n    // an old helper, written as if Java had no generics: \"List\" with no <...> is a raw type\n    static void addOldStock(List names) {\n        names.add(42);                              // compiles, with an unchecked warning\n    }\n\n    public static void main(String[] args) {\n        List<String> varieties = new ArrayList<>(); // diamond: javac infers ArrayList<String>\n        varieties.add(\"Gala\");\n        addOldStock(varieties);\n        System.out.println(\"size = \" + varieties.size() + \", nothing failed yet\");\n        try {\n            for (String variety : varieties) {      // javac inserted a (String) cast here\n                System.out.println(variety.toUpperCase());\n            }\n        } catch (ClassCastException e) {\n            System.out.println(\"ClassCastException: \" + e.getMessage());\n        }\n    }\n}\n",
-          "run": "./gradlew :generics:demo -Pmain=workbench.generics.l01.demo.RawTypeDemo",
-          "file": "labs/generics/src/demo/java/workbench/generics/l01/demo/RawTypeDemo.java",
-          "alt": {
-            "lang": "kotlin",
-            "title": "RawTypeDemo.kt",
-            "src": "// Kotlin twin of RawTypeDemo.java. Kotlin has no raw types; the closest way to switch the checks off\n// is an unchecked cast. The bad value goes in quietly and fails on the way out, exactly as in Java.\npackage workbench.generics.l01.demo\n\n// MutableList<*> means \"a list of something\"; the cast pretends it is a list of anything\nprivate fun addOldStock(names: MutableList<*>) {\n    @Suppress(\"UNCHECKED_CAST\")\n    (names as MutableList<Any?>).add(42)            // compiles; without @Suppress Kotlin warns\n}\n\nfun main() {\n    val varieties: MutableList<String> = mutableListOf()   // the type is declared, nothing to infer\n    varieties.add(\"Gala\")\n    addOldStock(varieties)\n    println(\"size = ${varieties.size}, nothing failed yet\")\n    try {\n        for (variety in varieties) {                // the compiler inserted a cast to String here\n            println(variety.uppercase())\n        }\n    } catch (e: ClassCastException) {\n        println(\"ClassCastException: ${e.message}\")\n    }\n}\n",
-            "run": "./gradlew :generics:demo -Pmain=workbench.generics.l01.demo.RawTypeDemoKt",
-            "file": "labs/generics/src/demo/kotlin/workbench/generics/l01/demo/RawTypeDemo.kt"
-          }
-        },
-        "expect": "Gradle prints `Note: ... RawTypeDemo.java uses unchecked or unsafe operations.` The program prints `size = 2, nothing failed yet` and `GALA`, then a `ClassCastException` for the `Integer`. The add worked. The failure comes in the loop, where javac inserted a hidden cast to `String`. With `List<String> names`, the build fails at `names.add(42)` with `incompatible types: int cannot be converted to String`."
-      },
-      "refs": [
-        {
-          "title": "Raw types (The Java Tutorials)",
-          "url": "https://docs.oracle.com/javase/tutorial/java/generics/rawTypes.html",
-          "kind": "read"
-        }
-      ]
-    }
+ "id": "gen-01",
+ "format": 2,
+ "title": "Generics from zero: type parameters",
+ "minutes": 65,
+ "goal": "By the end, you can write a generic class and a generic function in Kotlin and in Java. You can say why a type parameter turns a `ClassCastException` at the read into a compile error at the write.",
+ "before": [
+  {
+   "id": "conc-03",
+   "idea": "A program can compile and still be wrong: `count++` on two threads lost updates with no error."
+  }
+ ],
+ "warmup": {
+  "q": "A box holds a value of type `Any`. The function `restock` writes the `Int` 12 into it by mistake. Later, the function `signFor` reads the value with `as String`. Where does the program fail?",
+  "options": [
+   "The compiler stops at the line that writes 12",
+   "`restock` throws an exception at the line that writes 12",
+   "`signFor` throws a `ClassCastException` at the cast",
+   "Nowhere: the cast changes 12 into the text \"12\""
   ],
-  "compare": {
-    "title": "One generic box and one generic function, in both languages",
-    "java": {
-      "title": "Box.java",
-      "src": "import java.util.Collections;\nimport java.util.List;\n\nclass Box<T> {\n    private T value;\n\n    Box(T value) { this.value = value; }\n\n    T get() { return value; }\n\n    T replace(T newValue) {\n        T old = value;\n        value = newValue;\n        return old;\n    }\n\n    // <T> before the return type\n    static <T> T firstOrNull(List<T> items) {\n        return items.isEmpty() ? null : items.get(0);\n    }\n\n    static void use() {\n        Box<String> box = new Box<>(\"Gala\");           // diamond infers <String>\n        Box raw = new Box(\"Gala\");                       // raw type: checks off\n        List<String> none = Collections.<String>emptyList();\n        List<Integer> weights = List.of(180, 150);        // no List<int>\n    }\n}"
-    },
-    "kotlin": {
-      "title": "Box.kt",
-      "src": "class Box<T>(var value: T) {\n    fun replace(newValue: T): T {\n        val old = value\n        value = newValue\n        return old\n    }\n}\n\n// <T> before the function name\nfun <T> firstOrNull(items: List<T>): T? =\n    if (items.isEmpty()) null else items[0]\n\nfun use() {\n    val box = Box(\"Gala\")                  // Box<String>, no diamond needed\n    // there is no raw Box: Box without <...> must be inferable or it does not compile\n    val none = emptyList<String>()\n    val weights: List<Int> = listOf(180, 150)   // Int works; stored as java.lang.Integer\n}"
-    },
-    "note": "The model is the same: one class, type parameters checked at compile time, one class at run time. Kotlin infers the type argument from constructor arguments without a diamond, and it has no raw types, so the unchecked escape hatch that Java keeps for old code doesn't exist. Kotlin also accepts `Int` as a type argument, while Java makes you write `Integer`. Both compile to boxed objects. One more difference shows in `firstOrNull`: Kotlin's return type says `T?`, so callers must handle null. Java's `T` can be null without saying so."
-  },
-  "worked": {
-    "title": "Make the storeroom generic",
-    "steps": [
-      {
-        "say": "The shop's storeroom keeps boxes by label, such as \"shelf 2\" or \"back corner\". `Apple` and `Lemon` are small data classes with a variety and a weight in grams. The first version stores `Any`, and every caller casts. Find the two places where a wrong type could get in or out.",
-        "code": "class Storeroom {\n    private val boxes = HashMap<String, Any>()\n\n    fun put(label: String, item: Any) { boxes[label] = item }\n    fun get(label: String): Any? = boxes[label]\n}\n\n// caller\nval gala = room.get(\"shelf 2\") as Apple?   // a cast on every read",
-        "lang": "kotlin",
-        "alt_lang": "java",
-        "alt_code": "class Storeroom {\n    private final Map<String, Object> boxes = new HashMap<>();\n\n    void put(String label, Object item) { boxes.put(label, item); }\n    Object get(String label) { return boxes.get(label); }\n}\n\n// caller\nApple gala = (Apple) room.get(\"shelf 2\");   // a cast on every read"
-      },
-      {
-        "say": "1. Decide what varies. The label is always a `String`. What sits in the boxes changes from one storeroom to the next: apples in one, lemons in another. So the item type becomes the type parameter, and the label stays a plain `String`.",
-        "code": "class Storeroom<T> {\n    private val boxes = HashMap<String, T>()\n\n    fun put(label: String, item: T) { boxes[label] = item }\n    fun get(label: String): T? = boxes[label]\n}",
-        "lang": "kotlin",
-        "alt_lang": "java",
-        "alt_code": "class Storeroom<T> {\n    private final Map<String, T> boxes = new HashMap<>();\n\n    void put(String label, T item) { boxes.put(label, item); }\n    T get(String label) { return boxes.get(label); }   // null when absent\n}"
-      },
-      {
-        "say": "2. Fill the blank where you use it. Each storeroom gets its own type. The cast is gone, and a wrong `put` is now a compile error on the line that makes it.",
-        "code": "val apples = Storeroom<Apple>()\nval gala: Apple? = apples.get(\"shelf 2\")     // no cast\n\napples.put(\"shelf 2\", Lemon(\"Eureka\", 120))\n// error: argument type mismatch: actual type is 'Lemon',\n//        but 'Apple' was expected.",
-        "lang": "kotlin",
-        "alt_lang": "java",
-        "alt_code": "var apples = new Storeroom<Apple>();\nApple gala = apples.get(\"shelf 2\");         // no cast\n\napples.put(\"shelf 2\", new Lemon(\"Eureka\", 120));\n// error: incompatible types: Lemon cannot be converted to Apple"
-      },
-      {
-        "say": "3. Add a helper that fills a box on a miss. It uses the class's `T`, so it needs no `<T>` of its own. Stop and answer: what would go wrong if you wrote `fun <T> getOrPut(...)` here? (A new `T` on the function would hide the class's `T`, and `boxes[label] = item` would no longer type-check. The same happens in Java with `<T> T getOrPut(...)`.)",
-        "code": "fun getOrPut(label: String, fill: () -> T): T {\n    boxes[label]?.let { return it }\n    val item = fill()\n    boxes[label] = item\n    return item\n}",
-        "lang": "kotlin",
-        "alt_lang": "java",
-        "alt_code": "T getOrPut(String label, Supplier<T> fill) {\n    T stored = boxes.get(label);\n    if (stored != null) return stored;\n    T item = fill.get();\n    boxes.put(label, item);\n    return item;\n}"
-      }
+  "answer": 2,
+  "why": "`AnyBoxDemo` printed `restock() returned. Nothing has failed yet.`, and then a `ClassCastException` in `signFor`, line 13, on the test Mac. An `Int` is an `Any`, so the write compiles and runs. The cast is the only check, and it runs at the reader. A cast never changes a value into a different type."
+ },
+ "sections": [
+  {
+   "h": "A cast from `Any` fails at the read, far from the bug",
+   "body": "Do not keep a value in a field of type `Any` and cast it at the read. The cast fails at the reader, far from the line with the bug.\n\n`Any` is the type of each Kotlin value that is not null. `Object` is the same type in Java. A cast, `as String` or `(String)`, tells the compiler that a value is a `String`. The JVM does the real check later, when the program runs.\n\n`AnyBoxDemo` is the storeroom of a small fruit shop. `restock` is the back room: it fills the box before the shop opens. `signFor` is the counter: it reads the box, and writes the sign for the apple of the day.\n\n```kotlin\nclass AnyBox(var value: Any)\n\n// the back room: restocks the box before the shop opens\nfun restock(box: AnyBox) {\n    box.value = 12                          // the bug: how many apples, not which variety\n}\n\n// the counter: reads the box much later, in another part of the program\nfun signFor(box: AnyBox): String {\n    val variety = box.value as String       // the cast fails HERE, not where 12 went in\n    return \"Today's apple: $variety\"\n}\n```\n\n```java\nstatic class AnyBox {\n    Object value;\n    AnyBox(Object value) { this.value = value; }\n}\n\n// the back room: restocks the box before the shop opens\nstatic void restock(AnyBox box) {\n    box.value = 12;                             // the bug: how many apples, not which variety\n}\n\n// the counter: reads the box much later, in another part of the program\nstatic String signFor(AnyBox box) {\n    String variety = (String) box.value;        // the cast fails HERE, not where 12 went in\n    return \"Today's apple: \" + variety;\n}\n```\n\nOne run on the test Mac (Apple M2 Max, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21) printed:\n\n```text\nrestock() returned. Nothing has failed yet.\nClassCastException: class java.lang.Integer cannot be cast to class java.lang.String (java.lang.Integer and java.lang.String are in module java.base of loader 'bootstrap')\nthrown in: workbench.generics.l01.demo.AnyBoxDemoKt.signFor(AnyBoxDemo.kt:13)\n```\n\nThe bug is in `restock`. It stored the count, 12, where the counter expects a name such as `\"Gala\"`. An `Int` is an `Any`, so the compiler accepts the line, and `restock` returns with no error.\n\nThe exception names `signFor`, line 13: the cast at the counter. The counter did nothing wrong. The Java twin printed the same two first lines, and then `signFor(AnyBoxDemoJava.java:18)`.\n\nSo the type check did not go away. It moved to the read, and to run time. In a large program, the read can be in a different module, in code of a different team.\n\nNext action: run the box below, and find the function that the exception names.",
+   "figure": {
+    "title": "The back room put 12 in the box, and the exception came at the counter",
+    "lead": "The storeroom of `AnyBoxDemo`: one box of type `Any`, the back room that writes it, and the clerk who reads it. The numbers give the order of the events.",
+    "svg": "<svg viewBox=\"0 0 700 312\" role=\"img\" aria-label=\"The storeroom of a fruit shop. A box on the shelf holds a value of type Any. 1: the back room puts the number 12 in the box, where the name of an apple goes. Nothing checks it. 2: the clerk opens the box at the counter to read the name. The cast to String throws a ClassCastException at the counter, and not in the back room.\" class=\"o-svg\"><defs><marker id=\"o-head-gen-01-box-w\" viewBox=\"0 0 10 10\" refX=\"8.4\" refY=\"5\" markerWidth=\"7.5\" markerHeight=\"7.5\" orient=\"auto-start-reverse\"><path d=\"M1 1.2 L9 5 L1 8.8 Z\" fill=\"var(--d-ink)\" stroke=\"var(--d-ink)\" stroke-width=\"1\" stroke-linejoin=\"round\"></path></marker><marker id=\"o-head-q-gen-01-box-w\" viewBox=\"0 0 10 10\" refX=\"8.4\" refY=\"5\" markerWidth=\"7.5\" markerHeight=\"7.5\" orient=\"auto-start-reverse\"><path d=\"M1 1.2 L9 5 L1 8.8 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-quiet)\" stroke-width=\"1\" stroke-linejoin=\"round\"></path></marker></defs><g data-ground=\"\"><defs><pattern id=\"og-gen-01-box-w-0\" width=\"28\" height=\"14\" patternUnits=\"userSpaceOnUse\" x=\"350\" y=\"178\"><path d=\"M0 0 L28 14 M0 14 L28 0\" stroke=\"var(--d-grid)\" stroke-width=\"0.75\" fill=\"none\"></path></pattern><radialGradient id=\"og-gen-01-box-w-1\" cx=\"50%\" cy=\"52%\" r=\"62%\"><stop offset=\"0.45\" stop-color=\"#fff\" stop-opacity=\"1\"></stop><stop offset=\"1\" stop-color=\"#fff\" stop-opacity=\"0\"></stop></radialGradient><mask id=\"og-gen-01-box-w-2\"><rect width=\"700\" height=\"312\" fill=\"url(#og-gen-01-box-w-1)\"></rect></mask></defs><rect width=\"700\" height=\"312\" fill=\"url(#og-gen-01-box-w-0)\" mask=\"url(#og-gen-01-box-w-2)\"></rect></g><path d=\"M218.3606797749979 166.81966011250105 L331.17901583338426 110.41049208330787\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" marker-end=\"url(#o-head-q-gen-01-box-w)\"></path><path d=\"M481.6393202250021 189.18033988749895 L392.7320640344929 233.63396798275355\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" marker-end=\"url(#o-head-q-gen-01-box-w)\"></path><g class=\"o-obj\"><polygon points=\"381.1,118.7 383,117.1 383.9,115.2 383.9,113.4 383,111.5 381.1,109.9 339.2,89 335.9,88 332.3,87.5 328.5,87.5 324.9,88 321.6,89 318.9,90.3 317,91.9 316.1,93.8 316.1,95.6 317,97.5 318.9,99.1 360.8,120 364.1,121 367.7,121.5 371.5,121.5 375.1,121 378.4,120\" fill=\"var(--d-contact)\"></polygon><polygon points=\"317.8,47.2 369.6,73.1 369.6,117.1 317.8,91.2\" fill=\"var(--m-lilac-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"369.6,73.1 382.2,66.8 382.2,110.8 369.6,117.1\" fill=\"var(--m-lilac-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"317.8,47.2 330.4,40.9 382.2,66.8 369.6,73.1\" fill=\"var(--m-lilac-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"320.7,51.7 331,56.8 331,67.8 320.7,62.7\" fill=\"var(--m-lilac-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></polygon><polygon points=\"332.6,57.6 342.9,62.7 342.9,73.7 332.6,68.6\" fill=\"var(--m-lilac-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></polygon><polygon points=\"344.5,63.6 354.8,68.7 354.8,79.7 344.5,74.6\" fill=\"var(--m-lilac-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></polygon><polygon points=\"356.4,69.5 366.7,74.6 366.7,85.6 356.4,80.5\" fill=\"var(--m-lilac-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></polygon><polygon points=\"320.7,64.7 331,69.8 331,80.8 320.7,75.7\" fill=\"var(--m-lilac-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></polygon><polygon points=\"332.6,70.6 342.9,75.7 342.9,86.7 332.6,81.6\" fill=\"var(--m-butter-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></polygon><circle cx=\"337.8\" cy=\"78.7\" r=\"2.3\" fill=\"var(--accent)\" stroke=\"var(--d-ink)\" stroke-width=\"1\"></circle><polygon points=\"344.5,76.6 354.8,81.7 354.8,92.7 344.5,87.6\" fill=\"var(--m-lilac-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></polygon><polygon points=\"356.4,82.5 366.7,87.6 366.7,98.6 356.4,93.5\" fill=\"var(--m-lilac-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></polygon><polygon points=\"320.7,77.7 331,82.8 331,93.8 320.7,88.7\" fill=\"var(--m-lilac-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></polygon><polygon points=\"332.6,83.6 342.9,88.7 342.9,99.7 332.6,94.6\" fill=\"var(--m-lilac-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></polygon><polygon points=\"344.5,89.6 354.8,94.7 354.8,105.7 344.5,100.6\" fill=\"var(--m-lilac-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></polygon><polygon points=\"356.4,95.5 366.7,100.6 366.7,111.6 356.4,106.5\" fill=\"var(--m-lilac-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></polygon></g><g class=\"o-obj\"><ellipse cx=\"196\" cy=\"182.5\" rx=\"19\" ry=\"9.5\" fill=\"var(--d-contact)\"></ellipse><g transform=\"translate(196 178) scale(1)\"><g><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"var(--m-stone-2)\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"var(--m-stone-1)\"></ellipse><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.3\" stroke-linejoin=\"round\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.3\"></ellipse></g><g><g><path d=\"M-7.6,-24 V-7 A3.4,1.7 0 0 0 -0.8,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.3\"></path><ellipse cx=\"-3\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M0.8,-24 V-7 A3.4,1.7 0 0 0 7.6,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.3\"></path><ellipse cx=\"5.4\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M-10.5,-21 L-10.5,-39 C-10.5,-47.5 10.5,-47.5 10.5,-39 L10.5,-21 A10.5,4.6 0 0 1 -10.5,-21 Z\" fill=\"var(--m-peach-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></path><path d=\"M-4,-44.4 Q0,-40.6 4,-44.4\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-opacity=\".55\" stroke-width=\"1.1\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"6.6\" stroke-linecap=\"round\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--m-peach-2)\" stroke-width=\"4.2\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"6.6\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--m-peach-2)\" stroke-width=\"4.2\" stroke-linecap=\"round\"></path><circle cx=\"-12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\"></circle><circle cx=\"12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\"></circle><circle cx=\"0.6\" cy=\"-54.5\" r=\"8.8\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\"></circle><path d=\"M-8.4,-53.7 A8.8,8.8 0 0 1 9.6,-53.7 Q4.6,-58.7 -0.9,-57.5 Q-5.4,-56.5 -8.4,-53.7 Z\" fill=\"var(--d-chip-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></path><circle cx=\"0\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><circle cx=\"5.6\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><path d=\"M1.2,-49.5 Q2.8,-48.3 4.4,-49.5\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1\" stroke-linecap=\"round\"></path></g></g></g></g><g class=\"o-obj\"><ellipse cx=\"504\" cy=\"182.5\" rx=\"19\" ry=\"9.5\" fill=\"var(--d-contact)\"></ellipse><g transform=\"translate(504 178) scale(1)\"><g><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"var(--m-stone-2)\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"var(--m-stone-1)\"></ellipse><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.3\" stroke-linejoin=\"round\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.3\"></ellipse></g><g><g><path d=\"M-7.6,-24 V-7 A3.4,1.7 0 0 0 -0.8,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.3\"></path><ellipse cx=\"-5.4\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M0.8,-24 V-7 A3.4,1.7 0 0 0 7.6,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.3\"></path><ellipse cx=\"3\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M-10.5,-21 L-10.5,-39 C-10.5,-47.5 10.5,-47.5 10.5,-39 L10.5,-21 A10.5,4.6 0 0 1 -10.5,-21 Z\" fill=\"var(--m-sky-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></path><path d=\"M-4,-44.4 Q0,-40.6 4,-44.4\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-opacity=\".55\" stroke-width=\"1.1\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"6.6\" stroke-linecap=\"round\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--m-sky-2)\" stroke-width=\"4.2\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"6.6\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--m-sky-2)\" stroke-width=\"4.2\" stroke-linecap=\"round\"></path><circle cx=\"-12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\"></circle><circle cx=\"12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\"></circle><circle cx=\"-0.6\" cy=\"-54.5\" r=\"8.8\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\"></circle><path d=\"M-9.6,-53.7 A8.8,8.8 0 0 1 8.4,-53.7 Q-4.6,-58.7 0.9,-57.5 Q5.4,-56.5 -9.6,-53.7 Z\" fill=\"var(--d-chip-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></path><circle cx=\"-5.6\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><circle cx=\"0\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><path d=\"M-4.4,-49.5 Q-2.8,-48.3 -1.2,-49.5\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1\" stroke-linecap=\"round\"></path></g></g></g></g><g class=\"o-obj\"><polygon points=\"374.5,268.9 377.1,266.7 378.4,264.2 378.4,261.6 377.1,259.1 374.5,256.9 353.2,246.3 348.7,245 343.8,244.3 338.6,244.3 333.6,245 329.2,246.3 325.5,248.1 322.9,250.3 321.6,252.8 321.6,255.4 322.9,257.9 325.5,260.1 346.8,270.7 351.3,272 356.2,272.7 361.4,272.7 366.4,272 370.8,270.7\" fill=\"var(--d-contact)\"></polygon><polygon points=\"321,230.8 358.8,249.7 358.8,269.5 321,250.6\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"358.8,249.7 379,239.6 379,259.4 358.8,269.5\" fill=\"var(--m-stone-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"321,230.8 341.2,220.7 379,239.6 358.8,249.7\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"318,227.2 358.8,247.6 358.8,251.2 318,230.8\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"358.8,247.6 382,236 382,239.6 358.8,251.2\" fill=\"var(--m-stone-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"318,227.2 341.2,215.6 382,236 358.8,247.6\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><path d=\"M321 247 L358.8 265.9\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.55\"></path></g><g class=\"o-tag o-tag--plain\"><rect x=\"81.5\" y=\"73\" width=\"229\" height=\"22\" rx=\"5\"></rect><text x=\"196\" y=\"88.3\" text-anchor=\"middle\">Back room: restock() writes 12</text></g><g class=\"o-tag o-tag--plain\"><rect x=\"395\" y=\"73\" width=\"223\" height=\"22\" rx=\"5\"></rect><text x=\"506.5\" y=\"88.3\" text-anchor=\"middle\">Clerk: signFor() reads a name</text></g><g class=\"o-tag o-tag--plain\"><rect x=\"213.5\" y=\"12.900000000000006\" width=\"273\" height=\"22\" rx=\"5\"></rect><text x=\"350\" y=\"28.200000000000006\" text-anchor=\"middle\">Box on the shelf: a value of type Any</text></g><g class=\"o-tag o-tag--accent\"><rect x=\"206\" y=\"280.002\" width=\"288\" height=\"22\" rx=\"5\"></rect><text x=\"350\" y=\"295.302\" text-anchor=\"middle\">Counter: the cast to String throws here</text></g><g class=\"o-step o-step--quiet\"><circle cx=\"265.74438091952015\" cy=\"143.12780954023992\" r=\"10\"></circle><text x=\"265.74438091952015\" y=\"147.42780954023993\" text-anchor=\"middle\">1</text></g><text x=\"280.74438091952015\" y=\"162.12780954023992\" text-anchor=\"start\" class=\"o-note\">puts 12 in the box</text><g class=\"o-step o-step--quiet\"><circle cx=\"444.2982726249883\" cy=\"207.85086368750586\" r=\"10\"></circle><text x=\"444.2982726249883\" y=\"212.15086368750588\" text-anchor=\"middle\">2</text></g><text x=\"459.2982726249883\" y=\"226.85086368750586\" text-anchor=\"start\" class=\"o-note\">opens the box</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 250\" role=\"img\" aria-label=\"The storeroom of a fruit shop. A box on the shelf holds a value of type Any. 1: the back room puts the number 12 in the box, where the name of an apple goes. Nothing checks it. 2: the clerk opens the box at the counter to read the name. The cast to String throws a ClassCastException at the counter, and not in the back room.\" class=\"o-svg\"><defs><marker id=\"o-head-gen-01-box-p\" viewBox=\"0 0 10 10\" refX=\"8.4\" refY=\"5\" markerWidth=\"7.5\" markerHeight=\"7.5\" orient=\"auto-start-reverse\"><path d=\"M1 1.2 L9 5 L1 8.8 Z\" fill=\"var(--d-ink)\" stroke=\"var(--d-ink)\" stroke-width=\"1\" stroke-linejoin=\"round\"></path></marker><marker id=\"o-head-q-gen-01-box-p\" viewBox=\"0 0 10 10\" refX=\"8.4\" refY=\"5\" markerWidth=\"7.5\" markerHeight=\"7.5\" orient=\"auto-start-reverse\"><path d=\"M1 1.2 L9 5 L1 8.8 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-quiet)\" stroke-width=\"1\" stroke-linejoin=\"round\"></path></marker></defs><g data-ground=\"\"><defs><pattern id=\"og-gen-01-box-p-0\" width=\"28\" height=\"14\" patternUnits=\"userSpaceOnUse\" x=\"170\" y=\"137\"><path d=\"M0 0 L28 14 M0 14 L28 0\" stroke=\"var(--d-grid)\" stroke-width=\"0.75\" fill=\"none\"></path></pattern><radialGradient id=\"og-gen-01-box-p-1\" cx=\"50%\" cy=\"52%\" r=\"62%\"><stop offset=\"0.45\" stop-color=\"#fff\" stop-opacity=\"1\"></stop><stop offset=\"1\" stop-color=\"#fff\" stop-opacity=\"0\"></stop></radialGradient><mask id=\"og-gen-01-box-p-2\"><rect width=\"340\" height=\"250\" fill=\"url(#og-gen-01-box-p-1)\"></rect></mask></defs><rect width=\"340\" height=\"250\" fill=\"url(#og-gen-01-box-p-0)\" mask=\"url(#og-gen-01-box-p-2)\"></rect></g><path d=\"M77.67739820199814 127.16130089900092 L153.06871688116934 89.46564155941533\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" marker-end=\"url(#o-head-q-gen-01-box-p)\"></path><path d=\"M262.32260179800187 146.83869910099907 L203.13238271174473 176.43380864412765\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" marker-end=\"url(#o-head-q-gen-01-box-p)\"></path><g class=\"o-obj\"><polygon points=\"191.7,94.4 193.1,93.3 193.8,92 193.8,90.7 193.1,89.4 191.7,88.3 162.4,73.6 160.2,73 157.6,72.6 155,72.6 152.4,73 150.1,73.6 148.3,74.6 146.9,75.7 146.2,77 146.2,78.3 146.9,79.6 148.3,80.7 177.6,95.4 179.8,96 182.4,96.4 185,96.4 187.6,96 189.9,95.4\" fill=\"var(--d-contact)\"></polygon><polygon points=\"147.5,43.3 183.7,61.5 183.7,92.3 147.5,74.1\" fill=\"var(--m-lilac-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"183.7,61.5 192.5,57.1 192.5,87.9 183.7,92.3\" fill=\"var(--m-lilac-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"147.5,43.3 156.3,38.9 192.5,57.1 183.7,61.5\" fill=\"var(--m-lilac-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"149.5,46.5 156.7,50 156.7,57.7 149.5,54.2\" fill=\"var(--m-lilac-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></polygon><polygon points=\"157.8,50.6 165,54.2 165,61.9 157.8,58.3\" fill=\"var(--m-lilac-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></polygon><polygon points=\"166.2,54.8 173.3,58.4 173.3,66.1 166.2,62.5\" fill=\"var(--m-lilac-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></polygon><polygon points=\"174.5,59 181.7,62.5 181.7,70.2 174.5,66.7\" fill=\"var(--m-lilac-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></polygon><polygon points=\"149.5,55.6 156.7,59.1 156.7,66.8 149.5,63.3\" fill=\"var(--m-lilac-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></polygon><polygon points=\"157.8,59.7 165,63.3 165,71 157.8,67.4\" fill=\"var(--m-butter-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></polygon><circle cx=\"161.4\" cy=\"65.4\" r=\"1.6\" fill=\"var(--accent)\" stroke=\"var(--d-ink)\" stroke-width=\"1\"></circle><polygon points=\"166.2,63.9 173.3,67.5 173.3,75.2 166.2,71.6\" fill=\"var(--m-lilac-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></polygon><polygon points=\"174.5,68.1 181.7,71.6 181.7,79.3 174.5,75.8\" fill=\"var(--m-lilac-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></polygon><polygon points=\"149.5,64.7 156.7,68.2 156.7,75.9 149.5,72.4\" fill=\"var(--m-lilac-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></polygon><polygon points=\"157.8,68.8 165,72.4 165,80.1 157.8,76.5\" fill=\"var(--m-lilac-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></polygon><polygon points=\"166.2,73 173.3,76.6 173.3,84.3 166.2,80.7\" fill=\"var(--m-lilac-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></polygon><polygon points=\"174.5,77.2 181.7,80.7 181.7,88.4 174.5,84.9\" fill=\"var(--m-lilac-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></polygon></g><g class=\"o-obj\"><ellipse cx=\"58\" cy=\"141.5\" rx=\"15.200000000000001\" ry=\"7.6000000000000005\" fill=\"var(--d-contact)\"></ellipse><g transform=\"translate(58 137) scale(0.8)\"><g><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"var(--m-stone-2)\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"var(--m-stone-1)\"></ellipse><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\" stroke-linejoin=\"round\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></ellipse></g><g><g><path d=\"M-7.6,-24 V-7 A3.4,1.7 0 0 0 -0.8,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></path><ellipse cx=\"-3\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M0.8,-24 V-7 A3.4,1.7 0 0 0 7.6,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></path><ellipse cx=\"5.4\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M-10.5,-21 L-10.5,-39 C-10.5,-47.5 10.5,-47.5 10.5,-39 L10.5,-21 A10.5,4.6 0 0 1 -10.5,-21 Z\" fill=\"var(--m-peach-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.875\" stroke-linejoin=\"round\"></path><path d=\"M-4,-44.4 Q0,-40.6 4,-44.4\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-opacity=\".55\" stroke-width=\"1.375\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"8.249999999999998\" stroke-linecap=\"round\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--m-peach-2)\" stroke-width=\"5.25\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"8.249999999999998\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--m-peach-2)\" stroke-width=\"5.25\" stroke-linecap=\"round\"></path><circle cx=\"-12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.375\"></circle><circle cx=\"12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.375\"></circle><circle cx=\"0.6\" cy=\"-54.5\" r=\"8.8\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.875\"></circle><path d=\"M-8.4,-53.7 A8.8,8.8 0 0 1 9.6,-53.7 Q4.6,-58.7 -0.9,-57.5 Q-5.4,-56.5 -8.4,-53.7 Z\" fill=\"var(--d-chip-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.4999999999999998\" stroke-linejoin=\"round\"></path><circle cx=\"0\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><circle cx=\"5.6\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><path d=\"M1.2,-49.5 Q2.8,-48.3 4.4,-49.5\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.25\" stroke-linecap=\"round\"></path></g></g></g></g><g class=\"o-obj\"><ellipse cx=\"282\" cy=\"141.5\" rx=\"15.200000000000001\" ry=\"7.6000000000000005\" fill=\"var(--d-contact)\"></ellipse><g transform=\"translate(282 137) scale(0.8)\"><g><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"var(--m-stone-2)\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"var(--m-stone-1)\"></ellipse><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\" stroke-linejoin=\"round\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></ellipse></g><g><g><path d=\"M-7.6,-24 V-7 A3.4,1.7 0 0 0 -0.8,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></path><ellipse cx=\"-5.4\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M0.8,-24 V-7 A3.4,1.7 0 0 0 7.6,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></path><ellipse cx=\"3\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M-10.5,-21 L-10.5,-39 C-10.5,-47.5 10.5,-47.5 10.5,-39 L10.5,-21 A10.5,4.6 0 0 1 -10.5,-21 Z\" fill=\"var(--m-sky-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.875\" stroke-linejoin=\"round\"></path><path d=\"M-4,-44.4 Q0,-40.6 4,-44.4\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-opacity=\".55\" stroke-width=\"1.375\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"8.249999999999998\" stroke-linecap=\"round\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--m-sky-2)\" stroke-width=\"5.25\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"8.249999999999998\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--m-sky-2)\" stroke-width=\"5.25\" stroke-linecap=\"round\"></path><circle cx=\"-12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.375\"></circle><circle cx=\"12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.375\"></circle><circle cx=\"-0.6\" cy=\"-54.5\" r=\"8.8\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.875\"></circle><path d=\"M-9.6,-53.7 A8.8,8.8 0 0 1 8.4,-53.7 Q-4.6,-58.7 0.9,-57.5 Q5.4,-56.5 -9.6,-53.7 Z\" fill=\"var(--d-chip-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.4999999999999998\" stroke-linejoin=\"round\"></path><circle cx=\"-5.6\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><circle cx=\"0\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><path d=\"M-4.4,-49.5 Q-2.8,-48.3 -1.2,-49.5\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.25\" stroke-linecap=\"round\"></path></g></g></g></g><g class=\"o-obj\"><polygon points=\"187.1,203.8 189,202.2 189.9,200.5 189.9,198.7 189,196.9 187.1,195.4 172.2,187.9 169.1,187 165.6,186.6 162,186.6 158.5,187 155.4,187.9 152.9,189.2 151,190.8 150.1,192.5 150.1,194.3 151,196.1 152.9,197.6 167.8,205.1 170.9,206 174.4,206.4 178,206.4 181.5,206 184.6,205.1\" fill=\"var(--d-contact)\"></polygon><polygon points=\"149.7,176.1 176.2,189.3 176.2,203.1 149.7,189.9\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"176.2,189.3 190.3,182.2 190.3,196.1 176.2,203.1\" fill=\"var(--m-stone-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"149.7,176.1 163.8,169 190.3,182.2 176.2,189.3\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"147.6,173.5 176.2,187.8 176.2,190.3 147.6,176.1\" fill=\"var(--m-stone-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"176.2,187.8 192.4,179.7 192.4,182.2 176.2,190.3\" fill=\"var(--m-stone-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"147.6,173.5 163.8,165.4 192.4,179.7 176.2,187.8\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><path d=\"M149.7 187.4 L176.2 200.6\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.55\"></path></g><g class=\"o-tag o-tag--plain\"><rect x=\"12\" y=\"48\" width=\"92\" height=\"22\" rx=\"5\"></rect><text x=\"58\" y=\"63.3\" text-anchor=\"middle\">Back room</text></g><g class=\"o-tag o-tag--plain\"><rect x=\"244.5\" y=\"48\" width=\"83\" height=\"22\" rx=\"5\"></rect><text x=\"286\" y=\"63.3\" text-anchor=\"middle\">The clerk</text></g><g class=\"o-tag o-tag--plain\"><rect x=\"123.5\" y=\"10.930000000000007\" width=\"93\" height=\"22\" rx=\"5\"></rect><text x=\"170\" y=\"26.230000000000008\" text-anchor=\"middle\">Box of Any</text></g><g class=\"o-tag o-tag--accent\"><rect x=\"84.5\" y=\"213.2014\" width=\"171\" height=\"22\" rx=\"5\"></rect><text x=\"170\" y=\"228.50140000000002\" text-anchor=\"middle\">Counter: the cast fails</text></g><g class=\"o-step o-step--quiet\"><circle cx=\"109.34175204725004\" cy=\"111.32912397637497\" r=\"10\"></circle><text x=\"109.34175204725004\" y=\"115.62912397637497\" text-anchor=\"middle\">1</text></g><g class=\"o-step o-step--quiet\"><circle cx=\"237.46270978177387\" cy=\"159.26864510911307\" r=\"10\"></circle><text x=\"237.46270978177387\" y=\"163.56864510911308\" text-anchor=\"middle\">2</text></g></svg>",
+    "caption": "From one run of `AnyBoxDemo` on the test Mac: `restock()` returned with no error, and the `ClassCastException` came in `signFor`, line 13.",
+    "legend": [
+     {
+      "n": 1,
+      "text": "The back room puts 12 in the box, with no check",
+      "on": false
+     },
+     {
+      "n": 2,
+      "text": "The clerk opens the box at the counter: the cast throws",
+      "on": false
+     }
     ]
-  },
-  "lab": {
-    "title": "Write a generic Stack, two generic functions and a Duo",
-    "minutes": 12,
-    "files": [
-      "labs/generics/src/main/kotlin/workbench/generics/l01/Stack.kt",
-      "labs/generics/src/main/kotlin/workbench/generics/l01/Search.kt",
-      "labs/generics/src/main/kotlin/workbench/generics/l01/Duo.kt"
-    ],
-    "run": "./gradlew :generics:test --tests 'workbench.generics.l01.*'",
+   },
+   "try": {
+    "title": "Find where a box of Any fails",
+    "minutes": 3,
     "steps": [
-      "Run the tests once. All nine fail with `NotImplementedError`, because every body is still a `TODO`.",
-      "In `Stack.kt`, add a `private val items = mutableListOf<T>()` and write the five members. A stack is last in, first out, like a pile of trays: `pop` takes the newest item. `pop` on an empty stack throws `NoSuchElementException`.",
-      "In `Search.kt`, write `firstMatching` with a plain `for` loop, then `indexBy`. `indexBy` keeps the first item it sees for each key.",
-      "In `Duo.kt`, write `swap`, `mapSecond` and `zipToDuos`. Read each return type first: it tells you what to build.",
-      "Run the tests until all nine pass. Then search your code for `as `: there should be no casts at all."
+     "Read `AnyBoxDemo.kt`, and write the line where you expect the failure.",
+     "Run the command of the box from the `labs` folder.",
+     "Run the Java twin, and compare the line that it names."
     ],
-    "hints": [
-      "`MutableList<T>.removeAt(lastIndex)` returns a `T`. `lastOrNull()` returns a `T?`.",
-      "For `indexBy`, a `LinkedHashMap<K, T>` with `putIfAbsent(key(item), item)` keeps the first item and the input order.",
-      "`swap()` is one line: `Duo(second, first)`. The compiler checks that it is a `Duo<B, A>`."
-    ],
-    "done_when": "All nine tests in `GenericsFromZeroTest` pass, and your code has no `as` casts."
+    "code": {
+     "lang": "kotlin",
+     "title": "AnyBoxDemo.kt",
+     "src": "package workbench.generics.l01.demo\n\n/** A storeroom box that holds Any. It compiles fine, and it fails far away from the bug. */\nclass AnyBox(var value: Any)\n\n// the back room: restocks the box before the shop opens\nfun restock(box: AnyBox) {\n    box.value = 12                          // the bug: how many apples, not which variety\n}\n\n// the counter: reads the box much later, in another part of the program\nfun signFor(box: AnyBox): String {\n    val variety = box.value as String       // the cast fails HERE, not where 12 went in\n    return \"Today's apple: $variety\"\n}\n\nfun main() {\n    val box = AnyBox(\"Gala\")\n    restock(box)\n    println(\"restock() returned. Nothing has failed yet.\")\n    try {\n        println(signFor(box))\n    } catch (e: ClassCastException) {\n        println(\"ClassCastException: ${e.message}\")\n        println(\"thrown in: ${e.stackTrace.first()}\")\n    }\n}\n",
+     "run": "./gradlew :generics:demo -Pmain=workbench.generics.l01.demo.AnyBoxDemoKt",
+     "file": "labs/generics/src/demo/kotlin/workbench/generics/l01/demo/AnyBoxDemo.kt",
+     "alt": {
+      "lang": "java",
+      "title": "AnyBoxDemoJava.java",
+      "src": "package workbench.generics.l01.demo;\n\n/** Java twin of AnyBoxDemo.kt: a storeroom box that holds Object. It compiles, and fails far from the bug. */\npublic class AnyBoxDemoJava {\n\n    static class AnyBox {\n        Object value;\n        AnyBox(Object value) { this.value = value; }\n    }\n\n    // the back room: restocks the box before the shop opens\n    static void restock(AnyBox box) {\n        box.value = 12;                             // the bug: how many apples, not which variety\n    }\n\n    // the counter: reads the box much later, in another part of the program\n    static String signFor(AnyBox box) {\n        String variety = (String) box.value;        // the cast fails HERE, not where 12 went in\n        return \"Today's apple: \" + variety;\n    }\n\n    public static void main(String[] args) {\n        AnyBox box = new AnyBox(\"Gala\");\n        restock(box);\n        System.out.println(\"restock() returned. Nothing has failed yet.\");\n        try {\n            System.out.println(signFor(box));\n        } catch (ClassCastException e) {\n            System.out.println(\"ClassCastException: \" + e.getMessage());\n            System.out.println(\"thrown in: \" + e.getStackTrace()[0]);\n        }\n    }\n}\n",
+      "run": "./gradlew :generics:demo -Pmain=workbench.generics.l01.demo.AnyBoxDemoJava",
+      "file": "labs/generics/src/demo/java/workbench/generics/l01/demo/AnyBoxDemoJava.java"
+     }
+    },
+    "expect": "Three lines on the test Mac: `restock() returned. Nothing has failed yet.`, then `ClassCastException: class java.lang.Integer cannot be cast to class java.lang.String`, then `thrown in: workbench.generics.l01.demo.AnyBoxDemoKt.signFor(AnyBoxDemo.kt:13)`.\n\nThe Java twin names `AnyBoxDemoJava.signFor(AnyBoxDemoJava.java:18)`. The text of the exception can be different on a different JDK."
+   }
   },
-  "drill": {
-    "title": "Write Box and firstOrNull from memory",
+  {
+   "h": "A type parameter moves the check to the write",
+   "body": "Give the box a type parameter, and the compiler checks each write. A type parameter is a name in angle brackets that stands for a type: the `T` in `class Box<T>(var value: T)`.\n\nThink of a printed label with a gap: \"Box of ____\". The maker of the box does not know what goes in it. The code that uses the box fills the gap: a `Box<String>` is a box of names. The type in the gap, here `String`, is the type argument.\n\n`TypedBoxDemo` is the same storeroom with a `Box<String>`. The Kotlin class `Box` is in `BoxDemo.kt`, and the Java twin has its own:\n\n```kotlin\n// the back room: the label says String, so the compiler checks each value that goes in\nfun restockTyped(box: Box<String>) {\n    box.value = \"Fuji\"\n    // box.value = 12                       // wrong move: remove the two slashes, and run\n}\n\n// the counter: no cast, because the value of a Box<String> is a String\nfun signForTyped(box: Box<String>): String = \"Today's apple: ${box.value}\"\n```\n\n```java\nstatic class Box<T> {\n    T value;\n    Box(T value) { this.value = value; }\n}\n\n// the back room: the label says String, so javac checks each value that goes in\nstatic void restockTyped(Box<String> box) {\n    box.value = \"Fuji\";\n    // box.value = 12;                          // wrong move: remove the two slashes, and run\n}\n\n// the counter: no cast, because the value of a Box<String> is a String\nstatic String signForTyped(Box<String> box) {\n    return \"Today's apple: \" + box.value;\n}\n```\n\nThe demo printed `restockTyped() returned.` and `Today's apple: Fuji`. Two things are different from the box of `Any`:\n\n- The counter has no cast. The value of a `Box<String>` is a `String`.\n- The wrong line does not compile.\n\nRemove the two slashes before `box.value = 12`, and the Kotlin build stops. On the test Mac, Gradle printed:\n\n```text\ne: .../TypedBoxDemo.kt:8:15 Assignment type mismatch: actual type is 'Int', but 'String' was expected.\n```\n\nThe Java twin stopped with `error: incompatible types: int cannot be converted to String`, on line 14.\n\nLine 8 is in `restockTyped`: the line with the bug. The program does not start, so no customer sees the failure. The check moved from the read to the write, and from run time to compile time.\n\nThe label has a limit. The compiler checks only the code that it compiles with the label. A cast or a Java raw type goes around the check, and the last part shows the result.\n\nNext action: run the box below, and then remove the two slashes.",
+   "figure": {
+    "title": "With a `Box<String>`, the compiler stops the 12 on the line that writes it",
+    "lead": "The same wrong write, `box.value = 12`, in a box of `Any` and in a `Box<String>`: what the write does, and what the read does.",
+    "svg": "<svg viewBox=\"0 0 700 142\" role=\"img\" aria-label=\"A comparison of two boxes. A box of Any: the write of 12 compiles and runs, and the read at the counter throws a ClassCastException. A Box of String: the write of 12 is a compile error, and the read needs no cast.\"><text class=\"lbl\" x=\"335\" y=\"18\" text-anchor=\"middle\">The write: box.value = 12</text><text class=\"lbl\" x=\"575\" y=\"18\" text-anchor=\"middle\">The read at the counter</text><text class=\"lbl\" x=\"10\" y=\"56\">A box of Any</text><text class=\"lbl\" x=\"10\" y=\"110\">A Box&lt;String&gt;</text><rect class=\"card stone\" x=\"230\" y=\"30\" width=\"210\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"335\" y=\"55.5\" text-anchor=\"middle\">compiles and runs</text><rect class=\"card stone\" x=\"470\" y=\"30\" width=\"210\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"575\" y=\"55.5\" text-anchor=\"middle\">ClassCastException</text><rect class=\"card acc\" x=\"230\" y=\"84\" width=\"210\" height=\"42\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"335\" y=\"109.5\" text-anchor=\"middle\">compile error</text><rect class=\"card mint\" x=\"470\" y=\"84\" width=\"210\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"575\" y=\"109.5\" text-anchor=\"middle\">no cast in the code</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 124\" role=\"img\" aria-label=\"A comparison of two boxes. A box of Any: the write of 12 compiles and runs, and the read at the counter throws a ClassCastException. A Box of String: the write of 12 is a compile error, and the read needs no cast.\"><rect class=\"card stone\" x=\"10\" y=\"6\" width=\"320\" height=\"50\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"29\" text-anchor=\"middle\">A box of Any</text><text class=\"cap sm\" x=\"170\" y=\"45\" text-anchor=\"middle\">the write runs, and the read throws</text><rect class=\"card acc\" x=\"10\" y=\"68\" width=\"320\" height=\"50\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"91\" text-anchor=\"middle\">A Box&lt;String&gt;</text><text class=\"cap sm on-acc\" x=\"170\" y=\"107\" text-anchor=\"middle\">the write is a compile error</text></svg>",
+    "caption": "From `AnyBoxDemo` and `TypedBoxDemo` on the test Mac. The compile error is `Assignment type mismatch`, on line 8 of `TypedBoxDemo.kt`."
+   },
+   "refs": [
+    {
+     "title": "Generics: in, out, where (Kotlin documentation)",
+     "url": "https://kotlinlang.org/docs/generics.html",
+     "kind": "docs"
+    }
+   ],
+   "try": {
+    "title": "Let the compiler stop the 12",
+    "minutes": 3,
+    "steps": [
+     "Run the command of the box, and read the two lines.",
+     "In `TypedBoxDemo.kt`, remove the two slashes before `box.value = 12`, and run again.",
+     "Put the slashes back. Do the same in the Java twin."
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "TypedBoxDemo.kt",
+     "src": "package workbench.generics.l01.demo\n\n/** The storeroom of AnyBoxDemo, with a label on the box: a Box<String> holds the name of an apple. */\n\n// the back room: the label says String, so the compiler checks each value that goes in\nfun restockTyped(box: Box<String>) {\n    box.value = \"Fuji\"\n    // box.value = 12                       // wrong move: remove the two slashes, and run\n}\n\n// the counter: no cast, because the value of a Box<String> is a String\nfun signForTyped(box: Box<String>): String = \"Today's apple: ${box.value}\"\n\nfun main() {\n    val box = Box(\"Gala\")                   // Box<String>\n    restockTyped(box)\n    println(\"restockTyped() returned.\")\n    println(signForTyped(box))\n}\n",
+     "run": "./gradlew :generics:demo -Pmain=workbench.generics.l01.demo.TypedBoxDemoKt",
+     "file": "labs/generics/src/demo/kotlin/workbench/generics/l01/demo/TypedBoxDemo.kt",
+     "alt": {
+      "lang": "java",
+      "title": "TypedBoxDemoJava.java",
+      "src": "package workbench.generics.l01.demo;\n\n/** Java twin of TypedBoxDemo.kt: the storeroom of AnyBoxDemoJava, with a label on the box. */\npublic class TypedBoxDemoJava {\n\n    static class Box<T> {\n        T value;\n        Box(T value) { this.value = value; }\n    }\n\n    // the back room: the label says String, so javac checks each value that goes in\n    static void restockTyped(Box<String> box) {\n        box.value = \"Fuji\";\n        // box.value = 12;                          // wrong move: remove the two slashes, and run\n    }\n\n    // the counter: no cast, because the value of a Box<String> is a String\n    static String signForTyped(Box<String> box) {\n        return \"Today's apple: \" + box.value;\n    }\n\n    public static void main(String[] args) {\n        Box<String> box = new Box<>(\"Gala\");        // diamond: javac infers <String>\n        restockTyped(box);\n        System.out.println(\"restockTyped() returned.\");\n        System.out.println(signForTyped(box));\n    }\n}\n",
+      "run": "./gradlew :generics:demo -Pmain=workbench.generics.l01.demo.TypedBoxDemoJava",
+      "file": "labs/generics/src/demo/java/workbench/generics/l01/demo/TypedBoxDemoJava.java"
+     }
+    },
+    "expect": "The first run prints `restockTyped() returned.` and `Today's apple: Fuji`. With the wrong line, the build stops with `e: ... TypedBoxDemo.kt:8:15 Assignment type mismatch: actual type is 'Int', but 'String' was expected.`, and the program does not start.\n\nThe Java twin stops with `TypedBoxDemoJava.java:14: error: incompatible types: int cannot be converted to String`. From Kotlin 2.4.21 and OpenJDK 25.0.5 on the test Mac."
+   }
+  },
+  {
+   "h": "Fill the blank to predict a call",
+   "body": "To predict a call on a generic class, put the type argument in the place of each `T`. Then read the method as if the class had that type from the start.\n\n`BoxDemo` has the box with one more method. `replace` puts a new value in, and returns the old one:\n\n```kotlin\nclass Box<T>(var value: T) {\n    /** Puts [newValue] in and returns the old value. Both have type T. */\n    fun replace(newValue: T): T {\n        val old = value\n        value = newValue\n        return old\n    }\n}\n```\n\n```java\nstatic class Box<T> {\n    private T value;\n    Box(T value) { this.value = value; }\n    T get() { return value; }\n\n    /** Puts newValue in and returns the old value. Both have type T. */\n    T replace(T newValue) {\n        T old = value;\n        value = newValue;\n        return old;\n    }\n}\n```\n\nThe demo makes two boxes: `val variety = Box(\"Gala\")` and `val count = Box(12)`. The compiler reads the first one as a `Box<String>`, and the second one as a `Box<Int>`.\n\nDoes `count.replace(\"Fuji\")` compile? Fill the blank. `count` is a `Box<Int>`, so `replace` is `replace(newValue: Int): Int` for this call. `\"Fuji\"` is a `String`, so it does not fit. With the line in the code, Gradle printed on the test Mac:\n\n```text\ne: .../BoxDemo.kt:23:19 Argument type mismatch: actual type is 'String', but 'Int' was expected.\n```\n\nThe same call on `variety` is correct, and the demo printed `variety was Gala, now Fuji`.\n\nOne class gives you many types. To the compiler, `Box<String>` and `Box<Int>` are as different as `String` and `Int`. The second wrong line of the demo is `val wrong: Box<String> = Box(42)`, and it stopped with:\n\n```text\ne: .../BoxDemo.kt:24:28 Initializer type mismatch: expected 'Box<String>', actual 'Box<Int>'.\n```\n\nThe Java twin stopped at the same two lines. Its messages are `incompatible types: String cannot be converted to Integer` and `incompatible types: cannot infer type arguments for Box<>`.\n\nThe many types exist only for the compiler. The last line of the demo asks each box for its class at run time:\n\n```text\nat run time: variety is a Box, count is a Box\n```\n\nThe JVM has one class, `Box`, and the type argument is not in it. The lesson on type erasure shows what this costs.\n\nNext action: run the box below, and predict the error of each wrong line before you remove its slashes.",
+   "figure": {
+    "title": "For a `Box<Int>`, `replace` takes an `Int`, so `\"Fuji\"` does not fit",
+    "lead": "The method `replace` as you wrote it in `class Box<T>`, and as the compiler reads it for two type arguments.",
+    "svg": "<svg viewBox=\"0 0 700 150\" role=\"img\" aria-label=\"The method replace of class Box of T takes a T and returns a T. For a Box of String, it takes a String and returns a String, so the value Fuji fits. For a Box of Int, it takes an Int and returns an Int, so the value Fuji does not fit.\"><rect class=\"card sky\" x=\"20\" y=\"48\" width=\"250\" height=\"54\" rx=\"6\"/><text class=\"lbl\" x=\"145\" y=\"73\" text-anchor=\"middle\">replace(newValue: T): T</text><text class=\"cap sm\" x=\"145\" y=\"89\" text-anchor=\"middle\">in class Box&lt;T&gt;</text><rect class=\"card mint\" x=\"370\" y=\"12\" width=\"310\" height=\"54\" rx=\"6\"/><text class=\"lbl\" x=\"525\" y=\"37\" text-anchor=\"middle\">replace(newValue: String): String</text><text class=\"cap sm\" x=\"525\" y=\"53\" text-anchor=\"middle\">for a Box&lt;String&gt;: &quot;Fuji&quot; fits</text><rect class=\"card acc\" x=\"370\" y=\"84\" width=\"310\" height=\"54\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"525\" y=\"109\" text-anchor=\"middle\">replace(newValue: Int): Int</text><text class=\"cap sm on-acc\" x=\"525\" y=\"125\" text-anchor=\"middle\">for a Box&lt;Int&gt;: &quot;Fuji&quot; does not fit</text><line class=\"ln\" x1=\"276\" y1=\"68\" x2=\"360\" y2=\"42\"/><path class=\"ah\" d=\"M360 42L351.3 40.9L353.4 47.8Z\"/><line class=\"ln\" x1=\"276\" y1=\"82\" x2=\"360\" y2=\"108\"/><path class=\"ah\" d=\"M360 108L353.4 102.2L351.3 109.1Z\"/></svg>",
+    "phone": "<svg viewBox=\"0 0 340 190\" role=\"img\" aria-label=\"The method replace of class Box of T takes a T and returns a T. For a Box of String, it takes a String and returns a String, so the value Fuji fits. For a Box of Int, it takes an Int and returns an Int, so the value Fuji does not fit.\"><rect class=\"card sky\" x=\"10\" y=\"6\" width=\"320\" height=\"54\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"31\" text-anchor=\"middle\">replace(newValue: T): T</text><text class=\"cap sm\" x=\"170\" y=\"47\" text-anchor=\"middle\">in class Box&lt;T&gt;</text><rect class=\"card mint\" x=\"10\" y=\"68\" width=\"320\" height=\"54\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"93\" text-anchor=\"middle\">replace(newValue: String): String</text><text class=\"cap sm\" x=\"170\" y=\"109\" text-anchor=\"middle\">for a Box&lt;String&gt;: &quot;Fuji&quot; fits</text><rect class=\"card acc\" x=\"10\" y=\"130\" width=\"320\" height=\"54\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"155\" text-anchor=\"middle\">replace(newValue: Int): Int</text><text class=\"cap sm on-acc\" x=\"170\" y=\"171\" text-anchor=\"middle\">for a Box&lt;Int&gt;: &quot;Fuji&quot; does not fit</text></svg>",
+    "caption": "From `BoxDemo` on the test Mac: `variety.replace(\"Fuji\")` ran, and `count.replace(\"Fuji\")` gave `Argument type mismatch: actual type is 'String', but 'Int' was expected.`"
+   },
+   "try": {
+    "title": "Predict two compile errors",
     "minutes": 4,
-    "prompt": "Close this page. In a scratch file, write a `Box<T>` class with a value and a `replace` method that returns the old value, plus a generic `lastOrNull(items)` function. Write it in Kotlin, then in Java. Check: where did each `<T>` go?",
-    "answer": {
+    "steps": [
+     "Run the command of the box, and read the three lines.",
+     "Write the error that you expect for `count.replace(\"Fuji\")`. Remove its slashes, and run.",
+     "Put the slashes back. Do the same with `val wrong: Box<String> = Box(42)`.",
+     "Do the two wrong lines of the Java twin."
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "BoxDemo.kt",
+     "src": "package workbench.generics.l01.demo\n\n/** One class with one blank, T. Each use fills the blank with a real type. */\nclass Box<T>(var value: T) {\n    /** Puts [newValue] in and returns the old value. Both have type T. */\n    fun replace(newValue: T): T {\n        val old = value\n        value = newValue\n        return old\n    }\n}\n\nfun main() {\n    val variety = Box(\"Gala\")          // Box<String>\n    val count = Box(12)                // Box<Int>\n    val old = variety.replace(\"Fuji\")\n    println(\"variety was $old, now ${variety.value}\")\n    println(\"count was ${count.replace(30)}, now ${count.value}\")\n    // the compiler sees two types, and the JVM runs one class\n    println(\"at run time: variety is a ${variety.javaClass.simpleName}, count is a ${count.javaClass.simpleName}\")\n\n    // Wrong moves. Uncomment ONE at a time, predict the error, then run.\n    // count.replace(\"Fuji\")\n    // val wrong: Box<String> = Box(42)\n}\n",
+     "run": "./gradlew :generics:demo -Pmain=workbench.generics.l01.demo.BoxDemoKt",
+     "file": "labs/generics/src/demo/kotlin/workbench/generics/l01/demo/BoxDemo.kt",
+     "alt": {
+      "lang": "java",
+      "title": "BoxDemoJava.java",
+      "src": "package workbench.generics.l01.demo;\n\n/** Java twin of BoxDemo.kt: one class with one blank, T. */\npublic class BoxDemoJava {\n\n    static class Box<T> {\n        private T value;\n        Box(T value) { this.value = value; }\n        T get() { return value; }\n\n        /** Puts newValue in and returns the old value. Both have type T. */\n        T replace(T newValue) {\n            T old = value;\n            value = newValue;\n            return old;\n        }\n    }\n\n    public static void main(String[] args) {\n        Box<String> variety = new Box<>(\"Gala\");     // diamond: javac infers <String>\n        Box<Integer> count = new Box<>(12);\n        String old = variety.replace(\"Fuji\");\n        System.out.println(\"variety was \" + old + \", now \" + variety.get());\n        System.out.println(\"count was \" + count.replace(30) + \", now \" + count.get());\n        // javac sees two types, and the JVM runs one class\n        System.out.println(\"at run time: variety is a \" + variety.getClass().getSimpleName()\n                + \", count is a \" + count.getClass().getSimpleName());\n\n        // Wrong moves. Uncomment ONE at a time, predict the error, then run.\n        // count.replace(\"Fuji\");\n        // Box<String> wrong = new Box<>(42);\n    }\n}\n",
+      "run": "./gradlew :generics:demo -Pmain=workbench.generics.l01.demo.BoxDemoJava",
+      "file": "labs/generics/src/demo/java/workbench/generics/l01/demo/BoxDemoJava.java"
+     }
+    },
+    "expect": "The demo prints `variety was Gala, now Fuji`, `count was 12, now 30` and `at run time: variety is a Box, count is a Box`. The first wrong line gives `Argument type mismatch: actual type is 'String', but 'Int' was expected.` The second one gives `Initializer type mismatch: expected 'Box<String>', actual 'Box<Int>'.`\n\nThe Java twin prints the same three lines. Its wrong lines give `incompatible types: String cannot be converted to Integer` and `incompatible types: cannot infer type arguments for Box<>`."
+   }
+  },
+  {
+   "h": "A function can have a type parameter of its own",
+   "body": "Give a function a type parameter of its own when its result depends on the type of an argument. In Kotlin, `<T>` goes after `fun`. In Java, it goes before the return type.\n\n`GenericFunDemo` has three forms:\n\n```kotlin\n// <T> declares the blank. List<T> and T? use it, so the two are the same type.\nfun <T> firstOrNull(items: List<T>): T? = if (items.isEmpty()) null else items[0]\n\n// two blanks: T is the item, K is the key. The lambda of the caller decides K.\nfun <T, K> countBy(items: List<T>, key: (T) -> K): Map<K, Int> {\n    val counts = LinkedHashMap<K, Int>()\n    for (item in items) counts[key(item)] = (counts[key(item)] ?: 0) + 1\n    return counts\n}\n\n/** T is the blank of the class. R is the blank of one call of refill. */\nclass Jar<T>(val content: T) {\n    fun <R> refill(f: (T) -> R): Jar<R> = Jar(f(content))\n}\n```\n\n```java\n// <T> before the return type declares the blank. List<T> and T use it.\nstatic <T> T firstOrNull(List<T> items) {\n    return items.isEmpty() ? null : items.get(0);\n}\n\n// two blanks: T is the item, K is the key. The lambda of the caller decides K.\nstatic <T, K> Map<K, Integer> countBy(List<T> items, Function<T, K> key) {\n    Map<K, Integer> counts = new LinkedHashMap<>();\n    for (T item : items) counts.merge(key.apply(item), 1, Integer::sum);\n    return counts;\n}\n\n/** T is the blank of the class. R is the blank of one call of refill. */\nrecord Jar<T>(T content) {\n    <R> Jar<R> refill(Function<T, R> f) { return new Jar<>(f.apply(content)); }\n}\n```\n\n1. `firstOrNull` has one blank. `<T>` declares it, and `List<T>` and `T?` use it. The two uses are one type: a `List<String>` goes in, and a `String?` comes out, with no cast.\n2. `countBy` has two blanks. `T` is the type of the items, and the lambda of the caller decides `K`.\n3. `Jar.refill` has a blank that its class does not have. `T` is the blank of the class. `R` is the blank of one call.\n\nThe demo printed:\n\n```text\nfirst on the list: Gala\nfirst of an empty list: null\nby first letter: {G=2, F=1}\nrefill: 200 g\n```\n\nWhat does the tie between the argument and the result buy you? The demo has two wrong lines. The first one is `val text: String? = firstOrNull(listOf(1, 2))`. The list is a `List<Int>`, so the result is an `Int?`:\n\n```text\ne: .../GenericFunDemo.kt:30:23 Initializer type mismatch: expected 'String?', actual 'Int?'.\n```\n\nThe second one is `val name: String = firstOrNull(listOf(\"Gala\"))`. It stopped with `expected 'String', actual 'String?'`. The return type says `T?`, so the caller must handle an empty list.\n\nJava has no `T?`. In the Java twin, `String name = firstOrNull(List.<String>of())` compiles. The next line, `name.length()`, then threw a `NullPointerException` at run time.\n\nThe letters are a habit, and the Java Tutorials list them. `T` is a type, `E` is an element, and `K` and `V` are a key and a value. `R` is usual for a result.\n\nNext action: run the box below, and say the type of `first` before you read the comment.",
+   "figure": {
+    "title": "A `List<Int>` goes in, so an `Int?` comes out, and it does not fit a `String?`",
+    "lead": "Two calls of `fun <T> firstOrNull(items: List<T>): T?`: the type of the argument, the type that the compiler puts in the blank, and the type of the result.",
+    "svg": "<svg viewBox=\"0 0 700 136\" role=\"img\" aria-label=\"Two calls of firstOrNull. A List of String goes in, the compiler fills T with String, and a nullable String comes out. A List of Int goes in, the compiler fills T with Int, and a nullable Int comes out, which does not fit a variable of type nullable String.\"><text class=\"lbl\" x=\"110\" y=\"18\" text-anchor=\"middle\">The argument</text><text class=\"lbl\" x=\"350\" y=\"18\" text-anchor=\"middle\">The compiler fills the blank</text><text class=\"lbl\" x=\"590\" y=\"18\" text-anchor=\"middle\">The result</text><rect class=\"card peach\" x=\"20\" y=\"30\" width=\"180\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"110\" y=\"55.5\" text-anchor=\"middle\">List&lt;String&gt;</text><rect class=\"card sky\" x=\"260\" y=\"30\" width=\"180\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"350\" y=\"55.5\" text-anchor=\"middle\">T = String</text><rect class=\"card mint\" x=\"500\" y=\"30\" width=\"180\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"590\" y=\"55.5\" text-anchor=\"middle\">String?</text><line class=\"ln\" x1=\"206\" y1=\"51\" x2=\"250\" y2=\"51\"/><path class=\"ah\" d=\"M250 51L242.0 47.4L242.0 54.6Z\"/><line class=\"ln\" x1=\"446\" y1=\"51\" x2=\"490\" y2=\"51\"/><path class=\"ah\" d=\"M490 51L482.0 47.4L482.0 54.6Z\"/><rect class=\"card peach\" x=\"20\" y=\"84\" width=\"180\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"110\" y=\"109.5\" text-anchor=\"middle\">List&lt;Int&gt;</text><rect class=\"card sky\" x=\"260\" y=\"84\" width=\"180\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"350\" y=\"109.5\" text-anchor=\"middle\">T = Int</text><rect class=\"card acc\" x=\"500\" y=\"84\" width=\"180\" height=\"42\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"590\" y=\"109.5\" text-anchor=\"middle\">Int?</text><line class=\"ln\" x1=\"206\" y1=\"105\" x2=\"250\" y2=\"105\"/><path class=\"ah\" d=\"M250 105L242.0 101.4L242.0 108.6Z\"/><line class=\"ln\" x1=\"446\" y1=\"105\" x2=\"490\" y2=\"105\"/><path class=\"ah\" d=\"M490 105L482.0 101.4L482.0 108.6Z\"/></svg>",
+    "phone": "<svg viewBox=\"0 0 340 124\" role=\"img\" aria-label=\"Two calls of firstOrNull. A List of String goes in, the compiler fills T with String, and a nullable String comes out. A List of Int goes in, the compiler fills T with Int, and a nullable Int comes out, which does not fit a variable of type nullable String.\"><rect class=\"card mint\" x=\"10\" y=\"6\" width=\"320\" height=\"50\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"29\" text-anchor=\"middle\">List&lt;String&gt; in, String? out</text><text class=\"cap sm\" x=\"170\" y=\"45\" text-anchor=\"middle\">the compiler fills T with String</text><rect class=\"card acc\" x=\"10\" y=\"68\" width=\"320\" height=\"50\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"91\" text-anchor=\"middle\">List&lt;Int&gt; in, Int? out</text><text class=\"cap sm on-acc\" x=\"170\" y=\"107\" text-anchor=\"middle\">T is Int: no fit for a String?</text></svg>",
+    "caption": "From `GenericFunDemo` on the test Mac: `val text: String? = firstOrNull(listOf(1, 2))` gave `expected 'String?', actual 'Int?'`."
+   },
+   "refs": [
+    {
+     "title": "Generic types and the names of type parameters (The Java Tutorials)",
+     "url": "https://docs.oracle.com/javase/tutorial/java/generics/types.html",
+     "kind": "read"
+    }
+   ],
+   "try": {
+    "title": "Tie a result to an argument",
+    "minutes": 4,
+    "steps": [
+     "Run the command of the box, and read the four lines.",
+     "Remove the slashes of `val name: String`, and run. Then put them back.",
+     "Do the same with `val text: String?`.",
+     "In the Java twin, do the same with its two wrong lines."
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "GenericFunDemo.kt",
+     "src": "package workbench.generics.l01.demo\n\n/** Generic functions: a function with a blank of its own. */\n\n// <T> declares the blank. List<T> and T? use it, so the two are the same type.\nfun <T> firstOrNull(items: List<T>): T? = if (items.isEmpty()) null else items[0]\n\n// two blanks: T is the item, K is the key. The lambda of the caller decides K.\nfun <T, K> countBy(items: List<T>, key: (T) -> K): Map<K, Int> {\n    val counts = LinkedHashMap<K, Int>()\n    for (item in items) counts[key(item)] = (counts[key(item)] ?: 0) + 1\n    return counts\n}\n\n/** T is the blank of the class. R is the blank of one call of refill. */\nclass Jar<T>(val content: T) {\n    fun <R> refill(f: (T) -> R): Jar<R> = Jar(f(content))\n}\n\nfun main() {\n    val first = firstOrNull(listOf(\"Gala\", \"Fuji\"))             // String?\n    println(\"first on the list: $first\")\n    println(\"first of an empty list: ${firstOrNull(emptyList<Int>())}\")\n    println(\"by first letter: ${countBy(listOf(\"Gala\", \"Fuji\", \"Granny Smith\")) { it.first() }}\")\n    val grams = Jar(\"180\").refill { it.toInt() }                // Jar<Int>\n    println(\"refill: ${grams.content + 20} g\")\n\n    // Wrong moves. Uncomment ONE at a time, predict the error, then run.\n    // val name: String = firstOrNull(listOf(\"Gala\"))\n    // val text: String? = firstOrNull(listOf(1, 2))\n}\n",
+     "run": "./gradlew :generics:demo -Pmain=workbench.generics.l01.demo.GenericFunDemoKt",
+     "file": "labs/generics/src/demo/kotlin/workbench/generics/l01/demo/GenericFunDemo.kt",
+     "alt": {
+      "lang": "java",
+      "title": "GenericFunDemoJava.java",
+      "src": "package workbench.generics.l01.demo;\n\nimport java.util.LinkedHashMap;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.function.Function;\n\n/** Java twin of GenericFunDemo.kt: a method with a blank of its own. */\npublic class GenericFunDemoJava {\n\n    // <T> before the return type declares the blank. List<T> and T use it.\n    static <T> T firstOrNull(List<T> items) {\n        return items.isEmpty() ? null : items.get(0);\n    }\n\n    // two blanks: T is the item, K is the key. The lambda of the caller decides K.\n    static <T, K> Map<K, Integer> countBy(List<T> items, Function<T, K> key) {\n        Map<K, Integer> counts = new LinkedHashMap<>();\n        for (T item : items) counts.merge(key.apply(item), 1, Integer::sum);\n        return counts;\n    }\n\n    /** T is the blank of the class. R is the blank of one call of refill. */\n    record Jar<T>(T content) {\n        <R> Jar<R> refill(Function<T, R> f) { return new Jar<>(f.apply(content)); }\n    }\n\n    public static void main(String[] args) {\n        String first = firstOrNull(List.of(\"Gala\", \"Fuji\"));\n        System.out.println(\"first on the list: \" + first);\n        System.out.println(\"first of an empty list: \" + firstOrNull(List.<Integer>of()));\n        System.out.println(\"by first letter: \" + countBy(List.of(\"Gala\", \"Fuji\", \"Granny Smith\"), s -> s.charAt(0)));\n        Jar<Integer> grams = new Jar<>(\"180\").refill(Integer::parseInt);\n        System.out.println(\"refill: \" + (grams.content() + 20) + \" g\");\n\n        // Wrong moves. Uncomment ONE at a time, predict the result, then run.\n        // String name = firstOrNull(List.<String>of()); System.out.println(name.length());\n        // String text = firstOrNull(List.of(1, 2));\n    }\n}\n",
+      "run": "./gradlew :generics:demo -Pmain=workbench.generics.l01.demo.GenericFunDemoJava",
+      "file": "labs/generics/src/demo/java/workbench/generics/l01/demo/GenericFunDemoJava.java"
+     }
+    },
+    "expect": "The demo prints `first on the list: Gala`, `first of an empty list: null`, `by first letter: {G=2, F=1}` and `refill: 200 g`. The wrong lines give `Initializer type mismatch: expected 'String', actual 'String?'.` and `expected 'String?', actual 'Int?'.`\n\nIn the Java twin, the first wrong line compiles, and the run ends with `NullPointerException: Cannot invoke \"String.length()\" because \"name\" is null`. The second one gives `incompatible types: inference variable T has incompatible bounds`."
+   }
+  },
+  {
+   "h": "Type inference fills in the type argument",
+   "body": "Let the compiler fill in the type argument, and check its choice when a type surprises you. Type inference is the work of the compiler to find a type argument from the values and from the type that you expect.\n\n`InferenceDemo` builds seven values with no type argument, or with one:\n\n```kotlin\nval weights = listOf(180, 150, 210)\nval mixed = listOf(180, 2.5)\nval tags = listOf(\"ripe\", null)\nval prices = mapOf(\"apple\" to 40, \"mango\" to 250L)\nval varieties = buildList { add(\"Gala\"); add(\"Fuji\") }\nval none = emptyList<String>()               // the type argument at the call\nval alsoNone: List<String> = emptyList()     // the type of the variable\n```\n\n```java\nvar weights = List.of(180, 150, 210);\nvar mixed = List.of(180, 2.5);\nvar tags = Arrays.asList(\"ripe\", null);\nvar prices = Map.of(\"apple\", 40, \"mango\", 250L);\nvar varieties = new ArrayList<String>();          // Java has no buildList: say the type up front\nvarieties.add(\"Gala\");\nvarieties.add(\"Fuji\");\nvar none = Collections.emptyList();               // no error in Java: what did it pick?\nvar typed = Collections.<String>emptyList();      // the type argument at the call\nList<String> alsoNone = Collections.emptyList();  // the type of the variable\n```\n\nHow do you see a type that the compiler found? Assign the value to a type that is wrong, such as `val probe2: Int = mixed`. The error message prints the real type. The demo has one such probe for each value. On the test Mac, the Kotlin probes printed these types:\n\n- `weights`: `List<Int>`\n- `mixed`: `List<Number & Comparable<*>>`\n- `tags`: `List<String?>`\n- `prices`: `Map<String, Long>`\n- `varieties`: `List<String>`\n\nTwo lines need a second look. In `prices`, Kotlin saw the `Long` value `250L`, and made the literal `40` a `Long` too. In `mixed`, 180 and 2.5 have no common number type. So Kotlin used an intersection type: a type that is two types at the same time. You cannot write `Number & Comparable<*>` in your code. When you see one, you usually mixed two types by accident.\n\nJava keeps the type of a literal. Its probes for `mixed` and `prices` printed `List<INT#1>` and `Map<String,INT#1>`, where `INT#1` is the name of javac for an intersection type.\n\nSometimes the compiler has nothing to infer from. `val probe6 = emptyList()` stopped with:\n\n```text\ne: .../InferenceDemo.kt:26:18 Cannot infer type for type parameter 'T'. Specify it explicitly.\n```\n\nGive the type argument at the call, as in `none`, or give the variable a type, as in `alsoNone`. Java gives no error here: the probe for `var none = Collections.emptyList()` printed `List<Object>`. That type is correct for the compiler, and it is rarely the type that you want.\n\nNext action: do the box below, and write your six guesses before the first probe.",
+   "figure": {
+    "title": "Kotlin made the literal `40` a `Long`, so the two prices have one type",
+    "lead": "Five expressions of `InferenceDemo`, and the type that the Kotlin compiler inferred for each one.",
+    "svg": "<svg viewBox=\"0 0 700 192\" role=\"img\" aria-label=\"A table of five Kotlin expressions and the type that the compiler inferred for each. listOf 180, 150, 210: List of Int. listOf 180 and 2.5: List of Number and Comparable, an intersection type. listOf ripe and null: List of nullable String. mapOf apple to 40 and mango to 250L: Map of String to Long, so the literal 40 is a Long. buildList with two names: List of String.\"><text class=\"cap\" x=\"10\" y=\"27\">listOf(180, 150, 210)</text><rect class=\"card stone\" x=\"400\" y=\"8\" width=\"290\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"545\" y=\"26.5\" text-anchor=\"middle\">List&lt;Int&gt;</text><text class=\"cap\" x=\"10\" y=\"63\">listOf(180, 2.5)</text><rect class=\"card stone\" x=\"400\" y=\"44\" width=\"290\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"545\" y=\"62.5\" text-anchor=\"middle\">List&lt;Number &amp; Comparable&lt;*&gt;&gt;</text><text class=\"cap\" x=\"10\" y=\"99\">listOf(&quot;ripe&quot;, null)</text><rect class=\"card stone\" x=\"400\" y=\"80\" width=\"290\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"545\" y=\"98.5\" text-anchor=\"middle\">List&lt;String?&gt;</text><text class=\"cap\" x=\"10\" y=\"135\">mapOf(&quot;apple&quot; to 40, &quot;mango&quot; to 250L)</text><rect class=\"card acc\" x=\"400\" y=\"116\" width=\"290\" height=\"28\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"545\" y=\"134.5\" text-anchor=\"middle\">Map&lt;String, Long&gt;</text><text class=\"cap\" x=\"10\" y=\"171\">buildList { add(&quot;Gala&quot;); add(&quot;Fuji&quot;) }</text><rect class=\"card stone\" x=\"400\" y=\"152\" width=\"290\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"545\" y=\"170.5\" text-anchor=\"middle\">List&lt;String&gt;</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 286\" role=\"img\" aria-label=\"A table of five Kotlin expressions and the type that the compiler inferred for each. listOf 180, 150, 210: List of Int. listOf 180 and 2.5: List of Number and Comparable, an intersection type. listOf ripe and null: List of nullable String. mapOf apple to 40 and mango to 250L: Map of String to Long, so the literal 40 is a Long. buildList with two names: List of String.\"><text class=\"cap sm\" x=\"10\" y=\"18\">listOf(180, 150, 210)</text><rect class=\"card stone\" x=\"10\" y=\"24\" width=\"320\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"42.5\" text-anchor=\"middle\">List&lt;Int&gt;</text><text class=\"cap sm\" x=\"10\" y=\"74\">listOf(180, 2.5)</text><rect class=\"card stone\" x=\"10\" y=\"80\" width=\"320\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"98.5\" text-anchor=\"middle\">List&lt;Number &amp; Comparable&lt;*&gt;&gt;</text><text class=\"cap sm\" x=\"10\" y=\"130\">listOf(&quot;ripe&quot;, null)</text><rect class=\"card stone\" x=\"10\" y=\"136\" width=\"320\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"154.5\" text-anchor=\"middle\">List&lt;String?&gt;</text><text class=\"cap sm\" x=\"10\" y=\"186\">mapOf(&quot;apple&quot; to 40, &quot;mango&quot; to 250L)</text><rect class=\"card acc\" x=\"10\" y=\"192\" width=\"320\" height=\"28\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"210.5\" text-anchor=\"middle\">Map&lt;String, Long&gt;</text><text class=\"cap sm\" x=\"10\" y=\"242\">buildList { add(&quot;Gala&quot;); add(&quot;Fuji&quot;) }</text><rect class=\"card stone\" x=\"10\" y=\"248\" width=\"320\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"266.5\" text-anchor=\"middle\">List&lt;String&gt;</text></svg>",
+    "caption": "Each type is from the error message of a probe, such as `val probe4: Int = prices`, with Kotlin 2.4.21 on the test Mac. The Java twin printed `Map<String,INT#1>` for the prices."
+   },
+   "try": {
+    "title": "Make the compiler print a type",
+    "minutes": 5,
+    "steps": [
+     "Read `InferenceDemo.kt`, and write the type that you expect for each of the first six values.",
+     "Remove the slashes of `probe1`, run, and read the type in the message. Put the slashes back.",
+     "Do the same for `probe2` to `probe6`, one at a time.",
+     "Run the six probes of the Java twin, and compare."
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "InferenceDemo.kt",
+     "src": "package workbench.generics.l01.demo\n\n/**\n * Make the compiler tell you what it inferred. Each probe assigns a value to an Int,\n * which is wrong on purpose. The error message prints the real, inferred type.\n * Uncomment ONE probe at a time, run, read the message, comment it out again.\n */\n\n// two blanks, and the argument gives only K: the caller must say V\nfun <K, V> emptyShelf(firstKey: K): MutableMap<K, V> = mutableMapOf()\n\nfun main() {\n    val weights = listOf(180, 150, 210)\n    val mixed = listOf(180, 2.5)\n    val tags = listOf(\"ripe\", null)\n    val prices = mapOf(\"apple\" to 40, \"mango\" to 250L)\n    val varieties = buildList { add(\"Gala\"); add(\"Fuji\") }\n    val none = emptyList<String>()               // the type argument at the call\n    val alsoNone: List<String> = emptyList()     // the type of the variable\n\n    // val probe1: Int = weights\n    // val probe2: Int = mixed\n    // val probe3: Int = tags\n    // val probe4: Int = prices\n    // val probe5: Int = varieties\n    // val probe6 = emptyList()\n\n    // Go deeper: _ lets the compiler infer one type argument, and <Any> makes a type wide on purpose\n    val shelf = emptyShelf<_, Int>(\"Gala\")\n    val anything = listOf<Any>(1, \"a\")\n    // val probe7: Int = shelf\n    // val probe8: Int = listOf(1, \"a\")\n    // val probe9: Int = anything\n\n    println(\"compiled: ${weights.size + mixed.size + tags.size + prices.size + varieties.size + none.size + alsoNone.size + shelf.size + anything.size} values\")\n}\n",
+     "run": "./gradlew :generics:demo -Pmain=workbench.generics.l01.demo.InferenceDemoKt",
+     "file": "labs/generics/src/demo/kotlin/workbench/generics/l01/demo/InferenceDemo.kt",
+     "alt": {
+      "lang": "java",
+      "title": "InferenceDemoJava.java",
+      "src": "package workbench.generics.l01.demo;\n\nimport java.util.ArrayList;\nimport java.util.Arrays;\nimport java.util.Collections;\nimport java.util.List;\nimport java.util.Map;\n\n/**\n * Java twin of InferenceDemo.kt. Make javac tell you what `var` inferred: assign the value to an int,\n * which is wrong on purpose. Uncomment ONE probe at a time, run, read the message, comment it out again.\n */\npublic class InferenceDemoJava {\n    public static void main(String[] args) {\n        var weights = List.of(180, 150, 210);\n        var mixed = List.of(180, 2.5);\n        var tags = Arrays.asList(\"ripe\", null);\n        var prices = Map.of(\"apple\", 40, \"mango\", 250L);\n        var varieties = new ArrayList<String>();          // Java has no buildList: say the type up front\n        varieties.add(\"Gala\");\n        varieties.add(\"Fuji\");\n        var none = Collections.emptyList();               // no error in Java: what did it pick?\n        var typed = Collections.<String>emptyList();      // the type argument at the call\n        List<String> alsoNone = Collections.emptyList();  // the type of the variable\n\n        // int probe1 = weights;\n        // int probe2 = mixed;\n        // int probe3 = tags;\n        // int probe4 = prices;\n        // int probe5 = varieties;\n        // int probe6 = none;\n\n        // Go deeper: <Object> makes a type wide on purpose\n        var anything = List.<Object>of(1, \"a\");\n        // int probe9 = anything;\n\n        System.out.println(\"compiled: \" + (weights.size() + mixed.size() + tags.size() + prices.size() + varieties.size()\n                + none.size() + typed.size() + alsoNone.size() + anything.size()) + \" values\");\n    }\n}\n",
+      "run": "./gradlew :generics:demo -Pmain=workbench.generics.l01.demo.InferenceDemoJava",
+      "file": "labs/generics/src/demo/java/workbench/generics/l01/demo/InferenceDemoJava.java"
+     }
+    },
+    "expect": "With no probe, the demo prints `compiled: 13 values`. The Kotlin probes print `actual 'List<Int>'`, `'List<Number & Comparable<*>>'`, `'List<String?>'`, `'Map<String, Long>'` and `'List<String>'`. `probe6` gives `Cannot infer type for type parameter 'T'. Specify it explicitly.`\n\nThe Java probes print `List<Integer>`, `List<INT#1>`, `List<String>`, `Map<String,INT#1>`, `ArrayList<String>` and `List<Object>`. From Kotlin 2.4.21 and OpenJDK 25.0.5 on the test Mac."
+   }
+  },
+  {
+   "h": "A Java raw type turns the check off",
+   "body": "Do not use a Java raw type, and do not trust a `List<String>` that passed through one. A raw type is a generic type with no type argument, such as `List` in place of `List<String>`. Java keeps raw types so that code from before Java 5 still compiles.\n\n`RawTypeDemo` has a helper in the old form. Kotlin has no raw types, so the Kotlin twin turns the check off with an unchecked cast:\n\n```kotlin\nprivate fun addOldStock(names: MutableList<*>) {\n    @Suppress(\"UNCHECKED_CAST\")\n    (names as MutableList<Any?>).add(42)            // compiles; without @Suppress Kotlin warns\n}\n\n// in main\n    val varieties: MutableList<String> = mutableListOf()   // the type is declared, nothing to infer\n    varieties.add(\"Gala\")\n    addOldStock(varieties)\n    println(\"size = ${varieties.size}, nothing failed yet\")\n    try {\n        for (variety in varieties) {                // the compiler inserted a cast to String here\n            println(variety.uppercase())\n    }\n```\n\n```java\nstatic void addOldStock(List names) {\n    names.add(42);                              // compiles, with an unchecked warning\n}\n\npublic static void main(String[] args) {\n    List<String> varieties = new ArrayList<>(); // diamond: javac infers ArrayList<String>\n    varieties.add(\"Gala\");\n    addOldStock(varieties);\n    System.out.println(\"size = \" + varieties.size() + \", nothing failed yet\");\n    try {\n        for (String variety : varieties) {      // javac inserted a (String) cast here\n            System.out.println(variety.toUpperCase());\n    }\n```\n\njavac only warns. On the test Mac, the build printed two `Note:` lines, and then the program ran:\n\n```text\nNote: .../RawTypeDemo.java uses unchecked or unsafe operations.\nNote: Recompile with -Xlint:unchecked for details.\nsize = 2, nothing failed yet\nGALA\nClassCastException: class java.lang.Integer cannot be cast to class java.lang.String (...)\n```\n\nWhy does the read fail, and not `add(42)`? At run time, the list holds plain objects, so `add` has nothing to compare with. The failure came in the loop, on a line with no cast in the source. The cast is in the class file, because javac put it there. `javap -c` shows `checkcast java/lang/String` after the call of `Iterator.next`.\n\nThis is the box of `Any` again, inside a type that looks safe. With the label on the helper, the bug is a compile error: `varieties.add(42)` stopped with `incompatible types: int cannot be converted to String`.\n\nThe Kotlin twin printed the same three lines of output. Without its `@Suppress` line, the Kotlin compiler warned: `Unchecked cast of 'MutableList<*>' to 'MutableList<Any?>'.`\n\nJava has two more differences:\n\n- The diamond. `new ArrayList<>()` asks javac to infer the type argument. Kotlin has no `new` and needs no diamond.\n- No primitive type as a type argument. `List<int>` stopped with `error: unexpected type`, `required: reference`, `found: int`. Write `List<Integer>`.\n\nIn Kotlin you write `List<Int>`, and the demo printed `a List<Int> holds java.lang.Integer`. The list holds objects in the two languages.\n\nNext action: run the box below, and find the `Note:` line in the output.",
+   "figure": {
+    "title": "The raw `add(42)` passed, and the read of the second element threw",
+    "lead": "The steps of `RawTypeDemo` in the order of the run, from the write through a raw `List` to the two reads.",
+    "svg": "<svg viewBox=\"0 0 700 70\" role=\"img\" aria-label=\"Four steps in time. First, names.add(42) on a raw List: no check. Second, the size is 2 and nothing failed. Third, the read of the first element prints GALA. Fourth, the read of the second element, 42, throws a ClassCastException at the hidden cast.\"><rect class=\"card stone\" x=\"1\" y=\"8\" width=\"152\" height=\"54\" rx=\"6\"/><text class=\"lbl\" x=\"77\" y=\"33\" text-anchor=\"middle\">add(42)</text><text class=\"cap sm\" x=\"77\" y=\"49\" text-anchor=\"middle\">raw List: no check</text><rect class=\"card stone\" x=\"183\" y=\"8\" width=\"152\" height=\"54\" rx=\"6\"/><text class=\"lbl\" x=\"259\" y=\"33\" text-anchor=\"middle\">size = 2</text><text class=\"cap sm\" x=\"259\" y=\"49\" text-anchor=\"middle\">nothing failed yet</text><line class=\"ln\" x1=\"159\" y1=\"35\" x2=\"175\" y2=\"35\"/><path class=\"ah\" d=\"M175 35L167.0 31.4L167.0 38.6Z\"/><rect class=\"card mint\" x=\"365\" y=\"8\" width=\"152\" height=\"54\" rx=\"6\"/><text class=\"lbl\" x=\"441\" y=\"33\" text-anchor=\"middle\">read &quot;Gala&quot;</text><text class=\"cap sm\" x=\"441\" y=\"49\" text-anchor=\"middle\">prints GALA</text><line class=\"ln\" x1=\"341\" y1=\"35\" x2=\"357\" y2=\"35\"/><path class=\"ah\" d=\"M357 35L349.0 31.4L349.0 38.6Z\"/><rect class=\"card acc\" x=\"547\" y=\"8\" width=\"152\" height=\"54\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"623\" y=\"33\" text-anchor=\"middle\">read 42</text><text class=\"cap sm on-acc\" x=\"623\" y=\"49\" text-anchor=\"middle\">the cast throws</text><line class=\"ln\" x1=\"523\" y1=\"35\" x2=\"539\" y2=\"35\"/><path class=\"ah\" d=\"M539 35L531.0 31.4L531.0 38.6Z\"/></svg>",
+    "phone": "<svg viewBox=\"0 0 340 290\" role=\"img\" aria-label=\"Four steps in time. First, names.add(42) on a raw List: no check. Second, the size is 2 and nothing failed. Third, the read of the first element prints GALA. Fourth, the read of the second element, 42, throws a ClassCastException at the hidden cast.\"><rect class=\"card stone\" x=\"10\" y=\"4\" width=\"320\" height=\"48\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"26\" text-anchor=\"middle\">add(42)</text><text class=\"cap sm\" x=\"170\" y=\"42\" text-anchor=\"middle\">raw List: no check</text><rect class=\"card stone\" x=\"10\" y=\"82\" width=\"320\" height=\"48\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"104\" text-anchor=\"middle\">size = 2</text><text class=\"cap sm\" x=\"170\" y=\"120\" text-anchor=\"middle\">nothing failed yet</text><line class=\"ln\" x1=\"170\" y1=\"57\" x2=\"170\" y2=\"74\"/><path class=\"ah\" d=\"M170 74L173.6 66.0L166.4 66.0Z\"/><rect class=\"card mint\" x=\"10\" y=\"160\" width=\"320\" height=\"48\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"182\" text-anchor=\"middle\">read &quot;Gala&quot;</text><text class=\"cap sm\" x=\"170\" y=\"198\" text-anchor=\"middle\">prints GALA</text><line class=\"ln\" x1=\"170\" y1=\"135\" x2=\"170\" y2=\"152\"/><path class=\"ah\" d=\"M170 152L173.6 144.0L166.4 144.0Z\"/><rect class=\"card acc\" x=\"10\" y=\"238\" width=\"320\" height=\"48\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"260\" text-anchor=\"middle\">read 42</text><text class=\"cap sm on-acc\" x=\"170\" y=\"276\" text-anchor=\"middle\">the cast throws</text><line class=\"ln\" x1=\"170\" y1=\"213\" x2=\"170\" y2=\"230\"/><path class=\"ah\" d=\"M170 230L173.6 222.0L166.4 222.0Z\"/></svg>",
+    "caption": "From one run of `RawTypeDemo` on the test Mac, with OpenJDK 25.0.5. The Kotlin twin, with an unchecked cast, printed the same lines."
+   },
+   "refs": [
+    {
+     "title": "Raw types (The Java Tutorials)",
+     "url": "https://docs.oracle.com/javase/tutorial/java/generics/rawTypes.html",
+     "kind": "read"
+    }
+   ],
+   "try": {
+    "title": "Put an Integer in a list of names",
+    "minutes": 4,
+    "steps": [
+     "Read `RawTypeDemo.java`, and write which line fails: the `add(42)` or a later one.",
+     "Run the command of the box, and find the `Note:` line of javac.",
+     "Remove the slashes of `List<int> grams`, and run. Then put them back.",
+     "Do the same with `varieties.add(42)`, and then run the Kotlin twin."
+    ],
+    "code": {
+     "lang": "java",
+     "title": "RawTypeDemo.java",
+     "src": "package workbench.generics.l01.demo;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** A raw type switches the checks off. The bad value goes in quietly and fails on the way out. */\npublic class RawTypeDemo {\n\n    // an old helper, written as if Java had no generics: \"List\" with no <...> is a raw type\n    static void addOldStock(List names) {\n        names.add(42);                              // compiles, with an unchecked warning\n    }\n\n    public static void main(String[] args) {\n        List<String> varieties = new ArrayList<>(); // diamond: javac infers ArrayList<String>\n        varieties.add(\"Gala\");\n        addOldStock(varieties);\n        System.out.println(\"size = \" + varieties.size() + \", nothing failed yet\");\n        try {\n            for (String variety : varieties) {      // javac inserted a (String) cast here\n                System.out.println(variety.toUpperCase());\n            }\n        } catch (ClassCastException e) {\n            System.out.println(\"ClassCastException: \" + e.getMessage());\n        }\n        // a type argument is a class: Integer, and not the primitive int\n        List<Integer> weights = List.of(180, 150);\n        System.out.println(\"a List<Integer> holds \" + weights.get(0).getClass().getName());\n        System.out.println(\"the class of an int[] is \" + new int[] {180, 150}.getClass().getSimpleName());\n\n        // Wrong moves. Uncomment ONE at a time, predict the error, then run.\n        // List<int> grams = new ArrayList<>();\n        // varieties.add(42);\n    }\n}\n",
+     "run": "./gradlew :generics:demo -Pmain=workbench.generics.l01.demo.RawTypeDemo",
+     "file": "labs/generics/src/demo/java/workbench/generics/l01/demo/RawTypeDemo.java",
+     "alt": {
       "lang": "kotlin",
-      "src": "class Box<T>(var value: T) {\n    fun replace(newValue: T): T {\n        val old = value\n        value = newValue\n        return old\n    }\n}\n\nfun <T> lastOrNull(items: List<T>): T? =\n    if (items.isEmpty()) null else items[items.size - 1]\n\n// Java: the <T> goes before the return type\n// static <T> T lastOrNull(List<T> items) {\n//     return items.isEmpty() ? null : items.get(items.size() - 1);\n// }",
-      "alt": {
-        "lang": "java",
-        "title": "Box.java",
-        "src": "class Box<T> {\n    private T value;\n\n    Box(T value) { this.value = value; }\n\n    T replace(T newValue) {\n        T old = value;\n        value = newValue;\n        return old;\n    }\n\n    // <T> before the return type\n    static <T> T lastOrNull(List<T> items) {\n        return items.isEmpty() ? null : items.get(items.size() - 1);\n    }\n}"
-      }
-    }
+      "title": "RawTypeDemo.kt",
+      "src": "// Kotlin twin of RawTypeDemo.java. Kotlin has no raw types; the closest way to switch the checks off\n// is an unchecked cast. The bad value goes in quietly and fails on the way out, exactly as in Java.\npackage workbench.generics.l01.demo\n\n// MutableList<*> means \"a list of something\"; the cast pretends it is a list of anything\nprivate fun addOldStock(names: MutableList<*>) {\n    @Suppress(\"UNCHECKED_CAST\")\n    (names as MutableList<Any?>).add(42)            // compiles; without @Suppress Kotlin warns\n}\n\nfun main() {\n    val varieties: MutableList<String> = mutableListOf()   // the type is declared, nothing to infer\n    varieties.add(\"Gala\")\n    addOldStock(varieties)\n    println(\"size = ${varieties.size}, nothing failed yet\")\n    try {\n        for (variety in varieties) {                // the compiler inserted a cast to String here\n            println(variety.uppercase())\n        }\n    } catch (e: ClassCastException) {\n        println(\"ClassCastException: ${e.message}\")\n    }\n    // Int is a type argument in Kotlin, and the list holds objects of the Java class Integer\n    val weights: List<Any> = listOf(180, 150)\n    println(\"a List<Int> holds ${weights[0].javaClass.name}\")\n    println(\"the class of an IntArray is ${intArrayOf(180, 150).javaClass.simpleName}\")\n\n    // Wrong move. Remove the two slashes, predict the error, then run.\n    // varieties.add(42)\n}\n",
+      "run": "./gradlew :generics:demo -Pmain=workbench.generics.l01.demo.RawTypeDemoKt",
+      "file": "labs/generics/src/demo/kotlin/workbench/generics/l01/demo/RawTypeDemo.kt"
+     }
+    },
+    "expect": "Gradle prints `Note: ... RawTypeDemo.java uses unchecked or unsafe operations.` when it compiles the file. The run prints `size = 2, nothing failed yet`, `GALA`, a `ClassCastException` for the `Integer`, `a List<Integer> holds java.lang.Integer` and `the class of an int[] is int[]`.\n\n`List<int>` gives `error: unexpected type`. `varieties.add(42)` gives `incompatible types: int cannot be converted to String`. The Kotlin twin prints the same first three lines, and then `a List<Int> holds java.lang.Integer`."
+   }
+  }
+ ],
+ "analogy": "Picture the storeroom behind a small fruit shop. Each box on the shelf has a label: Gala apples, lemons, paper bags. The back room fills the boxes, and the clerk at the counter trusts the labels.\n\nA box of `Any` is a box with no label. The back room can put a number in it, and the clerk finds the number at the counter. `class Box<T>` is a printed label with a gap, \"Box of ____\". The code that uses the box fills the gap, and the compiler is a clerk at the storeroom door who reads each label.\n\nThe picture breaks at run time. A real label stays on its box. The compiler reads the label, and the program that runs has one class `Box` with no label on it. `BoxDemo` printed `Box` for a `Box<String>` and for a `Box<Int>`.",
+ "in_your_world": "You meet the box of `Any` as a `Map<String, Any>` of settings, or as a message with a payload of type `Any`. Each read of such a value has a cast, and each cast can fail far from the write. You meet type parameters in each collection, in `Result<T>`, and in each repository or client class that works for more than one type. In a review, search for `as String` or `(String)` on a value that comes from a map or a field of type `Any` or `Object`.",
+ "mistake": "The usual mistake is a type that is too wide, for the reason that it is flexible: a field of type `Any`, or a `Map<String, Any>`. The code compiles, and each wrong value waits for the reader. `AnyBoxDemo` failed in `signFor`, and the bug was in `restock`. Give the class a type parameter, or write a small class with typed fields. The wrong write is then a compile error on its own line, as in `TypedBoxDemo`.",
+ "compare": {
+  "title": "One generic box in the two languages",
+  "java": {
+   "title": "BoxDemoJava.java",
+   "src": "static class Box<T> {\n    private T value;\n    Box(T value) { this.value = value; }\n    T get() { return value; }\n\n    /** Puts newValue in and returns the old value. Both have type T. */\n    T replace(T newValue) {\n        T old = value;\n        value = newValue;\n        return old;\n    }\n}\n\npublic static void main(String[] args) {\n    Box<String> variety = new Box<>(\"Gala\");     // diamond: javac infers <String>\n    Box<Integer> count = new Box<>(12);\n    String old = variety.replace(\"Fuji\");\n    System.out.println(\"variety was \" + old + \", now \" + variety.get());\n    System.out.println(\"count was \" + count.replace(30) + \", now \" + count.get());"
   },
-  "recap": [
-    "A cast from `Any` checks the type late, at the read, so the exception points at the reader and not at the line with the bug.",
-    "`class Box<T>` declares a type parameter, a blank on the label. `Box<String>` fills it with a type argument, and the compiler checks every use against it.",
-    "Kotlin puts a function's `<T>` before the name (`fun <T> f`). Java puts it before the return type (`static <T> T f`).",
-    "Inference fills in most type arguments. When there is nothing to infer from, write `emptyList<String>()` or declare the variable's type. To see what the compiler inferred, assign the value to a wrong type (`val probe: Int = x`).",
-    "Java raw types (`List` with no `<...>`) switch the checks off, and the failure comes later, at a hidden cast. Kotlin has none.",
-    "The limit: an unbounded `T` promises nothing, so a generic class or function can only use what every type has. The label is also gone at run time."
-  ],
-  "closing": "We started in a storeroom where the counter found a number in a box meant for a name. A box of `Any` let the 12 in, and the cast at the counter paid for it. A type parameter puts a label on the box, so the compiler turns the 12 away on the line that wrote it.\n\nNow search some code, yours or an open-source project's, for `as String` or `(String)` on a value read from a map or field of type `Any` or `Object`. Each one is an unlabeled box.\n\nNext, we'll put a sign on the box that says \"fruit only\". How do you tell the compiler that `T` must be something it can compare, or never null?",
-  "quiz": [
-    {
-      "q": "The shop keeps its settings in a `MutableMap<String, Any>`. One function stores `settings[\"openingHour\"] = \"9\"`. A report later runs `val hour = settings[\"openingHour\"] as Int`. What happens?",
-      "options": [
-        "A compile error on the line that stores \"9\"",
-        "A ClassCastException on the line that stores \"9\"",
-        "A ClassCastException on the `as Int` line, when the report runs",
-        "`hour` is 9, because Kotlin converts the string"
-      ],
-      "answer": 2,
-      "why": "A `String` is an `Any`, so the store compiles and runs. The cast in the report is the first check, and it fails there. Casts never convert values. A typed setting such as `openingHour: Int` would have made the store a compile error."
-    },
-    {
-      "q": "Given `fun <T> firstOrNull(items: List<T>): T?`, what does the compiler say about `val name: String? = firstOrNull(listOf(1, 2))`?",
-      "options": [
-        "Initializer type mismatch: expected 'String?', actual 'Int?'",
-        "It compiles, and `name` is null",
-        "It compiles, and `name` is \"1\"",
-        "It compiles, then throws ClassCastException"
-      ],
-      "answer": 0,
-      "why": "`T` is inferred from the argument as `Int`, so the call returns `Int?`. That doesn't fit in a `String?`. The type parameter ties the input and the output together, which is the whole point. Nothing is converted at run time."
-    },
-    {
-      "q": "`val none = emptyList()` does not compile. Which line fixes it?",
-      "options": [
-        "`val none = emptyList<String>()`",
-        "`val none: List<String> = emptyList()`",
-        "Either of the two above",
-        "Neither: `emptyList` needs an argument"
-      ],
-      "answer": 2,
-      "why": "The compiler needs to know `T`. You can give the type argument at the call, or give the variable a type and let inference work backwards from it. Both produce a `List<String>`."
-    },
-    {
-      "q": "Java: `List raw = new ArrayList(); raw.add(7); List<String> names = raw; String s = names.get(0);` What happens?",
-      "options": [
-        "A compile error on `raw.add(7)`",
-        "It compiles with unchecked warnings, then throws ClassCastException on the `names.get(0)` line",
-        "It compiles, and `s` is \"7\"",
-        "ArrayStoreException on `raw.add(7)`"
-      ],
-      "answer": 1,
-      "why": "Raw types turn the checks off, so javac only warns. The `Integer` sits in the list until the read, where javac inserted a cast to `String`. The failure appears far from the line that caused it, the same as with `Any`."
-    },
-    {
-      "q": "From the race conditions lesson: two threads take orders off a queue, and each runs `if (!seen.contains(id)) { ship(order); seen.add(id) }`, where `seen` is `ConcurrentHashMap.newKeySet<String>()`. The same order arrives twice, once on each thread. What is the smallest fix?",
-      "options": [
-        "Make the field `seen` volatile",
-        "Replace `seen` with a `Collections.synchronizedSet`",
-        "Make `seen` a `MutableSet<Any>` so both copies fit",
-        "Ship only after `seen.add(id)` returned true: `if (seen.add(id)) ship(order)`"
-      ],
-      "answer": 3,
-      "why": "This is check-then-act. Each set call is atomic on its own, but two calls in a row are not. `add` checks and inserts in one step and returns false for the second copy, so only one thread ships. `volatile` and a synchronized wrapper leave the gap between the two calls open.",
-      "from": "conc-03"
-    }
-  ],
-  "flashcards": [
-    {
-      "front": "In `class Box<T>`, what is `T`?",
-      "back": "A type parameter: a blank on the label that each user of `Box` fills with a real type, such as `Box<String>`."
-    },
-    {
-      "front": "Where does a bad value stored in an `Any` field get caught?",
-      "back": "At the cast in the code that reads it, at run time. The stack trace points at the reader, not at the writer with the bug."
-    },
-    {
-      "front": "`val e = emptyList()` gives what error?",
-      "back": "`cannot infer type for type parameter 'T'. Specify it explicitly.` Fix: `emptyList<String>()` or `val e: List<String> = emptyList()`."
-    },
-    {
-      "front": "Where does `<T>` go in a Kotlin generic function, and in a Java one?",
-      "back": "Kotlin: before the name, `fun <T> first(xs: List<T>): T`. Java: before the return type, `static <T> T first(List<T> xs)`."
-    },
-    {
-      "front": "What does Java's diamond in `new ArrayList<>()` do?",
-      "back": "It tells javac to infer the type argument from the target type. Without it, `new ArrayList()` is a raw type."
-    },
-    {
-      "front": "What does `listOf(1, 2.5)` infer to?",
-      "back": "`List<Number & Comparable<*>>`, an intersection type: the closest type that both `Int` and `Double` share."
-    },
-    {
-      "front": "How do you see the type Kotlin inferred for `x`?",
-      "back": "Write `val probe: Int = x`. The compile error prints the actual type."
-    }
-  ],
-  "terms": [
-    {
-      "term": "Cast",
-      "plain": "`as String` or `(String)`: telling the compiler to trust you about a type, with the real check at run time."
-    },
-    {
-      "term": "Type parameter",
-      "plain": "The placeholder in a declaration, like `T` in `class Box<T>`: a blank on the label."
-    },
-    {
-      "term": "Type argument",
-      "plain": "The real type that fills a type parameter, like `String` in `Box<String>`."
-    },
-    {
-      "term": "Generic function",
-      "plain": "A function with its own type parameters, such as `fun <T> firstOrNull(items: List<T>): T?`."
-    },
-    {
-      "term": "Type inference",
-      "plain": "The compiler working out type arguments from the values you pass and the type you expect."
-    },
-    {
-      "term": "Intersection type",
-      "plain": "A type that is two types at once, like `Number & Comparable<*>`. Inferred by the compiler; you can't write it yourself."
-    },
-    {
-      "term": "Diamond",
-      "plain": "Java's `<>` on `new`, asking javac to infer the type arguments."
-    },
-    {
-      "term": "Raw type",
-      "plain": "A Java generic type used without type arguments, like plain `List`. The compiler stops checking it."
-    }
-  ],
-  "explain_back": {
-    "prompt": "A teammate wants to keep a `Map<String, Any>` of shop settings \"because it's flexible\". In your own words, explain what a type parameter or a typed class buys you, using where the error shows up.",
-    "answer": "With `Any`, the compiler accepts any value on the way in, so a wrong value is only caught by the cast on the way out. That cast runs in whatever code reads the setting, maybe much later, and the exception points there instead of at the code that stored the bad value. With a type parameter, or a small class with typed fields, the compiler checks every write against the declared type, like a clerk reading the label on a box. The bad write becomes a compile error on the exact line with the bug, and readers need no casts, so they can't fail with a ClassCastException. The flexibility of `Any` is just the freedom to store the wrong thing."
+  "kotlin": {
+   "title": "BoxDemo.kt",
+   "src": "class Box<T>(var value: T) {\n    /** Puts [newValue] in and returns the old value. Both have type T. */\n    fun replace(newValue: T): T {\n        val old = value\n        value = newValue\n        return old\n    }\n}\n\nfun main() {\n    val variety = Box(\"Gala\")          // Box<String>\n    val count = Box(12)                // Box<Int>\n    val old = variety.replace(\"Fuji\")\n    println(\"variety was $old, now ${variety.value}\")\n    println(\"count was ${count.replace(30)}, now ${count.value}\")"
   },
-  "deeper": {
-    "minutes": 8,
-    "body": "Two inference tools are worth knowing.\n\nA **`_` type argument** lets you give some type arguments and let the compiler infer the rest. Take `fun <K, V> emptyShelf(firstKey: K): MutableMap<K, V>`. The compiler can work out `K` from the argument, but nothing tells it `V`. Write `emptyShelf<_, Int>(\"Gala\")`, and you get a `MutableMap<String, Int>`. The Kotlin generics page has a longer example.\n\nYou can also widen a type **on purpose**. `listOf(1, \"a\")` infers an intersection type that you can't name. If you really want a list of anything, say so: `listOf<Any>(1, \"a\")`. Now the type is `List<Any>`, and it reads honestly to the next person.\n\nOne Java detail: the explicit type argument goes after the dot, `Collections.<String>emptyList()`, and it needs something in front of the dot. Inside the same class you must write `this.<String>helper()` or `MyClass.<String>helper()`. In Java 8 and later you rarely need it, because target typing infers the argument from the variable you assign to.\n\nFinally, Kotlin's `List<Int>` holds `java.lang.Integer` objects, so a list of a million weights costs a million small objects. When that matters, use `IntArray`, which is a real `int[]`."
-  },
-  "sources": [
-    {
-      "title": "Generics: in, out, where (Kotlin docs)",
-      "url": "https://kotlinlang.org/docs/generics.html"
-    },
-    {
-      "title": "Generics (The Java Tutorials)",
-      "url": "https://docs.oracle.com/javase/tutorial/java/generics/index.html"
-    },
-    {
-      "title": "Calling Kotlin from Java (Kotlin docs)",
-      "url": "https://kotlinlang.org/docs/java-to-kotlin-interop.html"
-    }
+  "note": "The model is the same: one class with a blank, a check of each use at compile time, and one class at run time. The two demos printed the same three lines.\n\nThree things differ. Java needs the diamond, `new Box<>(\"Gala\")`, and Kotlin infers the type argument from `Box(\"Gala\")`. Java writes `Box<Integer>`, because `List<int>` gave `unexpected type`, and Kotlin writes `Box<Int>`. And Java keeps raw types for old code, where Kotlin has none: the closest thing is an unchecked cast, with a warning."
+ },
+ "worked": {
+  "title": "Make a storeroom generic",
+  "steps": [
+   {
+    "say": "The storeroom of the shop keeps items by a label, such as \"shelf 2\". `Apple` and `Lemon` are small data classes with a variety and a weight in grams. This first version stores `Any`, and each caller casts. A wrong type can go in at `put`, and it shows only at a cast. This version is a sketch: it is not in the lab.",
+    "code": "class Storeroom {\n    private val boxes = HashMap<String, Any>()\n\n    fun put(label: String, item: Any) { boxes[label] = item }\n    fun get(label: String): Any? = boxes[label]\n}\n\n// the caller\nval gala = room.get(\"shelf 2\") as Apple?   // a cast at each read",
+    "lang": "kotlin",
+    "alt_code": "class Storeroom {\n    private final Map<String, Object> boxes = new HashMap<>();\n\n    void put(String label, Object item) { boxes.put(label, item); }\n    Object get(String label) { return boxes.get(label); }\n}\n\n// the caller\nApple gala = (Apple) room.get(\"shelf 2\");   // a cast at each read",
+    "alt_lang": "java"
+   },
+   {
+    "say": "Decide what changes from one storeroom to the next. The label is a `String` each time. The items are apples in one storeroom, and lemons in a different one. So the type of the item is the type parameter. This is the class of the demo `StoreroomDemo`.",
+    "code": "class Storeroom<T> {\n    private val boxes = HashMap<String, T>()\n\n    fun put(label: String, item: T) { boxes[label] = item }\n    fun get(label: String): T? = boxes[label]\n}",
+    "lang": "kotlin",
+    "alt_code": "static class Storeroom<T> {\n    private final Map<String, T> boxes = new HashMap<>();\n\n    void put(String label, T item) { boxes.put(label, item); }\n    T get(String label) { return boxes.get(label); }        // null when the label has no box\n}",
+    "alt_lang": "java"
+   },
+   {
+    "say": "Fill the blank where you use the class. The read has no cast: the demo printed `shelf 2: Apple(variety=Gala, grams=180)` and `back corner: null`. A wrong `put` is a compile error on its own line. With the slashes removed, the build stopped with `Argument type mismatch: actual type is 'Lemon', but 'Apple' was expected.` The Java twin stopped with `incompatible types: Lemon cannot be converted to Apple`.",
+    "code": "val apples = Storeroom<Apple>()\napples.put(\"shelf 2\", Apple(\"Gala\", 180))\nval gala: Apple? = apples.get(\"shelf 2\")                    // no cast\nprintln(\"shelf 2: $gala\")\nprintln(\"back corner: ${apples.get(\"back corner\")}\")\n\n// Wrong move. Remove the two slashes, predict the error, then run.\n// apples.put(\"shelf 2\", Lemon(\"Eureka\", 120))",
+    "lang": "kotlin",
+    "alt_code": "Storeroom<Apple> apples = new Storeroom<>();\napples.put(\"shelf 2\", new Apple(\"Gala\", 180));\nApple gala = apples.get(\"shelf 2\");                     // no cast\nSystem.out.println(\"shelf 2: \" + gala);\nSystem.out.println(\"back corner: \" + apples.get(\"back corner\"));\n\n// Wrong move. Remove the two slashes, predict the error, then run.\n// apples.put(\"shelf 2\", new Lemon(\"Eureka\", 120));",
+    "alt_lang": "java"
+   },
+   {
+    "say": "Add a function that fills a box when the label is new. It uses the `T` of the class, so it declares no `<T>` of its own. A second `<T>` on the function is a new blank with the same name. With `fun <T> getOrPut`, the build stopped with two errors on the test Mac. One of them was `actual type is 'T#1 (of fun <T> getOrPut)', but 'T#2 (of class Storeroom<T>)' was expected.` The demo printed `shelf 3: Apple(variety=Fuji, grams=150)` two times: the second call found the Fuji, and did not run its lambda.",
+    "code": "// no <T> here: this function uses the T of the class\nfun getOrPut(label: String, fill: () -> T): T {\n    boxes[label]?.let { return it }\n    val item = fill()\n    boxes[label] = item\n    return item\n}",
+    "lang": "kotlin",
+    "alt_code": "// no <T> here: this method uses the T of the class\nT getOrPut(String label, Supplier<T> fill) {\n    T stored = boxes.get(label);\n    if (stored != null) return stored;\n    T item = fill.get();\n    boxes.put(label, item);\n    return item;\n}",
+    "alt_lang": "java"
+   }
   ]
+ },
+ "lab": {
+  "title": "Write a generic Stack, two generic functions and a Duo",
+  "minutes": 15,
+  "files": [
+   "labs/generics/src/main/kotlin/workbench/generics/l01/Stack.kt",
+   "labs/generics/src/main/kotlin/workbench/generics/l01/Search.kt",
+   "labs/generics/src/main/kotlin/workbench/generics/l01/Duo.kt"
+  ],
+  "run": "./gradlew :generics:test --tests 'workbench.generics.l01.*'",
+  "steps": [
+   "Run the tests from the `labs` folder. On the test Mac, all nine failed with `NotImplementedError`.",
+   "In `Stack.kt`, add `private val items = mutableListOf<T>()`, and write the five members. `pop` on an empty stack throws `NoSuchElementException`.",
+   "In `Search.kt`, write `firstMatching` with a `for` loop. Then write `indexBy`: it keeps the first item for each key.",
+   "In `Duo.kt`, write `swap`, `mapSecond` and `zipToDuos`. Read each return type first: it says what to build.",
+   "Run the tests again. Then search your three files for `as `, and write the number of casts."
+  ],
+  "hints": [
+   "`removeAt(lastIndex)` of a `MutableList<T>` returns a `T`, and `lastOrNull()` returns a `T?`.",
+   "For `indexBy`, a `LinkedHashMap<K, T>` with `putIfAbsent(key(item), item)` keeps the first item and the order of the input.",
+   "`swap()` is one line: `Duo(second, first)`. The compiler checks that it is a `Duo<B, A>`."
+  ],
+  "done_when": "All nine tests in `GenericsFromZeroTest` pass, and your three files have no cast."
+ },
+ "drill": {
+  "title": "Write Box and lastOrNull from memory",
+  "minutes": 4,
+  "prompt": "Close this page. Write a class `Box<T>` with a value and a method `replace` that returns the old value. Then write a generic function `lastOrNull(items)`. Write the two in Kotlin, and then in Java. Compare your code with the answer: where is each `<T>`?",
+  "answer": {
+   "lang": "kotlin",
+   "src": "class Box<T>(var value: T) {\n    fun replace(newValue: T): T {\n        val old = value\n        value = newValue\n        return old\n    }\n}\n\nfun <T> lastOrNull(items: List<T>): T? =\n    if (items.isEmpty()) null else items[items.size - 1]",
+   "alt": {
+    "lang": "java",
+    "title": "Box.java",
+    "src": "class Box<T> {\n    private T value;\n\n    Box(T value) { this.value = value; }\n\n    T replace(T newValue) {\n        T old = value;\n        value = newValue;\n        return old;\n    }\n\n    // <T> before the return type\n    static <T> T lastOrNull(List<T> items) {\n        return items.isEmpty() ? null : items.get(items.size() - 1);\n    }\n}"
+   }
+  }
+ },
+ "recap": [
+  "A cast from `Any` checks the type at the read, at run time. The exception names the reader, and not the line with the bug.",
+  "`class Box<T>` declares a type parameter, and `Box<String>` fills it with a type argument. The compiler then checks each write.",
+  "To predict a call, put the type argument in the place of each `T`. `Box<String>` and `Box<Int>` are two types for the compiler, and one class at run time.",
+  "A function can have its own `<T>`: after `fun` in Kotlin, before the return type in Java. It ties the type of the result to the type of an argument.",
+  "Inference fills in most type arguments. To see its choice, assign the value to a wrong type, such as `val probe: Int = x`.",
+  "A Java raw type turns the check off, and the failure comes later, at a cast that javac added. Kotlin has no raw types."
+ ],
+ "quiz": [
+  {
+   "q": "A shop keeps its settings in a `MutableMap<String, Any>`. One function stores `settings[\"openingHour\"] = \"9\"`. A report later runs `val hour = settings[\"openingHour\"] as Int`. What occurs?",
+   "options": [
+    "The compiler stops at the line that stores \"9\"",
+    "The line that stores \"9\" throws a `ClassCastException`",
+    "`hour` is 9, because the cast changes the text into a number",
+    "The `as Int` line throws a `ClassCastException` when the report runs"
+   ],
+   "answer": 3,
+   "why": "A `String` is an `Any`, so the write compiles and runs. The cast in the report is the first check. `AnyBoxDemo` showed the same form: the write returned, and the cast in `signFor` threw. A setting with a type, such as `openingHour: Int`, makes the wrong write a compile error."
+  },
+  {
+   "q": "The function is `fun <T> firstOrNull(items: List<T>): T?`. What does the compiler say about `val text: String? = firstOrNull(listOf(1, 2))`?",
+   "options": [
+    "Initializer type mismatch: expected 'String?', actual 'Int?'",
+    "Nothing: it compiles, and `text` is null",
+    "Nothing: it compiles, and `text` is \"1\"",
+    "Nothing: it compiles, and the line throws a `ClassCastException`"
+   ],
+   "answer": 0,
+   "why": "The argument is a `List<Int>`, so the compiler fills `T` with `Int`, and the call returns an `Int?`. That does not fit a `String?`. This is the message of the wrong line in `GenericFunDemo`. The type parameter ties the result to the argument."
+  },
+  {
+   "q": "`val none = emptyList()` stops with `Cannot infer type for type parameter 'T'`. What does the compiler need?",
+   "options": [
+    "An element in the list, because an empty list has no type",
+    "A type argument at the call, or a type on the variable",
+    "A cast of the result with `as List<String>` after the call",
+    "A `@Suppress` annotation on the line"
+   ],
+   "answer": 1,
+   "why": "The call has no value and no expected type, so the compiler has nothing to infer `T` from. `InferenceDemo` compiles the two fixes: `emptyList<String>()` and `val alsoNone: List<String> = emptyList()`."
+  },
+  {
+   "q": "A Java method `addOldStock(List names)` runs `names.add(42)`. The caller passes a `List<String>` with one name, and then reads each element in a `for (String variety : varieties)` loop. What occurs?",
+   "options": [
+    "javac stops at `names.add(42)` with an error",
+    "`names.add(42)` throws a `ClassCastException`",
+    "The build prints a `Note:`, and the loop throws at the second element",
+    "The loop prints the name, and then the text \"42\""
+   ],
+   "answer": 2,
+   "why": "`List` with no type argument is a raw type, so javac only warns. `RawTypeDemo` printed `size = 2, nothing failed yet` and `GALA`, and then a `ClassCastException`. The loop has a cast that javac added, and that cast throws at the `Integer`."
+  },
+  {
+   "q": "Two threads run `count++` on one plain `int` field, 1,000,000 times each. The code compiles with no warning. Which statement is correct?",
+   "options": [
+    "The total is 2,000,000, because the code compiles",
+    "`count++` is three steps, so an update can be lost with no error",
+    "The JVM throws an exception at the first lost update",
+    "The compiler rejects a field that two threads write"
+   ],
+   "answer": 1,
+   "why": "`count++` is a read, an addition and a write. Two threads can read the same value, and one update is then lost, with no exception. A green build says that the types fit. It does not say that the program is correct.",
+   "from": "conc-03"
+  }
+ ],
+ "flashcards": [
+  {
+   "front": "In `class Box<T>`, what is `T`?",
+   "back": "A type parameter: a blank that each user of `Box` fills with a type, such as `Box<String>`."
+  },
+  {
+   "front": "Where does a wrong value in a field of type `Any` show?",
+   "back": "At the cast in the code that reads it, at run time. The exception names the reader, not the writer."
+  },
+  {
+   "front": "What does the compiler say about `val e = emptyList()`?",
+   "back": "`Cannot infer type for type parameter 'T'. Specify it explicitly.` Write `emptyList<String>()`, or give the variable a type."
+  },
+  {
+   "front": "Where does `<T>` go in a generic function, in Kotlin and in Java?",
+   "back": "Kotlin: after `fun`, as in `fun <T> first(xs: List<T>): T`. Java: before the return type, as in `static <T> T first(List<T> xs)`."
+  },
+  {
+   "front": "What does the diamond in `new ArrayList<>()` do?",
+   "back": "It asks javac to infer the type argument. `List` with no `<...>` is a raw type, with no check."
+  },
+  {
+   "front": "What type does Kotlin infer for `listOf(180, 2.5)`?",
+   "back": "`List<Number & Comparable<*>>`: an intersection type, the nearest type that `Int` and `Double` share."
+  },
+  {
+   "front": "How do you see the type that Kotlin inferred for `x`?",
+   "back": "Write `val probe: Int = x`. The compile error prints the real type."
+  }
+ ],
+ "terms": [
+  {
+   "term": "Cast",
+   "plain": "`as String` or `(String)`: it tells the compiler that a value has a type, and the JVM checks it at run time."
+  },
+  {
+   "term": "Type parameter",
+   "plain": "The name for a type in a declaration, such as `T` in `class Box<T>`: a blank on the label."
+  },
+  {
+   "term": "Type argument",
+   "plain": "The type that fills a type parameter, such as `String` in `Box<String>`."
+  },
+  {
+   "term": "Generic function",
+   "plain": "A function with type parameters of its own, such as `fun <T> firstOrNull(items: List<T>): T?`."
+  },
+  {
+   "term": "Type inference",
+   "plain": "The work of the compiler to find a type argument from the values and from the expected type."
+  },
+  {
+   "term": "Intersection type",
+   "plain": "A type that is two types at the same time, such as `Number & Comparable<*>`. Only the compiler writes it."
+  },
+  {
+   "term": "Diamond",
+   "plain": "The `<>` of Java after `new`: it asks javac to infer the type arguments."
+  },
+  {
+   "term": "Raw type",
+   "plain": "A generic Java type with no type argument, such as `List`. javac does not check its elements."
+  }
+ ],
+ "explain_back": {
+  "prompt": "A person on your team wants a `Map<String, Any>` for the settings of the shop, \"because it is flexible\". Say what a type parameter or a typed class gives, and use the place of the error in your answer.",
+  "answer": "With `Any`, the compiler accepts each value at the write, so only the cast at the read can find a wrong value. That cast runs in the code that reads the setting, possibly much later, and the exception names that code. `AnyBoxDemo` failed in `signFor`, and the bug was in `restock`. With a type parameter, or a small class with typed fields, the compiler checks each write against the declared type. The wrong write is then a compile error on the line with the bug, and the reader needs no cast. The freedom of `Any` is the freedom to store the wrong thing."
+ },
+ "deeper": {
+  "minutes": 8,
+  "body": "The last lines of `InferenceDemo` show two more tools, with three more probes.\n\nA `_` as a type argument lets the compiler infer that one argument. `fun <K, V> emptyShelf(firstKey: K): MutableMap<K, V>` gets `K` from its argument, and nothing gives `V`. `emptyShelf<_, Int>(\"Gala\")` gives `V`, and `probe7` printed `MutableMap<String, Int>`.\n\nYou can also make a type wide on purpose. `probe8` printed `List<Comparable<*> & Serializable>` for `listOf(1, \"a\")`: an intersection type that you cannot name. `listOf<Any>(1, \"a\")` is a `List<Any>`, and `probe9` printed that type. The next reader then sees that the mix is your decision.\n\nIn Java, a type argument at a call goes after the dot, as in `Collections.<String>emptyList()` in the Java twin.\n\nTo see the cast that javac adds to a read, build the demos and run this command from the `labs` folder: `javap -c -cp generics/build/classes/java/demo workbench.generics.l01.demo.RawTypeDemo`. On the test Mac, the loop of `main` has `checkcast java/lang/String` after `Iterator.next`.\n\nA `List<Int>` holds objects: `RawTypeDemo.kt` printed `a List<Int> holds java.lang.Integer`. An `IntArray` is an array of the primitive type: the demo printed `the class of an IntArray is int[]`."
+ },
+ "sources": [
+  {
+   "title": "Generics: in, out, where (Kotlin documentation)",
+   "url": "https://kotlinlang.org/docs/generics.html"
+  },
+  {
+   "title": "Generics (The Java Tutorials)",
+   "url": "https://docs.oracle.com/javase/tutorial/java/generics/index.html"
+  },
+  {
+   "title": "Raw types (The Java Tutorials)",
+   "url": "https://docs.oracle.com/javase/tutorial/java/generics/rawTypes.html"
+  },
+  {
+   "title": "Type inference (The Java Tutorials)",
+   "url": "https://docs.oracle.com/javase/tutorial/java/generics/genTypeInference.html"
+  }
+ ]
 }
