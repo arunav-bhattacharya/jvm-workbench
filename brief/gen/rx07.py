@@ -1,433 +1,544 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
+"""Lesson rx-07, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/rx07.py
+
+Each number and each output in this lesson comes from a run on the test Mac (Apple M2 Max, 12 cores,
+macOS 27.0.1, OpenJDK 25.0.5, Reactor 3.8.8). The runs are listed in brief/retrofit/rx-07.md.
+"""
+import json, pathlib, sys, textwrap
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, figure, tw
+
 lab = "labs/reactive/src"
 P = "java/workbench/reactive/l07"
-PK = "kotlin/workbench/reactive/l07"
+K = "kotlin/workbench/reactive/l07"
 read = lambda p: (ROOT / p).read_text()
-DEMO = "./gradlew :reactive:demo -Pmain=workbench.reactive.l07."
-
-
-def code(name):
+demo = lambda name: f"./gradlew :reactive:demo -Pmain=workbench.reactive.l07.{name}"
+def kt(name):
+    """The Kotlin twin of a Java demo: Foo.kt with a top-level main, class FooKt."""
+    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{K}/{name}.kt"),
+            "run": demo(f"{name}Kt"), "file": f"{lab}/demo/{K}/{name}.kt"}
+def jv(name):
     return {"lang": "java", "title": f"{name}.java", "src": read(f"{lab}/demo/{P}/{name}.java"),
-            "run": DEMO + name, "file": f"{lab}/demo/{P}/{name}.java",
-            "alt": {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{PK}/{name}.kt"),
-                    "run": DEMO + name + "Kt", "file": f"{lab}/demo/{PK}/{name}.kt"}}
-
-
+            "run": demo(name), "file": f"{lab}/demo/{P}/{name}.java", "alt": kt(name)}
 def pair(java, kotlin):
     """A Java fence and its Kotlin twin, side by side, as the validator expects."""
     return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+def cut(name, ext, first, last):
+    """The lines of a demo file from the line that starts with `first` to the line `last`, with no indent."""
+    src = read(f"{lab}/demo/{P if ext == 'java' else K}/{name}.{ext}")
+    a = src.index(first)
+    a = src.rfind("\n", 0, a) + 1
+    b = src.index(last, a) + len(last)
+    return textwrap.dedent(src[a:b])
 
+# One helper that the kit (fig2.py) does not have: rows of cards, one row for each chain.
+def tgrid(wide, rows, label, cw, left=200, heads=None):
+    """rows: (name, [(text, sub, hue)]). cw: (card width of the wide drawing, of the phone drawing).
+    left: where the cards of the wide drawing start. A text can be a pair: (wide text, phone text)."""
+    pick = lambda t: (t[0] if wide else t[1]) if isinstance(t, tuple) else t
+    n = len(rows)
+    if wide:
+        w, gap, top = cw[0], 12, (24 if heads else 8)
+        s = Svg(700, top + n * 54, label)
+        for j, h in enumerate(heads or []):
+            s.text(left + j * (w + gap) + w / 2, 15, h, "cap mute")
+        for i, (name, cards) in enumerate(rows):
+            y = top + i * 54
+            s.text(10, y + 26.5, name, "lbl", "start")
+            for j, (text, sub, hue) in enumerate(cards):
+                s.card(left + j * (w + gap), y, w, 44, pick(text), hue, sub=pick(sub))
+        return s.svg()
+    w, gap = cw[1], 6
+    s = Svg(340, 6 + n * 72, label)
+    for i, (name, cards) in enumerate(rows):
+        y = 6 + i * 72
+        s.text(10, y + 14, name, "lbl", "start")
+        for j, (text, sub, hue) in enumerate(cards):
+            s.card(10 + j * (w + gap), y + 22, w, 42, pick(text), hue, sub=pick(sub))
+    return s.svg()
 
-# ---------------------------------------------------------------- opening
-OPENING = """Back at the end of the bakery line, the packer has a small table where loaves wait to be boxed. It holds ten. As long as the oven waits for her slips, the table never overflows, because she writes "send me 10 more" only when there's room. But not everything in a bakery reads slips. The thermometer in the oven is a chatterbox: it reports the temperature every millisecond, whether anyone looks or not. Orders on the website arrive whenever customers click. When a source like that outruns the packer, the table fills, and someone has to decide what happens to the next loaf.
+# ------------------------------------------------------------------ part 1
+J_BASE = """Flux.range(1, 4)
+        .doOnRequest(n -> System.out.println("   request(" + n + ")"))
+        .subscribe(new BaseSubscriber<Integer>() {
+            @Override
+            protected void hookOnSubscribe(Subscription s) {
+                request(2);                                   // the first request
+            }
 
-The trap is that Reactor's answer has a reassuring name, `onBackpressureBuffer`. With no size, it quietly builds the doorstep from Why reactive all over again.
+            @Override
+            protected void hookOnNext(Integer item) {
+                System.out.println("   got " + item);
+                request(1);                                   // one more after each item
+            }
+        });"""
+K_BASE = """Flux.range(1, 4)
+    .doOnRequest { n -> println("   request($n)") }
+    .subscribe(object : BaseSubscriber<Int>() {
+        override fun hookOnSubscribe(s: Subscription) {
+            request(2)                                        // the first request
+        }
 
-In Schedulers, `publishOn` asked for 256 items at a time. In this lesson, we'll watch those slips travel up the chain and shrink a big one with `limitRate`. Then we'll choose what to lose when a source can't slow down, and stay within what the services we call allow. Before we start, make a guess, and keep it in mind."""
+        override fun hookOnNext(item: Int) {
+            println("   got $item")
+            request(1)                                        // one more after each item
+        }
+    })"""
+for _ext, _line in (("java", "protected void hookOnNext(Integer item) {"), ("java", ".doOnRequest(n -> System.out.println(\"   request(\" + n + \")\"))"),
+                    ("kt", "override fun hookOnNext(item: Int) {"), ("kt", ".doOnRequest { n -> println(\"   request($n)\") }")):
+    assert _line in read(f"{lab}/demo/{P if _ext == 'java' else K}/DemandDemo.{_ext}"), _line
 
-# ---------------------------------------------------------------- section 0
-J_BASE = """orders.subscribe(new BaseSubscriber<Order>() {
-    @Override protected void hookOnSubscribe(Subscription s) { request(2); }      // the first slip
-    @Override protected void hookOnNext(Order o) { box(o); request(1); }           // one more per boxed order
-});"""
-K_BASE = """orders.subscribe(object : BaseSubscriber<Order>() {
-    override fun hookOnSubscribe(s: Subscription) { request(2) }                  // the first slip
-    override fun hookOnNext(o: Order) { box(o); request(1) }                       // one more per boxed order
-})"""
+S0 = """Read the requests of a chain before you change it. `request(n)` is a number that goes up the chain, from the subscriber to the source, and each operator on the way can change it.
 
-S0 = """`request(n)` is the whole mechanism. A subscriber, the receiving end of a stream, tells its publisher, the source, "I can take n more". The publisher sends at most n, and the subscriber asks again when it's ready. On the bakery line, that's the packer's slip from Why reactive. This lesson is about who writes those slips in real code, and what happens when a source can't read them.
+With `request(n)`, a subscriber tells its publisher how many items it can take, and the publisher sends at most that number. In most code, you do not write the requests. `subscribe(consumer)`, `block()` and `blockLast()` ask for `Long.MAX_VALUE` items, and Reactive Streams reads that number as "no limit".
 
-Most of the time it isn't you. `subscribe(consumer)`, `block()` and `blockLast()` request `Long.MAX_VALUE`, which the Reactive Streams spec, the contract from Why reactive, treats as **unbounded demand**: send everything, as fast as you like. Then each operator between you and the source may change the number on its way up. Put `doOnRequest`, an operator that prints each request passing through it, just above the source, and you see what the source receives. `DemandDemo`, in the Try it, does that for five operators:
+`doOnRequest` is an operator that runs your code for each request that passes it. `DemandDemo` puts it on the line after the source, in six chains with one operator each. On the test Mac, it printed:
 
-| Between you and the source | The source sees |
-|---|---|
-| nothing (`blockLast()` alone) | `9223372036854775807` |
-| `take(3)` | `3` |
-| `limitRate(10)` | `10, 8, 8, 8, 8, 8` |
-| `publishOn(single())` | `256, 192, 192, 192` |
-| `flatMap(call, 4)` | `4, 1, 1, 1, 1` |
-| `concatMap(call)` | `1, 1, 1, ...` |
+```text
+2. blockLast() alone     the source saw [9223372036854775807]
+3. take(3)               the source saw [3]
+4. limitRate(10)         the source saw [10, 8, 8, 8, 8, 8]
+5. publishOn(single())   the source saw [256, 192, 192, 192]
+6. flatMap(call, 4)      the source saw [4, 1, 1, 1, 1]
+7. concatMap(call)       the source saw [1, 1, 1, 1]
+```
 
-The long number on the first line is `Long.MAX_VALUE`, a slip with no limit. Operators with a queue inside (`publishOn`, `limitRate` and the inner queues of `flatMap`) **prefetch**: they ask for a batch in advance and refill it when about 75% of it has gone out. A batch of 256 is followed by slips for 192, three quarters of it. That keeps the source busy without a queue that grows forever.
+Read three patterns from these lines:
 
-When you want to write the slips yourself, extend `BaseSubscriber`, Reactor's helper class for hand-written subscribers. Ask for a first batch in `hookOnSubscribe`, and for more as you finish items:
+- `take(3)` needs 3 items, so it asks for 3.
+- `limitRate` and `publishOn` hold a queue. They ask for one batch, and they ask again when 75% of the batch is gone: 10 and then 8, 256 and then 192.
+- `flatMap(call, 4)` asks for 4 items, and then for 1 more each time a call ends. `concatMap` asks for 1 item at a time.
+
+To write the requests in your own code, extend `BaseSubscriber`:
 
 """ + pair(J_BASE, K_BASE) + """
 
-The demo's first part runs a subscriber like this one and prints `request(2)`, then `got 1`, `request(1)`, `got 2`, and so on: one new slip for each finished item.
+Run 1 of the demo is this chain. It printed `request(2)`, `got 1`, `request(1)`, `got 2` and `request(1)`. Items 3 and 4 gave the same two lines.
 
-Now the part that matters. A source that honours `request(n)` simply produces less when nobody asks, like the oven that waits for the packer's slip. `Flux.range` does, and so does a database query that fetches rows as they are requested, or a client that fetches a web service's answers one page at a time. Backpressure then works from end to end, and you never have to think about it.
+A source that obeys the requests makes fewer items when no one asks. `Flux.range` is such a source. Then backpressure works from the subscriber to the source, and you write no code for it.
 
-A source that can't slow down has to put the extra items somewhere. A timer can't wait, and neither can a live connection to the oven thermometer. The website's orders can't either, once you bridge them into Reactor with `Flux.create`. That operator turns a callback API, one that calls your code whenever something happens, into a `Flux`. The third section is about that choice.
+Next action: run the box below, and write the requests of each of the six chains before you read the output."""
 
-**A source that reads the slips gives you backpressure for free. Prefer one when you can.**
+L0 = ("The requests that the source saw in six chains of DemandDemo. With blockLast alone: one request for 9223372036854775807 items. "
+      "With take(3): 3. With limitRate(10): 10, and then 8 five times. With publishOn: 256, and then 192 three times. "
+      "With flatMap and a limit of 4: 4, and then 1 four times. With concatMap: 1 four times.")
+ROWS0 = [("blockLast() alone", [("9223372036854775807", "no limit", "acc")]),
+         ("take(3)", [("3", None, "sky")]),
+         ("limitRate(10)", [("10, 8, 8, 8, 8, 8", None, "sky")]),
+         ("publishOn(single())", [("256, 192, 192, 192", None, "sky")]),
+         ("flatMap(call, 4)", [("4, 1, 1, 1, 1", None, "sky")]),
+         ("concatMap(call)", [("1, 1, 1, 1", None, "sky")])]
+FIG0 = figure("With no operator, the source got one request for 9223372036854775807 items",
+              "One row for each chain of `DemandDemo`. The card has the requests that arrived at the source, in sequence.",
+              tgrid(True, ROWS0, L0, (480, 320)), tgrid(False, ROWS0, L0, (480, 320)),
+              "`DemandDemo` on the test Mac, with Reactor 3.8.8. 9223372036854775807 is `Long.MAX_VALUE`. Three runs in Java and one run in Kotlin printed the same lines.")
 
-First, though, a source that reads its slips a little too faithfully."""
-
-# ---------------------------------------------------------------- section 1
-J_LR = """Flux<OrderRow> report = orderBook.rows(day)
-        .limitRate(100)                    // the cursor sees 100, then 75 at a time
+# ------------------------------------------------------------------ part 2
+J_REPORT = """Flux<OrderRow> report = orderBook.rows(day)
+        .limitRate(100)                    // the database gets a request for 100 rows, and then for 75
         .concatMap(archive::store);"""
-K_LR = """val report: Flux<OrderRow> = orderBook.rows(day)
-    .limitRate(100)                        // the cursor sees 100, then 75 at a time
+K_REPORT = """val report: Flux<OrderRow> = orderBook.rows(day)
+    .limitRate(100)                        // the database gets a request for 100 rows, and then for 75
     .concatMap(archive::store)"""
 
-S1 = """The bakery's nightly report reads the day's orders from the order book's database through a **cursor**, a reader that fetches rows from the database as they are asked for. Ask it for 100 rows and it fetches 100. Hand it the `Long.MAX_VALUE` of a plain `subscribe` or `blockLast()`, and it tries to fetch the whole table at once.
+S1 = """Put `limitRate(n)` between a subscriber that asks for all items and a source that must get small requests. The subscriber still gets each item.
 
-`limitRate(n)` sits between a subscriber that asks for a lot and a source that should only be asked for a little. It requests n, then tops up by 75% of n each time 75% of the last batch has been delivered. `Flux.range(1, 40).limitRate(10)` sends `10, 8, 8, 8, 8, 8` upstream, toward the source, as the first section showed. Unlike `take`, it never cuts the stream short: every item still arrives, in batches. The figure below draws it.
+The night report of the bakery reads the order rows of one day from a database. The reader of the rows obeys the request: it fetches as many rows as the request says. A `blockLast()` or a `count()` at the end sends a request with no limit, so the reader fetches the full table at one time.
 
-In the bakery, `limitRate` is a packer who has been told to ask for ten at a time, however big an order the shop sends her. With `limitRate(100)` in front, the report still gets every row, but the cursor never has more than about one batch of 100 in flight:
-
-""" + pair(J_LR, K_LR) + """
-
-`limitRate(highTide, lowTide)` sets both numbers. `limitRate(10, 0)` asks for exactly 10, and waits until all 10 have arrived before it asks again (`10, 10, 10, 10, 10`). That suits a web service that answers in fixed pages. Its Javadoc says `limitRate(n)` is equivalent to `publishOn(Schedulers.immediate(), n)`: the same prefetch-and-refill queue, without the thread switch.
-
-Know what it doesn't do. `limitRate` shapes demand. It doesn't make a slow consumer faster, and it can't help with a source that ignores demand. And despite its name, it isn't a rate limit in the "so many per second" sense, because it counts items, not time. The last section shows how to protect a service you call, and why that isn't a per-second limit either.
-
-**limitRate splits one big slip into small ones. Every item still arrives.**
-
-Quick check: predict the first three requests that `Flux.range(1, 100)` sees under `.limitRate(20).blockLast()`, and what changes with `limitRate(20, 0)`. (20, then 15 and 15, because it tops up by 75% of 20. With a low tide of 0, it asks for 20 each time, and only after the whole batch has arrived.)
-
-A cursor waits patiently for its next slip. The next source doesn't wait for anyone."""
-
-# ---------------------------------------------------------------- section 2
-S2 = """`Flux.interval(Duration.ofMillis(1))` emits a number every millisecond, whatever you request, and Reactor calls each of those numbers a tick. In our bakery it stands in for the oven thermometer: one reading every millisecond. Put a screen behind it that asks for one reading at a time and takes 10 ms to draw each, and the second reading fails the stream. `OverflowDemo`, in the Try it, printed:
+`LimitRateDemo` counts 1,000 rows in four ways. On the test Mac, it printed:
 
 ```text
-1. no strategy               thermometer at reading   0, screen got [0]
+1. no limitRate        1000 rows arrived,  1 requests, the largest: 9223372036854775807
+                       the first requests: [9223372036854775807]
+2. limitRate(100)      1000 rows arrived, 14 requests, the largest: 100
+                       the first requests: [100, 75, 75, 75, 75]
+3. limitRate(100, 0)   1000 rows arrived, 11 requests, the largest: 100
+                       the first requests: [100, 100, 100, 100, 100]
+4. take(100)            100 rows arrived,  1 requests, the largest: 100
+                       the first requests: [100]
+```
+
+`limitRate(100)` asks for 100 rows. After 75 of them, it asks for 75 more. All 1,000 rows arrived, in 14 requests. `take(100)` also asks for 100 rows, but it ends the stream after them.
+
+In the report, the operator goes on the line after the source:
+
+""" + pair(J_REPORT, K_REPORT) + """
+
+In a scratch run, the source of a chain with `limitRate(100)` and `concatMap` got the requests 100, 75, 75, 75, 75 and 75.
+
+What does the second argument do? With `limitRate(100, 0)`, the operator asks for the next 100 rows only after all 100 rows of a batch arrived. That form fits a service that answers in pages of a fixed size.
+
+The operator has two limits:
+
+- It counts items and not time. It is not a limit of calls for each second.
+- It cannot help with a source that does not obey requests. A source of that kind needs a loss policy.
+
+Next action: run the box below, and write the number of requests of each of the four runs before you read the output."""
+
+L1 = ("Four ways to count 1,000 rows. With no limitRate: 1 request with no limit, and 1,000 rows arrived. With limitRate(100): 14 requests, "
+      "100 and then 75, and 1,000 rows arrived. With limitRate(100, 0): 11 requests of 100, and 1,000 rows arrived. "
+      "With take(100): 1 request of 100, and 100 rows arrived.")
+ROWS1 = [("No limitRate", [("1 request", "no limit", "stone"), ("1,000 rows", None, "mint")]),
+         ("limitRate(100)", [("14 requests", "100, and then 75", "acc"), ("1,000 rows", None, "mint")]),
+         ("limitRate(100, 0)", [("11 requests", "100 each", "sky"), ("1,000 rows", None, "mint")]),
+         ("take(100)", [("1 request", "100", "sky"), ("100 rows", None, "stone")])]
+FIG1 = figure("limitRate(100) asked for 1,000 rows in 14 requests, and no request was larger than 100",
+              "One row for each run of `LimitRateDemo`. The first card is what the source saw, and the second card is what arrived.",
+              tgrid(True, ROWS1, L1, (240, 157), heads=("requests to the source", "rows that arrived")), tgrid(False, ROWS1, L1, (240, 157)),
+              "`LimitRateDemo` on the test Mac, for a source of 1,000 rows. Three runs in Java and one run in Kotlin printed the same lines.")
+
+# ------------------------------------------------------------------ part 3 (the video is on this part)
+S2 = """Choose what to lose when a source cannot slow down. An `onBackpressure` operator does not slow the source. It decides what happens to the items that no one asked for.
+
+The oven of the bakery has a thermometer that sends a reading each millisecond. `Flux.interval(Duration.ofMillis(1))` is the stand-in: it sends a number each millisecond and does not wait for a request. A screen asks for one reading at a time and needs 10 ms to draw it. With no operator between the two, `OverflowDemo` printed on the test Mac:
+
+```text
+1. no operator               thermometer at reading   0, screen got [0]
                               then the error: Could not emit tick 1 due to lack of requests (interval doesn't support small downstream requests that replenish slower than the ticks)
 ```
 
-Any source that can't be paused behaves like this, or worse, quietly piles items up: a live connection to another program, a sink that your own code pushes into (lesson 8 of this track), a callback API.
+Reading 1 arrived before a request, and the stream failed. Each `onBackpressure` operator asks the source for all items, so the source does not fail. Then it applies one policy to each item that the screen did not ask for:
 
-On the bakery line, the thermometer is a belt that won't stop, and it ends at the packer's small table. When the table is full, someone has to decide what happens to the next item. The `onBackpressure` operators make that choice explicit. Each one asks the source for everything, so the source never overflows, and then decides what to do with the items nobody further down the chain has asked for:
-
-| Operator | Items nobody asked for | Use it for |
-|---|---|---|
-| `onBackpressureBuffer(n)` | keeps up to n (a small pile), then cancels the source and fails | bursts you must not lose |
-| `onBackpressureBuffer()` | keeps all of them (a pile with no limit) | almost nothing: it grows until memory runs out |
-| `onBackpressureDrop(onDropped)` | drops them into a bin, calling `onDropped` | samples, counts, best-effort events |
-| `onBackpressureLatest()` | keeps only the newest, in one slot | readings, positions, statuses: newer replaces older |
-| `onBackpressureError()` | fails at once, stopping the line | cases where falling behind is a bug |
-
-The same thermometer and the same 10 ms screen, for 20 readings each:
+- `onBackpressureBuffer(10)` keeps 10 readings. When one more arrives, it cancels the source and sends an error after the readings that it kept.
+- `onBackpressureDrop(onDropped)` throws the reading away and calls `onDropped`.
+- `onBackpressureLatest()` keeps only the newest reading.
+- `onBackpressureError()` sends an error at the first such reading.
 
 ```text
-2. onBackpressureDrop        thermometer at reading 221, screen got [0, 11, 22, 34, 46, 57, 67, 79, 90, 101, 112, 123, 134, 145, 156, 167, 178, 189, 200, 211]
-                              (202 readings dropped)
-3. onBackpressureLatest      thermometer at reading 202, screen got [0, 10, 20, 30, 40, 50, 60, 70, 81, 91, 101, 111, 121, 131, 141, 151, 162, 172, 182, 192]
-4. onBackpressureBuffer(10)  thermometer at reading  12, screen got [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+2. onBackpressureBuffer(10)  thermometer at reading  11, screen got [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
                               then the error: The receiver is overrun by more signals than expected (bounded queue...)
-5. onBackpressureBuffer()    thermometer at reading 216, screen got [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+3. onBackpressureDrop        thermometer at reading 277, screen got [0, 11, 26, 42, 58, 69, 80, 96, 107, 122, 137, 153, 166, 182, 198, 213, 224, 237, 248, 264]
+                              (258 readings dropped)
+4. onBackpressureLatest      thermometer at reading 263, screen got [0, 15, 26, 38, 53, 63, 75, 89, 101, 111, 126, 140, 152, 167, 182, 193, 207, 222, 235, 250]
+5. onBackpressureError       thermometer at reading   1, screen got [0]
+                              then the error: The receiver is overrun by more signals than expected (bounded queue...)
 ```
 
-Drop showed readings about 11 apart and threw away 202. Latest also showed roughly every tenth reading, always the newest one at the moment the screen asked. The bounded buffer delivered readings 0 to 11 in order, then failed with an overflow error once the pile was gone. The unbounded buffer delivered 0 to 19 in order, which looks perfect, and that's the problem. The thermometer had reached reading 216, so nearly 200 readings were waiting in memory, and that number only grows. It's the doorstep from Why reactive, with more loaves every second.
+In runs 3 and 4, the thermometer sent more than 260 readings while the screen drew 20. No operator slowed it.
 
-So the names mislead a little. **None of these operators slows the source down.** They are **loss policies**: they decide what to keep and what to give up. Here the bakery picture breaks. A full table in a real bakery is easy to see. `onBackpressureBuffer()` with no size is a table nobody can see, and it grows until the heap, the memory where Java keeps its objects, runs out. Real backpressure needs a source that honours `request(n)`, so when you have a choice of source, pick one that does.
+Which policy fits your data? Ask what one lost item costs:
 
-When you bridge a callback API yourself, make the same choice at the bridge: `Flux.create(sink -> ..., FluxSink.OverflowStrategy.LATEST)`. The default strategy of `Flux.create` is `BUFFER`, the one with no limit.
+- A temperature: a new reading replaces an old one, so keep the latest.
+- A sample, such as one count of visitors: drop it, and count the drops.
+- An order: it must not go away in silence. Use a buffer with a size, because its error is visible.
 
-Every policy so far protects your own program from a fast source. The services you call need the same protection from you."""
+Next action: run the box below, and write for each of the five runs if it ends with an error before you read the output."""
 
-ASIDE = {
-    "title": "How do I choose a policy for my own data?",
-    "body": "Ask what one missed item costs. A temperature or a stock level is a value where newer replaces older, so keep the latest. A sample, such as one visitor count out of hundreds, can be dropped, as long as you count the drops. An order must never vanish silently: give it a bounded buffer that fails loudly, plus a way to resume, such as asking the website to send again everything after the last saved order number. Put the decision in code where a reviewer can see it, because it's a business decision as much as a technical one.",
-}
+L2 = ("What a slow screen got from a thermometer that sends a reading each millisecond, for five chains. With no operator: reading 0, and then "
+      "an error. With a buffer of 10: readings 0 to 10 in order, and then an error. With drop: 20 readings that are 11 to 16 apart, no error, "
+      "and 243 to 264 readings dropped. With latest: 20 readings, the newest each time, and no error. With onBackpressureError: reading 0, and then an error.")
+ROWS2 = [("No operator", [("reading 0", None, "stone"), ("error", "lack of requests", "stone")]),
+         ("Buffer of 10", [("readings 0 to 10", "in order", "sky"), ("error", "after the buffer", "stone")]),
+         ("Drop", [("20 readings", "11 to 16 apart", "sky"), ("no error", "243 to 264 dropped", "stone")]),
+         ("Latest", [("20 readings", ("the newest each time", "newest each time"), "acc"), ("no error", None, "stone")]),
+         ("Error", [("reading 0", None, "stone"), ("error", "at reading 1", "stone")])]
+FIG2 = figure("For the screen, onBackpressureLatest fits: 20 readings, the newest each time, and no error",
+              "One row for each run of `OverflowDemo`. \"Buffer of 10\" is `onBackpressureBuffer(10)`, and the last three rows are `onBackpressureDrop`, `onBackpressureLatest` and `onBackpressureError`.",
+              tgrid(True, ROWS2, L2, (240, 157), heads=("the screen got", "the end of the run")), tgrid(False, ROWS2, L2, (240, 157)),
+              "`OverflowDemo` on the test Mac: a reading each millisecond, and a screen that needs 10 ms for each reading. The ranges are from three runs in Java and one run in Kotlin. Your numbers will be different.")
 
-# ---------------------------------------------------------------- section 3
-J_CAP = """Flux<Booking> vans = deliveries.flatMap(courier::book, 20);     // never more than 20 open requests"""
-K_CAP = """val vans: Flux<Booking> = deliveries.flatMap(courier::book, 20) // never more than 20 open requests"""
+# ------------------------------------------------------------------ part 4
+J_BRIDGE = """Flux<Reading> readings = Flux.<Reading>create(
+        sink -> thermometer.onReading(sink::next),
+        FluxSink.OverflowStrategy.LATEST);                 // the policy is on the line of the bridge"""
+K_BRIDGE = """val readings: Flux<Reading> = Flux.create<Reading>(
+    { sink -> thermometer.onReading { reading -> sink.next(reading) } },
+    FluxSink.OverflowStrategy.LATEST)                      // the policy is on the line of the bridge"""
 
-S3 = """Demand also flows from your program toward the services it calls. Each inner publisher in a `flatMap` is an open request to somebody: the courier's booking service, the stock database, the mill. And `flatMap`'s default concurrency, from Transforming streams, is 256.
+S3 = """Give each buffer a size. `onBackpressureBuffer()` with no size removes the error, but the source is as fast as before, and the items that wait fill the memory.
 
-Picture the bakery booking a courier van for each of the day's 200 cake deliveries. The courier's booking service allows 20 open requests per customer and answers in 50 ms. `CourierLimitDemo`, in the Try it, books all 200 two ways. It skips a refused booking with `onErrorResume`, so that one refusal doesn't end the batch (Errors, retries and timeouts):
+`BacklogDemo` puts `onBackpressureBuffer()` between the thermometer and the screen, and it counts the readings each 100 ms. On the test Mac, one run printed:
 
 ```text
-1. flatMap(call)        20 booked, 180 refused, in 165 ms
-2. flatMap(call, 20)   200 booked,   0 refused, in 520 ms
+1. onBackpressureBuffer() between the thermometer and the screen
+  after 100 ms: 109 readings sent,  8 shown, 101 wait in memory
+  after 200 ms: 228 readings sent, 17 shown, 211 wait in memory
+  after 300 ms: 335 readings sent, 26 shown, 309 wait in memory
+  after 400 ms: 445 readings sent, 34 shown, 411 wait in memory
+  after 500 ms: 553 readings sent, 42 shown, 511 wait in memory
 ```
 
-The default opened all 200 requests at once. 20 were booked, and 180 came back with a polite "too many open requests". With a cap of 20, all 200 were booked in about 500 ms, ten rounds of 50 ms:
+The screen got each reading in order, and no error came. That looks correct, and it is the problem. About 100 more readings waited after each 100 ms. After 500 ms, the screen showed reading 42, and the oven was at reading 553. The queue grows as long as the program runs, and the memory of a program has a limit.
 
-""" + pair(J_CAP, K_CAP) + """
+`Flux.create` has the same default. This operator changes a callback API into a `Flux`. A callback API calls your code for each event, and it does not look at requests. Run 2 of the demo pushes 1,000,000 orders to a subscriber that asked for 10:
 
-The cap didn't slow down anything the courier would have accepted. It stopped 180 requests that were never going to work.
+```text
+2. Flux.create: a callback pushes 1,000,000 orders, and the subscriber asked for 10
+  no strategy  10 orders arrived, 999990 wait in memory, no error
+  LATEST       10 orders arrived,      1 wait in memory, no error
+  DROP         10 orders arrived,      0 wait in memory, no error
+  ERROR        10 orders arrived,      0 wait in memory, error: The receiver is overrun by more signals than expected (bounded queue...)
+```
 
-The source is backpressured too. `flatMap` requests 20 deliveries, subscribes to 20 calls, and requests one more delivery each time a call finishes. That's the `4, 1, 1, 1, 1` pattern from the first section, with 20 instead of 4, so the deliveries are never read faster than the courier answers. On the bakery line, it's the icing machine from Transforming streams, given 20 nozzles, and a packer who sends a cake only when a nozzle is free.
+With no strategy, `Flux.create` uses `BUFFER`, and that buffer has no size. So name the strategy when you write the bridge:
 
-Pick the number from the smallest limit on the path: the courier's open-request limit, the number of connections a database allows, a service's quota. That's the downstream ceiling from the executors track. **Little's law**, from the same track, connects the numbers: the calls in flight equal the calls per second times the time each call takes. So 20 open requests of 50 ms each make at most 20 / 0.05 s = 400 calls per second.
+""" + pair(J_BRIDGE, K_BRIDGE) + """
 
-A limit of so many calls *per second* is a different thing, because `flatMap` caps how many calls are open, not how many start each second. If the courier also had a per-second quota, you would add a rate limiter, a tool that spaces calls out in time, on top.
+No line of the two runs slowed the source. Only a source that obeys `request(n)` slows down. When you can choose the source, choose one that does.
 
-`concatMap` is the extreme case, a concurrency of 1. Use `flatMapSequential(call, 20)` from Transforming streams when you need the results in input order.
+Next action: run the box below, and write the number of readings that wait after 500 ms before you read the output."""
 
-**flatMap's concurrency is how many calls you have open. Set it from the smallest limit on the path.**
+ROWS3 = [("after 100 ms", 101, "101", "stone"), ("after 200 ms", 211, "211", "stone"), ("after 300 ms", 309, "309", "stone"),
+         ("after 400 ms", 411, "411", "stone"), ("after 500 ms", 511, "511", "stone")]
+L3 = ("The number of readings that wait in a buffer with no size. After 100 ms: 101. After 200 ms: 211. After 300 ms: 309. "
+      "After 400 ms: 411. After 500 ms: 511.")
+FIG3 = figure("In a buffer with no size, about 100 more readings waited after each 100 ms",
+              "The readings that the thermometer sent and the screen did not show, each 100 ms. The buffer is `onBackpressureBuffer()`.",
+              bars(ROWS3, 550, L3, 4), bars(ROWS3, 550, L3, 4, wide=False),
+              "`BacklogDemo` on the test Mac, one run. In three runs in Java and two runs in Kotlin, 502 to 511 readings waited after 500 ms. Your numbers will be different.")
 
-That cap is the last piece of backpressure in practice: slips that travel up, a loss policy where they can't be read, and a cap on what we ask of others."""
+# ------------------------------------------------------------------ part 5
+J_VANS = """deliveries.flatMap(courier::book);          // run 1: as many as 256 open requests
+deliveries.flatMap(courier::book, 20);      // run 2: at most 20 open requests"""
+K_VANS = """deliveries.flatMap(courier::book)           // run 1: as many as 256 open requests
+deliveries.flatMap(courier::book, 20)       // run 2: at most 20 open requests"""
 
-# ---------------------------------------------------------------- figure: limitRate reshapes demand
-SVG = ('<svg viewBox="0 0 680 200" role="img" aria-label="Demand flows right to left: the subscriber requests an unbounded amount from limitRate(10), '
-       'and limitRate requests 10, then 8 at a time, from the cursor. Items flow left to right: all 40 rows reach the subscriber.">')
-boxes = [(20, "cursor", "the source"), (280, "limitRate(10)", "a queue of 10"), (540, "subscriber", "blockLast()")]
-for x0, name, sub in boxes:
-    cls = "box-a" if name.startswith("limitRate") else "box"
-    SVG += f'<rect class="{cls}" x="{x0}" y="50" width="120" height="64" rx="8"/>'
-    SVG += f'<text class="t t-code" x="{x0 + 60}" y="80" text-anchor="middle">{name}</text>'
-    SVG += f'<text class="t-s t-m" x="{x0 + 60}" y="100" text-anchor="middle">{sub}</text>'
-SVG += '<text class="t-s t-m" x="340" y="24" text-anchor="middle">demand travels up, right to left</text>'
-SVG += '<line class="ln-a" x1="538" y1="62" x2="404" y2="62" marker-end="url(#arr)"/>'
-SVG += '<text class="t-s t-a" x="470" y="44" text-anchor="middle">request(unbounded)</text>'
-SVG += '<line class="ln-a" x1="278" y1="62" x2="144" y2="62" marker-end="url(#arr)"/>'
-SVG += '<text class="t-s t-a" x="210" y="44" text-anchor="middle">request 10, then 8, 8, 8</text>'
-SVG += '<line class="ln" x1="142" y1="102" x2="276" y2="102" marker-end="url(#arr)"/>'
-SVG += '<text class="t-s" x="210" y="132" text-anchor="middle">rows, as requested</text>'
-SVG += '<line class="ln" x1="402" y1="102" x2="536" y2="102" marker-end="url(#arr)"/>'
-SVG += '<text class="t-s" x="470" y="132" text-anchor="middle">all 40 rows</text>'
-SVG += '<text class="t-s t-m" x="340" y="160" text-anchor="middle">items travel down, left to right</text>'
-SVG += '<text class="t-s t-m" x="340" y="186" text-anchor="middle">after 8 of a batch are delivered, limitRate asks for 8 more</text>'
-SVG += '</svg>'
+S4 = """Set the second argument of `flatMap` to the limit of the service that you call. Each inner publisher of a `flatMap` is an open request to a different computer, and the default limit is 256.
 
-# ---------------------------------------------------------------- closing
-CLOSING = """We started with the packer's small table and a thermometer that never stops talking. A source that reads the slips gives you backpressure for free, and `limitRate` keeps the slips small. For a source that can't wait, the `onBackpressure` operators only decide what to lose, and `flatMap`'s number decides how hard you lean on the services you call.
+The bakery books a courier van for each of 200 cake deliveries. The booking service of the courier permits 20 open requests for each customer, and it answers after 50 ms. `CourierLimitDemo` books the 200 vans in two ways. It skips each refused booking with `onErrorResume`.
 
-Now search your own code for `onBackpressureBuffer()` with empty parentheses, and for `flatMap(` with no second argument.
+""" + pair(J_VANS, K_VANS) + """
 
-Next, we'll share one belt among several screens. The thermometer feeds a screen in the shop and another in the kitchen. Must each screen open its own connection to the oven, and what does a screen that switches on late get to see?"""
+On the test Mac, one run printed:
 
-# ---------------------------------------------------------------- compare, worked, drill
-CJ = '''// Reactor: say what happens when the consumer can't keep up
-Flux<Reading> screen = readings.onBackpressureLatest();           // keep only the newest
-Flux<WebOrder> kept = webOrders.onBackpressureBuffer(1_000);      // hold 1,000, then fail loudly
-Flux<Booking> vans = deliveries.flatMap(courier::book, 20);       // at most 20 calls in flight'''
-CK = '''// Kotlin Flow: a slow collector suspends the emitter, unless a buffer sits between them
-val screen: Flow<Reading> = readings.conflate()                    // keep only the newest
-val kept: Flow<WebOrder> = webOrders.buffer(1_000)                 // hold 1,000, then the emitter suspends
+```text
+1. flatMap(call)        20 booked, 180 refused, in  93 ms
+2. flatMap(call, 20)   200 booked,   0 refused, in 561 ms
+```
 
-@OptIn(ExperimentalCoroutinesApi::class)
-val vans: Flow<Booking> =
-    deliveries.flatMapMerge(concurrency = 20) { d -> flow { emit(courier.book(d)) } }   // at most 20 at once'''
+Run 1 opened all 200 requests at one time, and the courier refused 180 of them. Run 2 booked all 200 vans in ten rounds of about 50 ms. The limit did not slow a booking that the courier accepts. It stopped 180 requests that had no chance.
 
-W0 = '''Flux<WebOrder> orders = Flux.create(sink -> website.onOrder(sink::next));   // push-only listener API
+The limit also slows the source. `flatMap(call, 20)` asks the source for 20 deliveries, and then for 1 more each time a call ends. So the program reads the deliveries only as fast as the courier answers.
 
-orders.flatMap(addresses::check)                    // about 30 ms per call
-      .subscribe(checked::save);'''
-W0K = '''val orders: Flux<WebOrder> = Flux.create { sink -> website.onOrder(sink::next) }   // push-only listener API
+How do you choose the number? Take the smallest limit on the path, such as the open requests of the courier or the connections of a database. Little's law gives the rate: 20 open calls of 50 ms are at most 400 calls in each second.
 
-orders.flatMap(addresses::check)                    // about 30 ms per call
-    .subscribe(checked::save)'''
-W2 = '''Flux.create((FluxSink<WebOrder> sink) -> website.onOrder(sink::next))
-        .onBackpressureBuffer(10_000,                                 // 1. a bounded backlog...
-                o -> log.error("backlog full at order {}", o.id()))   //    ...that says when it overflows
-        .flatMap(addresses::check, 50)                                // 2. the address service's limit, not 256
+A larger number is not a little faster. With a limit of 25, a copy of the demo booked 20 vans and lost 180. Each refused call ended at once, so `flatMap` started the next call, and the courier refused that call too.
+
+The limit counts open calls. It does not count the calls that start in each second.
+
+Next action: run the box below, and write the number of booked vans of each run before you read the output."""
+
+ROWS4 = [("flatMap(call)", 20, "20 booked", "stone"), ("flatMap(call, 20)", 200, "200 booked", "mint")]
+L4 = ("The number of vans booked for 200 deliveries, with a courier that permits 20 open requests. With flatMap and no limit: 20 booked, "
+      "and 180 refused. With flatMap and a limit of 20: 200 booked.")
+FIG4 = figure("With no limit in flatMap, the courier refused 180 of 200 bookings",
+              "The number of booked vans for each form of `flatMap`. The dashed mark is the number of deliveries.",
+              bars(ROWS4, 200, L4, 0, ref=(200, "200 deliveries")), bars(ROWS4, 200, L4, 0, wide=False, ref=(200, "200 deliveries")),
+              "`CourierLimitDemo` on the test Mac. The courier permits 20 open requests and answers after 50 ms. Six runs in Java and one run in Kotlin printed the same counts; run 2 took 552 to 574 ms.")
+
+# ------------------------------------------------------------------ compare, worked, drill
+HEAD = "// A buffer with a size for the orders that wait, and a limit for the open calls\n"
+CJ = HEAD + cut("AddressCheckDemo", "java", "static Flux<Long> checkedOrders(", "\n    }")
+CK = HEAD + cut("AddressCheckDemo", "kt", "private fun checkedOrders(", "// at most this number of open calls")
+
+W0J = """Flux<WebOrder> orders = Flux.create(sink -> website.onOrder(sink::next));   // a callback API
+
+orders.flatMap(addresses::check)                    // about 30 ms for each call
+      .subscribe(checked::save);"""
+W0K = """val orders: Flux<WebOrder> = Flux.create { sink -> website.onOrder { order -> sink.next(order) } }   // a callback API
+
+orders.flatMap(addresses::check)                    // about 30 ms for each call
+    .subscribe(checked::save)"""
+W2J = """Flux.<WebOrder>create(sink -> website.onOrder(sink::next))
+        .onBackpressureBuffer(1_000,                                  // 1. at most 1,000 orders wait
+                o -> log.error("the buffer is full at order {}", o.id()))
+        .flatMap(addresses::check, 20)                                // 2. the limit of the address service
         .subscribe(checked::save,
-                e -> website.resendFrom(lastSavedOrder()));           // 3. on overflow, resend from the last saved order'''
-W2K = '''Flux.create { sink: FluxSink<WebOrder> -> website.onOrder(sink::next) }
-    .onBackpressureBuffer(10_000) { o ->                              // 1. a bounded backlog...
-        log.error("backlog full at order {}", o.id) }                 //    ...that says when it overflows
-    .flatMap(addresses::check, 50)                                    // 2. the address service's limit, not 256
-    .subscribe(checked::save) { website.resendFrom(lastSavedOrder()) }   // 3. on overflow, resend from the last saved order'''
-
-DJ = '''Flux<Check> checked = webOrders                      // a live connection: it can't slow down
+                e -> website.resendFrom(lastSavedOrder()));           // 3. after an overflow, ask for the orders again"""
+W2K = """Flux.create<WebOrder> { sink -> website.onOrder { order -> sink.next(order) } }
+    .onBackpressureBuffer(1_000) { o ->                               // 1. at most 1,000 orders wait
+        log.error("the buffer is full at order {}", o.id) }
+    .flatMap(addresses::check, 20)                                    // 2. the limit of the address service
+    .subscribe(checked::save) { website.resendFrom(lastSavedOrder()) }   // 3. after an overflow, ask for the orders again"""
+W3 = """1. at most 20 open calls
+  the buffer is full at order 2408
+  2388 orders checked in 4250 ms, error: The receiver is overrun by more signals than expected (bounded queue...)
+2. at most 40 open calls
+  4969 orders checked in 5002 ms, no error"""
+DJ = """Flux<Check> checked = webOrders                      // a live connection: it cannot slow down
         .onBackpressureBuffer(5_000,
-                o -> log.error("overflow at {}", o.id()))   // hold bursts, fail loudly beyond them
-        .flatMap(addresses::check, 50);                   // at most 50 calls in flight'''
-DK = '''val checked: Flux<Check> = webOrders                   // a live connection: it can't slow down
+                o -> log.error("overflow at {}", o.id()))   // keep a burst, and fail with a log line after it
+        .flatMap(addresses::check, 50);                   // at most 50 open calls"""
+DK = """val checked: Flux<Check> = webOrders                   // a live connection: it cannot slow down
     .onBackpressureBuffer(5_000) { o ->
-        log.error("overflow at {}", o.id) }                // hold bursts, fail loudly beyond them
-    .flatMap(addresses::check, 50)                        // at most 50 calls in flight'''
+        log.error("overflow at {}", o.id) }                // keep a burst, and fail with a log line after it
+    .flatMap(addresses::check, 50)                        // at most 50 open calls"""
+
+REF = "https://github.com/reactor/reactor-core/blob/3.8.x/"
+FLUX = REF + "reactor-core/src/main/java/reactor/core/publisher/Flux.java"
+SINK = REF + "reactor-core/src/main/java/reactor/core/publisher/FluxSink.java"
+BASE = REF + "reactor-core/src/main/java/reactor/core/publisher/BaseSubscriber.java"
+GUIDE = REF + "docs/modules/ROOT/pages/reactiveProgramming.adoc"
 
 L = {
  "id": "rx-07",
+ "format": 2,
  "title": "Backpressure in practice",
- "minutes": 35,
- "goal": "By the end you can read the demand an operator sends upstream, cap it with limitRate, pick an explicit loss policy (buffer, drop, latest or error) for a source that can't slow down, and use flatMap's concurrency to protect the services you call.",
- "opening": OPENING,
+ "minutes": 65,
+ "goal": "By the end, you can read the requests that an operator sends to its source and limit them with `limitRate`. You can choose a loss policy for a source that cannot slow down, and set the limit of `flatMap` for a service that you call.",
+ "before": [
+  {"id": "rx-01", "idea": "A publisher sends only the number of items that `request(n)` permits. That rule is backpressure."},
+  {"id": "rx-03", "idea": "`flatMap` subscribes to many inner publishers at one time, and its second argument limits that number."},
+  {"id": "exec-03", "idea": "Little's law: the calls in flight are the calls in each second times the time of one call."}
+ ],
  "warmup": {
-  "q": "The oven thermometer sends a reading every millisecond, and it can't slow down. The screen that shows it needs 10 ms per reading. You add `.onBackpressureBuffer()` before the screen, and the `OverflowException` you had before goes away. What has really happened?",
-  "options": [
-   "Reactor slowed the thermometer down to match the screen",
-   "The extra readings now wait in a queue with no limit, and it keeps growing",
-   "The extra readings are dropped, and only the ones the screen asked for are kept",
-   "The screen now runs on more threads, so it keeps up"
-  ],
+  "q": "A thermometer sends a reading each millisecond, and it cannot slow down. The screen needs 10 ms for each reading. The stream fails with an overflow error. You add `.onBackpressureBuffer()` before the screen, and the error goes away. What does the operator do?",
+  "options": ["It slows the thermometer to the speed of the screen",
+              "It keeps each reading that the screen did not take, in a queue with no limit",
+              "It drops each reading that the screen did not ask for, and it keeps no queue",
+              "It draws the readings on more threads"],
   "answer": 1,
-  "why": "`onBackpressureBuffer()` asks the thermometer for everything and stores every reading the screen hasn't asked for yet. Nothing slows the thermometer down, and nothing is dropped, so the queue grows by about 90 readings every 100 ms for as long as the stream runs. The error went away; the problem became a slow leak of memory. Dropping is what `onBackpressureDrop` does, and the section on sources that can't slow down compares all five choices."
+  "why": "On the test Mac, `BacklogDemo` printed 109 readings sent and 8 shown after 100 ms, and 553 sent and 42 shown after 500 ms. About 100 more readings waited in memory after each 100 ms. No operator slows a source that does not obey requests."
  },
  "sections": [
-  {
-   "h": "Demand is a number that travels up the chain",
-   "body": S0,
-   "try": {
-    "title": "Watch the requests",
-    "minutes": 4,
-    "steps": [
-     "`DemandDemo` first runs a `BaseSubscriber` that asks for 2, then 1 more after each item. Then it puts `doOnRequest` above the source of five different chains and prints what the source received.",
-     "Before you run it, write down your guess for each of the five lines.",
-     "Run it. Then change `limitRate(10)` to `limitRate(10, 0)` and predict the new line."
-    ],
-    "code": code("DemandDemo"),
-    "expect": "The `BaseSubscriber` prints `request(2)`, then alternates `got n` and `request(1)`. The source sees `9223372036854775807` for `blockLast()` alone, `[3]` for `take(3)`, `[10, 8, 8, 8, 8, 8]` for `limitRate(10)`, `[256, 192, 192, 192]` for `publishOn`, and `[4, 1, 1, 1, 1]` for `flatMap(call, 4)`. With `limitRate(10, 0)` it sees `[10, 10, 10, 10, 10]`: a new batch only after the last one has fully arrived."
-   },
-   "refs": [
-    {"title": "Reactor reference: Introduction to reactive programming, on backpressure (source, 3.8.x)", "url": "https://github.com/reactor/reactor-core/blob/3.8.x/docs/modules/ROOT/pages/reactiveProgramming.adoc", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "Use limitRate to turn one big request into small ones",
-   "body": S1,
-   "figure": {"svg": SVG, "caption": "limitRate sits between an unbounded request and a source that should be asked for little: the cursor sees 10, then 8 at a time, and every row still arrives."}
-  },
-  {
-   "h": "When the source can't slow down, choose what to lose",
-   "body": S2,
-   "aside": ASIDE,
-   "try": {
-    "title": "One thermometer, five policies",
-    "minutes": 5,
-    "steps": [
-     "`OverflowDemo` runs a 1 ms thermometer into a screen that asks for one reading at a time and takes 10 ms to draw each. It tries no strategy, then drop, latest, a buffer of 10 and an unbounded buffer, for 20 readings each.",
-     "Predict, for each run, which readings the screen gets and whether it ends with an error.",
-     "Run it. For the last run, compare \"thermometer at reading\" with the number of readings the screen got. Where are the others?"
-    ],
-    "code": code("OverflowDemo"),
-    "expect": "No strategy: the screen gets reading 0, then `Could not emit tick 1 due to lack of requests`. Drop: about every eleventh reading, with roughly 200 dropped. Latest: about every tenth reading, each the newest at that moment. Buffer of 10: readings 0 to 10 or 11 in order, then `The receiver is overrun by more signals than expected`. Unbounded buffer: readings 0 to 19 in order with no error, while the thermometer reached about 200 or more. The other 180 or so are sitting in the buffer, and in a program that runs for days, that backlog never stops growing."
-   },
-   "refs": [
-    {"title": "Flux Javadoc source: limitRate and the onBackpressure operators (reactor-core 3.8.x)", "url": "https://github.com/reactor/reactor-core/blob/3.8.x/reactor-core/src/main/java/reactor/core/publisher/Flux.java", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "flatMap's concurrency protects the services you call",
-   "body": S3,
-   "try": {
-    "title": "Stay within the courier's limit",
-    "minutes": 4,
-    "steps": [
-     "`CourierLimitDemo` books vans for 200 deliveries with a fake courier service that allows 20 open requests and refuses the 21st. Each refused call is skipped with `onErrorResume`, so the batch keeps going.",
-     "Predict both lines: how many are booked, how many are refused, and roughly how long each run takes.",
-     "Run it. Then change the 20 in the second run to 25 and predict again."
-    ],
-    "code": code("CourierLimitDemo"),
-    "expect": "With the default concurrency of 256, all 200 calls open at once: 20 are booked and 180 refused, in well under a second (about 160 ms here). With a cap of 20, all 200 are booked and none refused, in about 500 ms (ten rounds of 50 ms). With 25, about 5 calls per round are refused, so you lose bookings and gain nothing: the cap has to match the smallest limit on the path."
-   }
-  }
+  {"h": "A request is a number that goes up the chain, and an operator can change it", "body": S0, "figure": FIG0,
+   "refs": [{"title": "BaseSubscriber source, reactor-core 3.8.x", "url": BASE, "kind": "docs"}],
+   "try": {"title": "Read the requests of six chains", "minutes": 4,
+    "steps": ["Read `DemandDemo`, and write the requests that you expect at the source of each of the six chains.",
+              "Run the command of the box from the `labs` folder.",
+              "In chain 4, change `limitRate(10)` to `limitRate(10, 0)`, and run the demo again."],
+    "code": jv("DemandDemo"),
+    "expect": "Run 1 prints `request(2)`, and then `got` and `request(1)` in turn. The six chains print `[9223372036854775807]`, `[3]`, `[10, 8, 8, 8, 8, 8]`, `[256, 192, 192, 192]`, `[4, 1, 1, 1, 1]` and `[1, 1, 1, 1]`. With `limitRate(10, 0)`, a copy of the demo on the test Mac printed `[10, 10, 10, 10, 10]`."}},
+  {"h": "One large request becomes small requests with limitRate", "body": S1, "figure": FIG1,
+   "refs": [{"title": "Flux Javadoc source, reactor-core 3.8.x (limitRate, take)", "url": FLUX, "kind": "docs"}],
+   "try": {"title": "Count 1,000 rows in four ways", "minutes": 4,
+    "steps": ["Read `LimitRateDemo`, and write the number of rows and the number of requests that you expect in each run.",
+              "Run the command of the box from the `labs` folder.",
+              "In run 2, change `limitRate(100)` to `limitRate(20)`. Write the first three requests that you expect, and run the demo again."],
+    "code": jv("LimitRateDemo"),
+    "expect": "Runs 1 to 3 print 1,000 rows, with 1, 14 and 11 requests. Run 4 prints 100 rows and 1 request. The largest request is 9223372036854775807 in run 1 and 100 in the other runs. With `limitRate(20)`, the first requests are 20, 15 and 15. A scratch run on the test Mac printed `[20, 15, 15, 15, 15, 15, 15]` for a source of 100 rows."}},
+  {"h": "A source that cannot slow down needs a loss policy", "body": S2, "figure": FIG2,
+   "refs": [{"title": "Flux Javadoc source, reactor-core 3.8.x (onBackpressureBuffer, onBackpressureDrop, onBackpressureLatest, onBackpressureError)", "url": FLUX, "kind": "docs"}],
+   "try": {"title": "Put five policies on one thermometer", "minutes": 5,
+    "steps": ["Read `OverflowDemo`. For each of its five runs, write the readings of the screen and if the run ends with an error.",
+              "Run the command of the box from the `labs` folder.",
+              "In run 2, change the size of the buffer from 10 to 100, and run the demo again."],
+    "code": jv("OverflowDemo"),
+    "expect": "Runs 1 and 5 print `[0]` and an error. Run 2 prints the readings 0 to 10 and the error `The receiver is overrun`. Runs 3 and 4 print 20 readings that are 10 to 16 apart, and no error. With a buffer of 100, a copy of the demo on the test Mac printed the readings 0 to 19 and no error. The thermometer stopped at reading 109, because the full buffer cancelled the source. The error waits after the readings in the buffer, and the screen left after 20 readings."}},
+  {"h": "A buffer with no size does not slow the source: the items wait in memory", "body": S3, "figure": FIG3,
+   "refs": [{"title": "FluxSink source, reactor-core 3.8.x (OverflowStrategy)", "url": SINK, "kind": "docs"}],
+   "try": {"title": "Count the readings that wait", "minutes": 4,
+    "steps": ["Read `BacklogDemo`. Write the number of readings that wait after 500 ms, and the four lines of run 2.",
+              "Run the command of the box from the `labs` folder.",
+              "In `push`, change `request(10)` to `request(100)`, and run the demo again."],
+    "code": jv("BacklogDemo"),
+    "expect": "On the test Mac, 95 to 101 readings waited after 100 ms, and 502 to 511 waited after 500 ms. Run 2 prints 10 orders for each strategy: 999990 wait with no strategy, 1 with `LATEST`, 0 with `DROP`, and `ERROR` gives the error `The receiver is overrun`. With `request(100)`, a copy of the demo on the test Mac printed 100 orders for each strategy, and 999900 waited with no strategy."}},
+  {"h": "The limit of flatMap protects the service that you call", "body": S4, "figure": FIG4,
+   "refs": [{"title": "Flux Javadoc source, reactor-core 3.8.x (flatMap with a concurrency argument)", "url": FLUX, "kind": "docs"}],
+   "try": {"title": "Book 200 vans in two ways", "minutes": 4,
+    "steps": ["Read `CourierLimitDemo`. For each of its two runs, write the booked vans, the refused bookings and the time.",
+              "Run the command of the box from the `labs` folder.",
+              "In run 2, change the limit from 20 to 25, and run the demo again."],
+    "code": jv("CourierLimitDemo"),
+    "expect": "Run 1 prints 20 booked and 180 refused, in 89 to 93 ms on the test Mac. Run 2 prints 200 booked and 0 refused, in 552 to 574 ms. With a limit of 25, a copy of the demo printed 20 booked and 180 refused, in 56 to 61 ms. The five calls above the limit of the courier ended at once, and each one made room for the next refused call."}}
  ],
+ "analogy": "At the end of a bakery line, the packer has a table for 10 loaves. A belt that waits for her requests never fills the table. A belt that does not stop fills it, and then she must choose. She can keep a small pile and stop the belt when the pile is full. She can throw each new loaf in a bin, or keep only the newest loaf.\n\nThe picture breaks at the table. A full table is easy to see, and a buffer with no size is a table that no one sees.",
+ "in_your_world": "You meet this at each source that pushes: a timer, a live connection, a message listener, a callback API. Search your code for `onBackpressureBuffer()` with no argument and for `Flux.create(` with one argument. Search also for `flatMap(` with one argument around a call to a different computer. For each one, write the limit of the other side next to the number in the code.",
+ "mistake": "The usual mistake is `onBackpressureBuffer()` with no size, added because it removes an overflow error. The error goes away, and the items wait in memory. On the test Mac, 502 to 511 readings waited after 500 ms. Give the buffer a size, or choose `onBackpressureLatest` or `onBackpressureDrop` for data that the program can lose.",
  "compare": {
-  "title": "Loss policies and concurrency caps in Reactor and Kotlin Flow",
-  "java": {"title": "Belts.java (Reactor)", "src": CJ},
-  "kotlin": {"title": "Belts.kt (Kotlin Flow)", "src": CK},
-  "note": "Reactor's backpressure is a number sent upstream with `request(n)`. Kotlin Flow's is suspension: `emit()` simply doesn't return until the collector is ready, so a cold flow can't overflow and has no demand numbers to reshape. The policies only matter when something puts a buffer between producer and collector: `buffer`, `flowOn`, or a hot `callbackFlow` or `SharedFlow`. `conflate()` keeps the newest, like `onBackpressureLatest`. `buffer(1_000)` suspends the emitter when it is full instead of failing, and `buffer(n, BufferOverflow.DROP_LATEST)` or `DROP_OLDEST` drops. A callback API can't suspend, so inside `callbackFlow` you call `trySend` and must handle its failure: that's the place where Flow makes you choose. `flatMapMerge(concurrency = 20)` is the twin of `flatMap(call, 20)`, and in kotlinx.coroutines 1.11 it still needs an opt-in."
+  "title": "A buffer with a size and a limit of open calls, in Java and Kotlin",
+  "java": {"title": "AddressCheckDemo.java", "src": CJ},
+  "kotlin": {"title": "AddressCheckDemo.kt", "src": CK},
+  "note": "The Reactor calls are the same in the two languages. In Kotlin, the callback of `onBackpressureBuffer` goes after the parenthesis. The mapper of `flatMap` stays in the parentheses, because the limit is the last argument. On the test Mac, `AddressCheckDemo` got 1,000 orders in each second, and one check took 30 ms. With 20 open calls, the buffer was full at order 2,404 to 2,420, and the run ended with an error after about 4,250 ms. With 40 open calls, the demo checked 4,968 or 4,969 orders in 5 seconds, with no error."
  },
  "worked": {
-  "title": "Stop an address-checking stream from eating the memory",
+  "title": "Stop a stream of address checks that fills the memory",
   "steps": [
-   {"say": "The bakery's website pushes each new order to a listener, a callback the program registers, and the program checks each delivery address with an address service, a web service that takes about 30 ms per call. During the morning rush, memory use climbs for an hour, until the program dies with `OutOfMemoryError`. The address service also reports bursts of 250 calls at once from this one program. Find both causes.",
-    "code": W0, "lang": "java", "alt_code": W0K, "alt_lang": "kotlin"},
-   {"say": "Two defaults. `Flux.create` with no strategy uses `BUFFER`, which has no limit: whatever the listener pushes while nobody is asking waits in memory. And `flatMap` without a number runs up to 256 address checks at once. The address service allows 50 per client, so most of the extra calls fail, and an error is terminal (Errors, retries and timeouts), so the stream can die as well as leak.", "code": "", "lang": ""},
-   {"say": "Make each decision visible. Orders must not be lost, but the website can send orders again from a given order number, so a bounded buffer that fails is safe. The concurrency comes from the address service's limit.",
-    "code": W2, "lang": "java", "alt_code": W2K, "alt_lang": "kotlin"},
-   {"say": "Now check the size with numbers, not hope. 50 calls in flight at 30 ms each finish at most about 1,666 checks per second (Little's law: 50 / 0.03 s). The morning rush sends 2,000 orders per second, so the backlog grows by about 334 per second, and 10,000 slots last about 30 seconds. A burst of a few seconds fits. A rush that lasts an hour doesn't fit any buffer: it needs a faster consumer, more copies of the program, or a source that can be told to wait. A buffer only absorbs bursts; it never fixes a consumer that is slower on average.", "code": "", "lang": ""}
+   {"say": "The website of the bakery pushes each new order to a callback. The program checks the address of each order with an address service, and one check takes about 30 ms. In the morning rush, the memory of the program grows for an hour. The address service also reports many calls at one time from this program. Find the two causes before you read the next step.",
+    "code": W0J, "lang": "java", "alt_code": W0K, "alt_lang": "kotlin"},
+   {"say": "The causes are two defaults. `Flux.create` with no strategy uses `BUFFER`, which has no size. In `BacklogDemo`, 999,990 of 1,000,000 orders waited in memory. And `flatMap` with one argument opens as many as 256 calls. In `CourierLimitDemo`, a service with a limit of 20 refused 180 of 200 calls.", "code": "", "lang": ""},
+   {"say": "Write each decision in the code. An order must not go away in silence, so the buffer gets a size and a callback for the order that does not fit. The website can send orders again from a given order number, so an error is safe. The limit of `flatMap` is the limit of the address service: 20 open calls.",
+    "code": W2J, "lang": "java", "alt_code": W2K, "alt_lang": "kotlin"},
+   {"say": "Then check the size with numbers. Twenty open calls of 30 ms are at most 666 checks in each second (Little's law). `AddressCheckDemo` sends 1,000 orders in each second to this chain. On the test Mac, the buffer was full at order 2,408, and the run ended with an error.\n\nA buffer takes a burst. It does not take a rate that stays above the rate of the checks. With 40 open calls, the same demo ran for 5 seconds with no error. If the service permits only 20 calls, the program needs a second copy of the service, or it must drop work.",
+    "code": W3, "lang": "text"}
   ]
  },
  "lab": {
   "title": "Four belts, four backpressure decisions",
-  "minutes": 12,
+  "minutes": 15,
   "files": [f"{lab}/main/{P}/BeltPolicies.java"],
   "run": "./gradlew :reactive:test --tests 'workbench.reactive.l07.*'",
   "steps": [
-   "Run the tests once. All five fail. The tests use `TestPublisher.create()`, a test source you push items into by hand, as a source that can't slow down: it fails with `Can't deliver value due to lack of requests` when pushed without demand, just like `Flux.interval`.",
-   "For each method in `BeltPolicies`, answer two questions before you write code: does the source honour `request(n)`, and may anything be lost?",
-   "Write each method. Each one is a single operator.",
-   "Run the tests until all five pass. Then read `bookCouriersKeepsTwentyInFlight`: it counts calls in flight under virtual time, so the count is exact."
+   "Read the Javadoc of the four methods in `BeltPolicies`, and run the tests. On the test Mac, all five tests failed with `UnsupportedOperationException` before the fix.",
+   "Write `nightlyReport`: keep each row, and ask the database for at most 100 rows in one request.",
+   "Write `latestTemperature` and `webOrders`. For each one, decide first which items the chain can lose.",
+   "Write `bookCouriers` with at most 20 open calls.",
+   "Run the tests until all five pass."
   ],
   "hints": [
-   "If `nightlyReport`'s first request is `9223372036854775807`, nothing between the test and the database changed the demand. `take(100)` would cap the request too, but it stops after 100 rows.",
-   "If `latestTemperature` receives `201`, you buffered. If it waits and receives `205`, you dropped.",
-   "If `webOrders` holds 1,000 orders but never fails, your buffer has no size. `onBackpressureError()` fails the first web-orders test instead, because it can't hold anything.",
-   "If `bookCouriers` reports 100 calls in flight, you used `flatMap` without its concurrency argument. If it reports 1, you used `concatMap`."
+   "`[first request] expected: 100L but was: 9223372036854775807L` means that no operator changed the request. `expected: count = 1000; actual: counted = 100` means that `take(100)` ended the stream.",
+   "`expected value: 204; actual value: 201` means that the chain kept each reading. `VerifySubscriber timed out` in a `webOrders` test means that the buffer has no size, or that the chain lost orders.",
+   "`Expecting AtomicInteger(100) to have value: 20` means that `flatMap` has no limit. `AtomicInteger(1)` in that line means that the calls run one at a time."
   ],
   "done_when": "All five tests in `BeltPoliciesTest` pass."
  },
  "drill": {
-  "title": "Check orders from a source that can't wait",
-  "minutes": 4,
-  "prompt": "Close this page. `webOrders` is a `Flux<WebOrder>` from a live connection that cannot slow down. Each order's address must be checked with `addresses.check(o)`, which returns a `Mono<Check>`. The address service allows 50 calls at once, bursts of up to 5,000 orders must be absorbed, and nothing may be lost silently: log the order that overflows. Write the chain, then compare.",
+  "title": "Check orders from a source that cannot wait",
+  "minutes": 5,
+  "prompt": "Close this page. `webOrders` is a `Flux<WebOrder>` from a live connection that cannot slow down. The call `addresses.check(o)` returns a `Mono<Check>`, and the address service permits 50 open calls. The chain must keep a burst of 5,000 orders. It must not lose an order in silence: log the order that does not fit. Write the chain, and then compare it with the answer.",
   "answer": {"lang": "java", "src": DJ, "alt": {"lang": "kotlin", "src": DK}}
  },
  "recap": [
-  "`subscribe(consumer)` and `block()` request `Long.MAX_VALUE`. Operators reshape that demand on its way up: `take(3)` asks for 3, `flatMap(call, 4)` for 4 and then 1 at a time.",
-  "`limitRate(n)` turns a big request into batches of n, topped up by 75%: `10, 8, 8, ...`. Every item still arrives.",
-  "A source that honours `request(n)` gives you backpressure for free. For one that can't slow down, you must pick a loss policy.",
-  "`onBackpressureBuffer(n)`, `Drop`, `Latest` and `Error` all ask the source for everything. They decide what to keep, not how fast the source goes.",
-  "`flatMap`'s concurrency (256 by default) is how many calls you have open at once. Set it from the smallest limit on the path.",
-  "The limit: no operator makes a slow consumer faster. `onBackpressureBuffer()` with no size hides a backlog until memory runs out, and any buffer only absorbs bursts, never a consumer that is slower on average."
+  "A request goes up the chain, and operators change it: `blockLast()` asks for all items, `take(3)` for 3, `publishOn` for 256 and then 192.",
+  "`limitRate(n)` changes one large request into requests of `n` and then 75% of `n`. Each item still arrives.",
+  "An `onBackpressure` operator does not slow the source. It keeps a buffer with a size, drops, keeps the latest, or fails.",
+  "A buffer with no size, also the default of `Flux.create`, lets the items wait in memory with no limit.",
+  "The second argument of `flatMap` is the number of open calls. Set it to the smallest limit on the path."
  ],
- "closing": CLOSING,
  "quiz": [
-  {"q": "The nightly report does `orderBook.rows(day).limitRate(100).concatMap(archive::store)`. What requests does the database cursor receive?",
-   "options": ["One request for `Long.MAX_VALUE`", "100, then 75 at a time", "100, then nothing: `limitRate` stops after 100 rows", "1 at a time, because of `concatMap`"],
+  {"q": "The night report is `orderBook.rows(day).limitRate(100).concatMap(archive::store)`. Which requests does the database get?",
+   "options": ["One request for `Long.MAX_VALUE` rows", "100, and then 75 at a time", "100, and then no more: `limitRate` ends the stream after 100 rows", "1 at a time, because of `concatMap`"],
    "answer": 1,
-   "why": "`limitRate(100)` requests 100 and tops up by 75 each time 75 have been delivered, however much the subscriber below it asks for. Unlike `take(100)`, it never ends the stream early. `concatMap` asks `limitRate` for one item at a time, but `limitRate` decides what reaches the cursor."},
-  {"q": "A screen in the shop shows the oven temperature from a thermometer that sends 200 readings a second. The screen redraws 10 times a second. Which policy fits?",
-   "options": ["`onBackpressureBuffer()`", "`onBackpressureBuffer(1_000)`", "`onBackpressureDrop()`", "`onBackpressureLatest()`"],
+   "why": "`limitRate(100)` asks for 100 rows and then for 75 each time 75 rows are gone. In a scratch run on the test Mac, the source of this chain got `[100, 75, 75, 75, 75, 75]`. `concatMap` asks for 1 item at a time, but its request goes to `limitRate` and not to the database."},
+  {"q": "A screen in the shop shows the temperature of the oven. The thermometer sends 200 readings in each second, and the screen draws 10 times in each second. Which operator fits?",
+   "options": ["`onBackpressureBuffer()`", "`onBackpressureBuffer(1_000)`", "`onBackpressureDrop()`, with a counter for the readings that it drops", "`onBackpressureLatest()`"],
    "answer": 3,
-   "why": "A temperature is a value where newer replaces older: when the screen asks, it wants the newest reading. `onBackpressureDrop` would show whichever reading arrives after the screen asks, which is fresh too, but it may wait for the next one and it throws away the newest one on hand. Both buffers would show old readings, in order, falling further behind."},
-  {"q": "Orders arrive from the website, a source that can't slow down. None may be lost silently, and bursts of a few hundred are normal. Which line fits best?",
-   "options": [
-    "`orders.onBackpressureBuffer()`",
-    "`orders.onBackpressureBuffer(1_000, o -> log.error(\"order overflow at {}\", o.id()))`",
-    "`orders.onBackpressureLatest()`",
-    "`orders.limitRate(100)`"
-   ],
-   "answer": 1,
-   "why": "A bounded buffer absorbs the normal bursts. If the subscriber falls further behind, it cancels the source, logs the overflowing order and ends with an overflow error, so the gap is visible. The unbounded buffer reports nothing until memory runs out. `onBackpressureLatest` loses orders silently. `limitRate` changes requests, which a source that ignores demand doesn't read."},
-  {"q": "`Flux.fromIterable(deliveries).flatMap(courier::book)` books 300 vans. The courier allows 20 open requests per customer and refuses the rest. What happens, and what is the fix?",
-   "options": [
-    "All 300 are booked, just more slowly; no fix needed",
-    "`flatMap` opens up to 256 calls at once, most are refused, and the first unhandled refusal ends the stream; use `flatMap(courier::book, 20)`",
-    "`flatMap` opens one call at a time; use `flatMap(courier::book, 20)` to speed it up",
-    "Add `limitRate(20)` before `flatMap`"
-   ],
-   "answer": 1,
-   "why": "The default concurrency is 256, so far more than 20 requests are open at once, and an unhandled refusal is a terminal error. Capping `flatMap` at 20 matches the courier. `limitRate(20)` only changes how many deliveries are requested from the list at a time; `flatMap` would still subscribe to as many calls as it has deliveries, up to 256."},
-  {"q": "From \"Sizing a pool: CPU-bound, IO-bound and Little's law\": `flatMap(courier::book, 20)`, and each call takes 50 ms. What is the most this can book per second?",
-   "options": ["20", "50", "400", "1,000"],
+   "why": "A new temperature replaces an old one, so the screen needs only the newest reading. A buffer shows old readings in order, and it grows or fails. `onBackpressureDrop` has no reading ready when the screen asks: in `OverflowDemo`, the screen then got the next reading that arrived."},
+  {"q": "A subscriber asked for no items while the readings 201, 202, 203 and 204 arrived. Then it asks for 1 item. What does it get after `onBackpressureDrop()`?",
+   "options": ["201, the oldest reading", "204, the newest reading", "No item before the next reading arrives", "An overflow error, because four readings were lost"],
    "answer": 2,
-   "why": "Little's law: in flight = rate x time, so rate = 20 / 0.05 s = 400 per second. To go faster you need more open requests (if the courier allows them) or faster calls. A per-second quota from the courier is a separate limit that a concurrency cap doesn't enforce.",
+   "why": "`onBackpressureDrop` keeps no reading. In the task of this lesson, this operator made the test wait for reading 204, and the test ended with `VerifySubscriber timed out`. With `onBackpressureBuffer()`, the test got 201. With `onBackpressureLatest()`, it got 204."},
+  {"q": "`Flux.range(1, 200).flatMap(courier::book)` books 200 vans. The courier permits 20 open requests and refuses the others with an error. The chain has no error operator. What is the result?",
+   "options": ["All 200 vans are booked, in ten rounds of 50 ms each", "The stream ends with the error of the first refused call", "20 vans are booked, and 180 bookings are skipped", "`flatMap` opens one call at a time, so no call is refused"],
+   "answer": 1,
+   "why": "`flatMap` with one argument opens as many as 256 calls, so call 21 is refused, and an error ends the stream. In a scratch run on the test Mac, this chain made 21 calls and gave `IllegalStateException: too many open requests` with 0 booked vans. `flatMap(courier::book, 20)` booked all 200."},
+  {"q": "`flatMap(courier::book, 20)` books 200 vans, and each call takes 50 ms. About how long does the chain take?",
+   "options": ["About 50 ms: all calls run at one time", "About 500 ms: ten rounds of 20 calls", "About 10 seconds: one call after the other", "About 4 seconds: 20 calls in each second"],
+   "answer": 1,
+   "why": "Little's law: 20 calls in flight of 50 ms each are at most 400 calls in each second, so 200 calls need about 500 ms. On the test Mac, `CourierLimitDemo` booked the 200 vans in 552 to 574 ms.",
    "from": "exec-03"}
  ],
  "flashcards": [
-  {"front": "What does `subscribe(consumer)` request from the source?", "back": "`Long.MAX_VALUE`: unbounded demand, unless an operator in between reshapes it."},
-  {"front": "`Flux.range(1, 40).limitRate(10)`: what does the range see?", "back": "`request(10)`, then `request(8)` five times: it tops up by 75% of the batch."},
-  {"front": "`limitRate(100)` vs `take(100)`?", "back": "`limitRate` caps each request and still delivers every item. `take` caps the request and ends the stream after 100."},
-  {"front": "Does `onBackpressureDrop` (or `Buffer`, `Latest`) slow the source down?", "back": "No. They all ask the source for everything and decide what to do with items nobody asked for."},
-  {"front": "A slow subscriber finally requests 1. What does it get from `onBackpressureLatest` vs `onBackpressureDrop`?", "back": "Latest: the newest item that arrived while it wasn't asking. Drop: nothing until the next item arrives after the request."},
-  {"front": "What happens when `onBackpressureBuffer(1000)` overflows?", "back": "It cancels the source, and after the subscriber drains the 1,000 held items, it ends with an overflow error."},
-  {"front": "What is `Flux.create`'s default overflow strategy?", "back": "`BUFFER`, with no limit. Pass a `FluxSink.OverflowStrategy` (DROP, LATEST, ERROR) to choose."}
+  {"front": "How many items do `subscribe(consumer)` and `blockLast()` ask for?", "back": "`Long.MAX_VALUE`, which means no limit."},
+  {"front": "Which requests does the source see below `limitRate(10)`?", "back": "10, and then 8 each time: the operator asks again when 75% of a batch is gone. Each item still arrives."},
+  {"front": "Which requests does the source see below `publishOn`?", "back": "256, and then 192 each time."},
+  {"front": "Does an `onBackpressure` operator slow the source?", "back": "No. It asks the source for all items and decides what to keep: a buffer, the latest, or nothing."},
+  {"front": "What is wrong with `onBackpressureBuffer()` with no size?", "back": "It has no limit. The items that the subscriber did not take wait in memory, and the number grows."},
+  {"front": "What is the default strategy of `Flux.create`?", "back": "`BUFFER`, with no size. Give `FluxSink.OverflowStrategy.LATEST`, `DROP` or `ERROR` as the second argument, or add a buffer with a size."},
+  {"front": "`flatMap(call)` on a service that permits 20 open requests: what do you change?", "back": "`flatMap(call, 20)`. The default limit is 256 open calls."}
  ],
  "terms": [
-  {"term": "Demand", "plain": "How many more items a subscriber has asked for with `request(n)` and not yet received."},
-  {"term": "Unbounded demand", "plain": "A request of `Long.MAX_VALUE`: send everything, as fast as you can."},
-  {"term": "Prefetch", "plain": "Asking for a batch of items in advance and refilling it as items go out, as `publishOn` and `limitRate` do."},
-  {"term": "limitRate", "plain": "An operator that splits a big demand from below into batches of n requested from above."},
-  {"term": "Loss policy", "plain": "Buffer, drop, keep the latest, or fail: what to do with items a source pushes without demand."},
-  {"term": "OverflowException", "plain": "Reactor's error for more items than were requested, from a source or from a full bounded buffer."},
-  {"term": "Concurrency cap", "plain": "The most inner publishers `flatMap` subscribes to at once; 256 by default."}
+  {"term": "Request", "plain": "The number of items that a subscriber or an operator asks its source for: `request(n)`."},
+  {"term": "Prefetch", "plain": "A batch that an operator with a queue asks for before it needs the items, such as 256 for `publishOn`."},
+  {"term": "limitRate", "plain": "The operator that changes one large request into small requests. It loses no item."},
+  {"term": "Loss policy", "plain": "The rule for an item that no one asked for: keep it in a buffer, drop it, keep only the latest, or fail."},
+  {"term": "Overflow", "plain": "An item that arrives when no request is open and no room is left. Reactor sends an `OverflowException`."},
+  {"term": "Callback API", "plain": "An API that calls your code for each event. It does not look at requests."},
+  {"term": "Concurrency of flatMap", "plain": "The second argument of `flatMap`: the largest number of inner publishers that are open at one time."}
  ],
  "explain_back": {
-  "prompt": "A teammate got `OverflowException: Could not emit tick ... due to lack of requests` and wants to add `onBackpressureBuffer()` because \"that's what backpressure is for\". Explain what backpressure really is in Reactor, why their fix is risky, and what you would ask before choosing a fix.",
-  "answer": "Backpressure is the subscriber telling the source how many items it can take, with `request(n)`, and the source sending no more than that. A source like `Flux.interval` can't wait, so when the consumer falls behind, it fails instead of slowing down. `onBackpressureBuffer()` with no size doesn't slow anything either: it asks the source for everything and keeps every item the consumer hasn't asked for in a queue with no limit. The error disappears, and the backlog grows until memory runs out. Before choosing, I'd ask two things: can we use a source that honours demand instead, and if not, what may we lose? If old values are useless, keep the latest. If samples are fine to skip, drop them and count the drops. If nothing may be lost, use a bounded buffer that fails loudly and a way to resume, and check with Little's law that the consumer is fast enough on average, because a buffer only absorbs bursts."
+  "prompt": "A teammate says: \"I added `onBackpressureBuffer()`, so now we have backpressure.\" Explain what the operator does, and what you use in its place.",
+  "answer": "Backpressure means that the source makes fewer items when the subscriber asks for fewer. `onBackpressureBuffer()` does not do that. It asks the source for all items and keeps what the subscriber did not take, in a queue with no limit, so the memory grows. A source that cannot slow down needs a loss policy. For a reading, I keep only the latest. For a sample, I drop and count. For an order, I use a buffer with a size that fails with a visible error, and a way to get the orders again. For the calls that my chain makes, I set the second argument of `flatMap` to the limit of that service."
  },
  "deeper": {
-  "minutes": 10,
-  "body": "**Sources that pull.** `Flux.generate` calls your generator once per requested item, so it is backpressured by construction: good for paging through a web service or reading a file line by line. `Flux.create` gives you a `FluxSink` for push APIs, and `sink.onRequest(n -> ...)` lets you pull n items from an API that supports it, which turns a push bridge into a real backpressured source.\n\n**More buffer options.** `onBackpressureBuffer(maxSize, onOverflow, BufferOverflowStrategy.DROP_OLDEST)` keeps the buffer bounded but evicts old items instead of failing (`DROP_LATEST` and `ERROR` are the other strategies). `onBackpressureBuffer(Duration ttl, int maxSize, onEvicted)` also evicts items older than the ttl, for data that goes stale.\n\n**Prefetch everywhere.** Many operators take a prefetch argument: `flatMap(fn, concurrency, prefetch)` sets how many items each inner is asked for (32 by default), and `concatMap(fn, prefetch)` and `publishOn(scheduler, prefetch)` likewise. Smaller numbers mean less memory and more request round trips.\n\n**Demand across the network.** Reactive Streams demand stops at the edge of the program. RSocket, a network protocol designed for reactive streams, carries `request(n)` across the wire. Plain web requests have no `request(n)` of their own: a server streaming to a slow client relies on the flow control of TCP, the protocol under most network connections, and it is the server library's job to turn a full connection into lower demand on your `Flux`.\n\n**Deprecated name.** `limitRequest(n)` is deprecated in favour of `take(n)`, which in 3.8 caps the upstream request at n by default."
+  "minutes": 5,
+  "body": "Three more results from scratch runs on the test Mac, with Reactor 3.8.8.\n\nA source that pulls. `Flux.generate` calls your code one time for each requested item. With `take(3)` below it, the code ran 3 times. Use it for a source that you read on request, such as the pages of a web service.\n\nA buffer that drops the oldest item. `onBackpressureBuffer(10, onDropped, BufferOverflowStrategy.DROP_OLDEST)` keeps 10 readings and throws the oldest one away when a new one arrives. In nine runs with the thermometer and the screen, the screen got 20 readings and no error, and 218 to 243 readings went to `onDropped`.\n\nAn error with no error operator. `flatMap(courier::book)` with no limit and no `onErrorResume` made 21 calls. Call 21 was refused, and the stream ended with `too many open requests`. The 20 open calls were cancelled, so no van was booked.\n\n`limitRequest(n)` is deprecated. The [Javadoc of Flux](" + FLUX + ") says to use `take(n)`, and `DemandDemo` shows that `take(3)` asks the source for 3 items."
  },
  "sources": [
-  {"title": "Flux Javadoc source: limitRate, onBackpressureBuffer/Drop/Latest/Error, flatMap (reactor-core 3.8.x)", "url": "https://github.com/reactor/reactor-core/blob/3.8.x/reactor-core/src/main/java/reactor/core/publisher/Flux.java"},
-  {"title": "Reactor reference: Introduction to reactive programming, backpressure and push-pull (source, 3.8.x)", "url": "https://github.com/reactor/reactor-core/blob/3.8.x/docs/modules/ROOT/pages/reactiveProgramming.adoc"},
-  {"title": "Reactive Streams specification for the JVM (rules 1.1, 2.1, 3.17)", "url": "https://github.com/reactive-streams/reactive-streams-jvm/blob/master/README.md"},
-  {"title": "Kotlin docs: Asynchronous Flow, buffering and conflation", "url": "https://kotlinlang.org/docs/flow.html"}
+  {"title": "Flux Javadoc source: limitRate, the onBackpressure operators, flatMap, create, generate (reactor-core 3.8.x)", "url": FLUX},
+  {"title": "FluxSink source: OverflowStrategy (reactor-core 3.8.x)", "url": SINK},
+  {"title": "BaseSubscriber source (reactor-core 3.8.x)", "url": BASE},
+  {"title": "Reactor reference: introduction to reactive programming, with backpressure (source, 3.8.x)", "url": GUIDE}
  ]
 }
 out = ROOT / "content/lessons/rx-07.json"

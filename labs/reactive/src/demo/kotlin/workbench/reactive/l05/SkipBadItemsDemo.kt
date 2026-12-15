@@ -3,24 +3,39 @@ package workbench.reactive.l05
 import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
 
-/** Skipping bad items: handle the error inside each item's own Mono, not on the whole stream. */
+private fun loavesInBox(line: Int): Int {
+    val boxes = if (line == 4312) 0 else 2
+    return 8 / boxes
+}
+
+/** To skip a bad item, handle the error in the Mono of that item, and not on the full stream. */
 fun main() {
     val boxCounts: Flux<Int> = Flux.just(1, 2, 0, 4)
 
-    val whole = boxCounts.map { i -> 8 / i }.onErrorResume { Mono.empty() }.collectList().block()
-    println("onErrorResume on the stream: $whole")
+    val onStream = boxCounts.map { i -> 8 / i }.onErrorResume { Mono.empty() }.collectList().block()
+    println("onErrorResume on the stream:   $onStream")
 
-    val perItem = boxCounts
+    val forEachItem = boxCounts
         .concatMap { i ->
             Mono.fromCallable { 8 / i }
                 .doOnError { e -> println("  skipping $i: ${e.message}") }
-                .onErrorResume { Mono.empty() }                            // only this item's Mono ends
+                .onErrorResume { Mono.empty() }                            // only the Mono of this item ends
         }
         .collectList().block()
-    println("onErrorResume per item:      $perItem")
+    println("onErrorResume for each item:   $forEachItem")
 
     val continued = boxCounts.map { i -> 8 / i }
         .onErrorContinue { _, item -> println("  onErrorContinue dropped $item") }
         .collectList().block()
-    println("onErrorContinue:             $continued")
+    println("onErrorContinue:               $continued")
+
+    // a night job: 10,000 order lines, and line 4312 asks for zero boxes
+    val lines: Flux<Int> = Flux.range(1, 10_000)
+    val jobOnStream = lines.map { line -> loavesInBox(line) }
+        .onErrorResume { Mono.empty() }.count().block()
+    val jobForEachLine = lines.concatMap { line ->
+        Mono.fromCallable { loavesInBox(line) }.onErrorResume { Mono.empty() }
+    }.count().block()
+    println("10,000 lines, on the stream:   $jobOnStream results")
+    println("10,000 lines, for each line:   $jobForEachLine results")
 }

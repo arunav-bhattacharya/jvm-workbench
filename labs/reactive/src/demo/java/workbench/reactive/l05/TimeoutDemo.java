@@ -1,42 +1,44 @@
 package workbench.reactive.l05;
 
 import reactor.core.publisher.Mono;
-import reactor.util.retry.Retry;
 
 import java.time.Duration;
 import java.util.concurrent.TimeoutException;
-import java.util.concurrent.atomic.AtomicInteger;
 
-/** timeout turns silence into an error you can handle. Where you put it decides what it limits. */
+/** timeout changes a wait with no answer into an error that the chain can handle. */
 public class TimeoutDemo {
-    public static void main(String[] args) {
-        Mono<String> slowPrice = Mono.delay(Duration.ofMillis(300)).thenReturn("fresh flour price 0.92")
-                .doOnCancel(() -> System.out.println("  slow call cancelled"));
+    static long t0;
 
+    static long ms() {
+        return (System.nanoTime() - t0) / 1_000_000;
+    }
+
+    public static void main(String[] args) {
+        // the price service answers after 300 ms
+        Mono<String> slowPrice = Mono.delay(Duration.ofMillis(300)).thenReturn("price of flour: 0.92")
+                .doOnCancel(() -> System.out.printf("  [%3d ms] slow call cancelled%n", ms()));
+
+        Mono.delay(Duration.ofMillis(5)).timeout(Duration.ofMillis(1)).onErrorComplete().block();   // warm up
+        String.format("%3d", 0);
+
+        System.out.println("1. no timeout");
+        t0 = System.nanoTime();
+        String fresh = slowPrice.block();
+        System.out.printf("  [%3d ms] %s%n", ms(), fresh);
+
+        System.out.println("2. timeout(100 ms)");
+        t0 = System.nanoTime();
         try {
             slowPrice.timeout(Duration.ofMillis(100)).block();
         } catch (RuntimeException e) {
-            System.out.println("timeout: " + e.getCause());
+            System.out.printf("  [%3d ms] %s%n", ms(), e.getCause());
         }
 
+        System.out.println("3. timeout(100 ms) with a fallback");
+        t0 = System.nanoTime();
         String price = slowPrice.timeout(Duration.ofMillis(100))
-                .onErrorResume(TimeoutException.class, e -> Mono.just("yesterday's price 0.90"))
+                .onErrorResume(TimeoutException.class, e -> Mono.just("price of the day before: 0.90"))
                 .block();
-        System.out.println("with fallback: " + price);
-
-        AtomicInteger attempts = new AtomicInteger();
-        long t0 = System.nanoTime();
-        try {
-            String r = Mono.defer(() -> { attempts.incrementAndGet(); return slowPrice; })
-                    .timeout(Duration.ofMillis(100))                        // per attempt
-                    .retryWhen(Retry.backoff(5, Duration.ofMillis(50)).jitter(0))
-                    .timeout(Duration.ofMillis(400))                        // budget for the whole call
-                    .block();
-            System.out.printf("budget: got %s after %d attempts and %d ms%n",
-                    r, attempts.get(), (System.nanoTime() - t0) / 1_000_000);
-        } catch (RuntimeException e) {
-            System.out.printf("budget: gave up after %d attempts and %d ms: %s%n",
-                    attempts.get(), (System.nanoTime() - t0) / 1_000_000, e.getCause().getClass().getSimpleName());
-        }
+        System.out.printf("  [%3d ms] %s%n", ms(), price);
     }
 }

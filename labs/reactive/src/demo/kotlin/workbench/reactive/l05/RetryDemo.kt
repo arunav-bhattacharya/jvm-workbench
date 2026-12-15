@@ -1,22 +1,21 @@
 package workbench.reactive.l05
 
+import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
-import reactor.util.retry.Retry
-import java.time.Duration
 import java.util.concurrent.atomic.AtomicInteger
 
 private val calls = AtomicInteger()
 private var t0 = 0L
 
-// fails on the first two calls, succeeds on the third
+// the mill is busy on the first two calls, and it confirms the third call
 private fun callMill(): String {
     val n = calls.incrementAndGet()
-    println("  [%3d ms] attempt %d".format((System.nanoTime() - t0) / 1_000_000, n))
+    println("  [%3d ms] call %d to the mill".format((System.nanoTime() - t0) / 1_000_000, n))
     if (n < 3) throw IllegalStateException("mill busy")
     return "CONFIRMED"
 }
 
-private fun alwaysFails(): String {
+private fun millIsDown(): String {
     callMill()
     throw IllegalStateException("mill down")
 }
@@ -35,38 +34,37 @@ private fun start(title: String) {
     t0 = System.nanoTime()
 }
 
-/** retry re-subscribes. What gets re-run depends on how the source was built. */
+/** A retry subscribes again. What runs again depends on how the source was built. */
 fun main() {
-    // warm up Reactor and the formatter, so the first timings don't include class loading
-    Mono.fromCallable { 1 }.retryWhen(Retry.backoff(1, Duration.ofMillis(1))).block()
+    Mono.fromCallable { 1 }.retry(1).block()                // warm up, so the times are fair
     "%3d".format(0)
 
-    start("1. fromCallable + retryWhen(backoff 50 ms, no jitter)")
-    println("  -> " + Mono.fromCallable { callMill() }
-        .retryWhen(Retry.backoff(3, Duration.ofMillis(50)).jitter(0.0))
-        .block())
-
-    start("2. retry(2) on a source that always fails")
+    start("1. retry(2) on a mill that is down")
     try {
-        Mono.fromCallable { alwaysFails() }.retry(2).block()
+        Mono.fromCallable { millIsDown() }.retry(2).block()
     } catch (e: RuntimeException) {
         println("  -> $e")
     }
 
-    start("3. backoff exhausted")
+    start("2. retry(3) on an eager client")
+    val eager = AtomicInteger()
     try {
-        Mono.fromCallable { alwaysFails() }
-            .retryWhen(Retry.backoff(3, Duration.ofMillis(50)).jitter(0.0))
-            .block()
+        eagerClient().doOnSubscribe { eager.incrementAndGet() }.retry(3).block()
     } catch (e: RuntimeException) {
-        println("  -> $e\n     cause: ${e.cause}")
+        println("  -> $e, after ${eager.get()} subscriptions")
     }
 
-    start("4. retry(3) on a Mono built from one eager call")
-    val subscriptions = AtomicInteger()
-    try {
-        eagerClient().doOnSubscribe { subscriptions.incrementAndGet() }.retry(3).block()
-    } catch (e: RuntimeException) {
-        println("  -> $e after ${subscriptions.get()} subscriptions")
+    start("3. retry(3) on the same client in Mono.defer")
+    val lazy = AtomicInteger()
+    val answer = Mono.defer { eagerClient() }.doOnSubscribe { lazy.incrementAndGet() }.retry(3).block()
+    println("  -> $answer, after ${lazy.get()} subscriptions")
+
+    start("4. retry(1) on a Flux that fails after two loaves, one time")
+    val trays = AtomicInteger()
+    val oven: Flux<String> = Flux.defer {
+        if (trays.incrementAndGet() == 1)
+            Flux.just("rye-1", "rye-2").concatWith(Flux.error(IllegalStateException("oven stopped")))
+        else Flux.just("rye-1", "rye-2", "rye-3")
     }
+    println("  -> " + oven.retry(1).collectList().block())
 }

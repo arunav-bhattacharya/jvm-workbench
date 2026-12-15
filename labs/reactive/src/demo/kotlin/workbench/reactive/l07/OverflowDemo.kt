@@ -14,7 +14,7 @@ private fun run(title: String, strategy: (Flux<Long>) -> Flux<Long>) {
     try {
         strategy(Flux.interval(Duration.ofMillis(1)).doOnNext(produced::set))
             .publishOn(Schedulers.single(), 1)          // the screen asks for one reading at a time
-            .doOnNext { Thread.sleep(10) }              // and takes 10 ms to draw it
+            .doOnNext { Thread.sleep(10) }              // and needs 10 ms to draw it
             .take(20)
             .doOnNext { seen += it }
             .blockLast()
@@ -25,13 +25,13 @@ private fun run(title: String, strategy: (Flux<Long>) -> Flux<Long>) {
     if (error != null) println("%30sthen the error: %s".format("", error))
 }
 
-/** An oven thermometer that can't slow down (one reading per ms) and a screen that needs 10 ms per reading. */
+/** A thermometer that cannot slow down (one reading each millisecond), and a screen that needs 10 ms for each reading. */
 fun main() {
-    run("1. no strategy") { it }
+    run("1. no operator") { it }
+    run("2. onBackpressureBuffer(10)") { it.onBackpressureBuffer(10) }
     val dropped = AtomicInteger()
-    run("2. onBackpressureDrop") { it.onBackpressureDrop { dropped.incrementAndGet() } }
+    run("3. onBackpressureDrop") { it.onBackpressureDrop { dropped.incrementAndGet() } }
     println("%30s(%d readings dropped)".format("", dropped.get()))
-    run("3. onBackpressureLatest") { it.onBackpressureLatest() }
-    run("4. onBackpressureBuffer(10)") { it.onBackpressureBuffer(10) }
-    run("5. onBackpressureBuffer()") { it.onBackpressureBuffer() }
+    run("4. onBackpressureLatest") { it.onBackpressureLatest() }
+    run("5. onBackpressureError") { it.onBackpressureError() }
 }

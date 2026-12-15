@@ -1,7 +1,10 @@
 package workbench.reactive.l06;
 
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
+
+import java.time.Duration;
 
 /** publishOn moves what comes after it. subscribeOn moves the source, wherever you write it. */
 public class PublishSubscribeDemo {
@@ -32,5 +35,11 @@ public class PublishSubscribeDemo {
                 .subscribeOn(Schedulers.boundedElastic())       // only adds a thread hop
                 .doOnNext(i -> where("downstream"))
                 .blockLast();
+
+        System.out.println("4. subscribeOn(boundedElastic) on a timer");
+        Mono.delay(Duration.ofMillis(10))                       // a timer sends its item on a thread of parallel
+                .doOnNext(t -> where("after the timer"))
+                .subscribeOn(Schedulers.boundedElastic())       // moves only the subscribe call
+                .block();
     }
 }

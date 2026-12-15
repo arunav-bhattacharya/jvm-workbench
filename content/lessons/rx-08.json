@@ -1,35 +1,60 @@
 {
  "id": "rx-08",
+ "format": 2,
  "title": "Hot and cold publishers, Sinks, and StepVerifier",
- "minutes": 40,
- "goal": "By the end you can share one source between many subscribers with the right late-subscriber behaviour, push values in from many threads with Sinks without losing any, test timing with StepVerifier and virtual time, find a failing operator with checkpoint and log, and say when Reactor is still the right tool.",
- "opening": "The bakery has started a little radio show. Every morning at seven, the head baker reads out the day's bread over the shop's radio, live. If you switch on at five past, you missed the rye. The bakery also keeps a recording of each show, and anyone who presses play hears it from the first word. The live show is shared and goes on whether anyone listens. The recording starts again for each listener.\n\nReactor's publishers come in the same two kinds, hot and cold, and the trap is not knowing which one you hold. Six screens open six connections to the oven where one would do. A screen that switches on late shows nothing until the next reading. And a test that should check all of it can pass without running a line.\n\nBackpressure in practice ended with two screens and one thermometer. In this lesson, we'll share one source among many subscribers, push values in from ordinary code with Sinks, and test it all on a fake clock. Then we'll track down a failing operator, and end by asking when Reactor is worth it. Before we start, make a guess, and keep it in mind.",
+ "minutes": 60,
+ "goal": "By the end, you can share one source between many subscribers and choose what a late subscriber gets. You can send values to a sink from many threads with no loss. You can test a chain that waits with `StepVerifier`, and find a failed operator with `checkpoint`.",
+ "before": [
+  {
+   "id": "rx-02",
+   "idea": "A cold publisher does its work again for each subscriber, and no work starts before a subscription."
+  },
+  {
+   "id": "rx-05",
+   "idea": "`timeout` and a retry with backoff wait on a clock, so a test of them needs a clock that the test controls."
+  }
+ ],
  "warmup": {
-  "q": "The oven thermometer sends a reading every 100 ms. Screen A subscribes at 0 ms and screen B at 250 ms, both to `thermometer.share()`. What does B receive first?",
+  "q": "A thermometer sends a reading each 100 ms. Screen A subscribes to `thermometer.share()` at 0 ms, and screen B subscribes at 250 ms. Which reading does B get first?",
   "options": [
-   "The first reading, because `share()` replays from the start",
-   "The reading sent at 200 ms, because `share()` keeps the latest",
-   "The reading sent at 300 ms",
-   "Nothing: `share()` allows one subscriber"
+   "The first reading, because `share()` starts again for each subscriber",
+   "The reading of 200 ms, because `share()` keeps the last reading",
+   "The reading of 300 ms",
+   "No reading, because `share()` permits one subscriber"
   ],
   "answer": 2,
-  "why": "`share()` is `publish().refCount()`: one subscription to the source, shared with whoever is subscribed when an item arrives. B joined at 250 ms, so its first item is the one sent at 300 ms. Repeating the latest reading is `replay(1).refCount()`, and replaying everything is `cache()`. The first section runs all of them on the same thermometer."
+  "why": "`share()` makes one connection, and a subscriber gets only the readings that come after it subscribed. On the test Mac, `HotColdDemo` printed `B=[202, 203, 204]` for `share()`: 202 is the reading of 300 ms. With `replay(1).refCount()`, B got 201 first."
  },
  "sections": [
   {
-   "h": "Cold sources play from the start for each subscriber; hot ones are shared live",
-   "body": "A **cold** publisher, a source of items such as a `Flux`, does its work again for every subscriber, as Mono and Flux showed. It's the recording: each listener who presses play gets the show from the first word, and the bakery plays one copy per listener. That's right for one call per request. It's wrong for the oven thermometer when six screens watch it: six connections to the oven, six copies of the same readings.\n\nA **hot** publisher is the live show. It produces whether or not anyone listens, and subscribers share what it produces from the moment they join.\n\nReactor turns cold into hot with a few operators. They differ in two decisions: when to connect to the source, and what a subscriber who tunes in late hears.\n\n| Operator | Connects | A late subscriber gets | Disconnects |\n|---|---|---|---|\n| `share()`, which is `publish().refCount()` | at the first subscriber | only new items | when the last one leaves |\n| `replay(n).refCount()` | at the first subscriber | the last n items, then new ones | when the last one leaves |\n| `publish().autoConnect(n)` | when n have subscribed | only new items | never |\n| `cache()` | at the first subscriber | every item, from the start | never |\n\nIn radio terms, `share()` is the live show. `replay(1)` is a show that repeats its last announcement for anyone who tunes in. `cache()` is a recorder that keeps the whole broadcast and plays it to every newcomer from the start, while the tapes pile up. `refCount` switches the transmitter off when the last listener leaves, and `autoConnect(n)` waits for n listeners, then never switches off.\n\n`HotColdDemo`, in the Try it, runs the thermometer as a cold feed: a reading every 100 ms, five readings, `200` to `204`. Screen A subscribes at once and screen B 250 ms later. The figure below draws three of the runs:\n\n```text\n1. cold                      connections=2\n     A=[200, 201, 202, 203, 204]\n     B=[200, 201, 202, 203, 204]\n2. share()                   connections=1\n     A=[200, 201, 202, 203, 204]\n     B=[202, 203, 204]\n3. replay(1).refCount()      connections=1\n     A=[200, 201, 202, 203, 204]\n     B=[201, 202, 203, 204]\n4. cache()                   connections=1\n     A=[200, 201, 202, 203, 204]\n     B=[200, 201, 202, 203, 204]\n```\n\nCold, B opened a second connection and started from the first reading. With `share()`, there was one connection, and B heard only the readings from 300 ms on. With `replay(1).refCount()`, B got the 200 ms reading the moment it subscribed, then the live ones. With `cache()`, B got all of them, the two it missed included. The cache keeps every item for as long as the `Flux` lives, and for a feed that never ends, that's a memory leak. Prefer `replay(n)` or `cache(n)` there. `Mono.cache(ttl)` is the right tool for a value that should be loaded again now and then, such as the price list.\n\nHere the radio picture breaks. A radio station keeps broadcasting to an empty room. With `refCount`, the show stops when the last listener leaves, and the next listener starts it again.\n\nTwo details matter in production. `publish` follows the slowest subscriber: it asks the source only for what every subscriber can take, so one slow screen slows them all (pair it with a loss policy from Backpressure in practice). And `refCount(1, Duration.ofSeconds(5))` adds a grace period. When the last subscriber leaves, it waits 5 seconds before it disconnects, so a screen that restarts doesn't make you reconnect to the oven.\n\n**Cold plays from the start for each subscriber. Hot is shared, and the operator decides what a latecomer gets.**\n\nAll of these share a source that already exists. Sometimes the values come from code that isn't a publisher at all.",
+   "h": "A cold Flux connects again for each subscriber, and a hot Flux has one connection",
+   "body": "Make a `Flux` hot when many subscribers need one connection. A cold `Flux` does its work again for each subscriber. A hot `Flux` has one connection, and a subscriber gets the items that come after it subscribed.\n\nThe oven of the bakery has a thermometer that sends five readings, one each 100 ms: 200 to 204. Screen A subscribes at once, and screen B subscribes 250 ms later. `HotColdDemo` counts the connections to the thermometer for five chains. On the test Mac, it printed:\n\n```text\n1. cold                      connections=2\n     A=[200, 201, 202, 203, 204]\n     B=[200, 201, 202, 203, 204]\n2. share()                   connections=1\n     A=[200, 201, 202, 203, 204]\n     B=[202, 203, 204]\n3. replay(1).refCount()      connections=1\n     A=[200, 201, 202, 203, 204]\n     B=[201, 202, 203, 204]\n4. cache()                   connections=1\n     A=[200, 201, 202, 203, 204]\n     B=[200, 201, 202, 203, 204]\n5. publish().autoConnect(2)  connections=1\n     A=[200, 201, 202, 203, 204]\n     B=[200, 201, 202, 203, 204]\n```\n\nThe cold chain opened one connection for each screen. Each of the four operators makes one connection, and each gives a late subscriber a different start:\n\n- `share()` connects for the first subscriber. B got only the new readings, from 202.\n- `replay(1).refCount()` also keeps the last reading. B got 201, and then the new readings.\n- `cache()` keeps each reading, so B got all five.\n- `publish().autoConnect(2)` connects when the second subscriber arrives, so A and B got all five.\n\nWhat happens when each subscriber leaves? `refCount` closes the connection, and the next subscriber opens a new one. `refCount(1, Duration.ofSeconds(5))` keeps the connection for 5 more seconds. `cache()` and `autoConnect` do not close it.\n\n`cache()` has a cost. The Javadoc says that it keeps a number of items with no limit. For a source with no end, use `replay(n)`.\n\nNext action: run the box below, and write the connections and the readings of screen B for each chain before you read the output.",
    "figure": {
-    "svg": "<svg viewBox=\"0 0 680 290\" role=\"img\" aria-label=\"A thermometer feed emits readings 0 to 4 at 100 to 500 ms. Screen A gets all five. Screen B joins at 250 ms: with share() it gets 2, 3, 4; with replay(1) it gets 1 at once, then 2, 3, 4; with cache() it gets 0 and 1 at once, then 2, 3, 4.\"><text class=\"t-s t-m\" x=\"150\" y=\"22\" text-anchor=\"middle\">0</text><line class=\"ln-d\" x1=\"150\" y1=\"30\" x2=\"150\" y2=\"36\"/><text class=\"t-s t-m\" x=\"230\" y=\"22\" text-anchor=\"middle\">100</text><line class=\"ln-d\" x1=\"230\" y1=\"30\" x2=\"230\" y2=\"36\"/><text class=\"t-s t-m\" x=\"310\" y=\"22\" text-anchor=\"middle\">200</text><line class=\"ln-d\" x1=\"310\" y1=\"30\" x2=\"310\" y2=\"36\"/><text class=\"t-s t-m\" x=\"390\" y=\"22\" text-anchor=\"middle\">300</text><line class=\"ln-d\" x1=\"390\" y1=\"30\" x2=\"390\" y2=\"36\"/><text class=\"t-s t-m\" x=\"470\" y=\"22\" text-anchor=\"middle\">400</text><line class=\"ln-d\" x1=\"470\" y1=\"30\" x2=\"470\" y2=\"36\"/><text class=\"t-s t-m\" x=\"550\" y=\"22\" text-anchor=\"middle\">500</text><line class=\"ln-d\" x1=\"550\" y1=\"30\" x2=\"550\" y2=\"36\"/><text class=\"t-s t-m\" x=\"630\" y=\"22\" text-anchor=\"middle\">600</text><line class=\"ln-d\" x1=\"630\" y1=\"30\" x2=\"630\" y2=\"36\"/><text class=\"t-s t-m\" x=\"660\" y=\"22\" text-anchor=\"middle\">ms</text><line class=\"ln-d\" x1=\"16\" y1=\"128\" x2=\"660\" y2=\"128\"/><line class=\"ln-bad\" x1=\"350\" y1=\"134\" x2=\"350\" y2=\"278\"/><text class=\"t-s t-bad\" x=\"358\" y=\"146\">B subscribes at 250 ms</text><text class=\"t-s\" x=\"16\" y=\"60\">source</text><line class=\"ln\" x1=\"150\" y1=\"56\" x2=\"645\" y2=\"56\" marker-end=\"url(#arr)\"/><circle class=\"box-a\" cx=\"230\" cy=\"56\" r=\"10\"/><text class=\"t-s\" x=\"230\" y=\"60\" text-anchor=\"middle\">0</text><circle class=\"box-a\" cx=\"310\" cy=\"56\" r=\"10\"/><text class=\"t-s\" x=\"310\" y=\"60\" text-anchor=\"middle\">1</text><circle class=\"box-a\" cx=\"390\" cy=\"56\" r=\"10\"/><text class=\"t-s\" x=\"390\" y=\"60\" text-anchor=\"middle\">2</text><circle class=\"box-a\" cx=\"470\" cy=\"56\" r=\"10\"/><text class=\"t-s\" x=\"470\" y=\"60\" text-anchor=\"middle\">3</text><circle class=\"box-a\" cx=\"550\" cy=\"56\" r=\"10\"/><text class=\"t-s\" x=\"550\" y=\"60\" text-anchor=\"middle\">4</text><text class=\"t-s\" x=\"16\" y=\"108\">A, from 0 ms</text><line class=\"ln\" x1=\"150\" y1=\"104\" x2=\"645\" y2=\"104\" marker-end=\"url(#arr)\"/><circle class=\"box-a\" cx=\"230\" cy=\"104\" r=\"10\"/><text class=\"t-s\" x=\"230\" y=\"108\" text-anchor=\"middle\">0</text><circle class=\"box-a\" cx=\"310\" cy=\"104\" r=\"10\"/><text class=\"t-s\" x=\"310\" y=\"108\" text-anchor=\"middle\">1</text><circle class=\"box-a\" cx=\"390\" cy=\"104\" r=\"10\"/><text class=\"t-s\" x=\"390\" y=\"108\" text-anchor=\"middle\">2</text><circle class=\"box-a\" cx=\"470\" cy=\"104\" r=\"10\"/><text class=\"t-s\" x=\"470\" y=\"108\" text-anchor=\"middle\">3</text><circle class=\"box-a\" cx=\"550\" cy=\"104\" r=\"10\"/><text class=\"t-s\" x=\"550\" y=\"108\" text-anchor=\"middle\">4</text><text class=\"t-s\" x=\"16\" y=\"164\">B, share()</text><line class=\"ln\" x1=\"150\" y1=\"160\" x2=\"645\" y2=\"160\" marker-end=\"url(#arr)\"/><circle class=\"box-a\" cx=\"390\" cy=\"160\" r=\"10\"/><text class=\"t-s\" x=\"390\" y=\"164\" text-anchor=\"middle\">2</text><circle class=\"box-a\" cx=\"470\" cy=\"160\" r=\"10\"/><text class=\"t-s\" x=\"470\" y=\"164\" text-anchor=\"middle\">3</text><circle class=\"box-a\" cx=\"550\" cy=\"160\" r=\"10\"/><text class=\"t-s\" x=\"550\" y=\"164\" text-anchor=\"middle\">4</text><text class=\"t-s\" x=\"16\" y=\"212\">B, replay(1)</text><line class=\"ln\" x1=\"150\" y1=\"208\" x2=\"645\" y2=\"208\" marker-end=\"url(#arr)\"/><circle class=\"box-b\" cx=\"350\" cy=\"208\" r=\"10\"/><text class=\"t-s\" x=\"350\" y=\"212\" text-anchor=\"middle\">1</text><circle class=\"box-a\" cx=\"390\" cy=\"208\" r=\"10\"/><text class=\"t-s\" x=\"390\" y=\"212\" text-anchor=\"middle\">2</text><circle class=\"box-a\" cx=\"470\" cy=\"208\" r=\"10\"/><text class=\"t-s\" x=\"470\" y=\"212\" text-anchor=\"middle\">3</text><circle class=\"box-a\" cx=\"550\" cy=\"208\" r=\"10\"/><text class=\"t-s\" x=\"550\" y=\"212\" text-anchor=\"middle\">4</text><text class=\"t-s\" x=\"16\" y=\"260\">B, cache()</text><line class=\"ln\" x1=\"150\" y1=\"256\" x2=\"645\" y2=\"256\" marker-end=\"url(#arr)\"/><circle class=\"box-b\" cx=\"340\" cy=\"256\" r=\"10\"/><text class=\"t-s\" x=\"340\" y=\"260\" text-anchor=\"middle\">0</text><circle class=\"box-b\" cx=\"360\" cy=\"256\" r=\"10\"/><text class=\"t-s\" x=\"360\" y=\"260\" text-anchor=\"middle\">1</text><circle class=\"box-a\" cx=\"390\" cy=\"256\" r=\"10\"/><text class=\"t-s\" x=\"390\" y=\"260\" text-anchor=\"middle\">2</text><circle class=\"box-a\" cx=\"470\" cy=\"256\" r=\"10\"/><text class=\"t-s\" x=\"470\" y=\"260\" text-anchor=\"middle\">3</text><circle class=\"box-a\" cx=\"550\" cy=\"256\" r=\"10\"/><text class=\"t-s\" x=\"550\" y=\"260\" text-anchor=\"middle\">4</text></svg>",
-    "caption": "One feed, three ways to share it with a screen that joins at 250 ms. Items on the live lanes arrive as the source sends them; the extra items at 250 ms are replayed the moment B subscribes."
+    "title": "With share(), screen B got only the three readings that came after it subscribed",
+    "lead": "One row for each chain of `HotColdDemo`. The first card is the number of connections to the thermometer. The second card is what screen B got.",
+    "svg": "<svg viewBox=\"0 0 700 294\" role=\"img\" aria-label=\"Five chains on one thermometer that sends the readings 200 to 204. Screen B subscribes 250 ms after screen A. Cold: 2 connections, and B got 200 to 204. share(): 1 connection, and B got 202, 203 and 204. replay(1).refCount(): 1 connection, and B got 201 to 204. cache(): 1 connection, and B got 200 to 204. publish().autoConnect(2): 1 connection, and B got 200 to 204.\"><text class=\"cap mute\" x=\"337\" y=\"15\" text-anchor=\"middle\">connections</text><text class=\"cap mute\" x=\"575\" y=\"15\" text-anchor=\"middle\">screen B got</text><text class=\"lbl\" x=\"10\" y=\"50.5\">Cold</text><rect class=\"card stone\" x=\"224\" y=\"24\" width=\"226\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"337\" y=\"50.5\" text-anchor=\"middle\">2 connections</text><rect class=\"card sky\" x=\"462\" y=\"24\" width=\"226\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"575\" y=\"44\" text-anchor=\"middle\">200 to 204</text><text class=\"cap sm\" x=\"575\" y=\"60\" text-anchor=\"middle\">its own copy</text><text class=\"lbl\" x=\"10\" y=\"104.5\">share()</text><rect class=\"card mint\" x=\"224\" y=\"78\" width=\"226\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"337\" y=\"104.5\" text-anchor=\"middle\">1 connection</text><rect class=\"card acc\" x=\"462\" y=\"78\" width=\"226\" height=\"44\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"575\" y=\"98\" text-anchor=\"middle\">202, 203, 204</text><text class=\"cap sm on-acc\" x=\"575\" y=\"114\" text-anchor=\"middle\">only the new readings</text><text class=\"lbl\" x=\"10\" y=\"158.5\">replay(1).refCount()</text><rect class=\"card mint\" x=\"224\" y=\"132\" width=\"226\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"337\" y=\"158.5\" text-anchor=\"middle\">1 connection</text><rect class=\"card sky\" x=\"462\" y=\"132\" width=\"226\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"575\" y=\"152\" text-anchor=\"middle\">201 to 204</text><text class=\"cap sm\" x=\"575\" y=\"168\" text-anchor=\"middle\">the last reading first</text><text class=\"lbl\" x=\"10\" y=\"212.5\">cache()</text><rect class=\"card mint\" x=\"224\" y=\"186\" width=\"226\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"337\" y=\"212.5\" text-anchor=\"middle\">1 connection</text><rect class=\"card sky\" x=\"462\" y=\"186\" width=\"226\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"575\" y=\"206\" text-anchor=\"middle\">200 to 204</text><text class=\"cap sm\" x=\"575\" y=\"222\" text-anchor=\"middle\">each reading</text><text class=\"lbl\" x=\"10\" y=\"266.5\">publish().autoConnect(2)</text><rect class=\"card mint\" x=\"224\" y=\"240\" width=\"226\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"337\" y=\"266.5\" text-anchor=\"middle\">1 connection</text><rect class=\"card sky\" x=\"462\" y=\"240\" width=\"226\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"575\" y=\"260\" text-anchor=\"middle\">200 to 204</text><text class=\"cap sm\" x=\"575\" y=\"276\" text-anchor=\"middle\">it connected when B came</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 366\" role=\"img\" aria-label=\"Five chains on one thermometer that sends the readings 200 to 204. Screen B subscribes 250 ms after screen A. Cold: 2 connections, and B got 200 to 204. share(): 1 connection, and B got 202, 203 and 204. replay(1).refCount(): 1 connection, and B got 201 to 204. cache(): 1 connection, and B got 200 to 204. publish().autoConnect(2): 1 connection, and B got 200 to 204.\"><text class=\"lbl\" x=\"10\" y=\"20\">Cold</text><rect class=\"card stone\" x=\"10\" y=\"28\" width=\"157\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"88.5\" y=\"53.5\" text-anchor=\"middle\">2 connections</text><rect class=\"card sky\" x=\"173\" y=\"28\" width=\"157\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"251.5\" y=\"47\" text-anchor=\"middle\">200 to 204</text><text class=\"cap sm\" x=\"251.5\" y=\"63\" text-anchor=\"middle\">its own copy</text><text class=\"lbl\" x=\"10\" y=\"92\">share()</text><rect class=\"card mint\" x=\"10\" y=\"100\" width=\"157\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"88.5\" y=\"125.5\" text-anchor=\"middle\">1 connection</text><rect class=\"card acc\" x=\"173\" y=\"100\" width=\"157\" height=\"42\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"251.5\" y=\"119\" text-anchor=\"middle\">202, 203, 204</text><text class=\"cap sm on-acc\" x=\"251.5\" y=\"135\" text-anchor=\"middle\">only new readings</text><text class=\"lbl\" x=\"10\" y=\"164\">replay(1).refCount()</text><rect class=\"card mint\" x=\"10\" y=\"172\" width=\"157\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"88.5\" y=\"197.5\" text-anchor=\"middle\">1 connection</text><rect class=\"card sky\" x=\"173\" y=\"172\" width=\"157\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"251.5\" y=\"191\" text-anchor=\"middle\">201 to 204</text><text class=\"cap sm\" x=\"251.5\" y=\"207\" text-anchor=\"middle\">the last one first</text><text class=\"lbl\" x=\"10\" y=\"236\">cache()</text><rect class=\"card mint\" x=\"10\" y=\"244\" width=\"157\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"88.5\" y=\"269.5\" text-anchor=\"middle\">1 connection</text><rect class=\"card sky\" x=\"173\" y=\"244\" width=\"157\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"251.5\" y=\"263\" text-anchor=\"middle\">200 to 204</text><text class=\"cap sm\" x=\"251.5\" y=\"279\" text-anchor=\"middle\">each reading</text><text class=\"lbl\" x=\"10\" y=\"308\">publish().autoConnect(2)</text><rect class=\"card mint\" x=\"10\" y=\"316\" width=\"157\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"88.5\" y=\"341.5\" text-anchor=\"middle\">1 connection</text><rect class=\"card sky\" x=\"173\" y=\"316\" width=\"157\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"251.5\" y=\"335\" text-anchor=\"middle\">200 to 204</text><text class=\"cap sm\" x=\"251.5\" y=\"351\" text-anchor=\"middle\">when B came</text></svg>",
+    "caption": "`HotColdDemo` on the test Mac. Screen B subscribed 250 ms after screen A. Three runs in Java and one run in Kotlin printed the same lines."
    },
+   "refs": [
+    {
+     "title": "Reactor reference: hot and cold publishers (source, 3.8.x)",
+     "url": "https://github.com/reactor/reactor-core/blob/3.8.x/docs/modules/ROOT/pages/advancedFeatures/reactor-hotCold.adoc",
+     "kind": "docs"
+    },
+    {
+     "title": "Flux Javadoc source, reactor-core 3.8.x (share, replay, cache)",
+     "url": "https://github.com/reactor/reactor-core/blob/3.8.x/reactor-core/src/main/java/reactor/core/publisher/Flux.java",
+     "kind": "docs"
+    }
+   ],
    "try": {
-    "title": "Five ways to share one thermometer",
+    "title": "Share one thermometer in five ways",
     "minutes": 4,
     "steps": [
-     "`HotColdDemo` runs a cold thermometer feed (a reading every 100 ms, five readings) with screen A subscribing at once and B 250 ms later. It tries cold, `share()`, `replay(1).refCount()`, `cache()` and `publish().autoConnect(2)`.",
-     "For each run, predict the number of connections and what B receives.",
-     "Run it. Then explain the `autoConnect(2)` line: why does A get all five readings, starting late?"
+     "Read `HotColdDemo`. For each of its five chains, write the connections and the readings of screen B.",
+     "Run the command of the box from the `labs` folder.",
+     "In chain 3, change `replay(1)` to `replay(2)`, and run the demo again."
     ],
     "code": {
      "lang": "java",
@@ -45,70 +70,127 @@
       "file": "labs/reactive/src/demo/kotlin/workbench/reactive/l08/HotColdDemo.kt"
      }
     },
-    "expect": "Cold: 2 connections, and both screens get all five readings. `share()`: 1 connection, B gets `202` to `204`. `replay(1).refCount()`: B also gets `201` the moment it subscribes. `cache()`: B gets all five. `autoConnect(2)`: 1 connection that opens only when B subscribes at 250 ms, so both get all five, and A waited 250 ms for its first reading."
+    "expect": "The cold chain prints `connections=2`, and the four other chains print `connections=1`. B gets all five readings in chains 1, 4 and 5, `[202, 203, 204]` with `share()`, and `[201, 202, 203, 204]` with `replay(1).refCount()`. With `replay(2)`, a copy of the demo on the test Mac printed `B=[200, 201, 202, 203, 204]`. The two readings before 250 ms are 200 and 201."
+   }
+  },
+  {
+   "h": "A sink sends values from your code to the subscribers that are there",
+   "body": "Use a sink when the values come from your own code and not from a publisher. A sink takes each value from a method call and gives it to its subscribers as a `Flux`.\n\nIn the bakery, each till rings a bell when a customer places an order. Each screen in the kitchen gets the event.\n\n```java\nSinks.Many<OrderEvent> bell = Sinks.many().multicast().directBestEffort();\nFlux<OrderEvent> live = bell.asFlux();                     // the kitchen screens subscribe to this\nSinks.EmitResult result = bell.tryEmitNext(event);         // a till calls this\n```\n\n```kotlin\nval bell: Sinks.Many<OrderEvent> = Sinks.many().multicast().directBestEffort()\nval live: Flux<OrderEvent> = bell.asFlux()                 // the kitchen screens subscribe to this\nval result: Sinks.EmitResult = bell.tryEmitNext(event)     // a till calls this\n```\n\n`tryEmitNext` does not block, and it returns a result. The kind of sink decides which subscriber gets an item. `SinksDemo` runs one script on four kinds:\n\n1. It sends item 1 with no subscriber.\n2. A subscribes, and it sends item 2. B subscribes, and it sends item 3.\n3. A and B leave. C subscribes, and it sends item 4.\n\nOn the test Mac, the first two kinds printed:\n\n```text\n1. multicast().onBackpressureBuffer()\n   A, there before item 2:   [1, 2, 3]\n   B, there before item 3:   [3]\n   C, after A and B left:    [completed]\n   the four results:         [OK, OK, OK, OK]\n2. multicast().directBestEffort()\n   A, there before item 2:   [2, 3]\n   B, there before item 3:   [3]\n   C, after A and B left:    [4]\n   the four results:         [FAIL_ZERO_SUBSCRIBER, OK, OK, OK]\n```\n\nRead the four kinds from the output:\n\n- `multicast().onBackpressureBuffer()` kept item 1 for its first subscriber. After A and B left, it completed C.\n- `multicast().directBestEffort()` keeps no item. It refused item 1 with `FAIL_ZERO_SUBSCRIBER`, and it sent item 4 to C.\n- `replay().limit(2)` gave a new subscriber the last two items. C got `[2, 3, 4]`.\n- `unicast()` permits one subscriber. B and C got the error `sinks only allow a single Subscriber`.\n\nA multicast sink is hot: B did not get the items that came before it. The first kind has a trap. Result 4 was `OK`, but C got only `completed`.\n\n`Sinks.one()` is the sink for one value, and it gives a `Mono`.\n\nNext action: run the box below, and write what A, B and C get from each kind before you read the output.",
+   "figure": {
+    "title": "After A and B left, the multicast sink with a buffer only completed subscriber C",
+    "lead": "One row for each kind of sink in `SinksDemo`. A subscribed before item 2, B before item 3, and C after A and B left.",
+    "svg": "<svg viewBox=\"0 0 700 224\" role=\"img\" aria-label=\"What three subscribers got from four kinds of sink. A subscribed before item 2, B before item 3, and C after A and B left. Multicast with a buffer: A got 1, 2, 3; B got 3; C got only a completion. Multicast directBestEffort: A got 2, 3; B got 3; C got 4. Replay with a limit of 2: A got 1, 2, 3; B got 1, 2, 3; C got 2, 3, 4. Unicast: A got 1, 2, 3; B and C got an error.\"><text class=\"lbl\" x=\"10\" y=\"34.5\">Multicast, buffer</text><rect class=\"card sky\" x=\"200\" y=\"8\" width=\"152\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"276\" y=\"28\" text-anchor=\"middle\">1, 2, 3</text><text class=\"cap sm\" x=\"276\" y=\"44\" text-anchor=\"middle\">to A</text><rect class=\"card sky\" x=\"364\" y=\"8\" width=\"152\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"440\" y=\"28\" text-anchor=\"middle\">3</text><text class=\"cap sm\" x=\"440\" y=\"44\" text-anchor=\"middle\">to B</text><rect class=\"card acc\" x=\"528\" y=\"8\" width=\"152\" height=\"44\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"604\" y=\"28\" text-anchor=\"middle\">completed</text><text class=\"cap sm on-acc\" x=\"604\" y=\"44\" text-anchor=\"middle\">to C</text><text class=\"lbl\" x=\"10\" y=\"88.5\">Multicast, direct</text><rect class=\"card sky\" x=\"200\" y=\"62\" width=\"152\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"276\" y=\"82\" text-anchor=\"middle\">2, 3</text><text class=\"cap sm\" x=\"276\" y=\"98\" text-anchor=\"middle\">to A</text><rect class=\"card sky\" x=\"364\" y=\"62\" width=\"152\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"440\" y=\"82\" text-anchor=\"middle\">3</text><text class=\"cap sm\" x=\"440\" y=\"98\" text-anchor=\"middle\">to B</text><rect class=\"card mint\" x=\"528\" y=\"62\" width=\"152\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"604\" y=\"82\" text-anchor=\"middle\">4</text><text class=\"cap sm\" x=\"604\" y=\"98\" text-anchor=\"middle\">to C</text><text class=\"lbl\" x=\"10\" y=\"142.5\">Replay, limit 2</text><rect class=\"card sky\" x=\"200\" y=\"116\" width=\"152\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"276\" y=\"136\" text-anchor=\"middle\">1, 2, 3</text><text class=\"cap sm\" x=\"276\" y=\"152\" text-anchor=\"middle\">to A</text><rect class=\"card sky\" x=\"364\" y=\"116\" width=\"152\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"440\" y=\"136\" text-anchor=\"middle\">1, 2, 3</text><text class=\"cap sm\" x=\"440\" y=\"152\" text-anchor=\"middle\">to B</text><rect class=\"card mint\" x=\"528\" y=\"116\" width=\"152\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"604\" y=\"136\" text-anchor=\"middle\">2, 3, 4</text><text class=\"cap sm\" x=\"604\" y=\"152\" text-anchor=\"middle\">to C</text><text class=\"lbl\" x=\"10\" y=\"196.5\">Unicast</text><rect class=\"card sky\" x=\"200\" y=\"170\" width=\"152\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"276\" y=\"190\" text-anchor=\"middle\">1, 2, 3</text><text class=\"cap sm\" x=\"276\" y=\"206\" text-anchor=\"middle\">to A</text><rect class=\"card stone\" x=\"364\" y=\"170\" width=\"152\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"440\" y=\"190\" text-anchor=\"middle\">error</text><text class=\"cap sm\" x=\"440\" y=\"206\" text-anchor=\"middle\">to B</text><rect class=\"card stone\" x=\"528\" y=\"170\" width=\"152\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"604\" y=\"190\" text-anchor=\"middle\">error</text><text class=\"cap sm\" x=\"604\" y=\"206\" text-anchor=\"middle\">to C</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 294\" role=\"img\" aria-label=\"What three subscribers got from four kinds of sink. A subscribed before item 2, B before item 3, and C after A and B left. Multicast with a buffer: A got 1, 2, 3; B got 3; C got only a completion. Multicast directBestEffort: A got 2, 3; B got 3; C got 4. Replay with a limit of 2: A got 1, 2, 3; B got 1, 2, 3; C got 2, 3, 4. Unicast: A got 1, 2, 3; B and C got an error.\"><text class=\"lbl\" x=\"10\" y=\"20\">Multicast, buffer</text><rect class=\"card sky\" x=\"10\" y=\"28\" width=\"102\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"61\" y=\"47\" text-anchor=\"middle\">1, 2, 3</text><text class=\"cap sm\" x=\"61\" y=\"63\" text-anchor=\"middle\">to A</text><rect class=\"card sky\" x=\"118\" y=\"28\" width=\"102\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"169\" y=\"47\" text-anchor=\"middle\">3</text><text class=\"cap sm\" x=\"169\" y=\"63\" text-anchor=\"middle\">to B</text><rect class=\"card acc\" x=\"226\" y=\"28\" width=\"102\" height=\"42\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"277\" y=\"47\" text-anchor=\"middle\">completed</text><text class=\"cap sm on-acc\" x=\"277\" y=\"63\" text-anchor=\"middle\">to C</text><text class=\"lbl\" x=\"10\" y=\"92\">Multicast, direct</text><rect class=\"card sky\" x=\"10\" y=\"100\" width=\"102\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"61\" y=\"119\" text-anchor=\"middle\">2, 3</text><text class=\"cap sm\" x=\"61\" y=\"135\" text-anchor=\"middle\">to A</text><rect class=\"card sky\" x=\"118\" y=\"100\" width=\"102\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"169\" y=\"119\" text-anchor=\"middle\">3</text><text class=\"cap sm\" x=\"169\" y=\"135\" text-anchor=\"middle\">to B</text><rect class=\"card mint\" x=\"226\" y=\"100\" width=\"102\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"277\" y=\"119\" text-anchor=\"middle\">4</text><text class=\"cap sm\" x=\"277\" y=\"135\" text-anchor=\"middle\">to C</text><text class=\"lbl\" x=\"10\" y=\"164\">Replay, limit 2</text><rect class=\"card sky\" x=\"10\" y=\"172\" width=\"102\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"61\" y=\"191\" text-anchor=\"middle\">1, 2, 3</text><text class=\"cap sm\" x=\"61\" y=\"207\" text-anchor=\"middle\">to A</text><rect class=\"card sky\" x=\"118\" y=\"172\" width=\"102\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"169\" y=\"191\" text-anchor=\"middle\">1, 2, 3</text><text class=\"cap sm\" x=\"169\" y=\"207\" text-anchor=\"middle\">to B</text><rect class=\"card mint\" x=\"226\" y=\"172\" width=\"102\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"277\" y=\"191\" text-anchor=\"middle\">2, 3, 4</text><text class=\"cap sm\" x=\"277\" y=\"207\" text-anchor=\"middle\">to C</text><text class=\"lbl\" x=\"10\" y=\"236\">Unicast</text><rect class=\"card sky\" x=\"10\" y=\"244\" width=\"102\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"61\" y=\"263\" text-anchor=\"middle\">1, 2, 3</text><text class=\"cap sm\" x=\"61\" y=\"279\" text-anchor=\"middle\">to A</text><rect class=\"card stone\" x=\"118\" y=\"244\" width=\"102\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"169\" y=\"263\" text-anchor=\"middle\">error</text><text class=\"cap sm\" x=\"169\" y=\"279\" text-anchor=\"middle\">to B</text><rect class=\"card stone\" x=\"226\" y=\"244\" width=\"102\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"277\" y=\"263\" text-anchor=\"middle\">error</text><text class=\"cap sm\" x=\"277\" y=\"279\" text-anchor=\"middle\">to C</text></svg>",
+    "caption": "`SinksDemo` on the test Mac. \"Multicast, direct\" is `multicast().directBestEffort()`. One run in Java and one run in Kotlin printed the same lines."
    },
    "refs": [
     {
-     "title": "Reactor reference: Hot versus cold (source, 3.8.x)",
-     "url": "https://github.com/reactor/reactor-core/blob/3.8.x/docs/modules/ROOT/pages/advancedFeatures/reactor-hotCold.adoc",
-     "kind": "docs"
-    },
-    {
-     "title": "Reactor reference: Broadcasting to multiple subscribers with ConnectableFlux (source, 3.8.x)",
-     "url": "https://github.com/reactor/reactor-core/blob/3.8.x/docs/modules/ROOT/pages/advancedFeatures/advanced-broadcast-multiple-subscribers-connectableflux.adoc",
+     "title": "Sinks source, reactor-core 3.8.x",
+     "url": "https://github.com/reactor/reactor-core/blob/3.8.x/reactor-core/src/main/java/reactor/core/publisher/Sinks.java",
      "kind": "docs"
     }
-   ]
-  },
-  {
-   "h": "Sinks push values in from ordinary code, one thread at a time",
-   "body": "Sometimes the values come from ordinary code: a callback from a library, a handler for a web request, a job that runs every minute. In the bakery, each till in the shop rings a bell when an order is placed, and every screen in the kitchen hears it. Any till can ring it, and anyone in the kitchen at that moment hears the ring. Someone who walks in later didn't hear the earlier rings.\n\nA **sink** is Reactor's safe way to ring that bell from code. It takes values from ordinary method calls and hands them to subscribers as a `Flux` or a `Mono`. (Processors used to do this job, and Reactor has phased them out in favour of `Sinks`.)\n\n```java\nSinks.Many<OrderEvent> bell = Sinks.many().multicast().directBestEffort();\nFlux<OrderEvent> live = bell.asFlux();                     // what the kitchen screens subscribe to\nSinks.EmitResult result = bell.tryEmitNext(event);         // what a till calls\n```\n\n```kotlin\nval bell: Sinks.Many<OrderEvent> = Sinks.many().multicast().directBestEffort()\nval live: Flux<OrderEvent> = bell.asFlux()                 // what the kitchen screens subscribe to\nval result: Sinks.EmitResult = bell.tryEmitNext(event)     // what a till calls\n```\n\n`Sinks.many().multicast()` sends each item to the subscribers present at that moment, and it comes in three flavours. `onBackpressureBuffer()` buffers for slow subscribers, and keeps the items pushed before the first subscriber arrives, for that subscriber. By default it also shuts down for good when its last subscriber leaves, so a subscriber that comes later receives only `onComplete`. `directBestEffort()` keeps no buffer: a subscriber that isn't asking misses the item, and the sink keeps working with no subscribers at all. `directAllOrNothing()` drops the item for everyone if one subscriber isn't ready.\n\n`SinksDemo`, in the Try it, shows the first two flavours after everyone has left:\n\n```text\n2. onBackpressureBuffer() after everyone left, a new subscriber [completed]\n2. directBestEffort()     after everyone left, a new subscriber [got 42]\n```\n\nThere are other kinds too. `many().replay()` keeps history for late subscribers (`all()`, `limit(n)`, `limit(Duration)` or `latest()`), `many().unicast()` allows exactly one subscriber, and `Sinks.one()` and `Sinks.empty()` carry a single value or a bare completion.\n\nThe trap is threads. `tryEmitNext` never blocks and never retries. If two threads call it at the same moment, one of them gets `EmitResult.FAIL_NON_SERIALIZED`, and its item isn't emitted. That's rule 1.3 from Why reactive at work: a subscriber must never get two signals at once. The sink notices the overlap, and instead of breaking the rule, it fails the second call. Here the bell picture breaks: two hands on a real bell rope still make a ring, while the sink refuses one of them.\n\nIgnore the result, and items vanish. The demo's race lets 8 threads emit 10,000 items each:\n\n```text\n5. tryEmitNext from 8 threads    received 11,679 of 80,000 (68,321 emits failed)\n6. emitNext + busyLooping        received 80,000 of 80,000 (0 emits failed)\n```\n\nIn that run, 68,321 items reached the sink at the same moment as another one. The sink said no to each of them, politely, with a return value nobody read. The number changes from run to run (15,391 arrived in the Kotlin run). Either check every result, or call `emitNext(item, handler)` with a handler that retries. `Sinks.EmitFailureHandler.busyLooping(Duration.ofSeconds(1))` spins until the sink is free, for up to a second, which is how the second line got all 80,000. Its Javadoc asks you not to keep and reuse one, so create one per call. Wrapping the emit in a lock works too.\n\n**A sink refuses an overlapping emit. From several threads, retry it or serialize it.**\n\nWe now have hot sources, shared sources and sinks, and each one has timing in it. Testing timing with a real clock is slow and flaky, so Reactor gives us a fake one.",
+   ],
    "try": {
-    "title": "Who gets what from a sink",
+    "title": "Run one script on four kinds of sink",
     "minutes": 4,
     "steps": [
-     "`SinksDemo` pushes values into a multicast sink before and between two subscribers, checks two multicast flavours after every subscriber has left, fills a `replay().limit(2)` sink, tries two subscribers on a unicast sink, and finally lets 8 threads emit 10,000 items each, first with `tryEmitNext`, then with `emitNext` and `busyLooping`.",
-     "Predict each line before you run it. For the race, guess how many of the 80,000 items arrive.",
-     "Run it twice and compare the race numbers."
+     "Read `script` in `SinksDemo`. For each of the four kinds, write what A, B and C get.",
+     "Run the command of the box from the `labs` folder.",
+     "In kind 3, change `replay().limit(2)` to `replay().all()`, and run the demo again."
     ],
     "code": {
      "lang": "java",
      "title": "SinksDemo.java",
-     "src": "package workbench.reactive.l08;\n\nimport reactor.core.publisher.Sinks;\n\nimport java.time.Duration;\nimport java.util.List;\nimport java.util.concurrent.CopyOnWriteArrayList;\nimport java.util.concurrent.CountDownLatch;\nimport java.util.concurrent.atomic.AtomicInteger;\nimport java.util.function.BiConsumer;\n\n/** Sinks push values into Reactor from ordinary code. Who receives what, and what happens with 8 threads? */\npublic class SinksDemo {\n    public static void main(String[] args) throws InterruptedException {\n        Sinks.Many<Integer> multicast = Sinks.many().multicast().onBackpressureBuffer();\n        List<Integer> early = new CopyOnWriteArrayList<>();\n        List<Integer> late = new CopyOnWriteArrayList<>();\n        multicast.tryEmitNext(10);                            // nobody is subscribed yet\n        multicast.asFlux().subscribe(early::add);\n        multicast.tryEmitNext(1);\n        multicast.tryEmitNext(2);\n        multicast.asFlux().subscribe(late::add);\n        multicast.tryEmitNext(3);\n        System.out.println(\"1. multicast:        early=\" + early + \"  late=\" + late);\n\n        afterEveryoneLeft(\"onBackpressureBuffer()\", Sinks.many().multicast().onBackpressureBuffer());\n        afterEveryoneLeft(\"directBestEffort()\", Sinks.many().multicast().directBestEffort());\n\n        Sinks.Many<Integer> replay = Sinks.many().replay().limit(2);\n        replay.tryEmitNext(1);\n        replay.tryEmitNext(2);\n        replay.tryEmitNext(3);\n        List<Integer> lateReplay = new CopyOnWriteArrayList<>();\n        replay.asFlux().subscribe(lateReplay::add);\n        System.out.println(\"3. replay().limit(2): late=\" + lateReplay);\n\n        Sinks.Many<Integer> unicast = Sinks.many().unicast().onBackpressureBuffer();\n        unicast.asFlux().subscribe();\n        unicast.asFlux().subscribe(v -> { }, e -> System.out.println(\"4. unicast, second subscriber: \" + e.getMessage()));\n\n        race(\"5. tryEmitNext from 8 threads\", (sink, i) -> {\n            if (sink.tryEmitNext(i).isFailure()) failures.incrementAndGet();\n        });\n        race(\"6. emitNext + busyLooping\", (sink, i) ->\n                sink.emitNext(i, Sinks.EmitFailureHandler.busyLooping(Duration.ofSeconds(1))));\n    }\n\n    static void afterEveryoneLeft(String flavour, Sinks.Many<Integer> sink) {\n        sink.asFlux().subscribe().dispose();                      // the only subscriber leaves\n        List<String> next = new CopyOnWriteArrayList<>();\n        sink.asFlux().subscribe(v -> next.add(\"got \" + v), e -> next.add(\"error\"), () -> next.add(\"completed\"));\n        sink.tryEmitNext(42);\n        System.out.printf(\"2. %-22s after everyone left, a new subscriber %s%n\", flavour, next);\n    }\n\n    static final AtomicInteger failures = new AtomicInteger();\n\n    static void race(String title, BiConsumer<Sinks.Many<Integer>, Integer> emit) throws InterruptedException {\n        Sinks.Many<Integer> sink = Sinks.many().multicast().onBackpressureBuffer();\n        AtomicInteger received = new AtomicInteger();\n        sink.asFlux().subscribe(v -> received.incrementAndGet());\n        failures.set(0);\n        CountDownLatch go = new CountDownLatch(1);\n        Thread[] threads = new Thread[8];\n        for (int t = 0; t < threads.length; t++) {\n            threads[t] = new Thread(() -> {\n                try {\n                    go.await();\n                } catch (InterruptedException e) {\n                    return;\n                }\n                for (int i = 0; i < 10_000; i++) emit.accept(sink, i);\n            });\n            threads[t].start();\n        }\n        go.countDown();\n        for (Thread t : threads) t.join();\n        System.out.printf(\"%-32s received %,d of 80,000 (%,d emits failed)%n\", title, received.get(), failures.get());\n    }\n}\n",
+     "src": "package workbench.reactive.l08;\n\nimport reactor.core.Disposable;\nimport reactor.core.publisher.Sinks;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.concurrent.CopyOnWriteArrayList;\n\n/** One script on four kinds of sink. Which subscriber gets which item? */\npublic class SinksDemo {\n    static void script(String kind, Sinks.Many<Integer> sink) {\n        List<String> a = new CopyOnWriteArrayList<>();\n        List<String> b = new CopyOnWriteArrayList<>();\n        List<String> c = new CopyOnWriteArrayList<>();\n        List<Sinks.EmitResult> results = new ArrayList<>();\n\n        results.add(sink.tryEmitNext(1));                     // no subscriber is there\n        Disposable first = listen(sink, a);\n        results.add(sink.tryEmitNext(2));\n        Disposable second = listen(sink, b);\n        results.add(sink.tryEmitNext(3));\n        first.dispose();\n        second.dispose();                                     // each subscriber left\n        listen(sink, c);\n        results.add(sink.tryEmitNext(4));\n\n        System.out.println(kind);\n        System.out.println(\"   A, there before item 2:   \" + a);\n        System.out.println(\"   B, there before item 3:   \" + b);\n        System.out.println(\"   C, after A and B left:    \" + c);\n        System.out.println(\"   the four results:         \" + results);\n    }\n\n    static Disposable listen(Sinks.Many<Integer> sink, List<String> got) {\n        return sink.asFlux().subscribe(\n                item -> got.add(\"\" + item),\n                error -> got.add(\"error: \" + error.getMessage()),\n                () -> got.add(\"completed\"));\n    }\n\n    public static void main(String[] args) {\n        script(\"1. multicast().onBackpressureBuffer()\", Sinks.many().multicast().onBackpressureBuffer());\n        script(\"2. multicast().directBestEffort()\", Sinks.many().multicast().directBestEffort());\n        script(\"3. replay().limit(2)\", Sinks.many().replay().limit(2));\n        script(\"4. unicast().onBackpressureBuffer()\", Sinks.many().unicast().onBackpressureBuffer());\n    }\n}\n",
      "run": "./gradlew :reactive:demo -Pmain=workbench.reactive.l08.SinksDemo",
      "file": "labs/reactive/src/demo/java/workbench/reactive/l08/SinksDemo.java",
      "alt": {
       "lang": "kotlin",
       "title": "SinksDemo.kt",
-      "src": "package workbench.reactive.l08\n\nimport reactor.core.publisher.Sinks\nimport java.time.Duration\nimport java.util.concurrent.CopyOnWriteArrayList\nimport java.util.concurrent.CountDownLatch\nimport java.util.concurrent.atomic.AtomicInteger\nimport kotlin.concurrent.thread\n\nprivate val failures = AtomicInteger()\n\nprivate fun afterEveryoneLeft(flavour: String, sink: Sinks.Many<Int>) {\n    sink.asFlux().subscribe().dispose()                       // the only subscriber leaves\n    val next = CopyOnWriteArrayList<String>()\n    sink.asFlux().subscribe({ v -> next += \"got $v\" }, { next += \"error\" }, { next += \"completed\" })\n    sink.tryEmitNext(42)\n    println(\"2. %-22s after everyone left, a new subscriber %s\".format(flavour, next))\n}\n\nprivate fun race(title: String, emit: (Sinks.Many<Int>, Int) -> Unit) {\n    val sink = Sinks.many().multicast().onBackpressureBuffer<Int>()\n    val received = AtomicInteger()\n    sink.asFlux().subscribe { received.incrementAndGet() }\n    failures.set(0)\n    val go = CountDownLatch(1)\n    val threads = List(8) {\n        thread {\n            go.await()\n            repeat(10_000) { i -> emit(sink, i) }\n        }\n    }\n    go.countDown()\n    threads.forEach { it.join() }\n    println(\"%-32s received %,d of 80,000 (%,d emits failed)\".format(title, received.get(), failures.get()))\n}\n\n/** Sinks push values into Reactor from ordinary code. Who receives what, and what happens with 8 threads? */\nfun main() {\n    val multicast = Sinks.many().multicast().onBackpressureBuffer<Int>()\n    val early = CopyOnWriteArrayList<Int>()\n    val late = CopyOnWriteArrayList<Int>()\n    multicast.tryEmitNext(10)                                 // nobody is subscribed yet\n    multicast.asFlux().subscribe { early += it }\n    multicast.tryEmitNext(1)\n    multicast.tryEmitNext(2)\n    multicast.asFlux().subscribe { late += it }\n    multicast.tryEmitNext(3)\n    println(\"1. multicast:        early=$early  late=$late\")\n\n    afterEveryoneLeft(\"onBackpressureBuffer()\", Sinks.many().multicast().onBackpressureBuffer())\n    afterEveryoneLeft(\"directBestEffort()\", Sinks.many().multicast().directBestEffort())\n\n    val replay = Sinks.many().replay().limit<Int>(2)\n    replay.tryEmitNext(1)\n    replay.tryEmitNext(2)\n    replay.tryEmitNext(3)\n    val lateReplay = CopyOnWriteArrayList<Int>()\n    replay.asFlux().subscribe { lateReplay += it }\n    println(\"3. replay().limit(2): late=$lateReplay\")\n\n    val unicast = Sinks.many().unicast().onBackpressureBuffer<Int>()\n    unicast.asFlux().subscribe()\n    unicast.asFlux().subscribe({ }, { e -> println(\"4. unicast, second subscriber: ${e.message}\") })\n\n    race(\"5. tryEmitNext from 8 threads\") { sink, i ->\n        if (sink.tryEmitNext(i).isFailure) failures.incrementAndGet()\n    }\n    race(\"6. emitNext + busyLooping\") { sink, i ->\n        sink.emitNext(i, Sinks.EmitFailureHandler.busyLooping(Duration.ofSeconds(1)))\n    }\n}\n",
+      "src": "package workbench.reactive.l08\n\nimport reactor.core.Disposable\nimport reactor.core.publisher.Sinks\nimport java.util.concurrent.CopyOnWriteArrayList\n\nprivate fun listen(sink: Sinks.Many<Int>, got: MutableList<String>): Disposable =\n    sink.asFlux().subscribe(\n        { item -> got += \"$item\" },\n        { error -> got += \"error: ${error.message}\" },\n        { got += \"completed\" })\n\nprivate fun script(kind: String, sink: Sinks.Many<Int>) {\n    val a = CopyOnWriteArrayList<String>()\n    val b = CopyOnWriteArrayList<String>()\n    val c = CopyOnWriteArrayList<String>()\n    val results = mutableListOf<Sinks.EmitResult>()\n\n    results += sink.tryEmitNext(1)                            // no subscriber is there\n    val first = listen(sink, a)\n    results += sink.tryEmitNext(2)\n    val second = listen(sink, b)\n    results += sink.tryEmitNext(3)\n    first.dispose()\n    second.dispose()                                          // each subscriber left\n    listen(sink, c)\n    results += sink.tryEmitNext(4)\n\n    println(kind)\n    println(\"   A, there before item 2:   $a\")\n    println(\"   B, there before item 3:   $b\")\n    println(\"   C, after A and B left:    $c\")\n    println(\"   the four results:         $results\")\n}\n\n/** One script on four kinds of sink. Which subscriber gets which item? */\nfun main() {\n    script(\"1. multicast().onBackpressureBuffer()\", Sinks.many().multicast().onBackpressureBuffer())\n    script(\"2. multicast().directBestEffort()\", Sinks.many().multicast().directBestEffort())\n    script(\"3. replay().limit(2)\", Sinks.many().replay().limit(2))\n    script(\"4. unicast().onBackpressureBuffer()\", Sinks.many().unicast().onBackpressureBuffer())\n}\n",
       "run": "./gradlew :reactive:demo -Pmain=workbench.reactive.l08.SinksDemoKt",
       "file": "labs/reactive/src/demo/kotlin/workbench/reactive/l08/SinksDemo.kt"
      }
     },
-    "expect": "Multicast: `early=[10, 1, 2, 3]` (the 10 waited in the buffer for the first subscriber) and `late=[3]`. After everyone left, the `onBackpressureBuffer()` sink only completes the new subscriber, while `directBestEffort()` delivers `got 42`. Replay with limit 2: `[2, 3]`. Unicast: the second subscriber fails with `Sinks.many().unicast() sinks only allow a single Subscriber`. The `tryEmitNext` race delivers only a fraction of the 80,000 (11,679 and 15,391 in two runs here), with a different number each run; `emitNext` with `busyLooping` delivers all 80,000."
+    "expect": "Kind 1 prints `[1, 2, 3]`, `[3]` and `[completed]`. Kind 2 prints `[2, 3]`, `[3]` and `[4]`. Kind 3 prints `[1, 2, 3]`, `[1, 2, 3]` and `[2, 3, 4]`. In kind 4, B and C get an error, and the last result is `FAIL_CANCELLED`. With `replay().all()`, a copy of the demo on the test Mac printed `[1, 2, 3, 4]` for C."
+   }
+  },
+  {
+   "h": "A sink refuses a call that overlaps a call from a different thread",
+   "body": "Call a sink from one thread at a time, or use `emitNext` with a handler that tries again. When two threads call `tryEmitNext` at the same moment, one call returns `FAIL_NON_SERIALIZED`. The item of that call does not arrive.\n\nWhy does the sink refuse a call? Rule 1.3 of Reactive Streams says that a subscriber gets its signals one after the other. The sink sees that a second call overlaps the first, and it obeys the rule.\n\n`SinkRaceDemo` starts 8 threads for 8 tills. Each thread rings one bell 10,000 times. On the test Mac, one run printed:\n\n```text\n1. tryEmitNext                            6,304 of 80,000 orders arrived\n   results: OK 6,304  FAIL_NON_SERIALIZED 73,696\n2. emitNext with busyLooping             80,000 of 80,000 orders arrived\n   results: OK 80,000\n3. tryEmitNext in a synchronized block   80,000 of 80,000 orders arrived\n   results: OK 80,000\n4. emitNext with FAIL_FAST               10,264 of 80,000 orders arrived\n   results: OK 10,264\n   7 of 8 threads stopped with reactor.core.publisher.Sinks$EmissionException: Spec. Rule 1.3 - onSubscribe, onNext, onError and onComplete signaled to a Subscriber MUST be signaled serially.\n```\n\nIn run 1, the sink refused 73,696 calls. A program that does not read the result loses those orders with no error and no log line. The number changes: in six runs, 6,193 to 13,170 orders arrived.\n\nRuns 2 and 3 are the two fixes:\n\n```java\nbell.emitNext(order, Sinks.EmitFailureHandler.busyLooping(Duration.ofSeconds(1)));\n```\n\n```kotlin\nbell.emitNext(order, Sinks.EmitFailureHandler.busyLooping(Duration.ofSeconds(1)))\n```\n\n- `busyLooping` tries the call again until the sink is free, for at most the given time. Its Javadoc says to make a new handler for each call.\n- A lock around `tryEmitNext` lets one thread in at a time.\n\n`FAIL_FAST` in run 4 is not a fix. `emitNext` threw an `EmissionException` in 7 of the 8 threads, and those threads stopped.\n\nNext action: run the box below, and write the number of orders that arrive in each of the four runs before you read the output.",
+   "figure": {
+    "title": "With tryEmitNext from 8 threads, 6,304 of 80,000 orders arrived",
+    "lead": "The orders that arrived at the subscriber, for each way to call the sink. Each of 8 threads sent 10,000 orders.",
+    "svg": "<svg viewBox=\"0 0 700 156\" role=\"img\" aria-label=\"The number of orders that arrived of 80,000 that 8 threads sent to one sink. With tryEmitNext: 6,304. With emitNext and busyLooping: 80,000. With tryEmitNext in a synchronized block: 80,000. With emitNext and FAIL_FAST: 10,264.\"><line class=\"axis\" x1=\"231.625\" y1=\"12\" x2=\"231.625\" y2=\"148\"/><text class=\"lbl\" x=\"10\" y=\"33\">tryEmitNext</text><rect class=\"bar acc\" x=\"231.625\" y=\"17\" width=\"31.0965\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"33\" text-anchor=\"end\">6,304</text><text class=\"lbl\" x=\"10\" y=\"67\">emitNext with busyLooping</text><rect class=\"bar mint\" x=\"231.625\" y=\"51\" width=\"394.625\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"67\" text-anchor=\"end\">80,000</text><text class=\"lbl\" x=\"10\" y=\"101\">tryEmitNext in a lock</text><rect class=\"bar mint\" x=\"231.625\" y=\"85\" width=\"394.625\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"101\" text-anchor=\"end\">80,000</text><text class=\"lbl\" x=\"10\" y=\"135\">emitNext with FAIL_FAST</text><rect class=\"bar stone\" x=\"231.625\" y=\"119\" width=\"50.6304\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"135\" text-anchor=\"end\">10,264</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 194\" role=\"img\" aria-label=\"The number of orders that arrived of 80,000 that 8 threads sent to one sink. With tryEmitNext: 6,304. With emitNext and busyLooping: 80,000. With tryEmitNext in a synchronized block: 80,000. With emitNext and FAIL_FAST: 10,264.\"><text class=\"lbl\" x=\"10\" y=\"21\">tryEmitNext</text><rect class=\"bar acc\" x=\"10\" y=\"26\" width=\"20.1925\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"40\" text-anchor=\"end\">6,304</text><text class=\"lbl\" x=\"10\" y=\"67\">emitNext with busyLooping</text><rect class=\"bar mint\" x=\"10\" y=\"72\" width=\"256.25\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"86\" text-anchor=\"end\">80,000</text><text class=\"lbl\" x=\"10\" y=\"113\">tryEmitNext in a lock</text><rect class=\"bar mint\" x=\"10\" y=\"118\" width=\"256.25\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"132\" text-anchor=\"end\">80,000</text><text class=\"lbl\" x=\"10\" y=\"159\">emitNext with FAIL_FAST</text><rect class=\"bar stone\" x=\"10\" y=\"164\" width=\"32.8769\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"178\" text-anchor=\"end\">10,264</text></svg>",
+    "caption": "`SinkRaceDemo` on the test Mac, one run. In four runs in Java and two runs in Kotlin, run 1 gave 6,193 to 13,170 orders and run 4 gave 10,154 to 10,581. Your numbers will be different."
    },
    "refs": [
     {
-     "title": "Reactor reference: Sinks (source, 3.8.x)",
-     "url": "https://github.com/reactor/reactor-core/blob/3.8.x/docs/modules/ROOT/pages/processors.adoc",
+     "title": "Sinks source, reactor-core 3.8.x (EmitResult, EmitFailureHandler.busyLooping)",
+     "url": "https://github.com/reactor/reactor-core/blob/3.8.x/reactor-core/src/main/java/reactor/core/publisher/Sinks.java",
+     "kind": "docs"
+    },
+    {
+     "title": "Reactive Streams specification for the JVM, rule 1.3",
+     "url": "https://github.com/reactive-streams/reactive-streams-jvm/blob/master/README.md",
      "kind": "docs"
     }
-   ]
-  },
-  {
-   "h": "StepVerifier checks every signal, and virtual time fakes the clock",
-   "body": "A reactive test has to subscribe, check each signal in order, and fail when anything else happens. `StepVerifier`, from the reactor-test library, does exactly that. It's a quality inspector at the end of the belt with a script in her hand: first a loaf named `rye-1`, then the end-of-day bell, and nothing else.\n\n```java\nStepVerifier.create(orderPage.quote(\"chocolate\", \"home\"))\n        .expectNext(expectedQuote)\n        .expectComplete()\n        .verify(Duration.ofSeconds(1));\n```\n\n```kotlin\nStepVerifier.create(orderPage.quote(\"chocolate\", \"home\"))\n    .expectNext(expectedQuote)\n    .expectComplete()\n    .verify(Duration.ofSeconds(1))\n```\n\nFour rules, each learned from a test that lied:\n\n1. Nothing runs until `verify()`, or a shortcut such as `verifyComplete()` or `verifyError()`. A test that ends at `expectComplete()` never subscribes, and passes whatever the code does. It's the most optimistic test you will ever write.\n2. `verify()` has no time limit by default, so a publisher that hangs also hangs the build. Pass a `Duration`, or set `StepVerifier.setDefaultTimeout(...)` once.\n3. `StepVerifier.withVirtualTime(() -> ...)` swaps Reactor's schedulers for a **virtual clock**, a fake clock that the test winds forward, so a one-day delay is checked in milliseconds. Build the publisher **inside** the supplier lambda. A `Mono.delay` built earlier has already picked the real clock, and the test times out.\n4. `expectNoEvent(d)` checks that nothing happens during d of virtual time. The subscription counts as an event, so put `expectSubscription()` first.\n\n`StepVerifierDemo`, in the Try it, breaks the rules on purpose:\n\n```text\n1. no verify():     subscriptions=0, wrong expectation unnoticed\n2. virtual time:    one day took 52 ms of real time\n3. expectNoEvent first: expectation failed (expected no event: onSubscribe(reactor.core.publisher.MonoDelay$MonoDelayRunnable@2db7a79b))\n4. built outside the supplier: VerifySubscriber timed out on reactor.core.publisher.MonoIgnoreThen$ThenIgnoreMain@47db50c5\n```\n\nThe first test expected `burnt` from a `Mono` that says `baked`, and never noticed, because it never subscribed. The second checked a whole day of waiting in 52 ms. The third and fourth broke rules 4 and 3, and failed as they should. Here the inspector picture breaks in our favour: a real inspector can't wind the clock forward by a day.\n\nFor a source you drive by hand, there's `TestPublisher`. Call `next(...)`, `complete()` or `error(...)` from the test, then check `wasCancelled()` or `assertMinRequested(n)`. `TestPublisher.create()` respects demand like a real source and fails if you push without it; `createNoncompliant(...)` breaks the spec on purpose (Why reactive). `PublisherProbe` answers a different question: was this branch subscribed at all? Use it to prove that a `switchIfEmpty` fallback ran, or didn't. All the virtual-time tests in this track's labs, from the mill's backoff to the courier's limit, are built from these pieces.\n\n**End every StepVerifier with verify and a time limit, and build timed publishers inside withVirtualTime.**\n\nA good test tells you that something failed. When a chain fails in a running program, the next question is where.",
-   "aside": {
-    "title": "Why not just call block() in a test?",
-    "body": "For a single value, `block()` works, and it's fine for a quick check. But it can't check the order of the signals, it can't prove that nothing arrived for 90 seconds, and it can't fake time, so a one-hour delay takes an hour. It also waits forever on a publisher that never finishes, unless you pass it a timeout. `StepVerifier` does all of that, and when it fails, its message says which step went wrong."
-   },
+   ],
    "try": {
-    "title": "Break four StepVerifier rules",
+    "title": "Ring one bell from 8 threads",
     "minutes": 4,
     "steps": [
-     "`StepVerifierDemo` runs five small tests: one without `verify()`, a one-day delay under virtual time, `expectNoEvent` as the first step, a delay built outside the virtual-time supplier, and a `TestPublisher` driven by hand. (It runs from `src/demo`, so the lab's build adds reactor-test to the demo classpath.)",
-     "Predict which ones pass, which fail, and with what message.",
-     "Run it. In part 1, add `.verify()` to the end of the line and run it again."
+     "Read `SinkRaceDemo`, and write the number of orders that you expect in each of the four runs.",
+     "Run the command of the box from the `labs` folder.",
+     "Run the command again, and compare the two numbers of run 1."
+    ],
+    "code": {
+     "lang": "java",
+     "title": "SinkRaceDemo.java",
+     "src": "package workbench.reactive.l08;\n\nimport reactor.core.publisher.Sinks;\n\nimport java.time.Duration;\nimport java.util.concurrent.CountDownLatch;\nimport java.util.concurrent.atomic.AtomicInteger;\nimport java.util.concurrent.atomic.AtomicIntegerArray;\nimport java.util.concurrent.atomic.AtomicReference;\n\n/** Eight till threads ring one bell 10,000 times each. How many of the 80,000 orders arrive? */\npublic class SinkRaceDemo {\n    interface Ring {\n        Sinks.EmitResult ring(Sinks.Many<Integer> bell, int order);\n    }\n\n    static void race(String title, Ring ring) throws InterruptedException {\n        Sinks.Many<Integer> bell = Sinks.many().multicast().directBestEffort();\n        AtomicInteger arrived = new AtomicInteger();\n        bell.asFlux().subscribe(order -> arrived.incrementAndGet());\n\n        AtomicIntegerArray results = new AtomicIntegerArray(Sinks.EmitResult.values().length);\n        AtomicInteger stopped = new AtomicInteger();\n        AtomicReference<RuntimeException> firstError = new AtomicReference<>();\n        CountDownLatch go = new CountDownLatch(1);\n        Thread[] tills = new Thread[8];\n        for (int t = 0; t < tills.length; t++) {\n            tills[t] = new Thread(() -> {\n                try {\n                    go.await();\n                    for (int order = 0; order < 10_000; order++) {\n                        results.incrementAndGet(ring.ring(bell, order).ordinal());\n                    }\n                } catch (InterruptedException e) {\n                    Thread.currentThread().interrupt();\n                } catch (RuntimeException e) {\n                    stopped.incrementAndGet();                // emitNext threw an exception\n                    firstError.compareAndSet(null, e);\n                }\n            });\n            tills[t].start();\n        }\n        go.countDown();\n        for (Thread till : tills) till.join();\n\n        System.out.printf(\"%-40s %,6d of 80,000 orders arrived%n\", title, arrived.get());\n        StringBuilder line = new StringBuilder();\n        for (Sinks.EmitResult result : Sinks.EmitResult.values()) {\n            if (results.get(result.ordinal()) > 0) {\n                line.append(String.format(\"%s %,d  \", result, results.get(result.ordinal())));\n            }\n        }\n        System.out.println(\"   results: \" + line.toString().strip());\n        if (stopped.get() > 0) {\n            System.out.println(\"   \" + stopped.get() + \" of 8 threads stopped with \" + firstError.get());\n        }\n    }\n\n    // the safe call: a new handler for each call tries again, for at most 1 second\n    static Sinks.EmitResult ringSafely(Sinks.Many<Integer> bell, int order) {\n        bell.emitNext(order, Sinks.EmitFailureHandler.busyLooping(Duration.ofSeconds(1)));\n        return Sinks.EmitResult.OK;\n    }\n\n    public static void main(String[] args) throws InterruptedException {\n        race(\"1. tryEmitNext\", (bell, order) -> bell.tryEmitNext(order));\n        race(\"2. emitNext with busyLooping\", SinkRaceDemo::ringSafely);\n        race(\"3. tryEmitNext in a synchronized block\", (bell, order) -> {\n            synchronized (bell) {\n                return bell.tryEmitNext(order);\n            }\n        });\n        race(\"4. emitNext with FAIL_FAST\", (bell, order) -> {\n            bell.emitNext(order, Sinks.EmitFailureHandler.FAIL_FAST);\n            return Sinks.EmitResult.OK;\n        });\n    }\n}\n",
+     "run": "./gradlew :reactive:demo -Pmain=workbench.reactive.l08.SinkRaceDemo",
+     "file": "labs/reactive/src/demo/java/workbench/reactive/l08/SinkRaceDemo.java",
+     "alt": {
+      "lang": "kotlin",
+      "title": "SinkRaceDemo.kt",
+      "src": "package workbench.reactive.l08\n\nimport reactor.core.publisher.Sinks\nimport java.time.Duration\nimport java.util.concurrent.CountDownLatch\nimport java.util.concurrent.atomic.AtomicInteger\nimport java.util.concurrent.atomic.AtomicIntegerArray\nimport java.util.concurrent.atomic.AtomicReference\nimport kotlin.concurrent.thread\n\nprivate fun race(title: String, ring: (Sinks.Many<Int>, Int) -> Sinks.EmitResult) {\n    val bell = Sinks.many().multicast().directBestEffort<Int>()\n    val arrived = AtomicInteger()\n    bell.asFlux().subscribe { arrived.incrementAndGet() }\n\n    val results = AtomicIntegerArray(Sinks.EmitResult.values().size)\n    val stopped = AtomicInteger()\n    val firstError = AtomicReference<RuntimeException>()\n    val go = CountDownLatch(1)\n    val tills = List(8) {\n        thread {\n            try {\n                go.await()\n                for (order in 0 until 10_000) {\n                    results.incrementAndGet(ring(bell, order).ordinal)\n                }\n            } catch (e: RuntimeException) {\n                stopped.incrementAndGet()                     // emitNext threw an exception\n                firstError.compareAndSet(null, e)\n            }\n        }\n    }\n    go.countDown()\n    tills.forEach { it.join() }\n\n    println(\"%-40s %,6d of 80,000 orders arrived\".format(title, arrived.get()))\n    val line = Sinks.EmitResult.values()\n        .filter { results.get(it.ordinal) > 0 }\n        .joinToString(\"  \") { \"%s %,d\".format(it, results.get(it.ordinal)) }\n    println(\"   results: $line\")\n    if (stopped.get() > 0) {\n        println(\"   ${stopped.get()} of 8 threads stopped with ${firstError.get()}\")\n    }\n}\n\n// the safe call: a new handler for each call tries again, for at most 1 second\nprivate fun ringSafely(bell: Sinks.Many<Int>, order: Int): Sinks.EmitResult {\n    bell.emitNext(order, Sinks.EmitFailureHandler.busyLooping(Duration.ofSeconds(1)))\n    return Sinks.EmitResult.OK\n}\n\n/** Eight till threads ring one bell 10,000 times each. How many of the 80,000 orders arrive? */\nfun main() {\n    race(\"1. tryEmitNext\") { bell, order -> bell.tryEmitNext(order) }\n    race(\"2. emitNext with busyLooping\", ::ringSafely)\n    race(\"3. tryEmitNext in a synchronized block\") { bell, order ->\n        synchronized(bell) { bell.tryEmitNext(order) }\n    }\n    race(\"4. emitNext with FAIL_FAST\") { bell, order ->\n        bell.emitNext(order, Sinks.EmitFailureHandler.FAIL_FAST)\n        Sinks.EmitResult.OK\n    }\n}\n",
+      "run": "./gradlew :reactive:demo -Pmain=workbench.reactive.l08.SinkRaceDemoKt",
+      "file": "labs/reactive/src/demo/kotlin/workbench/reactive/l08/SinkRaceDemo.kt"
+     }
+    },
+    "expect": "Runs 2 and 3 print 80,000 of 80,000. On the test Mac, run 1 printed 6,193 to 13,170 orders in six runs, and each other call got `FAIL_NON_SERIALIZED`. Run 4 printed 10,154 to 10,581 orders, and 7 of 8 threads stopped with an `EmissionException`. Your numbers of runs 1 and 4 will be different in each run."
+   }
+  },
+  {
+   "h": "StepVerifier checks each signal, and virtual time moves the clock",
+   "body": "End each `StepVerifier` with `verify()` and a time limit. `StepVerifier` is in the reactor-test library. It subscribes to a publisher, checks each signal in sequence, and fails at the first signal that is different.\n\n```java\nStepVerifier.create(bake)                  // a Mono that gives \"baked\"\n        .expectNext(\"baked\")\n        .expectComplete()\n        .verify(Duration.ofSeconds(1));    // subscribe, check each signal, and wait at most 1 second\n```\n\n```kotlin\nStepVerifier.create(bake)                  // a Mono that gives \"baked\"\n    .expectNext(\"baked\")\n    .expectComplete()\n    .verify(Duration.ofSeconds(1))         // subscribe, check each signal, and wait at most 1 second\n```\n\n`StepVerifierDemo` has five small tests, and three of them break a rule. On the test Mac, it printed:\n\n```text\n1. no verify():     subscriptions=0, wrong expectation unnoticed\n2. virtual time:    one day took 14 ms of real time\n3. expectNoEvent first: expectation failed (expected no event: onSubscribe(reactor.core.publisher.MonoDelay$MonoDelayRunnable@c81cdd1))\n4. built outside the supplier: VerifySubscriber timed out on reactor.core.publisher.MonoIgnoreThen$ThenIgnoreMain@281e3708\n5. TestPublisher:   passed; the map requested some items\n```\n\nFour rules come from these lines:\n\n1. No signal moves before `verify()`. Test 1 expected `burnt` from a `Mono` that gives `baked`. It made 0 subscriptions, so it did not fail.\n2. Give `verify` a `Duration`. The Javadoc says that the default of `verify()` is no timeout.\n3. `StepVerifier.withVirtualTime(supplier)` gives Reactor a clock that the test moves. Test 2 checked a delay of one day in 14 ms.\n4. Make the publisher in the supplier. Test 4 made its `Mono.delay` before, so the delay used the real clock, and the test timed out.\n\nTest 3 shows one more detail. The subscription is an event. Put `expectSubscription()` before `expectNoEvent(d)`.\n\n`TestPublisher` is a source that the test controls. Test 5 sends two readings with `next(...)` and ends the stream with `complete()`.\n\nWhy not `block()` in a test? `block()` gives you one value. It cannot check the sequence of the signals, and it cannot move a clock.\n\nNext action: run the box below, and write the result of each of the five tests before you read the output.",
+   "figure": {
+    "title": "With no verify(), the test made 0 subscriptions and did not see the wrong value",
+    "lead": "One row for each of the first four tests of `StepVerifierDemo`. The card is the result of the test.",
+    "svg": "<svg viewBox=\"0 0 700 224\" role=\"img\" aria-label=\"Four tests of StepVerifierDemo. With no verify(): 0 subscriptions, so the wrong value was not seen. With virtual time: a delay of one day passed in 14 ms. With expectNoEvent as the first step: the test failed, because onSubscribe is an event. With a chain made before the supplier: the test timed out after 1 second.\"><text class=\"lbl\" x=\"10\" y=\"34.5\">No verify()</text><rect class=\"card acc\" x=\"200\" y=\"8\" width=\"480\" height=\"44\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"440\" y=\"28\" text-anchor=\"middle\">0 subscriptions</text><text class=\"cap sm on-acc\" x=\"440\" y=\"44\" text-anchor=\"middle\">the test did not see the wrong value</text><text class=\"lbl\" x=\"10\" y=\"88.5\">Virtual time</text><rect class=\"card mint\" x=\"200\" y=\"62\" width=\"480\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"440\" y=\"82\" text-anchor=\"middle\">one day in 14 ms</text><text class=\"cap sm\" x=\"440\" y=\"98\" text-anchor=\"middle\">passed</text><text class=\"lbl\" x=\"10\" y=\"142.5\">expectNoEvent first</text><rect class=\"card stone\" x=\"200\" y=\"116\" width=\"480\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"440\" y=\"136\" text-anchor=\"middle\">failed</text><text class=\"cap sm\" x=\"440\" y=\"152\" text-anchor=\"middle\">onSubscribe is an event</text><text class=\"lbl\" x=\"10\" y=\"196.5\">Chain made too early</text><rect class=\"card stone\" x=\"200\" y=\"170\" width=\"480\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"440\" y=\"190\" text-anchor=\"middle\">timed out after 1 second</text><text class=\"cap sm\" x=\"440\" y=\"206\" text-anchor=\"middle\">the delay used the real clock</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 294\" role=\"img\" aria-label=\"Four tests of StepVerifierDemo. With no verify(): 0 subscriptions, so the wrong value was not seen. With virtual time: a delay of one day passed in 14 ms. With expectNoEvent as the first step: the test failed, because onSubscribe is an event. With a chain made before the supplier: the test timed out after 1 second.\"><text class=\"lbl\" x=\"10\" y=\"20\">No verify()</text><rect class=\"card acc\" x=\"10\" y=\"28\" width=\"320\" height=\"42\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"47\" text-anchor=\"middle\">0 subscriptions</text><text class=\"cap sm on-acc\" x=\"170\" y=\"63\" text-anchor=\"middle\">it did not see the wrong value</text><text class=\"lbl\" x=\"10\" y=\"92\">Virtual time</text><rect class=\"card mint\" x=\"10\" y=\"100\" width=\"320\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"119\" text-anchor=\"middle\">one day in 14 ms</text><text class=\"cap sm\" x=\"170\" y=\"135\" text-anchor=\"middle\">passed</text><text class=\"lbl\" x=\"10\" y=\"164\">expectNoEvent first</text><rect class=\"card stone\" x=\"10\" y=\"172\" width=\"320\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"191\" text-anchor=\"middle\">failed</text><text class=\"cap sm\" x=\"170\" y=\"207\" text-anchor=\"middle\">onSubscribe is an event</text><text class=\"lbl\" x=\"10\" y=\"236\">Chain made too early</text><rect class=\"card stone\" x=\"10\" y=\"244\" width=\"320\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"263\" text-anchor=\"middle\">timed out after 1 second</text><text class=\"cap sm\" x=\"170\" y=\"279\" text-anchor=\"middle\">the delay used the real clock</text></svg>",
+    "caption": "`StepVerifierDemo` on the test Mac. Test 2 took 14 or 15 ms in three runs in Java and one run in Kotlin. Your time will be different."
+   },
+   "refs": [
+    {
+     "title": "Reactor reference: testing (source, 3.8.x)",
+     "url": "https://github.com/reactor/reactor-core/blob/3.8.x/docs/modules/ROOT/pages/testing.adoc",
+     "kind": "docs"
+    },
+    {
+     "title": "StepVerifier source, reactor-test 3.8.x",
+     "url": "https://github.com/reactor/reactor-core/blob/3.8.x/reactor-test/src/main/java/reactor/test/StepVerifier.java",
+     "kind": "docs"
+    }
+   ],
+   "try": {
+    "title": "Break the rules of StepVerifier",
+    "minutes": 5,
+    "steps": [
+     "Read `StepVerifierDemo`. For each of its five tests, write if it passes, fails or checks nothing.",
+     "Run the command of the box from the `labs` folder.",
+     "In test 1, add `.verify()` after `expectComplete()`, and run the demo again."
     ],
     "code": {
      "lang": "java",
@@ -124,26 +206,33 @@
       "file": "labs/reactive/src/demo/kotlin/workbench/reactive/l08/StepVerifierDemo.kt"
      }
     },
-    "expect": "Part 1 reports `subscriptions=0`: without `verify()` nothing ran, and the wrong expectation (`burnt`) went unnoticed. After you add `.verify()`, it throws an `AssertionError` saying it expected `burnt` and got `baked`. Part 2 checks a full day in a few dozen milliseconds. Part 3 fails with `expected no event: onSubscribe(...)`. Part 4 fails with `VerifySubscriber timed out`, because the delay holds the real clock. Part 5 passes."
+    "expect": "Line 1 prints `subscriptions=0`. Line 2 prints a small time: 14 or 15 ms on the test Mac. Line 3 prints `expected no event: onSubscribe(...)`, and line 4 prints `VerifySubscriber timed out`. Line 5 prints `passed`. With `.verify()` in test 1, a copy of the demo stopped with `AssertionError: expectation \"expectNext(burnt)\" failed (expected value: burnt; actual value: baked)`."
+   }
+  },
+  {
+   "h": "Name the place of an error with checkpoint, and print each signal with log",
+   "body": "Put `checkpoint(name)` at the end of a chain that a method builds. When an error passes the checkpoint, Reactor adds the name to the error.\n\nWhy is the stack trace not enough? A method such as `priceRow(cake)` only builds the chain and returns. The error comes later, when the data moves, and then the method is not on the stack.\n\nIn `DebugDemo`, `priceRow` returns `Flux.just(2400, 2600).single()`. The cake has two price rows, and the code expects one. On the test Mac, the demo printed these lines (the lines that repeat are left out):\n\n```text\n1. no help\n   java.lang.IndexOutOfBoundsException: Source emitted more than one item\n   top frame: reactor.core.publisher.MonoSingle$SingleSubscriber.onNext(MonoSingle.java:135)\n   any frame in priceRow(), where single() was written? false\n2. checkpoint(\"price-row\")\n   Error has been observed at the following site(s):\n   *__checkpoint -> price-row\n3. checkpoint(\"price-row\", true)\n   Assembly trace from producer [reactor.core.publisher.MonoSingle], described as [price-row] :\n   reactor.core.publisher.Mono.checkpoint(Mono.java:2319)\n   workbench.reactive.l08.DebugDemo.main(DebugDemo.java:37)\n```\n\n- With no checkpoint, the top frame is a line of Reactor, and no frame is in `priceRow()`.\n- `checkpoint(\"price-row\")` adds the name. The Javadoc calls it a light checkpoint, because it records no stack trace.\n- `checkpoint(\"price-row\", true)` also records a stack trace when the chain is built. Here it gives line 37 of `DebugDemo`, the line of the checkpoint.\n\n```java\nMono<Integer> price = priceRow(cake).checkpoint(\"price-row\");   // a name for this place\nFlux<Integer> rows = Flux.range(1, 5).log(\"rows\").take(2);      // print each signal at this place\n```\n\n```kotlin\nval price: Mono<Int> = priceRow(cake).checkpoint(\"price-row\")   // a name for this place\nval rows: Flux<Int> = Flux.range(1, 5).log(\"rows\").take(2)      // print each signal at this place\n```\n\n`log(\"rows\")` prints each signal that passes its place:\n\n```text\n[ INFO] (main) | onSubscribe([Synchronous Fuseable] FluxRange.RangeSubscription)\n[ INFO] (main) | request(2)\n[ INFO] (main) | onNext(1)\n[ INFO] (main) | onNext(2)\n[ INFO] (main) | cancel()\n```\n\nThe lines show the thread (`main`), the request of `take(2)`, and the cancel after the second item.\n\nNext action: run the box below, and find in each of the first three outputs the text that names a place in your code.",
+   "figure": {
+    "title": "No stack frame named priceRow(), and checkpoint added the name price-row to the error",
+    "lead": "One row for each of the first three chains of `DebugDemo`. The card is what the error says about the place.",
+    "svg": "<svg viewBox=\"0 0 700 170\" role=\"img\" aria-label=\"What the error says about the place of the failed operator, for three chains of DebugDemo. With no checkpoint: MonoSingle.java:135, a line of Reactor. With checkpoint and a name: the name price-row. With checkpoint, a name and true: the name price-row and DebugDemo.java:37, the line of the checkpoint.\"><text class=\"lbl\" x=\"10\" y=\"34.5\">No checkpoint</text><rect class=\"card stone\" x=\"210\" y=\"8\" width=\"470\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"445\" y=\"28\" text-anchor=\"middle\">MonoSingle.java:135</text><text class=\"cap sm\" x=\"445\" y=\"44\" text-anchor=\"middle\">a line of Reactor</text><text class=\"lbl\" x=\"10\" y=\"88.5\">checkpoint(name)</text><rect class=\"card acc\" x=\"210\" y=\"62\" width=\"470\" height=\"44\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"445\" y=\"82\" text-anchor=\"middle\">price-row</text><text class=\"cap sm on-acc\" x=\"445\" y=\"98\" text-anchor=\"middle\">the name that the code gave</text><text class=\"lbl\" x=\"10\" y=\"142.5\">checkpoint(name, true)</text><rect class=\"card sky\" x=\"210\" y=\"116\" width=\"470\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"445\" y=\"136\" text-anchor=\"middle\">price-row, DebugDemo.java:37</text><text class=\"cap sm\" x=\"445\" y=\"152\" text-anchor=\"middle\">the name, and the line of the checkpoint</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 222\" role=\"img\" aria-label=\"What the error says about the place of the failed operator, for three chains of DebugDemo. With no checkpoint: MonoSingle.java:135, a line of Reactor. With checkpoint and a name: the name price-row. With checkpoint, a name and true: the name price-row and DebugDemo.java:37, the line of the checkpoint.\"><text class=\"lbl\" x=\"10\" y=\"20\">No checkpoint</text><rect class=\"card stone\" x=\"10\" y=\"28\" width=\"320\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"47\" text-anchor=\"middle\">MonoSingle.java:135</text><text class=\"cap sm\" x=\"170\" y=\"63\" text-anchor=\"middle\">a line of Reactor</text><text class=\"lbl\" x=\"10\" y=\"92\">checkpoint(name)</text><rect class=\"card acc\" x=\"10\" y=\"100\" width=\"320\" height=\"42\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"119\" text-anchor=\"middle\">price-row</text><text class=\"cap sm on-acc\" x=\"170\" y=\"135\" text-anchor=\"middle\">the name that the code gave</text><text class=\"lbl\" x=\"10\" y=\"164\">checkpoint(name, true)</text><rect class=\"card sky\" x=\"10\" y=\"172\" width=\"320\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"191\" text-anchor=\"middle\">price-row, DebugDemo.java:37</text><text class=\"cap sm\" x=\"170\" y=\"207\" text-anchor=\"middle\">the name, and the line of the checkpoint</text></svg>",
+    "caption": "`DebugDemo` on the test Mac, with Reactor 3.8.8. Three runs in Java printed the same lines. The Kotlin twin printed `DebugDemoKt.main(DebugDemo.kt:32)` for the line."
    },
    "refs": [
     {
-     "title": "Reactor reference: Testing (source, 3.8.x)",
-     "url": "https://github.com/reactor/reactor-core/blob/3.8.x/docs/modules/ROOT/pages/testing.adoc",
+     "title": "Flux Javadoc source, reactor-core 3.8.x (checkpoint, log)",
+     "url": "https://github.com/reactor/reactor-core/blob/3.8.x/reactor-core/src/main/java/reactor/core/publisher/Flux.java",
      "kind": "docs"
     }
-   ]
-  },
-  {
-   "h": "Find the failing operator with checkpoint, and watch the signals with log",
-   "body": "A stack trace from a reactive chain shows where the error was raised and how the subscription got there. It almost never shows where you wrote the operator that failed. In `DebugDemo`, a method called `priceRow(cake)` builds `Flux.just(2400, 2600).single()`: the cake has two price rows, and the code expects one. `single()` fails:\n\n```text\n1. no help\n   java.lang.IndexOutOfBoundsException: Source emitted more than one item\n   top frame: reactor.core.publisher.MonoSingle$SingleSubscriber.onNext(MonoSingle.java:135)\n   any frame in priceRow(), where single() was written? false\n```\n\nThe top frame is Reactor's `MonoSingle`, and no frame of the trace is in `priceRow()`. Mono and Flux explains why. `priceRow()` only filled in the order form and returned. By the time `single()` sees the second row, the data is flowing, and the frame of `priceRow()` is long gone.\n\n`checkpoint(\"price-row\")` marks a place in the chain. When an error passes through it, Reactor attaches a suppressed exception, an extra exception carried inside the first one, that names the place:\n\n```text\n2. checkpoint(\"price-row\")\n   ...\n   Error has been observed at the following site(s):\n   *__checkpoint -> price-row\n```\n\nIt's cheap, so put one at the edges of your own chains, named after what they do. `checkpoint(\"price-row\", true)` also records a stack trace when the chain is built, which points at the line in your code. The cost is capturing that trace every time the chain is built. The demo's third run shows it pointing at the line in `main` where the checkpoint was written.\n\n`Hooks.onOperatorDebug()` does the same for every operator in the program, and the reference guide calls it a last resort because of the cost. For a program that runs for real, there's the reactor-tools agent (`ReactorDebugAgent.init()` as the first line of `main`), which adds the same information by changing your classes as they load. It's a separate dependency, and not in the labs.\n\n```java\nMono<Integer> price = priceRow(cake).checkpoint(\"price-row\");   // name the place, cheaply\nFlux<Integer> rows = Flux.range(1, 5).log(\"rows\").take(2);      // print every signal at this point\n```\n\n```kotlin\nval price: Mono<Int> = priceRow(cake).checkpoint(\"price-row\")   // name the place, cheaply\nval rows: Flux<Int> = Flux.range(1, 5).log(\"rows\").take(2)      // print every signal at this point\n```\n\n`log(\"rows\")` prints every signal that passes that point:\n\n```text\n[ INFO] (main) | onSubscribe([Synchronous Fuseable] FluxRange.RangeSubscription)\n[ INFO] (main) | request(2)\n[ INFO] (main) | onNext(1)\n[ INFO] (main) | onNext(2)\n[ INFO] (main) | cancel()\n```\n\nIt's the quickest way to see this track's ideas in a real chain: the slip that `take(2)` wrote, the cancel it sent up once it had enough, and the thread each signal arrived on. It logs through SLF4J, a common Java logging front end, when that is on the classpath.\n\n**When a chain fails far from where it was built, name the place with checkpoint.**\n\nThat completes the toolkit. The last question is when to reach for it at all.",
+   ],
    "try": {
     "title": "Find the operator that failed",
-    "minutes": 3,
+    "minutes": 4,
     "steps": [
-     "`DebugDemo` runs a chain whose `single()` sees two price rows, three times: plain, with `checkpoint(\"price-row\")`, and with `checkpoint(\"price-row\", true)`. Then it puts `log(\"rows\")` between a range and `take(2)`.",
-     "Run it. For each of the first three runs, find the information that tells you where the failing operator was written.",
-     "Predict the `log` output first: which `request` and which last signal will it show?"
+     "Read `DebugDemo`, and write the requests and the last signal that `log(\"rows\")` prints.",
+     "Run the command of the box from the `labs` folder.",
+     "In chain 4, remove `.take(2)`, and run the demo again."
     ],
     "code": {
      "lang": "java",
@@ -159,73 +248,53 @@
       "file": "labs/reactive/src/demo/kotlin/workbench/reactive/l08/DebugDemo.kt"
      }
     },
-    "expect": "All three report `IndexOutOfBoundsException: Source emitted more than one item` with `MonoSingle` as the top frame, and no frame in `priceRow()`. The plain run gives no clue where it came from. The checkpoint run names `price-row`. The run with `true` adds an assembly trace pointing at the line in `main` where the checkpoint was written. The log shows `onSubscribe`, `request(2)`, `onNext(1)`, `onNext(2)` and `cancel()`: `take(2)` capped the demand and then cancelled the range."
-   },
-   "refs": [
-    {
-     "title": "Reactor reference: Debugging Reactor (source, 3.8.x)",
-     "url": "https://github.com/reactor/reactor-core/blob/3.8.x/docs/modules/ROOT/pages/debugging.adoc",
-     "kind": "docs"
-    }
-   ]
-  },
-  {
-   "h": "When reactive is still worth it, and when plain code on virtual threads is enough",
-   "body": "Reactor isn't the default answer for new JVM code, and the Spring team, the home of Reactor, says so itself. The Spring Framework reference compares Spring MVC, its classic style in which each request holds a thread, with the reactive Spring WebFlux. It reads: \"If you have a Spring MVC application that works fine, there is no need to change. Imperative programming is the easiest way to write, understand, and debug code.\" Imperative code is ordinary step-by-step code, one line after another. The reference warns about \"the steep learning curve\", tells you to \"start small and measure the benefits\", and adds: \"We expect that, for a wide range of applications, the shift is unnecessary.\" Why reactive quoted the same docs on speed: reactive code doesn't make programs faster; it lets them scale with fewer threads when calls have to wait.\n\nVirtual threads (final in JDK 21) took away most of the thread-count argument. Mark Paluch of the Spring team wrote in 2022, while they were still a preview: \"The reasons to use asynchronous programming models go away in many cases if we start with the assumption that our code runs on Virtual Threads.\" The same post keeps a place for reactive. ReactiveX-style APIs \"remain a powerful way to compose concurrent logic and a natural way for dealing with streams\". They are also \"the right approach for concurrent scenarios in which declarative concurrency (such as scatter-gather) matters.\" ReactiveX is the family of libraries that Reactor's style comes from, and scatter-gather means sending many calls out at once and collecting the answers.\n\nSo here is the position I'd take for your own programs:\n\n- For one request and one reply, over databases and services whose clients block, use virtual threads and plain code. Don't rewrite a working service in Reactor.\n- For streams, such as live updates to browsers, a feed that never ends, or anything where demand, cancellation and a loss policy matter, Reactor earns its complexity.\n- For many calls composed with timeouts, retries and fan-out, Reactor's operators are hard to beat. Coroutines, and structured concurrency once it is final (it is a preview in JDK 25), are the alternatives that read from top to bottom.\n- In a program that is already reactive from end to end, stay reactive, and keep the few blocking calls on `boundedElastic`.\n- In Kotlin, coroutines give code that reads from top to bottom over the same idea. `kotlinx-coroutines-reactor` bridges both ways (`awaitSingle()`, `mono { }`, `Flow.asFlux()`), and Spring maps `Mono` to `suspend` and `Flux` to `Flow`.\n\nQuick check: the bakery's website has two pages. One reads an order from the database and shows it. The other shows the oven's live temperature to browsers that read at different speeds. Which one needs `request(n)`, and why? (The second. The first waits for one reply, which a virtual thread does cheaply. The second has a fast producer and slow consumers, and only demand or a loss policy stops readings piling up in memory for the slow ones.)\n\nThat last bullet is where the next track begins.",
-   "refs": [
-    {
-     "title": "Embracing Virtual Threads (Spring blog, Mark Paluch, 2022)",
-     "url": "https://spring.io/blog/2022/10/11/embracing-virtual-threads",
-     "kind": "read"
-    },
-    {
-     "title": "Spring Framework reference: Spring WebFlux overview, applicability and performance",
-     "url": "https://docs.spring.io/spring-framework/reference/web/webflux/new-framework.html",
-     "kind": "docs"
-    }
-   ]
+    "expect": "The three errors print `Source emitted more than one item`, the top frame `MonoSingle.java:135` and `false` for a frame in `priceRow()`. Chain 2 adds `checkpoint -> price-row`, and chain 3 adds `DebugDemo.main(DebugDemo.java:37)`. The log prints `request(2)`, two `onNext` lines and `cancel()`. With no `take(2)`, a copy of the demo on the test Mac printed `request(unbounded)`, `onNext(1)` to `onNext(5)` and `onComplete()`."
+   }
   }
  ],
+ "analogy": "A cold `Flux` is a recording of a radio show: each person who presses play gets it from the first word. A hot `Flux` is the live show: a person who comes late gets what comes after that moment. `replay(1)` is a show that repeats its last message for each new person.\n\nThe picture breaks at the empty room. A radio station sends its show to an empty room. With `refCount`, the show stops when the last subscriber leaves, and the next subscriber starts it again.",
+ "in_your_world": "You meet this where many readers need one source: a live price, a status feed, a configuration that the program reads again after some minutes. Search your code for `.cache()` on a `Flux` with no end and for `tryEmitNext(` with a result that no code reads. Search your tests for a `StepVerifier` chain with no `verify`. For a method that builds a chain and returns it, add a `checkpoint` with a name.",
+ "mistake": "The usual mistake is a call to `tryEmitNext` from many threads with a result that no code reads. No error comes, and the items go away. On the test Mac, 6,193 to 13,170 of 80,000 orders arrived. Use `emitNext` with a new `busyLooping` handler for each call, or put a lock around the call.",
  "compare": {
-  "title": "A bell for order events and a shared feed in Reactor and Kotlin",
+  "title": "A shared thermometer and a safe bell, in Java and Kotlin",
   "java": {
-   "title": "Kitchen.java (Reactor)",
-   "src": "// Reactor: a bell that till threads ring, and a shared thermometer feed\nprivate final Sinks.Many<OrderEvent> bell = Sinks.many().multicast().directBestEffort();\n\nvoid ring(OrderEvent e) {\n    bell.emitNext(e, Sinks.EmitFailureHandler.busyLooping(Duration.ofSeconds(1)));\n}\n\nFlux<OrderEvent> live() { return bell.asFlux(); }\n\nFlux<Reading> temperature = oven.readings()\n        .replay(1)                                    // late screens get the latest reading\n        .refCount(1, Duration.ofSeconds(5));          // disconnect 5 s after the last one leaves"
+   "title": "GraceDemo.java and SinkRaceDemo.java",
+   "src": "// One connection to the thermometer for all screens, and a bell that 8 tills can ring\nstatic Flux<String> shared(Flux<String> thermometer) {\n    return thermometer\n            .replay(1)\n            .refCount(1, Duration.ofSeconds(5));\n}\n\nstatic Sinks.EmitResult ringSafely(Sinks.Many<Integer> bell, int order) {\n    bell.emitNext(order, Sinks.EmitFailureHandler.busyLooping(Duration.ofSeconds(1)));\n    return Sinks.EmitResult.OK;\n}"
   },
   "kotlin": {
-   "title": "Kitchen.kt (coroutines)",
-   "src": "// Kotlin coroutines: SharedFlow for events, StateFlow for \"the latest value\"\nprivate val bell = MutableSharedFlow<OrderEvent>(extraBufferCapacity = 1_000)\n\nfun ring(e: OrderEvent) {\n    check(bell.tryEmit(e)) { \"the screens are too slow\" }   // thread-safe; suspend emit() waits instead\n}\n\nval live: SharedFlow<OrderEvent> = bell.asSharedFlow()\n\nval temperature: StateFlow<Reading?> = oven.readings()\n    .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)   // latest reading, stop 5 s after the last leaves"
+   "title": "GraceDemo.kt and SinkRaceDemo.kt",
+   "src": "// One connection to the thermometer for all screens, and a bell that 8 tills can ring\nprivate fun shared(thermometer: Flux<String>): Flux<String> =\n    thermometer\n        .replay(1)\n        .refCount(1, Duration.ofSeconds(5))\n\nprivate fun ringSafely(bell: Sinks.Many<Int>, order: Int): Sinks.EmitResult {\n    bell.emitNext(order, Sinks.EmitFailureHandler.busyLooping(Duration.ofSeconds(1)))\n    return Sinks.EmitResult.OK\n}"
   },
-  "note": "The shapes match: a multicast sink is close to a `MutableSharedFlow`, and `replay(1).refCount(1, grace)` is close to `stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)`. The differences are in threads and lifetime. A `MutableSharedFlow` accepts emissions from any number of threads at once; its `tryEmit` fails only when the buffer is full, and `emit` suspends instead. A Reactor sink refuses overlapping emissions unless you retry or serialize them. And `stateIn` and `shareIn` need a `CoroutineScope`: the shared source lives in that scope and is cancelled with it, which is structured concurrency. Reactor's sharing lives as long as subscribers keep it alive. A `StateFlow` also always has a current value and skips values equal to the last one, which `replay(1)` does not. The coroutines track covers `SharedFlow` and `StateFlow` in detail."
+  "note": "The Reactor calls are the same in the two languages. `refCount(1, Duration.ofSeconds(5))` waits 5 seconds after the last subscriber left before it closes the connection. In `GraceDemo`, screen A left and screen B arrived 100 ms later. With `replay(1).refCount()`, the oven got 2 connections, and B started again at reading 200. With the 5 seconds, the oven got 1 connection, and B got `[202, 203, 204]`. `ringSafely` is run 2 of `SinkRaceDemo`: all 80,000 orders arrived."
  },
  "worked": {
-  "title": "Test a cake-status poller in milliseconds",
+  "title": "Test a poller of 5 minutes in milliseconds",
   "steps": [
    {
-    "say": "After a cake goes into the oven, a poller asks the oven's controller for its status every 30 seconds until it says `DONE`, and gives up after 5 minutes. A real-time test would take 90 seconds for the happy path and 5 minutes for the timeout. Here is the code under test.",
-    "code": "Mono<Status> awaitDone(String cakeId) {\n    return Flux.interval(Duration.ofSeconds(30))              // ask every 30 s\n            .concatMap(tick -> oven.status(cakeId))           // one call at a time\n            .filter(Status::isDone)\n            .next()                                           // the first DONE, then stop asking\n            .timeout(Duration.ofMinutes(5));\n}",
+    "say": "After a cake goes in the oven, a poller asks the oven for the status each 30 seconds. It stops at the first `DONE`, and it stops with an error after 5 minutes. With the real clock, one test needs 90 seconds and the other test needs 5 minutes. Decide how to test this code before you read the next step.",
+    "code": "static Mono<Status> awaitDone(FakeOven oven, String cakeId) {\n    return Flux.interval(Duration.ofSeconds(30))              // ask each 30 seconds\n            .concatMap(tick -> oven.status(cakeId))           // one call at a time\n            .filter(status -> status == Status.DONE)\n            .next()                                           // the first DONE, and then no more calls\n            .timeout(Duration.ofMinutes(5));\n}",
     "lang": "java",
-    "alt_code": "fun awaitDone(cakeId: String): Mono<Status> =\n    Flux.interval(Duration.ofSeconds(30))                     // ask every 30 s\n        .concatMap { oven.status(cakeId) }                    // one call at a time\n        .filter(Status::isDone)\n        .next()                                               // the first DONE, then stop asking\n        .timeout(Duration.ofMinutes(5))",
+    "alt_code": "private fun awaitDone(oven: FakeOven, cakeId: String): Mono<Status> =\n    Flux.interval(Duration.ofSeconds(30))                     // ask each 30 seconds\n        .concatMap { oven.status(cakeId) }                    // one call at a time\n        .filter { status -> status == Status.DONE }\n        .next()                                               // the first DONE, and then no more calls\n        .timeout(Duration.ofMinutes(5))",
     "alt_lang": "kotlin"
    },
    {
-    "say": "The happy path: the fake oven answers `BAKING` twice, then `DONE`. Under virtual time the questions come at 30, 60 and 90 seconds of fake time. `expectNoEvent(90 s)` proves nothing came out earlier, and `DONE` arrives exactly at 90 s.",
-    "code": "FakeOven oven = new FakeOven(BAKING, BAKING, DONE);\n\nStepVerifier.withVirtualTime(() -> new CakePoller(oven).awaitDone(\"cake-7\"))   // 1. build it inside the supplier\n        .expectSubscription()                                                   // 2. before any expectNoEvent\n        .expectNoEvent(Duration.ofSeconds(90))                                  // 3. silent until the third question\n        .expectNext(DONE)\n        .verifyComplete();\n\nassertThat(oven.calls()).isEqualTo(3);",
+    "say": "The first test uses an oven that answers `BAKING`, `BAKING` and `DONE`. `withVirtualTime` gets the chain from a supplier, so `Flux.interval` and `timeout` use the virtual clock. `expectSubscription()` comes first. Then the test checks that no signal comes in 89 seconds, moves the clock 1 more second, and expects `DONE`.",
+    "code": "FakeOven oven = new FakeOven(Status.BAKING, Status.BAKING, Status.DONE);\nDuration first = StepVerifier.withVirtualTime(() -> awaitDone(oven, \"cake-7\"))   // make the chain in the supplier\n        .expectSubscription()                              // before each expectNoEvent\n        .expectNoEvent(Duration.ofSeconds(89))             // no signal before the third answer\n        .thenAwait(Duration.ofSeconds(1))\n        .expectNext(Status.DONE)\n        .expectComplete()\n        .verify(Duration.ofSeconds(1));                    // a limit on the real clock",
     "lang": "java",
-    "alt_code": "val oven = FakeOven(BAKING, BAKING, DONE)\n\nStepVerifier.withVirtualTime { CakePoller(oven).awaitDone(\"cake-7\") }       // 1. build it inside the supplier\n    .expectSubscription()                                                   // 2. before any expectNoEvent\n    .expectNoEvent(Duration.ofSeconds(90))                                  // 3. silent until the third question\n    .expectNext(DONE)\n    .verifyComplete()\n\nassertThat(oven.calls()).isEqualTo(3)",
+    "alt_code": "val oven = FakeOven(Status.BAKING, Status.BAKING, Status.DONE)\nval first = StepVerifier.withVirtualTime { awaitDone(oven, \"cake-7\") }   // make the chain in the supplier\n    .expectSubscription()                                  // before each expectNoEvent\n    .expectNoEvent(Duration.ofSeconds(89))                 // no signal before the third answer\n    .thenAwait(Duration.ofSeconds(1))\n    .expectNext(Status.DONE)\n    .expectComplete()\n    .verify(Duration.ofSeconds(1))                         // a limit on the real clock",
     "alt_lang": "kotlin"
    },
    {
-    "say": "The timeout path: the cake never finishes. Jump the clock to the deadline and expect the `TimeoutException`. Keep a real-time limit on `verify` as well, so a mistake makes the test fail in one second instead of hanging.",
-    "code": "FakeOven stuck = new FakeOven(BAKING);                     // baking forever\n\nStepVerifier.withVirtualTime(() -> new CakePoller(stuck).awaitDone(\"cake-8\"))\n        .expectSubscription()\n        .thenAwait(Duration.ofMinutes(5))                    // 4. jump to the deadline\n        .expectError(TimeoutException.class)\n        .verify(Duration.ofSeconds(1));                      // 5. a real-time safety net",
+    "say": "The second test uses an oven that is never done. `thenAwait` moves the clock 5 minutes, and the test expects a `TimeoutException`. `verify(Duration.ofSeconds(1))` is a limit on the real clock. With it, a mistake in the test fails after 1 second and does not stop the build.",
+    "code": "FakeOven stuck = new FakeOven(Status.BAKING);               // this cake is never done\nDuration second = StepVerifier.withVirtualTime(() -> awaitDone(stuck, \"cake-8\"))\n        .expectSubscription()\n        .thenAwait(Duration.ofMinutes(5))                  // move the clock to the time limit\n        .expectError(TimeoutException.class)\n        .verify(Duration.ofSeconds(1));",
     "lang": "java",
-    "alt_code": "val stuck = FakeOven(BAKING)                                // baking forever\n\nStepVerifier.withVirtualTime { CakePoller(stuck).awaitDone(\"cake-8\") }\n    .expectSubscription()\n    .thenAwait(Duration.ofMinutes(5))                        // 4. jump to the deadline\n    .expectError(TimeoutException::class.java)\n    .verify(Duration.ofSeconds(1))                           // 5. a real-time safety net",
+    "alt_code": "val stuck = FakeOven(Status.BAKING)                        // this cake is never done\nval second = StepVerifier.withVirtualTime { awaitDone(stuck, \"cake-8\") }\n    .expectSubscription()\n    .thenAwait(Duration.ofMinutes(5))                      // move the clock to the time limit\n    .expectError(TimeoutException::class.java)\n    .verify(Duration.ofSeconds(1))",
     "alt_lang": "kotlin"
    },
    {
-    "say": "Both tests run in a fraction of a second. If one of them hangs instead, look at where the poller is built. `Flux.interval` and `timeout` pick their scheduler when the chain is built, so a poller created before `withVirtualTime` runs on the real clock. The same goes for a `Mono` built once in a `@BeforeEach` method and kept in a field.",
-    "code": "",
-    "lang": ""
+    "say": "Run `PollerTestDemo` to see the result. On the test Mac, the first test passed in 66 to 74 ms and the second test in 0 ms. The oven got 3 calls in the first test. In the second test it got 9 calls, at 30 to 270 seconds, and the timeout came at 300 seconds. A copy of the first test with `expectNoEvent(Duration.ofSeconds(90))` and no `thenAwait` also passed.",
+    "code": "1. DONE at the third answer: passed in 73 ms of real time, with 3 calls to the oven\n2. an oven that is never done: TimeoutException, passed in 0 ms of real time, with 9 calls to the oven",
+    "lang": "text"
    }
   ]
  },
@@ -239,191 +308,185 @@
   ],
   "run": "./gradlew :reactive:test --tests 'workbench.reactive.l08.*'",
   "steps": [
-   "Run the tests once. All six fail. `OrderEvent` is one thing that happened to a cake order, `OrderBell` is the bell the tills ring, and `SharedFeeds` shares a thermometer feed and caches the price list.",
-   "`OrderBell`: choose the sink from the Javadoc of `live()` (only events rung after you subscribed, nothing kept while nobody listens, and it survives every listener leaving). Then make `ring` safe for 8 threads at once, and return a read-only view from `live()`.",
-   "`SharedFeeds.shareWithLatest`: one connection to the thermometer, the latest reading for late subscribers, and a disconnect when the last subscriber leaves.",
-   "`SharedFeeds.cacheFor`: load at most once per ttl. Read how the test controls the clock with `VirtualTimeScheduler.getOrSet()` and `advanceTimeBy`.",
-   "Run the tests until all six pass, then once more: the 8-thread test must pass every time."
+   "Read the Javadoc in `OrderBell` and `SharedFeeds`, and run the tests. On the test Mac, all six tests failed with `UnsupportedOperationException` before the fix.",
+   "Write `OrderBell`: choose the kind of sink from the Javadoc of `live()`, and make `ring` safe for 8 threads.",
+   "Write `shareWithLatest`: one connection, the last reading for a late subscriber, and no connection after the last subscriber left.",
+   "Write `cacheFor`: the price list loads one time in each `ttl`.",
+   "Run the tests until all six pass, and then run them one more time."
   ],
   "hints": [
-   "If the hot test finds event 0 in the early listener's list, your sink kept events rung before anyone subscribed: `multicast().onBackpressureBuffer()` does that. The same sink fails the \"every listener has left\" test with a completion.",
-   "If the 8-thread test receives fewer than 16,000 events, you ignored the result of `tryEmitNext`. If it reports crashed threads, you used `EmitFailureHandler.FAIL_FAST`, which throws on `FAIL_NON_SERIALIZED`.",
-   "`share()` fails the late-subscriber test (no latest value); `cache()` and `replay(1).autoConnect()` fail the disconnect test (they never cancel the source).",
-   "`Mono.cache()` with no argument never loads again. There is a version that takes a `Duration`."
+   "`but some elements were not expected: [OrderEvent[orderId=order-0, type=placed]]` means that the sink kept an event for its first subscriber. `[completions seen by the new screen] Expecting AtomicInteger(1)` means that the sink completed after its subscribers left.",
+   "`[events received] Expecting AtomicInteger(3153) to have value: 16000` means that no code read the result of `tryEmitNext`. Your number will be different. `[till threads that died with an exception] Expecting AtomicInteger(7)` means `FAIL_FAST`.",
+   "`[late subscriber, right after subscribing] Expecting actual: []` means `share()`. `[cancelled after the last subscriber left] Expecting value to be true but was false` means `cache()`, `autoConnect()` or a `refCount` with a time. `[after 6 minutes] expected: 2 but was: 1` means `Mono.cache()` with no time."
   ],
-  "done_when": "All six tests in `HotPublishersTest` pass, twice in a row."
+  "done_when": "All six tests in `HotPublishersTest` pass, two times."
  },
  "drill": {
-  "title": "A one-hour test that runs in milliseconds",
-  "minutes": 3,
-  "prompt": "Close this page. A cake must cool for an hour before it can be iced. Write a `StepVerifier` test for `Mono.delay(Duration.ofHours(1)).thenReturn(\"cooled\")` that proves nothing is emitted before the hour is up, then `cooled` and completion, runs in milliseconds, and can't hang the build. Then compare.",
+  "title": "A test of one hour that takes milliseconds",
+  "minutes": 4,
+  "prompt": "Close this page. A cake cools for one hour before the baker ices it. Write a `StepVerifier` test for `Mono.delay(Duration.ofHours(1)).thenReturn(\"cooled\")`. The test must show that no signal comes before the hour is over, and then `cooled` and the completion. It must take milliseconds, and it must have a limit on the real clock.\n\nThen compare it with the answer. On the test Mac, the Java answer passed in 5 ms.",
   "answer": {
    "lang": "java",
-   "src": "StepVerifier.withVirtualTime(() -> Mono.delay(Duration.ofHours(1)).thenReturn(\"cooled\"))\n        .expectSubscription()\n        .expectNoEvent(Duration.ofHours(1))\n        .expectNext(\"cooled\")\n        .expectComplete()\n        .verify(Duration.ofSeconds(1));",
+   "src": "StepVerifier.withVirtualTime(() -> Mono.delay(Duration.ofHours(1)).thenReturn(\"cooled\"))\n        .expectSubscription()                   // the subscription is an event\n        .expectNoEvent(Duration.ofHours(1))     // no signal for one hour on the virtual clock\n        .expectNext(\"cooled\")\n        .expectComplete()\n        .verify(Duration.ofSeconds(1));         // a limit on the real clock",
    "alt": {
     "lang": "kotlin",
-    "src": "StepVerifier.withVirtualTime { Mono.delay(Duration.ofHours(1)).thenReturn(\"cooled\") }\n    .expectSubscription()\n    .expectNoEvent(Duration.ofHours(1))\n    .expectNext(\"cooled\")\n    .expectComplete()\n    .verify(Duration.ofSeconds(1))"
+    "src": "StepVerifier.withVirtualTime { Mono.delay(Duration.ofHours(1)).thenReturn(\"cooled\") }\n    .expectSubscription()                       // the subscription is an event\n    .expectNoEvent(Duration.ofHours(1))         // no signal for one hour on the virtual clock\n    .expectNext(\"cooled\")\n    .expectComplete()\n    .verify(Duration.ofSeconds(1))              // a limit on the real clock"
    }
   }
  },
  "recap": [
-  "`share()` (`publish().refCount()`) gives late subscribers only new items; `replay(n).refCount()` replays the last n; `cache()` replays everything, forever. `refCount` disconnects when the last subscriber leaves, `autoConnect` never does.",
-  "Sinks push values from ordinary code. `tryEmitNext` refuses overlapping calls with `FAIL_NON_SERIALIZED`: check the result, or use `emitNext` with `busyLooping`. A `multicast().onBackpressureBuffer()` sink shuts down when its last subscriber leaves; `directBestEffort()` survives an empty room.",
-  "StepVerifier runs nothing until `verify()`. Give it a time limit, build the publisher inside the `withVirtualTime` supplier, and call `expectSubscription()` before `expectNoEvent`.",
-  "`checkpoint(\"name\")` tags errors with a place in your chain cheaply; `log()` prints every signal at one point.",
-  "The limit of the whole toolkit: reactive code is harder to read, debug and teach, and it isn't faster. For one request and one reply over blocking clients, the Spring team itself says plain code, now on virtual threads, is enough."
+  "A cold `Flux` connects again for each subscriber. `share()`, `replay(n).refCount()` and `cache()` make one connection and decide what a late subscriber gets.",
+  "A sink sends values from your code to subscribers, and its kind decides who gets an item: multicast, replay or unicast.",
+  "A sink refuses a call that overlaps a call from a different thread. Use `emitNext` with `busyLooping`, or a lock.",
+  "A `StepVerifier` checks nothing before `verify()`. `withVirtualTime` tests a long wait in milliseconds when the supplier makes the chain.",
+  "`checkpoint(name)` adds a name of a place in your code to an error, and `log()` prints each signal at one place."
  ],
- "closing": "We started with fourteen loaves on a doorstep, cured by a slip that said \"send me 10 more\". The bakery built a whole line on it: order forms, stations, joined belts, a broken oven, workers, a small table and a live show. Reactor frees threads while calls wait, at the price of code written as a chain of operators.\n\nNow look in your code for `cache()` on a feed that never ends, and for a `StepVerifier` without `verify`.\n\nNext, we'll start the Kotlin coroutines track with Suspend functions from zero. Coroutines free the thread just as Reactor does, but the code still reads from top to bottom, like a recipe. How can a function pause halfway without holding its thread?",
  "quiz": [
   {
-   "q": "Two till threads call `bell.tryEmitNext(event)` on the same `Sinks.many().multicast()` sink at the same moment, and ignore the return value. What can happen?",
+   "q": "`thermometer()` returns a cold `Flux` that opens a connection to the oven. Six screens subscribe to it, with no operator between. How many connections does the oven get?",
    "options": [
-    "Both events are emitted, in some order",
-    "One call returns `FAIL_NON_SERIALIZED` and its event is never emitted",
-    "The sink buffers the second event and emits it later",
-    "The sink throws `ConcurrentModificationException`"
+    "1",
+    "6",
+    "2, because Reactor shares a connection between three subscribers",
+    "0, because no screen calls `block()`"
    ],
    "answer": 1,
-   "why": "Reactor sinks detect overlapping emissions and refuse them instead of blocking or queueing, so one of the two calls gets `FAIL_NON_SERIALIZED`. Ignoring the result loses that event silently. Use `emitNext(event, EmitFailureHandler.busyLooping(...))`, which retries, or serialize the calls."
+   "why": "A cold publisher does its work again for each subscriber. On the test Mac, `HotColdDemo` printed `connections=2` for two screens on the cold chain, and `connections=1` with `share()`.",
+   "from": "rx-02"
   },
   {
-   "q": "A test reads `StepVerifier.create(orders.cancel(\"order-42\")).expectNext(\"CANCELLED\").expectComplete();` and passes. The cancel code is in fact broken. Why does the test pass?",
-   "options": [
-    "`expectComplete()` ignores the value",
-    "Nothing subscribes until `verify()` is called, so no expectation is ever checked",
-    "StepVerifier only fails on errors, not on wrong values",
-    "The cancel runs on another thread, so its result arrives after the test ends"
-   ],
-   "answer": 1,
-   "why": "`expectComplete()` only adds a step to the script. `verify()`, or a shortcut like `verifyComplete()`, is what subscribes and runs it. Add `.verify(Duration.ofSeconds(1))`, and the test checks the value and fails if it hangs."
-  },
-  {
-   "q": "Screens in the shop share one connection to the oven thermometer. A screen that switches on late must show the current temperature at once, and the connection must close when nobody watches. Which operator fits?",
+   "q": "Many screens share one connection to the thermometer. A screen that starts late must show the last reading at once. The connection must close when no screen is there. Which chain fits?",
    "options": [
     "`readings.share()`",
     "`readings.cache()`",
     "`readings.replay(1).refCount()`",
-    "`readings.publish().autoConnect(1)`"
+    "`readings.replay(1).autoConnect()`, because it closes the connection after the first screen left"
    ],
    "answer": 2,
-   "why": "`replay(1)` gives a late subscriber the latest reading, and `refCount()` connects on the first subscriber and cancels the source when the last one leaves. `share()` gives late subscribers nothing until the next reading. `cache()` and `autoConnect` never disconnect, and `cache()` also keeps every reading forever."
+   "why": "In the task of this lesson, `share()` gave the late subscriber no reading at once: the test printed `Expecting actual: []`. `cache()` and `replay(1).autoConnect()` did not close the connection: `[cancelled after the last subscriber left] Expecting value to be true but was false`."
   },
   {
-   "q": "A team runs a web service written with Spring MVC, the classic style in which each request holds a thread, on a blocking database driver. It meets its speed targets. Someone proposes a rewrite with Spring WebFlux \"to make it faster\". What do Spring's own docs say?",
+   "q": "Two till threads call `bell.tryEmitNext(event)` on one sink at the same moment. No code reads the result. What can happen?",
    "options": [
-    "Rewrite it: reactive code is faster for every workload",
-    "If an MVC application works fine there is no need to change; reactive code doesn't generally make applications faster",
-    "Rewrite only the database calls with Reactor and keep the rest",
-    "Switch to WebFlux, but keep the blocking driver on the event loop"
+    "The two events arrive, in the sequence of the calls",
+    "One call returns `FAIL_NON_SERIALIZED`, and its event does not arrive",
+    "The sink keeps the second event in a buffer and sends it after the first event is done",
+    "The second call throws a `ConcurrentModificationException`"
    ],
    "answer": 1,
-   "why": "The Spring reference says a working MVC application has no need to change, that blocking database APIs point to MVC, and that reactive and non-blocking code generally doesn't make applications run faster. With virtual threads, the thread-count argument for this kind of service is mostly gone too. The last option is the worst of both: a blocking driver on an event loop stalls every request that loop serves."
+   "why": "The sink refuses a call that overlaps a call from a different thread. On the test Mac, `SinkRaceDemo` printed `OK 6,304  FAIL_NON_SERIALIZED 73,696` for 8 threads and 80,000 calls. `tryEmitNext` throws no exception: only `emitNext` with `FAIL_FAST` threw one."
   },
   {
-   "q": "From \"Errors, retries and timeouts\": a retry uses `Retry.backoff(3, Duration.ofMillis(200))` with the default jitter. How should its virtual-time test check the slow path?",
+   "q": "A test is `StepVerifier.create(orders.cancel(\"order-42\")).expectNext(\"CANCELLED\").expectComplete();`. The code of `cancel` has a bug, but the test passes. Why?",
    "options": [
-    "`expectNoEvent` for exactly 1,400 ms, then expect the fallback",
-    "Advance the clock well past the longest possible total wait, then check the result and the number of attempts",
-    "Use real time with `Thread.sleep(2_000)` so the jitter is realistic",
-    "It can't be tested while jitter is on"
+    "`expectComplete()` does not look at the value",
+    "No subscription starts before `verify()`, so the test checks nothing",
+    "`StepVerifier` fails only on an error signal and not on a wrong value in a stream",
+    "The value arrives on a different thread"
    ],
    "answer": 1,
-   "why": "With jitter, each wait moves by up to half its length, so exact times are not fixed. Advancing well past the maximum (the courier example moved the clock 10 seconds) and then checking the outcome and the count is stable. Exact-time checks need `jitter(0)`. Real sleeps make the test slow and still flaky.",
-   "from": "rx-05"
+   "why": "On the test Mac, the test of `StepVerifierDemo` with no `verify()` printed `subscriptions=0`. With `.verify()` added, it failed with `expected value: burnt; actual value: baked`."
+  },
+  {
+   "q": "`Mono<String> slow = Mono.delay(Duration.ofDays(1)).thenReturn(\"stale\");` is one line. The next line is `StepVerifier.withVirtualTime(() -> slow)`, with `thenAwait(Duration.ofDays(1))` and `verify(Duration.ofSeconds(1))`. What is the result?",
+   "options": [
+    "The test passes in milliseconds",
+    "The test waits one day",
+    "The test fails after 1 second with `VerifySubscriber timed out`",
+    "The test fails at once, because a virtual clock permits no `thenAwait`"
+   ],
+   "answer": 2,
+   "why": "The delay was made before `withVirtualTime` put the virtual clock in place, so it uses the real clock. On the test Mac, test 4 of `StepVerifierDemo` printed `VerifySubscriber timed out`. With the delay made in the supplier, test 2 passed in 14 ms."
   }
  ],
  "flashcards": [
   {
-   "front": "What is `share()` the same as, and what does a late subscriber get?",
-   "back": "`publish().refCount()`. A late subscriber gets only the items emitted after it subscribed."
+   "front": "Cold or hot: which one does its work again for each subscriber?",
+   "back": "Cold. Two screens on a cold thermometer made 2 connections."
   },
   {
-   "front": "Late subscriber on `replay(1).refCount()`: what does it get?",
-   "back": "The most recent item at once, then the live ones. The source is cancelled when the last subscriber leaves."
+   "front": "What does a late subscriber get from `share()`, `replay(1).refCount()` and `cache()`?",
+   "back": "`share()`: only new items. `replay(1).refCount()`: the last item, and then new items. `cache()`: each item from the start."
   },
   {
-   "front": "Two threads call `tryEmitNext` on one sink at the same moment. What can happen?",
-   "back": "One gets `EmitResult.FAIL_NON_SERIALIZED` and its item is not emitted. Check the result or use `emitNext(item, busyLooping(...))`."
+   "front": "What does `refCount()` do when the last subscriber leaves?",
+   "back": "It closes the connection. The next subscriber opens a new one. `refCount(1, Duration)` waits for the given time first."
   },
   {
-   "front": "What happens to `Sinks.many().multicast().onBackpressureBuffer()` when its last subscriber leaves?",
-   "back": "By default it shuts down: a later subscriber just receives `onComplete`. `directBestEffort()` keeps working."
+   "front": "Two threads call `tryEmitNext` at the same moment. What does one of them get?",
+   "back": "`FAIL_NON_SERIALIZED`, and its item does not arrive. Use `emitNext` with `busyLooping`, or a lock."
   },
   {
-   "front": "A `StepVerifier` chain without `verify()`: what runs?",
-   "back": "Nothing. `verify()` (or `verifyComplete()` and the other shortcuts) is what subscribes and checks the steps."
+   "front": "A `StepVerifier` chain ends with `expectComplete()`. What does it check?",
+   "back": "Nothing. No subscription starts before `verify()` or `verifyComplete()`."
   },
   {
-   "front": "Why must the publisher be built inside the `withVirtualTime` supplier?",
-   "back": "Operators like `delay`, `interval` and `timeout` pick their scheduler when the chain is built. Built earlier, they use the real clock and the test hangs."
+   "front": "Where do you make the publisher for `StepVerifier.withVirtualTime`?",
+   "back": "In the supplier. A `Mono.delay` that was made before uses the real clock, and the test times out."
   },
   {
    "front": "What does `checkpoint(\"price-row\")` add to an error?",
-   "back": "A suppressed exception saying the error was observed at the checkpoint named `price-row`. Cheap; `checkpoint(name, true)` also captures the stack trace of where the chain was built."
+   "back": "The name `price-row`, as a place that the error passed. With `true` as the second argument, also the line of the checkpoint."
   }
  ],
  "terms": [
   {
    "term": "Cold publisher",
-   "plain": "A publisher that does its work again, from the start, for every subscriber."
+   "plain": "A publisher that does its work again for each subscriber, from the start."
   },
   {
    "term": "Hot publisher",
-   "plain": "A publisher that produces whether or not anyone subscribes; subscribers see what is produced while they listen."
-  },
-  {
-   "term": "ConnectableFlux",
-   "plain": "What `publish()` and `replay()` return: a shared Flux that subscribes to its source when it is connected."
+   "plain": "A publisher with one shared connection. A subscriber gets what comes after it subscribed."
   },
   {
    "term": "refCount",
-   "plain": "Connect on the first subscriber, disconnect when the last one leaves (optionally after a grace period)."
+   "plain": "The operator that connects for the first subscriber and closes the connection when the last subscriber leaves."
   },
   {
    "term": "Sink",
-   "plain": "Reactor's thread-aware way to push values from ordinary code into a Flux or Mono."
+   "plain": "An object that takes values from method calls and gives them to subscribers as a `Flux` or a `Mono`."
   },
   {
-   "term": "StepVerifier",
-   "plain": "reactor-test's tool that subscribes to a publisher and checks its signals step by step."
+   "term": "EmitResult",
+   "plain": "The result of `tryEmitNext`: `OK`, or a reason such as `FAIL_NON_SERIALIZED` or `FAIL_ZERO_SUBSCRIBER`."
   },
   {
    "term": "Virtual time",
-   "plain": "A fake clock that replaces Reactor's schedulers in a test, so delays pass instantly."
+   "plain": "A clock that a test moves, in place of the real clock, for delays, intervals and timeouts."
   },
   {
-   "term": "checkpoint",
-   "plain": "An operator that labels a place in a chain, so errors passing through it say where they came from."
+   "term": "Checkpoint",
+   "plain": "A named place in a chain. Reactor adds the name to an error that passes it."
   }
  ],
  "explain_back": {
-  "prompt": "A teammate is building the kitchen screens: the shop's tills ring an order bell, a dozen screens should show the orders live, and every screen also shows the current oven temperature. Explain which Reactor pieces you would use, what can silently go wrong with each, and how you would test it.",
-  "answer": "For the orders I'd use a multicast sink, `directBestEffort()`, because each screen only needs the orders from the moment it connects, nothing should pile up while nobody watches, and the bell must keep working after every screen switches off (the buffered flavour shuts down when its last subscriber leaves). The till threads would ring it with `emitNext` and a `busyLooping` handler, because `tryEmitNext` refuses overlapping calls, and the refused order just disappears. For the temperature I'd wrap the thermometer feed in `replay(1).refCount(1, grace)`: one connection, new screens get the current reading at once, and the connection closes a few seconds after the last screen leaves. `share()` would leave new screens blank until the next reading, and `cache()` would never disconnect and would keep every reading. To test it I'd use `TestPublisher` for the thermometer, a multi-threaded test for the bell with a start latch, and `StepVerifier.withVirtualTime` for anything with time in it, always with `verify(Duration)` so that a bug fails fast instead of hanging."
+  "prompt": "A teammate asks: \"Two screens subscribe to the same `Flux` of readings. Do they share one connection?\" Explain it, and say what you use for a screen that starts late.",
+  "answer": "Not by default. A `Flux` is cold: each subscriber starts the work again, so two screens make two connections. An operator makes it hot. `share()` makes one connection, and a late screen gets only the readings that come after it subscribed. For a screen that must show a value at once, I use `replay(1).refCount()`: the late screen gets the last reading first. `refCount` closes the connection when the last screen leaves. I do not use `cache()` on a source with no end, because it keeps each item."
  },
  "deeper": {
-  "minutes": 10,
-  "body": "**Connecting by hand.** `publish()` and `replay()` return a `ConnectableFlux`. Besides `refCount` and `autoConnect`, you can call `connect()` yourself once every subscriber is in place, and dispose the returned `Disposable` to disconnect. That suits a startup sequence that wires several consumers before any data should flow.\n\n**Context instead of ThreadLocal.** Because a chain hops threads, a `ThreadLocal`, such as the per-request id that a logging library keeps, doesn't follow it. Reactor's `Context` does: write it at the bottom with `contextWrite(Context.of(\"requestId\", id))` and read it upstream with `Mono.deferContextual(ctx -> ...)`. It travels from the subscriber toward the source, so a `contextWrite` above the reader is invisible to it. With the Micrometer context-propagation library on the classpath, `Hooks.enableAutomaticContextPropagation()` (Reactor 3.5.3+) restores ThreadLocals around each operator; it isn't in the labs.\n\n**BlockHound in tests.** Calling `BlockHound.install()` at the start of a test run makes any blocking call on a non-blocking thread throw `BlockingOperationError`. That catches a blocking database call on a server's event-loop thread, from the Schedulers lesson, before a real user does. On JDK 13+ it needs `-XX:+AllowRedefinitionToAddDeleteMethods`.\n\n**Backpressure in tests.** `StepVerifier.create(flux, 0)` starts with no demand, and `thenRequest(n)` adds it step by step. That's how the lab of Backpressure in practice checked which reading a slow screen receives."
+  "minutes": 4,
+  "body": "Four more results from scratch runs on the test Mac, with Reactor 3.8.8.\n\nA subscriber after the end. A chain with `share()` got a new subscriber after the source completed. The oven got a second connection, and the subscriber got all five readings. With `cache()`, the oven kept 1 connection, and the subscriber got the five readings in 2 ms.\n\nA cache with a time. `Mono.fromCallable(load).cache(Duration.ofMillis(200))` gave 1 and 1 to two subscribers. After 300 ms, the next subscriber got 2, and the load ran 2 times. This is the form for a price list that the program reads again after some minutes.\n\nAll items for a new subscriber. With `Sinks.many().replay().all()` in `SinksDemo`, subscriber C got `[1, 2, 3, 4]`.\n\nThe real clock. A `StepVerifier.create` test of `Mono.delay(Duration.ofSeconds(1))` took 1,006 ms. The same form of test for a delay of one hour took 5 ms with `withVirtualTime`."
  },
  "sources": [
   {
-   "title": "Reactor reference: Hot versus cold (source, 3.8.x)",
+   "title": "Reactor reference: hot and cold publishers (source, 3.8.x)",
    "url": "https://github.com/reactor/reactor-core/blob/3.8.x/docs/modules/ROOT/pages/advancedFeatures/reactor-hotCold.adoc"
   },
   {
-   "title": "Reactor reference: Sinks (source, 3.8.x)",
-   "url": "https://github.com/reactor/reactor-core/blob/3.8.x/docs/modules/ROOT/pages/processors.adoc"
+   "title": "Flux Javadoc source: share, replay, cache, checkpoint, log (reactor-core 3.8.x)",
+   "url": "https://github.com/reactor/reactor-core/blob/3.8.x/reactor-core/src/main/java/reactor/core/publisher/Flux.java"
   },
   {
-   "title": "Reactor reference: Testing (source, 3.8.x)",
+   "title": "Sinks source: the kinds of sink, EmitResult, EmitFailureHandler (reactor-core 3.8.x)",
+   "url": "https://github.com/reactor/reactor-core/blob/3.8.x/reactor-core/src/main/java/reactor/core/publisher/Sinks.java"
+  },
+  {
+   "title": "StepVerifier source (reactor-test 3.8.x)",
+   "url": "https://github.com/reactor/reactor-core/blob/3.8.x/reactor-test/src/main/java/reactor/test/StepVerifier.java"
+  },
+  {
+   "title": "Reactor reference: testing (source, 3.8.x)",
    "url": "https://github.com/reactor/reactor-core/blob/3.8.x/docs/modules/ROOT/pages/testing.adoc"
-  },
-  {
-   "title": "Reactor reference: Debugging Reactor (source, 3.8.x)",
-   "url": "https://github.com/reactor/reactor-core/blob/3.8.x/docs/modules/ROOT/pages/debugging.adoc"
-  },
-  {
-   "title": "Embracing Virtual Threads (Spring blog, Mark Paluch, 2022)",
-   "url": "https://spring.io/blog/2022/10/11/embracing-virtual-threads"
   }
  ]
 }

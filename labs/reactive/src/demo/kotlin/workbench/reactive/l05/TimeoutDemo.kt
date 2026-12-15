@@ -1,39 +1,38 @@
 package workbench.reactive.l05
 
 import reactor.core.publisher.Mono
-import reactor.util.retry.Retry
 import java.time.Duration
 import java.util.concurrent.TimeoutException
-import java.util.concurrent.atomic.AtomicInteger
 
-/** timeout turns silence into an error you can handle. Where you put it decides what it limits. */
+/** timeout changes a wait with no answer into an error that the chain can handle. */
 fun main() {
-    val slowPrice: Mono<String> = Mono.delay(Duration.ofMillis(300)).thenReturn("fresh flour price 0.92")
-        .doOnCancel { println("  slow call cancelled") }
+    var t0 = 0L
+    fun ms() = (System.nanoTime() - t0) / 1_000_000
 
+    // the price service answers after 300 ms
+    val slowPrice: Mono<String> = Mono.delay(Duration.ofMillis(300)).thenReturn("price of flour: 0.92")
+        .doOnCancel { println("  [%3d ms] slow call cancelled".format(ms())) }
+
+    Mono.delay(Duration.ofMillis(5)).timeout(Duration.ofMillis(1)).onErrorComplete().block()    // warm up
+    "%3d".format(0)
+
+    println("1. no timeout")
+    t0 = System.nanoTime()
+    val fresh = slowPrice.block()
+    println("  [%3d ms] %s".format(ms(), fresh))
+
+    println("2. timeout(100 ms)")
+    t0 = System.nanoTime()
     try {
         slowPrice.timeout(Duration.ofMillis(100)).block()
     } catch (e: RuntimeException) {
-        println("timeout: ${e.cause}")
+        println("  [%3d ms] %s".format(ms(), e.cause))
     }
 
+    println("3. timeout(100 ms) with a fallback")
+    t0 = System.nanoTime()
     val price = slowPrice.timeout(Duration.ofMillis(100))
-        .onErrorResume(TimeoutException::class.java) { Mono.just("yesterday's price 0.90") }
+        .onErrorResume(TimeoutException::class.java) { Mono.just("price of the day before: 0.90") }
         .block()
-    println("with fallback: $price")
-
-    val attempts = AtomicInteger()
-    val t0 = System.nanoTime()
-    try {
-        val r = Mono.defer { attempts.incrementAndGet(); slowPrice }
-            .timeout(Duration.ofMillis(100))                        // per attempt
-            .retryWhen(Retry.backoff(5, Duration.ofMillis(50)).jitter(0.0))
-            .timeout(Duration.ofMillis(400))                        // budget for the whole call
-            .block()
-        println("budget: got %s after %d attempts and %d ms".format(
-            r, attempts.get(), (System.nanoTime() - t0) / 1_000_000))
-    } catch (e: RuntimeException) {
-        println("budget: gave up after %d attempts and %d ms: %s".format(
-            attempts.get(), (System.nanoTime() - t0) / 1_000_000, e.cause?.javaClass?.simpleName))
-    }
+    println("  [%3d ms] %s".format(ms(), price))
 }
