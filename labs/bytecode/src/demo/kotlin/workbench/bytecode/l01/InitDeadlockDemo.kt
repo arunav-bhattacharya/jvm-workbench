@@ -17,6 +17,10 @@ object KCostumes {
 private fun pausePlease() = Thread.sleep(200)
 
 fun main(args: Array<String>) {
+    if ("one" in args) {   // -Pargs=one: the same two classes with one thread
+        println("one thread: ACTORS=${KCast.ACTORS}, COUNT=${KCostumes.COUNT}")
+        return
+    }
     // daemon threads, so the JVM can still exit at the end
     val a = thread(name = "cast", isDaemon = true) { println(KCast.ACTORS) }
     val b = thread(name = "costumes", isDaemon = true) { println(KCostumes.COUNT) }

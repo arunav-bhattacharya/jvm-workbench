@@ -12,3 +12,7 @@ fun main() {
     val fade = seconds(32, 12_500)
     println(describe("seconds", fade))   // 400 seconds
 }
+
+private var cues = 0
+
+fun nextCue() { cues++ }   // one line, and four instructions

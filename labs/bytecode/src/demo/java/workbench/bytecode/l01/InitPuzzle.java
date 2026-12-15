@@ -38,6 +38,6 @@ public class InitPuzzle {
         step("6. Lazy.class", () -> { Class<?> c = Lazy.class; });
         step("7. Class.forName(name, false, loader)",
                 () -> Class.forName("workbench.bytecode.l01.InitPuzzle$Lazy", false, InitPuzzle.class.getClassLoader()));
-        step("8. Lazy.touch()", Lazy::touch);
+        step("8. Lazy.touch()", () -> Lazy.touch());
     }
 }

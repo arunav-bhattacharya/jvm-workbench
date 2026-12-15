@@ -1,128 +1,182 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
-lab = "labs/bytecode/src"
-P = "java/workbench/bytecode/l02"
-K = "kotlin/workbench/bytecode/l02"
+"""Lesson cls-02, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/cls-02.py
+
+Each output in this lesson comes from a run of a lab demo, or of javap on its class file, on the test Mac (Apple M2 Max,
+macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21). The runs, the sources and the choice of each figure are in
+brief/retrofit/cls-02.md.
+"""
+import json, pathlib, re, sys, textwrap
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, compare, figure, tw
+
+UNIT = "l02"
+SRC = "labs/bytecode/src"
+P = f"java/workbench/bytecode/{UNIT}"
+K = f"kotlin/workbench/bytecode/{UNIT}"
 read = lambda p: (ROOT / p).read_text()
-RUN = "./gradlew :bytecode:demo -Pmain=workbench.bytecode.l02."
-
-
+run = lambda cls, args="": f"./gradlew -q :bytecode:demo -Pmain=workbench.bytecode.{UNIT}.{cls}{' -Pargs=' + args if args else ''} --offline"
+def demo(name):
+    """A Java demo Foo.java and its Kotlin twin Foo.kt (class FooKt), read from the lab files."""
+    d = {"lang": "java", "title": f"{name}.java", "src": read(f"{SRC}/demo/{P}/{name}.java"), "run": run(name), "file": f"{SRC}/demo/{P}/{name}.java"}
+    d["alt"] = {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{SRC}/demo/{K}/{name}.kt"), "run": run(name + "Kt"), "file": f"{SRC}/demo/{K}/{name}.kt"}
+    return d
+def cut(path, first, last):
+    """The lines of a lab file from the line that contains `first` to the next line that contains `last`, with no indent."""
+    rows = read(f"{SRC}/{path}").splitlines()
+    a = next(i for i, r in enumerate(rows) if first in r)
+    b = next(i for i, r in enumerate(rows) if i >= a and last in r)
+    return textwrap.dedent("\n".join(rows[a:b + 1]))
+def jv(name, first, last): return cut(f"demo/{P}/{name}.java", first, last)
+def kt(name, first, last): return cut(f"demo/{K}/{name}.kt", first, last)
 def pair(java, kotlin):
     """A Java fence and its Kotlin twin, side by side, as the validator expects."""
     return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+def save(L, video_min=0.0):
+    """Write the record, and print the time estimate: read time, boxes, task, questions, drill, video."""
+    words = sum(len(re.sub(r"```.*?```", " ", s["body"], flags=re.S).split()) for s in L["sections"])
+    m = words / 130 + sum(s["try"]["minutes"] for s in L["sections"] if "try" in s) + 3 * len(L["lab"]["steps"]) + 6 + L["drill"]["minutes"] + video_min
+    out = ROOT / f"content/lessons/{L['id']}.json"
+    out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
+    print(out, f"{words} words, estimate {m:.0f} min, record says {L['minutes']}")
 
+def bash(*lines): return {"lang": "bash", "title": "terminal", "src": "\n".join(lines), "run": ""}
+CLS = lambda name, lang="java": f"bytecode/build/classes/{lang}/demo/workbench/bytecode/l02/{name}.class"
 
-# ---- figure: the operand stack after each instruction of seconds(32, 12_500) ----
-steps = [("lload_0", ["32L"]), ("iload_2", ["32L", "12500"]), ("i2l", ["32L", "12500L"]),
-         ("lmul", ["400000L"]), ("ldc2_w #7", ["400000L", "1000L"]), ("ldiv", ["400L"]), ("lreturn", [])]
-parts = ['<svg viewBox="0 0 680 250" role="img" aria-label="The operand stack, a pile of cue cards, after each instruction of seconds(32, 12500): '
-         'load the long, load the int, widen it, multiply, push 1000, divide, return 400.">']
-for i, (ins, stack) in enumerate(steps):
-    x = 14 + i * 95
-    cx = x + 42
-    parts.append(f'<text class="t-s t-code" x="{cx}" y="24" text-anchor="middle">{ins}</text>')
-    parts.append(f'<line class="ln-d" x1="{x}" y1="196" x2="{x + 84}" y2="196"/>')
-    for j, v in enumerate(stack):
-        y = 160 - j * 40
-        cls = "box-a" if j == len(stack) - 1 else "box"
-        parts.append(f'<rect class="{cls}" x="{x}" y="{y}" width="84" height="32" rx="8"/>')
-        parts.append(f'<text class="t-s t-code" x="{cx}" y="{y + 21}" text-anchor="middle">{v}</text>')
-    if not stack:
-        parts.append(f'<text class="t-s t-ok" x="{cx}" y="181" text-anchor="middle">400 out</text>')
-    if i < len(steps) - 1:
-        parts.append(f'<line class="ln" x1="{x + 86}" y1="40" x2="{x + 93}" y2="40" marker-end="url(#arr)"/>')
-parts.append('<text class="t-s t-m" x="340" y="226" text-anchor="middle">hooks: slots 0-1 = stepMillis (a long takes two), slot 2 = steps</text>')
-parts.append('<text class="t-s t-m" x="340" y="244" text-anchor="middle">the top card is highlighted; javap -v reports stack=4, locals=3</text>')
-parts.append('</svg>')
-FIG = "\n".join(parts)
+JAVAP = "https://docs.oracle.com/en/java/javase/25/docs/specs/man/javap.html"
+JVMS4 = "https://docs.oracle.com/javase/specs/jvms/se25/html/jvms-4.html"
+JVMS6 = "https://docs.oracle.com/javase/specs/jvms/se25/html/jvms-6.html"
+INTEROP = "https://kotlinlang.org/docs/java-to-kotlin-interop.html"
 
-STACK_JAVA = read(f"{lab}/demo/{P}/StackDemo.java")
-STACK_KT = read(f"{lab}/demo/{K}/StackDemo.kt")
+# ------------------------------------------------------------------ part 1
+S0 = """To see what your compiler wrote, run `javap -c -p` on a class file. `javap` is in each JDK. It reads a class file and prints its methods as bytecode: short instructions for the JVM (Java Virtual Machine).
 
-OPENING = """Every show in a theatre is run from a prompt book, the stage manager's copy of the script. Every cue in it is written in a terse shorthand, such as "LX 14 GO" or "FLY 3 OUT". The audience never sees it, and neither do most of the actors. Yet when a cue goes wrong, it's the prompt book, not the script, that tells you why.
+The example of this lesson is the light desk of a theatre. A fade is a slow change of the light in many small steps. How long does a fade of 12,500 steps run, when each step takes 32 ms?
 
-Your class files are the JVM's prompt book. The compiler turns each method into bytecode, a list of short instructions that the JVM follows one by one. In the last lesson, the JVM loaded classes and ran their `<clinit>`. Now we open them and read what's inside.
+""" + pair(jv("StackDemo", "static long seconds", "}"), kt("StackDemo", "fun seconds", "fun seconds")) + """
 
-Most of the time you never look, and that's the trap. A Kotlin property that Java can't find, a default argument Java can't use, or a `count++` that isn't one step all make sense only in the shorthand. In this lesson, we'll read a method with javap, trace a stack of cue cards by hand, follow the names in the constant pool, and translate what Kotlin wrote for us. Before we start, make a guess, and keep it in mind."""
-
-# ---------------------------------------------------------------- section 0
-J_SEC = """static long seconds(long stepMillis, int steps) {
-    return stepMillis * steps / 1_000;
-}"""
-K_SEC = """fun seconds(stepMillis: Long, steps: Int): Long = stepMillis * steps / 1_000"""
-
-S0 = """`javap` comes with every JDK, and it reads `.class` files and prints what's inside. It's how we read the prompt book. Point it at your build output, from the `labs/` folder:
-
-```bash
-javap -c -p bytecode/build/classes/java/demo/workbench/bytecode/l02/StackDemo.class
-```
-
-`-c` prints each method's bytecode, `-p` includes private members, and `-v` (verbose) adds everything else: the constant pool, the stack and local sizes, flags and the class-file version.
-
-Our running example comes from the theatre's lighting desk, which plays a slow fade as many small steps. How long does a fade of 12,500 steps, 32 ms each, run? Here is the method in Java and its Kotlin twin, both compiled by the labs build. The milliseconds are a `long`, as time in milliseconds usually is in Java:
-
-""" + pair(J_SEC, K_SEC) + """
-
-And here is what javap printed for each, side by side:
+`javap` takes a file, and not a source. So compile first, and then give it the class file of the build. This is its output for the Java method:
 
 ```text
-javac                                 kotlinc
-static long seconds(long, int);       public static final long seconds(long, int);
-   0: lload_0                            0: lload_0
-   1: iload_2                            1: iload_2
-   2: i2l                                2: i2l
-   3: lmul                               3: lmul
-   4: ldc2_w  #7  // long 1000l          4: sipush  1000
-   7: ldiv                               7: i2l
-   8: lreturn                            8: ldiv
-                                         9: lreturn
+static long seconds(long, int);
+  Code:
+     0: lload_0
+     1: iload_2
+     2: i2l
+     3: lmul
+     4: ldc2_w        #7                  // long 1000l
+     7: ldiv
+     8: lreturn
 ```
 
-The two compilers agree on almost everything. kotlinc put the top-level function in a class named `StackDemoKt`, after the file, and made it `public static final`. For the 1,000, javac loads a ready-made `long` from a table in the class file. kotlinc pushes it as a small `int` (`sipush`) and then widens it to a `long` (`i2l`). That's a difference of style. Both leave the same `long` 1,000 for the next instruction.
+One line of source became seven instructions. The number at the start of a line is its place, in bytes. The text after `//` is a help from `javap`, and it is not in the instruction.
 
-That's the right way to think of bytecode: it's the contract between your compiler and the JVM. Every tool in this track reads or writes it. The verifier, the JVM's type check from lesson 1, reads it. So does the JIT, the compiler inside the JVM that turns busy bytecode into machine code. `java.lang.reflect.Proxy` and Byte Buddy, a library that generates classes (lesson 5), write new classes in it, and Java agents, programs that change classes as they load (lesson 7), rewrite it. You'll rarely write bytecode, but you'll read it whenever the source doesn't explain what happens at run time.
+Three flags are sufficient for most questions:
 
-`javap -v` also prints the class-file version, which tells you which compiler settings won. The labs compile with `release 21`, so it says `major version: 65`. JDK 25's javac with no `--release` writes 69. kotlinc 2.4.21 run by hand with no `-jvm-target` writes 52, which is Java 8, and lesson 3 shows how that changes Kotlin's string templates.
+- `-c` prints the instructions.
+- `-p` also prints the private members.
+- `-v` prints all the rest: the version of the file, the sizes of each method, and the table of names.
 
-The prompt book now lies open. Let's follow one cue at a time."""
+The Kotlin method is almost the same. The figure shows the one difference. The Java compiler, `javac`, takes the 1,000 as a ready `long`. The Kotlin compiler, `kotlinc`, takes a small `int` and makes a `long` from it. The result is equal.
 
-# ---------------------------------------------------------------- section 1
-S1 = """The JVM is a **stack machine**: its instructions don't name storage places the way a processor's do. Instead, every method call gets a frame with two areas. The **local variable slots** are a row of numbered places that hold the parameters and local variables. The **operand stack** is a pile that instructions take their inputs from and put their results on.
+Bytecode is the contract between a compiler and the JVM. The JVM checks it, and its JIT compiler makes machine code from it. Tools that generate classes write it too. You read it when the source does not explain what occurs.
 
-Picture a stagehand at a small desk. On the wall are numbered hooks, the local slots. On the desk is a pile of cue cards, the operand stack. Every instruction tells the stagehand to take the top card or two off the pile, do one small job, and put the result back on top as a new card.
+`javap -v` also shows which version of Java the file is for. The labs compile for Java 21, and it prints `major version: 65`. On the test Mac, `javac` 25 with no flag wrote 69. `kotlinc` 2.4.21 with no flag wrote 52, and that is Java 8.
 
-Here is `seconds(32, 12_500)`, one card at a time. The parameters start on the hooks. `stepMillis` is a `long`, and a `long` or a `double` takes two slots, so it fills slots 0 and 1, and `steps` hangs in slot 2.
+Next action: run the two commands of the box, and find the instruction that only one of them has."""
+JC = ["lload_0", "iload_2", "i2l", "lmul", "ldc2_w 1000", None, "ldiv", "lreturn"]
+KC = ["lload_0", "iload_2", "i2l", "lmul", "sipush 1000", "i2l", "ldiv", "lreturn"]
+L0 = ("The instructions of seconds from two compilers. Both have lload_0, iload_2, i2l and lmul. Then javac has one instruction, ldc2_w with the long 1000. "
+      "kotlinc has two instructions in that place: sipush with the int 1000, and i2l, which makes a long. Then both have ldiv and lreturn.")
+def listing(rows):
+    def draw(s, x, y):
+        for i, t in enumerate(rows):
+            yy = y + i * 30
+            if t is None:
+                s.line(x + 160, yy - 3, x + 160, yy + 26, "ln-b")
+            else:
+                s.card(x + 80, yy, 160, 25, t, "acc" if i == 5 else "lilac" if i == 4 else "stone")
+    return draw
+FIG0 = figure("The two compilers differ in one place: how they load the number 1,000",
+              "The instructions of `seconds`, from the top to the bottom.",
+              compare(L0, 242, ("javac: 7 instructions", listing(JC)), ("kotlinc: 8 instructions", listing(KC))),
+              compare(L0, 242, ("javac: 7 instructions", listing(JC)), ("kotlinc: 8 instructions", listing(KC)), wide=False),
+              "From `javap -c` on the test Mac: javac 25.0.5 with release 21, and kotlinc 2.4.21 with JVM target 21.")
 
-- `lload_0` copies the long from slot 0 onto the pile: 32.
-- `iload_2` copies the int from slot 2: 32, 12500.
-- `i2l` takes the int and puts it back as a long, because `lmul` only multiplies two longs.
-- `lmul` takes both and puts back 400000.
-- `ldc2_w #7` puts the long constant 1000 on the pile, from entry 7 of the constant pool, the table we'll read next.
-- `ldiv` takes two longs and puts back 400.
-- `lreturn` takes the long and hands it to the caller.
+# ------------------------------------------------------------------ part 2 (the video is at this index)
+S1 = """To read bytecode, follow a small pile of values. Each instruction takes values from the top of the pile, does one job, and puts the result back on the top.
 
-The first letter of an instruction gives its type: `i` int, `l` long, `f` float, `d` double, `a` a reference to an object. `iload` and `lload`, `iadd` and `ladd` are different instructions. That's how the verifier proves a method type-safe without running it: it follows the cards' types through every instruction. A class whose method put a `String` on the pile and then ran `ireturn` loaded fine, then failed with `VerifyError: Bad type on operand stack` the moment the JVM verified it. That's the linking step from lesson 1, caught in the act.
+Each call of a method gets a frame with two areas:
 
-`javap -v` shows the sizes the compiler worked out for each frame. For `seconds` it prints `stack=4, locals=3`. Two longs on the pile at once need four slots, and the hooks need three.
+- The local variable slots: places with numbers, for the parameters and the local variables.
+- The operand stack: the pile. Instructions take their values from it.
 
-Here's where the picture breaks. A stagehand can glance at any card in the pile. An instruction sees only the top ones. And no real cue card takes up two places just because it carries a big number.
+This is `seconds(32, 12_500)`. A `long` or a `double` takes two slots. So `stepMillis` is in the slots 0 and 1, and `steps` is in slot 2.
 
-You've met this pile before. In the first track, `count++` on a static field compiled to `getstatic`, `iconst_1`, `iadd` and `putstatic`. `getstatic` copies the field onto this thread's pile, and another thread can run between any two of those four instructions. Reading the stack is how you see that one line of source isn't one step.
+| Instruction | What it does | Pile after it |
+|---|---|---|
+| `lload_0` | copies the `long` from slot 0 | 32 |
+| `iload_2` | copies the `int` from slot 2 | 32, 12,500 |
+| `i2l` | makes a `long` from the `int` | 32, 12,500 |
+| `lmul` | multiplies the two | 400,000 |
+| `ldc2_w` | puts the constant 1,000 on the pile | 400,000, 1,000 |
+| `ldiv` | divides | 400 |
+| `lreturn` | gives 400 to the caller | empty |
 
-**One line of source can be many instructions. Read the bytecode before you count on it.**
+The first letter of an instruction gives its type. `i` is `int`, `l` is `long`, `f` is `float` and `d` is `double`. An `a` is a reference to an object. `lmul` accepts only two `long` values. That is why `i2l` is there.
 
-But `ldc2_w #7` and `invokestatic #15` don't say what they mean. The numbers point somewhere."""
+The JVM uses these letters to check a class before it runs it. The lesson on class loading changed one letter: a method put an `int` on the pile, and then returned it as a reference. The JVM refused it with `VerifyError: Bad type on operand stack`.
 
-# ---------------------------------------------------------------- section 2
-S2 = """Bytecode never spells out a class name or a method name. `invokestatic #15` means "call the method described by entry 15 of the constant pool". The **constant pool** is a table at the front of the class file that holds every name, type, string and number the bytecode refers to. It's the glossary of the prompt book: the cues say "see entry 15", and the glossary says what entry 15 is.
+How large is the pile? `javap -v` prints `stack=4, locals=3` for this method. At its highest point, the pile has only two values. But a `long` takes two slots on the pile too, and that gives four.
 
-`javap -v` prints the pool. Here are the entries `StackDemo` needs to call `seconds`, trimmed:
+Now look at a line that you know. `cues++` on a static field is four instructions from `javac`:
+
+```text
+0: getstatic     #38   // Field cues:I
+3: iconst_1
+4: iadd
+5: putstatic     #38   // Field cues:I
+```
+
+`getstatic` copies the field to the pile of this thread. Another thread can change the field before `putstatic` writes. The bytecode shows the lost update of the lesson on `count++`. `kotlinc` even used six instructions, because it put the old value into a local slot first.
+
+Next action: write the two instructions that `+ 30` adds, and then do the box."""
+L1 = ("The operand stack of seconds(32, 12500) in five states, with four slots. After the two loads: the long 32 in two slots, and the int 12500 in one slot. "
+      "After i2l: two longs, and all four slots are full. After lmul: one long, 400000. After ldc2_w: 400000 and 1000, four slots. After ldiv: one long, 400.")
+STATES = [("2 loads", [("32", 2, "lilac"), ("12,500", 1, "peach")]), ("i2l", [("32", 2, "lilac"), ("12,500", 2, "acc")]), ("lmul", [("400,000", 2, "lilac")]),
+          ("ldc2_w", [("400,000", 2, "lilac"), ("1,000", 2, "lilac")]), ("ldiv", [("400", 2, "lilac")])]
+def piles(wide):
+    h, w = 26, 100 if wide else 84
+    s = Svg(700, 144, L1) if wide else Svg(340, 304, L1)
+    for i, (name, vals) in enumerate(STATES):
+        if wide:
+            x, y0 = 26 + i * 137, 10
+        else:
+            x, y0 = (20 + i * 108, 6) if i < 3 else (74 + (i - 3) * 108, 170)
+        used = 0
+        for t, n, hue in vals:
+            s.card(x, y0 + (4 - used - n) * h, w, n * h - 3, t, hue, "lbl" if wide else "lbl sm")
+            used += n
+        for k in range(used, 4):
+            s.rect(x, y0 + (3 - k) * h, w, h - 3, "card ghost")
+        s.text(x + w / 2, y0 + 4 * h + 18, name, "lbl")
+        if i and (wide or i != 3):
+            gap = 37 if wide else 24
+            s.line(x - gap + 4, y0 + 2 * h, x - 5, y0 + 2 * h, "ln", True)
+    return s.svg()
+FIG1 = figure("Two values of type `long` fill four slots of the pile",
+              "The pile after each step of `seconds(32, 12_500)`. A dashed box is a free slot.",
+              piles(True), piles(False),
+              "The instructions and the size, `stack=4`, are from `javap -v` on the test Mac. The values are the calculation by hand, and the demo printed 400.")
+
+# ------------------------------------------------------------------ part 3
+S2 = """When an instruction has a number such as `#15`, look for that number in the constant pool. The constant pool is a table in the class file. It holds each name, each text and each large number that the code uses.
+
+An instruction has no room for a name. `invokestatic #15` means "call the method of entry 15". `javap -c` prints the name for you after the `//`. `javap -v` prints the full table. These are the entries for the call of `seconds`:
 
 ```text
  #7 = Long               1000l
- #9 = InvokeDynamic      #0:#10         // #0:makeConcatWithConstants:(JLjava/lang/String;)Ljava/lang/String;
-#15 = Methodref          #16.#17        // workbench/bytecode/l02/StackDemo.seconds:(JI)J
-#16 = Class              #18            // workbench/bytecode/l02/StackDemo
+#15 = Methodref          #16.#17        // .../StackDemo.seconds:(JI)J
+#16 = Class              #18            // .../StackDemo
 #17 = NameAndType        #19:#20        // seconds:(JI)J
 #18 = Utf8               workbench/bytecode/l02/StackDemo
 #19 = Utf8               seconds
@@ -130,303 +184,403 @@ S2 = """Bytecode never spells out a class name or a method name. `invokestatic #
 #27 = String             #19            // seconds
 ```
 
-Follow the references. A `Methodref` points to a `Class` and a `NameAndType`, and those point to `Utf8` entries, which hold the actual text. Look at entry 27, the string `"seconds"` that `main` prints. It points at entry 19, the very `Utf8` that also names the method. The compiler is a thrifty clerk: one spelling, used twice.
+Follow the numbers, as in the figure. Entry 15 is a `Methodref`, and it points to a class and to a name with a type. These two point to `Utf8` entries, and only a `Utf8` entry holds text. At the end you have three texts: the class, the name and the type.
 
-There's no entry 8. A `Long` or a `Double` entry uses two pool numbers, a choice the JVM specification itself calls "a poor choice" looking back, and one that every class-file reader must handle. Lesson 6 has you write one.
+Look at entry 27. It is the text `"seconds"` that `main` prints. It points to entry 19, the name of the method. The compiler writes each text one time, also when the two uses have no relation.
 
-The text `(JI)J` is a **method descriptor**: the parameter types in parentheses, then the return type. The rules are short:
+There is no entry 8. A `Long` or a `Double` takes two numbers of the table. Its own specification says that this was a poor choice. A program that reads class files must know it.
 
-| Descriptor | Type |
+The table explains three errors that you can meet:
+
+- `NoSuchMethodError` means that the class is there, and no method in it has this name with this type.
+- `NoClassDefFoundError` means that the JVM did not find the class of a `Class` entry.
+- A library with a changed return type breaks old callers, because the type is in their entry.
+
+The JVM connects an entry with the real method only at the first use. The lesson on class loading calls this resolution.
+
+Next action: run the command of the box, and follow the entry of `describe` by hand."""
+L2 = ("Entry 15 of the constant pool is a Methodref. It points to entry 16, a Class, and to entry 17, a NameAndType. Entry 16 points to entry 18, the text StackDemo. "
+      "Entry 17 points to entry 19, the text seconds, and to entry 20, the text (JI)J.")
+def pool(wide):
+    if wide:
+        s = Svg(700, 236, L2)
+        C = {15: (350, 8, 190), 16: (130, 92, 190), 17: (460, 92, 190), 18: (130, 176, 190), 19: (350, 176, 190), 20: (570, 176, 190)}
+        T = {15: ("#15 Methodref", "a call", "acc"), 16: ("#16 Class", None, "stone"), 17: ("#17 NameAndType", None, "stone"),
+             18: ("#18 StackDemo", "the class", "lilac"), 19: ("#19 seconds", "the name", "lilac"), 20: ("#20 (JI)J", "the types", "lilac")}
+        h = 50
+    else:
+        s = Svg(340, 228, L2)
+        C = {15: (170, 6, 150), 16: (58, 88, 104), 17: (227, 88, 160), 18: (58, 170, 106), 19: (170, 170, 106), 20: (282, 170, 106)}
+        T = {15: ("#15 Methodref", "a call", "acc"), 16: ("#16 Class", None, "stone"), 17: ("#17 NameAndType", None, "stone"),
+             18: ("StackDemo", "the class", "lilac"), 19: ("seconds", "the name", "lilac"), 20: ("(JI)J", "the types", "lilac")}
+        h = 50
+    for a, b in ((15, 16), (15, 17), (16, 18), (17, 19), (17, 20)):
+        (xa, ya, wa), (xb, yb, wb) = C[a], C[b]
+        x0 = xa if a == 16 else xa + max(-wa / 2 + 24, min(wa / 2 - 24, (xb - xa) * 0.5))
+        s.line(x0, ya + h + 3, xb if a != 15 or b != 17 else xb, yb - 5, "ln", True)
+    for n, (x, y, w) in C.items():
+        t, sub, hue = T[n]
+        s.card(x - w / 2, y, w, h, t, hue, "lbl" if wide or n in (15, 17) else "lbl sm", sub=sub)
+    return s.svg()
+FIG2 = figure("Entry 15 leads to three texts: the class, the name and the types",
+              "The entries of the constant pool for the call of `seconds`.",
+              pool(True), pool(False),
+              "From `javap -v` on the test Mac: javac 25.0.5. The numbers can be different after a change of the source.")
+
+# ------------------------------------------------------------------ part 4
+S3 = """Read a text such as `(JI)J` from the left: the parameters in the parentheses, and then the type of the result. The name of this text is a method descriptor.
+
+| Letters | Type |
 |---|---|
-| `B C D F I J S Z` | byte, char, double, float, int, **long**, short, **boolean** |
-| `Lpkg/Name;` | a reference type, with `/` instead of `.` |
-| `[` before a type | an array of it: `[J` is `long[]`, `[Ljava/lang/Class;` is `Class[]` |
-| `V` | void (return type only) |
+| `I`, `J`, `D`, `F` | `int`, `long`, `double`, `float` |
+| `Z`, `B`, `C`, `S` | `boolean`, `byte`, `char`, `short` |
+| `Lpkg/Name;` | a class, with `/` in place of the dot |
+| `[` before a type | an array of it: `[J` is `long[]` |
+| `V` | `void`, only as a result |
 
-So `(Ljava/lang/String;J)Ljava/lang/String;` is `String describe(String, long)`. The two letters that trip people up are `J` for long and `Z` for boolean.
+So `(JI)J` is a method that takes a `long` and an `int`, and returns a `long`. Two letters are easy to get wrong. `J` is `long`, because `L` already starts a class. `Z` is `boolean`, because `B` is `byte`.
 
-A descriptor has no parameter names and no generics. `List<String>` and `List<Scene>` are both `Ljava/util/List;`. Generic types survive only in a separate `Signature` attribute that reflection reads, which is the type erasure from the generics track, seen from inside the class file. And resolution, the lazy linking step from lesson 1, is the JVM turning an entry like #15 into a direct link the first time an instruction uses it.
+The method `describe` has the types in the figure. Between the parentheses there is no comma and no space. The `;` ends the name of a class, so the `J` after it is a new parameter.
 
-Entry 9 is a different kind of cue. `describe` builds its string with `invokedynamic`, and `javap -v` shows a `BootstrapMethods` table at the end of the file, pointing at `StringConcatFactory.makeConcatWithConstants` with the recipe `\\u0001 \\u0001`. Lesson 3 is about exactly that.
+What is not in a descriptor?
 
-**The pool holds the names. The descriptor holds the types. Read both, and `#15` turns back into a call.**
+- The names of the parameters. `javap` prints `describe(java.lang.String, long)`, and not `unit` and `amount`.
+- The type arguments. A `List<String>` and a `List<Integer>` are both `Ljava/util/List;`. The lesson on type erasure shows why.
+- The `null` rule of Kotlin. A `String` and a `String?` are both `Ljava/lang/String;`.
 
-So far we've read code that javac and kotlinc compile almost alike. Kotlin has more to tell us."""
+This explains a compiler error that surprises people. Two methods with the parameters `List<String>` and `List<Integer>` cannot have the same name in one class. They have one descriptor, and the JVM cannot tell them apart.
 
-# ---------------------------------------------------------------- section 3
-J_ACTOR = """// what a Java caller writes against the Kotlin class on the right
-Actor ana = Actor.hire("ana");                    // @JvmStatic: a real static method
-Actor bo = Actor.Companion.guest("bo");           // no @JvmStatic: through the Companion
-ana.dressingRoom = "Room 4";                      // lateinit: a public field
-int lines = ana.getLines();                       // private set: a getter, no setter
-String stage = Actor.Companion.getHOME_STAGE();   // a plain val: a getter on the Companion
-int max = Actor.MAX_ROLES;                        // const val: a real static constant"""
-K_ACTOR = """class Actor(val name: String) {
-    var lines: Int = 0
-        private set
-    val isSpeaking: Boolean get() = lines > 0
-    lateinit var dressingRoom: String
+You meet descriptors in stack traces of `NoSuchMethodError`, in the configuration of tools that change bytecode, and in the code that generates classes.
 
-    companion object {
-        const val MAX_ROLES = 3
-        val HOME_STAGE = "Main Stage"
-        @JvmStatic fun hire(name: String) = Actor(name)
-        fun guest(name: String) = Actor(name)
-    }
-}"""
+Next action: cover the right side of the table, and say `([Ljava/lang/String;)V` as a Java method."""
+L3 = ("The descriptor of describe in its parts. An opening parenthesis. Ljava/lang/String; is the first parameter, a String. J is the second parameter, a long. "
+      "A closing parenthesis. Ljava/lang/String; is the result, a String.")
+def descr(wide):
+    parts = [("(", 34, "stone", None), ("Ljava/lang/String;", 180, "lilac", "parameter 1: String"), ("J", 60, "acc", "2: long"), (")", 34, "stone", None), ("Ljava/lang/String;", 180, "lilac", "result: String")]
+    if wide:
+        s = Svg(700, 92, L3)
+        x = (700 - sum(p[1] for p in parts) - 4 * 12) / 2
+        for t, w, hue, sub in parts:
+            s.card(x, 10, w, 36, t, hue)
+            if sub:
+                s.line(x + w / 2, 49, x + w / 2, 62, "ln-b")
+                s.text(x + w / 2, 80, sub, "cap")
+            x += w + 12
+        return s.svg()
+    s = Svg(340, 214, L3)
+    words = ["list starts", "a String", "a long", "list ends", "gives a String"]
+    for i, (t, w, hue, sub) in enumerate(parts):
+        y = 6 + i * 42
+        w = 180 if len(t) > 3 else 40
+        s.card(22, y, w, 32, t, hue)
+        if w < 180:
+            s.line(22 + w + 4, y + 16, 207, y + 16, "ln-b")
+        s.text(213, y + 20.5, words[i], "cap", "start")
+    return s.svg()
+FIG3 = figure("The letter `J` alone is the second parameter, and no name is there",
+              "The descriptor of `describe(String unit, long amount)`.",
+              descr(True), descr(False),
+              "From `javap -v` on the test Mac. The gaps between the parts are only in the figure.")
 
-S3 = """javap shows the JVM's view of a Kotlin class, not the Kotlin you wrote, so it pays to learn the translation. Here is the `Actor` class from the next Try it, and what a Java caller has to write to use it. The member list in this section is what `KotlinShapes` printed for kotlinc 2.4.21 in the labs build:
+# ------------------------------------------------------------------ part 5
+S4 = """Before a Java program calls your Kotlin class, run `javap -p` on it. Java sees the members that `kotlinc` wrote, and not the source that you wrote.
 
-""" + pair(J_ACTOR, K_ACTOR) + """
+The theatre has a Kotlin class for an actor:
 
-A property becomes a private field plus accessor methods. `var lines` with `private set` gives `getLines()` and no setter at all. A property named `isSpeaking` keeps its name for the getter: `isSpeaking()`. And `lateinit var dressingRoom` becomes a public field, plus a getter and a setter.
+""" + pair(jv("KotlinShapesJava", "Actor ana = ", "ana.dressingRoom") + "\nint lines = ana.getLines();                           // private set: a getter, no setter\nint max = Actor.MAX_ROLES;                            // const val: a constant\nString stage = Actor.Companion.getHOME_STAGE();       // a plain val: a getter on the Companion",
+           kt("KotlinShapes", "class Actor", "fun guest") + "\n    }\n}") + """
 
-A companion object becomes a nested class, `Actor$Companion`, and a field `public static final Companion Companion` on `Actor`. Its members land in three places. `const val MAX_ROLES` becomes `public static final int MAX_ROLES` on `Actor`, a real constant that Java can even use in a `switch`. A plain `val HOME_STAGE` becomes a private static field on `Actor`, with the public getter on `Companion`, plus a synthetic `access$getHOME_STAGE$cp()` method so the companion can reach it. (A synthetic member is one the compiler made up; it has no line in your source.) A function lives on `Companion` only, unless you add `@JvmStatic`, which puts a static copy on `Actor` as well.
+A companion object becomes a second class, `Actor$Companion`. The static field `Actor.Companion` holds its one object. The figure shows where each member goes. A plain `val` is the one that surprises people. Its field is private in `Actor`, and its getter is in the other class. `const val` gives Java the field itself.
 
-`object Company` becomes a final class with a private constructor and a field `public static final Company INSTANCE`, built in its `<clinit>`. Top-level functions become static methods on a class named after the file, here `KotlinShapesKt`.
+These are the other shapes, from the output of `KotlinShapes` on the test Mac:
 
-Default arguments compile to a second, synthetic method. `greet(name: String = "Ana", punct: Char = '!')` also produces `greet$default(String, char, int, Object)`, and the `int` is a bitmask, a number whose bits each answer one yes-or-no question. Here each bit says whether the caller left out one argument:
+- A property becomes a private field with a getter. `private set` gives no setter at all.
+- `isSpeaking` keeps its name: `isSpeaking()`, and not `getIsSpeaking()`.
+- `lateinit var` becomes a public field, and also a getter and a setter.
+- An `object` becomes a final class with the static field `INSTANCE`.
+- A function outside a class becomes a static method of a class with the name of the file: `KotlinShapesKt.greet`.
+
+A `data class` gets more methods: `component1()`, `component2()`, `copy`, `equals`, `hashCode` and `toString`. And each class is `final`, when you do not write `open`.
+
+One name looks strange: `access$getHOME_STAGE$cp()`. It is a synthetic method: the compiler made it, and it has no line in your source. The companion uses it to reach the private field of `Actor`.
+
+`kotlinc` also adds a check. Each public function starts with a test for `null` on each parameter that cannot be `null`. So a Java caller that passes `null` gets an exception at once, with the name of the parameter.
+
+Next action: run the box below, and find the member of `Actor` that your source does not have."""
+ROWS4 = [("const val MAX_ROLES", "MAX_ROLES", None, "const val", "constant", None), ("val HOME_STAGE", "private field", "getHOME_STAGE()", "val", "private", "getter"),
+         ("@JvmStatic fun hire", "static hire()", "hire()", "@JvmStatic", "static", "method"), ("fun guest", None, "guest()", "fun", None, "method")]
+L4 = ("Four members of a companion object, and where Java finds them. A const val goes to Actor. A plain val gives a private field in Actor, and a getter in Actor.Companion. "
+      "A function with @JvmStatic goes to the two classes. A plain function goes only to Actor.Companion.")
+def places(wide):
+    s = Svg(700, 218, L4) if wide else Svg(340, 222, L4)
+    X = (10, 250, 490) if wide else (8, 124, 240)
+    w = 200 if wide else 92
+    for x, t in zip(X, ("in Actor", "in your Kotlin", "in Actor.Companion") if wide else ("Actor", "Kotlin", "Companion")):
+        s.text(x + w / 2, 18, t, "cap")
+    for i, r in enumerate(ROWS4):
+        mid, left, right = r[:3] if wide else r[3:]
+        y, c = 32 + i * 46, "lbl" if wide else "lbl sm"
+        s.card(X[1], y, w, 34, mid, "sky", c)
+        if left:
+            s.card(X[0], y, w, 34, left, "ghost" if left.startswith("private") else "mint", c)
+            s.line(X[1] - 3, y + 17, X[0] + w + 5, y + 17, "ln", True)
+        if right:
+            s.card(X[2], y, w, 34, right, "acc" if right in ("getHOME_STAGE()", "getter") else "mint", c)
+            s.line(X[1] + w + 3, y + 17, X[2] - 5, y + 17, "ln", True)
+    return s.svg()
+FIG4 = figure("The getter of a plain `val` is in the other class, where Java does not look",
+              "Four members of one companion object, and the classes that hold them.",
+              places(True), places(False),
+              "From `KotlinShapes` and `javap -p` on the test Mac: kotlinc 2.4.21. The private field has a dashed line.")
+
+# ------------------------------------------------------------------ part 6
+S5 = """Add `@JvmOverloads` when Java must use your default arguments. Without it, Java sees only the method with all parameters.
+
+`greet` has two default arguments:
+
+""" + pair(jv("DefaultArgsJava", "System.out.println(KotlinShapesKt.greet", "Java must give each argument"), kt("KotlinShapes", "fun greet", "fun greet") + "\n\n" + kt("DefaultArgs", "fun greetBo", "fun greetBo")) + """
+
+`kotlinc` writes two methods for it: `greet`, and a synthetic one with the name `greet$default`. A Kotlin call with a missing argument goes to the second one. This is the bytecode of `greetBo`:
 
 ```text
- 0: iload_2      // the mask
- 1: iconst_1
- 2: iand         // bit 0 set: name was left out
- 3: ifeq  9
- 6: ldc   "Ana"
- 8: astore_0
- ... bit 1 the same way for punct, then invokestatic greet(String, char)
+0: ldc           #16                 // String Bo
+2: iconst_0
+3: iconst_2
+4: aconst_null
+5: invokestatic  #13                 // Method .../KotlinShapesKt.greet$default:(Ljava/lang/String;CILjava/lang/Object;)...
 ```
 
-Java never sees the defaults. It has to say every argument out loud, every time, unless you add `@JvmOverloads`. A `data class Scene` adds `component1()`, `component2()`, `copy`, a static `copy$default`, and `equals`, `hashCode` and `toString`. And every Kotlin class is `final` unless you write `open`, which is the root of the proxy trouble in lesson 5.
+Read the pile: `"Bo"`, 0, 2, `null`. The first two are the arguments, and the 0 only fills the place of the missing one. The 2 is a mask. Each bit of it answers one question: is this argument missing? Bit 0 is for `name`, and bit 1 is for `punct`. The number 2 has bit 1 set, so `punct` is missing.
 
-Kotlin keeps its own picture of the class in a `@kotlin.Metadata` annotation: which types may be null, which methods are really properties, the default values. `javap -v` shows it as an encoded blob. The Kotlin compiler and kotlin-reflect, Kotlin's reflection library, read it. The JVM ignores it.
+At its start, `greet$default` looks at each bit. Where a bit is 1, it takes the default from your source. Then it calls `greet`.
 
-**Java calls what kotlinc generated, not what you wrote. Check it with `javap -p`.**
+`DefaultArgsJava` calls this method with each mask, and always with the arguments `"Bo"` and `'?'`. On the test Mac:
 
-Here's the limit of today's tool. javap reads every instruction except one kind: an `invokedynamic` names its target nowhere in the class file, and `describe` already holds one."""
+```text
+mask 00: Hello Bo?
+mask 01: Hello Ana?
+mask 10: Hello Bo!
+mask 11: Hello Ana!
+```
 
+Normal Java code cannot do this. `javac` does not show synthetic methods to your code, so the demo uses reflection.
+
+The defaults are in the library, and not in the caller. When you change a default in the library, a compiled Kotlin caller gets the new value. A `const val` is the opposite: its value is in the class of each caller.
+
+`@JvmOverloads` gives Java one more method for each missing argument, from the right: `greet(String)` and `greet()`. You use it in the lab.
+
+Next action: run the box below, and say the mask of `greet()` before you look."""
+L5 = ("The compiled call of greet with only Bo. Four values: Bo for name, 0 for punct, the mask 2, and null. The mask 2 is the bits one zero. "
+      "Bit 0 is 0: the name is there, so Bo stays. Bit 1 is 1: punct is missing, so the method takes the exclamation mark.")
+def mask(wide):
+    vals = [('"Bo"', "name", "peach"), ("0", "punct", "ghost"), ("2", "mask", "butter"), ("null", "not used", "ghost")]
+    if wide:
+        s = Svg(700, 176, L5)
+        for i, (v, n, hue) in enumerate(vals):
+            x = 80 + i * 138
+            s.text(x + 63, 18, n, "cap")
+            s.card(x, 28, 126, 38, v, hue)
+        mx = 80 + 2 * 138 + 63
+        s.line(mx - 20, 70, 220, 118, "ln", True); s.line(mx + 10, 70, 480, 118, "ln", True)
+        s.card(80, 122, 250, 44, "bit 0 is 0", "stone", sub="name is there: keep \"Bo\"")
+        s.card(370, 122, 250, 44, "bit 1 is 1", "acc", sub="punct is missing: take '!'")
+        return s.svg()
+    s = Svg(340, 158, L5)
+    for i, (v, n, hue) in enumerate(vals):
+        x = 10 + i * 81
+        s.text(x + 38, 18, n, "cap sm")
+        s.card(x, 28, 76, 36, v, hue)
+    mx = 10 + 2 * 81 + 38
+    s.line(mx - 14, 68, 96, 94, "ln", True); s.line(mx + 8, 68, 246, 94, "ln", True)
+    s.card(10, 99, 154, 48, "bit 0 is 0", "stone", sub="name: keep \"Bo\"")
+    s.card(176, 99, 154, 48, "bit 1 is 1", "acc", sub="punct: take '!'")
+    return s.svg()
+FIG5 = figure("The mask 2 says that only the second argument is missing",
+              "The four values that Kotlin passes for `greet(\"Bo\")`.",
+              mask(True), mask(False),
+              "From `javap -c` of `DefaultArgsKt` on the test Mac: kotlinc 2.4.21.")
+
+# ------------------------------------------------------------------ the record
 L = {
- "id": "cls-02",
+ "id": "cls-02", "format": 2,
  "title": "Reading bytecode: javap, the operand stack and Kotlin's output",
- "minutes": 35,
- "goal": "By the end you can run javap on any class in your build, trace a method's operand stack by hand, decode a method descriptor, and translate what kotlinc produced (getters, Companion, $default, INSTANCE) back into the Kotlin you wrote.",
- "opening": OPENING,
+ "minutes": 70,
+ "goal": "By the end, you can read a class file with `javap`, and follow the operand stack of a method by hand. You can also read a descriptor, and find the members that the Kotlin compiler wrote for Java callers.",
+ "before": [{"id": "cls-01", "idea": "The JVM loads a class, checks its instructions, and connects its names at the first use."},
+            {"id": "conc-03", "idea": "`count++` is a read, an add and a write, so two threads can lose an update."},
+            {"id": "gen-08", "idea": "The compiler checks a type argument, and then the JVM does not see it."}],
  "warmup": {
-  "q": "Kotlin: `class Actor { companion object { val HOME_STAGE = \"Main Stage\" } }`. How does Java code read it?",
-  "options": [
-   "`Actor.HOME_STAGE`",
-   "`Actor.Companion.getHOME_STAGE()`",
-   "`Actor.getHOME_STAGE()`",
-   "Java can't read companion properties"
-  ],
+  "q": "A Kotlin class has `class Actor { companion object { val HOME_STAGE = \"Main Stage\" } }`. How does Java code read the value?",
+  "options": ["`Actor.HOME_STAGE`", "`Actor.Companion.getHOME_STAGE()`", "`Actor.getHOME_STAGE()`", "`new Actor().getHOME_STAGE()`"],
   "answer": 1,
-  "why": "kotlinc stores the value in a private static field on `Actor`, but the public way in is a getter on the `Companion` object, so Java writes `Actor.Companion.getHOME_STAGE()`. `Actor.HOME_STAGE` works only if you make it `const val` or add `@JvmField`. A static getter on `Actor` itself would need `@JvmStatic`. The section on what Kotlin wrote for you lists every member."
+  "why": "`KotlinShapes` printed a private field in `Actor`, and a public getter in `Actor$Companion`. So Java must go through the companion. With `const val` or `@JvmField`, the field itself is public, and `Actor.HOME_STAGE` works. `@JvmStatic` gives a static getter in `Actor`."
  },
  "sections": [
-  {
-   "h": "Reading the prompt book: javap turns a class file back into instructions",
-   "body": S0,
-   "try": {
-    "title": "Read one method in two languages",
-    "minutes": 4,
-    "steps": [
-     "Run `StackDemo` once (command below) so Gradle compiles it, and run `StackDemoKt` for the Kotlin twin.",
-     "From `labs/`, run `javap -c -p bytecode/build/classes/java/demo/workbench/bytecode/l02/StackDemo.class`, then the same for `bytecode/build/classes/kotlin/demo/workbench/bytecode/l02/StackDemoKt.class`.",
-     "Find `describe` in both. Which instruction does Kotlin add before it builds the string, and why might it want it?"
-    ],
-    "code": {"lang": "java", "title": "StackDemo.java", "src": STACK_JAVA, "run": RUN + "StackDemo", "file": f"{lab}/demo/{P}/StackDemo.java",
-             "alt": {"lang": "kotlin", "title": "StackDemo.kt", "src": STACK_KT, "run": RUN + "StackDemoKt", "file": f"{lab}/demo/{K}/StackDemo.kt"}},
-    "expect": "Both print `400 seconds`. In the Kotlin `describe`, the first three instructions are `aload_0`, `ldc \"unit\"` and `invokestatic Intrinsics.checkNotNullParameter`: a public Kotlin function checks every non-null reference parameter on the way in, so a Java caller passing `null` fails right there, with the parameter's name in the message. Both versions then build the string with `invokedynamic makeConcatWithConstants`. The Kotlin class also has two `main` methods: your `main()`, and a `main(String[])` that calls it, so the `java` command can find it."
-   },
-   "refs": [
-    {"title": "The javap command (JDK 25 tool docs)", "url": "https://docs.oracle.com/en/java/javase/25/docs/specs/man/javap.html", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "The operand stack: a stagehand working from a pile of cue cards",
-   "body": S1,
-   "figure": {"svg": FIG, "caption": "The operand stack after each instruction of seconds(32, 12500), drawn as a pile of cue cards. A long counts as one card here, but takes two slots on the stack and on the hooks."},
-   "try": {
-    "title": "Predict two instructions",
-    "minutes": 3,
-    "steps": [
-     "Change `seconds` in `StackDemo.java` to `return stepMillis * steps / 1_000 + 30;` (and the same in `StackDemo.kt`).",
-     "Before you compile, write down the instructions you expect between `ldiv` and `lreturn`, for javac and for kotlinc.",
-     "Run both demos, then `javap -c -p` both classes and check."
-    ],
-    "expect": "javac adds `ldc2_w // long 30l` and `ladd`. kotlinc adds `bipush 30`, `i2l` and `ladd`: it pushes the small int and widens it, as it did with `sipush 1000`. Both programs now print `430 seconds`."
-   }
-  },
-  {
-   "h": "The prompt book's glossary: constant pool entries and descriptors",
-   "body": S2,
-   "try": {
-    "title": "Walk the constant pool",
-    "minutes": 4,
-    "steps": [
-     "Run `javap -v bytecode/build/classes/java/demo/workbench/bytecode/l02/StackDemo.class | less` from `labs/`.",
-     "Find `major version`, then the `Methodref` for `describe`, and follow it to its `Class` and `NameAndType` entries.",
-     "Decode `describe`'s descriptor by hand, then find `stack=` and `locals=` for `main`."
-    ],
-    "code": {"lang": "bash", "title": "terminal", "src": "javap -v bytecode/build/classes/java/demo/workbench/bytecode/l02/StackDemo.class | grep -E 'major|Methodref|NameAndType|stack='", "run": ""},
-    "expect": "`major version: 65` (release 21). `describe` is a `Methodref` to `StackDemo` with the NameAndType `describe:(Ljava/lang/String;J)Ljava/lang/String;`, which reads `String describe(String, long)`. `main` has `stack=4, locals=3`: it holds `System.out`, the string and a two-slot long on the pile at once, and its hooks hold `args` and the long `fade`."
-   }
-  },
-  {
-   "h": "What Kotlin wrote for you: getters, Companion, INSTANCE and $default",
-   "body": S3,
-   "try": {
-    "title": "What Java sees of five Kotlin shapes",
-    "minutes": 5,
-    "steps": [
-     "Read the five declarations at the top of `KotlinShapes.kt`. For `Actor`, predict which members `Actor` has and which `Actor$Companion` has.",
-     "Run `KotlinShapesKt` (command below). It prints each class's fields, constructors and methods.",
-     "Run the Java twin, `KotlinShapesJava`, which calls the same classes from Java. Then uncomment `ana.setLines(5);` and run it again."
-    ],
-    "code": {"lang": "kotlin", "title": "KotlinShapes.kt", "src": read(f"{lab}/demo/{K}/KotlinShapes.kt"), "run": RUN + "KotlinShapesKt", "file": f"{lab}/demo/{K}/KotlinShapes.kt",
-             "alt": {"lang": "java", "title": "KotlinShapesJava.java", "src": read(f"{lab}/demo/{P}/KotlinShapesJava.java"), "run": RUN + "KotlinShapesJava", "file": f"{lab}/demo/{P}/KotlinShapesJava.java"}},
-    "expect": "`Actor` has `public static final int MAX_ROLES`, `private static final String HOME_STAGE`, `public String dressingRoom`, `getLines()` with no setter, `isSpeaking()`, a static `hire(String)` and the synthetic `access$getHOME_STAGE$cp()`. `Actor$Companion` has `getHOME_STAGE`, `guest` and `hire`. `Scene` has a synthetic constructor ending in `DefaultConstructorMarker` and the static `copy$default`. The Java twin prints `12 The duel Scene(title=The ball, minutes=20)`, then `0 false bo`, `max=3 stage=Main Stage` and `Hello Bo?`. With the setter line uncommented, the build fails, because the method doesn't exist."
-   },
-   "refs": [
-    {"title": "Calling Kotlin from Java (Kotlin docs)", "url": "https://kotlinlang.org/docs/java-to-kotlin-interop.html", "kind": "docs"}
-   ]
-  }
+  {"h": "`javap` prints the instructions of a class file", "body": S0, "figure": FIG0,
+   "refs": [{"title": "The javap command (JDK 25)", "url": JAVAP, "kind": "docs"}],
+   "try": {"title": "One method from two compilers", "minutes": 5,
+    "steps": [f"From the `labs` folder, run `{run('StackDemo')}`. Gradle compiles the two classes.",
+              "Run the two commands of the box. Find `seconds` in each output.",
+              "Find `describe` in each output. Write the instruction that only Kotlin has at the start.",
+              "Run the first command with `-v` and not `-c`. Find `major version`."],
+    "code": bash("javap -c -p " + CLS("StackDemo"), "javap -c -p " + CLS("StackDemoKt", "kotlin")),
+    "expect": "The demo prints `400 seconds`. In the Kotlin `describe`, the first lines load `unit` and call `Intrinsics.checkNotNullParameter`: the check for `null`. The class has two `main` methods, yours and one with `String[]` that calls it. `-v` prints `major version: 65`."}},
+  {"h": "The operand stack: each instruction works on a pile", "body": S1, "figure": FIG1,
+   "refs": [{"title": "JVM Specification SE 25, chapter 6: the instructions", "url": JVMS6, "kind": "docs"}],
+   "try": {"title": "Predict two instructions", "minutes": 5,
+    "steps": ["In `StackDemo.java` and `StackDemo.kt`, change the end of `seconds` to `/ 1_000 + 30`.",
+              "Before you compile, write the instructions that you expect between `ldiv` and `lreturn`, for each compiler.",
+              f"Run `{run('StackDemo')}`, and then the two commands of the box. Compare.",
+              "Find `nextCue` in the two outputs, and count its instructions. Then change `seconds` back."],
+    "code": bash("javap -c -p " + CLS("StackDemo"), "javap -c -p " + CLS("StackDemoKt", "kotlin")),
+    "expect": "`javac` adds `ldc2_w // long 30l` and `ladd`. `kotlinc` adds `bipush 30`, `i2l` and `ladd`. The demo prints `430 seconds`. `nextCue` has four instructions before `return` from `javac`, and six from `kotlinc`."}},
+  {"h": "The constant pool: the names behind the numbers", "body": S2, "figure": FIG2,
+   "refs": [{"title": "JVM Specification SE 25, chapter 4: The class File Format", "url": JVMS4, "kind": "docs"}],
+   "try": {"title": "Follow a call by hand", "minutes": 4,
+    "steps": ["Run the command of the box. The table starts at `Constant pool:`.",
+              "Find the `Methodref` with `describe`. Write the two numbers that it points to.",
+              "Follow each number until you get to a `Utf8` entry.",
+              "Find `stack=` and `locals=` for `main`. Say which value takes two slots."],
+    "code": bash("javap -v " + CLS("StackDemo")),
+    "expect": "Entry 28 is the `Methodref`, and it points to 16 and 29. You get to `describe` (30) and to `(Ljava/lang/String;J)Ljava/lang/String;` (31). `main` has `stack=4, locals=3`: the `long` with the name `fade` takes two slots. Your numbers can be different after a change of the source."}},
+  {"h": "Descriptors: the types of a method in a few letters", "body": S3, "figure": FIG3,
+   "try": {"title": "From letters to a method", "minutes": 3,
+    "steps": ["Write `([Ljava/lang/String;)V` as a Java method with the name `main`.",
+              "Write the descriptor of `static int count(String name, long[] times, boolean loud)`.",
+              "Run the command of the box. It prints the descriptor of each method.",
+              "Find the descriptor of `greet$default`, and name its four parameters."],
+    "code": bash("javap -s -p " + CLS("KotlinShapesKt", "kotlin")),
+    "expect": "The first one is `void main(String[] args)`. The second one is `(Ljava/lang/String;[JZ)I`. The box prints `descriptor: (Ljava/lang/String;CILjava/lang/Object;)Ljava/lang/String;` for `greet$default`: a `String`, a `char`, an `int` and an `Object`."}},
+  {"h": "What Kotlin wrote for you: getters and the Companion", "body": S4, "figure": FIG4,
+   "refs": [{"title": "Calling Kotlin from Java", "url": INTEROP, "kind": "docs"}],
+   "try": {"title": "The Kotlin class, as Java sees it", "minutes": 5,
+    "steps": ["Read the class `Actor` in the code of the box. Write the members that you expect in `Actor` and in `Actor$Companion`.",
+              "Run the command of the box, and compare.",
+              f"Run `{run('KotlinShapesJava')}`. It calls the same classes from Java.",
+              "In `KotlinShapesJava.java`, remove the `//` before `ana.setLines(5);`, and run it again. Then put it back."],
+    "code": {"lang": "kotlin", "title": "KotlinShapes.kt", "src": read(f"{SRC}/demo/{K}/KotlinShapes.kt"), "run": run("KotlinShapesKt"), "file": f"{SRC}/demo/{K}/KotlinShapes.kt",
+             "alt": {"lang": "java", "title": "KotlinShapesJava.java", "src": read(f"{SRC}/demo/{P}/KotlinShapesJava.java"), "run": run("KotlinShapesJava"), "file": f"{SRC}/demo/{P}/KotlinShapesJava.java"}},
+    "expect": "`Actor` has `MAX_ROLES`, a private `HOME_STAGE`, a public `dressingRoom`, `getLines()` with no setter, a static `hire`, and `access$getHOME_STAGE$cp()`. `Actor$Companion` has `getHOME_STAGE`, `guest` and `hire`. With the setter line, the compiler stops: `cannot find symbol`, `method setLines(int)`."}},
+  {"h": "Default arguments: a second method with a mask", "body": S5, "figure": FIG5,
+   "try": {"title": "Say the mask", "minutes": 4,
+    "steps": ["Write the mask for `greet()`, for `greet(\"Bo\")`, and for `greet(punct = '?')`.",
+              f"Run `{run('DefaultArgsKt')}`, and then run the command of the box.",
+              "Find the number before the last `aconst_null` in `greetNobody`, `greetBo` and `greetMark`.",
+              "Look at `greetAll`. Say which method it calls, and why it has no mask."],
+    "code": bash("javap -c -p " + CLS("DefaultArgsKt", "kotlin")),
+    "expect": "The masks are 3, 2 and 1. `greetNobody` has `iconst_3`, `greetBo` has `iconst_2`, and `greetMark` has `iconst_1`. `greetAll` calls `greet` directly, because each argument is there. The demo prints `Hello Ana!`, `Hello Bo!`, `Hello Ana?` and `Hello Bo?`."}}
  ],
+ "analogy": "Picture the stage manager of a theatre with a prompt book. It is a copy of the script in a short code, such as \"LX 14 GO\" for a change of the light. The audience never sees it. But when a light comes too late, the prompt book tells you why, and the script does not. A class file is the prompt book of your source.\n\nA stagehand works from it at a small desk. On the wall are hooks with numbers: the local variable slots. On the desk is a pile of cards: the operand stack. Each line of the book says to take one or two cards from the top, do one job, and put a card back.\n\nThe picture breaks in one place. A person can look at each card of the pile. An instruction sees only the top ones. And no real card takes two places because its number is large.",
+ "in_your_world": "You meet this when a Java service uses a Kotlin library, and the method that you see in its source does not exist for Java. `javap -p` on the class of the library gives the answer in one minute.\n\nYou also meet it after an update. A service compiles, starts, and then stops with `NoSuchMethodError` and a text such as `book(Ljava/lang/String;)V`. Read the descriptor, run `javap -s` on the new version, and compare the two.",
+ "mistake": "The usual mistake is to test a Kotlin API only from Kotlin. Each call works there, because `kotlinc` knows the companion, the defaults and the masks. The first Java caller then finds no static method and no constant.\n\nTo fix it, run `javap -p` on each public class. Then add what is missing. Use `const val` for a constant, and `@JvmStatic` for a function. Use `@JvmOverloads` for default arguments, and `@Throws` for an exception that Java must catch.",
  "compare": {
-  "title": "One performer API, written in Java and generated by Kotlin",
-  "java": {"title": "Performer.java (what you'd write by hand)", "src": "public final class Performer {\n    public static final int MAX_SHOWS = 8;\n\n    private final String name;\n    private int shows;\n\n    public Performer(String name) { this.name = name; }\n\n    public static Performer sign(String name) { return new Performer(name); }\n\n    public int getShows() { return shows; }\n\n    public int book(int count) { return book(count, \"Main Stage\"); }\n    public int book(int count, String stage) {\n        shows += count;\n        return shows;\n    }\n}"},
-  "kotlin": {"title": "Performer.kt (kotlinc generates the same members)", "src": "class Performer(val name: String) {\n    var shows: Int = 0\n        private set\n\n    @JvmOverloads\n    fun book(count: Int, stage: String = \"Main Stage\"): Int {\n        shows += count\n        return shows\n    }\n\n    companion object {\n        const val MAX_SHOWS = 8\n        @JvmStatic fun sign(name: String) = Performer(name)\n    }\n}"},
-  "note": "`javap -p` on the Kotlin class lists the same public members as the Java one, plus a few extras. There's a `Companion` field and class, `sign` exists twice (static on `Performer`, an instance method on `Companion`), there's a static `book$default` with the bitmask, and the class carries the `@kotlin.Metadata` annotation. Two real differences remain. kotlinc inserts `Intrinsics.checkNotNullParameter` for every non-null reference parameter of a public function, so `new Performer(null)` from Java fails at once with \"parameter name\". And the class is `final` by default, so a proxy that works by subclassing can't extend it."
+  "title": "One API, written in Java and made by Kotlin",
+  "java": {"title": "Performer.java (by hand)", "src": "public final class Performer {\n    public static final int MAX_SHOWS = 8;\n\n    private final String name;\n    private int shows;\n\n    public Performer(String name) { this.name = name; }\n\n    public static Performer sign(String name) { return new Performer(name); }\n\n    public int getShows() { return shows; }\n\n    public int book(int count) { return book(count, \"Main Stage\"); }\n    public int book(int count, String stage) {\n        shows += count;\n        return shows;\n    }\n}"},
+  "kotlin": {"title": "Performer.kt", "src": "class Performer(val name: String) {\n    var shows: Int = 0\n        private set\n\n    @JvmOverloads\n    fun book(count: Int, stage: String = \"Main Stage\"): Int {\n        shows += count\n        return shows\n    }\n\n    companion object {\n        const val MAX_SHOWS = 8\n        @JvmStatic fun sign(name: String) = Performer(name)\n    }\n}"},
+  "note": "A Java caller writes the same code for the two classes: `Performer.sign(\"ana\").book(2)`.\n\nThe Kotlin class has more members: the field `Companion`, the class `Performer$Companion` with its own `sign`, and the synthetic `book$default`. It also checks each parameter for `null`. `new Performer(null)` gives an exception in Kotlin, and the Java class accepts it.\n\nThe Java class is `final` because the source says so. The Kotlin class is `final` because the source does not say `open`."
  },
  "worked": {
-  "title": "Translate synthetic names in a Kotlin stack trace",
+  "title": "Read the strange names in a stack trace",
   "steps": [
-   {"say": "A small Java program, `ImportCast`, reads the cast list from a file and signs each performer through the Kotlin `Performer` API from the lab's solution. It crashed on JDK 25 with this. Read the trace and name the construct behind each frame before you go on.", "code": "Exception in thread \"main\" java.lang.NullPointerException: Parameter specified as non-null is null: method workbench.bytecode.l02.Performer$Companion.sign, parameter name\n\tat workbench.bytecode.l02.Performer$Companion.sign(Performer.kt)\n\tat workbench.bytecode.l02.Performer.sign(Performer.kt)\n\tat ImportCast.lambda$main$0(ImportCast.java:10)\n\tat java.base/java.util.Arrays$ArrayList.forEach(Arrays.java:4264)\n\tat ImportCast.main(ImportCast.java:9)", "lang": "text"},
-   {"say": "Read it from the bottom. `ImportCast.main` is Java code that calls `forEach` with a lambda, and javac compiled the lambda's body into the private method `lambda$main$0`. The lambda calls the static `Performer.sign`. That static method exists only because of `@JvmStatic`, and its whole body forwards to `Performer$Companion.sign`, where the Kotlin code lives.", "code": "rows.forEach(r -> {\n    // 1. this lambda body is the method lambda$main$0\n    Performer p = Performer.sign(r.name());   // 2. the @JvmStatic bridge\n    p.book(r.shows());\n});", "lang": "java",
-    "alt_lang": "kotlin", "alt_code": "rows.forEach { r ->\n    // 1. forEach is inline in Kotlin: this body is pasted into the caller, no lambda method\n    val p = Performer.sign(r.name)            // 2. Kotlin callers go straight to Companion.sign\n    p.book(r.shows)\n}"},
-   {"say": "The top frame is the null check kotlinc put at the start of `Companion.sign`. `name` is a non-null `String` in Kotlin, but Java passed `null`, because one row of the file had no name. The message names the method and the parameter, so you don't need a debugger. Fix it at the border, where the null comes in.", "code": "String name = r.name();\nif (name == null) {\n    // 3. decide what a missing name means here, before crossing into Kotlin\n    rejected.add(r);\n    return;\n}\nPerformer p = Performer.sign(name);", "lang": "java",
-    "alt_lang": "kotlin", "alt_code": "// 3. or accept the null in the Kotlin API and decide there\ncompanion object {\n    @JvmStatic fun sign(name: String?): Performer =\n        Performer(requireNotNull(name) { \"a performer needs a name\" })\n}"},
-   {"say": "The same reading works for every synthetic name: `copy$default` and `greet$default` are default arguments, `access$...$cp` is a companion reaching a private static, `INSTANCE` is an `object`, and a `lambda$` or `$lambda$` in the name is a lambda body. Both Kotlin frames say `(Performer.kt)` with no line number: each is stopped in code kotlinc added before your first line, a parameter check or a bridge.", "code": "", "lang": ""}
+   {"say": "The theatre reads a list of actors in Java, and hires each one through the Kotlin class `Actor`. `ImportCast` stops with this trace on the test Mac. Say what each line is, from the bottom to the top, before you read on.",
+    "code": "Exception in thread \"main\" java.lang.NullPointerException: Parameter specified as non-null is null:\n        method workbench.bytecode.l02.Actor$Companion.hire, parameter name\n\tat workbench.bytecode.l02.Actor$Companion.hire(KotlinShapes.kt)\n\tat workbench.bytecode.l02.Actor.hire(KotlinShapes.kt)\n\tat workbench.bytecode.l02.ImportCast.lambda$main$0(ImportCast.java:13)\n\tat java.base/java.util.Arrays$ArrayList.forEach(Arrays.java:4264)\n\tat workbench.bytecode.l02.ImportCast.main(ImportCast.java:12)", "lang": "text"},
+   {"say": "`lambda$main$0` is the body of the lambda: `javac` made a private method from it. It calls `Actor.hire`, the static method that `@JvmStatic` gives. That method only calls `Actor$Companion.hire`, where your Kotlin code is.",
+    "code": jv("ImportCast", "rows.forEach", "});"), "lang": "java", "alt_code": kt("ImportCast", "for (row in", "println") + "\n}", "alt_lang": "kotlin"},
+   {"say": "The two Kotlin lines have no line number. The code that stopped there is not from your source: it is the `null` check and the bridge to the companion. The message gives the rest: the parameter `name` was `null`. The second row of the list has no name.",
+    "code": "0: aload_1\n1: ldc           #17     // String name\n3: invokestatic  #23     // Method kotlin/jvm/internal/Intrinsics.checkNotNullParameter:(Ljava/lang/Object;Ljava/lang/String;)V", "lang": "text"},
+   {"say": "Repair it where the `null` comes in. The Kotlin twin stops one step before: `kotlinc` also checks a value from Java code in the caller. Its message is `getProperty(...) must not be null`.",
+    "code": "for (Row r : rows) {\n    if (r.name() == null) {\n        System.out.println(\"row with no name, not hired\");\n        continue;\n    }\n    Actor a = Actor.hire(r.name());\n    System.out.println(\"hired \" + a.getName());\n}", "lang": "java",
+    "alt_code": "for (row in listOf(\"row.1\", \"row.2\")) {\n    val name: String? = file.getProperty(row)\n    if (name == null) {\n        println(\"row with no name, not hired\")\n        continue\n    }\n    println(\"hired ${Actor.hire(name).name}\")\n}", "alt_lang": "kotlin"}
   ]
  },
  "lab": {
-  "title": "Give Java callers the API they need",
-  "minutes": 12,
+  "title": "Give Java callers the API that they need",
+  "minutes": 15,
   "files": ["labs/bytecode/src/main/kotlin/workbench/bytecode/l02/Performer.kt"],
   "run": "./gradlew :bytecode:test --tests 'workbench.bytecode.l02.*'",
   "steps": [
-   "`Performer` is a performer on the theatre's books, written in Kotlin and called from the Java parts of the show program. Run the tests once. Six of seven fail. Each test reads one member of `Performer`'s JVM shape with reflection, the list that `javap -p` prints.",
-   "Run `javap -p bytecode/build/classes/kotlin/main/workbench/bytecode/l02/Performer.class` and `javap -p 'bytecode/build/classes/kotlin/main/workbench/bytecode/l02/Performer$Companion.class'`. Note where `MAX_SHOWS` and `sign` live now.",
-   "Fix the six items in the KDoc, one test at a time, using only annotations, modifiers and the property name: `const val`, `@JvmStatic`, `@JvmOverloads`, `private set`, a property named `isResting`, and `@Throws(IOException::class)`.",
-   "Run the tests and `javap -p` again. Compare the member lists with the first run."
+   "Run the tests from the `labs` folder. Of 7 tests, 6 fail. Each test looks for one member of `Performer` that Java needs.",
+   "Run `javap -p bytecode/build/classes/kotlin/main/workbench/bytecode/l02/Performer.class`. Write where `MAX_SHOWS` and `sign` are now.",
+   "Do the points 1 to 3 in `Performer.kt`: the constant, the static `sign`, and `book` with one argument.",
+   "Do the points 4 to 6: no public setter for `shows`, `isResting()`, and the `IOException` that Java can catch.",
+   "Run the tests again, until all 7 pass. Then run `javap -p` again, and compare it with your notes."
   ],
   "hints": [
-   "`const val` works for primitives and `String` with a constant value. `@JvmField val` would also give a public static field, but not a compile-time constant for javac.",
-   "`private set` goes on the line after the property: `var shows: Int = 0`, then `    private set`.",
-   "Renaming `resting` to `isResting` gives `isResting()` and `setResting(boolean)`. Remember to update the places in the class that read it. `@get:JvmName(\"isResting\")` is the other way to do it."
+   "Point 1 is `const val`. Point 2 is `@JvmStatic`. Point 3 is `@JvmOverloads`.",
+   "`private set` goes on its own line, directly below the property.",
+   "A property with the name `isResting` gives `isResting()` and `setResting(boolean)`. For the exception, use `@Throws(IOException::class)`."
   ],
-  "done_when": "All seven tests in `PerformerShapeTest` pass, and `javap -p` shows `public static final int MAX_SHOWS` and a static `sign` on `Performer`."
+  "done_when": "All 7 tests in `PerformerShapeTest` pass, and `javap -p` shows `public static final int MAX_SHOWS` in `Performer`."
  },
  "drill": {
-  "title": "Bytecode back to source",
+  "title": "From bytecode back to the source",
   "minutes": 4,
-  "prompt": "A static method has the descriptor `(J)I` and this body: `lload_0`, `ldc2_w // long 1000l`, `lrem`, `l2i`, `ireturn`. Without looking anything up, write the Java method (and the Kotlin function) it came from. Then say what each instruction takes off the pile and puts back.",
+  "prompt": "Close this page. A static method has the descriptor `(J)I` and these instructions: `lload_0`, `ldc2_w // long 1000l`, `lrem`, `l2i`, `ireturn`. Write the Java method and the Kotlin function. Then say what is on the pile after each instruction.",
   "answer": {
    "lang": "java",
-   "src": "// lload_0: push the long param | ldc2_w: push 1000L | lrem: take 2 longs, push the remainder\n// l2i: take a long, push an int   | ireturn: take the int and return it\nstatic int cueNumber(long cueId) {\n    return (int) (cueId % 1_000);\n}",
-   "alt": {"lang": "kotlin", "src": "// kotlinc emits the same five instructions for this version (with the L suffix;\n// without it, % 1_000 becomes sipush 1000 and i2l)\nfun cueNumber(cueId: Long): Int = (cueId % 1_000L).toInt()"}
+   "src": "// lload_0: the long | ldc2_w: the long, 1000 | lrem: the remainder (long) | l2i: the remainder (int) | ireturn: empty\nstatic int cueNumber(long cueId) {\n    return (int) (cueId % 1_000);\n}",
+   "alt": {"lang": "kotlin", "src": "// kotlinc writes the same five instructions, because of the L.\n// With % 1_000 and no L, it writes sipush 1000 and i2l in place of ldc2_w.\nfun cueNumber(cueId: Long): Int = (cueId % 1_000L).toInt()"}
   }
  },
  "recap": [
-  "`javap -c -p` prints bytecode, private members included; `-v` adds the constant pool, the `stack=` and `locals=` sizes and the class-file version (65 for release 21, 69 for JDK 25, 52 for Java 8).",
-  "The JVM is a stack machine: instructions take typed inputs off the operand stack and push their results. A `long` or `double` takes two slots, on the stack and in the locals.",
-  "Instructions name constant-pool entries by number. A `Methodref` points to a `Class` and a `NameAndType`, which point to `Utf8` text. Descriptors: `J` long, `Z` boolean, `Lpkg/Name;` references, `[` arrays, `V` void, and no generics or parameter names.",
-  "Kotlin lowers to plain JVM members: getters and setters, `Companion` and `INSTANCE`, `FileKt` statics, `$default` methods with a bitmask, `componentN` and `copy`, and a null check on every public non-null parameter.",
-  "Java sees that lowered shape. Design it with `const val`, `@JvmField`, `@JvmStatic`, `@JvmOverloads`, `@Throws` and `@JvmName`, and check it with `javap -p`.",
-  "The limit: an `invokedynamic` names no target in the class file, so javap alone can't tell you what it calls."
+  "`javap -c -p` prints the instructions of a class file, and `-v` also prints the version, the sizes and the constant pool.",
+  "Each instruction takes values from the operand stack and puts its result back. A `long` or a `double` takes two slots.",
+  "A number such as `#15` is an entry of the constant pool. Follow it to three texts: the class, the name and the types.",
+  "A descriptor has the types of the parameters and the result. `J` is `long`, `Z` is `boolean`, and no name is there.",
+  "Java sees what `kotlinc` wrote. The getter of a plain `val` of a companion is in `Actor.Companion`, and a `const val` is a field of `Actor`.",
+  "A default argument is in a second method with a mask. Java needs `@JvmOverloads` to use it."
  ],
- "closing": "We opened the JVM's prompt book and read it cue by cue: a stagehand with a pile of typed cards and a row of hooks, and a glossary that holds every name. Then we read the getters, companions and `$default` methods that kotlinc writes for you.\n\nNow pick a Kotlin class that Java code in your project calls, and run `javap -p` on it. Check that every name a Java caller needs is there, with the shape they expect: a static method, a constant, an `isX()` getter.\n\nNext, we'll read the one cue that javap can't finish for us, `invokedynamic`. Who decides what it calls, and when?",
  "quiz": [
-  {
-   "q": "javap shows a static method body: `iload_0`, `iload_1`, `imul`, `iconst_1`, `iadd`, `ireturn`. What source produced it?",
-   "options": ["`return a * b + 1;` with `int a, b`", "`return a + b * 1;` with `int a, b`", "`return (a + 1) * b;` with `int a, b`", "`return a * (b + 1);` with `int a, b`"],
-   "answer": 0,
-   "why": "Trace the pile: push a, push b, multiply (a*b), push 1, add (a*b + 1), return. For `a * (b + 1)` the `iconst_1; iadd` would come right after `iload_1`, before `imul`."
-  },
-  {
-   "q": "Which Java signature has the descriptor `(Ljava/lang/String;[JZ)V`?",
-   "options": ["`void m(String s, long j, boolean z)`", "`void m(String s, long[] js, boolean z)`", "`boolean m(String s, long[] js)`", "`void m(String[] s, int j, char z)`"],
-   "answer": 1,
-   "why": "`Ljava/lang/String;` is a String, `[J` is an array of long (J is long, not int), `Z` is boolean, and the `V` after the parenthesis is the void return type."
-  },
-  {
-   "q": "A Kotlin library has `fun book(show: String, stage: String = \"Main Stage\"): Booking`. A Java caller writes `desk.book(\"Hamlet\")`. What happens?",
-   "options": [
-    "It compiles and uses \"Main Stage\"",
-    "It compiles, and `stage` is null at run time",
-    "It doesn't compile: Java only sees `book(String, String)` and the synthetic `book$default`, unless the function has `@JvmOverloads`",
-    "It throws `NoSuchMethodError` at run time"
-   ],
-   "answer": 2,
-   "why": "Defaults live in the synthetic `book$default` method with its bitmask, which only kotlinc calls. `@JvmOverloads` makes kotlinc also emit `book(String)`, which fills in the default for Java callers."
-  },
-  {
-   "q": "Java code must use a Kotlin value in an annotation: `@Timeout(Show.CURTAIN_DELAY_MS)`. In Kotlin it's `companion object { val CURTAIN_DELAY_MS = 120L }`. What's the right change?",
-   "options": ["Add `@JvmStatic` to the property", "Make it `const val CURTAIN_DELAY_MS = 120L`", "Add `@JvmField` to the property", "Move it to a top-level `val`"],
-   "answer": 1,
-   "why": "Annotation arguments must be compile-time constants. `const val` emits `public static final long CURTAIN_DELAY_MS` with a constant value on `Show`, which javac treats like a Java constant. `@JvmField` gives a public static field, but not a constant javac can put in an annotation. `@JvmStatic` gives a static getter, which is still a method call."
-  },
-  {
-   "q": "From *Race conditions*: `count++` on a static `int` compiles to `getstatic count`, `iconst_1`, `iadd`, `putstatic count`. Between which instructions can another thread change `count` and cause a lost update?",
-   "options": [
-    "Only between `iadd` and `putstatic`",
-    "Between any two of them: after `getstatic`, the value on this thread's operand stack is a private copy",
-    "None: one line of Java runs as one step",
-    "Only before `getstatic`"
-   ],
-   "answer": 1,
-   "why": "`getstatic` copies the field onto this frame's operand stack. From then on the thread computes with its own copy, and `putstatic` writes back whatever it computed. Any write by another thread after the `getstatic` and before the `putstatic` is overwritten.",
-   "from": "conc-03"
-  }
+  {"q": "`javap` shows this static method: `iload_0`, `iload_1`, `imul`, `iconst_1`, `iadd`, `ireturn`. Which source gives it, with the parameters `int a, int b`?",
+   "options": ["`return a * b + 1;`", "`return a + b * 1;`", "`return (a + 1) * b;`", "`return a * (b + 1);`"], "answer": 0,
+   "why": "Follow the pile: a, b, then the product, then the product and 1, then the sum. For `a * (b + 1)`, the instructions `iconst_1` and `iadd` come before `imul`."},
+  {"q": "Which Java method has the descriptor `(Ljava/lang/String;[JZ)V`?",
+   "options": ["`void m(String s, long j, boolean z)`", "`boolean m(String s, long[] times)`", "`void m(String[] s, int j, char z)`", "`void m(String s, long[] t, boolean z)`"], "answer": 3,
+   "why": "`Ljava/lang/String;` is a `String`, `[J` is an array of `long`, and `Z` is a `boolean`. The `V` after the parenthesis is `void`."},
+  {"q": "A Kotlin library has `fun book(show: String, stage: String = \"Main Stage\")`. A Java caller writes `desk.book(\"Hamlet\")`. What occurs?",
+   "options": ["It compiles, and the stage is \"Main Stage\"", "It compiles, and the stage is `null` when it runs", "It does not compile, if the function has no `@JvmOverloads`", "It stops with `NoSuchMethodError` when it runs"], "answer": 2,
+   "why": "`kotlinc` writes `book(String, String)` and the synthetic `book$default`. `javac` does not show the synthetic one to your code. `@JvmOverloads` adds `book(String)`."},
+  {"q": "A Java annotation needs a value from Kotlin: `@Timeout(Show.DELAY_MS)`. In Kotlin, it is `companion object { val DELAY_MS = 120L }`. What do you change?",
+   "options": ["Add `@JvmStatic` to the property", "Change it to `const val DELAY_MS = 120L`", "Add `@JvmField` to the property", "Move it to a `val` outside the class"], "answer": 1,
+   "why": "An argument of an annotation must be a constant for the compiler. `const val` gives a `public static final long` with a constant value. `@JvmField` gives a public field, but not a constant. `@JvmStatic` gives a method."},
+  {"q": "`count++` on a static field is `getstatic`, `iconst_1`, `iadd`, `putstatic`. When can another thread cause a lost update?",
+   "options": ["Only between `iadd` and `putstatic`", "Never, because one line of Java is one step", "At each point after `getstatic` and before `putstatic`", "Only before `getstatic`"], "answer": 2,
+   "why": "`getstatic` copies the field to the pile of this thread. The thread then works with its copy. Each write of another thread before `putstatic` is lost, because `putstatic` writes over it.",
+   "from": "conc-03"}
  ],
  "flashcards": [
-  {"front": "Which javap flags show private members, bytecode, and the constant pool?", "back": "`-p` for private members, `-c` for bytecode, `-v` for everything, including the constant pool and the stack and locals sizes."},
-  {"front": "In a method descriptor, what do `J` and `Z` mean?", "back": "`J` is long and `Z` is boolean. (`I` is int, `V` is void, `Lpkg/Name;` is a reference type, `[` is an array.)"},
-  {"front": "How many local variable slots does a `long` parameter take?", "back": "Two. So in `static long f(long a, int b)`, `a` is in slots 0 and 1 and `b` is in slot 2 (`iload_2`)."},
-  {"front": "Kotlin `companion object { val X = 1 }`: how does Java read X? And with `const val`?", "back": "Plain `val`: `Outer.Companion.getX()`. `const val`: `Outer.X`, a `public static final` constant."},
-  {"front": "What does kotlinc generate for `fun greet(name: String = \"Ana\")` besides `greet(String)`?", "back": "A static `greet$default(String, int, Object)`: the `int` is a bitmask of the arguments left out. Java can't use the default unless you add `@JvmOverloads`."},
-  {"front": "What does a Kotlin `lateinit var dressingRoom: String` look like to Java?", "back": "A public field `dressingRoom`, plus `getDressingRoom()` and `setDressingRoom(String)`."},
-  {"front": "Where does Kotlin keep nullability and property information that the JVM doesn't model?", "back": "In the `@kotlin.Metadata` annotation on each class, which kotlinc and kotlin-reflect read and the JVM ignores."}
+  {"front": "Which flags of `javap` show private members, instructions, and the constant pool?", "back": "`-p`, `-c` and `-v`."},
+  {"front": "What do `J` and `Z` mean in a descriptor?", "back": "`J` is `long`, and `Z` is `boolean`."},
+  {"front": "In `static long f(long a, int b)`, which instruction loads `b`?", "back": "`iload_2`. The `long` takes the slots 0 and 1."},
+  {"front": "A companion has `val X = 1`. How does Java read it? And with `const val`?", "back": "`Outer.Companion.getX()`. With `const val`: `Outer.X`."},
+  {"front": "What does `kotlinc` write for a function with a default argument?", "back": "The function, and a synthetic `name$default` with a mask. Each bit of the mask says that one argument is missing."},
+  {"front": "How does Java see `lateinit var dressingRoom: String`?", "back": "As a public field, and also as a getter and a setter."},
+  {"front": "What do `lambda$main$0` and `access$getX$cp` in a trace mean?", "back": "The compiler made them. The first is the body of a lambda in `main`. The second lets the companion reach a private field."}
  ],
  "terms": [
-  {"term": "javap", "plain": "The JDK tool that prints a class file's members, bytecode and constant pool."},
-  {"term": "Operand stack", "plain": "The per-call pile that bytecode instructions take their inputs from and push their results onto."},
-  {"term": "Local variable slots", "plain": "A per-call row of numbered places holding parameters and locals; `long` and `double` take two slots."},
-  {"term": "Constant pool", "plain": "The table in a class file that holds every name, type, string and number the bytecode refers to by number."},
-  {"term": "Descriptor", "plain": "The short type string of a field or method, such as `(JI)J` for `long f(long, int)`."},
-  {"term": "Class-file version", "plain": "The `major version` in a class file: 65 for Java 21, 69 for Java 25, 52 for Java 8."},
-  {"term": "@kotlin.Metadata", "plain": "An annotation where kotlinc stores Kotlin-only facts about a class, such as nullability and properties."}
+  {"term": "javap", "plain": "The tool of the JDK that prints the members, the instructions and the constant pool of a class file."},
+  {"term": "Bytecode", "plain": "The short instructions in a class file. The JVM runs them."},
+  {"term": "Operand stack", "plain": "The pile of values of one call. Instructions take their values from it and put results on it."},
+  {"term": "Local variable slots", "plain": "The places with numbers for the parameters and the local variables of one call."},
+  {"term": "Constant pool", "plain": "The table of a class file with each name, text and large number that the code uses."},
+  {"term": "Descriptor", "plain": "The types of a method or a field in short letters, such as `(JI)J`."},
+  {"term": "Synthetic", "plain": "Made by the compiler, with no line in your source."},
+  {"term": "Mask", "plain": "A number whose bits each answer one yes or no question."}
  ],
  "explain_back": {
-  "prompt": "A Java teammate says \"the Kotlin `Performer` has a static `MAX_SHOWS` and default arguments, but my code can't use either\". Explain what kotlinc actually generated, and how you'd check and fix it.",
-  "answer": "Kotlin has no statics. A plain `val` in a companion object becomes a private static field on `Performer` with a public getter on the `Performer.Companion` object, so Java has to write `Performer.Companion.getMAX_SHOWS()`. Default arguments live in a synthetic `book$default` method that takes a bitmask of the arguments left out, and only kotlinc calls it, so Java must pass every argument. I'd run `javap -p` on `Performer.class` and `Performer$Companion.class` to see the real members. Then I'd fix the Kotlin side: `const val` for the constant, `@JvmStatic` for static factory functions, `@JvmOverloads` for defaults, and `@Throws` for checked exceptions Java needs to catch. Running `javap -p` again confirms the shape."
+  "prompt": "A person on your team writes Java and says: \"`Performer` has a constant and a default argument, and my code can use neither.\" Explain what the Kotlin compiler wrote, and how you check and repair it.",
+  "answer": "A plain `val` in a companion becomes a private field in `Performer`, and a getter in `Performer.Companion`. So Java must write `Performer.Companion.getMAX_SHOWS()`. A default argument is in a synthetic method, `book$default`, and the Java compiler does not show it. I run `javap -p` on `Performer.class` and on `Performer$Companion.class` to see the real members. Then I change the Kotlin source: `const val` for the constant, and `@JvmOverloads` for the default. I run `javap -p` again to make sure."
  },
  "deeper": {
-  "minutes": 10,
-  "body": "Three more things javap shows you.\n\nInline functions are copied, not called. `inline fun <T> measure(block: () -> T): T` is still emitted as a static method, so Java can call it. But at each Kotlin call site, kotlinc pastes the function body (the `System.nanoTime()` calls and all) into the caller, and the lambda's code with it, so no `Function0` object is created. A non-inline lambda such as `val later: (Int) -> Int = { it + 5 }` compiles to an `invokedynamic` that `LambdaMetafactory` links (Kotlin 2.0 made that the default), with the body in a private static method whose name contains `$lambda$`. A `reified T` argument compiles to a plain `ldc` of the class: `typeName<Actor>()` becomes `ldc class Actor`.\n\nThe JVM target changes the output. With `-jvm-target 21`, string templates become `invokedynamic makeConcatWithConstants`. With kotlinc's command-line default, Java 8, the same template becomes `new StringBuilder`, `append`, `append` and `toString`: a quick check with kotlinc 2.4.21 wrote class-file version 52 and a `StringBuilder` chain. The Kotlin 1.5.20 release notes describe the switch, and the option `-Xstring-concat=inline` that turns it off. The labs set `jvmTarget = 21` in Gradle, so you see the `invokedynamic` version.\n\nAnnotations you never wrote show up too. `javap -v` on a Kotlin class prints `RuntimeVisibleAnnotations: kotlin.Metadata(mv=[2,4,0], k=1, ...)` with two encoded arrays. `mv` is the metadata version, and `k=1` means a class. The `d1` array is encoded in protobuf, a compact binary format, and the `kotlin-metadata-jvm` library can decode it. That annotation is how Kotlin reflection knows that a JVM method `getShows()` is the property `shows`."
+  "minutes": 5,
+  "body": "Where does Kotlin keep the facts that the JVM does not know? `String` and `String?` have the same descriptor, and a getter does not say that it belongs to a property.\n\nRun this from the `labs` folder, and look at the end of the output:\n\n```bash\njavap -v " + CLS("Actor", "kotlin") + "\n```\n\nYou find the annotation `kotlin.Metadata` with `mv=[2,4,0]` and `k=1`. On the test Mac, the first is the version of the format from kotlinc 2.4.21. The field `d2` has names that you know: `Actor`, `name`, `getName`, `lines`, `isSpeaking`. The field `d1` is the same information in a binary format. The Kotlin compiler reads this annotation when it compiles against the class. The JVM ignores it.\n\nFor a Kotlin program, this is a reason to keep the annotation when a tool makes the jar smaller. Without it, the class is only a Java class."
  },
  "sources": [
-  {"title": "JVM Specification SE 25, chapter 4: The class File Format", "url": "https://docs.oracle.com/javase/specs/jvms/se25/html/jvms-4.html"},
-  {"title": "JVM Specification SE 25, chapter 6: The Java Virtual Machine Instruction Set", "url": "https://docs.oracle.com/javase/specs/jvms/se25/html/jvms-6.html"},
-  {"title": "Calling Kotlin from Java (Kotlin docs)", "url": "https://kotlinlang.org/docs/java-to-kotlin-interop.html"},
-  {"title": "What's new in Kotlin 1.5.20 (string concatenation via invokedynamic)", "url": "https://kotlinlang.org/docs/whatsnew1520.html"}
+  {"title": "JVM Specification SE 25, chapter 4: The class File Format", "url": JVMS4},
+  {"title": "JVM Specification SE 25, chapter 6: The Java Virtual Machine Instruction Set", "url": JVMS6},
+  {"title": "The javap command (JDK 25)", "url": JAVAP},
+  {"title": "Calling Kotlin from Java", "url": INTEROP},
+  {"title": "kotlin.Metadata (Kotlin standard library)", "url": "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-metadata/"}
  ]
 }
-# spread the correct answers over the option positions
-for q, idx in zip(L["quiz"], [0, 3, 2, 1, 2]):
-    right = q["options"].pop(q["answer"])
-    q["options"].insert(idx, right)
-    q["answer"] = idx
-out = ROOT / "content/lessons/cls-02.json"
-out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
-print(out)
+save(L, 5.9)

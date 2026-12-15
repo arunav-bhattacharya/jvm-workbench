@@ -20,6 +20,10 @@ public class InitDeadlockDemo {
     }
 
     public static void main(String[] args) throws Exception {
+        if (List.of(args).contains("one")) {   // -Pargs=one: the same two classes with one thread
+            System.out.println("one thread: ACTORS=" + Cast.ACTORS + ", COUNT=" + Costumes.COUNT);
+            return;
+        }
         Thread a = new Thread(() -> System.out.println(Cast.ACTORS), "cast");
         Thread b = new Thread(() -> System.out.println(Costumes.COUNT), "costumes");
         a.setDaemon(true);   // daemon, so the JVM can still exit at the end
