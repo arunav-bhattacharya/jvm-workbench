@@ -15,6 +15,7 @@ public class StarvationDemo {
     static final int PARALLELISM = ForkJoinPool.getCommonPoolParallelism();
     static final AtomicInteger STARTED = new AtomicInteger();
     static final CountDownLatch ALL_BUSY = new CountDownLatch(1);
+    static final AtomicInteger MOST_THREADS = new AtomicInteger();   // the most threads that the common pool had
 
     static void log(String msg) {
         System.out.printf("%5d ms  %s%n", (System.nanoTime() - T0) / 1_000_000, msg);
@@ -22,6 +23,7 @@ public class StarvationDemo {
 
     static void lookup() {
         if (STARTED.incrementAndGet() == PARALLELISM + 1) ALL_BUSY.countDown();   // the common pool and main are all busy
+        MOST_THREADS.accumulateAndGet(ForkJoinPool.commonPool().getPoolSize(), Math::max);
         sleep(300);                                              // a call to the slow stock service
     }
 
@@ -81,6 +83,7 @@ public class StarvationDemo {
         }
         log("all lookups done");
         tiny.join();
+        System.out.println("the common pool had " + MOST_THREADS.get() + " threads at the most");
     }
 
     static void sleep(long ms) {
