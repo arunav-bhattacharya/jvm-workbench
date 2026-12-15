@@ -66,9 +66,12 @@ reason. When an older playbook (`~/.claude/playbooks/`) does not agree with this
 
 ### Figures and isometric scenes
 
+- [O] Choose the best kind of diagram for each text with `references/choose-a-figure.md` of `origin-design-system`. Do it
+  for each new figure, and check the figures that exist. Section 6 has the method.
 - [O] The course has isometric 3D diagrams, not only flat ones.
 - [O] The objects have a meaning, and they match real life: a cook at a stove, a rail of orders, a door with a sign.
-- [W] One isometric scene for each lesson, from the analogy of that lesson. Numbers, time scales and code stay flat.
+- [W] The stage at the top of the page is the isometric view of each lesson. In the parts, a figure is isometric only when
+  the things of the text have a place. An analogy is not a reason. A part with no relations has no figure.
 
 ### Stage: the lesson in steps
 
@@ -120,6 +123,7 @@ The report of a subagent is not an approval of the owner.
 | The sentences | `asd-ste100:asd-ste100` | Words, 20 or 25 words in a sentence, active voice, one name for one thing |
 | A last read | `human-voice-writing:human-voice-writing` | Text that sounds like a machine |
 | Pages and figures | `origin-design-system:origin-design-system` | Colours, type, layout, blocks, the diagram kit, the Style menu |
+| The kind of each figure | `origin-design-system`, file `references/choose-a-figure.md` | If a text needs a figure, and which of the seven kinds |
 | The narration of a stage | `venkat-voice:venkat-voice` | The order and the choice of the ideas |
 | The audio | `my-clone-voices` | The voice and how to make the files |
 | A video | `explainer-video` | The form for each idea, the frame, the highlight |
@@ -150,6 +154,8 @@ Who wins when two do not agree:
 7. **Pilots of the other parts.** Do each in its own subagent: the object library, the stage, the voice, the new video.
    Ship one, and wait. *Owner approves each one, then the roll-out.*
 8. **Check each report** (section 7). Send weak work back to the same writer with the exact defect.
+   Audit figures that exist from before in the same way: an agent reads the text, chooses the kind with the method of
+   section 6, and only then looks at the drawing. The verdict for each part is keep, redraw or remove.
 9. **Commit** only the files of that batch. Then build from the commit, not from the working folder: other writers have
    half-written files there.
 10. **Deploy and verify live.** Fetch the changed files from the live address. Open one page in a browser.
@@ -204,14 +210,44 @@ head of a group is a name in small capitals, with what is in it at the right ("6
 - One page lists each lesson video in course order, in its tracks. One player plays them one after the other.
 - It shows the current video, the lesson of each video with a link, the durations, and which videos are done.
 - The next video starts when one ends. The place is remembered.
-- A link to the page is in the header. Copy the behaviour of the playlist page of the model site.
+- A link to the page is in the header, and each video has its own address (`#videos/<video>`).
+- No video loads before the reader plays. A video counts as watched when 90% of it played; a jump does not count.
+- JVM Workbench has this page live: https://jvm-workbench.ai-arunav.workers.dev/#videos
 
 ## 6. Figure, scene, stage and voice
 
-### Figures
+### Figures: choose the kind from the text
 
-- Choose the form first: bars for numbers on one scale, a sequence for messages in time, a flow for a decision, cards for
-  a comparison, an isometric scene for things with a place.
+Do this for each part, before you draw. Do not start with a kind in mind.
+
+1. **Does the text need a figure?** It does when it has relations: things that talk, parts of a whole, an order, a
+   difference, numbers to compare. One fact is a sentence. Four or more items with the same properties are a table.
+2. **Write the claim** in one sentence. It is the title. No claim, no figure.
+3. **Mark the text:** the things, the actions, the numbers.
+4. **Ask these questions in this order. The first "yes" gives the kind.**
+
+| # | Question | Kind |
+|---|---|---|
+| 1 | Must the reader compare three or more numbers? | Chart |
+| 2 | Is it one piece of text or data and its parts? | Anatomy |
+| 3 | Is it the same thing in two versions? | Compare, two equal panels |
+| 4 | Do two to four parties talk in turns, and does the order matter? | Sequence |
+| 5 | Does one thing go through stages, or change state? | Flow |
+| 6 | Do the things have a place? | System, isometric |
+| 7 | Is it about how terms relate? | Map; a table is often better |
+
+5. **Check the limits:** 7 objects, 3 people, 5 steps, 4 parties, 4 words in a label, 1 accent. Over a limit, split it.
+6. **Write the choice down:** the claim, the kind, the reason. If a part has no figure, write that reason too.
+
+Our audit of 549 parts found two habits. Check for them first:
+
+- **A chart with two bars** that repeats its title. It shows the result and not the cause. Draw the cause: a compare when
+  the difference is a path or a shape, a sequence when it is an order.
+- **An isometric scene from the analogy** when the text is a sequence, a flow or a compare. Two clerks that take turns on
+  one value are a sequence.
+
+### Figures: draw them
+
 - A figure answers one question of the text. Its title is the claim: "Each clerk reads 41 and writes 42, so one sale is
   gone", not "Lost update".
 - One accent in a figure. The drawing is symmetric about its centre line. No line runs over an object or a label.
@@ -219,7 +255,7 @@ head of a group is a name in small capitals, with what is in it at the right ("6
 
 ### Isometric scenes with real-life objects
 
-- The scene is the analogy of the lesson. A plain block is the last choice.
+- Draw one in a part only for the kind "System". The objects come from the analogy. A plain block is the last choice.
 - A tag names the thing and its meaning: "Rail for 2 orders: work queue".
 - Put a tall object (door, board, rail, cabinet) at the back, on the centre line. Put people and low objects in front of
   it as a mirror pair. Then each link reaches the tall object from the front.
@@ -271,7 +307,7 @@ Write two texts. The caption has digits and code (`count++`, 1,604,271). The voi
 |---|---|
 | `brief/LESSON2.md` | The guide for lesson writers and stage writers |
 | `brief/gen/conc03.py`, `brief/gen/conc03_stage.py` | The pilot: a lesson and its stage as data |
-| `brief/gen/fig2.py` | Flat figures as SVG, wide and phone |
+| `brief/gen/fig2.py` | Flat figures as SVG, wide and phone: bars, sequence, flow, compare |
 | `site/kit/origin.js`, `characters.js`, `things.js` | The isometric kit, the people, 27 real-life objects |
 | `brief/gen/iso/co-10.js`, `co-11.js` | Two scenes with a good layout |
 | `site/isofig.cjs`, `site/figshot.cjs` | Draw the scenes; draw and check each figure, light and dark |
@@ -301,8 +337,9 @@ Rules:
   the title. Drop only a claim with no run and no source, and list it.
 - Run each command of the text one time as the text gives it.
 - Keep the ids, the titles and the part of each video. List each spoken line that is now wrong.
-- One figure with a reason for each part; the title is the claim. One isometric scene from the analogy, with real-life
-  objects. Follow the layout rules of the guide. Look at each picture, wide and phone, light and dark.
+- Choose the figure of each part with references/choose-a-figure.md of the skill origin-design-system: the text decides if
+  it needs a figure, and the first "yes" of the seven questions gives the kind. Isometric only when the things have a
+  place. The title is the claim. Write the claim, the kind and the reason of each part in the note. Look at each picture, wide and phone, light and dark.
 - Do not change tests or solutions, unless one is wrong. Then say so.
 - Do not write a stage.
 
@@ -311,7 +348,7 @@ lessons. Scratch files go in <scratch folder>.
 
 Done when: <validator> gives 0 errors, <figure check> gives 0 problems, <tests> pass, and the note is in <notes folder>.
 
-Report in under 250 words: minutes, parts, the scene, changed facts, lines with a source and no run, lab changes and test
+Report in under 250 words: minutes, parts, the kind of each figure with its reason, changed facts, lines with a source and no run, lab changes and test
 results, wrong video lines, missing objects, and what you did not test.
 ```
 
@@ -343,7 +380,7 @@ result, the full narration of your weakest step, and what you did not test.
 
 1. Run the validator and the figure check again. Do not trust the report.
 2. Draw the scenes again and compare them with the record.
-3. Look at each scene: links that end on empty floor, a tag with no object, a word for a thing that is not drawn.
+3. For each figure, read the text first and choose the kind. Is it the kind that the writer drew? Then look at each scene: links that end on empty floor, a tag with no object, a word for a thing that is not drawn.
 4. Run each command of the lessons and the tests. If a test fails under load, run it again alone, and report both.
 5. Compare the title with the content. A subject of the title that is gone is a defect.
 6. Make sure that only the files of the writer changed, and that no test or solution changed in silence.
@@ -357,6 +394,8 @@ result, the full narration of your weakest step, and what you did not test.
 | Mistake | Rule |
 |---|---|
 | We planned the new look for after the text, and the owner had to ask for it | Put the design system and the Style menu in the pilot |
+| We then put one isometric scene in each lesson by rule, and most of them hid an order or a difference | Let the text choose the kind. No quota for a kind |
+| Many charts had two bars and repeated their title | Fewer than three numbers are a sentence. Draw the cause |
 | We showed no isometric scenes until the owner asked | List the parts of the model site, and say in the plan when each one comes |
 | A writer dropped the main subject of a lesson, because the Mac could not run it | Keep the subject, read a source, label it |
 | Scenes passed the tool, but links ended on empty floor | A tool does not see this. Look at each picture |
@@ -377,7 +416,7 @@ result, the full narration of your weakest step, and what you did not test.
 
 - [ ] The first sentence of each part gives the action or the answer. Each part ends with one next action.
 - [ ] Each number has a run or a source, and the page says which.
-- [ ] Each part has one figure with a claim as its title. One scene shows the analogy with real-life objects.
+- [ ] For each figure you can say the claim, the kind and the reason. A part with no figure has a reason too.
 - [ ] The groups are on the page and in the TOC, in the order of the owner. No group is empty.
 - [ ] The summary is smaller than the body text. TOC and sidebar text is smaller than the body text.
 - [ ] Each button follows the accent, with each accent, in light and dark.
