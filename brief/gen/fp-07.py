@@ -1,395 +1,450 @@
-import json, pathlib
+"""Lesson fp-07, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/fp-07.py
 
-ROOT = pathlib.Path("/home/user/jvm-workbench")
-LAB = "labs/functional/src"
+Each output and each compiler message in this lesson comes from a run or a compile of a lab demo on the test Mac
+(Apple M2 Max, 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, Arrow 2.3.0, Gradle with --offline). The runs
+are listed in brief/retrofit/fp-07.md. The isometric scene of part 2 is in brief/gen/iso/fp-07.js.
+"""
+import json, pathlib, re, sys, textwrap
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, figure, iso
+
+UNIT = "l07"
+SRC = "labs/functional/src"
+P = f"kotlin/workbench/functional/{UNIT}/demo"
+J = f"java/workbench/functional/{UNIT}/demo"
 read = lambda p: (ROOT / p).read_text()
-RUN = "./gradlew :functional:demo -Pmain="
-PKG = "workbench.functional.l07.demo"
+run = lambda cls: f"./gradlew :functional:demo -Pmain=workbench.functional.{UNIT}.demo.{cls}"
+def demo(name):
+    """A Kotlin demo Foo.kt (class FooKt) and its Java twin FooJava.java, read from the lab files."""
+    k = {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{SRC}/demo/{P}/{name}.kt"), "run": run(name + "Kt"), "file": f"{SRC}/demo/{P}/{name}.kt"}
+    k["alt"] = {"lang": "java", "title": f"{name}Java.java", "src": read(f"{SRC}/demo/{J}/{name}Java.java"), "run": run(name + "Java"), "file": f"{SRC}/demo/{J}/{name}Java.java"}
+    return k
+def cut(path, first, last):
+    """The lines of a demo from the line that contains `first` to the next line that contains `last`, with no indent."""
+    rows = read(f"{SRC}/demo/{path}").splitlines()
+    a = next(i for i, r in enumerate(rows) if first in r)
+    b = next(i for i, r in enumerate(rows) if i >= a and last in r)
+    return textwrap.dedent("\n".join(rows[a:b + 1]))
+def kt(name, first, last): return cut(f"{P}/{name}.kt", first, last)
+def jv(name, first, last): return cut(f"{J}/{name}Java.java", first, last)
+def pair(kotlin, java):
+    """A Kotlin fence and its Java twin, side by side, as the validator expects."""
+    return f"```kotlin\n{kotlin}\n```\n\n```java\n{java}\n```"
+def grid(label, cols, rows, wide, left=190):
+    """A comparison: the same rows for each column. rows: (name, [(text, hue), ...]). A cell text can be (wide, phone)."""
+    n, pick = len(cols), (lambda t: t if isinstance(t, str) else t[0 if wide else 1])
+    if wide:
+        s, w = Svg(700, 34 + len(rows) * 42, label), (690 - left - 12 * (n - 1)) / n
+        for c, name in enumerate(cols):
+            s.text(left + c * (w + 12) + w / 2, 18, pick(name), "lbl")
+        for r, (name, cells) in enumerate(rows):
+            y = 30 + r * 42
+            s.text(10, y + 21, pick(name), "lbl", "start")
+            for c, (t, hue) in enumerate(cells):
+                s.card(left + c * (w + 12), y, w, 32, pick(t), hue)
+        return s.svg()
+    s, w = Svg(340, 26 + len(rows) * 62, label), (320 - 8 * (n - 1)) / n
+    for c, name in enumerate(cols):
+        s.text(10 + c * (w + 8) + w / 2, 16, pick(name), "lbl sm")
+    for r, (name, cells) in enumerate(rows):
+        y = 26 + r * 62
+        s.text(170, y + 14, pick(name), "cap sm")
+        for c, (t, hue) in enumerate(cells):
+            s.card(10 + c * (w + 8), y + 22, w, 30, pick(t), hue, "lbl sm")
+    return s.svg()
+def flow(label, steps, wide):
+    """A path with steps in order. steps: (text, sub, hue), each text can be (wide, phone)."""
+    n, pick = len(steps), (lambda t: t if isinstance(t, str) else t[0 if wide else 1])
+    if wide:
+        s, w = Svg(700, 72, label), (680 - 34 * (n - 1)) / n
+        for i, (t, sub, hue) in enumerate(steps):
+            x = 10 + i * (w + 34)
+            s.card(x, 8, w, 56, pick(t), hue, sub=pick(sub))
+            if i:
+                s.line(x - 30, 36, x - 6, 36, "ln", True)
+        return s.svg()
+    s = Svg(340, n * 78 - 14, label)
+    for i, (t, sub, hue) in enumerate(steps):
+        y = 4 + i * 78
+        s.card(10, y, 320, 52, pick(t), hue, sub=pick(sub))
+        if i:
+            s.line(170, y - 22, 170, y - 5, "ln", True)
+    return s.svg()
+def save(L, video_min=0.0):
+    """Write the record, and print the time estimate: read time, boxes, task, questions, drill, video."""
+    words = sum(len(re.sub(r"```.*?```", " ", s["body"], flags=re.S).split()) for s in L["sections"])
+    m = words / 130 + sum(s["try"]["minutes"] for s in L["sections"] if "try" in s) + 3 * len(L["lab"]["steps"]) + 5 + L["drill"]["minutes"] + video_min
+    out = ROOT / f"content/lessons/{L['id']}.json"
+    out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
+    print(out, f"{words} words, estimate {m:.0f} min, record says {L['minutes']}")
 
+# ------------------------------------------------------------------ part 1
+S0 = """Put each failure that you expect into the return type. Then the compiler can check that the caller handles it.
 
-def kdemo(name):
-    path = f"{LAB}/demo/kotlin/workbench/functional/l07/demo/{name}.kt"
-    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(path), "run": f"{RUN}{PKG}.{name}Kt", "file": path,
-            "alt": jdemo(name + "Java")}
+A function takes flour from a jar. The jar can be empty, and the bag can be too old. With exceptions, its signature is `fun takeFlour(grams: Int): Int`. Does it tell you that the jar can be empty?
 
+No. Kotlin does not check exceptions, so the caller gets no warning. The exception goes up through the callers until some code catches it.
 
-def jdemo(name):
-    path = f"{LAB}/demo/java/workbench/functional/l07/demo/{name}.java"
-    return {"lang": "java", "title": f"{name}.java", "src": read(path), "run": f"{RUN}{PKG}.{name}", "file": path}
+In Java, an exception can be checked: a method must list it with `throws`, and the caller must react. Kotlin has none of these.
 
+First, sort the failures into two groups:
 
-def pair(java, kotlin):
-    """A Java fence and its Kotlin twin, side by side, as the validator expects."""
-    return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+- An expected failure occurs in normal use. The caller must decide what to do. An empty jar is one.
+- A bug or a broken machine is not expected. The caller cannot repair it. A broken rule in your code and a full disk are two examples.
 
+Keep exceptions for the second group: `require`, `check` and `error()` are still correct there. For the first group, write a sealed type:
 
-FIG = (
-    '<svg viewBox="0 0 640 260" role="img" aria-label="A kitchen line drawn as two tracks. A batter moves along the success track through three steps: check, mix, bake. '
-    'From each step a branch drops to the failure track with a note. Once on the failure track, the note travels to the end and no later step runs.">'
-    '<text class="t-s t-ok" x="20" y="84">success</text><text class="t-s t-bad" x="20" y="194">failure</text>'
-    '<line class="ln-a" x1="80" y1="80" x2="600" y2="80" marker-end="url(#arr)"/>'
-    '<line class="ln-bad" x1="80" y1="190" x2="600" y2="190" marker-end="url(#arr)"/>'
-    '<rect class="box" x="115" y="60" width="110" height="40" rx="8"/><text class="t t-code" x="170" y="85" text-anchor="middle">check</text>'
-    '<rect class="box" x="275" y="60" width="110" height="40" rx="8"/><text class="t t-code" x="330" y="85" text-anchor="middle">mix</text>'
-    '<rect class="box" x="435" y="60" width="110" height="40" rx="8"/><text class="t t-code" x="490" y="85" text-anchor="middle">bake</text>'
-    '<line class="ln-bad" x1="200" y1="100" x2="250" y2="186" marker-end="url(#arr)"/>'
-    '<line class="ln-bad" x1="360" y1="100" x2="410" y2="186" marker-end="url(#arr)"/>'
-    '<line class="ln-bad" x1="520" y1="100" x2="570" y2="186" marker-end="url(#arr)"/>'
-    '<text class="t-s t-bad" x="250" y="146" text-anchor="middle">Invalid</text>'
-    '<text class="t-s t-bad" x="412" y="146" text-anchor="middle">BowlTooSmall</text>'
-    '<text class="t-s t-bad" x="574" y="146" text-anchor="middle">Burnt</text>'
-    '<text class="t-s t-ok" x="560" y="56" text-anchor="middle">Ok(loaf)</text>'
-    '<text class="t-s t-bad" x="520" y="214" text-anchor="middle">Err(the first note)</text>'
-    '<text class="t-s t-m" x="320" y="248" text-anchor="middle">andThen runs a step only on the success track; map changes the value there</text>'
-    '</svg>'
-)
+""" + pair(kt("Exhaustive", "sealed interface JarFailure", "data class NotEnough") + "\n}\n\n" + kt("Exhaustive", "sealed interface TakeResult", "data class Refused") + "\n}",
+           jv("Exhaustive", "sealed interface JarFailure", "record NotEnough") + "\n\n" + jv("Exhaustive", "sealed interface TakeResult", "record Refused")) + """
 
-OPENING = """Picture a recipe step that goes wrong. The custard splits. A calm cook hands back a note: "the custard split, let's serve the cake with cream instead", and dinner goes on. An upset cook throws the pan across the room, and someone further away has to catch it, or the whole dinner stops.
+`sealed` means that the compiler knows each subtype. So a `when` on it is exhaustive: it has a branch for each case, and needs no `else`:
 
-Code does both. An exception is the thrown pan: an object a function throws to say something failed, which flies up through every caller until some code catches it. A returned value is the note: the caller holds it and must read it. The easy trap is to throw the pan for failures that happen every week, like a jar that's out of flour, because nothing in a Kotlin signature says what might fly out.
+""" + pair(kt("Exhaustive", "fun advice", "buy more flour") + "\n}", jv("Exhaustive", "static String advice", "buy more flour") + "\n    };\n}") + """
 
-The last lesson used null for "nothing here". Null can't say why.
+What occurs when a colleague adds a failure, `JarMissing`? Each `when` without it stops the compile. On the test Mac (Apple M2 Max, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21), the message was:
 
-In this lesson, we'll put expected failures into the return type with a sealed result, write a small result type of our own, see what `kotlin.Result` is for and what it swallows, and use Arrow's `Either` to stop at the first error or collect every one. Before we start, make a guess, and keep it in mind."""
+```text
+'when' expression must be exhaustive. Add the 'JarMissing' branch or an 'else' branch.
+```
 
-# ---------------------------------------------------------------- section 0
-J_THROWS = """int takeFlour(int grams) throws NotEnoughFlourException, PastBestBeforeException;"""
-K_THROWS = """fun takeFlour(grams: Int): Int   // throws NotEnoughFlourException, PastBestBeforeException"""
-J_SEALED = """sealed interface TakeResult {}
-record Taken(int leftGrams) implements TakeResult {}
-record Refused(JarFailure reason) implements TakeResult {}
-TakeResult takeFlour(int grams, int leftGrams, LocalDate bestBefore, LocalDate today);"""
-K_SEALED = """sealed interface TakeResult {
-    data class Taken(val leftGrams: Int) : TakeResult
-    data class Refused(val reason: JarFailure) : TakeResult
-}
-fun takeFlour(grams: Int, leftGrams: Int, bestBefore: LocalDate, today: LocalDate): TakeResult"""
+This is the reason to use a sealed type. Do not write `else` in such a `when`. With an `else`, the new case compiles, and the cook gets the wrong advice.
 
-S0 = """Here's the recipe app's helper that takes flour from the jar, in both languages:
+Next action: run the box below, and add a failure."""
+L0 = ("Four ways to tell a caller about a failure. A Kotlin exception: the signature tells nothing, and the compiler checks nothing. "
+      "A Java checked exception: it names the exception, and the compiler wants a catch or throws. A nullable Int: it tells that there can be no value, and the compiler checks for null. "
+      "A sealed result: it names each failure, and the compiler checks each case.")
+R0 = [("Kotlin exception", [("nothing", "stone"), ("nothing", "stone")]), ("Java checked exception", [("the exception", "sky"), (("a catch or a throws", "catch or throws"), "sky")]),
+      ("Int?", [(("a value can be missing", "a missing value"), "sky"), ("the null", "sky")]), ("a sealed result", [("each failure", "mint"), ("each case", "acc")])]
+FIG0 = figure("Only a sealed result makes the compiler check each case",
+              "Four signatures of the same function, and what each one gives to the caller.",
+              grid(L0, ["The signature tells", "The compiler checks"], R0, True, left=200), grid(L0, ["It tells", "It checks"], R0, False),
+              "The first row is from the Kotlin documentation on exceptions. The last row is from a compile of `Exhaustive` with a new case.")
 
-""" + pair(J_THROWS, K_THROWS) + """
+# ------------------------------------------------------------------ part 2
+S1 = """One generic type can join all steps: `Outcome` has a value or an error. After the first error, no later step runs.
 
-Java has **checked exceptions**: exceptions a method must list in its signature, so the compiler makes every caller deal with them. Kotlin has none. In the words of its docs, "Kotlin treats all exceptions as unchecked by default." So the Kotlin signature says only `Int`, and nothing tells the caller that the jar runs short every few weeks. A new screen forgets the `try`. The exception flies up past every caller, and the cook sees "Something went wrong" because the flour ran out.
+A loaf has three steps: check the batter, mix it, and bake it. With a different sealed type for each step, you need a `when` after each one. With one type, a small function does that work:
 
-The real problem is that two kinds of failure share one mechanism. An empty jar, an old bag or an amount of -5 is **expected**: it happens in normal use, and the caller must decide what to do. A null pointer, a broken rule inside our own code or a full disk is a bug or a broken machine, and no caller can do anything useful about it on the spot. The Kotlin team draws the same line. The design notes for `kotlin.Result` say: "Use nullable types or domain-specific classes to represent failures that need specific handling." The newer rich-errors proposal, KEEP-0441, says exceptions "should be used for unrecoverable cases."
+""" + pair(kt("Outcome", "sealed interface Outcome", "data class Err") + "\n}\n\n" + kt("Outcome", "inline fun <E, A, B> Outcome<E, A>.andThen", "when (this)"),
+           jv("Outcome", "default <B> Outcome<E, B> andThen", "case Err<E, A> err") + "\n    };\n}") + """
 
-So put the expected failures in the return type, as values:
+`andThen` runs the next step only for `Ok`. For `Err`, it gives the error on. Its sister `map` changes the value with a function that cannot fail. So the full line is:
 
-""" + pair(J_SEALED, K_SEALED) + """
+""" + pair(kt("Outcome", "fun makeLoaf", "fun makeLoaf"), jv("Outcome", "static Outcome<BakeErr, String> makeLoaf", "return check") + "\n}") + """
 
-The jar's contents and today's date are parameters now, as the first lesson of this track taught: a pure function takes its inputs as arguments. And `sealed` means the compiler knows every subtype, so a `when` over them needs no `else`.
+Each step prints its name. For 500 g of flour, the three names came, and `Ok(value=LOAF FROM DOUGH)`. What came for 5,000 g, which is too much for the bowl?
 
-That pays off when someone adds a case. Add `JarMissing` to `JarFailure`, and every `when` that doesn't handle it stops compiling: `'when' expression must be exhaustive. Add the 'JarMissing' branch or an 'else' branch.` Java 21's sealed interfaces and pattern `switch` give the same check: `the switch expression does not cover all possible input values`. That error is the whole point.
+```text
+  check
+  mix
+  -> Err(error=BowlTooSmall)
+```
 
-**A sealed result lists every expected failure, and the compiler checks each `when`. Never add `else` to a `when` over a sealed type.**
+`bake` did not run. The note of the cook went past the oven, and came out at the end with no change. This style has a name, railway-oriented programming: one track for success, and one for failure. A value with an error or a result is also called an `Either`.
 
-Exceptions keep their job for bugs. `require`, `check` and `error()` still belong wherever one of your own rules breaks.
+Look at `Err<E>`. It is an `Outcome<E, Nothing>`. `Nothing` is a type with no values, and it is a subtype of each type. With `out`, an `Outcome<E, Nothing>` is also an `Outcome<E, String>`. So Kotlin gives `this` back, with no new object.
 
-A sealed type for one step works well. Chain three of them, and every step needs a `when` to look at the step before."""
+Java has no `Nothing`, and no `out` on a type. So its branch makes a new `Err` each time. If you give `err` back, javac says `incompatible types`.
 
-# ---------------------------------------------------------------- section 1
-J_OUT = """sealed interface Outcome<E, A> {
-    default <B> Outcome<E, B> andThen(Function<? super A, Outcome<E, B>> f) {
-        return switch (this) {
-            case Ok<E, A> ok -> f.apply(ok.value());
-            case Err<E, A> err -> new Err<>(err.error());
-        };
-    }
-}
-record Ok<E, A>(A value) implements Outcome<E, A> {}
-record Err<E, A>(E error) implements Outcome<E, A> {}"""
-K_OUT = """sealed interface Outcome<out E, out A> {
-    data class Ok<A>(val value: A) : Outcome<Nothing, A>
-    data class Err<E>(val error: E) : Outcome<E, Nothing>
-}
+Next action: run the box below, and write the names of the steps first."""
+ISO1 = iso("fp-07", "line")   # the scene is in brief/gen/iso/fp-07.js
+FIG1 = figure("A failed dough does not go to the oven: its note goes straight to the end",
+              "The cook has two ways out. At the end, you get a loaf or a note, and you must read which one it is.",
+              ISO1["svg"], ISO1["phone"],
+              "The cook is the step `mix`, the oven is `bake`, and the note is `Err`. From the run of `Outcome` with 500 g and with 5,000 g.",
+              legend=ISO1["legend"])
 
-inline fun <E, A, B> Outcome<E, A>.andThen(f: (A) -> Outcome<E, B>): Outcome<E, B> =
-    when (this) { is Outcome.Ok -> f(value); is Outcome.Err -> this }"""
+# ------------------------------------------------------------------ part 3
+S2 = """Use `runCatching` only around code that throws. In a coroutine, let the `CancellationException` go on.
 
-S1 = """One generic type can cover every step. It holds either a success with a value or a failure with an error:
+Kotlin has a result type in its library: `Result<T>`. `runCatching { }` runs a block and makes a `Result`: a value, or the exception.
 
-""" + pair(J_OUT, K_OUT) + """
+Is it a good type for the empty jar? No. The error side of `Result` is always a `Throwable`. So the signature does not say which failures you expect. The design document of `Result` says the same: it is not for the errors of your domain.
 
-`andThen` runs the next step only if this one succeeded. An `Err` skips every later step and comes out at the end unchanged. Its sibling `map`, in the Try it, does the same for a plain function that can't fail, such as `uppercase()`. Making a loaf becomes one line: `checkBatter(b).andThen(::mix).andThen(::bake).map { it.uppercase() }`.
+It is correct around a library that throws, when you want a value:
 
-Picture the kitchen line from the sequences lesson, with a side door. A good batter walks down the line, step by step. When a step fails, the batter leaves through the side door with a note pinned to it, and the note walks straight to the end of the line, past every step still waiting. Programmers draw the same idea as a railway with two tracks, success on top and failure below, which is why the style is called **railway-oriented programming**. The figure shows it.
+""" + pair("""val number = runCatching { text.toInt() }.getOrElse { 0 }""", """int number;
+try { number = Integer.parseInt(text); }
+catch (NumberFormatException e) { number = 0; }""") + """
 
-Look at the variance. `Outcome<out E, out A>` is covariant in both parameters: an `Outcome` of a subtype counts as an `Outcome` of its supertype ("Covariance with out: producers" in the generics track). And `Err` is an `Outcome<E, Nothing>`. `Nothing` is the type with no values at all, and it's a subtype of every type. So an `Err<BakeErr>` already *is* an `Outcome<BakeErr, String>`, an `Outcome<BakeErr, Loaf>`, an `Outcome<BakeErr, X>` for any `X`. That's why `is Outcome.Err -> this` compiles without building a new object. Java has no declaration-site variance (variance written once, on the type itself) and no `Nothing`, so the Java version builds a new `Err` at every step.
+It has two traps. The first one is that it catches each `Throwable`, also an `OutOfMemoryError`, and also the exception that stops a coroutine.
 
-The kitchen picture breaks at one point. A cook who gets a note can still decide to carry on with a second-best dish; this line never does. Once a value is an `Err`, nothing after it runs, unless you write a step that looks for errors on purpose. Arrow, later in this lesson, calls that step `recover`.
+A coroutine is a light task that can pause. To stop it, you cancel it. Then its pause ends with a `CancellationException`. In the demo, a coroutine waits for the shop inside `runCatching`, and the cancel comes after 50 ms:
 
-That's all an **Either** is at heart: a value that holds one of two things, an error or a result. Libraries add more helpers, and a block syntax that makes chains read like straight-line code. Before we get there, the standard library ships one result type of its own, and it was built for a different job."""
+```text
+  runCatching returned: isFailure=true ex=JobCancellationException
+  isActive after swallow = false
+  placing the order anyway (code with no suspension point keeps running)
+```
 
-# ---------------------------------------------------------------- section 2
-J_IMPORT = """Recipe recipe;
-try { recipe = importer.parse(file); }      // a Java library that throws
-catch (Exception e) { recipe = Recipe.EMPTY; }"""
-K_IMPORT = """val recipe = runCatching { importer.parse(file) }   // a Java library that throws
-    .getOrElse { Recipe.EMPTY }"""
-J_RETHROW = """// Java equivalent: never swallow the interrupt that carries a stop request
-try { return shop.ask(item); }
-catch (InterruptedException e) { Thread.currentThread().interrupt(); throw new CancellationException(); }"""
-K_RETHROW = """runCatching { shop.ask(item) }                               // a suspend call that waits for the shop
-    .onFailure { if (it is CancellationException) throw it }   // a cancel keeps travelling"""
+The cancel became a normal value, and the next line placed the order. Nobody wanted it. So throw that exception again:
 
-S2 = """The standard library has one result type, `kotlin.Result<T>`, and `runCatching { }` makes one: it runs the block and catches whatever the block throws. `Result` isn't an `Either`. It has a single type parameter, and the failure is always a `Throwable`, the parent class of every exception and error on the JVM. Its design notes are blunt: "The `Result` class is not designed to represent domain-specific error conditions." It was built mainly for the coroutine machinery: `Continuation.resumeWith` takes a `Result`.
+""" + pair("""val r = runCatching { delay(1_000); "basket-1" }
+    .onFailure { if (it is CancellationException) throw it }""", jv("RunCatchingTrap", "} catch (InterruptedException e) {", "return; ").replace("} catch", "catch") + "\n}") + """
 
-Use it at the edge, around code that throws when you'd rather have a value. Here the app reads a recipe file that a user imported, and falls back to an empty recipe when the file is broken:
+In Java, the stop signal of a thread is the `InterruptedException`. A `catch (Exception e)` takes it too, and the Java twin also placed the order.
 
-""" + pair(J_IMPORT, K_IMPORT) + """
+The second trap is in a chain. `map` does not catch: `.map { error("boom") }` threw `IllegalStateException`. `mapCatching` gave `Failure(java.lang.IllegalStateException: boom)`. `recover` and `recoverCatching` are the same kind of pair.
 
-Two traps come with it. The first is that `runCatching` catches every `Throwable`. It catches everything you throw at it, including the message that tells it to stop. That covers `OutOfMemoryError` and `StackOverflowError`, and inside a coroutine it covers `CancellationException`, the exception that carries a cancel.
+Next action: run the box below, and find the line that runs after the cancel."""
+L2 = ("A path in time with four steps. The cancel comes after 50 milliseconds. runCatching takes the exception and gives a Failure. "
+      "The next line places the order. The next pause throws, and the coroutine ends.")
+F2 = [(("A cancel", "The cancel comes"), ("after 50 ms", "after 50 ms"), "sky"), (("It is caught", "runCatching catches it"), ("a Failure", "it gives a Failure"), "stone"),
+      (("The order goes", "The order goes out"), ("nobody wants it", "nobody wants it"), "acc"), (("The task ends", "The task ends"), ("at its next pause", "at its next pause"), "sky")]
+FIG2 = figure("The cancel came first, and the order went out after it",
+              "One coroutine, from the cancel to its end.",
+              flow(L2, F2, True), flow(L2, F2, False),
+              "From part 1 of `RunCatchingTrap` on the test Mac, the same in each of three runs. In part 2, with the exception thrown again, no order went out.")
 
-A **coroutine** is a light task that can pause while it waits, without holding on to a thread, and you cancel one to say "stop, nobody wants the answer any more" ("Cancellation and timeouts" in the coroutines track). The Try it cancels a coroutine while it waits for the shop inside `runCatching`. The cancel turns into a failed `Result`. The coroutine runs on until its next suspension point, the next place where it could pause, and the line that places the order runs. An issue asking kotlinx.coroutines for a `runCatching` that rethrows `CancellationException` (#1814) has been open since February 2020. Until something ships, rethrow it yourself, as the lab asks:
+# ------------------------------------------------------------------ part 4 (the video is at this index)
+S3 = """Ask one question: does each check need the one before it? If yes, stop at the first error. If no, collect all errors.
 
-""" + pair(J_RETHROW, K_RETHROW) + """
+Arrow is a library for functional programming in Kotlin. The lab has `arrow-core` 2.3.0. Its `Either<E, A>` is the `Outcome` of part 2, with other names: `Left(error)` and `Right(value)`. Its block `either { }` removes the chain of `andThen`.
 
-The second trap is that `map` doesn't catch. `runCatching { "12".toInt() }.map { error("boom") }` throws `IllegalStateException: boom` straight out of `map`. Only `mapCatching` turns it into `Failure(java.lang.IllegalStateException: boom)`. The library pairs `recover` and `recoverCatching` the same way. If a chain should be safe from end to end, every step that can throw needs the `Catching` variant.
+A rule is a function that can stop the block. `ensure` stops it when the condition is false:
 
-So `Result` answers one question: did this throwing call work? It can't say which kitchen failure happened. `fun order(item: Ingredient): Result<Delivery>` tells the caller less than the sealed type from the first section.
+""" + pair(kt("EitherDemo", "fun Raise<FormError>.validAmount", "return a") + "\n}", """// Java has no block that a rule can stop. Each rule is an if with a return.
+if (a <= 0) return new Invalid<>(List.of(new InvalidAmount(a)));""") + """
 
-**Keep runCatching at the edge, around code that throws. Let CancellationException through.**
+`Raise<FormError>` before the name says: you can call this only in a block that takes a `FormError`.
 
-For our own failures we want the railway back, with a nicer shape. That's Arrow's `Either`, and it brings a second mode the railway never had."""
+Here are the two ways to use the rules, for a line of a recipe with an amount and a unit:
 
-# ---------------------------------------------------------------- section 3
-J_ORDER = """// Java equivalent: the hand-written Outcome from earlier, chained with andThen
-Outcome<KitchenError, Delivery> order(Ingredient ingredient, Shop shop) {
-    return shop.reserve(ingredient).andThen(basketId -> {
-        int minutes = shop.deliveryMinutes(basketId);
-        if (minutes >= LATEST_MINUTES) return new Err<>(new TooLate(minutes));
-        return shop.book(basketId).map(slotId -> new Delivery(basketId, slotId));
-    });
-}"""
-K_ORDER = """fun order(ingredient: Ingredient, shop: Shop): Either<KitchenError, Delivery> = either {
-    val basketId = shop.reserve(ingredient).bind()          // a Left ends the block here
-    val minutes = shop.deliveryMinutes(basketId)
-    ensure(minutes < LATEST_MINUTES) { KitchenError.TooLate(minutes) }
-    val slotId = shop.book(basketId).bind()
-    Delivery(basketId, slotId)
-}"""
-J_ACC = """// Java equivalent: run every check and collect the errors by hand
-Validated<Amount> accumulate(int a, String u) {
-    List<FormError> errors = new ArrayList<>();
-    if (a <= 0) errors.add(new InvalidAmount(a));
-    if (!UNITS.contains(u)) errors.add(new UnsupportedUnit(u));
-    return errors.isEmpty() ? new Valid<>(new Amount(a, u)) : new Invalid<>(List.copyOf(errors));
-}"""
-K_ACC = """fun accumulate(a: Int, u: String): Either<NonEmptyList<FormError>, Amount> = either {
-    zipOrAccumulate({ validAmount(a) }, { validUnit(u) }) { amount, unit -> Amount(amount, unit) }
-}
-// accumulate(-5, "oz") is Either.Left([InvalidAmount(amount=-5), UnsupportedUnit(unit=oz)])"""
+""" + pair(kt("EitherDemo", "fun failFast", "Amount(validAmount") + "\n}\n" + kt("EitherDemo", "fun accumulate", "zipOrAccumulate(") + "\n}",
+           jv("EitherDemo", "static Validated<Amount> accumulate", "return errors.isEmpty()") + "\n}") + """
 
-S3 = """Arrow is a functional programming library for Kotlin, and the lab uses `arrow-core` 2.3.0. Its `Either<E, A>` is the `Outcome` from earlier, `Left(error)` or `Right(value)`, plus an `either { }` block that replaces chains of `andThen`. Here's the lab's grocery order: reserve the ingredient at the shop, check that the delivery arrives in time, then book it:
+The cook types -5 with the unit `oz`, and the app does not know `oz`. Each of the two is wrong. What does each function give?
 
-""" + pair(J_ORDER, K_ORDER) + """
+```text
+fail fast:  Either.Left(InvalidAmount(amount=-5))
+accumulate: Either.Left([InvalidAmount(amount=-5), UnsupportedUnit(unit=oz)])
+```
 
-Inside `either { }`, `.bind()` unwraps a `Right`. On a `Left` it stops the block, and that `Left` becomes the result. `ensure(condition) { error }` stops the block when the condition is false. The code reads top to bottom like the happy path, and it is **fail-fast**: the first failure wins, and nothing after it runs.
+- `failFast` stopped at the amount. The unit was not tested. This is correct for steps in a line: you cannot book a basket that you did not reserve. In such a line, `.bind()` takes the value out of a `Right`, and a `Left` stops the block.
+- `zipOrAccumulate` ran the two checks. Its last lambda runs only if all pass. This is correct for a form: the cook sees all the problems at one time.
 
-Fail-fast is right for a line of steps where each needs the one before. It's wrong for a form. A cook who types an amount of -5 with the unit `oz` (the scale was left on ounces again) should hear about both at once, not one per try. `zipOrAccumulate` runs independent checks, collects every failure into a `NonEmptyList`, a list that always holds at least one item, and calls its last lambda only if all of them passed:
+The error side is a `NonEmptyList`, a list with one element or more. So a `Left` with no error is not possible.
 
-""" + pair(J_ACC, K_ACC) + """
+Java has no `Either`. The twin uses the sealed type of part 2, and a list that you fill by hand.
 
-`validAmount` and `validUnit` are functions with a `Raise<FormError>` receiver, so the `ensure` inside them can stop whichever block called them. The same input through a plain `either { Amount(validAmount(-5), validUnit("oz")) }` gives only `Either.Left(InvalidAmount(amount=-5))`.
+Next action: run the box below, and correct one of the two values."""
+L3 = ("The same wrong line in two functions. The amount, minus 5: an error in either, an error in zipOrAccumulate. The unit, oz: not tested in either, an error in zipOrAccumulate. "
+      "The result: one error in either, two errors in zipOrAccumulate.")
+R3 = [("the amount, -5", [("an error", "stone"), ("an error", "stone")]), ("the unit, oz", [("not tested", "stone"), ("an error", "acc")]), ("the cook sees", [("1 error", "sky"), ("2 errors", "mint")])]
+FIG3 = figure("Only the collected form tells the cook about the unit",
+              "The line has two errors, -5 and `oz`. The columns are the two functions.",
+              grid(L3, ["failFast", "accumulate"], R3, True, left=160), grid(L3, ["failFast", "accumulate"], R3, False),
+              "From `EitherDemo` on the test Mac with Arrow 2.3.0, the same in each of three runs.")
 
-**Stop at the first error when each step needs the one before. Collect every error when the checks don't depend on each other.**
+# ------------------------------------------------------------------ part 5
+S4 = """At the edge of your program, change only the exception that you expect into a value. Let all the others go on.
 
-For code that throws, `Either.catch { }` is the safer cousin of `runCatching`. It turns an ordinary exception into a `Left`, but it rethrows `CancellationException` and fatal errors such as `OutOfMemoryError`.
+The client of the shop is a Java library, so it throws. If the shop gives no answer, the cook must see "try later". That is one exception, `SocketTimeoutException`. An `IllegalStateException` is a bug, and the cook cannot repair it.
 
-You may have read that Kotlin is getting error unions, `fun load(): Recipe | NotFound`. That's a real proposal (KEEP-0441, with the detailed design in KEEP-0462), but it isn't in Kotlin 2.4.21: the compiler rejects `error class NotFound` with `Syntax error: Expecting a top level declaration.` Today the picker is short. Use a nullable type when absence needs no reason. Use a sealed type for a few outcomes of one function. Use `Either` when many steps chain or errors must be collected. Keep `Result` for code that throws, and exceptions for bugs."""
+""" + pair(kt("AtTheEdge", "fun reserve", "throw it"), jv("AtTheEdge", "static Outcome<ShopClosed, String> reserve", "return new Err") + "\n    }\n}") + """
 
+`Either.catch { }` makes a `Left` from an exception, but not from each one. The demo threw four exceptions into it. The `CancellationException` and the `OutOfMemoryError` came out again. `runCatching` took all four. So in a coroutine, `Either.catch` is safer.
+
+`mapLeft` changes only the error side. Here it gives the timeout a name from your domain, and throws the rest again.
+
+Now you have all the tools. Pick with this table:
+
+| What can occur | Use |
+|---|---|
+| There is no value, and no reason is necessary | a nullable type |
+| One function has a few failures | a sealed result |
+| Many steps in a line, or errors to collect | `Either` |
+| A library throws, and you want a value | `Either.catch`, or `Result` |
+| A bug, or a broken machine | an exception |
+
+Two limits stay. An error as a value helps only if the caller reads it. The call `accumulate(-5, "oz")` with no use of its result compiled with no warning.
+
+And Kotlin has no short form for such types. The proposal KEEP-0441 describes one: `fun load(): Recipe | NotFound`. On 15 December 2026, its status was "Design review". Kotlin 2.4.21 did not compile it: `Syntax error: Expecting a top level declaration.`
+
+Next action: run the box below, and find the two exceptions that `Either.catch` does not take."""
+L4 = ("Four exceptions in three functions. SocketTimeoutException: a value in runCatching, Either.catch and reserve. IllegalStateException: a value in runCatching and Either.catch, and it goes on in reserve. "
+      "CancellationException and OutOfMemoryError: a value in runCatching, and they go on in Either.catch and reserve.")
+V, G = ("a value", "stone"), ("goes on", "sky")
+R4 = [("SocketTimeoutException", [V, V, ("a value", "acc")]), ("IllegalStateException", [V, V, G]), ("CancellationException", [V, G, G]), ("OutOfMemoryError", [V, G, G])]
+FIG4 = figure("`reserve` keeps one exception, and lets the bug and the cancel go on",
+              "Each row is an exception that the client throws. It becomes a value, or it goes on to the caller.",
+              grid(L4, ["runCatching", "Either.catch", "reserve"], R4, True, left=200), grid(L4, ["runCatching", "Either.catch", "reserve"], R4, False),
+              "From `AtTheEdge` on the test Mac with Arrow 2.3.0, the same in each of three runs. The `OutOfMemoryError` is an object that the demo makes and throws.")
+
+# ------------------------------------------------------------------ the record
+CK = kt("Outcome", "sealed interface Outcome", "data class Err") + "\n}\n\n" + kt("Outcome", "inline fun <E, A, B> Outcome<E, A>.map", "when (this)") + "\n\n" + kt("Outcome", "inline fun <E, A, B> Outcome<E, A>.andThen", "when (this)") + "\n\n" + kt("Outcome", "fun makeLoaf", "fun makeLoaf")
+CJ = (jv("Outcome", "sealed interface Outcome", "case Err<E, A> err -> new Err<>(err.error());") + "\n        };\n    }\n\n    "
+      + jv("Outcome", "default <B> Outcome<E, B> andThen", "case Err<E, A> err").replace("\n", "\n    ") + "\n        };\n    }\n}\n" + jv("Outcome", "record Ok<E, A>", "record Err<E, A>")
+      + "\n\n" + jv("Outcome", "static Outcome<BakeErr, String> makeLoaf", "return check") + "\n}")
 L = {
-    "id": "fp-07",
-    "title": "Errors as values: sealed results, Result and Either",
-    "minutes": 38,
-    "goal": "By the end you can choose between an exception, a sealed result, `kotlin.Result` and Arrow's `Either` for a failure, and write both a fail-fast pipeline of steps and a check that reports every error at once.",
-    "opening": OPENING,
-    "warmup": {
-        "q": "`fun takeFlour(grams: Int): Int` throws `NotEnoughFlourException` when the jar runs short. A new screen in the recipe app calls it and catches nothing. What happens on a day the jar is short?",
-        "options": [
-            "The build fails until the caller handles the exception",
-            "The exception flies up through every caller until something catches it, often a general handler that shows \"Something went wrong\"",
-            "`takeFlour` returns null",
-            "Kotlin wraps the exception in a `Result` for the caller"
-        ],
-        "answer": 1,
-        "why": "Kotlin has no checked exceptions, so nothing in the signature or the build tells the caller that a short jar is possible. The exception travels up until something catches it, usually a general handler that shows an error screen. In Java, a checked `throws NotEnoughFlourException` would have forced a `catch`. This lesson puts that information back, in the return type."
-    },
-    "sections": [
-        {
-            "h": "Exceptions hide the failures your caller has to handle",
-            "body": S0,
-            "try": {
-                "title": "Add a failure and let the compiler find the gaps",
-                "minutes": 4,
-                "steps": [
-                    "Run `Exhaustive.kt`. Four attempts to take flour come out as four lines of advice.",
-                    "Uncomment `JarMissing` in `JarFailure` and run it again. Read the error and note which `when` it points at.",
-                    "Add a branch for it to `advice` (\"look in the other cupboard\" will do) and run again.",
-                    "Do the same in `ExhaustiveJava.java`."
-                ],
-                "code": kdemo("Exhaustive"),
-                "expect": "The first run prints `ok: 500 g left`, `check the amount: InvalidAmount(grams=-5)`, `open a new bag: PastBestBefore` and `buy more flour: NotEnough(shortByGrams=300)`. With the new case, Kotlin stops at `advice` with `'when' expression must be exhaustive. Add the 'JarMissing' branch or an 'else' branch.` The `when` in `main` still compiles, because it only looks at `TakeResult`. javac reports `the switch expression does not cover all possible input values` at the same spot. After you add the branch, both run again."
-            },
-            "refs": [{"title": "Sealed classes and interfaces (Kotlin docs)", "url": "https://kotlinlang.org/docs/sealed-classes.html", "kind": "docs"}]
-        },
-        {
-            "h": "A result type you can write in ten lines",
-            "body": S1,
-            "figure": {"svg": FIG, "caption": "Each step either keeps the batter on the success track or switches it to the failure track, where its note rides to the end untouched."},
-            "try": {
-                "title": "Walk a batter down the line",
-                "minutes": 3,
-                "steps": [
-                    "Read `Outcome.kt`. Each step prints its name when it runs. For each of the three batters, predict which names print and what comes out.",
-                    "Run it, then run `OutcomeJava.java`.",
-                    "In `Outcome.kt`, change `is Outcome.Err -> this` in `map` to `is Outcome.Err -> Outcome.Err(error)`. Does it still compile? Why was `this` allowed?"
-                ],
-                "code": kdemo("Outcome"),
-                "expect": "`Batter(flourGrams=500)` runs all three steps and gives `Ok(value=LOAF FROM DOUGH)`. `Batter(flourGrams=-1)` prints only `check` and gives `Err(error=Invalid(why=flour<=0))`. `Batter(flourGrams=5000)` prints `check` and `mix` and gives `Err(error=BowlTooSmall)`: `bake` never runs. Java prints the same steps. Both versions of the `Err` branch compile; `this` works because an `Outcome<E, Nothing>` is already an `Outcome<E, B>` for every `B`, so there's no need to build a new object."
-            }
-        },
-        {
-            "h": "kotlin.Result wraps code that throws, and swallows cancellation",
-            "body": S2,
-            "try": {
-                "title": "Cancel an order inside runCatching",
-                "minutes": 4,
-                "steps": [
-                    "Read part 1 of `RunCatchingTrap.kt`. The coroutine is cancelled after 50 ms, while it waits for the shop inside `runCatching`. Predict: does `placing the order anyway` print, and what's in `orders`?",
-                    "Run it and compare part 1 with part 2.",
-                    "Read part 3 and predict which line throws.",
-                    "Run `RunCatchingTrapJava.java`, which makes the same mistake with a thread and `catch (Exception e)`."
-                ],
-                "code": kdemo("RunCatchingTrap"),
-                "expect": "Part 1 prints `runCatching returned: isFailure=true ex=JobCancellationException`, `isActive after swallow = false`, then `placing the order anyway`, and only the next `delay` throws. `orders` holds `placed the order`: work ran after the cancel. Part 2 rethrows, so the job ends `cancelled=true` with no orders. In part 3, `mapCatching` returns `Failure(java.lang.IllegalStateException: boom)` and `map` throws. Java's thread catches `InterruptedException`, carries on and places the order; restoring the interrupt flag and returning fixes it."
-            },
-            "refs": [{"title": "runCatching (Kotlin API reference)", "url": "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/run-catching.html", "kind": "docs"}]
-        },
-        {
-            "h": "Arrow's Either: stop at the first error, or collect every one",
-            "body": S3,
-            "try": {
-                "title": "Fail fast, then collect everything",
-                "minutes": 4,
-                "steps": [
-                    "Read `EitherDemo.kt`. Predict what `failFast(-5, \"oz\")` and `accumulate(-5, \"oz\")` print.",
-                    "Run it.",
-                    "Change `accumulate(-5, \"oz\")` to `accumulate(250, \"oz\")`. Predict the result, then run it.",
-                    "Run `EitherDemoJava.java` and compare how much code the Java version needs per rule."
-                ],
-                "code": kdemo("EitherDemo"),
-                "expect": "`fail fast:  Either.Left(InvalidAmount(amount=-5))`: the unit check never ran. `accumulate: Either.Left([InvalidAmount(amount=-5), UnsupportedUnit(unit=oz)])`. With a good amount, only `Either.Left([UnsupportedUnit(unit=oz)])` remains: still a list, now with one item. `Either.catch` turns `\"2OO\".toInt()`, typed with two letter Os, into `Either.Left(NumberFormatException)` and lets the `CancellationException` through. Java prints the same results with a hand-built list."
-            },
-            "refs": [{"title": "Working with typed errors, Arrow docs source", "url": "https://github.com/arrow-kt/arrow-website/blob/main/content/docs/learn/typed-errors/working-with-typed-errors.md", "kind": "read"}]
-        }
-    ],
-    "compare": {
-        "title": "A fail-fast grocery order: Java sealed result vs Kotlin either { }",
-        "java": {"title": "Order.java", "src": "sealed interface Outcome<E, A> { /* map and andThen as in section 2 */ }\nrecord Ok<E, A>(A value) implements Outcome<E, A> {}\nrecord Err<E, A>(E error) implements Outcome<E, A> {}\n\nOutcome<KitchenError, Delivery> order(Ingredient ingredient, Shop shop) {\n    return shop.reserve(ingredient).andThen(basketId -> {         // 1. reserve\n        int minutes = shop.deliveryMinutes(basketId);             // 2. check the time\n        if (minutes >= LATEST_MINUTES) return new Err<>(new TooLate(minutes));\n        return shop.book(basketId)                                // 3. book\n                .map(slotId -> new Delivery(basketId, slotId));\n    });\n}"},
-        "kotlin": {"title": "Order.kt", "src": "fun order(ingredient: Ingredient, shop: Shop): Either<KitchenError, Delivery> = either {\n    val basketId = shop.reserve(ingredient).bind()                // 1. reserve\n    val minutes = shop.deliveryMinutes(basketId)                  // 2. check the time\n    ensure(minutes < LATEST_MINUTES) { KitchenError.TooLate(minutes) }\n    val slotId = shop.book(basketId).bind()                       // 3. book\n    Delivery(basketId, slotId)\n}"},
-        "note": "Both are the same railway: the first `Err` or `Left` ends the pipeline and comes back unchanged, and the sealed error type keeps every `when` or `switch` over it exhaustive. The differences are in how it reads and what the library brings. Java nests a lambda per step, so a five-step pipeline drifts to the right, and every `Err` has to be rebuilt because Java has no `Nothing` and no declaration-site variance. Kotlin's `either { }` keeps the steps flat: `bind()` and `ensure` stop the block with the error, so the code reads like the happy path. Arrow also brings what the hand-written version lacks: `zipOrAccumulate` and `mapOrAccumulate` for collecting errors, `Either.catch` that lets cancellation through, and `mapLeft` and `recover` for translating errors between layers."
-    },
-    "worked": {
-        "title": "Layer the \"order it\" button: check everything, then stop at the first failure",
-        "steps": [
-            {"say": "The cook types an ingredient line and taps \"order it\". 1. Check the line at the edge and collect every problem, so the cook fixes the whole line at once. The lab's `validate` returns `Either<NonEmptyList<KitchenError>, Ingredient>`.", "code": "val checked: Either<NonEmptyList<KitchenError>, Ingredient> = validate(form)\n// IngredientForm(\"fl0ur\", -5, \"oz\", \"\") gives Left([InvalidName(name=fl0ur), InvalidAmount(amount=-5), UnsupportedUnit(unit=oz)])", "lang": "kotlin", "alt_lang": "java", "alt_code": "Validated<Ingredient> checked = validate(form);   // every rule runs; the errors are collected\nif (checked instanceof Invalid<Ingredient> invalid) return showProblems(invalid.errors());"},
-            {"say": "2. Run the shop steps fail-fast, and give the two kinds of error one type so the button can show either. `mapLeft` changes the error side and leaves a `Right` alone.", "code": "sealed interface ScreenError {\n    data class Invalid(val errors: NonEmptyList<KitchenError>) : ScreenError\n    data class Failed(val error: KitchenError) : ScreenError\n}\n\nfun orderIt(form: IngredientForm, shop: Shop): Either<ScreenError, Delivery> = either {\n    val ingredient = validate(form).mapLeft(ScreenError::Invalid).bind()   // every line error at once\n    order(ingredient, shop).mapLeft(ScreenError::Failed).bind()            // the first shop failure\n}", "lang": "kotlin", "alt_lang": "java", "alt_code": "sealed interface ScreenError {}\nrecord InvalidLine(List<KitchenError> errors) implements ScreenError {}\nrecord Failed(KitchenError error) implements ScreenError {}\n\nOutcome<ScreenError, Delivery> orderIt(IngredientForm form, Shop shop) {\n    return switch (validate(form)) {\n        case Invalid<Ingredient> invalid -> new Err<>(new InvalidLine(invalid.errors()));   // every line error\n        case Valid<Ingredient> valid -> switch (order(valid.value(), shop)) {              // the first shop failure\n            case Ok<KitchenError, Delivery> ok -> new Ok<>(ok.value());\n            case Err<KitchenError, Delivery> err -> new Err<>(new Failed(err.error()));\n        };\n    };\n}"},
-            {"say": "3. At the outer edge, the shop's own client library throws when the network gives up. Turn the one failure that means something to the cook into a value, and let everything else fly. A `SocketTimeoutException` (the network call gave up waiting) becomes `ShopClosed`, which the screen can show; an `IllegalStateException` is a bug and must stay an exception.", "code": "fun ShopClient.reserveSafely(body: String): Either<KitchenError, String> =\n    Either.catch { post(body) }                     // rethrows CancellationException and fatal errors\n        .mapLeft { e -> if (e is SocketTimeoutException) KitchenError.ShopClosed else throw e }", "lang": "kotlin", "alt_lang": "java", "alt_code": "Outcome<KitchenError, String> reserveSafely(ShopClient client, String body) throws IOException {\n    try {\n        return new Ok<>(client.post(body));\n    } catch (SocketTimeoutException e) {\n        return new Err<>(new ShopClosed());            // the one failure that means something to the cook\n    }                                                  // other exceptions fly on: a bug stays a bug\n}"},
-            {"say": "4. Turn errors into screen messages in exactly one place, with an exhaustive `when` and no `else`. When someone adds a `KitchenError` case next year, this function stops compiling until they decide what the cook should read.", "code": "fun message(error: ScreenError): String = when (error) {\n    is ScreenError.Invalid -> \"Please fix ${error.errors.size} things in this line\"\n    is ScreenError.Failed -> when (error.error) {\n        KitchenError.OutOfStock -> \"The shop is out of it\"\n        is KitchenError.TooLate -> \"It would arrive after your guests\"\n        KitchenError.ShopClosed -> \"The shop isn't answering, try later\"\n        is KitchenError.InvalidName, is KitchenError.InvalidAmount,\n        is KitchenError.UnsupportedUnit, is KitchenError.NoteTooLong -> \"Please check this line\"\n    }\n}", "lang": "kotlin", "alt_lang": "java", "alt_code": "String message(ScreenError error) {\n    return switch (error) {\n        case InvalidLine i -> \"Please fix \" + i.errors().size() + \" things in this line\";\n        case Failed f -> switch (f.error()) {\n            case OutOfStock o -> \"The shop is out of it\";\n            case TooLate t -> \"It would arrive after your guests\";\n            case ShopClosed c -> \"The shop isn't answering, try later\";\n            case InvalidName n -> \"Please check this line\";\n            case InvalidAmount a -> \"Please check this line\";\n            case UnsupportedUnit u -> \"Please check this line\";\n            case NoteTooLong l -> \"Please check this line\";\n        };\n    };\n}"}
-        ]
-    },
-    "lab": {
-        "title": "Check a line, order it, and keep cancellation working",
-        "minutes": 15,
-        "files": [
-            f"{LAB}/main/kotlin/workbench/functional/l07/Validation.kt",
-            f"{LAB}/main/kotlin/workbench/functional/l07/Pipeline.kt",
-            f"{LAB}/main/kotlin/workbench/functional/l07/SafeCatching.kt",
-            f"{LAB}/main/kotlin/workbench/functional/l07/Model.kt"
-        ],
-        "run": "./gradlew :functional:test --tests 'workbench.functional.l07.*'",
-        "steps": [
-            "Run the tests. Ten of twelve fail. The two that pass check `runCatchingCancellable` with a value and an ordinary exception, where plain `runCatching` already works. `Model.kt` holds the types and needs no changes.",
-            "In `Validation.kt`, write `checkName` and `checkNote` in the style of the two rules above them.",
-            "Write `validate` as `either { zipOrAccumulate(...) { ... } }`, with the four checks in the order the KDoc gives: name, amount, unit, note.",
-            "In `Pipeline.kt`, write `order` as one `either { }` block: `bind()` each shop call that returns an `Either`, and `ensure` the delivery time.",
-            "In `SafeCatching.kt`, make `runCatchingCancellable` rethrow `CancellationException`. The cancellation test runs on the virtual time of `kotlinx-coroutines-test`, a clock the test controls, so it finishes at once.",
-            "Run the tests until all twelve pass."
-        ],
-        "hints": [
-            "`zipOrAccumulate` takes up to nine lambdas and then a final lambda that receives their results. Inside each lambda you can call the `check...` functions directly, because the lambdas run in a `Raise` context.",
-            "In `order`, read the minutes into a `val` first, then `ensure(minutes < LATEST_MINUTES) { KitchenError.TooLate(minutes) }`.",
-            "Import `CancellationException` from `kotlin.coroutines.cancellation`. Catch it before the general `Throwable` clause and rethrow it, or use `runCatching { block() }.onFailure { if (it is CancellationException) throw it }`.",
-            "If `either` or `zipOrAccumulate` won't resolve, add `import arrow.core.raise.either` and `import arrow.core.raise.zipOrAccumulate`."
-        ],
-        "done_when": "All twelve tests in `ErrorsAsValuesTest` pass."
-    },
-    "drill": {
-        "title": "A railway from memory",
-        "minutes": 5,
-        "prompt": "Close this page. Write `Outcome<E, A>` with its two cases, `map` and `andThen`, with the variance that lets an error pass through unchanged. Then chain `checkBatter`, `mix` and `bake` with it. Check: does your `Err` branch need to build a new object?",
-        "answer": {
-            "lang": "kotlin",
-            "src": "sealed interface Outcome<out E, out A> {\n    data class Ok<A>(val value: A) : Outcome<Nothing, A>\n    data class Err<E>(val error: E) : Outcome<E, Nothing>\n}\n\ninline fun <E, A, B> Outcome<E, A>.map(f: (A) -> B): Outcome<E, B> =\n    when (this) { is Outcome.Ok -> Outcome.Ok(f(value)); is Outcome.Err -> this }   // Err<E> is an Outcome<E, B>\n\ninline fun <E, A, B> Outcome<E, A>.andThen(f: (A) -> Outcome<E, B>): Outcome<E, B> =\n    when (this) { is Outcome.Ok -> f(value); is Outcome.Err -> this }\n\nfun makeLoaf(b: Batter) = checkBatter(b).andThen(::mix).andThen(::bake)",
-            "alt": {
-                "lang": "java",
-                "src": "sealed interface Outcome<E, A> {\n    default <B> Outcome<E, B> map(Function<? super A, ? extends B> f) {\n        return switch (this) {\n            case Ok<E, A> ok -> new Ok<>(f.apply(ok.value()));\n            case Err<E, A> err -> new Err<>(err.error());          // Java must rebuild the Err\n        };\n    }\n    default <B> Outcome<E, B> andThen(Function<? super A, Outcome<E, B>> f) {\n        return switch (this) {\n            case Ok<E, A> ok -> f.apply(ok.value());\n            case Err<E, A> err -> new Err<>(err.error());\n        };\n    }\n}\nrecord Ok<E, A>(A value) implements Outcome<E, A> {}\nrecord Err<E, A>(E error) implements Outcome<E, A> {}\n\nOutcome<BakeErr, String> makeLoaf(Batter b) { return checkBatter(b).andThen(this::mix).andThen(this::bake); }"
-            }
-        }
-    },
-    "recap": [
-        "Expected failures, such as an empty jar or a unit the app doesn't know, belong in the return type as values. Bugs and broken machines stay exceptions.",
-        "A sealed result with an exhaustive `when` and no `else` makes the compiler list every case you forgot to handle.",
-        "A two-case result with `map` and `andThen` is a railway: each step runs only on the success track. `out` variance and `Nothing` let an error pass through unchanged.",
-        "`kotlin.Result` wraps code that throws. `runCatching` catches every `Throwable`, `CancellationException` included, and `map` doesn't catch: use `mapCatching`.",
-        "Arrow's `either { }` with `bind` and `ensure` is fail-fast; `zipOrAccumulate` runs every check and collects the errors in a `NonEmptyList`.",
-        "The limit: a returned error only helps if someone reads it. Kotlin 2.4.21 doesn't warn about an ignored return value by default, and error unions like `Recipe | NotFound` are still a proposal (KEEP-0441, KEEP-0462)."
-    ],
-    "closing": "We started with a custard that split and two cooks, one who hands back a note and one who throws the pan. Expected failures became notes: a sealed result the compiler checks, a railway where a note skips to the end of the line, and Arrow's `either { }`, which stops at the first error or, with `zipOrAccumulate`, collects them all. `runCatching` stayed at the edge, with cancellation let through.\n\nSearch your code for `catch (e: Exception)` and `runCatching`. Is each one catching a bug, an expected failure, or a cancel it should let go?\n\nNext, we'll finish the track with data that never changes. What do `val` and a read-only `List` really promise?",
-    "quiz": [
-        {"q": "Running out of flour must be handled by every caller of `takeFlour`. Which signature says so in a way the compiler can check?", "options": ["`fun takeFlour(grams: Int): Int`, with a KDoc saying it throws `NotEnoughFlourException`", "`fun takeFlour(grams: Int): Result<Int>`", "`fun takeFlour(grams: Int): Int?`", "`fun takeFlour(grams: Int): Either<JarFailure, Int>`, where `JarFailure` is sealed"], "answer": 3, "why": "Only the `Either` with a sealed error type names the possible failures, and a `when` over `JarFailure` is checked for every case. The exception is invisible to the compiler. `Result`'s failure is any `Throwable`, so it says nothing about flour. A nullable return drops the reason entirely."},
-        {"q": "Inside `launch`, a coroutine runs `val r = runCatching { shop.ask(item) }` (a suspend call) and then `orders.add(entry)`, which doesn't suspend. The job is cancelled while `ask` waits. What happens?", "options": ["`add` never runs: cancellation stops the coroutine at once", "`r` is a failure holding a `CancellationException`, and `add` runs", "`runCatching` rethrows `CancellationException` by itself", "The cancel is ignored until `ask` returns its value"], "answer": 1, "why": "`runCatching` catches every `Throwable`, so the cancel becomes a failed `Result`. The coroutine is still cancelled, but code without a suspension point keeps running, so the order is added after the cancel. Rethrow `CancellationException`, or use `Either.catch`, which does it for you.", "from": "co-05"},
-        {"q": "`runCatching { parse(text) }.map { toRecipe(it) }`. `parse` succeeds, but `toRecipe` throws `IllegalArgumentException` for a bad field. What does the expression do?", "options": ["Throws the `IllegalArgumentException` out of `map`", "Returns a `Failure` holding the `IllegalArgumentException`", "Returns the original `Success`", "Returns `Success(null)`"], "answer": 0, "why": "`map` changes a success but doesn't catch exceptions from its lambda. Only `mapCatching` captures them as a `Failure`. A chain that should be safe from end to end needs the `Catching` variant on every step that can throw."},
-        {"q": "A form line has an amount of -5 and the unit `oz`. What does `either { Amount(validAmount(a), validUnit(u)) }` return?", "options": ["`Left` with both errors", "It throws on the first error", "`Left(InvalidAmount(...))` only", "`Left(UnsupportedUnit(...))` only"], "answer": 2, "why": "`either { }` is fail-fast. Arguments are evaluated left to right, `validAmount` raises first, the block stops, and `validUnit` never runs. To report both, use `zipOrAccumulate`, which runs every check and returns `Left` with a `NonEmptyList` of all the errors."},
-        {"q": "From the scope functions lesson: `open?.let { menu.add(it) } ?: run { menu.add(suggest()) }` ran both branches when `add` returned null for a dish on the menu already. Now `add` returns `Either<MenuError, SlotId>`. Can both branches still run?", "options": ["Yes, whenever `add` returns a `Left`", "No: an `Either` is never null, so `run` runs only when `open` is null", "It no longer compiles", "Only when `add` throws"], "answer": 1, "why": "`?:` fires only on `null`. An `Either` is always a value, `Left` or `Right`, so the left side is null only when no dish is open. Errors as values removed the accidental overlap between \"no result\" and \"nothing there\". The dish on the menu already is now a `Left` the caller can see and handle.", "from": "fp-06"}
-    ],
-    "flashcards": [
-        {"front": "Exception or value: the jar is out of flour?", "back": "A value. It's expected, and the caller must decide what to do. Keep exceptions for bugs and failures nobody can handle on the spot."},
-        {"front": "What does a sealed type plus a `when` with no `else` buy you?", "back": "Adding a case breaks every `when` that doesn't handle it: `'when' expression must be exhaustive. Add the 'X' branch or an 'else' branch.`"},
-        {"front": "What does `runCatching` catch?", "back": "Every `Throwable`: ordinary exceptions, `OutOfMemoryError`, `StackOverflowError`, and `CancellationException`, which breaks coroutine cancellation."},
-        {"front": "`Result.map` vs `Result.mapCatching`?", "back": "`map` lets an exception from its lambda escape. `mapCatching` turns it into a `Failure`."},
-        {"front": "Two `ensure` calls inside `either { }` would both fail. What comes back?", "back": "Only the first error: `either { }` is fail-fast. Use `zipOrAccumulate` to collect all of them."},
-        {"front": "Does Arrow's `Either.catch` capture a `CancellationException`?", "back": "No. It rethrows `CancellationException` and fatal errors such as `OutOfMemoryError`, and captures ordinary exceptions as a `Left`."},
-        {"front": "Does Kotlin 2.4.21 compile `fun load(): Recipe | NotFound`?", "back": "No. Rich errors are a proposal (KEEP-0441, KEEP-0462); 2.4.21 reports a syntax error."}
-    ],
-    "terms": [
-        {"term": "Exception", "plain": "An object a function throws to say something failed. It travels up through the callers until some code catches it."},
-        {"term": "Checked exception", "plain": "In Java, an exception a method must list in its signature, so the compiler makes callers handle it. Kotlin has none."},
-        {"term": "Error as a value", "plain": "A failure returned in the result type, like any other value, instead of thrown."},
-        {"term": "Exhaustive when", "plain": "A `when` over a sealed type that covers every subtype, so it needs no `else` and breaks when a subtype is added."},
-        {"term": "Railway-oriented programming", "plain": "Chaining steps on a success track and a failure track: after the first failure, the later steps are skipped."},
-        {"term": "Either", "plain": "Arrow's two-case type: `Left(error)` or `Right(value)`, with a typed error side."},
-        {"term": "Fail fast", "plain": "Stop at the first error and return it; the remaining steps don't run."},
-        {"term": "Error accumulation", "plain": "Run every independent check and return all the errors together, in Arrow as a `NonEmptyList`."}
-    ],
-    "explain_back": {
-        "prompt": "A teammate proposes `fun order(item: Ingredient): Result<Delivery>` for the app's grocery feature, \"because Result is Kotlin's built-in way to return errors\". Explain why it's a poor fit, and what you'd use instead.",
-        "answer": "`Result` has one type parameter, and its failure side is always a `Throwable`, so the signature says \"this can fail somehow\" and nothing about how. The caller can't tell an empty shelf from a late delivery from a shop that isn't answering without inspecting exception classes, and the compiler won't check that every case is handled. The Kotlin team's own design notes say `Result` isn't meant for domain errors. It also comes from `runCatching`, which catches `CancellationException` and fatal errors unless you're careful. I'd model the expected failures as a sealed `KitchenError` (`OutOfStock`, `TooLate`, `ShopClosed`, ...) and return `Either<KitchenError, Delivery>`, or a sealed result type if we don't want Arrow. Then a `when` over the error is exhaustive, adding a case breaks the build where it must be handled, and real bugs stay exceptions for the general handler."
-    },
-    "deeper": {
-        "minutes": 10,
-        "body": "Three parts of Arrow are worth knowing once `either { }` feels natural.\n\n**Raise without Either.** The lab's checks are functions with a `Raise<KitchenError>` receiver: they don't return an `Either`, they *raise* inside whatever block calls them. Kotlin 2.4.0 made context parameters Stable, and Arrow 2.3.0 ships matching versions of `ensure`, `raise` and `bind` in the `arrow.core.raise.context` package, so the same check can be written as `context(_: Raise<KitchenError>) fun checkUnit(unit: String): String`. With Kotlin 2.4.21 that compiles without any compiler flag. Arrow's own docs still show the extension-receiver style and describe context parameters as a future option, so expect both styles in code you read.\n\n**Collections and the experimental block.** `mapOrAccumulate` checks every element of a list and collects the failures: running it over the amounts `[10, -1, 20, -2]` gives `Either.Left([InvalidAmount(amount=-1), InvalidAmount(amount=-2)])`. There is also an `accumulate { ensureOrAccumulate(...) }` block that reads like a list of checks. In Arrow 2.3.0 it is still marked `@ExperimentalRaiseAccumulateApi`, so you opt in with `@OptIn(ExperimentalRaiseAccumulateApi::class)`; `zipOrAccumulate` is the stable choice.\n\n**Translating errors between layers.** `mapLeft` changes the error value and leaves a `Right` alone, as in the worked example. `recover` is more general: inside it you can run any computation that may itself raise, for example trying a second shop when the first returns `ShopClosed`. Use `mapLeft` to rename errors at a boundary, and `recover` to handle them."
-    },
-    "sources": [
-        {"title": "KEEP: Result (Kotlin stdlib design notes)", "url": "https://github.com/Kotlin/KEEP/blob/master/proposals/stdlib/result.md"},
-        {"title": "KEEP-0441: Rich Errors, motivation and rationale", "url": "https://github.com/Kotlin/KEEP/blob/main/proposals/KEEP-0441-rich-errors-motivation.md"},
-        {"title": "Validation, Arrow docs source", "url": "https://github.com/arrow-kt/arrow-website/blob/main/content/docs/learn/typed-errors/validation.md"},
-        {"title": "kotlinx.coroutines issue 1814: a runCatching that rethrows CancellationException", "url": "https://github.com/Kotlin/kotlinx.coroutines/issues/1814"},
-        {"title": "Exceptions (Kotlin docs)", "url": "https://kotlinlang.org/docs/exceptions.html"}
-    ]
+ "id": "fp-07", "format": 2,
+ "title": "Errors as values: sealed results, Result and Either",
+ "minutes": 65,
+ "goal": "By the end, you can choose an exception, a sealed result, `Result` or `Either` for a failure. You can also write a line of steps that stops at the first error, and a check that reports all errors.",
+ "before": [{"id": "fp-06", "idea": "`?:` looks at `null`, and a `null` does not say why there is no value."},
+            {"id": "gen-04", "idea": "With `out`, a type with a subtype in it counts as the type with the supertype in it."}],
+ "warmup": {
+  "q": "`fun takeFlour(grams: Int): Int` throws `NotEnoughFlour` when the jar is empty. A new screen calls it and catches nothing. What occurs?",
+  "options": ["The compile fails until the screen has a `catch`", "The call gives `null`", "It compiles, and the exception goes up until some code catches it", "Kotlin puts the exception in a `Result`"],
+  "answer": 2,
+  "why": "Kotlin has no checked exceptions. So the signature and the compile say nothing about the empty jar. In Java, a checked exception needs a `catch` or a `throws`."
+ },
+ "sections": [
+  {"h": "A sealed result tells the caller what can fail", "body": S0, "figure": FIG0,
+   "refs": [{"title": "Sealed classes and interfaces (Kotlin documentation)", "url": "https://kotlinlang.org/docs/sealed-classes.html", "kind": "docs"}],
+   "try": {"title": "Add a failure", "minutes": 4,
+    "steps": ["Run the command of the box from the `labs` folder. Compare the four lines with the branches of `advice`.",
+              "In `Exhaustive.kt`, remove the slashes of `JarMissing`. Before you run, write which `when` will fail.",
+              "Run, and read the line number in the message. Then add a branch, and run again.",
+              "Undo the changes. Do step 2 in `ExhaustiveJava.java`."],
+    "code": demo("Exhaustive"),
+    "expect": "The first run prints `ok: 500 g left`, and then the advice for three failures. With `JarMissing`, the `when` in `advice` fails. The `when` in `main` compiles, because it looks only at `TakeResult`. Java says `the switch expression does not cover all possible input values`."}},
+  {"h": "One type joins the steps, and an error skips the rest", "body": S1, "figure": FIG1,
+   "try": {"title": "Follow three batters", "minutes": 4,
+    "steps": ["Read `Outcome.kt`. For 500 g, -1 g and 5,000 g, write the steps that print a name.",
+              "Run the command of the box, and compare.",
+              "In `map`, change `is Outcome.Err -> this` to `is Outcome.Err -> Outcome.Err(error)`. Run, and compare the output.",
+              "Undo the change. Run `OutcomeJava`, and find the line that makes a new `Err`."],
+    "code": demo("Outcome"),
+    "expect": "500 g prints three names and `Ok(value=LOAF FROM DOUGH)`. -1 g prints only `check`, and then `Err(error=Invalid(why=flour<=0))`. 5,000 g prints `check` and `mix`, and then `Err(error=BowlTooSmall)`. The change compiles and gives the same output, with one more object for each error."}},
+  {"h": "`runCatching` also catches the cancel", "body": S2, "figure": FIG2,
+   "refs": [{"title": "runCatching (Kotlin API)", "url": "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/run-catching.html", "kind": "docs"}],
+   "try": {"title": "Cancel an order", "minutes": 5,
+    "steps": ["Read part 1 of `RunCatchingTrap.kt`. Write what `orders` has at the end.",
+              "Run the command of the box. Compare part 1 with part 2.",
+              "Read part 3 of the output. Say which of the two functions throws.",
+              "Run `RunCatchingTrapJava`, and find the `catch` that takes too much."],
+    "code": demo("RunCatchingTrap"),
+    "expect": "Part 1 ends with `orders: [placed the order]`. Part 2 ends with `cancelled=true, orders: []`. In part 3, `map` throws. In Java, `catch (Exception e)` takes the `InterruptedException`, and the thread places the order."}},
+  {"h": "Stop at the first error, or collect all of them", "body": S3, "figure": FIG3,
+   "refs": [{"title": "Working with typed errors (Arrow documentation)", "url": "https://arrow-kt.io/learn/typed-errors/working-with-typed-errors/", "kind": "docs"}],
+   "try": {"title": "Two errors, and then one", "minutes": 5,
+    "steps": ["Read `EitherDemo.kt`. Write the output of the first three lines.",
+              "Run the command of the box, and compare.",
+              "Change `accumulate(-5, \"oz\")` to `accumulate(250, \"oz\")`. Write the new line, and run.",
+              "Undo the change. Run `EitherDemoJava`, and count the lines for one rule."],
+    "code": demo("EitherDemo"),
+    "expect": "The first two lines are in the text. The third is `Either.Right(Amount(amount=250, unit=g))`. With 250 and `oz`, the output is `Either.Left([UnsupportedUnit(unit=oz)])`: it is still a list, with one element. The last lines show `Either.catch` with the text `2OO`, which has two letters O."}},
+  {"h": "At the edge, one exception becomes a value", "body": S4, "figure": FIG4,
+   "refs": [{"title": "KEEP-0441: rich errors", "url": "https://github.com/Kotlin/KEEP/blob/main/proposals/KEEP-0441-rich-errors-motivation.md", "kind": "read"}],
+   "try": {"title": "Throw four exceptions", "minutes": 4,
+    "steps": ["Read the function `reserve` in `AtTheEdge.kt`. Write which of the four exceptions it keeps.",
+              "Run the command of the box, and compare.",
+              "Run the Java twin. Say why it needs no line that throws the others again.",
+              "Find one `catch (e: Exception)` in your own code. Write which exception it expects."],
+    "code": demo("AtTheEdge"),
+    "expect": "`reserve` keeps only `SocketTimeoutException`, and gives `Either.Left(ShopClosed)`. The other three are thrown. With no problem, it gives `Either.Right(basket-1)`. In Java, a `catch` for one type lets the others go on."}}
+ ],
+ "analogy": "Picture a kitchen line for bread. A cook mixes the dough, and gives it to the oven. If there is too much flour for the bowl, the cook writes a note. The note goes past the oven, to the end of the line. There you find a loaf, or a note with the reason.\n\nThe cook and the oven are steps. The note is `Err`, or a `Left`. An exception is a different cook, who throws the bowl across the room, and you must hope that a person catches it.\n\nThe picture breaks in one place. A real cook can react to the note and bake with less flour. In the line of `andThen`, no step reads the note. If you want that, you must write it.",
+ "in_your_world": "In a service, the edge is the HTTP client, the database and the queue. Change the few exceptions that you expect there into your own error type. In the middle, use that type. At the other edge, one `when` makes the HTTP status or the text. In Spring, also look for `runCatching` in suspend functions: it can hide a cancel.",
+ "mistake": "The usual mistake is `fun order(item: Item): Result<Delivery>`, because `Result` is in the library. The caller sees only that it can fail. To learn how, the caller must look at classes of exceptions, and no `when` is exhaustive.\n\nUse a sealed error type: `Either<ShopError, Delivery>`, or your own sealed result. Keep `Result` near the code that throws.",
+ "compare": {
+  "title": "The same `Outcome` in Java and Kotlin",
+  "java": {"title": "OutcomeJava.java", "src": CJ}, "kotlin": {"title": "Outcome.kt", "src": CK},
+  "note": "The two versions printed the same steps, and the same results.\n\nJava has the two parameters `E` and `A` on each record, because it has no `Nothing`. Its `Err` branch makes a new object, only to change a type.\n\nIn Kotlin, `out` and `Nothing` make each `Err` fit. `inline` copies `map` and `andThen` into the caller, so the lambdas make no object."
+ },
+ "worked": {
+  "title": "One button that collects first, and then stops",
+  "steps": [
+   {"say": "The cook types a line and presses \"order it\". The line has two checks. Then the shop has two steps: the basket, and the time. Before you read on, choose for each group: collect, or stop at the first error?",
+    "code": "250 g   -5 oz   250 oz   5000 g   800 g", "lang": "text"},
+   {"say": "The two checks do not need each other, so collect. The shop needs a correct line, and the time needs the basket, so stop. `mapLeft` puts the two kinds of error into one type for the screen, and `bind` stops the block at a `Left`.",
+    "code": kt("OrderScreen", "fun orderIt", "in $minutes minutes") + "\n}", "lang": "kotlin", "alt_code": jv("OrderScreen", "static Outcome<ScreenError, String> orderIt", "in \" + minutes") + "\n        });\n    };\n}", "alt_lang": "java"},
+   {"say": "Make the text in one place. The `when` has no `else`. So a new error of the shop stops the compile here, and a person must write its text.",
+    "code": kt("OrderScreen", "fun message", "after your guests") + "\n    }\n}", "lang": "kotlin", "alt_code": jv("OrderScreen", "static String message", "after your guests") + "\n        };\n    };\n}", "alt_lang": "java"},
+   {"say": "Run `OrderScreen`. This is the output on the test Mac, and the Java twin printed the same lines. The second line has two problems in one message. The last two lines stop at the first step that failed.",
+    "code": "250 g: 250 g in 45 minutes\n-5 oz: Correct 2 thing(s) in this line\n250 oz: Correct 1 thing(s) in this line\n5000 g: The shop does not have it\n800 g: It comes in 150 minutes, after your guests", "lang": "text"}
+  ]
+ },
+ "lab": {
+  "title": "Check a line, order it, and let the cancel go on",
+  "minutes": 15,
+  "files": ["labs/functional/src/main/kotlin/workbench/functional/l07/Validation.kt", "labs/functional/src/main/kotlin/workbench/functional/l07/Pipeline.kt",
+            "labs/functional/src/main/kotlin/workbench/functional/l07/SafeCatching.kt", "labs/functional/src/main/kotlin/workbench/functional/l07/Model.kt"],
+  "run": "./gradlew :functional:test --tests 'workbench.functional.l07.*'",
+  "steps": [
+   "Run the tests from the `labs` folder. On the test Mac, ten of twelve failed. Nine stopped at a `TODO`, and one is the test with the cancel.",
+   "In `Validation.kt`, write `checkName` and `checkNote`. The two rules above them show the form.",
+   "Write `validate` with `zipOrAccumulate`. Keep the order name, amount, unit, note.",
+   "In `Pipeline.kt`, write `order` as one `either` block. Use `bind` for the two calls that can fail, and `ensure` for the time.",
+   "In `SafeCatching.kt`, throw the `CancellationException` again. Run the tests until all twelve pass."
+  ],
+  "hints": [
+   "Each lambda of `zipOrAccumulate` can call a rule directly: `{ checkName(form.name) }`. The last lambda gets the four values and makes the `Ingredient`.",
+   "In `order`, put the minutes into a `val`. Then write `ensure(minutes < LATEST_MINUTES) { KitchenError.TooLate(minutes) }`.",
+   "Import `CancellationException` from `kotlin.coroutines.cancellation`, and `either` and `zipOrAccumulate` from `arrow.core.raise`."
+  ],
+  "done_when": "All twelve tests in `ErrorsAsValuesTest` pass."
+ },
+ "drill": {
+  "title": "The line from memory",
+  "minutes": 5,
+  "prompt": "Close this page. Write `Outcome<E, A>` with its two cases, `map` and `andThen`. Choose the types so that an error goes on with no new object. Then chain `checkBatter`, `mix` and `bake`.",
+  "answer": {"lang": "kotlin", "src": CK, "alt": {"lang": "java", "src": CJ}}
+ },
+ "recap": [
+  "Put an expected failure into the return type. Keep exceptions for bugs and broken machines.",
+  "A `when` on a sealed type with no `else` stops the compile when a person adds a case.",
+  "`andThen` runs a step only after a success. An error skips the rest, with no change.",
+  "`runCatching` catches each `Throwable`, also the `CancellationException`. Throw that one again.",
+  "`either { }` stops at the first error. `zipOrAccumulate` runs all checks and collects the errors.",
+  "`Either.catch` lets a cancel and an `OutOfMemoryError` go on."
+ ],
+ "quiz": [
+  {"q": "Each caller of `takeFlour` must handle an empty jar, and the compiler must check it. Which return type do you use?",
+   "options": ["`Int`, with a comment about the exception", "`Result<Int>`, from `runCatching`", "`Int?`", "`Either<JarFailure, Int>`, and `JarFailure` is sealed"],
+   "answer": 3,
+   "why": "Only the sealed error type names the failures, and a `when` on it must have each case. The error side of `Result` is a `Throwable`. `Int?` does not give the reason."},
+  {"q": "In a coroutine, `val r = runCatching { shop.ask(item) }` waits, and then `orders.add(entry)` runs. The cancel comes during the wait. What occurs?",
+   "options": ["The coroutine stops, and `add` does not run", "`r` is a failure, and `add` runs", "`runCatching` throws the exception again", "The cancel has no effect until `ask` gives its value"],
+   "answer": 1,
+   "why": "`runCatching` makes a failure from the `CancellationException`. `add` has no pause, so nothing stops it. The demo placed the order in the same way."},
+  {"q": "`runCatching { parse(text) }.map { toRecipe(it) }`: `parse` is successful, and `toRecipe` throws. What does the line do?",
+   "options": ["It throws the exception of `toRecipe`", "It gives a failure with that exception", "It gives the first success", "It gives a success with `null`"],
+   "answer": 0,
+   "why": "`map` does not catch. `mapCatching` gives the failure. In part 3 of the demo, `map` threw, and `mapCatching` did not."},
+  {"q": "A form has a title and a cooking time, and the two are wrong. The user must see the two errors at one time. What do you use?",
+   "options": ["`either` with two calls of `ensure`", "Two steps with `andThen`", "`zipOrAccumulate`", "`Either.catch`"],
+   "answer": 2,
+   "why": "The checks do not need each other, so collect. `ensure` and `andThen` stop at the first error. `Either.catch` is for code that throws."},
+  {"q": "`open?.let { menu.add(it) } ?: run { menu.add(suggest()) }` ran the two blocks when `add` gave `null`. Now `add` gives an `Either`. When does `run` run?",
+   "options": ["When `add` gives a `Left`", "Each time", "Only when `add` throws", "Only when `open` is `null`"],
+   "answer": 3,
+   "why": "`?:` looks only at `null`, and an `Either` is never `null`. So the left side is `null` only when no dish is open. The failure is now a `Left` that you can see.",
+   "from": "fp-06"}
+ ],
+ "flashcards": [
+  {"front": "The jar has no flour. Is that an exception or a value?", "back": "A value. You expect it, and the caller must decide what to do. An exception is for a bug or a broken machine."},
+  {"front": "Why do you write no `else` in a `when` on a sealed type?", "back": "Then a new case stops the compile at each `when` that does not handle it."},
+  {"front": "What does `runCatching` catch?", "back": "Each `Throwable`, also `OutOfMemoryError` and `CancellationException`."},
+  {"front": "`Result.map` or `Result.mapCatching`: which one catches an exception of its lambda?", "back": "`mapCatching`. `map` lets the exception out."},
+  {"front": "Two `ensure` calls in `either { }` are false. What comes back?", "back": "Only the first error. Use `zipOrAccumulate` to collect the two."},
+  {"front": "Does `Either.catch` keep a `CancellationException`?", "back": "No. It throws it again, and an `OutOfMemoryError` too."},
+  {"front": "Why can Kotlin give `this` back in the `Err` branch of `map`?", "back": "`Err<E>` is an `Outcome<E, Nothing>`. With `out`, that is an `Outcome<E, B>` for each `B`."}
+ ],
+ "terms": [
+  {"term": "Expected failure", "plain": "A failure in normal use, such as an empty jar. The caller must decide what to do."},
+  {"term": "Checked exception", "plain": "In Java, an exception that a method must list. The caller must catch it or list it too. Kotlin has none."},
+  {"term": "Exhaustive when", "plain": "A `when` with a branch for each subtype of a sealed type, and no `else`."},
+  {"term": "Railway-oriented programming", "plain": "Steps on two tracks: after the first failure, the value stays on the failure track, and later steps do not run."},
+  {"term": "Either", "plain": "A type with two cases. In Arrow, `Left` has an error and `Right` has a value."},
+  {"term": "Fail fast", "plain": "Stop at the first error, and run no later step."},
+  {"term": "Error accumulation", "plain": "Run all checks that do not need each other, and give all the errors back together."}
+ ],
+ "explain_back": {
+  "prompt": "A colleague wants `fun order(item: Item): Result<Delivery>`, \"because `Result` is the way of Kotlin to return errors\". Explain why it does not fit, and what you use.",
+  "answer": "The error side of `Result` is a `Throwable`. So the signature says that the order can fail, but not how. The caller cannot see the difference between no stock, a late delivery and a closed shop, and no `when` is exhaustive. Also, a `Result` comes mostly from `runCatching`, and that catches a cancel too. I write a sealed `ShopError`, and give back `Either<ShopError, Delivery>`, or a sealed result if we do not want Arrow. A new failure then stops the compile at the correct places. A bug stays an exception."
+ },
+ "deeper": {
+  "minutes": 4,
+  "body": "The rules in this lesson have `Raise<FormError>` as a receiver. In Kotlin 2.4.21, you can also write it as a context parameter: `context(_: Raise<FormError>) fun checkedUnit(unit: String): String`. With the imports from `arrow.core.raise.context`, this compiled on the test Mac with no compiler option, and gave `Either.Left(UnsupportedUnit(unit=oz))`.\n\nFor a list, `mapOrAccumulate` checks each element. The amounts 10, -1, 20 and -2 gave `Either.Left([InvalidAmount(amount=-1), InvalidAmount(amount=-2)])`.\n\nSometimes a step must read the note. `recover` runs a block for a `Left`, and that block can fail again. Use it to try a second shop when the first one is closed. `mapLeft` only changes the error.\n\nThe issue 1814 of kotlinx.coroutines asks for a `runCatching` that throws the cancel again. It opened in February 2020, and it was open on 15 December 2026."
+ },
+ "sources": [
+  {"title": "Exceptions (Kotlin documentation)", "url": "https://kotlinlang.org/docs/exceptions.html"},
+  {"title": "KEEP-0127: the design of Result", "url": "https://github.com/Kotlin/KEEP/blob/main/proposals/stdlib/KEEP-0127-result.md"},
+  {"title": "KEEP-0441: rich errors, motivation and rationale", "url": "https://github.com/Kotlin/KEEP/blob/main/proposals/KEEP-0441-rich-errors-motivation.md"},
+  {"title": "Issue 1814 of kotlinx.coroutines: a runCatching for coroutines", "url": "https://github.com/Kotlin/kotlinx.coroutines/issues/1814"}
+ ]
 }
-
-out = ROOT / "content/lessons/fp-07.json"
-out.write_text(json.dumps(L, indent=2, ensure_ascii=False) + "\n")
-print("wrote", out)
+save(L, 7.0)

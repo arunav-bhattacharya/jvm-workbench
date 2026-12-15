@@ -10,7 +10,7 @@ public class PagingJava {
 
     /** Stands for one web request to the recipe site: three results per page. */
     static List<SearchResult> fetchPage(int page) {
-        System.out.println("  fetching page " + page);
+        System.out.println("  fetching page " + page + " on the thread " + Thread.currentThread().getName());
         return IntStream.range(0, 3).mapToObj(i -> new SearchResult("R" + page + "-" + i, 60 - (page * 3 + i) * 5)).toList();
     }
 
