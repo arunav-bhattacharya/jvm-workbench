@@ -1,74 +1,80 @@
-import json, pathlib
+"""Lesson flow-01, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/flow-01.py
 
-ROOT = pathlib.Path("/home/user/jvm-workbench")
-LAB = "labs/flows/src"
+Each number and each output in this lesson comes from a run of a lab demo on the test Mac (Apple M2 Max,
+12 cores, macOS 27.0, OpenJDK 25.0.5, Kotlin 2.4.21, kotlinx.coroutines 1.11.0). The runs are listed in
+brief/retrofit/flow-01.md. The scene of part 5 is in brief/gen/iso/flow-01.js.
+"""
+import json, pathlib, sys
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, figure, iso
+
+lab = "labs/flows/src"
 P = "kotlin/workbench/flows/l01"
 J = "java/workbench/flows/l01"
 read = lambda p: (ROOT / p).read_text()
-demo = lambda name: f"{LAB}/demo/{P}/{name}"
-jdemo = lambda name: f"{LAB}/demo/{J}/{name}"
 run = lambda cls: f"./gradlew :flows:demo -Pmain=workbench.flows.l01.{cls}"
+def demo(name):
+    """A Kotlin demo Foo.kt (class FooKt) and its Java twin FooJava.java, read from the lab files."""
+    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{P}/{name}.kt"), "run": run(name + "Kt"),
+            "file": f"{lab}/demo/{P}/{name}.kt",
+            "alt": {"lang": "java", "title": f"{name}Java.java", "src": read(f"{lab}/demo/{J}/{name}Java.java"),
+                    "run": run(name + "Java"), "file": f"{lab}/demo/{J}/{name}Java.java"}}
+def pair(kotlin, java):
+    """A Kotlin fence and its Java twin, side by side, as the validator expects."""
+    return f"```kotlin\n{kotlin}\n```\n\n```java\n{java}\n```"
 
+# Helpers that the kit (fig2.py) does not have.
+def cols(heads, rows, label, wide, arrows=False, h=46):
+    """Two columns with the same rows. rows: pairs of (text, small text or None, hue). arrows: each column is a sequence."""
+    gap = 16 if arrows else 10
+    n = len(rows)
+    if wide:
+        s = Svg(700, 24 + n * (h + gap) - gap + 6, label)
+        for j, x in enumerate((50, 370)):
+            s.text(x + 140, 15, heads[j], "cap sm mute")
+            for i, row in enumerate(rows):
+                text, sub, hue = row[j]
+                y = 24 + i * (h + gap)
+                s.card(x, y, 280, h, text, hue, sub=sub)
+                if arrows and i < n - 1:
+                    s.line(x + 140, y + h + 2, x + 140, y + h + gap - 3, "ln", head=True)
+        return s.svg()
+    block = 22 + n * (h + gap) - gap + 14
+    s = Svg(340, 2 * block - 8, label)
+    for j in (0, 1):
+        top = j * block
+        s.text(170, top + 14, heads[j], "cap sm mute")
+        for i, row in enumerate(rows):
+            text, sub, hue = row[j]
+            y = top + 22 + i * (h + gap)
+            s.card(20, y, 300, h, text, hue, sub=sub)
+            if arrows and i < n - 1:
+                s.line(170, y + h + 2, 170, y + h + gap - 3, "ln", head=True)
+    return s.svg()
 
-def tryit(kt, java):
-    k, j = kt.replace(".kt", ""), java.replace(".java", "")
-    return {"lang": "kotlin", "title": kt, "src": read(demo(kt)), "run": run(k + "Kt"), "file": demo(kt),
-            "alt": {"lang": "java", "title": java, "src": read(jdemo(java)), "run": run(j), "file": jdemo(java)}}
+def lanes(rows, label, wide):
+    """Two cases, one below the other: the cause, what the call does, and the result. From brief/gen/co05.py.
+    rows: two lists of three (text, small text, hue). One card has the hue acc."""
+    if wide:
+        s = Svg(700, 136, label)
+        for i, row in enumerate(rows):
+            y = 10 + i * 66
+            for (x, w), (text, sub, hue) in zip(((10, 206), (246, 208), (484, 206)), row):
+                s.card(x, y, w, 50, text, hue, sub=sub)
+            s.line(219, y + 25, 242, y + 25, "ln", head=True).line(457, y + 25, 480, y + 25, "ln", head=True)
+        return s.svg()
+    s = Svg(340, 430, label)
+    for i, row in enumerate(rows):
+        for j, (text, sub, hue) in enumerate(row):
+            y = 6 + i * 218 + j * 70
+            s.card(10, y, 320, 48, text, hue, sub=sub)
+            if j < 2:
+                s.line(170, y + 48, 170, y + 64, "ln", head=True)
+    return s.svg()
 
-
-FIG = (
-    '<svg viewBox="0 0 700 330" role="img" aria-label="Nested boxes show the call stack for one value: main calls collect, '
-    'collect runs the flow block, which is the cook; the block calls emit, emit runs map\'s collector, the helper, and that runs '
-    'your lambda, the diner. A timeline on the right shows the cook waiting inside emit while the diner eats for 300 ms: '
-    'emit 1 is called at 100 ms and returns at 400 ms, emit 2 is called at 500 ms.">'
-    '<text class="t-s t-m" x="215" y="24" text-anchor="middle">One thread, one stack. Each box is a call still running.</text>'
-    '<rect class="box" x="10" y="38" width="410" height="284" rx="8"/>'
-    '<text class="t-s" x="215" y="58" text-anchor="middle">main calls collect { }</text>'
-    '<rect class="box" x="30" y="72" width="370" height="242" rx="8"/>'
-    '<text class="t-s" x="215" y="92" text-anchor="middle">the flow { } block runs: the cook</text>'
-    '<rect class="box-b" x="50" y="106" width="330" height="200" rx="8"/>'
-    '<text class="t-s t-b" x="215" y="126" text-anchor="middle">emit(soup): the cook walks to the table</text>'
-    '<rect class="box" x="70" y="140" width="290" height="158" rx="8"/>'
-    '<text class="t-s" x="215" y="160" text-anchor="middle">map\'s collector: the helper</text>'
-    '<rect class="box-a" x="90" y="174" width="250" height="116" rx="8"/>'
-    '<text class="t-s" x="215" y="198" text-anchor="middle">your collect { } lambda: the diner</text>'
-    '<text class="t-s t-code" x="215" y="222" text-anchor="middle">eat(SOUP)</text>'
-    '<text class="t-s t-a" x="215" y="252" text-anchor="middle">emit returns only when</text>'
-    '<text class="t-s t-a" x="215" y="270" text-anchor="middle">this box closes</text>'
-    '<text class="t-s t-b" x="565" y="24" text-anchor="middle">The cook\'s clock</text>'
-    '<text class="t-s t-m" x="565" y="42" text-anchor="middle">100 ms to cook, 300 ms to eat</text>'
-    '<line class="ln" x1="470" y1="56" x2="470" y2="306"/>'
-    '<circle class="box-a" cx="470" cy="70" r="4"/>'
-    '<text class="t-s" x="482" y="74">t=100  emit(1) called</text>'
-    '<rect class="box-b" x="465" y="78" width="10" height="72" rx="4"/>'
-    '<text class="t-s t-b" x="482" y="104">cook waits at the table</text>'
-    '<text class="t-s t-m" x="482" y="122">300 ms inside emit</text>'
-    '<circle class="box-a" cx="470" cy="156" r="4"/>'
-    '<text class="t-s" x="482" y="160">t=400  emit(1) returns</text>'
-    '<circle class="box-a" cx="470" cy="190" r="4"/>'
-    '<text class="t-s" x="482" y="194">t=500  emit(2) called</text>'
-    '<rect class="box-b" x="465" y="198" width="10" height="72" rx="4"/>'
-    '<text class="t-s t-b" x="482" y="236">waits again</text>'
-    '<circle class="box-a" cx="470" cy="276" r="4"/>'
-    '<text class="t-s" x="482" y="280">t=800  emit(2) returns</text>'
-    '<text class="t-s t-m" x="482" y="302">t=900  emit(3) called</text>'
-    '</svg>'
-)
-
-OPENING = """Picture the home cook from the coroutines track at dinner time. Tonight's recipe card lists three dishes: soup, salad and roast. The card cooks nothing by itself. When a diner sits down and asks to be served, the cook starts at the top. She makes the soup, carries the bowl to the table and stays there while the diner eats. This kitchen has no counter and no shelf, so there is nowhere to put a plate down. Only when the bowl is empty does she walk back and start the salad. It's lovely service, and it makes for a long dinner.
-
-A Kotlin flow serves its values the same way. The easy trap is to picture `emit` dropping a value into a queue while the cook carries on.
-
-The coroutines track ended with Coroutines meet Java, where flows crossed into Java and Reactor and back like sealed boxes. In this lesson, we'll open the box: predict a dinner's print order, build a flow from two small interfaces, read the stack from inside the diner, and trace the rules from Flow basics back to one function call. Before we start, make a guess, and keep it in mind."""
-
-S1 = r"""Here is that dinner as a flow. A **flow** is a stream of values that a program hands over one at a time, and `flow { }` is the usual way to build one. Inside its block, `emit(dish)` hands one value to whoever is collecting. `collect { }` is the call that asks for the values: it runs the block and receives each one.
-
-In this track the people in the kitchen get jobs in the code. The cook is the **producer**, the code inside `flow { }` that makes the values. The diner is the **collector**, the code inside `collect { }` that receives them.
-
-The cook prints a line before and after each `emit`, and the diner prints a line for each dish. Before you read on, write down the order of the lines:
-
-```kotlin
-val dinner = flow {
+# ------------------------------------------------------------------ part 1
+K_DINNER = """val dinner = flow {
     for (dish in card) {                     // "soup", "salad", "roast"
         println("cook    $dish")
         emit(dish)
@@ -77,12 +83,8 @@ val dinner = flow {
 }
 println("flow built")
 dinner.collect { dish -> println("eat     $dish") }
-println("collect returned")
-```
-
-```java
-// Java equivalent: Java has no Flow, so this is a hand-written push "flow".
-// The cook calls the diner's Consumer once per dish.
+println("collect returned")"""
+J_DINNER = """// Java equivalent: Java has no Flow, so the cook calls the Consumer of the diner one time for each dish
 static void cookDinner(List<String> card, Consumer<String> diner) {
     for (String dish : card) {
         System.out.println("cook    " + dish);
@@ -91,10 +93,19 @@ static void cookDinner(List<String> card, Consumer<String> diner) {
     }
 }
 
-cookDinner(card, dish -> System.out.println("eat     " + dish));
-```
+cookDinner(card, dish -> System.out.println("eat     " + dish));"""
 
-Two guesses are tempting. One says the three `cook` lines come first and then the three `eat` lines, as if `emit` put each dish on a shelf for later. The other gets the pairs right but prints `emit(soup) returned` before `eat soup`, as if `emit` handed the bowl over and walked off. Here is the real output:
+S0 = """`emit(dish)` returns after the collector is done with the dish. Read the code below, and write the order of its lines before you run it.
+
+A flow is a stream of values that code gives out one at a time. `flow { }` builds a flow. Inside its block, `emit(dish)` gives one value to the code that collects. `collect { }` asks for the values: it runs the block, and its lambda gets each value.
+
+The kitchen of this lesson has two persons. The cook is the producer: the code in `flow { }`. The diner is the collector: the code in `collect { }`.
+
+""" + pair(K_DINNER, J_DINNER) + """
+
+Two guesses are usual. In the first guess, the three `cook` lines come first, because `emit` puts each dish on a shelf. In the second guess, `emit(soup) returned` comes before `eat soup`, because the cook gives the bowl to the diner and goes back.
+
+`DinnerOrder` printed this in each of three runs on the test Mac (Apple M2 Max, 12 cores, JDK 25, kotlinx.coroutines 1.11.0):
 
 ```text
 flow built
@@ -110,16 +121,27 @@ emit(roast) returned
 collect returned
 ```
 
-`flow built` comes first, so building the flow ran none of its block. And `eat soup` comes before `emit(soup) returned`: the diner's code ran while `emit` was still running. The cook never put a plate down anywhere, because this kitchen has nowhere to put one. There is no queue here and no second **thread**, the worker that runs the code.
+`flow built` is the first line, so the build of the flow ran no line of the block. `eat soup` is before `emit(soup) returned`: the code of the diner ran while the call of `emit` was open. This kitchen has no shelf, so the cook cannot put a plate down.
 
-Flow basics gave you three rules about flows. They are cold, they handle one value at a time, and a slow collector slows the producer. All three come from one fact: `emit` is a plain function call into the collector.
+The Java twin has no `Flow`. Its cook calls a `Consumer` one time for each dish, and `accept` returns when the diner is done. It printed the same order.
 
-The Java version prints the same order for the same reason. `accept` is a method call, and the line after a call runs when the call returns. About a dozen lines of Kotlin are enough to build a flow that works the same way, so let's write them."""
+Next action: do the box below, and write your order of the 11 lines before you run the demo."""
 
-S2 = r"""A flow needs a receiving end and a sending end, and each one is a single suspend function. A **suspend function** is one that can pause without holding its thread, as the coroutines track showed from its first lesson. The piece of work that runs it is a **coroutine**, which can pause and carry on later. Here are the two ends, written from scratch, with toy names so they don't clash with the library's:
+def order(wide):
+    label = ("Two orders of three lines for the soup. The guess, with a shelf: cook soup, then emit(soup) returned, then eat soup. "
+             "The run of DinnerOrder: cook soup, then eat soup, then emit(soup) returned. The diner ate before emit returned.")
+    rows = [(("cook soup", None, "ghost"), ("cook soup", None, "mint")),
+            (("emit(soup) returned", None, "ghost"), ("eat soup", "the diner runs inside emit", "acc")),
+            (("eat soup", None, "ghost"), ("emit(soup) returned", None, "mint"))]
+    return cols(("The guess: emit puts the soup on a shelf", "The run: three lines of DinnerOrder"), rows, label, wide, arrows=True)
 
-```kotlin
-fun interface ToyCollector<in T> {
+FIG0 = figure("The demo printed eat soup before emit(soup) returned: the diner ate inside the call",
+              "The order of the three lines of the soup: the usual guess on the left, the output of `DinnerOrder` on the right.",
+              order(True), order(False),
+              "From `DinnerOrder` on the test Mac, the same output in three runs. The Java twin printed the same order with `accept(soup) returned`.")
+
+# ------------------------------------------------------------------ part 2
+K_TOY = """fun interface ToyCollector<in T> {
     suspend fun emit(value: T)
 }
 
@@ -130,165 +152,359 @@ interface ToyFlow<out T> {
 fun <T> toyFlow(block: suspend ToyCollector<T>.() -> Unit): ToyFlow<T> =
     object : ToyFlow<T> {
         override suspend fun collect(collector: ToyCollector<T>) = collector.block()
-    }
-```
-
-```java
-// Java equivalent: the same two interfaces, with plain blocking methods
+    }"""
+J_TOY = """// Java equivalent: the same two interfaces, with methods that block
 interface ToyCollector<T> {
     void emit(T value);
 }
 
 interface ToyFlow<T> {
     void collect(ToyCollector<T> collector);    // one abstract method, so a lambda is a ToyFlow
-}
+}"""
+
+S1 = """Write a flow in 12 lines: two interfaces with one suspend function each, and a builder that keeps a block.
+
+""" + pair(K_TOY, J_TOY) + """
+
+`ToyCollector` is the diner. It has one function, `emit`, which takes one value. `ToyFlow` is the recipe card. It has one function, `collect`, which takes a collector and gives each value to it. `in T` says that a collector only takes values. `out T` says that a flow only gives them.
+
+The builder does one thing. `toyFlow { ... }` puts your block in an object, and returns the object. No line of the block runs. A call of `collect(collector)` runs the block with that collector as the receiver. So `emit(x)` in the block is `collector.emit(x)`: a call into the code of the diner.
+
+`ToyFlow` builds one flow of three dishes, and collects it three times. On the test Mac, its first line was `built the flow, nothing ran yet`. Then each `collect` printed one `[producer] start` line and one `[producer] done` line: three runs of the block for three calls of `collect`.
+
+That is the meaning of cold. A flow is a function that waits for a call, and `collect` is the call.
+
+Each value printed the order of the dinner:
+
+```text
+  [producer] before emit(1)
+  [collector] got 100
+  [producer] after emit(1)
 ```
 
-The first interface is the diner. A `ToyCollector` has one function, `emit`, that takes one value. The second is the recipe card. A `ToyFlow` has one function, `collect`, that takes a collector and pushes values into it. The `in T` and `out T` say which way values travel: a collector only takes values in, and a flow only hands them out.
+The Java twin has the same two interfaces with usual methods, and it printed the same lines. The difference is the wait. The Java `emit` holds its thread while the diner works. The Kotlin `emit` is a suspend call. If the diner waits in `delay`, the coroutine pauses and the thread is free, as the lesson on suspend functions measured.
 
-The builder is the whole trick. `toyFlow { ... }` stores your block in an object and returns it. Nothing runs. When someone calls `collect(collector)`, the object runs your block with that collector as its receiver, so `this` inside the block is the collector. Every `emit(x)` inside the block is really `collector.emit(x)`: a direct call into the diner's code.
+Next action: do the box below, and count the `[producer] start` lines before you run the demo."""
 
-Let's use it like the real thing:
+def cold(wide):
+    label = ("The object of toyFlow keeps the block, and it printed 0 lines. The first collect ran the block. The second collect ran the block "
+             "again from the top, and the third collect did the same: three runs for three calls of collect.")
+    kids = [("First collect: the block runs", "stone"), ("Second collect: from the top", "acc"), ("Third collect: from the top", "stone")]
+    if wide:
+        s = Svg(700, 152, label)
+        s.card(30, 50, 270, 52, "toyFlow { ... }", "lilac", sub="keeps the block: 0 lines printed")
+        for i, (text, hue) in enumerate(kids):
+            y = 4 + i * 51
+            s.card(400, y, 270, 42, text, hue)
+            s.line(304, 76, 392, y + 21, "ln", head=True)
+        return s.svg()
+    s = Svg(340, 232, label)
+    s.card(10, 4, 320, 52, "toyFlow { ... }", "lilac", sub="keeps the block: 0 lines printed")
+    s.line(24, 60, 24, 205, "ln")
+    for i, (text, hue) in enumerate(kids):
+        y = 70 + i * 54
+        s.card(44, y, 286, 42, text, hue)
+        s.line(24, y + 21, 38, y + 21, "ln", head=True)
+    return s.svg()
 
-```kotlin
-val dishes = toyFlow {
-    for (id in 1..3) {
-        println("  [producer] before emit($id)")
-        emit(id)
-        println("  [producer] after emit($id)")
-    }
-}
-println("built the flow, nothing ran yet")
-dishes.collect { v -> println("  [collector] got $v") }
-dishes.collect { v -> println("  [collector] got $v") }   // the block runs again
-```
+FIG1 = figure("The build of the flow printed nothing, and each of three collect calls ran the block from the top",
+              "What `toyFlow { }` keeps, and what each call of `collect` does with it, in the demo `ToyFlow`.",
+              cold(True), cold(False),
+              "From `ToyFlow` on the test Mac: `built the flow, nothing ran yet` came first, and the output had three `[producer] start` lines. The same in three runs.")
 
-```java
-ToyFlow<Integer> dishes = collector -> {
-    for (int id = 1; id <= 3; id++) {
-        System.out.println("  [producer] before emit(" + id + ")");
-        collector.emit(id);
-        System.out.println("  [producer] after emit(" + id + ")");
-    }
-};
-System.out.println("built the flow, nothing ran yet");
-dishes.collect(v -> System.out.println("  [collector] got " + v));
-dishes.collect(v -> System.out.println("  [collector] got " + v));   // the block runs again
-```
-
-Building prints nothing. The first `collect` runs the block, and each `before emit(n)` is followed by `got n` and only then by `after emit(n)`. That's the pattern the dinner printed. The second `collect` runs the whole block again from the top. That is all **cold** means: a flow is a function you haven't called yet, and `collect` calls it. Two diners get two dinners, each cooked from the top.
-
-The Java twin has the same shape and prints the same lines. What differs is the cost of waiting. Java's `emit` is an ordinary call, so while the diner eats, the cook's thread sits inside `emit` and can do nothing else. Kotlin's `emit` is a suspend call. If the diner calls `delay` or waits for a slow answer, the coroutine pauses and the thread goes off to run other coroutines. The order of events is the same in both.
-
-The order matches. But "a direct call" is still my claim, and the call stack can settle it."""
-
-S3 = r"""A **call stack** is the chain of method calls a thread is in the middle of, newest on top, and any thread can print its own. Let's print it from inside the diner:
-
-```kotlin
-fun printStack(label: String) {
+# ------------------------------------------------------------------ part 3
+K_STACK = """fun printStack(label: String) {
     println("$label, thread=${Thread.currentThread().name}")
-    Thread.currentThread().stackTrace.drop(2)
+    Thread.currentThread().stackTrace
+        .drop(2)                                                   // getStackTrace and printStack
         .takeWhile { !it.className.startsWith("kotlinx.coroutines.DispatchedTask") }
-        .forEach { println("    at ${it.className}.${it.methodName}") }
+        .forEach { println("    at ${it.className.removePrefix("workbench.flows.l01.")}.${it.methodName}") }
 }
 
-toyFlow { emit("soup") }.collect { printStack("collector got $it") }
-```
-
-```java
-static void printStack(String label) {
+toyFlow { emit("soup") }.collect { printStack("collector got $it") }"""
+J_STACK = """static void printStack(String label) {
     System.out.println(label + ", thread=" + Thread.currentThread().getName());
     StackTraceElement[] frames = Thread.currentThread().getStackTrace();
-    for (int i = 2; i < frames.length; i++)
-        System.out.println("    at " + frames[i].getClassName() + "." + frames[i].getMethodName());
+    for (int i = 2; i < frames.length; i++) {      // skip getStackTrace and printStack
+        String cls = frames[i].getClassName().replace("workbench.flows.l01.", "");
+        System.out.println("    at " + cls + "." + frames[i].getMethodName());
+    }
 }
 
 ToyFlow<String> dinner = collector -> collector.emit("soup");
-dinner.collect(value -> printStack("collector got " + value));
-```
+dinner.collect(value -> printStack("collector got " + value));"""
 
-For the toy flow it prints this. I trimmed the package names and the coroutine machinery at the bottom:
+S2 = """Print the call stack inside the collector, and you see the collector on top of the producer. A call stack is the list of the calls that a thread is in, with the newest call first.
+
+""" + pair(K_STACK, J_STACK) + """
+
+For the toy flow, `StackDemo` printed this in each of three runs on the test Mac:
 
 ```text
 collector got soup, thread=main
-    at StackDemoKt$main$1$2.emit             <- your collector lambda: the diner
     at StackDemoKt$main$1$2.emit
-    at StackDemoKt$main$1$1.invokeSuspend    <- the toyFlow { } block, calling emit
+    at StackDemoKt$main$1$2.emit
+    at StackDemoKt$main$1$1.invokeSuspend
     at StackDemoKt$main$1$1.invoke
     at StackDemoKt$main$1$1.invoke
-    at ToyFlowKt$toyFlow$1.collect           <- ToyFlow.collect, running the block
-    at StackDemoKt$main$1.invokeSuspend      <- main, calling collect
+    at ToyFlowKt$toyFlow$1.collect
+    at StackDemoKt$main$1.invokeSuspend
+    at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith
 ```
 
-Read it from the bottom. `main` called `collect`. `collect` ran the block. The block called `emit`, and `emit` is your lambda. It's all one thread, `main`. (Names such as `$main$1$2` are classes the Kotlin compiler makes for lambdas, and `invokeSuspend` is where a suspend lambda's body runs.)
+Read it from the bottom. `main` called `collect`. `collect` ran the block. The block called `emit`, and `emit` is your lambda. The thread is `main`, and no second thread is in the output.
 
-The real `flow { }.map { }` gives a taller stack with the same shape. Here I also dropped repeated frames and two helper frames:
+What are these names? `$main$1$2` is a class that the compiler makes for a lambda. `invokeSuspend` holds the body of a suspend lambda.
+
+The demo then prints the stack of `flow { emit("soup") }.map { it.uppercase() }` from the library. That stack has 15 lines, in the same order from the top:
+
+1. The lambda of the collector: `StackDemoKt$main$1$5.emit`.
+2. The collector of `map`: `$$inlined$map$1$2.emit`.
+3. `SafeCollector.emit`.
+4. The block of `flow { }`: `StackDemoKt$main$1$3.invokeSuspend`.
+5. The `collect` frames, and then `main`.
+
+Two names are new. `map` is an operator: a function that takes a flow and returns a new flow. It is an inline function, so its collector is a class in your file. `SafeCollector` is a checker that `flow { }` puts before your collector. The lesson on the three checks of `flow { }` opens it.
+
+So a flow with no buffer is one call stack on one thread, and the collector runs inside `emit`.
+
+The Java twin printed three frames: `lambda$main$1` is the collector, `lambda$main$0` is the body of the flow, and `main` is below them.
+
+Next action: do the box below, and find the frame of your flow block in each of the two stacks."""
+
+def stack(wide):
+    label = ("The call stack inside the collector of the toy flow, newest call at the top. The collector lambda, the diner, is on top: "
+             "StackDemoKt$main$1$2.emit. Below it is the block of toyFlow, the cook: StackDemoKt$main$1$1.invokeSuspend. Below that is "
+             "ToyFlow.collect: ToyFlowKt$toyFlow$1.collect. At the bottom is main: StackDemoKt$main$1.invokeSuspend. All frames are on the thread main.")
+    rows = [("The collector lambda: the diner", "StackDemoKt$main$1$2.emit", "acc"),
+            ("The toyFlow block: the cook", "StackDemoKt$main$1$1.invokeSuspend", "mint"),
+            ("collect of the toy flow", "ToyFlowKt$toyFlow$1.collect", "stone"),
+            ("main", "StackDemoKt$main$1.invokeSuspend", "sky")]
+    if wide:
+        s = Svg(700, 212, label)
+        for i, (text, frame, hue) in enumerate(rows):
+            y = 6 + i * 52
+            s.card(66, y, 290, 38, text, hue)
+            s.text(376, y + 23, frame, "cap sm", "start")
+            if i:
+                s.line(211, y - 2, 211, y - 11, "ln", head=True)
+        return s.svg()
+    s = Svg(340, 260, label)
+    for i, (text, frame, hue) in enumerate(rows):
+        y = 4 + i * 64
+        s.card(10, y, 320, 50, text, hue, sub=frame)
+        if i:
+            s.line(170, y - 2, 170, y - 11, "ln", head=True)
+    return s.svg()
+
+FIG2 = figure("The collector lambda was the top frame of the stack, above the flow block, on the thread main",
+              "Four frames of the stack that `StackDemo` printed inside the collector of the toy flow. An arrow is a call. The newest call is at the top.",
+              stack(True), stack(False),
+              "From `StackDemo` on the test Mac, the same in three runs. The output has two lines for a suspend lambda (`emit` and `emit`, `invoke` and `invoke`): the figure shows one.")
+
+# ------------------------------------------------------------------ part 4
+S3 = """One fact gives the three rules of a flow: `emit` is a call into the collector.
+
+1. A flow is cold. The block is the body of `collect`. With no `collect`, nothing runs, and two calls of `collect` are two runs.
+2. A flow is sequential: one value at a time. `emit` cannot return before the code of the collector returns. So the cook cannot start the salad while the diner eats the soup.
+3. A slow collector makes the producer slow. The name is backpressure: the values do not wait in memory, because the producer waits inside `emit`.
+
+The documentation of `FlowCollector.emit` gives a limit for rule 2: the method "is not thread-safe". Do not call it from two coroutines at the same time.
+
+How slow is the producer? `Backpressure` has a cook who needs 100 ms for each dish, and a diner who needs 300 ms. The demo runs in `runTest`, which uses virtual time: `delay` moves a test clock and does not wait. So the numbers are exact, and each run printed the same lines:
 
 ```text
-collector got SOUP, thread=main
-    at StackDemoKt$main$1$5.emit                                   <- your lambda
-    at StackDemoKt$main$1$invokeSuspend$$inlined$map$1$2.emit      <- map's collector
-    at kotlinx.coroutines.flow.internal.SafeCollector.emit         <- a checker
-    at StackDemoKt$main$1$3.invokeSuspend                          <- your flow { } block
-    at kotlinx.coroutines.flow.SafeFlow.collectSafely
-    at kotlinx.coroutines.flow.AbstractFlow.collect
-    at StackDemoKt$main$1$invokeSuspend$$inlined$map$1.collect     <- map's collect
-    at StackDemoKt$main$1.invokeSuspend                            <- main
+  t= 100 emit 1
+  t= 400 eaten  1
+  t= 500 emit 2
+  t= 800 eaten  2
+  t= 900 emit 3
+  t=1200 eaten  3
+  total 1200 ms
 ```
 
-`map` is an **operator**, a function that takes a flow and returns a new one, here a flow that changes each value. It's also an inline function: the compiler copies its body into the calling code, so its collector shows up as a class in your own file. `SafeCollector` is a checker that `flow { }` puts in front of your collector. Lesson 2 of this track opens it up.
+The second `emit` is at 500 ms. From 100 to 400 ms, the cook was inside `emit(1)`. The toy flow and `flow { }` of the library printed the same seven lines.
 
-Here is the picture to keep. In the coroutines track the cook stood for a thread. Here she stands for the producer, and `emit` is her walk to the table: she carries one plate over and stands there while the diner eats. Only when the diner is done does she walk back and plate the next one. A `map` is a helper who stands between them, adds the sauce, carries the plate on and waits at the table too. In the stack, each of them is a box inside the one before.
+Backpressure with no buffer costs time. Three dishes took 1,200 ms, because each dish costs the time of the cook plus the time of the diner. The diner alone needs 900 ms. A shelf between the two lets the cook work while the diner eats, and the lesson on `buffer` adds one.
 
-The picture breaks at the waiting. A real cook standing at the table is lost to the kitchen. A suspended coroutine holds no thread: while your diner is inside `delay` or waiting for a slow answer, the thread runs other coroutines, and only this one dinner is held up.
+The Java twin uses `Thread.sleep` in real time. On the test Mac, its second `emit` came at 517 to 532 ms, and the total was 1,230 to 1,246 ms in three runs. Real times change with the load of the computer.
 
-**A plain flow is one call stack. The collector runs inside `emit`.**
+Next action: do the box below, and write the time of `emit 3` before you run the demo."""
 
-So the call shape is real. Next, the three rules from Flow basics fall straight out of it."""
+def clock(wide):
+    label = ("A time scale from 0 to 1,200 milliseconds with two rows. The cook works from 0 to 100, from 400 to 500 and from 800 to 900. "
+             "The diner eats dish 1 from 100 to 400, dish 2 from 500 to 800 and dish 3 from 900 to 1,200. While the diner eats, the cook is "
+             "inside emit. The second emit is at 500 milliseconds.")
+    ticks = [0, 100, 400, 500, 800, 900, 1200]
+    if wide:
+        s = Svg(700, 116, label)
+        x = lambda ms: 74 + ms * 0.5
+        s.text(x(500), 14, "the second emit: 500 ms", "cap sm mute")
+        s.line(x(500), 19, x(500), 24, "ln")
+        s.text(10, 42, "Cook", "lbl", "start")
+        s.text(10, 74, "Diner", "lbl", "start")
+        for a in (0, 400, 800):
+            s.rect(x(a), 26, 50, 24, "bar mint", rx=3)
+        for i, a in enumerate((100, 500, 900)):
+            s.rect(x(a), 58, 150, 24, "bar " + ("acc" if i == 0 else "sky"), rx=3)
+            s.text(x(a) + 75, 74.5, f"eats dish {i + 1}", "lbl" + (" on-acc" if i == 0 else ""))
+        s.line(x(0), 88, x(1200), 88, "axis")
+        for t in ticks:
+            s.text(x(t), 106, f"{t:,}", "cap sm mute num")
+        return s.svg()
+    s = Svg(340, 152, label)
+    x = lambda ms: 10 + ms * 320 / 1200
+    s.text(10, 14, "Cook: 100 ms for each dish", "cap sm", "start")
+    for a in (0, 400, 800):
+        s.rect(x(a), 20, 320 / 12, 20, "bar mint", rx=3)
+    s.text(10, 58, "Diner: 300 ms, inside emit", "cap sm", "start")
+    for i, a in enumerate((100, 500, 900)):
+        s.rect(x(a), 64, 80, 20, "bar " + ("acc" if i == 0 else "sky"), rx=3)
+        s.text(x(a) + 40, 78.5, f"dish {i + 1}", "cap sm" + (" on-acc" if i == 0 else ""))
+    s.line(10, 90, 330, 90, "axis")
+    s.text(10, 106, "0", "cap sm mute num", "start")
+    for t in ticks[1:-1]:   # two rows of numbers: 400 and 500 are 27 units apart
+        s.text(x(t), 122 if t in (500, 900) else 106, str(t), "cap sm mute num")
+    s.text(330, 106, "1,200", "cap sm mute num", "end")
+    s.text(170, 144, "The second emit is at 500 ms.", "cap sm mute")
+    return s.svg()
 
-S4 = r"""The rules you learned about flows all follow from that stack.
+FIG3 = figure("The cook was inside emit(1) from 100 to 400 ms, so the second emit came at 500 ms",
+              "Virtual time in milliseconds. The cook needs 100 ms for each dish, and the diner needs 300 ms to eat it.",
+              clock(True), clock(False),
+              "From `Backpressure` on the test Mac. The clock is the virtual clock of `runTest`, so each run gives these numbers. Three dishes took 1,200 ms.")
 
-A flow is cold because the block is the body of `collect`. No `collect`, no run. Two `collect` calls, two runs.
+# ------------------------------------------------------------------ part 5
+K_MAP = """fun <T, R> ToyFlow<T>.map(transform: suspend (T) -> R): ToyFlow<R> =
+    toyFlow { this@map.collect { value -> emit(transform(value)) } }"""
+J_MAP = """// a default method in the Java ToyFlow interface
+default <R> ToyFlow<R> map(Function<T, R> transform) {
+    return downstream -> this.collect(value -> downstream.emit(transform.apply(value)));
+}"""
 
-A flow is **sequential**, one value at a time, because `emit` can't return before the collector's code returns. The cook can't start the salad while the soup is still being eaten, and within one collection the diner never holds two plates at once. That's also why the KDoc of `FlowCollector` (KDoc is the documentation written in Kotlin source, like Javadoc) says `emit` "is not thread-safe and should not be invoked concurrently". `FlowCollector` is the library's version of our toy collector, and a plain call has nothing that would protect it from two callers at once.
+S4 = """Write `map` as a flow that collects the flow above it. Its collector calls the next `emit` with the changed value.
 
-A flow also gets backpressure for free. **Backpressure** means a slow consumer slows the producer down, so values don't pile up in memory. Reactive Streams, the standard behind the Reactor library from the reactive track, needs a whole protocol of requests for that. A flow needs nothing, because the cook is stuck inside `emit` until the diner is done.
+""" + pair(K_MAP, J_MAP) + """
 
-Let's put numbers on it. The cook needs 100 ms per dish and the diner 300 ms to eat it. The demo runs under `runTest`, which uses **virtual time**: a fake clock from the coroutines test library, where `delay` moves the clock forward at once. So the numbers are exact and the run takes no real time. Both the toy and the real `flow { }` print:
+Read `map` from the inside. It returns a new flow. A `collect` of that flow collects the flow above with a collector of its own. That collector calls `emit` of the collector below. `filter` is the same code with an `if` before the `emit`.
+
+The figure shows the persons. The cook gives the plate to a helper. The helper adds the sauce, carries the plate to the table, and waits there. The cook waits for the helper.
+
+The two sides of an operator have names. The upstream is all code above it, in the direction of the producer. The downstream is all code below it, in the direction of the collector.
+
+`OperatorChain` runs a cook, a `map`, a `filter` and a diner. On the test Mac, it printed these lines for the first two values:
 
 ```text
-t= 100 emit 1
-t= 400 eaten  1     <- emit(1) returns only now
-t= 500 emit 2       <- 100 + 300 + 100
-t= 800 eaten  2
-t= 900 emit 3
-t=1200 eaten  3     <- (100 + 300) x 3
+cook    emit(1)
+  map     1 -> 100
+  filter  100
+    diner   got 100
+cook    emit(1) returned
+cook    emit(2)
+  map     2 -> 200
+  filter  200
+cook    emit(2) returned
 ```
 
-The second `emit` happens at t=500, and it can't happen earlier: from 100 to 400 the cook was inside `emit(1)`, standing at the table. That's the warm-up question.
+Value 1 went through `map`, through `filter` and to the diner before `emit(1)` returned. Value 2 did not pass the `filter`. The diner got nothing, and `emit(2)` returned.
 
-Free backpressure isn't fast backpressure. Three dishes took 1,200 ms, where the slower side alone needs only 900. A shelf between the kitchen and the table would let the cook work while the diner eats. Lesson 4 of this track adds one, called a buffer, and pays for it in memory.
+Each operator adds calls to the same stack. The demo counts the frames below the diner:
 
-**In a plain flow the times add up: each value costs the producer's time plus the collector's.**
+- The toy flow has 7 frames with no `map`, and 5 more for each `map`.
+- `flow { }` of the library has 12 frames with no `map`, and 2 more for each `map`.
 
-Stopping early goes through the same call. A collector that wants no more values, like the one behind `take(2)`, has no handle on the cook's loop. All it can do is throw an exception. The exception flies back up through `emit`, the cook's loop ends, and her `finally` blocks run on the way out. The real `take` does exactly this with a special exception, which the next lesson takes apart. You'll write the toy version in the lab.
+No queue is between two operators. A value goes down as a chain of calls, and it comes back as a chain of returns.
 
-So the toy and the real thing behave alike, down to the millisecond. How close is the toy to the library's own interfaces?"""
+The Java twin printed the same order of events. Its stack had 3 frames with no `map`, and 2 more for each `map`.
 
-S5 = r"""Very close. In kotlinx.coroutines 1.11.0, the coroutines library this course uses, the two interfaces are:
+Next action: do the box below, and write the lines for value 2 before you run the demo."""
 
-```kotlin
-public interface Flow<out T> {
+ISO4 = iso("flow-01", "chain")   # the scene is in brief/gen/iso/flow-01.js
+FIG4 = figure("The cook's emit(1) was open while map gave 100 to the diner: an operator is a collector between the two",
+              "A kitchen with no shelf: the cook is the block of `flow { }`, the helper with the sauce is `map`, and the diner is the collector.",
+              ISO4["svg"], ISO4["phone"],
+              "The values are from the first lines of `OperatorChain` on the test Mac: `cook emit(1)`, `map 1 -> 100`, `diner got 100`, and then `cook emit(1) returned`.",
+              legend=ISO4["legend"])
+
+# ------------------------------------------------------------------ part 6
+K_STOP = """var eaten = 0
+try {
+    dinner.collect { dish ->
+        println("eat     $dish")
+        if (++eaten == 2) throw DinerIsFull()   // goes back through emit, into the loop of the cook
+    }
+} catch (e: DinerIsFull) {
+    println("collect threw ${e::class.simpleName}: ${e.message}")
+}"""
+J_STOP = """try {
+    dinner.collect(dish -> {
+        System.out.println("eat     " + dish);
+        if (++eaten == 2) throw new DinerIsFull();   // goes back through emit, into the loop of the cook
+    });
+} catch (DinerIsFull e) {
+    System.out.println("collect threw " + e.getClass().getSimpleName() + ": " + e.getMessage());
+}"""
+
+S5 = """A collector that wants no more values has one tool: it throws an exception. It cannot leave the loop of the producer with `return` or `break`, because that loop is in a different function.
+
+""" + pair(K_STOP, J_STOP) + """
+
+`StopEarly` has a card of four dishes, and a diner who is full after two. The cook has a `finally` block around the loop. The toy flow printed this on the test Mac, the same in three runs:
+
+```text
+cook    soup
+eat     soup
+emit(soup) returned
+cook    salad
+eat     salad
+cook    finally: the stove is off
+collect threw DinerIsFull: no more dishes
+```
+
+The line `emit(salad) returned` is not in the output. The exception left the lambda of the diner and went back through `emit(salad)`. It ended the loop of the cook, and the `finally` block ran. Then `collect` threw the exception to its caller. The cook did not start the roast or the cake.
+
+`take(2)` of the library uses the same path. The second block of the demo printed these last lines:
+
+```text
+cook    salad
+eat     salad
+cook    emit threw AbortFlowException
+cook    finally: the stove is off
+collect returned
+```
+
+`take` throws an `AbortFlowException` from its collector after the second value. It catches that exception around its own `collect` of the upstream. So the caller of `collect` gets a normal return. The lesson on the three checks of `flow { }` reads that code. In the lab of this lesson, you write `take` for the toy flow.
+
+The rule for a producer: put the cleanup in `finally`, and let the exception go on. The `catch` in the demo is there only to print the name, and it throws the exception again.
+
+The Java twin printed the same seven lines for the toy flow. A `Stream` of the JDK with `limit(2)` also took two dishes of four: its `peek` printed `cook soup` and `cook salad` only.
+
+Next action: do the box below, and write the lines that you expect after `eat salad`."""
+
+def stop(wide):
+    label = ("Two cases of a diner who is full after two of four dishes. In the toy flow, the diner throws DinerIsFull, emit(salad) throws in the cook, "
+             "the finally block runs, and collect throws DinerIsFull to its caller. With take(2) of the library, take throws AbortFlowException, "
+             "emit(salad) throws in the cook, the finally block runs, and collect returns with no exception.")
+    rows = [[("The diner throws", "DinerIsFull, after dish 2", "sky"), ("emit(salad) throws", "the finally block runs", "acc"),
+             ("collect throws", "DinerIsFull", "stone")],
+            [("take(2) throws", "AbortFlowException", "sky"), ("emit(salad) throws", "the finally block runs", "stone"),
+             ("collect returns", "take caught its exception", "mint")]]
+    return lanes(rows, label, wide)
+
+FIG5 = figure("The exception of the diner went back through emit(salad): the cook stopped, and its finally block ran",
+              "The path of the exception in `StopEarly`: the toy flow in the first row, and `take(2)` of the library in the second row.",
+              stop(True), stop(False),
+              "From `StopEarly` on the test Mac, the same in three runs. In the two blocks, `emit(salad) returned` did not print, and the cook did not start dish 3.")
+
+# ------------------------------------------------------------------ part 7
+K_REAL = """public interface Flow<out T> {
     public suspend fun collect(collector: FlowCollector<T>)
 }
 
 public fun interface FlowCollector<in T> {
     public suspend fun emit(value: T)
-}
-```
-
-```java
-// Java equivalent: java.util.concurrent.Flow, the JDK's Reactive Streams interfaces (abridged)
+}"""
+J_REAL = """// Java equivalent: java.util.concurrent.Flow, the Reactive Streams interfaces of the JDK (shortened)
 interface Publisher<T>  { void subscribe(Subscriber<? super T> subscriber); }
 interface Subscription  { void request(long n); void cancel(); }
 interface Subscriber<T> {
@@ -296,322 +512,248 @@ interface Subscriber<T> {
     void onNext(T item);
     void onError(Throwable throwable);
     void onComplete();
-}
+}"""
+
+S6 = """The two interfaces of the library have the form of the toy. This is their code in kotlinx.coroutines 1.11.0:
+
+""" + pair(K_REAL, J_REAL) + """
+
+Only `FlowCollector` is a `fun interface`: an interface with one abstract method, which a lambda can become. `flow.collect { v -> ... }` uses that, and the compiler makes a `FlowCollector` from your lambda.
+
+`Flow` is a usual interface. With the Kotlin 2.4.21 compiler, the line `val f: Flow<Int> = Flow { it.emit(1) }` fails:
+
+```text
+error: interface 'interface Flow<out T> : Any' does not have constructors.
 ```
 
-Only `FlowCollector` is a `fun interface`, an interface with one abstract method that a lambda can be turned into. That's how `flow.collect { v -> ... }` takes your lambda: Kotlin converts the lambda into a `FlowCollector`. `Flow` is a plain interface, so `Flow { ... }` doesn't compile ("interface ... does not have constructors"). That's on purpose. Its KDoc says `Flow` "is not stable for inheritance in 3rd party libraries", because new methods may be added to it later. Build flows with `flow { }`, or extend `AbstractFlow`, which is marked `@ExperimentalCoroutinesApi`.
+The documentation of `Flow` gives the reason. The interface "is not stable for inheritance in 3rd party libraries", because a later version can add methods. Build a flow with `flow { }`.
 
-Java's own `java.util.concurrent.Flow`, in the JDK since Java 9, works the other way round. The subscriber pulls: it calls `request(n)`, and the publisher may send at most `n` more items. Kotlin's flow needs no such call, because the cook can't get ahead of a call that hasn't returned yet.
+How near is the toy to the library? `RealFlow` puts a toy flow in an `object : Flow<T>` with one line of code. The `map` and the `toList` of the library ran on that object, and the output was `[SOUP, SALAD, ROAST]`.
 
-Operators are flows built on flows. Here is `map` on the toy:
+But a `Flow` that you write as an object has no checks. `flow { }` puts a checker, `SafeCollector`, before your collector. `OperatorChain` shows it as frames: 12 frames below the diner for `flow { }`, and 7 for the toy. The lesson on the three checks of `flow { }` shows what the checker stops.
 
-```kotlin
-fun <T, R> ToyFlow<T>.map(transform: suspend (T) -> R): ToyFlow<R> =
-    toyFlow { this@map.collect { value -> emit(transform(value)) } }
-```
+Java has `java.util.concurrent.Flow` in the JDK, and it works in the opposite direction. The subscriber asks: it calls `request(n)`, and the publisher sends at most `n` items.
 
-```java
-// a default method in the Java ToyFlow interface
-default <R> ToyFlow<R> map(Function<T, R> transform) {
-    return downstream -> this.collect(value -> downstream.emit(transform.apply(value)));
-}
-```
+In `RealFlowJava`, a publisher of three dishes cooked nothing after `subscribe`. `request(1)` cooked the soup, and `request(5)` cooked the two dishes that were left. A Kotlin flow needs no `request`, because the producer cannot go on while `emit` is open.
 
-Read it from the inside out. `map` returns a new flow. When that flow is collected, it collects the flow above it with a collector of its own, and that collector calls the next `emit` with the new value. It's a collector wrapped in a collector: the helper who takes each plate from the cook, adds the sauce and carries it on. `filter` is the same thing with an `if` around the `emit`, a helper who only passes on the plates that pass a check. The library writes both in nearly the same way, as the next lesson shows.
+Next action: do the box below, and write the line that `RealFlowJava` prints directly after `subscribe`."""
 
-So a chain of five operators is five nested calls for each value. That's why the stack grew by one `emit` frame per `map`, and why operators need no locks or queues between them. This shape also names the parts of a chain. Everything above an operator, towards the cook, is its **upstream**. Everything below it, towards the diner, is its **downstream**.
+def real(wide):
+    label = ("The toy and the library, in three rows. The collector: ToyCollector.emit(value) and FlowCollector.emit(value). "
+             "The flow: ToyFlow.collect(collector) and Flow.collect(collector). The builder: toyFlow keeps the block, with 7 frames below "
+             "the diner. flow of the library keeps the block and adds SafeCollector, with 12 frames below the diner.")
+    rows = [(("ToyCollector.emit(value)", "a fun interface", "stone"), ("FlowCollector.emit(value)", "a fun interface", "stone")),
+            (("ToyFlow.collect(collector)", "an interface", "stone"), ("Flow.collect(collector)", "an interface", "stone")),
+            (("toyFlow { } keeps the block", "7 frames below the diner", "sky"), ("flow { } adds SafeCollector", "12 frames below the diner", "acc"))]
+    return cols(("The toy of this lesson", "kotlinx.coroutines 1.11.0"), rows, label, wide)
 
-The toy is honest, but it's also trusting. Nothing stops a toy flow from calling `emit` from another thread, or from carrying on after the diner sent a plate back. The real `flow { }` checks for both, and that's where we go next."""
+FIG6 = figure("The library has the same two functions, and flow { } adds a checker: 12 frames below the diner, where the toy has 7",
+              "The two interfaces and the builder: the toy on the left, the library on the right. The frames are the stack below the collector, with no operator.",
+              real(True), real(False),
+              "The frames are from the lines `0 map` of `OperatorChain` on the test Mac. The interfaces are from `Flow.kt` and `FlowCollector.kt` of kotlinx.coroutines 1.11.0.")
 
-CLOSING = """We started with a cook who carries each plate to the table and waits while the diner eats. A flow is that kitchen: two interfaces, a builder that only stores the recipe, and an `emit` that calls straight into the collector. Cold, one value at a time and backpressure all come from that one call, and so does the wait.
-
-Now look in your own code for a timer or a log line wrapped around `emit`. It measures everything downstream, not the producer's own work.
-
-Next, we'll meet the inspector that `flow { }` puts at the kitchen door. What does it check on every `emit`, and why does a try/catch around `emit` lose the rest of dinner?"""
-
+# ------------------------------------------------------------------ the record
+DOC_FLOW = "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/-flow/"
+DOC_COLLECTOR = "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/-flow-collector/"
+DOC_JDK = "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/Flow.html"
 L = {
  "id": "flow-01",
+ "format": 2,
  "title": "A flow from scratch: two interfaces and a function call",
- "minutes": 35,
- "goal": "By the end you can build a working flow from two small interfaces, read a collector's call stack, and explain from that call shape why a flow is cold, runs one value at a time, and slows down to the speed of its collector.",
- "opening": OPENING,
+ "minutes": 75,
+ "goal": "By the end, you can build a flow from two interfaces, and read the call stack of a collector. You can say from that stack why a flow is cold, gives one value at a time, and has the speed of its collector.",
+ "before": [
+  {"id": "co-07", "idea": "A flow from `flow { }` is cold: the build runs no code, and the body runs from the top for each collector."},
+  {"id": "co-01", "idea": "`delay` pauses the coroutine and frees the thread, and `Thread.sleep` holds the thread."},
+  {"id": "co-10", "idea": "`runTest` runs on a virtual clock, so a `delay` takes no real time and the times are exact."}
+ ],
  "warmup": {
-  "q": "A flow cooks one dish every 100 ms and emits it. The collector, the diner, needs 300 ms to eat each dish. There is no buffer. When does the second `emit` happen?",
-  "options": [
-   "At t=200 ms: the cook keeps cooking while the diner eats",
-   "At t=400 ms: right after the first dish is eaten",
-   "At t=500 ms: the first dish is eaten at 400, then the cook needs 100 ms more",
-   "At t=300 ms: the two sides overlap halfway"
-  ],
-  "answer": 2,
-  "why": "`emit(1)` is called at 100 ms and doesn't return until the diner has finished, at 400 ms. Only then does the cook start the next dish, which takes another 100 ms. The answer t=200 assumes `emit` drops the value into a queue, which a plain flow never does. The section on the three rules works it out on a virtual clock."
+  "q": "A flow cooks one dish in 100 ms and then emits it. The collector needs 300 ms to eat each dish. The flow has no buffer. At which time is the second `emit` call?",
+  "options": ["At 200 ms: the cook goes on while the diner eats", "At 300 ms: the two sides work at the same time", "At 400 ms: directly after the first dish is eaten", "At 500 ms: the first dish is eaten at 400 ms"],
+  "answer": 3,
+  "why": "`Backpressure` printed `emit 2` at 500 ms of virtual time, in each run on the test Mac. `emit(1)` starts at 100 ms and returns when the diner is done, at 400 ms. Then the cook needs 100 ms for the second dish. The answer 200 ms needs a queue behind `emit`, and a flow with no buffer has none."
  },
  "sections": [
-  {
-   "h": "Predict the order: a cook, a diner and three dishes",
-   "body": S1,
-   "try": {
-    "title": "Predict, then serve dinner",
-    "minutes": 3,
-    "steps": [
-     "Write your predicted order on paper. Then run `DinnerOrder.kt` with the command below.",
-     "Move the `println(\"cook    $dish\")` line below `emit(dish)`. Predict the new order for one dish, then run it again.",
-     "Run the Java twin, `DinnerOrderJava`, and compare the two outputs line by line."
-    ],
-    "code": tryit("DinnerOrder.kt", "DinnerOrderJava.java"),
-    "expect": "Each dish prints `cook`, then `eat`, then `emit(...) returned`, and nothing from the flow's block prints before `flow built`. After your move, each dish prints `eat` before `cook`, because the whole diner ran inside `emit`. The Java twin prints the same pattern with `accept(...) returned`: a `Consumer` call behaves the same way."
-   }
-  },
-  {
-   "h": "A flow from scratch: two interfaces and a three-line builder",
-   "body": S2,
-   "try": {
-    "title": "Build it and collect it twice",
-    "minutes": 4,
-    "steps": [
-     "Open `ToyFlow.kt` in the demo folder. It holds the two interfaces, the builder, a toy `map` and a `main`. Predict how many `[producer] start` lines it prints.",
-     "Run it. Check that `built the flow, nothing ran yet` comes before any producer line.",
-     "Add a third collection at the end of `main`: `dishes.map { it + 1 }.map { it * 2 }.collect { println(it) }`. Predict the values and the number of `[producer] start` lines, then run it.",
-     "Run the Java twin, `ToyFlowJava`."
-    ],
-    "code": tryit("ToyFlow.kt", "ToyFlowJava.java"),
-    "expect": "Two `[producer] start` lines, one per `collect`, and none before the `built` line. The first collection prints `got 100`, `got 200` and `got 300` through the toy `map`. Your third collection starts the block a third time and prints 4, 6 and 8: each value goes through both maps inside one `emit` call before the producer makes the next. The Java twin prints the same lines as the original Kotlin program."
-   }
-  },
-  {
-   "h": "The diner runs inside emit: reading the stack",
-   "body": S3,
-   "figure": {"svg": FIG, "caption": "The collector's code runs inside emit, so the cook waits at the table until the diner is done, and only then plates the next dish."},
-   "try": {
-    "title": "Print the stack from inside collect",
-    "minutes": 4,
-    "steps": [
-     "Run `StackDemo.kt`. In each stack, find the frame for your flow block and the frame where `main` called `collect`.",
-     "In the second example, add `.map { it.lowercase() }` after the first `map`. Predict how many new `emit` frames appear between your lambda and `SafeCollector.emit`, then run it.",
-     "Run `StackDemoJava`. Find the frame of the lambda that called `emit`."
-    ],
-    "code": tryit("StackDemo.kt", "StackDemoJava.java"),
-    "expect": "Every frame is on thread `main`, and the diner's frames sit above the block that called `emit`. The second `map` adds exactly one `emit` frame (`$$inlined$map$2$2.emit`) above the first one, and one `collect` frame near the bottom: one more box in the nest, one more helper at the table. In the Java twin, the collector (`lambda$main$1`) sits right on top of the flow body (`lambda$main$0`), which sits on `main`."
-   }
-  },
-  {
-   "h": "Cold, one at a time, and slowed by the diner: three rules from one call",
-   "body": S4,
-   "try": {
-    "title": "Time the cook in virtual time",
-    "minutes": 3,
-    "steps": [
-     "Read `Backpressure.kt`. It runs the toy flow and the real `flow { }` under `runTest`, where `delay` moves a virtual clock. Predict the time of `emit 3`.",
-     "Run it.",
-     "Change the diner's `delay(300)` to `delay(50)` in both halves. Predict when `emit 2` happens and the total, then run it.",
-     "Run `BackpressureJava`, the same model with `Thread.sleep` in real time."
-    ],
-    "code": tryit("Backpressure.kt", "BackpressureJava.java"),
-    "expect": "`emit 3` at t=900 and a total of 1200 ms, the same for both flows. With a 50 ms diner, `emit 2` is at t=250 (100 + 50 + 100) and the total is 450 ms, three rounds of 150. The Java run shows the same pattern in real time, with every number a little late. On this busy machine the first `eaten` line came about 70 ms late and the total was 1277 ms, because real sleeps overshoot and a cold JVM is slow at its first prints."
-   }
-  },
-  {
-   "h": "The real Flow, and operators as collectors inside collectors",
-   "body": S5
-  }
+  {"h": "Predict the order: `emit` returns after the diner is done", "body": S0, "figure": FIG0,
+   "refs": [{"title": "Asynchronous Flow (Kotlin documentation)", "url": "https://kotlinlang.org/docs/coroutines-flow.html", "kind": "read"}],
+   "try": {"title": "Predict, then serve the dinner", "minutes": 3,
+    "steps": ["Write your order of the 11 lines on paper.",
+              "Run the command of the box from the `labs` folder, and compare.",
+              "Run the Java twin, and compare the two outputs line for line."],
+    "code": demo("DinnerOrder"),
+    "expect": "`flow built` is the first line. Then each dish prints `cook`, `eat` and `emit(...) returned`, in that order, and the last line is `collect returned`. The output was the same in three runs on the test Mac.\n\nThe Java twin starts with `cook ready`. Each dish prints `cook`, `eat` and `accept(...) returned`, and the last line is `cookDinner returned`."}},
+  {"h": "A flow from scratch: two interfaces and a builder", "body": S1, "figure": FIG1,
+   "refs": [{"title": "Flow (kotlinx.coroutines API)", "url": DOC_FLOW, "kind": "docs"}],
+   "try": {"title": "Build a flow, and collect it three times", "minutes": 4,
+    "steps": ["Read `ToyFlow.kt`: two interfaces, the builder, a toy `map` and a `main`. Write the number of `[producer] start` lines.",
+              "Run the command of the box. Find the line `built the flow, nothing ran yet`.",
+              "Read the third collect, which has two `map` calls. Check its three values in the output.",
+              "Run the Java twin."],
+    "code": demo("ToyFlow"),
+    "expect": "The output has three `[producer] start` lines, one for each `collect`, and none before the line `built the flow, nothing ran yet`. The first collect prints `got 100`, `got 200` and `got 300`. The second prints 1, 2 and 3. The third prints 4, 6 and 8: each value goes through the two maps before the producer makes the next value. The Java twin printed the same lines. The output was the same in three runs on the test Mac."}},
+  {"h": "The collector runs inside `emit`: read the stack", "body": S2, "figure": FIG2,
+   "refs": [{"title": "FlowCollector (kotlinx.coroutines API)", "url": DOC_COLLECTOR, "kind": "docs"}],
+   "try": {"title": "Print the stack inside the collector", "minutes": 4,
+    "steps": ["Run the command of the box.",
+              "In the first stack, find the frame of the flow block, and the frame where `main` called `collect`.",
+              "In the second stack, find `SafeCollector.emit` and the two frames of `map`.",
+              "Run the Java twin, and find the lambda that called `emit`."],
+    "code": demo("StackDemo"),
+    "expect": "Each stack starts with `thread=main`. The first stack has 8 lines below it. Your lambda (`StackDemoKt$main$1$2.emit`) is at the top, and the flow block (`$main$1$1.invokeSuspend`) is below it. Then come `ToyFlowKt$toyFlow$1.collect` and `StackDemoKt$main$1.invokeSuspend`. The second stack has 15 lines. `map` gives it two frames: `$$inlined$map$1$2.emit` near the top, and `$$inlined$map$1.collect` near the bottom.\n\nThe Java twin prints three frames: `lambda$main$1`, `lambda$main$0` and `main`. The output was the same in three runs on the test Mac. Other versions of Kotlin can give the lambda classes other numbers."}},
+  {"h": "Cold, one at a time, slowed by the diner: three rules from one call", "body": S3, "figure": FIG3,
+   "refs": [{"title": "FlowCollector.emit (kotlinx.coroutines API)", "url": DOC_COLLECTOR + "emit.html", "kind": "docs"}],
+   "try": {"title": "Time the cook on a virtual clock", "minutes": 4,
+    "steps": ["Read `Backpressure.kt`, and write the time of `emit 3`.",
+              "Run the command of the box.",
+              "Add `-Pargs='100 50'` to the command: a diner of 50 ms. Write the time of `emit 2` first, and then run it.",
+              "Run the Java twin, which uses `Thread.sleep` in real time."],
+    "code": demo("Backpressure"),
+    "expect": "`emit 3` is at 900 ms, and the total is 1,200 ms, for the toy flow and for `flow { }`. With `100 50`, `emit 2` is at 250 ms (100 + 50 + 100), and the total is 450 ms. These numbers are virtual time, so they are the same in each run.\n\nThe Java twin runs in real time. On the test Mac, its `emit 2` came at 517 to 532 ms, and the total was 1,230 to 1,246 ms. With `100 50`: `emit 2` at 270 to 280 ms, and a total of 488 to 508 ms. Your times can be different."}},
+  {"h": "An operator is a collector inside a collector", "body": S4, "figure": FIG4,
+   "refs": [{"title": "map (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/map.html", "kind": "docs"}],
+   "try": {"title": "Send three values through map and filter", "minutes": 4,
+    "steps": ["Read the first block of `OperatorChain.kt`. Write the lines for value 2, which does not pass the `filter`.",
+              "Run the command of the box, and compare.",
+              "Read the two frame counts, and find the number of frames that one `map` adds.",
+              "Run the Java twin."],
+    "code": demo("OperatorChain"),
+    "expect": "For value 2, the output has `cook emit(2)`, `map 2 -> 200`, `filter 200` and `cook emit(2) returned`, with no `diner` line. Values 1 and 3 reach the diner before their `emit` returns.\n\nOn the test Mac, the toy flow had 7, 12, 17 and 22 frames with 0 to 3 `map` calls. `flow { }` of the library had 12, 14, 16 and 18 frames. The Java twin had 3, 5, 7 and 9 frames. The output was the same in three runs. A different version of Kotlin or of the library can give other frame counts."}},
+  {"h": "A collector stops the producer with an exception", "body": S5, "figure": FIG5,
+   "refs": [{"title": "take (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/take.html", "kind": "docs"}],
+   "try": {"title": "Stop the cook after two dishes", "minutes": 3,
+    "steps": ["Read `StopEarly.kt`, and write the lines that you expect after `eat salad` in the first block.",
+              "Run the command of the box, and compare.",
+              "Compare the last line of each block: `collect threw` and `collect returned`.",
+              "Run the Java twin, and read its block with `limit(2)`."],
+    "code": demo("StopEarly"),
+    "expect": "In the first block, `eat salad` is followed by `cook finally: the stove is off` and `collect threw DinerIsFull: no more dishes`. In the second block, it is followed by `cook emit threw AbortFlowException`, the `finally` line and `collect returned`. No block prints `emit(salad) returned`, `cook roast` or `cook cake`. The output was the same in three runs on the test Mac.\n\nThe Java twin prints the same first block. Its `limit(2)` block prints `cook` and `eat` for the soup and the salad, and then `forEach returned`."}},
+  {"h": "The real `Flow` has the same two functions", "body": S6, "figure": FIG6,
+   "refs": [{"title": "Flow.kt at the tag 1.11.0 (kotlinx.coroutines source)", "url": "https://github.com/Kotlin/kotlinx.coroutines/blob/1.11.0/kotlinx-coroutines-core/common/src/flow/Flow.kt", "kind": "read"},
+            {"title": "java.util.concurrent.Flow (Java SE 25 API)", "url": DOC_JDK, "kind": "docs"}],
+   "try": {"title": "Use the toy as a real flow", "minutes": 4,
+    "steps": ["Read `RealFlow.kt`: a `FlowCollector` from a lambda, and the function `asFlow`.",
+              "Run the command of the box.",
+              "Run the Java twin, and find the line that follows `subscribe`.",
+              "Optional: add `val f: Flow<Int> = Flow { it.emit(1) }` to `main`, run the demo, read the error, and remove the line."],
+    "code": demo("RealFlow"),
+    "expect": "The first block prints the order of the dinner: `cook`, `eat` and `emit(...) returned` for each dish. The second block prints `[SOUP, SALAD, ROAST]`.\n\nThe Java twin prints `subscribed, and no dish is cooked` first. After `request(1)`, it cooks and serves the soup. After `request(5)`, it cooks the salad and the roast, and prints `dinner is over`. The output was the same in three runs on the test Mac.\n\nThe optional line does not compile. The Kotlin 2.4.21 compiler prints `interface 'interface Flow<out T> : Any' does not have constructors`."}}
  ],
+ "analogy": "A cook makes a dinner of three dishes from a recipe card. The card cooks nothing: the cook starts when a diner sits down. This kitchen has no counter and no shelf. So the cook carries each plate to the table, and stands there while the diner eats. When the plate is empty, the cook goes back and starts the next dish. A helper who adds a sauce stands between the two, carries the plate on, and also waits at the table.\n\nThe picture breaks at the wait. A real cook who stands at the table is lost to the kitchen. A coroutine that waits in `delay` holds no thread, so only this one dinner waits.",
+ "in_your_world": "You meet this in each service that returns a `Flow`: a repository that reads rows, or a client that reads a stream of events. The code of your `collect` block runs inside the `emit` of that source. If your block writes each row to a slow store, the source reads the next row only after the write. A log line or a timer around `emit` then shows the time of your block, and not the time of the source. When a stack trace of a flow has 40 frames, read it from the bottom. Each operator is one `collect` frame there, and one `emit` frame near the top.",
+ "mistake": "The usual mistake is the picture of a queue: `emit` puts the value somewhere, and the producer goes on. It shows when a person puts a timer around `emit`, reads 300 ms, and makes the producer faster. In `EmitTimer`, that timer showed 300 ms for a cook who needs 100 ms: it measured the diner. Measure the work of the producer before the `emit` call. If the producer must go on while the collector works, add a buffer with an operator, as the lesson on `buffer` shows.",
  "compare": {
-  "title": "The toy flow in Java and Kotlin",
-  "java": {"title": "ToyFlowJava.java (abridged)", "src": """// Java equivalent: a hand-written push flow. emit blocks the thread while the collector works.
-interface ToyCollector<T> {
-    void emit(T value);
-}
-
-interface ToyFlow<T> {
-    void collect(ToyCollector<T> collector);
-
-    default <R> ToyFlow<R> map(Function<T, R> transform) {
-        return downstream -> this.collect(value -> downstream.emit(transform.apply(value)));
-    }
-}
-
-ToyFlow<Integer> dishes = collector -> {
-    for (int id = 1; id <= 3; id++) collector.emit(id);
-};
-dishes.map(id -> id * 100).collect(v -> System.out.println("got " + v));"""},
-  "kotlin": {"title": "ToyFlow.kt (abridged)", "src": """fun interface ToyCollector<in T> {
-    suspend fun emit(value: T)
-}
-
-interface ToyFlow<out T> {
-    suspend fun collect(collector: ToyCollector<T>)
-}
-
-fun <T> toyFlow(block: suspend ToyCollector<T>.() -> Unit): ToyFlow<T> =
-    object : ToyFlow<T> {
-        override suspend fun collect(collector: ToyCollector<T>) = collector.block()
-    }
-
-fun <T, R> ToyFlow<T>.map(transform: suspend (T) -> R): ToyFlow<R> =
-    toyFlow { this@map.collect { value -> emit(transform(value)) } }
-
-val dishes = toyFlow { for (id in 1..3) emit(id) }
-dishes.map { it * 100 }.collect { v -> println("got $v") }"""},
-  "note": "Both versions have the same two interfaces and the same `map`, and the calls happen in the same order. What differs is underneath. Java's `emit` blocks a thread while the collector works, so a thousand slow collections need a thousand threads. Kotlin's `emit` suspends a coroutine, and the thread is free during the wait. Java lets any interface with one abstract method take a lambda, so a lambda can be a `ToyFlow`. Kotlin asks for `fun interface`, and the real `Flow` leaves it out on purpose, which is why you build flows through `flow { }`. Kotlin also declares variance on the interfaces (`out T` on the flow, `in T` on the collector), where Java would write `? super T` at every use."
+  "title": "The toy flow in Java and in Kotlin",
+  "java": {"title": "ToyFlowJava.java (shortened)", "src": "interface ToyCollector<T> {\n    void emit(T value);                      // blocks its thread while the collector works\n}\n\ninterface ToyFlow<T> {\n    void collect(ToyCollector<T> collector);\n\n    default <R> ToyFlow<R> map(Function<T, R> transform) {\n        return downstream -> this.collect(value -> downstream.emit(transform.apply(value)));\n    }\n}\n\nToyFlow<Integer> dishes = collector -> {     // a lambda is a ToyFlow\n    for (int id = 1; id <= 3; id++) collector.emit(id);\n};"},
+  "kotlin": {"title": "ToyFlow.kt (shortened)", "src": "fun interface ToyCollector<in T> {\n    suspend fun emit(value: T)               // pauses the coroutine while the collector waits\n}\n\ninterface ToyFlow<out T> {\n    suspend fun collect(collector: ToyCollector<T>)\n}\n\nfun <T> toyFlow(block: suspend ToyCollector<T>.() -> Unit): ToyFlow<T> =\n    object : ToyFlow<T> {\n        override suspend fun collect(collector: ToyCollector<T>) = collector.block()\n    }\n\nfun <T, R> ToyFlow<T>.map(transform: suspend (T) -> R): ToyFlow<R> =\n    toyFlow { this@map.collect { value -> emit(transform(value)) } }"},
+  "note": "The two versions have the same two interfaces and the same `map`, and `ToyFlow` and its Java twin printed the same lines.\n\nThe difference is below the calls. The Java `emit` holds a thread while the collector works: `BackpressureJava` used `Thread.sleep`, and its thread did nothing else for 1,230 to 1,246 ms. The Kotlin `emit` is a suspend function, so a collector in `delay` holds no thread.\n\nJava lets a lambda be each interface with one abstract method, so a lambda is a `ToyFlow`. Kotlin needs `fun interface` for that, and the real `Flow` does not have it. Kotlin also puts the variance on the interface (`out T`, `in T`). Java writes `? super T` at each use."
  },
  "worked": {
-  "title": "Write a toy operator that times the downstream",
+  "title": "Find what a timer around `emit` measures",
   "steps": [
-   {
-    "say": "The cook wants to know how long each dish takes, so she wraps a timer around `emit`. It says 300 ms per dish, and she starts looking for a faster stove. Before she buys one, write a toy operator that measures exactly what a timer around `emit` measures. It has the shape of `map`: collect the flow above, and wrap the call to the next `emit`.",
-    "code": "fun <T> ToyFlow<T>.timeDownstream(record: (value: T, took: Duration) -> Unit): ToyFlow<T> =\n    toyFlow {\n        this@timeDownstream.collect { value ->\n            val mark = TimeSource.Monotonic.markNow()   // 1. start the clock\n            emit(value)                                 // 2. every operator below, and the collector\n            record(value, mark.elapsedNow())            // 3. stop it when the downstream returns\n        }\n    }",
-    "lang": "kotlin",
-    "alt_lang": "java",
-    "alt_code": "// a default method in the Java ToyFlow interface\ndefault ToyFlow<T> timeDownstream(BiConsumer<T, Long> record) {\n    return downstream -> this.collect(value -> {\n        long start = System.nanoTime();                                 // 1. start the clock\n        downstream.emit(value);                                         // 2. everything below runs here\n        record.accept(value, (System.nanoTime() - start) / 1_000_000);  // 3. stop it, in ms\n    });\n}"
-   },
-   {
-    "say": "Put it between a cook who needs 100 ms per dish and a diner who needs 300 ms to eat. In real time it prints about 300 ms for every dish. That's the diner's time. The cook's own 100 ms happens before `emit` and never shows up, so the stove was never the problem.",
-    "code": "toyFlow { for (i in 1..3) { delay(100); emit(\"dish-$i\") } }      // the cook\n    .timeDownstream { dish, took -> println(\"$dish downstream took ${took.inWholeMilliseconds} ms\") }\n    .collect { delay(300) }                                       // the diner\n// dish-1 downstream took 300 ms (give or take a few, in real time)",
-    "lang": "kotlin",
-    "alt_lang": "java",
-    "alt_code": "ToyFlow<String> cook = collector -> {\n    for (int i = 1; i <= 3; i++) { sleep(100); collector.emit(\"dish-\" + i); }   // the cook\n};\ncook.timeDownstream((dish, ms) -> System.out.println(dish + \" downstream took \" + ms + \" ms\"))\n    .collect(dish -> sleep(300));                                              // the diner"
-   },
-   {
-    "say": "Where you put it decides what it measures. Each operator in a plain flow sees, inside its `emit`, the time of everything below it. So moving the timer down the chain takes operators out of the number.",
-    "code": "cook.map { plate(it) }.timeDownstream(log).collect { diner.eat(it) }   // the diner only\ncook.timeDownstream(log).map { plate(it) }.collect { diner.eat(it) }   // plating plus the diner",
-    "lang": "kotlin",
-    "alt_lang": "java",
-    "alt_code": "cook.map(d -> plate(d)).timeDownstream(log).collect(diner::eat);   // the diner only\ncook.timeDownstream(log).map(d -> plate(d)).collect(diner::eat);   // plating plus the diner"
-   },
-   {
-    "say": "The library's `onEach` has the same shape with your action in front of `emit`. In its source it is `transform { value -> action(value); return@transform emit(value) }`. On the toy it is one line:",
-    "code": "fun <T> ToyFlow<T>.onEach(action: suspend (T) -> Unit): ToyFlow<T> =\n    toyFlow { this@onEach.collect { value -> action(value); emit(value) } }",
-    "lang": "kotlin",
-    "alt_lang": "java",
-    "alt_code": "default ToyFlow<T> onEach(Consumer<T> action) {\n    return downstream -> this.collect(value -> { action.accept(value); downstream.emit(value); });\n}"
-   }
+   {"say": "The cook wants to know the time of each dish, and puts a timer around `emit`. The timer says 300 ms, and the cook plans to buy a faster stove. Before that, write a toy operator that measures the same thing. It has the form of `map`: it collects the flow above, and it wraps the call of the next `emit`.",
+    "code": "fun <T> ToyFlow<T>.timeDownstream(clock: TimeSource, record: (value: T, took: Duration) -> Unit): ToyFlow<T> =\n    toyFlow {\n        this@timeDownstream.collect { value ->\n            val mark = clock.markNow()        // 1. start the clock\n            emit(value)                       // 2. each operator below, and the collector\n            record(value, mark.elapsedNow())  // 3. stop it when the downstream returns\n        }\n    }", "lang": "kotlin",
+    "alt_code": "// a default method in the Java ToyFlow interface\ndefault ToyFlow<T> timeDownstream(BiConsumer<T, Long> record) {\n    return downstream -> this.collect(value -> {\n        long start = System.nanoTime();                                 // 1. start the clock\n        downstream.emit(value);                                         // 2. each operator below, and the collector\n        record.accept(value, (System.nanoTime() - start) / 1_000_000);  // 3. stop it, in ms\n    });\n}", "alt_lang": "java"},
+   {"say": "Put it directly above a diner who needs 300 ms. The cook needs 100 ms for each dish, and a helper needs 50 ms for the sauce. On the virtual clock of `EmitTimer`, the timer printed `emit(dish-1) took 300 ms` for each dish. That is the time of the diner. The 100 ms of the cook are before `emit`, so they are not in the number.",
+    "code": "val cook = toyFlow { for (i in 1..3) { delay(100); emit(\"dish-$i\") } }\n\ncook.map { delay(50); it }                       // the helper with the sauce\n    .timeDownstream(testTimeSource, log)         // the timer\n    .collect { delay(300) }                      // the diner\n// emit(dish-1) took 300 ms", "lang": "kotlin",
+    "alt_code": "ToyFlow<String> cook = collector -> {\n    for (int i = 1; i <= 3; i++) { sleep(100); collector.emit(\"dish-\" + i); }\n};\n\ncook.map(EmitTimerJava::sauce)                   // the helper with the sauce: sleep(50)\n    .timeDownstream(log)                         // the timer\n    .collect(dish -> sleep(300));                // the diner\n// emit(dish-1) took 301 ms", "alt_lang": "java"},
+   {"say": "The place of the timer sets what it measures. An operator sees, inside its `emit`, the time of all code below it. With the timer above the helper, `EmitTimer` printed 350 ms for each dish: the sauce plus the diner.",
+    "code": "cook.timeDownstream(testTimeSource, log)         // the timer is above the helper\n    .map { delay(50); it }\n    .collect { delay(300) }\n// emit(dish-1) took 350 ms", "lang": "kotlin",
+    "alt_code": "cook.timeDownstream(log)                         // the timer is above the helper\n    .map(EmitTimerJava::sauce)\n    .collect(dish -> sleep(300));\n// emit(dish-1) took 363 ms", "alt_lang": "java"},
+   {"say": "Run the demo: `./gradlew :flows:demo -Pmain=workbench.flows.l01.EmitTimerKt`. The Kotlin numbers are virtual time, so each run gives 300 ms and 350 ms. The Java twin (`EmitTimerJava`) runs in real time. On the test Mac, it printed 300 to 310 ms and 356 to 367 ms in three runs. The stove was not the problem: no number has the 100 ms of the cook.", "code": "", "lang": ""}
   ]
  },
  "lab": {
-  "title": "Build the toy flow and make take stop the producer",
-  "minutes": 12,
-  "files": ["labs/flows/src/main/kotlin/workbench/flows/l01/ToyFlow.kt"],
+  "title": "Build the toy flow, and make `take` stop the producer",
+  "minutes": 15,
+  "files": [f"{lab}/main/{P}/ToyFlow.kt"],
   "run": "./gradlew :flows:test --tests 'workbench.flows.l01.*'",
   "steps": [
-   "Run the tests once. All eight fail with `NotImplementedError`. Read the test names in `ToyFlowTest`: they are the spec.",
-   "Write `toyFlow` and `toList`. Three tests turn green: running the block again, the event order, and the slow collector in virtual time.",
-   "Write `map` and `filter` as collectors wrapped in collectors. Don't collect into a list first. The event-order test checks that each value goes all the way down before the producer makes the next one.",
-   "Write `take`. Check `count` with `require` before you build the flow. Inside, make a fresh `Any()` as your marker, emit each value, and after the `count`-th one throw `ToyAbortException(marker)`. Catch it around the upstream `collect`, and rethrow it if `e.owner !== marker`.",
-   "Run the tests until all eight pass, then run them once more."
+   "Run the tests: on the test Mac, all eight failed with `NotImplementedError`. Read the names of the tests in `ToyFlowTest`.",
+   "Write `toyFlow` and `toList`, and run the tests. Three tests pass.",
+   "Write `map` and `filter` as collectors inside collectors, with no list. Run the tests: four pass.",
+   "Write `take`: check `count` with `require`, and throw `ToyAbortException(marker)` after value number `count`. Catch it around the upstream `collect`.",
+   "In that `catch`, throw the exception again if `e.owner !== marker`. Run the tests two times."
   ],
   "hints": [
-   "`take` can't `return` from the producer's loop, because that loop is someone else's code. Throwing from the collector is the only way out. The exception travels back through the producer's `emit`, which is why the producer's `finally` runs.",
-   "Compare markers with `!==`, which tests identity. Two `Any()` objects are never the same object, and that is the point of the marker: it's the name signed on the note.",
-   "If the nested-take test fails and your result has an extra 99 in it, your `take` catches every `ToyAbortException`. The inner `take(3)` swallowed the outer `take(1)`'s abort, so the outer block carried on and emitted 99.",
-   "Put `require(count > 0)` before `return toyFlow { ... }`, so a bad count fails when the flow is built, as it does for the library's `take`."
+   "`take` cannot use `return` to leave the loop of the producer. The exception goes back through the `emit` of the producer, so the `finally` block of the producer runs.",
+   "Make the marker inside the flow: `val marker = Any()`. Compare with `!==`, which tests if two names point to one object.",
+   "If one test fails with `[1, 99]`, your `take` catches each `ToyAbortException`. The inner `take(3)` caught the exception of the outer `take(1)`, and the outer block went on."
   ],
-  "done_when": "All eight tests in `ToyFlowTest` pass."
+  "done_when": "All eight tests in `ToyFlowTest` pass in two runs in sequence."
  },
  "drill": {
   "title": "Write the two interfaces from memory",
   "minutes": 5,
-  "prompt": "Close this page. In a blank file, write `ToyCollector`, `ToyFlow`, the `toyFlow` builder and `map`, with no imports from `kotlinx.coroutines.flow`. Then write two lines that prove the flow is cold. Check the variance: which interface gets `out T`, and which gets `in T`?",
-  "answer": {
-   "lang": "kotlin",
-   "src": "fun interface ToyCollector<in T> {          // it only takes values in\n    suspend fun emit(value: T)\n}\n\ninterface ToyFlow<out T> {                  // it only hands values out\n    suspend fun collect(collector: ToyCollector<T>)\n}\n\nfun <T> toyFlow(block: suspend ToyCollector<T>.() -> Unit): ToyFlow<T> =\n    object : ToyFlow<T> {\n        override suspend fun collect(collector: ToyCollector<T>) = collector.block()\n    }\n\nfun <T, R> ToyFlow<T>.map(transform: suspend (T) -> R): ToyFlow<R> =\n    toyFlow { this@map.collect { value -> emit(transform(value)) } }\n\n// cold: building prints nothing, each collect prints \"run\" again\nval f = toyFlow { println(\"run\"); emit(1) }\nrunBlocking { f.collect { }; f.collect { } }   // run, run",
-   "alt": {
-    "lang": "java",
-    "src": "// Java equivalent: the same shape with plain methods (no variance on the declarations)\ninterface ToyCollector<T> {\n    void emit(T value);\n}\n\ninterface ToyFlow<T> {\n    void collect(ToyCollector<T> collector);\n\n    default <R> ToyFlow<R> map(Function<T, R> transform) {\n        return downstream -> this.collect(value -> downstream.emit(transform.apply(value)));\n    }\n}\n\n// cold: building prints nothing, each collect prints \"run\" again\nToyFlow<Integer> f = c -> { System.out.println(\"run\"); c.emit(1); };\nf.collect(v -> { });\nf.collect(v -> { });   // run, run"
-   }
-  }
+  "prompt": "Close this page. In an empty file, write `ToyCollector`, `ToyFlow`, the builder `toyFlow` and `map`, with no import from `kotlinx.coroutines.flow`. Then write two lines that show that the flow is cold. Check the variance: which interface gets `out T`, and which gets `in T`?",
+  "answer": {"lang": "kotlin", "src": "fun interface ToyCollector<in T> {          // takes values: in\n    suspend fun emit(value: T)\n}\n\ninterface ToyFlow<out T> {                  // gives values: out\n    suspend fun collect(collector: ToyCollector<T>)\n}\n\nfun <T> toyFlow(block: suspend ToyCollector<T>.() -> Unit): ToyFlow<T> =\n    object : ToyFlow<T> {\n        override suspend fun collect(collector: ToyCollector<T>) = collector.block()\n    }\n\nfun <T, R> ToyFlow<T>.map(transform: suspend (T) -> R): ToyFlow<R> =\n    toyFlow { this@map.collect { value -> emit(transform(value)) } }\n\n// cold: the block runs one time for each collect\nval dishes = toyFlow { println(\"cook\"); emit(1) }   // prints nothing\ndishes.collect { }; dishes.collect { }              // prints \"cook\" two times",
+             "alt": {"lang": "java", "title": "Java equivalent", "src": "interface ToyCollector<T> {\n    void emit(T value);\n}\n\ninterface ToyFlow<T> {\n    void collect(ToyCollector<T> collector);\n\n    default <R> ToyFlow<R> map(Function<T, R> transform) {\n        return downstream -> this.collect(value -> downstream.emit(transform.apply(value)));\n    }\n}\n\n// cold: the body runs one time for each collect\nToyFlow<Integer> dishes = c -> { System.out.println(\"cook\"); c.emit(1); };   // prints nothing\ndishes.collect(v -> { }); dishes.collect(v -> { });                          // prints \"cook\" two times"}}
  },
  "recap": [
-  "A flow is two interfaces with one suspend function each: `Flow.collect(collector)` and `FlowCollector.emit(value)`.",
-  "`flow { }` only stores your block, like a recipe card. `collect` runs it, from the top, once per call. That is what cold means.",
-  "`emit` is a direct call into the collector. The collector's code runs inside `emit`, on the same stack and the same thread: the cook stands at the table while the diner eats.",
-  "So a plain flow handles one value at a time, and a slow collector slows the producer. With 100 ms and 300 ms per item, the second `emit` is at t=500.",
-  "Operators like `map` and `filter` are collectors wrapped in collectors. A collector stops the producer by throwing back up through `emit`, so the producer's `finally` runs.",
-  "The limit: the times add up (1,200 ms where the slower side alone needs 900), and the toy checks nothing at all. Lesson 2 shows the checks in `flow { }`; lesson 4 adds a shelf so the cook can work ahead."
+  "`emit` returns after the collector is done with the value: `DinnerOrder` printed `eat soup` before `emit(soup) returned`.",
+  "A flow is two interfaces with one suspend function each. The builder keeps the block, and each `collect` runs it from the top.",
+  "The collector runs inside `emit`, on the same stack and the same thread: the collector lambda is the top frame.",
+  "So a flow is cold and sequential, and a slow collector makes the producer slow. With 100 ms and 300 ms, the second `emit` is at 500 ms.",
+  "An operator such as `map` is a collector between the producer and the collector. A value goes through each operator before `emit` returns.",
+  "A collector stops the producer with an exception that goes back through `emit`. `Flow` of the library has the two functions of the toy."
  ],
- "closing": CLOSING,
  "quiz": [
-  {
-   "q": "`toyFlow { println(\"A\"); emit(1); println(\"B\") }.collect { println(\"C\") }` prints what?",
-   "options": ["A B C", "A C B", "C A B", "Nothing, because the flow is never started"],
+  {"q": "What does this line print?\n\n```kotlin\ntoyFlow { println(\"A\"); emit(1); println(\"B\") }.collect { println(\"C\") }\n```\n\n```java\n// Java equivalent, with the toy interfaces\nToyFlow<Integer> f = c -> { System.out.println(\"A\"); c.emit(1); System.out.println(\"B\"); };\nf.collect(v -> System.out.println(\"C\"));\n```",
+   "options": ["A, then B, then C", "A, then C, then B", "C, then A, then B", "Nothing, because no code starts the flow"],
    "answer": 1,
-   "why": "`emit(1)` is a call into the collector, so `C` prints inside it, before `emit` returns and `B` prints. A B C is the queue model, where `emit` leaves the value for later. `collect` does start the flow, so something prints."
-  },
-  {
-   "q": "A flow cooks a dish in 50 ms and the diner needs 200 ms to eat each one. There is no buffer. How long do 4 dishes take?",
-   "options": ["200 ms", "850 ms", "1,000 ms", "800 ms"],
-   "answer": 2,
-   "why": "Each dish costs 50 + 200 = 250 ms, because the cook waits inside `emit` while the diner eats, so 4 dishes take 1,000 ms. 850 ms (50 + 4 x 200) is what you'd get if the cook could work ahead onto a shelf, a buffer. A plain flow can't."
-  },
-  {
-   "q": "Which line compiles with kotlinx.coroutines 1.11.0?",
-   "options": [
-    "`val f: Flow<Int> = Flow { it.emit(1) }`",
-    "`val c: FlowCollector<Int> = FlowCollector { println(it) }`",
-    "Both of them",
-    "Neither of them"
-   ],
-   "answer": 1,
-   "why": "Only `FlowCollector` is a `fun interface`, so a lambda converts to it. `Flow` is a plain interface and not stable for inheritance, and `Flow { }` fails with \"does not have constructors\". Build flows with `flow { }`."
-  },
-  {
-   "q": "A cook wraps `emit(dish)` in a timer, and the timer says 300 ms per dish. Making a dish takes 2 ms. Where did the rest of the time go?",
-   "options": [
-    "The first dishes are always slow while the JVM warms up",
-    "A hidden buffer that `flow { }` fills and drains",
-    "Thread switches between the cook's thread and the diner's",
-    "The downstream: every operator below and the collector run inside that `emit` call"
-   ],
+   "why": "`emit(1)` is a call into the collector, so `C` prints inside it, before `emit` returns and `B` prints. `ToyFlow` printed `before emit(1)`, `got 100`, `after emit(1)` in that order. The order A, B, C needs a queue behind `emit`. `collect` starts the flow, so the line prints three letters."},
+  {"q": "A flow cooks a dish in 50 ms, and the collector needs 200 ms for each dish. The flow has no buffer. How long do 4 dishes take?",
+   "options": ["200 ms", "800 ms", "850 ms", "1,000 ms"],
    "answer": 3,
-   "why": "In a plain flow, `emit` returns only when everything below it has finished with the value, so the timer measures the downstream. There is no hidden buffer and no second thread to switch to: the stack shows one thread, `main`, all the way down."
-  },
-  {
-   "q": "Lesson 7 of the coroutines track said that `emit` inside `withContext(Dispatchers.IO)` throws \"Flow invariant is violated\". With this lesson's model, what would go wrong if it were allowed?",
-   "options": [
-    "The collector's code would run on an IO thread it never asked for, because it runs inside `emit`",
-    "The values would reach the collector out of order",
-    "The flow body would run twice",
-    "Nothing: the rule is only there for speed"
-   ],
-   "answer": 0,
-   "why": "Wherever `emit` runs, the collector runs, because it is a nested call. A raw `Flow` written by hand skips the check, and its collector printed a `DefaultDispatcher-worker` thread name. Lesson 3 of this track shows how `flowOn` moves the producer without dragging the collector along.",
-   "from": "co-07"
-  }
+   "why": "Each dish costs 50 + 200 = 250 ms, because the producer waits inside `emit` while the collector works. `Backpressure` with the arguments `50 200 4` printed a total of 1,000 ms of virtual time. The answer 850 ms is 50 + 4 x 200: a producer that works while the collector eats. That needs a buffer."},
+  {"q": "A producer wraps `emit(dish)` in a timer, and the timer says 300 ms for each dish. The producer needs 2 ms to make a dish. Which code used the other time?",
+   "options": ["The JVM, which is slow for the first values", "A buffer that `flow { }` fills and empties", "Each operator below, and the collector", "A thread switch between producer and collector"],
+   "answer": 2,
+   "why": "`emit` returns when all code below it is done with the value, so the timer measures the downstream. In `EmitTimer`, a timer above a diner of 300 ms printed 300 ms, and the 100 ms of the cook were not in it. `StackDemo` printed one thread, `main`, so no thread switch and no buffer is on the path."},
+  {"q": "Which line compiles with kotlinx.coroutines 1.11.0?",
+   "options": ["`val f: Flow<Int> = Flow { it.emit(1) }`", "`val c = FlowCollector<Int> { println(it) }`", "The two lines compile", "No line of the two compiles"],
+   "answer": 1,
+   "why": "Only `FlowCollector` is a `fun interface`, so a lambda can become one: `RealFlow` has such a line. `Flow` is a usual interface, and the Kotlin 2.4.21 compiler says that it `does not have constructors`. Build a flow with `flow { }`."},
+  {"q": "The lesson on Flow basics said that `take` stops the producer. A producer prints `emit($dish) returned` after each `emit`, and has a `finally` block. The code collects it with `take(2)`. What does the producer print after the second dish?",
+   "options": ["`emit(salad) returned`, and then the `finally` line", "Only the `finally` line", "`emit(salad) returned`, and then the third dish", "Nothing more, also not the `finally` line"],
+   "answer": 1,
+   "why": "`take(2)` throws an exception from its collector after the second value. The exception goes back through `emit`, so the line after `emit` does not run, and the `finally` block runs. `StopEarly` printed `cook emit threw AbortFlowException`, then the `finally` line, and then `collect returned`.",
+   "from": "co-07"}
  ],
  "flashcards": [
-  {"front": "What are Kotlin Flow's two interfaces, and what does each declare?", "back": "`Flow<out T>` with `suspend fun collect(collector: FlowCollector<T>)`, and `FlowCollector<in T>` with `suspend fun emit(value: T)`."},
-  {"front": "In kotlinx.coroutines 1.11.0, which one is a `fun interface`: `Flow` or `FlowCollector`?", "back": "Only `FlowCollector`. So `FlowCollector { }` compiles and `Flow { }` doesn't."},
-  {"front": "In a plain flow, where does the collector's lambda run?", "back": "Inside `emit`, on the producer's stack and thread, as a nested call. `emit` returns when the lambda returns."},
-  {"front": "Producer 100 ms per item, collector 300 ms, no buffer. When is the second `emit`?", "back": "At t=500 ms: 100 to make item 1, 300 inside `emit(1)`, then 100 to make item 2."},
-  {"front": "What runs when you call `flow { ... }` (or the toy `toyFlow { ... }`)?", "back": "Nothing. It stores the block in an object. Each `collect` runs the block from the top."},
-  {"front": "How does `take(2)` stop a producer that is looping in someone else's code?", "back": "It throws from its collector. The exception flies back up through the producer's `emit`, ends the loop, runs the producer's `finally`, and `take` catches it."},
-  {"front": "What does a timer around `emit(x)` measure?", "back": "The downstream: every operator below and the collector, for that value."}
+  {"front": "Which two interfaces make a Kotlin flow, and what is in each one?", "back": "`Flow<out T>` with `suspend fun collect(collector: FlowCollector<T>)`, and `FlowCollector<in T>` with `suspend fun emit(value: T)`."},
+  {"front": "Which code runs when you call `flow { ... }` or `toyFlow { ... }`?", "back": "No line of the block. The builder keeps the block in an object, and each `collect` runs it from the top."},
+  {"front": "Where does the lambda of `collect` run?", "back": "Inside `emit`, on the stack and the thread of the producer. `emit` returns when the lambda returns."},
+  {"front": "The producer needs 100 ms for a value, the collector 300 ms, and the flow has no buffer. When is the second `emit`?", "back": "At 500 ms: 100 ms for value 1, 300 ms inside `emit(1)`, and 100 ms for value 2."},
+  {"front": "How does `map` work on a flow?", "back": "It returns a new flow. Its `collect` collects the upstream with a collector that calls `emit(transform(value))` on the downstream."},
+  {"front": "How does a collector stop a producer?", "back": "It throws an exception. The exception goes back through the `emit` of the producer, ends its loop, and its `finally` block runs."},
+  {"front": "Which of `Flow` and `FlowCollector` is a `fun interface`?", "back": "Only `FlowCollector`. So `FlowCollector { }` compiles, and `Flow { }` does not."}
  ],
  "terms": [
-  {"term": "Collector", "plain": "The receiving end of a flow: an object with one suspend function, `emit(value)`. In the kitchen, the diner."},
-  {"term": "Emit", "plain": "Hand one value to the collector. In a plain flow it is a direct call that returns when the collector is done."},
-  {"term": "Cold flow", "plain": "A flow whose block runs only when it is collected, from the top, once per `collect` call."},
-  {"term": "Backpressure", "plain": "A slow consumer slowing the producer down, so values don't pile up in memory."},
-  {"term": "Upstream and downstream", "plain": "The part of a chain above an operator (towards the producer) and the part below it (towards the collector)."},
-  {"term": "fun interface", "plain": "A Kotlin interface with one abstract method, which a lambda can be converted to."},
-  {"term": "Virtual time", "plain": "A fake clock in kotlinx-coroutines-test. `delay` moves it at once, so timings are exact and tests finish fast."}
+  {"term": "Producer", "plain": "The code that makes the values: the block of `flow { }`. In the kitchen, the cook."},
+  {"term": "Collector", "plain": "The code that gets the values: an object with one suspend function, `emit(value)`. In the kitchen, the diner."},
+  {"term": "Cold flow", "plain": "A flow that runs its block only in a `collect` call, from the top, one time for each call."},
+  {"term": "Backpressure", "plain": "A slow collector makes the producer slow, so the values do not wait in memory."},
+  {"term": "Operator", "plain": "A function that takes a flow and returns a new flow, such as `map` or `filter`."},
+  {"term": "Upstream and downstream", "plain": "The code above an operator, in the direction of the producer, and the code below it, in the direction of the collector."},
+  {"term": "fun interface", "plain": "A Kotlin interface with one abstract method. A lambda can become an object of it."},
+  {"term": "Virtual time", "plain": "The test clock of `runTest`. A `delay` moves the clock and does not wait, so the times are exact."}
  ],
  "explain_back": {
-  "prompt": "A friend says: \"My flow cooks in the background and keeps the dishes on a shelf until the diner catches up.\" Explain, from the call shape, what really happens in a plain flow.",
-  "answer": "A plain flow has no background work and no shelf. `flow { }` only stores the cook's code, and `collect` runs it in the collector's own coroutine. Each `emit(dish)` is a direct call into the collector's code, so the diner eats while the cook is still inside `emit`. Only when the collector returns does `emit` return, and only then does the cook make the next dish. So the cook is never more than one dish ahead, it all runs on the same thread, and a slow diner slows the cook down. If we want the cook to work ahead, we have to ask for it with an operator such as `buffer` or `flowOn`, and those add a second coroutine and a channel between the two sides."
+  "prompt": "A friend says: \"My flow cooks in the background, and keeps the dishes on a shelf until the diner is ready.\" Tell the friend what a flow with no buffer does, from the form of the call.",
+  "answer": "A flow with no buffer has no background work and no shelf. `flow { }` only keeps the code of the cook, and `collect` runs that code in the coroutine of the collector. Each `emit(dish)` is a call into the code of the collector, so the diner eats while that call is open. When the collector returns, `emit` returns, and then the cook makes the next dish. So all code runs on one stack, and a slow diner makes the cook slow. For a cook who works while the diner eats, add an operator such as `buffer`, which the lesson on buffers explains."
  },
  "deeper": {
-  "minutes": 10,
-  "body": "A few details help when you read real stack traces and real code.\n\nLine numbers in inlined frames can mislead. `map` is `inline`, so its collector's code is copied into your file, and the frame's file and line point into the library source it came from. They can even point past the end of that file. In one run, map's frame pointed at `Emitters.kt:217`. Trust the class name (`$$inlined$map$1$2`) more than the line.\n\n`flow.collect { }` calls the member function `Flow.collect`, with your lambda converted into a `FlowCollector`. Older versions had an inline extension `collect(action)`. It is still in 1.11.0, but marked `@Deprecated(level = DeprecationLevel.HIDDEN)` for JS and Native compatibility, so your code never calls it. In a stack trace your lambda appears as a generated class's `emit` method.\n\nYou can implement `Flow` yourself with `object : Flow<T>`. It compiles, and it behaves like the toy, with no checks at all. That's the reason not to. A hand-written `Flow` can call `emit` from another thread, or keep emitting after the collector failed, and nothing stops it. The next lesson shows the checks `flow { }` runs on every `emit`, and what goes wrong without them.\n\n`java.util.concurrent.Flow` (JDK 9 and later) is the JDK's copy of the Reactive Streams interfaces. Its contract has rules a Kotlin flow gets from the call shape: a publisher must not send more items than were requested, and it must not call `onNext` from two threads at once. In a plain Kotlin flow the first rule is replaced by `emit` not returning, and the second holds because there is only one call at a time."
+  "minutes": 8,
+  "body": "`flow.collect { }` calls the member function `Flow.collect`, with your lambda as a `FlowCollector`. So in a stack, your lambda is the `emit` method of a class that the compiler made. An old inline extension `collect(action)` is still in the source of 1.11.0 ([Collect.kt](https://github.com/Kotlin/kotlinx.coroutines/blob/1.11.0/kotlinx-coroutines-core/common/src/flow/terminal/Collect.kt)). It has `@Deprecated(level = DeprecationLevel.HIDDEN)`, so your code cannot call it.\n\nThe library gives a second way to write a flow class: `AbstractFlow`, in [Flow.kt](https://github.com/Kotlin/kotlinx.coroutines/blob/1.11.0/kotlinx-coroutines-core/common/src/flow/Flow.kt). Its `collect` is final, and you write `collectSafely`. The class has `@ExperimentalCoroutinesApi`. `StackDemo` shows it in the stack of `flow { }`: the frames `SafeFlow.collectSafely` and `AbstractFlow.collect`.\n\nThe source of the library writes `map` almost as the toy does. In [Transform.kt](https://github.com/Kotlin/kotlinx.coroutines/blob/1.11.0/kotlinx-coroutines-core/common/src/flow/operators/Transform.kt), `map` is `transform { value -> return@transform emit(transform(value)) }`. `filter` has an `if` before the `emit`, and `onEach` calls your action before the `emit`.\n\n[`java.util.concurrent.Flow`](" + DOC_JDK + ") gives rules for a publisher that a Kotlin flow gets from the form of the call. A publisher sends only the number of items that a subscriber asked for. In a Kotlin flow with no buffer, the producer cannot send a second value while the first `emit` is open."
  },
  "sources": [
-  {"title": "Flow (kotlinx.coroutines API, 1.11.0)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/-flow/"},
-  {"title": "FlowCollector (kotlinx.coroutines API, 1.11.0)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/-flow-collector/"},
-  {"title": "Flow.kt at tag 1.11.0 (kotlinx.coroutines source)", "url": "https://raw.githubusercontent.com/Kotlin/kotlinx.coroutines/1.11.0/kotlinx-coroutines-core/common/src/flow/Flow.kt"},
-  {"title": "Asynchronous Flow (Kotlin docs)", "url": "https://kotlinlang.org/docs/coroutines-flow.html"},
-  {"title": "java.util.concurrent.Flow (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/Flow.html"}
+  {"title": "Flow (kotlinx.coroutines API)", "url": DOC_FLOW},
+  {"title": "FlowCollector (kotlinx.coroutines API)", "url": DOC_COLLECTOR},
+  {"title": "Flow.kt at the tag 1.11.0 (kotlinx.coroutines source)", "url": "https://github.com/Kotlin/kotlinx.coroutines/blob/1.11.0/kotlinx-coroutines-core/common/src/flow/Flow.kt"},
+  {"title": "Asynchronous Flow (Kotlin documentation)", "url": "https://kotlinlang.org/docs/coroutines-flow.html"},
+  {"title": "java.util.concurrent.Flow (Java SE 25 API)", "url": DOC_JDK}
  ]
 }
-
 out = ROOT / "content/lessons/flow-01.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

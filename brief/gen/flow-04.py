@@ -1,518 +1,569 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
+"""Lesson flow-04, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/flow-04.py
+
+Each number and each output in this lesson comes from a run of a lab demo on the test Mac (Apple M2 Max,
+12 cores, macOS 27.0, OpenJDK 25.0.5, Kotlin 2.4.21, kotlinx.coroutines 1.11.0, Reactor 3.8.8). The runs are
+listed in brief/retrofit/flow-04.md. The scene of part 2 is in brief/gen/iso/flow-04.js.
+"""
+import json, pathlib, sys
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, figure, iso
+
 lab = "labs/flows/src"
 P = "kotlin/workbench/flows/l04"
 J = "java/workbench/flows/l04"
 read = lambda p: (ROOT / p).read_text()
-demo = lambda name: f"{lab}/demo/{P}/{name}"
-jdemo = lambda name: f"{lab}/demo/{J}/{name}"
-run = lambda cls, extra="": f"./gradlew :flows:demo -Pmain=workbench.flows.l04.{cls}{extra}"
-API = "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/"
-
-
-def tryit(kt, java=None, extra_kt=""):
-    k = kt.replace(".kt", "")
-    code = {"lang": "kotlin", "title": kt, "src": read(demo(kt)), "run": run(k + "Kt", extra_kt), "file": demo(kt)}
-    if java:
-        j = java.replace(".java", "")
-        code["alt"] = {"lang": "java", "title": java, "src": read(jdemo(java)), "run": run(j), "file": jdemo(java)}
+run = lambda cls: f"./gradlew :flows:demo -Pmain=workbench.flows.l04.{cls}"
+def demo(name, twin=True):
+    """A Kotlin demo Foo.kt (class FooKt) and its Java twin FooJava.java, read from the lab files."""
+    d = {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{P}/{name}.kt"), "run": run(name + "Kt"),
+         "file": f"{lab}/demo/{P}/{name}.kt"}
+    if twin:
+        d["alt"] = {"lang": "java", "title": f"{name}Java.java", "src": read(f"{lab}/demo/{J}/{name}Java.java"),
+                    "run": run(name + "Java"), "file": f"{lab}/demo/{J}/{name}Java.java"}
     else:
-        code["solo"] = True
-    return code
+        d["solo"] = True
+    return d
+def pair(kotlin, java):
+    """A Kotlin fence and its Java twin, side by side, as the validator expects."""
+    return f"```kotlin\n{kotlin}\n```\n\n```java\n{java}\n```"
 
+# A helper that the kit (fig2.py) does not have.
+def timeline(wide):
+    """The run of LatestJoin with a cleanup of 50 ms, on one time scale from 0 to 700 ms."""
+    label = ("A time line of collectLatest from 0 to 700 milliseconds. The producer emits value 1 at 100 ms and value 2 at 200 ms. "
+             "Block 1 runs from 100 to 200 ms, and its cleanup from 200 to 250 ms. Block 2 runs from 250 to 350 ms. "
+             "The producer emits value 3 at 350 ms, and not at 300 ms. The cleanup of block 2 runs from 350 to 400 ms. "
+             "Block 3 runs from 400 to 700 ms and completes.")
+    W = 700 if wide else 340
+    x0, x1 = (40, 680) if wide else (12, 328)
+    x = lambda ms: x0 + (x1 - x0) * ms / 700
+    top, h = (64, 40) if wide else (70, 34)
+    s = Svg(W, top + h + 50, label)
+    # the blocks of the collector, and the two cleanups between them
+    for a, b, hue, name in ((100, 200, "stone", "1"), (250, 350, "stone", "2"), (400, 700, "mint", "block 3: 300 ms")):
+        s.rect(x(a), top, x(b) - x(a), h, "card " + hue, rx=4)
+        s.text((x(a) + x(b)) / 2, top + h / 2 + 4.5, name if wide or len(name) > 1 else name, "lbl")
+    for a, b in ((200, 250), (350, 400)):
+        s.rect(x(a), top, x(b) - x(a), h, "card peach", rx=4)
+    # the emit calls of the producer
+    for ms, name, y in ((100, "emit 1", 30), (200, "emit 2", 30 if wide else 48)):
+        s.text(x(ms), y, name, "cap sm")
+        s.line(x(ms), y + 5, x(ms), top - 3, "ln", head=True)
+    cw = 150
+    cx = x(350) + (30 if wide else 40)
+    s.card(cx - cw / 2, 8, cw, 28, "emit 3: 350 ms", "acc")
+    s.line(x(350), 36, x(350), top - 3, "ln", head=True)
+    # the scale
+    y = top + h + 16
+    for ms in ((0, 100, 200, 250, 350, 400) if wide else (0, 100, 200, 400)):
+        s.text(x(ms), y, str(ms), "cap sm mute")
+    s.text(x1, y, "700 ms", "cap sm mute", "end")
+    s.text(x0, y + 22, "Peach: the cleanup of a cancelled block, 50 ms" if wide else "Peach: a cleanup of 50 ms", "cap sm", "start")
+    return s.svg()
 
-spots = ""
-for i in range(10):
-    x = 166 + i * 36
-    spots += (f'<rect class="box" x="{x}" y="56" width="32" height="38" rx="6"/>'
-              f'<text class="t-s" x="{x + 16}" y="80" text-anchor="middle">{i + 2}</text>')
-
-FIG = (
-    '<svg viewBox="0 0 680 300" role="img" aria-label="buffer(10) drawn as a shelf in the hatch. The cook, a second coroutine on the left, '
-    'sends dumplings onto a shelf with ten spots, holding dumplings 2 to 11. The diner on the right holds dumpling 1, still inside emit. '
-    'So 11 emits have returned. Below, three small panels: a plain flow has no shelf and 0 emits ahead, buffer(0) is a hand-over with 1 emit ahead, '
-    'and conflate() is a shelf with one spot where the newest value replaces the waiting one.">'
-    '<text class="t-s t-m" x="346" y="34" text-anchor="middle">buffer(10): a shelf with 10 spots in the hatch</text>'
-    '<rect class="box-a" x="20" y="50" width="120" height="50" rx="8"/>'
-    '<text class="t" x="80" y="72" text-anchor="middle">cook</text>'
-    '<text class="t-s" x="80" y="90" text-anchor="middle">coroutine 2</text>'
-    '<line class="ln" x1="140" y1="75" x2="158" y2="75" marker-end="url(#arr)"/>'
-    '<rect class="box-dim" x="160" y="48" width="364" height="54" rx="8"/>'
-    + spots +
-    '<line class="ln" x1="524" y1="75" x2="544" y2="75" marker-end="url(#arr)"/>'
-    '<rect class="box-b" x="546" y="50" width="114" height="50" rx="8"/>'
-    '<text class="t" x="603" y="72" text-anchor="middle">diner</text>'
-    '<text class="t-s" x="603" y="90" text-anchor="middle">holds dumpling 1</text>'
-    '<text class="t-s t-m" x="342" y="124" text-anchor="middle">send() returns while a spot is free</text>'
-    '<text class="t-s t-m" x="603" y="124" text-anchor="middle">emit(1) still running</text>'
-    '<text class="t t-a" x="340" y="156" text-anchor="middle">emits returned = 10 on the shelf + 1 in hand = 11</text>'
-    '<rect class="box" x="20" y="186" width="200" height="90" rx="8"/>'
-    '<text class="t t-code" x="120" y="210" text-anchor="middle">flow { }</text>'
-    '<text class="t-s" x="120" y="234" text-anchor="middle">emit runs the diner\'s code</text>'
-    '<text class="t-s t-a" x="120" y="258" text-anchor="middle">0 emits ahead</text>'
-    '<rect class="box" x="240" y="186" width="200" height="90" rx="8"/>'
-    '<text class="t t-code" x="340" y="210" text-anchor="middle">buffer(0)</text>'
-    '<text class="t-s" x="340" y="234" text-anchor="middle">coroutine 2, a hand-over</text>'
-    '<text class="t-s t-a" x="340" y="258" text-anchor="middle">1 emit ahead</text>'
-    '<rect class="box" x="460" y="186" width="200" height="90" rx="8"/>'
-    '<text class="t t-code" x="560" y="210" text-anchor="middle">conflate()</text>'
-    '<text class="t-s" x="560" y="234" text-anchor="middle">one spot, newest replaces</text>'
-    '<text class="t-s t-bad" x="560" y="258" text-anchor="middle">never waits, drops</text>'
-    '</svg>'
-)
-
-OPENING = """A big family lunch, and the cook is making dumplings, two hundred of them, cooked one at a time. A diner at the table eats them as they come. Then the diner's phone rings, with dumpling 1 still on the plate. In a plain flow, the cook stands at the table holding dumpling 2 until the call ends. Put a shelf in the hatch, and she can keep cooking while the diner talks.
-
-How far does she get? It depends on the shelf, and the answer is always one more than people expect. And when the shelf is full, someone has to decide: the cook waits, or a dumpling goes in the bin. The easy trap is a line that reads like "keep the newest 64" and really keeps one.
-
-In Context and threads, `flowOn` built a wall with a hatch to move work to another thread. `buffer` builds the same hatch only to change its shelf. In this lesson, we'll count how far the cook gets, choose what a full shelf throws away, watch shelves snap together, and time what `collectLatest` waits for. Before we start, make a guess, and keep it in mind."""
-
-S1 = r"""Here is that lunch as code. The cook is a plain `flow { }` that counts how many of its `emit` calls have returned. The diner holds dumpling 1 until the call ends. Put a buffer between them and look at the counter while the diner is on the phone:
-
-```kotlin
-var returned = 0
+# ------------------------------------------------------------------ part 1
+K_PROBE = """var returned = 0
 val cook = flow { for (dumpling in 1..200) { emit(dumpling); returned = dumpling } }
-launch { cook.buffer(10).collect { d -> diner.eat(d) } }   // the phone rings at dumpling 1
+launch { cook.buffer(10).collect { d -> eat(d) } }   // the diner holds dumpling 1
 delay(100)
-println(returned)   // and with no buffer? buffer(0)? buffer()?
-```
-
-```java
-// Closest Java equivalent: a bounded queue between a cook thread and a diner thread
-BlockingQueue<Integer> shelf = new ArrayBlockingQueue<>(10);
-Thread.ofPlatform().start(() -> { for (int d = 1; d <= 200; d++) { putQuietly(shelf, d); returned.set(d); } });
-Thread.ofPlatform().start(() -> { while (true) diner.eat(takeQuietly(shelf)); });   // stuck on dumpling 1
-```
-
-Write your four guesses down. The answers are 0 with no buffer, 1 for `buffer(0)`, 11 for `buffer(10)` and 65 for `buffer()`. They come out the same on every run.
-
-The 0 is lesson 1 of this track: without a buffer, `emit` calls the diner's code, so it can't return while the diner is stuck. The other three numbers need a mechanism. The `buffer` KDoc, its documentation in the library's source, sketches it in a few lines, and it is worth writing out once:
-
-```kotlin
-fun <T> Flow<T>.handMadeBuffer(n: Int): Flow<T> = flow {
+println(returned)                                    // and with no buffer? buffer(0)? buffer()?"""
+J_PROBE = """// Java equivalent: a queue with 10 places between a cook thread and a diner thread
+BlockingQueue<Integer> queue = new ArrayBlockingQueue<>(10);
+Thread.ofPlatform().daemon().start(() -> {
+    for (int dumpling = 1; dumpling <= 200; dumpling++) { put(queue, dumpling); returned.set(dumpling); }
+});
+queue.take();                                        // the diner holds dumpling 1
+Thread.sleep(100);
+System.out.println(returned.get());"""
+K_HAND = """fun <T> Flow<T>.handMadeBuffer(n: Int): Flow<T> = flow {
     coroutineScope {
         val channel = produce(capacity = n) { collect { send(it) } }   // coroutine 2 runs the upstream
-        channel.consumeEach { emit(it) }                               // our coroutine hands each value on
+        channel.consumeEach { emit(it) }                               // the collector side gives each value on
     }
-}
-```
-
-```java
-// Closest Java equivalent: a second thread runs the upstream and puts into a queue with n slots
+}"""
+J_HAND = """// Java equivalent: a second thread runs the upstream and puts into a queue with n places
 static <T> void handMadeBuffer(List<T> upstream, int n, Consumer<T> downstream) throws InterruptedException {
-    BlockingQueue<T> shelf = n == 0 ? new SynchronousQueue<>() : new ArrayBlockingQueue<>(n);
-    Thread producer = Thread.ofVirtual().start(() -> upstream.forEach(v -> putQuietly(shelf, v)));
-    for (int i = 0; i < upstream.size(); i++) downstream.accept(shelf.take());
+    BlockingQueue<T> queue = n == 0 ? new SynchronousQueue<>() : new ArrayBlockingQueue<>(n);
+    Thread producer = Thread.ofVirtual().start(() -> upstream.forEach(v -> put(queue, v)));
+    for (int i = 0; i < upstream.size(); i++) downstream.accept(queue.take());
     producer.join();
-}
-```
+}"""
 
-Read it as two rooms with a hatch between them and a **shelf with n spots** in the hatch. `buffer(n)` moves everything above it into a second coroutine. In there, the cook's `emit` has become a `send` into a **channel**, a queue between coroutines, and `send` returns as soon as a spot is free. Our own coroutine takes values off the shelf and calls the real `emit`, which runs the diner. So while the diner holds dumpling 1, dumplings 2 to 11 sit on the shelf. Eleven emits have returned: ten for the dumplings on the shelf, and one for dumpling 1, which left the shelf when the diner picked it up.
+S0 = """A cook makes 200 dumplings, one at a time, and a diner eats them. Then the phone of the diner rings, and the diner holds dumpling 1. How many `emit` calls of the cook return in that time? Write a number for no buffer, for `buffer(0)`, for `buffer(10)` and for `buffer()`.
 
-If this looks like the wall with a hatch from lesson 3 of this track, it is the same machine. `flowOn` builds it to change the thread, and `buffer` builds it to change the size of the shelf.
+""" + pair(K_PROBE, J_PROBE) + """
 
-`buffer(0)` has no spots. It's a hand-over where both hands must meet, which channels call a **rendezvous**. There is still a second coroutine, so exactly one emit returns. That one value of slack is why `buffer(0)` turns the 1,200 ms of lesson 1's dinner (a 100 ms cook, a 300 ms diner, three dishes) into 1,000 ms, the same as `buffer()`.
+`AheadProbe` printed 0, 1, 11 and 65, the same in three runs on the test Mac (Apple M2 Max, 12 cores, JDK 25, kotlinx.coroutines 1.11.0). The 0 is the rule of a plain flow: `emit` is a call into the collector. The other numbers come from one mechanism. The documentation of `buffer` shows it in some lines:
 
-`buffer()` with no argument means `Channel.BUFFERED`, which is -2 in the code and 64 spots on the JVM. Hence 65. The system property `kotlinx.coroutines.channels.defaultBuffer` changes that default for every channel in the program. It is `@DelicateCoroutinesApi`, and its KDoc calls it a "last-ditch effort" for urgent fixes. Write the size at the call site instead.
+""" + pair(K_HAND, J_HAND) + """
 
-**Behind `buffer(n)` the producer gets n + 1 ahead: n on the shelf, one in the collector's hands.**
+`buffer(n)` runs all code above it in a second coroutine. There, the `emit` of the cook is a `send` into a channel with n places. A channel is a queue between coroutines, and `send` returns when a place is free. The coroutine of the collector takes each value from the channel and calls the real `emit`. In the demo, `handMadeBuffer(10)` gave 11, the same as `buffer(10)`.
 
-Check yourself before the Try it: what does the probe print for `buffer(1)`? So far a full shelf made the cook wait. That is only one of the three things it can do."""
+So the count is n + 1. With `buffer(10)`, dumplings 2 to 11 are in the channel, and dumpling 1 is in the hands of the diner. Then the next `send` waits. `flowOn` builds this machine to change the thread. `buffer` builds it to change the number of places.
 
-S2 = r"""Everything so far used the default **overflow policy**, which is what a full buffer does with a new value. The default, `BufferOverflow.SUSPEND`, makes `send` wait, so the cook waits. Nothing is lost, and the cook is never more than n + 1 ahead. The other two policies never wait. When the shelf is full they throw a value away.
+`buffer(0)` has no place: a `send` waits for a `receive`. Channels name that a rendezvous. The second coroutine is still there, so one `emit` returned. `buffer()` uses `Channel.BUFFERED`, which is 64 places, so the count is 65. `buffer(Channel.UNLIMITED)` gave 200: the cook never waits, and the memory has no limit.
 
-Dumplings are the wrong food to throw away, so take something where only the newest value matters. The oven from StateFlow, SharedFlow and hot streams has a thermometer, and a little screen on the oven door shows its readings. Say the screen is stuck drawing reading 1 while 200 readings arrive. Which ones does it show once it's free?
+The system property `kotlinx.coroutines.channels.defaultBuffer` changes the 64 for each channel of the program. With the value 8, `buffer()` gave 9. The documentation says that its use is "highly discouraged". Write the number in the call.
 
-| Operator | The screen shows | What the full shelf did |
-|---|---|---|
-| `buffer(10)` | all 200 | made the thermometer wait |
-| `buffer(10, DROP_OLDEST)` | 1, then 191 to 200 | threw the oldest waiting reading in the bin |
-| `buffer(10, DROP_LATEST)` | 1 to 11 | threw each new reading in the bin |
-| `conflate()` | 1 and 200 | one spot: each new reading replaces the one on it |
+**Behind `buffer(n)`, the producer goes n + 1 values ahead: n in the channel, and one in the collector.**
 
-Reading 1 is in every row because the screen had it in hand before the flood started.
+Next action: do the box below, and write a number for each of the seven rows before you run the demo."""
 
-`conflate()` is `buffer(CONFLATED)`, and **conflation** means keeping only the newest waiting value. The library turns `CONFLATED` into capacity 0 with `DROP_OLDEST`. A drop policy can't work with zero spots, so the channel gets exactly one. It's the ruthless shelf: each new value pushes the waiting one into the bin, and it never makes anybody wait.
+def ahead(wide):
+    label = ("The number of emit calls that returned while the collector held value 1, of 200 values. No buffer: 0. buffer(0): 1. "
+             "buffer(10): 11. handMadeBuffer(10): 11. buffer() with no size: 65.")
+    rows = [("No buffer", 0, "0", "stone"), ("buffer(0)", 1, "1", "sky"), ("buffer(10)", 11, "11", "sky"),
+            ("handMadeBuffer(10)", 11, "11", "mint"), ("buffer()", 65, "65", "sky")]
+    return bars(rows, 65, label, accent=2, wide=wide)
 
-That rule sets a trap. A helper wants "the newest 64 if the table falls behind" and writes `buffer(onBufferOverflow = DROP_OLDEST)`. The capacity defaults to `BUFFERED`, and the `Channel` KDoc says what that means with a drop policy: "If a different BufferOverflow is specified, `Channel(BUFFERED)` creates a channel with a buffer of size 1". So the line is `conflate()` under another name, and the probe receives `[1, 200]`. If you mean 64, write `buffer(64, DROP_OLDEST)`.
+FIG0 = figure("Behind buffer(10), 11 emit calls returned while the collector held value 1: 10 in the channel and 1 in the collector",
+              "The number of `emit` calls that returned while the diner held the first of 200 dumplings, in `AheadProbe`.",
+              ahead(True), ahead(False),
+              "From `AheadProbe` on the test Mac, the same counts in three runs. `buffer(Channel.UNLIMITED)` gave 200, which is not in the figure.")
 
-Conflation only loses values that arrive while the collector is busy. A screen that draws in 50 ms, behind a thermometer that reads every 100 ms, shows every reading.
-
-So pick the policy by what a lost value costs. A stale temperature is worth nothing once a newer one exists, so the screen may conflate. A dropped plate of dumplings is a guest with no lunch, so plates for the table get `SUSPEND`, always.
-
-**Before you pick a drop policy, ask what one lost value costs. If the answer is too much, keep `SUSPEND`.**
-
-Reactor makes the same trades under other names, and you used them in Backpressure in practice, in the reactive track:
-
-```kotlin
-readings.conflate()
-readings.buffer(10, BufferOverflow.DROP_OLDEST)
-plates.buffer(10)                                     // full: the cook suspends
-```
-
-```java
-// Closest Java equivalent: Reactor's onBackpressure operators
-readings.onBackpressureLatest();
+# ------------------------------------------------------------------ part 2
+K_POL = """readings.buffer(10)                                   // full: the thermometer waits
+readings.buffer(10, BufferOverflow.DROP_OLDEST)       // full: the oldest reading in the buffer is lost
+readings.buffer(10, BufferOverflow.DROP_LATEST)       // full: the new reading is lost"""
+J_POL = """// Java equivalent with Reactor: the onBackpressure operators
+readings.onBackpressureBuffer(10);                    // full: the stream fails
 readings.onBackpressureBuffer(10, r -> {}, BufferOverflowStrategy.DROP_OLDEST);
-plates.onBackpressureBuffer(10);                      // full: the stream fails
-```
+readings.onBackpressureBuffer(10, r -> {}, BufferOverflowStrategy.DROP_LATEST);"""
 
-In the probe the first two match their Flow twins exactly: `[1, 200]` and `[1, 191..200]`. The third doesn't. Reactor's bounded buffer with no strategy cancels the source and fails with `OverflowException: The receiver is overrun by more signals than expected (bounded queue...)`. Flow's bounded buffer has no failure mode. It makes the producer wait.
+S1 = """A full buffer has an overflow policy. In the part before, a full channel made the producer wait: that is `BufferOverflow.SUSPEND`, the default. Two more policies do not wait. They lose a value.
 
-Check yourself: what does `buffer(0, DROP_LATEST)` deliver in the same probe? So far each chain had one buffer. Put two side by side, and they don't stay two."""
+Dumplings are the wrong food to lose, so take values where only the newest is of use. An oven has a thermometer, and a screen on the oven door shows each reading. The screen holds reading 1 while 200 readings come. Which readings does it show after that?
 
-S3 = r"""`buffer(10).buffer(20)` doesn't build two shelves. It builds one shelf with 30 spots, and the probe counts 31 emits. Every operator that is built on a channel (`buffer`, `conflate`, `flowOn`, `channelFlow`, `produceIn`) first looks at the flow it was called on. If that is also a channel flow, it adds no coroutine. It merges its settings into the one that is already there. The library calls this **fusion**. Picture short shelves snapped together into one long shelf with a single label on it.
+""" + pair(K_POL, J_POL) + """
 
-The merge rules are short:
-
-- Two explicit sizes add up: 10 + 20 is 30.
-- `buffer()` without a size gives way to an explicit one, so `buffer(10).buffer()` has 10 spots and `buffer().buffer()` still has 64.
-- A policy other than `SUSPEND` replaces everything before it. `buffer(10).conflate()` is plain `conflate()`, and the 10 is thrown away. `conflate().buffer(10)` is a 10-spot shelf that drops the oldest.
-- `flowOn` shares the channel too. `buffer(5).flowOn(Dispatchers.IO)` and `flowOn(Dispatchers.IO).buffer(5)` are both one channel, filled on IO, with 5 spots.
-
-You can watch it happen, because these channel flows print their settings in `toString()`:
+`DropPolicies` printed these rows, the same in three runs on the test Mac:
 
 ```text
-buffer(10).buffer(20)    ChannelFlowOperatorImpl[capacity=30]
-buffer(10).conflate()    ChannelFlowOperatorImpl[capacity=0, onBufferOverflow=DROP_OLDEST]
-conflate().buffer(10)    ChannelFlowOperatorImpl[capacity=10, onBufferOverflow=DROP_OLDEST]
-buffer(5).flowOn(IO)     ChannelFlowOperatorImpl[context=Dispatchers.IO, capacity=5]
+buffer(10)                  SUSPEND      showed 200 readings: [1, 2, 3] ... [199, 200]
+buffer(10, DROP_OLDEST)                  showed  11 readings: [1, 191, 192] ... [199, 200]
+buffer(10, DROP_LATEST)                  showed  11 readings: [1, 2, 3] ... [10, 11]
 ```
 
-Treat that string as a peek under the hood. It is a debug aid, not an API, and any release may change it. When it matters, test the behaviour instead: count the emits that return while the collector is stuck, as the lab does.
+Reading 1 is in each row, because the screen had it before the channel was full. With `DROP_OLDEST`, each new reading pushes the oldest reading out of the full channel. The newest 10 stay, and 189 readings are lost. With `DROP_LATEST`, the channel keeps its first 10 readings, and each new reading is lost. With these two policies, `send` never waits.
 
-Here the shelf picture breaks. Two real shelves in a row hold the plates of both, and nothing on the second shelf can empty the first. Fused buffers are one shelf with one label, and a drop policy written at the end rewrites the label for everything before it.
+Select the policy by the cost of one lost value. An old temperature has no use when a newer one is there, so the screen can lose readings. A lost plate of dumplings is a guest with no lunch, so plates get `SUSPEND`.
 
-One line in the docs reads the other way. The `conflate` KDoc says that if a buffer size was given before it, "the buffer size is unchanged". In 1.11.0, `buffer(10).conflate()` delivers `[1, 200]` in the probe, exactly like `conflate()`, and its `toString()` shows capacity 0. The `buffer` KDoc matches the code: a `buffer` call with a non-`SUSPEND` policy "overrides all immediately preceding buffering operators". I read the `conflate` sentence as ambiguous rather than wrong, and I don't rely on it. When I want ten spots that drop the oldest, I write it in one call: `buffer(10, DROP_OLDEST)`.
+Reactor has the same two policies with the same names. In the Java twin, the row with `DROP_OLDEST` showed 1 and 191 to 200, and the row with `DROP_LATEST` showed 1 to 11.
 
-Check yourself: what single channel does `buffer(10).buffer(5, DROP_LATEST)` become? Every buffer so far threw away values that were still waiting. The Latest operators go one step further: they stop work that has already started."""
+One row is different. `onBackpressureBuffer(10)` with no strategy showed 1 to 11, and then it failed with this message: `The receiver is overrun by more signals than expected (bounded queue...)`. A full Flow buffer with `SUSPEND` does not fail. It makes the producer wait, and the screen showed all 200 readings.
 
-S4 = r"""Back to the screen on the oven door. It moves to `collectLatest`, so a new reading cancels the drawing in progress. A cancelled drawing must wipe its half-drawn number first, which takes 50 ms that can't be cancelled. (`NonCancellable`, from Cancellation and timeouts, is the context that lets such cleanup run after a cancel.) Readings arrive every 100 ms and a drawing takes 300 ms. When does the thermometer emit reading 3?
+Next action: do the box below, and write the readings of each row before you run the demo."""
 
-```kotlin
-readings.collectLatest { reading ->
+ISO1 = iso("flow-04", "belt")   # the scene is in brief/gen/iso/flow-04.js
+FIG1 = figure("With DROP_OLDEST, the producer did not wait: 189 of 200 values went in the bin, and the collector got 1 and 191 to 200",
+              "A kitchen with a belt of 10 places between the cook and the diner. The diner is on the phone and holds value 1.",
+              ISO1["svg"], ISO1["phone"],
+              "The numbers are from the row `buffer(10, DROP_OLDEST)` of `DropPolicies` on the test Mac, the same in three runs.",
+              legend=ISO1["legend"])
+
+# ------------------------------------------------------------------ part 3
+K_CONF = """readings.conflate()                                        // one place: the newest reading replaces the reading that waits
+readings.buffer(onBufferOverflow = BufferOverflow.DROP_OLDEST)   // no capacity: also one place
+readings.buffer(64, BufferOverflow.DROP_OLDEST)            // 64 places"""
+J_CONF = """// Java equivalent by hand: a queue with one place, and the producer does not wait
+static void putNewest(BlockingQueue<Integer> place, int reading) {
+    while (!place.offer(reading)) place.poll();            // full: the old reading goes out
+}"""
+
+S2 = """`conflate()` is the buffer for the case "only the newest". Its channel has one place, and a new value replaces the value that waits there. The producer never waits.
+
+""" + pair(K_CONF, J_CONF) + """
+
+The first block of `Conflate` has the stuck screen and 200 readings. It printed these rows in three runs on the test Mac. The last column is the text of `toString()` of the flow:
+
+```text
+conflate()                               showed   2: [1, 200]               capacity=0, onBufferOverflow=DROP_OLDEST
+buffer(onBufferOverflow = DROP_OLDEST)   showed   2: [1, 200]               capacity=-2, onBufferOverflow=DROP_OLDEST
+buffer(64, DROP_OLDEST)                  showed  65: [1, 137] ... [199, 200] capacity=64, onBufferOverflow=DROP_OLDEST
+```
+
+The second row is a trap. A person wants "the newest 64" and writes `buffer(onBufferOverflow = DROP_OLDEST)`, with no capacity. The capacity is then `Channel.BUFFERED`, the -2 in the output. With `SUSPEND`, `BUFFERED` gives 64 places. With a different policy, the source of `Channel` builds a channel with one place.
+
+So that line is `conflate()` with a different name: the screen showed readings 1 and 200. If you want 64 places, write the number. The third row showed 65 readings: reading 1, and the newest 64.
+
+`conflate()` loses a value only while the collector is busy. The second block has three readings, one each 100 ms, in virtual time:
+
+```text
+a drawing of 300 ms: showed [1, 3]     done at 700 ms
+a drawing of  50 ms: showed [1, 2, 3]  done at 350 ms
+```
+
+A drawing that started is not cancelled. With a drawing of 300 ms, the screen was busy with reading 1 when readings 2 and 3 came, and reading 3 replaced reading 2. A screen that is faster than the thermometer showed each reading.
+
+The Java twin has a queue with one place between two threads. It showed readings 1 and 200. With a drawing of 300 ms, it showed `[1, 3]` after 713 to 726 ms of real time.
+
+Next action: do the box below, and write the readings of the three rows before you run the demo."""
+
+def oneplace(wide):
+    label = ("The number of readings that the screen showed, of 200, while it held reading 1. conflate(): 2. "
+             "buffer with the policy DROP_OLDEST and no capacity: 2. buffer(64, DROP_OLDEST): 65.")
+    rows = [("conflate()", 2, "2", "sky"),
+            ("buffer(onBufferOverflow = DROP_OLDEST)" if wide else "No capacity, DROP_OLDEST", 2, "2", "sky"),
+            ("buffer(64, DROP_OLDEST)", 65, "65", "mint")]
+    return bars(rows, 65, label, accent=1, wide=wide)
+
+FIG2 = figure("buffer(onBufferOverflow = DROP_OLDEST) showed 2 of 200 readings: with no capacity, its channel has one place",
+              "The number of readings that the screen showed, of 200 that came while it held reading 1, in `Conflate`.",
+              oneplace(True), oneplace(False),
+              "From the first block of `Conflate` on the test Mac, the same counts in three runs. The two readings are 1 and 200.")
+
+# ------------------------------------------------------------------ part 4
+K_FUSE = """src.buffer(10).buffer(20)               // one channel with 30 places
+src.buffer(10).map { it }.buffer(20)    // two channels: a map is between the two buffers"""
+
+S3 = """`buffer(10).buffer(20)` does not build two channels. `Fusion` counted 31 `emit` calls for it. Each operator with a channel (`buffer`, `conflate`, `flowOn`, `channelFlow`, `produceIn`) looks at the flow before it. If that flow also has a channel, the operator adds no coroutine. It puts its settings into the channel that is there. The library names this fusion.
+
+```kotlin solo
+""" + K_FUSE + """
+```
+
+The demo prints the text of `toString()` and the two counts. On the test Mac, it printed these rows in three runs:
+
+```text
+buffer(10).buffer(20)              ChannelFlowOperatorImpl[capacity=30]                               ahead  31, received 200
+buffer(10).buffer()                ChannelFlowOperatorImpl[capacity=10]                               ahead  11, received 200
+buffer(10).conflate()              ChannelFlowOperatorImpl[capacity=0, onBufferOverflow=DROP_OLDEST]  ahead 200, received   2
+conflate().buffer(10)              ChannelFlowOperatorImpl[capacity=10, onBufferOverflow=DROP_OLDEST] ahead 200, received  11
+buffer(5).flowOn(IO)               ChannelFlowOperatorImpl[context=Dispatchers.IO, capacity=5]        ahead   6, received 200
+```
+
+The rules are short:
+
+- Two sizes add: 10 + 20 is 30.
+- `buffer()` with no size gives way to a size: `buffer(10).buffer()` has 10 places.
+- A policy that is not `SUSPEND` replaces all settings before it. `buffer(10).conflate()` is `conflate()`.
+- `flowOn` uses the same channel. `flowOn(IO).buffer(5)` printed the same text as `buffer(5).flowOn(IO)`.
+- An operator between two buffers stops the fusion. `buffer(10).map { it }.buffer(20)` gave 32: 10 + 1 + 20 + 1.
+
+Here the picture of a belt breaks. Two real belts in sequence hold the plates of the two belts. Fused buffers are one belt, and a policy at the end changes the full belt.
+
+One sentence in the documentation of `conflate` reads differently. For a size that is set before it, it says "the buffer size is unchanged". The run shows capacity 0 and two values for `buffer(10).conflate()`. So for 10 places that lose the oldest value, write one call: `buffer(10, DROP_OLDEST)`.
+
+The text of `toString()` is a debug aid, and not an API. For a test, count the `emit` calls that return while the collector holds a value, as the lab does.
+
+Next action: do the box below, and write the capacity and the count of each chain before you run the demo."""
+
+def fused(wide):
+    label = ("The number of emit calls that returned while the collector held value 1. buffer(10): 11. buffer(10).buffer(20): 31, one channel "
+             "with 30 places. buffer(10), then map, then buffer(20): 32, two channels. buffer(10).buffer(): 11. buffer(5).flowOn(IO): 6.")
+    rows = [("buffer(10)", 11, "11", "stone"), ("buffer(10).buffer(20)", 31, "31", "sky"),
+            ("buffer(10).map { it }.buffer(20)", 32, "32", "mint"), ("buffer(10).buffer()", 11, "11", "sky"),
+            ("buffer(5).flowOn(IO)", 6, "6", "sky")]
+    return bars(rows, 32, label, accent=1, wide=wide)
+
+FIG3 = figure("buffer(10).buffer(20) let 31 emit calls return: the two buffers are one channel with 30 places",
+              "The number of `emit` calls that returned while the collector held the first of 200 values, in `Fusion`.",
+              fused(True), fused(False),
+              "From `Fusion` on the test Mac, the same counts in three runs. The row `buffer(10)` is from `AheadProbe`.")
+
+# ------------------------------------------------------------------ part 5
+K_LATEST = """readings.collectLatest { reading ->
     try {
         draw(reading)                                              // 300 ms
     } catch (e: CancellationException) {
         withContext(NonCancellable) { wipeHalfDrawn(reading) }     // 50 ms
         throw e
     }
-}
-```
-
-```java
-// Closest Java equivalent: switchMap cancels the inner; a cancel is a signal, so the wipe can only be fired off
+}"""
+J_LATEST = """// Java equivalent with Reactor: switchMap cancels the inner publisher, and a cancel is a signal
 readings.switchMap(reading -> draw(reading)
-        .doOnCancel(() -> wipeHalfDrawnAsync(reading).subscribe()));
-```
+        .doOnCancel(() -> log("cancelled " + reading)));           // nothing waits for a cleanup"""
+K_JOIN = """flow.collect { value ->
+    previousFlow?.apply {
+        cancel(ChildCancelledException())
+        join()                                    // wait for the old block, with its cleanup
+    }
+    previousFlow = launch(start = CoroutineStart.UNDISPATCHED) { collector.transform(value) }
+}"""
 
-Most people say 300. The virtual clock says 350, and the run ends at 700 instead of 600 (lines merged for space):
+S4 = """The screen on the oven door changes to `collectLatest`: a new reading cancels the drawing that is in work. A cancelled drawing must first wipe the number that is half drawn. The wipe takes 50 ms, and it runs in `withContext(NonCancellable)`, so a cancel does not stop it. Readings come each 100 ms, and a drawing takes 300 ms. When does the thermometer emit reading 3?
+
+""" + pair(K_LATEST, J_LATEST) + """
+
+Most persons say 300 ms. `LatestJoin` runs in virtual time, and it printed these lines in three runs:
 
 ```text
-t=100 emit 1, start 1
-t=200 emit 2, cancelled 1 (ChildCancelledException)
-t=250 cleanup of 1 finished, start 2
-t=350 emit 3, cancelled 2
-t=400 cleanup of 2 finished, start 3
-t=700 done 3
+t=200 emit 2
+t=200 cancelled 1 (ChildCancelledException)
+t=250 cleanup of 1 finished
+t=250 start 2
+t=350 emit 3
 ```
 
-`collectLatest` is `mapLatest(action).buffer(0).collect()`, and `mapLatest` is a thin wrapper over `transformLatest`. Its core is a short loop. A producer coroutine collects the upstream, and for each new value it cancels the previous block, joins it (waits for it to finish), and only then launches the new one:
+Reading 3 came at 350 ms, and the last line of the run is `t=700 done 3`. The cause is in the source of `transformLatest`, the operator below `collectLatest` and `mapLatest`:
 
 ```kotlin solo
-flow.collect { value ->
-    previous?.apply { cancel(ChildCancelledException()); join() }    // wait until the old block has finished
-    previous = launch(start = CoroutineStart.UNDISPATCHED) { collector.transform(value) }
-}
+""" + K_JOIN + """
 ```
 
-The `join()` is the surprise. Reading 1's wipe must finish before reading 2's drawing starts. And this loop body runs inside the upstream's `collect`, so the `join()` also sits inside the thermometer's `emit`. The thermometer can't start its next `delay(100)` until the old block has cleaned up. Picture the screen wiping its half-drawn number before it starts the new one, while the thermometer waits at the hatch with the next reading. Reactor's `switchMap` gives emits at 100, 200 and 300 and ends at 600, because a Reactor cancel is a method call that returns at once, with no suspending cleanup to wait for.
+The `join()` waits until the old block is done, with its cleanup. This code runs in the `collect` of the upstream, so the `join()` is inside the `emit` of the thermometer. The thermometer cannot start its next `delay(100)` before the wipe is complete.
 
-Two rules follow. Keep the cancelled path short. And use the Latest family only for work you can throw away. Drawing a number on a screen changes nothing else, so a cancelled drawing costs nothing. Writing each reading into the cooking log is a side effect, a change that stays after the block ends: a cancelled block may have written half a line, and a skipped reading is never written. That pipeline gets `buffer()`.
+The demo takes the time of the wipe as an argument. With 0 ms, reading 3 came at 300 ms and the run ended at 600 ms. With 150 ms, reading 3 came at 450 ms and the run ended at 900 ms.
 
-**Use the Latest operators only for work you can throw away, and keep their cleanup short.**
+Reactor's `switchMap` does not wait. The Java twin runs in real time. Reading 3 came at 317 to 333 ms, and the run ended at 619 to 643 ms.
 
-Cancelling yourself behind a shelf has its own surprise. A collector that never suspends calls `cancel()` on its own job at value 3. Behind `buffer()` it still receives 66 values in all, and behind `buffer(10)` it receives 12. The values already on the shelf keep coming, because receiving from a channel that has elements doesn't suspend, and `emitAll` checks for cancellation once, before its loop. A collector that waits on a file or calls `delay` sees the cancel at its next suspension, so this bites only collectors that do nothing but compute. Add `.cancellable()` after the buffer. It checks before every emit, and the count drops to 3.
+Two rules follow. Keep the code of a cancelled block short. And use these operators only for work that you can throw away. A drawing on a screen changes nothing else. A block that writes each reading into a log is different: a cancelled block does not complete its line. That flow gets `buffer()`.
 
-Every flow in this lesson made one value at a time and handed it on. A value can also start a whole flow of its own, and that is where flows begin to branch."""
+**Use `collectLatest` only for work that you can throw away, and keep its cleanup short.**
 
-CLOSING = """We started with a diner on the phone and a cook holding dumpling 2. `buffer(n)` gives her a shelf of n spots in the hatch, so she gets n + 1 ahead and then waits. A drop policy never waits; it bins plates. Shelves side by side fuse into one, and `collectLatest` cancels old work but waits for its cleanup.
+Next action: do the box below, and write the time of `emit 3` and of `done 3` before you run the demo."""
 
-Now find each `buffer` and `conflate` in your own code and ask what one lost value costs. If it's a missing plate, keep `SUSPEND`.
+FIG4 = figure("With a cleanup of 50 ms, the producer emitted value 3 at 350 ms and not at 300 ms: emit waits for the cleanup",
+              "One run of `LatestJoin` on a time scale in milliseconds. The grey blocks 1 and 2 are cancelled, and the green block 3 completes.",
+              timeline(True), timeline(False),
+              "From `LatestJoin` in virtual time, the same in three runs on the test Mac. With a cleanup of 0 ms, value 3 came at 300 ms. With 150 ms, it came at 450 ms.")
 
-Next, we'll flatten and combine flows. When each value starts a flow of its own, which ones run at the same time, and how do you join two flows that tick at different speeds?"""
+# ------------------------------------------------------------------ part 6
+K_CANCEL = """launch {
+    flow { for (i in 1..100) emit(i) }
+        .buffer()
+        .collect { seen += it; if (it == 3) cancel() }    // cancels its own coroutine, and does not suspend
+}.join()"""
+J_CANCEL = """// Java equivalent with Reactor: a subscriber cancels its subscription at value 3
+Flux.range(1, 100).onBackpressureBuffer().subscribe(new BaseSubscriber<Integer>() {
+    @Override protected void hookOnSubscribe(Subscription s) { request(Long.MAX_VALUE); }
+    @Override protected void hookOnNext(Integer value) { seen.add(value); if (value == 3) cancel(); }
+});"""
 
+S5 = """A collector cancels its own coroutine when it gets value 3. Its code only computes: it does not suspend. How many values does it get after the cancel?
+
+""" + pair(K_CANCEL, J_CANCEL) + """
+
+`CancelBehindBuffer` printed these rows, the same in three runs on the test Mac:
+
+```text
+flow { }                           got  3 values in all:  0 after the cancel at 3
+flow { }.buffer(10)                got 12 values in all:  9 after the cancel at 3
+flow { }.buffer()                  got 66 values in all: 63 after the cancel at 3
+flow { }.buffer().cancellable()    got  3 values in all:  0 after the cancel at 3
+```
+
+A cancel is a mark on the job. Code sees the mark at a suspension point, or at a check that the code makes. A plain `flow { }` makes the check in each `emit`, as the lesson on the three checks showed. So the first row has 0.
+
+Behind a buffer, a different loop feeds the collector: the loop that empties the channel. In the source, `emitAllImpl` calls `ensureActive()` one time, before its loop. While the channel has values, a `receive` does not suspend. So the values that are in the channel come to the collector, after its cancel.
+
+There are two corrections. `cancellable()` after the buffer makes the check before each value: the fourth row has 0. A collector that suspends also sees the mark. The last block of the demo calls `yield()` after each value, and it got 0 values after the cancel.
+
+So this problem is only for a collector that computes and does not suspend. A collector that calls `delay` or waits for a file sees the cancel at that call.
+
+The Reactor twin got 0 values after the cancel in each of its three rows, with and with no `onBackpressureBuffer`.
+
+This is also the limit of a buffer. It changes one stream between one producer and one collector. The lesson on `flatMap` and `combine` starts more than one flow at the same time.
+
+Next action: do the box below, and write the count of each row before you run the demo."""
+
+def after(wide):
+    label = ("The number of values that a collector got after it cancelled its coroutine at value 3, with a collector that does not suspend. "
+             "flow with no buffer: 0. buffer(10): 9. buffer(): 63. buffer() and cancellable(): 0. buffer() with a collector that calls yield: 0.")
+    rows = [("flow { }", 0, "0", "stone"), ("buffer(10)", 9, "9", "sky"), ("buffer()", 63, "63", "sky"),
+            ("buffer().cancellable()", 0, "0", "mint"), ("buffer(), with yield()", 0, "0", "mint")]
+    return bars(rows, 63, label, accent=2, wide=wide)
+
+FIG5 = figure("Behind buffer(), a collector that does not suspend got 63 more values after its cancel: with cancellable(), 0",
+              "The number of values that came after the collector cancelled its coroutine at value 3, in `CancelBehindBuffer`.",
+              after(True), after(False),
+              "From `CancelBehindBuffer` on the test Mac, the same counts in three runs. The source flow emits 100 values.")
+
+# ------------------------------------------------------------------ the record
+SRC = "https://github.com/Kotlin/kotlinx.coroutines/blob/1.11.0/kotlinx-coroutines-core/"
+DOC = "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/"
 L = {
  "id": "flow-04",
+ "format": 2,
  "title": "Buffering: buffer, conflate, collectLatest and fusion",
- "minutes": 35,
- "goal": "By the end you can predict how far a producer runs ahead behind any buffer or conflate chain, which values it loses and why, what collectLatest waits for, and pick the right one for values where only the newest matters and for values that must never be lost.",
- "opening": OPENING,
+ "minutes": 70,
+ "goal": "By the end, you can say how far a producer goes ahead behind a chain of `buffer` and `conflate`. You can say which values such a chain loses. You can say what `collectLatest` waits for, and select the operator for values that must not be lost.",
+ "before": [
+  {"id": "flow-03", "idea": "With a different dispatcher, `flowOn` runs the upstream in a second coroutine, with a channel of 64 places. The producer went 65 `emit` calls ahead."},
+  {"id": "flow-01", "idea": "In a plain flow, `emit` is a call into the collector. It returns when the collector is done with the value."},
+  {"id": "co-09", "idea": "A channel is a queue between coroutines: `send` waits if it is full, and `receive` waits if it is empty."}
+ ],
  "warmup": {
-  "q": "A cook sends 200 dumplings into `.buffer(10)`. The diner's phone rang, and the diner is stuck on dumpling 1. How many of the cook's `emit` calls have returned?",
-  "options": [
-   "0: emit always waits for the collector",
-   "10: one per spot on the shelf",
-   "11",
-   "200: the buffer lets the cook finish"
-  ],
+  "q": "A cook sends 200 dumplings into `.buffer(10)`. The diner holds dumpling 1 and does not return. How many `emit` calls of the cook return?",
+  "options": ["0: `emit` always waits for the collector", "10: one for each place in the buffer", "11", "200: the buffer lets the cook complete"],
   "answer": 2,
-  "why": "`buffer(10)` runs the cook in a second coroutine that sends into a channel with 10 slots. Dumplings 2 to 11 fill the shelf, and dumpling 1 left it when the diner took it. That is 10 + 1. Then the next `send` suspends. The answer 0 is right only without a buffer, where `emit` calls the diner's code directly."
+  "why": "`AheadProbe` printed 11 for `buffer(10)`, in each run on the test Mac. `buffer(10)` runs the cook in a second coroutine that sends into a channel with 10 places. Dumplings 2 to 11 are in the channel, and dumpling 1 is in the hands of the diner. Then the next `send` waits. The answer 0 is the count with no buffer."
  },
  "sections": [
-  {
-   "h": "buffer(n): a second coroutine and a shelf with n spots",
-   "body": S1,
-   "figure": {"svg": FIG, "caption": "With the default SUSPEND policy the producer gets n + 1 emits ahead: n on the shelf, one in the collector's hands."},
-   "try": {
-    "title": "Count the emits that return",
-    "minutes": 4,
-    "steps": [
-     "Open `AheadProbe.kt`. Before you run it, write down a number for each of the seven lines, including `handMadeBuffer(10)`, the KDoc's sketch.",
-     "Run it with the command below and compare.",
-     "Run it again with `-Pargs=8` added. That sets `kotlinx.coroutines.channels.defaultBuffer` to 8 before any channel exists. Which line changes?",
-     "Run the Java twin, `AheadProbeJava`. It puts a `SynchronousQueue` or an `ArrayBlockingQueue` between two threads. Predict its four numbers first."
-    ],
-    "code": tryit("AheadProbe.kt", "AheadProbeJava.java"),
-    "expect": "Plain 0, `buffer(0)` 1, `buffer(1)` 2, `buffer(10)` 11, `handMadeBuffer(10)` 11, `buffer()` 65, `buffer(UNLIMITED)` 200, and all 200 dumplings are eaten in every line. With `-Pargs=8`, only `buffer()` changes, to 9. The Java twin prints 1, 2, 11 and 65: the same counting, with a blocked thread where Kotlin has a suspended coroutine."
-   }
-  },
-  {
-   "h": "When the shelf is full, the overflow policy decides which value is lost",
-   "body": S2,
-   "try": {
-    "title": "Flood a stuck oven screen",
-    "minutes": 4,
-    "steps": [
-     "Open `DropPolicies.kt`. For each of the six lines, predict which readings the screen shows after it gets unstuck.",
-     "Run it. Look hardest at `buffer(onBufferOverflow = DROP_OLDEST)`.",
-     "Run the Reactor twin, `DropPoliciesJava`. Find the one line where Reactor and Flow disagree, and the line Flow has no exact twin for."
-    ],
-    "code": tryit("DropPolicies.kt", "DropPoliciesJava.java"),
-    "expect": "Flow: `buffer(10)` shows all 200, `DROP_OLDEST` `[1, 191..200]`, `DROP_LATEST` `[1..11]`, `conflate()` `[1, 200]`, `buffer(onBufferOverflow = DROP_OLDEST)` also `[1, 200]` (one spot), and `buffer(0, DROP_LATEST)` `[1, 2]`. Reactor matches the first three, `onBackpressureDrop()` gives just `[1]`, and `onBackpressureBuffer(10)` delivers 11 and then fails with \"The receiver is overrun by more signals than expected (bounded queue...)\"."
-   }
-  },
-  {
-   "h": "Buffers side by side fuse into one channel",
-   "body": S3,
-   "try": {
-    "title": "Read the label on the shelf",
-    "minutes": 3,
-    "steps": [
-     "Open `Fusion.kt`. For each chain, predict the capacity and policy the single channel ends up with, and the emits that return while the collector is stuck.",
-     "Run it. The middle column is `toString()`, the right column is the behaviour.",
-     "Add a line for `buffer(10).buffer(5, BufferOverflow.DROP_LATEST)` and check your answer to the section's question."
-    ],
-    "code": tryit("Fusion.kt"),
-    "expect": "`buffer()` and `buffer().buffer()` both show `capacity=-2` and 65 ahead. `buffer(10).buffer(20)` shows `capacity=30` and 31 ahead. `buffer(10).conflate()` shows `capacity=0, onBufferOverflow=DROP_OLDEST` and receives 2. `conflate().buffer(10)` shows `capacity=10` with `DROP_OLDEST` and receives 11. `buffer(5).flowOn(IO)` is one channel on IO with 5 spots, 6 ahead. Your extra line shows `capacity=5, onBufferOverflow=DROP_LATEST`."
-   }
-  },
-  {
-   "h": "collectLatest: a new value cancels the old block, then waits for its cleanup",
-   "body": S4,
-   "try": {
-    "title": "Time the wipe",
-    "minutes": 4,
-    "steps": [
-     "Open `LatestJoin.kt`. It runs on virtual time. Predict the time of `emit 3` and of `done 3` before you run it.",
-     "Run it. Then change the cleanup's `delay(50)` to `delay(150)` and predict again.",
-     "Read the second half of the output: a collector that never suspends cancels itself at 3. Predict each count first.",
-     "Run `LatestJoinJava`, the `switchMap` twin, in real time."
-    ],
-    "code": tryit("LatestJoin.kt", "LatestJoinJava.java"),
-    "expect": "`emit 3` at 350 and `done 3` at 700. With a 150 ms cleanup, reading 2 starts at 350, the thermometer emits reading 3 at 450, and reading 3 is done at 900 ms. The collector that only computes gets 0 extra values from `flow { }`, 9 behind `buffer(10)`, 63 behind `buffer()`, and 0 once `.cancellable()` follows the buffer. The Reactor twin emits at about 100, 200 and 300 ms and finishes at about 600 ms: its cancel doesn't wait for anything."
-   }
-  }
+  {"h": "`buffer(n)`: a second coroutine and a channel with n places", "body": S0, "figure": FIG0,
+   "refs": [{"title": "buffer (kotlinx.coroutines API)", "url": DOC + "buffer.html", "kind": "docs"}],
+   "try": {"title": "Count the emit calls that return", "minutes": 4,
+    "steps": ["Read `AheadProbe.kt`. Write a number for each of the seven rows of the first block.",
+              "Run the command of the box from the `labs` folder, and compare.",
+              "Add `-Pargs=8` to the command. It sets `kotlinx.coroutines.channels.defaultBuffer` to 8. Find the row that changes.",
+              "Run the Java twin. Write its four numbers first."],
+    "code": demo("AheadProbe"),
+    "expect": "The rows give 0, 1, 2, 11, 11, 65 and 200, and each row has `eaten: 200`. The last block gives 4 for `handMadeBuffer(3)`, and 8 for two of them in sequence. With `-Pargs=8`, only `buffer()` changes, to 9. The Java twin prints 1, 2, 11 and 65: a thread blocks where a coroutine suspends. The output was the same in three runs on the test Mac."}},
+  {"h": "A full buffer has three policies: wait, lose the oldest value, or lose the new value", "body": S1, "figure": FIG1,
+   "refs": [{"title": "BufferOverflow (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.channels/-buffer-overflow/", "kind": "docs"}],
+   "try": {"title": "Send 200 readings to a stuck screen", "minutes": 4,
+    "steps": ["Read `DropPolicies.kt`. For each of the first three rows, write the readings that the screen shows.",
+              "Run the command of the box, and compare.",
+              "Run the Reactor twin. Find the row that fails, and read its message."],
+    "code": demo("DropPolicies"),
+    "expect": "`buffer(10)` shows all 200 readings. `buffer(10, DROP_OLDEST)` shows 11: reading 1, and then 191 to 200. `buffer(10, DROP_LATEST)` shows 11: readings 1 to 11. The last row, `buffer(0, DROP_LATEST)`, shows `[1, 2]`.\n\nThe Reactor twin gives the same lists for the two policies. `onBackpressureDrop()` shows `[1]`. `onBackpressureBuffer(10)` shows 11 readings and prints `ERROR The receiver is overrun by more signals than expected (bounded queue...)`. The output was the same in three runs on the test Mac."}},
+  {"h": "`conflate()` has one place, and `buffer(onBufferOverflow = DROP_OLDEST)` also has one", "body": S2, "figure": FIG2,
+   "refs": [{"title": "conflate (kotlinx.coroutines API)", "url": DOC + "conflate.html", "kind": "docs"}],
+   "try": {"title": "Find the buffer with one place", "minutes": 4,
+    "steps": ["Read the first block of `Conflate.kt`. For each of the four rows, write the number of readings that the screen shows.",
+              "Run the command of the box, and compare. Read the capacity in the last column.",
+              "Read the second block: write the readings and the time for a drawing of 300 ms and of 50 ms.",
+              "Run the Java twin."],
+    "code": demo("Conflate"),
+    "expect": "`conflate()`, `buffer(Channel.CONFLATED)` and `buffer(onBufferOverflow = DROP_OLDEST)` show `[1, 200]`. `buffer(64, DROP_OLDEST)` shows 65 readings: 1, and 137 to 200. The second block prints `[1, 3]` at 700 ms, and `[1, 2, 3]` at 350 ms. The output was the same in three runs on the test Mac.\n\nThe Java twin shows `[1, 200]`. Its times are real: `[1, 3]` after 713 to 726 ms, and `[1, 2, 3]` after 372 to 393 ms. Your times are different."}},
+  {"h": "Buffers in sequence fuse into one channel", "body": S3, "figure": FIG3,
+   "refs": [{"title": "ChannelFlow.kt at the tag 1.11.0: the function fuse (kotlinx.coroutines source)", "url": SRC + "common/src/flow/internal/ChannelFlow.kt", "kind": "read"}],
+   "try": {"title": "Read the settings of the one channel", "minutes": 4,
+    "steps": ["Read `Fusion.kt`. For each chain, write the capacity, the policy and the count of `emit` calls.",
+              "Run the command of the box. The middle column is `toString()`, and the right column is the count.",
+              "Find the row `buffer(10).buffer(5, DROP_LATEST)`, and say which settings stay.",
+              "Compare the last row with the row `buffer(10).buffer(20)`."],
+    "code": demo("Fusion", twin=False),
+    "expect": "`buffer()` and `buffer().buffer()` show `capacity=-2` and 65. `buffer(10).buffer(20)` shows `capacity=30` and 31. `buffer(10).conflate()` shows `capacity=0, onBufferOverflow=DROP_OLDEST`, and the collector received 2 values. `conflate().buffer(10)` received 11. The two rows with `flowOn(IO)` show `context=Dispatchers.IO, capacity=5` and 6.\n\n`buffer(10).buffer(5, DROP_LATEST)` shows `capacity=5, onBufferOverflow=DROP_LATEST`, and the collector received 6 values. The last row, with a `map` between the two buffers, shows `capacity=20` and 32. The output was the same in three runs on the test Mac."}},
+  {"h": "`collectLatest` cancels the old block, and then waits for its cleanup", "body": S4, "figure": FIG4,
+   "refs": [{"title": "collectLatest (kotlinx.coroutines API)", "url": DOC + "collect-latest.html", "kind": "docs"}],
+   "try": {"title": "Measure the wipe", "minutes": 4,
+    "steps": ["Read `LatestJoin.kt`. It runs in virtual time. Write the time of `emit 3` and of `done 3`.",
+              "Run the command of the box, and compare.",
+              "Add `-Pargs=150` to the command: a wipe of 150 ms. Write the two times first, and then run it.",
+              "Run the Java twin with `switchMap`. Its times are real."],
+    "code": demo("LatestJoin"),
+    "expect": "With 50 ms, `emit 3` is at 350 and `done 3` at 700. With `-Pargs=150`, reading 2 starts at 350, `emit 3` is at 450, and `done 3` at 900. With `-Pargs=0`, the times are 300 and 600. The output was the same in three runs on the test Mac.\n\nThe Java twin prints `emit 3` at 317 to 333 ms and `done 3` at 619 to 643 ms. It has no line for a cleanup. Your times are different."}},
+  {"h": "After a cancel, a collector that does not suspend still gets the values in the buffer", "body": S5, "figure": FIG5,
+   "refs": [{"title": "cancellable (kotlinx.coroutines API)", "url": DOC + "cancellable.html", "kind": "docs"}],
+   "try": {"title": "Cancel behind a buffer", "minutes": 3,
+    "steps": ["Read `CancelBehindBuffer.kt`. For each of the five rows, write the number of values after the cancel.",
+              "Run the command of the box, and compare.",
+              "Run the Reactor twin."],
+    "code": demo("CancelBehindBuffer"),
+    "expect": "The rows give 0, 9, 63 and 0 values after the cancel. The row with `yield()` gives 0. The Reactor twin gives 0 in each of its three rows. The output was the same in three runs on the test Mac."}}
  ],
+ "analogy": "At a family lunch, a cook makes dumplings, one at a time, and a diner eats them at the table. With no belt, the cook brings each dumpling to the table and waits there. Now put a belt with 10 places between the stove and the table. The cook puts each dumpling on the belt and goes back to the stove. When the phone of the diner rings, the cook still makes 10 more dumplings.\n\nA full belt has three rules. The cook waits for a free place. Or the oldest dumpling on the belt goes in the bin. Or the new dumpling goes in the bin.\n\nThe picture breaks in one place. Two real belts in sequence are two belts. Two buffers in sequence are one belt, with the sum of the places.",
+ "in_your_world": "You meet this where a fast source feeds a slow consumer. Examples are rows from a database into a slow HTTP call, and sensor readings into a screen. Find each `buffer`, `conflate`, `collectLatest` and `mapLatest` in your code. For each one, ask what one lost value costs. A progress value or a position can use `conflate()`. A payment, a row or a message must not be lost, so it gets `buffer(n)` with the default policy.\n\nAlso look for a `buffer` call with a policy and no capacity. It has one place.",
+ "mistake": "The usual mistake is `buffer(onBufferOverflow = BufferOverflow.DROP_OLDEST)`, written to keep the newest 64 values. With no capacity and a policy that is not `SUSPEND`, the channel has one place. In `Conflate`, the collector got 2 of 200 values with that line: value 1 and value 200. With `buffer(64, DROP_OLDEST)`, it got 65. Write the capacity in each `buffer` call that has a policy.",
  "compare": {
-  "title": "The same loss policies in Kotlin Flow and in Reactor",
-  "java": {"title": "Reactor", "src": """Flux<Plate> everyPlate = plates.limitRate(64);                       // demand in batches of 64; nothing is dropped
-Flux<Reading> newestOnly = readings.onBackpressureLatest();           // one slot, the newest replaces it
-Flux<Reading> lastTen = readings.onBackpressureBuffer(10, r -> {}, BufferOverflowStrategy.DROP_OLDEST);
-Flux<Reading> firstTen = readings.onBackpressureBuffer(10, r -> {}, BufferOverflowStrategy.DROP_LATEST);
-Flux<Reading> failFast = readings.onBackpressureBuffer(10);           // full: OverflowException
-Flux<Shown> shown = readings.switchMap(screen::draw);                 // a new reading cancels the old drawing"""},
-  "kotlin": {"title": "Kotlin Flow", "src": """val everyPlate = plates.buffer(64)                                    // full: the cook suspends
-val newestOnly = readings.conflate()                                  // one slot, the newest replaces it
-val lastTen = readings.buffer(10, BufferOverflow.DROP_OLDEST)
-val firstTen = readings.buffer(10, BufferOverflow.DROP_LATEST)
-// no failFast: a bounded Flow buffer never errors, it makes the producer wait
-@OptIn(ExperimentalCoroutinesApi::class)
-val shown = readings.mapLatest { screen.draw(it) }                   // cancels, joins, then starts the next"""},
-  "note": "Both libraries offer the same drop policies, and the probe gives the same lists in both. The machinery underneath differs. Reactor's backpressure is a number sent upstream with `request(n)`, so `limitRate` reshapes demand and `onBackpressureBuffer(n)` has to decide what to do when a source ignores it: by default it fails. A cold Kotlin flow can't overflow, because `emit` doesn't return until the collector is ready. Loss is possible only where something puts a channel between two coroutines, and that is exactly what `buffer`, `conflate` and `flowOn` do. Two more differences show up in this lesson. Adjacent Flow buffers fuse into one channel with combined settings. And `mapLatest` joins the cancelled block before it starts the next one, while `switchMap` just sends the cancel."
+  "title": "The same policies in Kotlin Flow and in Reactor",
+  "java": {"title": "Reactor (DropPoliciesJava.java, shortened)", "src": "readings.onBackpressureLatest();                           // [1, 200]\nreadings.onBackpressureBuffer(10, r -> {},\n        BufferOverflowStrategy.DROP_OLDEST);               // [1, 191 ... 200]\nreadings.onBackpressureBuffer(10, r -> {},\n        BufferOverflowStrategy.DROP_LATEST);               // [1 ... 11]\nreadings.onBackpressureDrop();                             // [1]\nreadings.onBackpressureBuffer(10);                         // [1 ... 11], and then an error"},
+  "kotlin": {"title": "Kotlin Flow (DropPolicies.kt, shortened)", "src": "readings.conflate()                                        // [1, 200]\nreadings.buffer(10, BufferOverflow.DROP_OLDEST)            // [1, 191 ... 200]\nreadings.buffer(10, BufferOverflow.DROP_LATEST)            // [1 ... 11]\nreadings.buffer(0, BufferOverflow.DROP_LATEST)             // [1, 2]\nreadings.buffer(10)                                        // all 200: the producer waits"},
+  "note": "The two libraries have the same policies, and the demos gave the same lists for them. The last row is the difference. A full Reactor buffer with no strategy failed with `The receiver is overrun by more signals than expected`. A full Flow buffer with `SUSPEND` made the producer wait, and the collector got all 200 values.\n\nThe cause is the model. In Reactor, the subscriber sends a number upstream with `request(n)`, and a source can ignore it. In a cold flow, `emit` does not return before the collector is ready. A flow can lose a value only where an operator puts a channel between two coroutines.\n\nTwo more differences are in this lesson. Flow buffers in sequence fuse into one channel. And `collectLatest` waits for the cleanup of the cancelled block, where `switchMap` does not. Reading 3 came at 350 ms in Flow, and at 317 to 333 ms in Reactor."
  },
  "worked": {
-  "title": "Pick the buffering for three kitchen pipelines",
+  "title": "Select the buffer for three kitchen flows",
   "steps": [
-   {
-    "say": "The oven-door screen shows the temperature. Readings come every 100 ms, a drawing takes 300 ms, and only the newest reading matters. A drawing that has started may finish. That is conflation.",
-    "code": "val shown: Flow<Shown> = readings\n    .conflate()                       // 1. one spot: a busy screen skips to the newest reading\n    .map { screen.draw(it) }          // 2. runs below the spot, in the collector's coroutine",
-    "lang": "kotlin",
-    "alt_lang": "java",
-    "alt_code": "// Closest Java equivalent: keep the newest reading, draw one at a time\nFlux<Shown> shown = readings\n        .onBackpressureLatest()           // 1. one spot: a busy screen skips to the newest reading\n        .concatMap(screen::draw, 1);      // 2. one drawing at a time, asking for one reading at a time"
-   },
-   {
-    "say": "The kitchen scale has a display too, and someone is pouring flour. A stale drawing should stop at once, and drawing has no side effects. Cancel it. In virtual time this finishes only the newest of three weights, at 600 ms.",
-    "code": "@OptIn(ExperimentalCoroutinesApi::class)   // mapLatest is experimental in 1.11.0\nval display: Flow<Shown> = weights\n    .mapLatest { grams -> scaleScreen.draw(grams) }   // a new weight cancels, joins, then starts again",
-    "lang": "kotlin",
-    "alt_lang": "java",
-    "alt_code": "// Closest Java equivalent: switchMap cancels the inner drawing when a new weight arrives\nFlux<Shown> display = weights\n        .switchMap(scaleScreen::draw);"
-   },
-   {
-    "say": "The plates for the table: nothing may be lost, and memory must stay bounded when the diner is on the phone. The default policy does both. The cook can get 65 plates ahead, then she waits.",
-    "code": "cook.plates()\n    .buffer(64)                       // SUSPEND: a full shelf makes the cook wait\n    .collect { diner.eat(it) }        // nothing dropped, at most 64 waiting",
-    "lang": "kotlin",
-    "alt_lang": "java",
-    "alt_code": "// Closest Java equivalent: a bounded queue between the cook thread and the diner\nBlockingQueue<Plate> shelf = new ArrayBlockingQueue<>(64);\nThread.ofVirtual().start(() -> cook.plates().forEach(p -> putQuietly(shelf, p)));   // blocks when full\nwhile (true) diner.eat(shelf.take());"
-   },
-   {
-    "say": "Review the helper's version of the plates pipeline, which was meant to \"keep the newest 64\". It keeps one. During a long phone call it serves plate 1 and the last one cooked, and quietly bins the rest. Replace it with step 3.",
-    "code": "cook.plates()\n    .buffer(onBufferOverflow = BufferOverflow.DROP_OLDEST)   // BUFFERED + a drop policy = ONE spot\n    .collect { diner.eat(it) }",
-    "lang": "kotlin",
-    "alt_lang": "java",
-    "alt_code": "// Closest Java equivalent of the bug: Reactor's latest-only buffer\ncook.platesFlux()\n        .onBackpressureLatest()                                // one spot, the newest replaces it\n        .concatMap(diner::eat, 1)\n        .blockLast();"
-   }
+   {"say": "The oven screen shows the temperature. Readings come each 100 ms, and a drawing takes 300 ms. Only the newest reading is of use, and a drawing that started can complete. That is `conflate()`. `Pipelines` printed `[1, 3]`, done at 700 ms. With plain `map`, it printed all three at 1,200 ms.",
+    "code": "val shown: Flow<Shown> = readings\n    .conflate()                       // 1. one place: a busy screen gets the newest reading next\n    .map { screen.draw(it) }          // 2. runs below the place, in the coroutine of the collector", "lang": "kotlin",
+    "alt_code": "// Java equivalent with Reactor: the prefetch of concatMap must be 0\nFlux<Shown> shown = readings\n        .onBackpressureLatest()           // 1. keeps the newest reading\n        .concatMap(screen::draw, 0);      // 2. asks for one reading when a drawing is done", "alt_lang": "java"},
+   {"say": "Check the Reactor twin with a run. In `PipelinesJava`, a prefetch of 0 showed `[1, 3]` after 719 to 725 ms. A prefetch of 1 showed `[1, 2, 3]` after 1,017 to 1,022 ms: `concatMap` asked for reading 2 while drawing 1 ran.",
+    "code": "pipeline(\"conflate().map { draw(it) }\") { f -> f.conflate().map { draw(it) } }\n// showed [1, 3]     done at  700 ms", "lang": "kotlin",
+    "alt_code": "pipeline(\"onBackpressureLatest().concatMap(draw, 1)\", f -> f.onBackpressureLatest().concatMap(PipelinesJava::draw, 1), true);\n// showed [1, 2, 3]  done at 1022 ms\npipeline(\"onBackpressureLatest().concatMap(draw, 0)\", f -> f.onBackpressureLatest().concatMap(PipelinesJava::draw, 0), true);\n// showed [1, 3]     done at  719 ms", "alt_lang": "java"},
+   {"say": "The kitchen scale has a display, and a person adds flour. An old drawing must stop at once, and a drawing has no side effect. Cancel it with `mapLatest`. `Pipelines` printed `[3]`, done at 600 ms. Reactor's `switchMap` printed `[3]` after 626 to 638 ms.",
+    "code": "@OptIn(ExperimentalCoroutinesApi::class)   // mapLatest is experimental in 1.11.0\nval display: Flow<Shown> = weights\n    .mapLatest { grams -> scaleScreen.draw(grams) }   // a new weight cancels the old drawing", "lang": "kotlin",
+    "alt_code": "// Java equivalent with Reactor: switchMap cancels the inner drawing when a new weight comes\nFlux<Shown> display = weights\n        .switchMap(scaleScreen::draw);", "alt_lang": "java"},
+   {"say": "The plates for the table: no plate can be lost, and the memory must have a limit. The default policy does the two. With 64 places, the cook goes 65 plates ahead, and then waits. `buffer(0)` and `buffer()` each printed all three readings at 1,000 ms.",
+    "code": "cook.plates()\n    .buffer(64)                       // SUSPEND: a full buffer makes the cook wait\n    .collect { diner.eat(it) }        // no plate is lost, and 64 plates wait at most", "lang": "kotlin",
+    "alt_code": "// Java equivalent: a queue with 64 places between the cook thread and the diner\nBlockingQueue<Plate> queue = new ArrayBlockingQueue<>(64);\nThread.ofVirtual().start(() -> cook.plates().forEach(p -> put(queue, p)));   // blocks when the queue is full\nwhile (true) diner.eat(queue.take());", "alt_lang": "java"},
+   {"say": "Review the version of a helper, written to keep the newest 64 plates. It keeps one. In `Conflate`, this line gave the collector values 1 and 200. Replace it with the step before. Run the demo with `./gradlew :flows:demo -Pmain=workbench.flows.l04.PipelinesKt`.",
+    "code": "cook.plates()\n    .buffer(onBufferOverflow = BufferOverflow.DROP_OLDEST)   // no capacity and a drop policy: ONE place\n    .collect { diner.eat(it) }", "lang": "kotlin",
+    "alt_code": "// Java equivalent of the bug with Reactor: only the newest plate stays\ncook.platesFlux()\n        .onBackpressureLatest()                                // [1, 200] in DropPoliciesJava\n        .subscribe(diner);", "alt_lang": "java"}
   ]
  },
  "lab": {
-  "title": "Build a shelf by hand, then buffer oven readings and plates",
+  "title": "Write a buffer by hand, then buffer the readings and the plates",
   "minutes": 14,
-  "files": [
-   "labs/flows/src/main/kotlin/workbench/flows/l04/Shelf.kt",
-   "labs/flows/src/main/kotlin/workbench/flows/l04/Buffering.kt",
-   "labs/flows/src/main/kotlin/workbench/flows/l04/Model.kt"
-  ],
+  "files": [f"{lab}/main/{P}/Shelf.kt", f"{lab}/main/{P}/Buffering.kt", f"{lab}/main/{P}/Model.kt"],
   "run": "./gradlew :flows:test --tests 'workbench.flows.l04.*'",
   "steps": [
-   "Run the tests once. All 11 fail. Read the test names in `BufferingTest`: they are the spec, and every timing is in virtual milliseconds.",
-   "In `Shelf.kt`, write `shelf(capacity)` without calling `buffer()`: `flow { coroutineScope { ... } }` with a `Channel<T>(capacity)`, a `launch` that collects the upstream into it with `send` and closes it in a `finally`, and a `for` loop over the channel that calls `emit`.",
-   "In `Buffering.kt`, write `everyReading`, `latestReading` and `cancelStale`. Each is one operator and at most one `map`. Predict each test's virtual time before you run it.",
-   "Fix `towardsTable`. The tests say the cook may run exactly 64 plates ahead and must never lose one.",
-   "Run the tests until all 11 pass, then run them once more."
+   "Run the tests: all 11 fail. Read the test names in `BufferingTest`. Each time is in virtual milliseconds.",
+   "In `Shelf.kt`, write `shelf(capacity)` with no call to `buffer()`. Run the tests: on the test Mac, 6 failed.",
+   "In `Buffering.kt`, write `everyReading`, `latestReading` and `cancelStale`. Run the tests: 2 fail, both for `towardsTable`.",
+   "Correct `towardsTable`. One failure shows `[1, 200]`, and the other shows `expected: 65 but was: 200`.",
+   "Run the tests two times."
   ],
   "hints": [
-   "If `shelf(10)` reports 0 emits, the upstream still runs in the collector's coroutine. The `collect { spots.send(it) }` must be inside the `launch`.",
-   "If a `shelf` test hangs and then times out, the `for` loop is waiting for more values. Close the channel when the upstream's `collect` returns, in a `finally`.",
-   "`mapLatest` needs `@OptIn(ExperimentalCoroutinesApi::class)` in 1.11.0. Without it the compiler warns but still builds.",
-   "For `towardsTable`, the default policy is the right one. You only need the right number of spots."
+   "`shelf` is `flow { coroutineScope { ... } }` with a `Channel<T>(capacity)`. A `launch` collects the upstream and calls `send`. A `for` loop on the channel calls `emit`, outside the `launch`.",
+   "A `for` loop on a channel ends when the channel is closed. Close the channel in a `finally` block, after the `collect` of the upstream.",
+   "Each of the three functions for readings is one operator, and one `map` at most. `mapLatest` needs `@OptIn(ExperimentalCoroutinesApi::class)`. For `towardsTable`, keep the default policy and write the number of places."
   ],
-  "done_when": "All 11 tests in `BufferingTest` pass, twice in a row."
+  "done_when": "All 11 tests in `BufferingTest` pass in two runs in sequence."
  },
  "drill": {
   "title": "Write buffer(n) from memory",
   "minutes": 5,
-  "prompt": "Close this page and the lab. Write `fun <T> Flow<T>.myBuffer(n: Int): Flow<T>` with `flow { }`, `coroutineScope`, a `Channel` and `launch`. Then answer without running anything: behind `myBuffer(3)`, how many emits return while the collector is stuck on its first value? And behind `myBuffer(3).myBuffer(3)`, built from your function rather than the library's?",
-  "answer": {
-   "lang": "kotlin",
-   "src": "fun <T> Flow<T>.myBuffer(n: Int): Flow<T> = flow {\n    coroutineScope {\n        val spots = Channel<T>(n)\n        launch {                                   // 1. a second coroutine runs the upstream\n            try { collect { spots.send(it) } }     //    send waits only when all n spots are full\n            finally { spots.close() }              // 2. lets the loop below end\n        }\n        for (value in spots) emit(value)           // 3. our coroutine hands each value on\n    }\n}\n// myBuffer(3): 3 on the shelf + 1 in hand = 4 emits return.\n// myBuffer(3).myBuffer(3): your function doesn't fuse, so it is two shelves and three coroutines.\n// The middle coroutine holds one value too: 3 + 1 + 3 + 1 = 8. The library's buffer(3).buffer(3)\n// fuses into one channel of 6 spots, so 7.",
-   "alt": {
-    "lang": "java",
-    "src": "// Closest Java equivalent: a producer thread and a queue with n slots (n >= 1 here)\nstatic <T> void myBuffer(Iterable<T> upstream, int n, Consumer<T> downstream) throws InterruptedException {\n    BlockingQueue<Optional<T>> spots = new ArrayBlockingQueue<>(n);\n    Thread producer = Thread.ofVirtual().start(() -> {   // 1. a second thread runs the upstream\n        try {\n            for (T v : upstream) spots.put(Optional.of(v)); //    put blocks only when all n slots are full\n            spots.put(Optional.empty());                    // 2. the end marker lets the loop below end\n        } catch (InterruptedException e) { Thread.currentThread().interrupt(); }\n    });\n    for (Optional<T> v = spots.take(); v.isPresent(); v = spots.take()) downstream.accept(v.get());   // 3.\n    producer.join();\n}"
-   }
-  }
+  "prompt": "Close this page and the lab. Write `fun <T> Flow<T>.myBuffer(n: Int): Flow<T>` with `flow { }`, `coroutineScope`, a `Channel` and `launch`. Then answer with no run. Behind `myBuffer(3)`, how many `emit` calls return while the collector holds its first value? And behind `myBuffer(3).myBuffer(3)`, which has no fusion?",
+  "answer": {"lang": "kotlin", "src": "fun <T> Flow<T>.myBuffer(n: Int): Flow<T> = flow {\n    coroutineScope {\n        val places = Channel<T>(n)\n        launch {                               // coroutine 2 runs the upstream\n            try {\n                collect { places.send(it) }    // send waits only if each place is full\n            } finally {\n                places.close()                 // lets the loop below end\n            }\n        }\n        for (value in places) emit(value)      // the coroutine of the collector gives each value on\n    }\n}\n// myBuffer(3): 4 emit calls return. myBuffer(3).myBuffer(3): 8, which is 3 + 1 + 3 + 1.\n// AheadProbe printed 4 and 8 for handMadeBuffer(3) and for two of them in sequence.",
+             "alt": {"lang": "java", "title": "Java equivalent", "src": "static <T> void myBuffer(List<T> upstream, int n, Consumer<T> downstream) throws InterruptedException {\n    BlockingQueue<T> places = n == 0 ? new SynchronousQueue<>() : new ArrayBlockingQueue<>(n);\n    Thread producer = Thread.ofVirtual().start(() -> upstream.forEach(v -> put(places, v)));   // thread 2 runs the upstream\n    for (int i = 0; i < upstream.size(); i++) downstream.accept(places.take());              // the caller thread gives each value on\n    producer.join();\n}\n// With 3 places, 4 put calls return while the consumer holds the first value."}}
  },
  "recap": [
-  "`buffer(n)` runs the upstream in a second coroutine that sends into a channel with n slots. With the default `SUSPEND`, the producer gets n + 1 emits ahead: n on the shelf and one in the collector's hands.",
-  "`buffer(0)` still adds a coroutine, so it is 1 ahead. `buffer()` is `Channel.BUFFERED`, 64 slots on the JVM, so 65 ahead.",
-  "`DROP_OLDEST`, `DROP_LATEST` and `conflate()` never wait; they drop. `buffer(onBufferOverflow = DROP_OLDEST)` has one slot. Values that must never be lost get `SUSPEND` only.",
-  "Adjacent channel operators fuse into one channel: explicit sizes add, and a drop policy replaces what came before. `buffer(10).conflate()` is `conflate()`. `toString()` shows the result, but test the behaviour.",
-  "`collectLatest` and `mapLatest` cancel the old block and join it, so a slow cleanup delays the next block and the producer. Use them only for work you can throw away.",
-  "The limit: a buffer only reshapes one stream between one producer and one collector, and a collector that never suspends keeps receiving what's on the shelf after it cancels (add `.cancellable()`). Running several inner flows at once is flatMap's job, next lesson."
+  "`buffer(n)` runs the upstream in a second coroutine, with a channel of n places. The producer went n + 1 values ahead: 1, 11 and 65 for `buffer(0)`, `buffer(10)` and `buffer()`.",
+  "A full buffer waits with `SUSPEND`. With `DROP_OLDEST` and `DROP_LATEST` it does not wait, and it loses values: the screen showed 11 of 200 readings.",
+  "`conflate()` has one place. `buffer(onBufferOverflow = DROP_OLDEST)` with no capacity also has one place: 2 of 200 values.",
+  "Buffers in sequence fuse into one channel. Two sizes add, and a policy that is not `SUSPEND` replaces the settings before it.",
+  "`collectLatest` cancels the old block and waits for its cleanup, inside the `emit` of the producer: value 3 came at 350 ms.",
+  "After a cancel, a collector that does not suspend got the 63 values in the buffer. `cancellable()` after the buffer made it 0."
  ],
- "closing": CLOSING,
  "quiz": [
-  {
-   "q": "Behind `buffer(10).buffer(20)` with the default policy, the collector is stuck on its first value. How many of the producer's emits have returned?",
-   "options": [
-    "21: the second buffer wins",
-    "32: two coroutines, each holding one",
-    "31",
-    "11: the first buffer is the one the producer sees"
-   ],
+  {"q": "A chain is `buffer(10).buffer(20)` with the default policy. The collector holds its first value. How many `emit` calls of the producer return?",
+   "options": ["21: the second buffer sets the size", "32: two coroutines, and each holds one value", "31", "11: the producer sees only the first buffer"],
    "answer": 2,
-   "why": "Adjacent buffers fuse into one channel, and two explicit sizes add up to 30. One channel means one extra coroutine, so it is 30 on the shelf plus 1 in hand. 32 would be right for two separate shelves, which is what a hand-written buffer without fusion gives you."
-  },
-  {
-   "q": "A helper puts `buffer(onBufferOverflow = BufferOverflow.DROP_OLDEST)` between the cook and the table, \"to keep the newest 64\". The diner is on the phone while 200 plates are cooked. How many reach the table?",
-   "options": [
-    "All 200",
-    "Plate 1 and the newest 64",
-    "64",
-    "2: plate 1 and plate 200"
-   ],
+   "why": "`Fusion` printed `capacity=30` and 31 for this chain. Two buffers in sequence fuse into one channel, and two sizes add. One channel has one more coroutine, so the count is 30 + 1. The answer 32 is the count with a `map` between the two buffers: two channels."},
+  {"q": "A helper puts `buffer(onBufferOverflow = BufferOverflow.DROP_OLDEST)` between the cook and the table, to keep the newest 64 plates. The diner holds plate 1 while 200 plates are made. How many plates come to the table?",
+   "options": ["All 200", "Plate 1 and the newest 64", "64", "2: plate 1 and plate 200"],
    "answer": 3,
-   "why": "The capacity defaults to `BUFFERED`, and a `BUFFERED` channel with a drop policy has one slot, so this is `conflate()`. The diner eats the plate in hand and the one standing on the shelf at the end. For plates, no drop policy is acceptable: use `buffer(64)` with the default `SUSPEND`."
-  },
-  {
-   "q": "Readings every 100 ms go into `collectLatest`. A drawing takes 300 ms, and a cancelled one runs a 50 ms `withContext(NonCancellable)` cleanup. When does the thermometer emit reading 3?",
-   "options": [
-    "300 ms",
-    "350 ms",
-    "400 ms",
-    "It never does: collectLatest stops the thermometer"
-   ],
+   "why": "`Conflate` printed `[1, 200]` for this line. With no capacity and a policy that is not `SUSPEND`, the channel has one place, as `conflate()` has. `buffer(64, DROP_OLDEST)` gave 65 values. For plates, no policy that loses values is correct: use `buffer(64)`."},
+  {"q": "Readings come each 100 ms into `collectLatest`. A drawing takes 300 ms, and a cancelled drawing runs a cleanup of 50 ms in `withContext(NonCancellable)`. When does the producer emit reading 3?",
+   "options": ["300 ms", "350 ms", "400 ms", "Never: `collectLatest` stops the producer"],
    "answer": 1,
-   "why": "`transformLatest` cancels the old block and then joins it, inside the thermometer's `emit`. Reading 2 at 200 waits 50 ms for reading 1's cleanup, so the next `delay(100)` starts at 250 and reading 3 comes at 350. 300 is what you'd get with no cleanup, or with Reactor's `switchMap`, which doesn't wait."
-  },
-  {
-   "q": "A collector that only computes (no I/O, no `delay`) reads from `flow { for (i in 1..100) emit(i) }.buffer()` and calls `cancel()` on its own job when it sees 3. It receives 66 values. What is the smallest fix?",
-   "options": [
-    "Add `.cancellable()` after `buffer()`",
-    "Add `.cancellable()` before `buffer()`",
-    "Replace `flow { }` with `(1..100).asFlow()`",
-    "Replace `cancel()` with `return@collect`"
-   ],
+   "why": "`LatestJoin` printed `t=350 emit 3`. The operator cancels the old block and then calls `join()`, inside the `emit` of the producer. Reading 2 at 200 ms waits 50 ms for the cleanup of block 1, so the next `delay(100)` starts at 250 ms. The answer 300 is the time with a cleanup of 0 ms."},
+  {"q": "A collector only computes. It reads `flow { for (i in 1..100) emit(i) }.buffer()` and cancels its own coroutine at value 3. It gets 66 values. Which change makes it 3?",
+   "options": ["`.cancellable()` after `buffer()`", "`.cancellable()` before `buffer()`", "`(1..100).asFlow()` in place of `flow { }`", "`buffer(10)` in place of `buffer()`"],
    "answer": 0,
-   "why": "The values already on the shelf keep coming because receiving from a channel that has elements doesn't suspend, and nothing checks cancellation per value on the collector's side. `.cancellable()` after the buffer checks before each emit, and the count drops to 3. Before the buffer it guards the producer, which `flow { }` already does. `asFlow()` checks less, not more. And `return@collect` only ends this one call of the lambda, so all 100 values arrive."
-  },
-  {
-   "q": "From the reactive track: Reactor's `onBackpressureBuffer(10)` with no strategy and Flow's `buffer(10)` both sit in front of a stuck subscriber while 200 items arrive. What happens in each?",
-   "options": [
-    "Both drop the newest items once 10 are waiting",
-    "Both make the source wait",
-    "Reactor delivers 11 and then fails with an OverflowException; Flow makes the producer suspend and later delivers all 200",
-    "Reactor makes the source wait; Flow fails with an exception"
-   ],
+   "why": "`CancelBehindBuffer` printed 3 values in all for `buffer().cancellable()`, and 66 for `buffer()`. The loop that empties the channel checks for a cancel one time, before the loop. `cancellable()` after the buffer checks before each value. With `buffer(10)`, the collector still got 12 values."},
+  {"q": "The lesson on context and threads measured `flowOn(io)`: the producer went 65 `emit` calls ahead of a collector on `main`. How far ahead does it go with `buffer(5).flowOn(Dispatchers.IO)`?",
+   "options": ["71: 5 + 1 for the buffer, and 64 + 1 for `flowOn`", "65: `flowOn` sets the size", "6: the two operators are one channel with 5 places", "5: a buffer with `flowOn` has no value in the collector"],
    "answer": 2,
-   "why": "Reactor's bounded buffer with no strategy cancels the source and signals `OverflowException` (\"The receiver is overrun by more signals than expected\") when it overflows. A Flow buffer has no failure mode: with `SUSPEND`, a full channel makes `send` wait, so nothing is lost and nothing fails.",
-   "from": "rx-07"
-  }
+   "why": "`Fusion` printed `ChannelFlowOperatorImpl[context=Dispatchers.IO, capacity=5]` and 6 for this chain. `flowOn` and `buffer` fuse into one channel. The 64 places of `flowOn` are a default, and a default gives way to a size that you write. The count is 5 + 1.",
+   "from": "flow-03"}
  ],
  "flashcards": [
-  {"front": "With the default policy, how many emits return behind `buffer(n)` while the collector is stuck on its first value?", "back": "n + 1: n wait on the shelf (the channel), one is in the collector's hands."},
-  {"front": "What does `buffer(0)` still create, and how far ahead is the producer?", "back": "A second coroutine and a rendezvous hand-over. One emit returns: the value that was handed over."},
-  {"front": "How many slots does `buffer(onBufferOverflow = BufferOverflow.DROP_OLDEST)` have?", "back": "One. A `BUFFERED` channel with a drop policy is a one-slot channel, so it acts like `conflate()`. Write `buffer(64, DROP_OLDEST)` if you mean 64."},
-  {"front": "What is `buffer(10).conflate()`? And `conflate().buffer(10)`?", "back": "Plain `conflate()`: a drop policy overrides the buffers before it. `conflate().buffer(10)` is one 10-slot channel that drops the oldest."},
-  {"front": "What does `buffer(10).buffer(20)` build?", "back": "One fused channel with 30 slots, so the producer gets 31 ahead."},
-  {"front": "In `collectLatest`, what happens to the old block when a new value arrives?", "back": "It is cancelled (`ChildCancelledException`) and joined. Its cleanup finishes before the new block starts, and the producer's `emit` waits for it too."},
-  {"front": "Flow `buffer(10)` is full. Reactor `onBackpressureBuffer(10)` is full. What does each do?", "back": "Flow suspends the producer. Reactor cancels the source and fails with `OverflowException`."}
+  {"front": "With the default policy, how many `emit` calls return behind `buffer(n)` while the collector holds its first value?", "back": "n + 1: n values wait in the channel, and one is in the collector."},
+  {"front": "What does `buffer(0)` build, and how far ahead is the producer?", "back": "A second coroutine and a rendezvous: `send` waits for `receive`. One `emit` returns."},
+  {"front": "How many places does `buffer(onBufferOverflow = BufferOverflow.DROP_OLDEST)` have?", "back": "One. With no capacity and a drop policy, the channel has one place, as `conflate()` has. Write `buffer(64, DROP_OLDEST)` for 64."},
+  {"front": "What is `buffer(10).conflate()`? And `conflate().buffer(10)`?", "back": "The first is `conflate()`: a drop policy replaces the buffers before it. The second is one channel with 10 places that loses the oldest value."},
+  {"front": "What does `buffer(10).buffer(20)` build?", "back": "One channel with 30 places. The producer goes 31 values ahead."},
+  {"front": "In `collectLatest`, what occurs with the old block when a new value comes?", "back": "It is cancelled with `ChildCancelledException`, and the operator waits for it with `join()`. The `emit` of the producer also waits."},
+  {"front": "A Flow `buffer(10)` is full. A Reactor `onBackpressureBuffer(10)` is full. What does each do?", "back": "Flow suspends the producer. Reactor fails: `The receiver is overrun by more signals than expected`."}
  ],
  "terms": [
-  {"term": "buffer (Flow operator)", "plain": "Runs everything above it in a second coroutine and puts a channel between that coroutine and the collector. In the kitchen, a shelf in the hatch."},
-  {"term": "Capacity", "plain": "How many values can wait in the channel. With SUSPEND, the producer can get capacity + 1 emits ahead."},
-  {"term": "Overflow policy", "plain": "What a full buffer does with a new value: SUSPEND makes the sender wait, DROP_OLDEST discards the oldest waiting value, DROP_LATEST discards the new one."},
-  {"term": "Conflation", "plain": "Keeping only the newest waiting value. `conflate()` is a one-slot buffer that drops the oldest."},
-  {"term": "Rendezvous", "plain": "A channel with no slots. A send waits until a receiver takes the value."},
-  {"term": "Fusion", "plain": "Adjacent channel-based operators merging into one channel with combined settings, instead of one coroutine each."},
-  {"term": "ChildCancelledException", "plain": "The cancellation the Latest operators use to stop the previous block. Its message is \"Child of the scoped flow was cancelled\"."}
+  {"term": "buffer", "plain": "An operator that runs all code above it in a second coroutine, with a channel between that coroutine and the collector. In the kitchen, the belt."},
+  {"term": "Capacity", "plain": "The number of values that can wait in the channel. With `SUSPEND`, the producer goes capacity + 1 values ahead."},
+  {"term": "Overflow policy", "plain": "What a full buffer does with a new value: `SUSPEND` makes the sender wait, `DROP_OLDEST` loses the oldest value, and `DROP_LATEST` loses the new value."},
+  {"term": "Conflation", "plain": "To keep only the newest value that waits. `conflate()` is a buffer with one place that loses the oldest value."},
+  {"term": "Rendezvous", "plain": "A channel with no place. A `send` waits until a `receive` takes the value."},
+  {"term": "Fusion", "plain": "Channel operators in sequence become one channel with one set of settings."},
+  {"term": "ChildCancelledException", "plain": "The exception that `collectLatest` and `mapLatest` use to cancel the block of the value before."}
  ],
  "explain_back": {
-  "prompt": "A friend asks why the plates for the table use `buffer(64)` while the oven screen uses `conflate()`, and why `buffer(onBufferOverflow = DROP_OLDEST)` isn't a good middle ground for both. Explain it with the shelf picture and the numbers from this lesson.",
-  "answer": "A buffer runs the upstream in a second coroutine and puts a shelf between it and the collector. With `buffer(64)` and the default SUSPEND policy, the cook can get 65 plates ahead of a diner who is stuck, 64 on the shelf and one in the diner's hands, and then her `send` waits. Memory stays bounded and no plate is lost, which is what the table needs, because a dropped plate is a guest with no lunch. The oven screen is different: an old temperature is worthless once a new reading exists, so `conflate()` is fine. It is a shelf with one spot where a new reading replaces the one waiting, and a drawing that has started still finishes. `buffer(onBufferOverflow = DROP_OLDEST)` looks like \"keep the newest 64\", but with the default BUFFERED capacity a drop policy gives a one-slot channel. Under a long stall it serves plate 1 and the last one cooked, which is `conflate()` with a misleading name. It's wrong for the plates, and for the screen it just says `conflate()` in a confusing way."
+  "prompt": "A friend asks why the plates for the table use `buffer(64)` and the oven screen uses `conflate()`. The friend thinks that `buffer(onBufferOverflow = DROP_OLDEST)` is good for the two. Answer with the numbers of this lesson.",
+  "answer": "A buffer runs the upstream in a second coroutine, with a channel between it and the collector. With `buffer(64)` and the default policy `SUSPEND`, the cook goes 65 plates ahead of a diner who holds a plate: 64 in the channel and one with the diner. Then `send` waits. The memory has a limit and no plate is lost. That is correct for plates. The oven screen is different: an old temperature has no use when a newer one is there. `conflate()` has one place, and a new reading replaces the reading that waits. A drawing that started still completes. `buffer(onBufferOverflow = DROP_OLDEST)` reads as the newest 64 values, but with no capacity the channel has one place. In the demo, the collector got 2 of 200 values with it. For plates that is wrong, and for the screen `conflate()` says the same more clearly."
  },
  "deeper": {
-  "minutes": 10,
-  "body": "The class behind `buffer`, `conflate` and `flowOn` is `ChannelFlowOperatorImpl`, an internal subclass of `ChannelFlow`. Its `fuse` method does the merging. The new context is `context + this.context`, so for each context key the setting nearest the source wins, which is why two adjacent `flowOn` calls keep the first one. If the new policy is not `SUSPEND`, it overwrites the capacity and policy (the source comment says \"this additional buffer never suspends => overwrite preceding buffering configuration\"). Otherwise the capacities combine: `BUFFERED` gives way to an explicit size, two explicit sizes add up, and a sum that overflows `Int` becomes `UNLIMITED`.\n\n`buffer` checks its arguments with `require`. `buffer(-5)` fails with \"Buffer size should be non-negative, BUFFERED, or CONFLATED, but was -5\", and `buffer(Channel.CONFLATED, BufferOverflow.DROP_LATEST)` fails with \"CONFLATED capacity cannot be used with non-default onBufferOverflow\".\n\nOther operators are channel flows too, and they fuse with a `buffer` placed right after them. `channelFlow { }` prints as `ChannelFlowBuilder[capacity=-2]`, and `channelFlow { }.buffer(3)` resizes the builder's own channel. `mapLatest { }` prints as `ChannelFlowTransformLatest[capacity=-2]`, which is why its KDoc says it is \"buffered by default\". `flatMapMerge { }` prints as `ChannelFlowMerge[concurrency=16, capacity=-2]`; the next lesson takes it apart.\n\n`StateFlow` already behaves as if `conflate()` were applied, and the KDoc says applying `conflate` to it has no effect. Lesson 7 of this track looks at why.\n\nReactor's `limitRate(10)` looks like `buffer(10)` in the probe: the source got 10 ahead, where Flow's count is 11 because the Flow probe counts emits that returned. The mechanism is different: `limitRate` batches the demand it sends upstream. It asks for 10, then for 8 more each time 75 % of a batch has been used."
+  "minutes": 8,
+  "body": "The class of `buffer`, `conflate` and `flowOn` is `ChannelFlowOperatorImpl`. Its function `fuse` is in [`ChannelFlow.kt`](" + SRC + "common/src/flow/internal/ChannelFlow.kt). The new context is `context + this.context`, so for each key the setting nearest to the source stays. That is why the first of two `flowOn` calls sets the dispatcher.\n\nIf the new policy is not `SUSPEND`, the capacity and the policy of the new call replace the old ones. If not, the capacities combine: `BUFFERED` gives way to a size, and two sizes add. A sum that is too large for an `Int` becomes `UNLIMITED`.\n\n`buffer` checks its arguments with `require`, in [`Context.kt`](" + SRC + "common/src/flow/operators/Context.kt). It refuses a negative size that is not `BUFFERED` or `CONFLATED`. It also refuses `CONFLATED` with a policy: \"CONFLATED capacity cannot be used with non-default onBufferOverflow\". No demo of this lesson runs these two cases.\n\n`mapLatest` is also a channel flow. Its class has `Channel.BUFFERED` as the default capacity, and its documentation says that the operator is \"buffered by default\". A `buffer` call directly after it changes the size of that channel. `collectLatest` puts `buffer(0)` after it.\n\nThe documentation of `conflate` has a sentence on `StateFlow`. A `StateFlow` already behaves as if `conflate` is applied, so a `conflate()` call on it has no effect. The lesson on `StateFlow` and `SharedFlow` opens that.\n\nThe rule for `BUFFERED` with a drop policy is in the factory function of [`Channel.kt`](" + SRC + "common/src/channels/Channel.kt). The branch for `BUFFERED` builds a channel with the default capacity only for `SUSPEND`. For a different policy, it builds a `ConflatedBufferedChannel` with a capacity of 1."
  },
  "sources": [
-  {"title": "buffer (kotlinx.coroutines API)", "url": API + "kotlinx.coroutines.flow/buffer.html"},
-  {"title": "conflate (kotlinx.coroutines API)", "url": API + "kotlinx.coroutines.flow/conflate.html"},
-  {"title": "collectLatest (kotlinx.coroutines API)", "url": API + "kotlinx.coroutines.flow/collect-latest.html"},
-  {"title": "The kotlinx.coroutines Flow guide at tag 1.11.0 (Buffering, Conflation, Processing the latest value)", "url": "https://raw.githubusercontent.com/Kotlin/kotlinx.coroutines/1.11.0/docs/topics/flow.md"},
+  {"title": "buffer (kotlinx.coroutines API)", "url": DOC + "buffer.html"},
+  {"title": "conflate (kotlinx.coroutines API)", "url": DOC + "conflate.html"},
+  {"title": "collectLatest (kotlinx.coroutines API)", "url": DOC + "collect-latest.html"},
+  {"title": "ChannelFlow.kt at the tag 1.11.0 (kotlinx.coroutines source)", "url": SRC + "common/src/flow/internal/ChannelFlow.kt"},
   {"title": "Flux.java in reactor-core 3.8 (onBackpressureBuffer, onBackpressureLatest)", "url": "https://github.com/reactor/reactor-core/blob/3.8.x/reactor-core/src/main/java/reactor/core/publisher/Flux.java"}
  ]
 }
-
 out = ROOT / "content/lessons/flow-04.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

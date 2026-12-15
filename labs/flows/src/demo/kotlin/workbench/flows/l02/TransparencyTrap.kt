@@ -29,7 +29,7 @@ fun main() = runBlocking {
     println("collect returned normally. eaten=$eaten")
 
     println()
-    println("=== the same code on the toy flow from lesson 1")
+    println("=== the same code on the toy flow, which has no checks")
     val toyPlates = toyFlow {
         for (dish in dinner) {
             try {

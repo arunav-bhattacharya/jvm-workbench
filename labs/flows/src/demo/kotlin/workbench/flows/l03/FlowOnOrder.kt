@@ -22,7 +22,7 @@ fun deliveryItems(): Flow<String> = flow {
 fun main() = runBlocking {
     val io = Executors.newSingleThreadExecutor { r -> Thread(r, "io-thread") }.asCoroutineDispatcher()
 
-    println("=== plain, as in lesson 1")
+    println("=== plain, with no flowOn")
     deliveryItems().collect { item ->
         delay(30)                                   // put it away and write it in the pantry book
         println("stored  %-6s on %s".format(item, Thread.currentThread().name))

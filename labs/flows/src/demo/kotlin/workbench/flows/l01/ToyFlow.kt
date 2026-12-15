@@ -39,4 +39,7 @@ fun main() = runBlocking {
 
     println("--- second collect: the body runs again")
     dishes.collect { v -> println("  [collector] got $v") }
+
+    println("--- third collect, through two maps")
+    dishes.map { it + 1 }.map { it * 2 }.collect { v -> println("  [collector] got $v") }
 }

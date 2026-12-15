@@ -1,76 +1,76 @@
-import json, pathlib
+"""Lesson flow-02, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/flow-02.py
 
-ROOT = pathlib.Path("/home/user/jvm-workbench")
-LAB = "labs/flows/src"
+Each number and each output in this lesson comes from a run of a lab demo on the test Mac (Apple M2 Max,
+12 cores, macOS 27.0, OpenJDK 25.0.5, Kotlin 2.4.21, kotlinx.coroutines 1.11.0, Reactor 3.8.8). The runs are
+listed in brief/retrofit/flow-02.md. The scene of part 2 is in brief/gen/iso/flow-02.js.
+"""
+import json, pathlib, sys
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, figure, iso
+
+lab = "labs/flows/src"
 P = "kotlin/workbench/flows/l02"
 J = "java/workbench/flows/l02"
 read = lambda p: (ROOT / p).read_text()
-demo = lambda name: f"{LAB}/demo/{P}/{name}"
-jdemo = lambda name: f"{LAB}/demo/{J}/{name}"
 run = lambda cls: f"./gradlew :flows:demo -Pmain=workbench.flows.l02.{cls}"
+def demo(name):
+    """A Kotlin demo Foo.kt (class FooKt) and its Java twin FooJava.java, read from the lab files."""
+    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{P}/{name}.kt"), "run": run(name + "Kt"),
+            "file": f"{lab}/demo/{P}/{name}.kt",
+            "alt": {"lang": "java", "title": f"{name}Java.java", "src": read(f"{lab}/demo/{J}/{name}Java.java"),
+                    "run": run(name + "Java"), "file": f"{lab}/demo/{J}/{name}Java.java"}}
+def pair(kotlin, java):
+    """A Kotlin fence and its Java twin, side by side, as the validator expects."""
+    return f"```kotlin\n{kotlin}\n```\n\n```java\n{java}\n```"
 
+# Helpers that the kit (fig2.py) does not have.
+def cols(heads, rows, label, wide, h=46):
+    """Two columns with the same rows. rows: pairs of (text, small text or None, hue). From brief/gen/flow-01.py."""
+    gap, n = 10, len(rows)
+    if wide:
+        s = Svg(700, 24 + n * (h + gap) - gap + 6, label)
+        for j, x in enumerate((50, 370)):
+            s.text(x + 140, 15, heads[j], "cap sm mute")
+            for i, row in enumerate(rows):
+                text, sub, hue = row[j]
+                s.card(x, 24 + i * (h + gap), 280, h, text, hue, sub=sub)
+        return s.svg()
+    block = 22 + n * (h + gap) - gap + 14
+    s = Svg(340, 2 * block - 8, label)
+    for j in (0, 1):
+        top = j * block
+        s.text(170, top + 14, heads[j], "cap sm mute")
+        for i, row in enumerate(rows):
+            text, sub, hue = row[j]
+            s.card(20, top + 22 + i * (h + gap), 300, h, text, hue, sub=sub)
+    return s.svg()
 
-def tryit(kt, java):
-    k, j = kt.replace(".kt", ""), java.replace(".java", "")
-    return {"lang": "kotlin", "title": kt, "src": read(demo(kt)), "run": run(k + "Kt"), "file": demo(kt),
-            "alt": {"lang": "java", "title": java, "src": read(jdemo(java)), "run": run(j), "file": jdemo(java)}}
+def chain(rows, label, wide):
+    """A sequence of events from the top to the bottom. rows: (text, small text, hue). An arrow is "and then"."""
+    x, w = (140, 420) if wide else (10, 320)
+    s = Svg(700 if wide else 340, 4 + len(rows) * 62 - 12, label)
+    for i, (text, sub, hue) in enumerate(rows):
+        y = 4 + i * 62
+        s.card(x, y, w, 46, text, hue, sub=sub)
+        if i:
+            s.line(x + w / 2, y - 14, x + w / 2, y - 3, "ln", head=True)
+    return s.svg()
 
-
-FIG = (
-    '<svg viewBox="0 0 700 300" role="img" aria-label="The flow block on the left, the cook, hands each value to an inspector at the '
-    'kitchen door, SafeCollector, which runs three checks: is the collecting coroutine still active, is the emit in the same context, '
-    'did the last emit throw. The library\'s own map and filter, the family helpers, pass values on with no inspector. Your collector, '
-    'the diner, is on the right. A red arrow along the bottom shows the abort exception from take flying back from the collector to the '
-    'flow block, running the producer\'s finally on the way.">'
-    '<text class="t-s t-m" x="285" y="34" text-anchor="middle">flow { } puts an inspector at the kitchen door</text>'
-    '<rect class="box" x="10" y="110" width="130" height="60" rx="8"/>'
-    '<text class="t" x="75" y="136" text-anchor="middle">flow { } block</text>'
-    '<text class="t-s t-m" x="75" y="156" text-anchor="middle">the cook</text>'
-    '<line class="ln" x1="140" y1="140" x2="166" y2="140" marker-end="url(#arr)"/>'
-    '<rect class="box-b" x="170" y="52" width="230" height="176" rx="8"/>'
-    '<text class="t-s t-b" x="285" y="78" text-anchor="middle">SafeCollector: the inspector</text>'
-    '<text class="t-s" x="285" y="112" text-anchor="middle">1. dinner still on? ensureActive()</text>'
-    '<text class="t-s" x="285" y="140" text-anchor="middle">2. same context as collect?</text>'
-    '<text class="t-s" x="285" y="168" text-anchor="middle">3. did the last emit throw?</text>'
-    '<text class="t-s t-bad" x="285" y="204" text-anchor="middle">any no: emit throws</text>'
-    '<line class="ln" x1="400" y1="140" x2="426" y2="140" marker-end="url(#arr)"/>'
-    '<text class="t-s t-m" x="485" y="98" text-anchor="middle">unsafeFlow: no inspector</text>'
-    '<rect class="box" x="430" y="110" width="110" height="60" rx="8"/>'
-    '<text class="t" x="485" y="136" text-anchor="middle">map, filter</text>'
-    '<text class="t-s t-m" x="485" y="156" text-anchor="middle">family helpers</text>'
-    '<line class="ln" x1="540" y1="140" x2="566" y2="140" marker-end="url(#arr)"/>'
-    '<rect class="box-a" x="570" y="110" width="120" height="60" rx="8"/>'
-    '<text class="t" x="630" y="136" text-anchor="middle">your collector</text>'
-    '<text class="t-s t-m" x="630" y="156" text-anchor="middle">the diner</text>'
-    '<path class="ln-bad" d="M 630 170 L 630 246 L 75 246 L 75 174" marker-end="url(#arr)"/>'
-    '<text class="t-s t-bad" x="352" y="268" text-anchor="middle">take(n): a signed "no more, thanks" note flies back through every emit</text>'
-    '<text class="t-s t-m" x="352" y="288" text-anchor="middle">the cook\'s finally runs as it passes</text>'
-    '</svg>'
-)
-
-OPENING = """Back in the kitchen, the cook has pinned a rule to the fridge: if a diner sends a plate back, say sorry and bring the next dish. It's good manners. Tonight the diner sends the salad back, too salty. The cook says sorry and carries out the roast, but someone new stands in the kitchen doorway: an inspector who checks every plate. The inspector refuses the roast. The cook says sorry for that too, and dinner ends after the soup.
-
-In code, the rule on the fridge is a try/catch around `emit`, and the inspector is real. It's easy to think such a catch only guards the cook's own work. But A flow from scratch showed that the diner's code runs inside `emit`, so the catch hears the diner's complaints too. The toy flow we built there checked nothing. The library's `flow { }` checks every plate.
-
-In this lesson, we'll watch the polite rule lose the roast, meet the inspector and its three checks, see which helpers walk past it, and follow the note that `take` sends back to stop the cook. Before we start, make a guess, and keep it in mind."""
-
-S1 = r"""Here is the rule on the fridge, in code. The diner sends back anything too salty by throwing a `SentBackException`, and tonight that's the salad. The cook wrapped each `emit` in a try/catch, so that one sent-back plate can't stop dinner:
-
-```kotlin
-val plates = flow {
-    for (dish in dinner) {                   // "soup", "salad", "roast"
+# ------------------------------------------------------------------ part 1
+K_TRAP = """val plates = flow {
+    for (dish in dinner) {                    // "soup", "salad", "roast"
         try {
             emit(dish)
         } catch (e: Exception) {
-            println("SORRY $dish came back, serving the next dish. ${e.message}")
+            println("SORRY $dish came back, serving the next dish. ${e::class.simpleName}: ${e.message}")
         }
     }
 }
-plates.collect { dish -> eat(eaten, dish) }   // sends the salad back: too salty
-```
-
-```java
-// Java equivalent: a hand-written push "flow" (lesson 1) with the same try/catch around the call
+val eaten = mutableListOf<String>()
+plates.collect { dish -> eat(eaten, dish) }   // eat throws SentBackException for the salad
+println("collect returned normally. eaten=$eaten")"""
+J_TRAP = """// Java equivalent: Java has no Flow, so the cook calls the Consumer of the diner, with the same try and catch
 static void plates(Consumer<String> diner) {
     for (String dish : DINNER) {
         try {
@@ -79,10 +79,17 @@ static void plates(Consumer<String> diner) {
             System.out.println("SORRY " + dish + " came back, serving the next dish. " + e.getMessage());
         }
     }
-}
-```
+}"""
 
-From lesson 1 you know the collector runs inside `emit`, so that catch also catches the diner's exception. That's why the cook put it there. You'd expect the soup and the roast to be eaten and the salad to get an apology. The Java version and lesson 1's toy flow do exactly that, and print `eaten=[soup, roast]`. The real `flow { }` doesn't:
+S0 = """A `try` and `catch` around `emit` catches the exceptions of the collector. With `flow { }`, it also loses each value that follows. Read the code below, and write the dishes that the diner eats before you run it.
+
+The diner sends a dish back with an exception: `eat` throws a `SentBackException` for the salad. The cook wants the dinner to go on, so each `emit` is in a `try` block.
+
+""" + pair(K_TRAP, J_TRAP) + """
+
+The usual guess is soup and roast, with one `SORRY` line for the salad. The collector runs inside `emit`, as the lesson on a flow from scratch showed. So the `catch` gets the exception of the diner, and the loop goes on.
+
+`TransparencyTrap` printed this in each of three runs on the test Mac (Apple M2 Max, 12 cores, JDK 25, kotlinx.coroutines 1.11.0):
 
 ```text
 SORRY salad came back, serving the next dish. SentBackException: too salty: salad
@@ -93,15 +100,30 @@ SORRY roast came back, serving the next dish. IllegalStateException: Flow except
 collect returned normally. eaten=[soup]
 ```
 
-Look at the last line. `collect` returned normally, and only the soup was eaten. The second apology is for the roast, which never reached the table at all: `emit` refused it, and the same try/catch swallowed the refusal. In a real program that's a job that reports success with a hole in it, plus a log line nobody reads.
+The diner ate only the soup, and `collect` returned with no exception. The second `SORRY` line is for the roast. The diner did not see the roast: `emit` threw an `IllegalStateException`, and the same `catch` took it.
 
-So `flow { }` is more than the toy. Something stands between your block and the collector. It noticed that the collector had already failed once, and it refused the next value. You met its name in lesson 1's stack trace: `SafeCollector`.
+The demo runs the same loop on the toy flow of the lesson on a flow from scratch. That flow has no checks, and it printed `eaten=[soup, roast]`. The Java twin is a loop that calls a `Consumer`, and it printed the same list.
 
-The message also names the right tool. `Flow.catch` is the operator from Flow basics that handles errors from the steps above it; lesson 6 of this track takes it apart. Before that, let's meet the inspector who just turned the roast away."""
+So `flow { }` has code between your block and the collector. That code kept the first exception, and it refused the next value. In a service, the result is a job that reports success after it lost a part of its data.
 
-S2 = r"""Here is what `flow { }` is in kotlinx.coroutines 1.11.0, slightly abridged. It's internal library code, so it has no Java twin:
+Next action: do the box below, and write the list `eaten` for each of the two flows before you run the demo."""
 
-```kotlin solo
+def trap(wide):
+    label = ("The same loop with a catch around emit, on two flows. The toy flow: the soup is eaten, the salad is sent back and the catch prints SORRY, "
+             "and the roast is eaten. flow of the library: the soup is eaten, the salad is sent back and the catch prints SORRY, and the roast is "
+             "refused by emit, so the catch prints SORRY again and the diner does not get the roast.")
+    rows = [(("soup: eaten", None, "mint"), ("soup: eaten", None, "mint")),
+            (("salad: sent back", "the catch prints SORRY", "stone"), ("salad: sent back", "the catch prints SORRY", "stone")),
+            (("roast: eaten", None, "mint"), ("roast: refused by emit", "the catch prints SORRY again", "acc"))]
+    return cols(("The toy flow: eaten=[soup, roast]", "flow { }: eaten=[soup]"), rows, label, wide)
+
+FIG0 = figure("With the same catch around emit, the toy flow served the roast, and flow { } refused it",
+              "Three dishes on two flows in `TransparencyTrap`: the toy flow with no checks on the left, `flow { }` of the library on the right.",
+              trap(True), trap(False),
+              "From `TransparencyTrap` on the test Mac, the same output in three runs. The two flows returned from `collect` with no exception.")
+
+# ------------------------------------------------------------------ part 2
+K_SAFE = """// kotlinx.coroutines 1.11.0, shortened: Builders.kt and Flow.kt
 public fun <T> flow(block: suspend FlowCollector<T>.() -> Unit): Flow<T> = SafeFlow(block)
 
 private class SafeFlow<T>(private val block: suspend FlowCollector<T>.() -> Unit) : AbstractFlow<T>() {
@@ -109,158 +131,244 @@ private class SafeFlow<T>(private val block: suspend FlowCollector<T>.() -> Unit
 }
 
 // in AbstractFlow
-final override suspend fun collect(collector: FlowCollector<T>) {
+public final override suspend fun collect(collector: FlowCollector<T>) {
     val safeCollector = SafeCollector(collector, coroutineContext)
     try { collectSafely(safeCollector) } finally { safeCollector.releaseIntercepted() }
-}
-```
+}"""
 
-It's lesson 1's toy builder with one change. `collect` is `final` in `AbstractFlow`, so no subclass can skip what it does. Before it runs your block, it wraps your collector in a `SafeCollector`, together with the **context** of the coroutine that is collecting. The context is the small set of settings that travels with a coroutine: its dispatcher (the part that picks the thread), its name and its job. Your block's `emit` calls go to that wrapper, never straight to your collector.
-
-That wrapper is the inspector at the kitchen door. Every plate gets three checks on its way through:
-
-1. Is dinner still on? A coroutine can be cancelled, that is, asked to stop, as Cancellation and timeouts showed. So `emit` first calls `ensureActive()`, which throws `CancellationException` if the collecting coroutine was cancelled.
-2. Is it the same kitchen and the same cook? Every element of the emitting context except the `Job` must be the very same object as in the collector's context. The `Job` is the handle that tracks a coroutine's life, and it may only differ by scopes such as `coroutineScope`. If not, `emit` throws "Flow invariant is violated". The check runs only when the context object changed since the last `emit`, so in a normal run it happens once per flow.
-3. Did the diner send the last plate back? If the previous `emit` threw, the next one throws "Flow exception transparency is violated".
-
-The inspector never tastes the food. It doesn't look at your values at all, only at who is emitting and how the last plate went.
-
-The second check looks at every element of the context, and the dispatcher is only one of them. `withContext(CoroutineName("other")) { emit(1) }` fails too, though no thread changed. `withContext(EmptyCoroutineContext)` and `coroutineScope { emit(1) }` pass, because they keep every element and only add a scope. Lesson 3 of this track shows why the rule is this strict, and how `flowOn` lives with it.
-
-The third check is what bit the dinner, and you can build it in a few lines. This is the shape of the lab's `SafeToyCollector`, without the context check:
-
-```kotlin
-class SafeToyCollector<T>(private val downstream: ToyCollector<T>) : ToyCollector<T> {
-    private var downstreamFailure: Throwable? = null
-
-    override suspend fun emit(value: T) {
-        downstreamFailure?.let { throw IllegalStateException("Flow exception transparency is violated: $it") }
-        try {
-            downstream.emit(value)
-        } catch (e: Throwable) {
-            downstreamFailure = e          // remember: the door stays shut from now on
-            throw e
-        }
-    }
-}
-```
-
-```java
-final class SafeToyCollector<T> implements ToyCollector<T> {
-    private final ToyCollector<T> downstream;
-    private Throwable downstreamFailure;
-
-    SafeToyCollector(ToyCollector<T> downstream) { this.downstream = downstream; }
-
-    public void emit(T value) {
-        if (downstreamFailure != null)
-            throw new IllegalStateException("Flow exception transparency is violated: " + downstreamFailure);
-        try {
-            downstream.emit(value);
-        } catch (RuntimeException e) {
-            downstreamFailure = e;         // remember: the door stays shut from now on
-            throw e;
-        }
-    }
-}
-```
-
-Notice what the real one throws away. Its `IllegalStateException` has `cause == null` and no suppressed exceptions. The diner's complaint survives only as text inside the message, which is how the polite rule could hide it so well.
-
-**Every `emit` in `flow { }` passes three checks. A refused `emit` means the producer broke a rule.**
-
-Three checks on every value sound expensive. Does the library run them in its own operators too?"""
-
-S3 = r"""Not every flow has an inspector. The library's own operators are built on an internal builder that skips it:
+S1 = """`flow { }` gives your block a `SafeCollector` in place of your collector. Each `emit` of the block goes to that object first, and it makes three checks.
 
 ```kotlin solo
-@PublishedApi
-internal inline fun <T> unsafeFlow(crossinline block: suspend FlowCollector<T>.() -> Unit): Flow<T> =
-    object : Flow<T> {
-        override suspend fun collect(collector: FlowCollector<T>) { collector.block() }
-    }
+""" + K_SAFE + """
 ```
 
-That's lesson 1's toy builder, nearly word for word. Its KDoc says it is used "in our own operators where we trust the context of invocations". The library's source file for these operators imports it under the name `flow`, so `map`, `filter` and `onEach` are written on it. So are `take`, `flowOf` and every `asFlow()`. They're the family helpers who come in by the side door, and nobody checks their hands. A chain of them costs one nested call per value and no checks.
+This is the toy builder with one change. `collect` makes a `SafeCollector` from your collector and from the context of the coroutine that collects. The context is the set of elements that a coroutine carries: its dispatcher, its name and its `Job`. Then `collect` runs your block with the `SafeCollector` as the receiver. `collect` is `final`, so a subclass cannot remove that step.
 
-The library can trust `map` because `map` never changes the context, and it calls `emit` only from inside the upstream's `emit`. Your lambda inside `map` gets a value, never a collector, so it has no way to emit at the wrong moment. The public `transform { }` is different. Your code there receives the collector itself, so `transform` is built with the real `flow { }`. The class names show which is which:
+The source of `SafeCollector.emit` makes the checks in this order:
+
+1. Is the coroutine active? `ensureActive()` throws a `CancellationException` if the coroutine of the collector is cancelled.
+2. Did an earlier `emit` throw? Then this `emit` throws `Flow exception transparency is violated`.
+3. Is the context of this `emit` the context of `collect`? If not, `emit` throws `Flow invariant is violated`.
+
+After the checks, it calls `emit` of your collector. If that call throws, `SafeCollector` keeps the exception for check 2, and throws it again.
+
+The figure shows the picture of this lesson. An inspector stands in the kitchen door, and each plate goes past the inspector. The inspector does not taste the food: no check reads the value.
+
+`ThreeChecks` breaks one rule in each block. It printed this on the test Mac, the same in three runs:
 
 ```text
-flow { }      -> kotlinx.coroutines.flow.SafeFlow
-flowOf(1, 2)  -> kotlinx.coroutines.flow.FlowKt__BuildersKt$flowOf$$inlined$unsafeFlow$1
-asFlow()      -> kotlinx.coroutines.flow.FlowKt__BuildersKt$asFlow$$inlined$unsafeFlow$9
-transform { } -> kotlinx.coroutines.flow.SafeFlow
+=== check 1: the collector is cancelled
+  eat soup
+  emit(salad) threw JobCancellationException: StandaloneCoroutine was cancelled
+=== check 2: an earlier emit threw
+  caught IllegalArgumentException: too salty: soup
+  collect threw IllegalStateException: Flow exception transparency is violated:
+=== check 3: the context of emit is not the context of collect
+  eat soup on thread main
+  inside withContext on thread main
+  collect threw IllegalStateException: Flow invariant is violated:
 ```
 
-Skipping the inspector also skips the first check. `flowOf` and `asFlow` never call `ensureActive()` between items. Usually that doesn't matter, because a collector that suspends, while it waits on a file or a `delay`, notices the cancel at its next pause. It matters for a collector that only computes and never suspends.
+In the third block, the thread did not change. The block called `emit` inside `withContext(CoroutineName("tasting"))`, and the name is an element of the context.
 
-Picture a checker going through a batch of cookies. It cancels its own coroutine at the first burnt one, number 3, and it never suspends. Which flows stop there?
+The last block of the demo breaks rules 2 and 3 in one `emit`. It printed the message of check 2, which agrees with the order in the source.
 
-| Flow | The checker gets |
-|---|---|
-| `flow { for (i in 1..5) emit(i) }` | 1, 2, 3 |
-| `(1..5).asFlow()` | 1, 2, 3, 4, 5 |
-| `flowOf(1, 2, 3, 4, 5)` | 1, 2, 3, 4, 5 |
-| `(1..5).asFlow().cancellable()` | 1, 2, 3 |
-| `(1..5).asFlow().map { it }` | 1, 2, 3, 4, 5 |
-| `(1..5).asFlow().transform { emit(it) }` | 1, 2, 3 |
+Java has no such class. The Java twin is a checker written by hand for the toy flow, with the same three checks on threads.
 
-`cancellable()` is the fix. It wraps the flow so that each `emit` calls `ensureActive()` first: it puts the inspector's first check back. On a flow that already checks, such as anything built with `flow { }`, it returns the same flow, so it costs nothing there. My rule: put it right after `asFlow()` whenever a collector that never suspends can cancel.
+Next action: do the box below, and write the exception class of each block before you run the demo."""
 
-```kotlin
-fun batchIds(ids: List<String>): Flow<String> = ids.asFlow().cancellable()
-```
+ISO1 = iso("flow-02", "door")   # the scene is in brief/gen/iso/flow-02.js
+FIG1 = figure("The roast stopped in the door: after the salad came back, SafeCollector refused the next emit",
+              "A kitchen with an inspector in the door: the cook is the block of `flow { }`, the inspector is `SafeCollector`, and the diner is the collector.",
+              ISO1["svg"], ISO1["phone"],
+              "The two events are from the first block of `TransparencyTrap` on the test Mac. The diner threw for the salad, and `emit` then threw an `IllegalStateException` for the roast.",
+              legend=ISO1["legend"])
 
-```java
-// Java equivalent: a loop is only as cancellable as its checks
-for (String id : ids) {
-    if (Thread.currentThread().isInterrupted()) return;   // like ensureActive()
-    collector.emit(id);
+# ------------------------------------------------------------------ part 3
+K_INV = """suspend fun attempt(name: String, f: Flow<Int>) {
+    try {
+        f.collect { println("  [$name] collected $it") }
+        println("[$name] OK")
+    } catch (e: Throwable) {
+        println("[$name] ${e::class.qualifiedName}:\\n${e.message}\\n")
+    }
 }
+
+attempt("withContext(IO)", flow { withContext(Dispatchers.IO) { emit(1) } })
+attempt("withContext(CoroutineName)", flow { withContext(CoroutineName("other")) { emit(1) } })
+attempt("withContext(Empty)", flow { withContext(EmptyCoroutineContext) { emit(1) } })
+attempt("coroutineScope", flow { coroutineScope { emit(1) } })
+attempt("launch", flow { coroutineScope { launch { emit(1) } } })"""
+J_INV = """// Java equivalent with Reactor, which has no rule for the context: the value comes from a different thread
+ExecutorService io = Executors.newSingleThreadExecutor(r -> new Thread(r, "kitchen-io"));
+Flux<String> pushedFromIo = Flux.create(sink -> io.execute(() -> {
+    sink.next("from another thread");
+    sink.complete();
+}));
+pushedFromIo
+    .doOnNext(v -> System.out.println("subscriber got '" + v + "' on " + Thread.currentThread().getName()))
+    .blockLast();"""
+
+S2 = """Check 3 is not a check of the thread. It compares each element of the context except the `Job`. The element in the context of `emit` and the element in the context of `collect` must be the same object.
+
+""" + pair(K_INV, J_INV) + """
+
+`Invariants` collects these five flows in `runBlocking(CoroutineName("collector"))`. On the test Mac, the result was the same in three runs:
+
+- `withContext(Dispatchers.IO)` failed: the dispatcher is a different object.
+- `withContext(CoroutineName("other"))` failed: the name is a different object.
+- `withContext(EmptyCoroutineContext)` passed, and the collector got 1.
+- `coroutineScope` passed, and the collector got 1.
+- `launch` failed with a different message.
+
+The message shows the two contexts. This is the message for the name:
+
+```text
+Flow invariant is violated:
+		Flow was collected in [CoroutineName(collector), BlockingCoroutine{Active}@74767e1b, BlockingEventLoop@29fde1c5],
+		but emission happened in [CoroutineName(other), kotlinx.coroutines.UndispatchedMarker@6950e31, UndispatchedCoroutine{Active}@b7dd107, BlockingEventLoop@29fde1c5].
+		Please refer to 'flow' documentation or use 'flowOn' instead
 ```
 
-A cancel is one way to stop the cook. A collector that simply has enough is another, and its only way back to the cook is through the same `emit` calls."""
+The dispatcher is the same object in the two lists: `BlockingEventLoop@29fde1c5`. The name is not, and that is sufficient for the check.
 
-S4 = r"""Lesson 1's toy `take` threw an exception from its collector and caught it on the way out. The library does the same. Here is `take` in 1.11.0, slightly trimmed, next to the toy from lesson 1's lab:
+The `Job` has a rule of its own. `coroutineScope` makes a new `Job`, but that `Job` is a scope in the coroutine of the collector, so it passed. `launch` starts a different coroutine. Its message says `Emission from another coroutine is detected`, and it names the builder `channelFlow`. The lesson on `flowOn` and `channelFlow` uses that builder.
 
-```kotlin
+Why is the rule this strict? The first line of the demo shows a flow with no check. It is an `object : Flow<String>` that calls `emit` inside `withContext(Dispatchers.IO)`, and it printed:
+
+```text
+printer got 'from a raw Flow' on DefaultDispatcher-worker-1
+```
+
+The caller of `collect` was on `main`, and its lambda ran on a thread of a pool. The caller did not ask for that. With `flow { }`, the code of a collector runs in the context of the collector. The name of this rule is context preservation.
+
+Reactor has no such rule. In the Java twin, the code of the subscriber printed the thread `kitchen-io`.
+
+Next action: do the box below, and write `OK` or `fails` for each of the five rows before you run the demo."""
+
+def context(wide):
+    label = ("Five flows of the demo Invariants, each with a block around emit, and the result of collect. withContext(IO) fails with Flow invariant "
+             "is violated. withContext(CoroutineName) fails with Flow invariant is violated, on the same thread. withContext(Empty) passes, and the "
+             "collector gets 1. coroutineScope passes, and the collector gets 1. launch fails with Emission from another coroutine.")
+    rows = [("withContext(IO)", "Fails", "Flow invariant is violated", "bad"),
+            ("withContext(CoroutineName)", "Fails, on the same thread", "Flow invariant is violated", "acc"),
+            ("withContext(Empty)", "Passes", "the collector got 1", "mint"),
+            ("coroutineScope", "Passes", "the collector got 1", "mint"),
+            ("launch", "Fails", "Emission from another coroutine", "bad")]
+    if wide:
+        s = Svg(700, 4 + len(rows) * 54 - 8, label)
+        for i, (code, result, sub, hue) in enumerate(rows):
+            y = 4 + i * 54
+            s.card(40, y, 270, 46, code, "stone", cls="lbl code")
+            s.line(314, y + 23, 366, y + 23, "ln", head=True)
+            s.card(370, y, 290, 46, result, hue, sub=sub)
+        return s.svg()
+    s = Svg(340, 4 + len(rows) * 56 - 8, label)
+    for i, (code, result, sub, hue) in enumerate(rows):
+        s.card(10, 4 + i * 56, 320, 48, code, hue, sub=result + ": " + sub[0].lower() + sub[1:] if result.startswith("Passes") else result.split(",")[0] + ": " + sub)
+    return s.svg()
+
+FIG2 = figure("withContext(CoroutineName) failed on the same thread: check 3 compares each element of the context",
+              "The block around `emit` in five flows of `Invariants`, and what `collect` did with each one.",
+              context(True), context(False),
+              "From `Invariants` on the test Mac, the same result in three runs. The collector ran in `runBlocking(CoroutineName(\"collector\"))`.")
+
+# ------------------------------------------------------------------ part 4
+K_UNSAFE = """// kotlinx.coroutines 1.11.0: SafeCollector.common.kt
+internal inline fun <T> unsafeFlow(crossinline block: suspend FlowCollector<T>.() -> Unit): Flow<T> {
+    return object : Flow<T> {
+        override suspend fun collect(collector: FlowCollector<T>) {
+            collector.block()
+        }
+    }
+}"""
+K_CANCELLABLE = """fun batchIds(ids: List<String>): Flow<String> = ids.asFlow().cancellable()"""
+J_CANCELLABLE = """// Java equivalent: a loop stops only at the place where it reads the interrupt flag
+for (int i = 1; i <= 5; i++) {
+    if (checked && Thread.currentThread().isInterrupted()) return;   // as ensureActive()
+    collector.accept(i);
+}"""
+
+S3 = """Not each flow has a `SafeCollector`. The operators of the library use a builder with no checks:
+
+```kotlin solo
+""" + K_UNSAFE + """
+```
+
+This is the toy builder of the lesson on a flow from scratch. The files `Transform.kt`, `Limit.kt` and `Builders.kt` import it with the line `import kotlinx.coroutines.flow.internal.unsafeFlow as flow`. So `map`, `filter`, `take`, `flowOf` and `asFlow()` have no checker.
+
+The library can trust `map`: your lambda gets a value and not the collector, so it cannot call `emit`. `transform { }` gives your code the collector. A comment in its source says: "safe flow is used here, because collector is exposed to transform on each operation".
+
+`CancelTable` printed the class of each flow on the test Mac:
+
+```text
+  flow { }      -> kotlinx.coroutines.flow.SafeFlow
+  flowOf(1, 2)  -> kotlinx.coroutines.flow.FlowKt__BuildersKt$flowOf$$inlined$unsafeFlow$1
+  asFlow()      -> kotlinx.coroutines.flow.FlowKt__BuildersKt$asFlow$$inlined$unsafeFlow$9
+  transform { } -> kotlinx.coroutines.flow.SafeFlow
+  take(1)       -> kotlinx.coroutines.flow.FlowKt__LimitKt$take$$inlined$unsafeFlow$1
+```
+
+A flow with no checker has no check 1. The demo has a collector that cancels its own coroutine at the value 3, and does not suspend after that. The figure shows the values that each of six flows gave to it. `asFlow()`, `flowOf` and `asFlow().map { }` gave all five values.
+
+`cancellable()` puts check 1 back:
+
+""" + pair(K_CANCELLABLE, J_CANCELLABLE) + """
+
+It returns a flow that calls `ensureActive()` before each `emit`. On a flow from `flow { }`, it returns the same object: the demo printed `flow { }.cancellable() is the same object: true`.
+
+When do you need it? Only for a collector that does not suspend. With the argument `yield`, the collector of the demo calls `yield()` after each value. Then each of the six flows stopped at `[1, 2, 3]`, because a suspension point reads the cancel.
+
+The Java twin has a thread that interrupts itself at 3. The loop that reads the flag gave `[1, 2, 3]`, and the loop with no check gave `[1, 2, 3, 4, 5]`.
+
+Next action: do the box below, and write the list for each of the six rows before you run the demo."""
+
+def cancel(wide):
+    label = ("The number of values that a collector got from six flows. The collector cancelled its coroutine at the value 3 and did not suspend. "
+             "flow with a loop: 3 values. asFlow: 5 values. flowOf: 5 values. asFlow with cancellable: 3 values. asFlow with map: 5 values. "
+             "asFlow with transform: 3 values.")
+    rows = [("flow { emit in a loop }" if wide else "flow { }", 3, "3", "mint"), ("asFlow()", 5, "5", "sky"), ("flowOf(1, 2, 3, 4, 5)" if wide else "flowOf(...)", 5, "5", "sky"),
+            ("asFlow().cancellable()", 3, "3", "mint"), ("asFlow().map { }", 5, "5", "sky"), ("asFlow().transform { }", 3, "3", "mint")]
+    return bars(rows, 5, label, accent=1, wide=wide, ref=(3, "the cancel: at the value 3"))
+
+FIG3 = figure("asFlow(), flowOf and map gave 5 values to a collector that cancelled at 3",
+              "The number of values that the collector of `CancelTable` got from each flow. It cancelled its own coroutine at the value 3, and did not suspend.",
+              cancel(True), cancel(False),
+              "From `CancelTable` on the test Mac, the same lists in three runs. With the argument `yield`, each of the six rows gave 3 values.")
+
+# ------------------------------------------------------------------ part 5
+K_TAKE = """// kotlinx.coroutines 1.11.0: Limit.kt, with its comments removed. In that file, flow is unsafeFlow.
 public fun <T> Flow<T>.take(count: Int): Flow<T> {
-    require(count > 0) { ... }
-    return unsafeFlow {
+    require(count > 0) { "Requested element count $count should be positive" }
+    return flow {
         val ownershipMarker = Any()
         var consumed = 0
         try {
             collect { value ->
-                if (++consumed < count) return@collect emit(value)
-                else return@collect emitAbort(value, ownershipMarker)   // emit it, then throw AbortFlowException
+                if (++consumed < count) {
+                    return@collect emit(value)
+                } else {
+                    return@collect emitAbort(value, ownershipMarker)   // emit(value), then throw AbortFlowException
+                }
             }
         } catch (e: AbortFlowException) {
-            e.checkOwnership(owner = ownershipMarker)                   // rethrows it if it isn't ours
+            e.checkOwnership(owner = ownershipMarker)                  // throws e again if the owner is different
         }
     }
-}
-```
+}"""
+J_TAKE = """// Java equivalent with Reactor: take(2) calls cancel() on the Subscription, and no exception goes through the source
+Flux.range(1, 5)
+    .doOnNext(i -> System.out.println("  [take] emit " + i))
+    .doFinally(signal -> System.out.println("  [take] finally " + signal))   // prints: [take] finally cancel
+    .take(2)
+    .doOnNext(v -> System.out.println("  got " + v))
+    .blockLast();"""
 
-```java
-// Java equivalent: the toy take from lesson 1's lab, as a default method in the Java ToyFlow
-default ToyFlow<T> take(int count) {
-    if (count <= 0) throw new IllegalArgumentException("count must be positive, was " + count);
-    return downstream -> {
-        Object marker = new Object();
-        int[] consumed = {0};
-        try {
-            this.collect(value -> {
-                downstream.emit(value);
-                if (++consumed[0] == count) throw new ToyAbortException(marker);
-            });
-        } catch (ToyAbortException e) {
-            if (e.owner != marker) throw e;      // someone else's note: let it fly on
-        }
-    };
-}
-```
+S4 = """`take(2)` has no call that stops the producer. Its collector throws an exception after the second value, and `take` catches that exception around its own `collect`.
 
-`AbortFlowException` is a `CancellationException` with the message "Flow was aborted, no more elements needed". Picture a note that says "no more, thanks", signed with the name of the `take` that wrote it. It leaves `take`'s collector, is passed back up through the cook's `emit`, and lands in `take`'s catch. On the way it passes through the cook's code, so her `finally` runs. An `onCompletion` above `take` sees it too. (`onCompletion` is the flow's `finally`, from Flow basics: it runs once, however the flow ends.)
+""" + pair(K_TAKE, J_TAKE) + """
+
+`AbortFlowException` is a `CancellationException` of the library. `TakeFirst` has a producer of five values that prints each `emit`, each exception and its `finally` block. On the test Mac, `take(2)` printed this in three runs:
 
 ```text
   [take] emit 1
@@ -272,301 +380,305 @@ default ToyFlow<T> take(int count) {
   [take] onCompletion cause=kotlinx.coroutines.flow.internal.AbortFlowException: Flow was aborted, no more elements needed
 ```
 
-The owner marker is the signature on the note. Only the `take` that wrote it may keep it, and any other `take` on the way passes it on. `first()` works the same way: it stops the cook right after `emit 1`, and `first { it > 2 }` right after `emit 3`. If the flow ends before anything arrives, `first()` throws `NoSuchElementException` with "Expected at least one element", and `first { }` with "Expected at least one element matching the predicate". `single()` needs no note. It's a plain `collect` that fails with "Flow has more than one element" as soon as a second value arrives, or with "Flow is empty" if none came.
+The exception went back through `emit(2)` of the producer, so the `finally` block ran. The `onCompletion` above `take` got it as the cause. The line `emit 3` is not in the output, and `collect` returned with no exception.
 
-Now the polite rule on the fridge has a second victim. A cook who catches `Exception` or `Throwable` around `emit` also catches the note. She says sorry, emits again, and the inspector refuses with "Previous 'emit' call has thrown exception kotlinx.coroutines.flow.internal.AbortFlowException: Flow was aborted, no more elements needed". With `take(1)` over 1,000 items, a `catch (e: Exception)` loop around `emit` logged 1,000 warnings, one for the note and 999 for refused emits: a kitchen that apologizes a thousand times. With `while (true)` it never stops.
+The marker is the owner of the exception. `checkOwnership` throws the exception again if its owner is a different object. The demo has a `take(3)` inside a block, and a `take(1)` around that block. It printed `got 1`, and the block did not go on after the inner `take`. So the inner `take` did not keep the exception of the outer one.
 
-So the rule I follow is simple.
+Other operators stop the producer on the same path:
 
-**Never put a try/catch around `emit`. Catch where the failure happens.**
+- `first()` stopped it after `emit 1`.
+- `first { it > 2 }` stopped it after `emit 3`.
+- `single()` threw `IllegalArgumentException: Flow has more than one element` in `emit 2`.
 
-A try/finally is fine, because it lets the exception go. If the cook's own work can fail, catch around that work. If the diner may send a plate back and dinner should go on, catch inside the collector, where the complaint happens.
+For a flow with no value, `first()` threw `NoSuchElementException: Expected at least one element`. `single()` threw the same class with the message `Flow is empty`.
 
-One rule of the inspector's still stands in our way. Every `emit` must happen in the collector's own context, so what do you do with a cook whose work blocks a thread and belongs somewhere else?"""
+Reactor has a path back to the source. In the Java twin, `take(2)` calls `cancel()` on the `Subscription`. `doFinally` printed `finally cancel`, and no exception went through the source.
 
-CLOSING = """We started with a polite rule on the fridge that lost the roast. `flow { }` puts an inspector at the kitchen door, `SafeCollector`, which checks every plate: is dinner still on, is it the same kitchen and cook, did the last plate come back. The family helpers built on `unsafeFlow` walk past it, and `take` stops the cook with a signed note thrown back through `emit`.
+Next action: do the box below, and write the line that follows `got 2` before you run the demo."""
 
-Now search your own flows for `try` blocks that contain an `emit`. Each one can swallow a complaint from downstream, or the note from `take`.
+def abort(wide):
+    label = ("Four events of take(2) in the demo TakeFirst, in the order of time. First, take gives value 2 to the collector, which prints got 2. "
+             "Then the collector of take throws AbortFlowException with its owner marker. Then emit(2) throws in the producer: the finally block runs, "
+             "and emit 3 does not. Last, take catches its own exception, and collect returns with no exception.")
+    rows = [("take(2) gives value 2 to the collector", "the output: got 2", "sky"),
+            ("The collector of take throws", "AbortFlowException, with the marker of this take", "stone"),
+            ("emit(2) throws in the producer", "the finally block runs, and emit 3 does not", "acc"),
+            ("take catches its own exception", "collect returns with no exception", "mint")] if wide else [
+            ("take(2) gives value 2", "the output: got 2", "sky"),
+            ("The collector of take throws", "AbortFlowException, with its marker", "stone"),
+            ("emit(2) throws in the producer", "finally runs, and emit 3 does not", "acc"),
+            ("take catches its own exception", "collect returns with no exception", "mint")]
+    return chain(rows, label, wide)
 
-Next, we'll take the second check at its word. If `emit` must stay in the collector's context, how do you move a slow, blocking producer onto another thread?"""
+FIG4 = figure("After got 2, emit(2) threw AbortFlowException in the producer, and collect returned with no exception",
+              "Four events of `take(2)` in `TakeFirst`, in the order of time. An arrow is \"and then\".",
+              abort(True), abort(False),
+              "From `TakeFirst` on the test Mac, the same output in three runs. The producer has five values, and `emit 3` did not print.")
 
+# ------------------------------------------------------------------ part 6
+K_LOOP = """flow {
+    for (dish in 1..1_000) {
+        try {
+            emitCalls++
+            emit(dish)
+        } catch (e: Exception) {
+            warnings += "${e::class.simpleName}: ${e.message?.lineSequence()?.first()}"
+        }
+    }
+}.take(1).collect { got += it }"""
+J_LOOP = """// Java equivalent with Reactor: take(1) stops the source with cancel(), so the catch gets no exception
+Flux<Integer> dishes = Flux.create(sink -> {
+    for (int dish = 1; dish <= 1_000; dish++) {
+        try {
+            if (sink.isCancelled()) afterCancel.incrementAndGet();
+            nextCalls.incrementAndGet();
+            sink.next(dish);
+        } catch (RuntimeException e) {
+            warnings.incrementAndGet();
+        }
+    }
+    sink.complete();
+});
+var got = dishes.take(1).collectList().block();"""
+
+S5 = """A `catch` around `emit` also catches the exception of `take`. Then the loop of the producer does not stop.
+
+""" + pair(K_LOOP, J_LOOP) + """
+
+`PoliteLoop` has 1,000 dishes, a diner who wants one, and a cook with a `catch` around `emit`. It printed this on the test Mac, the same in three runs:
+
+```text
+=== catch (e: Exception) around emit, then take(1)
+collect returned. got=[1], emit calls=1000, warnings=1000
+warning 1:    AbortFlowException: Flow was aborted, no more elements needed
+warning 2:    IllegalStateException: Flow exception transparency is violated:
+=== try and finally around the loop, then take(1)
+collect returned. got=[1], emit calls=1, finally ran 1 time
+```
+
+Warning 1 is the stop of `take`. The `catch` took it, and the loop went on. `SafeCollector` then refused each of the 999 values that followed, and the `catch` took each refusal. The diner got one dish, and the cook made 1,000 `emit` calls.
+
+The second block has `try` and `finally` around the loop, with no `catch`. The loop stopped after one `emit` call, and the `finally` block ran one time. So the rule is short.
+
+**Do not put a `catch` around `emit`. Put the `catch` at the place of the failure.**
+
+A `finally` block is correct, because it lets the exception go on. If the work of the producer can fail, catch around that work, before `emit`. If the collector can fail and the flow must go on, catch inside the collector. The worked example below does the two steps.
+
+For an exception from the steps above, the library has the operator `catch`. The message of check 2 names it, and the lesson on errors, completion and retries opens it.
+
+The Java twin printed `warnings=0`, because `cancel()` is a call and not an exception. But its loop also made 1,000 `next` calls: 999 came after the cancel, and the sink dropped those values. A Reactor source that loops reads `sink.isCancelled()` to stop.
+
+Next action: do the box below, and write the number of `emit` calls for each block before you run the demo."""
+
+def loop(wide):
+    label = ("The number of emit calls of a producer with 1,000 dishes, collected with take(1). With a catch around emit: 1,000 emit calls. "
+             "With try and finally around the loop: 1 emit call.")
+    rows = [("A catch around emit", 1000, "1,000", "sky"), ("try and finally, no catch", 1, "1", "mint")]
+    return bars(rows, 1000, label, accent=0, wide=wide)
+
+FIG5 = figure("With a catch around emit, take(1) got 1 value, and the loop made 1,000 emit calls",
+              "The number of `emit` calls of a producer with 1,000 dishes, collected with `take(1)`, in `PoliteLoop`.",
+              loop(True), loop(False),
+              "From `PoliteLoop` on the test Mac, the same numbers in three runs. The first block also has 1,000 warnings: one `AbortFlowException` and 999 refusals of `SafeCollector`.")
+
+# ------------------------------------------------------------------ the record
+SRC = "https://github.com/Kotlin/kotlinx.coroutines/blob/1.11.0/kotlinx-coroutines-core/"
+DOC = "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/"
 L = {
  "id": "flow-02",
+ "format": 2,
  "title": "Inside flow { }: the three checks, and how operators are built",
- "minutes": 35,
- "goal": "By the end you can name the three checks flow { } runs on every emit and the exact error each one throws, say which library flows skip them and what that costs, and explain how take and first stop a producer.",
- "opening": OPENING,
+ "minutes": 70,
+ "goal": "By the end, you can name the three checks that `flow { }` makes for each `emit`, and the exception of each check. You can say which flows of the library have no checks, and how `take` stops a producer.",
+ "before": [
+  {"id": "flow-01", "idea": "The collector runs inside `emit`. So an exception of the collector comes out of the `emit` call of the producer."},
+  {"id": "co-05", "idea": "A cancel sets a flag. A coroutine stops at a suspension point, or at a check such as `ensureActive()`."},
+  {"id": "co-04", "idea": "The context of a coroutine is a set of elements: the dispatcher, the name and the `Job`."}
+ ],
  "warmup": {
-  "q": "A `flow { }` wraps each `emit` in `try { ... } catch (e: Exception) { println(\"sorry\") }`, so that one sent-back plate can't stop dinner. The collector throws for the second of three dishes. What happens?",
-  "options": [
-   "Dishes 1 and 3 are eaten, and dish 2 gets a sorry",
-   "`collect` throws the collector's exception",
-   "Only dish 1 is eaten, dishes 2 and 3 both get a sorry, and `collect` returns normally",
-   "`collect` throws an IllegalStateException and nothing prints"
-  ],
+  "q": "A `flow { }` has a `try` and `catch (e: Exception)` around each `emit`, and the `catch` prints `sorry`. The collector throws for the second of three dishes. What does the program do?",
+  "options": ["The collector gets dishes 1 and 3, and `sorry` prints one time",
+              "`collect` throws the exception of the collector",
+              "The collector gets only dish 1, `sorry` prints two times, and `collect` returns",
+              "`collect` throws an `IllegalStateException`, and nothing prints"],
   "answer": 2,
-  "why": "The catch swallows the collector's exception for dish 2, as intended. But `flow { }` remembers that the downstream failed, and refuses the next `emit` with an IllegalStateException, \"Flow exception transparency is violated\". The same catch swallows that too, so dish 3 gets a sorry instead of reaching the table, and `collect` returns as if all went well. The first option is what a flow with no checks does, such as lesson 1's toy."
+  "why": "`TransparencyTrap` printed two `SORRY` lines and `eaten=[soup]`, in each run on the test Mac. The `catch` takes the exception of the collector for dish 2. Then `flow { }` refuses the `emit` of dish 3 with an `IllegalStateException`, and the same `catch` takes that also. The first answer is the result of a flow with no checks: the toy flow printed `eaten=[soup, roast]`."
  },
  "sections": [
-  {
-   "h": "A try/catch around emit says sorry, and loses the rest of dinner",
-   "body": S1,
-   "try": {
-    "title": "Serve dinner three ways",
-    "minutes": 4,
-    "steps": [
-     "Read the first part of `TransparencyTrap.kt` and write down which dishes you expect in `eaten`. Then run it.",
-     "Look at the second part: the same code on lesson 1's toy flow. Which dishes reach the table there?",
-     "Look at the third part, where `emit` is called inside the catch block with no try around it. What are the `cause` and `suppressed` of the exception that `collect` throws?",
-     "Run the Java twin, `TransparencyTrapJava`."
-    ],
-    "code": tryit("TransparencyTrap.kt", "TransparencyTrapJava.java"),
-    "expect": "With `flow { }`, `eaten` is `[soup]`, two apologies print (the second one carries the transparency message, about the roast), and `collect` returns normally. The toy flow serves `[soup, roast]`, because nothing remembers the first failure, and the Java twin does the same. In the third part `collect` throws the IllegalStateException with `cause=null` and `suppressed=[]`: the diner's exception is only text in the message."
-   }
-  },
-  {
-   "h": "The inspector at the kitchen door: SafeCollector and its three checks",
-   "body": S2,
-   "figure": {"svg": FIG, "caption": "flow { } puts an inspector at the kitchen door. The library's own operators are family helpers who walk past it, and take stops the cook by throwing a signed note back through every emit."},
-   "try": {
-    "title": "Trip the context check",
-    "minutes": 4,
-    "steps": [
-     "Read `Invariants.kt`. Predict which of the four `flow { }` attempts fail and which deliver `1`.",
-     "Run it. Look at the first line: which thread did the hand-written raw `Flow` run the printer on?",
-     "Add `attempt(\"launch\", flow { coroutineScope { launch { emit(1) } } })` at the end of `main` (import `kotlinx.coroutines.launch`). Predict whether it passes, then run it.",
-     "Run `InvariantsJava`, the Reactor version of the raw flow."
-    ],
-    "code": tryit("Invariants.kt", "InvariantsJava.java"),
-    "expect": "`withContext(IO)` and `withContext(CoroutineName)` fail with \"Flow invariant is violated\" and print both contexts. `withContext(Empty)` and `coroutineScope` collect 1. The raw `Flow` ran the printer on `DefaultDispatcher-worker-1`: with no inspector, the collector simply ran on the IO thread. The `launch` attempt fails too, with \"Emission from another coroutine is detected\" and a hint to use `channelFlow`. The Java twin prints `kitchen-io`, because Reactor has no such rule."
-   }
-  },
-  {
-   "h": "Family helpers skip the inspector: unsafeFlow, and cancellable() to put a check back",
-   "body": S3,
-   "try": {
-    "title": "Who stops at 3?",
-    "minutes": 4,
-    "steps": [
-     "Cover the right column of the table above. Predict each row, then run `CancelTable.kt` and check.",
-     "Add `yield()` after `if (v == 3) cancel()` in `stopAtThree` (import `kotlinx.coroutines.yield`). Predict the `asFlow()` and `flowOf` rows now, then run it.",
-     "Run `CancelTableJava`, the same experiment with a thread that interrupts itself."
-    ],
-    "code": tryit("CancelTable.kt", "CancelTableJava.java"),
-    "expect": "The table matches: `flow { }`, `cancellable()` and `transform` stop at `[1, 2, 3]`, while `asFlow()`, `flowOf` and `map` deliver all five. The class names show `SafeFlow` for `flow { }` and `transform`, and `unsafeFlow` for the others. With `yield()` every row stops at `[1, 2, 3]`: the collector now suspends, and a suspension point checks for cancellation. The Java loop that checks the interrupt flag stops at 3; the one without a check delivers all five."
-   }
-  },
-  {
-   "h": "How take stops the cook: a signed note passed back through every emit",
-   "body": S4,
-   "try": {
-    "title": "Watch the note fly back",
-    "minutes": 4,
-    "steps": [
-     "Read `TakeFirst.kt`. For `take(2)`, predict the line after `got 2`. Does `emit 3` ever print?",
-     "Run it, and compare `first()` with `first { it > 2 }`: after which `emit` does each one stop the producer?",
-     "Read the last part's message: what did the producer swallow, and what did the inspector refuse?",
-     "Run `TakeFirstJava`, the same thing with Reactor."
-    ],
-    "code": tryit("TakeFirst.kt", "TakeFirstJava.java"),
-    "expect": "After `got 2` the producer's `emit` throws `AbortFlowException: Flow was aborted, no more elements needed`, its `finally` runs, and `onCompletion` reports that exception as its cause. `emit 3` never prints. `first()` stops after `emit 1`, `first { it > 2 }` after `emit 3`. The swallowing producer gets \"Flow exception transparency is violated\" for value 2. In the Java twin, Reactor's `take` stops the source with a cancel signal instead: `doFinally` prints `cancel`, and no exception passes through the source."
-   }
-  }
+  {"h": "Predict the dinner: a `catch` around `emit` loses the roast", "body": S0, "figure": FIG0,
+   "refs": [{"title": "Exception transparency (Kotlin documentation)", "url": "https://kotlinlang.org/docs/flow.html#exception-transparency", "kind": "read"}],
+   "try": {"title": "Serve the dinner on two flows", "minutes": 4,
+    "steps": ["Read the first block of `TransparencyTrap.kt`, and write the list `eaten` on paper.",
+              "Run the command of the box from the `labs` folder, and compare.",
+              "Read the third block of the output: find `cause` and `suppressed` of the exception that `collect` threw.",
+              "Run the Java twin."],
+    "code": demo("TransparencyTrap"),
+    "expect": "With `flow { }`, the output has two `SORRY` lines, and then `collect returned normally. eaten=[soup]`. The toy flow has one `SORRY` line and `eaten=[soup, roast]`. The Java twin prints `plates returned normally. eaten=[soup, roast]`.\n\nIn the third block, `emit` is in a `catch` block with no `try` around it. `collect` throws an `IllegalStateException` with `cause=null` and `suppressed=[]`. The exception of the diner is only text in the message. The output was the same in three runs on the test Mac."}},
+  {"h": "`flow { }` puts a checker before your collector: three checks for each `emit`", "body": S1, "figure": FIG1,
+   "refs": [{"title": "SafeCollector.kt at the tag 1.11.0 (kotlinx.coroutines source)", "url": SRC + "jvm/src/flow/internal/SafeCollector.kt", "kind": "read"}],
+   "try": {"title": "Break each rule one time", "minutes": 5,
+    "steps": ["Read the three blocks of `ThreeChecks.kt`. For each block, write the class of the exception.",
+              "Run the command of the box, and compare.",
+              "Read the last block, which breaks two rules. Write which message you expect, and compare.",
+              "Run the Java twin, and read the class `CheckedCollector`."],
+    "code": demo("ThreeChecks"),
+    "expect": "Check 1: `emit(salad) threw JobCancellationException: StandaloneCoroutine was cancelled`. Check 2: `collect threw IllegalStateException: Flow exception transparency is violated:`. Check 3: `collect threw IllegalStateException: Flow invariant is violated:`, and the two lines before it show the thread `main`. The last block prints the message of check 2.\n\nThe Java twin prints one refusal for each check: `the collector was interrupted`, `an earlier emit threw ...`, and `collected on main, but emitted on tasting`. The output was the same in three runs on the test Mac."}},
+  {"h": "The context check compares each element, and not only the thread", "body": S2, "figure": FIG2,
+   "refs": [{"title": "flow, with the rule on the context (kotlinx.coroutines API)", "url": DOC + "flow.html", "kind": "docs"}],
+   "try": {"title": "Find the flows that fail the context check", "minutes": 4,
+    "steps": ["Read `Invariants.kt`, and write `OK` or `fails` for each of the five `attempt` lines.",
+              "Run the command of the box, and compare.",
+              "Read the first line of the output: find the thread of the printer.",
+              "In the message of `launch`, find the name of the builder that it tells you to use.",
+              "Run the Java twin."],
+    "code": demo("Invariants"),
+    "expect": "The first line is `printer got 'from a raw Flow' on DefaultDispatcher-worker-1`. `withContext(IO)` and `withContext(CoroutineName)` print `Flow invariant is violated` with the two contexts. `withContext(Empty)` and `coroutineScope` print `collected 1` and `OK`. `launch` prints `Emission from another coroutine is detected`, and names `channelFlow`.\n\nThe Java twin prints `subscriber got 'from another thread' on kitchen-io`. The result was the same in three runs on the test Mac. The numbers after `@` change from run to run."}},
+  {"h": "The operators of the library skip the checker: `unsafeFlow` and `cancellable()`", "body": S3, "figure": FIG3,
+   "refs": [{"title": "cancellable (kotlinx.coroutines API)", "url": DOC + "cancellable.html", "kind": "docs"}],
+   "try": {"title": "Find the flows that stop at 3", "minutes": 5,
+    "steps": ["Read `stopAtThree` in `CancelTable.kt`. Write the list for each of the six rows.",
+              "Run the command of the box, and compare.",
+              "Add `-Pargs=yield` to the command. Write the six lists first, and then run it.",
+              "Run the Java twin."],
+    "code": demo("CancelTable"),
+    "expect": "`flow { }`, `asFlow().cancellable()` and `asFlow().transform { }` print `[1, 2, 3]`. `asFlow()`, `flowOf` and `asFlow().map { }` print `[1, 2, 3, 4, 5]`. The class names show `SafeFlow` for `flow { }` and `transform { }`, and a name with `unsafeFlow` for `flowOf`, `asFlow()` and `take(1)`. The last line is `flow { }.cancellable() is the same object: true`.\n\nWith `yield`, each of the six rows prints `[1, 2, 3]`. The Java twin prints `[1, 2, 3]` for the loop that reads the flag, and `[1, 2, 3, 4, 5]` for the loop with no check. The output was the same in three runs on the test Mac."}},
+  {"h": "`take` stops the producer with an exception that has an owner", "body": S4, "figure": FIG4,
+   "refs": [{"title": "Limit.kt at the tag 1.11.0: take and emitAbort (kotlinx.coroutines source)", "url": SRC + "common/src/flow/operators/Limit.kt", "kind": "read"}],
+   "try": {"title": "Follow the exception of take", "minutes": 5,
+    "steps": ["Read `source` and the first block of `main` in `TakeFirst.kt`. Write the line that follows `got 2`.",
+              "Run the command of the box, and compare.",
+              "Compare `first()` and `first { it > 2 }`: find the `emit` that threw in each block.",
+              "Read the block with two `take` calls: check that the line `the block went on` is not in the output.",
+              "Run the Java twin."],
+    "code": demo("TakeFirst"),
+    "expect": "After `got 2`, the output has `[take] emit threw ...AbortFlowException: Flow was aborted, no more elements needed`, then `[take] finally`, and then the `onCompletion` line with the same exception as the cause. `first()` throws in `emit 1`, and `first { it > 2 }` in `emit 3`. `single()` throws `IllegalArgumentException: Flow has more than one element` in `emit 2`. The block with two `take` calls prints `got 1` and no line with `went on`.\n\nIn the Java twin, each block prints `finally cancel`, and `single()` throws `IndexOutOfBoundsException: Source emitted more than one item`. The output was the same in three runs on the test Mac."}},
+  {"h": "A `catch` around `emit` also catches the stop of `take`: 1,000 `emit` calls", "body": S5, "figure": FIG5,
+   "refs": [{"title": "catch (kotlinx.coroutines API)", "url": DOC + "catch.html", "kind": "docs"}],
+   "try": {"title": "Count the emit calls for one dish", "minutes": 4,
+    "steps": ["Read the two blocks of `PoliteLoop.kt`. Write the number of `emit` calls for each block.",
+              "Run the command of the box, and compare.",
+              "Read warning 1 and warning 2: name the code that threw each one.",
+              "Run the Java twin, and read the number of `next` calls after the cancel."],
+    "code": demo("PoliteLoop"),
+    "expect": "The first block prints `got=[1], emit calls=1000, warnings=1000`. Warning 1 is the `AbortFlowException` of `take`. Warning 2 is `IllegalStateException: Flow exception transparency is violated:`, from `SafeCollector`. The second block prints `got=[1], emit calls=1, finally ran 1 time`.\n\nThe Java twin prints `got=[1], next calls=1000, warnings=0`, and then `next calls after the cancel: 999`. The output was the same in three runs on the test Mac."}}
  ],
+ "analogy": "A cook carries each plate from the stove to the table. An inspector stands in the kitchen door, and each plate goes past the inspector. The inspector asks three questions. Is the dinner still on? Did the diner send the plate before this one back? Is this the cook and the kitchen that started the dinner?\n\nThe inspector does not taste the food. The helpers of the house, which are the operators of the library, use a side door with no inspector.\n\nThe picture breaks at the diner who wants no more food. A real diner can call that across the room. A flow has no path back to the cook except the open `emit` call, so `take` throws an exception through that call.",
+ "in_your_world": "You meet this in a repository or a client that returns a `Flow`. The author puts `try` and `catch` around `emit` to log a bad row and go on. That flow then hides each failure of your `collect` block, and it does not stop for `take` or `first`. Search your code for a `try` block with an `emit` inside. The second place is a `flow { }` that calls `withContext(Dispatchers.IO)` around a query and its `emit`: it throws `Flow invariant is violated` on the first value.",
+ "mistake": "The usual mistake is a `catch (e: Exception)` around `emit`, with the idea that it only guards the code of the producer. The collector runs inside `emit`, so the `catch` also gets each exception of the collector, and the stop of `take`. In `TransparencyTrap`, the diner lost the roast and `collect` returned with no exception. In `PoliteLoop`, the producer made 1,000 `emit` calls for one value. Catch around the work of the producer, before `emit`, or inside the collector.",
  "compare": {
-  "title": "Stopping a producer early: Flow's take and Reactor's take",
-  "java": {"title": "TakeFirstJava.java (Reactor)", "src": """// Java equivalent: Reactor's take(2) cancels the source's subscription after the second item
-Flux.range(1, 5)
-    .doOnNext(i -> System.out.println("emit " + i))
-    .doFinally(signal -> System.out.println("finally " + signal))   // prints "finally cancel"
-    .take(2)
-    .doOnNext(v -> System.out.println("got " + v))
-    .blockLast();"""},
-  "kotlin": {"title": "TakeFirst.kt (Flow)", "src": """flow {
-    try {
-        for (i in 1..5) { println("emit $i"); emit(i) }
-    } catch (e: Throwable) {
-        println("emit threw $e")         // AbortFlowException: Flow was aborted, no more elements needed
-        throw e
-    } finally {
-        println("finally")
-    }
-}
-    .take(2)
-    .collect { println("got $it") }"""},
-  "note": "Both stop the source after two items and both run the cleanup, but the signal travels differently. Reactor has a back channel: the subscriber holds a `Subscription` and calls `cancel()` on it, and the source learns about it through a method call. A Kotlin flow has no back channel, only the call stack that `emit` sits on, so the only way to tell the producer to stop is to throw through it. That is why a Kotlin producer can accidentally catch the stop signal, and a Reactor source can't."
+  "title": "Stop a producer early: Reactor and Flow",
+  "java": {"title": "PoliteLoopJava.java (Reactor, shortened)", "src": "Flux<Integer> dishes = Flux.create(sink -> {\n    for (int dish = 1; dish <= 1_000; dish++) {\n        try {\n            sink.next(dish);                 // after the cancel, the sink drops the value\n        } catch (RuntimeException e) {\n            warnings.incrementAndGet();      // did not run: 0 warnings\n        }\n    }\n    sink.complete();\n});\n\ndishes.take(1).collectList().block();        // take calls cancel() on the Subscription\n// got=[1], next calls=1000, warnings=0"},
+  "kotlin": {"title": "PoliteLoop.kt (Flow, shortened)", "src": "val dishes = flow {\n    for (dish in 1..1_000) {\n        try {\n            emit(dish)                       // take throws AbortFlowException through this call\n        } catch (e: Exception) {\n            warnings += e.toString()         // ran 1,000 times\n        }\n    }\n}\n\ndishes.take(1).collect { got += it }         // take throws from its collector\n// got=[1], emit calls=1000, warnings=1000"},
+  "note": "The two programs gave one value to the collector, and the two loops made 1,000 calls. The signal goes on a different path.\n\nReactor has a path back to the source: the subscriber holds a `Subscription`, and `take` calls `cancel()` on it. No exception goes through the code of the source, so `PoliteLoopJava` printed `warnings=0`. Its loop went on because it did not read `sink.isCancelled()`.\n\nA Kotlin flow has only the call stack of `emit`. `take` throws through that stack, so a `catch` of the producer can take the stop signal: `PoliteLoop` printed `warnings=1000`. With no `catch`, the Kotlin loop stopped after one `emit` call, with no code for it in the producer."
  },
  "worked": {
-  "title": "Fix the polite rule without losing a plate",
+  "title": "Move each `catch` to the place of its failure",
   "steps": [
-   {
-    "say": "Start from the broken dinner. The try/catch sits around `emit`, so it catches the diner's exception, and after that it catches the inspector's refusals. Find the line to move before reading on.",
-    "code": "val plates = flow {\n    for (dish in dinner) {\n        try {\n            emit(dish)                            // the downstream runs in here\n        } catch (e: Exception) {\n            println(\"SORRY $dish came back: ${e.message}\")\n        }\n    }\n}\nplates.collect { dish -> diner.eat(dish) }",
-    "lang": "kotlin",
-    "alt_lang": "java",
-    "alt_code": "// Java equivalent: the hand-written push flow from lesson 1\nfor (String dish : dinner) {\n    try {\n        diner.accept(dish);                       // the downstream runs in here\n    } catch (RuntimeException e) {\n        System.out.println(\"SORRY \" + dish + \" came back: \" + e.getMessage());\n    }\n}"
-   },
-   {
-    "say": "Move the catch to where the failure happens: inside the collector, around `eat`. Catch only the exception that means \"skip this plate\". The flow itself becomes plain again.",
-    "code": "val plates = flow {\n    for (dish in dinner) emit(dish)                // 1. no try around emit\n}\nplates.collect { dish ->\n    try {\n        diner.eat(dish)                            // 2. the call that can send a plate back\n    } catch (e: SentBackException) {\n        println(\"SORRY $dish came back: ${e.message}\")   // 3. the next dish still comes\n    }\n}",
-    "lang": "kotlin",
-    "alt_lang": "java",
-    "alt_code": "plates(dish -> {\n    try {\n        diner.eat(dish);                           // 2. the call that can send a plate back\n    } catch (SentBackException e) {\n        System.out.println(\"SORRY \" + dish + \" came back: \" + e.getMessage());   // 3. go on\n    }\n});"
-   },
-   {
-    "say": "The cook's own work can fail too, for example when an ingredient runs out. Catch that around the cook's work, and keep `emit` outside the try.",
-    "code": "val plates = flow {\n    for (dish in card) {\n        val plate = try {\n            cook(dish)                             // 4. the producer's own work\n        } catch (e: MissingIngredientException) {\n            println(\"skipped $dish: ${e.message}\")\n            continue\n        }\n        emit(plate)                                // still outside any try\n    }\n}",
-    "lang": "kotlin",
-    "alt_lang": "java",
-    "alt_code": "for (String dish : card) {\n    Plate plate;\n    try {\n        plate = cook(dish);                        // 4. the producer's own work\n    } catch (MissingIngredientException e) {\n        System.out.println(\"skipped \" + dish + \": \" + e.getMessage());\n        continue;\n    }\n    diner.accept(plate);                           // outside any try\n}"
-   },
-   {
-    "say": "Decide what must not be skipped. A diner who leaves the table is not a sent-back plate: if `eat` throws anything else, let it out, so the whole dinner fails and its caller can act. The narrow catch in step 2 already does that, because it only catches `SentBackException`. Then count, so a hole can't hide: eaten plus sent back must equal the number of dishes.",
-    "code": "var eaten = 0\nvar sentBack = 0\nplates.collect { dish ->\n    try { diner.eat(dish); eaten++ }\n    catch (e: SentBackException) { sentBack++; println(\"SORRY $dish came back: ${e.message}\") }\n}\ncheck(eaten + sentBack == dinner.size) { \"lost plates: $eaten + $sentBack != ${dinner.size}\" }",
-    "lang": "kotlin",
-    "alt_lang": "java",
-    "alt_code": "int[] eaten = {0}, sentBack = {0};\nplates(dish -> {\n    try { diner.eat(dish); eaten[0]++; }\n    catch (SentBackException e) { sentBack[0]++; System.out.println(\"SORRY \" + dish + \" came back: \" + e.getMessage()); }\n});\nif (eaten[0] + sentBack[0] != dinner.size())\n    throw new IllegalStateException(\"lost plates: \" + eaten[0] + \" + \" + sentBack[0] + \" != \" + dinner.size());"
-   }
+   {"say": "Start from the dinner that lost the roast. The `try` is around `emit`, so the `catch` gets the exception of the diner. After that, it gets each refusal of `SafeCollector`. Two different failures are possible in this dinner: the diner sends a plate back, or the cook has no ingredient.",
+    "code": "val plates = flow {\n    for (dish in card) {\n        try {\n            emit(cook(dish))                    // the downstream runs inside this call\n        } catch (e: Exception) {\n            println(\"SORRY $dish came back: ${e.message}\")\n        }\n    }\n}", "lang": "kotlin",
+    "alt_code": "// Java equivalent: the push flow written by hand\nfor (String dish : CARD) {\n    try {\n        diner.accept(cook(dish));               // the downstream runs inside this call\n    } catch (RuntimeException e) {\n        System.out.println(\"SORRY \" + dish + \" came back: \" + e.getMessage());\n    }\n}", "alt_lang": "java"},
+   {"say": "Move the first `catch` to the work of the cook. `cook(dish)` throws a `MissingIngredientException` for the fish. Catch only that class, around that call. The `emit` is after the `try` block, so no `catch` is around it.",
+    "code": "val plates = flow {\n    for (dish in card) {\n        val plate = try {\n            cook(dish)                              // 1. the work of the producer\n        } catch (e: MissingIngredientException) {\n            skipped++\n            println(\"SKIPPED $dish: ${e.message}\")\n            continue\n        }\n        emit(plate)                                 // 2. no try around emit\n    }\n}", "lang": "kotlin",
+    "alt_code": "for (String dish : CARD) {\n    String plate;\n    try {\n        plate = cook(dish);                       // 1. the work of the producer\n    } catch (MissingIngredientException e) {\n        skipped++;\n        System.out.println(\"SKIPPED \" + dish + \": \" + e.getMessage());\n        continue;\n    }\n    diner.accept(plate);                          // 2. no try around the call of the diner\n}", "alt_lang": "java"},
+   {"say": "Move the second `catch` into the collector, around the call that can send a plate back. Catch only `SentBackException`. A different exception of the diner then leaves `collect`, and the caller sees it.",
+    "code": "plates.collect { plate ->\n    try {\n        eat(eaten, plate.removePrefix(\"a plate of \"))   // 3. the call that can send a plate back\n    } catch (e: SentBackException) {\n        sentBack++\n        println(\"SORRY $plate came back. ${e.message}\")\n    }\n}", "lang": "kotlin",
+    "alt_code": "plates(plate -> {\n    try {\n        if (plate.endsWith(\"salad\")) throw new SentBackException(\"too salty: salad\");   // 3. the diner sends it back\n        eaten.add(plate.replace(\"a plate of \", \"\"));\n    } catch (SentBackException e) {\n        sentBack++;\n        System.out.println(\"SORRY \" + plate + \" came back. \" + e.getMessage());\n    }\n});", "alt_lang": "java"},
+   {"say": "Count, so that a lost plate cannot hide. The plates that were eaten, sent back and skipped must add up to the card. Run `./gradlew :flows:demo -Pmain=workbench.flows.l02.CatchWhereItFailsKt`. On the test Mac, the card of four dishes printed `eaten=[soup, roast], sent back=1, skipped=1`, and then `no plate is lost`. The Java twin (`CatchWhereItFailsJava`) printed the same numbers.",
+    "code": "println(\"collect returned normally. eaten=$eaten, sent back=$sentBack, skipped=$skipped\")\ncheck(eaten.size + sentBack + skipped == card.size) { \"lost plates\" }", "lang": "kotlin",
+    "alt_code": "System.out.println(\"plates returned normally. eaten=\" + eaten + \", sent back=\" + sentBack + \", skipped=\" + skipped);\nif (eaten.size() + sentBack + skipped != CARD.size()) throw new IllegalStateException(\"lost plates\");", "alt_lang": "java"}
   ]
  },
  "lab": {
-  "title": "Write the inspector, then predict who stops",
-  "minutes": 14,
-  "files": [
-   "labs/flows/src/main/kotlin/workbench/flows/l02/SafeToy.kt",
-   "labs/flows/src/main/kotlin/workbench/flows/l02/Cancellation.kt"
-  ],
+  "title": "Write the checker, and predict which flows stop",
+  "minutes": 15,
+  "files": [f"{lab}/main/{P}/SafeToy.kt", f"{lab}/main/{P}/Cancellation.kt"],
   "run": "./gradlew :flows:test --tests 'workbench.flows.l02.*'",
   "steps": [
-   "Open `Cancellation.kt` first. Replace the six `TODO()`s in `CancelPredictions` with your predictions, without running anything.",
-   "Fix `batchIds` so the cookie checker gets no more ids after it cancels itself.",
-   "In `SafeToy.kt`, write `safeToyFlow`: like `toyFlow`, but its `collect` wraps the collector in `SafeToyCollector(collector, currentCoroutineContext())` and runs the block on the wrapper.",
-   "Write `SafeToyCollector.emit`: the four steps in its KDoc. For the context check, fold over the emitting context, skip the element whose key is `Job`, compare every other element with `collectContext[element.key]` using `===`, and then compare the element counts.",
-   "Run the tests. If a prediction was wrong, say which check was missing for that flow before you change the list."
+   "Run the tests: on the test Mac, all 14 failed. Then open `Cancellation.kt`, and write your six predictions with no run.",
+   "Add `.cancellable()` in `batchIds`, and run the tests. With correct predictions, the seven tests of `CancellationTest` pass.",
+   "In `SafeToy.kt`, write `safeToyFlow`: its `collect` runs the block on `SafeToyCollector(collector, currentCoroutineContext())`.",
+   "Write `SafeToyCollector.emit` with the four steps of its comment. Keep the exception of `downstream.emit` in a `private var`.",
+   "Run the tests two times. For each wrong prediction, name the check that the flow does not have."
   ],
   "hints": [
-   "`currentCoroutineContext()` inside `emit` is the context of the coroutine that is emitting. Inside `withContext(other) { emit(1) }` that's the `withContext` coroutine's context, with `other` as its dispatcher.",
-   "Why skip the `Job`? `coroutineScope { emit(1) }` runs in a new scope coroutine, so its `Job` differs from the collector's while everything else stays the same. The real `SafeCollector` also checks that the emitting `Job` reaches the collector's `Job` through scope coroutines only. That's how it refuses `launch { emit() }`. Your version can skip that part.",
-   "Count elements with `context.fold(0) { n, _ -> n + 1 }`. `withContext(CoroutineName(\"other\"))` changes an element and also adds one.",
-   "The transparency check needs state: a `private var` in `SafeToyCollector` that holds the exception that came out of `downstream.emit`.",
-   "If the say-sorry test shows `roast` in `eaten`, your transparency check is missing or runs after `downstream.emit` instead of before it."
+   "`currentCoroutineContext()` inside `emit` gives the context of the coroutine that emits. Inside `withContext(other) { emit(1) }`, that context has the element `other`.",
+   "For the context check, use `fold` on the context of `emit`. Skip the element with the key `Job`, because `coroutineScope` makes a new `Job`. Compare each other element with `collectContext[element.key]` by `===`.",
+   "If one test shows `[\"soup\", \"roast\"]`, check 2 is not there, or it runs after `downstream.emit`. On the test Mac, a collector with no check 2 failed two tests."
   ],
-  "done_when": "All 14 tests in `SafeToyCollectorTest` and `CancellationTest` pass."
+  "done_when": "All 14 tests in `SafeToyCollectorTest` and `CancellationTest` pass in two runs in sequence."
  },
  "drill": {
   "title": "The three checks from memory",
   "minutes": 5,
-  "prompt": "Close this page. Write down the three checks `SafeCollector` runs on every `emit`, in order, and what each one throws. Then write the dinner that says sorry for a sent-back plate and goes on, the right way round.",
-  "answer": {
-   "lang": "kotlin",
-   "src": "// SafeCollector.emit, on every call:\n// 1. ensureActive() on the emitting coroutine        -> CancellationException\n// 2. same context as collect (Job may differ by scope) -> IllegalStateException \"Flow invariant is violated\"\n// 3. no emit after a failed emit                       -> IllegalStateException \"Flow exception transparency is violated\"\n\nval plates = flow {\n    for (dish in dinner) emit(dish)                  // no try around emit\n}\nplates.collect { dish ->\n    try {\n        diner.eat(dish)\n    } catch (e: SentBackException) {\n        println(\"SORRY $dish came back: ${e.message}\")  // catch where the failure happens\n    }\n}",
-   "alt": {
-    "lang": "java",
-    "src": "// Java equivalent: the push flow has no checks, so the right shape is all you have\nstatic void plates(Consumer<String> diner) {\n    for (String dish : DINNER) diner.accept(dish);             // no try around the call\n}\n\nplates(dish -> {\n    try {\n        diner.eat(dish);\n    } catch (SentBackException e) {\n        System.out.println(\"SORRY \" + dish + \" came back: \" + e.getMessage());   // catch where it fails\n    }\n});"
-   }
-  }
+  "prompt": "Close this page. Write the three checks that `SafeCollector` makes for each `emit`, in the order of the source, with the exception of each check. Then write a dinner of three dishes that says sorry for a plate that comes back, and serves the next dish.",
+  "answer": {"lang": "kotlin", "src": "// 1. ensureActive(): CancellationException, if the coroutine of the collector is cancelled\n// 2. an earlier emit threw: IllegalStateException, \"Flow exception transparency is violated\"\n// 3. the context of emit is not the context of collect: IllegalStateException, \"Flow invariant is violated\"\n\nval plates = flow {\n    for (dish in dinner) emit(dish)              // no try around emit\n}\n\nplates.collect { dish ->\n    try {\n        eat(eaten, dish)                         // the call that can send a plate back\n    } catch (e: SentBackException) {\n        println(\"SORRY $dish came back. ${e.message}\")\n    }\n}",
+             "alt": {"lang": "java", "title": "Java equivalent", "src": "// Java has no SafeCollector. The push flow written by hand has no checks, so the same rule is yours to keep:\n// catch inside the code of the diner, and not around the call of the diner.\nstatic void plates(Consumer<String> diner) {\n    for (String dish : DINNER) diner.accept(dish);   // no try around the call\n}\n\nplates(dish -> {\n    try {\n        eat(eaten, dish);                            // the call that can send a plate back\n    } catch (SentBackException e) {\n        System.out.println(\"SORRY \" + dish + \" came back. \" + e.getMessage());\n    }\n});"}}
  },
  "recap": [
-  "`flow { }` is `SafeFlow`, an `AbstractFlow` whose final `collect` wraps your collector in a `SafeCollector` with the collector's context: the inspector at the kitchen door.",
-  "Every `emit` is checked: `ensureActive()`, the same context (\"Flow invariant is violated\"), and no emit after a failed one (\"Flow exception transparency is violated\"). After a transparency failure, the first exception survives only as text.",
-  "The library's `map`, `filter`, `onEach`, `take`, `flowOf` and `asFlow` use the unchecked `unsafeFlow`, so `flowOf` and `asFlow` keep feeding a non-suspending collector that cancelled. `cancellable()` puts that check back.",
-  "`take` and `first` stop the producer by throwing `AbortFlowException` back through its `emit`, with an owner marker so that only they catch it. The producer's `finally` runs.",
-  "Never wrap `emit` in try/catch. Catch narrow exceptions around the producer's own work, or inside the collector.",
-  "The limit: the context check pins every `emit` to the collector's coroutine, so a producer that blocks a thread can't move itself elsewhere. That takes `flowOn`, in the next lesson."
+  "`flow { }` gives your block a `SafeCollector`, which stands before your collector and checks each `emit`.",
+  "The checks, in the order of the source: the coroutine is active, no earlier `emit` threw, and the context is the context of `collect`.",
+  "The context check compares each element except the `Job`: `withContext(CoroutineName(\"other\"))` failed on the same thread.",
+  "`map`, `filter`, `take`, `flowOf` and `asFlow()` use `unsafeFlow`, with no checks. `cancellable()` puts the cancel check back.",
+  "`take` and `first` stop the producer with an `AbortFlowException` that goes back through `emit`. Only its owner catches it.",
+  "A `catch` around `emit` takes the exceptions of the collector and the stop of `take`: 1,000 `emit` calls for one value."
  ],
- "closing": CLOSING,
  "quiz": [
-  {
-   "q": "`flow { emit(1); withContext(CoroutineName(\"tasting\")) { emit(2) } }` is collected. What happens?",
-   "options": [
-    "Both values arrive, because only a change of dispatcher is checked",
-    "1 arrives, then `collect` throws IllegalStateException: \"Flow invariant is violated\"",
-    "Nothing arrives, because the check runs before the first emit",
-    "2 arrives on a new thread, after 1"
-   ],
+  {"q": "A collector collects `flow { emit(1); withContext(CoroutineName(\"tasting\")) { emit(2) } }`. No thread changes. What does the collector get?",
+   "options": ["1 and 2, because the check is only about the dispatcher", "1, and then `collect` throws `Flow invariant is violated`", "Nothing, because the check runs before the first `emit`", "1 and 2, and then `collect` throws"],
    "answer": 1,
-   "why": "The context check compares every element except the Job, and a different `CoroutineName` is a different element. The first `emit` ran in the collector's own context and went through. Many people think the rule is only about threads; it isn't."
-  },
-  {
-   "q": "A collector cancels its own coroutine at the value 3 and never suspends. Which flow still delivers 4 and 5?",
-   "options": [
-    "`flow { for (i in 1..5) emit(i) }`",
-    "`(1..5).asFlow().cancellable()`",
-    "`listOf(1, 2, 3, 4, 5).asFlow()`",
-    "`(1..5).asFlow().transform { emit(it) }`"
-   ],
+   "why": "The context check compares each element except the `Job`, and the name is an element. The third block of `ThreeChecks` printed `eat soup on thread main`, then `inside withContext on thread main`, and then `collect threw IllegalStateException: Flow invariant is violated:`. The first `emit` was in the context of the collector, so it passed."},
+  {"q": "A collector cancels its own coroutine at the value 3, and does not suspend. Which flow gives it 4 and 5 also?",
+   "options": ["`flow { for (i in 1..5) emit(i) }`", "`(1..5).asFlow().cancellable()`", "`(1..5).asFlow().map { it }`", "`(1..5).asFlow().transform { emit(it) }`"],
    "answer": 2,
-   "why": "`asFlow()` is built on the internal `unsafeFlow`, so nothing calls `ensureActive()` between items. `flow { }` and the public `transform` go through a `SafeCollector`, and `cancellable()` adds the check explicitly."
-  },
-  {
-   "q": "A producer has `try { emit(x) } catch (e: Throwable) { log(e) }`, and the flow is collected with `.take(1)`. What does the log show first?",
-   "options": [
-    "Nothing: take cancels the coroutine without any exception",
-    "A NoSuchElementException from take",
-    "A TimeoutCancellationException",
-    "AbortFlowException: Flow was aborted, no more elements needed"
-   ],
-   "answer": 3,
-   "why": "`take` stops the producer by throwing `AbortFlowException`, a `CancellationException`, out of the producer's `emit`. A catch-all catches it. The next `emit` is then refused with the transparency error. Flow has no cancel call back to the producer, so an exception is its only way up."
-  },
-  {
-   "q": "A flow of 50,000 cookie ids comes from `ids.asFlow()` and feeds a checker that only computes, never suspends, and cancels its own job at the first burnt cookie. Which change makes it stop right there?",
-   "options": [
-    "Add `.cancellable()` after `asFlow()`",
-    "Add `.map { it }` after `asFlow()`",
-    "Wrap the body of the collector in a try/catch",
-    "Build it with `flowOf(*ids.toTypedArray())` instead"
-   ],
-   "answer": 0,
-   "why": "`cancellable()` calls `ensureActive()` before each `emit`. `map` and `flowOf` are both built on `unsafeFlow`, so they don't check either. A try/catch changes nothing, because nothing throws."
-  },
-  {
-   "q": "From lesson 1: `toyFlow { try { emit(1) } catch (e: Exception) { }; emit(2) }.collect { throw IllegalStateException(\"boom\") }`. The toy has no inspector. How often does the collector run, and what does `collect` throw?",
-   "options": [
-    "Once; `collect` throws boom",
-    "Twice; `collect` throws boom from the second call",
-    "Once; `collect` throws \"Flow exception transparency is violated\"",
-    "Twice; `collect` returns normally"
-   ],
+   "why": "`asFlow()` and `map` use `unsafeFlow`, so no code calls `ensureActive()` between two values. `CancelTable` printed `[1, 2, 3, 4, 5]` for that row. `flow { }` and `transform { }` have a `SafeCollector`, and `cancellable()` adds the check: those three rows printed `[1, 2, 3]`."},
+  {"q": "A producer loops over 1,000 values with `try { emit(x) } catch (e: Exception) { log(e) }`. The code collects it with `take(1)`. How many `emit` calls does the producer make?",
+   "options": ["1", "2", "1,000", "The loop does not end"],
+   "answer": 2,
+   "why": "`take(1)` throws an `AbortFlowException` through the first `emit`, and the `catch` takes it. `SafeCollector` then refuses each of the next 999 calls, and the `catch` takes each refusal. `PoliteLoop` printed `emit calls=1000, warnings=1000`. With `try` and `finally` and no `catch`, it printed `emit calls=1`."},
+  {"q": "A `flow { }` calls `emit(\"roast\")` in a `catch` block, after the collector threw a `SentBackException` for the salad. `collect` throws an exception. Which one?",
+   "options": ["The `SentBackException` of the collector", "An `IllegalStateException` with the `SentBackException` as its `cause`", "An `IllegalStateException` with `cause=null`: the first exception is only text in the message", "A `CancellationException`"],
+   "answer": 2,
+   "why": "The third block of `TransparencyTrap` printed `collect threw IllegalStateException. cause=null suppressed=[]`. The message has the text of the first exception, `SentBackException: too salty: salad`, but the object is lost. So a `catch (e: SentBackException)` at the caller does not get it."},
+  {"q": "The lesson on a flow from scratch built a toy flow with no checks. The loop with `try` and `catch` around `emit` runs on that toy flow, and the diner throws for the salad. Which dishes does the diner eat?",
+   "options": ["Only the soup", "The soup and the roast", "The soup, the salad and the roast", "No dish, because `collect` throws"],
    "answer": 1,
-   "why": "Nothing in the toy remembers the first failure. `emit(1)` runs the collector, which throws; the producer's catch swallows it; `emit(2)` runs the collector again, and that throw has no catch around it. With `flow { }`, the second `emit` would be refused before the collector ran.",
-   "from": "flow-01"
-  }
+   "why": "The toy builder runs the block with your collector as the receiver, and nothing keeps the first exception. The second block of `TransparencyTrap` printed `eaten=[soup, roast]` with one `SORRY` line. `Only the soup` is the result of `flow { }`, where `SafeCollector` refuses the `emit` after an exception.",
+   "from": "flow-01"}
  ],
  "flashcards": [
-  {"front": "What does `flow { }` return in kotlinx.coroutines 1.11.0?", "back": "A `SafeFlow`: an `AbstractFlow` whose final `collect` wraps your collector in a `SafeCollector` before it runs your block."},
-  {"front": "`flow { withContext(Dispatchers.IO) { emit(x) } }`: which check fires?", "back": "The context check: IllegalStateException, \"Flow invariant is violated\". The emit ran in a context with a different dispatcher and Job."},
-  {"front": "After the downstream threw, the next `emit` fails with \"Flow exception transparency is violated\". Where is the original exception?", "back": "Only in the message text. The IllegalStateException has `cause == null` and no suppressed exceptions."},
-  {"front": "Do `flowOf` and `asFlow()` check for cancellation between items?", "back": "No. They are built on the internal `unsafeFlow`. Add `.cancellable()` when a non-suspending collector must stop on cancel."},
-  {"front": "What does `cancellable()` do to a flow built with `flow { }`?", "back": "Nothing: it returns the same flow, because `flow { }` already calls `ensureActive()` on every emit."},
-  {"front": "How does `take(n)` stop the producer?", "back": "After the n-th value it throws `AbortFlowException` (a `CancellationException`) out of the producer's `emit`, tagged with its own owner marker, and catches only its own."},
-  {"front": "Where does a \"say sorry and carry on\" try/catch belong in a flow?", "back": "Around the code that fails: the producer's own work, or inside the collector. Never around `emit`."}
+  {"front": "Which object does the block of `flow { }` get as its receiver?", "back": "A `SafeCollector` that holds your collector and the context of the coroutine that collects."},
+  {"front": "Which three checks does `SafeCollector.emit` make, in the order of the source?", "back": "The coroutine is active (`ensureActive()`). No earlier `emit` threw. The context of `emit` is the context of `collect`."},
+  {"front": "Which message do you get for `emit` after an exception of the collector?", "back": "`IllegalStateException: Flow exception transparency is violated`, with `cause=null`."},
+  {"front": "Does `withContext(CoroutineName(\"x\")) { emit(1) }` pass in `flow { }`?", "back": "No. It throws `Flow invariant is violated`: the check compares each element of the context except the `Job`."},
+  {"front": "Which builder do `map`, `take`, `flowOf` and `asFlow()` use?", "back": "The internal `unsafeFlow`, with no `SafeCollector`. So they do not call `ensureActive()` between two values."},
+  {"front": "What does `cancellable()` do?", "back": "It calls `ensureActive()` before each `emit`. On a flow from `flow { }`, it returns the same object."},
+  {"front": "How does `take(2)` stop the producer?", "back": "Its collector throws an `AbortFlowException` after value 2. The exception goes back through `emit`, and `take` catches it by its owner marker."}
  ],
  "terms": [
-  {"term": "SafeCollector", "plain": "The internal wrapper that `flow { }` puts around your collector to check every `emit`. In the kitchen, the inspector at the door."},
-  {"term": "AbstractFlow", "plain": "The base class behind `flow { }`. Its final `collect` adds the SafeCollector. Extending it needs `@ExperimentalCoroutinesApi`."},
-  {"term": "unsafeFlow", "plain": "The library's internal builder with no checks. Its own operators and `flowOf` and `asFlow` use it."},
-  {"term": "Exception transparency", "plain": "A flow never hides an exception that came from downstream, and never emits again after one."},
-  {"term": "Context preservation", "plain": "Every `emit` runs in the collector's coroutine context. Only `flowOn` changes the context of the upstream."},
-  {"term": "AbortFlowException", "plain": "The internal CancellationException that `take` and `first` throw through `emit` to stop the producer."}
+  {"term": "SafeCollector", "plain": "The checker that `flow { }` puts before your collector. Each `emit` of the block goes through it."},
+  {"term": "Exception transparency", "plain": "The rule that a flow does not hide an exception of the downstream, and does not emit after one."},
+  {"term": "Context preservation", "plain": "The rule that `emit` runs in the context of the coroutine that collects."},
+  {"term": "Coroutine context", "plain": "The set of elements that a coroutine carries: the dispatcher, the name and the `Job`."},
+  {"term": "unsafeFlow", "plain": "The internal builder of the library with no checks. `map`, `take`, `flowOf` and `asFlow()` use it."},
+  {"term": "cancellable()", "plain": "An operator that calls `ensureActive()` before each `emit`."},
+  {"term": "AbortFlowException", "plain": "The `CancellationException` that `take` and `first` throw to stop the producer. It holds its owner."}
  ],
  "explain_back": {
-  "prompt": "A friend's dinner program said all went well, but the roast never reached the table, and the log has a strange \"Flow exception transparency is violated\" line. Explain what happened and how you'd change the code.",
-  "answer": "The flow wraps each emit in a try/catch that says sorry and goes on. In a flow the collector runs inside emit, so when the diner sent the salad back, that catch caught the diner's exception. flow { } wraps our collector in a SafeCollector, which remembers that the downstream failed. When the loop tried to emit the roast, the SafeCollector refused it with an IllegalStateException, and the same catch swallowed that too. So the roast never reached the collector, the only trace is that log line, and collect returned normally, which is why the program looked fine. The fix is to take the try/catch away from emit. If a sent-back plate should be skipped, catch that narrow exception inside the collector, around the eat call. If the cook's own work can fail, catch around that work. And I'd count eaten plus sent back against the number of dishes, so a hole makes the program fail instead of hiding."
+  "prompt": "A colleague says: \"I put a try and catch around emit, so one bad element cannot stop my flow.\" Tell the colleague what that `catch` takes, and where to put it.",
+  "answer": "The collector runs inside `emit`, so that `catch` takes each exception of the collector, and not only the errors of your code. After the first one, `SafeCollector` refuses each `emit` that follows, and your `catch` takes each refusal. So the collector gets no more values, and `collect` returns with no exception. The `catch` also takes the `AbortFlowException` of `take` and `first`, and then your loop does not stop. Put a `catch` around the work that can fail, before `emit`. If the collector can fail and the flow must go on, put the `catch` inside the collector. A `finally` block around `emit` is correct."
  },
  "deeper": {
-  "minutes": 10,
-  "body": "A few details of `SafeCollector` explain why the checks cost so little.\n\nOn the JVM, `SafeCollector` extends `ContinuationImpl` \"to pretend it *is* a state-machine of its own `emit` method\". That way no state machine is allocated for each element, and its source calls the hot path \"effectively garbage-free\".\n\nThe context check doesn't run on every value. `SafeCollector` remembers the last emission context, and it only compares contexts when that object changed, which in a normal run is once per flow. The transparency check reuses the same mechanism: when the downstream throws, `SafeCollector` stores a special `DownstreamExceptionContext` as the last emission context. The next `emit` then sees a context mismatch and reports it as a transparency violation.\n\nThe full context rule has one more part than the lab's version. The emitting `Job` must reach the collector's `Job` through scope coroutines only, which is why `coroutineScope { emit(1) }` passes and `coroutineScope { launch { emit(1) } }` fails with \"Emission from another coroutine is detected\". Lesson 3 of this track uses that message to motivate `channelFlow`.\n\n`onStart`, `onCompletion` and `onEmpty` are written on `unsafeFlow` like the other operators, but they run your action through a fresh `SafeCollector`, because your action gets a collector it could misuse. The public `transform` is a real `flow { }` for the same reason: the comment in its source says \"safe flow is used here, because collector is exposed to transform on each operation\"."
+  "minutes": 8,
+  "body": "Three details of [`SafeCollector`](" + SRC + "jvm/src/flow/internal/SafeCollector.kt) show why the checks cost little.\n\nThe class keeps the context of the last `emit`. It compares the contexts only if the context object is not the object of the last `emit`. A comment at that line says that the check runs one time for each flow when nothing fails.\n\nCheck 2 uses the same field. If the downstream throws, the class puts a `DownstreamExceptionContext` with the exception in that field. The next `emit` sees a different object, finds that class, and throws the transparency error. This is why `ThreeChecks` printed the message of check 2 for an `emit` that broke two rules.\n\nOn the JVM, `SafeCollector` extends `ContinuationImpl`. Its documentation gives the reason: \"to pretend it *is* a state-machine of its own `emit` method\". The same text calls the path of `emit` \"effectively garbage-free\".\n\nThe rule for the `Job` is in [`SafeCollector.common.kt`](" + SRC + "common/src/flow/internal/SafeCollector.common.kt). The function `transitiveCoroutineParent` goes from the `Job` of `emit` up through scope coroutines. If it does not arrive at the `Job` of `collect`, `emit` throws `Emission from another coroutine is detected`. `Invariants` showed the two sides: `coroutineScope` passed, and `launch` failed.\n\n`onStart`, `onCompletion` and `onEmpty` are in [`Emitters.kt`](" + SRC + "common/src/flow/operators/Emitters.kt). They use `unsafeFlow`, but they run your action with a new `SafeCollector`, because your action gets a collector. `first` is in [`Reduce.kt`](" + SRC + "common/src/flow/terminal/Reduce.kt): it uses `collectWhile`, which throws an `AbortFlowException` with its collector as the owner."
  },
  "sources": [
-  {"title": "flow builder (kotlinx.coroutines API, 1.11.0)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/flow.html"},
-  {"title": "cancellable (kotlinx.coroutines API, 1.11.0)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/cancellable.html"},
-  {"title": "SafeCollector.common.kt at tag 1.11.0 (kotlinx.coroutines source)", "url": "https://raw.githubusercontent.com/Kotlin/kotlinx.coroutines/1.11.0/kotlinx-coroutines-core/common/src/flow/internal/SafeCollector.common.kt"},
-  {"title": "Limit.kt at tag 1.11.0: take and its abort (kotlinx.coroutines source)", "url": "https://raw.githubusercontent.com/Kotlin/kotlinx.coroutines/1.11.0/kotlinx-coroutines-core/common/src/flow/operators/Limit.kt"},
-  {"title": "AbstractFlow (kotlinx.coroutines API, 1.11.0)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/-abstract-flow/"}
+  {"title": "flow (kotlinx.coroutines API)", "url": DOC + "flow.html"},
+  {"title": "cancellable (kotlinx.coroutines API)", "url": DOC + "cancellable.html"},
+  {"title": "SafeCollector.common.kt at the tag 1.11.0 (kotlinx.coroutines source)", "url": SRC + "common/src/flow/internal/SafeCollector.common.kt"},
+  {"title": "Limit.kt at the tag 1.11.0 (kotlinx.coroutines source)", "url": SRC + "common/src/flow/operators/Limit.kt"},
+  {"title": "Asynchronous Flow: exception transparency (Kotlin documentation)", "url": "https://kotlinlang.org/docs/flow.html#exception-transparency"}
  ]
 }
-
 out = ROOT / "content/lessons/flow-02.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)
