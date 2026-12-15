@@ -1,31 +1,59 @@
 {
  "id": "pat-07",
+ "format": 2,
  "title": "Strategy and Template Method",
- "minutes": 37,
- "goal": "By the end you can pass algorithms as lambdas and comparators, refactor an if/else pricer into a strategy map or an exhaustive switch behind a characterization test, and replace a Template Method base class with an execute-around function.",
- "opening": "Every parcel leaves the corner shop the same way: weigh it, choose a courier, book it, print the label. Only the choosing changes. Most days the shopkeeper picks the cheapest courier, for an urgent order the fastest, and in heavy rain the van. Down the road, the bakery's bread recipe card has fixed steps (mix, knead, shape, bake, cool) and one blank, the shape, which changes with every loaf.\n\nCode has both shapes: a routine with one decision plugged in, and a recipe with one step left open. The easy traps are an `if`/`else` chain that grows a branch for every new way to deliver, and a base class that asks for its blank before anyone has filled it in.\n\nIn the last lesson, we arranged objects into trees and bridges. In this lesson, we'll pass one decision in as a lambda (Strategy), refactor an `if`/`else` pricer without changing a cent, leave a blank for a subclass (Template Method), and then fill it with a function instead. Before we start, make a guess, and keep it in mind.",
+ "minutes": 70,
+ "goal": "By the end, you can pass one decision into code as a lambda. You can change an old `if` chain with no change in its answers. You can also select between a `switch` and a map, and replace a base class with one function that takes a lambda.",
+ "before": [
+  {
+   "id": "fp-02",
+   "idea": "A lambda is a value. You can keep it in a variable and pass it to a function."
+  },
+  {
+   "id": "pat-02",
+   "idea": "A `switch` with no `default` on a closed set stops the build when a case is missing."
+  },
+  {
+   "id": "pat-05",
+   "idea": "A decorator adds a rule around an object, and the order of two decorators matters."
+  }
+ ],
  "warmup": {
-  "q": "Delivery prices are worked out two ways: through an `EnumMap<DeliveryMethod, PriceStrategy>`, and through a `switch` expression over `DeliveryMethod` with no `default`. A teammate adds `DRONE` to the `DeliveryMethod` enum and builds. What happens?",
+  "q": "The shop has its delivery prices in an `EnumMap` from the way of delivery to a price rule. It has them also in a `switch` with no `default`. Somebody adds `DRONE` to the enum and builds. What happens?",
   "options": [
-   "Both versions fail to compile",
-   "The switch fails to compile; the map compiles and throws on the first drone parcel",
-   "The map fails to compile; the switch throws at runtime",
-   "Both compile, and drone parcels cost 0"
+   "Both stop the build",
+   "The `switch` stops the build, and the map fails later, at the first drone parcel",
+   "The map stops the build, and the `switch` fails later",
+   "Both compile, and a drone parcel costs 0"
   ],
   "answer": 1,
-  "why": "A switch expression over an enum with no `default` must cover every constant, so javac reports \"the switch expression does not cover all possible input values\" right where the rule is missing. The map has no idea which keys should exist: `EnumMap.get(DRONE)` returns null, and calling `priceCents` on it throws when the program runs. That difference decides which shape fits which job, as the second section shows."
+  "why": "The compiler checks that a `switch` on an enum has each constant. It does not know which keys a map must have. `RouterDemo` showed the two results: a build error for the `switch`, and a `NullPointerException` for the map. Part 3 shows when the map is still the correct choice."
  },
  "sections": [
   {
-   "h": "Strategy: the one decision you pass in",
-   "body": "Back to the shop counter. The routine for sending a parcel stays the same, and one decision inside it is swapped: which courier to use. The rule for that decision can change from order to order without touching the rest of the routine.\n\nJava's `sort` works the same way. It owns the routine for putting a list in order and leaves one decision to you, passed in as an object: which of two items goes first. That object is a **comparator**, and it's the Strategy pattern in one line. A **strategy** is one interchangeable algorithm, passed in by the caller and used by the code that needs the decision. That code is called the **context**.\n\nIn *Design Patterns*, the 1994 book that named these patterns, a strategy meant an interface and a class for every algorithm. Since Java 8, a lambda or a method reference is the class. Here the shop ranks courier quotes, each with a price and a delivery time:\n\n```java\nrecord Quote(String courier, long priceCents, long minutes) {}\n\nComparator<Quote> cheapest = Comparator.comparingLong(Quote::priceCents);\nComparator<Quote> cheapestThenFastest = cheapest.thenComparingLong(Quote::minutes);\n\nquotes.sort(cheapestThenFastest);           // sort is the context; the comparator is the strategy\n```\n\n```kotlin\ndata class Quote(val courier: String, val priceCents: Long, val minutes: Long)\n\nval cheapest = compareBy<Quote> { it.priceCents }\nval cheapestThenFastest = cheapest.thenBy { it.minutes }\n\nval ordered = quotes.sortedWith(cheapestThenFastest)   // sortedWith is the context; the comparator is the strategy\n```\n\n`Comparator.comparing` \"accepts a function that extracts a Comparable sort key\" and returns a comparator. `thenComparing` chains a second comparator behind it, used only when the first one ties. Nobody writes a class called `PriceThenTimeComparator` any more. Kotlin's `compareBy` and `thenBy` do the same with function types, and any `(Parcel) -> Long` already is a pricing strategy, with no interface to declare.\n\n`StrategyDemo`, in the Try it, ranks three quotes three ways. They come from Pedal Post, Big Blue Vans and Kestrel, a new courier in town:\n\n```text\ncheapest: [Big Blue Vans, Pedal Post, Kestrel]\nfastest: [Kestrel, Pedal Post, Big Blue Vans]\ncheapest, then fastest: [Big Blue Vans, Kestrel, Pedal Post]\n```\n\nLook at the first line. Pedal Post and Kestrel both cost 4.50, and they stay in the order they came in, because the JDK's sort is **stable**: it never swaps two items that compare equal. The third strategy breaks that tie by time, so Kestrel's 20 minutes beat Pedal Post's 30.\n\nThe JDK hands you strategies in more places than sorting. A `ThreadPoolExecutor`, the JDK's pool of worker threads, takes a `RejectedExecutionHandler` that decides what happens when its queue is full. `Collectors.groupingBy` takes the function that decides which group each element joins. Each time, the library owns the loop and asks you for one decision.\n\nA named type still helps in two cases. When the strategy has more than one method, such as a courier client with `book` and `track`, you have an interface with implementations, which is ordinary polymorphism: one interface, several classes, one of them chosen while the program runs. And a one-line `@FunctionalInterface interface PriceStrategy { long priceCents(Parcel p); }` says more than a bare `ToLongFunction<Parcel>`, and reads better in stack traces, the list of calls an exception prints.\n\nThe counter picture breaks on memory. The shopkeeper remembers that yesterday's van was late. A strategy shouldn't remember anything. A lambda that captures and changes a field is a strategy with hidden memory, a shopkeeper still holding a grudge, and two threads sorting with it at once will corrupt each other's results.\n\n**A strategy is one decision, passed in. Keep it pure: input in, answer out.**\n\nA comparator is a strategy for a context someone else wrote. Next, a context of our own that grew the old way.",
+   "h": "Pass the one decision that changes, and keep the rest",
+   "body": "Take the one decision that changes, and pass it in as a function. The other code stays the same. This plan is Strategy.\n\nThe shop has three offers for a delivery. Most days it wants the cheapest one. For an urgent order, it wants the fastest one. The work is the same each time: put the offers in order, and take the first one. Only the question \"which one goes first?\" changes.\n\n`sort` in the JDK has the same structure. It has the steps, and it asks you one question. Your answer is a comparator:\n\n```java\nComparator<Quote> cheapest = Comparator.comparingLong(Quote::priceCents);\nComparator<Quote> cheapestThenFastest = cheapest.thenComparingLong(Quote::minutes);\nquotes.stream().sorted(cheapestThenFastest)\n```\n\n```kotlin\nval cheapest = compareBy<CourierQuote> { it.priceCents }\nval cheapestThenFastest = cheapest.thenBy { it.minutes }\nquotes.sortedWith(cheapestThenFastest)\n```\n\nThe code that uses the decision, here `sorted`, is the context. You need no class for each rule, because a lambda or a method reference is the complete strategy.\n\nOn the test Mac (Apple M2 Max, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21), `StrategyDemo` printed:\n\n```text\ncheapest: [Big Blue Vans, Pedal Post, Kestrel]\nfastest: [Kestrel, Pedal Post, Big Blue Vans]\ncheapest, then fastest: [Big Blue Vans, Kestrel, Pedal Post]\n```\n\nPedal Post and Kestrel each cost 4.50. In the first line, they stay in the order of the list, because this sort is stable: it does not move equal items. In the third line, the second rule decides between them, and Kestrel needs only 20 minutes.\n\nYou know more strategies from the JDK. A `ThreadPoolExecutor` asks a `RejectedExecutionHandler` what to do with a task when the pool is full. `Collectors.groupingBy` asks your function for the group of each item.\n\nA strategy must not remember anything. In a test, a comparator counted its calls and changed its answer with the number. The sort of the numbers 0 to 99 then started with 52, 78, 82, 3. There was no error message.\n\nWhen is an interface with a name better than a lambda? Use one when the strategy has two methods, such as `book` and `track`. Use one also when the name says more: `PriceStrategy` is easier to read than `ToLongFunction<Parcel>`.\n\nNext action: run the box below, and then add a fourth offer.",
+   "figure": {
+    "title": "The second rule decides only between equal prices",
+    "lead": "The same three offers, sorted with two strategies. Pedal Post and Kestrel have the same price.",
+    "svg": "<svg viewBox=\"0 0 700 188\" role=\"img\" aria-label=\"Two lists with the same three offers. Left, with the rule cheapest: Big Blue Vans at 3.50, Pedal Post at 4.50 with 30 minutes, Kestrel at 4.50 with 20 minutes. Right, with the rule cheapest, then fastest: Big Blue Vans, Kestrel, Pedal Post. Kestrel moved up.\"><text class=\"lbl\" x=\"172.5\" y=\"18\" text-anchor=\"middle\">cheapest</text><text class=\"lbl num\" x=\"24\" y=\"57\">1</text><rect class=\"card sky\" x=\"44\" y=\"30\" width=\"257\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"172.5\" y=\"51\" text-anchor=\"middle\">Big Blue Vans</text><text class=\"cap sm\" x=\"172.5\" y=\"67\" text-anchor=\"middle\">3.50, 90 minutes</text><text class=\"lbl num\" x=\"24\" y=\"111\">2</text><rect class=\"card sky\" x=\"44\" y=\"84\" width=\"257\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"172.5\" y=\"105\" text-anchor=\"middle\">Pedal Post</text><text class=\"cap sm\" x=\"172.5\" y=\"121\" text-anchor=\"middle\">4.50, 30 minutes</text><text class=\"lbl num\" x=\"24\" y=\"165\">3</text><rect class=\"card sky\" x=\"44\" y=\"138\" width=\"257\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"172.5\" y=\"159\" text-anchor=\"middle\">Kestrel</text><text class=\"cap sm\" x=\"172.5\" y=\"175\" text-anchor=\"middle\">4.50, 20 minutes</text><text class=\"lbl\" x=\"527.5\" y=\"18\" text-anchor=\"middle\">cheapest, then fastest</text><text class=\"lbl num\" x=\"379\" y=\"57\">1</text><rect class=\"card sky\" x=\"399\" y=\"30\" width=\"257\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"527.5\" y=\"51\" text-anchor=\"middle\">Big Blue Vans</text><text class=\"cap sm\" x=\"527.5\" y=\"67\" text-anchor=\"middle\">3.50, 90 minutes</text><text class=\"lbl num\" x=\"379\" y=\"111\">2</text><rect class=\"card acc\" x=\"399\" y=\"84\" width=\"257\" height=\"46\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"527.5\" y=\"105\" text-anchor=\"middle\">Kestrel</text><text class=\"cap sm on-acc\" x=\"527.5\" y=\"121\" text-anchor=\"middle\">4.50, 20 minutes</text><text class=\"lbl num\" x=\"379\" y=\"165\">3</text><rect class=\"card sky\" x=\"399\" y=\"138\" width=\"257\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"527.5\" y=\"159\" text-anchor=\"middle\">Pedal Post</text><text class=\"cap sm\" x=\"527.5\" y=\"175\" text-anchor=\"middle\">4.50, 30 minutes</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 390\" role=\"img\" aria-label=\"Two lists with the same three offers. Left, with the rule cheapest: Big Blue Vans at 3.50, Pedal Post at 4.50 with 30 minutes, Kestrel at 4.50 with 20 minutes. Right, with the rule cheapest, then fastest: Big Blue Vans, Kestrel, Pedal Post. Kestrel moved up.\"><text class=\"lbl\" x=\"170\" y=\"18\" text-anchor=\"middle\">cheapest</text><text class=\"lbl num\" x=\"24\" y=\"57\">1</text><rect class=\"card sky\" x=\"44\" y=\"30\" width=\"252\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"51\" text-anchor=\"middle\">Big Blue Vans</text><text class=\"cap sm\" x=\"170\" y=\"67\" text-anchor=\"middle\">3.50, 90 minutes</text><text class=\"lbl num\" x=\"24\" y=\"111\">2</text><rect class=\"card sky\" x=\"44\" y=\"84\" width=\"252\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"105\" text-anchor=\"middle\">Pedal Post</text><text class=\"cap sm\" x=\"170\" y=\"121\" text-anchor=\"middle\">4.50, 30 minutes</text><text class=\"lbl num\" x=\"24\" y=\"165\">3</text><rect class=\"card sky\" x=\"44\" y=\"138\" width=\"252\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"159\" text-anchor=\"middle\">Kestrel</text><text class=\"cap sm\" x=\"170\" y=\"175\" text-anchor=\"middle\">4.50, 20 minutes</text><text class=\"lbl\" x=\"170\" y=\"220\" text-anchor=\"middle\">cheapest, then fastest</text><text class=\"lbl num\" x=\"24\" y=\"259\">1</text><rect class=\"card sky\" x=\"44\" y=\"232\" width=\"252\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"253\" text-anchor=\"middle\">Big Blue Vans</text><text class=\"cap sm\" x=\"170\" y=\"269\" text-anchor=\"middle\">3.50, 90 minutes</text><text class=\"lbl num\" x=\"24\" y=\"313\">2</text><rect class=\"card acc\" x=\"44\" y=\"286\" width=\"252\" height=\"46\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"307\" text-anchor=\"middle\">Kestrel</text><text class=\"cap sm on-acc\" x=\"170\" y=\"323\" text-anchor=\"middle\">4.50, 20 minutes</text><text class=\"lbl num\" x=\"24\" y=\"367\">3</text><rect class=\"card sky\" x=\"44\" y=\"340\" width=\"252\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"361\" text-anchor=\"middle\">Pedal Post</text><text class=\"cap sm\" x=\"170\" y=\"377\" text-anchor=\"middle\">4.50, 30 minutes</text></svg>",
+    "caption": "From `StrategyDemo` and its Kotlin twin on the test Mac. The code of the sort is the same for the two lists."
+   },
+   "refs": [
+    {
+     "title": "Comparator (Java SE 25 API)",
+     "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Comparator.html",
+     "kind": "docs"
+    }
+   ],
    "try": {
-    "title": "Rank couriers three ways",
+    "title": "Three rules for the same offers",
     "minutes": 4,
     "steps": [
-     "Read `StrategyDemo.java` (or `StrategyDemo.kt`) and predict the three lines. Remember that equal prices keep their original order, because the JDK's sort is stable.",
-     "Run it with the command below.",
-     "Add a fourth quote at the end of the list, `new Quote(\"Gull Express\", 350, 60)` (`CourierQuote(\"Gull Express\", 350, 60)` in Kotlin). Predict all three lines again, then run."
+     "Read the three offers in the file, and write the three lines that you expect. Then run the command.",
+     "Add a fourth offer at the end of the list: `new Quote(\"Gull Express\", 350, 60)`. In Kotlin, it is `CourierQuote(\"Gull Express\", 350, 60)`.",
+     "Write the three lines again, and run. Then undo the change."
     ],
     "code": {
      "lang": "java",
@@ -41,26 +69,68 @@
       "file": "labs/patterns/src/demo/kotlin/workbench/patterns/l07/StrategyDemo.kt"
      }
     },
-    "expect": "`cheapest: [Big Blue Vans, Pedal Post, Kestrel]`, `fastest: [Kestrel, Pedal Post, Big Blue Vans]`, `cheapest, then fastest: [Big Blue Vans, Kestrel, Pedal Post]`. With Gull Express: `[Big Blue Vans, Gull Express, Pedal Post, Kestrel]`, `[Kestrel, Pedal Post, Gull Express, Big Blue Vans]` and `[Gull Express, Big Blue Vans, Kestrel, Pedal Post]`. Three algorithms, zero classes: each strategy is one expression."
+    "expect": "With the fourth offer, the first line is `[Big Blue Vans, Gull Express, Pedal Post, Kestrel]`. The second line is `[Kestrel, Pedal Post, Gull Express, Big Blue Vans]`. The third line is `[Gull Express, Big Blue Vans, Kestrel, Pedal Post]`."
+   }
+  },
+  {
+   "h": "Pin the old code before you change it",
+   "body": "Before you change old code, write down what it does now. Run the old code and the new code with the same inputs, and compare each answer.\n\nThe price code of the shop is one long `if` and `else` chain. Each year, somebody added a special case. A bike costs 2.00, and 0.30 for each kilogram. Outside the Old Town are hills, so there it costs 0.10 more for each kilogram. A van costs 4.50. If the customer comes to the shop, it is free.\n\nYou want to make it shorter. 0.30 and 0.10 are 0.40, so one line looks sufficient:\n\n```java\n200 + j.grams() * 40 / 1_000                              // new: one division\n200 + j.grams() * 30 / 1_000 + j.grams() * 10 / 1_000     // old: two divisions\n```\n\n```kotlin\n200L + j.grams * 40 / 1_000                               // new: one division\n200L + j.grams * 30 / 1_000 + j.grams * 10 / 1_000        // old: two divisions\n```\n\n`PinDemo` compares the two with 30 parcels. On the test Mac, it printed:\n\n```text\n  bike, 999 g, Hilltop: old 238, new 239\none division: 30 parcels, 1 different\n```\n\nA division of integers cuts off the part after the point. The old code cuts two times, and the new line cuts one time. So 999 g costs one cent more.\n\nA test that only records what old code does is a characterization test. It does not say that 238 is a good price. It says that 238 is the price now. Then the change of the code and the change of a price are two different decisions.\n\nSelect the inputs for their edges, and not for their number:\n\n- 0 and 1.\n- A number just below a full step, here 999.\n- Each district rule, and each method of delivery.\n\nWith 1,000 g in place of 999 g, the same test found no difference. With each weight from 0 to 5,000 g, it found 2,550 differences in 30,006 parcels. So a full range is good when it is quick.\n\nNext action: run the box below, and then repair the short version.",
+   "figure": {
+    "title": "One division in place of two costs the customer one cent more",
+    "lead": "The price of a parcel of 999 g by bike to Hilltop. Each division cuts off the part after the point.",
+    "svg": "<svg viewBox=\"0 0 700 148\" role=\"img\" aria-label=\"The price of 999 grams outside the Old Town. Left, the old code makes two divisions: 2.00 plus 0.29 plus 0.09 gives 2.38. Right, the short code makes one division: 2.00 plus 0.39 gives 2.39, one cent more.\"><text class=\"lbl\" x=\"172.5\" y=\"18\" text-anchor=\"middle\">Old code: two divisions</text><rect class=\"card peach\" x=\"10\" y=\"30\" width=\"103\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"61.5\" y=\"51\" text-anchor=\"middle\">2.00</text><text class=\"cap sm\" x=\"61.5\" y=\"67\" text-anchor=\"middle\">start</text><rect class=\"card peach\" x=\"121\" y=\"30\" width=\"103\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"172.5\" y=\"51\" text-anchor=\"middle\">0.29</text><text class=\"cap sm\" x=\"172.5\" y=\"67\" text-anchor=\"middle\">from 29.97</text><rect class=\"card peach\" x=\"232\" y=\"30\" width=\"103\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"283.5\" y=\"51\" text-anchor=\"middle\">0.09</text><text class=\"cap sm\" x=\"283.5\" y=\"67\" text-anchor=\"middle\">from 9.99</text><line class=\"ln\" x1=\"172.5\" y1=\"82\" x2=\"172.5\" y2=\"102\"/><path class=\"ah\" d=\"M172.5 102L176.1 94.0L168.9 94.0Z\"/><rect class=\"card sky\" x=\"92.5\" y=\"108\" width=\"160\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"172.5\" y=\"129.5\" text-anchor=\"middle\">2.38</text><text class=\"lbl\" x=\"527.5\" y=\"18\" text-anchor=\"middle\">Short code: one division</text><rect class=\"card peach\" x=\"365\" y=\"30\" width=\"103\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"416.5\" y=\"51\" text-anchor=\"middle\">2.00</text><text class=\"cap sm\" x=\"416.5\" y=\"67\" text-anchor=\"middle\">start</text><rect class=\"card peach\" x=\"476\" y=\"30\" width=\"214\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"583\" y=\"51\" text-anchor=\"middle\">0.39</text><text class=\"cap sm\" x=\"583\" y=\"67\" text-anchor=\"middle\">from 39.96</text><line class=\"ln\" x1=\"527.5\" y1=\"82\" x2=\"527.5\" y2=\"102\"/><path class=\"ah\" d=\"M527.5 102L531.1 94.0L523.9 94.0Z\"/><rect class=\"card acc\" x=\"447.5\" y=\"108\" width=\"160\" height=\"34\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"527.5\" y=\"129.5\" text-anchor=\"middle\">2.39</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 310\" role=\"img\" aria-label=\"The price of 999 grams outside the Old Town. Left, the old code makes two divisions: 2.00 plus 0.29 plus 0.09 gives 2.38. Right, the short code makes one division: 2.00 plus 0.39 gives 2.39, one cent more.\"><text class=\"lbl\" x=\"170\" y=\"18\" text-anchor=\"middle\">Old code: two divisions</text><rect class=\"card peach\" x=\"10\" y=\"30\" width=\"101.333\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"60.6667\" y=\"51\" text-anchor=\"middle\">2.00</text><text class=\"cap sm\" x=\"60.6667\" y=\"67\" text-anchor=\"middle\">start</text><rect class=\"card peach\" x=\"119.333\" y=\"30\" width=\"101.333\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"51\" text-anchor=\"middle\">0.29</text><text class=\"cap sm\" x=\"170\" y=\"67\" text-anchor=\"middle\">from 29.97</text><rect class=\"card peach\" x=\"228.667\" y=\"30\" width=\"101.333\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"279.333\" y=\"51\" text-anchor=\"middle\">0.09</text><text class=\"cap sm\" x=\"279.333\" y=\"67\" text-anchor=\"middle\">from 9.99</text><line class=\"ln\" x1=\"170\" y1=\"82\" x2=\"170\" y2=\"102\"/><path class=\"ah\" d=\"M170 102L173.6 94.0L166.4 94.0Z\"/><rect class=\"card sky\" x=\"90\" y=\"108\" width=\"160\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"129.5\" text-anchor=\"middle\">2.38</text><text class=\"lbl\" x=\"170\" y=\"180\" text-anchor=\"middle\">Short code: one division</text><rect class=\"card peach\" x=\"10\" y=\"192\" width=\"101.333\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"60.6667\" y=\"213\" text-anchor=\"middle\">2.00</text><text class=\"cap sm\" x=\"60.6667\" y=\"229\" text-anchor=\"middle\">start</text><rect class=\"card peach\" x=\"119.333\" y=\"192\" width=\"210.667\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"224.667\" y=\"213\" text-anchor=\"middle\">0.39</text><text class=\"cap sm\" x=\"224.667\" y=\"229\" text-anchor=\"middle\">from 39.96</text><line class=\"ln\" x1=\"170\" y1=\"244\" x2=\"170\" y2=\"264\"/><path class=\"ah\" d=\"M170 264L173.6 256.0L166.4 256.0Z\"/><rect class=\"card acc\" x=\"90\" y=\"270\" width=\"160\" height=\"34\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"291.5\" text-anchor=\"middle\">2.39</text></svg>",
+    "caption": "From `PinDemo` and its Kotlin twin on the test Mac: old 238, new 239."
+   },
+   "try": {
+    "title": "Find the lost cent",
+    "minutes": 5,
+    "steps": [
+     "Run the command of the box, and read the line with two spaces at the start.",
+     "Change `999` to `1_000` in the list of weights, and run. Then change it back.",
+     "Repair `oneDivision`: use two divisions, as in the version below it. Run until no parcel is different. Then undo the change."
+    ],
+    "code": {
+     "lang": "java",
+     "title": "PinDemo.java",
+     "src": "package workbench.patterns.l07;\n\nimport java.util.List;\nimport java.util.function.ToLongFunction;\n\n/** Pin the old price code with a grid of parcels, and then compare two new versions with it. */\npublic class PinDemo {\n    record Job(String way, int grams, String district) {}\n\n    // the old code: one if/else chain, and one more special case each year\n    static long old(Job j) {\n        if (j.way().equals(\"bike\")) {\n            long price = 200 + j.grams() * 30 / 1_000;\n            if (!j.district().equals(\"Old Town\")) price += j.grams() * 10 / 1_000;   // the hills\n            return price;\n        } else if (j.way().equals(\"van\")) {\n            return 450;\n        } else {\n            return 0;                                                                // the customer comes to the shop\n        }\n    }\n\n    // new version 1: one rate for the kilogram, so one division\n    static long oneDivision(Job j) {\n        return switch (j.way()) {\n            case \"bike\" -> 200 + j.grams() * (j.district().equals(\"Old Town\") ? 30 : 40) / 1_000;\n            case \"van\" -> 450;\n            default -> 0;\n        };\n    }\n\n    // new version 2: two divisions, the same as the old code\n    static long twoDivisions(Job j) {\n        return switch (j.way()) {\n            case \"bike\" -> 200 + j.grams() * 30 / 1_000 + (j.district().equals(\"Old Town\") ? 0 : j.grams() * 10 / 1_000);\n            case \"van\" -> 450;\n            default -> 0;\n        };\n    }\n\n    static void pin(String name, ToLongFunction<Job> candidate) {\n        int parcels = 0, different = 0;\n        for (String way : List.of(\"bike\", \"van\", \"pickup\")) {\n            for (int grams : new int[] {0, 1, 999, 2_500, 5_000}) {\n                for (String district : List.of(\"Old Town\", \"Hilltop\")) {\n                    Job j = new Job(way, grams, district);\n                    parcels++;\n                    if (candidate.applyAsLong(j) != old(j)) {\n                        different++;\n                        System.out.printf(\"  %s, %d g, %s: old %d, new %d%n\", way, grams, district, old(j), candidate.applyAsLong(j));\n                    }\n                }\n            }\n        }\n        System.out.printf(\"%s: %d parcels, %d different%n\", name, parcels, different);\n    }\n\n    public static void main(String[] args) {\n        pin(\"one division\", PinDemo::oneDivision);\n        pin(\"two divisions\", PinDemo::twoDivisions);\n    }\n}\n",
+     "run": "./gradlew :patterns:demo -Pmain=workbench.patterns.l07.PinDemo",
+     "file": "labs/patterns/src/demo/java/workbench/patterns/l07/PinDemo.java",
+     "alt": {
+      "lang": "kotlin",
+      "title": "PinDemo.kt",
+      "src": "package workbench.patterns.l07\n\n// Pin the old price code with a grid of parcels, and then compare two new versions with it.\n\nprivate data class PinJob(val way: String, val grams: Int, val district: String)\n\n// the old code: one if/else chain, and one more special case each year\nprivate fun old(j: PinJob): Long {\n    if (j.way == \"bike\") {\n        var price = 200L + j.grams * 30 / 1_000\n        if (j.district != \"Old Town\") price += j.grams * 10 / 1_000      // the hills\n        return price\n    } else if (j.way == \"van\") {\n        return 450\n    } else {\n        return 0                                                         // the customer comes to the shop\n    }\n}\n\n// new version 1: one rate for the kilogram, so one division\nprivate fun oneDivision(j: PinJob): Long = when (j.way) {\n    \"bike\" -> 200L + j.grams * (if (j.district == \"Old Town\") 30 else 40) / 1_000\n    \"van\" -> 450\n    else -> 0\n}\n\n// new version 2: two divisions, the same as the old code\nprivate fun twoDivisions(j: PinJob): Long = when (j.way) {\n    \"bike\" -> 200L + j.grams * 30 / 1_000 + if (j.district == \"Old Town\") 0 else j.grams * 10 / 1_000\n    \"van\" -> 450\n    else -> 0\n}\n\nprivate fun pin(name: String, candidate: (PinJob) -> Long) {\n    var parcels = 0\n    var different = 0\n    for (way in listOf(\"bike\", \"van\", \"pickup\")) {\n        for (grams in listOf(0, 1, 999, 2_500, 5_000)) {\n            for (district in listOf(\"Old Town\", \"Hilltop\")) {\n                val j = PinJob(way, grams, district)\n                parcels++\n                if (candidate(j) != old(j)) {\n                    different++\n                    println(\"  $way, $grams g, $district: old ${old(j)}, new ${candidate(j)}\")\n                }\n            }\n        }\n    }\n    println(\"$name: $parcels parcels, $different different\")\n}\n\nfun main() {\n    pin(\"one division\", ::oneDivision)\n    pin(\"two divisions\", ::twoDivisions)\n}\n",
+      "run": "./gradlew :patterns:demo -Pmain=workbench.patterns.l07.PinDemoKt",
+      "file": "labs/patterns/src/demo/kotlin/workbench/patterns/l07/PinDemo.kt"
+     }
+    },
+    "expect": "First: `one division: 30 parcels, 1 different`, with `old 238, new 239`. With 1,000 g, the test says `0 different`, and the error is still there. With two divisions, it says `0 different` with 999 g too."
+   }
+  },
+  {
+   "h": "A `switch` for a closed set, a map for an open one",
+   "body": "If you own the full list of cases, write one `switch` with no `default`. If the list comes from outside, use a map from the case to its strategy.\n\nThe `if` chain now has a test, so you can give it a new form. There are two good ones:\n\n```java\nstatic final Map<Way, PriceStrategy> STRATEGIES = new EnumMap<>(Map.of(\n        Way.BIKE, j -> 200 + j.grams() * 30 / 1_000,\n        Way.VAN, j -> 450,\n        Way.PICKUP, j -> 0));\n```\n\n```kotlin\nprivate val strategies: Map<Way, (Job) -> Long> = mapOf(\n    Way.BIKE to { j -> 200L + j.grams * 30 / 1_000 },\n    Way.VAN to { _ -> 450L },\n    Way.PICKUP to { _ -> 0L },\n)\n```\n\n```java\nstatic long priceSwitch(Job j) {\n    return switch (j.way()) {\n        case BIKE -> 200 + j.grams() * 30 / 1_000;\n        case VAN -> 450;\n        case PICKUP -> 0;\n    };\n}\n```\n\n```kotlin\nprivate fun priceWhen(j: Job): Long = when (j.way) {\n    Way.BIKE -> 200L + j.grams * 30 / 1_000\n    Way.VAN -> 450\n    Way.PICKUP -> 0\n}\n```\n\nWith three ways to deliver, the two give the same prices. The difference comes on the day when the shop buys a drone, and somebody adds `DRONE` to the enum.\n\nThe `switch` stops the build. `javac` says: `the switch expression does not cover all possible input values`. Kotlin says: `Add the 'DRONE' branch or an 'else' branch`. The message points at the line with no price.\n\nThe map compiles, and the program starts. The first parcel for the drone finds no strategy. Java throws a `NullPointerException`, because `Map.get` gave `null`. Kotlin throws `NoSuchElementException: Key DRONE is missing in the map.`, because `getValue` checks it.\n\nSo which one do you select?\n\n- The enum is yours, and it is in the same program. That is a closed set. Use the `switch`.\n- The names come from a settings file or from a plug-in. That is an open set. The compiler cannot know the names, so use the map.\n\nIf you use a map with an enum, check it when the program starts: does each constant have an entry? Then the error comes before the first customer.\n\nYou need no class for each way to deliver. The lambdas in the map are the strategies.\n\nNext action: run the box below, and add the drone.",
+   "figure": {
+    "title": "The switch fails in the build, and the map fails at the first customer",
+    "lead": "Somebody adds DRONE to the enum and forgets the price.",
+    "svg": "<svg viewBox=\"0 0 700 216\" role=\"img\" aria-label=\"What happens after DRONE is added to the enum. Left, with a switch: the build stops with an error, so the program does not start and no customer sees the problem. Right, with a map: the build is good, the program starts, and the first drone parcel gets an exception.\"><text class=\"lbl\" x=\"172.5\" y=\"18\" text-anchor=\"middle\">With a switch</text><rect class=\"card sky\" x=\"44\" y=\"30\" width=\"257\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"172.5\" y=\"51\" text-anchor=\"middle\">Build</text><text class=\"cap sm\" x=\"172.5\" y=\"67\" text-anchor=\"middle\">error: no price for DRONE</text><rect class=\"card stone\" x=\"44\" y=\"98\" width=\"257\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"172.5\" y=\"119\" text-anchor=\"middle\">Start</text><text class=\"cap sm\" x=\"172.5\" y=\"135\" text-anchor=\"middle\">not possible</text><line class=\"ln-b\" x1=\"172.5\" y1=\"80\" x2=\"172.5\" y2=\"93\"/><rect class=\"card stone\" x=\"44\" y=\"166\" width=\"257\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"172.5\" y=\"187\" text-anchor=\"middle\">First drone parcel</text><text class=\"cap sm\" x=\"172.5\" y=\"203\" text-anchor=\"middle\">no customer sees it</text><line class=\"ln-b\" x1=\"172.5\" y1=\"148\" x2=\"172.5\" y2=\"161\"/><text class=\"lbl\" x=\"527.5\" y=\"18\" text-anchor=\"middle\">With a map</text><rect class=\"card mint\" x=\"399\" y=\"30\" width=\"257\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"527.5\" y=\"51\" text-anchor=\"middle\">Build</text><text class=\"cap sm\" x=\"527.5\" y=\"67\" text-anchor=\"middle\">good</text><rect class=\"card mint\" x=\"399\" y=\"98\" width=\"257\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"527.5\" y=\"119\" text-anchor=\"middle\">Start</text><text class=\"cap sm\" x=\"527.5\" y=\"135\" text-anchor=\"middle\">good</text><line class=\"ln\" x1=\"527.5\" y1=\"80\" x2=\"527.5\" y2=\"93\"/><path class=\"ah\" d=\"M527.5 93L531.1 85.0L523.9 85.0Z\"/><rect class=\"card acc\" x=\"399\" y=\"166\" width=\"257\" height=\"46\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"527.5\" y=\"187\" text-anchor=\"middle\">First drone parcel</text><text class=\"cap sm on-acc\" x=\"527.5\" y=\"203\" text-anchor=\"middle\">exception</text><line class=\"ln\" x1=\"527.5\" y1=\"148\" x2=\"527.5\" y2=\"161\"/><path class=\"ah\" d=\"M527.5 161L531.1 153.0L523.9 153.0Z\"/></svg>",
+    "phone": "<svg viewBox=\"0 0 340 446\" role=\"img\" aria-label=\"What happens after DRONE is added to the enum. Left, with a switch: the build stops with an error, so the program does not start and no customer sees the problem. Right, with a map: the build is good, the program starts, and the first drone parcel gets an exception.\"><text class=\"lbl\" x=\"170\" y=\"18\" text-anchor=\"middle\">With a switch</text><rect class=\"card sky\" x=\"44\" y=\"30\" width=\"252\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"51\" text-anchor=\"middle\">Build</text><text class=\"cap sm\" x=\"170\" y=\"67\" text-anchor=\"middle\">error: no price for DRONE</text><rect class=\"card stone\" x=\"44\" y=\"98\" width=\"252\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"119\" text-anchor=\"middle\">Start</text><text class=\"cap sm\" x=\"170\" y=\"135\" text-anchor=\"middle\">not possible</text><line class=\"ln-b\" x1=\"170\" y1=\"80\" x2=\"170\" y2=\"93\"/><rect class=\"card stone\" x=\"44\" y=\"166\" width=\"252\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"187\" text-anchor=\"middle\">First drone parcel</text><text class=\"cap sm\" x=\"170\" y=\"203\" text-anchor=\"middle\">no customer sees it</text><line class=\"ln-b\" x1=\"170\" y1=\"148\" x2=\"170\" y2=\"161\"/><text class=\"lbl\" x=\"170\" y=\"248\" text-anchor=\"middle\">With a map</text><rect class=\"card mint\" x=\"44\" y=\"260\" width=\"252\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"281\" text-anchor=\"middle\">Build</text><text class=\"cap sm\" x=\"170\" y=\"297\" text-anchor=\"middle\">good</text><rect class=\"card mint\" x=\"44\" y=\"328\" width=\"252\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"349\" text-anchor=\"middle\">Start</text><text class=\"cap sm\" x=\"170\" y=\"365\" text-anchor=\"middle\">good</text><line class=\"ln\" x1=\"170\" y1=\"310\" x2=\"170\" y2=\"323\"/><path class=\"ah\" d=\"M170 323L173.6 315.0L166.4 315.0Z\"/><rect class=\"card acc\" x=\"44\" y=\"396\" width=\"252\" height=\"46\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"417\" text-anchor=\"middle\">First drone parcel</text><text class=\"cap sm on-acc\" x=\"170\" y=\"433\" text-anchor=\"middle\">exception</text><line class=\"ln\" x1=\"170\" y1=\"378\" x2=\"170\" y2=\"391\"/><path class=\"ah\" d=\"M170 391L173.6 383.0L166.4 383.0Z\"/></svg>",
+    "caption": "From `RouterDemo` and its Kotlin twin on the test Mac, with a fourth constant in the enum."
    },
    "refs": [
     {
-     "title": "Comparator (Java SE 25 API)",
-     "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Comparator.html",
+     "title": "Conditions and loops: when (Kotlin documentation)",
+     "url": "https://kotlinlang.org/docs/control-flow.html",
      "kind": "docs"
     }
-   ]
-  },
-  {
-   "h": "Refactor the if/else pricer, after pinning what it does",
-   "body": "The shop's delivery pricer grew the way most do: one `if`/`else if` chain on the delivery method, with a special case added every year. `LegacyPricer`, in the lab, is that method. A bike costs 2.00 plus 0.30 per kg, and 0.10 more per kg outside the Old Town, where the hills are. A van costs 4.50, whatever the weight. Picking the parcel up at the counter is free.\n\nBefore you touch a method like that, pin what it does. Write a test that runs the old code and the new code over a grid of inputs and asserts that they agree. Michael Feathers, in his book *Working Effectively with Legacy Code*, calls this a **characterization test**. It records today's behavior, bugs included, so the refactor can't change it by accident.\n\nChoose the grid for its edges, not its size: weight 0, weight 1, the Old Town and two districts outside it, and every enum constant. Integer division rounds down, and that's where a tidied-up rule drifts by a cent. The legacy code rounds the per-kg price and the hill surcharge separately, so 999 g outside the Old Town costs 2.38. A refactor that \"simplifies\" the two into `grams * 40 / 1_000` charges 2.39, and the grid catches it.\n\nThen pick one of two shapes:\n\n```java\nstatic long bike(Parcel p) {                  // two divisions, rounded separately, as the legacy code does\n    return 200 + p.grams() * 30 / 1_000 + (p.district().equals(\"Old Town\") ? 0 : p.grams() * 10 / 1_000);\n}\n\n// open set: one lambda per method, in a map that settings or plug-ins could fill\nstatic final Map<DeliveryMethod, PriceStrategy> STRATEGIES = new EnumMap<>(Map.of(\n        BIKE,   p -> bike(p),\n        VAN,    p -> 450,\n        PICKUP, p -> 0));\n\n// closed set: one switch, checked by the compiler\nstatic long priceCents(Parcel p) {\n    return switch (p.method()) {\n        case BIKE -> bike(p);\n        case VAN -> 450;\n        case PICKUP -> 0;\n    };\n}\n```\n\n```kotlin\nfun bike(p: Parcel): Long =                   // two divisions, rounded separately, as the legacy code does\n    200L + p.grams * 30 / 1_000 + if (p.district == \"Old Town\") 0 else p.grams * 10 / 1_000\n\n// open set: one function per method, in a map that settings or plug-ins could fill\nval strategies: Map<DeliveryMethod, (Parcel) -> Long> = mapOf(\n    BIKE to ::bike,\n    VAN to { _ -> 450L },\n    PICKUP to { _ -> 0L },\n)\n\n// closed set: one when, checked by the compiler\nfun priceCents(p: Parcel): Long = when (p.method) {\n    BIKE -> bike(p)\n    VAN -> 450\n    PICKUP -> 0\n}\n```\n\nA map of strategies suits an **open** set: methods read from settings, plug-ins, rules a customer can switch on. A `switch` or `when` with no default suits a **closed** set you own, like the `DeliveryMethod` enum.\n\nYou see the difference on the day the town's first delivery drone arrives, and someone adds `DRONE` to the enum. The switch stops compiling, right where the rule is missing. javac says \"the switch expression does not cover all possible input values\", and kotlinc says \"'when' expression must be exhaustive. Add the 'DRONE' branch or an 'else' branch.\" The map compiles, ships, and fails on the first drone parcel: a `NullPointerException` in Java, because `Map.get` returned null, and `NoSuchElementException: Key DRONE is missing in the map.` from Kotlin's `getValue`. The Try it shows all four messages.\n\nIf you do choose a map for a closed set, add a check at startup that every constant has an entry. The failure then moves from the first drone parcel to the moment the program starts.\n\n**For a closed set you own, let the compiler check every case. Use a map when the set is open.**\n\nNeither shape needs a class per delivery method: the lambdas are the strategies. A strategy swaps a whole decision. Sometimes the routine is what stays fixed, and one step inside it changes.",
+   ],
    "try": {
-    "title": "Add a way to deliver and see who notices",
+    "title": "Add the drone",
     "minutes": 5,
     "steps": [
-     "Run `RouterDemo` in either language: the map and the switch agree on all three ways to deliver.",
-     "Add `DRONE` to the `Way` enum. Predict which part fails, and when, then run.",
-     "Add the missing branch, `case DRONE -> 990;` in Java or `Way.DRONE -> 990` in Kotlin. Predict, then run again. Remove `DRONE` when you're done."
+     "Run the command of the box. Then add `DRONE` to the enum `Way`. Say which part fails and when, and run.",
+     "Add the missing line: `case DRONE -> 990;` in Java, or `Way.DRONE -> 990` in Kotlin. Run again.",
+     "Undo the two changes."
     ],
     "code": {
      "lang": "java",
@@ -76,26 +146,75 @@
       "file": "labs/patterns/src/demo/kotlin/workbench/patterns/l07/RouterDemo.kt"
      }
     },
-    "expect": "With `DRONE` added, the build fails: javac says `the switch expression does not cover all possible input values`, and kotlinc says `'when' expression must be exhaustive. Add the 'DRONE' branch or an 'else' branch.` After you add the branch, the three lines print, and then the drone line fails: Java throws `NullPointerException` because `Map.get` returned null, and Kotlin throws `NoSuchElementException: Key DRONE is missing in the map.` The compiler found one gap; only a crash found the other."
+    "expect": "First, three lines with equal prices: 275, 450 and 0. With `DRONE`, the build stops at the `switch`. With the missing line, the program prints `DRONE   switch=990` and then an exception, because the map has no entry. In Kotlin, the line starts with `DRONE   when=990`."
+   }
+  },
+  {
+   "h": "A base class with a blank",
+   "body": "Write the fixed steps one time in a base class, and let a subclass write the step that changes. This plan is Template Method.\n\nA baker has one card for all bread: mix, knead, shape, bake. The card is the same each time, and the line \"shape\" is a blank. For each bread, the baker fills in the blank.\n\nThe shop does the same with its calls to the courier. Before each call, it writes a start line in the log. After each call, it writes an end line. The call in the middle changes:\n\n```java\nabstract static class CourierCall<T> {\n    public final T execute() {                        // the steps: no subclass can change them\n        System.out.println(\"  start \" + name());\n        try {\n            return doCall();                          // the blank\n        } finally {\n            System.out.println(\"  end   \" + name());\n        }\n    }\n    protected abstract String name();                 // hook 1\n    protected abstract T doCall();                    // hook 2\n}\n```\n\n```kotlin\nabstract class CourierCall<T> {\n    fun execute(): T {                                // final by default: no subclass can change the steps\n        println(\"  start ${name()}\")\n        try {\n            return doCall()                           // the blank\n        } finally {\n            println(\"  end   ${name()}\")\n        }\n    }\n    protected abstract fun name(): String             // hook 1\n    protected abstract fun doCall(): T                // hook 2\n}\n```\n\n`execute` is the template method. `name` and `doCall` are hooks: methods that the base class calls and the subclass writes.\n\n`TemplateDemo` runs two subclasses. `Book` gives a number, and `Cancel` throws an exception:\n\n```text\n  start book\n  end   book\nresult: PP-1250\n  start cancel\n  end   cancel\nerror:  line busy\n```\n\nThe end line is there in the two cases, because it is in `finally`. No subclass can forget it. `execute` is `final`, so a subclass cannot write its own version. `javac` refuses it: `overridden method is final`. In Kotlin, a method is final if you do not write `open`.\n\nThe JDK uses this plan for its collections. `Couriers` in the demo extends `AbstractList` and writes only `get` and `size`. `indexOf`, `reversed` and `toString` then work, because the base class builds them from these two hooks.\n\nThis has a price. A subclass depends on the steps of its parent. If a new version of the parent calls a hook two times or in a different order, the subclass can break, and nobody changed it. This is the problem of the fragile base class. So write down when each hook is called, and keep the number of hooks small.\n\nNext action: run the box below, and then try to go around the steps.",
+   "figure": {
+    "title": "The base class has the steps, and the subclass fills one blank",
+    "lead": "The path of one call of execute().",
+    "svg": "<svg viewBox=\"0 0 700 72\" role=\"img\" aria-label=\"The three steps of execute. The base class writes the start line. Then the subclass makes its call. Then the base class writes the end line, also after an exception.\"><rect class=\"card stone\" x=\"10\" y=\"8\" width=\"204\" height=\"56\" rx=\"6\"/><text class=\"lbl\" x=\"112\" y=\"34\" text-anchor=\"middle\">Write the start line</text><text class=\"cap sm\" x=\"112\" y=\"50\" text-anchor=\"middle\">the base class</text><rect class=\"card acc\" x=\"248\" y=\"8\" width=\"204\" height=\"56\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"350\" y=\"34\" text-anchor=\"middle\">Make the call</text><text class=\"cap sm on-acc\" x=\"350\" y=\"50\" text-anchor=\"middle\">the subclass: doCall()</text><line class=\"ln\" x1=\"218\" y1=\"36\" x2=\"242\" y2=\"36\"/><path class=\"ah\" d=\"M242 36L234.0 32.4L234.0 39.6Z\"/><rect class=\"card stone\" x=\"486\" y=\"8\" width=\"204\" height=\"56\" rx=\"6\"/><text class=\"lbl\" x=\"588\" y=\"34\" text-anchor=\"middle\">Write the end line</text><text class=\"cap sm\" x=\"588\" y=\"50\" text-anchor=\"middle\">base class, in finally</text><line class=\"ln\" x1=\"456\" y1=\"36\" x2=\"480\" y2=\"36\"/><path class=\"ah\" d=\"M480 36L472.0 32.4L472.0 39.6Z\"/></svg>",
+    "phone": "<svg viewBox=\"0 0 340 220\" role=\"img\" aria-label=\"The three steps of execute. The base class writes the start line. Then the subclass makes its call. Then the base class writes the end line, also after an exception.\"><rect class=\"card stone\" x=\"10\" y=\"4\" width=\"320\" height=\"52\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"28\" text-anchor=\"middle\">Write the start line</text><text class=\"cap sm\" x=\"170\" y=\"44\" text-anchor=\"middle\">the base class</text><rect class=\"card acc\" x=\"10\" y=\"82\" width=\"320\" height=\"52\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"106\" text-anchor=\"middle\">Make the call</text><text class=\"cap sm on-acc\" x=\"170\" y=\"122\" text-anchor=\"middle\">the subclass: doCall()</text><line class=\"ln\" x1=\"170\" y1=\"60\" x2=\"170\" y2=\"77\"/><path class=\"ah\" d=\"M170 77L173.6 69.0L166.4 69.0Z\"/><rect class=\"card stone\" x=\"10\" y=\"160\" width=\"320\" height=\"52\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"184\" text-anchor=\"middle\">Write the end line</text><text class=\"cap sm\" x=\"170\" y=\"200\" text-anchor=\"middle\">the base class, in finally</text><line class=\"ln\" x1=\"170\" y1=\"138\" x2=\"170\" y2=\"155\"/><path class=\"ah\" d=\"M170 155L173.6 147.0L166.4 147.0Z\"/></svg>",
+    "caption": "In `TemplateDemo`, the third step ran after a good call and after an exception."
    },
    "refs": [
     {
-     "title": "Conditions and loops: when (Kotlin docs)",
-     "url": "https://kotlinlang.org/docs/control-flow.html",
+     "title": "AbstractList (Java SE 25 API)",
+     "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/AbstractList.html",
      "kind": "docs"
     }
-   ]
-  },
-  {
-   "h": "Template Method: a recipe with a blank for subclasses",
-   "body": "Back to the bakery's recipe card: mix, knead, shape, bake, cool. Only the shaping changes from loaf to loaf, and the card leaves a blank for it. Nobody rewrites the card for a new loaf. They fill in the blank.\n\nEvery call the shop's program makes to a courier company needs the same steps around it: start a timer, make the call, write down how long it took. **Template Method** puts those steps in a base class as one `final` method, which subclasses can't override, called the template, and leaves blanks called **hooks** for subclasses to fill. The base class is abstract, which means it has methods left for its subclasses to write:\n\n```java\nabstract class OutboundCall<T> {\n    public final T execute() {                         // the recipe: subclasses can't change it\n        long start = System.nanoTime();\n        try {\n            return doCall();                           // hook 1: the step that changes\n        } finally {\n            timings.record(name(), System.nanoTime() - start);\n        }\n    }\n    protected abstract String name();                  // hook 2\n    protected abstract T doCall();\n}\n\nfinal class BookingCall extends OutboundCall<String> {\n    protected String name() { return \"courier.book\"; }\n    protected String doCall() { return courier.book(address, grams); }\n}\n```\n\n```kotlin\nabstract class OutboundCall<T> {\n    fun execute(): T {                                 // final by default in Kotlin: subclasses can't change it\n        val start = System.nanoTime()\n        try {\n            return doCall()                            // hook 1: the step that changes\n        } finally {\n            timings.record(name(), System.nanoTime() - start)\n        }\n    }\n    protected abstract fun name(): String              // hook 2\n    protected abstract fun doCall(): T\n}\n\nclass BookingCall(private val address: String, private val grams: Int) : OutboundCall<String>() {\n    override fun name() = \"courier.book\"\n    override fun doCall() = courier.book(address, grams)\n}\n```\n\nThe base class owns the order of the steps, and because `execute` is final, no subclass can skip the timer. The JDK uses this shape too. To build a read-only list, you extend `AbstractList` and write only `get` and `size`; the rest of `List` is a recipe built on those two hooks.\n\nInheritance is the cost. A subclass depends on every detail of its parent, and a parent that changes when it calls its hooks can break subclasses it has never seen. That is the **fragile base class** problem.\n\nThe sharpest edge is a base-class constructor that calls a hook. Java and Kotlin run the base constructor first, and a subclass assigns its own fields only after that returns. So the hook runs on a half-built object. `TemplateHookDemo`, in the Try it, builds a log label in the base constructor by calling `name()`, and `BookingCall` builds its name from its `courier` field:\n\n```text\n  start outbound booking via null\n```\n\nThe courier field hadn't been assigned yet, so the label names a courier nobody in town has heard of: `null`. In Java, a field that hasn't been assigned reads as `null`. In Kotlin, the same code reads `null` from `private val courier: String`, a property the type system promises is never null, and kotlinc compiles it without a warning.\n\nJDK 25 gives Java one way out. With flexible constructor bodies (JEP 513), a constructor may assign its own fields before it calls `super()`, so `this.courier = courier; super();` makes the label read `booking via Pedal Post`. The labs compile for Java 21, where javac answers \"flexible constructors is not supported in -source 21\", and Kotlin has no such option.\n\nThat's where the recipe picture breaks. A baker can't be asked for the shape before anyone has said which loaf it is. A base-class constructor can ask, and it gets back whatever an empty field holds.\n\n**Never call an overridable method from a constructor.** Compute such values when they're first needed, or pass them up to the base constructor as arguments.\n\nTemplate Method gives the recipe to a base class and the blank to a subclass. What if we could fill the blank without writing a subclass at all?",
+   ],
    "try": {
-    "title": "Watch a hook run too early",
+    "title": "Go around the steps",
     "minutes": 4,
     "steps": [
-     "Read `TemplateHookDemo.java` (or `.kt`). The base constructor builds `label` by calling `name()`. Predict the label the template version prints.",
-     "Run it with the command below and compare the two versions.",
-     "Fix the template without changing `BookingCall`: delete the `label` field and build the label inside `execute()` instead. Run again."
+     "Run the command of the box, and find the end line after the error.",
+     "Write a method `execute` in `Book`. In Java: `public String execute() { return \"x\"; }`. In Kotlin: `override fun execute() = \"x\"`.",
+     "Run, and read the message. Then undo the change."
+    ],
+    "code": {
+     "lang": "java",
+     "title": "TemplateDemo.java",
+     "src": "package workbench.patterns.l07;\n\nimport java.util.AbstractList;\nimport java.util.List;\n\n/** Template Method: the base class has the steps, and a subclass fills the blank. The JDK does it in AbstractList. */\npublic class TemplateDemo {\n    abstract static class CourierCall<T> {\n        public final T execute() {                        // the steps: no subclass can change them\n            System.out.println(\"  start \" + name());\n            try {\n                return doCall();                          // the blank\n            } finally {\n                System.out.println(\"  end   \" + name());\n            }\n        }\n        protected abstract String name();                 // hook 1\n        protected abstract T doCall();                    // hook 2\n    }\n\n    static final class Book extends CourierCall<String> {\n        protected String name() { return \"book\"; }\n        protected String doCall() { return \"PP-1250\"; }\n    }\n\n    static final class Cancel extends CourierCall<String> {\n        protected String name() { return \"cancel\"; }\n        protected String doCall() { throw new IllegalStateException(\"line busy\"); }\n    }\n\n    /** Two hooks, and AbstractList gives the other methods of List. */\n    static final class Couriers extends AbstractList<String> {\n        private final String[] names = {\"Pedal Post\", \"Big Blue Vans\", \"Kestrel\"};\n        @Override public String get(int i) { return names[i]; }\n        @Override public int size() { return names.length; }\n    }\n\n    public static void main(String[] args) {\n        System.out.println(\"result: \" + new Book().execute());\n        try {\n            new Cancel().execute();\n        } catch (IllegalStateException e) {\n            System.out.println(\"error:  \" + e.getMessage());\n        }\n        List<String> couriers = new Couriers();\n        System.out.println(couriers + \"  Kestrel at \" + couriers.indexOf(\"Kestrel\") + \"  reversed \" + couriers.reversed());\n    }\n}\n",
+     "run": "./gradlew :patterns:demo -Pmain=workbench.patterns.l07.TemplateDemo",
+     "file": "labs/patterns/src/demo/java/workbench/patterns/l07/TemplateDemo.java",
+     "alt": {
+      "lang": "kotlin",
+      "title": "TemplateDemo.kt",
+      "src": "package workbench.patterns.l07\n\n// Template Method: the base class has the steps, and a subclass fills the blank. The standard library does it in AbstractList.\n\nabstract class CourierCall<T> {\n    fun execute(): T {                                // final by default: no subclass can change the steps\n        println(\"  start ${name()}\")\n        try {\n            return doCall()                           // the blank\n        } finally {\n            println(\"  end   ${name()}\")\n        }\n    }\n    protected abstract fun name(): String             // hook 1\n    protected abstract fun doCall(): T                // hook 2\n}\n\nclass Book : CourierCall<String>() {\n    override fun name() = \"book\"\n    override fun doCall() = \"PP-1250\"\n}\n\nclass Cancel : CourierCall<String>() {\n    override fun name() = \"cancel\"\n    override fun doCall(): String = throw IllegalStateException(\"line busy\")\n}\n\n/** Two hooks, and AbstractList gives the other methods of List. */\nclass Couriers : AbstractList<String>() {\n    private val names = arrayOf(\"Pedal Post\", \"Big Blue Vans\", \"Kestrel\")\n    override fun get(index: Int) = names[index]\n    override val size get() = names.size\n}\n\nfun main() {\n    println(\"result: ${Book().execute()}\")\n    try {\n        Cancel().execute()\n    } catch (e: IllegalStateException) {\n        println(\"error:  ${e.message}\")\n    }\n    val couriers: List<String> = Couriers()\n    println(\"$couriers  Kestrel at ${couriers.indexOf(\"Kestrel\")}  reversed ${couriers.asReversed()}\")\n}\n",
+      "run": "./gradlew :patterns:demo -Pmain=workbench.patterns.l07.TemplateDemoKt",
+      "file": "labs/patterns/src/demo/kotlin/workbench/patterns/l07/TemplateDemo.kt"
+     }
+    },
+    "expect": "`end   cancel` comes before `error:  line busy`. With the new method, the build stops. Java says `overridden method is final`. Kotlin says `'execute' in 'Book' is final and cannot be overridden.`"
+   }
+  },
+  {
+   "h": "A hook in a constructor reads an empty field",
+   "body": "Do not call a hook from the constructor of a base class. The hook runs before the subclass has its fields.\n\n`TemplateHookDemo` has a small change. The base class makes its label one time, in the constructor:\n\n```java\nOutboundCall() {\n    label = \"outbound \" + name();           // calls a hook before the subclass has set its fields\n}\n```\n\n```kotlin\nprivate val label = \"outbound \" + name()       // calls a hook before the subclass has set its fields\n```\n\n```java\nBookingCall(String courier) { this.courier = courier; }  // runs AFTER OutboundCall() has called name()\n\nString name() { return \"booking via \" + courier; }\n```\n\n```kotlin\nclass BookingCall(private val courier: String) : OutboundCall() {   // courier is a non-null String...\n    override fun name() = \"booking via $courier\"                    // ...and still reads as null here\n}\n```\n\nYou create a `BookingCall(\"Pedal Post\")`. On the test Mac, the log shows:\n\n```text\n  start outbound booking via null\n```\n\nJava and Kotlin build an object from the top: first the part of the base class, and then the part of the subclass. So the base constructor calls `name()`, and the method of the subclass runs. But `courier` is still empty, because the constructor of the subclass has not started its own work.\n\nLook at the Kotlin version. `courier` has the type `String`, and that type has no `null`. The program reads `null` from it, and the compiler gave no warning. The Kotlin documentation says why, and it gives the same rule: do not use open members in a constructor.\n\nThere are three repairs:\n\n1. Make the label later, in `execute`. Then the object is complete. The box below does this.\n2. Give the label to the base constructor as an argument.\n3. In Java 25, set the field first, and then call `super()`. A small test with this order gave `booking via Pedal Post`. The labs compile for Java 21, and there `javac` says: `flexible constructors is not supported in -source 21`.\n\nUse repair 1 or 2 if you can. They work in the two languages and in old versions.\n\nNext action: run the box below, and then repair the label.",
+   "figure": {
+    "title": "The base class asks for the name before the subclass has it",
+    "lead": "The steps of new BookingCall(\"Pedal Post\"), from the top to the bottom.",
+    "svg": "<svg viewBox=\"0 0 700 226\" role=\"img\" aria-label=\"A sequence with two parts of one object: BookingCall, the subclass, and OutboundCall, the base class. BookingCall calls super. OutboundCall calls name. BookingCall answers: booking via null. The base constructor ends. Only then does BookingCall set its field courier to Pedal Post.\"><line class=\"ln-b\" x1=\"168\" y1=\"52\" x2=\"168\" y2=\"176\"/><rect class=\"card sky\" x=\"73\" y=\"4\" width=\"190\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"168\" y=\"25\" text-anchor=\"middle\">BookingCall</text><text class=\"cap sm\" x=\"168\" y=\"41\" text-anchor=\"middle\">the subclass</text><line class=\"ln-b\" x1=\"532\" y1=\"52\" x2=\"532\" y2=\"170\"/><rect class=\"card stone\" x=\"437\" y=\"4\" width=\"190\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"532\" y=\"25\" text-anchor=\"middle\">OutboundCall</text><text class=\"cap sm\" x=\"532\" y=\"41\" text-anchor=\"middle\">the base class</text><line class=\"ln\" x1=\"174\" y1=\"78\" x2=\"526\" y2=\"78\"/><path class=\"ah\" d=\"M526 78L518.0 74.4L518.0 81.6Z\"/><text class=\"cap\" x=\"350\" y=\"72\" text-anchor=\"middle\">1  super()</text><line class=\"ln\" x1=\"526\" y1=\"106\" x2=\"174\" y2=\"106\"/><path class=\"ah\" d=\"M174 106L182.0 109.6L182.0 102.4Z\"/><text class=\"cap\" x=\"350\" y=\"100\" text-anchor=\"middle\">2  name()</text><line class=\"ln-r\" x1=\"174\" y1=\"134\" x2=\"526\" y2=\"134\"/><path class=\"ah\" d=\"M526 134L518.0 130.4L518.0 137.6Z\"/><text class=\"cap\" x=\"350\" y=\"128\" text-anchor=\"middle\">3  &quot;via null&quot;</text><line class=\"ln-r\" x1=\"526\" y1=\"162\" x2=\"174\" y2=\"162\"/><path class=\"ah\" d=\"M174 162L182.0 165.6L182.0 158.4Z\"/><text class=\"cap\" x=\"350\" y=\"156\" text-anchor=\"middle\">4  constructor ends</text><rect class=\"card acc\" x=\"200\" y=\"182\" width=\"300\" height=\"36\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"350\" y=\"204.5\" text-anchor=\"middle\">5  courier = Pedal Post, too late</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 226\" role=\"img\" aria-label=\"A sequence with two parts of one object: BookingCall, the subclass, and OutboundCall, the base class. BookingCall calls super. OutboundCall calls name. BookingCall answers: booking via null. The base constructor ends. Only then does BookingCall set its field courier to Pedal Post.\"><line class=\"ln-b\" x1=\"81.6\" y1=\"52\" x2=\"81.6\" y2=\"176\"/><rect class=\"card sky\" x=\"11.6\" y=\"4\" width=\"140\" height=\"46\" rx=\"6\"/><text class=\"lbl sm\" x=\"81.6\" y=\"25\" text-anchor=\"middle\">BookingCall</text><text class=\"cap sm\" x=\"81.6\" y=\"41\" text-anchor=\"middle\">the subclass</text><line class=\"ln-b\" x1=\"258.4\" y1=\"52\" x2=\"258.4\" y2=\"170\"/><rect class=\"card stone\" x=\"188.4\" y=\"4\" width=\"140\" height=\"46\" rx=\"6\"/><text class=\"lbl sm\" x=\"258.4\" y=\"25\" text-anchor=\"middle\">OutboundCall</text><text class=\"cap sm\" x=\"258.4\" y=\"41\" text-anchor=\"middle\">the base class</text><line class=\"ln\" x1=\"87.6\" y1=\"78\" x2=\"252.4\" y2=\"78\"/><path class=\"ah\" d=\"M252.4 78L244.4 74.4L244.4 81.6Z\"/><text class=\"cap sm\" x=\"170\" y=\"72\" text-anchor=\"middle\">1  super()</text><line class=\"ln\" x1=\"252.4\" y1=\"106\" x2=\"87.6\" y2=\"106\"/><path class=\"ah\" d=\"M87.6 106L95.6 109.6L95.6 102.4Z\"/><text class=\"cap sm\" x=\"170\" y=\"100\" text-anchor=\"middle\">2  name()</text><line class=\"ln-r\" x1=\"87.6\" y1=\"134\" x2=\"252.4\" y2=\"134\"/><path class=\"ah\" d=\"M252.4 134L244.4 130.4L244.4 137.6Z\"/><text class=\"cap sm\" x=\"170\" y=\"128\" text-anchor=\"middle\">3  &quot;via null&quot;</text><line class=\"ln-r\" x1=\"252.4\" y1=\"162\" x2=\"87.6\" y2=\"162\"/><path class=\"ah\" d=\"M87.6 162L95.6 165.6L95.6 158.4Z\"/><text class=\"cap sm\" x=\"170\" y=\"156\" text-anchor=\"middle\">4  constructor ends</text><rect class=\"card acc\" x=\"20\" y=\"182\" width=\"300\" height=\"36\" rx=\"6\"/><text class=\"lbl sm on-acc\" x=\"170\" y=\"204.5\" text-anchor=\"middle\">5  courier = Pedal Post, too late</text></svg>",
+    "caption": "From `TemplateHookDemo` and its Kotlin twin on the test Mac. The two names are two parts of one object."
+   },
+   "refs": [
+    {
+     "title": "Inheritance: derived class initialization order (Kotlin documentation)",
+     "url": "https://kotlinlang.org/docs/inheritance.html",
+     "kind": "docs"
+    }
+   ],
+   "try": {
+    "title": "Repair the label",
+    "minutes": 4,
+    "steps": [
+     "Run the command of the box, and find the word `null`.",
+     "Delete the field `label`, and in Java also the constructor of `OutboundCall`. Make a local variable `label` at the start of `execute`.",
+     "Run again. Then undo the change."
     ],
     "code": {
      "lang": "java",
@@ -111,269 +230,285 @@
       "file": "labs/patterns/src/demo/kotlin/workbench/patterns/l07/TemplateHookDemo.kt"
      }
     },
-    "expect": "The template prints `start outbound booking via null`: `name()` ran inside the base constructor, before `BookingCall` had assigned `courier`. Kotlin prints the same `null` from a property declared as a non-null `String`, with no compiler warning. The function version prints `start outbound booking via Pedal Post`. After the fix, the template prints that too, because `name()` now runs only when the object is complete."
-   },
-   "refs": [
-    {
-     "title": "AbstractList (Java SE 25 API)",
-     "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/AbstractList.html",
-     "kind": "docs"
-    }
-   ]
+    "expect": "First: `start outbound booking via null`, in the two languages. After the repair: `start outbound booking via Pedal Post`, because `name()` now runs on a complete object."
+   }
   },
   {
-   "h": "Execute around: pass the blank in as a function",
-   "body": "The modern answer keeps the recipe and drops the subclass. Write the recipe as a function, and take the step that changes as a lambda. The blank on the card becomes a parameter: you hand over the shaping together with the card.\n\n```java\nstatic <T> T timed(String name, Timings timings, Supplier<T> body) {\n    long start = System.nanoTime();                    // before\n    try {\n        return body.get();                             // the caller's step\n    } finally {\n        timings.record(name, System.nanoTime() - start);   // after, always\n    }\n}\n\nString ref = timed(\"courier.book\", timings, () -> courier.book(address, grams));\n```\n\n```kotlin\ninline fun <T> timed(name: String, timings: Timings, body: () -> T): T {\n    val start = System.nanoTime()                      // before\n    try {\n        return body()                                  // the caller's step, inlined: no lambda object\n    } finally {\n        timings.record(name, System.nanoTime() - start)    // after, always\n    }\n}\n\nval ref = timed(\"courier.book\", timings) { courier.book(address, grams) }\n```\n\nThis shape is called **execute around**: a function runs the steps before and after, and calls your code in the middle. You already use it every day. `try`-with-resources is execute around built into Java: the language opens the resource, runs your block, and closes the resource whatever happens. Kotlin's standard library is full of it. `use {}` closes a resource, `synchronized(lock) {}` takes and releases a lock, and `measureTimeMillis {}` times a block.\n\nKotlin makes the function version cheaper than Java's. The compiler copies the body of an **inline** function, lambda included, into each place that calls it. So no lambda object is created, and a `return` inside the block returns from the function that called `timed`. Java's `Supplier` has a different limit: its `get` method can't throw checked exceptions, the ones the Java compiler makes you catch or declare, so wrapping a courier library that throws `IOException` needs your own functional interface with a `throws` clause. Kotlin has no checked exceptions, so `timed(\"courier.book\", timings) { client.book(address) }` just works. The compare block below shows both.\n\nPrefer the function. It composes: `timed(\"courier.book\", timings) { retrying(3) { courier.book(address, grams) } }` times the whole booking, retries included. It needs no class per call site. And it can't hit the constructor trap, because there is no constructor. Keep Template Method for recipes with many hooks, such as `AbstractList`, and make the template method `final`.\n\n**When only one step changes, pass that step in as a function.**\n\nThe figure puts the two shapes side by side. They run the same steps in the same order; only the way the blank gets filled is different.\n\nCheck yourself. `courier.book(address, grams)` throws inside `timed`. Does the call still show up in the timings, and does the caller see the exception? (Yes to both. The `finally` block records the time, and then the exception carries on to the caller as if `timed` weren't there.)",
+   "h": "One function with a lambda replaces the base class",
+   "body": "Write the fixed steps as a function, and take the step that changes as a lambda. You then need no subclass. This plan is execute around.\n\nThe blank on the card of the baker becomes a parameter. `AroundDemo` writes the same log as part 4:\n\n```java\nstatic <T> T logged(String name, IoCall<T> body) throws IOException {\n    System.out.println(\"  start \" + name);\n    try {\n        return body.call();                                   // the step of the caller\n    } finally {\n        System.out.println(\"  end   \" + name);\n    }\n}\n```\n\n```kotlin\ninline fun <T> logged(name: String, body: () -> T): T {\n    println(\"  start $name\")\n    try {\n        return body()                                             // the step of the caller\n    } finally {\n        println(\"  end   $name\")\n    }\n}\n```\n\nYou use this plan each day. `try` with resources opens a resource, runs your block and closes the resource. In Kotlin, `use`, `synchronized` and `measureTimeMillis` do the same with a lambda.\n\nA function like this can go into a different one. Here the log is outside, and three attempts are inside:\n\n```java\nlogged(\"book\", () -> retrying(3, () -> lib.book(address)))\n```\n\n```kotlin\nlogged(\"book\") { retrying(3) { lib.book(address) } }\n```\n\nThe demo printed one start line, one failed attempt and one end line. With `retrying` outside, it printed a start line and an end line for each attempt. It is the same choice as with two decorators.\n\nThe two languages have different limits:\n\n- Java: `Supplier.get()` cannot throw an `IOException`. `javac` says: `unreported exception IOException; must be caught or declared to be thrown`. So the demo has its own interface `IoCall`.\n- Kotlin: `inline` copies the function and your lambda to the place of the call. In the compiled class, `bookOrNull` makes no object for the lambda. And a `return` in the lambda can leave the full function `bookOrNull`.\n\nWhen do you keep a Template Method? Keep it when there are many hooks that belong together, as in `AbstractList`. For one step, pass a function. A function also has no constructor, so the error of part 5 is not possible.\n\nNext action: run the box below, and then change the order of the two functions.",
    "figure": {
-    "svg": "<svg viewBox=\"0 0 680 250\" role=\"img\" aria-label=\"The same three-step recipe, start timer, the step that changes, record, filled two ways: by a subclass overriding doCall, or by a lambda the caller passes to a function\"><text class=\"t-s t-m\" x=\"340\" y=\"26\" text-anchor=\"middle\">Template Method: a subclass fills the blank</text><rect class=\"box\" x=\"40\" y=\"40\" width=\"150\" height=\"48\" rx=\"8\"/><text class=\"t\" x=\"115\" y=\"69\" text-anchor=\"middle\">start timer</text><rect class=\"box-b\" x=\"265\" y=\"40\" width=\"150\" height=\"48\" rx=\"8\"/><text class=\"t t-code\" x=\"340\" y=\"69\" text-anchor=\"middle\">doCall()</text><rect class=\"box\" x=\"490\" y=\"40\" width=\"150\" height=\"48\" rx=\"8\"/><text class=\"t\" x=\"565\" y=\"69\" text-anchor=\"middle\">record</text><line class=\"ln\" x1=\"190\" y1=\"64\" x2=\"261\" y2=\"64\" marker-end=\"url(#arr)\"/><line class=\"ln\" x1=\"415\" y1=\"64\" x2=\"486\" y2=\"64\" marker-end=\"url(#arr)\"/><text class=\"t-s t-b\" x=\"340\" y=\"108\" text-anchor=\"middle\">overridden in a subclass</text><text class=\"t-s t-m\" x=\"340\" y=\"150\" text-anchor=\"middle\">Execute around: the caller passes the blank in</text><rect class=\"box\" x=\"40\" y=\"164\" width=\"150\" height=\"48\" rx=\"8\"/><text class=\"t\" x=\"115\" y=\"193\" text-anchor=\"middle\">start timer</text><rect class=\"box-b\" x=\"265\" y=\"164\" width=\"150\" height=\"48\" rx=\"8\"/><text class=\"t t-code\" x=\"340\" y=\"193\" text-anchor=\"middle\">body.get()</text><rect class=\"box\" x=\"490\" y=\"164\" width=\"150\" height=\"48\" rx=\"8\"/><text class=\"t\" x=\"565\" y=\"193\" text-anchor=\"middle\">record</text><line class=\"ln-a\" x1=\"190\" y1=\"188\" x2=\"261\" y2=\"188\" marker-end=\"url(#arr)\"/><line class=\"ln-a\" x1=\"415\" y1=\"188\" x2=\"486\" y2=\"188\" marker-end=\"url(#arr)\"/><text class=\"t-s t-b\" x=\"340\" y=\"232\" text-anchor=\"middle\">a lambda from the call site</text></svg>",
-    "caption": "The same recipe both ways. Template Method fills the blank with a subclass; execute around takes it as a lambda from the call site."
+    "title": "The steps stay the same, and a lambda replaces the subclass",
+    "lead": "The blank in the middle, filled in two ways.",
+    "svg": "<svg viewBox=\"0 0 700 206\" role=\"img\" aria-label=\"The same steps in two forms. Left, Template Method: the class CourierCall has the steps start, blank and end, and the subclass Book fills the blank. Right, execute around: the function logged has the steps start, body and end, and a lambda at the call fills the blank.\"><text class=\"lbl\" x=\"172.5\" y=\"18\" text-anchor=\"middle\">Template Method</text><rect class=\"card stone\" x=\"10\" y=\"30\" width=\"325\" height=\"88\" rx=\"6\"/><text class=\"lbl\" x=\"24\" y=\"52\">The base class CourierCall</text><rect class=\"card stone\" x=\"24\" y=\"66\" width=\"93.6667\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"70.8333\" y=\"89.5\" text-anchor=\"middle\">start</text><rect class=\"card butter\" x=\"125.667\" y=\"66\" width=\"93.6667\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"172.5\" y=\"89.5\" text-anchor=\"middle\">doCall()</text><rect class=\"card stone\" x=\"227.333\" y=\"66\" width=\"93.6667\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"274.167\" y=\"89.5\" text-anchor=\"middle\">end</text><line class=\"ln\" x1=\"172.5\" y1=\"148\" x2=\"172.5\" y2=\"123\"/><path class=\"ah\" d=\"M172.5 123L168.9 131.0L176.1 131.0Z\"/><text class=\"cap\" x=\"184.5\" y=\"137\">fills the blank</text><rect class=\"card sky\" x=\"62.5\" y=\"154\" width=\"220\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"172.5\" y=\"175\" text-anchor=\"middle\">The class Book</text><text class=\"cap sm\" x=\"172.5\" y=\"191\" text-anchor=\"middle\">one class for each call</text><text class=\"lbl\" x=\"527.5\" y=\"18\" text-anchor=\"middle\">Execute around</text><rect class=\"card stone\" x=\"365\" y=\"30\" width=\"325\" height=\"88\" rx=\"6\"/><text class=\"lbl\" x=\"379\" y=\"52\">The function logged</text><rect class=\"card stone\" x=\"379\" y=\"66\" width=\"93.6667\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"425.833\" y=\"89.5\" text-anchor=\"middle\">start</text><rect class=\"card butter\" x=\"480.667\" y=\"66\" width=\"93.6667\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"527.5\" y=\"89.5\" text-anchor=\"middle\">body()</text><rect class=\"card stone\" x=\"582.333\" y=\"66\" width=\"93.6667\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"629.167\" y=\"89.5\" text-anchor=\"middle\">end</text><line class=\"ln\" x1=\"527.5\" y1=\"148\" x2=\"527.5\" y2=\"123\"/><path class=\"ah\" d=\"M527.5 123L523.9 131.0L531.1 131.0Z\"/><text class=\"cap\" x=\"539.5\" y=\"137\">fills the blank</text><rect class=\"card acc\" x=\"417.5\" y=\"154\" width=\"220\" height=\"46\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"527.5\" y=\"175\" text-anchor=\"middle\">A lambda</text><text class=\"cap sm on-acc\" x=\"527.5\" y=\"191\" text-anchor=\"middle\">written at the call</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 426\" role=\"img\" aria-label=\"The same steps in two forms. Left, Template Method: the class CourierCall has the steps start, blank and end, and the subclass Book fills the blank. Right, execute around: the function logged has the steps start, body and end, and a lambda at the call fills the blank.\"><text class=\"lbl\" x=\"170\" y=\"18\" text-anchor=\"middle\">Template Method</text><rect class=\"card stone\" x=\"10\" y=\"30\" width=\"320\" height=\"88\" rx=\"6\"/><text class=\"lbl\" x=\"24\" y=\"52\">The base class CourierCall</text><rect class=\"card stone\" x=\"24\" y=\"66\" width=\"92\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"70\" y=\"89.5\" text-anchor=\"middle\">start</text><rect class=\"card butter\" x=\"124\" y=\"66\" width=\"92\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"89.5\" text-anchor=\"middle\">doCall()</text><rect class=\"card stone\" x=\"224\" y=\"66\" width=\"92\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"270\" y=\"89.5\" text-anchor=\"middle\">end</text><line class=\"ln\" x1=\"170\" y1=\"148\" x2=\"170\" y2=\"123\"/><path class=\"ah\" d=\"M170 123L166.4 131.0L173.6 131.0Z\"/><text class=\"cap\" x=\"182\" y=\"137\">fills the blank</text><rect class=\"card sky\" x=\"60\" y=\"154\" width=\"220\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"175\" text-anchor=\"middle\">The class Book</text><text class=\"cap sm\" x=\"170\" y=\"191\" text-anchor=\"middle\">one class for each call</text><text class=\"lbl\" x=\"170\" y=\"238\" text-anchor=\"middle\">Execute around</text><rect class=\"card stone\" x=\"10\" y=\"250\" width=\"320\" height=\"88\" rx=\"6\"/><text class=\"lbl\" x=\"24\" y=\"272\">The function logged</text><rect class=\"card stone\" x=\"24\" y=\"286\" width=\"92\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"70\" y=\"309.5\" text-anchor=\"middle\">start</text><rect class=\"card butter\" x=\"124\" y=\"286\" width=\"92\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"309.5\" text-anchor=\"middle\">body()</text><rect class=\"card stone\" x=\"224\" y=\"286\" width=\"92\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"270\" y=\"309.5\" text-anchor=\"middle\">end</text><line class=\"ln\" x1=\"170\" y1=\"368\" x2=\"170\" y2=\"343\"/><path class=\"ah\" d=\"M170 343L166.4 351.0L173.6 351.0Z\"/><text class=\"cap\" x=\"182\" y=\"357\">fills the blank</text><rect class=\"card acc\" x=\"60\" y=\"374\" width=\"220\" height=\"46\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"395\" text-anchor=\"middle\">A lambda</text><text class=\"cap sm on-acc\" x=\"170\" y=\"411\" text-anchor=\"middle\">written at the call</text></svg>",
+    "caption": "`TemplateDemo` has the left form, and `AroundDemo` has the right form. Their log lines are the same."
    },
    "refs": [
     {
-     "title": "Inline functions (Kotlin docs)",
+     "title": "Inline functions (Kotlin documentation)",
      "url": "https://kotlinlang.org/docs/inline-functions.html",
      "kind": "docs"
     }
-   ]
+   ],
+   "try": {
+    "title": "Log outside, or attempts outside?",
+    "minutes": 4,
+    "steps": [
+     "Run the command of the box, and count the start lines for 12 Mill Lane.",
+     "In `bookOrNull`, put `retrying` outside and `logged` inside. Write the number of start lines that you expect, and run.",
+     "Undo the change."
+    ],
+    "code": {
+     "lang": "java",
+     "title": "AroundDemo.java",
+     "src": "package workbench.patterns.l07;\n\nimport java.io.IOException;\n\n/** Execute around: one function has the steps, and the caller gives it the middle step as a lambda. */\npublic class AroundDemo {\n    /** A courier library of a different company. Its methods throw a checked exception. */\n    static final class CourierLibrary {\n        private int calls;\n        String book(String address) throws IOException {\n            calls++;\n            if (address.isEmpty()) return \"\";\n            if (calls == 1) throw new IOException(\"line busy\");\n            return \"PP-\" + (1_248 + calls);\n        }\n    }\n\n    @FunctionalInterface\n    interface IoCall<T> { T call() throws IOException; }          // Supplier.get() cannot throw IOException\n\n    static <T> T logged(String name, IoCall<T> body) throws IOException {\n        System.out.println(\"  start \" + name);\n        try {\n            return body.call();                                   // the step of the caller\n        } finally {\n            System.out.println(\"  end   \" + name);\n        }\n    }\n\n    static <T> T retrying(int attempts, IoCall<T> body) throws IOException {\n        for (int i = 1; ; i++) {\n            try {\n                return body.call();\n            } catch (IOException e) {\n                System.out.println(\"  attempt \" + i + \": \" + e.getMessage());\n                if (i == attempts) throw e;\n            }\n        }\n    }\n\n    static String bookOrNull(CourierLibrary lib, String address) throws IOException {\n        String ref = logged(\"book\", () -> retrying(3, () -> lib.book(address)));\n        return ref.isEmpty() ? null : ref;                        // a lambda cannot return from bookOrNull\n    }\n\n    public static void main(String[] args) throws IOException {\n        CourierLibrary lib = new CourierLibrary();\n        System.out.println(\"12 Mill Lane: \" + bookOrNull(lib, \"12 Mill Lane\"));\n        System.out.println(\"no address:   \" + bookOrNull(lib, \"\"));\n    }\n}\n",
+     "run": "./gradlew :patterns:demo -Pmain=workbench.patterns.l07.AroundDemo",
+     "file": "labs/patterns/src/demo/java/workbench/patterns/l07/AroundDemo.java",
+     "alt": {
+      "lang": "kotlin",
+      "title": "AroundDemo.kt",
+      "src": "package workbench.patterns.l07\n\nimport java.io.IOException\n\n// Execute around: one function has the steps, and the caller gives it the middle step as a lambda.\n\n/** A courier library of a different company. */\nclass CourierLibrary {\n    private var calls = 0\n    fun book(address: String): String {\n        calls++\n        if (address.isEmpty()) return \"\"\n        if (calls == 1) throw IOException(\"line busy\")\n        return \"PP-${1_248 + calls}\"\n    }\n}\n\ninline fun <T> logged(name: String, body: () -> T): T {\n    println(\"  start $name\")\n    try {\n        return body()                                             // the step of the caller\n    } finally {\n        println(\"  end   $name\")\n    }\n}\n\ninline fun <T> retrying(attempts: Int, body: () -> T): T {\n    var i = 1\n    while (true) {\n        try {\n            return body()\n        } catch (e: IOException) {\n            println(\"  attempt $i: ${e.message}\")\n            if (i++ == attempts) throw e\n        }\n    }\n}\n\nfun bookOrNull(lib: CourierLibrary, address: String): String? {\n    val ref = logged(\"book\") {\n        retrying(3) { lib.book(address).ifEmpty { return null } }  // returns from bookOrNull\n    }\n    return ref\n}\n\nfun main() {\n    val lib = CourierLibrary()\n    println(\"12 Mill Lane: ${bookOrNull(lib, \"12 Mill Lane\")}\")\n    println(\"no address:   ${bookOrNull(lib, \"\")}\")\n}\n",
+      "run": "./gradlew :patterns:demo -Pmain=workbench.patterns.l07.AroundDemoKt",
+      "file": "labs/patterns/src/demo/kotlin/workbench/patterns/l07/AroundDemo.kt"
+     }
+    },
+    "expect": "First: one start line, `attempt 1: line busy`, and one end line. After the change: two start lines and two end lines, one pair for each attempt. The number is `PP-1250` in the two cases."
+   }
   }
  ],
+ "analogy": "Picture the counter of a shop. A parcel comes in, and the steps are always the same: weigh it, select a courier, book, put a label on. Only the selection changes, and the owner gives a new rule for it each day: \"today the cheapest\", \"today the fastest\". The rule is the strategy.\n\nNext door is a baker with one card for all bread. The card has the steps and one blank. A new helper fills in the blank for each bread. That is Template Method.\n\nLater, the baker keeps no helper for each bread. The customer says the shape at the counter, and the card stays the same. That is execute around.\n\nThe picture breaks in one place. An owner remembers that the van was late yesterday, and changes the rule. A strategy must not remember. With the same inputs, it must give the same answer.",
+ "in_your_world": "Search your code for a base class with a constructor that calls an `abstract` or `open` method. Each one can read an empty field of its subclass.\n\nThen look for the longest `if` and `else` chain on one value. Do not change it. First write the test that runs it with 20 inputs on the edges, and keep its answers. That test is useful, also if you never change the chain.",
+ "mistake": "The usual mistake is a `default` in a `switch` on your own enum. It looks safe. Then somebody adds a constant, the build is good, and the new case gets the price of the `default`.\n\nA `default` is correct when the value comes from outside, such as a name in a settings file. Then let it throw an exception, and do not let it guess.",
  "compare": {
-  "title": "An execute-around timer for a courier library",
+  "title": "The same wrapper around a library that can fail",
   "java": {
-   "title": "Couriers.java",
-   "src": "// Supplier can't throw checked exceptions, so a wrapper for library calls needs its own interface\n@FunctionalInterface\ninterface IoCall<T> {\n    T call() throws IOException;\n}\n\nfinal class Couriers {\n    static <T> T timed(String name, Map<String, Long> timings, IoCall<T> body) throws IOException {\n        long start = System.nanoTime();\n        try {\n            return body.call();\n        } finally {\n            timings.merge(name, System.nanoTime() - start, Long::sum);\n        }\n    }\n\n    static String bookOrNull(Map<String, Long> timings, CourierLibrary lib, String address) throws IOException {\n        String ref = timed(\"courier.book\", timings, () -> lib.book(address));\n        return ref.isEmpty() ? null : ref;          // a lambda can't return from bookOrNull itself\n    }\n}"
+   "title": "AroundDemo.java",
+   "src": "@FunctionalInterface\ninterface IoCall<T> { T call() throws IOException; }          // Supplier.get() cannot throw IOException\n\nstatic String bookOrNull(CourierLibrary lib, String address) throws IOException {\n    String ref = logged(\"book\", () -> retrying(3, () -> lib.book(address)));\n    return ref.isEmpty() ? null : ref;                        // a lambda cannot return from bookOrNull\n}"
   },
   "kotlin": {
-   "title": "Couriers.kt",
-   "src": "// inline: the block is pasted into the caller, so no lambda object and no checked-exception plumbing\ninline fun <T> timed(name: String, timings: MutableMap<String, Long>, body: () -> T): T {\n    val start = System.nanoTime()\n    try {\n        return body()\n    } finally {\n        timings.merge(name, System.nanoTime() - start) { a, b -> a + b }\n    }\n}\n\nfun bookOrNull(timings: MutableMap<String, Long>, lib: CourierLibrary, address: String): String? {\n    val ref = timed(\"courier.book\", timings) {\n        lib.book(address).ifEmpty { return null }   // non-local return: leaves bookOrNull, the finally still records\n    }\n    return ref\n}"
+   "title": "AroundDemo.kt",
+   "src": "fun bookOrNull(lib: CourierLibrary, address: String): String? {\n    val ref = logged(\"book\") {\n        retrying(3) { lib.book(address).ifEmpty { return null } }  // returns from bookOrNull\n    }\n    return ref\n}"
   },
-  "note": "The recipe is identical: read the clock, run the caller's block, record in `finally`. Three things differ. Java's standard functional interfaces can't throw checked exceptions, so a library that throws `IOException` forces you to declare `IoCall` with a `throws` clause; Kotlin has no checked exceptions. Kotlin's `inline` copies `timed` and the block into each call site, so there is no lambda object, and `return null` inside the block returns from `bookOrNull` itself while the `finally` still runs. And an inline block may call suspend functions when the caller is a suspend function, which a Java lambda can't do. Neither language needs Template Method for this; the function is the whole pattern."
+  "note": "The steps are the same, and three things are different.\n\nJava checks exceptions. `Supplier` has no `throws`, so a library with an `IOException` needs its own interface. Kotlin does not check exceptions.\n\nIn Java, a `return` in a lambda leaves only the lambda. The empty text goes through the two functions first, and then `bookOrNull` makes `null` from it. In Kotlin, `return null` in an inline lambda leaves `bookOrNull`. The `finally` still runs: the demo printed `end   book`.\n\nIn the compiled Java class, each lambda is an object. In the compiled Kotlin function, there is none. You can see it in the list of calls of an exception: the Kotlin list has no `logged` and no `retrying`."
  },
  "worked": {
-  "title": "Turn a back-off if/else into strategies, without changing behavior",
+  "title": "From an if chain to a strategy that the program selects one time",
   "steps": [
    {
-    "say": "When a courier's line is busy, the shop's retry helper waits a little before trying again; that wait is called the back-off. The helper reads the back-off rule's name from the settings file and decides the wait on every attempt. Spot two problems before reading on.",
-    "code": "// settings: courier.backoff=doubling  (or \"fixed\", \"none\")\nDuration waitBeforeRetry(String policy, int attempt) {\n    if (policy.equals(\"fixed\")) {\n        return Duration.ofMillis(200);\n    } else if (policy.equals(\"doubling\")) {\n        long ms = 100L << (attempt - 1);                 // 100, 200, 400, ...\n        return Duration.ofMillis(Math.min(ms, 5_000));\n    } else if (policy.equals(\"none\")) {\n        return Duration.ZERO;\n    }\n    return Duration.ofMillis(200);                       // a typo in the settings silently means \"fixed\"\n}",
+    "say": "When the line of a courier is busy, the shop waits before it tries again. The name of the rule is in a settings file. Find two problems in this code before you read on.",
+    "code": "static Duration old(String policy, int attempt) {\n    if (policy.equals(\"fixed\")) {\n        return Duration.ofMillis(200);\n    } else if (policy.equals(\"doubling\")) {\n        long ms = 100L << (attempt - 1);                      // 100, 200, 400, ...\n        return Duration.ofMillis(Math.min(ms, 5_000));\n    } else if (policy.equals(\"none\")) {\n        return Duration.ZERO;\n    }\n    return Duration.ofMillis(200);                            // a wrong name means \"fixed\", and nobody hears it\n}",
     "lang": "java",
-    "alt_code": "// settings: courier.backoff=doubling  (or \"fixed\", \"none\")\nfun waitBeforeRetry(policy: String, attempt: Int): Duration =\n    if (policy == \"fixed\") {\n        Duration.ofMillis(200)\n    } else if (policy == \"doubling\") {\n        val ms = 100L shl (attempt - 1)                  // 100, 200, 400, ...\n        Duration.ofMillis(minOf(ms, 5_000))\n    } else if (policy == \"none\") {\n        Duration.ZERO\n    } else {\n        Duration.ofMillis(200)                           // a typo in the settings silently means \"fixed\"\n    }",
+    "alt_code": "private fun oldWait(policy: String, attempt: Int): Duration =\n    if (policy == \"fixed\") {\n        Duration.ofMillis(200)\n    } else if (policy == \"doubling\") {\n        val ms = 100L shl (attempt - 1)                           // 100, 200, 400, ...\n        Duration.ofMillis(minOf(ms, 5_000))\n    } else if (policy == \"none\") {\n        Duration.ZERO\n    } else {\n        Duration.ofMillis(200)                                    // a wrong name means \"fixed\", and nobody hears it\n    }",
     "alt_lang": "kotlin"
    },
    {
-    "say": "The rule is chosen again on every attempt, and a typo like `doubeling` quietly becomes \"fixed\". Fix neither yet. First pin today's behavior with a characterization test, so the refactor can't change a wait by accident.",
-    "code": "@ParameterizedTest\n@CsvSource({\"fixed,1,200\", \"fixed,4,200\", \"doubling,1,100\", \"doubling,3,400\", \"doubling,9,5000\", \"none,2,0\"})\nvoid pinned(String policy, int attempt, long expectedMs) {\n    assertThat(waitBeforeRetry(policy, attempt)).isEqualTo(Duration.ofMillis(expectedMs));\n}",
+    "say": "The code selects the rule again for each attempt. And a wrong name, such as `doubeling`, gives 200 ms for each attempt with no message. First give the decision a type with one method, and write each rule as a function that returns a lambda.",
+    "code": "interface Backoff {\n    Duration delay(int attempt);                              // one decision, one method\n\n    static Backoff fixed(Duration d) { return attempt -> d; }\n    static Backoff doubling(Duration base, Duration max) {\n        return attempt -> {\n            Duration d = base.multipliedBy(1L << (attempt - 1));\n            return d.compareTo(max) > 0 ? max : d;\n        };\n    }\n}",
     "lang": "java",
-    "alt_code": "@ParameterizedTest\n@CsvSource(\"fixed,1,200\", \"fixed,4,200\", \"doubling,1,100\", \"doubling,3,400\", \"doubling,9,5000\", \"none,2,0\")\nfun pinned(policy: String, attempt: Int, expectedMs: Long) {\n    assertThat(waitBeforeRetry(policy, attempt)).isEqualTo(Duration.ofMillis(expectedMs))\n}",
+    "alt_code": "fun interface Backoff {\n    fun delay(attempt: Int): Duration                             // one decision, one method\n\n    companion object {\n        fun fixed(d: Duration) = Backoff { d }\n        fun doubling(base: Duration, max: Duration) = Backoff { attempt ->\n            minOf(base.multipliedBy(1L shl (attempt - 1)), max)\n        }\n    }\n}",
     "alt_lang": "kotlin"
    },
    {
-    "say": "Now give the decision a type with one method, and a factory for each rule. Each factory returns a lambda: a complete strategy.",
-    "code": "@FunctionalInterface\ninterface Backoff {\n    Duration delay(int attempt);                                        // 1. one decision, one method\n\n    static Backoff fixed(Duration d) { return attempt -> d; }\n    static Backoff doubling(Duration base, Duration max) {\n        return attempt -> {\n            Duration d = base.multipliedBy(1L << (attempt - 1));\n            return d.compareTo(max) > 0 ? max : d;\n        };\n    }\n    Backoff NONE = attempt -> Duration.ZERO;\n}",
+    "say": "Select the rule one time, when the program starts. The names come from a file, so this is an open set, and here a `default` is correct. It throws, so a wrong name stops the program at the start.",
+    "code": "static Backoff fromSettings(String name) {\n    return switch (name) {\n        case \"fixed\" -> Backoff.fixed(Duration.ofMillis(200));\n        case \"doubling\" -> Backoff.doubling(Duration.ofMillis(100), Duration.ofSeconds(5));\n        case \"none\" -> attempt -> Duration.ZERO;\n        default -> throw new IllegalArgumentException(\"unknown courier.backoff: \" + name);\n    };\n}",
     "lang": "java",
-    "alt_code": "fun interface Backoff {\n    fun delay(attempt: Int): Duration                                    // 1. one decision, one method\n\n    companion object {\n        fun fixed(d: Duration) = Backoff { d }\n        fun doubling(base: Duration, max: Duration) = Backoff { attempt ->\n            minOf(base.multipliedBy(1L shl (attempt - 1)), max)\n        }\n        val NONE = Backoff { Duration.ZERO }\n    }\n}",
+    "alt_code": "fun fromSettings(name: String): Backoff = when (name) {\n    \"fixed\" -> Backoff.fixed(Duration.ofMillis(200))\n    \"doubling\" -> Backoff.doubling(Duration.ofMillis(100), Duration.ofSeconds(5))\n    \"none\" -> Backoff { Duration.ZERO }\n    else -> throw IllegalArgumentException(\"unknown courier.backoff: $name\")\n}",
     "alt_lang": "kotlin"
    },
    {
-    "say": "Choose the strategy once, at startup. Here a `default` is right, because names in a settings file are an open set you don't control, and it throws, so a typo stops the program the moment it starts. Point the pinned test at `fromSettings(policy).delay(attempt)`: it still passes.",
-    "code": "static Backoff fromSettings(String name) {                              // 2. choose once, at startup\n    return switch (name) {\n        case \"fixed\" -> Backoff.fixed(Duration.ofMillis(200));\n        case \"doubling\" -> Backoff.doubling(Duration.ofMillis(100), Duration.ofSeconds(5));\n        case \"none\" -> Backoff.NONE;\n        default -> throw new IllegalArgumentException(\"unknown courier.backoff: \" + name);   // 3. a typo stops the start\n    };\n}\n\nBackoff backoff = fromSettings(settings.backoff());                     // 4. the retry loop calls backoff.delay(n)",
+    "say": "Now compare with the old code: three rules, and attempts 1 to 9. Run `./gradlew :patterns:demo -Pmain=workbench.patterns.l07.BackoffDemo`. It printed `same wait: 27 of 27`. For the wrong name, the old code gave 200 ms, and the new code gave `unknown courier.backoff: doubeling`. That change is on purpose, so write it in the description of your change.",
+    "code": "for (String policy : List.of(\"fixed\", \"doubling\", \"none\")) {\n    Backoff backoff = fromSettings(policy);               // one time, at the start\n    for (int attempt = 1; attempt <= 9; attempt++) {\n        all++;\n        if (backoff.delay(attempt).equals(old(policy, attempt))) same++;\n    }\n}",
     "lang": "java",
-    "alt_code": "fun fromSettings(name: String): Backoff = when (name) {                 // 2. choose once, at startup\n    \"fixed\" -> Backoff.fixed(Duration.ofMillis(200))\n    \"doubling\" -> Backoff.doubling(Duration.ofMillis(100), Duration.ofSeconds(5))\n    \"none\" -> Backoff.NONE\n    else -> throw IllegalArgumentException(\"unknown courier.backoff: $name\") // 3. a typo stops the start\n}\n\nval backoff = fromSettings(settings.backoff)                             // 4. the retry loop calls backoff.delay(n)",
+    "alt_code": "for (policy in listOf(\"fixed\", \"doubling\", \"none\")) {\n    val backoff = fromSettings(policy)                        // one time, at the start\n    for (attempt in 1..9) {\n        all++\n        if (backoff.delay(attempt) == oldWait(policy, attempt)) same++\n    }\n}",
     "alt_lang": "kotlin"
    }
   ]
  },
  "lab": {
-  "title": "Refactor the delivery pricer twice, and replace a template with a function",
-  "minutes": 13,
+  "title": "The price code two times, and one function with a lambda",
+  "minutes": 15,
   "files": [
    "labs/patterns/src/main/java/workbench/patterns/l07/DeliveryPrices.java",
    "labs/patterns/src/main/java/workbench/patterns/l07/Outbound.java"
   ],
   "run": "./gradlew :patterns:test --tests 'workbench.patterns.l07.*'",
   "steps": [
-   "Read `DeliveryMethod`, `Parcel` and `LegacyPricer`. They are given, and `LegacyPricer.priceCents` is the specification. Run the tests: all eight fail.",
-   "Write `DeliveryPrices.strategies()`: a `new EnumMap<>(DeliveryMethod.class)` with one lambda per method. Copy the rules from `LegacyPricer`, including the hill surcharge outside the Old Town. Then write `priceByMap` as one line.",
-   "Write `priceBySwitch` as a switch expression over `p.method()` with no `default`.",
-   "Write `cheapestThenFastest` from `Comparator.comparingLong` and its `then...` methods.",
-   "Write `Outbound.timed`: one clock read before, the body in a `try`, the outcome noted in a `catch` that rethrows, one record added in `finally`. Compare it with the given `OutboundCall`.",
-   "Run the tests until all eight pass. Then add `DRONE` to `DeliveryMethod` and build: which of your two refactors complains? Remove it again."
+   "Run the tests from the `labs` folder. All eight fail. Then read `LegacyPricer`, and do not change it: it is the specification.",
+   "In `DeliveryPrices`, write `strategies` with an `EnumMap` and three lambdas. Then write `priceByMap` in one line.",
+   "Write `priceBySwitch` with no `default`. Then write `cheapestThenFastest` with three rules. Five tests pass now.",
+   "In `Outbound`, write `timed`. Read the clock, run the body, and put one line in the log each time, also after an exception.",
+   "Run the tests until all eight pass."
   ],
   "hints": [
-   "For the bike, `200 + p.grams() * 30 / 1_000 + (p.district().equals(\"Old Town\") ? 0 : p.grams() * 10 / 1_000)`. Keep the two divisions separate, exactly as the legacy code has them, or the parity test finds the cent: 999 g outside the Old Town is 238, not 239.",
-   "`Comparator.comparingLong(Quote::priceCents).thenComparingLong(Quote::minutes).thenComparing(Quote::courier)` sorts by price, then time, then name.",
-   "Declare `String outcome = \"ok\";` before the `try`, set it to `e.getClass().getSimpleName()` in `catch (RuntimeException e)`, rethrow with `throw e;`, and add the `CallRecord` in `finally`, so success and failure each log exactly once."
+   "Keep the two divisions of the bike price apart, as `LegacyPricer` does. 999 g outside the Old Town costs 238, and not 239.",
+   "`Comparator.comparingLong(Quote::priceCents).thenComparingLong(Quote::minutes).thenComparing(Quote::courier)` has the three rules.",
+   "Start with `String outcome = \"ok\";`. In `catch (RuntimeException e)`, set it to `e.getClass().getSimpleName()` and write `throw e;`. Add the record in `finally`."
   ],
   "done_when": "All eight tests in `StrategyTemplateTest` pass."
  },
  "drill": {
-  "title": "A retry wrapper from memory",
-  "minutes": 4,
-  "prompt": "Close this page. Write `retrying(attempts, body)` as an execute-around function: it runs `body` up to `attempts` times, returns the first success, and rethrows the last failure. In Kotlin make it `inline`. Then say which courier call you would never pass to it unless the courier remembers order numbers, as in *Decorator and Proxy*.",
+  "title": "A retry function from memory",
+  "minutes": 5,
+  "prompt": "Close this page. Write `retrying(attempts, body)`. It runs `body` until one attempt is good, and it returns that result. After the last attempt, it throws the last exception again. In Kotlin, make it `inline`. Then say why you do not put a booking in it if the courier cannot recognize a second request for the same order.",
   "answer": {
    "lang": "java",
-   "src": "static <T> T retrying(int attempts, Supplier<T> body) {\n    RuntimeException last = null;\n    for (int i = 1; i <= attempts; i++) {\n        try {\n            return body.get();                 // the caller's step, run again on failure\n        } catch (RuntimeException e) {\n            last = e;\n        }\n    }\n    throw last;                                 // never pass a booking that could happen twice\n}",
+   "src": "static <T> T retrying(int attempts, Supplier<T> body) {\n    for (int i = 1; ; i++) {\n        try {\n            return body.get();                  // the step of the caller\n        } catch (RuntimeException e) {\n            if (i == attempts) throw e;         // the last error goes to the caller\n        }\n    }\n}",
    "alt": {
     "lang": "kotlin",
-    "title": "Kotlin",
-    "src": "inline fun <T> retrying(attempts: Int, body: () -> T): T {\n    var last: RuntimeException? = null\n    repeat(attempts) {\n        try {\n            return body()                       // non-local return from retrying\n        } catch (e: RuntimeException) {\n            last = e\n        }\n    }\n    throw last!!                                // never pass a booking that could happen twice\n}"
+    "src": "inline fun <T> retrying(attempts: Int, body: () -> T): T {\n    var i = 1\n    while (true) {\n        try {\n            return body()                       // the step of the caller\n        } catch (e: RuntimeException) {\n            if (i++ == attempts) throw e        // the last error goes to the caller\n        }\n    }\n}"
    }
   }
  },
  "recap": [
-  "Strategy is an algorithm the caller picks and passes in. In modern Java and Kotlin, a lambda, a method reference or a function type is the strategy; `Comparator.comparing` is the JDK's own example.",
-  "Before refactoring an `if`/`else` chain, pin its behavior with a characterization test over a grid of edge inputs, such as weight 0, weight 1 and 999 g.",
-  "Use a map of strategies for open sets (settings, plug-ins) and a `switch` or `when` with no default for closed sets you own. A missing map entry fails when the program runs; a missing case fails to compile.",
-  "Template Method is a final recipe in a base class with hooks for subclasses. Never call a hook from a constructor: the subclass's fields are still unset, even Kotlin non-null `val`s.",
-  "Execute around replaces most Template Methods: the recipe is a function and the changing step is a lambda, as in try-with-resources, `use`, `synchronized` and `measureTimeMillis`. Kotlin `inline` makes it free of lambda objects.",
-  "The limit: a passed-in function swaps one decision or one step, not the order of the steps. When what may happen next depends on what happened before, you need something that remembers, which is where lesson 9 of this track goes."
+  "A strategy is one decision that the caller passes in. A lambda or a comparator is sufficient, and it must not remember anything.",
+  "Before you change old code, compare the old and the new version with inputs on the edges.",
+  "For a closed set, use a `switch` with no `default`. For an open set, use a map, and check it at the start.",
+  "In a Template Method, the base class has the steps and the subclass fills the blanks.",
+  "Do not call a hook from a constructor. The fields of the subclass are still empty, in Kotlin too.",
+  "For one step that changes, write a function that takes a lambda. Then you need no subclass."
  ],
- "closing": "We started with a shopkeeper choosing a courier and a recipe card with one blank. The choice became a comparator or a lambda passed in, and the long `if`/`else` became a map or a switch, pinned by a test against the old code. The blank became a hook, and then simply a function's parameter.\n\nNow look in your own code for a base class whose constructor calls an abstract or open method. Each one hands its subclasses a half-built object.\n\nNext, we'll tell everyone who cares that something happened, and turn a request into a slip of paper. How does the shop ring a bell for everyone who signed up, without knowing who they are?",
  "quiz": [
   {
-   "q": "A team prices with `Map<DeliveryMethod, PriceStrategy>` built from settings, and also has a `switch` over `DeliveryMethod` with no default in the receipt code. Someone adds `DRONE` to `DeliveryMethod`. Which statement is true?",
+   "q": "The offers are in this order: Hilltop (3.00, 40 minutes), Gull (2.50, 75 minutes), Riverside (3.00, 25 minutes). You sort by price, and then by minutes. What is the result?",
    "options": [
-    "The map fails to compile; the switch throws at runtime",
-    "The switch fails to compile; the map compiles and fails on the first drone parcel",
-    "Both fail to compile",
-    "Both compile, and drone parcels cost 0"
+    "Gull, Hilltop, Riverside",
+    "Gull, Riverside, Hilltop",
+    "Riverside, Hilltop, Gull",
+    "Hilltop, Riverside, Gull"
    ],
    "answer": 1,
-   "why": "Only the switch tells the compiler which constants must be handled, so only the switch breaks the build. The map has no idea `DRONE` should be a key, so `get` returns null when the program runs. With a map over a closed set, add a check at startup that every constant has an entry."
+   "why": "Gull has the lowest price. Hilltop and Riverside have the same price, so the second rule decides, and Riverside needs fewer minutes. Without the second rule, the sort keeps the order of the list, and Hilltop comes before Riverside."
   },
   {
-   "q": "Quotes: Hilltop Couriers (price 300, 40 minutes), Gull Express (price 250, 75 minutes), Riverside Bikes (price 300, 25 minutes), in that order. In what order does `Comparator.comparingLong(Quote::priceCents).thenComparingLong(Quote::minutes)` sort them?",
+   "q": "You must make a long price method shorter. It has no tests, and you are not sure that each price in it is correct. What do you do first?",
    "options": [
-    "Gull Express, Riverside Bikes, Hilltop Couriers",
-    "Gull Express, Hilltop Couriers, Riverside Bikes",
-    "Riverside Bikes, Hilltop Couriers, Gull Express",
-    "Hilltop Couriers, Riverside Bikes, Gull Express"
-   ],
-   "answer": 0,
-   "why": "The first comparator puts the 250 price first: Gull Express. Hilltop and Riverside tie on price, so the second comparator breaks the tie by time: Riverside's 25 minutes before Hilltop's 40. The tempting \"Gull Express, Hilltop Couriers, Riverside Bikes\" ignores the tie-breaker and keeps the original order."
-  },
-  {
-   "q": "A base class sets `label = \"outbound \" + name();` in its constructor. The subclass `BookingCall(String courier)` assigns `this.courier = courier` and implements `name()` as `\"booking via \" + courier`. What is the label of `new BookingCall(\"Pedal Post\")`?",
-   "options": [
-    "It throws `NullPointerException`",
-    "`outbound booking via Pedal Post`",
-    "`outbound booking via null`",
-    "It doesn't compile"
-   ],
-   "answer": 2,
-   "why": "The base constructor runs first and calls the overridden `name()` before `BookingCall` has assigned `courier`, so `courier` is still null, and string concatenation turns null into \"null\". Nothing throws, which makes the bug easy to miss. Kotlin behaves the same even for a non-null `val courier: String`."
-  },
-  {
-   "q": "At 30 places, the shop's code calls different courier services, and every call must be timed and logged in the same way. Which shape fits best?",
-   "options": [
-    "An abstract base class with a final `execute()` and one subclass per call site",
-    "A `Map<String, Runnable>` holding all 30 calls",
-    "A singleton that every call registers with",
-    "A higher-order function, `timed(\"courier.book\") { ... }`, `inline` in Kotlin, wrapped around each call"
+    "Correct the prices that look wrong, and then write tests for them",
+    "Write tests from the price list on the website",
+    "Make it shorter, and then ask a colleague to read it",
+    "Compare the old and the new code with inputs on the edges, and keep each old answer"
    ],
    "answer": 3,
-   "why": "The steps around the call are fixed and the middle changes per call site, which is execute around: one function, and each call site passes its own block. Thirty subclasses is Template Method's ceremony with its inheritance problems, and a map or a singleton doesn't wrap anything."
+   "why": "A characterization test records what the code does now, also the prices that look wrong. Then your change of the code cannot change a price by accident. A wrong price is a second decision, with its own change."
   },
   {
-   "q": "From *Decorator and Proxy*: each delivery method's base rule is a `DeliveryFee` stored in a `Map<DeliveryMethod, DeliveryFee>`. The shop now wants every delivery capped at 8.00. Where does the cap go with the least code?",
+   "q": "The payment rules come from plug-ins, and each plug-in gives its name when the program starts. How do you find the rule for a name?",
    "options": [
-    "Edit every lambda in the map to call `Math.min(..., 800)`",
-    "Decorate each fee once when you build the map: `fees.replaceAll((m, f) -> f.cappedAt(800))`",
-    "Add a `default -> 800` branch to the switch",
-    "Make each strategy extend a `CappedFee` base class"
+    "With a map from the name to the rule, and an error for a name with no entry",
+    "With a `switch` with no `default` on an enum of the names",
+    "With a subclass for each name, and one method `execute`",
+    "With a `switch` that has the most usual rule as its `default`"
+   ],
+   "answer": 0,
+   "why": "The set is open: the compiler cannot know the names. So a map is correct, and a missing name must be an error. A `default` that guesses gives a customer the wrong rule with no message."
+  },
+  {
+   "q": "The constructor of a base class calls `size()`. The subclass writes it as `return items.size()`, and it sets `items` in its own constructor. What happens when you create the subclass?",
+   "options": [
+    "It works, because `items` is final",
+    "The compiler refuses the call in the constructor",
+    "A `NullPointerException`, because `items` is still `null`",
+    "`size()` returns 0 for the empty object"
+   ],
+   "answer": 2,
+   "why": "The base constructor runs first, and it calls the method of the subclass. `items` has no value yet, so `items.size()` fails. In `TemplateHookDemo`, the field was only put in a text, so the result was the word `null` and no exception."
+  },
+  {
+   "q": "Each way to deliver has a `DeliveryFee` in a map. Now no delivery can cost more than 8.00. You have the decorator `cappedAt(800)` from the lesson on Decorator. What is the best change?",
+   "options": [
+    "Write `Math.min` into each lambda of the map",
+    "Put `cappedAt(800)` around each fee when you build the map",
+    "Give each fee a base class with a template method",
+    "Add a `default` with 8.00 to the `switch`"
    ],
    "answer": 1,
-   "why": "Strategies and decorators combine: the map picks the rule, and wrapping each rule in `cappedAt(800)` adds the cap once, in one place. Editing every lambda copies the rule into each strategy, a `default` branch changes nothing for known methods, and a base class brings back the inheritance this lesson moves away from.",
+   "why": "The map selects the rule, and the decorator adds one more rule around each of them. The cap is then in one place. With `Math.min` in each lambda, the next way to deliver can forget it.",
    "from": "pat-05"
   }
  ],
  "flashcards": [
   {
-   "front": "In modern Java or Kotlin, what is a strategy usually written as?",
-   "back": "A lambda or method reference for a functional interface (`Comparator`, `PriceStrategy`), or a Kotlin function type such as `(Parcel) -> Long`."
-  },
-  {
-   "front": "You add a constant to an enum. What happens to a `switch` over it with no default, and to an `EnumMap` of strategies?",
-   "back": "The switch fails to compile. The map compiles, and `get` returns null for the new key when the program runs."
-  },
-  {
-   "front": "Map of strategies or exhaustive switch: which for a closed set you own?",
-   "back": "The switch (or `when`) with no default, so a new case is a compile error. Use the map for open sets: settings, plug-ins."
+   "front": "What is a strategy in modern Java or Kotlin?",
+   "back": "One decision that the caller passes in: a lambda, a method reference or a comparator."
   },
   {
    "front": "What is a characterization test?",
-   "back": "A test that records what existing code does today, bugs included, so a refactor can prove it changed nothing."
+   "back": "A test that records what old code does now, also its errors. It shows that a change of the code changed no answer."
   },
   {
-   "front": "What is Template Method?",
-   "back": "A final recipe method in a base class that calls hook methods subclasses override."
+   "front": "You add a constant to an enum. What happens to a `switch` with no `default`, and to a map?",
+   "back": "The `switch` stops the build. The map compiles and fails at the first use of the new constant."
   },
   {
-   "front": "A base-class constructor calls an overridden method that reads a subclass field. What does it see?",
-   "back": "The field's default: null or 0, because the subclass constructor hasn't run yet. In Kotlin even a non-null `val` reads as null."
+   "front": "What is a hook in a Template Method?",
+   "back": "A method that the base class calls at a fixed point and the subclass writes."
+  },
+  {
+   "front": "The base constructor calls a hook that reads a field of the subclass. What does it read?",
+   "back": "An empty field: `null`, 0 or false. Also in Kotlin, for a type with no `null`."
   },
   {
    "front": "What is execute around?",
-   "back": "A function that runs the steps before and after, and takes the changing step as a lambda: try-with-resources, `use {}`, `synchronized(lock) {}`."
+   "back": "A function that does fixed steps before and after, and runs the lambda of the caller in the middle."
+  },
+  {
+   "front": "Why can a Java `Supplier` not wrap a call that throws `IOException`?",
+   "back": "`get()` has no `throws`. Write your own interface with `throws IOException`."
   }
  ],
  "terms": [
   {
    "term": "Strategy",
-   "plain": "One interchangeable algorithm, passed in by the caller and used by the code that needs a decision."
+   "plain": "One decision that the caller passes into code that does the rest of the work."
+  },
+  {
+   "term": "Context",
+   "plain": "The code that uses a strategy, such as a sort that asks a comparator."
   },
   {
    "term": "Characterization test",
-   "plain": "A test that pins down what old code does now, so a refactor can't change it unnoticed."
+   "plain": "A test that records what old code does now, so that a change cannot move an answer by accident."
   },
   {
    "term": "Template Method",
-   "plain": "A base-class method that fixes the steps and lets subclasses fill in some of them."
+   "plain": "A method in a base class with fixed steps. Subclasses write some of the steps."
   },
   {
    "term": "Hook",
-   "plain": "An overridable method a template calls at a fixed point in its recipe."
+   "plain": "A step that the base class calls and the subclass writes."
   },
   {
    "term": "Fragile base class",
-   "plain": "When a change inside a parent class breaks subclasses that relied on how it worked."
+   "plain": "A parent class where a change of the steps breaks subclasses that nobody changed."
   },
   {
    "term": "Execute around",
-   "plain": "A function that wraps the caller's code with steps before and after, taking that code as a lambda."
-  },
-  {
-   "term": "Inline function",
-   "plain": "A Kotlin function whose body, with its lambda arguments, is copied into each place that calls it."
+   "plain": "A function that does steps before and after the code that you give it."
   }
  ],
  "explain_back": {
-  "prompt": "A teammate asks: \"Should our delivery prices live in a `Map<DeliveryMethod, PriceStrategy>` or in a `switch` over `DeliveryMethod`?\" Explain how you decide, and what each version does on the day someone adds a new way to deliver.",
-  "answer": "It depends on who owns the set of keys. If the set is closed and ours, like the `DeliveryMethod` enum, I use a switch (or `when`) with no default. When someone adds `DRONE`, the build fails at every switch that needs a rule, so nobody can ship without deciding what a drone delivery costs. If the set is open, because rules come from settings or plug-ins or customers switch them on, a map of strategies fits, since the code can't know the keys when it's compiled. The map's weakness is that a missing entry only shows up when the program runs: `EnumMap.get` returns null and the first drone parcel fails. If we use a map for an enum anyway, we add a check at startup that every constant has an entry, so the program refuses to start instead of failing a customer's order. Either way, I'd pin the current prices with a characterization test against the old code before changing anything."
+  "prompt": "A colleague asks: \"Do we keep the delivery prices in a map or in a `switch`?\" Explain how you decide, and what each version does when somebody adds a new way to deliver.",
+  "answer": "It depends on who owns the list. Our enum is a closed set in our own program, so I use a `switch` with no `default`. If somebody adds `DRONE`, the build stops at each `switch` with no price for it. If the names come from a settings file or a plug-in, the set is open. Then the compiler cannot know them, and a map is correct. With a map, a missing entry is an error only when a parcel needs it. So I check the map when the program starts. Before I change the old code, I compare the old and the new prices with inputs on the edges."
  },
  "deeper": {
-  "minutes": 10,
-  "body": "Strategy and State have the same structure: an object holds an interface and hands the decision to it. The difference is who chooses. The caller picks a strategy, and it stays put. A state object picks the next state itself as things happen to it. Lesson 9 of this track, *State and Chain of Responsibility*, builds that kind of object.\n\nJava can do execute around without lambdas. Make the step before a constructor and the step after `close()`, and try-with-resources does the rest: `try (var t = timings.start(\"courier.book\")) { return courier.book(address, grams); }`. This form lets checked exceptions pass through untouched and needs no functional interface, which is why many timing and logging libraries offer a closeable timer. The cost is that the caller must remember the `try`.\n\nKotlin's `inline` has limits worth knowing. An inlined lambda can't be stored or passed to a function that isn't inline, because it doesn't exist as an object; mark such a parameter `noinline`. If the lambda runs somewhere else, such as on another thread or in a callback, mark it `crossinline`, which forbids a `return` from the outer function inside it. And large inline functions grow every place that calls them, so keep them small: the recipe inline, the heavy lifting in a normal function it calls.\n\nStrategies hide in Kotlin's collection functions too. `sortedWith`, `maxByOrNull { it.priceCents }`, `groupBy { it.method }` and `partition { it.grams > 5_000 }` each own the loop and take one decision from you as a lambda."
+  "minutes": 4,
+  "body": "Strategy and State look the same in code: an object has a field with an interface, and it asks that field. The difference is who makes the change. With Strategy, the caller selects. With State, the object goes to its next state by itself. The lesson on State builds one.\n\nKotlin `inline` has two limits, from its documentation:\n\n- You cannot keep an inline lambda in a field or pass it on, because there is no object. Mark that parameter with `noinline`.\n- If the function runs the lambda in a different place, such as a nested object, mark it with `crossinline`. Then a `return` from the outer function is not possible.\n\nJava can also do execute around with no lambda. Write a class with the first step in the constructor and the last step in `close()`. Then use it in a `try` with resources. A checked exception goes through with no extra interface. But the caller must not forget the `try`."
  },
  "sources": [
   {
-   "title": "Comparator (Java SE 25 API)",
-   "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Comparator.html"
-  },
-  {
-   "title": "Higher-order functions and lambdas (Kotlin docs)",
-   "url": "https://kotlinlang.org/docs/lambdas.html"
-  },
-  {
-   "title": "Inline functions (Kotlin docs)",
+   "title": "Inline functions (Kotlin documentation)",
    "url": "https://kotlinlang.org/docs/inline-functions.html"
   },
   {
-   "title": "AbstractList (Java SE 25 API)",
-   "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/AbstractList.html"
+   "title": "Inheritance (Kotlin documentation)",
+   "url": "https://kotlinlang.org/docs/inheritance.html"
   },
   {
-   "title": "JLS 15.28: switch expressions",
-   "url": "https://docs.oracle.com/javase/specs/jls/se25/html/jls-15.html#jls-15.28"
+   "title": "List.java, tag jdk-25-ga (OpenJDK)",
+   "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/java.base/share/classes/java/util/List.java"
+  },
+  {
+   "title": "AbstractList.java, tag jdk-25-ga (OpenJDK)",
+   "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/java.base/share/classes/java/util/AbstractList.java"
   }
  ]
 }
