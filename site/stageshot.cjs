@@ -48,7 +48,7 @@ const sheet = (theme, shots) => `<!doctype html><html data-theme="${theme}"><met
       await p.evaluate(() => Promise.all([400, 500, 600, 700].map((w) => document.fonts.load(w + " 12px Inter"))));
       const beats = await p.evaluate(({ L, mode }) => {
         const S = L.stage;
-        JWStage.mount(document.getElementById("stage"), S, { id: L.id, parts: L.sections.map((x) => x.h) });
+        JWStage.mount(document.getElementById("stage"), S, { id: L.id, parts: L.sections.map((x) => x.h.replace(/`([^`]+)`/g, "<code>$1</code>")) });
         // the drawing of each beat, at rest
         const list = [];
         S.steps.forEach((st, s) => st.beats.forEach((_, b) => {
@@ -86,7 +86,10 @@ const sheet = (theme, shots) => `<!doctype html><html data-theme="${theme}"><met
         }));
       }
       const n = L.stage.steps.length, full = [], draw = [];
-      for (let s = 0; s < n; s++) { await p.click(`#stage .ido-dots button[data-s="${s}"]`); await p.waitForTimeout(120); full.push(await p.locator("#stage").screenshot()); }
+      for (let s = 0; s < n; s++) { await p.click(`#stage .ido-dots button[data-s="${s}"]`); await p.waitForTimeout(120);
+        // a fact that does not show all its words
+        if (theme === "light") problems.push(...await p.evaluate(({ s, mode }) => [...document.querySelectorAll("#stage .ido-chip")].filter((c) => { const f = c.getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(c.querySelector(".ido-chip__value")); const q = r.getBoundingClientRect(); return q.right > f.right - 4 || q.bottom > f.bottom; }).map((c) => `stage step ${s + 1} ${mode} FACT cut: ${c.textContent}`), { s, mode }));
+        full.push(await p.locator("#stage").screenshot()); }
       for (let i = 0; i < beats.length; i++) draw.push(await p.locator(`#beats .beat >> nth=${i}`).screenshot());
       shots.push([`${id}: the stage of each step at rest, ${mode}`, mode === "wide" ? 3 : 6, full], [`${id}: the drawing of each beat, ${mode} (${beats.length} beats)`, mode === "wide" ? 4 : 6, draw]);
       await ctx.close();
