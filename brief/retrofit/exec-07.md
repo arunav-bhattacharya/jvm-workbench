@@ -99,4 +99,4 @@ for the video.
 - Part 2 (index 1). Was: table of cards. Now: no figure. Reason: the list and the output block already give the two properties of the four handlers.
 - Part 3 (index 2). Was: table of cards. Now: flow (question 5). Reason: one failure goes from a future to the next stage, and gets a wrapper there.
 - Part 5 (index 4). Was: chart, two bars. Now: chart, a timeline (question 1). Reason: the fast call is the victim, and the old chart did not show it.
-- Part 7 (index 6). Was: compare. Now: the same, 2 units higher. Reason: the frame cut the outline of the last card.
+- Part 7 (index 6). Was: compare, four rows of words. Now: compare on one time scale (questions 1 and 3). Reason: the limit cuts one call or the full request, and a grid of words is not a figure. The forms `all` and `safe` stay in the text.

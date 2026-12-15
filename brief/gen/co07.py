@@ -496,12 +496,17 @@ S6 = """Use `onCompletion { cause -> ... }` for code that must run when the flow
    onCompletion: cause = null
 ```
 
-Read the causes:
+The table gives the cause for each end, and what the caller got:
 
-- `null` after a normal end.
-- The exception, when a step above failed or when the collector failed. The caller still got the exception.
-- A cancellation exception, when the collector stopped early. `take` stops a flow in this way.
-- `null` below a `catch` that handled the exception. For that position, the flow ended normally.
+| End | Cause | Caller |
+|---|---|---|
+| normal | `null` | no exception |
+| a step above failed | the exception | the same exception |
+| the collector failed | the exception | the same exception |
+| the collector stopped early, as with `take` | a cancellation exception | no exception |
+| a `catch` above handled the exception | `null` | no exception |
+
+For a position below such a `catch`, the flow ended normally.
 
 So the position decides what `onCompletion` gets. Put it above `catch` when it must get the exception.
 
@@ -519,30 +524,6 @@ A cold flow has one more answer to an exception: `retry(n)` collects the steps a
 The second try started at the top, so the collector got `flour` two times. Use `retry` only when the collector can take a value a second time.
 
 Next action: do the box below, and write the cause that you expect for each of the five ends."""
-
-def endfig(wide):
-    label = ("Four ends of a flow and the cause that onCompletion got. A normal end: null. The note is torn: an IOException. The collector fails: "
-             "an IllegalStateException. take(1) stops the flow early: an AbortFlowException, which is a CancellationException.")
-    rows = (("a normal end", "null", None, "acc"), ("the note is torn", "IOException", None, "lilac"),
-            ("the collector fails", "IllegalStateException", None, "lilac"),
-            ("take(1) stops early", "AbortFlowException", "a CancellationException", "lilac"))
-    if wide:
-        s = Svg(700, 206, label)
-        for i, (end, cause, sub, hue) in enumerate(rows):
-            y = 8 + i * 50
-            s.card(10, y, 290, 40, end, "stone")
-            s.line(304, y + 20, 394, y + 20, "ln", head=True)
-            s.card(400, y, 290, 40, cause, hue, sub=sub)
-        return s.svg()
-    s = Svg(340, 230, label)
-    for i, (end, cause, sub, hue) in enumerate(rows):
-        s.card(10, 6 + i * 56, 320, 48, end, "stone" if hue != "acc" else "acc", sub="cause: " + cause)
-    return s.svg()
-
-FIG6 = figure("With no `catch` above it, `onCompletion` got `null` after the normal end only, and an exception after each other end",
-              "Four ends of the flow of `Endings`, and the cause that `onCompletion` printed for each end.",
-              endfig(True), endfig(False),
-              "From the output of `Endings` on the test Mac, the same in three runs. Below a `catch` that handled the exception, the cause was also `null`.")
 
 # ------------------------------------------------------------------ the record
 L = {
@@ -617,7 +598,8 @@ L = {
               "Run it with `-Pargs=try`. Then run the Java twin in the three modes."],
     "code": demo("CatchDemo"),
     "expect": "The torn note: `flour` and `eggs`, then `onCompletion` and `catch` print the `IOException`, then `collect ABORTED` and `collect returned normally`. With `collector`, `catch` prints no line, and the caller gets `pantry shelf full`. With `try`, the caller gets `IllegalStateException: Flow exception transparency is violated`.\n\nThe Java twin shows the same reach for `onErrorResume`. Its `try` mode is plain Java with a callback. The producer caught the exception of the consumer, gave it `ABORTED`, and returned normally: no check stopped it."}},
-  {"h": "`onCompletion` gets the cause of each end", "body": S6, "figure": FIG6,
+  {"h": "`onCompletion` gets the cause of each end", "body": S6,
+   "no_figure": "Five ends with the same two properties are a table, and the table is in the text.",
    "refs": [{"title": "onCompletion (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/on-completion.html", "kind": "docs"},
             {"title": "retry (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/retry.html", "kind": "docs"}],
    "try": {"title": "End one flow in five different ways", "minutes": 4,

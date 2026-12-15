@@ -7,7 +7,7 @@ import json, pathlib, re, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import fig2
-from fig2 import Svg, bars, figure, sequence, tw
+from fig2 import Svg, bars, compare, figure, sequence, tw
 
 lab = "labs/executors/src"
 P = "java/workbench/executors/l09"
@@ -46,24 +46,6 @@ def grid(wide, label, heads, rows, acc, xs, ws, hues):
     for i, cells in enumerate(rows):
         for c, (x, w) in enumerate(zip(xs, ws)):
             s.card(x, 30 + i * 50, w, 38, cells[c], "acc" if (i, c) == acc else hues[c])
-    return s.svg()
-
-def table(wide, label, heads, rows, acc):
-    """Two columns: a case on the left, its answer on the right, and an arrow between them.
-    rows: (case, answer). acc: the row whose answer has the accent."""
-    if wide:
-        s = Svg(700, 26 + len(rows) * 46 - 6, label)
-        lx, lw, rx, rw, hc = 10, 330, 390, 300, "cap mute"
-    else:
-        s = Svg(340, 26 + len(rows) * 46 - 6, label)
-        lx, lw, rx, rw, hc = 2, 178, 198, 140, "cap sm mute"
-    s.text(lx + lw / 2, 16, heads[0], hc)
-    s.text(rx + rw / 2, 16, heads[1], hc)
-    for i, (case, answer) in enumerate(rows):
-        y = 26 + i * 46
-        s.card(lx, y, lw, 38, case, "stone")
-        s.card(rx, y, rw, 38, answer, "acc" if i == acc else "sky")
-        s.line(lx + lw + (4 if wide else 2), y + 19, rx - (4 if wide else 2), y + 19, "ln", head=True)
     return s.svg()
 
 # ------------------------------------------------------------------ part 1
@@ -433,17 +415,31 @@ for (pool in listOf(kitchen, billing)) {                                    // t
     }
 }'''))
 
-def fig_stop(wide):
-    label = ("Two orders to stop the kitchen pool and the billing pool. With the kitchen first, 6 dishes were cooked and 6 were billed. "
-             "With the billing first, 6 dishes were cooked and 0 were billed.")
-    rows = ([("Kitchen pool first, then billing", "6 cooked, 6 billed"), ("Billing pool first, then kitchen", "6 cooked, 0 billed")]
-            if wide else [("The kitchen first", "6 of 6 billed"), ("The billing first", "0 of 6 billed")])
-    return table(wide, label, ("The order of shutdown()" if wide else "Closed first", "The 6 dishes"), rows, 1)
+def stop(right):
+    """Six dishes go from the kitchen pool down to the billing pool. right: the billing pool is open when they come."""
+    def draw(s, x, y):
+        for top, name in ((0, "kitchen pool"), (116, "billing pool, open" if right else "billing pool, closed at 46 ms")):
+            s.rect(x + 20, y + top, 280, 72, "card")
+            s.text(x + 160, y + top + 22, name, "lbl")
+            for i in range(6):
+                hue = "ghost" if top and not right else "card lilac" if top else "card mint"
+                s.rect(x + 45 + i * 40, y + top + 34, 30, 26, hue, rx=4)
+        s.line(x + 160, y + 76, x + 160, y + (112 if right else 102), "ln", head=True)
+        s.text(x + 174, y + 95, "6 cooked dishes", "cap", "start")
+        if not right:
+            s.rect(x + 20, y + 106, 280, 10, "bar acc", rx=3)
+        s.text(x + 160, y + 212, "6 billed" if right else "6 rejected, 0 billed", "lbl")
+    return draw
 
-FIG5 = figure("With the billing pool closed first, the kitchen cooked 6 dishes, and 0 were billed",
-              "The two orders of `ShutdownOrderDemo` for 6 dishes that are in the kitchen pool at the stop.",
+def fig_stop(wide):
+    label = ("Two panels. In each, 6 cooked dishes go from the kitchen pool to the billing pool. With the kitchen closed first, the billing pool is open, "
+             "and 6 dishes are billed. With the billing closed first, the arrow stops at a closed lid: 6 dishes are rejected and 0 are billed.")
+    return compare(label, 220, ("Kitchen closed first", stop(True)), ("Billing closed first", stop(False)), wide)
+
+FIG5 = figure("The kitchen still sends its 6 dishes after the stop, and a closed billing pool rejects each one",
+              "Each small square is one dish. An empty square is a dish that did not get on the bill.",
               fig_stop(True), fig_stop(False),
-              "From the modes `right` and `wrong` on the test Mac, with the same counts in three runs of each.")
+              "From the modes `right` and `wrong` of `ShutdownOrderDemo` on the test Mac, with the same counts in three runs of each.")
 
 # ------------------------------------------------------------------ the record
 DOCS = "https://docs.oracle.com/en/java/javase/25/docs/api/"

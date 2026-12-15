@@ -78,4 +78,4 @@ No measured number of the video is wrong: the board (2, 4, 4; queue 4, 2, 0; don
 ### Figures, second pass
 
 - Part 4 (index 3). Was: table of cards. Now: sequence (question 4). Reason: two threads take turns, and the order decides. The results with no wrapper are in the caption.
-- Part 6 (index 5). Was: compare. Now: the same, 2 units higher. Reason: the frame cut the outline of the last card.
+- Part 6 (index 5). Was: compare, two rows of words. Now: compare with the path of the dishes (question 3). Reason: the arrow stops at the closed billing pool, and a grid of words is not a figure.
