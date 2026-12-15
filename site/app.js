@@ -164,7 +164,7 @@
     timer: '<svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 7.5V11l2.4 1.6M8 2.2h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
   };
   // the mark is the plan in miniature: a week done, one lesson more, and the saffron dot that is next
-  const brandMark = '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">' + [0, 1, 2].map((c) => [0, 1, 2].map((r) => `<circle cx="${4 + c * 6}" cy="${4 + r * 6}" r="${c === 1 && r === 1 ? 2.3 : 1.9}" fill="${c === 0 || (c === 1 && r === 0) ? "var(--accent)" : c === 1 && r === 1 ? "var(--here)" : "var(--mark-off)"}"/>`).join("")).join("") + "</svg>";
+  const brandMark = '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">' + [0, 1, 2].map((c) => [0, 1, 2].map((r) => `<circle cx="${4 + c * 6}" cy="${4 + r * 6}" r="${c === 1 && r === 1 ? 2.3 : 1.9}" fill="${c === 0 || (c === 1 && r === 0) ? "var(--ink)" : c === 1 && r === 1 ? "var(--accent)" : "var(--mark-off)"}"/>`).join("")).join("") + "</svg>";
   const vbadge = (id) => (L[id] && L[id].vid ? `<span class="vbadge" title="${L[id].vid === 1 ? "Has a video" : `Has ${L[id].vid} videos`}" aria-label="has a video">${icon.video}</span>` : "");
   const cells = (ids, big) => `<span class="draft" aria-hidden="true">${ids.map((id) => `<i class="cell${big ? " lg" : ""} ${cellState(id)}"></i>`).join("")}</span>`;
   function codeBox(c, title) {
@@ -173,7 +173,7 @@
       <pre><code>${c.html}</code></pre>${c.run ? `<div class="run"><span>$</span><code>${esc(c.run)}</code><button class="copy" data-act="copy" data-text="${esc(c.run)}" aria-label="Copy command" title="Copy">${copyIcon}</button></div>` : ""}</div>`;
   }
 
-  // Java and Kotlin versions of one sample; html[data-code] decides which shows
+  // Java and Kotlin versions of one sample; html[data-pair] decides which shows
   const LANGS = { java: "Java", kotlin: "Kotlin" };
   const pairBar = () => `<div class="pairbar" role="group" aria-label="Code language">${[["java", "Java"], ["kotlin", "Kotlin"], ["both", "Both"]].map(([k, v]) => `<button data-act="lang" data-lang="${k}">${v}</button>`).join("")}</div>`;
   function codePair(c, title, side) {
@@ -187,18 +187,12 @@
     const items = [a, b].sort((x) => (x.lang === "java" ? -1 : 1));
     return `<div class="pair">${pairBar()}${items.map((x) => `<div class="pi" data-lang="${x.lang}"><span class="lg">${LANGS[x.lang]}</span><pre class="code"><code>${x.html}</code></pre></div>`).join("")}</div>`;
   }
-  const setCodePref = (v) => { S.code = v; document.documentElement.setAttribute("data-code", v); save(); };
+  const setCodePref = (v) => { S.code = v; document.documentElement.setAttribute("data-pair", v); save(); };
 
   /* ---------------- frame ---------------- */
   const app = $("#app");
   let mobileOpen = false, deskOpen = true;
-  // two looks share this script: Origin (the default) and the textbook style. Each one is a <style> block, and one is off
-  function applyLook() {
-    const tb = S.look === "textbook", o = document.getElementById("look-origin"), t = document.getElementById("look-textbook");
-    document.documentElement.setAttribute("data-look", tb ? "textbook" : "origin");
-    if (o && t) { o.media = tb ? "not all" : "all"; t.media = tb ? "all" : "not all"; }
-  }
-  const effectiveTheme = () => S.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); // the system's theme until the learner picks one
+  // the Style menu (site/origin-style.js) owns the theme, the accent, the paper and the fonts
   function frame() {
     const due = dueIds().length;
     app.innerHTML = `
@@ -212,8 +206,7 @@
         <kbd class="gs-k hide-sm">/</kbd><div class="gres" id="gres" role="listbox" hidden></div></div>
       <button class="chip ${due ? "" : "quiet"}" data-go="review" title="Spaced review"><span class="dot"></span><span class="tnum">${due}</span><span class="hide-sm">&nbsp;due</span></button>
       <button class="iconbtn" data-act="timer" aria-label="Focus timer" title="35-minute focus timer">${icon.timer}</button>
-      <button class="iconbtn" data-act="look" role="switch" aria-checked="${S.look === "textbook"}" aria-label="Textbook style" title="${S.look === "textbook" ? "Switch to the Origin style" : "Switch to the textbook style"}">${icon.look}</button>
-      <button class="iconbtn" data-act="theme" role="switch" aria-checked="${effectiveTheme() === "dark"}" aria-label="Dark mode" title="Dark mode">${effectiveTheme() === "dark" ? icon.sun : icon.moon}</button>
+      <button class="iconbtn" data-act="style" aria-label="Style" title="Style: theme, accent, paper and fonts" aria-haspopup="dialog">${icon.look}</button>
     </header>
     <div class="scrim ${mobileOpen ? "on" : ""}" data-act="close-menu"></div>
     <nav class="side ${(isDesk() ? !deskOpen : !mobileOpen) ? "closed" : ""}" aria-label="Contents" id="side"></nav>
@@ -474,8 +467,8 @@
       <p>${esc(C.tagline)} Every lesson ends with real code to write and tests that tell you when it works.</p>
       <div class="plate-wrap">${weekPlate()}</div>
       <div class="plate-legend">
-        <span><svg width="14" height="14" viewBox="-7 -7 14 14"><circle r="3.4" fill="var(--accent)"/></svg>Done</span>
-        <span><svg width="18" height="18" viewBox="-9 -9 18 18"><circle r="6" fill="none" stroke="var(--here)" stroke-width="1.2" class="pulse"/><circle r="2.2" fill="var(--here)"/></svg>Next</span>
+        <span><svg width="14" height="14" viewBox="-7 -7 14 14"><circle r="3.4" fill="var(--ink)"/></svg>Done</span>
+        <span><svg width="18" height="18" viewBox="-9 -9 18 18"><circle r="6" fill="none" stroke="var(--accent)" stroke-width="1.2" class="pulse"/><circle r="2.2" fill="var(--accent)"/></svg>Next</span>
         <span><svg width="14" height="14" viewBox="-7 -7 14 14"><circle r="2.2" fill="var(--mark-off)"/></svg>Later</span>
         <span>One column per week, one dot per study day. Tap a dot to open that lesson.</span>
       </div>
@@ -537,7 +530,7 @@
     ORDER.forEach((id, k) => {
       const x = x0 + Math.floor(k / days) * sx, y = y0 + (k % days) * sy;
       const st = S.done[id] ? "done" : id === nx ? "next" : "later";
-      const mark = st === "done" ? `<circle r="3.6" fill="var(--accent)"/>` : st === "next" ? `<circle r="7.4" fill="none" stroke="var(--here)" stroke-width="1.3" class="pulse"/><circle r="3.2" fill="var(--here)"/>` : `<circle r="2.8" fill="var(--mark-off)"/>`;
+      const mark = st === "done" ? `<circle r="3.6" fill="var(--ink)"/>` : st === "next" ? `<circle r="7.4" fill="none" stroke="var(--accent)" stroke-width="1.3" class="pulse"/><circle r="3.2" fill="var(--accent)"/>` : `<circle r="2.8" fill="var(--mark-off)"/>`;
       g += `<g transform="translate(${x} ${y})" data-go="${id}" role="link" aria-label="${wdLabel(id)}: ${esc(L[id].title)}"><title>${wdLabel(id)}: ${esc(L[id].title)}</title><circle r="11" fill="transparent"/>${mark}</g>`;
     });
     return `<svg class="plate-svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Course plan: ${doneCount()} of ${ORDER.length} lessons done">${g}</svg>`;
@@ -1061,8 +1054,7 @@
     switch (act) {
       case "menu": if (isDesk()) deskOpen = !deskOpen; else mobileOpen = !mobileOpen; render(true); break;
       case "close-menu": mobileOpen = false; render(true); break;
-      case "look": S.look = S.look === "textbook" ? "origin" : "textbook"; applyLook(); save(); render(true); toast(S.look === "textbook" ? "Textbook style. The same button switches back." : "Origin style."); break;
-      case "theme": S.theme = effectiveTheme() === "dark" ? "light" : "dark"; document.documentElement.setAttribute("data-theme", S.theme); save(); render(true); break;
+      case "style": ev.stopImmediatePropagation(); styleBtn.click(); break;   // the menu must not see this click as a click outside it
       case "toc-toggle": {
         S.tocHide = !S.tocHide; save();
         const g = $(".lgrid"); if (g) g.classList.toggle("toc-off", !!S.tocHide);
@@ -1124,10 +1116,12 @@
   });
   let wasDesk = isDesk();
   addEventListener("resize", () => { if (isDesk() !== wasDesk) { wasDesk = isDesk(); render(true); } });
-  if (S.theme) document.documentElement.setAttribute("data-theme", S.theme);
-  applyLook();
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (!S.theme) render(true); });
-  document.documentElement.setAttribute("data-code", S.code || "both");
+  // The Style menu hangs from a button that the page does not draw again; the button in the top bar clicks it.
+  const styleHost = document.createElement("div"), styleBtn = document.createElement("button");
+  styleHost.id = "style-host"; styleBtn.type = "button"; styleBtn.setAttribute("aria-label", "Style"); styleBtn.tabIndex = -1;
+  styleHost.appendChild(styleBtn); document.body.appendChild(styleHost);
+  if (window.OriginStyle) OriginStyle.init({ button: styleBtn, bar: false });
+  document.documentElement.setAttribute("data-pair", S.code || "both");
   render();
   setTimeout(() => { const nx = nextUp(); if (nx && L[nx].remote && !L[nx].sections) loadLesson(L[nx]); }, 1200);
 })();

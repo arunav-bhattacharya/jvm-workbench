@@ -94,6 +94,8 @@ in each figure:
   sheet turns light. `site/figtint.js` marks the texts on a tint for you. It reads the rects before a
   text in drawing order, so draw a card before the text that sits on it (`Svg.card` does this).
 - **The title is a claim**, and the page shows it above the sheet with the number of the figure.
+- **Labels can grow.** The reader can set the labels to 115% and pick another font in the Style menu.
+  The page does not draw a figure again, so leave 15% spare room next to each long label.
 
 `node site/figshot.cjs <id>` draws each figure with these styles, light and dark. Look at both pictures.
 
