@@ -2,49 +2,39 @@ package workbench.memory.l06;
 
 import workbench.memory.Jvm;
 
-import java.lang.management.BufferPoolMXBean;
 import java.lang.management.ManagementFactory;
-import java.lang.management.MemoryMXBean;
 import java.nio.ByteBuffer;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 
 /**
- * A child JVM with -Xmx256m that does what services do: a 64 MiB direct buffer (network code often uses
- * these for socket data) and 50 threads. It then compares what the JVM reports with what the operating system says it uses.
+ * A child JVM with -Xmx256m does what a service does: it has a direct buffer of 64 MB and 50 more threads.
+ * Then it prints the heap, and the memory of the full process from the operating system (the command ps).
  */
 public class FootprintDemo {
-    static final long MB = 1024 * 1024;
+    static final int MB = 1024 * 1024;
+
+    /** The resident memory of a process in MB: the pages that are in RAM now. Works on macOS and on Linux. */
+    static long residentMb(long pid) throws Exception {
+        Process ps = new ProcessBuilder("ps", "-o", "rss=", "-p", "" + pid).start();
+        String kb = new String(ps.getInputStream().readAllBytes()).trim();
+        return kb.isEmpty() ? 0 : Long.parseLong(kb) / 1024;
+    }
 
     public static void main(String[] args) throws Exception {
         if (args.length == 0) {
-            // AlwaysPreTouch touches every heap page at startup, like a service that has run for a while
+            System.out.println("the heap is full, as after some hours of work (-XX:+AlwaysPreTouch):");
             Jvm.run(List.of("-Xmx256m", "-Xms256m", "-XX:+AlwaysPreTouch"), FootprintDemo.class.getName(), "child");
+            System.out.println("the heap is almost empty, as after the start:");
+            Jvm.run(List.of("-Xmx256m", "-Xms256m"), FootprintDemo.class.getName(), "child");
             return;
         }
-        ByteBuffer direct = ByteBuffer.allocateDirect((int) (64 * MB));
+        ByteBuffer direct = ByteBuffer.allocateDirect(64 * MB);
         CountDownLatch never = new CountDownLatch(1);
-        for (int i = 0; i < 50; i++) {
-            Thread t = new Thread(() -> { try { never.await(); } catch (InterruptedException e) { } });
-            t.setDaemon(true);
-            t.start();
-        }
-        MemoryMXBean memory = ManagementFactory.getMemoryMXBean();
-        long directBytes = ManagementFactory.getPlatformMXBeans(BufferPoolMXBean.class).stream()
-                .filter(p -> p.getName().equals("direct")).mapToLong(BufferPoolMXBean::getMemoryUsed).sum();
-        System.out.printf("heap committed      %,5d MB  (-Xmx256m)%n", memory.getHeapMemoryUsage().getCommitted() / MB);
-        System.out.printf("non-heap committed  %,5d MB  (metaspace, class space, code cache)%n", memory.getNonHeapMemoryUsage().getCommitted() / MB);
-        System.out.printf("direct buffers      %,5d MB%n", directBytes / MB);
-        System.out.printf("live threads        %,5d     (each with its own stack)%n", ManagementFactory.getThreadMXBean().getThreadCount());
-        Path status = Path.of("/proc/self/status");
-        if (Files.exists(status)) {                                  // Linux only
-            Files.readAllLines(status).stream().filter(l -> l.startsWith("VmRSS")).forEach(l ->
-                    System.out.printf("resident in RAM     %,5d MB  (what the container limit counts)%n", Long.parseLong(l.replaceAll("\\D+", "")) / 1024));
-        } else {
-            System.out.println("resident in RAM     not available here (/proc is Linux only)");
-        }
-        System.out.println("buffer " + direct.capacity());
+        for (int i = 0; i < 50; i++) Thread.ofPlatform().daemon().start(() -> { try { never.await(); } catch (InterruptedException e) { } });
+        System.out.printf("  largest heap          %4d MB%n", Runtime.getRuntime().maxMemory() / MB);
+        System.out.printf("  direct buffer         %4d MB%n", direct.capacity() / MB);
+        System.out.printf("  live threads          %4d%n", ManagementFactory.getThreadMXBean().getThreadCount());
+        System.out.printf("  process, from the OS  %4d MB%n", residentMb(ProcessHandle.current().pid()));
     }
 }

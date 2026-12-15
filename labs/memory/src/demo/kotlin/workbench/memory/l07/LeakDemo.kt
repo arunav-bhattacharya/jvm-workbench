@@ -13,10 +13,10 @@ import kotlin.io.path.fileSize
 
 class KCachedThumbnail(val uploadId: String, val createdAtMillis: Long, val format: String, val pixels: ByteArray)
 
-private val FORMATS = listOf("image/jpeg", "image/png")                         // another GC root
+internal val FORMATS = listOf("image/jpeg", "image/png")                         // another GC root
 private val THUMBNAILS = ConcurrentHashMap<String, KCachedThumbnail>()          // never evicted
 
-private fun handle(uploadId: String) {
+internal fun handle(uploadId: String) {
     THUMBNAILS.computeIfAbsent(uploadId) { id -> KCachedThumbnail(id, System.currentTimeMillis(), FORMATS[0], ByteArray(2_048)) }
 }
 
@@ -26,7 +26,7 @@ private fun histogram(): String = ManagementFactory.getPlatformMBeanServer().inv
     arrayOf<Any?>(null), arrayOf(Array<String>::class.java.name)) as String
 
 // the histogram's last line: Total <objects> <bytes>
-private fun liveBytes(): Long = histogram().trim().lines().last().trim().split(Regex("\\s+"))[2].toLong()
+internal fun liveBytes(): Long = histogram().trim().lines().last().trim().split(Regex("\\s+"))[2].toLong()
 
 /**
  * A thumbnail service whose cache never forgets, run twice in child JVMs: once to print a class
