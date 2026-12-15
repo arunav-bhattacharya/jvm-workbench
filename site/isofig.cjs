@@ -11,7 +11,7 @@
 
    The kit measures each name tag in the font of the page, so it needs a browser. This script runs it in
    headless Chrome with the styles and the fonts of the site. A scene is not drawn again on the page, so
-   leave 15% spare room next to each long label. Each id in a drawing gets the name of its scene, because
+   this script gives each name tag 16% spare room. Leave the same room next to each note. Each id in a drawing gets the name of its scene, because
    the wide and the phone drawing are on one page and one of them is hidden.
    Needs Google Chrome and playwright-core (see site/figshot.cjs). */
 const fs = require("fs"), path = require("path");
@@ -46,6 +46,16 @@ const page = (theme) => `<!doctype html><html data-theme="${theme}" style="--fon
           let r = figures[name](phone); if (r instanceof Element) r = { svg: r };
           const svg = r.svg, want = phone ? 340 : 700;
           if (svg.viewBox.baseVal.width !== want) throw new Error(`${name}: the ${phone ? "phone" : "wide"} drawing must be ${want} units wide, not ${svg.viewBox.baseVal.width}`);
+          // Spare room in each name tag: the kit makes a card as wide as its text, and the reader can set the labels
+          // to 115% and bold. A tag at the left or the right edge keeps that edge; each other tag grows about its centre.
+          svg.querySelectorAll(".o-tag").forEach((tag) => {
+            const rect = tag.querySelector("rect"), text = tag.querySelector("text");
+            const x = +rect.getAttribute("x"), w = +rect.getAttribute("width"), more = Math.ceil((w - 16) * 0.16);
+            const left = x <= 10, right = x + w >= want - 10;
+            rect.setAttribute("width", w + more);
+            if (right) rect.setAttribute("x", x - more); else if (!left) rect.setAttribute("x", x - more / 2);
+            if (left || right) text.setAttribute("x", +text.getAttribute("x") + (left ? more / 2 : -more / 2));
+          });
           const title = svg.querySelector(":scope > title"); if (title) title.remove();   // the aria-label tells the story; a title would show as a tooltip
           const token = `${id}-${name}-${phone ? "p" : "w"}`, map = {}; let k = 0;
           svg.querySelectorAll("[id]").forEach((e) => { const nu = e.id.startsWith("o-head") ? `${e.id}-${token}` : `og-${token}-${k++}`; map[e.id] = nu; e.id = nu; });
