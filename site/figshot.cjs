@@ -57,6 +57,10 @@ const page = (theme) => `<!doctype html><html data-theme="${theme}" style="--fon
             lo = Math.min(lo, r.left); hi = Math.max(hi, r.right);
             if (r.left < frame.left - 0.5 || r.right > frame.right + 0.5 || r.top < frame.top - 0.5 || r.bottom > frame.bottom + 0.5)
               bad.push(`${where} CUT ${el.tagName} ${(el.textContent || "").slice(0, 30)}`);
+            // the box of a shape has no outline in it: the outline needs half of its width more
+            const half = el.matches("rect.card, rect.bar") ? parseFloat(getComputedStyle(el).strokeWidth) / 2 / k : 0;
+            if (half && (r.top - half < frame.top - 0.1 || r.bottom + half > frame.bottom + 0.1 || r.left - half < frame.left - 0.1 || r.right + half > frame.right + 0.1))
+              bad.push(`${where} CUT the outline of a card is at the edge of the frame: leave 1 unit`);
           }
           const off = ((lo - frame.left) - (frame.right - hi)) * k / 2;
           if (Math.abs(off) > 12) bad.push(`${where} OFFCENTRE the drawing is ${Math.round(Math.abs(off))} units to the ${off > 0 ? "right" : "left"}`);

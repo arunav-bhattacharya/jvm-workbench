@@ -315,8 +315,11 @@ def check_lesson(path):
             n = len(strip_code(s.get("body", "")).split())
             if not (150 <= n <= 420):
                 r.warn(f"{w}: {n} words of prose; a part has 250-400 (one concept)")
-            if "figure" not in s and "sim" not in s:
-                r.err(f"{w}: a part needs one figure (or a sim) that answers a question of its text")
+            why = s.get("no_figure")   # the reason that the text of this part needs no figure (brief/LESSON2.md, "Choose the figure")
+            if "figure" not in s and "sim" not in s and not why:
+                r.err(f"{w}: a part needs one figure (or a sim), or the key no_figure with the reason that its text needs none")
+            if "figure" in s and why:
+                r.err(f"{w}: it has a figure and no_figure")
         first = (s.get("h") or " ").split()[0]
         if first[0].islower() and first.isalpha() and first not in ("synchronized", "volatile", "wait", "final", "out", "in", "suspend", "reified", "where", "flatMap", "map", "publishOn", "subscribeOn", "launch", "async", "inline"):
             r.warn(f"{w}.h: headings start with a capital (unless it is a keyword)")

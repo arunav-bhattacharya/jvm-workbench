@@ -17,7 +17,10 @@ object has a tint and a 1.5 px ink outline, and a plain card is a flat name labe
 an object keeps its light tint; site/figtint.js marks each text that sits on a tint, from the order
 of the rects and the texts, so draw a card before its text.
 
-    from fig2 import Svg, bars, figure
+The kind of a figure comes from its text: see "Choose the figure" in brief/LESSON2.md. The kit has bars (chart),
+sequence, flow and compare. Draw an anatomy or a map with Svg, and a system with iso().
+
+    from fig2 import Svg, bars, sequence, flow, compare, figure
     f = figure("The claim", "What the reader sees, with the unit.", wide_svg, phone_svg, "Where the numbers come from.")
 """
 import html
@@ -124,6 +127,100 @@ def bars(rows, top, label, accent, wide=True, ref=None):
         s.text(10, y + 15, name, "lbl", "start")
         s.rect(10, y + 20, max(2, span * val / top), 18, "bar " + ("acc" if i == accent else hue), rx=3)
         s.text(330, y + 34, txt, "lbl num", "end")
+    return s.svg()
+
+
+def _pick(t, wide):
+    """A text of the kit is one string, or a pair: the wide text and the phone text."""
+    return t if isinstance(t, str) else t[0 if wide else 1]
+
+
+def sequence(label, parties, rows, wide=True):
+    """Two to four parties that talk in turns, from the top to the bottom.
+    parties: (name, hue). rows, with the index of each party:
+      ("call", i, j, text)    a solid arrow from party i to party j, with its words above it
+      ("reply", i, j, text)   a dashed arrow: an answer, or a value that comes back
+      ("note", i, text, hue)  a card on the line of party i: what it does or has. A fifth item is a second line of text.
+    Put "*" after the kind ("call*", "reply*") or give the hue "acc" to a note for the one accent. Each text can be a
+    pair (wide, phone). The line of a party stops at each text, so no line goes through a word."""
+    n, W = len(parties), 700 if wide else 340
+    assert 2 <= n <= 4, "two to four parties; for more, join two or draw a system"
+    cw = W / n - (24 if wide else 7)
+    X = [W * (i + 0.5) / n for i in range(n)]
+    mid = lambda x, w: max(w / 2 + 4, min(x, W - w / 2 - 4))
+    y, items, gaps = 52.0, [], []                         # gaps: the boxes that a line of a party goes around
+    for kind, *r in rows:
+        if kind == "note":
+            i, t, hue, sub = r[0], _pick(r[1], wide), r[2], _pick(r[3], wide) if len(r) > 3 else None
+            w, h = max(tw(t), tw(sub, "cap sm") if sub else 0) + 18, 46 if sub else 30
+            x = mid(X[i], w)
+            items.append(lambda s, a=(x - w / 2, y + 8, w, h, t, hue), sub=sub: s.card(*a, sub=sub))
+            gaps.append((x - w / 2, y + 8, x + w / 2, y + 8 + h))
+            y += h + 14
+            continue
+        acc, (i, j, t) = kind.endswith("*"), r
+        t, way = _pick(t, wide), 1 if X[j] > X[i] else -1
+        w = tw(t, "lbl" if acc else "cap") + (18 if acc else 0)
+        x = mid((X[i] + X[j]) / 2, w)
+        if acc:
+            items.append(lambda s, a=(x - w / 2, y + 6, w, 28, t, "acc"): s.card(*a))
+        else:
+            items.append(lambda s, a=(x, y + 19, t, "cap"): s.text(*a))
+        ly = y + (42 if acc else 27)
+        gaps.append((x - w / 2 - 2, y + 5, x + w / 2 + 2, ly - 2))
+        items.append(lambda s, a=(X[i] + 3 * way, ly, X[j] - 4 * way, ly, "ln-r" if kind.startswith("reply") else "ln", True): s.line(*a))
+        y = ly + 5
+    s = Svg(W, round(y + 12), label)
+    for x in X:
+        top = 46
+        for a, b in sorted((g[1], g[3]) for g in gaps if g[0] < x < g[2]):
+            if a > top:
+                s.line(x, top, x, a, "axis")
+            top = max(top, b)
+        s.line(x, top, x, y + 8, "axis")
+    for (name, hue), x in zip(parties, X):
+        s.card(x - cw / 2, 8, cw, 38, _pick(name, wide), hue, "lbl" if wide or n < 3 else "lbl sm")
+    for draw in items:
+        draw(s)
+    return s.svg()
+
+
+def flow(label, steps, wide=True):
+    """One thing that goes through three to five stages. steps: (text, second line or None, hue). Each text can be a pair
+    (wide, phone). Left to right in the wide drawing, top to bottom on the phone."""
+    n = len(steps)
+    assert 2 <= n <= 5, "five stages at most"
+    if wide:
+        s, w = Svg(700, 72, label), (680 - 34 * (n - 1)) / n
+        for i, (t, sub, hue) in enumerate(steps):
+            x = 10 + i * (w + 34)
+            s.card(x, 8, w, 56, _pick(t, True), hue, sub=sub and _pick(sub, True))
+            if i:
+                s.line(x - 30, 36, x - 6, 36, "ln", True)
+        return s.svg()
+    s = Svg(340, n * 78 - 14, label)
+    for i, (t, sub, hue) in enumerate(steps):
+        y = 4 + i * 78
+        s.card(10, y, 320, 52, _pick(t, False), hue, sub=sub and _pick(sub, False))
+        if i:
+            s.line(170, y - 22, 170, y - 5, "ln", True)
+    return s.svg()
+
+
+def compare(label, h, a, b, wide=True):
+    """The same thing in two versions: two panels of one size, side by side (wide) or one above the other (phone).
+    a, b: (name of the version, draw). draw(s, x, y) draws the version in a box of 320 by h units with its top left
+    corner at (x, y). Draw the same objects at the same places in the two panels. The accent is in one panel only: on the
+    part that is different."""
+    s = Svg(700, h + 40, label) if wide else Svg(340, 2 * h + 84, label)
+    for k, (name, draw) in enumerate((a, b)):
+        x, y = (10 + 360 * k, 0) if wide else (10, (h + 44) * k)
+        s.text(x + 160, y + 18, name, "lbl")
+        draw(s, x, y + 32)
+    if wide:
+        s.line(350, 8, 350, h + 32, "axis")
+    else:
+        s.line(10, h + 38, 330, h + 38, "axis")
     return s.svg()
 
 
