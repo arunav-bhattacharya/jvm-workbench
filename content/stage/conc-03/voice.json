@@ -5,462 +5,567 @@
  "steps": [
   {
    "file": "1.mp3",
-   "dur": 29.95,
-   "sha": "9b2d9b723f",
-   "take": "1201964:1797353423",
+   "dur": 33.07,
+   "sha": "e9d3088ccf",
+   "take": "1309484:1797373480",
    "match": 1.0,
    "beats": [
     {
      "t": 0.5,
-     "d": 7.44,
+     "d": 5.92,
      "s": [
       [
        0.5,
-       2.88
+       2.11
       ],
       [
-       3.93,
-       4.01
+       3.16,
+       3.25
       ]
      ]
     },
     {
-     "t": 8.69,
-     "d": 4.28,
+     "t": 7.17,
+     "d": 5.59,
      "s": [
       [
-       8.69,
-       4.28
+       7.17,
+       2.56
+      ],
+      [
+       10.47,
+       2.29
       ]
      ]
     },
     {
-     "t": 13.73,
-     "d": 8.32,
+     "t": 13.51,
+     "d": 5.92,
      "s": [
       [
-       13.73,
-       3.62
+       13.51,
+       3.03
       ],
       [
-       17.9,
-       4.15
+       17.08,
+       2.34
       ]
      ]
     },
     {
-     "t": 22.8,
-     "d": 5.85,
+     "t": 20.18,
+     "d": 5.18,
      "s": [
       [
-       22.8,
-       2.71
+       20.18,
+       5.18
+      ]
+     ]
+    },
+    {
+     "t": 26.11,
+     "d": 5.66,
+     "s": [
+      [
+       26.11,
+       2.78
       ],
       [
-       26.65,
-       1.99
+       29.84,
+       1.92
       ]
      ]
     }
    ],
    "text": [
     [
-     "Two cashiers share one paper tally.",
-     "A cashier is a thread, and the tally is one shared counter."
+     "It is the busiest day of your shop.",
+     "Anna and Ben sell, and they share one paper tally."
     ],
     [
-     "Each cashier adds one million sales, so the tally must show two million."
+     "Each cashier adds one million sales.",
+     "So in the evening, you expect two million."
     ],
     [
-     "We run the program, and the tally shows about one point six million.",
-     "The program prints no error: it is wrong, and it tells nobody."
+     "You look at the tally, and it shows about one point six million.",
+     "The number is wrong, and nobody tells you."
+    ],
+    [
+     "In the code, Anna and Ben are two threads, and the tally is one shared counter."
     ],
     [
      "So where did almost four hundred thousand sales go?",
-     "Next, we follow one sale."
+     "You stay, and you watch one sale."
     ]
    ]
   },
   {
    "file": "2.mp3",
-   "dur": 30.7,
-   "sha": "06d75ba0d1",
-   "take": "1213486:1797353761",
+   "dur": 36.36,
+   "sha": "0da67cba8b",
+   "take": "1474604:1797373497",
    "match": 1.0,
    "beats": [
     {
      "t": 0.5,
-     "d": 4.95,
+     "d": 7.22,
      "s": [
       [
        0.5,
-       4.95
+       1.71
+      ],
+      [
+       2.76,
+       4.96
       ]
      ]
     },
     {
-     "t": 6.2,
-     "d": 6.3,
+     "t": 8.47,
+     "d": 5.38,
      "s": [
       [
-       6.2,
-       2.06
+       8.47,
+       1.49
       ],
       [
-       8.8,
-       3.69
+       10.71,
+       3.14
       ]
      ]
     },
     {
-     "t": 13.24,
-     "d": 7.12,
+     "t": 14.6,
+     "d": 5.55,
      "s": [
       [
-       13.24,
-       2.7
+       14.6,
+       2.31
       ],
       [
-       16.5,
-       3.86
+       17.46,
+       2.69
       ]
      ]
     },
     {
-     "t": 21.11,
-     "d": 8.29,
+     "t": 20.9,
+     "d": 6.37,
      "s": [
       [
-       21.11,
-       5.41
+       20.9,
+       3.28
       ],
       [
-       27.27,
-       2.13
+       24.73,
+       2.54
+      ]
+     ]
+    },
+    {
+     "t": 28.02,
+     "d": 7.05,
+     "s": [
+      [
+       28.02,
+       4.14
+      ],
+      [
+       32.91,
+       2.16
       ]
      ]
     }
    ],
    "text": [
     [
+     "The tally shows forty-one.",
      "A sale looks like one move, but it is three: read, add one, write."
     ],
     [
-     "Cashier A reads forty-one.",
-     "Before A writes, cashier B also reads forty-one."
+     "Anna reads forty-one.",
+     "Before Anna writes, Ben also reads forty-one."
     ],
     [
-     "Each cashier adds one and writes forty-two.",
-     "The shop made two sales, and the tally moved by one."
+     "Anna adds one and writes forty-two.",
+     "Ben adds one, and writes the same forty-two."
     ],
     [
-     "That is a lost update, and count plus plus in the code has the same three steps.",
-     "Next, we try a fix that looks safe."
+     "The shop made two sales, and the tally moved by one.",
+     "Nobody made an error, and a sale is gone."
+    ],
+    [
+     "That is a lost update, and count plus plus has the same three steps.",
+     "So the next morning, you buy one pen."
     ]
    ]
   },
   {
    "file": "3.mp3",
-   "dur": 28.41,
-   "sha": "55807fbb7c",
-   "take": "1113644:1797354031",
-   "match": 1.0,
+   "dur": 34.31,
+   "sha": "40013aee84",
+   "take": "1367084:1797373512",
+   "match": 0.983,
    "beats": [
     {
      "t": 0.5,
-     "d": 5.84,
+     "d": 7.22,
      "s": [
       [
        0.5,
-       2.07
+       3.78
       ],
       [
-       3.12,
-       3.21
+       4.83,
+       2.89
       ]
      ]
     },
     {
-     "t": 7.09,
-     "d": 5.51,
+     "t": 8.47,
+     "d": 6.14,
      "s": [
       [
-       7.09,
-       2.31
+       8.47,
+       3.52
       ],
       [
-       10.15,
-       2.45
+       12.75,
+       1.87
       ]
      ]
     },
     {
-     "t": 13.35,
-     "d": 4.5,
+     "t": 15.37,
+     "d": 4.2,
      "s": [
       [
-       13.35,
-       4.5
+       15.37,
+       4.2
       ]
      ]
     },
     {
-     "t": 18.6,
-     "d": 8.52,
+     "t": 20.31,
+     "d": 5.64,
      "s": [
       [
-       18.6,
-       4.52
+       20.31,
+       5.64
+      ]
+     ]
+    },
+    {
+     "t": 26.7,
+     "d": 6.3,
+     "s": [
+      [
+       26.7,
+       2.5
       ],
       [
-       23.67,
-       3.44
+       29.75,
+       3.25
       ]
      ]
     }
    ],
    "text": [
     [
-     "So the shop buys one pen.",
-     "A cashier holds the pen for one read, or for one write."
+     "Your new rule is simple: no pen, no visit to the tally.",
+     "One visit is one read, or one write."
     ],
     [
-     "A reads the balance and puts the pen back.",
-     "Then B reads the same balance."
+     "Anna takes the pen, reads the balance and puts the pen back.",
+     "Then Ben reads the same balance."
     ],
     [
      "Each cashier writes the old balance plus one, and one deposit is gone."
     ],
     [
-     "That is a thread-safe map with two calls, get, then put.",
-     "One call does the full update and loses nothing: merge."
+     "A thread-safe map is this rule: each visit is safe, and the gap between two visits is not."
+    ],
+    [
+     "Get, then put, makes two visits.",
+     "Merge does the full update in one visit, and loses nothing."
     ]
    ]
   },
   {
    "file": "4.mp3",
-   "dur": 28.7,
-   "sha": "6863b7cfc7",
-   "take": "1186604:1797353518",
-   "match": 0.986,
+   "dur": 34.34,
+   "sha": "7f5cfd7f72",
+   "take": "1409324:1797373529",
+   "match": 1.0,
    "beats": [
     {
      "t": 0.5,
-     "d": 5.71,
+     "d": 8.61,
      "s": [
       [
        0.5,
-       5.71
-      ]
-     ]
-    },
-    {
-     "t": 6.96,
-     "d": 6.71,
-     "s": [
-      [
-       6.96,
-       2.67
+       2.89
       ],
       [
-       10.18,
-       3.49
+       3.94,
+       5.17
       ]
      ]
     },
     {
-     "t": 14.42,
-     "d": 3.72,
+     "t": 9.86,
+     "d": 7.3,
      "s": [
       [
-       14.42,
-       3.72
-      ]
-     ]
-    },
-    {
-     "t": 18.89,
-     "d": 8.51,
-     "s": [
-      [
-       18.89,
-       4.04
+       9.86,
+       3.23
       ],
       [
-       23.48,
-       3.92
+       13.63,
+       3.52
+      ]
+     ]
+    },
+    {
+     "t": 17.9,
+     "d": 4.22,
+     "s": [
+      [
+       17.9,
+       4.22
+      ]
+     ]
+    },
+    {
+     "t": 22.87,
+     "d": 7.4,
+     "s": [
+      [
+       22.87,
+       4.11
+      ],
+      [
+       27.53,
+       2.74
+      ]
+     ]
+    },
+    {
+     "t": 31.03,
+     "d": 2.01,
+     "s": [
+      [
+       31.03,
+       2.01
       ]
      ]
     }
    ],
    "text": [
     [
-     "A phone app sends payment P seven two times, and each cashier gets one copy."
+     "In the afternoon, the gap costs real money.",
+     "A phone app sends payment P seven two times, one to each cashier."
     ],
     [
-     "A checks the tally, and P seven is not there.",
-     "B checks before A writes, so B gets the same answer."
+     "Anna checks the tally, and P seven is not there.",
+     "Before Anna writes, Ben checks, and gets the same answer."
     ],
     [
-     "Each cashier records P seven, and the money moves two times."
+     "Anna and Ben each record P seven, and your customer pays two times."
     ],
     [
-     "This is check, then act: a check, a gap, then the action.",
-     "One call, put if absent, does the check and the action with no gap."
+     "This is check, then act: a check, a gap, and then the action.",
+     "Put if absent does the two in one visit."
+    ],
+    [
+     "So the pen is good, and your rule is wrong."
     ]
    ]
   },
   {
    "file": "5.mp3",
-   "dur": 27.47,
-   "sha": "f3c6bffa70",
-   "take": "1113644:1797353587",
-   "match": 0.986,
+   "dur": 31.74,
+   "sha": "f4d23d6801",
+   "take": "1213486:1797373544",
+   "match": 1.0,
    "beats": [
     {
      "t": 0.5,
-     "d": 3.94,
+     "d": 5.99,
      "s": [
       [
        0.5,
-       3.94
-      ]
-     ]
-    },
-    {
-     "t": 5.19,
-     "d": 3.93,
-     "s": [
-      [
-       5.19,
-       3.93
-      ]
-     ]
-    },
-    {
-     "t": 9.87,
-     "d": 3.87,
-     "s": [
-      [
-       9.87,
-       3.87
-      ]
-     ]
-    },
-    {
-     "t": 14.49,
-     "d": 5.14,
-     "s": [
-      [
-       14.49,
-       5.14
-      ]
-     ]
-    },
-    {
-     "t": 20.38,
-     "d": 5.79,
-     "s": [
-      [
-       20.38,
-       2.52
+       2.89
       ],
       [
-       23.45,
-       2.72
+       3.94,
+       2.55
+      ]
+     ]
+    },
+    {
+     "t": 7.24,
+     "d": 3.54,
+     "s": [
+      [
+       7.24,
+       3.54
+      ]
+     ]
+    },
+    {
+     "t": 11.53,
+     "d": 6.99,
+     "s": [
+      [
+       11.53,
+       3.79
+      ],
+      [
+       15.87,
+       2.65
+      ]
+     ]
+    },
+    {
+     "t": 19.27,
+     "d": 4.72,
+     "s": [
+      [
+       19.27,
+       2.58
+      ],
+      [
+       22.4,
+       1.59
+      ]
+     ]
+    },
+    {
+     "t": 24.74,
+     "d": 5.71,
+     "s": [
+      [
+       24.74,
+       2.24
+      ],
+      [
+       27.53,
+       2.92
       ]
      ]
     }
    ],
    "text": [
     [
-     "Now A keeps the pen for the full sale, and B waits."
+     "You change the rule: keep the pen for the full sale.",
+     "Anna takes the pen, and Ben waits."
     ],
     [
-     "A reads forty-one, adds one and writes forty-two."
+     "Anna reads forty-one, adds one and writes forty-two."
     ],
     [
-     "Then B takes the pen and reads forty-two, so no sale is gone."
+     "Only then, Ben takes the pen and reads forty-two.",
+     "The gap is gone, and no sale goes with it."
     ],
     [
-     "The three steps are now one atomic step, and in the code the pen is a lock."
+     "The three steps are now one atomic step.",
+     "In the code, the pen is a lock."
     ],
     [
      "One atomic call covers one key.",
-     "A transfer changes two accounts, so it needs a lock."
+     "A transfer changes two accounts, so it needs the lock."
     ]
    ]
   },
   {
    "file": "6.mp3",
-   "dur": 25.86,
-   "sha": "81335f944c",
-   "take": "1002284:1797353677",
-   "match": 1.0,
+   "dur": 33.31,
+   "sha": "95b478f9a7",
+   "take": "1324844:1797373101",
+   "match": 0.989,
    "beats": [
     {
      "t": 0.5,
-     "d": 5.67,
+     "d": 3.39,
      "s": [
       [
        0.5,
-       5.67
+       3.39
       ]
      ]
     },
     {
-     "t": 6.92,
-     "d": 3.64,
+     "t": 4.64,
+     "d": 7.93,
      "s": [
       [
-       6.92,
-       1.68
+       4.64,
+       3.65
       ],
       [
-       9.34,
-       1.21
+       9.04,
+       3.53
       ]
      ]
     },
     {
-     "t": 11.31,
-     "d": 6.3,
+     "t": 13.32,
+     "d": 5.91,
      "s": [
       [
-       11.31,
-       6.3
+       13.32,
+       5.91
       ]
      ]
     },
     {
-     "t": 18.36,
-     "d": 6.2,
+     "t": 19.97,
+     "d": 6.41,
      "s": [
       [
-       18.36,
-       2.54
+       19.97,
+       2.95
       ],
       [
-       21.45,
-       3.11
+       23.67,
+       2.71
+      ]
+     ]
+    },
+    {
+     "t": 27.13,
+     "d": 4.88,
+     "s": [
+      [
+       27.13,
+       1.49
+      ],
+      [
+       29.18,
+       2.84
       ]
      ]
     }
    ],
    "text": [
     [
-     "A lock fixes the counter, and so does an atomic integer: each fix prints two million in each run."
+     "The evening comes again, and the tally shows two million in each run."
     ],
     [
-     "But B waits for the pen.",
-     "So is a fix slow?"
+     "The lock gives this total, and an atomic integer gives it too.",
+     "But Ben waited for the pen: is the shop slow?"
     ],
     [
      "Ten runs took seven to fifty-six milliseconds with the lock, and eight to sixteen milliseconds with atomic integer."
     ],
     [
      "One small test does not show the faster fix.",
-     "Make the code correct first, then measure more than one time."
+     "But you can trust the tally, and that is first."
+    ],
+    [
+     "Now look at your own code.",
+     "Where do two threads share one tally, and who holds the pen?"
     ]
    ]
   }

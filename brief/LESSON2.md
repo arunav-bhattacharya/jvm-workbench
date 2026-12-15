@@ -204,7 +204,7 @@ The layout decides if the links read well. `figshot.cjs` does not see a link tha
 
 ## The stage: the lesson in steps, at the top of the page
 
-The stage is one isometric scene with controls. It is the first thing under the head of the lesson, before
+The stage is one isometric scene with controls, and it tells one story. It is the first thing under the head of the lesson, before
 "Before you start". It gives the full lesson in steps: one step for each part. The learner goes through the steps
 with previous, next, replay and play, or with the keys left, right and space. Each step has a link to its part.
 The pilot is conc-03: `brief/gen/conc03_stage.py`. Copy its form.
@@ -213,6 +213,34 @@ The stage is the optional key `stage` of the record. A lesson with no `stage` ha
 The engine is in `site/stage/`: `bundle.js` and `library.js` are copies from the course "AI Engineer from Zero",
 `things-jvm.js` has the objects of this course, and `player.js` reads the data. Do not change `bundle.js` or `library.js`.
 A stage can have a voice: see "The narration of a stage".
+
+### The stage is one story
+
+The owner asked for this form: each lesson diagram tells one story, and the story carries the full idea of the page. A
+list of six summaries is not a story. The test: read only the captions, from the first to the last. A person who did not
+read the page can say what went wrong, why, what fixed it, and where the fix stops.
+
+Plan the story before you draw. Write these seven lines first, and put them in the docstring of the stage file:
+
+| Line | The question | conc-03 |
+|---|---|---|
+| The place | Where are you, and what do you want? One place from real life, and the learner is in it ("your shop") | Your shop, on its busiest day |
+| The people | Who acts? One or two people with short names, the same from the start to the end | Anna and Ben, two cashiers |
+| The stake | What goes wrong that a person cares about? | The total of the evening is too low, and nobody tells you |
+| The search | What do you watch to find the cause? | One sale, from near |
+| The first fix | Which fix looks correct and fails? | One pen, for one visit |
+| The turn | What do you change, and why does it work? | The pen stays for the full sale |
+| The return | The first scene again: what is different now, and what does the learner look for in their own code? | The next evening, the total is correct. Who holds the pen in your code? |
+
+- One chapter for each part, in the order of the parts. The story bends to the parts, not the parts to the story. If a
+  part has no place in the story, look for a better story. Do not drop the part.
+- Each chapter starts from the place where the chapter before it ended, and it changes one thing in the scene.
+- The last sentence of a chapter opens the next one: a question, a decision, a new problem. Not "Next, we look at".
+- Each chapter connects the picture to the code one time: "In the code, the pen is a lock."
+- The first chapter has the stake. The last chapter goes back to the first scene, and then to the code of the learner.
+- A lesson about a tool or a syntax also has a story: a person wants something, the plain way fails, the tool helps.
+- The story is made up, and the facts are not. Each number and each result is in the lesson text. Do not give a person
+  a result that no run gave.
 
 ### The shape of `stage`
 
@@ -328,7 +356,8 @@ a function that draws it, an outline in `G`, and an entry in the catalog. Then a
 ### The narration of a stage
 
 A stage can have a voice. The voice says the text of each step, and the caption marks the sentence that the voice
-says now. The reader sets the voice on with the voice button (or the key V). The voice is off until the reader
+says now with the accent colour as its fill (`--accent`, and `--on-accent` for the text). The thing that the sentence
+is about has the same accent in the drawing. The reader sets the voice on with the voice button (or the key V). The voice is off until the reader
 sets it on, and a stage with no audio has no voice button. The pilot is conc-03.
 
 **Write the text for the ear.** The order of the ideas comes from the book voice (`brief/VOICE.md`, the skill
@@ -337,21 +366,23 @@ STE100 gives the words, and the book voice gives the order and the choice of the
 
 The order of the ideas:
 
-1. Start from the scene that the learner sees: "Two cashiers share one paper tally."
+1. Start from the scene, with the stake: "It is the busiest day of your shop. Anna and Ben sell, and they share one paper
+   tally."
 2. Show the plain way fail before the fix. Say the result that we expect, then the result that we get.
 3. Give the picture first and the name after it. "That is a lost update" comes after the two cashiers wrote 42.
-4. Keep one example for the full stage. The same cashiers, the same tally, the same pen.
+4. Keep one story for the full stage. The same people, the same tally, the same pen.
 5. Give a short rule one time, after the step earned it.
 6. Say the limit of the fix: "A transfer changes two accounts, so it needs a lock."
-7. End a step with a bridge to the next step: "Next, we follow one sale."
+7. End a step with a bridge that the story gives: "So the next morning, you buy one pen." End the last step in the first
+   scene, and then in the code of the learner.
 8. One dry line in a stage is sufficient, and not in the sentence with the key fact.
 
 The sentences:
 
 - 20 words or fewer, the active voice, one idea. No contraction, no "should", no dash. Do not name the style.
 - A beat is one or two sentences, and a step has 1 to 5 beats. The picture of a beat shows that which its sentences say.
-- A step is 60 to 70 words for the voice. That is 25 to 32 seconds with the pauses. The six steps of conc-03 are
-  26 to 31 seconds.
+- A step is 65 to 90 words for the voice. That is 28 to 40 seconds with the pauses. `stagevoice.py` takes 90 words at
+  most in one step.
 - `say` is the caption: numbers as digits, code in backticks. `voice` is the same text as the voice says it. Write
   `voice` only when it is different from `say`. It has the same number of sentences, no digit and no code.
 - A number: in words ("forty-one"). The voice says a long number as a round number with "about" or "almost"
@@ -360,12 +391,13 @@ The sentences:
   `putIfAbsent` is "put if absent", `AtomicInteger` is "atomic integer", `p7` is "P seven", ms is "milliseconds".
 - Each fact and each number is in the lesson text.
 
-Two examples from conc-03, a weak line and the better line:
+Three examples from conc-03, a weak line and the better line:
 
 | Weak | Better | Why |
 |---|---|---|
-| "A lost update occurs when two threads read one value and each thread writes a new value." | "Cashier A reads 41. Before A writes, cashier B also reads 41." Two beats later: "That is a lost update." | The weak line starts with the name. The better line shows the thing, and gives the name after it. |
-| "Each thread adds 1 to the counter 1,000,000 times, and one run got 1,604,271, not 2,000,000." | "Each cashier adds 1,000,000 sales, so the tally must show 2,000,000." Then: "We run the program, and the tally shows 1,604,271." | The weak line gives the result in one move. The better line says that which we expect, and then the program fails. |
+| "A lost update occurs when two threads read one value and each thread writes a new value." | "Anna reads 41. Before Anna writes, Ben also reads 41." Two beats later: "That is a lost update." | The weak line starts with the name. The better line shows the thing, and gives the name after it. |
+| "The three steps are now one atomic step. Next, we measure the time." | "The evening comes again, and the tally shows 2,000,000 in each run." | The weak line announces a topic. The better line continues the story, and the result answers the first scene. |
+| "Each thread adds 1 to the counter 1,000,000 times, and one run got 1,604,271, not 2,000,000." | "Each cashier adds 1,000,000 sales, so the tally must show 2,000,000." Then: "You look at the tally, and it shows 1,604,271." | The weak line gives the result in one move. The better line says that which we expect, and then the program fails. |
 
 **Make the audio.** `python3 site/stagevoice.py <id>` makes one MP3 for each step in `content/stage/<id>/`, and
 `voice.json` with the time of each sentence. The voice is the clone Algieba of the skill `my-clone-voices` (Qwen3-TTS
@@ -377,7 +409,7 @@ loudness to -16 LUFS. A second run voices only the steps with new text. `site/bu
 **Check the narration.**
 
 1. `python3 site/validate.py content/lessons/<id>.json`: the rules of text for a voice (no digit, no code, 20 words),
-   the audio says the script of the record, and each step is 12 to 34 seconds.
+   the audio says the script of the record, and each step is 12 to 42 seconds.
 2. `python3 site/stagevoice.py <id> --check` hears each MP3 with two speech-to-text models and lists each word that
    is different from the script. A listener makes errors of its own ("lock" as "lot"). So a difference counts when
    the two listeners agree on it. It must print `0 differences`. If the two agree on a word, change the sentence
@@ -390,7 +422,9 @@ loudness to -16 LUFS. A second run voices only the steps with new text. `site/bu
 1. `python3 site/validate.py content/lessons/<id>.json` checks the shape, the objects, the numbers and the words.
 2. `NODE_PATH=~/.cache/explainer-video/node_modules node site/stageshot.cjs <id> <scratch folder>` draws each step and
    each beat, wide and phone, light and dark. It must print `0 problems`. It does not build the site.
-3. Look at the two sheets. No label is cut. No label is on a link or on a label. The scene is balanced about its
+3. Read only the captions, from the first to the last, as one text. It is one story: the seven lines are there, no
+   chapter starts again from zero, and the last one goes back to the first scene.
+4. Look at the two sheets. No label is cut. No label is on a link or on a label. The scene is balanced about its
    centre line. The marked thing is clear in each beat. Each object and each label is clear in the dark sheet.
 
 ## Other writers work at the same time

@@ -575,7 +575,7 @@ def check_stage_voice(L, r):
         times = [t for x in bt for t in [x["t"]] + [y[0] for y in x["s"]]]
         if any(q < p for p, q in zip(times, times[1:])) or not (0 < a.get("dur", 0) <= 45) or times[-1] > a["dur"]:
             r.err(f"{w}: the times are out of order, or the step is longer than 45 seconds ({a.get('dur')} s)")
-        elif not (12 <= a["dur"] <= 34):
+        elif not (12 <= a["dur"] <= 42):
             r.warn(f"{w}: {a['dur']} s (a step is about 15 to 30 seconds)")
 
 

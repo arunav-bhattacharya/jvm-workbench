@@ -76,6 +76,9 @@ reason. When an older playbook (`~/.claude/playbooks/`) does not agree with this
 ### Stage: the lesson in steps
 
 - [O] An isometric diagram is the first thing on the page. It gives the full lesson in steps, as on the model site.
+- [O] Each lesson diagram tells one story, and the story carries the full idea of the page. The order of the ideas is
+  from `venkat-voice`, the sentences obey `asd-ste100`, and the drawing is isometric in the style of Origin.
+- [O] While the voice speaks, the sentence that it says has the accent colour as its fill.
 - [O] Roll it out to the other lessons (approved after the pilot).
 - [W] Add the stage after the text of the lesson is final. A later change of the text breaks finished audio.
 
@@ -243,7 +246,7 @@ Our audit of 549 parts found three habits. Check for them first:
 
 - **A chart with two bars** that repeats its title. It shows the result and not the cause. Draw the cause: a compare when
   the difference is a path or a shape, a sequence when it is an order.
-- **An isometric scene from the analogy** when the text is a sequence, a flow or a compare. Two clerks that take turns on
+- **An isometric scene from the analogy** in a part, when the text is a sequence, a flow or a compare. Two clerks that take turns on
   one value are a sequence.
 - **A grid of words in cards.** It is a table. Test: take the words away. If nothing is left to see, write a real table.
 
@@ -268,6 +271,19 @@ Our audit of 549 parts found three habits. Check for them first:
 ### The stage
 
 - It is the first thing under the head. One scene for the full lesson, one step for each part.
+- **It is one story, not a list of summaries.** Test: read only the captions, from the first to the last. A person who did
+  not read the page can say what went wrong, why, what fixed it, and where the fix stops.
+- Write these seven lines before you draw:
+  1. The place: where is the learner, and what does the learner want? ("Your shop, on its busiest day.")
+  2. The people: one or two people with short names, the same to the end. ("Anna and Ben.")
+  3. The stake: what goes wrong that a person cares about? ("The total of the evening is too low.")
+  4. The search: what do you watch to find the cause? ("One sale, from near.")
+  5. The first fix: it looks correct, and it fails. ("One pen, for one visit.")
+  6. The turn: what do you change, and why does it work? ("The pen stays for the full sale.")
+  7. The return: the first scene again, then the code of the learner. ("Who holds the pen in your code?")
+- One chapter for each part, in the order of the parts. A chapter starts where the one before it ended, changes one thing
+  in the scene, connects the picture to the code one time, and ends with a sentence that opens the next chapter.
+- The story is made up, and the facts are not. Each result is in the lesson text.
 - Each step has a title that is a claim, three short answers to three fixed questions (the third one is the risk), and a
   link to its part.
 - Things stay in their places. A step shows, marks and moves them. That which moves is that which the part teaches.
@@ -279,14 +295,15 @@ Our audit of 549 parts found three habits. Check for them first:
 
 Order of the ideas, from the book voice:
 
-1. Start from the scene that the learner sees.
+1. Start from the scene that the learner sees, with the stake.
 2. Let the plain way fail: the result that we expect, then the result that we get.
 3. Give the picture first and the technical name after it.
-4. Keep one example for the full stage.
+4. Keep one story for the full stage: the same place, people and things.
 5. Say the rule one time, after the step earned it. Say the limit of the fix.
-6. End a step with a bridge to the next one.
+6. End a step with a bridge that the story gives: "So the next morning, you buy one pen." Not "Next, we look at".
+7. End the last step in the first scene, and then in the code of the learner.
 
-Sentences: 20 words or fewer, active, one idea, no contraction. A step has 60 to 70 words, 25 to 32 seconds.
+Sentences: 20 words or fewer, active, one idea, no contraction. A step has 65 to 90 words, 28 to 40 seconds.
 
 Write two texts. The caption has digits and code (`count++`, 1,604,271). The voice text has words ("count plus plus",
 "about one point six million"). Vary the openers and the bridges between lessons.
@@ -295,7 +312,8 @@ Write two texts. The caption has digits and code (`count++`, 1,604,271). The voi
 
 - Algieba, made on the Mac of the owner with Qwen3-TTS on MLX. No service, no key. Another computer needs a set-up first.
 - One MP3 for each step, made in one take. One channel, 24 kHz, 48 kbit/s, -16 LUFS. About 1 MB for a lesson.
-- A file with the time of each sentence. The caption marks the sentence that the voice says.
+- A file with the time of each sentence. The sentence that the voice says now has the full accent as its fill (`--accent`,
+  with `--on-accent` for the text). The thing that it names has the same accent in the drawing. Test each accent.
 - Check each file with two speech-to-text models. A difference counts when the two agree. Then a person listens.
 - One voice run at a time. `site/stagevoice.py` has a lock for this.
 - The server must answer a byte-range request with `206`. Safari usually does not play audio without it. Cloudflare
@@ -365,15 +383,17 @@ asd-ste100; the object library.
 For each lesson:
 1. Copy the record. Write the stage file and take it into the generator. Only the key "stage" of the record changes.
 2. The scene is the analogy of this lesson. One scene, one step for each part. Each number is in the lesson text.
+   Write the seven lines of the story first, in the docstring of the stage file. Then write the chapters.
 3. Write the caption and the voice text. Vary the openers, the questions and the bridges.
 4. Make the audio with <voice tool>. No other voice. If it needs a key or an installation, stop and report.
    Then put each movement inside the time of its sentence.
-5. Checks: <validator> 0 errors; <stage check> 0 problems and you looked at each sheet; <voice check> 0 differences.
+5. Read only the captions as one text. It is one story, and the last chapter goes back to the first scene.
+6. Checks: <validator> 0 errors; <stage check> 0 problems and you looked at each sheet; <voice check> 0 differences.
 
 New objects go in <objects file> with small edits. Read the file again before each edit: another agent can use it.
 Do not: use git; run the site build; change the text, the figures or the labs; touch other lessons.
 
-Report in under 250 words: the scene, the step titles, the length of each step, the size, the new objects, each check
+Report in under 300 words: the seven lines of each story, the step titles, the length of each step, the size, the new objects, each check
 result, the full narration of your weakest step, and what you did not test.
 ```
 
@@ -385,7 +405,8 @@ result, the full narration of your weakest step, and what you did not test.
 4. Run each command of the lessons and the tests. If a test fails under load, run it again alone, and report both.
 5. Compare the title with the content. A subject of the title that is gone is a defect.
 6. Make sure that only the files of the writer changed, and that no test or solution changed in silence.
-7. For a stage: read each sentence against the lesson text. On the built page: no sound before a click; play, pause, next
+7. For a stage: read the captions as one text. Is it one story with a stake and a return? Read each sentence against the
+   lesson text. On the built page: no sound before a click; play, pause, next
    and leaving the page stop or move the voice; 0 console errors; 0 requests to another host.
 8. Build from the commit. Check one page at 1280 and 390 px, light and dark.
 9. After the deploy: fetch the live files. Ask for bytes 0 to 1 of an audio file, and expect `206`.
@@ -396,6 +417,8 @@ result, the full narration of your weakest step, and what you did not test.
 |---|---|
 | We planned the new look for after the text, and the owner had to ask for it | Put the design system and the Style menu in the pilot |
 | We then put one isometric scene in each lesson by rule, and most of them hid an order or a difference | Let the text choose the kind. No quota for a kind |
+| The first stages were six summaries in a row, with a good picture. The owner asked for a story | Write the seven lines of the story first. Read the captions as one text |
+| The spoken sentence had only the pale wash of the accent, and the owner did not see it | Use the full accent, and look at the page while the voice speaks |
 | Many charts had two bars and repeated their title | Fewer than three numbers are a sentence. Draw the cause |
 | We showed no isometric scenes until the owner asked | List the parts of the model site, and say in the plan when each one comes |
 | A writer dropped the main subject of a lesson, because the Mac could not run it | Keep the subject, read a source, label it |
@@ -426,6 +449,8 @@ result, the full narration of your weakest step, and what you did not test.
 - [ ] Labels at 115% and weight 600 still fit.
 - [ ] If there is a stage: one step for each part, each part link is correct, the voice is off at the start, and the
       caption follows the voice. A person listened to it.
+- [ ] The stage is one story for the full page: a stake at the start, a first fix that fails, a return to the first scene.
+- [ ] The sentence that the voice says now has the accent as its fill, with each accent, in light and dark.
 - [ ] Each command of the page runs. The tests pass.
 
 ### The site

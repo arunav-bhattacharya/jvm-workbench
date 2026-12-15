@@ -591,7 +591,7 @@
      -7,
      -1
     ],
-    "name": "Cashier A",
+    "name": "Anna",
     "opts": {
      "role": "person",
      "shirt": "green",
@@ -611,7 +611,7 @@
      1,
      7
     ],
-    "name": "Cashier B",
+    "name": "Ben",
     "opts": {
      "role": "person",
      "shirt": "green",
@@ -681,7 +681,7 @@
   "steps": [
    {
     "part": 0,
-    "title": "Two cashiers add to one tally, and the total is too low",
+    "title": "Anna and Ben share one tally, and the evening total is too low",
     "chips": [
      "`count++` on two threads",
      "Each thread adds 1,000,000",
@@ -696,31 +696,21 @@
     ],
     "beats": [
      {
-      "say": "Two cashiers share one paper tally. A cashier is a thread, and the tally is one shared counter.",
+      "say": "It is the busiest day of your shop. Anna and Ben sell, and they share one paper tally.",
       "mark": [
        "tally"
       ],
       "notes": [
        [
-        "left",
-        "cashier A is thread a",
-        "sand"
-       ],
-       [
-        "right",
-        "cashier B is thread b",
-        "sand"
-       ],
-       [
         "top",
-        "the tally is the shared counter",
+        "one paper tally for the full shop",
         "sand"
        ]
       ]
      },
      {
-      "say": "Each cashier adds 1,000,000 sales, so the tally must show 2,000,000.",
-      "voice": "Each cashier adds one million sales, so the tally must show two million.",
+      "say": "Each cashier adds 1,000,000 sales. So in the evening, you expect 2,000,000.",
+      "voice": "Each cashier adds one million sales. So in the evening, you expect two million.",
       "mark": [
        "a",
        "b"
@@ -750,38 +740,16 @@
       "notes": [
        [
         "top",
-        "the tally must show 2,000,000",
+        "you expect 2,000,000",
         "plain"
        ]
       ]
      },
      {
-      "say": "We run the program, and the tally shows 1,604,271. The program prints no error: it is wrong, and it tells nobody.",
-      "voice": "We run the program, and the tally shows about one point six million. The program prints no error: it is wrong, and it tells nobody.",
+      "say": "You look at the tally, and it shows 1,604,271. The number is wrong, and nobody tells you.",
+      "voice": "You look at the tally, and it shows about one point six million. The number is wrong, and nobody tells you.",
       "mark": [
        "tally"
-      ],
-      "move": [
-       [
-        "at",
-        "req",
-        0
-       ],
-       [
-        "bt",
-        "req",
-        0
-       ],
-       [
-        "at",
-        "req",
-        1500
-       ],
-       [
-        "bt",
-        "req",
-        1500
-       ]
       ],
       "notes": [
        [
@@ -792,8 +760,32 @@
       ]
      },
      {
-      "say": "So where did 395,729 sales go? Next, we follow one sale.",
-      "voice": "So where did almost four hundred thousand sales go? Next, we follow one sale.",
+      "say": "In the code, Anna and Ben are two threads, and the tally is one shared counter.",
+      "mark": [
+       "a",
+       "b"
+      ],
+      "notes": [
+       [
+        "left",
+        "Anna is thread a",
+        "sand"
+       ],
+       [
+        "right",
+        "Ben is thread b",
+        "sand"
+       ],
+       [
+        "top",
+        "the tally is the shared counter",
+        "sand"
+       ]
+      ]
+     },
+     {
+      "say": "So where did 395,729 sales go? You stay, and you watch one sale.",
+      "voice": "So where did almost four hundred thousand sales go? You stay, and you watch one sale.",
       "mark": [
        "tally"
       ],
@@ -814,7 +806,7 @@
    },
    {
     "part": 1,
-    "title": "Each cashier reads 41 and writes 42, so one sale is gone",
+    "title": "Anna and Ben each read 41, so one of two sales is gone",
     "chips": [
      "The three steps of `count++`",
      "Read 41, add 1, write 42",
@@ -834,8 +826,8 @@
     },
     "beats": [
      {
-      "say": "A sale looks like one move, but it is three: read, add 1, write.",
-      "voice": "A sale looks like one move, but it is three: read, add one, write.",
+      "say": "The tally shows 41. A sale looks like one move, but it is three: read, add 1, write.",
+      "voice": "The tally shows forty-one. A sale looks like one move, but it is three: read, add one, write.",
       "mark": [
        "tally"
       ],
@@ -848,8 +840,8 @@
       ]
      },
      {
-      "say": "Cashier A reads 41. Before A writes, cashier B also reads 41.",
-      "voice": "Cashier A reads forty-one. Before A writes, cashier B also reads forty-one.",
+      "say": "Anna reads 41. Before Anna writes, Ben also reads 41.",
+      "voice": "Anna reads forty-one. Before Anna writes, Ben also reads forty-one.",
       "mark": [
        "a",
        "b"
@@ -871,19 +863,19 @@
       "notes": [
        [
         "left",
-        "A reads 41",
+        "Anna reads 41",
         "plain"
        ],
        [
         "right",
-        "B reads 41",
+        "Ben reads 41",
         "plain"
        ]
       ]
      },
      {
-      "say": "Each cashier adds 1 and writes 42. The shop made two sales, and the tally moved by one.",
-      "voice": "Each cashier adds one and writes forty-two. The shop made two sales, and the tally moved by one.",
+      "say": "Anna adds 1 and writes 42. Ben adds 1, and writes the same 42.",
+      "voice": "Anna adds one and writes forty-two. Ben adds one, and writes the same forty-two.",
       "mark": [
        "tally"
       ],
@@ -901,32 +893,43 @@
        [
         "bt",
         "req",
-        900
+        2900
        ]
       ],
       "notes": [
        [
         "left",
-        "A writes 42",
+        "Anna writes 42",
         "plain"
        ],
        [
         "right",
-        "B writes 42",
+        "Ben writes 42",
         "plain"
-       ],
+       ]
+      ]
+     },
+     {
+      "say": "The shop made two sales, and the tally moved by one. Nobody made an error, and a sale is gone.",
+      "mark": [
+       "tally"
+      ],
+      "notes": [
        [
         "top",
-        "two increments, and the counter moved by one",
+        "two sales, and the tally moved by one",
         "danger"
        ]
       ]
      },
      {
-      "say": "That is a lost update, and `count++` in the code has the same three steps. Next, we try a fix that looks safe.",
-      "voice": "That is a lost update, and count plus plus in the code has the same three steps. Next, we try a fix that looks safe.",
+      "say": "That is a lost update, and `count++` has the same three steps. So the next morning, you buy one pen.",
+      "voice": "That is a lost update, and count plus plus has the same three steps. So the next morning, you buy one pen.",
+      "add": [
+       "pen"
+      ],
       "mark": [
-       "tally"
+       "pen"
       ],
       "notes": [
        [
@@ -945,7 +948,7 @@
    },
    {
     "part": 2,
-    "title": "A thread-safe map makes one call safe, not two calls",
+    "title": "The pen for one visit is not enough: a deposit still goes",
     "chips": [
      "`put(get() + 1)` on a map",
      "Two safe calls, with a gap",
@@ -961,7 +964,7 @@
     ],
     "beats": [
      {
-      "say": "So the shop buys one pen. A cashier holds the pen for one read, or for one write.",
+      "say": "Your new rule is simple: no pen, no visit to the tally. One visit is one read, or one write.",
       "mark": [
        "pen"
       ],
@@ -969,25 +972,25 @@
        [
         "pa",
         "mine",
-        2200
+        2600
        ],
        [
         "pa",
         "mine",
-        3700,
+        4100,
         "back"
        ]
       ],
       "notes": [
        [
         "top",
-        "one pen: one visit to the tally",
+        "the pen is for one visit",
         "plain"
        ]
       ]
      },
      {
-      "say": "A reads the balance and puts the pen back. Then B reads the same balance.",
+      "say": "Anna takes the pen, reads the balance and puts the pen back. Then Ben reads the same balance.",
       "mark": [
        "a",
        "b"
@@ -1001,42 +1004,36 @@
        [
         "at",
         "back",
-        800,
+        1100,
         "back"
        ],
        [
         "pa",
         "mine",
-        1700,
+        2500,
         "back"
        ],
        [
         "pb",
         "mine",
-        3000
+        3700
        ],
        [
         "bt",
         "back",
-        3800,
-        "back"
-       ],
-       [
-        "pb",
-        "mine",
-        4700,
+        4500,
         "back"
        ]
       ],
       "notes": [
        [
         "left",
-        "get: A reads the balance",
+        "get: Anna reads the balance",
         "plain"
        ],
        [
         "right",
-        "get: B reads the same balance",
+        "get: Ben reads the same balance",
         "plain"
        ]
       ]
@@ -1062,12 +1059,12 @@
       "notes": [
        [
         "left",
-        "put: A writes the balance",
+        "put: Anna writes the balance",
         "plain"
        ],
        [
         "right",
-        "put: B writes the same balance",
+        "put: Ben writes the same balance",
         "plain"
        ],
        [
@@ -1078,8 +1075,21 @@
       ]
      },
      {
-      "say": "That is a thread-safe map with two calls, `get` then `put`. One call does the full update and loses nothing: `merge`.",
-      "voice": "That is a thread-safe map with two calls, get, then put. One call does the full update and loses nothing: merge.",
+      "say": "A thread-safe map is this rule: each visit is safe, and the gap between two visits is not.",
+      "mark": [
+       "pen"
+      ],
+      "notes": [
+       [
+        "top",
+        "two calls: 201,537 of 1,600,000 cents",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "`get`, then `put`, makes two visits. `merge` does the full update in one visit, and loses nothing.",
+      "voice": "Get, then put, makes two visits. Merge does the full update in one visit, and loses nothing.",
       "mark": [
        "tally"
       ],
@@ -1100,7 +1110,7 @@
    },
    {
     "part": 3,
-    "title": "Two cashiers check for payment p7 before one cashier writes it",
+    "title": "Payment p7 comes two times, and the gap lets the two in",
     "chips": [
      "`containsKey`, then `put`",
      "A check, a gap, an action",
@@ -1116,8 +1126,8 @@
     ],
     "beats": [
      {
-      "say": "A phone app sends payment p7 two times, and each cashier gets one copy.",
-      "voice": "A phone app sends payment P seven two times, and each cashier gets one copy.",
+      "say": "In the afternoon, the gap costs real money. A phone app sends payment p7 two times, one to each cashier.",
+      "voice": "In the afternoon, the gap costs real money. A phone app sends payment P seven two times, one to each cashier.",
       "mark": [
        "a",
        "b"
@@ -1131,8 +1141,8 @@
       ]
      },
      {
-      "say": "A checks the tally, and p7 is not there. B checks before A writes, so B gets the same answer.",
-      "voice": "A checks the tally, and P seven is not there. B checks before A writes, so B gets the same answer.",
+      "say": "Anna checks the tally, and p7 is not there. Before Anna writes, Ben checks, and gets the same answer.",
+      "voice": "Anna checks the tally, and P seven is not there. Before Anna writes, Ben checks, and gets the same answer.",
       "mark": [
        "a",
        "b"
@@ -1147,26 +1157,26 @@
        [
         "bt",
         "back",
-        3000,
+        4200,
         "back"
        ]
       ],
       "notes": [
        [
         "left",
-        "A checks: p7 is not there",
+        "Anna checks: p7 is not there",
         "plain"
        ],
        [
         "right",
-        "B checks: p7 is not there",
+        "Ben checks: p7 is not there",
         "plain"
        ]
       ]
      },
      {
-      "say": "Each cashier records p7, and the money moves two times.",
-      "voice": "Each cashier records P seven, and the money moves two times.",
+      "say": "Anna and Ben each record p7, and your customer pays two times.",
+      "voice": "Anna and Ben each record P seven, and your customer pays two times.",
       "mark": [
        "tally"
       ],
@@ -1196,8 +1206,8 @@
       ]
      },
      {
-      "say": "This is check-then-act: a check, a gap, then the action. One call, `putIfAbsent`, does the check and the action with no gap.",
-      "voice": "This is check, then act: a check, a gap, then the action. One call, put if absent, does the check and the action with no gap.",
+      "say": "This is check-then-act: a check, a gap, and then the action. `putIfAbsent` does the two in one visit.",
+      "voice": "This is check, then act: a check, a gap, and then the action. Put if absent does the two in one visit.",
       "mark": [
        "tally"
       ],
@@ -1213,12 +1223,18 @@
         "mint"
        ]
       ]
+     },
+     {
+      "say": "So the pen is good, and your rule is wrong.",
+      "mark": [
+       "pen"
+      ]
      }
     ]
    },
    {
     "part": 4,
-    "title": "One pen makes the read, the add and the write one atomic step",
+    "title": "Anna keeps the pen for the full sale, and no sale is gone",
     "chips": [
      "One atomic call, or a lock",
      "One thread at a time",
@@ -1247,7 +1263,7 @@
     },
     "beats": [
      {
-      "say": "Now A keeps the pen for the full sale, and B waits.",
+      "say": "You change the rule: keep the pen for the full sale. Anna takes the pen, and Ben waits.",
       "mark": [
        "a"
       ],
@@ -1261,25 +1277,25 @@
        [
         "pa",
         "mine",
-        0
+        3900
        ]
       ],
       "notes": [
        [
         "left",
-        "A holds the pen",
+        "Anna holds the pen",
         "mint"
        ],
        [
         "right",
-        "B waits for the pen",
+        "Ben waits for the pen",
         "plain"
        ]
       ]
      },
      {
-      "say": "A reads 41, adds 1 and writes 42.",
-      "voice": "A reads forty-one, adds one and writes forty-two.",
+      "say": "Anna reads 41, adds 1 and writes 42.",
+      "voice": "Anna reads forty-one, adds one and writes forty-two.",
       "mark": [
        "a"
       ],
@@ -1307,14 +1323,14 @@
       "notes": [
        [
         "left",
-        "A reads 41, and writes 42",
+        "Anna reads 41, and writes 42",
         "mint"
        ]
       ]
      },
      {
-      "say": "Then B takes the pen and reads 42, so no sale is gone.",
-      "voice": "Then B takes the pen and reads forty-two, so no sale is gone.",
+      "say": "Only then, Ben takes the pen and reads 42. The gap is gone, and no sale goes with it.",
+      "voice": "Only then, Ben takes the pen and reads forty-two. The gap is gone, and no sale goes with it.",
       "mark": [
        "b"
       ],
@@ -1325,30 +1341,30 @@
        [
         "pb",
         "mine",
-        0
+        600
        ],
        [
         "bt",
         "back",
-        1200,
+        1900,
         "back"
        ]
       ],
       "notes": [
        [
         "left",
-        "A wrote 42",
+        "Anna wrote 42",
         "plain"
        ],
        [
         "right",
-        "B holds the pen, and reads 42",
+        "Ben holds the pen, and reads 42",
         "mint"
        ]
       ]
      },
      {
-      "say": "The three steps are now one atomic step, and in the code the pen is a lock.",
+      "say": "The three steps are now one atomic step. In the code, the pen is a lock.",
       "mark": [
        "pen"
       ],
@@ -1361,7 +1377,7 @@
       ]
      },
      {
-      "say": "One atomic call covers one key. A transfer changes two accounts, so it needs a lock.",
+      "say": "One atomic call covers one key. A transfer changes two accounts, so it needs the lock.",
       "mark": [
        "pen"
       ],
@@ -1382,7 +1398,7 @@
    },
    {
     "part": 5,
-    "title": "Each fix prints 2,000,000, and one test is no proof of speed",
+    "title": "At the next closing time, the tally shows 2,000,000",
     "chips": [
      "A lock, or `AtomicInteger`",
      "Each run is correct",
@@ -1398,8 +1414,8 @@
     ],
     "beats": [
      {
-      "say": "A lock fixes the counter, and so does an `AtomicInteger`: each fix prints 2,000,000 in each run.",
-      "voice": "A lock fixes the counter, and so does an atomic integer: each fix prints two million in each run.",
+      "say": "The evening comes again, and the tally shows 2,000,000 in each run.",
+      "voice": "The evening comes again, and the tally shows two million in each run.",
       "mark": [
        "tally"
       ],
@@ -1412,17 +1428,17 @@
        [
         "bt",
         "req",
-        1400
+        900
        ],
        [
         "at",
         "req",
-        2800
+        1800
        ],
        [
         "bt",
         "req",
-        4200
+        2400
        ]
       ],
       "notes": [
@@ -1434,17 +1450,18 @@
       ]
      },
      {
-      "say": "But B waits for the pen. So is a fix slow?",
+      "say": "The lock gives this total, and an `AtomicInteger` gives it too. But Ben waited for the pen: is the shop slow?",
+      "voice": "The lock gives this total, and an atomic integer gives it too. But Ben waited for the pen: is the shop slow?",
       "add": [
        "watch"
       ],
       "mark": [
-       "watch"
+       "pen"
       ],
       "notes": [
        [
         "right",
-        "B waits for the pen",
+        "Ben waited for the pen",
         "plain"
        ]
       ]
@@ -1479,9 +1496,16 @@
       ]
      },
      {
-      "say": "One small test does not show the faster fix. Make the code correct first, then measure more than one time.",
+      "say": "One small test does not show the faster fix. But you can trust the tally, and that is first.",
       "mark": [
-       "watch"
+       "tally"
+      ]
+     },
+     {
+      "say": "Now look at your own code. Where do two threads share one tally, and who holds the pen?",
+      "mark": [
+       "a",
+       "b"
       ]
      }
     ]
