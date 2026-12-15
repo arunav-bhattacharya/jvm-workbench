@@ -6,7 +6,7 @@ import kotlin.concurrent.thread
 import kotlin.concurrent.withLock
 
 // Four readers keep the shop's price table busy for 1.5 s, overlapping all the time. One writer wants in once.
-// How long does it wait with a hand-written readers-first lock, and with ReentrantReadWriteLock?
+// How long does it wait with a readers-first lock, with ReentrantReadWriteLock, and with the fair form of that lock?
 private interface RwLock { fun readLock(); fun readUnlock(); fun writeLock(); fun writeUnlock() }
 
 // The textbook readers-first lock: a reader may enter whenever no writer is INSIDE.
@@ -21,8 +21,8 @@ private class ReadersFirst : RwLock {
     override fun writeUnlock() { lock.withLock { writing = false; changed.signalAll() } }
 }
 
-private class Jdk : RwLock {
-    private val rw = ReentrantReadWriteLock()
+private class Jdk(fair: Boolean) : RwLock {
+    private val rw = ReentrantReadWriteLock(fair)
     override fun readLock() = rw.readLock().lock()
     override fun readUnlock() = rw.readLock().unlock()
     override fun writeLock() = rw.writeLock().lock()
@@ -49,6 +49,7 @@ private fun writerWaitMs(lock: RwLock): Long {
 }
 
 fun main() {
-    println("readers-first lock:     writer waited ${writerWaitMs(ReadersFirst())} ms")
-    println("ReentrantReadWriteLock: writer waited ${writerWaitMs(Jdk())} ms")
+    println("readers-first lock:           writer waited ${writerWaitMs(ReadersFirst())} ms")
+    println("ReentrantReadWriteLock:       writer waited ${writerWaitMs(Jdk(false))} ms")
+    println("ReentrantReadWriteLock(true): writer waited ${writerWaitMs(Jdk(true))} ms")
 }

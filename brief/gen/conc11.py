@@ -1,23 +1,56 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
+"""Lesson conc-11, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/conc11.py
+
+Each number in this lesson comes from a run on the test Mac (Apple M2 Max, 12 cores, macOS 27.0.1,
+OpenJDK 25.0.5). The runs are listed in brief/retrofit/conc-11.md.
+"""
+import json, pathlib, sys
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, figure, tw
+
 lab = "labs/concurrency/src"
 P = "java/workbench/concurrency/l11"
 K = "kotlin/workbench/concurrency/l11"
 read = lambda p: (ROOT / p).read_text()
 demo = lambda name: f"./gradlew :concurrency:demo -Pmain=workbench.concurrency.l11.{name}"
-def code(name):
-    """A Java demo with its Kotlin twin (Foo.kt with a top-level main, class FooKt)."""
+def kt(name):
+    """The Kotlin twin of a Java demo: Foo.kt with a top-level main, class FooKt."""
+    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{K}/{name}.kt"),
+            "run": demo(f"{name}Kt"), "file": f"{lab}/demo/{K}/{name}.kt"}
+def jv(name):
     return {"lang": "java", "title": f"{name}.java", "src": read(f"{lab}/demo/{P}/{name}.java"),
-            "run": demo(name), "file": f"{lab}/demo/{P}/{name}.java",
-            "alt": {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{K}/{name}.kt"),
-                    "run": demo(f"{name}Kt"), "file": f"{lab}/demo/{K}/{name}.kt"}}
+            "run": demo(name), "file": f"{lab}/demo/{P}/{name}.java", "alt": kt(name)}
 def pair(java, kotlin):
     """A Java fence and its Kotlin twin, side by side, as the validator expects."""
     return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
 
-# ---------------------------------------------------------------- code samples in the prose
-J_LIVE = """// Naive: every call is thread-safe, the refresh as a whole is not
-private final Map<String, Long> prices = new ConcurrentHashMap<>();
+API = "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java"
+JLS = "https://docs.oracle.com/javase/specs/jls/se25/html/jls-17.html"
+
+def bars_phone(rows, top, label, accent, ref):
+    """Phone bars with a mark that crosses only the bars. The kit draws one line through all rows, and that
+    line runs over the names when the mark is near the left edge."""
+    valw = max(tw(r[2], "lbl num") for r in rows)
+    span = 340 - 20 - valw - 12
+    s = Svg(340, 26 + len(rows) * 46 + 4, label)
+    xr = 10 + span * ref[0] / top
+    s.text(max(tw(ref[1], "cap sm") / 2 + 4, min(xr, 340 - tw(ref[1], "cap sm") / 2 - 4)), 13, ref[1], "cap sm mute")
+    for i, (name, val, txt, hue) in enumerate(rows):
+        y = 26 + i * 46
+        s.text(10, y + 15, name, "lbl", "start")
+        s.rect(10, y + 20, max(2, span * val / top), 18, "bar " + ("acc" if i == accent else hue), rx=3)
+        s.line(xr, y + 21, xr, y + 42, "ln-r")
+        s.text(330, y + 34, txt, "lbl num", "end")
+    return s.svg()
+
+# ------------------------------------------------------------------ part 1: the snapshot (the video)
+S0 = f"""Build a new immutable map for each price change, and publish it with one write. Then no read sees half of a change.
+
+A race needs two things: state that threads share, and state that changes. Take one of the two away, and nothing is left to lock. This part takes away the change.
+
+The shop keeps its prices in one map. A refresher thread writes new prices, and the till threads read them:
+
+{pair('''private final Map<String, Long> prices = new ConcurrentHashMap<>();
 
 void refresh(Map<String, Long> fresh) {
     prices.putAll(fresh);              // one price at a time, while the tills read
@@ -25,293 +58,145 @@ void refresh(Map<String, Long> fresh) {
 
 Long price(String item) {
     return prices.get(item);
-}"""
-K_LIVE = """// Naive: every call is thread-safe, the refresh as a whole is not
-private val prices = ConcurrentHashMap<String, Long>()
+}''', '''private val prices = ConcurrentHashMap<String, Long>()
 
 fun refresh(fresh: Map<String, Long>) {
     prices.putAll(fresh)               // one price at a time, while the tills read
 }
 
-fun price(item: String): Long? = prices[item]"""
+fun price(item: String): Long? = prices[item]''')}
 
-J_REC = """public record Price(String item, long cents) {       // fields are final
+A `ConcurrentHashMap` makes each `put` and each `get` safe. A refresh is four puts, and a till can read between them. `SnapshotSwap` counts these reads. Each refresh moves four prices to one new version number. For one second, `main` reads all four prices again and again. On the test Mac (Apple M2 Max, 12 cores, JDK 25), one run printed:
 
-    public Price withCents(long newCents) {          // "changes" return a new object
-        return new Price(item, newCents);
-    }
-}"""
-K_REC = """data class Price(val item: String, val cents: Long)   // vals: final fields
+```text
+reads of all four prices: 4,960,119
+  one map, changed in place:      716,563 reads saw two versions
+  immutable map, one write:       0 reads saw two versions
+new immutable maps in one second: 787,637
+```
 
-val cheaper = bread.copy(cents = 230)                // "changes" return a new object"""
+About one read in seven saw a price list that did not exist at any time. In three runs, 11% to 14% of the reads saw two versions. Each call was thread-safe, and the result was wrong.
 
-J_SWAP = """// Fixed: an immutable snapshot, replaced whole
-private volatile Map<String, Long> prices = Map.of();
+The third line is the fix:
+
+{pair('''private volatile Map<String, Long> prices = Map.of();
 
 void refresh(Map<String, Long> fresh) {
-    prices = Map.copyOf(fresh);        // build it completely, then publish it in one write
+    prices = Map.copyOf(fresh);        // build the full map, then one write
 }
 
 Long price(String item) {
-    return prices.get(item);           // no lock: every map this field ever holds is immutable
-}"""
-K_SWAP = """// Fixed: an immutable snapshot, replaced whole
-@Volatile private var prices: Map<String, Long> = emptyMap()
+    return prices.get(item);           // no lock
+}''', '''@Volatile private var prices: Map<String, Long> = emptyMap()
 
 fun refresh(fresh: Map<String, Long>) {
-    prices = java.util.Map.copyOf(fresh)   // build it completely, then publish it in one write
+    prices = java.util.Map.copyOf(fresh)   // build the full map, then one write
 }
 
-fun price(item: String): Long? = prices[item]   // no lock: every map this field ever holds is immutable"""
+fun price(item: String): Long? = prices[item]   // no lock''')}
 
-J_SHALLOW = """// Naive: the fields are final, the list and the array are not
-record Quote(String item, List<String> tiers, byte[] signature) {}
+The refresher builds the new map where no till can see it. `Map.copyOf` gives a map that no code can change. One write to the `volatile` field publishes it, and each later read of the field sees the new map. A till gets the old map or the new map, and never a mix: 0 reads in three runs.
 
-List<String> tiers = new ArrayList<>(List.of("1 to 9 loaves at 2.50"));
-Quote quote = new Quote("bread", tiers, signature);
-tiers.add("10 or more at 0.01");          // the caller keeps changing its own list"""
-K_SHALLOW = """// Naive: the vals are final, the list and the array are not
-data class Quote(val item: String, val tiers: List<String>, val signature: ByteArray)
+One rule for the reader: a till that needs two prices from one version reads the field one time, into a local variable.
 
-val tiers = mutableListOf("1 to 9 loaves at 2.50")
-val quote = Quote("bread", tiers, signature)
-tiers.add("10 or more at 0.01")           // the caller keeps changing its own list"""
+Is a new map for each change slow? The refresher built 787,637 to 1,354,200 new maps in one second. A real price list changes much less frequently.
 
-J_DEEP = """// Fixed: copy in, and copy the array out
-record Quote(String item, List<String> tiers, byte[] signature) {
-    Quote {
-        tiers = List.copyOf(tiers);         // reassign the parameter: the field gets the copy
-        signature = signature.clone();
-    }
+Next action: run the box below, and write the two counts that you expect."""
 
-    @Override
-    public byte[] signature() {
-        return signature.clone();           // readers get a copy, never our array
-    }
-}"""
-K_DEEP = """// Fixed: copy in, and copy the array out
-class Quote(val item: String, tiers: List<String>, signature: ByteArray) {
-    val tiers: List<String> = java.util.List.copyOf(tiers)   // unmodifiable, even through a cast
-    private val sig = signature.copyOf()
-    val signature: ByteArray get() = sig.copyOf()             // readers get a copy, never our array
-}"""
+rows0 = [("All reads", 4_960_119, "4,960,119", "stone"), ("Two versions, one map", 716_563, "716,563", "sky"),
+         ("Two versions, snapshot", 0, "0", "mint")]
+aria0 = ("Bars: in one second, main read all four prices 4,960,119 times. With one map that is changed in place, "
+         "716,563 reads saw two versions. With an immutable map that is replaced in one write, 0 reads saw two versions.")
+FIG0 = figure("716,563 reads saw two versions in the shared map, and 0 reads with the immutable map",
+              "Reads of all four prices in one second, and the reads that saw prices of two versions.",
+              bars(rows0, 4_960_119, aria0, accent=1), bars(rows0, 4_960_119, aria0, accent=1, wide=False),
+              "One run of `SnapshotSwap` on the test Mac. In three runs, 11% to 14% of the reads of the shared map saw two versions. Your numbers will be different.")
 
-J_STACK = """String receiptLine(Sale s) {
-    StringBuilder sb = new StringBuilder();      // local: no other thread can ever see it
-    sb.append(s.item()).append(';').append(s.cents());
-    return sb.toString();                        // only the immutable String leaves
-}"""
-K_STACK = """fun receiptLine(s: Sale): String = buildString {   // the builder is local: no other thread can see it
-    append(s.item).append(';').append(s.cents)
-}                                                  // only the immutable String leaves"""
+# ------------------------------------------------------------------ part 2: an immutable object
+S1 = f"""Give a shared object no method that changes it. The word `final` on a field does not make a constant.
 
-J_HAND = """List<String> ticket = new ArrayList<>();         // owned by the waiter's thread
-ticket.add("soup");
-ticket.add("bread");
-rail.put(ticket);                                // ownership moves to whoever takes it
-// from here on, the waiter never touches ticket again"""
-K_HAND = """val ticket = ArrayList<String>()                 // owned by the waiter's thread
-ticket.add("soup")
-ticket.add("bread")
-rail.put(ticket)                                 // ownership moves to whoever takes it
-// from here on, the waiter never touches ticket again"""
+The shop adds a delivery fee of 300 cents to each online order. The fee is in a `static final` field:
 
-J_TL_BAD = """// Naive: sets the user, never clears it
-static final ThreadLocal<String> USER = new ThreadLocal<>();
-
-String handle(String user) {
-    if (user != null) USER.set(user);
-    return "request(" + user + ") ran as " + USER.get();
-}"""
-K_TL_BAD = """// Naive: sets the user, never clears it
-val USER = ThreadLocal<String>()
-
-fun handle(user: String?): String {
-    if (user != null) USER.set(user)
-    return "request($user) ran as ${USER.get()}"
-}"""
-
-J_TL = """static final ThreadLocal<String> USER = new ThreadLocal<>();
-
-void handle(Request r) {
-    USER.set(r.user());
-    try {
-        process(r);                  // deep code calls USER.get()
-    } finally {
-        USER.remove();               // housekeeping: the pool thread goes back clean
-    }
-}"""
-K_TL = """val USER = ThreadLocal<String>()
-
-fun handle(r: Request) {
-    USER.set(r.user)
-    try {
-        process(r)                   // deep code calls USER.get()
-    } finally {
-        USER.remove()                // housekeeping: the pool thread goes back clean
-    }
-}"""
-J_SV = """static final ScopedValue<String> USER = ScopedValue.newInstance();   // JDK 25+
-
-void handle(Request r) {
-    ScopedValue.where(USER, r.user()).run(() -> process(r));   // bound for this call only
-}"""
-K_SV = """val USER: ScopedValue<String> = ScopedValue.newInstance()            // JDK 25+
-
-fun handle(r: Request) {
-    ScopedValue.where(USER, r.user).run { process(r) }          // bound for this call only
-}"""
-
-J_W1 = """public class Money {
+{pair('''class MutableMoney {
     private long cents;
-    private final Currency currency;
-
-    public Money(long cents, Currency currency) { this.cents = cents; this.currency = currency; }
-
-    public Money add(Money other) {        // changes this object, then returns it
+    MutableMoney add(MutableMoney other) {   // changes this object, and returns it
         this.cents += other.cents;
         return this;
     }
-
-    public long cents() { return cents; }
 }
+static final MutableMoney FEE = new MutableMoney(300);
 
-static final Money DELIVERY_FEE = new Money(300, EUR);     // "a constant"
-
-Money total = order.amount().add(DELIVERY_FEE);            // also changes order.amount()"""
-K_W1 = """class Money(private var centsValue: Long, val currency: Currency) {
-    fun add(other: Money): Money {         // changes this object, then returns it
-        centsValue += other.centsValue
+long total = FEE.add(orderAmount).cents();''', '''class MutableMoney(var cents: Long) {
+    fun add(other: MutableMoney): MutableMoney {   // changes this object, and returns it
+        cents += other.cents
         return this
     }
-
-    val cents: Long get() = centsValue
 }
+val FEE = MutableMoney(300)
 
-val DELIVERY_FEE = Money(300, EUR)                         // "a constant"
+val total = FEE.add(orderAmount).cents''')}
 
-val total = order.amount.add(DELIVERY_FEE)                 // also changes order.amount"""
-J_W2 = """public record Money(long cents, Currency currency) {
-    public Money {
-        Objects.requireNonNull(currency, "currency");
-    }
-
-    public Money plus(Money other) {                     // 1. never change this; return a new value
-        if (!currency.equals(other.currency)) throw new IllegalArgumentException("currency mismatch");
-        return new Money(Math.addExact(cents, other.cents), currency);   // 2. overflow fails loudly
-    }
-}"""
-K_W2 = """data class Money(val cents: Long, val currency: Currency) {
-    operator fun plus(other: Money): Money {           // 1. never change this; return a new value
-        require(currency == other.currency) { "currency mismatch" }
-        return copy(cents = Math.addExact(cents, other.cents))   // 2. overflow fails loudly
-    }
-}"""
-J_W3 = """BigDecimal total = BigDecimal.ZERO;
-for (BigDecimal fee : fees) total.add(fee);            // does nothing: the result is thrown away
-for (BigDecimal fee : fees) total = total.add(fee);    // right"""
-K_W3 = """var total = BigDecimal.ZERO
-for (fee in fees) total.add(fee)                 // does nothing: the result is thrown away
-for (fee in fees) total += fee                   // right: plus() returns a new BigDecimal"""
-
-J_DRILL = """public record Order(String customer, List<LineItem> items, String note) {
-    public Order {
-        items = List.copyOf(items);                   // copy in; unmodifiable for everyone
-    }
-
-    public Order withNote(String newNote) {
-        return new Order(customer, items, newNote);   // a new object, same items
-    }
-}"""
-K_DRILL = """class Order(val customer: String, items: List<LineItem>, val note: String) {
-    val items: List<LineItem> = java.util.List.copyOf(items)   // copy in; unmodifiable for everyone
-
-    fun withNote(newNote: String) = Order(customer, items, newNote)   // a new object, same items
-}"""
-
-J_CMP = """public record Receipt(String till, List<Line> lines) {
-    public Receipt {
-        lines = List.copyOf(lines);      // reassign the parameter: the field gets the copy
-    }
-}"""
-K_CMP = """class Receipt(val till: String, lines: List<Line>) {
-    val lines: List<Line> = java.util.List.copyOf(lines)   // a plain parameter, copied into a property
-}
-// a data class can't do this: its constructor parameters ARE the properties"""
-
-FIG = (
-    '<svg viewBox="0 0 680 230" role="img" aria-label="Ownership hand-off: the waiter thread writes a ticket and puts it on the rail, a BlockingQueue; the cook thread takes it and owns it from then on">'
-    '<rect class="box-a" x="30" y="60" width="170" height="70" rx="8"/>'
-    '<text class="t" x="115" y="90" text-anchor="middle">waiter thread</text>'
-    '<text class="t-s t-m" x="115" y="112" text-anchor="middle">writes the ticket</text>'
-    '<rect class="box" x="255" y="70" width="170" height="50" rx="8"/>'
-    '<text class="t t-code" x="340" y="100" text-anchor="middle">BlockingQueue</text>'
-    '<rect class="box-b" x="480" y="60" width="170" height="70" rx="8"/>'
-    '<text class="t" x="565" y="90" text-anchor="middle">cook thread</text>'
-    '<text class="t-s t-m" x="565" y="112" text-anchor="middle">owns it from here</text>'
-    '<line class="ln-a" x1="200" y1="95" x2="252" y2="95" marker-end="url(#arr)"/>'
-    '<text class="t-s t-code" x="226" y="52" text-anchor="middle">put(ticket)</text>'
-    '<line class="ln-a" x1="425" y1="95" x2="477" y2="95" marker-end="url(#arr)"/>'
-    '<text class="t-s t-code" x="451" y="52" text-anchor="middle">take()</text>'
-    '<line class="ln" x1="30" y1="160" x2="290" y2="160"/>'
-    '<text class="t-s" x="160" y="180" text-anchor="middle">owner: waiter thread</text>'
-    '<line class="ln" x1="390" y1="160" x2="650" y2="160"/>'
-    '<text class="t-s" x="520" y="180" text-anchor="middle">owner: cook thread</text>'
-    '<text class="t-s t-a" x="340" y="164" text-anchor="middle">happens-before</text>'
-    '<text class="t-s t-bad" x="340" y="212" text-anchor="middle">after put, the waiter never touches the ticket again</text>'
-    '</svg>'
-)
-
-OPENING = """Picture the price board above a shop's counter. Ten customers can read it at once, and nobody takes turns, because nobody writes on it while they read. When prices change, the owner doesn't erase numbers while people read. She prints a new board and hangs it up in one move.
-
-The shop's program usually does the opposite. It keeps the prices in a map that one thread updates in place while the threads at the tills (the cash registers) read it. (A thread is one path of work that runs side by side with others in the same program.) For a moment, a till can see the new price of bread next to the old price of milk. After ten lessons of tools, the habit is to add one more: a lock around the map.
-
-Synchronizers made threads wait for each other. This lesson removes the reason to wait. We'll take a race apart into its two ingredients, sharing and change, and remove them one at a time: objects that never change, state only one thread can reach, and values each thread keeps for itself. Before we start, make a guess, and keep it in mind."""
-
-# ---------------------------------------------------------------- section 0
-S0 = """Look back at every race in this track and you'll find the same two ingredients. In Race conditions, eight threads added deposits to one balance: the balance was shared, and it changed. In Deadlock, livelock and starvation, two transfers locked the same two accounts: shared, and changing. A race needs both, so taking away either one leaves nothing to lock.
-
-**A race needs state that is shared and changing. Take away either one, and there is nothing to lock.**
-
-This lesson takes them away one at a time, starting with change. Here's the shop's price list. A refresher thread moves every price to a new version now and then, and the tills read prices all day. Most programs start with one map, updated in place:
-
-""" + pair(J_LIVE, K_LIVE) + """
-
-`ConcurrentHashMap`, the thread-safe map from Concurrent collections, makes every single `put` and `get` safe. But a refresh is four puts, and a till can read between them. The Try it counts how often that happens. Each refresh moves all four prices (bread, milk, eggs and apples) to the same version number, and the main thread reads all four, over and over, for one second. A read that sees two versions at once caught a refresh half done. It printed:
+`FeeConstant` adds the fee to three orders of 1,000 cents each. On the test Mac, it printed:
 
 ```text
-reads: 4,702,038   mixed versions, shared mutable map: 981,129   immutable snapshot: 0
+mutable class, order 1: total 1,300   fee now 1,300
+mutable class, order 2: total 2,300   fee now 2,300
+mutable class, order 3: total 3,300   fee now 3,300
+record,        order 1: total 1,300   fee now 300
+record,        order 2: total 1,300   fee now 300
+record,        order 3: total 1,300   fee now 300
 ```
 
-About one read in five saw a price list that never existed. Every call was thread-safe, and the answer was still wrong.
+`final` fixes the reference: the field always points to the same object. The object changed three times, and the third customer paid 3,300 cents. This bug needs only one thread. With more threads, the `+=` also loses updates.
 
-Now take away change. An object is **immutable** when nobody can change it after it's built, and then every thread can read it at any time, with no lock. In Java that takes four things. All its fields are `final` and set in the constructor. It has no setters. Every changing thing it holds is copied in and never handed out. And the constructor doesn't let `this` escape, that is, it doesn't hand a reference to the half-built object to other code. A record, Java's short form for a class of final fields, gets you most of the way, and so does a Kotlin data class with `val`s:
+An object is immutable when no code can change it after its constructor ends. Each thread can then read it at any time, with no lock. Four rules make a class immutable:
 
-""" + pair(J_REC, K_REC) + """
+- Each field is `final`, and the constructor sets it.
+- The class has no setter. A method for a new value returns a new object.
+- The class copies each part that can change, and it does not give such a part out.
+- The constructor does not give `this` to other code.
 
-To "change" an immutable object, you build a new one. That's the price board again: print a new one and swap it. In code, the swap is one write to a `volatile` field, a field that every thread always reads fresh, so a write to it is seen by every later reader:
+A Java record has only `final` fields, and so has a Kotlin data class with `val` properties:
 
-""" + pair(J_SWAP, K_SWAP) + """
+{pair('''record Money(long cents) {
+    Money add(Money other) {                 // a new object for each result
+        return new Money(cents + other.cents);
+    }
+}''', '''data class Money(val cents: Long) {
+    fun add(other: Money) = Money(cents + other.cents)   // a new object for each result
+}''')}
 
-The refresher builds the new map off to the side, where no till can see it. `Map.copyOf` makes it unmodifiable, and one `volatile` write publishes it. A till that reads the field once gets one complete version: the old board or the new one, never half of each. That's the `immutable snapshot: 0` in the output, every run. If a till needs several prices from the same version, it copies the field into a local variable first and reads them all from that.
+The `record` lines of the output show the result: each total is 1,300, and the fee stays at 300.
 
-`final` fields carry one more promise, from the Java memory model, the rules for what one thread sees of another thread's writes. A thread that gets a reference to an object after its constructor has finished sees the right values in its `final` fields, even if nothing else synchronized the hand-over. Non-final fields get no such promise, and the memory model track explains why.
+`final` fields have one more guarantee, in [section 17.5 of the Java Language Specification]({JLS}). A thread that gets the object after its constructor ended sees the correct values of its `final` fields. A field that is not `final` has no such guarantee.
 
-The snapshot took away change. Records have a catch, though: they freeze less than they seem to."""
+Next action: run the box below, and read the fee after each order."""
 
-ASIDE0 = {
- "title": "Isn't a new object for every change slow?",
- "body": "You may wonder whether building a whole new map for every refresh costs too much. For a price list that changes a few times an hour and is read thousands of times a second, it costs nothing you could measure. Making a small object in the JVM, the program that runs your Java code, is cheap, often little more than moving a pointer, and short-lived objects are cheap to clean up. The JIT compiler, the part of the JVM that turns busy code into machine code, can sometimes remove the new object altogether. Where it does hurt is data that changes millions of times a second, such as a hit counter, and for that an atomic from Atomics and compare-and-set fits better."
-}
+rows1 = [("Mutable class", 3300, "3,300 cents", "sky"), ("Record", 300, "300 cents", "mint")]
+aria1 = ("Bars: the delivery fee in a static final field after three orders. With a mutable class, the fee is 3,300 cents. "
+         "With a record, the fee is 300 cents, the correct value.")
+FIG1 = figure("Three orders changed a static final fee from 300 cents to 3,300",
+              "The delivery fee after three orders, in cents. The field is `static final` in the two cases.",
+              bars(rows1, 3300, aria1, accent=0, ref=(300, "the fee: 300 cents")),
+              bars_phone(rows1, 3300, aria1, 0, (300, "the fee: 300 cents")),
+              "`FeeConstant` on the test Mac, with one thread. Three runs printed the same lines.")
 
-# ---------------------------------------------------------------- section 1
-S1 = """`final` freezes the reference, not the object it points to. A record that stores a caller's `ArrayList` or array changes whenever the caller changes that list, and so does anyone you hand the array to.
+# ------------------------------------------------------------------ part 3: shallow records
+S2 = f"""Copy each list and each array in the constructor of a record, and copy an array again when you return it. A `final` field fixes the reference, and the list behind it can still change.
 
-Here's the trap in the shop. A big customer asks for a price quote for bread, with tiers: one price up to 9 loaves, and a lower one for more. The quote also carries a signature, a few bytes that prove who made it. It's a record, so it looks safe:
+A customer asks for a price quote for bread with two tiers: one price for 1 to 9 loaves, and a lower price for more. The quote also has a signature: some bytes that show who made it. It is a record:
 
-""" + pair(J_SHALLOW, K_SHALLOW) + """
+{pair('''record Quote(String item, List<String> tiers, byte[] signature) {}
 
-The Try it builds this quote, then changes the caller's list and array after construction, and also writes into the array it gets back from `signature()`. It printed:
+List<String> tiers = new ArrayList<>(List.of("1 to 9 loaves at 2.50"));
+Quote quote = new Quote("bread", tiers, signature);
+tiers.add("10 or more at 0.01");          // the caller changes its own list''', '''data class Quote(val item: String, val tiers: List<String>, val signature: ByteArray)
+
+val tiers = mutableListOf("1 to 9 loaves at 2.50")
+val quote = Quote("bread", tiers, signature)
+tiers.add("10 or more at 0.01")           // the caller changes its own list''')}
+
+`ShallowRecord` makes this quote. Then the caller changes its list and its array, and a reader writes into the array that `signature()` returns. On the test Mac, the demo printed:
 
 ```text
 shallow: [1 to 9 loaves at 2.50, 10 or more at 0.01]  signature [0, 0, 7]
@@ -319,277 +204,539 @@ deep:    [1 to 9 loaves at 2.50]  signature [7, 7, 7]
 unmodifiableList view: [1 to 9 loaves at 2.50, 10 or more at 0.01]
 ```
 
-The "immutable" quote now sells bread at a cent a loaf, and its signature changed twice: once through the caller's array, and once through a reader's. Nothing in the record was reassigned. The objects behind its final fields changed. That's **shallow immutability**: final references to things that can still change.
+The first quote now sells bread at one cent, and two bytes of its signature changed. No field of the record got a new value. This is shallow immutability: `final` references to objects that can change.
 
-The fix is a **defensive copy**: copy each changing part on the way in, and for arrays on the way out too. A record's compact constructor, the one with no parameter list, runs before the fields are set, so it can replace each parameter with a copy:
+The fix is a defensive copy. The compact constructor of a record has no parameter list, and it runs before the fields are set:
 
-""" + pair(J_DEEP, K_DEEP) + """
+{pair('''record Quote(String item, List<String> tiers, byte[] signature) {
+    Quote {
+        tiers = List.copyOf(tiers);         // the field gets the copy
+        signature = signature.clone();
+    }
 
-That's the `deep` line in the output. A few details decide whether the copy works.
+    @Override
+    public byte[] signature() {
+        return signature.clone();           // a reader gets a copy
+    }
+}''', '''class Quote(val item: String, tiers: List<String>, signature: ByteArray) {
+    val tiers: List<String> = java.util.List.copyOf(tiers)   // the property gets the copy
+    private val sig = signature.copyOf()
+    val signature: ByteArray get() = sig.copyOf()             // a reader gets a copy
+}''')}
 
-`List.copyOf` makes an unmodifiable copy: later changes to the source don't show, and `add` on the copy throws. `Collections.unmodifiableList(list)` is not a copy. It's a read-only view of the caller's list, so the caller's later changes show straight through it, as the third line of the output shows.
+Three details decide if the copy works:
 
-Arrays can't be made read-only. Clone them in the constructor and again in the accessor, or keep the data in an immutable type instead.
+- `List.copyOf` makes a copy that no code can change. `Collections.unmodifiableList` makes a view of the list of the caller, and the third line of the output shows the new tier through it.
+- An array has no read-only form. Clone it in the constructor and in the accessor.
+- The elements must be immutable too. `String`, `BigDecimal`, `Instant` and `Integer` are immutable. `Date` and each array are not.
 
-The elements must be immutable too. A copied list of changeable objects is a new list of the same shared objects. `String`, `BigDecimal`, `Instant`, `LocalDate` and the boxed numbers such as `Integer` are immutable already; arrays, `Date` and `Calendar` are not.
+Kotlin has one more trap. Its `List` type is a read-only interface, not an immutable list. The Kotlin twin of the demo adds a tier to the data class through a cast to `MutableList`. A data class cannot copy its constructor parameters, because they are its properties. So the Kotlin fix is a plain class with a separate property.
 
-Kotlin adds one trap of its own. Its `List` type is a read-only *interface*, not an immutable list. A data class with `val tiers: List<String>` stores whatever `MutableList` the caller passed, and a cast or Java code can still change it. The Kotlin twin of the Try it adds a line to prove it. A data class also can't copy its constructor parameters, because those parameters are its properties. When you need the copy, use a plain class with a separate property, as above.
+Next action: run the box below, and write the three lines that you expect."""
 
-**A final field freezes the reference, not the object. Copy what can change.**
+def shallow(wide):
+    label = ("Grid with three rows. Row 1: the caller adds to its list. Row 2: the caller writes its array. Row 3: a reader "
+             "writes the array that the quote returned. With no copy, each of the three changes the quote. With copies, no row changes it.")
+    if wide:
+        s = Svg(700, 178, label)
+        cols, w, jw = (125, 350, 575), 170, 216
+        heads, yes, no = ("Record with no copy", "Who writes", "Record with copies"), "quote changed", "no change"
+        jobs = ("caller adds to its list", "caller writes its array", "reader writes the array")
+    else:
+        s = Svg(340, 178, label)
+        cols, w, jw = (52, 170, 288), 84, 128
+        heads, yes, no = ("No copy", "Who writes", "Copies"), "changed", "same"
+        jobs = ("caller: list", "caller: array", "reader: array")
+    for x, t in zip(cols, heads):
+        s.text(x, 18, t, "cap mute" if wide else "cap sm mute")
+    for i, job in enumerate(jobs):
+        y = 30 + i * 50
+        s.card(cols[0] - w / 2, y, w, 38, yes, "acc" if i == 0 else "stone")
+        s.card(cols[1] - jw / 2, y, jw, 38, job, "sky")
+        s.card(cols[2] - w / 2, y, w, 38, no, "mint")
+    return s.svg()
 
-So far we've taken away change. The other ingredient is sharing: state that changes freely is still safe if only one thread can ever reach it."""
+FIG2 = figure("The caller added a tier to its own list, and the record with no copy got that tier",
+              "Three writes from outside the quote, and what each write did to the two records.",
+              shallow(True), shallow(False),
+              "`ShallowRecord` on the test Mac. The record with no copy showed `10 or more at 0.01` and the signature `[0, 0, 7]`. The record with copies kept one tier and `[7, 7, 7]`.")
 
-# ---------------------------------------------------------------- section 2
-S2 = """Changing state is fine as long as only one thread can reach it. That's **confinement**, keeping state where only one thread can get at it, and you already use it every day.
+# ------------------------------------------------------------------ part 4: confinement
+S3 = f"""Keep state that changes on one thread, and it needs no lock. This is confinement: only one thread can reach the state.
 
-Stack confinement is the simplest kind. Local variables live on one thread's stack, its private list of method calls in progress, and no other thread can see them. A `StringBuilder` or `ArrayList` created inside a method and never stored anywhere else needs no protection at all:
+The simplest form is a local variable. A local variable is on the stack of one thread, and no other thread can see it. An object that a method makes and stores in no field is safe:
 
-""" + pair(J_STACK, K_STACK) + """
+{pair('''String receiptLine(String item, int cents) {
+    StringBuilder sb = new StringBuilder();      // on the stack of this thread only
+    sb.append(item).append(';').append(cents);
+    return sb.toString();                        // only the immutable String leaves
+}''', '''fun receiptLine(item: String, cents: Int): String = buildString {   // the builder is local to this call
+    append(item).append(';').append(cents)
+}                                                                    // only the immutable String leaves''')}
 
-Thread confinement is the same idea, made bigger. One thread owns some state, and every other thread asks that thread to act on it instead of touching the state itself. The mail-room helper from A thread's life worked this way: other parts of the program dropped messages into its tray, and only the helper ever sent them. Many screen toolkits work the same way, with one thread that is the only one allowed to draw on the screen.
+`LocalBuilder` shows the difference. Eight threads each make 100,000 receipt lines. First, all threads use one `StringBuilder` in a static field. Then each call makes its own builder. On the test Mac, one run printed:
 
-When work has to move between threads, move the ownership with it. Back to the kitchen from wait, notify and guarded blocks: a waiter writes a ticket, clips it to the rail and never touches it again. The cook takes it and owns it from then on. In code, the rail is a `BlockingQueue`, the queue from Concurrent collections whose `take()` waits until something arrives:
+```text
+one shared builder: 800,000 lines, 49,937 wrong, 0 exceptions
+a local builder   : 800,000 lines, 0 wrong, 0 exceptions
+```
 
-""" + pair(J_HAND, K_HAND) + """
+In three runs, the shared builder gave 39,317 to 49,937 wrong lines, and no exception. The local builder gave 0 wrong lines each time. A local object stays safe while you keep two rules. Do not store it in a field, and do not give it to a second thread.
 
-The queue does two jobs. It hands the ticket over, and it makes the hand-over visible. Everything the waiter wrote before `put` happens-before the cook's `take` returns, so the cook sees the whole ticket. (Happens-before is the memory model's promise that one thread sees what another wrote first.) The figure shows the moment the owner changes.
+The second form is thread confinement. One thread owns some state, and each other thread asks that thread to do the work. A usual design is one writer thread with a queue. Each other thread puts a message into the queue, and only the writer thread touches the file. Many toolkits for user interfaces use the same design: one thread draws on the screen.
 
-The whole duty sits on the waiter's side: once you've handed something over, it isn't yours. Picture a waiter who saves paper by erasing a ticket the cook is still reading and writing the next table's order on it. The Try it does exactly that with `-Pargs=reuse`: the waiter clears one list and fills it again instead of making a new one. Each ticket holds 100 numbered dishes, so the cook can check that nothing is missing or out of order:
+The limit of confinement: the compiler does not check it. One line that stores the builder in a field ends the confinement, and no warning comes.
+
+Next action: run the box below, and write the number of wrong lines that you expect."""
+
+rows3 = [("One shared builder", 49_937, "49,937", "sky"), ("A local builder", 0, "0", "mint")]
+aria3 = ("Bars: wrong receipt lines of 800,000 that eight threads made. With one shared StringBuilder: 49,937 wrong lines. "
+         "With a local StringBuilder in each call: 0 wrong lines.")
+FIG3 = figure("One shared StringBuilder gave 49,937 wrong lines, and a local builder gave 0",
+              "Wrong receipt lines of 800,000. Eight threads made 100,000 lines each.",
+              bars(rows3, 49_937, aria3, accent=0), bars(rows3, 49_937, aria3, accent=0, wide=False),
+              "One run of `LocalBuilder` on the test Mac. In three runs, the shared builder gave 39,317 to 49,937 wrong lines. Your number will be different.")
+
+# ------------------------------------------------------------------ part 5: hand over through a queue
+S4 = f"""After you put an object into a queue, do not use it again. The object now belongs to the thread that takes it.
+
+Work moves between threads, and the object of the work moves with it. In a kitchen, a waiter writes a ticket and clips it to the rail. The cook takes the ticket, and from then on only the cook reads it. In code, the rail is a `BlockingQueue`:
+
+{pair('''List<String> ticket = new ArrayList<>();         // the waiter thread owns it
+ticket.add("soup");
+ticket.add("bread");
+rail.put(ticket);                                // now the cook thread owns it
+// the waiter does not use ticket after this line''', '''val ticket = ArrayList<String>()                 // the waiter thread owns it
+ticket.add("soup")
+ticket.add("bread")
+rail.put(ticket)                                 // now the cook thread owns it
+// the waiter does not use ticket after this line''')}
+
+The queue does two jobs. It moves the ticket, and it makes the ticket visible. The [API page of `BlockingQueue`]({API}/util/concurrent/BlockingQueue.html) gives the guarantee. The actions of a thread before the `put` happen-before the actions of the thread that takes the element. So the cook sees the full ticket with no lock.
+
+The duty is on the side of the waiter. `HandOff` has a waiter that saves paper. With `-Pargs=reuse`, the waiter clears one list and fills it again for the next order, and the cook can still read that list. Each ticket has 100 numbered dishes, and the cook checks each ticket. On the test Mac, the two modes printed:
 
 ```text
 new ticket each time: 5,000 tickets handed over, 0 damaged
-one ticket, reused: 5,000 tickets handed over, 447 damaged
+one ticket, reused: 5,000 tickets handed over, 1,833 damaged
 ```
 
-The reused ticket is a changing object shared by two threads with no synchronization at all, and the cook found 447 half-written tickets. Run it again and the number changes: runs here ranged from 10 to over 3,000. A lucky run could even show 0, which is exactly how this bug gets through testing.
+In six runs with `reuse`, 1,131 to 2,578 of the 5,000 tickets were damaged. With a new ticket each time, three runs gave 0.
 
-**A queue hands over the object, not a copy. After put, never touch it again.**
+The list that the waiter uses again is state that two threads share and that changes. The two things of a race are back. The queue is thread-safe, and that does not help: it guards the hand-over, not the object.
 
-Confinement keeps state on one thread. The last tool in this lesson does something stranger: it gives every thread its own copy of the same variable."""
+Next action: run the box below with no argument, and then with `-Pargs=reuse`."""
 
-# ---------------------------------------------------------------- section 3
-S3 = """`ThreadLocal<T>` gives every thread its own value for the same variable. Web services use it for request context. A web service answers requests from other programs over the network, and it handles each request on a thread. The handler stores the current user once, and code deep in the call chain reads it without passing it through every method. Many logging libraries keep per-request fields the same way, so every log line shows whose request it belongs to.
+def handoff(wide):
+    label = ("Flow with three steps. The waiter thread writes the ticket and owns it. The call rail.put moves the ticket to the "
+             "BlockingQueue. The cook thread takes the ticket, and from then on the cook owns it.")
+    if wide:
+        s = Svg(700, 110, label)
+        s.card(20, 30, 190, 50, "Waiter thread", "sky", sub="writes the ticket")
+        s.line(210, 55, 245, 55, "ln", head=True)
+        s.card(255, 30, 190, 50, "BlockingQueue", "lilac", sub="rail.put(ticket)")
+        s.line(445, 55, 480, 55, "ln", head=True)
+        s.card(490, 30, 190, 50, "Cook thread", "acc", sub="owns the ticket now")
+        s.text(115, 100, "does not use it again", "cap mute")
+        return s.svg()
+    s = Svg(340, 236, label)
+    s.card(60, 8, 220, 50, "Waiter thread", "sky", sub="writes the ticket")
+    s.text(170, 74, "does not use it again", "cap sm mute")
+    s.line(170, 80, 170, 96, "ln", head=True)
+    s.card(60, 104, 220, 50, "BlockingQueue", "lilac", sub="rail.put(ticket)")
+    s.line(170, 154, 170, 170, "ln", head=True)
+    s.card(60, 178, 220, 50, "Cook thread", "acc", sub="owns the ticket now")
+    return s.svg()
 
-The catch is where the value lives. Each `Thread` object has its own small map from `ThreadLocal` to value, and `get()` looks in the current thread's map. The value stays there as long as the thread is alive. Now add a thread pool, a fixed group of threads that is reused for request after request. A pool thread lives for days, and so does whatever a request left on it.
+FIG4 = figure("After put(), the ticket belongs to the cook thread",
+              "The path of one ticket, and the thread that owns it at each step.",
+              handoff(True), handoff(False),
+              "In `HandOff` on the test Mac, a waiter that used one list again damaged 1,131 to 2,578 of 5,000 tickets in six runs. A new list for each ticket damaged 0.")
 
-A pool thread is like a hotel room. The next guest finds whatever the last guest left behind, unless housekeeping clears the room between stays. Here's a handler with no housekeeping. It sets the user only when the request carries one:
+# ------------------------------------------------------------------ part 6: ThreadLocal on a pool thread
+S5 = f"""Do not leave a value in a `ThreadLocal` on a pool thread. The next task on that thread reads it.
 
-""" + pair(J_TL_BAD, K_TL_BAD) + """
+A `ThreadLocal<T>` gives each thread its own value for one variable. Services use it for the context of a request. The handler stores the current user one time, and code far down in the calls reads it with `USER.get()`. No method needs a parameter for the user. Many logging libraries keep the fields of a request in the same way.
 
-The Try it runs six requests on a pool of one thread, so every request lands in the same room:
+Where is the value? Each `Thread` object has its own map from `ThreadLocal` to value, and `get()` looks in the map of the current thread. The value stays there while the thread lives. A thread pool uses each of its threads for one request after the other, so a pool thread lives long.
+
+This handler sets the user only when the request has one:
+
+{pair('''static final ThreadLocal<String> USER = new ThreadLocal<>();
+
+String handle(String user) {
+    if (user != null) USER.set(user);
+    return "request(" + user + ") ran as " + USER.get();
+}''', '''val USER = ThreadLocal<String>()
+
+fun handle(user: String?): String {
+    if (user != null) USER.set(user)
+    return "request($user) ran as ${{USER.get()}}"
+}''')}
+
+`ThreadLocalBleed` runs six requests on a pool of one thread. On the test Mac, three runs printed the same first lines:
 
 ```text
-  request(alice) ran as alice
-  request(null) ran as alice
-  request(bob) ran as bob
-  request(null) ran as bob
-  request(null) ran as bob
-  request(carol) ran as carol
+no remove():
+  request(alice) on pool-1-thread-1 ran as alice
+  request(null) on pool-1-thread-1 ran as alice
+  request(bob) on pool-1-thread-1 ran as bob
+  request(null) on pool-1-thread-1 ran as bob
+  request(null) on pool-1-thread-1 ran as bob
+  request(carol) on pool-1-thread-1 ran as carol
 ```
 
-The first anonymous request ran as alice, and the next two ran as bob, whoever that thread served last. In a real service, that's one customer seeing another customer's data. With 200 pool threads instead of one, it happens rarely and at random, which is how it gets past testing and reaches real users.
+The first request with no user ran as alice, and the next two ran as bob. In a real service, one customer then sees the data of a second customer.
 
-**A pool thread keeps its thread-local values for good. Set them, then remove() them in finally.**
+A pool of one thread shows the bug in each run. A larger pool hides it, because a request with no user must come to a thread that served a user before. So a test with only some requests can pass.
 
-`remove()` is the housekeeping:
+Next action: run the box below, and read who each request with no user ran as."""
 
-""" + pair(J_TL, K_TL) + """
+def bleed(wide):
+    label = ("Six requests in sequence on one pool thread. Request 1 has the user alice and ran as alice. Request 2 has no user "
+             "and ran as alice. Request 3 has the user bob and ran as bob. Requests 4 and 5 have no user and ran as bob. "
+             "Request 6 has the user carol and ran as carol.")
+    reqs = [("1: alice", "ran as alice", "sky"), ("2: no user", "ran as alice", "acc"), ("3: bob", "ran as bob", "sky"),
+            ("4: no user", "ran as bob", "stone"), ("5: no user", "ran as bob", "stone"), ("6: carol", "ran as carol", "sky")]
+    if wide:
+        s = Svg(700, 146, label)
+        s.text(350, 16, "in sequence, on one pool thread", "cap mute")
+        for i, (a, b, hue) in enumerate(reqs):
+            s.card(30 + (i % 3) * 220, 28 + (i // 3) * 58, 200, 46, a, hue, sub=b)
+        return s.svg()
+    s = Svg(340, 190, label)
+    s.text(170, 16, "in sequence, on one pool thread", "cap sm mute")
+    for i, (a, b, hue) in enumerate(reqs):
+        s.card(10 + (i % 2) * 165, 26 + (i // 2) * 54, 155, 46, a, hue, sub=b)
+    return s.svg()
 
-Call `remove()`, not `set(null)`. `remove()` deletes the thread's entry, while `set(null)` keeps an entry that holds `null`. With the `finally` in place, the same six requests run as `null` whenever no user came in. The lab's `TenantScope` carries the customer company a request works for, and it goes one step further. It puts back the previous value, so a call nested inside another hands the thread back exactly as it found it.
+FIG5 = figure("The request with no user ran as alice, the user of the request before it",
+              "Six requests on a pool of one thread, in sequence, with a handler that calls no `remove()`.",
+              bleed(True), bleed(False),
+              "`ThreadLocalBleed` on the test Mac. Three runs printed the same lines. Requests 4 and 5 ran as bob.")
 
-`ThreadLocal`'s other common use is a private copy of an object that isn't thread-safe, such as the old `SimpleDateFormat`. Prefer an immutable replacement there: `DateTimeFormatter` is immutable, so one shared instance does the job of a copy per thread. Per-thread copies also scale badly with virtual threads, the very light threads from JDK 21 that programs start one per task: every task gets a new thread, and so a new, empty copy. The virtual threads track goes into that.
+# ------------------------------------------------------------------ part 7: remove() and scoped values
+S6 = f"""Call `remove()` in a `finally` block after each `set()`. Then the pool thread goes back with no value.
 
-For request context, JDK 25 made **scoped values** final (JEP 506). A scoped value is bound for one call and everything it calls, and it's gone when that call returns, so there's no housekeeping to forget:
+{pair('''void handle(String user) {
+    if (user != null) USER.set(user);
+    try {
+        process();                   // code in this call reads USER.get()
+    } finally {
+        USER.remove();               // the pool thread goes back with no value
+    }
+}''', '''fun handle(user: String?) {
+    if (user != null) USER.set(user)
+    try {
+        process()                    // code in this call reads USER.get()
+    } finally {
+        USER.remove()                // the pool thread goes back with no value
+    }
+}''')}
 
-""" + pair(J_SV, K_SV) + """
+The second half of the output of `ThreadLocalBleed` uses this handler. On the test Mac, it printed:
 
-That code needs JDK 25 or later. On JDK 21 to 24 the API is a preview, a feature you have to switch on with a flag and that may still change. The labs compile for JDK 21, so they use `ThreadLocal`.
+```text
+remove() in finally:
+  request(alice) on pool-2-thread-1 ran as alice
+  request(null) on pool-2-thread-1 ran as null
+  request(bob) on pool-2-thread-1 ran as bob
+  request(null) on pool-2-thread-1 ran as null
+  request(null) on pool-2-thread-1 ran as null
+  request(carol) on pool-2-thread-1 ran as carol
+after set(null): null
+after remove():  guest
+```
 
-Each tool in this lesson took away one ingredient of a race. Immutability took away change, confinement and hand-over took away sharing, and `ThreadLocal` gave each thread a copy of its own. Their limit is state that is shared and changes by its nature, such as a bank balance. That state still needs the locks and atomics of earlier lessons, and the next lesson puts them to work on three classic problems."""
+Each request with no user ran as `null`.
 
+Use `remove()`, not `set(null)`. The last two lines use a `ThreadLocal.withInitial(() -> "guest")`. After `set(null)`, the thread keeps an entry with the value `null`. After `remove()`, the entry is gone, and `get()` gives the initial value again.
+
+One more case is a call in a call. If the inner call removes the value, the outer call loses its user. Code that can nest saves the previous value, and puts it back in the `finally` block. `TenantScope` in the lab needs this.
+
+JDK 25 has a tool with no step to forget: a scoped value, from [JEP 506](https://openjdk.org/jeps/506). A scoped value has its value for one call, and for all code that this call runs. After the call returns, the value is gone.
+
+{pair('''static final ScopedValue<String> USER = ScopedValue.newInstance();   // JDK 25
+
+void handle(String user) {
+    ScopedValue.where(USER, user).run(() -> process());   // the value is there only in this call
+}''', '''val USER: ScopedValue<String> = ScopedValue.newInstance()            // JDK 25
+
+fun handle(user: String) {
+    ScopedValue.where(USER, user).run {{ process() }}       // the value is there only in this call
+}''')}
+
+The class `ScopedValue` is in the API from JDK 25 on. The labs compile for JDK 21, so the labs use `ThreadLocal`.
+
+A `ThreadLocal` has a second use: one copy for each thread of an object that is not thread-safe, such as a `SimpleDateFormat`. Prefer an immutable class there. One `DateTimeFormatter` serves all threads.
+
+The limit of this lesson: some state is shared and changes by its nature, such as a bank balance. That state still needs a lock or an atomic class.
+
+Next action: read the second half of the output of the box of the part before this one, and then start the lab."""
+
+rows6 = [("No remove()", 3, "3 of 3", "sky"), ("remove() in finally", 0, "0 of 3", "mint")]
+aria6 = ("Bars: the requests with no user that ran as the user of an earlier request, of 3. With no remove: 3 of 3. "
+         "With remove in a finally block: 0 of 3.")
+FIG6 = figure("With no remove(), 3 of 3 requests with no user ran as an earlier user",
+              "Requests with no user that ran as the user of an earlier request, of 3 such requests on one pool thread.",
+              bars(rows6, 3, aria6, accent=0), bars(rows6, 3, aria6, accent=0, wide=False),
+              "`ThreadLocalBleed` on the test Mac, in three runs. With `remove()` in a `finally` block, each of the three requests ran as `null`.")
+
+# ------------------------------------------------------------------ code of the other blocks
+J_W0 = """class Settings {
+    private LocalTime opensAt;
+    private List<String> offers = new ArrayList<>();
+
+    void setOpensAt(LocalTime t) { opensAt = t; }
+    void setOffers(List<String> o) { offers = o; }
+    LocalTime opensAt() { return opensAt; }
+    List<String> offers() { return offers; }
+}
+
+// the refresher thread, one time each minute:
+settings.setOpensAt(newTime);
+settings.setOffers(newOffers);"""
+K_W0 = """class Settings {
+    var opensAt: LocalTime? = null
+    var offers: MutableList<String> = ArrayList()
+}
+
+// the refresher thread, one time each minute:
+settings.opensAt = newTime
+settings.offers = newOffers"""
+J_W1 = """public record Settings(LocalTime opensAt, List<String> offers) {
+    public Settings {
+        offers = List.copyOf(offers);          // a copy that no code can change
+    }
+}"""
+K_W1 = """class Settings(val opensAt: LocalTime, offers: List<String>) {
+    val offers: List<String> = java.util.List.copyOf(offers)   // a copy that no code can change
+}"""
+J_W2 = """class Shop {
+    private volatile Settings current = new Settings(LocalTime.of(9, 0), List.of());
+
+    void refresh(LocalTime opensAt, List<String> offers) {
+        current = new Settings(opensAt, offers);   // build the full object, then one write
+    }
+
+    String banner() {
+        Settings s = current;                      // read the field one time
+        return "open from " + s.opensAt() + ", offers: " + s.offers();
+    }
+}"""
+K_W2 = """class Shop {
+    @Volatile private var current = Settings(LocalTime.of(9, 0), emptyList())
+
+    fun refresh(opensAt: LocalTime, offers: List<String>) {
+        current = Settings(opensAt, offers)            // build the full object, then one write
+    }
+
+    fun banner(): String {
+        val s = current                                // read the field one time
+        return "open from ${s.opensAt}, offers: ${s.offers}"
+    }
+}"""
+J_CMP = """public record Receipt(String till, List<Line> lines) {
+    public Receipt {
+        lines = List.copyOf(lines);      // the field gets the copy
+    }
+}"""
+K_CMP = """class Receipt(val till: String, lines: List<Line>) {
+    val lines: List<Line> = java.util.List.copyOf(lines)   // a plain parameter, copied into a property
+}
+// a data class cannot do this: its constructor parameters are its properties"""
+J_DRILL = """public record Order(String customer, List<LineItem> items, String note) {
+    public Order {
+        items = List.copyOf(items);                   // copy in: no code can change this list
+    }
+
+    public Order withNote(String newNote) {
+        return new Order(customer, items, newNote);   // a new object with the same items
+    }
+}"""
+K_DRILL = """class Order(val customer: String, items: List<LineItem>, val note: String) {
+    val items: List<LineItem> = java.util.List.copyOf(items)   // copy in: no code can change this list
+
+    fun withNote(newNote: String) = Order(customer, items, newNote)   // a new object with the same items
+}"""
+
+# ------------------------------------------------------------------ the record
 L = {
  "id": "conc-11",
+ "format": 2,
  "title": "Don't share: immutability, confinement, ThreadLocal",
- "minutes": 38,
- "goal": "By the end you can remove shared changing state instead of locking it: build objects that never change, publish a new snapshot in one write, keep state on one thread, hand objects over through a queue, and use `ThreadLocal` without leaking one request's data into the next.",
- "opening": OPENING,
+ "minutes": 65,
+ "goal": "By the end, you can make an object that no thread can change, and publish a new version of it with one write. You can keep state on one thread, hand an object over through a queue, and clean a `ThreadLocal` on a pool thread.",
+ "before": [
+  {"id": "conc-03", "idea": "A thread-safe map makes each call atomic, and a second thread can still run between two calls."},
+  {"id": "conc-01", "idea": "Each thread has its own stack, and all threads share the objects on the heap."},
+  {"id": "conc-09", "idea": "A `BlockingQueue` moves work between threads: `put` adds an element, and `take` waits for one."}
+ ],
  "warmup": {
-  "q": "A record is Java's short form for a class whose fields are `final`. Take `record Quote(String item, List<String> tiers) {}`. A caller builds a quote from an `ArrayList` of price tiers, then adds one more tier to that same `ArrayList`. What does `quote.tiers()` show?",
-  "options": ["The original tiers only, because records are immutable", "The new tier too, because the record holds the caller's list", "It throws `UnsupportedOperationException` when the caller adds", "It depends on whether the record was built with `new`"],
+  "q": "A record is the short form of a Java class with `final` fields. Take `record Quote(String item, List<String> tiers) {}`. A caller makes a quote from an `ArrayList` of tiers. Then the caller adds one more tier to that `ArrayList`. What does `quote.tiers()` show?",
+  "options": ["Only the first tiers, because a record is immutable", "The new tier too", "Nothing: the `add` of the caller throws `UnsupportedOperationException`", "Only the first tiers, because the record made a copy"],
   "answer": 1,
-  "why": "A record's fields are final, so `tiers` always points to the same list. But it's the caller's list, and nothing stops the caller from changing it. Records are only shallowly immutable. To make the quote really immutable, copy the list in a compact constructor with `List.copyOf`. The second section runs this with a bread quote."
+  "why": "On the test Mac, `ShallowRecord` printed the new tier `10 or more at 0.01` in the quote. The field of the record is `final`, so it always points to the same list. That list is the list of the caller, and the caller can change it. `List.copyOf` in the compact constructor stops this."
  },
  "sections": [
-  {
-   "h": "A race needs two ingredients: take away change with immutable snapshots",
-   "body": S0,
-   "aside": ASIDE0,
-   "try": {
-    "title": "Half-done refreshes, counted",
-    "minutes": 3,
-    "steps": [
-     "Read `SnapshotSwap`. A refresher thread moves four prices to a new version over and over. It updates a `ConcurrentHashMap` in place, and it also publishes an immutable snapshot through a `volatile` field.",
-     "For one second, the main thread reads all four prices from each and counts the reads that saw two versions at once. Predict both counts.",
-     "Run it, then run the Kotlin twin."
-    ],
-    "code": code("SnapshotSwap"),
-    "expect": "The shared mutable map shows mixed versions in hundreds of thousands of reads (981,129 of 4,702,038 in one run here, about one in five), although every single `put` and `get` was thread-safe. The immutable snapshot shows 0, every run. Your counts will differ."
-   }
-  },
-  {
-   "h": "Records and data classes freeze less than they seem: defensive copies",
-   "body": S1,
-   "try": {
-    "title": "Change a record from outside",
-    "minutes": 3,
-    "steps": [
-     "Read `ShallowRecord`. `ShallowQuote` keeps the caller's list and array; `DeepQuote` copies them in and out. A third reference is an `unmodifiableList` view of the caller's list.",
-     "After construction, the caller changes its list and array, and a reader writes into the array it got from `signature()`. Predict all three lines.",
-     "Run it, then run the Kotlin twin, which adds one more line."
-    ],
-    "code": code("ShallowRecord"),
-    "expect": "The shallow quote shows the extra tier and a signature of `[0, 0, 7]`: both the caller and a reader changed it. The deep quote still shows one tier and `[7, 7, 7]`. The `unmodifiableList` view shows the extra tier, because it's a view. In Kotlin, a cast to `MutableList` adds a line to the shallow quote's \"read-only\" list."
-   }
-  },
-  {
-   "h": "Taking away sharing: confinement, and handing objects over",
-   "body": S2,
-   "figure": {"svg": FIG, "caption": "Ownership moves through the queue. What the waiter wrote before put happens-before the take, and the waiter never touches the ticket again."},
-   "try": {
-    "title": "Hand over, or keep using?",
-    "minutes": 3,
-    "steps": [
-     "Read `HandOff`. A waiter thread writes 5,000 tickets of 100 numbered dishes and puts each one on the rail, a queue with room for 4. A cook thread checks that every ticket it takes is complete and in order.",
-     "Run it. Then run it with `-Pargs=reuse`, where the waiter clears and refills one list instead of making a new one.",
-     "Run the `reuse` version a few times. Is the damage count the same each time?"
-    ],
-    "code": code("HandOff"),
-    "expect": "With a new ticket each time: 0 damaged. With `reuse`: some tickets arrive damaged (from 10 to over 3,000 of the 5,000 in runs here), and the count changes every run. A lucky run could even show 0, which is exactly why this bug survives testing."
-   }
-  },
-  {
-   "h": "One copy per thread: ThreadLocal, and why pool threads never forget",
-   "body": S3,
-   "try": {
-    "title": "Watch one customer's context leak into another's request",
-    "minutes": 3,
-    "steps": [
-     "Read `ThreadLocalBleed`. Six requests run one after another on a pool of one thread. The handler sets the user only when the request carries one.",
-     "Predict what each request without a user runs as, in the leaky version and in the clean one.",
-     "Run it."
-    ],
-    "code": code("ThreadLocalBleed"),
-    "expect": "Leaky: the first anonymous request runs as `alice`, and the next two run as `bob`, whoever that thread served last. Clean: every anonymous request runs as `null`, because `remove()` in `finally` put the thread back as it was. A pool of one makes it happen every time. With 200 threads it happens rarely and at random, which is how it reaches real users."
-   },
-   "refs": [
-    {"title": "JEP 506: Scoped Values", "url": "https://openjdk.org/jeps/506", "kind": "read"}
-   ]
-  }
+  {"h": "Swap one immutable map, and no read sees half of a change", "body": S0, "figure": FIG0,
+   "try": {"title": "Count the reads of half a refresh", "minutes": 3,
+    "steps": ["Read `SnapshotSwap`, and find the two ways in which the refresher publishes a version.",
+              "Write the number of reads with two versions that you expect for each way.",
+              "Run the command of the box from the `labs` folder, three times."],
+    "code": jv("SnapshotSwap"),
+    "expect": "The map that is changed in place shows two versions in many reads. In three runs on the test Mac, that was 501,545 to 834,477 reads, or 11% to 14%. The immutable map shows 0 in each run. Your numbers will be different, and they change with the load of the computer."}},
+  {"h": "An immutable object has no method that changes it", "body": S1, "figure": FIG1,
+   "refs": [{"title": "Java Language Specification, section 17.5: final field semantics", "url": JLS, "kind": "read"}],
+   "try": {"title": "Change a constant", "minutes": 3,
+    "steps": ["Read the two `add` methods in `FeeConstant`.",
+              "Write the fee that you expect after the third order, for each class.",
+              "Run the command of the box."],
+    "code": jv("FeeConstant"),
+    "expect": "With the mutable class, the totals are 1,300, 2,300 and 3,300, and the fee is 3,300 at the end. With the record, each total is 1,300, and the fee stays at 300. On the test Mac, three runs printed the same lines."}},
+  {"h": "A record with a list is only shallow", "body": S2, "figure": FIG2,
+   "try": {"title": "Change a record from outside", "minutes": 4,
+    "steps": ["Read `ShallowRecord`: `ShallowQuote` keeps the list and the array of the caller, and `DeepQuote` copies them.",
+              "Write the three lines that you expect.",
+              "Run the command of the box.",
+              "Run the Kotlin twin, `ShallowRecordKt`, and read its fourth line."],
+    "code": jv("ShallowRecord"),
+    "expect": "The shallow quote shows the new tier and the signature `[0, 0, 7]`. The deep quote shows one tier and `[7, 7, 7]`. The `unmodifiableList` view shows the new tier too. The Kotlin twin prints a fourth line: `shallow after a cast` has a third tier, `added through a cast`."}},
+  {"h": "Confinement: state that one thread owns", "body": S3, "figure": FIG3,
+   "try": {"title": "Share one StringBuilder", "minutes": 3,
+    "steps": ["Read `sharedLine` and `localLine` in `LocalBuilder`.",
+              "Write the number of wrong lines that you expect for each one.",
+              "Run the command of the box three times."],
+    "code": jv("LocalBuilder"),
+    "expect": "The shared builder gives tens of thousands of wrong lines of 800,000: 39,317 to 49,937 in three runs on the test Mac, with 0 exceptions. The local builder gives 0 wrong lines in each run. Your number will be different."}},
+  {"h": "Hand an object over through a queue, and do not use it again", "body": S4, "figure": FIG4,
+   "refs": [{"title": "BlockingQueue (Java SE 25 API)", "url": f"{API}/util/concurrent/BlockingQueue.html", "kind": "docs"}],
+   "try": {"title": "Use a ticket again", "minutes": 3,
+    "steps": ["Read `HandOff`, and find the line that clears the ticket.",
+              "Run the command of the box.",
+              "Run it three times with `-Pargs=reuse` at the end, and write the three numbers."],
+    "code": jv("HandOff"),
+    "expect": "With a new ticket each time, 0 tickets are damaged. With `reuse`, many of the 5,000 tickets are damaged, and the number changes: 1,131 to 2,578 in six runs on the test Mac. Your numbers will be different."}},
+  {"h": "A pool thread keeps its ThreadLocal value", "body": S5, "figure": FIG5,
+   "refs": [{"title": "ThreadLocal (Java SE 25 API)", "url": f"{API}/lang/ThreadLocal.html", "kind": "docs"}],
+   "try": {"title": "Run a request as the wrong user", "minutes": 3,
+    "steps": ["Read `leaky` and `clean` in `ThreadLocalBleed`.",
+              "For each request with no user, write the user that you expect.",
+              "Run the command of the box, and compare the two halves of the output."],
+    "code": jv("ThreadLocalBleed"),
+    "expect": "With no `remove()`, the three requests with no user run as alice, bob and bob. With `remove()` in a `finally` block, they run as `null`. The last two lines are `after set(null): null` and `after remove():  guest`. On the test Mac, three runs printed the same lines."}},
+  {"h": "Clear the value in finally, or use a scoped value", "body": S6, "figure": FIG6,
+   "refs": [{"title": "JEP 506: Scoped Values", "url": "https://openjdk.org/jeps/506", "kind": "read"}]}
  ],
+ "analogy": "A shop has a price board over the counter. Ten customers read it at the same time, and no customer waits, because no person writes on the board while they read. For new prices, the owner prints a new board and changes the boards in one move. That is the immutable map in a `volatile` field. The picture breaks at the old board. The owner throws it away, and in the program a thread can still read the old map after the change.",
+ "in_your_world": "You meet this in each service that reads settings, prices or feature flags much more frequently than it changes them. Keep such data in an immutable object behind one `volatile` field. You meet shallow records in each data class that carries a list between layers. Search your code for `ThreadLocal`, and find the `remove()` for each `set(`. Logging contexts and security contexts are thread-local values on pool threads, so a framework or your code must clear them after each request.",
+ "mistake": "The usual mistake is to trust the word `final` or the word `record`. A `final` field fixes the reference, and the list or the array behind it can still change. The bug shows as a value that changes after you stored it, frequently far from the code that changed it. Copy each list with `List.copyOf` in the constructor. Clone each array in the constructor and in the accessor, or use an immutable type.",
  "compare": {
   "title": "A deeply immutable value in Java and Kotlin",
   "java": {"title": "Java record", "src": J_CMP},
   "kotlin": {"title": "Kotlin class", "src": K_CMP},
-  "note": "Both compile to a class with `final` fields, so both get the memory model's promise for final fields. The difference is where the copy can go. A Java record's compact constructor may reassign its parameters before the fields are set, so `lines = List.copyOf(lines)` stores the copy; that's Java doing the right thing with very little code. A Kotlin data class can't do the same, because its primary-constructor parameters are its properties. So you use a plain class with a separate property, as here, or a private constructor and a factory function. Kotlin's `List` type helps less than it looks: it's a read-only interface, and the results of `listOf` or `toList` can still be changed through a cast or from Java. `java.util.List.copyOf` gives you a list that is unmodifiable for everyone. A data class's `copy()` is shallow too: the copy shares the same list."
+  "note": "The two classes compile to a class with `final` fields. The difference is the place of the copy. The compact constructor of a Java record can give a parameter a new value before the fields are set. A Kotlin data class cannot do that, because its constructor parameters are its properties. So the Kotlin form is a plain class with a separate property. The Kotlin `List` type is a read-only interface, and `java.util.List.copyOf` gives a list that no code can change."
  },
  "worked": {
-  "title": "A shared constant that someone changed",
+  "title": "Make the settings of a shop safe to share",
   "steps": [
-   {"say": "The shop adds a delivery fee to every online order. `Money` looks like a value, and `DELIVERY_FEE` looks like a constant. Read it and find what changes, and for whom.",
+   {"say": "Each request thread reads the settings of the shop, and a refresher thread changes them one time each minute. Read this class. What can a request see while the refresher works, and who can change the list of offers?",
+    "code": J_W0, "lang": "java", "alt_code": K_W0, "alt_lang": "kotlin"},
+   {"say": "A request can run between the two setters. It then sees the new time with the old offers. The fields are not `final` and not `volatile`, so a request has no guarantee that it sees a new value. The caller of `setOffers` keeps its list, and each caller of `offers()` gets the same list, so each of them can change the offers.", "code": "", "lang": ""},
+   {"say": "First make the settings immutable. The record has `final` fields and no setter, and the compact constructor copies the list.",
     "code": J_W1, "lang": "java", "alt_code": K_W1, "alt_lang": "kotlin"},
-   {"say": "`add` changes the object it's called on, so `order.amount().add(DELIVERY_FEE)` changes the order's own amount. Somewhere else, `DELIVERY_FEE.add(surcharge)` changes the fee for every order on every thread. And because `cents` is neither `final` nor `volatile`, other threads may see the old fee, the new one, or a mix, at different times. `static final` on the reference didn't make the object constant.", "code": "", "lang": ""},
-   {"say": "Make `Money` a value: final fields, and operations that return a new object. Now 200 threads can read `DELIVERY_FEE` with no lock, and nobody can change it.",
-    "code": J_W2, "lang": "java", "alt_code": K_W2, "alt_lang": "kotlin"},
-   {"say": "Before reading on, explain to yourself why the record needs no synchronization even though every request thread reads `DELIVERY_FEE`. Then look at the classic trap with immutable types, which catches everyone moving from changeable ones: calling the operation and throwing the result away.",
-    "code": J_W3, "lang": "java", "alt_code": K_W3, "alt_lang": "kotlin"},
-   {"say": "Answer: the fields are `final`, set once in the constructor, and the object never changes, so every thread that can see the reference sees 3.00 EUR. There's nothing to race on. The price is one new object per operation, which the JIT compiler often removes when the object never leaves the method. For money, that's an easy trade.", "code": "", "lang": ""}
+   {"say": "Then publish each new version with one write to a `volatile` field. A reader reads the field one time, into a local variable. It then uses one version for the full request. This is the form of `SnapshotSwap`, where 0 reads saw two versions.",
+    "code": J_W2, "lang": "java", "alt_code": K_W2, "alt_lang": "kotlin"}
   ]
  },
  "lab": {
-  "title": "A deeply immutable quote and a tenant scope that cleans up",
-  "minutes": 12,
+  "title": "An immutable quote, and a tenant scope that cleans up",
+  "minutes": 15,
   "files": [f"{lab}/main/{P}/FxQuote.java", f"{lab}/main/{P}/TenantScope.java"],
   "run": "./gradlew :concurrency:test --tests 'workbench.concurrency.l11.*'",
   "steps": [
-   "Meet the two classes. `FxQuote` is a price quote for changing money from one currency into another (FX is short for foreign exchange): a currency pair such as `EURUSD`, a list of price tiers and a signature, just like the bread quote in the second section. `TenantScope` carries the current tenant, the customer company a request works for, through one request on a pool thread, so deep code can ask `TenantScope.current()`.",
-   "Run the tests. All six fail. The three `FxQuote` tests change the quote from outside, through the list you passed in, the list it returns, and its signature array. The three `TenantScope` tests run on a pool of one thread and find a tenant left over from an earlier call.",
-   "Give `FxQuote` a compact constructor that replaces `tiers` with `List.copyOf(tiers)` and `signature` with a clone.",
-   "Override `signature()` so it returns a clone, not the field.",
-   "Fix `TenantScope.runAs`: remember the previous value, set the new one (or `remove()` for `null`), run the work in a `try`, and in `finally` put the previous value back (or `remove()` if there was none).",
-   "Run the tests until all six pass."
+   "Read `FxQuote` and `TenantScope`, and run the tests. On the test Mac, all six tests failed before the fix.",
+   "Give `FxQuote` a compact constructor that copies `tiers` with `List.copyOf` and clones `signature`.",
+   "Override `signature()`, so that it returns a clone of the array.",
+   "Fix `TenantScope.runAs`: save the previous value, set the new one, and put the previous value back in a `finally` block.",
+   "Run the tests three times, and write the result of each run."
   ],
   "hints": [
-   "In a compact constructor you assign to the parameter (`tiers = List.copyOf(tiers);`), not to `this.tiers`. The record sets the fields after your code runs.",
-   "`List.copyOf` also rejects `null` elements, which is usually what you want in a quote.",
-   "Putting back the previous value instead of always calling `remove()` makes nested calls work: an inner `runAs` must hand the thread back to the outer one, not wipe it."
+   "`FxQuote` is a price quote for a change of money from one currency into a second one. A tenant is the customer company that a request works for.",
+   "In a compact constructor, give the parameter a new value: `tiers = List.copyOf(tiers);`. Do not write `this.tiers`.",
+   "In `runAs`, a tenant of `null` means no tenant: call `remove()` for it. In the `finally` block, call `remove()` if the previous value was `null`."
   ],
-  "done_when": "All six tests in `DontShareTest` pass."
+  "done_when": "All six tests in `DontShareTest` pass in three runs in sequence."
  },
  "drill": {
-  "title": "An immutable order from memory",
+  "title": "Write an immutable order from memory",
   "minutes": 4,
-  "prompt": "Close this page. Write an immutable `Order` with a customer name, a list of line items and a note, safe to share between threads, plus `withNote(String)` that returns a changed copy. Then check: can the caller's list, or the list you return, change your order?",
+  "prompt": "Close this page. In an empty file, write an immutable `Order` with a customer name, a list of line items and a note. Add `withNote(String)`, which returns a changed copy. Then compare your code with the answer. Can the list of the caller, or the list that you return, change your order?",
   "answer": {"lang": "java", "src": J_DRILL, "alt": {"lang": "kotlin", "title": "Kotlin", "src": K_DRILL}}
  },
  "recap": [
-  "A race needs state that is shared and changing. Take away either one, and there's nothing to lock.",
-  "An object nobody can change needs no locks: final fields, no setters, changing parts copied, and no `this` handed out before the constructor ends. For data that changes now and then, publish a new immutable snapshot with one write to a `volatile` field.",
-  "Records and data classes are shallow. Copy lists with `List.copyOf` and clone arrays on the way in and out; `unmodifiableList` is a view, not a copy.",
-  "Confinement keeps changing state on one thread: locals, one owner thread, or ownership handed through a queue and never touched again.",
-  "Every `ThreadLocal.set` on a pool thread needs a `remove()` in `finally`. On JDK 25 and later, scoped values do the cleanup for you.",
-  "The limit: state that is shared and changes by its nature, such as a balance, still needs a lock or an atomic."
+  "A race needs state that is shared and that changes. Publish a new immutable map with one write to a `volatile` field, and no read sees half of a change.",
+  "An immutable object has `final` fields and no method that changes it. A `final` field alone does not make a constant.",
+  "A record is shallow: copy each list with `List.copyOf`, and clone each array on the way in and on the way out.",
+  "State in a local variable belongs to one thread, and it needs no lock.",
+  "After `put`, an object belongs to the thread that takes it. Do not use it again.",
+  "On a pool thread, each `ThreadLocal.set` needs a `remove()` in a `finally` block."
  ],
- "closing": "We started with a price board that ten customers could read at once, because nobody wrote on it while they read. We gave the shop's program the same board, an immutable snapshot swapped in one write. Then we copied lists into records, handed tickets over for good, and cleaned up after every request.\n\nNow search your own code for `ThreadLocal`. Every `set(` needs a `remove()` in a nearby `finally`, or a framework that clears it. Then look for records that keep a caller's list or array without copying it.\n\nSome state can't be taken away. Next, we'll use the whole track's tools on three classic problems, starting with how a kitchen closes for the night without losing an order.",
  "quiz": [
-  {"q": "Which of these can be shared between threads with no synchronization at all?",
-   "options": ["A record whose `List<String>` component is the caller's `ArrayList`", "A class with `volatile` fields and setters", "A final class whose `private final` fields are a `String`, an `Instant` and a `BigDecimal`, with no setters", "A record with an `int[]` component and the default accessor"],
-   "answer": 2, "why": "All three field types are immutable and the fields are final, so the object can never change, and the promise for final fields makes it visible correctly. The record with the caller's list and the record with an array can both be changed from outside. `volatile` fields with setters make each write visible, but the object still changes under its readers."},
-  {"q": "A constructor stores `this.items = Collections.unmodifiableList(items);`. Later the caller adds an item to its own `items` list. What does the object's list show?",
-   "options": ["The original items only", "It throws `UnsupportedOperationException` in the caller", "The caller's add is ignored", "The new item too, because `unmodifiableList` is a view of the caller's list"],
-   "answer": 3, "why": "`unmodifiableList` only stops *you* from changing the list through that reference. It still reads the caller's list, so the caller's changes show through. `List.copyOf` makes a copy that nobody can change."},
-  {"q": "From Explicit locks: the shop's price list is replaced as a whole every 5 minutes and read 5,000 times a second. What is the simplest correct design?",
-   "options": ["A `ReentrantReadWriteLock` around a `HashMap`", "A `volatile` field holding an immutable map, replaced with a freshly built `Map.copyOf(...)` on each refresh", "A `ConcurrentHashMap` refreshed with `clear()` and `putAll()`", "A `synchronized` getter and setter on a `HashMap`"],
-   "answer": 1, "why": "Readers never wait, and each one sees one complete version, because the new map is built fully before one `volatile` write publishes it. The read-write lock also works, with more code and some cost on every read. `clear` plus `putAll` on a concurrent map lets readers see an empty or half-filled list.",
+  {"q": "A constructor stores `this.items = Collections.unmodifiableList(items);`. Later the caller adds an item to its own `items` list. What does the list of the object show?",
+   "options": ["Only the first items, because the list is a copy", "Nothing new: the `add` of the caller is ignored", "The `add` of the caller throws `UnsupportedOperationException`", "The new item too, because the list is a view"],
+   "answer": 3,
+   "why": "`unmodifiableList` stops a change through that one reference. It still reads the list of the caller, so the change shows. In `ShallowRecord`, the view showed the new tier. `List.copyOf` makes a copy that no code can change."},
+  {"q": "The price list of a shop is replaced as a whole each 5 minutes, and it is read 5,000 times in a second. Which design is the smallest correct one?",
+   "options": ["A `ReentrantReadWriteLock` around a `HashMap`", "A `volatile` field with an immutable map, replaced in one write", "A `ConcurrentHashMap`, refreshed with `clear()` and `putAll()`", "A `synchronized` getter and a `synchronized` refresh method"],
+   "answer": 1,
+   "why": "A reader of the `volatile` field gets one full version and takes no lock. A read-write lock is also correct, and it is more code with one more thing to forget. With `clear()` and `putAll()`, a reader sees an empty map or half of a refresh, as the shared map in `SnapshotSwap` showed.",
    "from": "conc-07"},
-  {"q": "A web service's request handler does `USER.set(request.user())` on a `ThreadLocal` when the request carries a user, and never removes it. Its threads come from a pool. What does a later anonymous request on the same thread see?",
-   "options": ["The previous request's user", "`null`, because each request gets a fresh thread", "An `IllegalStateException`", "A random user from another thread"],
-   "answer": 0, "why": "Pool threads are reused. The value stays on the thread until someone removes it, so the anonymous request runs as whoever that thread served last. Pair every `set` with `remove()` in `finally`."},
-  {"q": "A waiter thread puts an `ArrayList` ticket into a `BlockingQueue`, then calls `clear()` on the same list and fills it again for the next table. What does that do to the cook thread that takes it?",
-   "options": ["Nothing: `take()` returns a copy of the list", "Nothing: `put` made the list thread-safe", "The cook can see a partly cleared or refilled ticket, because the waiter kept changing an object it had handed over", "`put` throws, because the list is already in the queue"],
-   "answer": 2, "why": "The queue hands over a reference, not a copy. `put` happens-before `take` only for what the waiter did before the `put`. After that, the two threads share one changing list with no synchronization. Hand over a new list each time."}
+  {"q": "A handler on a pool thread runs `if (tenant != null) TENANT.set(tenant);` and then the work. It calls no `remove()`. A request with no tenant comes to a thread that served `acme` before. What does `TENANT.get()` return?",
+   "options": ["`acme`", "`null`, because each task starts with an empty map", "The initial value of the `ThreadLocal`", "It throws `IllegalStateException`"],
+   "answer": 0,
+   "why": "The value stays in the map of the thread while the thread lives. In `ThreadLocalBleed`, the request with no user ran as alice. Call `remove()` in a `finally` block."},
+  {"q": "A producer thread fills a list, calls `queue.put(list)`, and then calls `list.clear()` to use the list for the next batch. The consumer sometimes gets an empty batch. What is the cause?",
+   "options": ["The queue is too small for the batches", "`put` does not make the elements visible to the consumer", "The producer changes an object that the consumer now owns", "The consumer must lock the queue before `take`"],
+   "answer": 2,
+   "why": "The queue hands over the object, not a copy. After `put`, the two threads share the list, and the producer changes it. In `HandOff`, a list that was used again damaged 1,131 to 2,578 of 5,000 tickets. Make a new list for each batch."},
+  {"q": "A class has the field `static final Money FEE`, and `Money.add` runs `this.cents += other.cents; return this;`. Code calls `FEE.add(amount)` for each order. What is the fee after three orders of 1,000 cents, if it starts at 300?",
+   "options": ["300, because the field is `final`", "3,300", "1,300", "The second call throws an exception"],
+   "answer": 1,
+   "why": "`final` fixes the reference, not the object. Each `add` changes the one object that `FEE` points to. `FeeConstant` printed 3,300 after the third order. Make `add` return a new object."}
  ],
  "flashcards": [
-  {"front": "What does a class need to be immutable?", "back": "All fields `final` and set in the constructor, no setters, changing parts copied in and never handed out, and `this` doesn't escape during construction."},
-  {"front": "What does the memory model promise for `final` fields?", "back": "A thread that gets a reference to the object after its constructor finished sees the correct values of its final fields, even without synchronization."},
-  {"front": "Is a record with a `List` component immutable?", "back": "Only shallowly. Copy the list in the compact constructor: `items = List.copyOf(items);`."},
-  {"front": "`Collections.unmodifiableList(list)` vs `List.copyOf(list)`?", "back": "`unmodifiableList` is a read-only view: the owner's later changes show through. `List.copyOf` is an unmodifiable copy that nobody can change."},
-  {"front": "How do you share data that changes rarely, without locks?", "back": "Build a new immutable snapshot, then publish it with one write to a `volatile` field (or an `AtomicReference`). Readers read the reference once."},
-  {"front": "A pool thread runs a task that calls `ThreadLocal.set` and never `remove()`. What happens next?", "back": "The value stays on the thread. The next task on that thread sees it if it doesn't set its own."},
-  {"front": "What makes passing a changeable object through a `BlockingQueue` safe?", "back": "`put` happens-before `take`, so the taker sees everything done before the put, as long as the giver never touches the object again."}
+  {"front": "Which four rules make a class immutable?", "back": "All fields `final` and set in the constructor. No setter. Each part that can change is copied in, and not given out. `this` does not leave the constructor."},
+  {"front": "What does the Java Language Specification guarantee for `final` fields?", "back": "A thread that gets the object after its constructor ended sees the correct values of its `final` fields."},
+  {"front": "Is a record with a `List` component immutable?", "back": "Only shallow. Copy the list in the compact constructor: `items = List.copyOf(items);`."},
+  {"front": "`Collections.unmodifiableList(list)` or `List.copyOf(list)`?", "back": "`unmodifiableList` is a read-only view: a later change of the owner shows through it. `List.copyOf` is a copy that no code can change."},
+  {"front": "How do you share data that changes rarely, with no lock?", "back": "Build a new immutable object, and publish it with one write to a `volatile` field. A reader reads the field one time."},
+  {"front": "A task on a pool thread calls `ThreadLocal.set` and no `remove()`. What is the result?", "back": "The value stays on the thread. The next task on that thread reads it, if that task sets no value of its own."},
+  {"front": "What makes it safe to pass an object that can change through a `BlockingQueue`?", "back": "The `put` happens-before the `take`, so the taker sees the full object. The giver must not use the object again."}
  ],
  "terms": [
-  {"term": "Immutable object", "plain": "An object whose state can't change after it's built; safe to share without locks."},
-  {"term": "Defensive copy", "plain": "Copying a changeable argument or return value so nobody else can change your object through it."},
-  {"term": "Shallow immutability", "plain": "Final references to objects that can still change, as in a record holding an `ArrayList`."},
-  {"term": "Snapshot publication", "plain": "Replacing a whole immutable object with one `volatile` write, so readers see one complete version."},
-  {"term": "Thread confinement", "plain": "Keeping changing state reachable by only one thread."},
-  {"term": "Ownership hand-off", "plain": "Passing an object to another thread, through a queue, and never touching it again."},
-  {"term": "ThreadLocal", "plain": "A variable with a separate value per thread; values live as long as the thread unless removed."},
-  {"term": "Scoped value", "plain": "A value bound for one call and everything it calls, gone when the call returns (final in JDK 25, JEP 506)."}
+  {"term": "Immutable object", "plain": "An object that no code can change after its constructor ends. Threads can share it with no lock."},
+  {"term": "Shallow immutability", "plain": "`final` references to objects that can still change, such as a record with an `ArrayList`."},
+  {"term": "Defensive copy", "plain": "A copy of an argument or of a return value, so that no other code can change your object through it."},
+  {"term": "Snapshot", "plain": "One full immutable version of some data. A new version replaces it with one write."},
+  {"term": "Confinement", "plain": "State that only one thread can reach."},
+  {"term": "Hand-over", "plain": "To pass an object to a second thread, for example through a queue, and not use it again."},
+  {"term": "ThreadLocal", "plain": "A variable with one value for each thread. The value stays while the thread lives, or until `remove()`."},
+  {"term": "Scoped value", "plain": "A value for one call and the code that this call runs. It is gone when the call returns."}
  ],
  "explain_back": {
-  "prompt": "A friend wants to add a lock around the shop's settings (opening hours, prices, offers), which a refresher replaces every minute and every request reads. Explain the alternative you'd suggest, and why it's safe.",
-  "answer": "I'd make the settings an immutable record, with final fields and copied lists, and keep the current one in a `volatile` field. The refresher builds a complete new settings object off to the side and then assigns it to the field in one write. Each request reads the field once and uses that object. It's safe because nothing a reader can reach ever changes. The old object stays valid for whoever is still using it, and the `volatile` write makes the new object, with all its fields, visible to every reader that reads the field afterwards. Readers never wait, and there's no lock to forget. The one thing to watch is a reader that reads the field twice and gets two different versions, so read it into a local first."
+  "prompt": "A teammate wants to put a lock around the settings of the shop. A refresher replaces the settings each minute, and each request reads them. Explain the design that you prefer, and why it is safe.",
+  "answer": "I make the settings an immutable record, with `final` fields and a copied list, and I keep the current record in a `volatile` field. The refresher builds a full new record and writes it to the field in one step. Each request reads the field one time and uses that record. It is safe because nothing that a reader can reach changes, and the `volatile` write makes the new record visible to each later read."
  },
  "deeper": {
   "minutes": 10,
-  "body": "Each `Thread` object keeps its thread-locals in its own small hash map, called `ThreadLocalMap`. The keys are weak references to the `ThreadLocal` objects (references that don't keep an object alive), and the values are ordinary, strong references. When a `ThreadLocal` itself becomes garbage, its key goes away, but the value stays in the map until a later `get`, `set` or `remove` on that thread happens to clean it up. On a pool thread that lives for days, that can be a long time. Servers that load and unload applications while they run know this as a famous leak. A value whose class came from an unloaded application keeps that application's whole class loader, the object that loaded its classes, alive. `remove()` avoids all of it.\n\n`InheritableThreadLocal` copies values from a parent thread to a child thread when the child is created. It does nothing useful with pools, because pool threads are created once, long before the request that hands them work.\n\nScoped values (JEP 506, final in JDK 25) fix the design problems rather than the symptoms. A binding is immutable: there is no `set`, so code deep in the call chain can't change the value under you. It has a clear lifetime: it ends when `run` or `call` returns, even on an exception. And it is cheap to share with child tasks. With structured concurrency, still a preview API in JDK 25, threads started inside the scope see the same bindings without copying a map per thread.\n\nOne immutability trap to know: an object is only safe to share without synchronization if `this` didn't escape while the constructor was running. A constructor that registers `this` as a listener, or starts a thread that uses `this`, hands out the object before its final fields are guaranteed to be visible. Build first, register after. The memory model track's lesson on safe publication covers the full rules."
+  "body": f"The source of the JDK shows where a `ThreadLocal` value lives. Each `Thread` has a `ThreadLocalMap`. The comment of that class says that the keys are weak references to the `ThreadLocal` objects. It also says that an entry with a dead key goes away for sure only when the table has no room left. So a value can stay on a pool thread long after the last use of its `ThreadLocal`. `remove()` deletes the entry at once.\n\nAn [`InheritableThreadLocal`]({API}/lang/InheritableThreadLocal.html) gives a new thread the values of its parent thread at the moment of its creation. It does not help with a pool, because a pool thread is made before the request that gives it work.\n\nA scoped value fixes the design, not only the clean-up. [JEP 506](https://openjdk.org/jeps/506) gives the reasons. A scoped value has no `set` method, so code far down in the calls cannot change the value. Its life ends when `run` returns, also after an exception.\n\nOne rule of immutable objects is easy to break: `this` must not leave the constructor. A constructor that registers `this` as a listener gives the object out before the guarantee for `final` fields starts. [Section 17.5 of the specification]({JLS}) gives the guarantee only to a thread that gets the reference after the constructor ended. Build the object first, and register it after that."
  },
  "sources": [
-  {"title": "Java Language Specification, chapter 17, section 17.5: final field semantics", "url": "https://docs.oracle.com/javase/specs/jls/se25/html/jls-17.html"},
-  {"title": "ThreadLocal.java at jdk-25-ga", "url": "https://github.com/openjdk/jdk/blob/jdk-25-ga/src/java.base/share/classes/java/lang/ThreadLocal.java"},
-  {"title": "JEP 506: Scoped Values", "url": "https://openjdk.org/jeps/506"},
-  {"title": "Java Concurrency in Practice, Goetz et al., chapter 3 (sharing objects)", "url": "https://jcip.net/"}
+  {"title": "Java Language Specification, chapter 17, section 17.5: final field semantics", "url": JLS},
+  {"title": "ThreadLocal (Java SE 25 API)", "url": f"{API}/lang/ThreadLocal.html"},
+  {"title": "BlockingQueue (Java SE 25 API)", "url": f"{API}/util/concurrent/BlockingQueue.html"},
+  {"title": "JEP 506: Scoped Values", "url": "https://openjdk.org/jeps/506"}
  ]
 }
 out = ROOT / "content/lessons/conc-11.json"

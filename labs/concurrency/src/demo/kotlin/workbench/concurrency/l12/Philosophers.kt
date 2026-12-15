@@ -39,6 +39,6 @@ fun main(args: Array<String>) {
     val deadline = t0 + 3_000_000_000L                               // 3 s for the whole table
     ps.forEach { it.join(maxOf(1L, (deadline - System.nanoTime()) / 1_000_000)) }
     val stuck = ManagementFactory.getThreadMXBean().findDeadlockedThreads()
-    println("%s: %d of 1,000 meals in %d ms, deadlocked philosophers: %d"
+    println("%s: %,d of 1,000 meals in %,d ms, deadlocked philosophers: %d"
         .format(mode, meals.get(), (System.nanoTime() - t0) / 1_000_000, stuck?.size ?: 0))
 }

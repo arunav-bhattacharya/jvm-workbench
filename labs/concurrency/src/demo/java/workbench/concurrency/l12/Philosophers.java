@@ -51,7 +51,7 @@ public class Philosophers {
         long deadline = t0 + 3_000_000_000L;                          // 3 s for the whole table
         for (Thread p : ps) p.join(Math.max(1, (deadline - System.nanoTime()) / 1_000_000));
         long[] stuck = ManagementFactory.getThreadMXBean().findDeadlockedThreads();
-        System.out.printf("%s: %d of 1,000 meals in %d ms, deadlocked philosophers: %d%n",
+        System.out.printf("%s: %,d of 1,000 meals in %,d ms, deadlocked philosophers: %d%n",
                 mode, meals.get(), (System.nanoTime() - t0) / 1_000_000, stuck == null ? 0 : stuck.length);
     }
 }

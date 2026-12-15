@@ -4,7 +4,7 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 /**
  * Four readers keep the shop's price table busy for 1.5 s, overlapping all the time. One writer wants in once.
- * How long does it wait with a hand-written readers-first lock, and with ReentrantReadWriteLock?
+ * How long does it wait with a readers-first lock, with ReentrantReadWriteLock, and with the fair form of that lock?
  */
 public class ReadersWriters {
     interface RW { void readLock() throws InterruptedException; void readUnlock(); void writeLock() throws InterruptedException; void writeUnlock(); }
@@ -20,7 +20,8 @@ public class ReadersWriters {
     }
 
     static final class Jdk implements RW {
-        private final ReentrantReadWriteLock rw = new ReentrantReadWriteLock();
+        private final ReentrantReadWriteLock rw;
+        Jdk(boolean fair) { rw = new ReentrantReadWriteLock(fair); }
         public void readLock() { rw.readLock().lock(); }
         public void readUnlock() { rw.readLock().unlock(); }
         public void writeLock() { rw.writeLock().lock(); }
@@ -54,7 +55,8 @@ public class ReadersWriters {
     }
 
     public static void main(String[] args) throws InterruptedException {
-        System.out.println("readers-first lock:     writer waited " + writerWaitMs(new ReadersFirst()) + " ms");
-        System.out.println("ReentrantReadWriteLock: writer waited " + writerWaitMs(new Jdk()) + " ms");
+        System.out.println("readers-first lock:           writer waited " + writerWaitMs(new ReadersFirst()) + " ms");
+        System.out.println("ReentrantReadWriteLock:       writer waited " + writerWaitMs(new Jdk(false)) + " ms");
+        System.out.println("ReentrantReadWriteLock(true): writer waited " + writerWaitMs(new Jdk(true)) + " ms");
     }
 }
