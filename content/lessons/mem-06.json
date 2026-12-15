@@ -1,357 +1,520 @@
 {
  "id": "mem-06",
+ "format": 2,
  "title": "Reading GC logs and sizing the heap in containers",
- "minutes": 37,
- "goal": "By the end you can read a unified GC log line field by field, turn a log into pause numbers with a small parser, and size the heap of a program in a container so the kernel doesn't kill it.",
- "opening": "Every cleaning crew keeps a logbook. After each round, someone writes one line: when, what kind of round and why, how full the floor was before and after, and how long the workers waited. After a bad afternoon, that logbook is how you find out what happened.\n\nThe JVM, the program that runs your Java and Kotlin, keeps the same logbook for its garbage collector, and the last lesson read a few entries; this one reads it properly. Then it moves the warehouse onto a rented plot: a container, a fenced-off part of a shared machine with a fixed memory limit.\n\nThe surprise is at the fence. A program started with `-Xmx`, the largest heap it may use, equal to its container's memory limit looks as if it fits. It runs for hours, then vanishes, and its own log doesn't say a word. The trap is believing that `-Xmx` is the size of the program.\n\nIn this lesson, we'll read GC log lines, turn a log into a few numbers, watch the JVM size its heap from a limit, and see why the whole building must fit the plot. Before we start, make a guess, and keep it in mind.",
+ "minutes": 70,
+ "goal": "By the end, you can read a line of a GC log, and find the real pauses and the live set of a program. You can also choose the heap for a container, so that the kernel does not kill your program.",
+ "before": [
+  {
+   "id": "mem-04",
+   "idea": "G1 has young collections, a marking that runs beside the program, and mixed collections that clean old regions."
+  },
+  {
+   "id": "mem-05",
+   "idea": "Only a line with `Pause` stops your threads. ZGC does most of its work beside them."
+  },
+  {
+   "id": "mem-01",
+   "idea": "`-Xmx` limits only the heap. Stacks, metaspace and direct buffers are outside it."
+  }
+ ],
  "warmup": {
-  "q": "A service runs in a container with a 2 GiB memory limit and `-Xmx2g`. Under load it disappears, and the container's status shows exit code 137. What do you expect in the service's own log?",
+  "q": "A service runs in a container with a limit of 2 GB, and with `-Xmx2g`. Under load, it goes away, and the exit code is 137. What do you find in the log of the service?",
   "options": [
-   "A `java.lang.OutOfMemoryError: Java heap space`",
-   "A heap dump, if `-XX:+HeapDumpOnOutOfMemoryError` is set",
-   "Nothing about memory: the kernel ended the process from outside",
-   "A `Pause Full` line followed by a JVM crash report"
+   "An `OutOfMemoryError: Java heap space`",
+   "The path of a heap dump, if the flag for it is set",
+   "A `Pause Full` line, and then a crash report",
+   "Nothing about memory"
   ],
-  "answer": 2,
-  "why": "Exit code 137 is 128 plus signal 9, SIGKILL. The kernel's OOM killer ended the process because the whole process, heap plus everything outside it, went over the container's limit. The JVM never got a chance to throw anything, write a heap dump or log a line. A Java `OutOfMemoryError` only happens when the heap itself is full, inside the limit."
+  "answer": 3,
+  "why": "137 is 128 plus 9, and 9 is SIGKILL. The kernel stopped the process from the outside, because the process was over the limit. The JVM had no time to write a line. `KilledDemo` shows this end in part 6. An `OutOfMemoryError` comes only when the JVM itself says no."
  },
  "sections": [
   {
-   "h": "The crew's logbook: one line per collection with -Xlog:gc",
-   "body": "One flag makes the garbage collector (GC), the part of the JVM that frees objects nothing uses any more, write a line for every collection. Since JDK 9 the flag is `-Xlog:gc`, part of the JVM's unified logging system (older guides show `-XX:+PrintGCDetails`, which JDK 9 replaced). Here's the first line from G1, the default collector, on JDK 25, running the thumbnail service's stand-in load from lesson 4:\n\n```text\n[0.440s][info][gc] GC(0) Pause Young (Normal) (G1 Evacuation Pause) 28M->2M(214M) 8.692ms\n```\n\nRead it left to right. `[0.440s]` is the time since the JVM started, `[info]` the log level and `[gc]` the tag, the topic of the line. `GC(0)` numbers the collection; a concurrent cycle, work the collector does while the program runs, gets a number of its own, and the pauses inside it reuse that number. `Pause Young` is the event. `(Normal)` says it's a young-only pause; `Concurrent Start`, `Prepare Mixed` and `Mixed` are the other kinds from lesson 4. `(G1 Evacuation Pause)` is the cause: eden, the area for new objects, was full. You'll also see `G1 Humongous Allocation` and `System.gc()` there.\n\nThen come the numbers. `28M->2M(214M)` is the heap (the memory where objects live) in use before the pause, the heap in use after it, and the committed heap, the memory the operating system has really handed over. Last, `8.692ms` is how long every application thread, every path of work in the program, was stopped. That's the line a person waiting on a request feels.\n\nOne label changed between versions. When G1 runs out of free regions (lesson 4's equal blocks of heap) to copy into, JDK 21 writes `(Evacuation Failure)`, and JDK 25 adds the reason, as in `(Evacuation Failure: Allocation)`. Search for `Evacuation Failure` and you'll find both.\n\n`-Xlog:gc*`, with the star, turns on every GC tag: phases, region counts, metaspace and CPU time. That's ten to fifteen lines per pause, the detail lessons 4 and 5 used.\n\nFor a service, write the log to rotating files with wall-clock times, so it survives a restart and can't fill the disk:\n\n```text\n-Xlog:gc*:file=/var/log/app/gc.log:time,uptime,level,tags:filecount=5,filesize=20m\n```\n\nThe colons separate the parts: what to log, where to write it, the decorations at the start of each line (`time` adds the date and time of day), and the rotation, here at most 5 files of 20 MB. A line then looks like this, from the demo below:\n\n```text\n[2026-11-17T07:31:28.846+0000][1.214s][info][gc          ] GC(14) Pause Young (Normal) (G1 Evacuation Pause) (Evacuation Failure: Allocation) 234M->101M(256M) 15.414ms\n```\n\nHere a paper logbook and the JVM's part ways. When the current `gc.log` is full, the JVM renames it to a numbered file such as `gc.log.0` and starts a fresh one, and with `filecount=5` the oldest file is thrown away. Leave the log on in production. It costs a few lines per collection, and in an incident it's the first thing you'll want.\n\nA logbook of three hundred lines is hard to judge by eye, though.",
+   "h": "One line for each collection",
+   "body": "Start your program with `-Xlog:gc`. Then the JVM writes one line for each garbage collection (GC).\n\nYour requests were slow this afternoon. Was it the garbage collector? Without a log, you can only guess. Here is the first line that G1 wrote for the thumbnail service, with JDK 25:\n\n```text\n[0.053s][info][gc] GC(0) Pause Young (Normal) (G1 Evacuation Pause) 48M->4M(256M) 1.058ms\n```\n\nRead it from the left to the right:\n\n- `[0.053s][info][gc]`: the time since the start of the JVM, the level, and the topic.\n- `GC(0)`: the number of the collection. Lines with the same number belong together.\n- `Pause Young (Normal)`: what it was. All threads stopped, and G1 cleaned only the young regions.\n- `(G1 Evacuation Pause)`: why it ran. Eden, the area for new objects, was full.\n- `48M->4M(256M) 1.058ms`: the memory, and the time of the stop.\n\nThe memory has three numbers. Before the pause, 48 MB of the heap were in use, and after it 4 MB. The third number is the committed heap: the memory that the JVM has from the operating system.\n\nThe last number is the one that your users feel. For 1.058 ms, no thread of your program did any work.\n\nA line can also have a third label in parentheses. `(Evacuation Failure: Allocation)` says that G1 found no free region for its copies. JDK 21 writes only `(Evacuation Failure)`. So search for the two words `Evacuation Failure`, and you find both.\n\nOld guides show `-XX:+PrintGCDetails`. JDK 25 still knows this flag. It prints a warning, and uses `-Xlog:gc*`.\n\nNext action: run the box below, and read the first line of your own log.",
+   "figure": {
+    "title": "The last number of the line is the time that your users wait",
+    "lead": "The important parts of one line. We left out the level, the topic and the labels.",
+    "svg": "<svg viewBox=\"0 0 700 150\" role=\"img\" aria-label=\"One line of a GC log and its parts. 0.053s: the time since the start. GC(0): the number of the collection. Pause Young: all threads stopped. 48M to 4M of 256M: the heap before, after, and committed. 1.058ms: how long all threads stood still.\"><rect class=\"card stone\" x=\"10\" y=\"58\" width=\"84\" height=\"36\" rx=\"6\"/><text class=\"code\" x=\"52\" y=\"80.5\" text-anchor=\"middle\">0.053s</text><rect class=\"card stone\" x=\"132.5\" y=\"58\" width=\"74\" height=\"36\" rx=\"6\"/><text class=\"code\" x=\"169.5\" y=\"80.5\" text-anchor=\"middle\">GC(0)</text><rect class=\"card sky\" x=\"245\" y=\"58\" width=\"124\" height=\"36\" rx=\"6\"/><text class=\"code\" x=\"307\" y=\"80.5\" text-anchor=\"middle\">Pause Young</text><rect class=\"card butter\" x=\"407.5\" y=\"58\" width=\"150\" height=\"36\" rx=\"6\"/><text class=\"code\" x=\"482.5\" y=\"80.5\" text-anchor=\"middle\">48M-&gt;4M(256M)</text><rect class=\"card acc\" x=\"596\" y=\"58\" width=\"94\" height=\"36\" rx=\"6\"/><text class=\"code on-acc\" x=\"643\" y=\"80.5\" text-anchor=\"middle\">1.058ms</text><text class=\"cap\" x=\"89.3175\" y=\"20\" text-anchor=\"middle\">when: since the start</text><line class=\"ln-b\" x1=\"52\" y1=\"27\" x2=\"52\" y2=\"54\"/><text class=\"cap\" x=\"169.5\" y=\"136\" text-anchor=\"middle\">the number</text><line class=\"ln-b\" x1=\"169.5\" y1=\"121\" x2=\"169.5\" y2=\"98\"/><text class=\"cap\" x=\"307\" y=\"20\" text-anchor=\"middle\">all threads stopped</text><line class=\"ln-b\" x1=\"307\" y1=\"27\" x2=\"307\" y2=\"54\"/><text class=\"cap\" x=\"482.5\" y=\"136\" text-anchor=\"middle\">heap before, after, committed</text><line class=\"ln-b\" x1=\"482.5\" y1=\"121\" x2=\"482.5\" y2=\"98\"/><text class=\"cap\" x=\"594.812\" y=\"20\" text-anchor=\"middle\">how long they stood still</text><line class=\"ln-b\" x1=\"643\" y1=\"27\" x2=\"643\" y2=\"54\"/></svg>",
+    "phone": "<svg viewBox=\"0 0 340 312\" role=\"img\" aria-label=\"One line of a GC log and its parts. 0.053s: the time since the start. GC(0): the number of the collection. Pause Young: all threads stopped. 48M to 4M of 256M: the heap before, after, and committed. 1.058ms: how long all threads stood still.\"><rect class=\"card stone\" x=\"10\" y=\"4\" width=\"320\" height=\"30\" rx=\"6\"/><text class=\"code\" x=\"170\" y=\"23.5\" text-anchor=\"middle\">0.053s</text><text class=\"cap\" x=\"170\" y=\"51\" text-anchor=\"middle\">when: since the start</text><rect class=\"card stone\" x=\"10\" y=\"66\" width=\"320\" height=\"30\" rx=\"6\"/><text class=\"code\" x=\"170\" y=\"85.5\" text-anchor=\"middle\">GC(0)</text><text class=\"cap\" x=\"170\" y=\"113\" text-anchor=\"middle\">the number</text><rect class=\"card sky\" x=\"10\" y=\"128\" width=\"320\" height=\"30\" rx=\"6\"/><text class=\"code\" x=\"170\" y=\"147.5\" text-anchor=\"middle\">Pause Young</text><text class=\"cap\" x=\"170\" y=\"175\" text-anchor=\"middle\">all threads stopped</text><rect class=\"card butter\" x=\"10\" y=\"190\" width=\"320\" height=\"30\" rx=\"6\"/><text class=\"code\" x=\"170\" y=\"209.5\" text-anchor=\"middle\">48M-&gt;4M(256M)</text><text class=\"cap\" x=\"170\" y=\"237\" text-anchor=\"middle\">heap before, after, committed</text><rect class=\"card acc\" x=\"10\" y=\"252\" width=\"320\" height=\"30\" rx=\"6\"/><text class=\"code on-acc\" x=\"170\" y=\"271.5\" text-anchor=\"middle\">1.058ms</text><text class=\"cap\" x=\"170\" y=\"299\" text-anchor=\"middle\">how long they stood still</text></svg>",
+    "caption": "The first line from `GcLineDemo` on the test Mac: G1, `-Xmx256m`, JDK 25.0.5."
+   },
+   "refs": [
+    {
+     "title": "The java command (JDK 25): -Xlog, MaxRAMPercentage and UseContainerSupport",
+     "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/java.base/share/man/java.md",
+     "kind": "docs"
+    }
+   ],
    "try": {
-    "title": "Write a GC log the production way",
+    "title": "Read your first line",
     "minutes": 4,
     "steps": [
-     "Read `GcLogFileDemo`. It runs two seconds of the stand-in load from lesson 4 in a child JVM with a 256 MB heap, using the rotating-file setting from this section, at 40 KB per file so you can watch it rotate.",
-     "Predict: will there be more than one file, and will the last young pause leave more or less heap behind than the first?",
-     "Run it, then open the newest file, `labs/memory/build/gc-logs/gc.log`, and find a `Pause Young` line with its date and time."
+     "Run the command of the box from the `labs` folder.",
+     "Read only the first line of the output. Say each part aloud.",
+     "Subtract the memory after the pause from the memory before it. That is the garbage that G1 freed."
+    ],
+    "code": {
+     "lang": "java",
+     "title": "GcLineDemo.java",
+     "src": "package workbench.memory.l06;\n\nimport workbench.memory.Jvm;\nimport workbench.memory.l04.ServiceLoad;\n\nimport java.util.List;\nimport java.util.regex.Matcher;\nimport java.util.regex.Pattern;\n\n/** One second of service load with -Xlog:gc. Prints the first line, one G1 cycle, and two sums of the times. */\npublic class GcLineDemo {\n    static final Pattern TIME = Pattern.compile(\" ([\\\\d.]+)ms$\");\n    static final Pattern PAUSE = Pattern.compile(\"GC\\\\(\\\\d+\\\\) Pause .* ([\\\\d.]+)ms$\");\n\n    static void sum(String name, Pattern pattern, List<String> log) {\n        double[] ms = log.stream().map(pattern::matcher).filter(Matcher::find).mapToDouble(m -> Double.parseDouble(m.group(1))).toArray();\n        double total = 0;\n        for (double time : ms) total += time;\n        System.out.printf(\"%-26s %3d lines, %7.1f ms%n\", name, ms.length, total);\n    }\n\n    public static void main(String[] args) {\n        if (args.length > 0) {\n            ServiceLoad.run(1, 0.45);\n            return;\n        }\n        List<String> log = Jvm.lines(List.of(\"-XX:+UseG1GC\", \"-Xmx256m\", \"-Xlog:gc\"), GcLineDemo.class.getName(), \"load\");\n        log.stream().filter(line -> line.contains(\"GC(0)\")).forEach(System.out::println);\n        System.out.println();\n        int mark = 0;                                                    // one full cycle: around the first concurrent mark\n        while (mark < log.size() - 1 && !log.get(mark).contains(\"Concurrent Mark Cycle\")) mark++;\n        int start = mark, end = mark;\n        while (start > 0 && !log.get(start).contains(\"(Concurrent Start)\")) start--;\n        while (end < log.size() - 1 && !log.get(end).contains(\"(Mixed)\")) end++;\n        log.subList(start, end + 1).forEach(line -> System.out.println(line.substring(line.indexOf(\"GC(\"))));\n        System.out.println();\n        sum(\"each line with ms:\", TIME, log);\n        sum(\"only lines with Pause:\", PAUSE, log);\n    }\n}\n",
+     "run": "./gradlew -q :memory:demo -Pmain=workbench.memory.l06.GcLineDemo --offline",
+     "file": "labs/memory/src/demo/java/workbench/memory/l06/GcLineDemo.java",
+     "alt": {
+      "lang": "kotlin",
+      "title": "GcLineDemo.kt",
+      "src": "package workbench.memory.l06\n\nimport workbench.memory.Jvm\nimport workbench.memory.l04.serviceLoad\n\nprivate val TIME = Regex(\"\"\" ([\\d.]+)ms$\"\"\")\nprivate val PAUSE = Regex(\"\"\"GC\\(\\d+\\) Pause .* ([\\d.]+)ms$\"\"\")\n\nprivate fun sum(name: String, pattern: Regex, log: List<String>) {\n    val ms = log.mapNotNull { pattern.find(it)?.groupValues?.get(1)?.toDouble() }\n    println(\"%-26s %3d lines, %7.1f ms\".format(name, ms.size, ms.sum()))\n}\n\n/** One second of service load with -Xlog:gc. Prints the first line, one G1 cycle, and two sums of the times. */\nfun main(args: Array<String>) {\n    if (args.isNotEmpty()) {\n        serviceLoad(1.0, 0.45)\n        return\n    }\n    val log = Jvm.lines(listOf(\"-XX:+UseG1GC\", \"-Xmx256m\", \"-Xlog:gc\"), \"workbench.memory.l06.GcLineDemoKt\", \"load\")\n    log.filter { \"GC(0)\" in it }.forEach(::println)\n    println()\n    val mark = log.indexOfFirst { \"Concurrent Mark Cycle\" in it }.coerceAtLeast(0)    // one full cycle: around the first concurrent mark\n    val start = log.take(mark).indexOfLast { \"(Concurrent Start)\" in it }.coerceAtLeast(0)\n    val size = log.drop(mark).indexOfFirst { \"(Mixed)\" in it }\n    log.subList(start, mark + size + 1).forEach { println(it.substring(it.indexOf(\"GC(\"))) }\n    println()\n    sum(\"each line with ms:\", TIME, log)\n    sum(\"only lines with Pause:\", PAUSE, log)\n}\n",
+      "run": "./gradlew -q :memory:demo -Pmain=workbench.memory.l06.GcLineDemoKt --offline",
+      "file": "labs/memory/src/demo/kotlin/workbench/memory/l06/GcLineDemo.kt"
+     }
+    },
+    "expect": "A first line with `GC(0) Pause Young (Normal)`, and `48M->4M(256M)`. So G1 freed 44 MB. The pause took 1.1 to 1.9 ms in six runs. The same run also prints one cycle and two sums, for the next part."
+   }
+  },
+  {
+   "h": "Count only the lines with Pause",
+   "body": "Look at the word after `GC(14)`. If it is `Pause`, your threads stopped. If it is `Concurrent`, your program ran.\n\nHere is one full cycle of G1 from the same log, without the start of each line:\n\n```text\nGC(13) Pause Young (Concurrent Start) (G1 Evacuation Pause) (Evacuation Failure: Allocation) 249M->221M(256M) 1.810ms\nGC(14) Concurrent Mark Cycle\nGC(14) Pause Remark 231M->231M(256M) 0.290ms\nGC(14) Pause Cleanup 240M->240M(256M) 0.024ms\nGC(14) Concurrent Mark Cycle 3.185ms\nGC(15) Pause Young (Prepare Mixed) (G1 Evacuation Pause) 244M->158M(256M) 0.670ms\nGC(16) Pause Young (Mixed) (G1 Evacuation Pause) (Evacuation Failure: Allocation) 243M->131M(256M) 1.424ms\n```\n\nSix lines end with a time. How long did your threads stop? Do you want to add all six? That is wrong.\n\nThe line `Concurrent Mark Cycle 3.185ms` is work beside your program. So the stops are the other five lines: 4.2 ms.\n\nUse this rule for each collector of OpenJDK: **a pause line has `Pause` after `GC(number)`, and ends with a time in `ms`**. ZGC puts `y:`, `Y:` or `O:` between the two.\n\nIn the full log, 118 lines had a time, with a sum of 190 ms. Only 100 of them were pauses, with a sum of 143 ms. So the simple sum was too high by one third.\n\nNow get four numbers from the pause lines:\n\n1. The longest pause. Your slowest requests feel this one.\n2. The sum of all pauses, divided by the time of the run. This is the part of the time with no work.\n3. The number of `Pause Full` lines. In a healthy program with G1, it is zero.\n4. The number of lines with `Evacuation Failure`. This one is also zero in a healthy program.\n\nThis log has many evacuation failures, so the heap of 256 MB is too small for this load.\n\nNext action: mark the five pauses in your own log, and add their times.",
+   "no_figure": "The log is the thing to look at, and the reader marks its lines. A drawing would copy the same words. The figure of the lesson on ZGC shows stops and concurrent work on one scale.",
+   "refs": [
+    {
+     "title": "The java command (JDK 25): -Xlog, MaxRAMPercentage and UseContainerSupport",
+     "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/java.base/share/man/java.md",
+     "kind": "docs"
+    }
+   ],
+   "try": {
+    "title": "Mark the stops",
+    "minutes": 4,
+    "steps": [
+     "Take the output of `GcLineDemo` again, or run the command of the box.",
+     "In the second block, mark each line that has `Pause` after the number.",
+     "Add the times of your marked lines.",
+     "Read the two sums at the end, and compare them."
+    ],
+    "code": {
+     "lang": "bash",
+     "title": "terminal",
+     "src": "./gradlew -q :memory:demo -Pmain=workbench.memory.l06.GcLineDemo --offline",
+     "run": ""
+    },
+    "expect": "Five lines in the cycle are pauses. Sometimes one more `Pause Young` is in the middle, because a young collection ran during the marking. In three runs, the lines with a time had a sum of 165 to 190 ms. The pauses had only 125 to 143 ms."
+   }
+  },
+  {
+   "h": "Find the live set, and find a leak",
+   "body": "To find a leak in a GC log, look at the heap after each collection. If its low points go up and up, something keeps your objects.\n\nThe live set is the data that your program still uses. You want to know it, because it decides the size of the heap. But the log does not show it directly. The number after a young collection also has garbage: dead objects in old regions that G1 did not clean yet.\n\n`LiveSetDemo` shows the difference. It gets 380,000 uploads, and puts a thumbnail of each one into a cache. In the first run, the cache has 40,000 thumbnails at most. In the second run, it has no limit. These are some values after a young collection, in MB:\n\n```text\nat most 40,000:   2  30  62  93  127  28  41  62  93\nno limit:         2  34  69  103  126  145  166  186  209\n```\n\nThe first 120 MB look the same. With the limit, the heap also goes up to 127 MB. Is this a leak?\n\nNo. Then G1 cleans the old regions, and the number falls to 28 MB. That low point is near the live set: the 40,000 thumbnails take about 21 MB.\n\nWith no limit, G1 does the same work, but it finds almost nothing to free. The number does not fall. At the end, 209 MB are in use, and they are alive.\n\nSo do not judge by one line, and do not judge by a short log. Wait for the mixed collections. A `Pause Full` is even better: it cleans the complete heap, so the number after it is the live set at that moment.\n\nIf the live set grows, a larger heap does not help. It only gives you more hours before the same end.\n\nNext action: run the box below, and find the low point in each row.",
+   "figure": {
+    "title": "With a limit, the heap falls back. With no limit, it only goes up.",
+    "lead": "MB in use after each young collection, for a cache with a limit and a cache with no limit.",
+    "svg": "<svg viewBox=\"0 0 700 268\" role=\"img\" aria-label=\"The heap in use after each young collection. With a cache of 40,000 entries at most, the line goes up to 127 MB, falls to 28 MB, and goes up again to 93 MB. With no limit, the line goes up to 209 MB and does not fall.\"><line class=\"axis\" x1=\"64\" y1=\"232\" x2=\"610\" y2=\"232\"/><text class=\"cap sm mute\" x=\"58\" y=\"236\" text-anchor=\"end\">0</text><text class=\"cap sm mute\" x=\"58\" y=\"140.545\" text-anchor=\"end\">100</text><line class=\"axis\" x1=\"64\" y1=\"136.545\" x2=\"610\" y2=\"136.545\"/><text class=\"cap sm mute\" x=\"58\" y=\"45.0909\" text-anchor=\"end\">200</text><line class=\"axis\" x1=\"64\" y1=\"41.0909\" x2=\"610\" y2=\"41.0909\"/><line class=\"ln\" x1=\"64\" y1=\"230.1\" x2=\"70.8\" y2=\"227.2\"/><line class=\"ln\" x1=\"70.8\" y1=\"227.2\" x2=\"77.7\" y2=\"223.4\"/><line class=\"ln\" x1=\"77.7\" y1=\"223.4\" x2=\"84.5\" y2=\"219.6\"/><line class=\"ln\" x1=\"84.5\" y1=\"219.6\" x2=\"91.3\" y2=\"215.8\"/><line class=\"ln\" x1=\"91.3\" y1=\"215.8\" x2=\"98.1\" y2=\"212.9\"/><line class=\"ln\" x1=\"98.1\" y1=\"212.9\" x2=\"105\" y2=\"210\"/><line class=\"ln\" x1=\"105\" y1=\"210\" x2=\"111.8\" y2=\"206.2\"/><line class=\"ln\" x1=\"111.8\" y1=\"206.2\" x2=\"118.6\" y2=\"203.4\"/><line class=\"ln\" x1=\"118.6\" y1=\"203.4\" x2=\"125.4\" y2=\"199.5\"/><line class=\"ln\" x1=\"125.4\" y1=\"199.5\" x2=\"132.2\" y2=\"195.7\"/><line class=\"ln\" x1=\"132.2\" y1=\"195.7\" x2=\"139.1\" y2=\"191.9\"/><line class=\"ln\" x1=\"139.1\" y1=\"191.9\" x2=\"145.9\" y2=\"189\"/><line class=\"ln\" x1=\"145.9\" y1=\"189\" x2=\"152.7\" y2=\"185.2\"/><line class=\"ln\" x1=\"152.7\" y1=\"185.2\" x2=\"159.6\" y2=\"182.4\"/><line class=\"ln\" x1=\"159.6\" y1=\"182.4\" x2=\"166.4\" y2=\"178.5\"/><line class=\"ln\" x1=\"166.4\" y1=\"178.5\" x2=\"173.2\" y2=\"173.8\"/><line class=\"ln\" x1=\"173.2\" y1=\"173.8\" x2=\"180\" y2=\"170\"/><line class=\"ln\" x1=\"180\" y1=\"170\" x2=\"186.8\" y2=\"166.1\"/><line class=\"ln\" x1=\"186.8\" y1=\"166.1\" x2=\"193.7\" y2=\"162.3\"/><line class=\"ln\" x1=\"193.7\" y1=\"162.3\" x2=\"200.5\" y2=\"159.5\"/><line class=\"ln\" x1=\"200.5\" y1=\"159.5\" x2=\"207.3\" y2=\"155.6\"/><line class=\"ln\" x1=\"207.3\" y1=\"155.6\" x2=\"214.2\" y2=\"152.8\"/><line class=\"ln\" x1=\"214.2\" y1=\"152.8\" x2=\"221\" y2=\"149.9\"/><line class=\"ln\" x1=\"221\" y1=\"149.9\" x2=\"227.8\" y2=\"144.2\"/><line class=\"ln\" x1=\"227.8\" y1=\"144.2\" x2=\"234.6\" y2=\"140.4\"/><line class=\"ln\" x1=\"234.6\" y1=\"140.4\" x2=\"241.4\" y2=\"136.5\"/><line class=\"ln\" x1=\"241.4\" y1=\"136.5\" x2=\"248.3\" y2=\"130.8\"/><line class=\"ln\" x1=\"248.3\" y1=\"130.8\" x2=\"255.1\" y2=\"126\"/><line class=\"ln\" x1=\"255.1\" y1=\"126\" x2=\"261.9\" y2=\"119.4\"/><line class=\"ln\" x1=\"261.9\" y1=\"119.4\" x2=\"268.8\" y2=\"119.4\"/><line class=\"ln\" x1=\"268.8\" y1=\"119.4\" x2=\"275.6\" y2=\"120.3\"/><line class=\"ln\" x1=\"275.6\" y1=\"120.3\" x2=\"282.4\" y2=\"115.5\"/><line class=\"ln\" x1=\"282.4\" y1=\"115.5\" x2=\"289.2\" y2=\"115.5\"/><line class=\"ln\" x1=\"289.2\" y1=\"115.5\" x2=\"296.1\" y2=\"111.7\"/><line class=\"ln\" x1=\"296.1\" y1=\"111.7\" x2=\"302.9\" y2=\"108.9\"/><line class=\"ln\" x1=\"302.9\" y1=\"108.9\" x2=\"309.7\" y2=\"107\"/><line class=\"ln\" x1=\"309.7\" y1=\"107\" x2=\"316.5\" y2=\"103.1\"/><line class=\"ln\" x1=\"316.5\" y1=\"103.1\" x2=\"323.4\" y2=\"99.3\"/><line class=\"ln\" x1=\"323.4\" y1=\"99.3\" x2=\"330.2\" y2=\"94.5\"/><line class=\"ln\" x1=\"330.2\" y1=\"94.5\" x2=\"337\" y2=\"93.6\"/><line class=\"ln\" x1=\"337\" y1=\"93.6\" x2=\"343.8\" y2=\"90.7\"/><line class=\"ln\" x1=\"343.8\" y1=\"90.7\" x2=\"350.6\" y2=\"88.8\"/><line class=\"ln\" x1=\"350.6\" y1=\"88.8\" x2=\"357.5\" y2=\"86.9\"/><line class=\"ln\" x1=\"357.5\" y1=\"86.9\" x2=\"364.3\" y2=\"85\"/><line class=\"ln\" x1=\"364.3\" y1=\"85\" x2=\"371.1\" y2=\"84\"/><line class=\"ln\" x1=\"371.1\" y1=\"84\" x2=\"377.9\" y2=\"81.2\"/><line class=\"ln\" x1=\"377.9\" y1=\"81.2\" x2=\"384.8\" y2=\"79.3\"/><line class=\"ln\" x1=\"384.8\" y1=\"79.3\" x2=\"391.6\" y2=\"77.4\"/><line class=\"ln\" x1=\"391.6\" y1=\"77.4\" x2=\"398.4\" y2=\"75.5\"/><line class=\"ln\" x1=\"398.4\" y1=\"75.5\" x2=\"405.2\" y2=\"73.5\"/><line class=\"ln\" x1=\"405.2\" y1=\"73.5\" x2=\"412.1\" y2=\"70.7\"/><line class=\"ln\" x1=\"412.1\" y1=\"70.7\" x2=\"418.9\" y2=\"70.7\"/><line class=\"ln\" x1=\"418.9\" y1=\"70.7\" x2=\"425.7\" y2=\"68.8\"/><line class=\"ln\" x1=\"425.7\" y1=\"68.8\" x2=\"432.6\" y2=\"65.9\"/><line class=\"ln\" x1=\"432.6\" y1=\"65.9\" x2=\"439.4\" y2=\"65\"/><line class=\"ln\" x1=\"439.4\" y1=\"65\" x2=\"446.2\" y2=\"63\"/><line class=\"ln\" x1=\"446.2\" y1=\"63\" x2=\"453\" y2=\"61.1\"/><line class=\"ln\" x1=\"453\" y1=\"61.1\" x2=\"459.9\" y2=\"59.2\"/><line class=\"ln\" x1=\"459.9\" y1=\"59.2\" x2=\"466.7\" y2=\"58.3\"/><line class=\"ln\" x1=\"466.7\" y1=\"58.3\" x2=\"473.5\" y2=\"56.4\"/><line class=\"ln\" x1=\"473.5\" y1=\"56.4\" x2=\"480.3\" y2=\"56.4\"/><line class=\"ln\" x1=\"480.3\" y1=\"56.4\" x2=\"487.1\" y2=\"54.5\"/><line class=\"ln\" x1=\"487.1\" y1=\"54.5\" x2=\"494\" y2=\"53.5\"/><line class=\"ln\" x1=\"494\" y1=\"53.5\" x2=\"500.8\" y2=\"52.5\"/><line class=\"ln\" x1=\"500.8\" y1=\"52.5\" x2=\"507.6\" y2=\"50.6\"/><line class=\"ln\" x1=\"507.6\" y1=\"50.6\" x2=\"514.5\" y2=\"48.7\"/><line class=\"ln\" x1=\"514.5\" y1=\"48.7\" x2=\"521.3\" y2=\"47.8\"/><line class=\"ln\" x1=\"521.3\" y1=\"47.8\" x2=\"528.1\" y2=\"46.8\"/><line class=\"ln\" x1=\"528.1\" y1=\"46.8\" x2=\"534.9\" y2=\"44.9\"/><line class=\"ln\" x1=\"534.9\" y1=\"44.9\" x2=\"541.8\" y2=\"44\"/><line class=\"ln\" x1=\"541.8\" y1=\"44\" x2=\"548.6\" y2=\"43\"/><line class=\"ln\" x1=\"548.6\" y1=\"43\" x2=\"555.4\" y2=\"43\"/><line class=\"ln\" x1=\"555.4\" y1=\"43\" x2=\"562.2\" y2=\"42\"/><line class=\"ln\" x1=\"562.2\" y1=\"42\" x2=\"569\" y2=\"38.2\"/><line class=\"ln\" x1=\"569\" y1=\"38.2\" x2=\"575.9\" y2=\"37.3\"/><line class=\"ln\" x1=\"575.9\" y1=\"37.3\" x2=\"582.7\" y2=\"36.3\"/><line class=\"ln\" x1=\"582.7\" y1=\"36.3\" x2=\"589.5\" y2=\"35.4\"/><line class=\"ln\" x1=\"589.5\" y1=\"35.4\" x2=\"596.4\" y2=\"34.4\"/><line class=\"ln\" x1=\"596.4\" y1=\"34.4\" x2=\"603.2\" y2=\"33.5\"/><line class=\"ln\" x1=\"603.2\" y1=\"33.5\" x2=\"610\" y2=\"32.5\"/><line class=\"ln\" x1=\"64\" y1=\"230.1\" x2=\"70.8\" y2=\"227.2\"/><line class=\"ln\" x1=\"70.8\" y1=\"227.2\" x2=\"77.7\" y2=\"223.4\"/><line class=\"ln\" x1=\"77.7\" y1=\"223.4\" x2=\"84.5\" y2=\"218.6\"/><line class=\"ln\" x1=\"84.5\" y1=\"218.6\" x2=\"91.3\" y2=\"216.7\"/><line class=\"ln\" x1=\"91.3\" y1=\"216.7\" x2=\"98.1\" y2=\"212.9\"/><line class=\"ln\" x1=\"98.1\" y1=\"212.9\" x2=\"105\" y2=\"210\"/><line class=\"ln\" x1=\"105\" y1=\"210\" x2=\"111.8\" y2=\"206.2\"/><line class=\"ln\" x1=\"111.8\" y1=\"206.2\" x2=\"118.6\" y2=\"203.4\"/><line class=\"ln\" x1=\"118.6\" y1=\"203.4\" x2=\"125.4\" y2=\"199.5\"/><line class=\"ln\" x1=\"125.4\" y1=\"199.5\" x2=\"132.2\" y2=\"195.7\"/><line class=\"ln\" x1=\"132.2\" y1=\"195.7\" x2=\"139.1\" y2=\"192.9\"/><line class=\"ln\" x1=\"139.1\" y1=\"192.9\" x2=\"145.9\" y2=\"190\"/><line class=\"ln\" x1=\"145.9\" y1=\"190\" x2=\"152.7\" y2=\"186.2\"/><line class=\"ln\" x1=\"152.7\" y1=\"186.2\" x2=\"159.6\" y2=\"182.4\"/><line class=\"ln\" x1=\"159.6\" y1=\"182.4\" x2=\"166.4\" y2=\"179.5\"/><line class=\"ln\" x1=\"166.4\" y1=\"179.5\" x2=\"173.2\" y2=\"176.6\"/><line class=\"ln\" x1=\"173.2\" y1=\"176.6\" x2=\"180\" y2=\"172.8\"/><line class=\"ln\" x1=\"180\" y1=\"172.8\" x2=\"186.8\" y2=\"170\"/><line class=\"ln\" x1=\"186.8\" y1=\"170\" x2=\"193.7\" y2=\"166.1\"/><line class=\"ln\" x1=\"193.7\" y1=\"166.1\" x2=\"200.5\" y2=\"162.3\"/><line class=\"ln\" x1=\"200.5\" y1=\"162.3\" x2=\"207.3\" y2=\"159.5\"/><line class=\"ln\" x1=\"207.3\" y1=\"159.5\" x2=\"214.2\" y2=\"155.6\"/><line class=\"ln\" x1=\"214.2\" y1=\"155.6\" x2=\"221\" y2=\"152.8\"/><line class=\"ln\" x1=\"221\" y1=\"152.8\" x2=\"227.8\" y2=\"149\"/><line class=\"ln\" x1=\"227.8\" y1=\"149\" x2=\"234.6\" y2=\"146.1\"/><line class=\"ln\" x1=\"234.6\" y1=\"146.1\" x2=\"241.4\" y2=\"143.2\"/><line class=\"ln\" x1=\"241.4\" y1=\"143.2\" x2=\"248.3\" y2=\"140.4\"/><line class=\"ln\" x1=\"248.3\" y1=\"140.4\" x2=\"255.1\" y2=\"135.6\"/><line class=\"ln\" x1=\"255.1\" y1=\"135.6\" x2=\"261.9\" y2=\"133.7\"/><line class=\"ln\" x1=\"261.9\" y1=\"133.7\" x2=\"268.8\" y2=\"127\"/><line class=\"ln\" x1=\"268.8\" y1=\"127\" x2=\"275.6\" y2=\"120.3\"/><line class=\"ln\" x1=\"275.6\" y1=\"120.3\" x2=\"282.4\" y2=\"114.6\"/><line class=\"ln\" x1=\"282.4\" y1=\"114.6\" x2=\"289.2\" y2=\"115.5\"/><line class=\"ln\" x1=\"289.2\" y1=\"115.5\" x2=\"296.1\" y2=\"118.4\"/><line class=\"ln\" x1=\"296.1\" y1=\"118.4\" x2=\"302.9\" y2=\"116.5\"/><line class=\"ln\" x1=\"302.9\" y1=\"116.5\" x2=\"309.7\" y2=\"114.6\"/><line class=\"ln\" x1=\"309.7\" y1=\"114.6\" x2=\"316.5\" y2=\"110.8\"/><line class=\"ln\" x1=\"316.5\" y1=\"110.8\" x2=\"323.4\" y2=\"205.3\"/><line class=\"ln\" x1=\"323.4\" y1=\"205.3\" x2=\"330.2\" y2=\"204.3\"/><line class=\"ln\" x1=\"330.2\" y1=\"204.3\" x2=\"337\" y2=\"204.3\"/><line class=\"ln\" x1=\"337\" y1=\"204.3\" x2=\"343.8\" y2=\"202.4\"/><line class=\"ln\" x1=\"343.8\" y1=\"202.4\" x2=\"350.6\" y2=\"201.5\"/><line class=\"ln\" x1=\"350.6\" y1=\"201.5\" x2=\"357.5\" y2=\"199.5\"/><line class=\"ln\" x1=\"357.5\" y1=\"199.5\" x2=\"364.3\" y2=\"197.6\"/><line class=\"ln\" x1=\"364.3\" y1=\"197.6\" x2=\"371.1\" y2=\"194.8\"/><line class=\"ln\" x1=\"371.1\" y1=\"194.8\" x2=\"377.9\" y2=\"192.9\"/><line class=\"ln\" x1=\"377.9\" y1=\"192.9\" x2=\"384.8\" y2=\"191\"/><line class=\"ln\" x1=\"384.8\" y1=\"191\" x2=\"391.6\" y2=\"188.1\"/><line class=\"ln\" x1=\"391.6\" y1=\"188.1\" x2=\"398.4\" y2=\"186.2\"/><line class=\"ln\" x1=\"398.4\" y1=\"186.2\" x2=\"405.2\" y2=\"183.3\"/><line class=\"ln\" x1=\"405.2\" y1=\"183.3\" x2=\"412.1\" y2=\"181.4\"/><line class=\"ln\" x1=\"412.1\" y1=\"181.4\" x2=\"418.9\" y2=\"178.5\"/><line class=\"ln\" x1=\"418.9\" y1=\"178.5\" x2=\"425.7\" y2=\"175.7\"/><line class=\"ln\" x1=\"425.7\" y1=\"175.7\" x2=\"432.6\" y2=\"172.8\"/><line class=\"ln\" x1=\"432.6\" y1=\"172.8\" x2=\"439.4\" y2=\"170.9\"/><line class=\"ln\" x1=\"439.4\" y1=\"170.9\" x2=\"446.2\" y2=\"168\"/><line class=\"ln\" x1=\"446.2\" y1=\"168\" x2=\"453\" y2=\"165.2\"/><line class=\"ln\" x1=\"453\" y1=\"165.2\" x2=\"459.9\" y2=\"162.3\"/><line class=\"ln\" x1=\"459.9\" y1=\"162.3\" x2=\"466.7\" y2=\"159.5\"/><line class=\"ln\" x1=\"466.7\" y1=\"159.5\" x2=\"473.5\" y2=\"155.6\"/><line class=\"ln\" x1=\"473.5\" y1=\"155.6\" x2=\"480.3\" y2=\"152.8\"/><line class=\"ln\" x1=\"480.3\" y1=\"152.8\" x2=\"487.1\" y2=\"149.9\"/><line class=\"ln\" x1=\"487.1\" y1=\"149.9\" x2=\"494\" y2=\"146.1\"/><line class=\"ln\" x1=\"494\" y1=\"146.1\" x2=\"500.8\" y2=\"143.2\"/><text class=\"lbl\" x=\"618\" y=\"36.5\">no limit</text><text class=\"lbl\" x=\"508.8\" y=\"157.227\">40,000 at most</text><rect class=\"card acc\" x=\"201.35\" y=\"191.273\" width=\"112\" height=\"28\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"257.35\" y=\"209.773\" text-anchor=\"middle\">falls to 28</text><text class=\"cap sm mute\" x=\"337\" y=\"256\" text-anchor=\"middle\">young collections, first to last</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 268\" role=\"img\" aria-label=\"The heap in use after each young collection. With a cache of 40,000 entries at most, the line goes up to 127 MB, falls to 28 MB, and goes up again to 93 MB. With no limit, the line goes up to 209 MB and does not fall.\"><line class=\"axis\" x1=\"34\" y1=\"232\" x2=\"318\" y2=\"232\"/><text class=\"cap sm mute\" x=\"28\" y=\"236\" text-anchor=\"end\">0</text><text class=\"cap sm mute\" x=\"28\" y=\"144.182\" text-anchor=\"end\">100</text><line class=\"axis\" x1=\"34\" y1=\"140.182\" x2=\"318\" y2=\"140.182\"/><text class=\"cap sm mute\" x=\"28\" y=\"52.3636\" text-anchor=\"end\">200</text><line class=\"axis\" x1=\"34\" y1=\"48.3636\" x2=\"318\" y2=\"48.3636\"/><line class=\"ln\" x1=\"34\" y1=\"230.2\" x2=\"37.5\" y2=\"227.4\"/><line class=\"ln\" x1=\"37.5\" y1=\"227.4\" x2=\"41.1\" y2=\"223.7\"/><line class=\"ln\" x1=\"41.1\" y1=\"223.7\" x2=\"44.6\" y2=\"220.1\"/><line class=\"ln\" x1=\"44.6\" y1=\"220.1\" x2=\"48.2\" y2=\"216.4\"/><line class=\"ln\" x1=\"48.2\" y1=\"216.4\" x2=\"51.8\" y2=\"213.6\"/><line class=\"ln\" x1=\"51.8\" y1=\"213.6\" x2=\"55.3\" y2=\"210.9\"/><line class=\"ln\" x1=\"55.3\" y1=\"210.9\" x2=\"58.9\" y2=\"207.2\"/><line class=\"ln\" x1=\"58.9\" y1=\"207.2\" x2=\"62.4\" y2=\"204.5\"/><line class=\"ln\" x1=\"62.4\" y1=\"204.5\" x2=\"66\" y2=\"200.8\"/><line class=\"ln\" x1=\"66\" y1=\"200.8\" x2=\"69.5\" y2=\"197.1\"/><line class=\"ln\" x1=\"69.5\" y1=\"197.1\" x2=\"73\" y2=\"193.4\"/><line class=\"ln\" x1=\"73\" y1=\"193.4\" x2=\"76.6\" y2=\"190.7\"/><line class=\"ln\" x1=\"76.6\" y1=\"190.7\" x2=\"80.2\" y2=\"187\"/><line class=\"ln\" x1=\"80.2\" y1=\"187\" x2=\"83.7\" y2=\"184.3\"/><line class=\"ln\" x1=\"83.7\" y1=\"184.3\" x2=\"87.2\" y2=\"180.6\"/><line class=\"ln\" x1=\"87.2\" y1=\"180.6\" x2=\"90.8\" y2=\"176\"/><line class=\"ln\" x1=\"90.8\" y1=\"176\" x2=\"94.3\" y2=\"172.3\"/><line class=\"ln\" x1=\"94.3\" y1=\"172.3\" x2=\"97.9\" y2=\"168.6\"/><line class=\"ln\" x1=\"97.9\" y1=\"168.6\" x2=\"101.5\" y2=\"165\"/><line class=\"ln\" x1=\"101.5\" y1=\"165\" x2=\"105\" y2=\"162.2\"/><line class=\"ln\" x1=\"105\" y1=\"162.2\" x2=\"108.5\" y2=\"158.5\"/><line class=\"ln\" x1=\"108.5\" y1=\"158.5\" x2=\"112.1\" y2=\"155.8\"/><line class=\"ln\" x1=\"112.1\" y1=\"155.8\" x2=\"115.7\" y2=\"153\"/><line class=\"ln\" x1=\"115.7\" y1=\"153\" x2=\"119.2\" y2=\"147.5\"/><line class=\"ln\" x1=\"119.2\" y1=\"147.5\" x2=\"122.8\" y2=\"143.9\"/><line class=\"ln\" x1=\"122.8\" y1=\"143.9\" x2=\"126.3\" y2=\"140.2\"/><line class=\"ln\" x1=\"126.3\" y1=\"140.2\" x2=\"129.8\" y2=\"134.7\"/><line class=\"ln\" x1=\"129.8\" y1=\"134.7\" x2=\"133.4\" y2=\"130.1\"/><line class=\"ln\" x1=\"133.4\" y1=\"130.1\" x2=\"136.9\" y2=\"123.7\"/><line class=\"ln\" x1=\"136.9\" y1=\"123.7\" x2=\"140.5\" y2=\"123.7\"/><line class=\"ln\" x1=\"140.5\" y1=\"123.7\" x2=\"144.1\" y2=\"124.6\"/><line class=\"ln\" x1=\"144.1\" y1=\"124.6\" x2=\"147.6\" y2=\"120\"/><line class=\"ln\" x1=\"147.6\" y1=\"120\" x2=\"151.2\" y2=\"120\"/><line class=\"ln\" x1=\"151.2\" y1=\"120\" x2=\"154.7\" y2=\"116.3\"/><line class=\"ln\" x1=\"154.7\" y1=\"116.3\" x2=\"158.2\" y2=\"113.6\"/><line class=\"ln\" x1=\"158.2\" y1=\"113.6\" x2=\"161.8\" y2=\"111.7\"/><line class=\"ln\" x1=\"161.8\" y1=\"111.7\" x2=\"165.3\" y2=\"108\"/><line class=\"ln\" x1=\"165.3\" y1=\"108\" x2=\"168.9\" y2=\"104.4\"/><line class=\"ln\" x1=\"168.9\" y1=\"104.4\" x2=\"172.4\" y2=\"99.8\"/><line class=\"ln\" x1=\"172.4\" y1=\"99.8\" x2=\"176\" y2=\"98.9\"/><line class=\"ln\" x1=\"176\" y1=\"98.9\" x2=\"179.6\" y2=\"96.1\"/><line class=\"ln\" x1=\"179.6\" y1=\"96.1\" x2=\"183.1\" y2=\"94.3\"/><line class=\"ln\" x1=\"183.1\" y1=\"94.3\" x2=\"186.7\" y2=\"92.4\"/><line class=\"ln\" x1=\"186.7\" y1=\"92.4\" x2=\"190.2\" y2=\"90.6\"/><line class=\"ln\" x1=\"190.2\" y1=\"90.6\" x2=\"193.8\" y2=\"89.7\"/><line class=\"ln\" x1=\"193.8\" y1=\"89.7\" x2=\"197.3\" y2=\"86.9\"/><line class=\"ln\" x1=\"197.3\" y1=\"86.9\" x2=\"200.8\" y2=\"85.1\"/><line class=\"ln\" x1=\"200.8\" y1=\"85.1\" x2=\"204.4\" y2=\"83.3\"/><line class=\"ln\" x1=\"204.4\" y1=\"83.3\" x2=\"207.9\" y2=\"81.4\"/><line class=\"ln\" x1=\"207.9\" y1=\"81.4\" x2=\"211.5\" y2=\"79.6\"/><line class=\"ln\" x1=\"211.5\" y1=\"79.6\" x2=\"215.1\" y2=\"76.8\"/><line class=\"ln\" x1=\"215.1\" y1=\"76.8\" x2=\"218.6\" y2=\"76.8\"/><line class=\"ln\" x1=\"218.6\" y1=\"76.8\" x2=\"222.2\" y2=\"75\"/><line class=\"ln\" x1=\"222.2\" y1=\"75\" x2=\"225.7\" y2=\"72.2\"/><line class=\"ln\" x1=\"225.7\" y1=\"72.2\" x2=\"229.2\" y2=\"71.3\"/><line class=\"ln\" x1=\"229.2\" y1=\"71.3\" x2=\"232.8\" y2=\"69.5\"/><line class=\"ln\" x1=\"232.8\" y1=\"69.5\" x2=\"236.3\" y2=\"67.6\"/><line class=\"ln\" x1=\"236.3\" y1=\"67.6\" x2=\"239.9\" y2=\"65.8\"/><line class=\"ln\" x1=\"239.9\" y1=\"65.8\" x2=\"243.4\" y2=\"64.9\"/><line class=\"ln\" x1=\"243.4\" y1=\"64.9\" x2=\"247\" y2=\"63.1\"/><line class=\"ln\" x1=\"247\" y1=\"63.1\" x2=\"250.6\" y2=\"63.1\"/><line class=\"ln\" x1=\"250.6\" y1=\"63.1\" x2=\"254.1\" y2=\"61.2\"/><line class=\"ln\" x1=\"254.1\" y1=\"61.2\" x2=\"257.6\" y2=\"60.3\"/><line class=\"ln\" x1=\"257.6\" y1=\"60.3\" x2=\"261.2\" y2=\"59.4\"/><line class=\"ln\" x1=\"261.2\" y1=\"59.4\" x2=\"264.8\" y2=\"57.5\"/><line class=\"ln\" x1=\"264.8\" y1=\"57.5\" x2=\"268.3\" y2=\"55.7\"/><line class=\"ln\" x1=\"268.3\" y1=\"55.7\" x2=\"271.9\" y2=\"54.8\"/><line class=\"ln\" x1=\"271.9\" y1=\"54.8\" x2=\"275.4\" y2=\"53.9\"/><line class=\"ln\" x1=\"275.4\" y1=\"53.9\" x2=\"278.9\" y2=\"52\"/><line class=\"ln\" x1=\"278.9\" y1=\"52\" x2=\"282.5\" y2=\"51.1\"/><line class=\"ln\" x1=\"282.5\" y1=\"51.1\" x2=\"286.1\" y2=\"50.2\"/><line class=\"ln\" x1=\"286.1\" y1=\"50.2\" x2=\"289.6\" y2=\"50.2\"/><line class=\"ln\" x1=\"289.6\" y1=\"50.2\" x2=\"293.1\" y2=\"49.3\"/><line class=\"ln\" x1=\"293.1\" y1=\"49.3\" x2=\"296.7\" y2=\"45.6\"/><line class=\"ln\" x1=\"296.7\" y1=\"45.6\" x2=\"300.2\" y2=\"44.7\"/><line class=\"ln\" x1=\"300.2\" y1=\"44.7\" x2=\"303.8\" y2=\"43.8\"/><line class=\"ln\" x1=\"303.8\" y1=\"43.8\" x2=\"307.4\" y2=\"42.9\"/><line class=\"ln\" x1=\"307.4\" y1=\"42.9\" x2=\"310.9\" y2=\"41.9\"/><line class=\"ln\" x1=\"310.9\" y1=\"41.9\" x2=\"314.4\" y2=\"41\"/><line class=\"ln\" x1=\"314.4\" y1=\"41\" x2=\"318\" y2=\"40.1\"/><line class=\"ln\" x1=\"34\" y1=\"230.2\" x2=\"37.5\" y2=\"227.4\"/><line class=\"ln\" x1=\"37.5\" y1=\"227.4\" x2=\"41.1\" y2=\"223.7\"/><line class=\"ln\" x1=\"41.1\" y1=\"223.7\" x2=\"44.6\" y2=\"219.1\"/><line class=\"ln\" x1=\"44.6\" y1=\"219.1\" x2=\"48.2\" y2=\"217.3\"/><line class=\"ln\" x1=\"48.2\" y1=\"217.3\" x2=\"51.8\" y2=\"213.6\"/><line class=\"ln\" x1=\"51.8\" y1=\"213.6\" x2=\"55.3\" y2=\"210.9\"/><line class=\"ln\" x1=\"55.3\" y1=\"210.9\" x2=\"58.9\" y2=\"207.2\"/><line class=\"ln\" x1=\"58.9\" y1=\"207.2\" x2=\"62.4\" y2=\"204.5\"/><line class=\"ln\" x1=\"62.4\" y1=\"204.5\" x2=\"66\" y2=\"200.8\"/><line class=\"ln\" x1=\"66\" y1=\"200.8\" x2=\"69.5\" y2=\"197.1\"/><line class=\"ln\" x1=\"69.5\" y1=\"197.1\" x2=\"73\" y2=\"194.4\"/><line class=\"ln\" x1=\"73\" y1=\"194.4\" x2=\"76.6\" y2=\"191.6\"/><line class=\"ln\" x1=\"76.6\" y1=\"191.6\" x2=\"80.2\" y2=\"187.9\"/><line class=\"ln\" x1=\"80.2\" y1=\"187.9\" x2=\"83.7\" y2=\"184.3\"/><line class=\"ln\" x1=\"83.7\" y1=\"184.3\" x2=\"87.2\" y2=\"181.5\"/><line class=\"ln\" x1=\"87.2\" y1=\"181.5\" x2=\"90.8\" y2=\"178.7\"/><line class=\"ln\" x1=\"90.8\" y1=\"178.7\" x2=\"94.3\" y2=\"175.1\"/><line class=\"ln\" x1=\"94.3\" y1=\"175.1\" x2=\"97.9\" y2=\"172.3\"/><line class=\"ln\" x1=\"97.9\" y1=\"172.3\" x2=\"101.5\" y2=\"168.6\"/><line class=\"ln\" x1=\"101.5\" y1=\"168.6\" x2=\"105\" y2=\"165\"/><line class=\"ln\" x1=\"105\" y1=\"165\" x2=\"108.5\" y2=\"162.2\"/><line class=\"ln\" x1=\"108.5\" y1=\"162.2\" x2=\"112.1\" y2=\"158.5\"/><line class=\"ln\" x1=\"112.1\" y1=\"158.5\" x2=\"115.7\" y2=\"155.8\"/><line class=\"ln\" x1=\"115.7\" y1=\"155.8\" x2=\"119.2\" y2=\"152.1\"/><line class=\"ln\" x1=\"119.2\" y1=\"152.1\" x2=\"122.8\" y2=\"149.4\"/><line class=\"ln\" x1=\"122.8\" y1=\"149.4\" x2=\"126.3\" y2=\"146.6\"/><line class=\"ln\" x1=\"126.3\" y1=\"146.6\" x2=\"129.8\" y2=\"143.9\"/><line class=\"ln\" x1=\"129.8\" y1=\"143.9\" x2=\"133.4\" y2=\"139.3\"/><line class=\"ln\" x1=\"133.4\" y1=\"139.3\" x2=\"136.9\" y2=\"137.4\"/><line class=\"ln\" x1=\"136.9\" y1=\"137.4\" x2=\"140.5\" y2=\"131\"/><line class=\"ln\" x1=\"140.5\" y1=\"131\" x2=\"144.1\" y2=\"124.6\"/><line class=\"ln\" x1=\"144.1\" y1=\"124.6\" x2=\"147.6\" y2=\"119.1\"/><line class=\"ln\" x1=\"147.6\" y1=\"119.1\" x2=\"151.2\" y2=\"120\"/><line class=\"ln\" x1=\"151.2\" y1=\"120\" x2=\"154.7\" y2=\"122.7\"/><line class=\"ln\" x1=\"154.7\" y1=\"122.7\" x2=\"158.2\" y2=\"120.9\"/><line class=\"ln\" x1=\"158.2\" y1=\"120.9\" x2=\"161.8\" y2=\"119.1\"/><line class=\"ln\" x1=\"161.8\" y1=\"119.1\" x2=\"165.3\" y2=\"115.4\"/><line class=\"ln\" x1=\"165.3\" y1=\"115.4\" x2=\"168.9\" y2=\"206.3\"/><line class=\"ln\" x1=\"168.9\" y1=\"206.3\" x2=\"172.4\" y2=\"205.4\"/><line class=\"ln\" x1=\"172.4\" y1=\"205.4\" x2=\"176\" y2=\"205.4\"/><line class=\"ln\" x1=\"176\" y1=\"205.4\" x2=\"179.6\" y2=\"203.5\"/><line class=\"ln\" x1=\"179.6\" y1=\"203.5\" x2=\"183.1\" y2=\"202.6\"/><line class=\"ln\" x1=\"183.1\" y1=\"202.6\" x2=\"186.7\" y2=\"200.8\"/><line class=\"ln\" x1=\"186.7\" y1=\"200.8\" x2=\"190.2\" y2=\"198.9\"/><line class=\"ln\" x1=\"190.2\" y1=\"198.9\" x2=\"193.8\" y2=\"196.2\"/><line class=\"ln\" x1=\"193.8\" y1=\"196.2\" x2=\"197.3\" y2=\"194.4\"/><line class=\"ln\" x1=\"197.3\" y1=\"194.4\" x2=\"200.8\" y2=\"192.5\"/><line class=\"ln\" x1=\"200.8\" y1=\"192.5\" x2=\"204.4\" y2=\"189.8\"/><line class=\"ln\" x1=\"204.4\" y1=\"189.8\" x2=\"207.9\" y2=\"187.9\"/><line class=\"ln\" x1=\"207.9\" y1=\"187.9\" x2=\"211.5\" y2=\"185.2\"/><line class=\"ln\" x1=\"211.5\" y1=\"185.2\" x2=\"215.1\" y2=\"183.3\"/><line class=\"ln\" x1=\"215.1\" y1=\"183.3\" x2=\"218.6\" y2=\"180.6\"/><line class=\"ln\" x1=\"218.6\" y1=\"180.6\" x2=\"222.2\" y2=\"177.8\"/><line class=\"ln\" x1=\"222.2\" y1=\"177.8\" x2=\"225.7\" y2=\"175.1\"/><line class=\"ln\" x1=\"225.7\" y1=\"175.1\" x2=\"229.2\" y2=\"173.2\"/><line class=\"ln\" x1=\"229.2\" y1=\"173.2\" x2=\"232.8\" y2=\"170.5\"/><line class=\"ln\" x1=\"232.8\" y1=\"170.5\" x2=\"236.3\" y2=\"167.7\"/><line class=\"ln\" x1=\"236.3\" y1=\"167.7\" x2=\"239.9\" y2=\"165\"/><line class=\"ln\" x1=\"239.9\" y1=\"165\" x2=\"243.4\" y2=\"162.2\"/><line class=\"ln\" x1=\"243.4\" y1=\"162.2\" x2=\"247\" y2=\"158.5\"/><line class=\"ln\" x1=\"247\" y1=\"158.5\" x2=\"250.6\" y2=\"155.8\"/><line class=\"ln\" x1=\"250.6\" y1=\"155.8\" x2=\"254.1\" y2=\"153\"/><line class=\"ln\" x1=\"254.1\" y1=\"153\" x2=\"257.6\" y2=\"149.4\"/><line class=\"ln\" x1=\"257.6\" y1=\"149.4\" x2=\"261.2\" y2=\"146.6\"/><text class=\"lbl\" x=\"225.7\" y=\"38\" text-anchor=\"end\">no limit</text><text class=\"lbl sm\" x=\"266.2\" y=\"158\">40,000</text><text class=\"lbl sm\" x=\"266.2\" y=\"173\">at most</text><rect class=\"card acc\" x=\"204.9\" y=\"205.291\" width=\"112\" height=\"26\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"260.9\" y=\"222.791\" text-anchor=\"middle\">falls to 28</text><text class=\"cap sm mute\" x=\"176\" y=\"256\" text-anchor=\"middle\">young collections, first to last</text></svg>",
+    "caption": "From the first of three runs of `LiveSetDemo` on the test Mac: G1, `-Xmx256m`, JDK 25.0.5. The low point was 27 to 29 MB in the three runs."
+   },
+   "refs": [
+    {
+     "title": "Garbage-First (G1) tuning guide, JDK 25",
+     "url": "https://docs.oracle.com/en/java/javase/25/gctuning/garbage-first-garbage-collector-tuning.html",
+     "kind": "docs"
+    }
+   ],
+   "try": {
+    "title": "With a limit and with no limit",
+    "minutes": 4,
+    "steps": [
+     "Read `LiveSetDemo`. Write the number that you expect at the end of each row.",
+     "Run the command of the box.",
+     "Find the place in the first row where the number falls.",
+     "Find the same place in the second row."
+    ],
+    "code": {
+     "lang": "java",
+     "title": "LiveSetDemo.java",
+     "src": "package workbench.memory.l06;\n\nimport workbench.memory.Jvm;\n\nimport java.util.ArrayDeque;\nimport java.util.List;\nimport java.util.Queue;\nimport java.util.regex.MatchResult;\nimport java.util.regex.Pattern;\n\n/** The heap that is in use after each young collection: for a cache with a limit, and for one with no limit. */\npublic class LiveSetDemo {\n    static final int UPLOADS = 380_000;\n    static volatile Object sink;\n\n    static void serve(int maxEntries) {\n        Queue<byte[]> cache = new ArrayDeque<>();\n        for (int i = 0; i < UPLOADS; i++) {\n            sink = new byte[20 * 1024];                              // the upload: garbage after this step\n            cache.add(new byte[512]);                                // the thumbnail: it stays in the cache\n            if (cache.size() > maxEntries) cache.remove();\n        }\n        if (cache.isEmpty()) throw new AssertionError();\n    }\n\n    public static void main(String[] args) {\n        if (args.length > 0) {\n            serve(Integer.parseInt(args[0]));\n            return;\n        }\n        Pattern after = Pattern.compile(\"Pause Young .*->(\\\\d+)M\\\\(\");\n        for (int maxEntries : new int[] {40_000, Integer.MAX_VALUE}) {\n            String log = String.join(\"\\n\", Jvm.lines(List.of(\"-XX:+UseG1GC\", \"-Xmx256m\", \"-Xlog:gc\"), LiveSetDemo.class.getName(), \"\" + maxEntries));\n            List<Integer> mb = after.matcher(log).results().map((MatchResult m) -> Integer.valueOf(m.group(1))).toList();\n            System.out.println(maxEntries == 40_000 ? \"a cache with 40,000 entries at most:\" : \"a cache with no limit:\");\n            System.out.println(\"  \" + mb);\n        }\n    }\n}\n",
+     "run": "./gradlew -q :memory:demo -Pmain=workbench.memory.l06.LiveSetDemo --offline",
+     "file": "labs/memory/src/demo/java/workbench/memory/l06/LiveSetDemo.java",
+     "alt": {
+      "lang": "kotlin",
+      "title": "LiveSetDemo.kt",
+      "src": "package workbench.memory.l06\n\nimport workbench.memory.Jvm\n\nprivate const val UPLOADS = 380_000\n\n@Volatile private var uploadSink: Any? = null\n\nprivate fun serve(maxEntries: Int) {\n    val cache = ArrayDeque<ByteArray>()\n    repeat(UPLOADS) {\n        uploadSink = ByteArray(20 * 1024)                                  // the upload: garbage after this step\n        cache.add(ByteArray(512))                                         // the thumbnail: it stays in the cache\n        if (cache.size > maxEntries) cache.removeFirst()\n    }\n    check(cache.isNotEmpty())\n}\n\n/** The heap that is in use after each young collection: for a cache with a limit, and for one with no limit. */\nfun main(args: Array<String>) {\n    if (args.isNotEmpty()) return serve(args[0].toInt())\n    val after = Regex(\"\"\"Pause Young .*->(\\d+)M\\(\"\"\")\n    for (maxEntries in listOf(40_000, Int.MAX_VALUE)) {\n        val log = Jvm.lines(listOf(\"-XX:+UseG1GC\", \"-Xmx256m\", \"-Xlog:gc\"), \"workbench.memory.l06.LiveSetDemoKt\", \"$maxEntries\")\n        println(if (maxEntries == 40_000) \"a cache with 40,000 entries at most:\" else \"a cache with no limit:\")\n        println(\"  \" + log.mapNotNull { after.find(it)?.groupValues?.get(1)?.toInt() })\n    }\n}\n",
+      "run": "./gradlew -q :memory:demo -Pmain=workbench.memory.l06.LiveSetDemoKt --offline",
+      "file": "labs/memory/src/demo/kotlin/workbench/memory/l06/LiveSetDemo.kt"
+     }
+    },
+    "expect": "The first row goes up to about 125, and then falls to 27 to 29. The second row stays at about 120 for some collections, and then goes up to 209. Each row has 60 to 85 numbers."
+   }
+  },
+  {
+   "h": "Keep the log in files that rotate",
+   "body": "Write the log of a service to files that rotate, with the date on each line. Use this option:\n\n```text\n-Xlog:gc*:file=/var/log/app/gc.log:time,uptime,level,tags:filecount=5,filesize=20m\n```\n\nThe colons divide it into four parts:\n\n- `gc*`: what to write. The star adds the details of each collection.\n- `file=...`: where to write it.\n- `time,uptime,level,tags`: the start of each line. `time` is the date and the time of day.\n- `filecount=5,filesize=20m`: five old files at most, of about 20 MB each.\n\nYou need the date. A user says \"it was slow at three o'clock\", and `[1.877s]` does not help you.\n\nThe star costs more lines. In the log of the demo, one young collection has 14 to 23 lines in place of one.\n\nWhen `gc.log` is full, the JVM gives it a number, for example `gc.log.0`, and starts a new `gc.log`. What occurs when all numbers are in use? The JVM starts again at 0 and writes over the oldest file. So the log never fills your disk.\n\nBut there is a trap. After many files, the one with the number 0 is not the oldest one. Here is one run of `GcLogFileDemo`, with three files of only 40 KB:\n\n```text\ngc.log.1   41,028 bytes   GC(27) to GC(52)\ngc.log.2   40,993 bytes   GC(52) to GC(77)\ngc.log.0   40,965 bytes   GC(77) to GC(102)\ngc.log     23,042 bytes   GC(102) to GC(115)\n```\n\nThe collections 0 to 26 are lost. And `gc.log.0` is newer than `gc.log.2`. Sort the files by the date of the first line, and not by the number.\n\nMake the files large enough for the time that you want to look back. Two or three days is a good start.\n\nNext action: run the box below, and find the oldest file.",
+   "figure": {
+    "title": "The oldest file goes away, so the log never fills your disk",
+    "lead": "One log file, from its start to its end.",
+    "svg": "<svg viewBox=\"0 0 700 72\" role=\"img\" aria-label=\"A log file goes through four stages. 1: the JVM writes to gc.log. 2: the file is full at about 20 MB. 3: it gets the next number, for example gc.log.0, and a new gc.log starts. 4: when the number comes again, the JVM writes over the file.\"><rect class=\"card sky\" x=\"10\" y=\"8\" width=\"144.5\" height=\"56\" rx=\"6\"/><text class=\"lbl\" x=\"82.25\" y=\"34\" text-anchor=\"middle\">gc.log</text><text class=\"cap sm\" x=\"82.25\" y=\"50\" text-anchor=\"middle\">JVM writes here</text><rect class=\"card stone\" x=\"188.5\" y=\"8\" width=\"144.5\" height=\"56\" rx=\"6\"/><text class=\"lbl\" x=\"260.75\" y=\"34\" text-anchor=\"middle\">full</text><text class=\"cap sm\" x=\"260.75\" y=\"50\" text-anchor=\"middle\">at about 20 MB</text><line class=\"ln\" x1=\"158.5\" y1=\"36\" x2=\"182.5\" y2=\"36\"/><path class=\"ah\" d=\"M182.5 36L174.5 32.4L174.5 39.6Z\"/><rect class=\"card lilac\" x=\"367\" y=\"8\" width=\"144.5\" height=\"56\" rx=\"6\"/><text class=\"lbl\" x=\"439.25\" y=\"34\" text-anchor=\"middle\">gc.log.0</text><text class=\"cap sm\" x=\"439.25\" y=\"50\" text-anchor=\"middle\">its next number</text><line class=\"ln\" x1=\"337\" y1=\"36\" x2=\"361\" y2=\"36\"/><path class=\"ah\" d=\"M361 36L353.0 32.4L353.0 39.6Z\"/><rect class=\"card acc\" x=\"545.5\" y=\"8\" width=\"144.5\" height=\"56\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"617.75\" y=\"34\" text-anchor=\"middle\">written over</text><text class=\"cap sm on-acc\" x=\"617.75\" y=\"50\" text-anchor=\"middle\">at its next turn</text><line class=\"ln\" x1=\"515.5\" y1=\"36\" x2=\"539.5\" y2=\"36\"/><path class=\"ah\" d=\"M539.5 36L531.5 32.4L531.5 39.6Z\"/></svg>",
+    "phone": "<svg viewBox=\"0 0 340 298\" role=\"img\" aria-label=\"A log file goes through four stages. 1: the JVM writes to gc.log. 2: the file is full at about 20 MB. 3: it gets the next number, for example gc.log.0, and a new gc.log starts. 4: when the number comes again, the JVM writes over the file.\"><rect class=\"card sky\" x=\"10\" y=\"4\" width=\"320\" height=\"52\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"28\" text-anchor=\"middle\">gc.log</text><text class=\"cap sm\" x=\"170\" y=\"44\" text-anchor=\"middle\">the JVM writes here</text><rect class=\"card stone\" x=\"10\" y=\"82\" width=\"320\" height=\"52\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"106\" text-anchor=\"middle\">the file is full</text><text class=\"cap sm\" x=\"170\" y=\"122\" text-anchor=\"middle\">at about 20 MB</text><line class=\"ln\" x1=\"170\" y1=\"60\" x2=\"170\" y2=\"77\"/><path class=\"ah\" d=\"M170 77L173.6 69.0L166.4 69.0Z\"/><rect class=\"card lilac\" x=\"10\" y=\"160\" width=\"320\" height=\"52\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"184\" text-anchor=\"middle\">gc.log.0</text><text class=\"cap sm\" x=\"170\" y=\"200\" text-anchor=\"middle\">it gets the next number</text><line class=\"ln\" x1=\"170\" y1=\"138\" x2=\"170\" y2=\"155\"/><path class=\"ah\" d=\"M170 155L173.6 147.0L166.4 147.0Z\"/><rect class=\"card acc\" x=\"10\" y=\"238\" width=\"320\" height=\"52\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"262\" text-anchor=\"middle\">written over</text><text class=\"cap sm on-acc\" x=\"170\" y=\"278\" text-anchor=\"middle\">when its number comes again</text><line class=\"ln\" x1=\"170\" y1=\"216\" x2=\"170\" y2=\"233\"/><path class=\"ah\" d=\"M170 233L173.6 225.0L166.4 225.0Z\"/></svg>",
+    "caption": "Seen in `GcLogFileDemo`. The source is `logFileOutput.cpp` of JDK 25."
+   },
+   "refs": [
+    {
+     "title": "The java command (JDK 25): -Xlog, MaxRAMPercentage and UseContainerSupport",
+     "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/java.base/share/man/java.md",
+     "kind": "docs"
+    },
+    {
+     "title": "logFileOutput.cpp (JDK 25): how a log file rotates",
+     "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/hotspot/share/logging/logFileOutput.cpp",
+     "kind": "read"
+    }
+   ],
+   "try": {
+    "title": "Small files, so that you see them rotate",
+    "minutes": 4,
+    "steps": [
+     "Run the command of the box. It writes a log for two seconds, in files of 40 KB.",
+     "Look at the order of the files. Is the number 0 the oldest one?",
+     "Open the file `gc.log` in the folder that the output names.",
+     "Find a line with `Pause Young`, and read its date."
     ],
     "code": {
      "lang": "java",
      "title": "GcLogFileDemo.java",
-     "src": "package workbench.memory.l06;\n\nimport workbench.memory.Jvm;\nimport workbench.memory.l04.ServiceLoad;\n\nimport java.io.IOException;\nimport java.nio.file.Files;\nimport java.nio.file.Path;\nimport java.util.ArrayList;\nimport java.util.Comparator;\nimport java.util.List;\nimport java.util.stream.Stream;\n\n/**\n * Runs two seconds of service load in a child JVM that writes its GC log the way a production service\n * should: to rotating files, with timestamps. Then it does the three checks you do first on any GC log.\n */\npublic class GcLogFileDemo {\n    public static void main(String[] args) throws IOException {\n        if (args.length > 0) {\n            ServiceLoad.run(2, 0.55);\n            return;\n        }\n        Path dir = Files.createDirectories(Path.of(\"build\", \"gc-logs\"));   // labs/memory/build/gc-logs under Gradle\n        try (Stream<Path> old = Files.list(dir)) {\n            for (Path f : old.toList()) if (f.getFileName().toString().startsWith(\"gc.log\")) Files.delete(f);\n        }\n        String logging = \"-Xlog:gc*:file=\" + dir.resolve(\"gc.log\") + \":time,uptime,level,tags:filecount=3,filesize=40k\";\n        Jvm.lines(List.of(\"-XX:+UseG1GC\", \"-Xmx256m\", logging), GcLogFileDemo.class.getName(), \"load\");\n\n        List<String> lines = new ArrayList<>();\n        // rotated files (gc.log.0, gc.log.1, ...) hold the older lines; gc.log is the current one\n        try (Stream<Path> files = Files.list(dir).sorted(Comparator.comparing((Path f) -> f.toString().endsWith(\"gc.log\")).thenComparing(Path::toString))) {\n            for (Path f : files.toList()) {\n                System.out.printf(\"%-12s %,9d bytes%n\", f.getFileName(), Files.size(f));\n                lines.addAll(Files.readAllLines(f));\n            }\n        }\n        // the three checks: full GCs, evacuation failures, and the heap left after young pauses\n        System.out.println(\"Pause Full lines:          \" + lines.stream().filter(l -> l.contains(\"Pause Full\")).count());\n        // JDK 21 prints \"(Evacuation Failure)\"; JDK 25 adds the reason, as in \"(Evacuation Failure: Allocation)\"\n        System.out.println(\"Evacuation Failure lines:  \" + lines.stream().filter(l -> l.contains(\"(Evacuation Failure\")).count());\n        List<String> young = lines.stream().filter(l -> l.contains(\"[gc \") && l.contains(\"Pause Young\") && l.endsWith(\"ms\")).toList();\n        if (!young.isEmpty()) {\n            System.out.println(\"first young pause: \" + young.get(0).substring(young.get(0).indexOf(\"GC(\")));\n            System.out.println(\"last young pause:  \" + young.get(young.size() - 1).substring(young.get(young.size() - 1).indexOf(\"GC(\")));\n        }\n        System.out.println(\"logs are in \" + dir.toAbsolutePath());\n    }\n}\n",
-     "run": "./gradlew :memory:demo -Pmain=workbench.memory.l06.GcLogFileDemo",
+     "src": "package workbench.memory.l06;\n\nimport workbench.memory.Jvm;\nimport workbench.memory.l04.ServiceLoad;\n\nimport java.io.File;\nimport java.io.IOException;\nimport java.nio.file.Files;\nimport java.nio.file.Path;\nimport java.util.Comparator;\nimport java.util.List;\nimport java.util.regex.Pattern;\nimport java.util.stream.Stream;\n\n/**\n * Two seconds of service load in a child JVM that writes its GC log into rotating files with the time of day.\n * Then it prints which collections are in each file, from the oldest file to the newest.\n */\npublic class GcLogFileDemo {\n    public static void main(String[] args) throws IOException {\n        if (args.length > 0) {\n            ServiceLoad.run(2, 0.55);\n            return;\n        }\n        Path dir = Files.createDirectories(Path.of(\"build\", \"gc-logs\"));   // labs/memory/build/gc-logs under Gradle\n        for (File old : dir.toFile().listFiles((d, name) -> name.startsWith(\"gc.log\"))) old.delete();\n        String logging = \"-Xlog:gc*:file=\" + dir.resolve(\"gc.log\") + \":time,uptime,level,tags:filecount=3,filesize=40k\";\n        Jvm.lines(List.of(\"-XX:+UseG1GC\", \"-Xmx256m\", logging), GcLogFileDemo.class.getName(), \"load\");\n\n        Pattern id = Pattern.compile(\"GC\\\\((\\\\d+)\\\\)\");\n        Comparator<Path> byFirstLine = Comparator.comparing(GcLogFileDemo::firstLine);       // the time of day is at its start\n        try (Stream<Path> files = Files.list(dir).filter(f -> f.getFileName().toString().startsWith(\"gc.log\")).sorted(byFirstLine)) {\n            for (Path file : files.toList()) {\n                List<String> ids = id.matcher(Files.readString(file)).results().map(m -> m.group(1)).toList();\n                System.out.printf(\"%-9s %,7d bytes   GC(%s) to GC(%s)%n\", file.getFileName(), Files.size(file), ids.getFirst(), ids.getLast());\n            }\n        }\n        System.out.println(\"the files are in \" + dir.toAbsolutePath());\n        System.out.println(Files.readAllLines(dir.resolve(\"gc.log\")).stream().filter(l -> l.contains(\"[gc \") && l.endsWith(\"ms\")).findFirst().orElse(\"\"));\n    }\n\n    static String firstLine(Path file) {\n        try (Stream<String> lines = Files.lines(file)) {\n            return lines.findFirst().orElse(\"\");\n        } catch (IOException e) {\n            throw new java.io.UncheckedIOException(e);\n        }\n    }\n}\n",
+     "run": "./gradlew -q :memory:demo -Pmain=workbench.memory.l06.GcLogFileDemo --offline",
      "file": "labs/memory/src/demo/java/workbench/memory/l06/GcLogFileDemo.java",
      "alt": {
       "lang": "kotlin",
       "title": "GcLogFileDemo.kt",
-      "src": "package workbench.memory.l06\n\nimport workbench.memory.Jvm\nimport workbench.memory.l04.serviceLoad\nimport java.nio.file.Files\nimport java.nio.file.Path\nimport kotlin.io.path.createDirectories\nimport kotlin.io.path.deleteExisting\nimport kotlin.io.path.name\nimport kotlin.io.path.fileSize\nimport kotlin.io.path.listDirectoryEntries\nimport kotlin.io.path.readLines\n\n/**\n * Runs two seconds of service load in a child JVM that writes its GC log the way a production service\n * should: to rotating files, with timestamps. Then it does the three checks you do first on any GC log.\n */\nfun main(args: Array<String>) {\n    if (args.isNotEmpty()) {\n        serviceLoad(2.0, 0.55)\n        return\n    }\n    val dir = Path.of(\"build\", \"gc-logs\").createDirectories()        // labs/memory/build/gc-logs under Gradle\n    dir.listDirectoryEntries().filter { it.name.startsWith(\"gc.log\") }.forEach { it.deleteExisting() }\n    val logging = \"-Xlog:gc*:file=${dir.resolve(\"gc.log\")}:time,uptime,level,tags:filecount=3,filesize=40k\"\n    Jvm.lines(listOf(\"-XX:+UseG1GC\", \"-Xmx256m\", logging), \"workbench.memory.l06.GcLogFileDemoKt\", \"load\")\n\n    // rotated files (gc.log.0, gc.log.1, ...) hold the older lines; gc.log is the current one\n    val files = dir.listDirectoryEntries().sortedWith(compareBy({ it.toString().endsWith(\"gc.log\") }, { it.toString() }))\n    files.forEach { println(\"%-12s %,9d bytes\".format(it.fileName, it.fileSize())) }\n    val lines = files.flatMap { it.readLines() }\n    // the three checks: full GCs, evacuation failures, and the heap left after young pauses\n    println(\"Pause Full lines:          ${lines.count { \"Pause Full\" in it }}\")\n    // JDK 21 prints \"(Evacuation Failure)\"; JDK 25 adds the reason, as in \"(Evacuation Failure: Allocation)\"\n    println(\"Evacuation Failure lines:  ${lines.count { \"(Evacuation Failure\" in it }}\")\n    val young = lines.filter { \"[gc \" in it && \"Pause Young\" in it && it.endsWith(\"ms\") }\n    if (young.isNotEmpty()) {\n        println(\"first young pause: GC${young.first().substringAfter(\"] GC\")}\")\n        println(\"last young pause:  GC${young.last().substringAfter(\"] GC\")}\")\n    }\n    println(\"logs are in ${dir.toAbsolutePath()}\")\n}\n",
-      "run": "./gradlew :memory:demo -Pmain=workbench.memory.l06.GcLogFileDemoKt",
+      "src": "package workbench.memory.l06\n\nimport workbench.memory.Jvm\nimport workbench.memory.l04.serviceLoad\nimport java.nio.file.Path\nimport kotlin.io.path.createDirectories\nimport kotlin.io.path.deleteExisting\nimport kotlin.io.path.fileSize\nimport kotlin.io.path.listDirectoryEntries\nimport kotlin.io.path.name\nimport kotlin.io.path.readLines\n\n/**\n * Two seconds of service load in a child JVM that writes its GC log into rotating files with the time of day.\n * Then it prints which collections are in each file, from the oldest file to the newest.\n */\nfun main(args: Array<String>) {\n    if (args.isNotEmpty()) {\n        serviceLoad(2.0, 0.55)\n        return\n    }\n    val dir = Path.of(\"build\", \"gc-logs\").createDirectories()              // labs/memory/build/gc-logs under Gradle\n    dir.listDirectoryEntries(\"gc.log*\").forEach { it.deleteExisting() }\n    val logging = \"-Xlog:gc*:file=${dir.resolve(\"gc.log\")}:time,uptime,level,tags:filecount=3,filesize=40k\"\n    Jvm.lines(listOf(\"-XX:+UseG1GC\", \"-Xmx256m\", logging), \"workbench.memory.l06.GcLogFileDemoKt\", \"load\")\n\n    val id = Regex(\"\"\"GC\\((\\d+)\\)\"\"\")\n    val byAge = dir.listDirectoryEntries(\"gc.log*\").sortedBy { it.readLines().first() }   // the time of day is at the start of a line\n    for (file in byAge) {\n        val ids = file.readLines().mapNotNull { id.find(it)?.groupValues?.get(1) }\n        println(\"%-9s %,7d bytes   GC(%s) to GC(%s)\".format(file.name, file.fileSize(), ids.first(), ids.last()))\n    }\n    println(\"the files are in ${dir.toAbsolutePath()}\")\n    println(dir.resolve(\"gc.log\").readLines().firstOrNull { \"[gc \" in it && it.endsWith(\"ms\") } ?: \"\")\n}\n",
+      "run": "./gradlew -q :memory:demo -Pmain=workbench.memory.l06.GcLogFileDemoKt --offline",
       "file": "labs/memory/src/demo/kotlin/workbench/memory/l06/GcLogFileDemo.kt"
      }
     },
-    "expect": "Two or three files: `gc.log.0` (and maybe `gc.log.1`), full at about 40 KB with the older lines, and `gc.log` with the newest. On JDK 25 the run behind this lesson found 2 `Pause Full` lines and 7 to 13 lines with `Evacuation Failure`, because this heap is too small for its cache on purpose. The first young pause goes `29M->2M` (`14M->1M` on JDK 21), and the last ones leave 120 to 245 MB behind: the floor rose as the cache filled. JDK 21 shows more evacuation failures, about 20. The counts change from run to run."
-   },
+    "expect": "Four files: three with a number, and `gc.log`. Each old file has about 41,000 bytes and 25 collections. The oldest collections are lost: the first one that is left was 27, 50 and 76 in three runs. The oldest file was number 1, 2 and 0."
+   }
+  },
+  {
+   "h": "The heap that the JVM takes in a container",
+   "body": "In a container, tell the JVM which part of the memory it can use for the heap. With no flag, it takes only one quarter.\n\nA container runs your program on a shared machine, with a limit for its memory and its processors. The Linux kernel checks the limit. The JVM reads the same limit at its start, and then it chooses the largest heap.\n\n(The flag for that is `UseContainerSupport`. It exists only on Linux, and it is on by default. Not measured on the test Mac. Source: the manual of `java`.)\n\nOn the test Mac, `-XX:MaxRAM` is in the place of the limit. `HeapSizingDemo` prints the heap that JDK 25 chose:\n\n| Limit | No flag (25%) | `-XX:MaxRAMPercentage=75` |\n|---|---|---|\n| 256 MB | 128 MB | 192 MB |\n| 1 GB | 256 MB | 768 MB |\n| 2 GB | 512 MB | 1,536 MB |\n| 4 GB | 1,024 MB | 3,072 MB |\n| 64 GB | 16 GB | 48 GB, with references of 8 bytes |\n\nLook at the second row. You pay for 1 GB, and the heap gets 256 MB. Many teams never see this.\n\nTwo rows are special:\n\n- With 256 MB, the JVM takes half and not a quarter. For a small limit, a different flag counts: `MinRAMPercentage`, with the value 50.\n- With 64 GB and 75%, the heap is larger than 32 GB. So each reference takes 8 bytes and not 4.\n\nWhy a percentage, and not a fixed `-Xmx`? If someone gives the container more memory, the heap grows with it. A fixed `-Xmx` stays the same, and nobody sees it. If you set both, `-Xmx` wins.\n\nAlways check what the JVM found. On Linux, `java -XshowSettings:system -version` prints the limit. On macOS, it prints `No metrics available for this platform`.\n\nJDK 27 ignores `-XX:MaxRAM`: `support was removed in 27.0`. There, test in a real container.\n\nNext action: run the box below, and write the heap of your own container next to its limit.",
+   "no_figure": "The part gives five limits with the same two properties: the heap with no flag, and the heap with 75%. That is a table.",
    "refs": [
     {
-     "title": "The java command, JDK 25 man page source: -Xlog",
+     "title": "The java command (JDK 25): -Xlog, MaxRAMPercentage and UseContainerSupport",
      "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/java.base/share/man/java.md",
      "kind": "docs"
+    },
+    {
+     "title": "arguments.cpp (JDK 25): the size of the heap",
+     "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/hotspot/share/runtime/arguments.cpp",
+     "kind": "read"
     }
-   ]
-  },
-  {
-   "h": "From three hundred lines to five numbers: what to check first",
-   "body": "A few numbers say most of what a GC log knows:\n\n- the number of pauses and their total time; divided by the elapsed time, that's the share of time your threads were stopped;\n- the longest pause, which is what your slowest requests feel;\n- the number of full GCs (collections of the whole heap, with every thread stopped) and evacuation failures, which should be zero in a healthy G1 program;\n- the heap after the last full GC, which is the **live set** at that moment, the objects really still in use, and the number you size a heap from;\n- the trend of the after-values of young pauses: a floor that keeps rising means the live set is growing.\n\nComputing them has two traps. The first is that not every line with a duration is a pause. `Concurrent Mark Cycle 25.055ms` ran beside the application. G1's `Evacuate Collection Set: 21.05ms` is one phase inside a pause the log already counted on its `Pause Young` line. ZGC's `Minor Collection ... 0.071s` from lesson 5 is a whole concurrent collection. One rule works for every HotSpot collector: **a pause line has `Pause` right after `GC(id)` and ends with a duration in `ms`.** ZGC puts `y:`, `Y:` or `O:` between the two.\n\nThe second trap is `(System.gc())`, which has parentheses inside its parentheses and breaks the obvious regular expression. The lab builds a parser with that rule, and tests it on lines copied from real runs: all five collectors on JDK 21, and G1 on JDK 25.\n\nCheck yourself on a stretch of the demo's JDK 25 log, with the decorations cut off. It's a G1 cycle like the one in lesson 4:\n\n```text\nGC(16) Pause Young (Concurrent Start) (G1 Humongous Allocation) 205M->158M(256M) 8.143ms\nGC(17) Concurrent Mark Cycle\nGC(17) Pause Remark 185M->185M(256M) 0.447ms\nGC(17) Pause Cleanup 185M->185M(256M) 0.085ms\nGC(17) Concurrent Mark Cycle 25.055ms\nGC(18) Pause Young (Prepare Mixed) (G1 Evacuation Pause) (Evacuation Failure: Allocation) 248M->142M(256M) 3.544ms\nGC(19) Pause Young (Mixed) (G1 Evacuation Pause) (Evacuation Failure: Allocation) 248M->211M(256M) 14.287ms\n```\n\nHow many pauses are there, how long did they take together, and is this heap healthy? (Five pauses: Concurrent Start, Remark, Cleanup, Prepare Mixed and Mixed, 26.5 ms in all. The two `Concurrent Mark Cycle` lines are not pauses. Two evacuation failures in a row say the heap is too small for what's live. A full GC a little later in the same log, `Pause Full (G1 Compaction Pause) 224M->84M(256M)`, puts the live set at 84 MB.)\n\nThe log tells you how full the floor gets. How big the JVM makes the floor in the first place depends on where it runs."
-  },
-  {
-   "h": "How the JVM sizes its heap from the container's memory limit",
-   "body": "A **container** is a way to run a program in a fenced-off part of a shared machine. On Linux, the kernel (the core of the operating system) enforces the fence with a feature called cgroups: a memory limit and a CPU limit for a group of processes. In the warehouse, the container is a rented plot on a shared site. The lease says how much ground the building may cover.\n\nThe JVM reads that lease. `UseContainerSupport` is on by default in every JDK from 21 to 27, so the JVM sizes itself from the container's limits, not the whole machine's. Without heap flags, the max heap is 25% of the memory limit (`MaxRAMPercentage`, default 25). A container with a 1 GiB limit gets a 256 MB heap. That's a cautious default: three quarters of the plot stays free unless the program uses it outside the heap. Very small limits get a bigger share: with a 256 MB limit, JDK 25 picked a 126 MB heap, because `MinRAMPercentage` (50) applies there.\n\n`-XX:MaxRAMPercentage` changes the share. With 75, the same container gets 768 MB. Prefer it over a fixed `-Xmx`, because the heap then follows the limit when someone gives the container more memory. Watch the top end: in a 64 GB container, 75% is 48 GB, and lesson 1's compressed references switch off, so every reference grows from 4 bytes to 8. `-XX:InitialRAMPercentage` sets the starting heap. It was 1.5625% on JDK 21 to 25; per the JDK source, it is 0 on JDK 26, where the JVM starts from a small minimum and grows.\n\nTo see what the JVM detected, run `java -XshowSettings:system -version` inside the container. On the machine behind this lesson, JDK 25 printed `Provider: cgroupv1`, `Effective CPU Count: 4` and `Memory Limit: 13.35G`. `-Xlog:os+container=debug` shows the detection step by step, which helps when the numbers look wrong.\n\nThe demo can't create a container, so it uses `-XX:MaxRAM`, which tells the JVM how much memory to plan for, as a stand-in for a limit. That works on JDK 21 to 25. JDK 26 deprecated `MaxRAM`, and per the JDK source, JDK 27 removed it; there, try the same flags in a real container.\n\nWhatever share you pick, though, the heap is only part of the building.",
-   "figure": {
-    "svg": "<svg viewBox=\"0 0 680 250\" role=\"img\" aria-label=\"A container with a 1 GiB memory limit drawn as a plot with a fence. With -Xmx1g the heap alone fills the plot and the memory outside the heap sticks out past the fence, so the kernel ends the process. With MaxRAMPercentage=75 the heap, the memory outside it and some headroom all fit inside the fence\">\n<text class=\"t t-m\" x=\"320\" y=\"24\" text-anchor=\"middle\">one container with a 1 GiB memory limit</text>\n<line class=\"ln-bad\" x1=\"520\" y1=\"36\" x2=\"520\" y2=\"214\"/>\n<text class=\"t-s t-bad\" x=\"520\" y=\"232\" text-anchor=\"middle\">the fence: 1 GiB</text>\n<text class=\"t\" x=\"60\" y=\"77\" text-anchor=\"middle\">-Xmx1g</text>\n<rect class=\"box-a\" x=\"120\" y=\"55\" width=\"400\" height=\"36\" rx=\"8\"/>\n<text class=\"t-s\" x=\"320\" y=\"77\" text-anchor=\"middle\">heap: 1,024 MB</text>\n<rect class=\"box-bad\" x=\"520\" y=\"55\" width=\"80\" height=\"36\" rx=\"8\"/>\n<text class=\"t-s\" x=\"560\" y=\"77\" text-anchor=\"middle\">+ the rest</text>\n<text class=\"t-s t-bad\" x=\"320\" y=\"112\" text-anchor=\"middle\">the rest of the process lands past the fence: the kernel ends it</text>\n<text class=\"t\" x=\"60\" y=\"162\" text-anchor=\"middle\">75%</text>\n<rect class=\"box-a\" x=\"120\" y=\"140\" width=\"300\" height=\"36\" rx=\"8\"/>\n<text class=\"t-s\" x=\"270\" y=\"162\" text-anchor=\"middle\">heap: 768 MB</text>\n<rect class=\"box-ok\" x=\"420\" y=\"140\" width=\"66\" height=\"36\" rx=\"8\"/>\n<text class=\"t-s\" x=\"453\" y=\"162\" text-anchor=\"middle\">the rest</text>\n<rect class=\"box-dim\" x=\"486\" y=\"140\" width=\"34\" height=\"36\" rx=\"8\"/>\n<text class=\"t-s\" x=\"320\" y=\"198\" text-anchor=\"middle\">-XX:MaxRAMPercentage=75: heap, the rest and headroom fit</text>\n</svg>",
-    "caption": "-Xmx equal to the limit leaves no room for the rest of the process. A percentage leaves room for it and for headroom."
-   },
+   ],
    "try": {
-    "title": "Watch the heap follow the limit",
-    "minutes": 3,
+    "title": "Five limits, two percentages",
+    "minutes": 4,
     "steps": [
-     "Predict the max heap for limits of 1, 2 and 4 GiB, with defaults and with `-XX:MaxRAMPercentage=75`.",
-     "Run `HeapSizingDemo` (JDK 21 to 25). Each line comes from a child JVM started with `-XX:MaxRAM` as the limit.",
-     "If you have Docker, a common tool for running programs in containers, run `docker run --rm --memory=1g eclipse-temurin:25 java -XshowSettings:system -version` and find the memory limit it reports."
+     "Cover the table. Write the heap that you expect for a limit of 2 GB, with no flag.",
+     "Run the command of the box with JDK 21 or 25.",
+     "Then run `./gradlew -q :memory:demo -Pmain=workbench.memory.l06.MemoryBannerDemo --offline`. It prints what your JVM believes now."
     ],
     "code": {
      "lang": "java",
      "title": "HeapSizingDemo.java",
-     "src": "package workbench.memory.l06;\n\nimport com.sun.management.HotSpotDiagnosticMXBean;\nimport workbench.memory.Jvm;\n\nimport java.lang.management.ManagementFactory;\nimport java.util.List;\n\n/**\n * Shows the max heap the JVM picks for a memory limit, with and without -XX:MaxRAMPercentage.\n * -XX:MaxRAM stands in for a container limit here; it is deprecated in JDK 26 and gone in JDK 27.\n */\npublic class HeapSizingDemo {\n    public static void main(String[] args) {\n        if (args.length > 0) {\n            var hotspot = ManagementFactory.getPlatformMXBean(HotSpotDiagnosticMXBean.class);\n            long max = Long.parseLong(hotspot.getVMOption(\"MaxHeapSize\").getValue());\n            System.out.printf(\"max heap %,6d MB%n\", max >> 20);\n            return;\n        }\n        if (Runtime.version().feature() >= 27) {\n            System.out.println(\"JDK 27 removed -XX:MaxRAM. Try this inside a container with a memory limit instead.\");\n            return;\n        }\n        for (String limit : List.of(\"1g\", \"2g\", \"4g\")) {\n            for (String percent : List.of(\"\", \"-XX:MaxRAMPercentage=75\")) {\n                List<String> flags = percent.isEmpty() ? List.of(\"-XX:MaxRAM=\" + limit) : List.of(\"-XX:MaxRAM=\" + limit, percent);\n                String result = Jvm.lines(flags, HeapSizingDemo.class.getName(), \"child\").stream()\n                        .filter(l -> l.startsWith(\"max heap\")).findFirst().orElse(\"(no answer)\");\n                System.out.printf(\"limit %s %-26s -> %s%n\", limit, percent.isEmpty() ? \"(defaults: 25%)\" : percent, result);\n            }\n        }\n    }\n}\n",
-     "run": "./gradlew :memory:demo -Pmain=workbench.memory.l06.HeapSizingDemo",
+     "src": "package workbench.memory.l06;\n\nimport com.sun.management.HotSpotDiagnosticMXBean;\nimport workbench.memory.Jvm;\n\nimport java.lang.management.ManagementFactory;\nimport java.util.List;\n\n/**\n * Shows the largest heap that the JVM takes for a memory limit, with and without -XX:MaxRAMPercentage.\n * -XX:MaxRAM is in the place of a container limit here. JDK 27 ignores this flag.\n */\npublic class HeapSizingDemo {\n    public static void main(String[] args) {\n        if (args.length > 0) {\n            var hotspot = ManagementFactory.getPlatformMXBean(HotSpotDiagnosticMXBean.class);\n            long max = Long.parseLong(hotspot.getVMOption(\"MaxHeapSize\").getValue());\n            boolean small = Boolean.parseBoolean(hotspot.getVMOption(\"UseCompressedOops\").getValue());\n            System.out.printf(\"heap %,6d MB, references of %d bytes%n\", max >> 20, small ? 4 : 8);\n            return;\n        }\n        if (Runtime.version().feature() >= 27) {\n            System.out.println(\"JDK 27 ignores -XX:MaxRAM. Use JDK 21 or 25, or a container with a memory limit.\");\n            return;\n        }\n        for (String limit : List.of(\"256m\", \"1g\", \"2g\", \"4g\", \"64g\")) {\n            for (String percent : List.of(\"-XX:MaxRAMPercentage=25\", \"-XX:MaxRAMPercentage=75\")) {     // 25 is the default\n                String result = Jvm.lines(List.of(\"-XX:MaxRAM=\" + limit, percent), HeapSizingDemo.class.getName(), \"child\").getLast();\n                System.out.printf(\"limit %-4s %s%% -> %s%n\", limit, percent.substring(percent.length() - 2), result);\n            }\n        }\n    }\n}\n",
+     "run": "./gradlew -q :memory:demo -Pmain=workbench.memory.l06.HeapSizingDemo --offline",
      "file": "labs/memory/src/demo/java/workbench/memory/l06/HeapSizingDemo.java",
      "alt": {
       "lang": "kotlin",
       "title": "HeapSizingDemo.kt",
-      "src": "package workbench.memory.l06\n\nimport com.sun.management.HotSpotDiagnosticMXBean\nimport workbench.memory.Jvm\nimport java.lang.management.ManagementFactory\n\n/**\n * Shows the max heap the JVM picks for a memory limit, with and without -XX:MaxRAMPercentage.\n * -XX:MaxRAM stands in for a container limit here; it is deprecated in JDK 26 and gone in JDK 27.\n */\nfun main(args: Array<String>) {\n    if (args.isNotEmpty()) {\n        val hotspot = ManagementFactory.getPlatformMXBean(HotSpotDiagnosticMXBean::class.java)\n        val max = hotspot.getVMOption(\"MaxHeapSize\").value.toLong()\n        println(\"max heap %,6d MB\".format(max shr 20))\n        return\n    }\n    if (Runtime.version().feature() >= 27) {\n        println(\"JDK 27 removed -XX:MaxRAM. Try this inside a container with a memory limit instead.\")\n        return\n    }\n    for (limit in listOf(\"1g\", \"2g\", \"4g\")) {\n        for (percent in listOf(\"\", \"-XX:MaxRAMPercentage=75\")) {\n            val flags = listOf(\"-XX:MaxRAM=$limit\") + listOfNotNull(percent.ifEmpty { null })\n            val result = Jvm.lines(flags, \"workbench.memory.l06.HeapSizingDemoKt\", \"child\")\n                .firstOrNull { it.startsWith(\"max heap\") } ?: \"(no answer)\"\n            println(\"limit %s %-26s -> %s\".format(limit, percent.ifEmpty { \"(defaults: 25%)\" }, result))\n        }\n    }\n}\n",
-      "run": "./gradlew :memory:demo -Pmain=workbench.memory.l06.HeapSizingDemoKt",
+      "src": "package workbench.memory.l06\n\nimport com.sun.management.HotSpotDiagnosticMXBean\nimport workbench.memory.Jvm\nimport java.lang.management.ManagementFactory\n\n/**\n * Shows the largest heap that the JVM takes for a memory limit, with and without -XX:MaxRAMPercentage.\n * -XX:MaxRAM is in the place of a container limit here. JDK 27 ignores this flag.\n */\nfun main(args: Array<String>) {\n    if (args.isNotEmpty()) {\n        val hotspot = ManagementFactory.getPlatformMXBean(HotSpotDiagnosticMXBean::class.java)\n        val max = hotspot.getVMOption(\"MaxHeapSize\").value.toLong()\n        val small = hotspot.getVMOption(\"UseCompressedOops\").value.toBoolean()\n        println(\"heap %,6d MB, references of %d bytes\".format(max shr 20, if (small) 4 else 8))\n        return\n    }\n    if (Runtime.version().feature() >= 27) {\n        println(\"JDK 27 ignores -XX:MaxRAM. Use JDK 21 or 25, or a container with a memory limit.\")\n        return\n    }\n    for (limit in listOf(\"256m\", \"1g\", \"2g\", \"4g\", \"64g\")) {\n        for (percent in listOf(25, 75)) {                                  // 25 is the default\n            val flags = listOf(\"-XX:MaxRAM=$limit\", \"-XX:MaxRAMPercentage=$percent\")\n            println(\"limit %-4s %d%% -> %s\".format(limit, percent, Jvm.lines(flags, \"workbench.memory.l06.HeapSizingDemoKt\", \"child\").last()))\n        }\n    }\n}\n",
+      "run": "./gradlew -q :memory:demo -Pmain=workbench.memory.l06.HeapSizingDemoKt --offline",
       "file": "labs/memory/src/demo/kotlin/workbench/memory/l06/HeapSizingDemo.kt"
      }
     },
-    "expect": "256, 512 and 1,024 MB with defaults (25%), and 768, 1,536 and 3,072 MB with 75%, exactly as JDK 25 printed them for this lesson. In a container, `-XshowSettings:system` reports the limit you gave it, for example `Memory Limit: 1.00G`."
+    "expect": "The same numbers as in the table. They do not change from run to run. The second command printed `memory 32,768 MB, processors 12, largest heap 8,192 MB` on the test Mac: a quarter of the memory."
+   }
+  },
+  {
+   "h": "The limit is for the process, and not for the heap",
+   "body": "Never give `-Xmx` the full limit of the container. The limit is for the process, and the heap is only one part of it.\n\nDirect buffers, thread stacks, metaspace and compiled code need memory too. `FootprintDemo` starts a JVM with a heap of 256 MB, one direct buffer of 64 MB and 56 threads:\n\n```text\n  largest heap           256 MB\n  process, from the OS   378 MB\n```\n\nWhat occurs when the process goes over the limit? In Linux, the OOM killer of the kernel stops it. (OOM is \"out of memory\". Source: the document of the kernel about cgroups.) It sends SIGKILL, a signal that no program can catch.\n\n`KilledDemo` plays this kernel on your computer. It reads the memory of a JVM, and kills it above 256 MB. The same work runs with three heaps:\n\n```text\nlimit 256 MB for the process, -Xmx256m\n  kernel:  exit code 137, the process had 315 MB\nlimit 256 MB for the process, -Xmx128m\n  program: the work is done, 60 MB of arrays and a buffer of 64 MB\n  program: the shutdown hook runs\n  kernel:  exit code 0, the process had 224 MB\nlimit 256 MB for the process, -Xmx48m\nException in thread \"main\" java.lang.OutOfMemoryError: Cannot reserve 67108864 bytes of direct buffer memory (allocated: 0, limit: 50331648)\n  program: the shutdown hook runs\n  kernel:  exit code 1, the process had 39 MB\n```\n\nLook at the first run. There is no error, no shutdown hook, no line from the program. Only the exit code tells you: 137 is 128 plus 9, the number of SIGKILL. Kubernetes shows the same number, with the reason `OOMKilled`.\n\nWhy does it often take hours? A page of memory counts only after the first write. `FootprintDemo` shows this too: with an almost empty heap, the same process has 115 MB.\n\nThe third run shows a different end. The JVM itself says no, so you get a Java error. It also shows the limit for direct buffers: with no flag, it is the size of the heap. Set it yourself with `-XX:MaxDirectMemorySize`.\n\nNext action: run the box below, and compare the three exit codes.",
+   "figure": {
+    "title": "A heap as large as the limit leaves no room for the other parts",
+    "lead": "The memory of the same program with two sizes of the heap, under one limit.",
+    "svg": "<svg viewBox=\"0 0 700 240\" role=\"img\" aria-label=\"Two processes with a limit of 256 MB. In the first, with -Xmx256m, the heap has 219 MB, the direct buffer 64 MB and the rest 32 MB. Together they go over the limit, and the exit code is 137. In the second, with -Xmx128m, the heap has 128 MB, and the buffer and the rest are the same. They stay under the limit, and 32 MB are free.\"><text class=\"lbl\" x=\"170\" y=\"18\" text-anchor=\"middle\">-Xmx256m: 315 MB, over the limit</text><line class=\"axis\" x1=\"16\" y1=\"218\" x2=\"324\" y2=\"218\"/><rect class=\"card stone\" x=\"26\" y=\"202\" width=\"140\" height=\"16\" rx=\"6\"/><text class=\"cap sm\" x=\"176\" y=\"214\">the rest: 32 MB</text><rect class=\"card butter\" x=\"26\" y=\"170\" width=\"140\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"96\" y=\"190.5\" text-anchor=\"middle\">buffer: 64 MB</text><rect class=\"card sky\" x=\"26\" y=\"60.5\" width=\"140\" height=\"109.5\" rx=\"6\"/><text class=\"lbl\" x=\"96\" y=\"119.75\" text-anchor=\"middle\">heap: 219 MB</text><line class=\"ln-r\" x1=\"16\" y1=\"90\" x2=\"324\" y2=\"90\"/><text class=\"cap sm\" x=\"322\" y=\"83\" text-anchor=\"end\">limit: 256 MB</text><rect class=\"card acc\" x=\"180\" y=\"124\" width=\"138\" height=\"32\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"249\" y=\"144.5\" text-anchor=\"middle\">exit code 137</text><text class=\"lbl\" x=\"530\" y=\"18\" text-anchor=\"middle\">-Xmx128m: 224 MB, under the limit</text><line class=\"axis\" x1=\"376\" y1=\"218\" x2=\"684\" y2=\"218\"/><rect class=\"card stone\" x=\"386\" y=\"202\" width=\"140\" height=\"16\" rx=\"6\"/><text class=\"cap sm\" x=\"536\" y=\"214\">the rest: 32 MB</text><rect class=\"card butter\" x=\"386\" y=\"170\" width=\"140\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"456\" y=\"190.5\" text-anchor=\"middle\">buffer: 64 MB</text><rect class=\"card sky\" x=\"386\" y=\"106\" width=\"140\" height=\"64\" rx=\"6\"/><text class=\"lbl\" x=\"456\" y=\"142.5\" text-anchor=\"middle\">heap: 128 MB</text><line class=\"ln-r\" x1=\"376\" y1=\"90\" x2=\"684\" y2=\"90\"/><text class=\"cap sm\" x=\"682\" y=\"83\" text-anchor=\"end\">limit: 256 MB</text><text class=\"cap\" x=\"536\" y=\"144\">32 MB are free</text><line class=\"axis\" x1=\"350\" y1=\"8\" x2=\"350\" y2=\"232\"/></svg>",
+    "phone": "<svg viewBox=\"0 0 340 484\" role=\"img\" aria-label=\"Two processes with a limit of 256 MB. In the first, with -Xmx256m, the heap has 219 MB, the direct buffer 64 MB and the rest 32 MB. Together they go over the limit, and the exit code is 137. In the second, with -Xmx128m, the heap has 128 MB, and the buffer and the rest are the same. They stay under the limit, and 32 MB are free.\"><text class=\"lbl\" x=\"170\" y=\"18\" text-anchor=\"middle\">-Xmx256m: 315 MB, over the limit</text><line class=\"axis\" x1=\"16\" y1=\"218\" x2=\"324\" y2=\"218\"/><rect class=\"card stone\" x=\"26\" y=\"202\" width=\"140\" height=\"16\" rx=\"6\"/><text class=\"cap sm\" x=\"176\" y=\"214\">the rest: 32 MB</text><rect class=\"card butter\" x=\"26\" y=\"170\" width=\"140\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"96\" y=\"190.5\" text-anchor=\"middle\">buffer: 64 MB</text><rect class=\"card sky\" x=\"26\" y=\"60.5\" width=\"140\" height=\"109.5\" rx=\"6\"/><text class=\"lbl\" x=\"96\" y=\"119.75\" text-anchor=\"middle\">heap: 219 MB</text><line class=\"ln-r\" x1=\"16\" y1=\"90\" x2=\"324\" y2=\"90\"/><text class=\"cap sm\" x=\"322\" y=\"83\" text-anchor=\"end\">limit: 256 MB</text><rect class=\"card acc\" x=\"180\" y=\"124\" width=\"138\" height=\"32\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"249\" y=\"144.5\" text-anchor=\"middle\">exit code 137</text><text class=\"lbl\" x=\"170\" y=\"262\" text-anchor=\"middle\">-Xmx128m: 224 MB, under the limit</text><line class=\"axis\" x1=\"16\" y1=\"462\" x2=\"324\" y2=\"462\"/><rect class=\"card stone\" x=\"26\" y=\"446\" width=\"140\" height=\"16\" rx=\"6\"/><text class=\"cap sm\" x=\"176\" y=\"458\">the rest: 32 MB</text><rect class=\"card butter\" x=\"26\" y=\"414\" width=\"140\" height=\"32\" rx=\"6\"/><text class=\"lbl\" x=\"96\" y=\"434.5\" text-anchor=\"middle\">buffer: 64 MB</text><rect class=\"card sky\" x=\"26\" y=\"350\" width=\"140\" height=\"64\" rx=\"6\"/><text class=\"lbl\" x=\"96\" y=\"386.5\" text-anchor=\"middle\">heap: 128 MB</text><line class=\"ln-r\" x1=\"16\" y1=\"334\" x2=\"324\" y2=\"334\"/><text class=\"cap sm\" x=\"322\" y=\"327\" text-anchor=\"end\">limit: 256 MB</text><text class=\"cap\" x=\"176\" y=\"388\">32 MB are free</text><line class=\"axis\" x1=\"10\" y1=\"238\" x2=\"330\" y2=\"238\"/></svg>",
+    "caption": "The totals are from `KilledDemo` on the test Mac, JDK 25.0.5, the same in four runs. With `-Xmx128m`, we took the heap as full, and the rest of 32 MB is what stays. The first drawing uses the same 32 MB."
    },
    "refs": [
     {
-     "title": "arguments.cpp at jdk-25-ga: heap sizing from available memory",
-     "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/hotspot/share/runtime/arguments.cpp",
-     "kind": "read"
+     "title": "The Linux kernel: cgroup v2, memory.max",
+     "url": "https://docs.kernel.org/admin-guide/cgroup-v2.html",
+     "kind": "docs"
+    },
+    {
+     "title": "Kubernetes: assign memory to containers (OOMKilled, exit code 137)",
+     "url": "https://kubernetes.io/docs/tasks/configure-pod-container/assign-memory-resource/",
+     "kind": "docs"
     }
-   ]
-  },
-  {
-   "h": "When -Xmx equals the limit, the kernel ends the whole process",
-   "body": "Here's the setting that looks right and fails: a container with a 1 GiB limit and `-Xmx1g`. Lesson 1 already showed why it can't work. The heap is the storage floor, and the building also has desks (thread stacks), a back room with the plans (metaspace), the code cache, the crew's own records, and the yard out back (direct buffers, memory a program asks for outside the heap). In the demo below, a JDK 25 process with a 256 MB heap, one 64 MiB direct buffer and 56 threads had 379 MB in RAM. Scale that to `-Xmx1g`, and the process needs well over 1 GiB once its heap fills.\n\nThe failure doesn't look like a Java error. When a process goes over its cgroup limit, the kernel's **OOM killer**, its out-of-memory guard, ends it at once with SIGKILL, the signal no program can catch. The exit code is 137 (128 plus signal number 9). There's no `OutOfMemoryError`, no heap dump and nothing in the program's log. The kernel doesn't leave a note.\n\nThe program can run fine for hours first, because Linux counts only the pages a process has touched, its resident memory, and the heap touches its pages bit by bit as it fills. The demo uses `-XX:+AlwaysPreTouch` to touch the whole heap at startup. Without it, the same process showed 118 MB resident instead of 379.\n\nSo budget the whole building: the heap, plus direct buffers, plus metaspace and code cache, plus a stack for each thread, plus the GC's bookkeeping, plus headroom. **`-Xmx` sizes the storage floor, not the building. Leave room for the rest.**\n\nDirect buffers need a cap of their own. Unless you set `-XX:MaxDirectMemorySize`, the JDK allows direct buffers up to the max heap size, so a program could in theory ask for twice its heap. Network libraries often keep socket data in direct buffers.\n\nMy starting point for a service is `-XX:MaxRAMPercentage` between 50 and 75, a `-XX:MaxDirectMemorySize` that fits what the program's I/O needs, and a bounded number of threads. Then measure under load with Native Memory Tracking, which lesson 7 covers, and adjust.\n\nThe limit of today's tools shows here too. The GC log sees only the heap, and the kernel's verdict comes with no explanation. To see the rest of the building, you need the JVM's own inventory of it.",
-   "aside": {
-    "title": "What does my container platform show when this happens?",
-    "body": "The kernel's kill is reported by whatever started the container. Docker, a common tool for running containers, shows exit code 137, and `docker inspect` reports `\"OOMKilled\": true` for that container. Kubernetes, a system that runs many containers across a group of machines, reports the reason `OOMKilled` with exit code 137 and starts the container again. In both cases, the program's own log simply stops."
-   },
+   ],
    "try": {
-    "title": "Compare the heap with the whole process",
-    "minutes": 3,
+    "title": "Be the kernel",
+    "minutes": 5,
     "steps": [
-     "Read `FootprintDemo`. Its child JVM has `-Xmx256m -Xms256m -XX:+AlwaysPreTouch`, allocates a 64 MiB direct buffer and starts 50 threads. Then it prints what the JVM reports next to what Linux says is resident in RAM.",
-     "Predict the resident number before you run it.",
-     "Run it. Then remove `-XX:+AlwaysPreTouch` from the demo and run it again."
+     "Read `KilledDemo`. Write the exit code that you expect for each of the three heaps.",
+     "Run the command of the box. It takes some seconds.",
+     "Find the run that has no line from the program.",
+     "Then run `./gradlew -q :memory:demo -Pmain=workbench.memory.l06.FootprintDemo --offline`, and compare the heap with the process."
     ],
     "code": {
      "lang": "java",
-     "title": "FootprintDemo.java",
-     "src": "package workbench.memory.l06;\n\nimport workbench.memory.Jvm;\n\nimport java.lang.management.BufferPoolMXBean;\nimport java.lang.management.ManagementFactory;\nimport java.lang.management.MemoryMXBean;\nimport java.nio.ByteBuffer;\nimport java.nio.file.Files;\nimport java.nio.file.Path;\nimport java.util.List;\nimport java.util.concurrent.CountDownLatch;\n\n/**\n * A child JVM with -Xmx256m that does what services do: a 64 MiB direct buffer (network code often uses\n * these for socket data) and 50 threads. It then compares what the JVM reports with what the operating system says it uses.\n */\npublic class FootprintDemo {\n    static final long MB = 1024 * 1024;\n\n    public static void main(String[] args) throws Exception {\n        if (args.length == 0) {\n            // AlwaysPreTouch touches every heap page at startup, like a service that has run for a while\n            Jvm.run(List.of(\"-Xmx256m\", \"-Xms256m\", \"-XX:+AlwaysPreTouch\"), FootprintDemo.class.getName(), \"child\");\n            return;\n        }\n        ByteBuffer direct = ByteBuffer.allocateDirect((int) (64 * MB));\n        CountDownLatch never = new CountDownLatch(1);\n        for (int i = 0; i < 50; i++) {\n            Thread t = new Thread(() -> { try { never.await(); } catch (InterruptedException e) { } });\n            t.setDaemon(true);\n            t.start();\n        }\n        MemoryMXBean memory = ManagementFactory.getMemoryMXBean();\n        long directBytes = ManagementFactory.getPlatformMXBeans(BufferPoolMXBean.class).stream()\n                .filter(p -> p.getName().equals(\"direct\")).mapToLong(BufferPoolMXBean::getMemoryUsed).sum();\n        System.out.printf(\"heap committed      %,5d MB  (-Xmx256m)%n\", memory.getHeapMemoryUsage().getCommitted() / MB);\n        System.out.printf(\"non-heap committed  %,5d MB  (metaspace, class space, code cache)%n\", memory.getNonHeapMemoryUsage().getCommitted() / MB);\n        System.out.printf(\"direct buffers      %,5d MB%n\", directBytes / MB);\n        System.out.printf(\"live threads        %,5d     (each with its own stack)%n\", ManagementFactory.getThreadMXBean().getThreadCount());\n        Path status = Path.of(\"/proc/self/status\");\n        if (Files.exists(status)) {                                  // Linux only\n            Files.readAllLines(status).stream().filter(l -> l.startsWith(\"VmRSS\")).forEach(l ->\n                    System.out.printf(\"resident in RAM     %,5d MB  (what the container limit counts)%n\", Long.parseLong(l.replaceAll(\"\\\\D+\", \"\")) / 1024));\n        } else {\n            System.out.println(\"resident in RAM     not available here (/proc is Linux only)\");\n        }\n        System.out.println(\"buffer \" + direct.capacity());\n    }\n}\n",
-     "run": "./gradlew :memory:demo -Pmain=workbench.memory.l06.FootprintDemo",
-     "file": "labs/memory/src/demo/java/workbench/memory/l06/FootprintDemo.java",
+     "title": "KilledDemo.java",
+     "src": "package workbench.memory.l06;\n\nimport java.nio.ByteBuffer;\nimport java.util.ArrayList;\nimport java.util.List;\n\n/**\n * Plays the kernel of a container. It starts a JVM, reads the memory of the process, and kills the process when it is\n * over a limit of 256 MB. The same work runs with three sizes of the heap.\n */\npublic class KilledDemo {\n    static final int LIMIT_MB = 256;\n    static volatile Object sink;\n\n    /** The work: 60 MB of data that stays, a direct buffer of 64 MB, and 8 GB of garbage. */\n    static void work() {\n        Runtime.getRuntime().addShutdownHook(new Thread(() -> System.out.println(\"  program: the shutdown hook runs\")));\n        ByteBuffer direct = ByteBuffer.allocateDirect(64 * 1024 * 1024);\n        List<byte[]> live = new ArrayList<>();\n        for (int i = 0; i < 60; i++) live.add(new byte[1024 * 1024 - 16]);\n        for (int i = 0; i < 80_000; i++) sink = new byte[100 * 1024];\n        System.out.println(\"  program: the work is done, \" + live.size() + \" MB of arrays and a buffer of \" + direct.capacity() / 1024 / 1024 + \" MB\");\n    }\n\n    public static void main(String[] args) throws Exception {\n        if (args.length > 0) {\n            work();\n            return;\n        }\n        for (String heap : List.of(\"-Xmx256m\", \"-Xmx128m\", \"-Xmx48m\")) {\n            System.out.println(\"limit \" + LIMIT_MB + \" MB for the process, \" + heap);\n            Process jvm = new ProcessBuilder(ProcessHandle.current().info().command().orElse(\"java\"), heap, \"-XX:+UseG1GC\",\n                    \"-cp\", System.getProperty(\"java.class.path\"), KilledDemo.class.getName(), \"work\").inheritIO().start();\n            long largest = 0;\n            while (jvm.isAlive()) {\n                largest = Math.max(largest, FootprintDemo.residentMb(jvm.pid()));\n                if (largest > LIMIT_MB) jvm.destroyForcibly();           // SIGKILL, the signal of the OOM killer\n                Thread.sleep(20);\n            }\n            System.out.printf(\"  kernel:  exit code %d, the process had %d MB%n\", jvm.waitFor(), largest);\n        }\n    }\n}\n",
+     "run": "./gradlew -q :memory:demo -Pmain=workbench.memory.l06.KilledDemo --offline",
+     "file": "labs/memory/src/demo/java/workbench/memory/l06/KilledDemo.java",
      "alt": {
       "lang": "kotlin",
-      "title": "FootprintDemo.kt",
-      "src": "package workbench.memory.l06\n\nimport workbench.memory.Jvm\nimport java.lang.management.BufferPoolMXBean\nimport java.lang.management.ManagementFactory\nimport java.nio.ByteBuffer\nimport java.nio.file.Path\nimport java.util.concurrent.CountDownLatch\nimport kotlin.concurrent.thread\nimport kotlin.io.path.exists\nimport kotlin.io.path.readLines\n\nprivate const val MB = 1024L * 1024\n\n/**\n * A child JVM with -Xmx256m that does what services do: a 64 MiB direct buffer (network code often uses\n * these for socket data) and 50 threads. It then compares what the JVM reports with what the operating system says it uses.\n */\nfun main(args: Array<String>) {\n    if (args.isEmpty()) {\n        // AlwaysPreTouch touches every heap page at startup, like a service that has run for a while\n        Jvm.run(listOf(\"-Xmx256m\", \"-Xms256m\", \"-XX:+AlwaysPreTouch\"), \"workbench.memory.l06.FootprintDemoKt\", \"child\")\n        return\n    }\n    val direct = ByteBuffer.allocateDirect((64 * MB).toInt())\n    val never = CountDownLatch(1)\n    repeat(50) { thread(isDaemon = true) { try { never.await() } catch (e: InterruptedException) { } } }\n    val memory = ManagementFactory.getMemoryMXBean()\n    val directBytes = ManagementFactory.getPlatformMXBeans(BufferPoolMXBean::class.java)\n        .filter { it.name == \"direct\" }.sumOf { it.memoryUsed }\n    println(\"heap committed      %,5d MB  (-Xmx256m)\".format(memory.heapMemoryUsage.committed / MB))\n    println(\"non-heap committed  %,5d MB  (metaspace, class space, code cache)\".format(memory.nonHeapMemoryUsage.committed / MB))\n    println(\"direct buffers      %,5d MB\".format(directBytes / MB))\n    println(\"live threads        %,5d     (each with its own stack)\".format(ManagementFactory.getThreadMXBean().threadCount))\n    val status = Path.of(\"/proc/self/status\")\n    if (status.exists()) {                                          // Linux only\n        status.readLines().filter { it.startsWith(\"VmRSS\") }.forEach {\n            println(\"resident in RAM     %,5d MB  (what the container limit counts)\".format(it.filter(Char::isDigit).toLong() / 1024))\n        }\n    } else {\n        println(\"resident in RAM     not available here (/proc is Linux only)\")\n    }\n    println(\"buffer ${direct.capacity()}\")\n}\n",
-      "run": "./gradlew :memory:demo -Pmain=workbench.memory.l06.FootprintDemoKt",
-      "file": "labs/memory/src/demo/kotlin/workbench/memory/l06/FootprintDemo.kt"
+      "title": "KilledDemo.kt",
+      "src": "package workbench.memory.l06\n\nimport java.nio.ByteBuffer\nimport kotlin.concurrent.thread\n\nprivate const val LIMIT_MB = 256L\n\n@Volatile private var garbage: Any? = null\n\n/** The work: 60 MB of data that stays, a direct buffer of 64 MB, and 8 GB of garbage. */\nprivate fun work() {\n    Runtime.getRuntime().addShutdownHook(thread(start = false) { println(\"  program: the shutdown hook runs\") })\n    val direct = ByteBuffer.allocateDirect(64 * 1024 * 1024)\n    val live = List(60) { ByteArray(1024 * 1024 - 16) }\n    repeat(80_000) { garbage = ByteArray(100 * 1024) }\n    println(\"  program: the work is done, ${live.size} MB of arrays and a buffer of ${direct.capacity() / 1024 / 1024} MB\")\n}\n\n/**\n * Plays the kernel of a container. It starts a JVM, reads the memory of the process, and kills the process when it is\n * over a limit of 256 MB. The same work runs with three sizes of the heap.\n */\nfun main(args: Array<String>) {\n    if (args.isNotEmpty()) return work()\n    for (heap in listOf(\"-Xmx256m\", \"-Xmx128m\", \"-Xmx48m\")) {\n        println(\"limit $LIMIT_MB MB for the process, $heap\")\n        val jvm = ProcessBuilder(ProcessHandle.current().info().command().orElse(\"java\"), heap, \"-XX:+UseG1GC\",\n            \"-cp\", System.getProperty(\"java.class.path\"), \"workbench.memory.l06.KilledDemoKt\", \"work\").inheritIO().start()\n        var largest = 0L\n        while (jvm.isAlive) {\n            largest = maxOf(largest, residentMb(jvm.pid()))\n            if (largest > LIMIT_MB) jvm.destroyForcibly()                  // SIGKILL, the signal of the OOM killer\n            Thread.sleep(20)\n        }\n        println(\"  kernel:  exit code ${jvm.waitFor()}, the process had $largest MB\")\n    }\n}\n",
+      "run": "./gradlew -q :memory:demo -Pmain=workbench.memory.l06.KilledDemoKt --offline",
+      "file": "labs/memory/src/demo/kotlin/workbench/memory/l06/KilledDemo.kt"
      }
     },
-    "expect": "On Linux with JDK 25: heap committed 256 MB, non-heap 8 to 16 MB, direct buffers 64 MB, 56 live threads, and about 379 MB resident, roughly 120 MB more than the heap. Without `AlwaysPreTouch` the resident number drops to about 118 MB, because most heap pages haven't been touched yet; a running service gets there anyway as its heap fills. On macOS or Windows the demo can't read the resident size and says so."
+    "expect": "Exit codes 137, 0 and 1. The process had 315, 224 and 39 MB. The second command shows 378 MB for a process with a heap of 256 MB, and 115 MB when the heap is almost empty. The Kotlin twins show 1 or 2 MB more."
    }
   }
  ],
+ "analogy": "The cleaning crew of the warehouse has a logbook. After each round, someone writes one line: when, why, how full the floor was before and after, and how long the workers stood still. After a bad afternoon, you open the logbook.\n\nThe warehouse stands on rented ground, with a fence around it. The fence is the limit of the container. The floor for the boxes is the heap. But the building also has offices, stairs and a back yard, and they must fit inside the fence too.\n\nThe picture breaks in one place. A real owner sends a letter before he acts. The kernel sends no letter: the building is gone in one moment, and the logbook stops in the middle.",
+ "in_your_world": "You meet this when a container starts again and again, and its log says nothing. Look at the exit code first. 137 sends you to the memory of the process, and not to your code.\n\nYou also meet it when a service is slow at certain times. Put the dates of the long pauses next to the dates of the slow requests. If they do not match, the GC is not the reason, and you saved a day of work on the wrong flag.\n\nOpen the start command of one service today. If it has no `MaxRAMPercentage` and no `-Xmx`, its heap is a quarter of the limit.",
+ "mistake": "The usual mistake is to answer exit code 137 with a larger `-Xmx`. It feels correct, because the message is about memory. But the heap was not full. The process was too large, so a larger heap makes it worse.\n\nThe fix is to ask who stopped the program. If the JVM wrote an `OutOfMemoryError`, a limit inside the JVM was full. If nothing is in the log and the exit code is 137, the kernel did it. Then make the heap smaller, or give the container more memory.",
  "compare": {
-  "title": "Print what memory the JVM thinks it has, at startup",
+  "title": "One line for the start of each service",
   "java": {
-   "title": "MemoryBanner.java",
-   "src": "var os = (com.sun.management.OperatingSystemMXBean) ManagementFactory.getOperatingSystemMXBean();\nSystem.out.printf(\"memory seen %d MB, CPUs %d, max heap %d MB%n\",\n        os.getTotalMemorySize() >> 20,\n        Runtime.getRuntime().availableProcessors(),\n        Runtime.getRuntime().maxMemory() >> 20);"
+   "title": "MemoryBannerDemo.java",
+   "src": "var os = (com.sun.management.OperatingSystemMXBean) ManagementFactory.getOperatingSystemMXBean();\nSystem.out.printf(\"memory %,d MB, processors %d, largest heap %,d MB%n\",\n        os.getTotalMemorySize() >> 20,\n        Runtime.getRuntime().availableProcessors(),\n        Runtime.getRuntime().maxMemory() >> 20);"
   },
   "kotlin": {
-   "title": "MemoryBanner.kt",
-   "src": "val os = ManagementFactory.getOperatingSystemMXBean() as com.sun.management.OperatingSystemMXBean\nprintln(\"memory seen %d MB, CPUs %d, max heap %d MB\".format(\n    os.totalMemorySize shr 20,\n    Runtime.getRuntime().availableProcessors(),\n    Runtime.getRuntime().maxMemory() shr 20))"
+   "title": "MemoryBannerDemo.kt",
+   "src": "val os = ManagementFactory.getOperatingSystemMXBean() as com.sun.management.OperatingSystemMXBean\nprintln(\"memory %,d MB, processors %d, largest heap %,d MB\".format(\n    os.totalMemorySize shr 20,\n    Runtime.getRuntime().availableProcessors(),\n    Runtime.getRuntime().maxMemory() shr 20))"
   },
-  "note": "Both versions call the same JDK API. Kotlin reads `getTotalMemorySize()` as a property and writes `>>` as `shr`. The value of the line is in what it reports. On the machine behind this lesson, JDK 25 printed `memory seen 13674 MB, CPUs 4, max heap 3420 MB`: 13,674 MB is the container's 13.35 GiB limit, while the machine itself has about 16 GB, and the max heap is a quarter of the limit. `availableProcessors()` follows the CPU limit the same way. One line like this at startup tells you, wherever the program runs, whether the JVM sees the limit you think you gave it and what heap it chose."
+  "note": "The two versions use the same API of the JDK. Kotlin reads `getTotalMemorySize()` as a property, and writes `>>` as `shr`.\n\nPut this line at the start of a service. Then its log says what the JVM believes about its limit, on each machine. If it prints the memory of the full machine in a container, the JVM did not see your limit."
  },
  "worked": {
-  "title": "Size the thumbnail service's container from measurements",
+  "title": "Choose the limit and the heap for the thumbnail service",
   "steps": [
    {
-    "say": "Start from numbers you measured, not from defaults. Suppose a realistic load test of the thumbnail service measured these: the heap left after its full GCs, from the GC log, and everything outside the heap, from Native Memory Tracking (lesson 7).",
-    "code": "live set (heap after a full GC)       310 MB\noutside the heap, from NMT:\n  metaspace and class space            95 MB\n  code cache                           45 MB\n  thread stacks (140 threads)          35 MB\n  GC bookkeeping                       40 MB\n  direct buffers (network I/O)         70 MB",
+    "say": "Write what you measured under a real load. The numbers here are examples. The live set is from the GC log, and the other lines are from Native Memory Tracking, a report of the JVM.",
+    "code": "live set, after a Pause Full          310 MB\nmetaspace and classes                  95 MB\ncompiled code                          45 MB\nstacks of 140 threads                  35 MB\nrecords of the GC                      40 MB\ndirect buffers                         70 MB",
     "lang": "text"
    },
    {
-    "say": "1. Size the heap from the live set. G1 copies, so it needs free regions to copy into: give it two to three times the live set, about 768 MB.",
-    "code": "",
-    "lang": ""
-   },
-   {
-    "say": "2. Add up the whole building, and leave headroom for what the test didn't hit: a busier hour, a burst of threads, a code cache that grows later in the day.",
-    "code": "heap                    768 MB\noutside the heap        285 MB   (95 + 45 + 35 + 40 + 70)\nheadroom, about 15%     160 MB\n                       ------\nprocess               ~1,213 MB  -> ask for a 1.25 GiB (1,280 MB) limit\nheap share            768 / 1,280 = 60%",
+    "say": "Choose the heap from the live set. G1 copies objects, so it needs free regions. Start with two to three times the live set, and then test.",
+    "code": "heap = 2.5 x 310 MB = about 768 MB",
     "lang": "text"
    },
    {
-    "say": "3. Write flags that follow the limit, cap direct memory a little above what NMT showed, and keep the logbook. Then run the load test again and check two things: no `Pause Full` in the log, and resident memory well under the limit.",
+    "say": "Add the other parts, and some free room for a bad day. The sum is the limit that you ask for.",
+    "code": "heap                                  768 MB\noutside the heap                      285 MB   (95 + 45 + 35 + 40 + 70)\nfree room                             227 MB\n                                    --------\nlimit of the container              1,280 MB\nheap / limit = 768 / 1,280          60%",
+    "lang": "text"
+   },
+   {
+    "say": "Write the flags. The heap follows the limit, the direct buffers have their own limit, and the log has dates. Then do the load test again. Look for zero `Pause Full` lines, and for a process that stays under the limit.",
     "code": "-XX:MaxRAMPercentage=60\n-XX:MaxDirectMemorySize=96m\n-Xlog:gc*:file=/var/log/app/gc.log:time,uptime,level,tags:filecount=5,filesize=20m",
     "lang": "text"
    }
   ]
  },
  "lab": {
-  "title": "Parse real GC log lines into pause numbers",
-  "minutes": 14,
+  "title": "A parser for the pauses of a GC log",
+  "minutes": 15,
   "files": [
    "labs/memory/src/main/kotlin/workbench/memory/l06/GcLog.kt",
    "labs/memory/src/main/kotlin/workbench/memory/l06/GcPause.kt"
   ],
   "run": "./gradlew :memory:test --tests 'workbench.memory.l06.*'",
   "steps": [
-   "Run the tests. All eleven fail. Open `GcLogTest.kt`: every line in it comes from a real JDK 21 or JDK 25 run.",
-   "Write `parsePause` with one regular expression: `GC(id)`, an optional `y: `, `Y: ` or `O: `, then `Pause` and the capitalized words after it, then zero or more `( ... )` labels, then an optional `14M->1M(256M)`, then the duration in `ms` at the end of the line.",
-   "Pull the labels out of their group with a second, smaller regex, and turn missing heap numbers into `null`.",
-   "Write `summarize`: the count, the total, the longest, the full GCs, the evacuation failures (any label that starts with `Evacuation Failure`, so JDK 25's `Evacuation Failure: Allocation` counts too), and the after-value of the last full GC.",
-   "Run the tests until all eleven pass. Then point the parser at the log the first demo wrote, in `labs/memory/build/gc-logs`."
+   "Run the tests from the `labs` folder. All eleven fail. Read `GcPause.kt`, and do not change it.",
+   "Write the regular expression for a pause line: number, optional `y: `, kind, labels, memory and time.",
+   "Write `parsePause`. Return `null` for a line that is not a pause, and `null` for memory that is not there.",
+   "Write `summarize`: the six numbers of `PauseSummary`, from the pause lines only.",
+   "Run the tests again, until all eleven pass."
   ],
   "hints": [
-   "A raw string (`\"\"\"...\"\"\"`) saves you from doubling every backslash in a Kotlin regex.",
-   "A label is `\\((?:[^()]|\\(\\))*\\)`: an opening parenthesis, then any characters that are not parentheses or the exact pair `()`, then the closing one. That's what lets `(System.gc())` through.",
-   "Anchor the duration with `ms$`, so ZGC's `0.071s` and the start lines without a duration don't match. Call `trimEnd()` on the line first.",
-   "`m.destructured` gives you the groups as `val (id, kind, labels, before, after, committed, ms) = ...`. An empty optional group comes back as \"\", and `toIntOrNull()` turns that into `null`.",
-   "For the evacuation failures, `p.labels.any { it.startsWith(\"Evacuation Failure\") }` matches both versions of the label."
+   "A label can have `()` inside, as in `(System.gc())`. This pattern accepts it: `\\((?:[^()]|\\(\\))*\\)`.",
+   "End the pattern with `ms$`, and call `trimEnd()` on the line first. Then the time of a ZGC collection, in `s`, does not match.",
+   "Count a label with `startsWith(\"Evacuation Failure\")`. This works for JDK 21 and for JDK 25."
   ],
   "done_when": "All 11 tests in `GcLogTest` pass."
  },
  "drill": {
-  "title": "Read a line without the lesson",
-  "minutes": 4,
-  "prompt": "Close the page. For `[1.399s][info][gc          ] GC(19) Pause Young (Mixed) (G1 Evacuation Pause) (Evacuation Failure: Allocation) 248M->211M(256M) 14.287ms`, a line from this lesson's JDK 25 run with its date cut off, write down what each part means and whether this program is healthy. Then write the pause-line regex from memory.",
+  "title": "Read a line with the page closed",
+  "minutes": 5,
+  "prompt": "Close this page. Say what each part of this line means, and if the program is healthy: `GC(13) Pause Young (Concurrent Start) (G1 Evacuation Pause) (Evacuation Failure: Allocation) 249M->221M(256M) 1.810ms`. Then write a function that returns the time of a pause line, or -1 for a different line.",
   "answer": {
    "lang": "java",
-   "src": "// 1.399 s after start; collection 19; a mixed pause (young regions + some old ones); eden was full;\n// copying failed for lack of free regions; 248 MB used before, 211 after, 256 MB committed; 14 ms stopped.\n// Not healthy: an evacuation failure that leaves 211 of 256 MB in use means the live set barely fits.\nstatic final Pattern PAUSE = Pattern.compile(\n        \"GC\\\\((\\\\d+)\\\\) (?:[yYO]: )?(Pause(?: [A-Z]\\\\w*)+)\"   // id, ZGC prefix, kind\n        + \"((?: \\\\((?:[^()]|\\\\(\\\\))*\\\\))*)\"                     // labels, (System.gc()) included\n        + \"(?: (\\\\d+)M->(\\\\d+)M\\\\((\\\\d+)M\\\\))?\"                 // heap before -> after (committed)\n        + \" ([\\\\d.]+)ms$\");                                     // the pause",
+   "src": "// Collection 13. A young pause that also starts the marking. Eden was full. G1 found no free region for its copies.\n// 249 MB in use before, 221 MB after, 256 MB committed. All threads stood still for 1.8 ms.\n// Not healthy: the pause is short, but almost the full heap is still in use after it.\nstatic final Pattern PAUSE = Pattern.compile(\"GC\\\\(\\\\d+\\\\) (?:[yYO]: )?Pause .* ([\\\\d.]+)ms$\");\n\nstatic double pauseMillis(String line) {\n    Matcher m = PAUSE.matcher(line);\n    return m.find() ? Double.parseDouble(m.group(1)) : -1;\n}",
    "alt": {
     "lang": "kotlin",
-    "src": "// 1.399 s after start; collection 19; a mixed pause (young regions + some old ones); eden was full;\n// copying failed for lack of free regions; 248 MB used before, 211 after, 256 MB committed; 14 ms stopped.\n// Not healthy: an evacuation failure that leaves 211 of 256 MB in use means the live set barely fits.\nval PAUSE = Regex(\n    \"\"\"GC\\((\\d+)\\) (?:[yYO]: )?(Pause(?: [A-Z]\\w*)+)\"\"\" +     // id, ZGC prefix, kind\n    \"\"\"((?: \\((?:[^()]|\\(\\))*\\))*)\"\"\" +                         // labels, (System.gc()) included\n    \"\"\"(?: (\\d+)M->(\\d+)M\\((\\d+)M\\))?\"\"\" +                       // heap before -> after (committed)\n    \"\"\" ([\\d.]+)ms$\"\"\"                                           // the pause\n)"
+    "src": "// Collection 13. A young pause that also starts the marking. Eden was full. G1 found no free region for its copies.\n// 249 MB in use before, 221 MB after, 256 MB committed. All threads stood still for 1.8 ms.\n// Not healthy: the pause is short, but almost the full heap is still in use after it.\nval PAUSE = Regex(\"\"\"GC\\(\\d+\\) (?:[yYO]: )?Pause .* ([\\d.]+)ms$\"\"\")\n\nfun pauseMillis(line: String): Double =\n    PAUSE.find(line)?.groupValues?.get(1)?.toDouble() ?: -1.0"
    }
   }
  },
  "recap": [
-  "`-Xlog:gc` prints one line per collection: uptime, level, tag, `GC(id)`, the event and its cause, heap before -> after (committed), and the pause length. `-Xlog:gc*` adds the details, and JDK 25 writes `(Evacuation Failure: Allocation)` where JDK 21 wrote `(Evacuation Failure)`.",
-  "In production, log to rotating files with wall-clock times: `-Xlog:gc*:file=gc.log:time,uptime,level,tags:filecount=5,filesize=20m`.",
-  "A pause line has `Pause` right after `GC(id)` and ends in `ms`. Concurrent phases, G1's phase timings and ZGC's `Collection` lines are not pauses. Check full GCs, evacuation failures (or ZGC allocation stalls), the longest pause, and the floor of the young pauses' after-values.",
-  "In a container the max heap defaults to 25% of the memory limit. Size it with `-XX:MaxRAMPercentage`, usually 50 to 75, never 100, and cap direct memory with `-XX:MaxDirectMemorySize`.",
-  "Heap plus everything outside it over the limit means a kernel OOM kill: exit code 137, no `OutOfMemoryError`, no heap dump, nothing in the log.",
-  "The limit of today's tools: the GC log sees only the heap, and the kernel's kill explains nothing. Measuring the rest of the process takes Native Memory Tracking."
+  "`-Xlog:gc` writes one line for each collection: what it was, why it ran, the heap before and after, and the time.",
+  "A pause line has `Pause` after `GC(number)`, and ends with `ms`. A `Concurrent` line is work beside your program.",
+  "Look at the low points of the heap after the collections. If they go up and up, the live set grows.",
+  "Log to files that rotate, with the date on each line. Sort the files by the date, and not by the number.",
+  "With no flag, the heap is 25% of the limit of the container. Change it with `-XX:MaxRAMPercentage`.",
+  "The limit is for the full process. Above it, the kernel kills the program: exit code 137, and nothing in the log."
  ],
- "closing": "We started with a crew's logbook and a warehouse on a rented plot. The GC log tells you how full the floor gets and how long the workers wait. The container's limit is the fence around the whole building, and the heap must leave room for everything else inside it.\n\nNow open the start-up command of a program you run in a container. Look for `-Xmx` or `MaxRAMPercentage`, and for `-Xlog:gc`. If neither is there, the heap is a quarter of the limit, and nobody keeps the logbook.\n\nNext, we'll hunt for boxes that should have gone. When the floor keeps filling, who still holds a note to them, and what if the growth is in the yard out back?",
  "quiz": [
   {
-   "q": "Which of these log lines is a stop-the-world pause?",
+   "q": "You add the stops of this log. Which line do you count?",
    "options": [
-    "`GC(17) Concurrent Mark Cycle 25.055ms`",
-    "`GC(17) Pause Remark 185M->185M(256M) 0.447ms`",
-    "`GC(3) Minor Collection (Allocation Rate) 852M(83%)->176M(17%) 0.071s`",
-    "`GC(2)   Evacuate Collection Set: 21.05ms`"
+    "`GC(14) Concurrent Mark Cycle 3.185ms`",
+    "`GC(14) Pause Remark 231M->231M(256M) 0.290ms`",
+    "`GC(3) Minor Collection (Allocation Rate) 854M(83%)->120M(12%) 0.007s`",
+    "`GC(14) Concurrent Mark Cycle`"
    ],
    "answer": 1,
-   "why": "Remark is one of the two short pauses that finish G1's concurrent marking. The mark cycle itself ran beside the application. ZGC's `Minor Collection` time is the whole concurrent collection. `Evacuate Collection Set` is a phase inside a young pause, whose own `Pause Young` line already counts it."
+   "why": "Only this line has `Pause` after the number, and a time in `ms` at its end. The mark cycle ran beside the program. The line of ZGC gives the time of the full collection, and its three stops have lines of their own."
   },
   {
-   "q": "A JDK 25 program runs in a container with a 2 GiB memory limit and no heap flags. What max heap does the JVM pick?",
+   "q": "Over one hour, the low points of the heap are 310, 400, 495 and 590 MB. Then the log says `Pause Full ... 1490M->1210M(1536M)`. What do you do next?",
    "options": [
-    "2 GB",
-    "1.5 GB",
-    "1 GB",
-    "512 MB"
-   ],
-   "answer": 3,
-   "why": "With container support on, the JVM bases the heap on the memory limit and takes `MaxRAMPercentage`, 25% by default: 512 MB. The demo showed the same arithmetic for 1, 2 and 4 GiB. To use more, set `-XX:MaxRAMPercentage`, for example 60 or 75."
-  },
-  {
-   "q": "Over ten minutes, a service's young pauses end at `310M`, `355M`, `402M`, `447M` and `495M`, and a full GC finally goes `1490M->1210M(1536M)`. What is going on?",
-   "options": [
-    "The live set keeps growing, which points to a leak or a cache with no limit",
-    "The young generation is too small; make it bigger",
-    "G1's pause goal is too strict",
-    "Nothing: G1 always lets the heap fill before collecting"
-   ],
-   "answer": 0,
-   "why": "The after-values of young pauses are what survives, and their floor rises about 45 MB each time. Even a full GC frees only 280 MB of 1,490 MB: 1.2 GB is really live. A bigger heap only delays the moment it fills; lesson 7 finds what's holding the memory."
-  },
-  {
-   "q": "A container has a 1 GiB limit. The service runs with `-XX:MaxRAMPercentage=75` and a network library that keeps socket data in direct buffers, with no other memory flags. Which flag should you add first?",
-   "options": [
-    "`-Xmx1g`",
-    "`-XX:MaxRAMPercentage=100`",
-    "`-XX:MaxDirectMemorySize`, with a value that fits what the network code needs",
-    "`-XX:+HeapDumpOnOutOfMemoryError`, to catch the OOM kill"
+    "Give the JVM a larger heap, because it is full",
+    "Make the young generation larger",
+    "Find what keeps the objects, because the live set grows",
+    "Change to ZGC, because its pauses are shorter"
    ],
    "answer": 2,
-   "why": "Without `MaxDirectMemorySize`, direct buffers may grow up to the max heap size, here 768 MB on top of a 768 MB heap in a 1 GiB container. Capping them makes the budget real. `-Xmx1g` and 100% make the problem worse, and a heap dump is never written when the kernel kills the process."
+   "why": "After a `Pause Full`, only live objects are left: 1,210 MB of 1,536. So something keeps them, as in the cache with no limit. A larger heap only moves the end to a later hour. A different collector also cannot free live objects."
   },
   {
-   "q": "From lesson 5: a ZGC service logs `Allocation Stall (main) 0.895ms` lines whenever it gets busy. What do they mean?",
+   "q": "A container has a limit of 2 GB, and you set no flag for the heap. How large can the heap become with JDK 25?",
    "options": [
-    "Normal ZGC pauses, which always take about a millisecond",
-    "Threads waited for memory because the heap filled before the concurrent collection finished",
-    "The JIT stopped to compile a method",
-    "A full GC ran"
+    "512 MB",
+    "1 GB",
+    "1.5 GB",
+    "2 GB, the full limit"
+   ],
+   "answer": 0,
+   "why": "With no flag, the JVM takes 25% of the limit. `HeapSizingDemo` gave 512 MB for 2 GB. For 75%, set `-XX:MaxRAMPercentage=75`. Only a very small limit gets 50%."
+  },
+  {
+   "q": "A service goes away with exit code 137. Its log has no error. What is the best first step?",
+   "options": [
+    "Set `-Xmx` to the limit of the container",
+    "Search the code for `System.exit(137)`",
+    "Add `-XX:+HeapDumpOnOutOfMemoryError` and wait",
+    "Compare the memory of the process with the limit"
+   ],
+   "answer": 3,
+   "why": "137 is SIGKILL, and the kernel sends it when the process is over the limit. So look at the process: heap, direct buffers, stacks and the rest. A larger `-Xmx` makes it worse. No heap dump comes, because the JVM has no time to write it."
+  },
+  {
+   "q": "A service with ZGC writes lines with `Allocation Stall`. What do they mean?",
+   "options": [
+    "ZGC stopped all threads for a full collection",
+    "A thread waited for memory, because the heap was full before ZGC was done",
+    "The JIT compiler needed more memory for its code",
+    "ZGC gave memory back to the operating system"
    ],
    "answer": 1,
-   "why": "ZGC's pauses stay well under a millisecond. A stall means a thread asked for memory and had to wait, because the program allocated faster than ZGC could reclaim. The fixes are more heap headroom, more CPU for the GC threads, or less allocation.",
+   "why": "Your program made new objects faster than ZGC freed memory. The thread that wanted memory had to wait. The correct number of these lines is zero. More heap or more processors is the first fix.",
    "from": "mem-05"
   }
  ],
  "flashcards": [
   {
-   "front": "In `GC(0) Pause Young (Normal) (G1 Evacuation Pause) 28M->2M(214M) 8.692ms`, what are 28M, 2M and 214M?",
-   "back": "Heap in use before the pause, heap in use after it, and the committed heap size."
+   "front": "In `48M->4M(256M) 1.058ms`, what are the four numbers?",
+   "back": "The heap in use before, the heap in use after, the committed heap, and the time that all threads stood still."
   },
   {
-   "front": "How do you recognize a pause line in any HotSpot GC log?",
-   "back": "`Pause` right after `GC(id)` (ZGC adds `y:`, `Y:` or `O:` in between), and a duration in `ms` at the end."
+   "front": "How do you find a pause line in a log of each collector?",
+   "back": "`Pause` comes after `GC(number)`, and the line ends with a time in `ms`. ZGC puts `y:`, `Y:` or `O:` between the two."
   },
   {
-   "front": "What GC logging setting suits production?",
-   "back": "`-Xlog:gc*:file=gc.log:time,uptime,level,tags:filecount=5,filesize=20m`: rotating files with wall-clock times."
+   "front": "Which number in a GC log shows the live set?",
+   "back": "The heap after a `Pause Full`, or the low points after the mixed collections."
   },
   {
-   "front": "What max heap does a JVM pick in a container by default?",
-   "back": "25% of the container's memory limit (`MaxRAMPercentage` = 25). Very small limits get up to 50% (`MinRAMPercentage`)."
+   "front": "Which log option do you use for a service?",
+   "back": "`-Xlog:gc*:file=gc.log:time,uptime,level,tags:filecount=5,filesize=20m`"
   },
   {
-   "front": "Why does `-Xmx` equal to the container limit get the process killed?",
-   "back": "Metaspace, code cache, thread stacks, GC data and direct buffers come on top of the heap, so the process goes over the cgroup limit and the kernel kills it."
+   "front": "How large is the heap in a container with no flag?",
+   "back": "25% of the limit. With a very small limit, 50%."
   },
   {
-   "front": "What does exit code 137 mean for a JVM in a container?",
-   "back": "The kernel's OOM killer sent SIGKILL (128 + 9). No `OutOfMemoryError`, no heap dump, nothing in the log."
+   "front": "What does exit code 137 say?",
+   "back": "The process got SIGKILL: 128 plus 9. In a container, it was most probably over the memory limit."
   },
   {
-   "front": "What is the default limit for direct buffers?",
-   "back": "The max heap size, unless you set `-XX:MaxDirectMemorySize`."
+   "front": "How much memory can direct buffers take with no flag?",
+   "back": "As much as the largest heap. Set `-XX:MaxDirectMemorySize` to change it."
   }
  ],
  "terms": [
   {
-   "term": "Unified logging",
-   "plain": "The JVM's logging system since JDK 9, configured with -Xlog."
+   "term": "GC log",
+   "plain": "The text that the JVM writes about each garbage collection, with `-Xlog:gc`."
   },
   {
-   "term": "Decorations",
-   "plain": "The bracketed fields at the start of each log line: time, uptime, level, tags."
+   "term": "Committed heap",
+   "plain": "The memory for the heap that the JVM has from the operating system now."
   },
   {
    "term": "Live set",
-   "plain": "The objects that are really still in use. A full GC's after-value shows it."
+   "plain": "The objects that the program still uses."
+  },
+  {
+   "term": "Log rotation",
+   "plain": "A full log file gets a number, a new file starts, and the oldest one goes away."
   },
   {
    "term": "Container",
-   "plain": "A program running in a fenced-off part of a shared machine, with its own memory and CPU limits."
+   "plain": "A program on a shared machine, with its own limits for memory and processors."
   },
   {
-   "term": "MaxRAMPercentage",
-   "plain": "The share of the memory limit the JVM uses as its max heap. Default 25."
-  },
-  {
-   "term": "Resident memory (RSS)",
-   "plain": "The pages of a process that are really in RAM: what a container's memory limit counts."
+   "term": "Resident memory",
+   "plain": "The pages of a process that are in RAM now."
   },
   {
    "term": "OOM killer",
-   "plain": "The Linux kernel's guard that kills a process that goes over its memory limit."
+   "plain": "The part of the Linux kernel that stops a process when there is no memory left."
+  },
+  {
+   "term": "SIGKILL",
+   "plain": "The signal with the number 9. It stops a program at once, and no program can catch it."
   }
  ],
  "explain_back": {
-  "prompt": "A colleague sets `-Xmx2g` in a container with a 2 GiB limit \"so the service can use all its memory\". The container gets killed a few hours after each start. Explain in your own words what happens and how you'd size it instead.",
-  "answer": "`-Xmx` only caps the heap. The process also needs metaspace for classes, a code cache for compiled code, a stack per thread, memory for the GC's own records and direct buffers for network I/O, all outside the heap. With the heap allowed to fill the whole container, those extra hundreds of megabytes push the process over the cgroup limit. It takes hours because Linux counts only the pages a process has touched, and the heap touches its pages gradually as it fills. Then the kernel kills it with SIGKILL, so there's no Java error and no heap dump, only exit code 137. I'd use `-XX:MaxRAMPercentage` around 60 to 75, cap `-XX:MaxDirectMemorySize`, keep the thread count bounded, and check resident memory and NMT under a load test."
+  "prompt": "A person on your team sets `-Xmx2g` in a container with a limit of 2 GB, \"so the service can use all its memory\". The container stops some hours after each start. Explain what occurs, and what you set in its place.",
+  "answer": "`-Xmx` limits only the heap. The process also needs memory for classes, compiled code, stacks and direct buffers. When the heap fills, all parts together go over 2 GB. Then the kernel kills the process with SIGKILL, so we see exit code 137 and no Java error. It takes hours, because a page counts only after the first write, and the heap fills slowly. I set `-XX:MaxRAMPercentage` to about 60, and I give the direct buffers a limit with `-XX:MaxDirectMemorySize`. Then I run a load test, and compare the memory of the process with the limit."
  },
  "deeper": {
-  "minutes": 8,
-  "body": "Three settings change around the JDK versions this course covers, all read from the JDK source.\n\n`InitialRAMPercentage` was 1.5625 on JDK 21 to 25 and is 0 on JDK 26, where the JVM computes the initial heap from a minimum size instead. A program that used to start with a heap of 1/64 of its limit now starts smaller and grows, so expect a few more young pauses in the first seconds unless you set `-Xms` or `-XX:InitialRAMPercentage` yourself.\n\n`MaxRAM` is deprecated on JDK 26 and obsolete on JDK 27, together with the switches that forced or blocked \"server-class\" behaviour. On 27, test heap sizing in a real container.\n\n`-XX:+UseContainerSupport` is on in every version from 21 to 27, and `-XX:ActiveProcessorCount=N` overrides the CPU count the JVM detects. That count matters more than it looks. Lesson 5 showed that on JDK 21 to 26 a single CPU silently means Serial GC, and the number of GC worker threads follows the count too.\n\nTwo flags help with Java's own `OutOfMemoryError`, the one that happens inside the limit. `-XX:+HeapDumpOnOutOfMemoryError` writes a heap dump (lesson 7 reads one). `-XX:+ExitOnOutOfMemoryError` makes the JVM exit, so whatever started the container can start a fresh one, instead of a program that limps on with threads that died halfway through their work. Both are off by default, and neither helps with a kernel OOM kill."
+  "minutes": 6,
+  "body": "Three settings are different in each version of the JDK. We printed them with `-XX:+PrintFlagsFinal` on the test Mac:\n\n| Flag | JDK 21 and 25 | JDK 27 |\n|---|---|---|\n| `InitialRAMPercentage` | 1.5625 | 0 |\n| `InitialHeapSize` on 32 GB | 512 MB | 8 MB |\n| `MaxRAM` | 128 GB | not there |\n\nSo a service on JDK 27 starts with a small heap, and lets it grow. If you want the old start, set `-Xms` or `-XX:InitialRAMPercentage`.\n\nSome teams set `-Xms` to the same value as `-Xmx`, and add `-XX:+AlwaysPreTouch`. Then the JVM writes to each page of the heap at its start. The start is slower, but a limit that is too small shows itself in the first minute, and not in the night. `FootprintDemo` uses these flags.\n\nOne more flag is useful in a container: `-XX:+ExitOnOutOfMemoryError`. With it, the JVM stops at the first `OutOfMemoryError`, and the container can start again. On the test Mac, the exit code was 3, and no shutdown hook ran. It does not help against the kernel."
  },
  "sources": [
   {
-   "title": "The java command, JDK 25 man page source: -Xlog, MaxRAMPercentage, UseContainerSupport",
+   "title": "The java command (JDK 25): -Xlog, MaxRAMPercentage, UseContainerSupport",
    "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/java.base/share/man/java.md"
   },
   {
-   "title": "gc_globals.hpp at jdk-26-ga: InitialRAMPercentage and MaxRAM",
-   "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-26-ga/src/hotspot/share/gc/shared/gc_globals.hpp"
+   "title": "logFileOutput.cpp (JDK 25): how a log file rotates",
+   "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/hotspot/share/logging/logFileOutput.cpp"
   },
   {
-   "title": "VM.java at jdk-25-ga: the default direct memory limit",
+   "title": "VM.java (JDK 25): the limit of direct buffers with no flag",
    "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/java.base/share/classes/jdk/internal/misc/VM.java"
   },
   {
-   "title": "gcCause.cpp at jdk-25-ga: the cause strings in GC logs",
-   "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/hotspot/share/gc/shared/gcCause.cpp"
+   "title": "The Linux kernel: cgroup v2, memory.max",
+   "url": "https://docs.kernel.org/admin-guide/cgroup-v2.html"
+  },
+  {
+   "title": "Kubernetes: assign memory to containers",
+   "url": "https://kubernetes.io/docs/tasks/configure-pod-container/assign-memory-resource/"
   }
  ]
 }

@@ -7,24 +7,16 @@ import java.util.concurrent.CountDownLatch
 import javax.management.ObjectName
 import kotlin.concurrent.thread
 
-private val CATEGORY = Regex("""^-?\s*(Total|[A-Z][\w ]+?):? \(?reserved=(\d+)MB, committed=(\d+)MB""")
+private val ROW = Regex("""^-?\s*(Total|[A-Z][\w ]+?):? \(?reserved=(\d+)MB(?: ([+-]\d+)MB)?, committed=(\d+)MB(?: ([+-]\d+)MB)?""")
 
-// the same as: jcmd <pid> VM.native_memory summary scale=MB
-private fun nativeMemory(): String = ManagementFactory.getPlatformMBeanServer().invoke(
+// the same as: jcmd <pid> VM.native_memory <options>
+private fun nativeMemory(vararg options: String): String = ManagementFactory.getPlatformMBeanServer().invoke(
     ObjectName("com.sun.management:type=DiagnosticCommand"), "vmNativeMemory",
-    arrayOf<Any>(arrayOf("summary", "scale=MB")), arrayOf(Array<String>::class.java.name)) as String
-
-private fun printNmt(title: String) {
-    println(title)
-    nativeMemory().lines().mapNotNull { CATEGORY.find(it) }.forEach { m ->
-        val (name, reserved, committed) = m.destructured
-        println("  %-20s committed %,5d MB  (reserved %,5d MB)".format(name, committed.toLong(), reserved.toLong()))
-    }
-}
+    arrayOf<Any>(options), arrayOf(Array<String>::class.java.name)) as String
 
 /**
- * Native Memory Tracking from inside a child JVM: the summary before and after a 64 MiB direct buffer
- * and 100 extra threads. Then a direct buffer that doesn't fit under -XX:MaxDirectMemorySize.
+ * Native Memory Tracking in a child JVM: the summary at the start, and then what changed after a direct buffer of 64 MB
+ * and 100 more threads. Then a direct buffer that is larger than -XX:MaxDirectMemorySize.
  */
 fun main(args: Array<String>) {
     if (args.isEmpty()) {
@@ -40,10 +32,15 @@ fun main(args: Array<String>) {
         }
         return
     }
-    printNmt("at startup")
-    val direct = ByteBuffer.allocateDirect(64 * 1024 * 1024)               // network code often keeps socket data in these
+    println("at the start, committed:")
+    nativeMemory("summary", "scale=MB").lines().mapNotNull { ROW.find(it)?.groupValues }.filter { it[4] != "0" }
+        .forEach { println("  %-20s %5s MB".format(it[1], it[4])) }
+    nativeMemory("baseline")
+
+    val direct = ByteBuffer.allocateDirect(64 * 1024 * 1024)                 // network code often keeps its data in these
     val never = CountDownLatch(1)
     repeat(100) { thread(isDaemon = true) { try { never.await() } catch (e: InterruptedException) { } } }
-    printNmt("after a 64 MiB direct buffer and 100 more threads")
-    println("buffer ${direct.capacity()}")
+    println("what changed after a direct buffer of ${direct.capacity() / 1024 / 1024} MB and 100 threads:")
+    nativeMemory("summary.diff", "scale=MB").lines().mapNotNull { ROW.find(it)?.groupValues }.filter { it[3] != "" || it[5] != "" }
+        .forEach { println("  %-20s committed %4s MB, reserved %5s MB".format(it[1], it[5].ifEmpty { "0" }, it[3].ifEmpty { "0" })) }
 }

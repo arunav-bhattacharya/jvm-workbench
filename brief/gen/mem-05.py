@@ -1,430 +1,530 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
-lab = "labs/memory/src"
-P = "java/workbench/memory/l05"
-K = "kotlin/workbench/memory/l05"
+"""Lesson mem-05, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/mem-05.py
+
+Each result in this lesson comes from a run of a lab demo on the test Mac (Apple M2 Max, 12 cores, 32 GB, macOS 27.0.1,
+OpenJDK 25.0.5, Kotlin 2.4.21; the flags also with OpenJDK 21.0.13 and 27.0.1). The inner parts of ZGC come from JEP 439 and
+the source of JDK 25. The runs, the sources and the choice of each figure are in brief/retrofit/mem-05.md.
+"""
+import json, pathlib, re, sys, textwrap
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, compare, figure, sequence, tw
+
+
+UNIT = "l05"
+SRC = "labs/memory/src"
+P = f"java/workbench/memory/{UNIT}"
+K = f"kotlin/workbench/memory/{UNIT}"
 read = lambda p: (ROOT / p).read_text()
-DEMO = "./gradlew :memory:demo -Pmain=workbench.memory.l05."
-
-
+run = lambda cls, args="": f"./gradlew -q :memory:demo -Pmain=workbench.memory.{UNIT}.{cls}{' -Pargs=' + args if args else ''} --offline"
 def demo(name):
-    return {"lang": "java", "title": f"{name}.java", "src": read(f"{lab}/demo/{P}/{name}.java"),
-            "run": DEMO + name, "file": f"{lab}/demo/{P}/{name}.java",
-            "alt": {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{K}/{name}.kt"),
-                    "run": DEMO + name + "Kt", "file": f"{lab}/demo/{K}/{name}.kt"}}
+    """A Java demo Foo.java and its Kotlin twin Foo.kt (class FooKt), read from the lab files."""
+    d = {"lang": "java", "title": f"{name}.java", "src": read(f"{SRC}/demo/{P}/{name}.java"), "run": run(name), "file": f"{SRC}/demo/{P}/{name}.java"}
+    d["alt"] = {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{SRC}/demo/{K}/{name}.kt"), "run": run(name + "Kt"), "file": f"{SRC}/demo/{K}/{name}.kt"}
+    return d
+def cut(path, first, last):
+    """The lines of a lab file from the line that contains `first` to the next line that contains `last`, with no indent."""
+    rows = read(f"{SRC}/{path}").splitlines()
+    a = next(i for i, r in enumerate(rows) if first in r)
+    b = next(i for i, r in enumerate(rows) if i >= a and last in r)
+    return textwrap.dedent("\n".join(rows[a:b + 1]))
+def jv(name, first, last): return cut(f"demo/{P}/{name}.java", first, last)
+def kt(name, first, last): return cut(f"demo/{K}/{name}.kt", first, last)
+def bash(*lines): return {"lang": "bash", "title": "terminal", "src": "\n".join(lines), "run": ""}
+def save(L, video_min=0.0):
+    """Write the record, and print the time estimate: read time, boxes, task, questions, drill, video."""
+    words = sum(len(re.sub(r"```.*?```", " ", s["body"], flags=re.S).split()) for s in L["sections"])
+    m = words / 130 + sum(s["try"]["minutes"] for s in L["sections"] if "try" in s) + 3 * len(L["lab"]["steps"]) + 5 + L["drill"]["minutes"] + video_min
+    out = ROOT / f"content/lessons/{L['id']}.json"
+    out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
+    print(out, f"{words} words, estimate {m:.0f} min, record says {L['minutes']}")
 
+def bars2(data, top, label, hue, wide, ref=None, number=False):
+    """Bars on one scale, as bars() of the kit. number: the last bar is too short for a colour, so the accent is on its number.
+    ref: (value, text), a dashed mark. On the phone the mark is only next to the bars, so it crosses no name."""
+    W, row, y0 = (700, 36, 30 if ref else 10) if wide else (340, 50, 26 if ref else 6)
+    x0 = 10 + max(tw(d[0]) for d in data) + 6 if wide else 10
+    span = (690 if wide else 330) - x0 - 88
+    s = Svg(W, y0 + row * len(data) + 4, label)
+    if wide:
+        s.line(x0, y0, x0, y0 + row * len(data) - 4, "axis")
+    if ref:
+        xr = x0 + span * ref[0] / top
+        s.text(max(xr, tw(ref[1], "cap") / 2 + 6), 14, ref[1], "cap mute")
+        if wide:
+            s.line(xr, 20, xr, y0 + row * len(data) - 4, "ln-r")
+    for i, (name, n, txt) in enumerate(data):
+        y, last = y0 + i * row, i == len(data) - 1
+        s.text(10, y + (20 if wide else 14), name, "lbl", "start")
+        by = y + 3 if wide else y + 20
+        s.rect(x0, by, max(2, span * n / top), 24 if wide else 18, "bar " + ("acc" if last and not number else hue), rx=3)
+        if last and number:
+            s.card((690 if wide else 330) - 70, by - 3, 70, 28 if wide else 24, txt, "acc")
+        else:
+            s.text((690 if wide else 330) - (8 if number else 0), by + (17 if wide else 14), txt, "lbl num", "end")
+        if ref and not wide:
+            s.line(xr, by - 1, xr, by + 22, "ln-r")
+    return s.svg()
 
-FIGURE = """<svg viewBox="0 0 680 260" role="img" aria-label="Timeline: in a G1 young pause every application thread stops for about 10 ms while live objects are copied; in a ZGC minor collection the application keeps running, GC threads work alongside it for 71 ms, and three pauses of about 0.02 ms are the only stops">
-<text class="t t-m" x="390" y="22" text-anchor="middle">one young collection, two cleaning crews</text>
-<text class="t" x="62" y="77" text-anchor="middle">G1</text>
-<rect class="box-ok" x="130" y="55" width="180" height="34" rx="8"/>
-<text class="t-s" x="220" y="76" text-anchor="middle">workers work</text>
-<rect class="box-bad" x="310" y="55" width="140" height="34" rx="8"/>
-<text class="t-s" x="380" y="76" text-anchor="middle">pens down: all stop</text>
-<rect class="box-ok" x="450" y="55" width="200" height="34" rx="8"/>
-<text class="t-s" x="550" y="76" text-anchor="middle">workers work</text>
-<text class="t-s t-bad" x="380" y="108" text-anchor="middle">about 10 ms: copying the survivors</text>
-<text class="t" x="62" y="165" text-anchor="middle">ZGC</text>
-<rect class="box-ok" x="130" y="143" width="520" height="34" rx="8"/>
-<text class="t-s" x="560" y="164" text-anchor="middle">workers keep working</text>
-<rect class="box-bad" x="170" y="139" width="5" height="42" rx="2"/>
-<rect class="box-bad" x="280" y="139" width="5" height="42" rx="2"/>
-<rect class="box-bad" x="300" y="139" width="5" height="42" rx="2"/>
-<rect class="box-a" x="170" y="190" width="320" height="30" rx="8"/>
-<text class="t-s" x="330" y="210" text-anchor="middle">GC threads: mark, then move (71 ms)</text>
-<text class="t-s t-bad" x="390" y="244" text-anchor="middle">the only stops: three pauses of about 0.02 ms each</text>
-</svg>"""
+HS = "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src"
+MAN = HS + "/java.base/share/man/java.md"
+OSCPP = HS + "/hotspot/share/runtime/os.cpp"
+ZB = HS + "/hotspot/share/gc/z/zBarrier.hpp"
+J439 = "https://openjdk.org/jeps/439"
+J521 = "https://openjdk.org/jeps/521"
+J523 = "https://openjdk.org/jeps/523"
+R439 = {"title": "JEP 439: Generational ZGC", "url": J439, "kind": "read"}
+RMAN = {"title": "The java command (JDK 25): the options of each collector", "url": MAN, "kind": "docs"}
 
-OPENING = """Back in the warehouse, the last lesson's crew, G1, had one habit nobody could miss. Every time it moved boxes, it called "pens down!", and every worker waited until the last box sat on its new shelf. On a small floor that takes a few milliseconds. On a floor with millions of boxes still in use, the wait grows with them.
+# ------------------------------------------------------------------ part 1 (the video is at this index)
+S0 = """Use ZGC when your pauses must stay short, also with a large cache in the heap. ZGC moves objects while your threads run.
 
-Now picture a crew that moves boxes while the workers keep working. Each time it moves a box, it leaves a forwarding note: "this box is now on shelf 812". A worker who follows an old shelf number reads the note once and corrects their own notepad. That crew is ZGC.
-
-Its log holds the first surprise. A line like `Minor Collection (Allocation Rate) 852M(83%)->176M(17%) 0.071s` looks like a 71 ms stop, yet the threads stopped for less than a tenth of a millisecond. The easy trap comes next: lowest pauses, so use it everywhere.
-
-In this lesson, we'll watch ZGC move boxes under the workers' feet, add up what that costs, meet Shenandoah, and choose a collector with a table. Before we start, make a guess, and keep it in mind."""
-
-S1 = """In lesson 4, almost all of a G1 young pause, the stop in which G1 cleans the area for new objects, was "Evacuate Collection Set": the collector copying live objects while every thread waited. (The heap is the memory where a Java program keeps its objects, the garbage collector is the part of the JVM that frees the objects nothing uses any more, and a thread is one path of work running through the program.) That pause grows with what survives. Give the thumbnail service a cache of many gigabytes, and every young pause has more to copy.
-
-**ZGC**, the Z Garbage Collector, moves objects while your threads keep running. It has been ready for production since JDK 15. The hard part is easy to state: a thread may be about to follow a reference, an object's address, to an object the collector has just moved. ZGC handles that with two tricks.
-
-The first trick is the **colored pointer**. Every reference stored in the heap carries a few extra bits, its color, which say whether the reference is up to date with the crew's current round of work. Picture a small colored sticker on every note. The bits need room, so ZGC doesn't use lesson 1's compressed 4-byte references: each one takes 8 bytes. Lesson 1's `Thumbnail` takes 40 bytes under G1 on JDK 25 and 48 under ZGC. The allocation counter says so: 10,000 thumbnails, 480,000 bytes.
-
-The second trick is the **load barrier**: a few instructions added after every load of a reference from the heap. The JIT compiler puts them there; it's the part of the JVM, the program that runs your code, that turns busy bytecode into machine code. Here's what the barrier adds, in spirit:
+The garbage collector (GC) frees memory. G1, the default one, copies live objects while all threads wait. So its pause grows with the data that stays alive. ZGC, the Z Garbage Collector, does not have this problem. `LiveDataDemo` gives both the same load:
 
 ```text
-thumb = cache.latest                        // the load you wrote
-if (color(thumb) != GOOD)                   // the barrier: one test and one branch
-    thumb = cache.latest = fix(thumb)       // rare: find the new address, repair the field
+-XX:+UseG1GC     5 MB alive:   3 pauses, the longest   1.686 ms
+-XX:+UseG1GC   200 MB alive:   5 pauses, the longest  79.428 ms
+-XX:+UseZGC      5 MB alive:  15 pauses, the longest   0.007 ms
+-XX:+UseZGC    200 MB alive:  18 pauses, the longest   0.091 ms
 ```
 
-Nearly always the color is good, and the barrier costs a test and a branch. When it isn't, the object may have moved. The barrier looks up the new address, moves the object itself if the crew hasn't got to it yet, and writes the repaired reference back into the field. The next load from that field takes the fast path again. The worker reads the forwarding note once and fixes the shelf number for good.
+But there is a problem. ZGC moves a photo to a new address while your thread runs. A field still has the old address. Why does your thread not read the wrong memory?
 
-Here the picture bends in two places, and both matter. ZGC doesn't leave its forwarding notes on the old shelves. It keeps them in a small table beside each area it empties, so the old shelves can take new boxes right away. And a real worker reads a forwarding note only after walking to an old shelf. ZGC's check runs on every reference load, all day, whether a move is going on or not.
+ZGC has two tools for this:
 
-What's left for the pauses is small and fixed: switching the crew from one step to the next. Since JDK 16, ZGC even scans the threads' stacks while they run (JEP 376). The `java` manual promises "max pause times of a few milliseconds" and says "pause times are independent of what heap size is used", for heaps from 8 MB to 16 TB.
+- A colored pointer. Each reference in the heap has some additional bits: its color. The color says if the address is known to be correct.
+- A load barrier. This is a small check that the JIT compiler adds at each place where your code reads a reference from a field.
 
-The flags changed along the way. JDK 21 added generational ZGC, with lesson 4's young and old generations, as an option (`-XX:+ZGenerational`, JEP 439). JDK 23 made it the default (JEP 474), and JDK 24 removed the old single-generation mode (JEP 490). On JDK 25, `-XX:+UseZGC` means generational ZGC, which also has a barrier on reference stores to track notes from old boxes to young ones, the job G1's cards do.
+Here is the check, as an idea:
 
-Now read one collection from the log. These lines come from a JDK 25 run of the demo's load, logged with `-Xlog:gc*` and trimmed, on a 4-core machine busy with other work (ZGC's own log reported a load of 26):
+```text
+photo = album.cover                  // the load in your code
+if (color(photo) is not good)        // the barrier: a quick check
+    photo = album.cover = repair(photo)
+```
+
+Most of the time the color is good, and the check is all. If the color is old, the thread asks for the new address. ZGC keeps these addresses in a forwarding table, next to the area that it empties. If ZGC did not move the object yet, your thread moves it. Then the thread writes the correct reference back into the field. The next load from this field is quick again.
+
+(The inner parts are from JEP 439 and the source of JDK 25, and not from a measurement.)
+
+Next action: run the box below, and compare the pauses with 200 MB alive."""
+PART = [("Your thread", "sky"), ("The field", "lilac"), (("Forwarding table", "Table"), "butter")]
+R0 = [("call", 0, 1, "1. load the reference"), ("reply", 1, 0, "its color is old"),
+      ("call", 0, 2, ("2. ask for the new address", "2. where is the photo?")), ("reply", 2, 0, "the new address"),
+      ("call*", 0, 1, ("3. repair the field", "3. repair")),
+      ("call", 0, 1, "4. load it again"), ("reply", 1, 0, ("good color: no more work", "good color"))]
+L0 = "Three parties: your thread, the field with the reference, and the forwarding table. 1: the thread loads the reference, and its color is old. 2: the thread asks the forwarding table, and gets the new address. 3: the thread writes the new reference into the field. 4: it loads the field again, the color is good, and there is no more work."
+FIG0 = figure("The first load repairs the reference, so the next load is quick",
+              "One thread reads the same field two times, after ZGC moved the object.",
+              sequence(L0, PART, R0), sequence(L0, PART, R0, wide=False),
+              "Each load does the check. Only a load of an old reference does steps 2 and 3. Source: JEP 439 and `zBarrier.hpp` of JDK 25.")
+
+# ------------------------------------------------------------------ part 2
+S1 = """In a ZGC log, read only the lines with the word `Pause`. The time on the last line of a collection is not a stop.
+
+`ZgcDemo` runs the thumbnail service for two seconds, and prints one collection. Here are its important lines, from the test Mac with JDK 25:
 
 ```text
 GC(3) Minor Collection (Allocation Rate)
-GC(3) y: Pause Mark Start 0.011ms
-GC(3) y: Concurrent Mark 24.398ms
-GC(3) y: Pause Mark End 0.015ms
-GC(3) y: Concurrent Select Relocation Set 0.184ms
-GC(3) y: Pause Relocate Start 0.020ms
-GC(3) y: Concurrent Relocate 34.916ms
-GC(3) Minor Collection (Allocation Rate) 852M(83%)->176M(17%) 0.071s
+GC(3) y: Pause Mark Start 0.004ms
+GC(3) y: Concurrent Mark 2.392ms
+GC(3) y: Pause Mark End 0.006ms
+GC(3) y: Concurrent Select Relocation Set 0.108ms
+GC(3) y: Pause Relocate Start 0.002ms
+GC(3) y: Concurrent Relocate 3.732ms
+GC(3) Minor Collection (Allocation Rate) 854M(83%)->120M(12%) 0.007s
 ```
 
-A minor collection cleans only the young generation, and `y:` marks its lines. The heap went from 852 MB used to 176 MB. The 0.071 s on the last line is the whole collection, which ran beside the application. The pauses are the three `Pause` lines, 0.046 ms together. Seventy-one milliseconds of cleaning, and the workers lost less than a twentieth of one.
+A minor collection cleans only the young generation, and `y:` marks its lines. A major collection cleans the young and the old generation. `Allocation Rate` is the reason: your code made new objects quickly, so ZGC started early.
 
-So the pauses are nearly gone. The work isn't. Somebody still marks and moves every live box, and somebody runs that barrier."""
+The last line says 0.007 s. That is 7 ms for the full collection. How long did your threads stop? Add the three `Pause` lines: 0.012 ms.
 
-S2 = """The `java` manual is honest about the price: ZGC gives low pauses "at some throughput cost". Throughput is how much useful work a program gets done for each second of CPU. The bill comes in three parts.
+A pause only changes from one step to the next. ZGC marks the live objects and moves them in the `Concurrent` lines, while your program runs.
 
-The first part is CPU. Marking and moving run on GC threads beside your threads, and the barrier's slow path runs on your own threads. A container is a fenced-off part of a shared machine, with its own limits on CPU and memory (lesson 6 looks at one closely). In a container with 2 CPUs, ZGC's threads compete with your request threads exactly when the service is busiest.
+In the same run, 38 collections took 200 ms in total, and 130 pauses took 0.58 ms in total. The longest pause was 0.012 ms.
 
-The second part is headroom: free space for the objects your code creates while the crew works. In the collection above, the application allocated another 100 MB during those 71 ms. One major collection, which cleans the young and old generations together, even ended fuller than it began:
+Other work on the Mac changes these times. In one run with much other work, a collection took 65 ms, and its three pauses took 0.032 ms.
+
+The same mistake is easy in a dashboard. Java gives the times of ZGC in two counters: `ZGC Minor Cycles` and `ZGC Minor Pauses`. The first one is not a time that a user waits.
+
+Next action: run the box below, and add the three pauses of your log."""
+def strip(wide):
+    """One collection at its scale: the threads of the program with three short stops, and the work of ZGC below."""
+    ms = [2.392, 0.108, 3.732]                                  # mark, select, relocate
+    label = "One collection of 7 ms. Your threads run all the time, with three stops: Mark Start 0.004 ms, Mark End 0.006 ms and Relocate Start 0.002 ms. Below, ZGC marks for 2.4 ms and then moves objects for 3.7 ms."
+    if wide:
+        s, x0, span, g, ty = Svg(700, 196, label), 120, 564, 3, (18, 38, 38)
+    else:
+        s, x0, span, g, ty = Svg(340, 262, label), 10, 320, 3, (16, 34, 52)
+    k = span / sum(ms)
+    a, b = x0 + ms[0] * k, x0 + (ms[0] + ms[1]) * k
+    top = 58 if wide else 92
+    if wide:
+        s.text(10, top + 21, "Your threads", "lbl", "start")
+        s.text(10, top + 75, "ZGC", "lbl", "start")
+    else:
+        s.text(10, top - 14, "Your threads", "lbl", "start")
+        s.text(10, top + 62, "ZGC, at the same time", "lbl", "start")
+    s.card(x0 + g, top, a - x0 - 2 * g, 32, "run", "sky")
+    s.card(b + g, top, x0 + span - b - g, 32, "run", "sky")
+    texts = [("Mark Start: 0.004 ms", x0), ("Mark End: 0.006 ms", a), ("Relocate Start: 0.002 ms", b)]
+    if wide:
+        s.text(x0 - 4, ty[0], texts[0][0], "cap", "start").text(a + 2, ty[1], texts[1][0], "cap", "end").text(b + 6, ty[2], texts[2][0], "cap", "start")
+        for x, y in zip((x0, a, b), ty):
+            s.line(x, y + 5, x, top + 32, "ln-b")
+        gy, cy = top + 54, top + 100
+    else:
+        gy, cy = top + 70, top + 122
+        s.text(x0 + 6, ty[0], texts[0][0], "cap sm", "start")
+        s.text(a + 18, ty[1], texts[1][0], "cap sm", "start")
+        s.text(b + 10, ty[2], texts[2][0], "cap sm", "start")
+        s.line(x0, ty[0] - 9, x0, ty[2] + 6, "ln-b").line(a, ty[1] - 9, a, top + 32, "ln-b").line(b, ty[2] - 9, b, top + 32, "ln-b")
+        s.line(a + 2, ty[1] - 4, a + 14, ty[1] - 4, "ln-b")
+    s.card(x0 + g, gy, a - x0 - 2 * g, 32, "mark: 2.4 ms" if wide else "mark: 2.4", "mint")
+    s.card(b + g, gy, x0 + span - b - g, 32, "move objects: 3.7 ms" if wide else "move: 3.7 ms", "mint")
+    t = "all three stops: 0.012 ms"
+    w = tw(t) + 20
+    s.card((700 if wide else 340) / 2 - w / 2, cy, w, 32, t, "acc")
+    return s.svg()
+FIG1 = figure("The collection took 7 ms, and your threads stopped for 0.012 ms",
+              "One minor collection, from the left to the right. Each dotted line is a stop of all threads.",
+              strip(True), strip(False),
+              "From `ZgcDemo` on the test Mac: ZGC, `-Xmx1g`, JDK 25.0.5. The stops are too short to draw at their size.")
+
+# ------------------------------------------------------------------ part 3
+S2 = """Give ZGC free heap to work in. If the heap is full before a collection ends, your threads wait.
+
+Your code makes new objects also while ZGC works. In a log with all details, the program made 144 MB of new objects during one collection of 38 ms. This data needs a place. The free space for it is the headroom.
+
+What occurs with no headroom? The thread that wants memory stops, until ZGC frees some. The log has a name for this: an allocation stall. `HeadroomDemo` runs eight threads with the same load, and gives them less and less heap:
 
 ```text
-GC(9) Major Collection (Allocation Rate) 258M(25%)->272M(27%) 0.078s
+-Xmx2g       14 collections,     0 stalls, the longest    0.0 ms
+-Xmx1g       40 collections,     0 stalls, the longest    0.0 ms
+-Xmx512m     74 collections,    87 stalls, the longest   58.2 ms
+-Xmx256m    178 collections,   434 stalls, the longest   67.1 ms
 ```
 
-If the floor fills before the crew finishes, ZGC has one choice left: it makes the threads that want memory wait. The log calls that an **allocation stall**. Squeeze the demo's load into a 96 MB heap, and JDK 25 printed 22 lines like this in one two-second run and 30 in the next:
+A stall of 67 ms is as bad as a long pause of G1, and it hits the threads with the most work. In four runs, 256 MB gave 307 to 473 stalls. With 1 GB, one run of four had 16 stalls, because the Mac had other work. So ZGC also needs processor time to stay in front.
 
-```text
-[2.162s][info][gc       ] Allocation Stall (main) 0.895ms
-```
+The correct number of stalls in your log is zero. If you see `Allocation Stall`, give the JVM more heap or more processors.
 
-A stall hurts more than a pause, because it hits exactly the threads doing the most work. Stalls should be zero. When they aren't, give ZGC more heap or more CPU.
+Larger references are the second cost. The color needs room, so each reference in the heap has 8 bytes. G1 uses 4 bytes in a heap under 32 GB. `ReferenceSizeDemo` measures one thumbnail with two references:
 
-The third part is memory. With 8-byte references, every object that holds references grows, like the thumbnail from 40 to 48 bytes. Compact object headers from lesson 1 win that back: with `-XX:+UseCompactObjectHeaders` on JDK 25, the same thumbnail took 40 bytes under ZGC. **Short pauses move the work; they don't remove it. Check where it went.**
+- G1 and Shenandoah: 40 bytes
+- ZGC: 48 bytes
+- ZGC with `-XX:+UseCompactObjectHeaders` on JDK 25: 40 bytes
 
-**Shenandoah** is OpenJDK's other concurrent collector, a second crew with its own design. It also marks and moves objects while your threads run, and it also has a barrier on reference loads that sends a thread to an object's new copy. One difference shows in its log: after moving, Shenandoah walks the heap and fixes every old reference, in a phase called `Concurrent update references`. One JDK 25 cycle had four pauses, the longest 0.309 ms. It keeps 4-byte compressed references, so the thumbnail stays at 40 bytes. Its default mode has one generation; a generational mode was experimental in JDK 24 and is a product feature in JDK 25 (`-XX:ShenandoahGCMode=generational`, JEP 521). Not every vendor's JDK includes Shenandoah, so check that `java -XX:+UseShenandoahGC -version` starts before you plan on it.
+The load barrier is the third cost. The manual of `java` says that ZGC has its low pauses "at some throughput cost". Throughput is the work that a program completes in one second.
 
-Let's put all of them on one load. The demo runs one second of it under five collectors, with a 512 MB heap each. Two JDK 25 runs on the busy machine gave the same shape. Here's the first, in full:
+Next action: run the box below, and find the heap size where the stalls start."""
+def heap(small):
+    """The heap in use during one collection. The limit is high, or it is low and the line reaches it."""
+    def draw(s, x, y):
+        lim = y + (88 if small else 18)
+        s.line(x + 8, lim, x + 312, lim, "ln-r")
+        s.text(x + 10, lim - 8, "full heap", "cap sm", "start")
+        y0 = y + 142
+        s.line(x + 8, y0, x + 80, y + 118, "ln")
+        if small:
+            s.line(x + 80, y + 118, x + 172, lim, "ln").line(x + 172, lim, x + 250, lim, "ln")
+            s.card(x + 160, y + 46, 136, 30, "a thread waits", "acc")
+            s.line(x + 250, lim, x + 250, y + 132, "ln")
+        else:
+            s.line(x + 80, y + 118, x + 250, y + 64, "ln").line(x + 250, y + 64, x + 250, y + 132, "ln")
+            s.text(x + 96, y + 70, "new objects", "cap sm", "start")
+        s.line(x + 250, y + 132, x + 312, y + 112, "ln")
+        s.card(x + 80, y + 152, 170, 30, "ZGC collects", "mint")
+    return draw
+L2 = "Two drawings of the heap in use during one collection. In the first, the limit is high: new objects come while ZGC collects, and the line stays under the limit. In the second, the limit is low: the line reaches it before ZGC is done, so a thread waits until the collection frees memory."
+A2, B2 = ("Much heap: the threads run", heap(False)), ("Small heap: the threads stall", heap(True))
+FIG2 = figure("A full heap before the end of the collection makes a thread wait",
+              "The line is the heap in use. New objects come also while ZGC collects.",
+              compare(L2, 190, A2, B2), compare(L2, 190, A2, B2, wide=False),
+              "A drawing of the idea, with no scale. `HeadroomDemo` gave 0 stalls with `-Xmx2g`, and 307 to 473 with `-Xmx256m`.")
+
+# ------------------------------------------------------------------ part 4
+S3 = """Compare collectors with your own load, and not with a list from the internet. One flag changes the collector.
+
+OpenJDK has a second collector that moves objects while your threads run: Shenandoah. It also has a barrier at each load of a reference. One thing is different: after it moves objects, it goes through the heap and corrects the old references. Its log has a line for that: `Concurrent update references`. Shenandoah keeps references of 4 bytes.
+
+Some JDK builds do not have Shenandoah. Test yours with `java -XX:+UseShenandoahGC -version`.
+
+`CollectorCompareDemo` runs the same second of load with five collectors. Each one gets a heap of 512 MB:
 
 ```text
 collector             pauses    longest   all pauses   rounds   CPU ms
-UseSerialGC               31    15.58ms      161.9ms     1550      670
-UseParallelGC             13    49.90ms      243.3ms     1299      610
-UseG1GC                   12    13.49ms      110.4ms     1394      680
-UseZGC                    58     2.63ms        3.4ms     2311     1010
-UseShenandoahGC           30     5.16ms        9.4ms     1522      880
+UseSerialGC               69    16.33ms      122.1ms     8322     1055
+UseParallelGC             76     5.08ms      109.2ms     8694     1742
+UseG1GC                   55     6.60ms      138.1ms     8027     1937
+UseZGC                   139     0.01ms        0.5ms     7712     1219
+UseShenandoahGC          134     0.22ms        7.9ms     7933     1234
 ```
 
-Across both runs, Serial, Parallel and G1 stopped the threads for 110 to 245 ms in total, ZGC and Shenandoah for 1 to 10 ms. In the second run ZGC's longest pause was 0.03 ms, so the 2.63 ms above is the busy machine, where any thread can wait for a core. The two concurrent crews used the most CPU both times: about 1,000 and 900 ms, against 610 to 890 for the rest. Don't judge throughput by the rounds column, though. Serial's jumped from 1,550 to 2,377 between runs.
+Serial uses one GC thread, and all other threads wait. Parallel does the same with many GC threads. Look at three columns:
 
-Every crew makes a different trade, then. To choose one, you need to know which part of the bill your program can least afford."""
+- All pauses: the first three stopped the program for more than 100 ms of that second. ZGC stopped it for less than 1 ms, in each of three runs.
+- Rounds: the work that was done. ZGC did the fewest in each run: 3% to 7% fewer than G1. The order of the others changed from run to run.
+- CPU: many people say that ZGC always needs the most. Here, G1 and Parallel used more.
 
-S3 = """Before you choose, know what you get when you choose nothing. On JDK 21 to 26, the JVM picks G1 only on what it calls a server-class machine: at least 2 CPUs and at least 1,792 MB of memory, both as the JVM sees them inside a container. Anything smaller silently gets Serial, HotSpot's simplest collector: one GC thread does all the work while every application thread waits. (Parallel does the same with many GC threads.) A small helper program next to the thumbnail service, in a container with 1 CPU or a 1 GiB memory limit, has run Serial all along unless someone named a collector. Per the JDK 27 source, JDK 27 picks G1 everywhere.
+Do not make a rule from that last line. This load has one busy thread on 12 cores. In a container with 2 processors, the threads of ZGC take time from your requests.
 
-Then ask what hurts most. If long pauses hurt, because a person waits on every request, look at the low-pause crews. If total work per CPU hurts, because a job runs for hours and nobody waits on one step, look at Parallel. If memory hurts, because the container is small, remember that concurrent crews need headroom. These are my starting points, not benchmark results:
+Next action: run the box below two times, and find the columns that stay the same."""
+R3 = [("G1", 138.1, "138.1 ms"), ("Serial", 122.1, "122.1 ms"), ("Parallel", 109.2, "109.2 ms"), ("Shenandoah", 7.9, "7.9 ms"), ("ZGC", 0.5, "0.5 ms")]
+L3 = "The sum of all pauses in one second of load. G1 138.1 ms, Serial 122.1 ms, Parallel 109.2 ms, Shenandoah 7.9 ms, ZGC 0.5 ms."
+FIG3 = figure("ZGC stopped the program for less than 1 ms of one second of work",
+              "The sum of all pauses in one second of the same load, with a heap of 512 MB.",
+              bars2(R3, 138.1, L3, "stone", True, number=True), bars2(R3, 138.1, L3, "stone", False, number=True),
+              "From the first of three runs of `CollectorCompareDemo` on the test Mac, JDK 25.0.5. In the three runs, ZGC was at 0.5 to 0.7 ms, and G1 at 138 to 157 ms.")
 
-| Collector | The crew | Pick it when | Watch out for |
-|---|---|---|---|
-| Serial | one cleaner, pens down | 1 CPU and a heap up to a few hundred MB | full GCs that grow with the live data |
-| Parallel | many cleaners, pens down | batch jobs, where total time beats any single pause | long pauses on big heaps |
-| G1 | the crew with a stopwatch, from lesson 4 | most services: heaps from about 256 MB to tens of GB, pause budgets of tens of milliseconds | `Evacuation Failure`, `Pause Full`, many arrays over half a region |
-| ZGC | moves boxes while the workers work | pause budgets under about 10 ms, with cores to spare | CPU in small containers, `Allocation Stall`, 8-byte references |
-| Shenandoah | the same goal, another design | the same goals as ZGC, on a JDK that includes it | availability; generational mode only from JDK 24 |
-| Epsilon | never cleans at all | tests and benchmarks only | the JVM stops when the heap is full, by design |
+# ------------------------------------------------------------------ part 5
+S4 = """Choose the collector by the thing that your program can least afford: a long pause, a slow job, or much memory.
 
-The flags change with the JDK:
+First, find out what you have now. If you give no flag, the JVM chooses. JDK 21 to 26 take G1 only on a computer with two or more processors and 1,792 MB or more of memory. A smaller one gets Serial, and no line tells you. From JDK 27, the JVM always takes G1.
 
-| Collector | JDK 21 | JDK 25 |
+This matters in a container. A small helper service with one processor runs Serial on JDK 25, if nobody named a collector.
+
+On the test Mac, the flag `-XX:ActiveProcessorCount=1` gave Serial with JDK 21 and 25, and G1 with JDK 27. The rule for the memory is from the source of JDK 25, and not from a run.
+
+These rows are a place to start. They are not results:
+
+| Collector | Choose it when | Look out for |
 |---|---|---|
-| G1, Serial, Parallel | `-XX:+UseG1GC`, `-XX:+UseSerialGC`, `-XX:+UseParallelGC` | the same |
-| Generational ZGC | `-XX:+UseZGC -XX:+ZGenerational` | `-XX:+UseZGC` |
-| Generational Shenandoah | not available | `-XX:+UseShenandoahGC -XX:ShenandoahGCMode=generational` |
-| Epsilon | `-XX:+UnlockExperimentalVMOptions -XX:+UseEpsilonGC` | the same |
+| Serial | one processor, and a small heap | pauses that grow with the live data |
+| Parallel | a job for a full night, and nobody waits | long pauses |
+| G1 | most services: pauses of some tens of milliseconds are good | `Evacuation Failure`, `Pause Full` |
+| ZGC | pauses must stay under 10 ms, and there are free cores | `Allocation Stall`, larger references |
+| Shenandoah | the same as ZGC, with references of 4 bytes | a JDK build that does not have it |
+| Epsilon | tests only: it never frees memory | the program stops when the heap is full |
 
-When you move a program from JDK 21 to 25, take `-XX:+ZGenerational` out. JDK 25 starts anyway and says so: `Ignoring option ZGenerational; support was removed in 24.0`. **Pick a collector by the bill you can least afford, then watch the log for that bill.** The lab turns both tables into code.
+The flags change with the version of the JDK. We tried each line of this table:
 
-One row in the first table looks like a joke: a crew that never cleans. In a test, it's the most honest collector there is."""
+| You want | JDK 21 | JDK 25 |
+|---|---|---|
+| ZGC with two generations | `-XX:+UseZGC -XX:+ZGenerational` | `-XX:+UseZGC` |
+| Shenandoah with two generations | not there | `-XX:+UseShenandoahGC -XX:ShenandoahGCMode=generational` |
 
-S4 = """**Epsilon** is a collector that never collects. It hands out memory, and when the heap is full, the JVM stops:
+Remove `-XX:+ZGenerational` when you leave JDK 21. JDK 25 ignores it with a warning. JDK 27 does not start: `Unrecognized VM option 'ZGenerational'`.
+
+Next action: run the box below, and see what your JVM takes with one processor."""
+
+# ------------------------------------------------------------------ part 6
+S5 = """To test how much memory your code allocates, run it with Epsilon. This collector never frees memory, so the size of the heap is a budget.
+
+With Epsilon, a heap of 64 MB is enough only if the code allocates less than 64 MB in total. If not, the JVM stops:
 
 ```text
 Terminating due to java.lang.OutOfMemoryError: Java heap space
 ```
 
-Epsilon is a cleaning crew that never shows up. In a running service, that's a short career. In a test, it's a measuring tool, because under Epsilon the heap size becomes an **allocation budget**: if a piece of code finishes under `-Xmx64m`, a heap of at most 64 MB, it allocated less than 64 MB in total, a few of which went to starting the JVM.
-
-The demo puts lesson 2's upload report on that budget. It adds up the bytes that each of 500 users uploaded, over 5 million uploads, in two versions. Each version runs in its own JVM with Epsilon and a 64 MB heap. The `long[]` version finishes. The `Map<Integer, Long>` version dies. It dies even though the JIT's escape analysis (lesson 2's trick of skipping objects that never leave a method) may remove the temporary boxes for the key and the size, because every running sum is a new 24-byte `Long` that the map stores. Epsilon frees none of the old ones, and 5 million of them need at least 120 MB.
-
-Epsilon has two other honest uses: benchmarks that must not be disturbed by GC pauses, and very short jobs that finish before they could fill the heap.
-
-It's an experimental option on every JDK from 21 to 27, and the JVM is fussy about the order of its flags. Write `-XX:+UseEpsilonGC -XX:+UnlockExperimentalVMOptions`, and JDK 25 refuses to start:
+With G1, such a test proves nothing. `EpsilonDemo` adds the bytes that each of 500 users uploaded, for 5 million uploads. One version has a `long[]`. The other one has a `Map<Integer, Long>`:
 
 ```text
-Error: VM option 'UseEpsilonGC' is experimental and must be enabled via -XX:+UnlockExperimentalVMOptions.
-Error: The unlock option must precede 'UseEpsilonGC'.
+Epsilon, 64 MB, primitive: finished, total 27487500000
+Epsilon, 64 MB, boxed:     Terminating due to java.lang.OutOfMemoryError: Java heap space
+G1,      64 MB, boxed:     finished, total 27487500000
 ```
 
-So the experimental switch comes first, and the collector after it. Epsilon makes its bill obvious by failing. The other collectors write theirs into the GC log, quietly, one line at a time."""
+The version with the map finishes with G1, because G1 frees the old objects many times. Epsilon shows what the version allocates.
 
+Why so much? Each new sum is a new `Long` object. The map has only 500 entries, but the code makes one `Long` of 24 bytes for each upload. Some keys also become new `Integer` objects.
+
+How much is it? Give the heap 1 GB, and read the last line of the log with `-Xlog:gc`. The `long[]` version used 1.4 MB, and most of that is for the start of the JVM. The map version used 290 MB. The numbers were the same in three runs.
+
+Put the two flags in the correct order. Epsilon is experimental, and the flag that permits it must come first:
+
+```text
+-XX:+UnlockExperimentalVMOptions -XX:+UseEpsilonGC
+```
+
+In the opposite order, JDK 21, 25 and 27 all refuse to start: `The unlock option must precede 'UseEpsilonGC'.`
+
+Never use Epsilon for a service. Its other good use is a benchmark that must have no collection.
+
+Next action: run the box below, and compare the result of G1 with the result of Epsilon."""
+R5 = [("long[], 5 million", 1.4, "1.4 MB"), ("Map, 1 million", 62.7, "63 MB"), ("Map, 2 million", 118, "118 MB"), ("Map, 5 million", 290, "290 MB")]
+L5 = "Memory that the report allocated in total. With a long array and 5 million uploads: 1.4 MB. With a map and 1 million uploads: 63 MB. With 2 million: 118 MB. With 5 million: 290 MB. The budget is 64 MB."
+FIG5 = figure("The map makes a new object for each upload, and goes far over the budget",
+              "Memory that each version allocated in total, for a number of uploads. The budget is 64 MB.",
+              bars2(R5, 290, L5, "lilac", True, ref=(64, "budget: 64 MB")), bars2(R5, 290, L5, "lilac", False, ref=(64, "budget: 64 MB")),
+              "From the last log line of Epsilon with a heap of 1 GB: `EpsilonDemo`, JDK 25.0.5, the same in three runs. The Kotlin twin allocated more: 367 MB.")
+
+# ------------------------------------------------------------------ the record
 L = {
- "id": "mem-05",
+ "id": "mem-05", "format": 2,
  "title": "Low-pause collectors: ZGC, Shenandoah, and choosing a GC",
- "minutes": 37,
- "goal": "By the end you can explain how ZGC moves objects while your threads keep running and what that costs, read its log without mistaking a collection for a pause, and choose and configure a collector on JDK 21, 25 or 27.",
- "opening": OPENING,
+ "minutes": 70,
+ "goal": "By the end, you can say how ZGC moves objects while your threads run, and what that costs. You can read its log and find the real pauses. You can also choose a collector for a program, with the correct flags for your JDK.",
+ "before": [{"id": "mem-04", "idea": "A young collection of G1 copies the live objects while all threads stop, so its pause grows with the data that stays alive."},
+            {"id": "mem-01", "idea": "A reference has 4 bytes in a heap under 32 GB, because the JVM compresses it."},
+            {"id": "mem-03", "idea": "The GC keeps each object that a root can reach."}],
  "warmup": {
-  "q": "A ZGC log line says `GC(3) Minor Collection (Allocation Rate) 852M(83%)->176M(17%) 0.071s`. How long were the application threads stopped?",
-  "options": ["71 ms", "About 0.05 ms in all, spread over three short pauses", "Not at all: ZGC never stops threads", "It depends on how much was freed: 676 MB takes longer"],
+  "q": "A ZGC log says: `GC(3) Minor Collection (Allocation Rate) 854M(83%)->120M(12%) 0.007s`. How long did the threads of the program stop in this collection?",
+  "options": ["7 ms", "About 0.01 ms", "Not at all", "It depends on the 734 MB that became free"],
   "answer": 1,
-  "why": "The 0.071 s on that line is the whole collection, which ran while the application kept working. The stops are the `Pause Mark Start`, `Pause Mark End` and `Pause Relocate Start` lines: 0.011, 0.015 and 0.020 ms in that run, 0.046 ms together. ZGC does stop threads, just very briefly, and how much it frees doesn't change the pauses."
+  "why": "0.007 s is the time of the full collection, and the program ran during that time. The same log has three `Pause` lines for this collection: 0.004, 0.006 and 0.002 ms. So ZGC does stop the threads, for 0.012 ms. From `ZgcDemo` on the test Mac."
  },
  "sections": [
-  {
-   "h": "Moving boxes while the workers keep working: how ZGC relocates",
-   "body": S1,
-   "figure": {"svg": FIGURE, "caption": "G1 stops every worker while it copies the survivors. ZGC copies while the workers keep working, and stops them only three times, for a few hundredths of a millisecond."},
-   "try": {
-    "title": "Find the pauses in a ZGC log",
-    "minutes": 4,
-    "steps": [
-     "Read `ZgcDemo`. It runs two seconds of the stand-in thumbnail service from lesson 4 under ZGC with a 1 GB heap, in a child JVM (it adds `-XX:+ZGenerational` on JDK 21 and 22). Then it prints every line of the first minor collection and adds up the pauses.",
-     "Predict before you run: will the pauses be longer than G1's young pauses in lesson 4, about the same, or shorter? And the time on the collection's last line?",
-     "Run it, and match the three `Pause` lines to the three red marks in the figure.",
-     "Change `-Xmx1g` to `-Xmx96m` in the demo and run it again. Watch the last line."
-    ],
+  {"h": "ZGC moves objects while your threads run", "body": S0, "figure": FIG0,
+   "refs": [R439, {"title": "zBarrier.hpp (JDK 25): the barriers of ZGC", "url": ZB, "kind": "read"}],
+   "try": {"title": "More live data, and the longest pause", "minutes": 5,
+    "steps": ["Read `LiveDataDemo`. Write the pause that you expect from G1 with 200 MB alive, and then the one from ZGC.",
+              "Run the command of the box from the `labs` folder. It takes about 15 seconds.",
+              "Compare the line for 5 MB with the line for 200 MB, for each collector."],
+    "code": demo("LiveDataDemo"),
+    "expect": "With G1, the longest pause grew from about 2 ms to about 80 ms. With ZGC, it stayed under 0.1 ms in three runs. Other work on the Mac made one ZGC pause of 0.3 ms in a fourth run. Your times will be different, and the shape is the same."}},
+  {"h": "In a ZGC log, the collection is not the pause", "body": S1, "figure": FIG1,
+   "refs": [R439],
+   "try": {"title": "Find the three pauses", "minutes": 4,
+    "steps": ["Run the command of the box. It prints one minor collection of a service with a heap of 1 GB.",
+              "Find the three lines with `Pause`, and add their times.",
+              "Compare the sum with the time at the end of the last line.",
+              "Read the totals of all collections and of all pauses at the end."],
     "code": demo("ZgcDemo"),
-    "expect": "One minor collection prints about a dozen lines. Three are pauses (`y: Pause Mark Start`, `y: Pause Mark End`, `y: Pause Relocate Start`) of a few hundredths of a millisecond; the others are concurrent phases of milliseconds. In the JDK 25 run behind this lesson, on a busy machine: `10 collections took 0.464 s in all`, while `40 stop-the-world pauses took 0.614 ms in all; the longest was 0.023 ms`, and `allocation stalls: 0`. With a 96 MB heap the crew can't keep up: about 200 collections in two seconds, and 22 to 30 allocation stalls. Your numbers will differ."
-   },
-   "refs": [
-    {"title": "JEP 439: Generational ZGC", "url": "https://openjdk.org/jeps/439", "kind": "read"},
-    {"title": "zAddress.hpp at jdk-25-ga: ZGC's colored pointers", "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/hotspot/share/gc/z/zAddress.hpp", "kind": "read"}
-   ]
-  },
-  {
-   "h": "What short pauses cost: CPU, headroom and bigger references",
-   "body": S2,
-   "try": {
-    "title": "Run one load under five collectors",
-    "minutes": 4,
-    "steps": [
-     "Read `CollectorCompareDemo`. Each collector gets the same second of load with a 512 MB heap, in a fresh child JVM. The child reports the rounds of work it finished and the CPU time the whole process used, GC threads included.",
-     "Predict the order of the longest pauses, from longest to shortest. Then run it.",
-     "Run it again and see which columns stay steady and which jump around."
-    ],
+    "expect": "Three pauses of some thousandths of a millisecond, and one collection of 7 ms. In three runs, 35 to 38 collections took about 200 ms in total. The 121 to 130 pauses took 0.54 to 0.63 ms in total. Allocation stalls: 0."}},
+  {"h": "The costs: free heap, and larger references", "body": S2, "figure": FIG2,
+   "refs": [RMAN, R439],
+   "try": {"title": "Take the headroom away", "minutes": 4,
+    "steps": ["Read `HeadroomDemo`. Write the heap size where you expect the first stalls.",
+              "Run the command of the box. It takes about 12 seconds.",
+              f"Then run `{run('ReferenceSizeDemo')}`, and compare the size of one thumbnail."],
+    "code": demo("HeadroomDemo"),
+    "expect": "No stall with `-Xmx4g` and `-Xmx2g`. With `-Xmx512m`, 8 to 151 stalls in four runs. With `-Xmx256m`, 307 to 473 stalls, and the longest wait was 24 to 67 ms. The second command prints 40 bytes for G1 and 48 for ZGC."}},
+  {"h": "Shenandoah, and five collectors with one load", "body": S3, "figure": FIG3,
+   "refs": [{"title": "JEP 521: Generational Shenandoah", "url": J521, "kind": "read"}, RMAN],
+   "try": {"title": "One second, five collectors", "minutes": 5,
+    "steps": ["Write the order that you expect for the longest pause, from the longest to the shortest.",
+              "Run the command of the box, and compare.",
+              "Run it again. Mark the columns that stay almost the same."],
     "code": demo("CollectorCompareDemo"),
-    "expect": "Serial, Parallel and G1 have pauses of several to tens of milliseconds and 100 to 250 ms of pauses in total; Parallel often has the single longest one (about 50 ms in the runs behind this lesson). Shenandoah's longest pause is well under a millisecond to a few milliseconds, and ZGC's is usually a few hundredths of a millisecond, with a few milliseconds of pauses in all. ZGC and Shenandoah use more CPU for the same second. On a busy machine any pause can stretch, and the rounds column is too noisy to judge throughput from one run."
-   },
-   "refs": [
-    {"title": "The java command, JDK 27 man page source: collector descriptions", "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-27-ga/src/java.base/share/man/java.md", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "Choosing a crew by what hurts most: the default and a decision table",
-   "body": S3,
-   "try": {
-    "title": "See what the JVM picks with one CPU",
-    "minutes": 3,
-    "steps": [
-     "Run the first command. `-XX:ActiveProcessorCount=1` makes the JVM believe it has one CPU, like a container with a 1-CPU limit.",
-     "Run the second one, without the flag, and compare.",
-     "Predict what JDK 27 would print for the first command."
-    ],
-    "code": {"lang": "bash", "title": "terminal", "src": "java -XX:ActiveProcessorCount=1 -XX:+PrintFlagsFinal -version | grep -E ' Use(Serial|G1|Parallel|Z|Shenandoah)GC '\njava -XX:+PrintFlagsFinal -version | grep -E ' Use(Serial|G1)GC '", "run": ""},
-    "expect": "On JDK 25 the first command shows `UseSerialGC` as `true`, marked `{ergonomic}` (the JVM chose it), and `UseG1GC` as `false`: one CPU is not a server-class machine. Without the flag, on a machine with 2 or more CPUs and enough memory, `UseG1GC` is the one that's `true` and `{ergonomic}`. JDK 21 to 26 behave the same way. On JDK 27, per its source, both commands select G1."
-   },
-   "refs": [
-    {"title": "gcConfig.cpp at jdk-25-ga: how the JVM picks a collector", "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/hotspot/share/gc/shared/gcConfig.cpp", "kind": "read"}
-   ]
-  },
-  {
-   "h": "A crew that never cleans: Epsilon as an allocation budget",
-   "body": S4,
-   "try": {
-    "title": "Put the upload report on an allocation budget",
-    "minutes": 3,
-    "steps": [
-     "Read `EpsilonDemo`. Each version runs in a child JVM with Epsilon and a 64 MB heap.",
-     "Predict which version finishes, then run it.",
-     "Change `UPLOADS` to 1,000,000 and run it again, then to 2,000,000. Does the point where the boxed version breaks match 24 bytes per upload?"
-    ],
+    "expect": "In three runs, all pauses together were 121 to 125 ms with Serial, 109 to 114 with Parallel, and 138 to 157 with G1. ZGC had 0.5 to 0.7 ms, and Shenandoah 7.9 to 9.9 ms. Serial had the longest single pause: about 16 ms. The rounds change from run to run, so do not judge a collector by one run."}},
+  {"h": "Choose a collector, and its flags", "body": S4,
+   "no_figure": "The part gives six collectors with the same two properties, and flags for each JDK. That is a table, and not a relation between things.",
+   "refs": [{"title": "os.cpp (JDK 25): the rule for a server-class machine", "url": OSCPP, "kind": "read"}, {"title": "JEP 523: Make G1 the Default Garbage Collector in All Environments", "url": J523, "kind": "read"}],
+   "try": {"title": "Which collector does the JVM take?", "minutes": 3,
+    "steps": ["Run the first command. The JVM believes that it has one processor, as in a small container.",
+              "Run the second command, and compare.",
+              "Run the third command, and read the warning or the error."],
+    "code": bash("java -XX:ActiveProcessorCount=1 -XX:+PrintFlagsFinal -version | grep -E ' Use(Serial|G1)GC '",
+                 "java -XX:+PrintFlagsFinal -version | grep -E ' Use(Serial|G1)GC '",
+                 "java -XX:+UseZGC -XX:+ZGenerational -version"),
+    "expect": "On JDK 25, the first command shows `UseSerialGC = true`, with the word `{ergonomic}`: the JVM chose it. The second one shows `UseG1GC = true`. The third one prints `Ignoring option ZGenerational; support was removed in 24.0`. On JDK 27, the first command shows G1, and the third one ends with an error."}},
+  {"h": "Epsilon: a heap as a budget", "body": S5, "figure": FIG5,
+   "refs": [{"title": "JEP 318: Epsilon, a no-op garbage collector", "url": "https://openjdk.org/jeps/318", "kind": "read"}],
+   "try": {"title": "Put a report on a budget of 64 MB", "minutes": 4,
+    "steps": ["Read `EpsilonDemo`. Write which version you expect to finish with 64 MB and Epsilon.",
+              "Run the command of the box, and compare.",
+              "Read the last three lines. Divide the memory by the number of uploads."],
     "code": demo("EpsilonDemo"),
-    "expect": "`primitive` prints `finished inside the budget, total 27487500000`. `boxed` prints `Terminating due to java.lang.OutOfMemoryError: Java heap space`: five million new `Long` sums need at least 120 MB, and nothing is ever freed. On JDK 25, the boxed version finished with 1,000,000 uploads (at least 24 MB of sums) and failed every time with 2,000,000 (at least 48 MB, plus the JVM's own start-up and any temporary boxes the JIT didn't remove). A budget test should leave a wide margin for exactly that reason."
-   }
-  }
+    "expect": "Only the `long[]` version finishes with Epsilon. With G1, the map version also finishes. The last lines say `64217K`, `118M` and `290M`: about 60 bytes for each upload. The Kotlin twin says 80914K, 151M and 367M."}}
  ],
+ "analogy": "Picture the warehouse again. The crew of G1 calls \"pens down\" before it moves boxes, and each worker waits. With many good boxes, the wait is long.\n\nThe crew of ZGC moves boxes while the workers work. When it moves a box, it writes the new shelf number in a small book. Each shelf number on a notepad has a colored sticker. A worker looks at the sticker before he walks. If the color is old, he asks the book, and corrects his notepad one time.\n\nThe picture breaks in one place. A real worker looks at the sticker only when he suspects a move. In ZGC, the check runs at each load of a reference, also when the crew moves nothing.",
+ "in_your_world": "You meet this when the slowest 1% of your requests is too slow, and the GC log shows long pauses at the same times. If the heap has a large cache, and G1 pauses for 50 ms or more, ZGC is a candidate.\n\nYou also meet it when you change the JDK version. A script with `-XX:+ZGenerational` starts on JDK 25 with a warning, and fails on JDK 27. And a service in a small container can change from Serial to G1 with no change in your code.",
+ "mistake": "The usual mistake is to read the time of a ZGC collection as a pause. A dashboard adds the time of each `GarbageCollectorMXBean`, and ZGC looks like the slowest collector.\n\nThe fix is to look at the name. For ZGC and Shenandoah, a counter with `Cycles` is work beside your program. Only a counter with `Pauses` is a stop. In the log, count only the lines with `Pause`, and the lines with `Allocation Stall`.",
  "compare": {
-  "title": "Report which collector runs, from inside the program",
-  "java": {"title": "GcReport.java", "src": "// print once at startup, and on a timer if you like\nfor (GarbageCollectorMXBean gc : ManagementFactory.getGarbageCollectorMXBeans()) {\n    System.out.printf(\"%s: %d collections, %d ms%n\", gc.getName(), gc.getCollectionCount(), gc.getCollectionTime());\n}"},
-  "kotlin": {"title": "GcReport.kt", "src": "// print once at startup, and on a timer if you like\nManagementFactory.getGarbageCollectorMXBeans().forEach { gc ->\n    println(\"${gc.name}: ${gc.collectionCount} collections, ${gc.collectionTime} ms\")\n}"},
-  "note": "Both versions call the same JDK API; Kotlin reads the getters as properties and puts the values straight into a string template. What differs is what the beans mean for each collector, as JDK 25 names them. G1 reports `G1 Young Generation`, `G1 Concurrent GC` and `G1 Old Generation`. ZGC reports `ZGC Minor Cycles`, `ZGC Minor Pauses`, `ZGC Major Cycles` and `ZGC Major Pauses`, and Shenandoah reports `Shenandoah Pauses` and `Shenandoah Cycles`. The time of a \"Cycles\" bean is concurrent work, not stopped time. A chart that adds up every bean's time as \"GC pause\" makes ZGC look like the slowest collector of all, the same trap as reading the 0.071 s in its log as a pause."
+  "title": "A program that reports its own collector",
+  "java": {"title": "GcReportDemo.java", "src": jv("GcReportDemo", "static void report", "System.out.printf") + "\n    }\n}"},
+  "kotlin": {"title": "GcReportDemo.kt", "src": kt("GcReportDemo", "private fun report", "println") + "\n    }\n}"},
+  "note": "The two versions use the same API of the JDK. Kotlin reads `getName()` as `name`.\n\nThe names are different for each collector. On the test Mac, with JDK 25 and one second of load:\n\n- G1: `G1 Young Generation`, `G1 Concurrent GC` and `G1 Old Generation`\n- ZGC: `ZGC Minor Cycles`, `ZGC Minor Pauses`, `ZGC Major Cycles` and `ZGC Major Pauses`\n- Shenandoah: `Shenandoah Pauses` and `Shenandoah Cycles`\n\nIn one run, ZGC had 80 ms of minor cycles and 0 ms of minor pauses. Run it yourself: `" + run("GcReportDemo") + "`."
  },
  "worked": {
-  "title": "Pick collectors for three programs of the photo site",
+  "title": "Choose a collector for three programs of the photo site",
   "steps": [
-   {"say": "Three programs, three sets of facts. The thumbnail service: 4 CPUs, a 2 GB heap, and a latency target that leaves about 100 ms for GC. A photo search service: 8 CPUs at 30% use, a 16 GB heap of cached search data, and a 5 ms GC budget. A nightly job that re-encodes every photo: 8 CPUs, 16 GB, and nobody waiting on any single photo. Write them down as `Workload`s, the lab's record for what a JVM has to run.",
-    "code": "var thumbnails = new Workload(Workload.Kind.SERVICE, 4, 2_048, 100);\nvar search = new Workload(Workload.Kind.SERVICE, 8, 16_384, 5);\nvar nightly = new Workload(Workload.Kind.BATCH, 8, 16_384, 5_000);",
-    "lang": "java",
-    "alt_code": "val thumbnails = Workload(Workload.Kind.SERVICE, 4, 2_048, 100)\nval search = Workload(Workload.Kind.SERVICE, 8, 16_384, 5)\nval nightly = Workload(Workload.Kind.BATCH, 8, 16_384, 5_000)",
-    "alt_lang": "kotlin"},
-   {"say": "1. The thumbnail service keeps G1. Its log shows young pauses of 10 to 20 ms, far inside the 100 ms budget. If it ever shows `(Evacuation Failure: Allocation)` or `Pause Full`, the answer is more heap headroom, not another collector.",
-    "code": "", "lang": ""},
-   {"say": "2. The search service moves to ZGC. Its 5 ms budget is below what G1 can promise on a 16 GB heap, and it has cores to spare. The flags depend on the JDK, so take them from the table, not from an old page you found online. Then decide what to watch after the switch.",
-    "code": "JDK 21:  -XX:+UseZGC -XX:+ZGenerational -Xmx16g\nJDK 25:  -XX:+UseZGC -Xmx16g\n\nwatch:   pause lines in -Xlog:gc*          (expect well under 1 ms)\n         'Allocation Stall' in the GC log   (expect none)\n         CPU of the container               (expect it to rise a little)\n         heap use                           (references are now 8 bytes)",
-    "lang": "text"},
-   {"say": "3. The nightly job gets Parallel. It only cares how soon the whole run finishes, and Parallel's longer pauses bother nobody. Check all three against the lab's decision function, which holds the same table.",
-    "code": "assert GcChoice.recommend(thumbnails) == Collector.G1;\nassert GcChoice.recommend(search) == Collector.ZGC;\nassert GcChoice.recommend(nightly) == Collector.PARALLEL;\nSystem.out.println(GcChoice.flagsFor(Collector.ZGC, Runtime.version().feature()));",
-    "lang": "java",
-    "alt_code": "check(GcChoice.recommend(thumbnails) == Collector.G1)\ncheck(GcChoice.recommend(search) == Collector.ZGC)\ncheck(GcChoice.recommend(nightly) == Collector.PARALLEL)\nprintln(GcChoice.flagsFor(Collector.ZGC, Runtime.version().feature()))",
-    "alt_lang": "kotlin"}
+   {"say": "Write the facts first. The numbers here are examples. The thumbnail service has 4 processors, a heap of 2 GB, and can accept a pause of 100 ms. The photo search has 8 processors, a heap of 16 GB with cached data, and can accept 5 ms. The night job makes all photos smaller, and nobody waits for it.",
+    "code": "var thumbnails = new Workload(Workload.Kind.SERVICE, 4, 2_048, 100);\nvar search     = new Workload(Workload.Kind.SERVICE, 8, 16_384, 5);\nvar nightly    = new Workload(Workload.Kind.BATCH, 8, 16_384, 5_000);", "lang": "java",
+    "alt_code": "val thumbnails = Workload(Workload.Kind.SERVICE, 4, 2_048, 100)\nval search     = Workload(Workload.Kind.SERVICE, 8, 16_384, 5)\nval nightly    = Workload(Workload.Kind.BATCH, 8, 16_384, 5_000)", "alt_lang": "kotlin"},
+   {"say": "The thumbnail service keeps G1. Its pauses are far under 100 ms, so a change gives its users nothing. If the log shows `Evacuation Failure`, it needs more heap, and not a different collector.",
+    "code": "thumbnails -> G1        look for: Evacuation Failure, Pause Full", "lang": "text"},
+   {"say": "The search gets ZGC. It has a large cache, so a pause of G1 is too long for 5 ms. It also has free cores. After the change, look at the pauses, at the stalls and at the processor time.",
+    "code": "search -> ZGC           JDK 21: -XX:+UseZGC -XX:+ZGenerational -Xmx16g\n                        JDK 25: -XX:+UseZGC -Xmx16g\n                        look for: Allocation Stall", "lang": "text"},
+   {"say": "The night job gets Parallel. Only its end time matters, and a long pause hurts nobody. The lab has the same three decisions as code.",
+    "code": "nightly -> Parallel     -XX:+UseParallelGC", "lang": "text"}
   ]
  },
  "lab": {
-  "title": "Turn the collector tables into code",
-  "minutes": 12,
-  "files": [
-   "labs/memory/src/main/java/workbench/memory/l05/GcChoice.java",
-   "labs/memory/src/main/java/workbench/memory/l05/Collector.java",
-   "labs/memory/src/main/java/workbench/memory/l05/Workload.java"
-  ],
+  "title": "The tables as code",
+  "minutes": 15,
+  "files": ["labs/memory/src/main/java/workbench/memory/l05/GcChoice.java", "labs/memory/src/main/java/workbench/memory/l05/Collector.java", "labs/memory/src/main/java/workbench/memory/l05/Workload.java"],
   "run": "./gradlew :memory:test --tests 'workbench.memory.l05.*'",
   "steps": [
-   "Run the tests. All seven fail. `Collector` and `Workload` are given: an enum of the collectors and a record for what a JVM has to run.",
-   "Write `defaultCollector`: G1 from JDK 27; before that, G1 only with 2 or more CPUs and at least 1,792 MB, otherwise Serial.",
-   "Write `flagsFor` with a `switch` over the collector. Add `-XX:+ZGenerational` for ZGC before JDK 23. Throw `IllegalArgumentException` for generational Shenandoah before JDK 24. Put `-XX:+UnlockExperimentalVMOptions` first wherever it's needed: for Epsilon always, and for generational Shenandoah on JDK 24.",
-   "Write `recommend` as the five rows of the decision table in its Javadoc, in order.",
-   "Run the tests until all seven pass. Then describe a program of your own as a `Workload` and see whether you agree with the answer."
+   "Run the tests from the `labs` folder. All seven fail. Read `Collector` and `Workload`, and do not change them.",
+   "Write `defaultCollector`: G1 from JDK 27. Before that, G1 needs two processors and 1,792 MB, and the rest gets Serial.",
+   "Write `flagsFor` with a `switch`. Follow the list in its Javadoc, and put the flag that permits experimental options first.",
+   "Write `recommend`: the five rows of its Javadoc, in the same order.",
+   "Run the tests again, until all seven pass."
   ],
   "hints": [
-   "1,792 MB is 2 GB minus 256 MB. The test uses 1,791 and 1,792 to check the boundary.",
-   "Return `List.copyOf(flags)` so callers can't change your list.",
-   "In `recommend`, the order of the rows matters: a 1-CPU batch job with a 256 MB heap gets Serial, because that row comes first."
+   "The test uses 1,791 MB and 1,792 MB, so check the limit with `>=`.",
+   "Generational Shenandoah has three cases: an exception before JDK 24, one more flag on JDK 24, and only its two flags from JDK 25.",
+   "The order of the rows matters. A batch job with one processor and 256 MB gets Serial, because that row comes first."
   ],
   "done_when": "All 7 tests in `GcChoiceTest` pass."
  },
  "drill": {
   "title": "Write the flags from memory",
   "minutes": 4,
-  "prompt": "Close the page. Write the JVM flags for generational ZGC on JDK 21 and on JDK 25, and for Epsilon on JDK 25. Then say which collector a JDK 25 program gets with no GC flag in a container with 2 CPUs and a 1.5 GiB memory limit. Finally, write `defaultCollector` from memory.",
-  "answer": {
-   "lang": "java",
-   "src": "// ZGC on 21:   -XX:+UseZGC -XX:+ZGenerational\n// ZGC on 25:   -XX:+UseZGC\n// Epsilon:     -XX:+UnlockExperimentalVMOptions -XX:+UseEpsilonGC   (the experimental switch first)\n// 2 CPUs, 1.5 GiB = 1,536 MB < 1,792 MB: not server-class, so Serial (G1 on JDK 27)\nstatic Collector defaultCollector(int jdk, int cpus, long memoryMb) {\n    if (jdk >= 27) return Collector.G1;\n    return cpus >= 2 && memoryMb >= 1_792 ? Collector.G1 : Collector.SERIAL;\n}",
-   "alt": {
-    "lang": "kotlin",
-    "src": "// ZGC on 21:   -XX:+UseZGC -XX:+ZGenerational\n// ZGC on 25:   -XX:+UseZGC\n// Epsilon:     -XX:+UnlockExperimentalVMOptions -XX:+UseEpsilonGC   (the experimental switch first)\n// 2 CPUs, 1.5 GiB = 1,536 MB < 1,792 MB: not server-class, so Serial (G1 on JDK 27)\nfun defaultCollector(jdk: Int, cpus: Int, memoryMb: Long): Collector = when {\n    jdk >= 27 -> Collector.G1\n    cpus >= 2 && memoryMb >= 1_792 -> Collector.G1\n    else -> Collector.SERIAL\n}"
-   }
-  }
+  "prompt": "Close this page. Write the flags for ZGC with two generations on JDK 21 and on JDK 25, and the flags for Epsilon. A container has 2 processors and 1.5 GB of memory. Which collector does JDK 25 take with no flag? Then write `defaultCollector`.",
+  "answer": {"lang": "java", "src": "// ZGC on JDK 21:  -XX:+UseZGC -XX:+ZGenerational\n// ZGC on JDK 25:  -XX:+UseZGC\n// Epsilon:        -XX:+UnlockExperimentalVMOptions -XX:+UseEpsilonGC   (the first flag permits the second)\n// 1.5 GB is 1,536 MB. That is less than 1,792 MB, so JDK 25 takes Serial.\nstatic Collector defaultCollector(int jdk, int cpus, long memoryMb) {\n    if (jdk >= 27) return Collector.G1;\n    return cpus >= 2 && memoryMb >= 1_792 ? Collector.G1 : Collector.SERIAL;\n}",
+   "alt": {"lang": "kotlin", "src": "// ZGC on JDK 21:  -XX:+UseZGC -XX:+ZGenerational\n// ZGC on JDK 25:  -XX:+UseZGC\n// Epsilon:        -XX:+UnlockExperimentalVMOptions -XX:+UseEpsilonGC   (the first flag permits the second)\n// 1.5 GB is 1,536 MB. That is less than 1,792 MB, so JDK 25 takes Serial.\nfun defaultCollector(jdk: Int, cpus: Int, memoryMb: Long): Collector = when {\n    jdk >= 27 -> Collector.G1\n    cpus >= 2 && memoryMb >= 1_792 -> Collector.G1\n    else -> Collector.SERIAL\n}"}}
  },
  "recap": [
-  "ZGC moves objects while threads run. Colored references and a load barrier on every reference load let a thread repair a stale reference itself, so the pauses only switch phases and stay around hundredths of a millisecond at any heap size.",
-  "In a ZGC log, the time on a `Minor Collection` or `Major Collection` line is the concurrent collection. The pauses are the `Pause Mark Start`, `Pause Mark End` and `Pause Relocate Start` lines.",
-  "Generational ZGC: opt-in on JDK 21 (`-XX:+ZGenerational`), the default on 23, the only mode from 24. Shenandoah is the other concurrent collector; its generational mode is experimental on 24 and a product feature on 25.",
-  "With no GC flag, JDK 21 to 26 pick Serial unless the JVM sees 2 CPUs and 1,792 MB; JDK 27 picks G1 everywhere. Keep G1 for most services, ZGC for tight pause budgets with spare cores, Parallel for batch jobs, Epsilon for allocation-budget tests.",
-  "Epsilon never frees memory, so a heap size becomes an allocation budget. Put `-XX:+UnlockExperimentalVMOptions` first.",
-  "The limit of low pauses: the work moves out of the pause, not out of the program. It comes back as CPU for GC threads and barriers, as headroom (or allocation stalls when there's too little), and, for ZGC, as 8-byte references."
+  "ZGC moves objects while your threads run. Each load of a reference has a check, and the thread repairs an old reference one time.",
+  "In a ZGC log, only the lines with `Pause` stop your threads. The time of a collection is work beside your program.",
+  "ZGC needs free heap. If the heap is full before a collection ends, a thread waits: an allocation stall. Its references have 8 bytes.",
+  "Shenandoah also has short pauses, and keeps references of 4 bytes. Compare the collectors with your own load.",
+  "Choose by the thing that you can least afford. With no flag, JDK 21 to 26 take Serial on a small machine, and JDK 27 always takes G1.",
+  "Epsilon never frees memory, so the heap is a budget for a test."
  ],
- "closing": """We started with a crew that moves boxes while the workers keep working. ZGC does it with colored references and a load barrier, and Shenandoah with a design of its own. Both pay in CPU and headroom, ZGC in bigger references too. G1 still suits most programs, and Epsilon measures them.
-
-Now check a program of yours: which collector does it really run? Print the collector names with the compare block's three lines at startup, or run `java -XX:+PrintFlagsFinal -version` inside its container.
-
-Next, we'll read the crew's logbook line by line, and fit the whole warehouse onto the plot a container gives it. Why can a program whose heap fits its memory limit still be killed without a word?""",
  "quiz": [
-  {
-   "q": "A JDK 25 program runs in a container with 2 CPUs and a 1.5 GiB memory limit, with no GC flag. Which collector does it run, and what changes on JDK 27?",
-   "options": [
-    "G1 on both, because G1 is the default collector",
-    "Serial on JDK 25, because 1,536 MB is under 1,792 MB; G1 on JDK 27",
-    "Parallel on JDK 25, G1 on JDK 27",
-    "ZGC on JDK 27, because it became the default"
-   ],
-   "answer": 1,
-   "why": "On JDK 21 to 26, G1 is chosen only on a server-class machine: 2 or more CPUs and at least 1,792 MB as the JVM sees them. 1.5 GiB is 1,536 MB, so this container gets Serial without anyone noticing. Per the JDK 27 source, JDK 27 selects G1 in all environments. ZGC has never been the default."
-  },
-  {
-   "q": "A team moves a service in a 2-CPU container from G1 to ZGC. GC pauses drop below 0.1 ms, but the slowest requests get slower. What is the most likely reason?",
-   "options": [
-    "ZGC's pauses are longer than its log says",
-    "ZGC's GC threads and load barriers take CPU from the request threads, and allocating threads may stall",
-    "ZGC can't see the container's CPU limit",
-    "The heap is now too large for the region size"
-   ],
-   "answer": 1,
-   "why": "ZGC moves the work out of the pauses, not out of the program. With 2 CPUs, GC threads compete with request threads, every reference load runs a barrier, and if the collection can't keep up with allocation, threads stall waiting for memory. Look for `Allocation Stall` lines and a busy CPU. The JVM does read the container's CPU limit."
-  },
-  {
-   "q": "Which flags select generational ZGC on JDK 21?",
-   "options": ["`-XX:+UseZGC`", "`-XX:+UseZGC -XX:+ZGenerational`", "`-XX:+UseZGC -XX:ZGCMode=generational`", "`-XX:+UnlockExperimentalVMOptions -XX:+UseZGC`"],
-   "answer": 1,
-   "why": "On JDK 21, plain `-XX:+UseZGC` gives the old single-generation ZGC, and `-XX:+ZGenerational` opts in to the generational one. JDK 23 made generational the default, and JDK 24 removed the old mode, so on JDK 25 `-XX:+UseZGC` alone is right and `-XX:+ZGenerational` only earns a warning. ZGC is not experimental, so it needs no extra switch."
-  },
-  {
-   "q": "A test should prove that building one day's upload report from 50,000 lines allocates less than 200 MB in total. Which setup does that most directly?",
-   "options": [
-    "Run it in a child JVM with `-XX:+UnlockExperimentalVMOptions -XX:+UseEpsilonGC -Xmx200m` and check that it finishes",
-    "Run it with `-Xmx200m` and G1, and check there's no `OutOfMemoryError`",
-    "Call `System.gc()` after it and check `Runtime.totalMemory()`",
-    "Run it with ZGC and check the pause times"
-   ],
-   "answer": 0,
-   "why": "Epsilon never frees anything, so finishing inside a 200 MB heap means the total allocation stayed under 200 MB, minus what the JVM's own start-up used. With G1 the code could allocate gigabytes and still fit in 200 MB, because the GC keeps freeing garbage. `totalMemory()` after a GC shows what's committed, not what was allocated."
-  },
-  {
-   "q": "From lesson 4: G1's young pauses grow with the amount of live data they copy. Why don't ZGC's pauses grow the same way?",
-   "options": [
-    "ZGC copies live objects while the application runs, and its pauses only switch from one phase to the next",
-    "ZGC never copies objects; it only marks them",
-    "ZGC uses bigger regions, so there is less to copy",
-    "ZGC skips the young generation"
-   ],
-   "answer": 0,
-   "why": "G1 evacuates inside the stop-the-world pause, so the pause grows with the survivors. ZGC moves objects concurrently, and the load barrier lets application threads find, or even make, the moves. Its pauses do a small, fixed amount of work, and since JDK 16 even the thread stacks are scanned while threads run. ZGC does copy, and it has been generational since JDK 21.",
-   "from": "mem-04"
-  }
+  {"q": "You have a service on JDK 25 in a container with 2 processors and 1.5 GB of memory. Nobody set a GC flag. Which collector runs?",
+   "options": ["G1, because it is the default collector of the JDK", "Parallel, because there are two processors", "Serial, because the memory is under 1,792 MB", "ZGC, because the heap is small"], "answer": 2,
+   "why": "JDK 21 to 26 take G1 only with two or more processors and 1,792 MB or more. This container has 1,536 MB, so the JVM takes Serial. JDK 27 takes G1 everywhere. ZGC is never the default."},
+  {"q": "A team changes a service from G1 to ZGC, with the same `-Xmx512m`. The pauses are now 0.01 ms, but some requests wait for 50 ms. What do you look for in the GC log?",
+   "options": ["`Allocation Stall`: the heap is full before a collection ends", "`Pause Full`: ZGC compacts the heap", "`Concurrent Relocate`: the threads wait for the moves", "`Evacuation Failure`: no region is free"], "answer": 0,
+   "why": "A stall is a wait for memory, and no `Pause` line shows it. In `HeadroomDemo`, a heap of 512 MB gave 8 to 151 stalls, and the longest one took 58 ms. More heap is the first fix. `Evacuation Failure` is a line of G1."},
+  {"q": "You copy `-XX:+UseZGC -XX:+ZGenerational` from a server with JDK 21 to a server with JDK 27. What occurs?",
+   "options": ["The JVM prints a warning and uses ZGC", "The JVM uses ZGC with one generation", "The JVM uses G1", "The JVM does not start"], "answer": 3,
+   "why": "JDK 27 does not know the flag: `Unrecognized VM option 'ZGenerational'`. JDK 25 ignores it with a warning. From JDK 24, ZGC always has two generations, so `-XX:+UseZGC` is sufficient."},
+  {"q": "A test must prove that your report allocates less than 200 MB in total. Which run proves it?",
+   "options": ["G1 with `-Xmx200m`, and no `OutOfMemoryError`", "Epsilon with `-Xmx200m`, and the program finishes", "ZGC with `-Xmx200m`, and no allocation stall", "Any collector, and then `Runtime.totalMemory()`"], "answer": 1,
+   "why": "Epsilon frees nothing, so the total must fit in the heap. With G1, the report can allocate much more, because G1 frees the garbage. In `EpsilonDemo`, G1 finished with 64 MB, and the code allocated 290 MB."},
+  {"q": "With 200 MB alive, a pause of G1 took about 80 ms, and a pause of ZGC less than 0.1 ms. Why does the pause of G1 grow with the live data?",
+   "options": ["G1 reads the garbage, and there is more of it", "G1 has fewer GC threads than ZGC", "G1 copies the live objects during the pause", "G1 always compacts the complete heap"], "answer": 2,
+   "why": "A young collection of G1 copies the objects that stay alive, and all threads wait for it. ZGC copies them too, but while the threads run. G1 does not look at the garbage, and it compacts the complete heap only in a `Pause Full`.",
+   "from": "mem-04"}
  ],
  "flashcards": [
-  {"front": "In `Minor Collection (Allocation Rate) 852M(83%)->176M(17%) 0.071s` from ZGC, what is 0.071 s?", "back": "The whole concurrent collection, not a pause. The pauses are the `Pause Mark Start`, `Pause Mark End` and `Pause Relocate Start` lines."},
-  {"front": "What does ZGC's load barrier do?", "back": "After every reference load from the heap, it checks the reference's color bits. If they're stale, it finds the object's new address, moving the object if needed, and writes the repaired reference back into the field."},
-  {"front": "What is a ZGC allocation stall?", "back": "A thread waiting for memory because the heap filled before the concurrent collection finished. It means the heap is too small or the GC is short of CPU."},
-  {"front": "Generational ZGC per JDK version?", "back": "JDK 21: opt-in with `-XX:+ZGenerational`. JDK 23: the default. JDK 24 and later: the only mode."},
-  {"front": "Which collector does JDK 25 pick with no GC flag in a 1-CPU container?", "back": "Serial. G1 needs a server-class machine: 2 or more CPUs and at least 1,792 MB. JDK 27 picks G1 everywhere."},
-  {"front": "How big is lesson 1's `Thumbnail` under ZGC on JDK 25, and why?", "back": "48 bytes instead of 40, because ZGC uses 8-byte references. With `-XX:+UseCompactObjectHeaders` it's 40 again."},
-  {"front": "What is Epsilon good for?", "back": "Tests and benchmarks: it never frees memory, so a heap size becomes an allocation budget. The JVM stops when the heap is full."}
+  {"front": "A ZGC log says `Minor Collection ... 0.007s`. What is 0.007 s?", "back": "The full collection, which ran beside the program. The stops are the three `Pause` lines."},
+  {"front": "What does the load barrier of ZGC do?", "back": "It checks the color of each reference that your code loads from the heap. If the color is old, the thread gets the new address and repairs the field."},
+  {"front": "What is an allocation stall?", "back": "A thread waits for memory, because the heap is full before ZGC freed enough."},
+  {"front": "How do you get ZGC with two generations?", "back": "JDK 21: `-XX:+UseZGC -XX:+ZGenerational`. From JDK 23: only `-XX:+UseZGC`. JDK 27 does not start with the old flag."},
+  {"front": "When does JDK 25 take Serial with no GC flag?", "back": "With one processor, or with less than 1,792 MB of memory."},
+  {"front": "Why is a thumbnail 48 bytes with ZGC and 40 with G1?", "back": "References have 8 bytes with ZGC and 4 bytes with G1. Compact object headers bring it back to 40."},
+  {"front": "What is Epsilon good for?", "back": "Tests and benchmarks. It never frees memory, so the heap is a budget for the allocation."}
  ],
  "terms": [
-  {"term": "ZGC", "plain": "A collector that marks and moves objects while the application runs; its pauses don't grow with the heap."},
-  {"term": "Load barrier", "plain": "A few instructions the JIT adds after each reference load, to catch and repair references to moved objects."},
-  {"term": "Colored pointer", "plain": "A reference with a few metadata bits that tell ZGC's barrier whether it can be used as it is."},
-  {"term": "Concurrent relocation", "plain": "Moving live objects while application threads keep running."},
-  {"term": "Allocation stall", "plain": "An application thread waiting for memory because a concurrent collection hasn't freed enough yet."},
-  {"term": "Throughput", "plain": "How much useful work a program gets done per second of CPU."},
-  {"term": "Server-class machine", "plain": "The JVM's test for picking G1 by default on JDK 21 to 26: 2 or more CPUs and at least 1,792 MB."},
-  {"term": "Epsilon", "plain": "A collector that hands out memory but never frees it. For tests and benchmarks only."}
+  {"term": "ZGC", "plain": "A collector that marks and moves objects while your threads run."},
+  {"term": "Load barrier", "plain": "A small check that the JIT compiler adds at each load of a reference from the heap."},
+  {"term": "Colored pointer", "plain": "A reference with some additional bits that say if its address is known to be correct."},
+  {"term": "Forwarding table", "plain": "The table with the new addresses of the objects that ZGC moved."},
+  {"term": "Headroom", "plain": "The free part of the heap for new objects during a collection."},
+  {"term": "Allocation stall", "plain": "A wait of a thread that wants memory, until the collector frees some."},
+  {"term": "Shenandoah", "plain": "A second collector that moves objects while your threads run. Its references have 4 bytes."},
+  {"term": "Epsilon", "plain": "A collector that gives memory and never frees it. For tests only."}
  ],
  "explain_back": {
-  "prompt": "A teammate asks: \"Why don't we just use ZGC everywhere? It has the shortest pauses.\" Answer in your own words: how ZGC gets its short pauses, what it costs, and how you would decide for each program.",
-  "answer": "ZGC moves objects while the application runs. Every reference in the heap carries color bits, and a load barrier after each reference load checks them; if a reference is stale, the thread repairs it on the spot. So the pauses only switch the collector from one phase to the next, and they stay well under a millisecond whatever the heap size. The cost moves elsewhere. GC threads use CPU beside the request threads, the barrier runs on every load, the heap needs headroom because the application keeps allocating during a collection (or threads stall), and references take 8 bytes, so objects get bigger. I'd decide from each program's GC log. If G1's real pauses fit the latency budget, stay on G1. If they don't, and the container has spare cores, try ZGC and watch CPU, allocation stalls and heap use."
+  "prompt": "A person on your team asks: \"ZGC has the shortest pauses. Why do we not use it everywhere?\" Explain how it gets its short pauses, what it costs, and how you decide.",
+  "answer": "ZGC moves objects while the program runs. Each reference has a color, and a small check at each load finds an old reference and repairs it. So the pauses only change from one step to the next, and they do not grow with the live data. The cost is in other places. The GC threads need processor time beside the program, the heap needs free space during a collection, and each reference has 8 bytes. With a small heap, threads stall, and that is as bad as a pause. I look at the log of G1 first. If its pauses are short enough for our users, we keep it. If not, and we have free cores and heap, we try ZGC and look for stalls."
  },
  "deeper": {
-  "minutes": 8,
-  "body": "The full `-Xlog:gc*` output of one ZGC minor collection on JDK 25 has more to read than the pause lines. These come from the same run as the lesson's log, trimmed:\n\n```text\nGC(3) Using 1 Workers for Young Generation\nGC(3) y: Allocation Stalls:          0                0                0                0\nGC(3) y: Load: 26.33 (658%) / 23.99 (600%) / 24.50 (612%)\nGC(3) y: MMU: 2ms/98.4%, 5ms/99.1%, 10ms/99.4%, 20ms/99.5%, 50ms/99.8%, 100ms/99.9%\nGC(3) y: Eden              43M (4%)          770M (75%)        375 / 350            2 / 0              0 / 0\nGC(3) y: Allocated:         -                16M (2%)           22M (2%)          100M (10%)\n```\n\n`Using 1 Workers` means ZGC chose one GC thread for this collection; the count is dynamic. `Load` is the machine's load average, here over six times its 4 cores: the busy machine this lesson keeps mentioning. `MMU` is minimum mutator utilization: `2ms/98.4%` means that in every 2 ms window of this collection, the application got at least 98.4% of the time. It's a better latency number than pause length alone, because it also catches several pauses close together. The `Eden` row is lesson 4's generational hypothesis again: 43 MB live against 770 MB of garbage. `Allocated` is the headroom bill from section 2: 100 MB of new objects by the end of the collection. `Allocation Stalls` should stay all zeros.\n\nA prefix tells you which generation a line is about: `y:` for the young collection of a minor GC, `Y:` and `O:` for the young and old parts of a major GC.\n\nZGC also gives memory back to the operating system on its own. `ZUncommit` is on by default and returns memory that has been unused for `ZUncommitDelay`, 300 seconds by default. G1 can shrink its heap after a full GC, and its periodic collection for idle programs is off by default (`G1PeriodicGCInterval` is 0). That difference can matter in a container: a ZGC program's memory can fall after a busy spell, while a G1 program may keep what it grew to."
+  "minutes": 6,
+  "body": "Run ZGC with `-Xlog:gc*`, and one collection has about 50 lines. Here are four of them, from one run on the test Mac with much other work:\n\n```text\nGC(3) y: Load: 47.57 (396%) / 42.97 (358%) / 40.01 (333%)\nGC(3) y: MMU: 2ms/98.8%, 5ms/99.3%, 10ms/99.4%, 20ms/99.7%, 50ms/99.8%, 100ms/99.9%\nGC(3) y: Eden              43M (4%)          768M (75%)        374 / 349            2 / 0              0 / 0\nGC(3) y: Allocated:         -                80M (8%)           92M (9%)          144M (14%)\n```\n\n- `Load` is the load of the complete computer. 396% says that there was work for four times as many cores. So other programs made this collection slower.\n- `MMU` is the time that your threads got. In the worst 2 ms, they had 98.8% of the time. This number also shows many short pauses that come together.\n- `Eden` shows live data and garbage: 43 MB alive, and 768 MB of garbage. Most objects die young.\n- `Allocated` is the new data since the start of the collection. At its end, it was 144 MB. That is the headroom that this load needs.\n\nZGC also gives memory back to the operating system. The manual of `java` says that the flag `ZUncommit` is on, and that ZGC waits for 300 seconds before it gives unused memory back (`ZUncommitDelay`). This was not measured on the test Mac."
  },
  "sources": [
-  {"title": "The java command, JDK 27 man page source: ZGC, Shenandoah, Serial, Parallel, Epsilon", "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-27-ga/src/java.base/share/man/java.md"},
-  {"title": "JEP 439: Generational ZGC", "url": "https://openjdk.org/jeps/439"},
-  {"title": "JEP 376: ZGC: Concurrent Thread-Stack Processing", "url": "https://openjdk.org/jeps/376"},
-  {"title": "gcConfig.cpp at jdk-27-ga: G1 selected in all environments", "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-27-ga/src/hotspot/share/gc/shared/gcConfig.cpp"},
-  {"title": "z_globals.hpp at jdk-25-ga: ZGC flags and defaults", "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/hotspot/share/gc/z/z_globals.hpp"}
+  {"title": "JEP 439: Generational ZGC", "url": J439},
+  {"title": "The java command (JDK 25): the options of each collector", "url": MAN},
+  {"title": "os.cpp (JDK 25): the rule for a server-class machine", "url": OSCPP},
+  {"title": "JEP 523: Make G1 the Default Garbage Collector in All Environments", "url": J523},
+  {"title": "JEP 521: Generational Shenandoah", "url": J521}
  ]
 }
-
-def move_answer(q, to):
-    """Put the correct option at index `to`, keeping the others in order."""
-    right = q["options"].pop(q["answer"])
-    q["options"].insert(to, right)
-    q["answer"] = to
-
-
-for q, to in zip(L["quiz"], [1, 3, 2, 0, 0]):
-    move_answer(q, to)
-
-(ROOT / "content/lessons/mem-05.json").write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
-print("wrote mem-05")
+save(L, 5.9)
