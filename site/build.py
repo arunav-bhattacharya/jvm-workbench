@@ -226,18 +226,18 @@ def compile_course():
 
 # the faces, served with the site (web) or inlined (preview), all under the SIL Open Font License:
 # Inter for text, titles and every label in a figure (the Origin design system), JetBrains Mono for code.
-# The textbook style, which the reader can switch to, uses Literata, IBM Plex Sans and CMU Serif. A browser
-# loads a face only when a text uses it.
+# Literata and IBM Plex Sans were the faces of the textbook style; the reader can pick them in the Style
+# menu. A browser loads a face only when a text uses it. Each other face of the menu comes from Google Fonts.
 FONTS = [
+    ("Inter", "normal", 400, "inter-400.woff2"), ("Inter", "italic", 400, "inter-400i.woff2"),
+    ("Inter", "normal", 500, "inter-500.woff2"), ("Inter", "normal", 600, "inter-600.woff2"), ("Inter", "normal", 700, "inter-700.woff2"),
+    ("JetBrains Mono", "normal", 400, "jetbrains-mono-400.woff2"), ("JetBrains Mono", "normal", 600, "jetbrains-mono-600.woff2"),
     ("Literata", "normal", 400, "literata-400.woff2"), ("Literata", "italic", 400, "literata-400i.woff2"),
     ("Literata", "normal", 600, "literata-600.woff2"), ("Literata", "italic", 600, "literata-600i.woff2"),
     ("IBM Plex Sans", "normal", 400, "ibm-plex-sans-400.woff2"), ("IBM Plex Sans", "normal", 500, "ibm-plex-sans-500.woff2"),
     ("IBM Plex Sans", "normal", 600, "ibm-plex-sans-600.woff2"),
-    ("CMU Serif", "normal", 400, "cmu-serif-400.woff2"), ("CMU Serif", "italic", 400, "cmu-serif-400i.woff2"),
-    ("Inter", "normal", 400, "inter-400.woff2"), ("Inter", "italic", 400, "inter-400i.woff2"),
-    ("Inter", "normal", 500, "inter-500.woff2"), ("Inter", "normal", 600, "inter-600.woff2"), ("Inter", "normal", 700, "inter-700.woff2"),
-    ("JetBrains Mono", "normal", 400, "jetbrains-mono-400.woff2"), ("JetBrains Mono", "normal", 600, "jetbrains-mono-600.woff2"),
 ]
+LOCAL_FONTS = sorted({f[0] for f in FONTS})
 
 
 def font_css(inline):
@@ -257,14 +257,17 @@ ICON = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width
 def page(course, mode, data=None):
     """data: the course JSON already serialised for the page (the --look build reuses the published one)."""
     css = (SITE / "style.css").read_text()
-    css_textbook = (SITE / "style-textbook.css").read_text()   # the other look, off until the reader picks it
+    style_js = (SITE / "origin-style.js").read_text().replace("</", "<\\/")   # the Style menu of Origin; it puts the saved choices on <html> before the first paint
     js = (SITE / "figtint.js").read_text() + (SITE / "app.js").read_text()
     data = data or json.dumps(course, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     fonts = f"<style>{font_css(mode == 'preview')}</style>"
     body = (f'<title>JVM Workbench</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n'
-            f'<meta name="description" content="{html.escape(course["tagline"])}">\n{fonts}\n<style id="look-origin">{css}</style>\n<style id="look-textbook" media="not all">{css_textbook}</style>\n'
-            f'<script>try{{var s=JSON.parse(localStorage.getItem("jvmwb-v1")||"{{}}"),t=s.theme;if(t)document.documentElement.setAttribute("data-theme",t);'
-            f'if(s.look==="textbook"){{document.documentElement.setAttribute("data-look","textbook");document.getElementById("look-origin").media="not all";document.getElementById("look-textbook").media="all"}}}}catch(e){{}}</script>\n'
+            f'<meta name="description" content="{html.escape(course["tagline"])}">\n{fonts}\n<style>{css}</style>\n'
+            # the defaults of this course for the Style menu: Inter, and the theme of the system until the reader picks one
+            f'<script>(function(){{var t;try{{t=JSON.parse(localStorage.getItem("jvmwb-v1")||"{{}}").theme}}catch(e){{}}'
+            f'window.OriginLocalFonts={json.dumps(LOCAL_FONTS)};'
+            f'window.OriginDefaults={{text:"Inter",title:"Inter",diagram:"Inter",theme:t||(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}}}})();</script>\n'
+            f'<script>{style_js}</script>\n'
             f'<div id="app"></div>\n'
             f'<script type="application/json" id="course">{data}</script>\n'
             f'<script>{js}</script>\n')
