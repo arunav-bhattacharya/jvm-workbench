@@ -1,7 +1,7 @@
 // JDK 24 or later (the ClassFile API is final since JDK 24, JEP 484). From labs/:
 //   java bytecode/preview/ClassFileTour.java [path/to/Some.class]
-// With no argument it reads StackDemo.class from lesson 2 (run that demo once first),
-// or java.lang.Integer from the running JDK if the file isn't there.
+// With no argument it reads StackDemo.class from the lesson on bytecode (run that demo once first),
+// or java.lang.Integer from the running JDK if there is no such file.
 
 import java.lang.classfile.ClassFile;
 import java.lang.classfile.ClassModel;

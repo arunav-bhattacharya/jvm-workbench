@@ -1,7 +1,6 @@
 // JDK 24 or later, with kotlinc running on that JDK. From labs/:
-//   kotlinc bytecode/preview/ClassFileTour.kt -jvm-target 21 -include-runtime -d build/cftour.jar
-//   java -jar build/cftour.jar [path/to/Some.class]
-// With no argument it reads StackDemo.class from lesson 2, or java.lang.Integer from the JDK.
+//   kotlinc bytecode/preview/ClassFileTour.kt -jvm-target 21 -include-runtime -d bytecode/build/cftour.jar && java -jar bytecode/build/cftour.jar [path/to/Some.class]
+// With no argument it reads StackDemo.class from the lesson on bytecode, or java.lang.Integer from the JDK.
 
 import java.lang.classfile.ClassFile
 import java.lang.classfile.instruction.InvokeInstruction

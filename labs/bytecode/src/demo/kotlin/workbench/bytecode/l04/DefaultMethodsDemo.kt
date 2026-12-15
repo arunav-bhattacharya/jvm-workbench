@@ -11,8 +11,12 @@ interface KScenes {
         minutes(a) + minutes(b)
 }
 
-class RealKScenes : KScenes {
+open class RealKScenes : KScenes {
     override fun minutes(scene: String) = scene.length * 10
+}
+
+class OwnKTotal : RealKScenes() {
+    override fun total(a: String, b: String) = 7     // replaces the body of the interface
 }
 
 /** Logs every call it sees. Default methods go either to the target or through invokeDefault. */
@@ -39,6 +43,10 @@ fun main() {
     log.clear()
     t = logging(RealKScenes(), true, log).total("prologue", "duel")
     println("invokeDefault:     total=$t, handler saw $log")
+
+    // the target has its own total: only the forwarding handler uses it
+    println("override:          forward=${logging(OwnKTotal(), false, log).total("prologue", "duel")}" +
+        ", invokeDefault=${logging(OwnKTotal(), true, log).total("prologue", "duel")}")
 
     // no implementation class at all: the handler answers minutes, the interface supplies total
     val noTarget = Proxy.newProxyInstance(KScenes::class.java.classLoader, arrayOf(KScenes::class.java)) { proxy, m, a ->

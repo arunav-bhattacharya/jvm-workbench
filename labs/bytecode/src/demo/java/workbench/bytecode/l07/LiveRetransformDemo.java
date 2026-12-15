@@ -11,7 +11,7 @@ import static net.bytebuddy.matcher.ElementMatchers.named;
 
 /** Attach an agent to this running JVM and change a loaded class under a live object. */
 public class LiveRetransformDemo {
-    public static final class StageClock {       // final: lesson 5's subclass proxies couldn't touch it
+    public static final class StageClock {       // final: no tool can make a subclass of it
         public String now() { return "tick"; }
     }
 

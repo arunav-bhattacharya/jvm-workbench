@@ -33,7 +33,7 @@ public class ClassFileForge {
                         .lreturn())
                 .withMethodBody("debugTrace", MethodTypeDesc.of(CD_void, CD_String), ClassFile.ACC_PUBLIC | ClassFile.ACC_STATIC, cob -> cob
                         .return_()));
-        System.out.println("built Fade: " + fade.length + " bytes, verify errors " + cf.verify(fade));
+        System.out.println("built Fade: " + fade.length + " bytes, major " + cf.parse(fade).majorVersion() + ", verify errors " + cf.verify(fade));
         Class<?> c1 = MethodHandles.lookup().defineClass(fade);
         System.out.println("Fade.seconds(12500) = " + c1.getMethod("seconds", long.class).invoke(null, 12_500L));
 
@@ -42,6 +42,11 @@ public class ClassFileForge {
                 .withMethodBody("answer", MethodTypeDesc.of(CD_int), ClassFile.ACC_PUBLIC | ClassFile.ACC_STATIC,
                         cob -> cob.ldc("forty-two").ireturn()));
         System.out.println("verify(Broken): " + cf.verify(broken));
+        try {
+            MethodHandles.lookup().defineClass(broken);
+        } catch (VerifyError e) {
+            System.out.println("the JVM refuses Broken: " + e.getMessage().lines().findFirst().orElse(""));
+        }
 
         // 3. transform: drop debug methods and change the 32 constant to 40, as a new class FadeV2
         ClassModel model = cf.parse(fade);
