@@ -27,6 +27,8 @@ fun main(args: Array<String>) {
         Jvm.run(args.toList(), "workbench.memory.l01.LayoutDemoKt")
         return
     }
+    // JOL tries to attach a debugger to this JVM. On macOS that freezes the program, and the sizes do not need it.
+    System.setProperty("jol.skipHotspotSAAttach", "true")
     println(ClassLayout.parseClass(KThumbnail::class.java).toPrintable())
 
     val boxed = ArrayList<Int>()                                // List<Int> holds boxed Integers

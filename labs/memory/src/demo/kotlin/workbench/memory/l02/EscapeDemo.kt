@@ -15,11 +15,29 @@ fun sumPoints(n: Int): Long {
     return s
 }
 
+var last: KPoint? = null
+
+fun sumAndStore(n: Int): Long {
+    var s = 0L
+    for (i in 0 until n) {
+        val p = KPoint(i.toLong(), i + 1L)
+        s += p.x + p.y
+        last = p                                                   // p escapes: other code can now read it
+    }
+    return s
+}
+
 /**
  * Sums a million short-lived points per round and counts the bytes each round allocates.
  * The demo runs the experiment twice, in child JVMs: with escape analysis, and without it.
+ * With -Pargs=store, each point goes into a top-level variable, so it escapes.
  */
 fun main(args: Array<String>) {
+    if (args.firstOrNull() == "store") {
+        println("== default flags, and each point goes into a top-level variable")
+        Jvm.run(listOf(), "workbench.memory.l02.EscapeDemoKt", "measure", "store")
+        return
+    }
     if (args.isEmpty()) {
         println("== default flags: escape analysis on")
         Jvm.run(listOf(), "workbench.memory.l02.EscapeDemoKt", "measure")
@@ -31,7 +49,7 @@ fun main(args: Array<String>) {
     var checksum = 0L
     for (round in 0 until 10) {
         val before = threads.currentThreadAllocatedBytes
-        checksum += sumPoints(1_000_000)
+        checksum += if (args.size > 1) sumAndStore(1_000_000) else sumPoints(1_000_000)
         val bytes = threads.currentThreadAllocatedBytes - before
         println("round %d: %,12d bytes".format(round, bytes))
     }
