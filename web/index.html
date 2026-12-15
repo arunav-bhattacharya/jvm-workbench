@@ -1004,6 +1004,44 @@ ul.before li button { justify-self: start; text-align: left; font-weight: 600; }
 .tcard:hover { background: var(--hair); }
 p code, li code, td code, dd code, figcaption code, .fl code, .note code { font-size: max(12px, 0.84em); }
 
+/* ---- figures from the diagram kit of Origin: isometric scenes (site/isofig.cjs draws them at build time).
+   The rules of the kit, from origin.css, for a drawing inside .fig2. A scene fills its sheet, so the floor
+   goes to the edge. On a phone, the words of the links are a list with numbers under the drawing. ---- */
+.fig2 .svg:has(> svg.o-svg) { padding: 0; overflow: hidden; }
+.fig2 .svg.phone svg.o-svg { max-width: none; }
+.fig2 .o-svg .o-tag rect { fill: var(--raised); stroke: var(--d-ink); stroke-width: 1.2; }
+.fig2 .o-svg .o-tag text { font: calc(var(--dtw) + 200) calc(12.5px * var(--dfs))/1 var(--font-diagram); fill: var(--ink); }
+[data-theme="dark"] .fig2 .o-svg .o-tag--plain rect { fill: var(--f-card); stroke: var(--f-edge); }
+.fig2 .o-svg .o-tag--quiet rect { fill: none; stroke: var(--d-quiet); stroke-dasharray: 3 3; }
+.fig2 .o-svg .o-tag--quiet text { fill: var(--muted); }
+.fig2 .o-svg .o-tag--accent rect { fill: var(--accent); stroke: var(--d-ink); }
+.fig2 .o-svg .o-tag--accent text { fill: var(--on-accent); }
+.fig2 .o-svg .o-tag--bad rect { fill: var(--bad-wash); stroke: var(--bad); }
+.fig2 .o-svg .o-tag--bad text { fill: var(--bad); }
+.fig2 .o-svg .o-tag--good rect { fill: var(--good-wash); stroke: var(--good); }
+.fig2 .o-svg .o-tag--good text { fill: var(--good); }
+.fig2 .o-svg .o-note { font: var(--dtw) calc(13px * var(--dfs))/1 var(--font-diagram); fill: var(--muted); }
+.fig2 .o-svg .o-note--strong { font-weight: calc(var(--dtw) + 300); fill: var(--ink); }
+.fig2 .o-svg .o-note--code { fill: var(--ink); }
+.fig2 .o-svg .o-note--caps { font-weight: calc(var(--dtw) + 200); font-size: calc(12px * var(--dfs)); letter-spacing: .08em; }
+.fig2 .o-svg .o-step circle { fill: var(--accent); stroke: var(--d-ink); stroke-width: 1.5; }
+.fig2 .o-svg .o-step text { font: calc(var(--dtw) + 300) calc(12.5px * var(--dfs))/1 var(--font-diagram); fill: var(--on-accent); }
+.fig2 .o-svg .o-step--quiet circle { fill: var(--raised); stroke-width: 1.2; }
+.fig2 .o-svg .o-step--quiet text { fill: var(--ink); }
+[data-theme="dark"] .fig2 .o-svg .o-step--quiet circle { fill: var(--f-card); stroke: var(--f-edge); }
+[data-theme="dark"] .fig2 .o-svg .o-step--quiet text { fill: var(--ink); }
+[data-theme="dark"] .fig2 .o-svg path[stroke="var(--d-ink)"]:not(.o-obj *), [data-theme="dark"] .fig2 .o-svg rect[stroke="var(--d-ink)"]:not(.o-obj *) { stroke: var(--f-line); }
+[data-theme="dark"] .fig2 .o-svg marker[id^="o-head-"]:not([id^="o-head-q-"]) path { fill: var(--f-line); stroke: var(--f-line); }
+.fig2 .o-svg .o-dim { opacity: .38; }
+.fig2 .o-legend { display: none; }
+@media (max-width: 560px) {
+  .fig2 .o-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: var(--s-3) 0 0; padding: 0; list-style: none; font: var(--dtw) calc(15px * var(--dfs))/1.3 var(--font-diagram); color: var(--muted); }
+  .fig2 .o-legend li { display: flex; align-items: center; gap: 7px; margin: 0; padding: 0; }
+  .fig2 .o-legend i { flex: none; display: grid; place-items: center; width: calc(21px * var(--dfs)); height: calc(21px * var(--dfs)); border-radius: 50%; border: 1.2px solid var(--ink); background: var(--raised); font: calc(var(--dtw) + 300) calc(12.5px * var(--dfs))/1 var(--font-diagram); font-style: normal; color: var(--ink); }
+  .fig2 .o-legend li.is-on { color: var(--ink); font-weight: calc(var(--dtw) + 300); }
+  .fig2 .o-legend li.is-on i { background: var(--accent); border-width: 1.5px; color: var(--on-accent); }
+}
+
 /* ---- the choices of the Style menu that need a rule of this site ---- */
 /* code blocks follow the theme of the page, or stay light or dark (data-code on <html>) */
 html[data-code="light"] :is(.codebox, pre.code, .pi) {
@@ -2149,7 +2187,7 @@ html[data-code="dark"] :is(.codebox, pre.code, .pi) {
   }
   const figBlock = (f, si) => (f.title
     ? `<figure class="fig2"><div class="ft"><b>FIG ${pad(si + 1)}</b><span>${f.title}</span></div>${f.lead ? `<p class="fl">${f.lead}</p>` : ""}
-        <div class="svg wide">${figTint(f.svg)}</div><div class="svg phone">${figTint(f.phone || f.svg)}</div><figcaption>${f.caption}</figcaption></figure>`
+        <div class="svg wide">${figTint(f.svg)}</div><div class="svg phone">${figTint(f.phone || f.svg)}</div>${f.legend ? `<ol class="o-legend">${f.legend.map((x) => `<li${x.on ? ' class="is-on"' : ""}><i>${x.n}</i>${x.text}</li>`).join("")}</ol>` : ""}<figcaption>${f.caption}</figcaption></figure>`
     : `<figure class="fig"><div class="svg">${f.svg}</div><figcaption><b>FIG ${pad(si + 1)}</b>${f.caption}</figcaption></figure>`);
   // a format 2 part ends with one "Next action" line; it goes after the figure and before the box to do
   const splitNext = (html) => { const k = html.lastIndexOf('<p class="nextact">'); return k < 0 ? [html, ""] : [html.slice(0, k), html.slice(k)]; };
