@@ -21,12 +21,12 @@ fun main(args: Array<String>) {
             "workbench.startup.l01.demo.ClassSourcesDemoKt", "--work"))
     }
     val child = ProcessBuilder(cmd).redirectErrorStream(true).start()
-    val bySource = TreeMap<String, Int>()
-    child.inputReader().useLines { lines ->
-        lines.filter { " source: " in it }.forEach { bySource.merge(bucket(it), 1, Int::plus) }
-    }
+    val loads = child.inputReader().readLines().filter { " source: " in it }
     child.waitFor()
-    println("JDK ${Runtime.version()}, flags ${args.toList()}: %,d classes loaded".format(bySource.values.sum()))
+    val bySource = TreeMap<String, Int>()
+    loads.forEach { bySource.merge(bucket(it), 1, Int::plus) }
+    val before = loads.takeWhile { "ClassSourcesDemoKt" !in it }.size
+    println("JDK ${Runtime.version()}, flags ${args.toList()}: %,d classes loaded, %,d of them before this class".format(loads.size, before))
     bySource.forEach { (source, n) -> println("%7d  %s".format(n, source)) }
 }
 

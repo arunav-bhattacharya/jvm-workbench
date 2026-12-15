@@ -1,445 +1,493 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
-lab = "labs/startup/src"
-DJ = "java/workbench/startup/l01/demo"
-DK = "kotlin/workbench/startup/l01/demo"
+"""Lesson boot-01, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/boot-01.py
+
+Each result in this lesson comes from a run of a lab demo on the test Mac (Apple M2 Max, 12 cores, 32 GB, macOS 27.0.1,
+OpenJDK 25.0.5, Kotlin 2.4.21; the counts also with OpenJDK 21.0.13 and 27.0.1). The runs, the sources and the choice of
+each figure are in brief/retrofit/boot-01.md.
+"""
+import json, pathlib, re, sys, textwrap
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, compare, figure, tw
+
+UNIT = "l01"
+SRC = "labs/startup/src"
+P = f"java/workbench/startup/{UNIT}/demo"
+K = f"kotlin/workbench/startup/{UNIT}/demo"
 read = lambda p: (ROOT / p).read_text()
+run = lambda cls, args="": f"./gradlew -q :startup:demo -Pmain=workbench.startup.{UNIT}.demo.{cls}{' -Pargs=' + args if args else ''} --offline"
+def demo(name, args=""):
+    """A Java demo Foo.java and its Kotlin twin Foo.kt (class FooKt), read from the lab files."""
+    d = {"lang": "java", "title": f"{name}.java", "src": read(f"{SRC}/demo/{P}/{name}.java"), "run": run(name, args), "file": f"{SRC}/demo/{P}/{name}.java"}
+    d["alt"] = {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{SRC}/demo/{K}/{name}.kt"), "run": run(name + "Kt", args), "file": f"{SRC}/demo/{K}/{name}.kt"}
+    return d
+def cut(path, first, last):
+    """The lines of a lab file from the line that contains `first` to the next line that contains `last`, with no indent."""
+    rows = read(f"{SRC}/{path}").splitlines()
+    a = next(i for i, r in enumerate(rows) if first in r)
+    b = next(i for i, r in enumerate(rows) if i >= a and last in r)
+    return textwrap.dedent("\n".join(rows[a:b + 1]))
+def jv(name, first, last): return cut(f"demo/{P}/{name}.java", first, last)
+def kt(name, first, last): return cut(f"demo/{K}/{name}.kt", first, last)
+def save(L, video_min=0.0):
+    """Write the record, and print the time estimate: read time, boxes, task, questions, drill, video."""
+    words = sum(len(re.sub(r"```.*?```", " ", s["body"], flags=re.S).split()) for s in L["sections"])
+    m = words / 130 + sum(s["try"]["minutes"] for s in L["sections"] if "try" in s) + 3 * len(L["lab"]["steps"]) + 5 + L["drill"]["minutes"] + video_min
+    out = ROOT / f"content/lessons/{L['id']}.json"
+    out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
+    print(out, f"{words} words, estimate {m:.0f} min, record says {L['minutes']}")
 
+def bars2(data, top, label, hue, wide, acc):
+    """Bars on one scale, as bars() of the kit, with the accent on the number of row `acc`: the bar is too short for a colour."""
+    W, row, y0 = (700, 36, 8) if wide else (340, 52, 4)
+    x0 = 10 + max(tw(d[0]) for d in data) + 6 if wide else 10
+    span = (690 if wide else 330) - x0 - 78
+    s = Svg(W, y0 + row * len(data) + 4, label)
+    if wide:
+        s.line(x0, y0, x0, y0 + row * len(data) - 4, "axis")
+    for i, (name, n, txt) in enumerate(data):
+        y = y0 + i * row
+        s.text(10, y + (20 if wide else 14), name, "lbl", "start")
+        by = y + 3 if wide else y + 22
+        s.rect(x0, by, max(2, span * n / top), 24 if wide else 18, "bar " + hue, rx=3)
+        if i == acc:
+            s.card((690 if wide else 330) - 60, by - 3, 60, 28 if wide else 24, txt, "acc")
+        else:
+            s.text((690 if wide else 330) - 10, by + (17 if wide else 14), txt, "lbl num", "end")
+    return s.svg()
 
-def demo(name):
-    """A Try-it code object for a Java demo with its Kotlin twin, read from disk."""
-    return {"lang": "java", "title": f"{name}.java", "src": read(f"{lab}/demo/{DJ}/{name}.java"),
-            "run": f"./gradlew :startup:demo -Pmain=workbench.startup.l01.demo.{name}",
-            "file": f"{lab}/demo/{DJ}/{name}.java",
-            "alt": {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{DK}/{name}.kt"),
-                    "run": f"./gradlew :startup:demo -Pmain=workbench.startup.l01.demo.{name}Kt",
-                    "file": f"{lab}/demo/{DK}/{name}.kt"}}
+HS = "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src"
+MAN = HS + "/java.base/share/man/java.md"
+GLOB = HS + "/hotspot/share/runtime/globals.hpp"
+JLS = "https://docs.oracle.com/javase/specs/jls/se25/html/jls-12.html#jls-12.4"
+QK = "https://github.com/quarkusio/quarkus/blob/main/docs/src/main/asciidoc/performance-measure.adoc"
+RMAN = {"title": "The java command (JDK 25): -Xlog and class data sharing", "url": MAN, "kind": "docs"}
 
+# ------------------------------------------------------------------ part 1 (the video is at this index)
+S0 = """Count the classes of a start first. A program with one class of its own makes the JVM load about 800 classes.
 
-def pair(java, kotlin):
-    """A Java fence and its Kotlin twin, side by side, as the validator expects."""
-    return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
-
-
-FIG = (
-    '<svg viewBox="0 0 700 230" role="img" aria-label="Timeline of a JVM start-up: launch, create VM, class loading, '
-    'program start, first request and JIT warm-up, with three clocks marked under it">'
-    '<text class="t-s t-m" x="20" y="20">time since launch</text>'
-    '<line class="ln-d" x1="20" y1="30" x2="690" y2="30" marker-end="url(#arr)"/>'
-    '<rect class="box-dim" x="20" y="50" width="70" height="44" rx="8"/>'
-    '<text class="t-s" x="55" y="77" text-anchor="middle">launch</text>'
-    '<rect class="box" x="95" y="50" width="90" height="44" rx="8"/>'
-    '<text class="t-s" x="140" y="77" text-anchor="middle">create VM</text>'
-    '<rect class="box-a" x="190" y="50" width="190" height="44" rx="8"/>'
-    '<text class="t-s" x="285" y="69" text-anchor="middle">load, verify, init classes</text>'
-    '<text class="t-s t-m" x="285" y="86" text-anchor="middle">interpreter runs your code</text>'
-    '<rect class="box-b" x="385" y="50" width="120" height="44" rx="8"/>'
-    '<text class="t-s" x="445" y="69" text-anchor="middle">program start</text>'
-    '<text class="t-s t-m" x="445" y="86" text-anchor="middle">config, wiring</text>'
-    '<rect class="box" x="510" y="50" width="90" height="44" rx="8"/>'
-    '<text class="t-s" x="555" y="69" text-anchor="middle">first request</text>'
-    '<text class="t-s t-m" x="555" y="86" text-anchor="middle">more classes</text>'
-    '<rect class="box-dim" x="605" y="50" width="85" height="44" rx="8"/>'
-    '<text class="t-s" x="647" y="69" text-anchor="middle">warm-up</text>'
-    '<text class="t-s t-m" x="647" y="86" text-anchor="middle">C1, then C2</text>'
-    '<line class="ln-a" x1="185" y1="98" x2="185" y2="140"/>'
-    '<text class="t-s t-a" x="185" y="156" text-anchor="middle">Create VM</text>'
-    '<text class="t-s t-m" x="185" y="172" text-anchor="middle">lights on</text>'
-    '<line class="ln-a" x1="505" y1="98" x2="505" y2="140"/>'
-    '<text class="t-s t-a" x="505" y="156" text-anchor="middle">started in</text>'
-    '<text class="t-s t-m" x="505" y="172" text-anchor="middle">the OPEN sign</text>'
-    '<line class="ln-a" x1="600" y1="98" x2="600" y2="185"/>'
-    '<text class="t-s t-a" x="600" y="201" text-anchor="middle">first 200</text>'
-    '<text class="t-s t-m" x="600" y="217" text-anchor="middle">first customer served</text>'
-    '</svg>'
-)
-
-OPENING = """Picture a corner shop with an odd habit. Every evening the shopkeeper packs the whole shop into boxes. Every morning she unlocks the door, switches on the lights, unpacks each box, checks every item against its delivery note and fills the shelves. Only then can she serve the first customer, and even then she's slow, because she still looks up where the tea is.
-
-The JVM, the program that runs your compiled Java and Kotlin, starts the same way on every launch. Our running example is a small parcel-tracking service: ask it where parcel PX-1042 is, and it tells you. One run on JDK 25 printed `started in 0.151s`, yet the first answer reached the outside 429 ms after launch. Both numbers are true. They time different things.
-
-The gap is easy to miss: the line a program prints looks like the whole story. The performance track made a running program fast; this track is about the wait before it runs at all. In this lesson, we'll watch the JVM unpack its classes, see when it runs your static code, read three start-up clocks and weigh the service's memory. Before we start, make a guess, and keep it in mind."""
-
-# ---------------------------------------------------------------- section 0
-S0 = """Let's count the boxes first. `ClassSourcesDemo`, in the Try it below, has exactly one class of its own. It starts a second JVM, has it read three lines of settings, format a date and join a few strings, then counts the classes that JVM loaded. On JDK 25.0.5 it printed this:
+`ClassSourcesDemo` starts a second JVM. This JVM reads three lines of settings, formats a date and joins some text. Its log has one line for each class, and the demo counts them. On the test Mac with JDK 25:
 
 ```text
-JDK 25.0.5.0.3+1-1-24.04.1-Ubuntu, flags []: 818 classes loaded
+804 classes loaded, 404 of them before this class
       1  file: (your classes and JARs)
-     19  jrt:/ (the JDK's modules file, parsed now)
+     16  jrt:/ (the JDK's modules file, parsed now)
       5  other (hidden classes: lambdas, method handles)
-    793  shared objects file (the CDS archive)
+    782  shared objects file (the CDS archive)
 ```
 
-One class was ours. The other 817 belong to the JDK and to the machinery that runs Java. A bigger program tells the same story: a generated app with 300 classes of its own loaded 1,537 classes on JDK 21 with the JDK's archive turned off. Its own classes were a fifth of the total.
+Why so many? The JVM needs classes for text, threads, modules and class loaders before it can run a program. Here, 404 classes were there before the JVM read the class of the demo.
 
-Here's the morning routine, step by step. When you type `java`, a small native program called the launcher starts first. (Native means compiled for your machine, as C programs are, rather than for the JVM.) The launcher loads the JVM and asks it to create a VM, which is the shopkeeper unlocking the door and switching on the lights. The JVM reserves memory for the heap, the area where your objects will live. It generates its interpreter, starts its own helper threads, and sets up the core `java.lang` classes and the module system. Only then does it look for your main class.
+Each launch does the same work:
 
-From there, each class goes through the same steps the first time something needs it. The JVM finds the class file and parses it into its own internal form, in metaspace, memory the JVM keeps for class data outside the heap. That's unpacking a box. Then it **verifies** the bytecode, the instructions `javac` and `kotlinc` write into class files: it checks that every instruction is type-safe before any of them runs. That's the delivery note, checked item by item. Later it runs the class's static initializer, which the next section is about.
+1. A small native program, the launcher, loads the JVM.
+2. The JVM makes its virtual machine: the heap, the interpreter and its own threads.
+3. The JVM loads each class at its first use. It finds the bytes of the class and parses them.
+4. It verifies your classes: it makes sure that each instruction is type-safe.
+5. The interpreter runs your code. The JIT compiler makes machine code later, from what it saw.
 
-Your code then runs in the interpreter, which executes bytecode one instruction at a time, like a shopkeeper looking up every price in the catalogue. The JIT compilers turn hot methods, the ones that run often, into machine code while the program runs. First, though, they wait for profiles: counts of which methods, branches and types the code really uses. That's the shopkeeper learning the popular items by heart, and it takes a while. A framework, a library that starts and wires your program for you, adds work of its own. It scans classes for annotations, creates objects by reflection (code that finds classes and calls them by name) and reads configuration.
+A framework adds its own work. It looks for annotations, reads settings, and makes objects by reflection.
 
-Nothing of this survives the process. Stop the JVM, and the next launch unpacks, checks and learns it all again, with exactly the same care. There's one exception, and it's in the output above. A JDK build ships an archive of about 1,300 of its own classes, already parsed, and the JVM maps them from disk instead of unpacking them. Those are the 793 `shared objects file` lines. Lesson 2 of this track is about that archive and the bigger ones you can build.
+When the process ends, all this is gone, and the next launch does it again. There is one exception. The JDK has an archive with about 1,500 of its own classes, already parsed. The JVM maps this file into memory. These are the 782 classes from the `shared objects file`.
 
-You can watch the unpacking yourself. `-Xlog:class+load` prints one line per class, and the end of each line says where the class came from. Four real lines from a run of the same work, with the folder shortened:
+What does the archive save? `-Xshare:off` turns it off. Then 802 classes come from `jrt:/`, and the JVM parses each one.
+
+Step 4 is only for code that the JVM does not trust. It does not verify the core classes of the JDK. In the log of this demo, only the demo class and its lambda had this check.
+
+Next action: run the box below, and find your class in the list."""
+R0 = [("JDK archive, already parsed", 782, "782"), ("JDK modules file, parsed now", 16, "16"), ("made in memory: lambdas", 5, "5"), ("your class", 1, "1")]
+L0 = "Where 804 classes came from. The archive of the JDK, already parsed: 782. The modules file of the JDK, parsed now: 16. Made in memory, for lambdas: 5. Your class: 1."
+FIG0 = figure("One class is yours, and the JVM loads 804",
+              "The classes of one small program, for each place that they come from.",
+              bars2(R0, 782, L0, "lilac", True, 3), bars2(R0, 782, L0, "lilac", False, 3),
+              "From `ClassSourcesDemo` on the test Mac, JDK 25.0.5. JDK 21 loads 723 classes for the same work, and JDK 27 loads 810.")
+
+# ------------------------------------------------------------------ part 2
+S1 = """To know what a start pays for, ask which classes your code touches, and how. A class loads at its first use. Its static code runs later, and not for each use.
+
+The static code of a class is each initializer of a `static` field, and each `static {}` block. The compiler puts all of it into one method with the name `<clinit>`. The JVM runs it one time.
+
+`InitTriggersDemo` touches eight classes in eight ways, and reads the log of the JVM:
+
+| Your code | The class loads | Its static code runs |
+|---|---|---|
+| `A a = null` | no | no |
+| `B.class` | yes | no |
+| `new C[3]` | yes | no |
+| `D.VERSION`, a constant | no | no |
+| `E.version()`, a static method | yes | yes |
+| `F.version`, a static field | yes | yes |
+| `new G()` | yes | yes |
+| `new SubH()`, a subclass of `H` | yes | yes |
+
+JDK 21, 25 and 27 gave the same table. The Java Language Specification has the rule: the static code runs at the first active use of the class.
+
+Look at `D`. A constant of a primitive type or a `String` is copied into your class by the compiler. So your code reads the copy, and the JVM does not even load `D`.
+
+Look at `E` too. Its method returns a short text, and needs no field. But the call is a use of the class, so all the static code of `E` runs first.
+
+Kotlin has one surprise here. A property of a `companion object` is a static field of the outer class. Its value is made when the outer class starts, and not when you first read the property. The worked example shows it in the class file.
+
+The rule has a good side. The JVM runs the static code under a lock, so two threads cannot run it at the same time.
+
+Next action: run the box below, and compare your guess with the table."""
+
+# ------------------------------------------------------------------ part 3
+S2 = """Give a slow static field a small class of its own. Then a start does not pay for it, and the first caller does.
+
+The parcel service calls the depot with an HTTP client. The client is a static field:
+
+```java
+""" + jv("HolderStartDemo", "static class EagerService", "static HttpClient depot") + """
+}
+```
+
+```kotlin
+""" + kt("HolderStartDemo", "class EagerService {", "fun depot()") + """
+    }
+}
+```
+
+The JVM must run the static code before it can run `main`. So each start makes the client, also when nobody calls the depot.
+
+The repair is the holder idiom: a nested class that has only this field.
+
+```java
+""" + jv("HolderStartDemo", "private static class Holder", "        }") + """
+static HttpClient depot() { return Holder.DEPOT; }
+```
+
+```kotlin
+""" + kt("HolderStartDemo", "private object Holder", "    }") + """
+fun depot() = Holder.depot
+```
+
+`Holder` is a class, so its static code runs at its first use. That is the first call of `depot()`.
+
+`HolderStartDemo` starts each version 15 times, and takes the middle value of the time to the first answer. On the test Mac, the static field gave 187 to 193 ms in three runs. The holder gave 97 to 100 ms. One line of static code cost about 90 ms at each start.
+
+Why is an HTTP client so slow? It loads more than 900 classes, and many of them are for encryption. The service loaded 2,418 classes with the field, and 1,483 with the holder.
+
+We found this one by accident. The first version of this demo had such a field, and the service said `started in` 155 ms in place of 59.
+
+The holder does not remove the work. The first customer who needs the depot waits for it. So use a holder for an object that many starts never need. If each request needs the object, make it at the start.
+
+Next action: search your code for a `static final` field with a call on its right side."""
+def boxes(eager):
+    """The same four things in the two versions: the start, the service class, the first call of depot(), the client."""
+    def draw(s, x, y):
+        s.card(x + 2, y + 6, 92, 36, "a start", "stone")
+        s.line(x + 98, y + 24, x + 148, y + 24, "ln", True)
+        s.card(x + 154, y + 6, 160, 36, "EagerService" if eager else "HolderService", "sky")
+        s.card(x + 2, y + 104, 92, 36, "depot()", "peach")
+        if eager:
+            s.line(x + 234, y + 46, x + 234, y + 98, "ln", True)
+            s.text(x + 226, y + 77, "static field", "cap", "end")
+            s.card(x + 154, y + 104, 160, 36, "HTTP client", "acc")
+            s.line(x + 98, y + 122, x + 148, y + 122, "ln", True)
+        else:
+            s.line(x + 98, y + 122, x + 138, y + 122, "ln", True)
+            s.rect(x + 144, y + 70, 170, 78, "card mint")
+            s.text(x + 229, y + 88, "Holder", "lbl")
+            s.card(x + 154, y + 100, 150, 40, "HTTP client", "butter")
+    return draw
+L2 = "Two versions of the service. In the first, a start runs the static code of EagerService, and a solid arrow goes from there to the HTTP client. So each start makes the client. In the second, the client is inside the class Holder. A start reaches only HolderService, and no arrow goes to the client. Only a call of depot reaches it."
+A2, B2 = ("A static field: each start makes it", boxes(True)), ("A holder: only depot() makes it", boxes(False))
+FIG2 = figure("With a holder, a start does not reach the client",
+              "An arrow shows what makes a class run its static code.",
+              compare(L2, 156, A2, B2), compare(L2, 156, A2, B2, wide=False),
+              "`HolderStartDemo` on the test Mac: 187 to 193 ms to the first answer with the static field, and 97 to 100 ms with the holder.")
+
+# ------------------------------------------------------------------ part 4
+S3 = """Measure a start from outside the process: from the launch to the first correct answer. That is the time that your users wait.
+
+Three clocks give three numbers for one start. `StartRangeDemo` starts the parcel service 15 times and prints the middle value of each clock:
+
+- Create VM, 15 ms. The JVM prints it with `-Xlog:startuptime`. The JVM is ready for `main`, and your code did not run yet.
+- Started in, 58 ms. The service prints it, as a framework does. It is the time since the JVM started.
+- First 200, 95 ms. Another process asks the service again and again, and stops its clock at the first answer with the status 200.
+
+No clock is wrong. They stop at different moments. A load balancer is a program that sends requests to the copies of a service. It waits for the third moment, and so do your users.
+
+The second clock also starts late. The operating system must first make the process and load the JVM, and the service cannot see that time.
+
+One start proves nothing. On the test Mac, 15 starts gave 91 to 153 ms for the third clock. Other programs had much work at the same time. So start the service many times, and compare the middle values.
+
+When you compare two versions, start them in turns: one, the other, one, the other. Then the other work on the computer slows both in the same way.
+
+With `-Xshare:off`, the same three clocks gave 31, 93 and 132 ms. The archive of the JDK saved about 35 ms, and about 15 of them were before `main`.
+
+Your numbers will be different. A real framework starts in seconds and not in milliseconds, and the three clocks have the same order.
+
+Next action: run the box below, and find the clock that your team puts in its reports."""
+R3 = [("Create VM, from the JVM", 15.1, "15 ms", "stone"), ("started in, from the log", 58, "58 ms", "stone"), ("first 200, from outside", 95.3, "95 ms", "stone")]
+L3 = "Three clocks for one start, all from the launch. Create VM, from the JVM: 15 ms. Started in, from the log of the service: 58 ms. First 200, measured from outside: 95 ms."
+FIG3 = figure("The log says 58 ms, and the user waited for 95 ms",
+              "The middle value of 15 starts of the parcel service, in milliseconds.",
+              bars(R3, 95.3, L3, 2), bars(R3, 95.3, L3, 2, wide=False),
+              "From `StartRangeDemo` on the test Mac, JDK 25.0.5. In three runs, the first 200 came after 93 to 112 ms.")
+
+# ------------------------------------------------------------------ part 5
+S4 = """Send one request to each new copy of a service before real users do. The first request is much slower than the second.
+
+The last part leaves a gap: the service says "started", and 37 ms later the first answer comes. What takes so long?
+
+`FirstRequestCostDemo` starts the service, and waits until it is ready and quiet. Then it sends five requests. For each one, it counts the classes that the service loads:
 
 ```text
-[0.063s][info][class,load] java.lang.Object source: shared objects file
-[0.078s][info][class,load] sun.util.PreHashedMap source: jrt:/java.base
-[0.124s][info][class,load] workbench.startup.l01.demo.ClassSourcesDemo source: file:.../classes/java/demo/
-[0.171s][info][class,load] workbench.startup.l01.demo.ClassSourcesDemo$$Lambda/0x000000006f040210 source: workbench.startup.l01.demo.ClassSourcesDemo
+ready: 1,246 classes loaded, and no request yet
+request 1:  32.0 ms,  235 more classes
+request 2:   1.4 ms,    0 more classes
+request 3:   1.3 ms,    0 more classes
+request 4:   1.2 ms,    0 more classes
+request 5:   1.3 ms,    0 more classes
 ```
 
-`shared objects file` means the class came ready-made from the archive. `jrt:/` means the JVM read it from the JDK's modules file, where the JDK keeps its classes, and parsed it on the spot. `file:` is your own class path, the list of folders and JAR files (zip files of classes) where the JVM looks for your code. A class name as the source marks a **hidden class**, a class the JVM generates in memory while the program runs, with no class file behind it. Each lambda gets one.
+The first request needs code that nothing used before: code to read the request, to call your handler and to write the answer. The JVM loads these 235 classes now, and not at the start. That is lazy loading, and here a user pays for it.
 
-Here the shop picture breaks, and the break matters. Our shopkeeper unpacks everything before she opens. The JVM doesn't: it unpacks a box only when someone first asks for something inside it.
+In three runs, the first request took 32 to 35 ms, and the second one 1.3 to 1.5 ms.
 
-Check yourself before the Try it: a hidden class has no class file. Why can its source never start with `file:`? (Because `file:` names the place its bytes were read from, and a hidden class's bytes were made in memory.)
+A request that answers is still not a quick one. Until the JIT compiler has made machine code, the interpreter runs most of your code. That takes many more requests. The lesson on CRaC shows how long.
 
-So the JVM unpacks lazily. The next question is when it runs the static code inside a class, and that decides how much of your own work lands on the start-up path."""
+So "ready" is your decision. Many services have a health check: an address that says if the service can take requests. If your health check only says "yes", the first user pays. If it makes one real request first, the users do not.
 
-# ---------------------------------------------------------------- section 1
-J_EAGER = """// Naive: the health check pays for the whole table (trimmed)
-public final class PostcodeTable {
-    private static final Map<String, String> TABLE = build();   // runs in <clinit>
+This trick has a limit. One practice request loads only the classes of its own path through the code. A search and an order can have different paths, so each one needs its own practice.
 
-    public static String version() { return "postcodes-2026.11"; }
-    public static String depotOf(String postcode) { return TABLE.get(postcode); }
-}"""
-K_EAGER = """// Naive: the health check pays for the whole table
-class PostcodeTable {
-    companion object {
-        private val table = build()                 // also runs in PostcodeTable's <clinit>
+Next action: run the box below, and compare the first two requests."""
+def trip(first):
+    """The way of one request: from outside to the service, and to the class files or not."""
+    def draw(s, x, y):
+        s.card(x + 2, y + 10, 92, 44, "a request", "peach")
+        s.card(x + 176, y + 10, 138, 44, "the service", "sky")
+        s.line(x + 98, y + 24, x + 170, y + 24, "ln", True)
+        s.line(x + 172, y + 42, x + 100, y + 42, "ln-r", True)
+        s.card(x + 176, y + 118, 138, 40, "class files", "lilac")
+        if first:
+            s.line(x + 230, y + 58, x + 230, y + 112, "ln", True)
+            s.line(x + 260, y + 114, x + 260, y + 60, "ln-r", True)
+            s.card(x + 62, y + 72, 152, 30, "235 classes", "acc")
+        s.text(x + 48, y + 132, "answer after", "cap")
+        s.text(x + 48, y + 152, "32 ms" if first else "1.4 ms", "lbl")
+    return draw
+L4 = "Two requests to one service. In the first drawing, the request goes to the service, and the service goes to the class files for 235 classes. The answer comes after 32 ms. In the second drawing, the request goes to the service and the answer comes back after 1.4 ms, with no trip to the class files."
+A4, B4 = ("The first request", trip(True)), ("The second request", trip(False))
+FIG4 = figure("The first request waits for 235 classes, and the second for none",
+              "The way of two equal requests to a service that was ready.",
+              compare(L4, 166, A4, B4), compare(L4, 166, A4, B4, wide=False),
+              "From the first of three runs of `FirstRequestCostDemo` on the test Mac, JDK 25.0.5. The numbers of classes were the same in each run.")
 
-        fun version() = "postcodes-2026.11"
-        fun depotOf(postcode: String) = table[postcode]
-    }
-}"""
-J_HOLDER = """// Fixed: the table waits in a class of its own
-public final class PostcodeTable {
-    private static final class Holder {
-        static final Map<String, String> TABLE = build();   // runs on first use of Holder
-    }
+# ------------------------------------------------------------------ part 6
+S5 = """To know how much memory a start takes, ask the operating system for the RSS. It is the memory of the process that is in RAM now.
 
-    public static String version() { return "postcodes-2026.11"; }
-    public static String depotOf(String postcode) { return Holder.TABLE.get(postcode); }
-}"""
-K_HOLDER = """// Fixed: the table waits in a class of its own
-object PostcodeTable {
-    fun version() = "postcodes-2026.11"
-    fun depotOf(postcode: String) = Holder.table[postcode]
-
-    private object Holder {
-        val table = build()                         // a nested object is its own class
-    }
-}"""
-
-S1 = """The tracking service has to know which depot delivers to each postcode. The lab class `PostcodeTable` keeps that as a map of 200,000 rows, which a real service would build from a big file. It also has a `version()` method, and the service's health check calls it. A health check is a tiny request that another program sends every few seconds to ask "are you up?", and this one also reports which postcode data is loaded.
-
-Here's the first version, as the lab hands it to you:
-
-""" + pair(J_EAGER, K_EAGER) + """
-
-To see what's wrong, separate two events that sound alike. The JVM loads a class when something needs its definition. It initializes the class, which means it runs the class's static initializer, only on the class's first **active use**. The static initializer is a hidden method that the bytecode calls `<clinit>`. It holds every static field initializer and `static {}` block, in source order.
-
-Active uses are `new`, a call to a static method, a read or write of a static field that isn't a compile-time constant, and reflection that asks for initialization. Initializing a class initializes its superclass first. Declaring a variable of the type doesn't count, and neither does `PostcodeTable.class`, which loads the class but runs nothing.
-
-Now the problem is plain. The health check calls `version()`, a static method, so it initializes `PostcodeTable`, and the initializer builds the table. The health check asked for one line of text and paid for 200,000 rows.
-
-The Kotlin version has the same problem, and that one surprises people. A companion object's properties compile to static fields of the outer class, and the outer class's `<clinit>` fills them. The worked example below shows it in `javap` output, the JDK's tool for reading class files.
-
-In the shop, the fix is a sealed box in the back room, opened only when a customer asks for what's inside. In code, it's the **holder idiom**: give the expensive field a small class of its own.
-
-""" + pair(J_HOLDER, K_HOLDER) + """
-
-Now `version()` touches only `PostcodeTable`. The JVM loads and initializes `Holder` the first time `depotOf` reads `Holder.TABLE`. Two things changed in Kotlin: the `class` with a companion became an `object`, and the table moved into a private nested `object`, which is a class of its own with its own `<clinit>`.
-
-You may wonder what happens if eight requests arrive at once and all call `depotOf` first. The table is still built once. The JVM initializes each class under its own lock (JLS 12.4.2, the language rules for initialization): one thread runs the initializer, and the others wait, then see the finished table. In Kotlin, `val table by lazy { build() }` gives the same laziness with a lock you can see. The memory model track's lesson "Lazy init done right: double-checked locking and holders" shows why the holder is safe.
-
-Lazy isn't always better, though. Moving the cost to the first lookup makes the first customer wait instead. Be lazy about work that many starts never need, such as a rarely used report. Do the work early, on purpose, when every request needs it.
-
-**Work that every start pays for should be work that every start needs. Move the rest behind a holder.**
-
-Check the rule on a case we didn't show. `PostcodeTable` gets `public static final String VERSION = "postcodes-2026.11";`, and the health check reads `PostcodeTable.VERSION` instead. Is the table built? (No. `javac` copies a compile-time constant into the caller's class file, so reading it doesn't touch `PostcodeTable` at all.)
-
-We can now take work off the start-up path. To know whether that helped, we need a clock, and there are three to choose from."""
-
-# ---------------------------------------------------------------- section 2
-S2 = """The tracking service from the opening printed two numbers that disagreed. There's a third one, and the three are easy to mix up.
-
-The first is the JVM's own. `-Xlog:startuptime` prints the phases of creating the VM, and its last line reads like `Create VM, 0.0550112 secs`. That's the lights going on: the JVM is ready to run `main`. It says nothing about your code.
-
-The second is the program's own log line, such as `started in 0.151s`. It's the shop turning its sign to OPEN. The program measures it from the inside, and every framework starts its clock at a slightly different place. Our demo service prints the JVM's uptime at the moment its server is ready to accept connections.
-
-The third is **time to first request**: the time from launching the process to the first successful answer, measured from outside. A request is a message another program sends to ask for something, and a successful answer on the web carries status 200, the code for "OK". This is the first customer walking out with what they came for, and it's the only clock the street sees. A load balancer, a program that spreads incoming requests over several copies of a service, waits for it. So do your users.
-
-`FirstRequestTimer`, in the Try it below, reads all three. It starts the tracking service in a second JVM, asks `/track` every 2 ms from outside, and stops its clock at the first 200. On JDK 25.0.5, on a busy machine with 4 cores (a core is one of the processor's independent workers), one run printed:
+RSS means resident set size. The JVM gives larger numbers, because it counts a different thing. `StartFootprintDemo` starts the service with four sets of flags. It sends one request, and reads the memory in MB:
 
 ```text
-log      : [0.056s][info][startuptime] Create VM, 0.0550112 secs
-log      : started in 0.151s. Listening on: http://127.0.0.1:40931
-first 200: 429 ms after launch, measured outside (19 attempts)
+flags                       heap used  heap committed  all committed   RSS
+                                   10             516            614    63
+-Xms2g                             17            2052           2180    67
+-Xms2g -XX:+AlwaysPreTouch         17            2052           2180  2153
+-Xmx64m -XX:+UseSerialGC            6              64             98    61
 ```
 
-That's 55 ms, 151 ms and 429 ms. The service's own clock is honest; it simply starts late and stops early. The gap after it holds the launcher, the creation of the process and the first request itself. That request loads more classes again: the code that reads it, builds the answer and writes it out. On a machine this busy, some of the gap is plain waiting for a free core. Over nine runs in a row, the medians were 62, 255 and 529 ms.
+Committed memory is the memory that the JVM asked for. But a page of memory comes into RAM only when the program first touches it. The service asked for 614 MB, touched a small part, and has 63 MB in RAM.
 
-Even the first 200 isn't the end of the story. HotSpot, the JVM in most JDK builds, has two JIT compilers: C1 compiles quickly with simple optimizations, and C2 compiles slowly into much faster code. Early requests run in the interpreter or in C1's code, and C2 takes over a method only after it has run often. So a new copy of a service answers at once, but slowly for a while. Lesson 4 of this track comes back to that, and the performance track's first lesson, "From bytecode to machine code", covers the tiers.
+The second line shows this well. `-Xms2g` gives a heap of 2 GB from the start, and the RSS grows by only 4 MB. The third line has the flag `AlwaysPreTouch`. It touches each page at the start, and the RSS is 2,153 MB.
 
-**Time start-up from outside the process. That's the clock your users read.**
+The heap used is also not the footprint. 10 MB are in the heap here, and the RSS is 63 MB. The other memory is the JVM itself, the classes, the machine code, the stacks of the threads and the tables of the garbage collector.
 
-Before the Try it, predict this. `-Xshare:off` turns the JDK's archive off. Does it slow down `Create VM` too, or only the two later clocks? Think about which classes the JVM needs while it creates itself.
+With the smallest heap, the service still has 61 MB. A smaller heap does not make a small JVM.
 
-Time is half of what a start costs. The other half is memory, and there the numbers disagree even more."""
+Which number is for a memory limit? A container has a limit for the pages that are in RAM. The lesson on the heap in containers shows how that ends.
 
-# ---------------------------------------------------------------- section 3
-S3 = """The same demo can also ask how much memory the service takes, and two honest answers differ by a factor of five. Run it with `-XX:NativeMemoryTracking=summary`, and on JDK 25.0.5 it printed:
-
-```text
-RSS      : VmRSS: 60376 kB, RssAnon: 33056 kB, RssFile: 27320 kB
-NMT      : Total: reserved=4904MB, committed=296MB
-NMT      : Java Heap (reserved=3420MB, committed=216MB)
-```
-
-Footprint is how much memory a running program really takes. Native Memory Tracking (NMT) is the JVM's own accounting of its memory, and it says the JVM has **committed** 296 MB, 216 MB of it for the heap. Committed memory is memory the JVM has asked the operating system for. The operating system says the process has about 60 MB **resident**. RSS, the resident set size, is the memory of a process that is really in RAM.
-
-Both are right, and the shop explains why. Committed is the floor space you've booked; resident is the floor you've actually put shelves on. Memory comes in pages, small blocks of usually 4 KB, and a page becomes resident only when the program first touches it. A fresh heap is mostly untouched pages. Reserved is larger still: 4,904 MB of addresses set aside, most of them never even booked.
-
-RSS is the number a memory limit cares about, and it holds much more than the heap. It counts the touched heap pages and metaspace, the code cache where the JIT keeps its machine code, and the tables of the garbage collector, the part of the JVM that frees memory no object uses anymore. It also counts every thread's stack, the mapped archive from the first section, the JDK's modules file and the JVM itself. `RssAnon` is memory the process made for itself. `RssFile` is pages read from files, such as the modules file, which processes that map the same file can share.
-
-You can read all of it with three commands:
+Two commands give you the numbers for any Java process. The second one needs the flag `-XX:NativeMemoryTracking=summary` at the start:
 
 ```bash
-ps -o pid,rss,args -p <pid>                 # RSS in kB, on Linux and macOS
-grep -E 'VmRSS|RssAnon|RssFile' /proc/<pid>/status
-jcmd <pid> VM.native_memory summary         # only if started with -XX:NativeMemoryTracking=summary
+ps -o pid,rss,args -p <pid>
+jcmd <pid> VM.native_memory summary
 ```
 
-`<pid>` is the process id, the number the operating system gives each running program, and `jcmd` is a tool that comes with the JDK.
+Next action: run the first command for one Java process on your computer."""
+R5 = [("all committed", 614, "614 MB", "stone"), ("heap committed", 516, "516 MB", "stone"), ("RSS: in RAM now", 63, "63 MB", "stone"), ("heap used", 10, "10 MB", "stone")]
+L5 = "Four numbers for the memory of one service. All committed memory: 614 MB. Committed heap: 516 MB. RSS, the memory in RAM now: 63 MB. Heap used: 10 MB."
+FIG5 = figure("The JVM asked for 614 MB, and 63 MB are in RAM",
+              "Four numbers for the same service after its first request, in MB.",
+              bars(R5, 614, L5, 2), bars(R5, 614, L5, 2, wide=False),
+              "From `StartFootprintDemo` on the test Mac with 32 GB, JDK 25.0.5, G1. The RSS was 63 to 64 MB in three runs.")
 
-Many services run in a container, a box the operating system builds around a program to cap its memory and CPU. When the program goes over the memory limit, the operating system stops it, and it judges by resident memory. So "heap used" on a monitoring dashboard isn't your footprint either. It leaves out everything in the list above, and it counts live objects, not the heap pages the collector has already touched.
-
-**A memory limit counts resident pages. Measure RSS, then ask NMT where it went.**
-
-Check yourself: the service starts with `-Xms2g`, which makes the JVM commit a 2 GB heap at once. Right after start-up, is its RSS about 2 GB? (No. The JVM books 2 GB of floor, but RSS grows only as the program and the collector touch those pages.)
-
-Every number in this lesson comes back on the next launch, because the JVM keeps nothing between runs. Almost nothing, that is: those 793 classes from the archive were unpacked before the shop ever opened."""
-
-ASIDE3 = {
-    "title": "What about the memory figure my container tool shows?",
-    "body": "Docker, a popular tool for running containers, has a `docker stats` command that prints a memory figure for each one. The Quarkus project, which makes a framework for Java services, warns against using it for footprint in its guide on measuring performance: it \"only measures a subset of the in-use resident pages\", while a container is stopped \"based on its full RSS memory usage\". The guide suggests `ps -e -o pid,rss,args`, or `docker top <id> -o pid,rss,args`, instead. Both print the RSS this section measures. Lesson 3 of this track meets Quarkus properly."
-}
-
+# ------------------------------------------------------------------ the record
 L = {
- "id": "boot-01",
+ "id": "boot-01", "format": 2,
  "title": "Why the JVM starts slowly, and how to measure it",
- "minutes": 35,
- "goal": "By the end you can say where a JVM's start-up time and memory go, measure them with the clock users see and the memory the operating system counts, and move expensive static work off the start-up path with a holder class.",
- "opening": OPENING,
+ "minutes": 70,
+ "goal": "By the end, you can say what the JVM does between the launch and the first answer. You can measure that time and the memory from outside the process. You can also find a static field that makes each start slow, and move it into a holder class.",
+ "before": [{"id": "cls-01", "idea": "The JVM loads a class when something first needs it, and runs its static code one time."},
+            {"id": "perf-01", "idea": "The interpreter runs a method first, and the JIT compiler makes machine code for the methods that run often."},
+            {"id": "mem-06", "idea": "The limit of a container is for the full process, and the heap is only one part of it."}],
  "warmup": {
-  "q": "`ClassSourcesDemo` has exactly one class of its own. It reads three lines of settings, formats a date and joins a few strings. How many classes does the JVM load to run it on JDK 25?",
-  "options": ["About 10: the demo plus the few JDK classes it uses", "About 100", "About 800", "About 30,000: the whole JDK"],
+  "q": "`ClassSourcesDemo` has one class of its own. It reads three lines of settings, formats a date and joins some text. How many classes does JDK 25 load to run it?",
+  "options": ["About 10: the demo and the few classes that it names", "About 100", "About 800", "About 30,000: all classes of the JDK"],
   "answer": 2,
-  "why": "On JDK 25.0.5 it loaded 818 classes: 1 from the demo, 793 ready-made from the JDK's archive, 19 parsed from the JDK's modules file and 5 generated on the spot. Before `main` runs, the JVM needs hundreds of its own classes for strings, threads, class loaders and the module system. A generated app with 300 classes of its own loaded about 1,500. The JDK is most of the work, not your code, and the first section counts it."
+  "why": "On the test Mac, JDK 25.0.5 loaded 804 classes. One was the class of the demo. The JVM loaded 404 classes before it read that class, because it needs its own classes for text, threads, modules and class loaders."
  },
  "sections": [
-  {
-   "h": "Start-up is work the JVM repeats on every launch",
-   "body": S0,
-   "try": {
-    "title": "Count where your classes come from",
-    "minutes": 4,
-    "steps": [
-     "Read `ClassSourcesDemo`. It starts a second JVM with `-Xlog:class+load`, runs a little start-up work there (settings, a regular expression, a date, a stream), and groups the log lines by `source:`.",
-     "Predict: out of roughly 800 classes, how many come from the JDK's archive? Then run it from `labs/` with the command below.",
-     "Run it again with `-Pargs=-Xshare:off` added. That turns the archive off in the second JVM. Predict the `jrt:/` line first.",
-     "Run the Kotlin twin (`ClassSourcesDemoKt`) once, and look at the `file:` line."
-    ],
+  {"h": "Start-up is work the JVM repeats on every launch", "body": S0, "figure": FIG0,
+   "refs": [RMAN, {"title": "globals.hpp (JDK 25): the flag BytecodeVerificationLocal", "url": GLOB, "kind": "read"}],
+   "try": {"title": "Count where your classes come from", "minutes": 4,
+    "steps": ["Run the command of the box from the `labs` folder. Write how many classes come from the archive.",
+              f"Run `{run('ClassSourcesDemo', '-Xshare:off')}`. The second JVM now has no archive.",
+              "Compare the line `jrt:/` of the two runs."],
     "code": demo("ClassSourcesDemo"),
-    "expect": "Gradle runs the demo on the JDK that runs Gradle. On JDK 25.0.5: 818 classes, 793 from the shared objects file, 19 from `jrt:/`, 5 hidden and 1 from `file:`, the demo itself. With `-Xshare:off`: 831 classes, 816 parsed from `jrt:/`, 14 hidden, none shared. On JDK 21 the same runs gave 734 (718 shared) and 767 (747 from `jrt:/`). The Kotlin twin loads 929 on JDK 25 and 876 on JDK 21, with 63 from `file:` both times, because the Kotlin standard library is a JAR on your class path like any other."
-   },
-   "refs": [
-    {"title": "The java command (JDK 25 man page source): -Xlog and class data sharing", "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/java.base/share/man/java.md", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "Loading is lazy, and initialization is lazier",
-   "body": S1,
-   "try": {
-    "title": "Predict the order of static initializers",
-    "minutes": 4,
-    "steps": [
-     "Open `InitOrderDemo`. `main` calls `Eager.version()`, then `Lazy.version()`, then `Lazy.table()` twice. Each static initializer adds a line to a log.",
-     "Write down the order of the log lines before you run it. Which call adds no line at all?",
-     "Run it. Then run the Kotlin twin, `InitOrderDemoKt`, which compares a companion object (`Postcodes`), a nested object (`Depots`) and `by lazy` (`Routes`)."
-    ],
-    "code": demo("InitOrderDemo"),
-    "expect": "Java prints `main starts`, `Eager.<clinit> builds the table`, `Lazy.<clinit> (no table here)`, `-- both versions read --`, `Lazy.Holder.<clinit> builds the table`, `-- Lazy.table() called --`. Calling `Eager.version()` built a table nobody asked for. The second `Lazy.table()` adds nothing, because a class is initialized once. Kotlin prints `Postcodes companion: table built with the outer class` before `-- all three versions read --`, and `Depots.Holder: table built` and `Routes lazy: table built` only after it."
-   },
-   "refs": [
-    {"title": "JLS 12.4: Initialization of classes and interfaces", "url": "https://docs.oracle.com/javase/specs/jls/se25/html/jls-12.html#jls-12.4", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "Three clocks, and only one is what users see",
-   "body": S2,
-   "figure": {"svg": FIG, "caption": "The JVM's clock stops when the lights go on, the program's at its OPEN sign, and only the outside clock waits for the first customer."},
-   "try": {
-    "title": "Read all three clocks",
-    "minutes": 5,
-    "steps": [
-     "Read `FirstRequestTimer`. It picks a free port, starts the same class as a tracking service in a second JVM, asks `/track` every 2 ms from outside, and stops the clock at the first 200.",
-     "Run it with `-Pargs=-Xlog:startuptime` added to the command below. Write down the three numbers, then run it twice more: they move around.",
-     "Predict what turning the archive off does to each clock. Then run it with `-Pargs='-Xlog:startuptime -Xshare:off'`, three times."
-    ],
-    "code": demo("FirstRequestTimer"),
-    "expect": "Medians of nine runs on JDK 25.0.5, on a 4-core machine with a load average of about 25: `Create VM` 62 ms, `started in` 255 ms, first 200 at 529 ms. With `-Xshare:off` all three moved: 173 ms, 348 ms and 731 ms. Creating the VM already loads the core `java.lang` classes, so it slows down too, and every later class is now read, parsed and verified from the modules file. JDK 21 moved the same way. Single runs jump around by a factor of two on a busy machine, so compare runs on the same machine, several of each."
-   }
-  },
-  {
-   "h": "Footprint is RSS, and the heap is only part of it",
-   "body": S3,
-   "aside": ASIDE3,
-   "try": {
-    "title": "Committed is not resident",
-    "minutes": 3,
-    "steps": [
-     "Run `FirstRequestTimer` again with `-Pargs=-XX:NativeMemoryTracking=summary`. Before it stops the service, the demo asks it for its NMT summary with `jcmd`.",
-     "Compare the `Total: committed` line with `VmRSS`. Which one would a 512 MiB memory limit compare against?",
-     "On Linux, run `grep Rss /proc/self/status` in a shell to see the same fields for `grep` itself."
-    ],
-    "code": demo("FirstRequestTimer"),
-    "expect": "On JDK 25.0.5, NMT reported `committed=296MB` with `Java Heap (reserved=3420MB, committed=216MB)`, while `VmRSS` was about 60,000 kB. The JVM has committed far more than it has touched. A memory limit counts resident pages, so RSS is the number to watch. On macOS the demo prints the `ps` value instead of the `/proc` breakdown."
-   },
-   "refs": [
-    {"title": "Quarkus guide: Measuring performance (RSS, not docker stats)", "url": "https://github.com/quarkusio/quarkus/blob/main/docs/src/main/asciidoc/performance-measure.adoc", "kind": "read"}
-   ]
-  }
+    "expect": "With the archive: 804 classes, 782 from the archive and 16 from `jrt:/`. With `-Xshare:off`: 817 classes, and 802 of them from `jrt:/`. The numbers were the same in each run on the test Mac, and another JDK gives different ones. The Kotlin twin loads 916 classes. 63 of them come from `file:`, because the standard library of Kotlin is a JAR on the class path."}},
+  {"h": "When the static code of a class runs", "body": S1,
+   "no_figure": "The part gives eight uses of a class with the same two properties. That is a table, and not a relation between things.",
+   "refs": [{"title": "JLS 12.4: Initialization of Classes and Interfaces", "url": JLS, "kind": "docs"}],
+   "try": {"title": "Eight ways to touch a class", "minutes": 4,
+    "steps": ["Read the method `use()`. For each line, write if the static code of the class runs.",
+              "Run the command of the box, and compare.",
+              "Remove the word `final` from the field of `D`. Run the demo again, and look at the line of `D`. Then put `final` back."],
+    "code": demo("InitTriggersDemo"),
+    "expect": "The same table as in the text: four times `no`, and then four times `yes`. With no `final`, `D.VERSION` is a normal field, so the line of `D` says `yes` two times. In Kotlin, the same change is `val` in place of `const val`."}},
+  {"h": "Move slow static work into a holder class", "body": S2, "figure": FIG2,
+   "refs": [{"title": "JLS 12.4.2: Detailed Initialization Procedure", "url": JLS + ".2", "kind": "docs"}],
+   "try": {"title": "The price of one static field", "minutes": 5,
+    "steps": ["Read the two services in `HolderStartDemo`. Write how many milliseconds you expect between them.",
+              "Run the command of the box. It starts the two services 15 times each, in about 6 seconds.",
+              "Compare the line `first 200` of the two versions, and then the number of classes."],
+    "code": demo("HolderStartDemo"),
+    "expect": "The middle value of `first 200` was 187 to 193 ms with the static field, and 97 to 100 ms with the holder. The classes: about 2,418 and 1,483. The line `first request` is shorter with the static field, because the client already loaded some of the classes that a request needs."}},
+  {"h": "Three clocks, and only one is what users see", "body": S3, "figure": FIG3,
+   "refs": [RMAN],
+   "try": {"title": "Read the three clocks", "minutes": 5,
+    "steps": [f"Run `{run('FirstRequestTimer')}` three times. It is one start each time. Write the three clocks.",
+              "Run the command of the box. It gives the lowest, the middle and the highest value of 15 starts.",
+              "Compare the two sets of flags. Which clocks does the archive of the JDK change?"],
+    "code": demo("StartRangeDemo"),
+    "expect": "With the archive, the middle values were about 15, 58 and 95 ms. With `-Xshare:off`, they were about 31, 93 and 132 ms. So the archive changes all three clocks: the JVM loads 404 classes before `main`. The highest values move much from run to run."}},
+  {"h": "The first request pays for its own classes", "body": S4, "figure": FIG4,
+   "refs": [RMAN],
+   "try": {"title": "Five requests to a quiet service", "minutes": 4,
+    "steps": ["Write the time that you expect for the first and for the second request.",
+              "Run the command of the box, and compare.",
+              "Read `warmUpClient` in `FirstRequestTimer`. Write why the client of the measurement must also be warm."],
+    "code": demo("FirstRequestCostDemo"),
+    "expect": "The first request took 32 to 35 ms and loaded 235 classes. The other ones took 1.2 to 1.5 ms and loaded none. A cold client also loads classes at its first request, and the outside clock adds that time to the service."}},
+  {"h": "Footprint is RSS, and the heap is only part of it", "body": S5, "figure": FIG5,
+   "refs": [{"title": "Quarkus guide: Measuring performance (RSS, and not docker stats)", "url": QK, "kind": "read"}, RMAN],
+   "try": {"title": "Asked for, and in RAM", "minutes": 4,
+    "steps": ["Write the RSS that you expect with `-Xms2g`.",
+              "Run the command of the box, and compare the line of `-Xms2g` with the first line.",
+              "Find the line where the RSS is larger than 2 GB, and say which flag did it."],
+    "code": demo("StartFootprintDemo"),
+    "expect": "With `-Xms2g`, the RSS was 66 to 67 MB in three runs. With `-XX:+AlwaysPreTouch`, it was 2,153 to 2,154 MB. The first line depends on your computer: with no flag, the first heap is 1/64 of its memory."}}
  ],
+ "analogy": "Picture a corner shop. Each evening, the shopkeeper packs the full shop into boxes. Each morning, she opens the door, puts on the lights, opens the boxes, and compares her own goods with the delivery note. Only then can she serve a customer. The first customer waits longer, because she must look for the tea.\n\nThe lights are `Create VM`. The sign \"open\" is the line `started in`. The first customer who leaves with his tea is the first 200. The holder is a closed box in the back room. She opens it only when a person asks for that thing.\n\nThe picture breaks in one place. The shopkeeper opens all boxes before she opens the door. The JVM opens a box only when someone needs a thing from it.",
+ "in_your_world": "You meet this when a new version goes live. The load balancer starts a new copy, waits for its health check, and then sends users to it. Each second of the start is a second with fewer copies.\n\nYou meet it also in short programs: a command-line tool, a job that runs each minute, a function in the cloud. There, the start can take longer than the work.\n\nLook for static fields that make a client, read a file, compile many patterns or build a table. In a large service, no single one is slow, and there are hundreds of them.",
+ "mistake": "The usual mistake is to take the line `started in` of the log as the start time. It starts its clock inside the process, and it stops before the first request. In our service it said 58 ms, and the first answer came after 95 ms.\n\nThe fix is a clock outside the process. Launch the service, ask its address again and again, and stop at the first 200. Do it 15 times or more, and use the middle value.",
  "compare": {
-  "title": "A lazy table in Java and in Kotlin",
-  "java": {"title": "DepotDirectory.java", "src": "public final class DepotDirectory {\n    // eager: built in DepotDirectory.<clinit>, on the first use of the class\n    private static final Map<String, String> ALIASES = loadAliases();\n\n    // lazy: built in Holder.<clinit>, on the first read of Holder.POSTCODES\n    private static final class Holder {\n        static final Map<String, String> POSTCODES = loadPostcodes();\n    }\n\n    public static String version() { return \"dir-v7\"; }\n    public static String depotOf(String postcode) { return Holder.POSTCODES.get(postcode); }\n}"},
-  "kotlin": {"title": "DepotDirectory.kt", "src": "object DepotDirectory {\n    // eager: built in DepotDirectory.<clinit>, on the first use of the object\n    private val aliases = loadAliases()\n\n    // lazy: Holder is its own class with its own <clinit>\n    private object Holder {\n        val postcodes = loadPostcodes()\n    }\n\n    // also lazy, with a visible lock (LazyThreadSafetyMode.SYNCHRONIZED by default)\n    val routes by lazy { loadRoutes() }\n\n    fun version() = \"dir-v7\"\n    fun depotOf(postcode: String) = Holder.postcodes[postcode]\n}"},
-  "note": "Both versions compile to the same JVM mechanism: a static field filled in a class initializer, which runs once, on first active use, under the JVM's initialization lock. What differs is where Kotlin puts the fields. Properties of an `object` live in the object's own class. Properties of a `companion object` live as static fields of the outer class, so touching the outer class at all builds them. A private nested `object` is the exact twin of Java's holder class. `by lazy` is a library feature, not a JVM one: it creates a small `Lazy` object and takes a lock on first access. That costs a little, but it also works for instance properties, where a holder class can't help."
+  "title": "A lazy field in Java and in Kotlin",
+  "java": {"title": "HolderStartDemo.java", "src": jv("HolderStartDemo", "static class HolderService", "static HttpClient depot() { return Holder") + "\n}"},
+  "kotlin": {"title": "HolderStartDemo.kt", "src": kt("HolderStartDemo", "class HolderService {", "fun depot() = Holder.depot") + "\n    }\n}"},
+  "note": "The two versions use the same rule of the JVM. A nested `object` of Kotlin is a class with its own static code, as the nested class in Java. The JVM runs that code one time, under its own lock.\n\nKotlin also has `by lazy`. It is a function of the library, and not of the JVM: it makes a small object that keeps the value and a lock. Use it for a property of an object, where a holder class cannot help. `InitOrderDemo` shows the order of all three: `" + run("InitOrderDemoKt") + "`."
  },
  "worked": {
-  "title": "Find and fix a companion object that builds on start-up",
+  "title": "Find the field that makes each start slow",
   "steps": [
-   {"say": "The tracking service's health check calls `DeliveryCalendar.source()` to report where the public holidays came from. Start-up got 400 ms slower the week this class arrived. Here it is, with its Java equivalent. Before you read on, decide whether `source()` loads the holiday file.",
-    "code": "class DeliveryCalendar {\n    companion object {\n        private val holidays: Set<LocalDate> = loadHolidayFile()   // 400 ms\n\n        fun source() = \"national-holidays-2026\"\n        fun isHoliday(day: LocalDate) = day in holidays\n    }\n}",
-    "lang": "kotlin", "alt_lang": "java",
-    "alt_code": "public final class DeliveryCalendar {\n    private static final Set<LocalDate> HOLIDAYS = loadHolidayFile();   // 400 ms\n\n    public static String source() { return \"national-holidays-2026\"; }\n    public static boolean isHoliday(LocalDate day) { return HOLIDAYS.contains(day); }\n}"},
-   {"say": "It does. Let the class file settle it: `javap -p` lists a class's members, private ones included. Here is its output for this lesson's Kotlin demo class `Postcodes`, which has the same shape. The `table` property is a `private static final` field of the outer class itself, and the outer class's `static {}` fills it. So the first call to anything on the companion initializes the outer class, and the table is built.",
-    "code": "$ javap -p workbench/startup/l01/demo/Postcodes.class\nCompiled from \"InitOrderDemo.kt\"\npublic final class workbench.startup.l01.demo.Postcodes {\n  public static final workbench.startup.l01.demo.Postcodes$Companion Companion;\n  private static final java.util.Map<java.lang.String, java.lang.String> table;\n  public workbench.startup.l01.demo.Postcodes();\n  public static final java.util.Map access$getTable$cp();\n  static {};\n}",
-    "lang": "text"},
-   {"say": "Give the holidays a class of their own. The health check now touches only `DeliveryCalendar`. The first delivery that asks `isHoliday` initializes `Holder` and pays the 400 ms once.",
-    "code": "object DeliveryCalendar {\n    fun source() = \"national-holidays-2026\"\n    fun isHoliday(day: LocalDate) = day in Holder.holidays\n\n    // 1. its own class, so its own initializer\n    private object Holder {\n        val holidays: Set<LocalDate> = loadHolidayFile()\n    }\n}",
-    "lang": "kotlin", "alt_lang": "java",
-    "alt_code": "public final class DeliveryCalendar {\n    public static String source() { return \"national-holidays-2026\"; }\n    public static boolean isHoliday(LocalDate day) { return Holder.HOLIDAYS.contains(day); }\n\n    // 1. its own class, so its own initializer\n    private static final class Holder {\n        static final Set<LocalDate> HOLIDAYS = loadHolidayFile();\n    }\n}"},
-   {"say": "Prove it instead of trusting it. Run with `-Xlog:class+load` and check that the holder class loads only after the cheap calls. Here's this lesson's Kotlin demo on JDK 25.0.5: `Depots$Holder` loads last, after all three `version()` calls, and its line comes after `Routes`, whose lambda shows up as a hidden class.",
-    "code": "[0.128s][info][class,load] workbench.startup.l01.demo.Postcodes source: file:.../demo/\n[0.128s][info][class,load] workbench.startup.l01.demo.Postcodes$Companion source: file:.../demo/\n[0.241s][info][class,load] workbench.startup.l01.demo.Depots source: file:.../demo/\n[0.241s][info][class,load] workbench.startup.l01.demo.Routes source: file:.../demo/\n[0.243s][info][class,load] workbench.startup.l01.demo.Routes$$Lambda/0x0000000040042830 source: workbench.startup.l01.demo.Routes\n[0.248s][info][class,load] workbench.startup.l01.demo.Depots$Holder source: file:.../demo/",
-    "lang": "text"}
+   {"say": "Start with the number of classes. A service with one address loaded 2,418 classes. The same service with no client loaded 1,483. So something loads more than 900 classes at the start.",
+    "code": "classes loaded: 2,418 with the static field, 1,483 with the holder", "lang": "text"},
+   {"say": "Read the log of `-Xlog:class+load`, and count the packages. The service has one address with no encryption, but 186 classes are from `sun.security.ssl`. The classes of `jdk.internal.net.http` belong to the HTTP client.",
+    "code": " 186 sun.security.ssl\n 174 java.util\n 149 java.lang.invoke\n 137 java.lang\n  80 jdk.internal.classfile.impl\n ...\n  36 jdk.internal.net.http", "lang": "text"},
+   {"say": "Now ask who needs a client before the first request. `javap -p` shows all members of a class. In the Kotlin version, the property of the companion is a static field of the outer class, and `static {}` fills it.",
+    "code": "$ javap -p -cp startup/build/classes/kotlin/demo workbench.startup.l01.demo.EagerService\npublic final class workbench.startup.l01.demo.EagerService {\n  public static final workbench.startup.l01.demo.EagerService$Companion Companion;\n  private static final java.net.http.HttpClient depot;\n  public workbench.startup.l01.demo.EagerService();\n  public static final void main(java.lang.String[]);\n  public static final java.net.http.HttpClient access$getDepot$cp();\n  static {};\n}", "lang": "text"},
+   {"say": "Move the field into a holder, and look again. The service class has no client field now. The field is in the class `Holder`, with its own `static {}`.",
+    "code": "$ javap -p -cp startup/build/classes/kotlin/demo 'workbench.startup.l01.demo.HolderService$Holder'\nfinal class workbench.startup.l01.demo.HolderService$Holder {\n  public static final workbench.startup.l01.demo.HolderService$Holder INSTANCE;\n  private static final java.net.http.HttpClient depot;\n  private workbench.startup.l01.demo.HolderService$Holder();\n  public final java.net.http.HttpClient getDepot();\n  static {};\n}", "lang": "text"},
+   {"say": "Measure from outside, and do not trust the code. These are 15 starts of each version with the Kotlin twin. The middle value went from 188 to 99 ms.",
+    "code": "the client is a property of the companion\n  first 200        182.8   188.4   217.9\nthe client is in a nested object\n  first 200         93.9    99.3   188.8", "lang": "text"}
   ]
  },
  "lab": {
-  "title": "Take a table off the start-up path, and build an outside clock",
+  "title": "Move a table out of the start, and build an outside clock",
   "minutes": 15,
-  "files": [
-   "labs/startup/src/main/java/workbench/startup/l01/PostcodeTable.java",
-   "labs/startup/src/main/java/workbench/startup/l01/FirstRequestProbe.java"
-  ],
+  "files": ["labs/startup/src/main/java/workbench/startup/l01/PostcodeTable.java", "labs/startup/src/main/java/workbench/startup/l01/FirstRequestProbe.java"],
   "run": "./gradlew :startup:test --tests 'workbench.startup.l01.*'",
   "steps": [
-   "Run the tests once. Five of the nine fail: `version() does not build the table`, and all four probe tests.",
-   "Open `PostcodeTable`, the tracking service's map from postcode to depot. Fix it with the holder idiom: move `TABLE` into a `private static final class Holder`, and read `Holder.TABLE` in `depotOf`. Keep calling `build()`, which records `table-built` so the tests can see when it runs.",
-   "Now write `FirstRequestProbe.await`, the outside clock from this lesson. Build one `HttpRequest` with a short timeout. Loop up to `maxAttempts`: send it, record the status as a string, and stop at 200. Catch `java.net.ConnectException` and record `\"refused\"`, because nothing listening yet only means \"not up yet\". Sleep `pause` between attempts.",
-   "Run the tests until all nine pass. Then read `PostcodeTableTest`. Each test gets a `FreshLoader`, a class loader of its own, so each one sees a `PostcodeTable` that nobody has initialized yet."
+   "Run the tests from the `labs` folder. Five of the nine fail: one for `PostcodeTable`, and the four for the probe.",
+   "Open `PostcodeTable`. Move `TABLE` into a `private static final class Holder`, and read `Holder.TABLE` in `depotOf`. Keep the call of `build()`.",
+   "Write the loop of `FirstRequestProbe.await`: send the request, add the status as a string, and stop at 200.",
+   "Catch `ConnectException`, and add `\"refused\"`. Sleep for `pause` between two attempts.",
+   "Run the tests again, until all nine pass."
   ],
   "hints": [
-   "Why does each test need a fresh class loader? A class is initialized once per loader. If every test used the normal one, the first test to call `depotOf` would build the table, and every later test would find it already built.",
-   "`client.send(request, HttpResponse.BodyHandlers.discarding())` returns a response whose `statusCode()` you need. Nothing else of the answer matters.",
-   "`ConnectException` extends `IOException`, so catch it first. Treat any other `IOException` (a connection reset while the server starts) as a failed attempt too."
+   "`client.send(request, HttpResponse.BodyHandlers.discarding())` gives a response with `statusCode()`. You do not need the body.",
+   "`ConnectException` is an `IOException`, so catch it first. Another `IOException` is also a failed attempt.",
+   "The tests use a `FreshLoader`: a class loader for each test. A class runs its static code one time for each loader, so each test sees a new `PostcodeTable`."
   ],
-  "done_when": "All nine tests in `PostcodeTableTest` and `FirstRequestProbeTest` pass."
+  "done_when": "All 9 tests in `PostcodeTableTest` and `FirstRequestProbeTest` pass."
  },
  "drill": {
-  "title": "Write the holder idiom from memory",
+  "title": "Write a holder from memory",
   "minutes": 4,
-  "prompt": "Close this page. Write a class `CountryRules` with `static String version()`, which returns `\"rules-3\"`, and `static String regionOf(String country)`, which reads from a map built by an expensive `load()` method. `version()` must never call `load()`, and `load()` must run once even when many threads make their first call together, with no `synchronized` in your code. Then write the Kotlin version with an `object`.",
-  "answer": {
-   "lang": "java",
-   "src": "public final class CountryRules {\n    private static final class Holder {\n        // runs once, on the first read of Holder.RULES, under the JVM's init lock\n        static final Map<String, String> RULES = load();\n    }\n\n    public static String version() { return \"rules-3\"; }\n\n    public static String regionOf(String country) {\n        return Holder.RULES.getOrDefault(country, \"unknown\");\n    }\n\n    private static Map<String, String> load() {\n        return Map.of(\"DE\", \"EU\", \"FR\", \"EU\", \"US\", \"NA\");   // imagine a big file\n    }\n}",
-   "alt": {
-    "lang": "kotlin",
-    "src": "object CountryRules {\n    fun version() = \"rules-3\"\n    fun regionOf(country: String) = Holder.rules[country] ?: \"unknown\"\n\n    // a nested object is its own class: initialized on first use, once\n    private object Holder {\n        val rules: Map<String, String> = load()\n    }\n\n    private fun load() = mapOf(\"DE\" to \"EU\", \"FR\" to \"EU\", \"US\" to \"NA\")   // imagine a big file\n}"
-   }
-  }
+  "prompt": "Close this page. Write a class `CountryRules`. `version()` returns `\"rules-3\"`. `regionOf(country)` reads a map that a slow method `load()` makes. A call of `version()` must not run `load()`. Many threads can make the first call together, and `load()` must run one time, with no `synchronized` in your code.",
+  "answer": {"lang": "java", "src": "public final class CountryRules {\n    private static final class Holder {\n        static final Map<String, String> RULES = load();     // at the first read of Holder.RULES, one time\n    }\n\n    public static String version() { return \"rules-3\"; }\n\n    public static String regionOf(String country) {\n        return Holder.RULES.getOrDefault(country, \"unknown\");\n    }\n\n    private static Map<String, String> load() {\n        return Map.of(\"DE\", \"EU\", \"FR\", \"EU\", \"US\", \"NA\");   // think of a large file\n    }\n}",
+   "alt": {"lang": "kotlin", "src": "object CountryRules {\n    fun version() = \"rules-3\"\n    fun regionOf(country: String) = Holder.rules[country] ?: \"unknown\"\n\n    private object Holder {\n        val rules: Map<String, String> = load()              // at the first read of Holder.rules, one time\n    }\n\n    private fun load() = mapOf(\"DE\" to \"EU\", \"FR\" to \"EU\", \"US\" to \"NA\")   // think of a large file\n}"}}
  },
  "recap": [
-  "Every launch repeats the morning routine: create the VM, then load, parse and verify each class the first time it's needed (818 for a one-class demo on JDK 25), interpret until the JIT has profiles, and run any framework's own start-up.",
-  "`-Xlog:class+load` shows where each class came from: `shared objects file` (the JDK's archive), `jrt:/` (parsed from the JDK's modules file now), `file:` (your class path), or a class name (a hidden class, such as a lambda).",
-  "A class's `<clinit>` runs on first active use. A Kotlin companion's properties are static fields of the outer class; a Java holder class or a Kotlin nested `object` keeps expensive work off the start-up path, and the JVM's init lock builds it once.",
-  "There are three clocks: `Create VM` (the lights on), the program's own `started in` (the OPEN sign), and time to first request, measured from outside (the first customer served). Only the last is what users and load balancers see.",
-  "Footprint is the whole process's RSS. NMT's committed memory includes pages nobody has touched, and \"heap used\" leaves out metaspace, the code cache, thread stacks and more.",
-  "The limit: a holder only moves work, and measuring only shows it. The JVM still unpacks and checks every class again on every launch, which is the work lesson 2's archives attack."
+  "Each launch makes a new virtual machine and loads hundreds of classes. A program with one class loads 804 on JDK 25.",
+  "The static code of a class runs at the first active use: `new`, a static method or a static field. A constant does not run it.",
+  "Put a slow static field into a holder class. One HTTP client in a static field cost about 90 ms at each start.",
+  "Measure from the launch to the first 200, from outside the process. The line `started in` stops too early.",
+  "The first request loads its own classes: 235 here. Send a practice request before real users come.",
+  "The footprint is the RSS of the process. Committed memory is larger, and the heap used is smaller."
  ],
- "closing": "We started with a shop that unpacks everything each morning, and a service that said 0.151 s while its first customer waited 429 ms. The JVM runs that routine on every launch: it loads and checks hundreds of classes, runs static initializers on first use and interprets until the JIT catches up. Only the outside clock and RSS show what the street sees.\n\nNow look in your own code for `static final` fields, or companion properties, whose initializer calls something slow: `load(`, `read`, `parse`. Each one runs on the start-up path.\n\nNext, we'll keep yesterday's unpacked shelves in the back room. How much of the morning does class data sharing save, and what does Project Leyden's AOT cache add?",
  "quiz": [
-  {"q": "A load balancer decides when a new copy of your service starts getting traffic. Which number tells you how long that takes?",
-   "options": ["The `Create VM` line from `-Xlog:startuptime`", "The service's own `started in` log line", "Time from launching the process until the health check answers 200, measured from outside", "The time until C2 has compiled the hot methods"],
-   "answer": 2,
-   "why": "The load balancer sees only the outside clock: launch to first successful answer. `Create VM` stops before your code runs, and the service's own line is measured inside the process, from wherever its framework starts counting, and before the first request loads its own classes. C2 is about full speed, which comes later still."},
-  {"q": "A health check calls `DepotDirectory.version()`. In Kotlin the class is `class DepotDirectory { companion object { val postcodes = loadPostcodes(); fun version() = \"v3\" } }`. Does the health check run `loadPostcodes()`?",
-   "options": ["No, companion objects are initialized lazily, on first property access", "Yes: `postcodes` is a static field of `DepotDirectory`, filled by its static initializer, which this first use runs", "Only if the health check runs on a different thread", "No, because `version()` doesn't read `postcodes`"],
-   "answer": 1,
-   "why": "Kotlin compiles a companion's properties to static fields of the outer class and fills them in the outer class's `<clinit>`. Calling `version()` initializes `DepotDirectory`, and that runs `loadPostcodes()`, whether or not `version()` reads the field. A private nested `object` or `by lazy` would keep it off this path."},
-  {"q": "For one service you see four numbers: a container tool's memory figure of 180 MiB, NMT total committed 420 MiB, live heap after a garbage collection 90 MiB, and `ps -o rss` 260 MiB. Which one counts against the container's memory limit?",
-   "options": ["180 MiB from the container tool", "420 MiB committed", "90 MiB of live heap", "260 MiB of RSS"],
-   "answer": 3,
-   "why": "RSS counts every resident page of the process, heap or not, and that's what the limit judges. Committed memory includes pages nobody has touched yet, live heap ignores metaspace, the code cache, thread stacks and the rest, and a tool like `docker stats` measures only part of the resident pages."},
-  {"q": "Which of these runs the static initializer of class `Depots`, assuming nothing else has?",
-   "options": ["`Class.forName(\"com.example.Depots\", false, loader)`", "Declaring a local variable `Depots d = null;`", "Calling the static method `Depots.version()`", "Writing `Depots.class` to get its `Class` object"],
-   "answer": 2,
+  {"q": "A load balancer sends users to a new copy of your service. Which number tells you how long that takes after the launch?",
+   "options": ["The line `Create VM` from `-Xlog:startuptime`", "The line `started in` from the log of the service", "The time from the launch to the first 200, measured from outside", "The time until the JIT compiler is done with the hot methods"], "answer": 2,
+   "why": "The load balancer sees only the answers of the service. `Create VM` stops before your code runs. The line `started in` does not count the start of the process and the first request. In our service, the three numbers were 15, 58 and 95 ms."},
+  {"q": "A health check calls `DepotDirectory.version()` in Kotlin. The class has `companion object { val codes = loadCodes(); fun version() = \"v3\" }`. Does the health check run `loadCodes()`?",
+   "options": ["No, because `version()` does not read `codes`", "Yes, because `codes` is a static field of the outer class", "No, because a companion is lazy", "Only at the first request from another thread"], "answer": 1,
+   "why": "Kotlin makes a static field of the outer class from each property of the companion. The call of `version()` is the first use of the class, so all its static code runs. A nested `object` or `by lazy` keeps the work away from this call."},
+  {"q": "A service has these numbers: 420 MB committed, a heap of 300 MB, 90 MB of live objects, and an RSS of 260 MB. Which one do you compare with the memory limit of the container?",
+   "options": ["260 MB", "420 MB", "300 MB", "90 MB"], "answer": 0,
+   "why": "The limit counts pages that are in RAM, and the RSS does the same. Committed memory also has pages that nobody touched. The live objects leave out the classes, the machine code and the thread stacks."},
+  {"q": "Which line runs the static code of the class `Depots`, if nothing used the class before?",
+   "options": ["`Depots d = null;`", "`Class<?> c = Depots.class;`", "`Depots[] all = new Depots[3];`", "`String v = Depots.version();`"], "answer": 3,
    "from": "cls-01",
-   "why": "A class is initialized on its first active use, and a static method call is one. `Class.forName` with `initialize` set to `false` loads the class without initializing it, a variable declaration needs neither, and a class literal gives you the `Class` object without running `<clinit>`."},
-  {"q": "You start the same service with `-Xshare:off`. The number of classes it loads hardly changes, but its first answer comes about 200 ms later. Why?",
-   "options": ["The JDK's classes are now read, parsed and verified from the modules file, instead of mapped ready-made from the archive", "The JIT is turned off along with sharing", "The heap is smaller, so the garbage collector runs more often", "The JVM now loads each of your classes twice"],
-   "answer": 0,
-   "why": "`-Xshare:off` turns off the JDK's default archive. The same classes still load, but each one now goes through finding, parsing and verifying. In the demo the `jrt:/` count jumped from 19 to 816 on JDK 25. The flag doesn't touch the JIT or the heap."}
+   "why": "A call of a static method is an active use. The variable does not even load the class. The class literal and the array load it, but they do not run its static code."},
+  {"q": "You start the same service with `-Xshare:off`. It loads almost the same number of classes, but the first answer comes about 35 ms later. Why?",
+   "options": ["The JIT compiler is off too", "The JVM must parse the classes of the JDK, and cannot map them from the archive", "The heap is smaller, so the garbage collector runs more", "The JVM loads each of your classes two times"], "answer": 1,
+   "why": "The archive has the JDK classes in a form that is already parsed. With no archive, the JVM reads them from the modules file. In the demo, the count of `jrt:/` went from 16 to 802. The flag does not change the JIT compiler or the heap."}
  ],
  "flashcards": [
-  {"front": "What does each line of `-Xlog:class+load` tell you?", "back": "The class name and its `source:`: `shared objects file` (the archive), `jrt:/...` (parsed from the JDK's modules file), `file:...` (your class path), or a defining class name for a hidden class such as a lambda."},
-  {"front": "When does the JVM run a class's `<clinit>`?", "back": "On first active use: `new`, a static method call, a read or write of a non-constant static field, reflection that initializes, or initializing a subclass. Loading alone doesn't run it."},
-  {"front": "Why is the holder idiom thread-safe with no lock in your code?", "back": "The JVM initializes each class under its own lock (JLS 12.4.2). One thread runs `Holder.<clinit>`; the others wait, then see the finished field."},
-  {"front": "Is a Kotlin `companion object` property initialized lazily?", "back": "No. It compiles to a static field of the outer class, filled by the outer class's `<clinit>`, so any first use of the outer class builds it. Use a private nested `object` or `by lazy`."},
-  {"front": "What does the `Create VM` line of `-Xlog:startuptime` measure?", "back": "Only the JVM creating itself, before `main` runs: not your classes, not the framework, not the first request."},
-  {"front": "NMT says 296 MB committed and RSS is 60 MB. Which one is resident memory?", "back": "RSS. Committed memory has been requested from the operating system, but untouched pages (most of a fresh heap) aren't resident."},
-  {"front": "Which start-up number does a load balancer see?", "back": "Time to first request: from launching the process to the first successful answer, measured from outside the process."}
+  {"front": "What does the end of a line of `-Xlog:class+load` say?", "back": "Where the class came from: `shared objects file` (the archive), `jrt:/` (the JDK, parsed now), `file:` (your class path), or a class name (made in memory)."},
+  {"front": "When does the static code of a class run?", "back": "At the first active use: `new`, a static method, a static field that is not a constant, or a subclass that starts. Not for `X.class`, and not for a constant."},
+  {"front": "Why does a holder class need no lock in your code?", "back": "The JVM runs the static code of a class under its own lock. One thread does the work, and the other ones wait."},
+  {"front": "Is a property of a Kotlin `companion object` lazy?", "back": "No. It is a static field of the outer class, and the first use of the outer class fills it."},
+  {"front": "Which clock do users see?", "back": "From the launch to the first 200, measured from outside. `started in` leaves out the start of the process and the first request."},
+  {"front": "Why is the first request slow?", "back": "It loads its own classes: 235 in our service, in about 32 ms. The second one took 1.4 ms."},
+  {"front": "A JVM has `-Xms2g`, and its RSS is 67 MB. Why?", "back": "A page comes into RAM only at its first touch. The JVM asked for 2 GB, and touched a small part."}
  ],
  "terms": [
-  {"term": "Class loading", "plain": "Finding a class's bytes and turning them into the JVM's internal form in metaspace."},
-  {"term": "Verification", "plain": "The check, before a class runs, that its bytecode is type-safe."},
-  {"term": "Static initializer (`<clinit>`)", "plain": "The method that sets a class's static fields and runs its static blocks, once, on first active use."},
-  {"term": "Holder idiom", "plain": "Putting an expensive static field in a small nested class, so it is built on first use of that field only."},
-  {"term": "Hidden class", "plain": "A class the JVM generates in memory while the program runs, with no class file, for example for a lambda."},
-  {"term": "Time to first request", "plain": "From launching the process to the first successful answer, measured from outside."},
-  {"term": "RSS", "plain": "Resident set size: the memory of a process that is really in RAM."},
-  {"term": "NMT", "plain": "Native Memory Tracking: the JVM's own breakdown of the memory it has reserved and committed."}
+  {"term": "Class loading", "plain": "The JVM finds the bytes of a class and turns them into its own form in memory."},
+  {"term": "Verification", "plain": "The check that each instruction of a class is type-safe, before the class runs."},
+  {"term": "Static initializer, `<clinit>`", "plain": "The method with all static code of a class. The JVM runs it one time, at the first active use."},
+  {"term": "Holder idiom", "plain": "A small nested class that has only one slow static field, so the first reader makes it."},
+  {"term": "Hidden class", "plain": "A class that the JVM makes in memory while the program runs, for example for a lambda."},
+  {"term": "Time to first request", "plain": "The time from the launch to the first correct answer, measured from outside."},
+  {"term": "RSS", "plain": "Resident set size: the memory of a process that is in RAM now."},
+  {"term": "Committed memory", "plain": "The memory that the JVM asked the operating system for. It is not all in RAM."}
  ],
  "explain_back": {
-  "prompt": "A teammate says: \"Our service starts in 0.9 seconds and uses 180 MiB. I read it in the service's log and in the container dashboard.\" Explain what each number leaves out, and what you would measure instead.",
-  "answer": "The 0.9 seconds is the service's own clock, taken inside the process. It starts after the launcher and the JVM have done their part, and it stops before the first request, which loads more classes and runs in the interpreter. The load balancer and the users see the time from launch to the first 200, so I'd ask the health check from outside, again and again, and time that. The 180 MiB from the dashboard may cover only part of the resident pages. The container is stopped on its full RSS, which includes metaspace, the code cache, thread stacks, the mapped archive and the touched heap. I'd read RSS with `ps -o rss` or `/proc/<pid>/status`, and use NMT only to see which part of the JVM the memory went to."
+  "prompt": "A person on your team says: \"Our service starts in 0.9 seconds and needs 180 MB. The first number is from its log, and the second is the heap from the dashboard.\" Explain what each number leaves out, and what you measure in its place.",
+  "answer": "The 0.9 seconds are from a clock inside the process. It does not count the start of the process, and it stops before the first request, which loads its own classes. Our users see the time from the launch to the first correct answer. So I start the service 15 times, ask its health check from outside, and take the middle value. The heap is only one part of the process. The classes, the machine code, the stacks and the tables of the garbage collector come on top. The limit of the container counts the memory in RAM, so I read the RSS with `ps`. If it is too high, I use Native Memory Tracking to see which part is large."
  },
  "deeper": {
-  "minutes": 10,
-  "body": "Loading is lazy, but not quite as lazy as the rule in this lesson suggests. Two things load classes you never called.\n\nThe first is the verifier. To check that a method is type-safe, it sometimes needs to know whether one class is a subtype of another, for example when two branches produce different classes that meet in the same variable. To answer that, it loads both. A prototype of lesson 2's lab hit this: a test class whose static initializer read a field of its outer class pulled in the outer class, and verifying that class pulled in more. That's why the lab compares the exact set of classes your own loader defined, taken from a run of the reference answer, and never a count of all loaded classes, which changes from one JDK build to the next.\n\nThe second is the framework. Scanning for annotations reads class files, and wiring objects by reflection loads every class it wires, all at start-up. Some frameworks, Quarkus among them, move that work into the build: they index the classes, decide the wiring and generate plain code that does it, so a start has nothing to scan. Lesson 3 of this track, and the capstone after it, come back to that idea.\n\nIf you want to see where a large program spends its start-up, pipe `-Xlog:class+load` through `sed -E 's/.*source: //' | sort | uniq -c | sort -rn | head` for the same histogram as the demo. The JDK Flight Recorder's `jdk.ClassLoad` event, off by default, records a stack trace for each class load once you enable it, so you can see who asked for each box. Measure first, then pick a fix from lessons 2 to 4."
+  "minutes": 8,
+  "body": "Where does your own service spend its start? The log of the class loads is also a timeline, because each line starts with a time. Three commands help:\n\n```bash\njava -Xlog:class+load:file=load.txt -jar app.jar\ngrep -c ' source: ' load.txt\ngrep ' source: ' load.txt | sed -E 's/.*source: //; s/ .*//' | sort | uniq -c | sort -rn | head\n```\n\nThe last one gives the same list as `ClassSourcesDemo`, with one line for each JAR. A JAR that you did not expect is a good place to start.\n\nA second good list is the number of classes for each package. If it has many classes of `sun.security.ssl` before the first request, something makes an encrypted client or server at the start.\n\nFrameworks have an answer to all this work: do it in the build. A program indexes the classes and writes plain code that makes the objects, so a start looks for nothing. Quarkus does this. The lesson on native image and the capstone with the container come back to this idea."
  },
  "sources": [
-  {"title": "The java command, JDK 25 (man page source: -Xlog, class data sharing, AOT cache)", "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/java.base/share/man/java.md"},
+  {"title": "The java command (JDK 25): -Xlog, class data sharing, AlwaysPreTouch", "url": MAN},
+  {"title": "globals.hpp (JDK 25): the flag BytecodeVerificationLocal", "url": GLOB},
+  {"title": "Java Language Specification 12.4: Initialization of Classes and Interfaces", "url": JLS},
   {"title": "Java Virtual Machine Specification, chapter 5: Loading, Linking, and Initializing", "url": "https://docs.oracle.com/javase/specs/jvms/se25/html/jvms-5.html"},
-  {"title": "Java Language Specification 12.4.2: Detailed initialization procedure", "url": "https://docs.oracle.com/javase/specs/jls/se25/html/jls-12.html#jls-12.4.2"},
-  {"title": "Quarkus guide: Measuring performance", "url": "https://github.com/quarkusio/quarkus/blob/main/docs/src/main/asciidoc/performance-measure.adoc"}
+  {"title": "Quarkus guide: Measuring performance", "url": QK}
  ]
 }
-out = ROOT / "content/lessons/boot-01.json"
-out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
-print(out)
+save(L, 5.9)

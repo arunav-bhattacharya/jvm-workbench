@@ -26,14 +26,13 @@ public class ClassSourcesDemo {
         cmd.addAll(List.of("-Xlog:class+load", "-cp", System.getProperty("java.class.path"),
                 ClassSourcesDemo.class.getName(), "--work"));
         Process child = new ProcessBuilder(cmd).redirectErrorStream(true).start();
-        Map<String, Integer> bySource = new TreeMap<>();
-        try (var lines = child.inputReader().lines()) {
-            lines.filter(l -> l.contains(" source: "))
-                 .forEach(l -> bySource.merge(bucket(l), 1, Integer::sum));
-        }
+        List<String> loads = child.inputReader().lines().filter(l -> l.contains(" source: ")).toList();
         child.waitFor();
-        int total = bySource.values().stream().mapToInt(Integer::intValue).sum();
-        System.out.printf("JDK %s, flags %s: %,d classes loaded%n", Runtime.version(), List.of(args), total);
+        Map<String, Integer> bySource = new TreeMap<>();
+        loads.forEach(l -> bySource.merge(bucket(l), 1, Integer::sum));
+        long before = loads.stream().takeWhile(l -> !l.contains(ClassSourcesDemo.class.getName())).count();
+        System.out.printf("JDK %s, flags %s: %,d classes loaded, %,d of them before this class%n",
+                Runtime.version(), List.of(args), loads.size(), before);
         bySource.forEach((source, n) -> System.out.printf("%7d  %s%n", n, source));
     }
 

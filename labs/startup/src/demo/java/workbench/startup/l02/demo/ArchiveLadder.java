@@ -61,7 +61,7 @@ public class ArchiveLadder {
         logged.add("-Xlog:class+load");
         List<String> lines = run(logged, app);
         long loaded = lines.stream().filter(l -> l.contains(" source: ")).count();
-        long shared = lines.stream().filter(l -> l.endsWith("source: shared objects file")).count();
+        long shared = lines.stream().filter(l -> l.contains(" source: shared objects file")).count();
         long[] ms = new long[3];
         for (int i = 0; i < ms.length; i++) {
             long t0 = System.nanoTime();
@@ -84,13 +84,12 @@ public class ArchiveLadder {
         return out;
     }
 
-    /** Puts every class file of this package into a JAR. */
+    /** Puts every class file of the demos of this lesson and of the parcel service into a JAR. */
     static Path packJar(Path classes, Path jar) throws IOException {
-        Path pkg = classes.resolve("workbench/startup/l02/demo");
         try (OutputStream file = Files.newOutputStream(jar);
              JarOutputStream out = new JarOutputStream(file);
-             Stream<Path> files = Files.list(pkg)) {
-            for (Path f : files.filter(f -> f.toString().endsWith(".class")).sorted().toList()) {
+             Stream<Path> files = Files.walk(classes.resolve("workbench/startup"))) {
+            for (Path f : files.filter(f -> f.toString().matches(".*/l0[12]/demo/.*[.]class")).sorted().toList()) {
                 out.putNextEntry(new JarEntry(classes.relativize(f).toString().replace('\\', '/')));
                 out.write(Files.readAllBytes(f));
                 out.closeEntry();
