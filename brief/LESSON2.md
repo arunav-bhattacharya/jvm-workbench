@@ -99,6 +99,29 @@ in each figure:
 
 `node site/figshot.cjs <id>` draws each figure with these styles, light and dark. Look at both pictures.
 
+## Isometric scenes
+
+A concept with things that have a place is an isometric scene: a queue between threads, a pool, the regions of
+a heap, a cache next to a store. Numbers, steps in time and code stay flat. The pilot is part 1 of exec-02.
+
+1. Write the scene in `brief/gen/iso/<id>.js`: one function for each scene, `figures.<name> = function (phone) {...}`.
+   `O` is the diagram kit of Origin (`site/kit/origin.js`). Its guide is `references/diagram-kit.md` of the skill
+   `origin-design-system`. Copy the form of `brief/gen/iso/exec-02.js`.
+2. Draw it: `NODE_PATH=~/.cache/explainer-video/node_modules node site/isofig.cjs <id> <scratch folder>`. It writes
+   `brief/gen/iso/<id>.json` and two pictures, light and dark. Look at both.
+3. In the generator: `s = iso("<id>", "<name>")`, then `figure(title, lead, s["svg"], s["phone"], caption, legend=s["legend"])`.
+
+Rules of a scene:
+
+- The wide drawing is 700 units and the phone drawing is 340 units. The scene fills its sheet.
+- The main object is on the centre line. The arms have one length. Node `(u, v)` mirrors node `(-v, -u)`.
+- An arrow stops 8 px before a block: trim `a / 2 * 15.65 + 8`. A tall block hides the floor behind it, so on that
+  side the trim is `a * 15.65 + 8`.
+- An upper object has its tag above it, and a lower object has its tag below it. No tag is on a link.
+- One step mark has the accent. In the wide drawing each mark has its words. In the phone drawing the words are
+  the `legend`.
+- The page does not draw a scene again, so leave 15% spare room next to each long label.
+
 ## Other writers work at the same time
 
 Up to five writers use this checkout and this computer together.

@@ -136,6 +136,8 @@ def check_svg(svg, where, r, classes=SVG_CLASSES):
         r.warn(f"{where}: drop width/height on <svg>, the viewBox sizes it")
     if "aria-label" not in root.attrib:
         r.warn(f"{where}: add aria-label to <svg>")
+    if "o-svg" in root.attrib.get("class", "").split():
+        return check_kit_svg(root, where, r)
     for el in root.iter():
         tag = el.tag.split("}")[-1]
         if tag in ("script", "foreignObject", "filter", "linearGradient", "radialGradient", "image", "style"):
@@ -149,6 +151,27 @@ def check_svg(svg, where, r, classes=SVG_CLASSES):
         for c in el.attrib.get("class", "").split():
             if c not in classes:
                 r.err(f"{where}: unknown SVG class '{c}'")
+
+
+def check_kit_svg(root, where, r):
+    """A drawing from the diagram kit of Origin (site/isofig.cjs): an isometric scene. The kit writes each colour as
+    a token, and it needs a gradient and a mask for the floor. Each id must have the name of its scene."""
+    for el in root.iter():
+        tag = el.tag.split("}")[-1]
+        if tag in ("script", "foreignObject", "filter", "image", "style", "title"):
+            r.err(f"{where}: <{tag}> is not allowed in a kit drawing")
+        for attr in ("fill", "stroke", "stop-color", "color"):
+            v = el.attrib.get(attr)
+            if v and v not in ("none", "currentColor", "#fff", "#000", "white", "black") and not re.fullmatch(r"var\(--[a-z0-9-]+\)|url\(#[A-Za-z0-9_-]+\)", v):
+                r.err(f"{where}: <{tag} {attr}=\"{v}\"> is not a token")
+        if el.attrib.get("style"):
+            r.err(f"{where}: <{tag} style=...> is not allowed; use a class")
+        for c in el.attrib.get("class", "").split():
+            if not c.startswith("o-"):
+                r.err(f"{where}: unknown class '{c}' in a kit drawing")
+        i = el.attrib.get("id")
+        if i and not re.match(r"(o-head(-q)?|og)-[a-z0-9]+-\d+", i):
+            r.err(f"{where}: id '{i}' does not have the name of its scene; draw it with site/isofig.cjs")
 
 
 def check_sim(sim, where, r):
@@ -301,12 +324,17 @@ def check_lesson(path):
             visuals += 1
             if F2:
                 need(s["figure"], ["title", "lead", "svg", "phone", "caption"], f"{w}.figure", r)
+                for li, item in enumerate(s["figure"].get("legend") or []):   # the words of the numbered links, under the phone drawing
+                    if not (isinstance(item, dict) and item.get("n") == li + 1 and isinstance(item.get("text"), str) and item["text"]):
+                        r.err(f"{w}.figure.legend[{li}]: needs n = {li + 1} and a text")
                 for kind, width in (("svg", 700), ("phone", 340)):
                     v = s["figure"].get(kind, "<x/>")
                     check_svg(v, f"{w}.figure.{kind}", r, SVG2_CLASSES)
                     if not re.search(rf'viewBox="0 0 {width} \d+"', v):
                         r.err(f"{w}.figure.{kind}: viewBox must be 0 0 {width} <height>")
                     n_acc = len(re.findall(r'class="(?:[^"]* )?acc(?: [^"]*)?"', v))
+                    if 'class="o-svg"' in v:   # a kit drawing: the accent is the one step mark that is not quiet, or one accent tag
+                        n_acc = len(re.findall(r'class="o-step"', v)) + len(re.findall(r'class="o-tag o-tag--accent"', v))
                     if n_acc != 1:
                         r.err(f"{w}.figure.{kind}: the accent appears {n_acc} times; it marks one thing")
             else:

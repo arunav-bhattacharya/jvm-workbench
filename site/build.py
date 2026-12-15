@@ -110,7 +110,9 @@ def lesson(L, n, track):
             "h": inline(s["h"]), "html": md(s.get("body", "")),
             "figure": {"svg": s["figure"]["svg"], "caption": inline(s["figure"].get("caption", "")),
                        **({"title": inline(s["figure"]["title"]), "lead": inline(s["figure"].get("lead", "")),
-                           "phone": s["figure"].get("phone", "")} if s["figure"].get("title") else {})} if s.get("figure") else None,
+                           "phone": s["figure"].get("phone", ""),
+                           **({"legend": [{**x, "text": inline(x["text"])} for x in s["figure"]["legend"]]} if s["figure"].get("legend") else {})}
+                          if s["figure"].get("title") else {})} if s.get("figure") else None,
             "sim": s.get("sim"),
             "try": {"title": inline(t.get("title", "")), "minutes": t.get("minutes", 3),
                     "steps": [inline(x) for x in t.get("steps", [])], "code": code(t.get("code")),
