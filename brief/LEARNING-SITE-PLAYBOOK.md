@@ -167,25 +167,27 @@ Where a number is missing, measure the model site and use its number.
 | Head | Breadcrumb, title, summary (smaller than the body text), minutes |
 | **Lesson diagram** | The stage. A lesson with no stage does not show this group |
 | **Lesson and practice** | Before you start; the guess; the parts (text, figure, code, try box, video, "Next action"); comparison; worked example; lab; from memory; quiz; explain it back |
-| **Recap and references** | Recap; key terms; go deeper; sources |
+| **Recap and references** | Remember (the recap); key terms; review cards; go deeper and sources; where we go next |
 | Foot | Previous and next |
 
-The owner named the groups. The place of each block is our proposal: check it against the model site.
+The owner named the groups, and JVM Workbench has them live in this order. The stage shows no heading of its own. The
+head of a group is a name in small capitals, with what is in it at the right ("6 parts · 1 video · 1 lab").
 
 ### Frame of the page
 
 - Sidebar on the left, content in the middle, TOC on the right. The reader can close the sidebar and the TOC.
 - The TOC shows the groups, and the items of each group below it. The current item is marked on scroll.
-- TOC and sidebar text is smaller than the body text, and never under 12 px.
-- Scroll bars are thin. On the sidebar and the TOC they show only on scroll, and they cause no shift of the layout.
+- TOC and sidebar text: 12 px, and never smaller. It grows with the text size setting.
+- Scroll bars are 5 px with no track. On the sidebar and the TOC they show only on scroll, and they cause no shift of the
+  layout. Do not set `scrollbar-width` in Chrome: it switches the thin style off, and the thick bar comes back.
 - One text column of 700 px, also for code, figures and captions: one right edge. 900 px when the TOC is closed.
-- Body text 18 px, never under 17 px. No text under 12 px.
+- Body text 18 px, never under 17 px. The summary under the title 16 px (15 px on a phone). No text under 12 px.
 - No borders and no shadows around figures, code and notes. Use tone and space.
 
 ### Colour, font, theme
 
 - One accent. It marks the one thing to look at. Each control follows the accent that the reader chose: next, previous,
-  play, progress, links of the TOC. Use the token, never a fixed colour. Test each accent, light and dark.
+  play, progress, links of the TOC. Next has the accent as its fill, and previous has its pale wash. Use the token, never a fixed colour. Test each accent, light and dark.
 - One hue has one role: sky is your code, mint is a worker or the good path, peach is input, lilac is stored data,
   butter is cache and memory, stone is ground.
 - Diagram text is Inter. Code is a mono font. The text fonts are choices in the Style menu.
