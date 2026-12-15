@@ -36,7 +36,7 @@ public class PoolPuzzleDemo {
             int id = i;
             Runnable task = () -> {
                 try { Thread.sleep(500); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
-                System.out.printf("    task %d done on %s%n", id, Thread.currentThread().getName());
+                System.out.printf("    %4d ms  task %d done on %s%n", (System.nanoTime() - t0) / 1_000_000, id, Thread.currentThread().getName());
             };
             try {
                 pool.execute(task);

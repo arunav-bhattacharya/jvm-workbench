@@ -12,16 +12,18 @@ private fun hash(seed: Long): Long {
     return sha.digest()[0].toLong()
 }
 
-/** The same CPU-bound job (32 hashing tasks) on pools of 1, 2, 4, 8 and 16 threads. */
+/** The same CPU-bound job (96 hashing tasks) on pools from 1 thread to 4 threads for each core. */
 fun main() {
-    println("availableProcessors() = " + Runtime.getRuntime().availableProcessors())
-    hash(1)                                             // warm up the JIT once
-    for (threads in listOf(1, 2, 4, 8, 16)) {
+    val cores = Runtime.getRuntime().availableProcessors()
+    println("availableProcessors() = $cores")
+    repeat(20) { hash(it.toLong()) }                    // warm up the JIT
+    // the pool sizes, in order and with no size twice: 1, 2, 4, the cores, 2 x cores, 4 x cores
+    for (threads in sortedSetOf(1, 2, 4, cores, 2 * cores, 4 * cores)) {
         val t0 = System.nanoTime()
         val sum = Executors.newFixedThreadPool(threads).use { pool ->
-            val parts = (0 until 32).map { task -> pool.submit<Long> { hash(task.toLong()) } }
+            val parts = (0 until 96).map { task -> pool.submit<Long> { hash(task.toLong()) } }
             parts.sumOf { it.get() }
         }
-        println("%2d threads: %,5d ms   (checksum %d)".format(threads, (System.nanoTime() - t0) / 1_000_000, sum))
+        println("%3d threads: %,5d ms   (checksum %d)".format(threads, (System.nanoTime() - t0) / 1_000_000, sum))
     }
 }

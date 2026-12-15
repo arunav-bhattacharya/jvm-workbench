@@ -32,7 +32,7 @@ fun main(args: Array<String>) {
     for (id in 1..7) {
         val task = Runnable {
             try { Thread.sleep(500) } catch (e: InterruptedException) { Thread.currentThread().interrupt() }
-            println("    task $id done on ${Thread.currentThread().name}")
+            println("    %4d ms  task %d done on %s".format((System.nanoTime() - t0) / 1_000_000, id, Thread.currentThread().name))
         }
         try {
             pool.execute(task)
