@@ -28,7 +28,13 @@ suspend fun runBlockingCalls(label: String, dispatcher: CoroutineDispatcher) {
     println("%-32s %5d ms, peak %3d calls at once".format(label, took, peak.get()))
 }
 
-fun main() = runBlocking {
+/** No argument: IO, a view of 400 over IO, and virtual threads. "default": a view of 400 over Dispatchers.Default. */
+fun main(args: Array<String>) = runBlocking {
+    if (args.firstOrNull() == "default") {
+        println("cores: ${Runtime.getRuntime().availableProcessors()}")
+        runBlockingCalls("Default.limitedParallelism(400)", Dispatchers.Default.limitedParallelism(400))
+        return@runBlocking
+    }
     runBlockingCalls("Dispatchers.IO", Dispatchers.IO)
     runBlockingCalls("IO.limitedParallelism(400)", Dispatchers.IO.limitedParallelism(400))
     Executors.newVirtualThreadPerTaskExecutor().asCoroutineDispatcher().use { vt ->
