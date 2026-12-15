@@ -206,7 +206,7 @@ def compile_course():
         meta = ROOT / "web/video" / f"{v['slug']}.json"
         if (ROOT / "web/video" / f"{v['slug']}.mp4").exists() and meta.exists():
             vids.setdefault(v["lesson"], {})[v["section"]] = {
-                "src": f"video/{v['slug']}.mp4", "poster": f"video/{v['slug']}.jpg", "vtt": f"video/{v['slug']}.vtt",
+                "slug": v["slug"], "src": f"video/{v['slug']}.mp4", "poster": f"video/{v['slug']}.jpg", "vtt": f"video/{v['slug']}.vtt",
                 "secs": json.loads(meta.read_text())["secs"], "title": inline(v["title"]),
                 "voices": {k: f"vvoice/{k}/{v['slug']}.m4a" for k in ("us-f", "in-m")
                            if (ROOT / "web/vvoice" / k / f"{v['slug']}.m4a").exists()}}
@@ -227,7 +227,7 @@ def compile_course():
         if cur:
             cur["spot"] = sp
         else:
-            vids[v["lesson"]][v["section"]] = dict(sp, voices={}, only="spot")
+            vids[v["lesson"]][v["section"]] = dict(sp, slug=v["slug"], voices={}, only="spot")
     for t in C["tracks"]:
         tp = ROOT / "content/tracks" / f"{t['id']}.json"
         T = json.loads(tp.read_text()) if tp.exists() and not validate.check_track(t["id"]).errors else {}
@@ -254,6 +254,8 @@ def compile_course():
             "intro": md(T.get("intro", "")), "cheatsheet": md(T.get("cheatsheet", "")),
             "recap": [inline(x) for x in T.get("recap", [])], "quiz": [mcq(q) for q in T.get("quiz", [])],
         })
+    # the Video playlist page: every video in the order of the sidebar. It is in the page, because a lesson body loads later
+    out["videos"] = [dict(sec["video"], lid=lid) for lid in out["order"] for sec in out["lessons"][lid].get("sections", []) if sec.get("video")]
     secs = C.get("sections") or []
     if secs:
         flat = [tid for sec in secs for tid in sec["tracks"]]

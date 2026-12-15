@@ -11,6 +11,7 @@
   PARTS.forEach((p) => p.tracks.forEach((id) => { partOf[id] = p; }));
   const trackTag = (t) => (partOf[t.id] ? `Part ${partOf[t.id].idx} · ` : "") + `Track ${pad(t.idx)}`;
   const ORDER = C.order;
+  const PL = C.videos || [];   // every video in course order, for the Video playlist page
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -18,7 +19,7 @@
 
   /* ---------------- storage ---------------- */
   const KEY = "jvmwb-v1";
-  const blank = () => ({ v: 1, theme: null, code: "both", done: {}, undone: {}, paceAt: "", quiz: {}, tquiz: {}, cards: {}, explain: {}, days: {}, pace: 5, open: {}, timer: null, seenSetup: false });
+  const blank = () => ({ v: 1, theme: null, code: "both", done: {}, undone: {}, paceAt: "", quiz: {}, tquiz: {}, cards: {}, explain: {}, days: {}, pace: 5, open: {}, timer: null, seenSetup: false, vseen: {}, vlast: null });
   let S = blank();
   try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) { /* private window or blocked storage */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage unavailable */ } };
@@ -158,6 +159,12 @@
     collapse: '<svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M8 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     search: '<svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12.6 12.6 17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
     video: '<svg width="14" height="14" viewBox="0 0 20 20" aria-hidden="true"><rect x="1.5" y="4.5" width="12" height="11" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M13.5 8.6 18.5 6v8l-5-2.6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+    prev: '<svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 4.5v11M15 5l-6.5 5 6.5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    next: '<svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M15 4.5v11M5 5l6.5 5L5 15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    lesson: '<svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.8h7l3.5 3.5v11H5zM8 9.5h4.5M8 12.8h4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    check: '<svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.8 10.6 8.4 14.2 15.2 6.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    unfold: '<svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 12.5l4 4 4-4M6 7.5l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    fold: '<svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 16.5l4-4 4 4M6 3.5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     menu: '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
     sun: '<svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 1.8v2.2M10 16v2.2M1.8 10H4M16 10h2.2M4.2 4.2l1.6 1.6M14.2 14.2l1.6 1.6M4.2 15.8l1.6-1.6M14.2 5.8l1.6-1.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
     moon: '<svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 12.4A7 7 0 0 1 7.6 3.5a7 7 0 1 0 8.9 8.9z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
@@ -199,7 +206,7 @@
     <header class="top">
       <button class="iconbtn" data-act="menu" aria-label="Show or hide contents">${icon.menu}</button>
       <button class="brand" data-go="home" aria-label="JVM Workbench home">${brandMark}<b>JVM <i>Workbench</i></b></button>
-      <nav class="topnav" aria-label="Pages">${[["home", "Today"], ["review", "Review"], ["practice", "Mixed practice"], ["plan", "Plan and progress"], ["sheets", "Cheat sheets"], ["glossary", "Glossary"], ["setup", "Set up the labs"]].map(([go, label]) => `<button data-go="${go}" class="${route() === go ? "on" : ""}">${label}</button>`).join("")}</nav>
+      <nav class="topnav" aria-label="Pages">${[["home", "Today"], ["review", "Review"], ["practice", "Mixed practice"], ["plan", "Plan and progress"], ...(PL.length ? [["videos", "Videos"]] : []), ["sheets", "Cheat sheets"], ["glossary", "Glossary"], ["setup", "Set up the labs"]].map(([go, label]) => `<button data-go="${go}" class="${route().split("/")[0] === go ? "on" : ""}">${label}</button>`).join("")}</nav>
       <span class="spacer"></span>
       <div class="gsearch" id="gsearch-box"><span class="gs-ic">${icon.search}</span>
         <input id="gsearch" type="search" autocomplete="off" spellcheck="false" placeholder="Search everything" aria-label="Search lessons, labs, quizzes, cheat sheets and terms" aria-controls="gres" aria-expanded="false">
@@ -224,12 +231,13 @@
   const pickVoice = (voices) => { const vs = vidVoices(voices); return vs.includes(S.narrator) ? S.narrator : vs.includes("us-f") ? "us-f" : "orig"; };
   /* a video can have two versions: Spotlight (flat frames, one calm highlight on the object the voice names) and the earlier Manim one */
   const VER_LABEL = { spot: "Spotlight", manim: "Manim" };
+  const verOf = (v) => (v.spot ? (S.vver === "manim" ? "manim" : "spot") : "");
   const videoFig = (v0) => {
-    const ver = v0.spot ? (S.vver === "manim" ? "manim" : "spot") : "";
+    const ver = verOf(v0);
     const v = ver === "spot" ? Object.assign({ voices: {} }, v0.spot) : v0;
     const vs = vidVoices(v.voices), cur = pickVoice(v.voices), rate = S.vrate || "1";
     const sel = (key, label, opts) => `<label class="vpick"><span>${label}</span><select class="field" data-vset="${key}" aria-label="${label} for all videos">${opts}</select></label>`;
-    return `<figure class="vid" data-voices="${esc(JSON.stringify(v.voices || {}))}">
+    return `<figure class="vid" data-slug="${esc(v0.slug)}" data-voices="${esc(JSON.stringify(v.voices || {}))}">
       <video controls preload="none" playsinline poster="${v.poster}">
       <source src="${v.src}" type="video/mp4">${v.vtt ? `<track kind="captions" srclang="en" label="English" src="${v.vtt}">` : ""}</video>
       <figcaption><b>WATCH · ${mmss(v.secs)}</b><span class="vt">${v.title}</span><span class="vpicks">
@@ -256,13 +264,14 @@
   let liveVids = [];
   function wireVideo(fig) {
     const video = fig.querySelector("video");
-    const voices = JSON.parse(fig.dataset.voices || "{}");
     const setRate = () => { const r = parseFloat(S.vrate) || 1; video.defaultPlaybackRate = r; video.playbackRate = r; video.preservesPitch = true; };
     video.addEventListener("loadedmetadata", setRate);
+    ["timeupdate", "pause", "ended"].forEach((k) => video.addEventListener(k, () => seenVideo(fig)));
     let stop = null;
     const apply = () => {
       if (stop) stop(); stop = null;
       setRate();
+      const voices = JSON.parse(fig.dataset.voices || "{}");   // read here: the playlist puts the next video in the same figure
       const voice = pickVoice(voices);
       if (voice === "orig") { if (SRCS.has(video) || video.muted) ownAudio(video, true); return; }
       const a = new Audio(); a.preload = "auto"; a.src = voices[voice];
@@ -280,6 +289,18 @@
     };
     apply();
     return { apply, stop: () => { if (stop) stop(); video.pause(); } };
+  }
+  // A video is watched when 90% of it has played. A jump does not count. The video is cut in 50 parts, and the parts that
+  // played stay in this browser (S.vseen), so two visits add up. A watched video keeps only a 1.
+  const SEEN = 50;
+  function seenVideo(fig) {
+    const video = fig.querySelector("video"), slug = fig.dataset.slug, d = video.duration, p = video.played, was = S.vseen[slug];
+    if (!slug || was === 1 || !(d > 0)) return;
+    const played = (t) => { for (let i = 0; i < p.length; i++) if (p.start(i) <= t && t <= p.end(i)) return true; return false; };
+    const parts = Array.from({ length: SEEN }, (_, k) => (was && was[k] === "1") || played((k + 0.5) / SEEN * d) ? "1" : "0").join("");
+    if (parts === was || !parts.includes("1")) return;
+    S.vseen[slug] = parts.split("1").length - 1 >= SEEN * 0.9 ? 1 : parts; save();
+    if (S.vseen[slug] === 1 && plEl) plMark();
   }
   // ← and → jump 10 s back or forward in the video that is playing (or the one that has focus).
   // Runs in the capture phase so the browser's own 5 s step on a focused video doesn't add to it.
@@ -421,6 +442,7 @@
   const route = () => (location.hash.slice(1) || "home");
   function render(keepScroll) {
     const cur = route();
+    const onPl = PL.length > 0 && cur.split("/")[0] === "videos";
     const y = scrollY;
     frame();
     sidebar(cur);
@@ -434,10 +456,12 @@
     else if (cur === "sheets") html = sheetsPage();
     else if (cur === "glossary") html = glossaryPage();
     else if (cur === "setup") html = setupPage();
+    else if (onPl) html = "";
     else html = homePage();
-    liveVids.forEach((w) => w.stop());
+    if (!(onPl && plEl)) liveVids.forEach((w) => w.stop());   // the playlist plays on while its page is drawn again
     page.innerHTML = html;
     page.classList.toggle("is-lesson", !!L[cur]);
+    page.classList.toggle("is-playlist", onPl);
     // the stage of a lesson keeps its step and its play state while the page is drawn again; each other page stops it
     if (window.JWStage) {
       const sg = $("#stage[data-stage]");
@@ -445,12 +469,13 @@
       else JWStage.drop();
     }
     $$(".sim[data-sim]").forEach((el) => simRender(el));
-    liveVids = $$("figure.vid").map(wireVideo);
+    if (onPl) plMount(page, cur.split("/")[1]);
+    else { plEl = null; liveVids = $$("figure.vid").map(wireVideo); }
     jumpPending();
     timerRender();
     if (L[cur]) watchToc();
     if (keepScroll) scrollTo(0, y);
-    document.title = L[cur] ? `${L[cur].title} · JVM Workbench` : cur.startsWith("track-") && T[cur.slice(6)] ? `${T[cur.slice(6)].title} · JVM Workbench` : "JVM Workbench";
+    document.title = L[cur] ? `${L[cur].title} · JVM Workbench` : cur.startsWith("track-") && T[cur.slice(6)] ? `${T[cur.slice(6)].title} · JVM Workbench` : onPl ? "Video playlist · JVM Workbench" : "JVM Workbench";
   }
   addEventListener("hashchange", () => {
     mobileOpen = false; resetPageState();
@@ -459,6 +484,105 @@
     render(); scrollTo(0, 0);
   });
   const go = (id) => { if (route() === id) { render(); scrollTo(0, 0); } else location.hash = id; };
+
+  /* ---------------- video playlist ----------------
+     Every video in course order, one after the other: #videos, or #videos/<slug> for one video. The page is one element
+     (plEl) that stays while the frame is drawn again, so the video plays on. One figure shows every video: the browser
+     lets a video that the reader started go on to the next one, also in full screen. The last place is S.vlast. */
+  let plEl = null, plI = -1, plSaved = 0;
+  const span = (t) => { const m = Math.round(t / 60); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
+  const plSecs = (v) => (verOf(v) === "spot" ? v.spot : v).secs;
+  const plTime = (vs) => span(vs.reduce((n, v) => n + plSecs(v), 0));
+  const plWatched = (vs) => vs.filter((v) => S.vseen[v.slug] === 1).length;
+  const plCount = (vs) => `${vs.length} video${vs.length === 1 ? "" : "s"}`;
+  function playlistPage() {
+    const row = (v) => {
+      const i = PL.indexOf(v), same = PL.filter((x) => x.lid === v.lid), title = L[v.lid].title + (same.length > 1 ? ` (${same.indexOf(v) + 1} of ${same.length})` : "");
+      return `<li><button data-act="pl-play" data-i="${i}"><span class="pl-ic"></span><span class="pl-t">${esc(title)}</span><span class="pl-len tnum"></span></button>
+        <a href="#${v.lid}" aria-label="Open the lesson: ${esc(L[v.lid].title)}" title="Open the lesson">${icon.lesson}</a></li>`;
+    };
+    const groups = C.tracks.map((t) => {
+      const vs = PL.filter((v) => L[v.lid].track === t.id), part = partOf[t.id];
+      return (part && part.tracks[0] === t.id ? `<h2 class="label">Part ${part.idx} · ${esc(part.title)}</h2>` : "")
+        + (vs.length ? `<details><summary><b><span class="tn">${pad(t.idx)}</span> ${esc(t.title)}</b><span class="pl-sum" data-track="${t.id}"></span></summary><ul>${vs.map(row).join("")}</ul></details>` : "");
+    }).join("");
+    return `<header class="lhead"><h1>Video playlist</h1><p class="goal">Every lesson video, in course order. The page keeps your place.</p></header>
+      <div class="pl"><section class="pl-main" aria-label="Player"><div class="pl-head"><div class="pl-now"></div>
+        <button class="iconbtn" data-act="pl-step" data-step="-1" aria-label="Previous video" title="Previous video">${icon.prev}</button>
+        <button class="iconbtn" data-act="pl-step" data-step="1" aria-label="Next video" title="Next video">${icon.next}</button></div>${videoFig(PL[plI])}</section>
+      <aside class="pl-side" aria-label="Playlist"><div class="pl-bar"><b>Course playlist</b>
+        <button class="iconbtn" data-act="pl-folds" data-open="1" aria-label="Expand all" title="Expand all">${icon.unfold}</button>
+        <button class="iconbtn" data-act="pl-folds" data-open="0" aria-label="Collapse all" title="Collapse all">${icon.fold}</button></div>
+        <div class="pl-list">${groups}</div><div class="pl-total"></div></aside></div>`;
+  }
+  // slug: the video that the address names. The address follows the video, so a copied link opens the same one.
+  function plMount(page, slug) {
+    let i = PL.findIndex((v) => v.slug === slug);
+    const last = S.vlast, li = last ? PL.findIndex((v) => v.slug === last.slug) : -1;
+    if (i < 0) i = plEl ? plI : Math.max(li, 0);
+    const first = !plEl;
+    if (first) {
+      plI = i; plEl = document.createElement("div"); plEl.innerHTML = playlistPage();
+      const video = $("video", plEl), fig = $("figure.vid", plEl);
+      const keep = () => { if (video.readyState) { S.vlast = { slug: fig.dataset.slug, t: video.ended ? 0 : video.currentTime }; plSaved = Date.now(); save(); } };
+      video.addEventListener("timeupdate", () => { if (Date.now() - plSaved > 3000) keep(); });
+      video.addEventListener("pause", keep);
+      video.addEventListener("ended", () => { if (plI < PL.length - 1) plShow(plI + 1, 0, true); });
+      video.addEventListener("error", () => toast("This video did not load. Press it in the list to try again, or go to the next one."));
+      liveVids = [wireVideo(fig)];
+    }
+    page.appendChild(plEl);
+    if (first || i !== plI) plShow(i, i === li ? last.t : 0, false);
+    else { plScroll(); plAddress(); }
+  }
+  const plAddress = () => history.replaceState(history.state, "", "#videos/" + PL[plI].slug);
+  // put video i in the figure at time t. The new src does not load before the reader plays (preload is "none"). load() would start it at once.
+  function plShow(i, t, play) {
+    const v = PL[i], fig = $("figure.vid", plEl), video = $("video", fig), muted = video.muted;
+    if (!v) return;
+    const caps = [...video.textTracks].some((x) => x.mode === "showing");
+    seenVideo(fig); video.pause();
+    plI = i;
+    const box = document.createElement("template"); box.innerHTML = videoFig(v);
+    const nf = $("figure", box.content), nv = $("video", nf);
+    Object.assign(fig.dataset, { slug: v.slug, voices: nf.dataset.voices });
+    $("figcaption", fig).replaceWith($("figcaption", nf));
+    video.poster = nv.getAttribute("poster"); video.src = $("source", nv).getAttribute("src"); video.replaceChildren(...$$("track", nv));
+    if (caps && video.textTracks[0]) video.textTracks[0].mode = "showing";
+    liveVids[0].apply(); video.muted = muted;
+    video.currentTime = t < plSecs(v) - 1 ? t : 0;   // before the file is there, this is the place where it starts. The other version can be shorter
+    if (play) { S.vlast = { slug: v.slug, t }; save(); video.play().catch(() => { /* blocked, or the next choice came first */ }); }
+    const l = L[v.lid];
+    $(".pl-now", plEl).innerHTML = `<span class="label">Video ${i + 1} of ${PL.length} · ${trackTag(T[l.track])}</span><a href="#${l.id}" title="Open the lesson">${esc(l.title)}</a>`;
+    $('[data-step="-1"]', plEl).disabled = i === 0; $('[data-step="1"]', plEl).disabled = i === PL.length - 1;
+    plMark(); plScroll(); plAddress();
+  }
+  // the marks of the list: the current video, the watched ones, the lengths of the version that plays, and the sums
+  function plMark() {
+    const list = $(".pl-list", plEl);
+    $$("[data-i]", list).forEach((b) => {
+      const i = +b.dataset.i, now = i === plI, seen = S.vseen[PL[i].slug] === 1;
+      b.parentNode.classList.toggle("on", now); b.parentNode.classList.toggle("seen", seen);
+      if (now) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
+      $(".pl-len", b).textContent = mmss(plSecs(PL[i]));
+      $(".pl-ic", b).innerHTML = seen && !now ? icon.check + '<span class="sr">Watched: </span>' : icon.play;
+    });
+    $$(".pl-sum", list).forEach((el) => { const vs = PL.filter((v) => L[v.lid].track === el.dataset.track); el.textContent = `${plCount(vs)} · ${plTime(vs)} · ${plWatched(vs)} watched`; });
+    $(".pl-total", plEl).innerHTML = `<span>${plCount(PL)} · ${plWatched(PL)} watched</span><b>${plTime(PL)}</b>`;
+  }
+  // the list scrolls to the current video, the page does not
+  function plScroll() {
+    const list = $(".pl-list", plEl), on = $("li.on", list); on.closest("details").open = true;
+    const r = on.getBoundingClientRect(), box = list.getBoundingClientRect();
+    list.scrollTop += r.top - box.top - (box.height - r.height) / 2;
+  }
+  // F: full screen, C: captions. Only on this page.
+  addEventListener("keydown", (ev) => {
+    if (!plEl || ev.altKey || ev.ctrlKey || ev.metaKey || ev.target.closest("input,textarea,select,[contenteditable],.o-style")) return;
+    const video = $("video", plEl), k = ev.key.toLowerCase();
+    if (k === "f" && video.requestFullscreen) { ev.preventDefault(); if (document.fullscreenElement) document.exitFullscreen(); else video.requestFullscreen().catch(() => {}); }
+    else if (k === "c" && video.textTracks[0]) { ev.preventDefault(); const x = video.textTracks[0]; x.mode = x.mode === "showing" ? "hidden" : "showing"; }
+  });
 
   /* ---------------- home ---------------- */
   function homePage() {
@@ -1132,6 +1256,9 @@
       case "new-mix": delete pageState.mix; delete pageState.quiz.mix; render(); scrollTo(0, 0); break;
       case "export": copyText(JSON.stringify(syncDoc()), null).then(() => toast("Progress copied. Paste it on the other device.")); break;
       case "import": importProgress($("#sync-box").value); break;
+      case "pl-play": plShow(+a.dataset.i, 0, true); break;
+      case "pl-step": plShow(plI + +a.dataset.step, 0, true); break;
+      case "pl-folds": $$("details", plEl).forEach((d) => { d.open = a.dataset.open === "1"; }); break;
       case "timer": if (!S.timer) S.timer = { acc: 0, run: Date.now() }; save(); timerRender(); break;
       case "timer-pause": if (S.timer.run) { S.timer.acc += Date.now() - S.timer.run; S.timer.run = null; } else S.timer.run = Date.now(); save(); timerRender(); break;
       case "timer-stop": S.timer = null; save(); timerRender(); break;
@@ -1142,7 +1269,10 @@
     const vset = ev.target.dataset && ev.target.dataset.vset;
     if (vset) {
       S[vset] = ev.target.value; save();
-      if (vset === "vver") { render(true); return; }
+      if (vset === "vver") {
+        if (!plEl) { render(true); return; }
+        plShow(plI, 0, !$("video", plEl).paused); $('[data-vset="vver"]', plEl).focus(); return;
+      }
       $$(`select[data-vset="${vset}"]`).forEach((el) => { if ([...el.options].some((o) => o.value === S[vset])) el.value = S[vset]; });
       liveVids.forEach((w) => w.apply());
       return;
