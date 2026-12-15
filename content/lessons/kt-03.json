@@ -1,36 +1,59 @@
 {
  "id": "kt-03",
+ "format": 2,
  "title": "Delegation: class delegation and delegated properties",
- "minutes": 35,
- "goal": "By the end you can predict what `by` forwards and to which object, read the fields the compiler generates for a delegated property, say what `by lazy` costs, and write your own delegate with `provideDelegate` validation.",
- "opening": "At the print shop's front counter, a clerk takes your questions. She answers a few herself and passes the rest to the expert in the back room, so you never need to know who that is. Next to the counter is a cloakroom. You hand in your coat and get a ticket; later you hand back the ticket, and the attendant fetches the coat. Both are delegation: you ask one person, and someone else does the work.\n\nKotlin has both kinds under one keyword, `by`. Class delegation is the clerk: a class passes calls on to another object. A delegated property is the cloakroom: reading or writing the property goes through a helper object. The trap is in the clerk's notebook. She wrote down the expert's name on her first day, in ink, and changing the name on the door doesn't change whom she asks.\n\nIn the last lesson, the compiler erased a wrapper class. This time it writes wrappers for us. We'll find the hidden field behind class delegation, open up a delegated property, put a price on `by lazy`, and try the standard delegates. Before we start, make a guess, and keep it in mind.",
+ "minutes": 65,
+ "goal": "By the end, you can say which object gets a call with `by`, and which calls it does not get. You can read the fields of a delegated property, and say what `by lazy` costs. You can also write a delegate that checks a setting at the start.",
+ "before": [
+  {
+   "id": "pat-05",
+   "idea": "A decorator has the same interface as the object in it. It passes calls on and changes some of them."
+  },
+  {
+   "id": "jmm-05",
+   "idea": "`by lazy` computes a value at the first read. By default, one thread computes it under a lock."
+  },
+  {
+   "id": "gen-08",
+   "idea": "An `inline` function with a `reified` type parameter can test `value is T`."
+  }
+ ],
  "warmup": {
-  "q": "`class FrontDesk(var printer: Printer) : Printer by printer`. You build it with `Laser(\"laser-1\")`, then set `desk.printer = Laser(\"laser-2\")`. Which printer does `desk.print(\"flyer.pdf\")` use?",
+  "q": "`class FrontDesk(var printer: Printer) : Printer by printer`. You build it with `Laser(\"laser-1\")`. Then you set `desk.printer = Laser(\"laser-2\")`. Which printer does `desk.print(\"flyer.pdf\")` use?",
   "options": [
-   "laser-2, because `by printer` forwards to the property",
-   "laser-1, because the delegate was stored when the object was built",
-   "It doesn't compile: a `var` can't be a delegate",
-   "It throws, because the delegate changed under it"
+   "laser-2, because `by printer` reads the property each time",
+   "It does not compile, because the property is a `var`",
+   "laser-1, because the desk keeps the first object",
+   "It throws an exception at the swap"
   ],
-  "answer": 1,
-  "why": "The compiler copies the constructor argument into a hidden `private final Printer $$delegate_0` field, and the generated `print` calls that field. Assigning `printer` changes the property only. It compiles without a warning, which is why the first option catches people. The first section shows both fields in `javap`."
+  "answer": 2,
+  "why": "The constructor copies the object into a hidden field, `$$delegate_0`. The new `print` uses only this field, and the swap changes only the property. The line reads as if it follows the property, and the compiler gives no warning. So many people choose the first line."
  },
  "sections": [
   {
-   "h": "Class delegation: every call goes to the object you passed in, captured once",
-   "body": "An interface lists methods without saying how they work, and a class that implements it fills them in. The print shop's app has one for its printers, `Printer`, with a `print(document)` method, and a `Laser` class that implements it.\n\nTo wrap such a class, you write a new class that implements the same interface and forwards each call to the wrapped object, changing only the behavior you care about. That's the Decorator pattern, which lesson 5 of the patterns track built by hand. Kotlin writes the forwarding for you.\n\nIn `class FrontDesk(var printer: Printer) : Printer by printer`, the part `by printer` is **class delegation**. The compiler writes every method of `Printer` as a call on `printer`, except the ones you write yourself. In the print shop, `FrontDesk` is the clerk at the counter, and the `Laser` is the expert in the back room. You ask the clerk, and the expert does the work.\n\nTwo details matter once you put `by` into real classes. The first is that the delegate is captured once. `by printer` looks as if it forwards to the `printer` property, but `javap` shows two fields:\n\n```text\nprivate final Printer $$delegate_0;   // set from the constructor argument, never changed\nprivate Printer printer;              // the property you can reassign\n```\n\nThe generated `print` calls `$$delegate_0`. Assign a new printer, and the property changes, but every call still goes to the old one. The demo prints `after swap, printer = Laser(laser-2): flyer.pdf printed on laser-1`. That's the clerk's notebook: she wrote the expert's name down on her first day, in ink.\n\nA hand-written Java decorator reads its field on every call, so swapping works there:\n\n```java\nfinal class FrontDeskJava implements Printer {\n    private Printer printer;\n    FrontDeskJava(Printer printer) { this.printer = printer; }\n    void setPrinter(Printer printer) { this.printer = printer; }\n\n    @Override public String print(String document) {\n        return printer.print(document);            // the current field, on every call\n    }\n}\n```\n\n```kotlin\nclass FrontDesk(var printer: Printer) : Printer by printer   // forwards to the FIRST printer\n\nval desk = FrontDesk(Laser(\"laser-1\"))\ndesk.printer = Laser(\"laser-2\")\ndesk.print(\"flyer.pdf\")   // \"flyer.pdf printed on laser-1\": $$delegate_0 still holds laser-1\n```\n\nIf the target has to change while the program runs, write the forwarding yourself. Otherwise make the constructor parameter a plain parameter or a `val`, so nobody expects it to move.\n\n**by captures the delegate once, when the object is built. If the target must change, write the forwarding yourself.**\n\nThe second detail: `equals`, `hashCode` and `toString` are not forwarded. They come from `Any`, the root of every Kotlin class, not from the interface. Ask the clerk who she is, and she talks about herself, not the expert.\n\nThe demo's `Tags` class delegates `MutableSet<String>` to an inner set. It prints as `workbench.kotlin.l03.demo.Tags@2d209079`, a name only a hash function could love, and two `Tags` with the same elements are not equal. That breaks the contract of `Set`, which says two sets with the same elements are equal, and a `HashSet<Tags>` will happily keep both. Override the three, and forward them to the inner set, when the wrapper should behave like what it wraps.\n\nWith those two details in mind, `by` is still the best tool for one job: wrapping a wide interface to change one or two methods. Take `java.sql.Connection`, the JDK's interface for a connection to a database, which has dozens of methods. A wrapper that logs each `close()` needs one override, and the compiler writes all the others, so none of them can be forgotten.\n\nThe same keyword does a different job on a property, and it compiles to something quite different.",
-   "aside": {
-    "title": "Why doesn't the wrapped object call my override?",
-    "body": "Because it has never heard of your class. With `by`, the inner object is a separate object, and its own methods call each other directly. So if a set wrapper overrides `add`, the inner set's `addAll` still calls the inner `add`, and your override is skipped. Inheritance works the other way: `HashSet.addAll` calls `add` through `this`, so a subclass's override sees every element. Lesson 5 of the patterns track, Decorator and Proxy, walks through that trap with a map."
+   "h": "Class delegation keeps the first object",
+   "body": "Write `by` after an interface, and the compiler writes each method of the interface for you. Each method calls another object.\n\nA print shop has an interface `Printer` and a class `Laser`. The front desk is also a `Printer`, but it prints nothing itself. It gives each document to a laser. In Java, you write this step by hand. In Kotlin, you write `by printer`:\n\n```java\nstatic final class FrontDeskJava implements Printer {\n    private Printer printer;\n\n    FrontDeskJava(Printer printer) { this.printer = printer; }\n\n    void setPrinter(Printer printer) { this.printer = printer; }\n\n    @Override\n    public String print(String document) {\n        return printer.print(document);              // reads the current field each time\n    }\n}\n```\n\n```kotlin\nclass FrontDesk(var printer: Printer) : Printer by printer\n```\n\nThis is class delegation. For a wide interface, it saves you many lines, and you override only the methods that you change.\n\nNow change the printer of the desk while the program runs. On the test Mac (Apple M2 Max, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21), `ClassDelegationDemo` printed:\n\n```text\nflyer.pdf printed on laser-1\nafter swap, printer = Laser(laser-2): flyer.pdf printed on laser-1\n```\n\nThe property has the new printer, and the document still went to the old one. Why? `javap` lists the private parts of a class file. It shows two fields:\n\n```text\nprivate final Printer $$delegate_0;\nprivate Printer printer;\n```\n\nThe constructor puts the same `Laser` into the two fields. The new `print` uses only `$$delegate_0`, and this field is `final`. The swap changes the field `printer`. The compiler gives no warning.\n\nThe Java class reads its field at each call, so there the swap works. The demo printed `laser-2` for it.\n\nWhat do you do about this? If the target never changes, write `private val printer`, so nobody can try a swap. If it must change, write the methods by hand.\n\nNext action: run the box below, and find the two fields.",
+   "figure": {
+    "title": "The swap changes one field, and print() uses the other one",
+    "lead": "The desk after desk.printer = Laser(\"laser-2\").",
+    "svg": "<svg viewBox=\"0 0 700 152\" role=\"img\" aria-label=\"The FrontDesk object has two fields. The method print uses the field $$delegate_0, and an arrow goes from this field to laser-1. The swap changes the field printer, and an arrow goes from this field to laser-2. No arrow goes from print to laser-2.\"><rect class=\"card\" x=\"230\" y=\"8\" width=\"240\" height=\"136\" rx=\"6\"/><text class=\"lbl\" x=\"350\" y=\"30\" text-anchor=\"middle\">FrontDesk object</text><rect class=\"card peach\" x=\"10\" y=\"44\" width=\"130\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"75\" y=\"66.5\" text-anchor=\"middle\">print()</text><rect class=\"card acc\" x=\"238\" y=\"44\" width=\"224\" height=\"36\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"350\" y=\"66.5\" text-anchor=\"middle\">$$delegate_0</text><rect class=\"card mint\" x=\"560\" y=\"44\" width=\"130\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"625\" y=\"66.5\" text-anchor=\"middle\">laser-1</text><line class=\"ln\" x1=\"144\" y1=\"62\" x2=\"225\" y2=\"62\"/><path class=\"ah\" d=\"M225 62L217.0 58.4L217.0 65.6Z\"/><line class=\"ln\" x1=\"474\" y1=\"62\" x2=\"555\" y2=\"62\"/><path class=\"ah\" d=\"M555 62L547.0 58.4L547.0 65.6Z\"/><rect class=\"card peach\" x=\"10\" y=\"94\" width=\"130\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"75\" y=\"116.5\" text-anchor=\"middle\">a swap</text><rect class=\"card sky\" x=\"238\" y=\"94\" width=\"224\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"350\" y=\"116.5\" text-anchor=\"middle\">printer</text><rect class=\"card mint\" x=\"560\" y=\"94\" width=\"130\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"625\" y=\"116.5\" text-anchor=\"middle\">laser-2</text><line class=\"ln\" x1=\"144\" y1=\"112\" x2=\"225\" y2=\"112\"/><path class=\"ah\" d=\"M225 112L217.0 108.4L217.0 115.6Z\"/><line class=\"ln\" x1=\"474\" y1=\"112\" x2=\"555\" y2=\"112\"/><path class=\"ah\" d=\"M555 112L547.0 108.4L547.0 115.6Z\"/></svg>",
+    "phone": "<svg viewBox=\"0 0 340 152\" role=\"img\" aria-label=\"The FrontDesk object has two fields. The method print uses the field $$delegate_0, and an arrow goes from this field to laser-1. The swap changes the field printer, and an arrow goes from this field to laser-2. No arrow goes from print to laser-2.\"><rect class=\"card\" x=\"103\" y=\"8\" width=\"134\" height=\"136\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"30\" text-anchor=\"middle\">FrontDesk</text><rect class=\"card peach\" x=\"4\" y=\"44\" width=\"78\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"43\" y=\"66.5\" text-anchor=\"middle\">print()</text><rect class=\"card acc\" x=\"111\" y=\"44\" width=\"118\" height=\"36\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"66.5\" text-anchor=\"middle\">$$delegate_0</text><rect class=\"card mint\" x=\"258\" y=\"44\" width=\"78\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"297\" y=\"66.5\" text-anchor=\"middle\">laser-1</text><line class=\"ln\" x1=\"86\" y1=\"62\" x2=\"98\" y2=\"62\"/><path class=\"ah\" d=\"M98 62L90.0 58.4L90.0 65.6Z\"/><line class=\"ln\" x1=\"241\" y1=\"62\" x2=\"253\" y2=\"62\"/><path class=\"ah\" d=\"M253 62L245.0 58.4L245.0 65.6Z\"/><rect class=\"card peach\" x=\"4\" y=\"94\" width=\"78\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"43\" y=\"116.5\" text-anchor=\"middle\">a swap</text><rect class=\"card sky\" x=\"111\" y=\"94\" width=\"118\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"116.5\" text-anchor=\"middle\">printer</text><rect class=\"card mint\" x=\"258\" y=\"94\" width=\"78\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"297\" y=\"116.5\" text-anchor=\"middle\">laser-2</text><line class=\"ln\" x1=\"86\" y1=\"112\" x2=\"98\" y2=\"112\"/><path class=\"ah\" d=\"M98 112L90.0 108.4L90.0 115.6Z\"/><line class=\"ln\" x1=\"241\" y1=\"112\" x2=\"253\" y2=\"112\"/><path class=\"ah\" d=\"M253 112L245.0 108.4L245.0 115.6Z\"/></svg>",
+    "caption": "From `javap` and the output of `ClassDelegationDemo` on the test Mac."
    },
+   "refs": [
+    {
+     "title": "Delegation (Kotlin documentation)",
+     "url": "https://kotlinlang.org/docs/delegation.html",
+     "kind": "docs"
+    }
+   ],
    "try": {
-    "title": "Swap a delegate and watch nothing happen",
+    "title": "Change the printer, and see no change",
     "minutes": 4,
     "steps": [
-     "Run `ClassDelegationDemo`. Before you read the second line, predict which printer prints after the swap.",
-     "Run `javap -p -cp kotlin/build/classes/kotlin/demo workbench.kotlin.l03.demo.FrontDesk` from `labs/` and find both fields.",
-     "Run `ClassDelegationDemoJava`, which swaps a hand-written Java decorator and then the Kotlin class from Java.",
-     "In `Tags`, add `override fun equals(other: Any?) = other is Set<*> && inner == other` and `override fun hashCode() = inner.hashCode()`. Run again."
+     "Run the command of the box. Then run this command in `labs`: `javap -p -cp kotlin/build/classes/kotlin/demo workbench.kotlin.l03.demo.FrontDesk`. Find the two fields.",
+     "Run the Java twin. It changes the printer of a Java desk, and then of the Kotlin desk. Which one uses `laser-2`?",
+     "In the Kotlin file, change `var printer` to `private val printer`. Read the compiler message, and undo the change."
     ],
     "code": {
      "lang": "kotlin",
@@ -46,30 +69,67 @@
       "file": "labs/kotlin/src/demo/java/workbench/kotlin/l03/demo/ClassDelegationDemoJava.java"
      }
     },
-    "expect": "Kotlin prints `flyer.pdf printed on laser-1`, then `after swap, printer = Laser(laser-2): flyer.pdf printed on laser-1`: the property moved, the calls didn't. `javap` lists `private final ...Printer $$delegate_0` and `private ...Printer printer`. The Java decorator prints `laser-2` after its swap, and the Kotlin class still prints `laser-1` when Java swaps it. `a == b` is `false` until you add `equals` and `hashCode`, then `true`."
+    "expect": "The Kotlin demo prints `printed on laser-1` two times. `javap` shows `$$delegate_0` and `printer`. In the twin, the Java desk uses `laser-2` and the Kotlin desk uses `laser-1`. The last change stops the build at the swap."
+   }
+  },
+  {
+   "h": "A wrapper is not the object in it",
+   "body": "Do not expect that a class with `by` behaves like the object in it. Two things stay different: its identity, and the calls that the inner object makes itself.\n\n**Equality.** The compiler writes only the methods of the interface. `equals`, `hashCode` and `toString` come from the class `Any`, so the new class has its own ones. In the demo, `Tags` is a set with `by inner`. Two `Tags` objects with the same two words gave this:\n\n```text\na = workbench.kotlin.l03.demo.Tags@6cd8737\na == b: false, a.size = 2, \"rush\" in a: true\n```\n\nTwo sets with the same elements must be equal, so `Tags` breaks the rule of `Set`. Override the three methods, and let them call `inner`.\n\n**Own calls.** A desk can print one document, or a list of documents. `printAll` in `LaserDesk` calls `printOne` for each document. You want to count the documents, so you override `printOne`:\n\n```java\n@Override public void printOne(String document) { count++; inner.printOne(document); }\n@Override public void printAll(List<String> documents) { inner.printAll(documents); }   // by hand\n```\n\n```kotlin\nclass CountingDesk(private val inner: PrintDesk) : PrintDesk by inner {\n    var count = 0\n    override fun printOne(document: String) { count++; inner.printOne(document) }\n}\n```\n\n`OwnCallsDemo` printed three documents with `printAll`:\n\n```text\nby:          3 documents, count = 0\ninheritance: 3 documents, count = 3\n```\n\nWith `by`, `printAll` goes to the inner desk. The inner desk calls its own `printOne`. It does not know your class, so your override does not run. A subclass is the same object, so there the override runs.\n\nThis is not an error of Kotlin. The Java wrapper by hand also gave 0. It is also a good property: your class needs only the interface, and not the inside of `LaserDesk`. But you must know it. To count here, override `printAll` too.\n\nNext action: run the box below, and repair the count.",
+   "figure": {
+    "title": "With by, the inner desk calls its own method, and not your override",
+    "lead": "One call of printAll on a class that overrides printOne.",
+    "svg": "<svg viewBox=\"0 0 700 248\" role=\"img\" aria-label=\"One call of printAll on two objects. Left, with by: printAll goes to the inner LaserDesk, and the inner desk calls its own printOne. Your override of printOne is at the side, and no arrow goes to it. Right, with inheritance: printAll of LaserDesk calls the override of printOne, and the count goes up.\"><text class=\"lbl\" x=\"170\" y=\"18\" text-anchor=\"middle\">With by</text><rect class=\"card peach\" x=\"70\" y=\"32\" width=\"200\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"53.5\" text-anchor=\"middle\">printAll(3 documents)</text><line class=\"ln\" x1=\"170\" y1=\"70\" x2=\"170\" y2=\"95\"/><path class=\"ah\" d=\"M170 95L173.6 87.0L166.4 87.0Z\"/><rect class=\"card stone\" x=\"70\" y=\"100\" width=\"200\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"121\" text-anchor=\"middle\">LaserDesk</text><text class=\"cap sm\" x=\"170\" y=\"137\" text-anchor=\"middle\">printAll</text><rect class=\"card stone\" x=\"14\" y=\"186\" width=\"150\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"89\" y=\"207\" text-anchor=\"middle\">LaserDesk</text><text class=\"cap sm\" x=\"89\" y=\"223\" text-anchor=\"middle\">printOne</text><rect class=\"card sky\" x=\"176\" y=\"186\" width=\"150\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"251\" y=\"207\" text-anchor=\"middle\">Your override</text><text class=\"cap sm\" x=\"251\" y=\"223\" text-anchor=\"middle\">count stays 0</text><line class=\"ln\" x1=\"89\" y1=\"150\" x2=\"89\" y2=\"181\"/><path class=\"ah\" d=\"M89 181L92.6 173.0L85.4 173.0Z\"/><text class=\"lbl\" x=\"530\" y=\"18\" text-anchor=\"middle\">With inheritance</text><rect class=\"card peach\" x=\"430\" y=\"32\" width=\"200\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"530\" y=\"53.5\" text-anchor=\"middle\">printAll(3 documents)</text><line class=\"ln\" x1=\"530\" y1=\"70\" x2=\"530\" y2=\"95\"/><path class=\"ah\" d=\"M530 95L533.6 87.0L526.4 87.0Z\"/><rect class=\"card stone\" x=\"430\" y=\"100\" width=\"200\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"530\" y=\"121\" text-anchor=\"middle\">LaserDesk</text><text class=\"cap sm\" x=\"530\" y=\"137\" text-anchor=\"middle\">printAll</text><rect class=\"card stone\" x=\"374\" y=\"186\" width=\"150\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"449\" y=\"207\" text-anchor=\"middle\">LaserDesk</text><text class=\"cap sm\" x=\"449\" y=\"223\" text-anchor=\"middle\">printOne</text><rect class=\"card acc\" x=\"536\" y=\"186\" width=\"150\" height=\"46\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"611\" y=\"207\" text-anchor=\"middle\">Your override</text><text class=\"cap sm on-acc\" x=\"611\" y=\"223\" text-anchor=\"middle\">count goes up</text><line class=\"ln\" x1=\"611\" y1=\"150\" x2=\"611\" y2=\"181\"/><path class=\"ah\" d=\"M611 181L614.6 173.0L607.4 173.0Z\"/><line class=\"axis\" x1=\"350\" y1=\"8\" x2=\"350\" y2=\"240\"/></svg>",
+    "phone": "<svg viewBox=\"0 0 340 500\" role=\"img\" aria-label=\"One call of printAll on two objects. Left, with by: printAll goes to the inner LaserDesk, and the inner desk calls its own printOne. Your override of printOne is at the side, and no arrow goes to it. Right, with inheritance: printAll of LaserDesk calls the override of printOne, and the count goes up.\"><text class=\"lbl\" x=\"170\" y=\"18\" text-anchor=\"middle\">With by</text><rect class=\"card peach\" x=\"70\" y=\"32\" width=\"200\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"53.5\" text-anchor=\"middle\">printAll(3 documents)</text><line class=\"ln\" x1=\"170\" y1=\"70\" x2=\"170\" y2=\"95\"/><path class=\"ah\" d=\"M170 95L173.6 87.0L166.4 87.0Z\"/><rect class=\"card stone\" x=\"70\" y=\"100\" width=\"200\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"121\" text-anchor=\"middle\">LaserDesk</text><text class=\"cap sm\" x=\"170\" y=\"137\" text-anchor=\"middle\">printAll</text><rect class=\"card stone\" x=\"14\" y=\"186\" width=\"150\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"89\" y=\"207\" text-anchor=\"middle\">LaserDesk</text><text class=\"cap sm\" x=\"89\" y=\"223\" text-anchor=\"middle\">printOne</text><rect class=\"card sky\" x=\"176\" y=\"186\" width=\"150\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"251\" y=\"207\" text-anchor=\"middle\">Your override</text><text class=\"cap sm\" x=\"251\" y=\"223\" text-anchor=\"middle\">count stays 0</text><line class=\"ln\" x1=\"89\" y1=\"150\" x2=\"89\" y2=\"181\"/><path class=\"ah\" d=\"M89 181L92.6 173.0L85.4 173.0Z\"/><text class=\"lbl\" x=\"170\" y=\"270\" text-anchor=\"middle\">With inheritance</text><rect class=\"card peach\" x=\"70\" y=\"284\" width=\"200\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"305.5\" text-anchor=\"middle\">printAll(3 documents)</text><line class=\"ln\" x1=\"170\" y1=\"322\" x2=\"170\" y2=\"347\"/><path class=\"ah\" d=\"M170 347L173.6 339.0L166.4 339.0Z\"/><rect class=\"card stone\" x=\"70\" y=\"352\" width=\"200\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"373\" text-anchor=\"middle\">LaserDesk</text><text class=\"cap sm\" x=\"170\" y=\"389\" text-anchor=\"middle\">printAll</text><rect class=\"card stone\" x=\"14\" y=\"438\" width=\"150\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"89\" y=\"459\" text-anchor=\"middle\">LaserDesk</text><text class=\"cap sm\" x=\"89\" y=\"475\" text-anchor=\"middle\">printOne</text><rect class=\"card acc\" x=\"176\" y=\"438\" width=\"150\" height=\"46\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"251\" y=\"459\" text-anchor=\"middle\">Your override</text><text class=\"cap sm on-acc\" x=\"251\" y=\"475\" text-anchor=\"middle\">count goes up</text><line class=\"ln\" x1=\"251\" y1=\"402\" x2=\"251\" y2=\"433\"/><path class=\"ah\" d=\"M251 433L254.6 425.0L247.4 425.0Z\"/><line class=\"axis\" x1=\"10\" y1=\"246\" x2=\"330\" y2=\"246\"/></svg>",
+    "caption": "From `OwnCallsDemo` on the test Mac: the count is 0 with `by`, and 3 with inheritance."
    },
-   "refs": [
-    {
-     "title": "Delegation (Kotlin docs)",
-     "url": "https://kotlinlang.org/docs/delegation.html",
-     "kind": "docs"
-    }
-   ]
+   "try": {
+    "title": "Repair the count",
+    "minutes": 4,
+    "steps": [
+     "Run the command of the box, and then the Java twin. The wrapper by hand gives the same number as `by`.",
+     "Add this line to `CountingDesk`, and run: `override fun printAll(documents: List<String>) { documents.forEach { printOne(it) } }`. Then undo the change."
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "OwnCallsDemo.kt",
+     "src": "package workbench.kotlin.l03.demo\n\n/** A desk that prints one document or many. */\ninterface PrintDesk {\n    fun printOne(document: String)\n    fun printAll(documents: List<String>)\n}\n\nopen class LaserDesk : PrintDesk {\n    override fun printOne(document: String) {}\n    override fun printAll(documents: List<String>) = documents.forEach { printOne(it) }   // calls itself\n}\n\n/** Class delegation: it wraps a LaserDesk and counts. */\nclass CountingDesk(private val inner: PrintDesk) : PrintDesk by inner {\n    var count = 0\n    override fun printOne(document: String) { count++; inner.printOne(document) }\n}\n\n/** Inheritance: it is a LaserDesk and counts. */\nclass CountingSubclass : LaserDesk() {\n    var count = 0\n    override fun printOne(document: String) { count++; super.printOne(document) }\n}\n\nfun main() {\n    val three = listOf(\"flyer.pdf\", \"poster.pdf\", \"menu.pdf\")\n    val wrapper = CountingDesk(LaserDesk()).apply { printAll(three) }\n    val subclass = CountingSubclass().apply { printAll(three) }\n    println(\"by:          3 documents, count = ${wrapper.count}\")\n    println(\"inheritance: 3 documents, count = ${subclass.count}\")\n}\n",
+     "run": "./gradlew :kotlin:demo -Pmain=workbench.kotlin.l03.demo.OwnCallsDemoKt",
+     "file": "labs/kotlin/src/demo/kotlin/workbench/kotlin/l03/demo/OwnCallsDemo.kt",
+     "alt": {
+      "lang": "java",
+      "title": "OwnCallsDemoJava.java",
+      "src": "package workbench.kotlin.l03.demo;\n\nimport java.util.List;\n\n/** Java twin of OwnCallsDemo.kt: the forwarding by hand gives the same result as `by`. */\npublic class OwnCallsDemoJava {\n    static final class CountingDeskJava implements PrintDesk {\n        private final PrintDesk inner;\n        int count = 0;\n\n        CountingDeskJava(PrintDesk inner) { this.inner = inner; }\n\n        @Override public void printOne(String document) { count++; inner.printOne(document); }\n        @Override public void printAll(List<String> documents) { inner.printAll(documents); }   // by hand\n    }\n\n    static final class CountingSubclassJava extends LaserDesk {\n        int count = 0;\n\n        @Override public void printOne(String document) { count++; super.printOne(document); }\n    }\n\n    public static void main(String[] args) {\n        List<String> three = List.of(\"flyer.pdf\", \"poster.pdf\", \"menu.pdf\");\n        CountingDeskJava wrapper = new CountingDeskJava(new LaserDesk());\n        CountingSubclassJava subclass = new CountingSubclassJava();\n        wrapper.printAll(three);\n        subclass.printAll(three);\n        System.out.println(\"wrapper:     3 documents, count = \" + wrapper.count);\n        System.out.println(\"inheritance: 3 documents, count = \" + subclass.count);\n    }\n}\n",
+      "run": "./gradlew :kotlin:demo -Pmain=workbench.kotlin.l03.demo.OwnCallsDemoJava",
+      "file": "labs/kotlin/src/demo/java/workbench/kotlin/l03/demo/OwnCallsDemoJava.java"
+     }
+    },
+    "expect": "First `count = 0` for the wrapper and `count = 3` for the subclass, in Kotlin and in Java. With the new line, the wrapper also gives 3."
+   }
   },
   {
    "h": "A delegated property is a hidden field and two calls",
-   "body": "Property delegation shares the keyword `by` and almost nothing else with class delegation. Start without it.\n\nSay every change to an order's status must be logged, and you want the logging written once, in a small helper class you can reuse for any property. By hand, the property forwards its getter and setter to the helper:\n\n```java\nfinal class OrderJava {\n    private final Box<String> status = new Box<>(\"NEW\");     // the helper holds the value\n    String getStatus() { return status.get(); }\n    void setStatus(String s) { status.set(\"status\", s); }    // and logs every change\n}\n```\n\n```kotlin\nclass Order {\n    private val statusBox = Audited(\"NEW\")                   // the helper holds the value\n    var status: String\n        get() = statusBox.getValue(this, ::status)\n        set(value) = statusBox.setValue(this, ::status, value)   // and logs every change\n}\n```\n\n`::status` is a reference to the property itself, a `KProperty` object that knows the property's name. So the helper can log `status` without a string that could drift out of date. That forwarding is all `by` does.\n\nIn the print shop, it's the cloakroom. The property is your ticket. Reading the property is handing in the ticket to get your coat back, and assigning to it is handing in a coat. The attendant is the helper object: it holds the coat, and it may write each swap in a logbook.\n\nThe helper is called the **delegate**. It needs only two functions with fixed names, `getValue` and `setValue`, and then `by` writes the getter and setter for you:\n\n```java\n// Java has no `by`: the helper is an ordinary class, and you write the forwarding above yourself\nfinal class Box<T> {\n    private T value;\n    Box(T value) { this.value = value; }\n    T get() { return value; }\n    void set(String name, T value) {\n        System.out.println(\"  \" + name + \": \" + this.value + \" -> \" + value);\n        this.value = value;\n    }\n}\n```\n\n```kotlin\nclass Audited<T>(private var value: T) : ReadWriteProperty<Any?, T> {\n    override fun getValue(thisRef: Any?, property: KProperty<*>): T = value\n\n    override fun setValue(thisRef: Any?, property: KProperty<*>, value: T) {\n        println(\"  ${property.name}: ${this.value} -> $value\")\n        this.value = value\n    }\n}\n\nclass Order {\n    var status: String by Audited(\"NEW\")      // the same forwarding, written by the compiler\n    var copies: Long by Audited(0L)\n}\n```\n\n`getValue` receives the owning object (`thisRef`) and the `KProperty`, and `setValue` also gets the new value. A `val` needs only `getValue`. You can write the two as `operator fun` members, as extension functions on any class, or by implementing the standard interfaces `ReadOnlyProperty` or `ReadWriteProperty`, as `Audited` does.\n\nThe compiler's version matches the hand-written one with one change, shown in the figure. For each delegated property, it adds a hidden field, `status$delegate`, typed as whatever the expression after `by` returns. Instead of building a fresh `::status` on every call, it builds one static array per class, `$$delegatedProperties`, with a `KProperty` object for each property, filled once when the class is loaded. Then `getStatus()` loads `status$delegate`, loads `$$delegatedProperties[0]`, calls `getValue`, and casts the result to `String`.\n\nJava sees none of this. It sees `getStatus()` and `setStatus(String)`, ordinary methods, and the delegate field is private. That suits libraries that work through getters and setters. It's also a warning: a setter that logs or checks looks exactly like a plain setter from the outside.\n\nA few kinds of delegate get no `$delegate` field: another property (`by this::pageCount`), a named object, `this`, or a constant. The docs list the cases. Every other delegated property gets a hidden field in every instance, and usually a new delegate object to put in it.\n\nThat's where the cloakroom picture breaks. A real cloakroom has one attendant for everybody. Here, every ticket usually comes with an attendant of its own.\n\nThe two operators don't have to live in the delegate's class. They can be extension functions, and that's how `by settings` works on a plain `Map` in the last section. The standard library declares `getValue` as an extension operator on `Map` that looks up the key `property.name`. You can do the same for a class you don't own. `ResourceBundle` is the JDK class that holds an app's texts in one language. With `operator fun ResourceBundle.getValue(thisRef: Any?, property: KProperty<*>): String = getString(property.name)`, a class can write `val greeting: String by messages`.\n\nThe delegate you'll use most often isn't one you write yourself, though. It's `lazy`, and it comes with a bill.",
+   "body": "The same word `by` does a different job after a property. Then each read and each write of the property is a call of another object. That object is the delegate.\n\nThe shop must log each change of an order. You do not want the log code in each setter. Put it in one small class. `by Audited(\"NEW\")` then connects the property to an object of this class:\n\n```java\nstatic final class OrderJava {\n    private final Box<String> status = new Box<>(\"NEW\");\n    String getStatus() { return status.get(); }\n    void setStatus(String s) { status.set(\"status\", s); }\n}\n```\n\n```kotlin\nclass Audited<T>(private var value: T) : ReadWriteProperty<Any?, T> {\n    override fun getValue(thisRef: Any?, property: KProperty<*>): T = value\n\n    override fun setValue(thisRef: Any?, property: KProperty<*>, value: T) {\n        println(\"  ${property.name}: ${this.value} -> $value\")\n        this.value = value\n    }\n}\n\nclass Order {\n    var status: String by Audited(\"NEW\")\n    var copies: Long by Audited(0L)\n}\n```\n\nIn Java, you write the two methods for each property by hand. In Kotlin, the compiler writes them. The delegate needs only two functions with fixed names: `getValue` for a read and `setValue` for a write. A `val` needs only `getValue`.\n\n`setValue` gets three things: the object that has the property, a description of the property, and the new value. The description is a `KProperty`, and `property.name` is the name in your code. So the log has the correct name also after you rename the property.\n\nWhat is in the class file? The demo lists the fields of `Order`:\n\n```text\nKProperty[] $$delegatedProperties\nAudited status$delegate\nAudited copies$delegate\n```\n\nThere is no field `status` of the type `String`. There is one field for each delegate, and one static array with the descriptions. `getStatus()` reads the field `status$delegate` and calls `getValue`. Nobody looks for a name while the program runs.\n\nJava sees `getStatus()` and `setStatus(String)`, and nothing more. That is good for libraries. It also hides something: a setter that logs looks the same as a plain setter.\n\nIf the delegate has no `setValue`, a `var` does not compile. For `var x: Int by lazy { 3 }`, the compiler says `Type 'Lazy<Int>' has no method 'setValue(Order, KMutableProperty1<*, *>, Int)'`.\n\nNext action: run the box below, and add a third property.",
    "figure": {
-    "svg": "<svg viewBox=\"0 0 680 260\" role=\"img\" aria-label=\"A delegated property compiles to a hidden delegate field, the attendant, a static array of KProperty objects, the tickets, and accessors that call getValue and setValue on the delegate\"><rect class=\"box-a\" x=\"20\" y=\"96\" width=\"200\" height=\"64\" rx=\"8\"/><text class=\"t t-code\" x=\"120\" y=\"122\" text-anchor=\"middle\">var status: String</text><text class=\"t-s t-code\" x=\"120\" y=\"144\" text-anchor=\"middle\">by Audited(\"NEW\")</text><line class=\"ln-a\" x1=\"226\" y1=\"128\" x2=\"292\" y2=\"128\" marker-end=\"url(#arr)\"/><text class=\"t-s t-m\" x=\"259\" y=\"116\" text-anchor=\"middle\">javac sees</text><rect class=\"box\" x=\"300\" y=\"20\" width=\"360\" height=\"222\" rx=\"8\"/><text class=\"t t-code\" x=\"480\" y=\"44\" text-anchor=\"middle\">class Order</text><rect class=\"box-dim\" x=\"316\" y=\"58\" width=\"328\" height=\"34\" rx=\"8\"/><text class=\"t-s t-code\" x=\"480\" y=\"80\" text-anchor=\"middle\">static KProperty[] $$delegatedProperties</text><rect class=\"box-b\" x=\"316\" y=\"100\" width=\"328\" height=\"34\" rx=\"8\"/><text class=\"t-s t-code\" x=\"480\" y=\"122\" text-anchor=\"middle\">private final Audited status$delegate</text><rect class=\"box\" x=\"316\" y=\"142\" width=\"328\" height=\"34\" rx=\"8\"/><text class=\"t-s t-code\" x=\"480\" y=\"164\" text-anchor=\"middle\">getStatus(): d.getValue(this, p[0])</text><rect class=\"box\" x=\"316\" y=\"184\" width=\"328\" height=\"34\" rx=\"8\"/><text class=\"t-s t-code\" x=\"480\" y=\"206\" text-anchor=\"middle\">setStatus(v): d.setValue(this, p[0], v)</text><text class=\"t-s t-m\" x=\"120\" y=\"196\" text-anchor=\"middle\">one delegate object per</text><text class=\"t-s t-m\" x=\"120\" y=\"214\" text-anchor=\"middle\">property, per instance</text></svg>",
-    "caption": "What the compiler writes for one delegated property: a field for the delegate, a shared KProperty array, and accessors that call the delegate."
+    "title": "Order keeps no status: it asks its Audited object each time",
+    "lead": "One write and one read of a property with a delegate.",
+    "svg": "<svg viewBox=\"0 0 700 359\" role=\"img\" aria-label=\"A sequence with three parties: your code, the Order and the Audited object. Your code writes the status. The Order calls setValue of the Audited object. The Audited object logs the change from NEW to PRINTING and keeps the new value. Then your code reads the status. The Order calls getValue, and the value PRINTING comes back to your code.\"><line class=\"axis\" x1=\"116.667\" y1=\"46\" x2=\"116.667\" y2=\"355\"/><line class=\"axis\" x1=\"350\" y1=\"46\" x2=\"350\" y2=\"355\"/><line class=\"axis\" x1=\"583.333\" y1=\"46\" x2=\"583.333\" y2=\"139\"/><line class=\"axis\" x1=\"583.333\" y1=\"169\" x2=\"583.333\" y2=\"183\"/><line class=\"axis\" x1=\"583.333\" y1=\"213\" x2=\"583.333\" y2=\"355\"/><rect class=\"card sky\" x=\"12\" y=\"8\" width=\"209.333\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"116.667\" y=\"31.5\" text-anchor=\"middle\">Your code</text><rect class=\"card stone\" x=\"245.333\" y=\"8\" width=\"209.333\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"350\" y=\"31.5\" text-anchor=\"middle\">Order</text><rect class=\"card lilac\" x=\"478.667\" y=\"8\" width=\"209.333\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"583.333\" y=\"31.5\" text-anchor=\"middle\">The Audited object</text><text class=\"cap\" x=\"233.333\" y=\"71\" text-anchor=\"middle\">order.status = &quot;PRINTING&quot;</text><line class=\"ln\" x1=\"119.667\" y1=\"79\" x2=\"346\" y2=\"79\"/><path class=\"ah\" d=\"M346 79L338.0 75.4L338.0 82.6Z\"/><rect class=\"card acc\" x=\"423.167\" y=\"90\" width=\"87\" height=\"28\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"466.667\" y=\"108.5\" text-anchor=\"middle\">setValue</text><line class=\"ln\" x1=\"353\" y1=\"126\" x2=\"579.333\" y2=\"126\"/><path class=\"ah\" d=\"M579.333 126L571.3 122.4L571.3 129.6Z\"/><rect class=\"card butter\" x=\"488.083\" y=\"139\" width=\"190.5\" height=\"30\" rx=\"6\"/><text class=\"lbl\" x=\"583.333\" y=\"158.5\" text-anchor=\"middle\">logs NEW -&gt; PRINTING</text><rect class=\"card butter\" x=\"513.958\" y=\"183\" width=\"138.75\" height=\"30\" rx=\"6\"/><text class=\"lbl\" x=\"583.333\" y=\"202.5\" text-anchor=\"middle\">keeps PRINTING</text><text class=\"cap\" x=\"233.333\" y=\"238\" text-anchor=\"middle\">order.status</text><line class=\"ln\" x1=\"119.667\" y1=\"246\" x2=\"346\" y2=\"246\"/><path class=\"ah\" d=\"M346 246L338.0 242.4L338.0 249.6Z\"/><text class=\"cap\" x=\"466.667\" y=\"270\" text-anchor=\"middle\">getValue</text><line class=\"ln\" x1=\"353\" y1=\"278\" x2=\"579.333\" y2=\"278\"/><path class=\"ah\" d=\"M579.333 278L571.3 274.4L571.3 281.6Z\"/><text class=\"cap\" x=\"466.667\" y=\"302\" text-anchor=\"middle\">PRINTING</text><line class=\"ln-r\" x1=\"580.333\" y1=\"310\" x2=\"354\" y2=\"310\"/><path class=\"ah\" d=\"M354 310L362.0 313.6L362.0 306.4Z\"/><text class=\"cap\" x=\"233.333\" y=\"334\" text-anchor=\"middle\">PRINTING</text><line class=\"ln-r\" x1=\"347\" y1=\"342\" x2=\"120.667\" y2=\"342\"/><path class=\"ah\" d=\"M120.667 342L128.7 345.6L128.7 338.4Z\"/></svg>",
+    "phone": "<svg viewBox=\"0 0 340 359\" role=\"img\" aria-label=\"A sequence with three parties: your code, the Order and the Audited object. Your code writes the status. The Order calls setValue of the Audited object. The Audited object logs the change from NEW to PRINTING and keeps the new value. Then your code reads the status. The Order calls getValue, and the value PRINTING comes back to your code.\"><line class=\"axis\" x1=\"56.6667\" y1=\"46\" x2=\"56.6667\" y2=\"355\"/><line class=\"axis\" x1=\"170\" y1=\"46\" x2=\"170\" y2=\"355\"/><line class=\"axis\" x1=\"283.333\" y1=\"46\" x2=\"283.333\" y2=\"139\"/><line class=\"axis\" x1=\"283.333\" y1=\"169\" x2=\"283.333\" y2=\"183\"/><line class=\"axis\" x1=\"283.333\" y1=\"213\" x2=\"283.333\" y2=\"355\"/><rect class=\"card sky\" x=\"3.5\" y=\"8\" width=\"106.333\" height=\"38\" rx=\"6\"/><text class=\"lbl sm\" x=\"56.6667\" y=\"31.5\" text-anchor=\"middle\">Your code</text><rect class=\"card stone\" x=\"116.833\" y=\"8\" width=\"106.333\" height=\"38\" rx=\"6\"/><text class=\"lbl sm\" x=\"170\" y=\"31.5\" text-anchor=\"middle\">Order</text><rect class=\"card lilac\" x=\"230.167\" y=\"8\" width=\"106.333\" height=\"38\" rx=\"6\"/><text class=\"lbl sm\" x=\"283.333\" y=\"31.5\" text-anchor=\"middle\">Audited</text><text class=\"cap\" x=\"113.333\" y=\"71\" text-anchor=\"middle\">status = ...</text><line class=\"ln\" x1=\"59.6667\" y1=\"79\" x2=\"166\" y2=\"79\"/><path class=\"ah\" d=\"M166 79L158.0 75.4L158.0 82.6Z\"/><rect class=\"card acc\" x=\"183.167\" y=\"90\" width=\"87\" height=\"28\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"226.667\" y=\"108.5\" text-anchor=\"middle\">setValue</text><line class=\"ln\" x1=\"173\" y1=\"126\" x2=\"279.333\" y2=\"126\"/><path class=\"ah\" d=\"M279.333 126L271.3 122.4L271.3 129.6Z\"/><rect class=\"card butter\" x=\"244.146\" y=\"139\" width=\"78.375\" height=\"30\" rx=\"6\"/><text class=\"lbl\" x=\"283.333\" y=\"158.5\" text-anchor=\"middle\">logs it</text><rect class=\"card butter\" x=\"239.833\" y=\"183\" width=\"87\" height=\"30\" rx=\"6\"/><text class=\"lbl\" x=\"283.333\" y=\"202.5\" text-anchor=\"middle\">keeps it</text><text class=\"cap\" x=\"113.333\" y=\"238\" text-anchor=\"middle\">status</text><line class=\"ln\" x1=\"59.6667\" y1=\"246\" x2=\"166\" y2=\"246\"/><path class=\"ah\" d=\"M166 246L158.0 242.4L158.0 249.6Z\"/><text class=\"cap\" x=\"226.667\" y=\"270\" text-anchor=\"middle\">getValue</text><line class=\"ln\" x1=\"173\" y1=\"278\" x2=\"279.333\" y2=\"278\"/><path class=\"ah\" d=\"M279.333 278L271.3 274.4L271.3 281.6Z\"/><text class=\"cap\" x=\"226.667\" y=\"302\" text-anchor=\"middle\">PRINTING</text><line class=\"ln-r\" x1=\"280.333\" y1=\"310\" x2=\"174\" y2=\"310\"/><path class=\"ah\" d=\"M174 310L182.0 313.6L182.0 306.4Z\"/><text class=\"cap\" x=\"113.333\" y=\"334\" text-anchor=\"middle\">PRINTING</text><line class=\"ln-r\" x1=\"167\" y1=\"342\" x2=\"60.6667\" y2=\"342\"/><path class=\"ah\" d=\"M60.6667 342L68.7 345.6L68.7 338.4Z\"/></svg>",
+    "caption": "From `PropertyDelegateDemo` and `javap` on the test Mac. `setValue` and `getValue` also get the order and the `KProperty`."
    },
+   "refs": [
+    {
+     "title": "Delegated properties (Kotlin documentation)",
+     "url": "https://kotlinlang.org/docs/delegated-properties.html",
+     "kind": "docs"
+    }
+   ],
    "try": {
-    "title": "Find the generated field and array",
+    "title": "Add a third property",
     "minutes": 4,
     "steps": [
-     "Run `PropertyDelegateDemo`, then `PropertyDelegateDemoJava`, which calls the same `Order` through `setStatus` and lists its fields by reflection (inspecting the class while the program runs).",
-     "From `labs/`, run `javap -c -p -cp kotlin/build/classes/kotlin/demo workbench.kotlin.l03.demo.Order` and read `getStatus`.",
-     "Add `var note: String? by Audited(null)` to `Order` and set it in `main`. Predict the new fields before you run."
+     "Run the command of the box. Then read the getter with this command in `labs`: `javap -c -p -cp kotlin/build/classes/kotlin/demo workbench.kotlin.l03.demo.Order`.",
+     "Add `var note: String? by Audited(null)` to `Order`, and set it in `main`. How many new fields do you expect? Run, and then undo the change.",
+     "Run the Java twin. It calls `setStatus` of the Kotlin `Order`."
     ],
     "code": {
      "lang": "kotlin",
@@ -85,61 +145,55 @@
       "file": "labs/kotlin/src/demo/java/workbench/kotlin/l03/demo/PropertyDelegateDemoJava.java"
      }
     },
-    "expect": "Both print the two changes (`status: NEW -> PRINTING` and `copies: 0 -> 250`), then the fields: `KProperty[] $$delegatedProperties`, `Audited status$delegate` and `Audited copies$delegate`. `getStatus` is `getfield status$delegate`, `getstatic $$delegatedProperties`, `iconst_0`, `aaload`, `invokevirtual Audited.getValue`, `checkcast String`. Adding `note` adds a `note$delegate` field and a third array entry, not a second array."
-   },
-   "refs": [
-    {
-     "title": "Delegated properties (Kotlin docs)",
-     "url": "https://kotlinlang.org/docs/delegated-properties.html",
-     "kind": "docs"
-    }
-   ]
+    "expect": "Two changes and three fields. `getStatus` reads `status$delegate` and the array, calls `Audited.getValue`, and casts to `String`. The note adds one line to the log and one field, `note$delegate`, and no second array. The twin prints the same log lines."
+   }
   },
   {
-   "h": "What by lazy costs: objects in every instance and a call on every read",
-   "body": "`by lazy` computes a value the first time someone reads the property, then keeps it. The memory model track took it apart in lesson 5. It is double-checked locking (check, take a lock, check again), and `SYNCHRONIZED` is the default of its three modes, next to `PUBLICATION` and `NONE`. A **lock** lets only one thread at a time run a piece of code, a thread being one path of execution in the program. Here the lock makes sure that only one thread runs the initializer. This section is about the bill.\n\nIn the cloakroom, `lazy` is the attendant who fetches your item from the stockroom only the first time anybody asks for it, and keeps it at the counter after that.\n\nThe demo's `PaperSpec` looks up how much one sheet of paper weighs, in a paper catalogue that is slow and sometimes times out:\n\n```java\n// Java's per-instance lazy field: volatile double-checked locking, by hand\nprivate volatile Double sheetGrams;\n\ndouble sheetGrams() {\n    Double v = sheetGrams;\n    if (v == null) {\n        synchronized (this) {\n            v = sheetGrams;\n            if (v == null) sheetGrams = v = catalogue.weightOf(\"A4 plain\");\n        }\n    }\n    return v;\n}\n```\n\n```kotlin\nclass PaperSpec(private val catalogue: PaperCatalogue) {\n    val sheetGrams: Double by lazy { catalogue.weightOf(\"A4 plain\") }   // SYNCHRONIZED\n}\n```\n\nEach `PaperSpec` gets a `private final kotlin.Lazy sheetGrams$delegate` field. The constructor fills it with a new `SynchronizedLazyImpl`, an object with fields for the initializer, the value and the lock. The initializer lambda is one more object whenever it uses the instance, as this one uses `catalogue`.\n\nEvery read then calls `Lazy.getValue()` through an interface, and for a `Double` it also unboxes with `checkcast Number` and `doubleValue`. There's no `$$delegatedProperties` array, because `lazy` never looks at the property.\n\nFor one settings object, none of that matters. For a class you create for every page or every print job, it's two extra objects each time, for a value you may never read. Use `lazy` on objects that live long: the app's settings, a cache, one shared catalogue. For short-lived ones, compute the value in the constructor, or make it a function.\n\n**lazy pays off on objects that live long. On objects you create by the million, compute the value or make it a function.**\n\nWhen only one thread can ever touch the object, `lazy(LazyThreadSafetyMode.NONE)` drops the lock, and the class becomes `UnsafeLazyImpl`. The docs say it \"doesn't incur any thread-safety guarantees and related overhead\". Think of a report builder that lives inside one function call. Don't use it on an object that many threads read at once: `NONE` gives you no guarantee that they all see one value.\n\nOne behavior is easy to miss: `lazy` has a short memory for failures. It doesn't keep an exception. In the demo, the first read throws `paper catalogue timed out`, the second read runs the initializer again and succeeds, and only then is the value kept. For a slow lookup, that's usually what you want.\n\nThe standard library has more delegates like `lazy`, ready to use, and one hook that lets a delegate check its property before anyone reads it.",
+   "h": "What by lazy costs",
+   "body": "Use `by lazy` on an object that you make one time. On an object that you make a million times, use a getter.\n\n`by lazy` is the delegate that you see most. It computes the value at the first read and keeps it. The lesson on lazy initialization shows its lock. This part shows its price.\n\n`LazyCostDemo` has a page with a size, in four ways. Here are three of them:\n\n```java\nstatic final class HandLazyPage {\n    final int number;\n    private volatile String size;                    // null means \"not computed\"\n    HandLazyPage(int number) { this.number = number; }\n\n    String size() {\n        String s = size;\n        if (s == null) {\n            synchronized (this) {\n                s = size;\n                if (s == null) size = s = LazyCostDemoKt.sizeOf(number);\n            }\n        }\n        return s;\n    }\n}\n```\n\n```kotlin\nclass FieldPage(val number: Int) { val size: String = sizeOf(number) }\nclass GetterPage(val number: Int) { val size: String get() = sizeOf(number) }\nclass LazyPage(val number: Int) { val size: String by lazy { sizeOf(number) } }\n```\n\nThe demo makes 100,000 pages and keeps them. Nobody reads a size. Each of three runs on the test Mac gave the same bytes for each page:\n\n| The size is | Bytes for each page |\n|---|---|\n| a getter | 16 |\n| a field | 24 |\n| `by lazy` | 64 |\n| a lazy field by hand in Java | 24 |\n\nThe constructor makes two more objects for `by lazy`: the `Lazy` object, and the lambda, because it uses `number`. You pay for them also when nobody reads the value. `LazyThreadSafetyMode.NONE` removes the lock, but not the objects: 64 bytes too.\n\nThere is also a cost at each read. The getter calls `Lazy.getValue()` through an interface. For a `Double`, it then gets the number out of its object.\n\nSo, for the settings of the app, `by lazy` is right. There is one object, and 40 bytes are nothing. For a page, compute the value in the constructor if you always read it. Use a getter if you almost never read it.\n\nOne thing helps you: `lazy` does not keep an exception. In `LazyDemo`, the first read failed with `paper catalogue timed out`. The second read ran the code again and gave 4.99. The third read used the kept value.\n\nUse `NONE` only for an object that one thread uses. The documentation says that this mode gives no guarantees between threads.\n\nNext action: run the box below, and read each size one time.",
+   "figure": {
+    "title": "A page with by lazy needs 64 bytes before anyone reads the value",
+    "lead": "The bytes of new objects for each page.",
+    "svg": "<svg viewBox=\"0 0 700 156\" role=\"img\" aria-label=\"Bars of the bytes for each page when nobody reads the size. By lazy: 64. By lazy with no lock: 64. A field: 24. A getter: 16.\"><line class=\"axis\" x1=\"154\" y1=\"12\" x2=\"154\" y2=\"148\"/><text class=\"lbl\" x=\"10\" y=\"33\">by lazy</text><rect class=\"bar acc\" x=\"154\" y=\"17\" width=\"455\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"33\" text-anchor=\"end\">64 bytes</text><text class=\"lbl\" x=\"10\" y=\"67\">by lazy, no lock</text><rect class=\"bar stone\" x=\"154\" y=\"51\" width=\"455\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"67\" text-anchor=\"end\">64 bytes</text><text class=\"lbl\" x=\"10\" y=\"101\">field</text><rect class=\"bar sky\" x=\"154\" y=\"85\" width=\"170.625\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"101\" text-anchor=\"end\">24 bytes</text><text class=\"lbl\" x=\"10\" y=\"135\">getter</text><rect class=\"bar mint\" x=\"154\" y=\"119\" width=\"113.75\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"135\" text-anchor=\"end\">16 bytes</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 194\" role=\"img\" aria-label=\"Bars of the bytes for each page when nobody reads the size. By lazy: 64. By lazy with no lock: 64. A field: 24. A getter: 16.\"><text class=\"lbl\" x=\"10\" y=\"21\">by lazy</text><rect class=\"bar acc\" x=\"10\" y=\"26\" width=\"239\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"40\" text-anchor=\"end\">64 bytes</text><text class=\"lbl\" x=\"10\" y=\"67\">by lazy, no lock</text><rect class=\"bar stone\" x=\"10\" y=\"72\" width=\"239\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"86\" text-anchor=\"end\">64 bytes</text><text class=\"lbl\" x=\"10\" y=\"113\">field</text><rect class=\"bar sky\" x=\"10\" y=\"118\" width=\"89.625\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"132\" text-anchor=\"end\">24 bytes</text><text class=\"lbl\" x=\"10\" y=\"159\">getter</text><rect class=\"bar mint\" x=\"10\" y=\"164\" width=\"59.75\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"178\" text-anchor=\"end\">16 bytes</text></svg>",
+    "caption": "From `LazyCostDemo` on the test Mac, with 100,000 pages for each bar. Three runs gave the same numbers."
+   },
    "try": {
-    "title": "Count the initializer runs",
-    "minutes": 3,
+    "title": "Read each size",
+    "minutes": 4,
     "steps": [
-     "Run `LazyDemo`. Before you do, predict how many times the initializer runs over three reads when the first one throws.",
-     "Run `LazyDemoJava`, which does the same with hand-written double-checked locking and then reads the Kotlin class from Java.",
-     "Run `javap -c -p -cp kotlin/build/classes/kotlin/demo workbench.kotlin.l03.demo.PaperSpec` and read `getSheetGrams`."
+     "Run the command of the box, and then the Java twin.",
+     "In `pageBytes(\"by lazy\")`, change the lambda to `{ LazyPage(it).also { page -> page.size } }`. Do you expect more bytes? Run, and undo the change.",
+     "Run `./gradlew :kotlin:demo -Pmain=workbench.kotlin.l03.demo.LazyDemoKt`. How many times does the initializer run for three reads?"
     ],
     "code": {
      "lang": "kotlin",
-     "title": "LazyDemo.kt",
-     "src": "package workbench.kotlin.l03.demo\n\nvar lookups = 0\n\nclass PaperSpec {\n    /** Default mode: SYNCHRONIZED. The first reader runs the initializer under a lock. */\n    val sheetGrams: Double by lazy {\n        lookups++\n        if (lookups == 1) throw IllegalStateException(\"paper catalogue timed out\")\n        4.99                                   // one A4 sheet of 80 g/m2 paper\n    }\n}\n\nfun main() {\n    for (mode in LazyThreadSafetyMode.entries) {\n        println(\"$mode -> ${lazy(mode) { 0 }.javaClass.name}\")\n    }\n\n    val spec = PaperSpec()\n    try {\n        spec.sheetGrams\n    } catch (e: IllegalStateException) {\n        println(\"first read failed: ${e.message}\")\n    }\n    println(\"second read: ${spec.sheetGrams} (initializer ran $lookups times)\")\n    println(\"third read:  ${spec.sheetGrams} (initializer ran $lookups times)\")\n    println(\"field: ${PaperSpec::class.java.declaredFields.joinToString { \"${it.type.name} ${it.name}\" }}\")\n}\n",
-     "run": "./gradlew :kotlin:demo -Pmain=workbench.kotlin.l03.demo.LazyDemoKt",
-     "file": "labs/kotlin/src/demo/kotlin/workbench/kotlin/l03/demo/LazyDemo.kt",
+     "title": "LazyCostDemo.kt",
+     "src": "package workbench.kotlin.l03.demo\n\nimport com.sun.management.ThreadMXBean\nimport java.lang.management.ManagementFactory\n\n/** One printed page, with its size in four ways. Each size comes from the number of the page. */\nclass FieldPage(val number: Int) { val size: String = sizeOf(number) }\nclass GetterPage(val number: Int) { val size: String get() = sizeOf(number) }\nclass LazyPage(val number: Int) { val size: String by lazy { sizeOf(number) } }\nclass NoLockPage(val number: Int) { val size: String by lazy(LazyThreadSafetyMode.NONE) { sizeOf(number) } }\n\nfun sizeOf(number: Int): String = if (number % 10 == 0) \"A3\" else \"A4\"\n\nconst val PAGES = 100_000\nval counter = ManagementFactory.getThreadMXBean() as ThreadMXBean\n\n/** Makes the pages, keeps them, reads no size, and prints the bytes of new objects for each page. */\ninline fun pageBytes(name: String, make: (Int) -> Any) {\n    val kept = arrayOfNulls<Any>(PAGES)\n    make(0)                                        // loads the classes before the count starts\n    val before = counter.currentThreadAllocatedBytes\n    for (i in 0..<PAGES) kept[i] = make(i)\n    val bytes = counter.currentThreadAllocatedBytes - before\n    println(\"%-18s %3.0f bytes\".format(name, bytes / PAGES.toDouble()))\n}\n\nfun main() {\n    println(\"for each page, and nobody reads the size:\")\n    pageBytes(\"getter\") { GetterPage(it) }\n    pageBytes(\"field\") { FieldPage(it) }\n    pageBytes(\"by lazy, no lock\") { NoLockPage(it) }\n    pageBytes(\"by lazy\") { LazyPage(it) }\n}\n",
+     "run": "./gradlew :kotlin:demo -Pmain=workbench.kotlin.l03.demo.LazyCostDemoKt",
+     "file": "labs/kotlin/src/demo/kotlin/workbench/kotlin/l03/demo/LazyCostDemo.kt",
      "alt": {
       "lang": "java",
-      "title": "LazyDemoJava.java",
-      "src": "package workbench.kotlin.l03.demo;\n\n/**\n * Java twin of LazyDemo.kt. Java has no lazy delegate. For a per-instance lazy field the usual\n * shape is double-checked locking on a volatile field, which is what Kotlin's SYNCHRONIZED mode does.\n */\npublic class LazyDemoJava {\n\n    static int lookups = 0;\n\n    static final class PaperSpecJava {\n        private volatile Double sheetGrams;          // null means \"not computed yet\"\n\n        double sheetGrams() {\n            Double v = sheetGrams;\n            if (v == null) {\n                synchronized (this) {\n                    v = sheetGrams;\n                    if (v == null) {\n                        lookups++;\n                        if (lookups == 1) throw new IllegalStateException(\"paper catalogue timed out\");\n                        sheetGrams = v = 4.99;\n                    }\n                }\n            }\n            return v;\n        }\n    }\n\n    public static void main(String[] args) {\n        PaperSpecJava spec = new PaperSpecJava();\n        try {\n            spec.sheetGrams();\n        } catch (IllegalStateException e) {\n            System.out.println(\"first read failed: \" + e.getMessage());\n        }\n        System.out.println(\"second read: \" + spec.sheetGrams() + \" (initializer ran \" + lookups + \" times)\");\n        System.out.println(\"third read:  \" + spec.sheetGrams() + \" (initializer ran \" + lookups + \" times)\");\n\n        // the Kotlin class from Java: getSheetGrams() calls Lazy.getValue() on every read\n        PaperSpec kotlinSpec = new PaperSpec();\n        try {\n            kotlinSpec.getSheetGrams();\n        } catch (IllegalStateException e) {\n            System.out.println(\"Kotlin PaperSpec from Java, first read failed: \" + e.getMessage());\n        }\n        System.out.println(\"Kotlin PaperSpec from Java, second read: \" + kotlinSpec.getSheetGrams());\n    }\n}\n",
-      "run": "./gradlew :kotlin:demo -Pmain=workbench.kotlin.l03.demo.LazyDemoJava",
-      "file": "labs/kotlin/src/demo/java/workbench/kotlin/l03/demo/LazyDemoJava.java"
+      "title": "LazyCostDemoJava.java",
+      "src": "package workbench.kotlin.l03.demo;\n\nimport com.sun.management.ThreadMXBean;\n\nimport java.lang.management.ManagementFactory;\nimport java.util.function.IntFunction;\n\n/** Java twin of LazyCostDemo.kt. A lazy field by hand is one reference: the lock is the page itself. */\npublic class LazyCostDemoJava {\n    static final class GetterPageJava {\n        final int number;\n        GetterPageJava(int number) { this.number = number; }\n        String size() { return LazyCostDemoKt.sizeOf(number); }\n    }\n\n    static final class HandLazyPage {\n        final int number;\n        private volatile String size;                    // null means \"not computed\"\n        HandLazyPage(int number) { this.number = number; }\n\n        String size() {\n            String s = size;\n            if (s == null) {\n                synchronized (this) {\n                    s = size;\n                    if (s == null) size = s = LazyCostDemoKt.sizeOf(number);\n                }\n            }\n            return s;\n        }\n    }\n\n    static final int PAGES = 100_000;\n    static final ThreadMXBean THREADS = (ThreadMXBean) ManagementFactory.getThreadMXBean();\n\n    static void pageBytes(String name, IntFunction<Object> make) {\n        Object[] kept = new Object[PAGES];\n        make.apply(0);                             // loads the classes before the count starts\n        long before = THREADS.getCurrentThreadAllocatedBytes();\n        for (int i = 0; i < PAGES; i++) kept[i] = make.apply(i);\n        long bytes = THREADS.getCurrentThreadAllocatedBytes() - before;\n        System.out.printf(\"%-18s %3.0f bytes%n\", name, bytes / (double) PAGES);\n    }\n\n    public static void main(String[] args) {\n        System.out.println(\"for each page, and nobody reads the size:\");\n        pageBytes(\"getter\", GetterPageJava::new);\n        pageBytes(\"lazy by hand\", HandLazyPage::new);\n    }\n}\n",
+      "run": "./gradlew :kotlin:demo -Pmain=workbench.kotlin.l03.demo.LazyCostDemoJava",
+      "file": "labs/kotlin/src/demo/java/workbench/kotlin/l03/demo/LazyCostDemoJava.java"
      }
     },
-    "expect": "The three modes map to `kotlin.SynchronizedLazyImpl`, `kotlin.SafePublicationLazyImpl` and `kotlin.UnsafeLazyImpl`. The first read fails with `paper catalogue timed out`, the second returns `4.99`, and the initializer ran 2 times, not 3: once the value is kept, reads stop calling it. The only field is `kotlin.Lazy sheetGrams$delegate`, and `getSheetGrams` is `getfield`, `invokeinterface Lazy.getValue`, `checkcast Number`, `doubleValue`. The Java version behaves the same."
-   },
-   "refs": [
-    {
-     "title": "Delegated properties: lazy (Kotlin docs)",
-     "url": "https://kotlinlang.org/docs/delegated-properties.html",
-     "kind": "docs"
-    }
-   ]
+    "expect": "16, 24, 64 and 64 bytes. The Java twin gives 16 and 24. The read in step 2 does not change the 64, because `\"A4\"` is a constant and not a new object. `LazyDemo` prints `first read failed: paper catalogue timed out`, and then `initializer ran 2 times` two times."
+   }
   },
   {
-   "h": "The standard delegates, and provideDelegate for early checks",
-   "body": "The standard library ships the delegates you'd otherwise write by hand. `Delegates.observable(initial) { property, old, new -> }` calls you after every assignment. `Delegates.vetoable(initial) { property, old, new -> Boolean }` calls you before it, and returning `false` keeps the old value. In the cloakroom, the first is the attendant who notes every swap in the logbook. The second looks at what you hand in, and may refuse it.\n\nA `val` can also read from a `Map`: `val host: String by settings` looks up the key `\"host\"`, like an attendant who finds your coat on a rack by the name on your ticket. A `var` does the same with a `MutableMap`.\n\n`Delegates.notNull<Int>()` covers what `lateinit` can't. (`lateinit` marks a `var` that gets its first value after construction, and it doesn't work for primitive types such as `Int`.) Reading a `notNull` property before the first assignment throws `Property size should be initialized before get.`\n\nHere are the first three, by hand in Java and with delegates in Kotlin:\n\n```java\nvoid setOwner(String owner) {                          // observable, by hand\n    String old = this.owner;\n    this.owner = owner;\n    System.out.println(\"owner: \" + old + \" -> \" + owner);\n}\n\nvoid setCopies(int copies) {                           // vetoable, by hand\n    if (copies <= 100) this.copies = copies;\n}\n\nint port() { return (Integer) settings.get(\"port\"); }  // map-backed, by hand\n```\n\n```kotlin\nvar owner: String by Delegates.observable(\"<none>\") { property, old, new ->\n    println(\"${property.name}: $old -> $new\")\n}\nvar copies: Int by Delegates.vetoable(1) { _, _, new -> new <= 100 }\n\nval port: Int by settings                              // settings[\"port\"], cast to Int\n```\n\nThe demo prints `owner: <none> -> alice`, `owner: alice -> bob`, `copies after veto: 1` and `copies after ok: 50`. The shop's limit of 100 copies per request turned the 500 away.\n\nA map-backed property fails only when you read it. A missing key throws `java.util.NoSuchElementException: Key port is missing in the map.` That's late. For settings, you'd rather fail when the object is built, and that's what `provideDelegate` is for.\n\nIf the object after `by` has an `operator fun provideDelegate(thisRef, property)`, the compiler calls it once per property, while the owning object is being constructed. Then it keeps whatever `provideDelegate` returns as the real delegate. The docs describe it as the way to get \"the necessary validation right away\", and `PropertyDelegateProvider { thisRef, property -> ... }` creates one without writing a new class.\n\nIn the cloakroom, it's the attendant who checks your ticket as you walk in, not when you come back for your coat. In the demo, `binding printerHost` prints during `ShopSettings()`, before anyone reads the property. The lab uses the same trick to register every recorded property up front.\n\n**Check settings when the object is built, not when they're first read. provideDelegate is the hook for it.**\n\nEvery delegate here adds a hidden field to each instance, usually holding one more object, and puts logic behind a getter or setter that looks plain from the outside. In the lab, you'll write a delegate that earns both: a recorder that logs every real change to a print job.",
+   "h": "The delegates of the standard library",
+   "body": "Look in the standard library before you write a delegate. Four of them are ready:\n\n| After `by` | What it does |\n|---|---|\n| `Delegates.observable(first) { ... }` | calls you after each write |\n| `Delegates.vetoable(first) { ... }` | asks you before each write; `false` keeps the old value |\n| a `Map` | reads the value with the property name as the key |\n| `Delegates.notNull()` | throws an exception if you read before the first write |\n\n`StdDelegatesDemo` has the first three. The Java twin writes the same by hand:\n\n```java\nvoid setOwner(String owner) {\n    String old = this.owner;\n    this.owner = owner;                                   // observable: assign, then notify\n    System.out.println(\"owner: \" + old + \" -> \" + owner);\n}\n\nvoid setCopies(int copies) {\n    if (copies <= 100) this.copies = copies;              // vetoable: check, then assign\n}\n```\n\n```kotlin\n// observable: the handler runs after the assignment\nvar owner: String by Delegates.observable(\"<none>\") { property, old, new ->\n    println(\"${property.name}: $old -> $new\")\n}\n\n// vetoable: the handler runs before the assignment; false keeps the old value\nvar copies: Int by Delegates.vetoable(1) { _, _, new -> new <= 100 }\n\n// in PrinterConfig(settings: Map<String, Any?>)\nval host: String by settings\nval port: Int by settings\n```\n\nThe demo writes 500 copies, and then 50. It printed `copies after veto: 1` and `copies after ok: 50`. The 500 is gone, with no exception and no message. If the caller must know about it, write a setter that throws.\n\nThe map has a different danger. The program builds `PrinterConfig` with no key `port`, and nothing occurs. The exception comes at the read: `Key port is missing in the map.` A wrong type also comes late. With the text `\"80\"` for `port`, the read gave a `ClassCastException`.\n\nWhen do you need `notNull`? For a number that gets its value later. `lateinit var size: Int` does not compile: `'lateinit' modifier is not allowed on properties of primitive types.`\n\nHow can a `Map` be a delegate? It is an ordinary JDK class. The two functions do not have to be in the class of the delegate. Kotlin has `getValue` for `Map` as an extension function, and you can write one for your own types.\n\nNext action: run the box below, and make the limit smaller.",
+   "no_figure": "The part is a list of four delegates with the same property: what each one does. That is a table, and the table is in the text.",
    "try": {
-    "title": "Watch the standard delegates fire",
-    "minutes": 4,
+    "title": "Make the limit smaller",
+    "minutes": 3,
     "steps": [
-     "Run `StdDelegatesDemo` (or its Java twin). Predict the order of `building ShopSettings...`, `binding printerHost` and `built; ...` before you look.",
-     "Change the veto to `new <= 40` and run. Predict both `copies` lines first.",
-     "Remove `\"host\" to \"laser-1.local\"` from the map. Predict which line fails, and when."
+     "Run the command of the box.",
+     "Change `new <= 100` to `new <= 40`. Write the two lines with `copies` that you expect, and run. Then undo the change.",
+     "Change `mapOf(\"host\" to \"laser-1.local\")` to `mapOf<String, Any?>()`, and run. Which line of `main` fails? Undo the change."
     ],
     "code": {
      "lang": "kotlin",
@@ -155,241 +209,277 @@
       "file": "labs/kotlin/src/demo/java/workbench/kotlin/l03/demo/StdDelegatesDemoJava.java"
      }
     },
-    "expect": "`building ShopSettings...` comes first, then `binding printerHost` while the constructor runs, then `built; printerHost = value of printerHost`. With `new <= 40` both assignments are vetoed, so both lines print 1: the handler checks assignments, never the initial value. Without `host`, building `PrinterConfig` still works, and the program fails on the `config.host` read with `Key host is missing in the map.`"
+    "expect": "With 40, the two lines with `copies` give 1: the two writes are refused. With the empty map, the config is built, and the read of `config.host` fails with `Key host is missing in the map.`"
+   }
+  },
+  {
+   "h": "Check at the start with provideDelegate",
+   "body": "Check a setting when the program starts, and not when the first customer needs it. `provideDelegate` is the place for this check.\n\n`val timeoutMs: Long by settings` finds a missing key at the first read. For a setting, that can be late at night, with the first long job.\n\nAn object after `by` can have a function with the name `provideDelegate`. The compiler calls it one time for each property, in the constructor of the class. What it gives back is the delegate. So it can check first, and then give a delegate that is correct:\n\n```java\nstatic final class EarlyConfigJava {\n    final String printerHost;\n    final long timeoutMs;\n\n    EarlyConfigJava(Map<String, Object> settings) {\n        printerHost = required(settings, \"printerHost\", String.class);\n        timeoutMs = required(settings, \"timeoutMs\", Long.class);\n    }\n}\n```\n\n```kotlin\ninline fun <reified T> Map<String, Any?>.required(): PropertyDelegateProvider<Any?, ReadOnlyProperty<Any?, T>> =\n    PropertyDelegateProvider { _, property ->\n        require(property.name in this) { \"missing key '${property.name}'\" }\n        val value = this[property.name]\n        require(value is T) { \"key '${property.name}' has the value $value, and not a ${T::class.simpleName}\" }\n        ReadOnlyProperty { _, _ -> value }\n    }\n\nclass EarlyConfig(settings: Map<String, Any?>) {\n    val printerHost: String by settings.required()\n    val timeoutMs: Long by settings.required()\n}\n```\n\n`PropertyDelegateProvider` is a small interface with only this function. `property.name` gives the key, so you write the name one time. `ReadOnlyProperty` is an interface with only `getValue`.\n\n`ShopConfigDemo` uses the same map for two classes. The key `timeoutMs` is not in it:\n\n```text\nLateConfig is built\nat the read:  Key timeoutMs is missing in the map.\nat the build: missing key 'timeoutMs'\nat the build: key 'timeoutMs' has the value 2000, and not a Long\n```\n\nThe last line is a second test, with a text in place of a number. `value is T` finds it, because the function is `inline` with a `reified` type. The delegate of the map finds this only at the read.\n\nIn Java, you write the same check in the constructor, with one line for each key.\n\nA warning about all delegates: they put code behind a property that looks plain. A reader of `config.timeoutMs` does not see a check, a log or a lock. Use a delegate when the same rule is on many properties. For one property, a setter is easier to read.\n\nNext action: run the box below, and then do the lab. There you write a delegate and its `provideDelegate`.",
+   "figure": {
+    "title": "With provideDelegate, a missing key stops the program at the start",
+    "lead": "The same map with no key timeoutMs, in two classes.",
+    "svg": "<svg viewBox=\"0 0 700 238\" role=\"img\" aria-label=\"The same missing key in two classes. Left, by settings: the arrow goes from start the program to build the config, and on to the first read, and the exception is there. Right, by settings.required(): the arrow goes from start the program to build the config, and the exception is there. No arrow goes to the first read.\"><text class=\"lbl\" x=\"170\" y=\"18\" text-anchor=\"middle\">by settings</text><rect class=\"card peach\" x=\"70\" y=\"32\" width=\"200\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"53.5\" text-anchor=\"middle\">Start the program</text><line class=\"ln\" x1=\"170\" y1=\"70\" x2=\"170\" y2=\"91\"/><path class=\"ah\" d=\"M170 91L173.6 83.0L166.4 83.0Z\"/><rect class=\"card sky\" x=\"70\" y=\"96\" width=\"200\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"117\" text-anchor=\"middle\">Build the config</text><text class=\"cap sm\" x=\"170\" y=\"133\" text-anchor=\"middle\">no problem</text><line class=\"ln\" x1=\"170\" y1=\"146\" x2=\"170\" y2=\"171\"/><path class=\"ah\" d=\"M170 171L173.6 163.0L166.4 163.0Z\"/><rect class=\"card sky\" x=\"70\" y=\"176\" width=\"200\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"197\" text-anchor=\"middle\">First read of the key</text><text class=\"cap sm\" x=\"170\" y=\"213\" text-anchor=\"middle\">exception: missing key</text><text class=\"lbl\" x=\"530\" y=\"18\" text-anchor=\"middle\">by settings.required()</text><rect class=\"card peach\" x=\"430\" y=\"32\" width=\"200\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"530\" y=\"53.5\" text-anchor=\"middle\">Start the program</text><line class=\"ln\" x1=\"530\" y1=\"70\" x2=\"530\" y2=\"91\"/><path class=\"ah\" d=\"M530 91L533.6 83.0L526.4 83.0Z\"/><rect class=\"card acc\" x=\"430\" y=\"96\" width=\"200\" height=\"46\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"530\" y=\"117\" text-anchor=\"middle\">Build the config</text><text class=\"cap sm on-acc\" x=\"530\" y=\"133\" text-anchor=\"middle\">exception: missing key</text><rect class=\"card stone\" x=\"430\" y=\"176\" width=\"200\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"530\" y=\"197\" text-anchor=\"middle\">First read of the key</text><text class=\"cap sm\" x=\"530\" y=\"213\" text-anchor=\"middle\">never</text><line class=\"axis\" x1=\"350\" y1=\"8\" x2=\"350\" y2=\"230\"/></svg>",
+    "phone": "<svg viewBox=\"0 0 340 480\" role=\"img\" aria-label=\"The same missing key in two classes. Left, by settings: the arrow goes from start the program to build the config, and on to the first read, and the exception is there. Right, by settings.required(): the arrow goes from start the program to build the config, and the exception is there. No arrow goes to the first read.\"><text class=\"lbl\" x=\"170\" y=\"18\" text-anchor=\"middle\">by settings</text><rect class=\"card peach\" x=\"70\" y=\"32\" width=\"200\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"53.5\" text-anchor=\"middle\">Start the program</text><line class=\"ln\" x1=\"170\" y1=\"70\" x2=\"170\" y2=\"91\"/><path class=\"ah\" d=\"M170 91L173.6 83.0L166.4 83.0Z\"/><rect class=\"card sky\" x=\"70\" y=\"96\" width=\"200\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"117\" text-anchor=\"middle\">Build the config</text><text class=\"cap sm\" x=\"170\" y=\"133\" text-anchor=\"middle\">no problem</text><line class=\"ln\" x1=\"170\" y1=\"146\" x2=\"170\" y2=\"171\"/><path class=\"ah\" d=\"M170 171L173.6 163.0L166.4 163.0Z\"/><rect class=\"card sky\" x=\"70\" y=\"176\" width=\"200\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"197\" text-anchor=\"middle\">First read of the key</text><text class=\"cap sm\" x=\"170\" y=\"213\" text-anchor=\"middle\">exception: missing key</text><text class=\"lbl\" x=\"170\" y=\"260\" text-anchor=\"middle\">by settings.required()</text><rect class=\"card peach\" x=\"70\" y=\"274\" width=\"200\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"295.5\" text-anchor=\"middle\">Start the program</text><line class=\"ln\" x1=\"170\" y1=\"312\" x2=\"170\" y2=\"333\"/><path class=\"ah\" d=\"M170 333L173.6 325.0L166.4 325.0Z\"/><rect class=\"card acc\" x=\"70\" y=\"338\" width=\"200\" height=\"46\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"359\" text-anchor=\"middle\">Build the config</text><text class=\"cap sm on-acc\" x=\"170\" y=\"375\" text-anchor=\"middle\">exception: missing key</text><rect class=\"card stone\" x=\"70\" y=\"418\" width=\"200\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"439\" text-anchor=\"middle\">First read of the key</text><text class=\"cap sm\" x=\"170\" y=\"455\" text-anchor=\"middle\">never</text><line class=\"axis\" x1=\"10\" y1=\"236\" x2=\"330\" y2=\"236\"/></svg>",
+    "caption": "From `ShopConfigDemo` on the test Mac. The two classes are `LateConfig` and `EarlyConfig`."
+   },
+   "try": {
+    "title": "Move the failure to the start",
+    "minutes": 3,
+    "steps": [
+     "Run the command of the box.",
+     "In the last line of `main`, change `\"timeoutMs\"` to `\"timeoutms\"`, and run. At which line of `EarlyConfig` does the program stop? Then undo the change.",
+     "Run `StdDelegatesDemo` again. Find the line `binding printerHost`. Is it before or after `built`?"
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "ShopConfigDemo.kt",
+     "src": "package workbench.kotlin.l03.demo\n\nimport kotlin.properties.PropertyDelegateProvider\nimport kotlin.properties.ReadOnlyProperty\n\n/** It finds a missing key at the first read of the property. */\nclass LateConfig(settings: Map<String, Any?>) {\n    val printerHost: String by settings\n    val timeoutMs: Long by settings\n}\n\n/** Checks the key and the type while the object is built. The delegate then only gives the value. */\ninline fun <reified T> Map<String, Any?>.required(): PropertyDelegateProvider<Any?, ReadOnlyProperty<Any?, T>> =\n    PropertyDelegateProvider { _, property ->\n        require(property.name in this) { \"missing key '${property.name}'\" }\n        val value = this[property.name]\n        require(value is T) { \"key '${property.name}' has the value $value, and not a ${T::class.simpleName}\" }\n        ReadOnlyProperty { _, _ -> value }\n    }\n\nclass EarlyConfig(settings: Map<String, Any?>) {\n    val printerHost: String by settings.required()\n    val timeoutMs: Long by settings.required()\n}\n\nfun main() {\n    val partial = mapOf(\"printerHost\" to \"laser-1.local\")\n    val late = LateConfig(partial)\n    println(\"LateConfig is built\")\n    try { late.timeoutMs } catch (e: NoSuchElementException) { println(\"at the read:  ${e.message}\") }\n\n    try { EarlyConfig(partial) } catch (e: IllegalArgumentException) { println(\"at the build: ${e.message}\") }\n    try { EarlyConfig(partial + (\"timeoutMs\" to \"2000\")) } catch (e: IllegalArgumentException) { println(\"at the build: ${e.message}\") }\n    println(EarlyConfig(partial + (\"timeoutMs\" to 2_000L)).timeoutMs)\n}\n",
+     "run": "./gradlew :kotlin:demo -Pmain=workbench.kotlin.l03.demo.ShopConfigDemoKt",
+     "file": "labs/kotlin/src/demo/kotlin/workbench/kotlin/l03/demo/ShopConfigDemo.kt",
+     "alt": {
+      "lang": "java",
+      "title": "ShopConfigDemoJava.java",
+      "src": "package workbench.kotlin.l03.demo;\n\nimport java.util.Map;\n\n/** Java twin of ShopConfigDemo.kt. The check is in the constructor, with one line for each key. */\npublic class ShopConfigDemoJava {\n    static final class LateConfigJava {\n        private final Map<String, Object> settings;\n        LateConfigJava(Map<String, Object> settings) { this.settings = settings; }\n\n        String printerHost() { return (String) settings.get(\"printerHost\"); }\n        long timeoutMs() { return (Long) settings.get(\"timeoutMs\"); }          // null: NullPointerException\n    }\n\n    static final class EarlyConfigJava {\n        final String printerHost;\n        final long timeoutMs;\n\n        EarlyConfigJava(Map<String, Object> settings) {\n            printerHost = required(settings, \"printerHost\", String.class);\n            timeoutMs = required(settings, \"timeoutMs\", Long.class);\n        }\n\n        private static <T> T required(Map<String, Object> settings, String key, Class<T> type) {\n            if (!settings.containsKey(key)) throw new IllegalArgumentException(\"missing key '\" + key + \"'\");\n            Object value = settings.get(key);\n            if (!type.isInstance(value))\n                throw new IllegalArgumentException(\"key '\" + key + \"' has the value \" + value + \", and not a \" + type.getSimpleName());\n            return type.cast(value);\n        }\n    }\n\n    public static void main(String[] args) {\n        Map<String, Object> partial = Map.of(\"printerHost\", \"laser-1.local\");\n        LateConfigJava late = new LateConfigJava(partial);\n        System.out.println(\"LateConfigJava is built\");\n        try { late.timeoutMs(); } catch (NullPointerException e) { System.out.println(\"at the read:  NullPointerException\"); }\n\n        try { new EarlyConfigJava(partial); } catch (IllegalArgumentException e) { System.out.println(\"at the build: \" + e.getMessage()); }\n        try {\n            new EarlyConfigJava(Map.of(\"printerHost\", \"laser-1.local\", \"timeoutMs\", \"2000\"));\n        } catch (IllegalArgumentException e) {\n            System.out.println(\"at the build: \" + e.getMessage());\n        }\n        System.out.println(new EarlyConfigJava(Map.of(\"printerHost\", \"laser-1.local\", \"timeoutMs\", 2_000L)).timeoutMs);\n    }\n}\n",
+      "run": "./gradlew :kotlin:demo -Pmain=workbench.kotlin.l03.demo.ShopConfigDemoJava",
+      "file": "labs/kotlin/src/demo/java/workbench/kotlin/l03/demo/ShopConfigDemoJava.java"
+     }
+    },
+    "expect": "The demo prints the four lines of the text, and then 2000. With the wrong key, the stack trace has `provideDelegate` and `EarlyConfig.<init>`, the constructor. In `StdDelegatesDemo`, `binding printerHost` comes before `built`."
    }
   }
  ],
+ "analogy": "Picture the front desk of a print shop. You give a document to the clerk, and the clerk gives it to an expert in the back room. That is class delegation. On her first day, the clerk wrote the name of the expert in her book, in ink. A new name on the door does not change her book.\n\nNext to the desk is a cloakroom. You give your coat and get a ticket. With the ticket, you get the coat back. The property is the ticket, and the delegate is the person behind the counter. This person can write each coat in a book. This person can also refuse a wet coat.\n\n`by lazy` is a person who goes to the store room only when you ask the first time.\n\n`provideDelegate` is a person who checks your ticket when you come in, and not when you want to go home.\n\nThe picture breaks in one place. A cloakroom has one person for all tickets. In a program, each ticket usually gets its own person: one more object for each property of each object.",
+ "in_your_world": "Search your code for `by lazy`. For each result, ask how many objects of this class the program makes. One settings object is fine. A class for each row or each request is not.\n\nThen search for `(var` in a class header with `by`. Each one is a swap that does nothing.\n\nAt last, look at the settings of your app. Which missing key do you find only when a customer comes?",
+ "mistake": "The usual mistake is `class Counting(inner: Desk) : Desk by inner` with one override, and the belief that each call now goes through it. The calls that the inner object makes itself do not. The count is too small, and no test fails, because the tests call the method directly.\n\nOverride each method that leads to the thing that you count. Write one test that uses the method for many items.",
  "compare": {
-  "title": "An audited field: Java setters vs a Kotlin delegate",
+  "title": "A log for each change: by hand and with a delegate",
   "java": {
-   "title": "PrintJob.java",
-   "src": "public final class PrintJob {\n    private final ChangeLog log;\n    private String status = \"NEW\";\n    private int copies = 1;\n\n    public PrintJob(ChangeLog log) { this.log = log; }\n\n    public String getStatus() { return status; }\n    public void setStatus(String s) {\n        if (!s.equals(status)) log.record(\"status\", status, s);   // repeated in every setter\n        status = s;\n    }\n\n    public int getCopies() { return copies; }\n    public void setCopies(int c) {\n        if (c != copies) log.record(\"copies\", copies, c);\n        copies = c;\n    }\n}"
+   "title": "PropertyDelegateDemoJava.java",
+   "src": "static final class Box<T> {\n    private T value;\n    Box(T value) { this.value = value; }\n    T get() { return value; }\n    void set(String name, T value) {\n        System.out.println(\"  \" + name + \": \" + this.value + \" -> \" + value);\n        this.value = value;\n    }\n}\n\nstatic final class OrderJava {\n    private final Box<String> status = new Box<>(\"NEW\");\n    String getStatus() { return status.get(); }\n    void setStatus(String s) { status.set(\"status\", s); }\n}"
   },
   "kotlin": {
-   "title": "PrintJob.kt",
-   "src": "class Recorded<T>(private var value: T, private val log: ChangeLog) : ReadWriteProperty<Any?, T> {\n    override fun getValue(thisRef: Any?, property: KProperty<*>): T = value\n    override fun setValue(thisRef: Any?, property: KProperty<*>, value: T) {\n        if (value != this.value) log.changes += Change(property.name, this.value, value)\n        this.value = value\n    }\n}\n\nclass PrintJob(val log: ChangeLog) {\n    var status: String by Recorded(\"NEW\", log)        // the audit is written once, in Recorded\n    var copies: Int by Recorded(1, log)\n}"
+   "title": "PropertyDelegateDemo.kt",
+   "src": "class Audited<T>(private var value: T) : ReadWriteProperty<Any?, T> {\n    override fun getValue(thisRef: Any?, property: KProperty<*>): T = value\n\n    override fun setValue(thisRef: Any?, property: KProperty<*>, value: T) {\n        println(\"  ${property.name}: ${this.value} -> $value\")\n        this.value = value\n    }\n}\n\nclass Order {\n    var status: String by Audited(\"NEW\")\n    var copies: Long by Audited(0L)\n}"
   },
-  "note": "Both record every real change to a print job, so the shop can see who changed what. In Java the record lives in every setter, and a new field without it is a silent gap that only a careful reviewer can catch. In Kotlin it's written once, in the delegate, and each property opts in with `by`. The property name comes from the `KProperty` the compiler passes in, so it can't drift from the field name the way a string literal can. The run-time price is one delegate object per property per instance, plus one static `KProperty` array per class. Java code calling the Kotlin class can't tell the two apart: it sees `getStatus` and `setStatus` either way."
+  "note": "The two keep the value in a helper object, and the two print each change. The cost is the same: one more object for each property.\n\nIn Java, each new property needs a field, a getter, a setter and its name as a text. If you rename the property, the text stays the same, and the log is wrong.\n\nIn Kotlin, a new property is one line. The name comes from the compiler."
  },
  "worked": {
-  "title": "A config object that fails at start-up, not on the first job",
+  "title": "Settings that fail at the start",
   "steps": [
    {
-    "say": "Start with a map-backed config for the shop's app. It reads nicely, but a missing key is found only when someone reads the property, which may be the first job sent to that printer, late at night.",
-    "code": "final class ShopConfig {\n    private final Map<String, Object> settings;\n    ShopConfig(Map<String, Object> settings) { this.settings = settings; }\n\n    String printerHost() { return (String) settings.get(\"printerHost\"); }   // null if missing\n    long timeoutMs() { return (Long) settings.get(\"timeoutMs\"); }           // NullPointerException if missing\n}",
-    "lang": "java",
-    "alt_lang": "kotlin",
-    "alt_code": "class ShopConfig(settings: Map<String, Any?>) {\n    val printerHost: String by settings   // NoSuchElementException, but only when read\n    val timeoutMs: Long by settings\n}"
-   },
-   {
-    "say": "Write a provider. `provideDelegate` runs once per property while the object is built, so it can check the key right away and hand back a delegate that only returns the value it read.",
-    "code": "fun <T> Map<String, Any?>.required(): PropertyDelegateProvider<Any?, ReadOnlyProperty<Any?, T>> =\n    PropertyDelegateProvider { _, property ->\n        // 1. check the key while the owning object is constructed\n        require(property.name in this) { \"missing config key '${property.name}'\" }\n        @Suppress(\"UNCHECKED_CAST\")\n        val value = this[property.name] as T\n        // 2. the real delegate just returns what was read\n        ReadOnlyProperty { _, _ -> value }\n    }\n\nclass ShopConfig(settings: Map<String, Any?>) {\n    val printerHost: String by settings.required()\n    val timeoutMs: Long by settings.required()\n}",
+    "say": "The shop reads two settings from a map. A map is a delegate, so each property is one line. Which line finds a missing key?",
+    "code": "class LateConfig(settings: Map<String, Any?>) {\n    val printerHost: String by settings\n    val timeoutMs: Long by settings\n}",
     "lang": "kotlin",
-    "alt_lang": "java",
-    "alt_code": "// Java does the same check in the constructor, one line per key\nShopConfig(Map<String, Object> settings) {\n    this.printerHost = (String) require(settings, \"printerHost\");\n    this.timeoutMs = (Long) require(settings, \"timeoutMs\");\n}\n\nprivate static Object require(Map<String, Object> m, String key) {\n    if (!m.containsKey(key)) throw new IllegalArgumentException(\"missing config key '\" + key + \"'\");\n    return m.get(key);\n}"
+    "alt_code": "static final class LateConfigJava {\n    private final Map<String, Object> settings;\n    LateConfigJava(Map<String, Object> settings) { this.settings = settings; }\n\n    String printerHost() { return (String) settings.get(\"printerHost\"); }\n    long timeoutMs() { return (Long) settings.get(\"timeoutMs\"); }          // null: NullPointerException\n}",
+    "alt_lang": "java"
    },
    {
-    "say": "Build one with a key missing. It fails in the constructor, with the property's name in the message, because the name came from the `KProperty` the compiler passed in.",
-    "code": "ShopConfig(mapOf(\"printerHost\" to \"laser-1.local\", \"timeoutMs\" to 2_000L))   // fine\nShopConfig(mapOf(\"printerHost\" to \"laser-1.local\"))\n// java.lang.IllegalArgumentException: missing config key 'timeoutMs'",
+    "say": "The read finds it, and not the constructor. In Kotlin, the message has the key. In Java, you get only a `NullPointerException`.",
+    "code": "val late = LateConfig(partial)\nprintln(\"LateConfig is built\")\ntry { late.timeoutMs } catch (e: NoSuchElementException) { println(\"at the read:  ${e.message}\") }",
     "lang": "kotlin",
-    "alt_lang": "java",
-    "alt_code": "new ShopConfig(Map.of(\"printerHost\", \"laser-1.local\", \"timeoutMs\", 2_000L));   // fine\nnew ShopConfig(Map.of(\"printerHost\", \"laser-1.local\"));\n// java.lang.IllegalArgumentException: missing config key 'timeoutMs'"
+    "alt_code": "LateConfigJava late = new LateConfigJava(partial);\nSystem.out.println(\"LateConfigJava is built\");\ntry { late.timeoutMs(); } catch (NullPointerException e) { System.out.println(\"at the read:  NullPointerException\"); }",
+    "alt_lang": "java"
    },
    {
-    "say": "The cast is still unchecked: a `\"timeoutMs\" to \"2000\"` entry passes the check and fails later, with a `ClassCastException` on the first read. If that matters, pass the expected class into `required` and check it with `isInstance`, the class-token trick from the generics track.",
-    "code": "",
-    "lang": ""
+    "say": "Write a provider. It runs in the constructor. Line 1 of it checks the key, line 3 checks the type, and the last line gives the delegate.",
+    "code": "inline fun <reified T> Map<String, Any?>.required(): PropertyDelegateProvider<Any?, ReadOnlyProperty<Any?, T>> =\n    PropertyDelegateProvider { _, property ->\n        require(property.name in this) { \"missing key '${property.name}'\" }\n        val value = this[property.name]\n        require(value is T) { \"key '${property.name}' has the value $value, and not a ${T::class.simpleName}\" }\n        ReadOnlyProperty { _, _ -> value }\n    }",
+    "lang": "kotlin",
+    "alt_code": "private static <T> T required(Map<String, Object> settings, String key, Class<T> type) {\n    if (!settings.containsKey(key)) throw new IllegalArgumentException(\"missing key '\" + key + \"'\");\n    Object value = settings.get(key);\n    if (!type.isInstance(value))\n        throw new IllegalArgumentException(\"key '\" + key + \"' has the value \" + value + \", and not a \" + type.getSimpleName());\n    return type.cast(value);\n}",
+    "alt_lang": "java"
+   },
+   {
+    "say": "Use it with `by`. The name of the property is the key, so you do not write it again.",
+    "code": "class EarlyConfig(settings: Map<String, Any?>) {\n    val printerHost: String by settings.required()\n    val timeoutMs: Long by settings.required()\n}",
+    "lang": "kotlin",
+    "alt_code": "EarlyConfigJava(Map<String, Object> settings) {\n    printerHost = required(settings, \"printerHost\", String.class);\n    timeoutMs = required(settings, \"timeoutMs\", Long.class);\n}",
+    "alt_lang": "java"
+   },
+   {
+    "say": "Build it with the key missing, and then with a text. The two fail in the constructor: `missing key 'timeoutMs'`, and `key 'timeoutMs' has the value 2000, and not a Long`.",
+    "code": "EarlyConfig(partial)\nEarlyConfig(partial + (\"timeoutMs\" to \"2000\"))",
+    "lang": "kotlin",
+    "alt_code": "new EarlyConfigJava(partial);\nnew EarlyConfigJava(Map.of(\"printerHost\", \"laser-1.local\", \"timeoutMs\", \"2000\"));",
+    "alt_lang": "java"
    }
   ]
  },
  "lab": {
-  "title": "An audited property delegate",
-  "minutes": 13,
+  "title": "A delegate that records each change",
+  "minutes": 15,
   "files": [
    "labs/kotlin/src/main/kotlin/workbench/kotlin/l03/Recorded.kt",
    "labs/kotlin/src/main/kotlin/workbench/kotlin/l03/PrintJob.kt"
   ],
   "run": "./gradlew :kotlin:test --tests 'workbench.kotlin.l03.*'",
   "steps": [
-   "A `PrintJob` is a job being prepared at the counter, and its `ChangeLog` records every real change to it. Run the tests. All six fail, most with `NotImplementedError` thrown while a `PrintJob` is being built. That's `provideDelegate` at work already.",
-   "In `Recorded.kt`, write `getValue` and `setValue` (TODOs 1 and 2). Record a `Change` only when the value really changes.",
-   "Write `ChangeLog.recorded` (TODO 3): return a `PropertyDelegateProvider` that checks and registers `property.name`, then creates the `Recorded`.",
-   "In `PrintJob.kt`, make `paperSize` a vetoable delegate (TODO 4), and delegate both `PrinterProfile` properties to the map (TODO 5).",
-   "Run the tests until all six pass, including `JobFromJavaTest`, which only sees `setStatus`, `setCopies` and `getLog`. Then run `javap -p -cp kotlin/build/classes/kotlin/main workbench.kotlin.l03.PrintJob` and match each field to a property."
+   "Run the tests from the `labs` folder. All six fail. In five of them, `provideDelegate` throws the error while a `PrintJob` is built.",
+   "In `Recorded.kt`, write `getValue` and `setValue` (TODO 1 and 2). Record a change only if the value is different. The six tests still fail, because no `PrintJob` can be built.",
+   "Write `recorded` (TODO 3). Check the name, add it to `tracked`, and return a `Recorded`. Run again: four tests pass.",
+   "In `PrintJob.kt`, write the delegate of `paperSize` (TODO 4) and the two delegates of `PrinterProfile` (TODO 5).",
+   "Run the tests until all six pass."
   ],
   "hints": [
-   "In `setValue`, the parameter `value` shadows the field. Compare with `if (value != this.value)`, record `Change(property.name, this.value, value)`, then assign `this.value = value`.",
-   "`PropertyDelegateProvider { _, property -> check(property.name !in tracked) { \"...\" }; tracked += property.name; Recorded(initial, this) }`. Inside the lambda, `this` is still the `ChangeLog` receiver.",
-   "`var paperSize: String by Delegates.vetoable(\"A4\") { _, _, new -> new.matches(Regex(\"A[0-6]\")) }`, with `import kotlin.properties.Delegates`.",
-   "`val name: String by settings` needs no import. Delete the `get() = TODO(...)` and write `by settings` in its place."
+   "In `setValue`, the parameter `value` hides the property. Compare with `if (value != this.value)`, add `Change(property.name, this.value, value)`, and then write `this.value = value`.",
+   "`PropertyDelegateProvider { _, property -> ... }`: use `check(property.name !in tracked) { \"...\" }`. The last line of the lambda is the `Recorded`. In the lambda, `this` is the `ChangeLog`.",
+   "For `paperSize`, use `Delegates.vetoable(\"A4\") { _, _, new -> ... }` with `Regex(\"A[0-6]\")`. For the profile, delete `get() = TODO(...)` and write `by settings`."
   ],
-  "done_when": "All six tests in `DelegationTest` and `JobFromJavaTest` pass."
+  "done_when": "All six tests in `DelegationTest` and `JobFromJavaTest` pass. The Java test uses only `setStatus` and `setCopies`, and the log still has the changes."
  },
  "drill": {
-  "title": "Write a clamping delegate from memory",
-  "minutes": 4,
-  "prompt": "Close this page. Write `class Clamped(min: Int, max: Int, initial: Int)` as a `ReadWriteProperty<Any?, Int>` that keeps every assigned value inside `min..max`, and use it as `var copies: Int by Clamped(1, 100, initial = 1)`. Then write the Java setter that does the same. What does `copies = 500` leave behind?",
+  "title": "A delegate with limits, from memory",
+  "minutes": 5,
+  "prompt": "Close this page. Write `class Clamped(min: Int, max: Int, initial: Int)` as a `ReadWriteProperty<Any?, Int>`. It keeps each value between `min` and `max`. Use it in `var copies: Int by Clamped(1, 100, initial = 1)`. Then write the Java setter that does the same. What is in `copies` after `copies = 500`?",
   "answer": {
    "lang": "kotlin",
-   "src": "class Clamped(private val min: Int, private val max: Int, initial: Int) : ReadWriteProperty<Any?, Int> {\n    private var value = initial.coerceIn(min, max)\n\n    override fun getValue(thisRef: Any?, property: KProperty<*>): Int = value\n\n    override fun setValue(thisRef: Any?, property: KProperty<*>, value: Int) {\n        this.value = value.coerceIn(min, max)\n    }\n}\n\nclass PrintRequest {\n    var copies: Int by Clamped(1, 100, initial = 1)   // 500 is stored as 100\n}",
+   "src": "class Clamped(private val min: Int, private val max: Int, initial: Int) : ReadWriteProperty<Any?, Int> {\n    private var value = initial.coerceIn(min, max)\n\n    override fun getValue(thisRef: Any?, property: KProperty<*>): Int = value\n\n    override fun setValue(thisRef: Any?, property: KProperty<*>, value: Int) {\n        this.value = value.coerceIn(min, max)\n    }\n}\n\nclass PrintOrder {\n    var copies: Int by Clamped(1, 100, initial = 1)   // after copies = 500: 100\n}",
    "alt": {
     "lang": "java",
-    "title": "PrintRequest.java",
-    "src": "final class PrintRequest {\n    private int copies = 1;\n\n    int getCopies() { return copies; }\n\n    void setCopies(int c) {\n        copies = Math.max(1, Math.min(100, c));     // 500 is stored as 100\n    }\n}"
+    "src": "final class PrintOrder {\n    private int copies = 1;\n\n    int getCopies() { return copies; }\n\n    void setCopies(int copies) {\n        this.copies = Math.clamp(copies, 1, 100);   // after setCopies(500): 100\n    }\n}"
    }
   }
  },
  "recap": [
-  "Class delegation (`: Iface by x`) forwards every interface method you don't override to `x`, captured once into a hidden final `$$delegate_0` field. Reassigning a `var` doesn't move it.",
-  "`equals`, `hashCode` and `toString` are not forwarded, and the delegate never calls back into your overrides.",
-  "A delegated property compiles to a `prop$delegate` field, a static `$$delegatedProperties` array of `KProperty` objects, and accessors that call `getValue` and `setValue`. Java sees plain getters and setters.",
-  "`by lazy` costs a `Lazy` object (and an initializer lambda that uses the instance) per instance, plus an interface call on every read. It doesn't keep exceptions. Use `NONE` only for objects one thread uses.",
-  "`observable` runs after an assignment, `vetoable` before it, `by map` reads a key named after the property when you read it, and `provideDelegate` runs once per property while the object is built.",
-  "The limit: every delegated property adds a hidden field to each instance, usually holding its own delegate object, and its logic hides behind getters and setters that look plain from Java and from the call site."
+  "`: Printer by printer` writes the methods of the interface, and they use the object from the constructor. A later swap has no effect.",
+  "`equals`, `hashCode` and `toString` do not go to the inner object, and the inner object never calls your overrides.",
+  "A delegated property is a hidden field, such as `status$delegate`, and calls of `getValue` and `setValue`.",
+  "`by lazy` made each page 64 bytes before anyone read the value. A getter needed 16.",
+  "`observable` calls you after a write, `vetoable` asks you before it, and a `Map` gives the value at the read.",
+  "`provideDelegate` runs in the constructor, so a missing setting stops the program at the start."
  ],
- "closing": "We started at the front counter and the cloakroom. Class delegation is the clerk: every call she doesn't answer herself goes to the expert she wrote down on day one. A delegated property is the ticket: a hidden field holds the attendant, and the getter and setter just hand over the ticket.\n\nIn your own code, search for `by lazy` in classes you create many times, and for a `var` constructor parameter used after `by`. The first is a bill, the second a swap that never happens.\n\nNext, we'll give a lambda a receiver, an object it runs inside, so its code can call a builder's functions without naming it. How do plain functions add up to a small language?",
  "quiz": [
   {
    "q": "What does this print?\n\n```kotlin\nclass FrontDesk(var printer: Printer) : Printer by printer\n\nval desk = FrontDesk(Laser(\"laser-1\"))\ndesk.printer = Laser(\"laser-2\")\nprintln(desk.print(\"flyer.pdf\"))\n```",
    "options": [
     "`flyer.pdf printed on laser-1`",
     "`flyer.pdf printed on laser-2`",
-    "An `IllegalStateException`",
-    "Nothing: it doesn't compile"
+    "Nothing, because the swap does not compile",
+    "An `IllegalStateException`"
    ],
    "answer": 0,
-   "why": "`by printer` reads the constructor argument once and stores it in `$$delegate_0`. The generated `print` calls that field, so the swap changes only the property. `laser-2` is what a hand-written decorator that reads its field on each call would print."
+   "why": "`print` uses the hidden field `$$delegate_0`, and this field never changes. The swap changes only the property `printer`. The Java class by hand prints `laser-2`, because it reads its field at each call."
   },
   {
-   "q": "Which fields does `class Order { var status: String by Audited(\"NEW\") }` have in the bytecode?",
+   "q": "`class Order { var status: String by Audited(\"NEW\") }`. Which fields are in the class file?",
    "options": [
-    "`private String status`",
-    "`private final Audited status$delegate`, plus a static `KProperty[] $$delegatedProperties`",
-    "One static `Audited` shared by every `Order`",
-    "None: the delegate is inlined into `getStatus`"
-   ],
-   "answer": 1,
-   "why": "Each delegated property gets a hidden field holding its delegate, typed as the delegate expression, and each class gets one static array of `KProperty` objects that the accessors pass to `getValue` and `setValue`. Nothing is shared between instances, and nothing is inlined."
-  },
-  {
-   "q": "A `PageImage` object is created for every page the shop prints, two million a day. It has `val summary: String by lazy { describe(this) }`, which is read for about 1% of pages. What's the best change?",
-   "options": [
-    "Keep it: `lazy` costs nothing until it's read",
-    "Switch to `lazy(LazyThreadSafetyMode.PUBLICATION)`",
-    "Mark the property `@Volatile`",
-    "Make it a getter without a backing field, `val summary get() = describe(this)`, computed on demand"
+    "A `String status`, and a static `Audited` for all orders",
+    "Only a `String status`, because the compiler copies the delegate into the getter",
+    "No field, because the compiler makes the delegate at each read",
+    "An `Audited status$delegate`, and a static array of `KProperty`"
    ],
    "answer": 3,
-   "why": "`lazy` creates the `Lazy` object and the initializer lambda in the constructor, for every page, read or not. A getter without a backing field costs nothing until it's called. Changing the mode keeps both objects; it only changes the locking."
+   "why": "Each `Order` has its own `Audited` object in the field `status$delegate`. The array has the descriptions for `getValue` and `setValue`, one time for the class. The `String` is in the `Audited` object."
   },
   {
-   "q": "`class PrinterConfig(settings: Map<String, Any?>) { val port: Int by settings }`, and `settings` has no `\"port\"` key. When does it fail?",
+   "q": "The shop makes two million `Page` objects each day. Each has `val summary: String by lazy { describe(this) }`. Only 1 of 100 pages needs the summary. What is the best change?",
    "options": [
-    "When `PrinterConfig` is constructed",
+    "Leave it, because `lazy` has no cost before the first read",
+    "`val summary: String get() = describe(this)`",
+    "`by lazy(LazyThreadSafetyMode.NONE)`, because then there is no `Lazy` object",
+    "`@Volatile` on the property"
+   ],
+   "answer": 1,
+   "why": "The constructor makes the `Lazy` object and the lambda for each page. `LazyCostDemo` measured 64 bytes in place of 16. `NONE` gave the same 64: it removes only the lock. The getter makes nothing until somebody calls it."
+  },
+  {
+   "q": "`class PrinterConfig(settings: Map<String, Any?>) { val port: Int by settings }`. The map has no key `port`. When do you see the problem?",
+   "options": [
     "At compile time",
-    "Never: `port` reads as 0",
-    "When `port` is read: `NoSuchElementException: Key port is missing in the map.`"
+    "When you build the `PrinterConfig`",
+    "At the first read of `port`",
+    "Never: `port` is 0"
    ],
-   "answer": 3,
-   "why": "A map-backed property is a lookup in its getter. Building the object only stores the map. To fail at construction, check the key in a `provideDelegate`, which runs while the object is built."
+   "answer": 2,
+   "why": "The getter looks in the map at each read. It throws `NoSuchElementException: Key port is missing in the map.` To see the problem at the build, check the key in `provideDelegate`."
   },
   {
-   "q": "From the memory model track: two threads read `val rules by lazy { download() }` for the first time at the same moment. What happens?",
+   "q": "Two threads read `val rules by lazy { download() }` for the first time, at the same moment. What occurs?",
    "options": [
-    "`download()` may run twice, and each thread keeps its own result",
-    "`download()` runs once; the other thread waits and sees the same value",
-    "Nothing is guaranteed unless the property is `@Volatile`",
-    "The second thread gets `ConcurrentModificationException`"
+    "`download()` runs one time, and the two threads get the same value",
+    "`download()` runs two times, and each thread keeps its own value",
+    "The second thread gets an exception",
+    "One thread can read `null`"
    ],
-   "answer": 1,
-   "why": "The default mode is `SYNCHRONIZED`: double-checked locking with a lock, so one thread runs the initializer and the other waits for it. The first option sounds like `PUBLICATION`, but even there every thread ends up seeing the first value stored, not its own.",
+   "answer": 0,
+   "why": "The default mode is `SYNCHRONIZED`. One thread computes the value under a lock, and the other one waits. With `PUBLICATION`, the code can run two times, but all threads still get one value.",
    "from": "jmm-05"
   }
  ],
  "flashcards": [
   {
-   "front": "`class FrontDesk(var printer: Printer) : Printer by printer`. After `desk.printer = other`, which object gets the calls?",
-   "back": "The original one. The compiler copied it into a hidden final field, `$$delegate_0`, at construction."
+   "front": "`class FrontDesk(var printer: Printer) : Printer by printer`. After a swap of `printer`, who gets the calls?",
+   "back": "The first printer. It is in the hidden field `$$delegate_0`."
   },
   {
-   "front": "Does class delegation forward `equals`, `hashCode` and `toString`?",
-   "back": "No. They come from `Any`, not from the interface. Override them yourself if the wrapper should behave like what it wraps."
+   "front": "Which three methods does `by` not pass on?",
+   "back": "`equals`, `hashCode` and `toString`. They come from `Any`, and not from the interface."
   },
   {
-   "front": "Which functions does a delegate for a `var` need?",
-   "back": "`getValue(thisRef, property: KProperty<*>)` and `setValue(thisRef, property, value)`, as operators or via `ReadWriteProperty`. A `val` needs only `getValue`."
+   "front": "Your wrapper overrides `printOne`. The inner object calls `printOne` in `printAll`. Does your override run?",
+   "back": "No. The inner object calls its own method."
   },
   {
-   "front": "What does the compiler generate for `var status by Audited(\"NEW\")`?",
-   "back": "A `status$delegate` field holding the delegate, a static `$$delegatedProperties` array of `KProperty`, and accessors that call `getValue`/`setValue` on the delegate."
+   "front": "Which functions must a delegate for a `var` have?",
+   "back": "`getValue` and `setValue`. For a `val`, only `getValue`."
   },
   {
-   "front": "What does `by lazy` cost per instance?",
-   "back": "A `Lazy` object (`SynchronizedLazyImpl` by default), plus the initializer lambda if it uses the instance, created in the constructor. Every read is an interface call, and primitives are unboxed."
+   "front": "What does `by lazy` cost before the first read?",
+   "back": "A `Lazy` object, and a lambda if it uses the object. The page in the demo had 64 bytes in place of 16."
   },
   {
-   "front": "`observable` vs `vetoable`: when does each handler run?",
-   "back": "`observable` runs after the assignment. `vetoable` runs before it, and returning `false` keeps the old value."
+   "front": "`observable` or `vetoable`: which one can refuse a value?",
+   "back": "`vetoable`. Its lambda runs before the write, and `false` keeps the old value."
   },
   {
    "front": "When does `provideDelegate` run?",
-   "back": "Once per property, while the owning object is being constructed, before any read. That makes it the place for early validation."
+   "back": "One time for each property, in the constructor of the object."
   }
  ],
  "terms": [
   {
    "term": "Class delegation",
-   "plain": "`class A(x: I) : I by x`: the compiler writes every method of `I` as a call on `x`, except the ones you override."
+   "plain": "`class A(x: I) : I by x`. The compiler writes the methods of `I`, and each one calls `x`."
   },
   {
    "term": "Delegated property",
-   "plain": "A property whose get and set are handed to another object with `by`."
+   "plain": "A property with `by`. A different object does each read and each write."
   },
   {
    "term": "Delegate",
-   "plain": "The helper object behind `by`. For a property, it has `getValue` and, for a `var`, `setValue`."
-  },
-  {
-   "term": "$delegate field",
-   "plain": "The hidden field, such as `status$delegate`, that holds a property's delegate."
+   "plain": "The object that does the work for a class or for a property."
   },
   {
    "term": "KProperty",
-   "plain": "A run-time description of a property (its name, its type), passed to `getValue` and `setValue`."
+   "plain": "The description of a property. A delegate gets it, and can read the name from it."
   },
   {
    "term": "Lazy",
-   "plain": "The standard delegate that computes a value on first read and keeps it. It has three thread-safety modes."
+   "plain": "The delegate of the standard library that computes a value at the first read and keeps it."
+  },
+  {
+   "term": "Vetoable",
+   "plain": "A delegate that asks your lambda before each write."
   },
   {
    "term": "provideDelegate",
-   "plain": "An operator the compiler calls once per property at construction, to create or check the real delegate."
-  },
-  {
-   "term": "Map-backed property",
-   "plain": "`val host: String by settings`: reads `settings[\"host\"]` each time the property is read."
+   "plain": "A function that makes the delegate for a property in the constructor, and can check something first."
   }
  ],
  "explain_back": {
-  "prompt": "A teammate asks what the compiler actually generates for `var status: String by log.recorded(\"NEW\")` in `PrintJob`, and what a Java caller sees when it calls `setStatus`. Explain it in your own words.",
-  "answer": "`log.recorded(\"NEW\")` returns a delegate provider, so while the `PrintJob` is being constructed the compiler calls its `provideDelegate` with the property's `KProperty`, and stores the `Recorded` it returns in a hidden private field called `status$delegate`. The class also gets one static array, `$$delegatedProperties`, holding a `KProperty` for each delegated property. The getter `getStatus()` loads the delegate and the matching `KProperty` and calls `getValue`, then casts the result to `String`. The setter calls `setValue(this, property, value)`, which is where `Recorded` compares the old and new value and writes a change to the log. A Java caller sees nothing special: just a public `setStatus(String)` method. It can't tell there's a delegate behind it, but the change is still recorded, because the logic lives in the setter the compiler generated."
+  "prompt": "A colleague asks: \"What does the compiler make from `var status: String by Audited(\"NEW\")`, and what does Java see?\" Say it in your own words.",
+  "answer": "The class gets a hidden field, `status$delegate`, with an `Audited` object. There is no field with the `String`. The getter calls `getValue` on this object, and the setter calls `setValue`. The two also give it the order and a `KProperty`, so that the delegate knows the name of the property. The `KProperty` objects are in one static array for the class. Java sees only `getStatus()` and `setStatus(String)`. It cannot see that there is a delegate, but the log still gets each change."
  },
  "deeper": {
-  "minutes": 8,
-  "body": "Delegating to another property is the one case worth knowing that has no `$delegate` field at all. It is useful when you rename a property and need the old name for a while:\n\n```java\n// Java keeps the old accessor by hand and marks it deprecated\npublic int getPageCount() { return pageCount; }\n@Deprecated public int getPages() { return pageCount; }\n```\n\n```kotlin\nclass PrintJob {\n    var pageCount: Int = 0\n\n    @Deprecated(\"Use pageCount\", ReplaceWith(\"pageCount\"))\n    var pages: Int by this::pageCount\n}\n```\n\n`javap -p` on that class shows `getPages` and `setPages`, a private static helper `getPages$delegate(PrintJob)`, and no `pages$delegate` field: the accessors read and write `pageCount` directly. The IDE offers the `ReplaceWith` fix at every call site, so the rename can finish over a few releases.\n\nThe other cases without a field, from the docs: a delegate that is a named `object`, `this`, a constant expression or an enum entry, and \"a final val property with a backing field and a default getter in the same module\". Everything else pays for a hidden field, and usually a delegate object, per property per instance.\n\nOne more design note on class delegation, after the aside in the first section. The delegate never calling back into your class can look like a flaw, but it is also what makes `by` predictable. A subclass of `HashSet` depends on how `HashSet` calls its own methods, which a future JDK may change. A `by` wrapper depends only on the interface, so it behaves the same whatever the inner class does inside."
+  "minutes": 5,
+  "body": "A delegated property does not always get a hidden field. One useful case is a rename. You want the new name `pageCount`, and old code still uses `pages`:\n\n```java\npublic int getPageCount() { return pageCount; }\n@Deprecated public int getPages() { return pageCount; }\n```\n\n```kotlin\nvar pageCount: Int = 0\n\n@Deprecated(\"Use pageCount\", ReplaceWith(\"pageCount\"))\nvar pages: Int by this::pageCount\n```\n\nOn the test Mac, a class with these two properties had `getPages` and `setPages`, but no field `pages$delegate`. A write of 12 to `pages` gave 12 in `pageCount`.\n\nThe documentation lists more cases with no field: a named `object`, `this`, a constant, an enum entry, and some `val` properties of the same module. Not measured on the test Mac.\n\nYou can also make a delegate from a class that is not yours. A `ResourceBundle` of the JDK keeps the texts of an app. With this extension function, `val greeting: String by messages` reads the text with the key `greeting`, and it printed `Welcome` in a test:\n\n```java\nString greeting() { return messages.getString(\"greeting\"); }\n```\n\n```kotlin\noperator fun ResourceBundle.getValue(thisRef: Any?, property: KProperty<*>): String =\n    getString(property.name)\n```"
  },
  "sources": [
   {
-   "title": "Delegation (Kotlin docs)",
+   "title": "Delegation (Kotlin documentation)",
    "url": "https://kotlinlang.org/docs/delegation.html"
   },
   {
-   "title": "Delegated properties (Kotlin docs)",
+   "title": "Delegated properties (Kotlin documentation)",
    "url": "https://kotlinlang.org/docs/delegated-properties.html"
-  },
-  {
-   "title": "Calling Kotlin from Java (Kotlin docs)",
-   "url": "https://kotlinlang.org/docs/java-to-kotlin-interop.html"
   }
  ]
 }
