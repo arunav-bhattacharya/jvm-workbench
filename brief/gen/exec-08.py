@@ -38,16 +38,6 @@ def cut(path, first, stop):
     b = next(i for i, l in enumerate(lines) if i > a and l.startswith(stop))
     return "\n".join(lines[a:b]).rstrip() + "\n"
 
-def grid(wide, label, heads, rows, acc, xs, ws, hues):
-    """A grid of cards with a head for each column. acc: the (row, column) that has the accent."""
-    s = Svg(700 if wide else 340, 30 + len(rows) * 50 - 2, label)
-    for x, w, t in zip(xs, ws, heads):
-        s.text(x + w / 2, 18, t, "cap mute" if wide else "cap sm mute")
-    for i, cells in enumerate(rows):
-        for c, (x, w) in enumerate(zip(xs, ws)):
-            s.card(x, 30 + i * 50, w, 38, cells[c], "acc" if (i, c) == acc else hues[c], "lbl num")
-    return s.svg()
-
 # ------------------------------------------------------------------ part 1
 S0 = body("""A `RecursiveTask` splits its job in two halves until a piece is small, and then it adds that piece up in a loop. A `ForkJoinPool` runs the pieces on its workers.
 
@@ -374,16 +364,23 @@ This demo is a rough measure with `System.nanoTime()`, and its times change with
 Next action: run the box below, and find the size where the parallel stream wins."""
 
 def fig_worth(wide):
-    label = ("A grid with the mean time of one sum. For 1,000 numbers: sequential 0.3 microseconds, parallel 25.5 microseconds. "
+    """Three pairs of bars. Each pair has its own scale: the longer bar of the pair is full."""
+    label = ("Three pairs of bars with the mean time of one sum. For 1,000 numbers: sequential 0.3 microseconds, parallel 25.5 microseconds. "
              "For 100,000 numbers: sequential 30.2, parallel 39.9. For 10,000,000 numbers: sequential 3,190.5, parallel 682.6.")
-    rows = (("1,000", "0.3 us", "25.5 us"), ("100,000", "30.2 us", "39.9 us"), ("10,000,000", "3,190.5 us", "682.6 us"))
-    if wide:
-        return grid(True, label, ("Numbers in the array", "Sequential stream", "Parallel stream"), rows, (0, 2),
-                    (20, 250, 480), (200, 200, 200), ("stone", "sky", "sky"))
-    return grid(False, label, ("Numbers", "Sequential", "Parallel"), rows, (0, 2), (5, 119, 233), (102, 102, 102), ("stone", "sky", "sky"))
+    W, left, span = (700, 110, 480) if wide else (340, 92, 148)
+    s = Svg(W, 274, label)
+    for g, (n, seq, par) in enumerate((("1,000", 0.3, 25.5), ("100,000", 30.2, 39.9), ("10,000,000", 3190.5, 682.6))):
+        y = 4 + g * 92
+        s.text(10, y + 14, f"{n} numbers", "lbl", "start")
+        for i, (name, v) in enumerate((("sequential", seq), ("parallel", par))):
+            yy = y + 24 + i * 28
+            s.text(10, yy + 16, name, "cap", "start")
+            s.rect(left, yy, max(2, span * v / max(seq, par)), 22, "bar " + ("acc" if (g, i) == (2, 1) else "mint" if i else "sky"), rx=3)
+            s.text(W - 10, yy + 16, f"{v:,} us", "lbl num", "end")
+    return s.svg()
 
-FIG5 = figure("For 1,000 numbers, the parallel stream took 25.5 us against 0.3 us; for 10,000,000, it took 682.6 us against 3,190.5 us",
-              "The mean time of one sum in microseconds (us), for three sizes of the array. A smaller number is better.",
+FIG5 = figure("The parallel sum is slower for 1,000 and 100,000 numbers, and faster for 10,000,000",
+              "The mean time of one sum in microseconds (us). A shorter bar is better. Each pair of bars has its own scale.",
               fig_worth(True), fig_worth(False),
               "One run of `WorthItDemo` on the test Mac. In three runs, the parallel sum of 1,000 numbers took 25.2 to 28.8 us.")
 

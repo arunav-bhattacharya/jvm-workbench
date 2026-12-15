@@ -93,3 +93,10 @@ test used a thread with a name and `complete()`. The Little's law line (400 x 0.
 arithmetic, not a run. The Kotlin code pairs in the text and in the worked example are not compiled
 (the Kotlin demos are). The minutes (65) are an estimate: 13 to read, 20 for the boxes, 15 for the
 lab, 6 for the questions, 5 for the drill, 5 for the video.
+
+### Figures, second pass
+
+- Part 1 (index 0). Was: chart. Now: compare (question 3). Reason: who waits and who runs the step, on one scale.
+- Part 4 (index 3). Was: chart. Now: compare (question 3). Reason: the full common pool is the reason for the wait.
+- Part 5 (index 4). Was: table of cards. Now: compare (question 3). Reason: the order of two events decides the thread. The two `Async` forms are in the text. The left side is the test with a stage that was complete for 50 ms, because line 1 of `WhichThreadDemo` uses `completedFuture`.
+- Part 6 (index 5). Was: chart. Now: compare (question 3). Reason: the circle of two waits. A bar gave a length to a thing that never ends.

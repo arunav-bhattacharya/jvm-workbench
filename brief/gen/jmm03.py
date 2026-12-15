@@ -28,22 +28,6 @@ JLS = "https://docs.oracle.com/javase/specs/jls/se25/html/jls-17.html"
 API = "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/atomic"
 JCS = "https://github.com/openjdk/jcstress/blob/master/jcstress-samples/src/main/java/org/openjdk/jcstress/samples/jmm"
 
-def table(rows, wide, label, heads, lw, rw):
-    """A comparison in two columns: a stone card on the left (the case), a result card on the right.
-    rows: (case, result, sub of the result or None, hue of the result). lw, rw: the two card widths."""
-    W = 700 if wide else 340
-    gap = 20 if wide else 10
-    x0 = (W - lw - rw - gap) / 2
-    rh = 46 if any(r[2] for r in rows) else 38
-    s = Svg(W, 26 + len(rows) * (rh + 10), label)
-    cls = "cap mute" if wide else "cap sm mute"
-    s.text(x0 + lw / 2, 16, heads[0], cls).text(x0 + lw + gap + rw / 2, 16, heads[1], cls)
-    for i, (case, result, sub, hue) in enumerate(rows):
-        y = 26 + i * (rh + 10)
-        s.card(x0, y, lw, rh, case, "stone")
-        s.card(x0 + lw + gap, y, rw, rh, result, hue, sub=sub)
-    return s.svg()
-
 # ------------------------------------------------------------------ part 1
 S0 = f"""Make each field of a protocol between two threads `volatile`, and not only one of them. A `volatile` field gives three promises, and each promise holds only for the accesses that use such a field.
 
@@ -209,7 +193,14 @@ S3 = f"""Use `volatile` alone only when these three conditions are true:
 
 Many fields pass this test: a stop flag, a status that one thread moves forward, the time of the last heartbeat. A reference to an immutable object also passes, when one thread replaces the full object.
 
-If a field fails the test, the figure shows the tool. One variable with many writers needs an atomic class. Two fields with one rule need a lock around each read and each write of the two.
+If a field fails the test, the table gives the tool:
+
+| The field | The lightest correct tool |
+|---|---|
+| One writer, and readers want the last value | `volatile` |
+| Many writers, one variable | `AtomicInteger` or `LongAdder` |
+| Two or more fields, one rule | a lock around each read and each write |
+| An immutable object, replaced whole | a `volatile` reference |
 
 One mix of two tools is useful when writes are rare and reads are frequent. Make the write method `synchronized`, and keep the field `volatile`:
 
@@ -220,21 +211,6 @@ The lock keeps the writers apart, so `+=` is safe. A reader does one `volatile` 
 A test for this lesson ran this class with four threads, and each thread called `apply(1)` 1,000,000 times. The balance was 4,000,000 in each of three runs.
 
 Next action: do the box below, and select a tool for each of four fields."""
-
-M3 = ("Table with four rows. A field with one writer, where readers want the last value: volatile. One variable with many "
-      "writers: AtomicInteger or LongAdder. Two or more fields with one rule: a lock. An immutable object that one thread "
-      "replaces as a whole: a volatile reference.")
-FIG3 = figure("volatile is enough for a field with one writer, and the other cases need an atomic class or a lock",
-              "Four forms of a field that threads share, and the lightest tool that is correct for each form.",
-              table([("One writer, readers want the last value", "volatile", None, "acc"),
-                     ("Many writers, one variable", "AtomicInteger, LongAdder", None, "mint"),
-                     ("Two or more fields, one rule", "a lock", None, "mint"),
-                     ("An immutable object, replaced whole", "volatile reference", None, "mint")], True, M3,
-                    ("The field", "The tool"), 360, 240),
-              table([("One writer", "volatile", None, "acc"), ("Many writers", "atomic class", None, "mint"),
-                     ("Rule on two fields", "a lock", None, "mint"), ("Immutable object", "volatile", None, "mint")], False, M3,
-                    ("The field", "The tool"), 175, 145),
-              "A lock is around each read and each write of the fields that the rule joins.")
 
 # ------------------------------------------------------------------ part 5
 C4 = pair('''private volatile List<Tour> tours = List.of();   // volatile covers the reference only
@@ -339,7 +315,8 @@ L = {
               "Run the command of the box from the `labs` folder, and read the two counts of each run."],
     "code": jv("LastSeatDemo"),
     "expect": "In the simulator, `sold` ends at 2: the two threads passed the check before either of them set the status. The demo prints a count for the `volatile` fields that is not 0. On the test Mac, it was 15,670 to 32,880 of 524,288 in nine runs. The count with a lock is 0 in each run."}},
-  {"h": "When volatile is enough, and when you need an atomic class or a lock", "body": S3, "figure": FIG3,
+  {"h": "When volatile is enough, and when you need an atomic class or a lock", "body": S3,
+   "no_figure": "Four kinds of field with the same two properties are a table, and the table is in the text.",
    "try": {"title": "Select volatile, an atomic class or a lock for four fields", "minutes": 3,
     "steps": ["Field 1: `boolean closedForCleaning`. One manager thread sets it, and each gate thread reads it.",
               "Field 2: `int insideNow`. The gate threads add one for each entry, and they subtract one for each exit.",

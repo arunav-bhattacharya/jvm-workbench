@@ -61,3 +61,7 @@ No spoken number is wrong.
 so. HTTP status 503 for a rejected task in a web service. `setCorePoolSize` and `setMaximumPoolSize`
 on a pool that runs. The minutes (65) are an estimate: 13 to read, 21 for the boxes, 15 for the lab,
 6 for the questions, 4 for the drill, 5 for the video.
+
+### Figures, second pass
+
+- Part 1 (index 0). Was: system, isometric. Now: flow (question 5). Reason: one task goes through four rules in an order. The conditions are now on the arrows. The scene `brief/gen/iso/exec-02.js` had no other use, so it is deleted.

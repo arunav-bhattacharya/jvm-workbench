@@ -65,3 +65,7 @@ with a pool of 4. No other lab file changed.
 different). The `close()` path after an interrupt. The advice for a service with a grace period. JEP
 444 was not read again for this redo. The minutes (65) are an estimate: 15 to read, 21 for the boxes,
 15 for the lab, 6 for the questions, 4 for the drill, 6 for the video.
+
+### Figures, second pass
+
+- Part 2 (index 1). Was: flow. Now: compare (question 3). Reason: the heading names a thread for each task, and the old drawing had only the pool.

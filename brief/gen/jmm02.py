@@ -292,26 +292,21 @@ A `CountDownLatch` does the same job with none of these problems. A latch is a g
 
 The lab has this class with a plain flag. On the test Mac, its test failed: the request thread still waited 5 seconds after the reply. With the latch, the test passed.
 
-The figure shows four pairs from the documentation. Two conditions are the same as for a lock:
+The table gives four pairs from the documentation. Each write before the release is visible after the acquire:
+
+| Release: the write side | Acquire: the read side |
+|---|---|
+| `queue.put(x)` | `queue.take()` returns `x` |
+| `executor.submit(task)` | the task starts |
+| the task ends | `future.get()` returns |
+| `latch.countDown()` | `latch.await()` returns |
+
+Two conditions are the same as for a lock:
 
 - The two sides use the same object: the same queue, the same latch, the same future.
 - The writer stops its writes to the data after the release. A change to a ticket after `queue.put(ticket)` has no link.
 
 Next action: do the box below, and name the link in each of the four cases."""
-
-M4 = ("Table with four pairs. Left, the release side. Right, the acquire side. queue.put links to queue.take. executor.submit links "
-      "to the start of the task. The end of the task links to the return of future.get. latch.countDown links to the return of latch.await.")
-FIG4 = figure("Each class of java.util.concurrent has a release side and an acquire side",
-              "Four pairs from the documentation of the package. The writes before the left action are visible after the right action.",
-              table([("queue.put(x)", "queue.take() returns x", None, "mint"),
-                     ("executor.submit(task)", "the task starts", None, "mint"),
-                     ("the task ends", "future.get() returns", None, "mint"),
-                     ("latch.countDown()", "latch.await() returns", None, "acc")], True, M4,
-                    ("Release: the write side", "Acquire: the read side"), 280, 280),
-              table([("queue.put(x)", "queue.take()", None, "mint"), ("submit(task)", "the task starts", None, "mint"),
-                     ("the task ends", "future.get()", None, "mint"), ("countDown()", "await() returns", None, "acc")], False, M4,
-                    ("Release", "Acquire"), 155, 155),
-              "From \"Memory Consistency Properties\" in the documentation of `java.util.concurrent`. The accent is the pair of the code above.")
 
 # ------------------------------------------------------------------ the record
 L = {
@@ -361,7 +356,8 @@ L = {
               "Run the command of the box three times, and write the two counts of each run."],
     "code": jv("PiggybackDemo"),
     "expect": "With the data first, the count is 0 in each run. With the flag first, the count changes from run to run. On the test Mac, nine runs gave 0 to 440 of 200,000. A count of 0 with the flag first is a legal result, and the code is still wrong."}},
-  {"h": "java.util.concurrent gives you ready links", "body": S4, "figure": FIG4,
+  {"h": "java.util.concurrent gives you ready links", "body": S4,
+   "no_figure": "Four pairs with the same two properties are a table, and the table is in the text.",
    "refs": [{"title": "java.util.concurrent: Memory Consistency Properties (Java SE 25 API)", "url": JUC, "kind": "docs"}],
    "try": {"title": "Name the link in four cases", "minutes": 4,
     "steps": ["Case 1: `order.setTotal(500); executor.submit(() -> pack(order));`. The task reads `order.total()`. Name the link, or write \"none\".",

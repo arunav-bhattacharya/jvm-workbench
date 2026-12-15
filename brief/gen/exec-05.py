@@ -7,7 +7,7 @@ import json, pathlib, re, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import fig2
-from fig2 import Svg, figure
+from fig2 import Svg, compare, figure
 
 lab = "labs/executors/src"
 P = "java/workbench/executors/l05"
@@ -88,14 +88,34 @@ scheduler.schedule(this::dropReservation, 15, TimeUnit.MINUTES)               //
 scheduler.scheduleAtFixedRate(this::sendHeartbeat, 0, 30, TimeUnit.SECONDS)   // by the clock
 scheduler.scheduleWithFixedDelay(this::refreshRate, 0, 5, TimeUnit.SECONDS)   // a gap after each run'''))
 
-rows0 = [("Fixed rate, 100 ms", 101, "101 ms", "sky"), ("Fixed delay, 100 ms", 151, "151 ms", "sky")]
-aria0 = ("Bars: the average time from the start of one run to the start of the next run, for runs of 40 milliseconds. "
-         "Fixed rate: 101 milliseconds. Fixed delay: 151 milliseconds. A dashed mark shows 100 milliseconds.")
-FIG0 = figure("With runs of 40 ms, the fixed rate started a run each 101 ms, and the fixed delay each 151 ms",
-              "The average time from one start to the next start, in milliseconds. Each run took 40 ms.",
-              fig2.bars(rows0, 160, aria0, accent=1, ref=(100, "period and delay: 100 ms")),
-              fig2.bars(rows0, 160, aria0, accent=1, wide=False, ref=(100, "period and delay: 100 ms")),
-              "The average of the four gaps in one run of `ThreeWaysDemo` on the test Mac. Three runs gave gaps of 93 to 108 ms and of 147 to 160 ms.")
+def points(wide):
+    """Two lanes on one scale in ms. A bar is a run of 40 ms, with its start time above it."""
+    label = ("Timeline with two lanes, with runs of 40 milliseconds. Fixed rate: runs start at 8, 116, 209, 308 and 412 milliseconds, and the period of "
+             "100 milliseconds goes from a start to the next start. Fixed delay: runs start at 8, 162, 310, 466 and 613 milliseconds, and the "
+             "delay of 100 milliseconds goes from the end of a run to the next start.")
+    W, k, x0 = (700, 1.02, 14) if wide else (340, 0.485, 8)
+    s = Svg(W, 258, label)
+    X = lambda t: x0 + t * k
+    for g, (name, starts, a, b, words) in enumerate((
+            ("Fixed rate", (8, 116, 209, 308, 412), 209, 308, "100 ms, start to start"),
+            ("Fixed delay", (8, 162, 310, 466, 613), 202, 310, "100 ms, end to start"))):
+        y = g * 118
+        s.text(X(0), y + 16, name, "lbl", "start")
+        for t in starts:
+            s.text(X(t + 20), y + 38, str(t), "cap sm mute")
+            s.rect(X(t), y + 44, 40 * k, 26, "bar mint", rx=3)
+        s.rect(X(a), y + 76, (b - a) * k, 9, "bar acc" if g else "bar stone", rx=2)
+        s.text(X((a + b) / 2), y + 101, words, "lbl" if g else "cap")
+    s.line(X(0), 228, X(660), 228, "axis")
+    for t in (0, 200, 400, 600):
+        s.line(X(t), 225, X(t), 231, "axis")
+        s.text(X(t) if t else X(0), 246, f"{t} ms" if t else "0", "cap sm mute", "middle" if t else "start")
+    return s.svg()
+
+FIG0 = figure("The fixed rate counts from start to start, and the fixed delay counts from the end of a run",
+              "Each bar is one run of 40 ms, and the number above it is its start in ms. The strip under a lane is the 100 ms of the setting.",
+              points(True), points(False),
+              "One run of `ThreeWaysDemo` on the test Mac. In three runs, two starts were 93 to 108 ms apart for the fixed rate, and 147 to 160 ms for the fixed delay.")
 
 # ------------------------------------------------------------------ part 2 (the video is here)
 S1 = """After a slow run, the fixed rate starts the late runs directly one after the other, until it is on its timetable again. The fixed delay moves each later run.
@@ -231,12 +251,25 @@ Next action: run the box below, and count the health checks before the line `aft
     }
 }, 0, 5, TimeUnit.SECONDS)'''))
 
-rows2 = [("No catch in the task", 3, "3 runs", "sky"), ("A catch in the task", 11, "11 runs", "mint")]
-aria2 = ("Bars: the runs of a health check in one second, with a period of 100 milliseconds and an exception in run 3. "
-         "With no catch in the task: 3 runs. With a catch in the task: 11 runs.")
-FIG2 = figure("After the exception in run 3, the check with no `catch` never ran again: 3 runs in a second, and not 11",
-              "The runs of the health check in one second. The period is 100 ms, and run 3 throws.",
-              fig2.bars(rows2, 11, aria2, accent=0), fig2.bars(rows2, 11, aria2, accent=0, wide=False),
+def third_run(safe):
+    """The same three stages after the exception of run 3."""
+    cards = (("run 3 throws", "bank did not answer", "peach"),
+             ("the catch logs it", "isDone=false", "mint") if safe else ("the ScheduledFuture keeps it", "isDone=true", "lilac"),
+             ("back into the queue", "11 runs in 1 s", "mint") if safe else ("no next run", "3 runs in 1 s", "acc"))
+    def draw(s, x, y):
+        for i, (t, sub, hue) in enumerate(cards):
+            s.card(x + 30, y + 2 + i * 80, 260, 48, t, hue, sub=sub)
+            if i:
+                s.line(x + 160, y + i * 80 - 26, x + 160, y + i * 80 - 4, "ln", True)
+    return draw
+
+aria2 = ("Two panels with the same three stages. Left, no catch: run 3 throws, the ScheduledFuture keeps the exception, and there is no next run. "
+         "After 1 second the task had 3 runs, and isDone is true. Right, a catch in the task: run 3 throws, the catch logs the exception, and "
+         "the task goes back into the queue. After 1 second it had 11 runs, and isDone is false.")
+THIRD = ("No catch", third_run(False)), ("A catch in the task", third_run(True))
+FIG2 = figure("A run that throws does not go back into the queue, so the schedule ends and nothing prints",
+              "What occurs after the exception in run 3 of the health check. The period is 100 ms.",
+              compare(aria2, 214, *THIRD), compare(aria2, 214, *THIRD, wide=False),
               "`SilentDeathDemo` on the test Mac. With no `catch`: 3 runs in three runs of three. With `safe`: 11, 10 and 10 runs.")
 
 # ------------------------------------------------------------------ part 4
@@ -275,14 +308,35 @@ So keep the work where time is the point on its own scheduler, away from the wor
 
 Next action: run the box below with one thread and with two threads, and compare the last line."""
 
-rows3 = [("One thread", 518, "518 ms", "sky"), ("Two threads", 103, "103 ms", "mint")]
-aria3 = ("Bars: the longest time with no heartbeat, for a heartbeat each 100 milliseconds and one report of 450 milliseconds on the same "
-         "scheduler. One thread: 518 milliseconds. Two threads: 103 milliseconds. The period is 100 milliseconds.")
-FIG3 = figure("On one thread, a report of 450 ms stopped the heartbeat for 518 ms",
-              "The longest time between two heartbeats, in milliseconds. The heartbeat is due each 100 ms.",
-              fig2.bars(rows3, 540, aria3, accent=0, ref=(100, "period: 100 ms")),
-              fig2.bars(rows3, 540, aria3, accent=0, wide=False),   # no mark on the phone: it crosses the name of a bar
-              "One run of `SharedThreadDemo` for each bar, on the test Mac. Three runs gave 507 to 518 ms with one thread, and 103 to 108 ms with two threads.")
+def beats(wide):
+    """Two groups on one scale in ms: the report as a bar, and each heartbeat as a short mark under it."""
+    label = ("Timeline with two groups. One thread: the report runs from 167 to 627 milliseconds. Heartbeats run at 9 and 118 milliseconds, then none "
+             "for 518 milliseconds, then five at 636, and then at 718, 818 and 916. Two threads: the report runs from 169 to 624 milliseconds, "
+             "and ten heartbeats run about 100 milliseconds apart, from 8 to 914.")
+    W, k, x0 = (700, 0.72, 16) if wide else (340, 0.335, 10)
+    s = Svg(W, 284, label)
+    X = lambda t: x0 + t * k
+    for g, (name, a, b, marks) in enumerate((("One thread", 167, 627, (9, 118, 636, 718, 818, 916)),
+                                             ("Two threads", 169, 624, (8, 111, 214, 314, 413, 510, 613, 713, 813, 914)))):
+        y = g * 134
+        s.text(X(0), y + 16, name, "lbl", "start")
+        s.card(X(a), y + 26, (b - a) * k, 28, "report", "stone")
+        for t in marks:
+            five = t == 636
+            s.rect(X(t), y + 62, 10 if five else 5, 30, "bar acc" if five else "bar mint", rx=2)
+        if not g:
+            s.text(X(377), y + 82, "518 ms with no heartbeat" if wide else "518 ms with none", "cap" if wide else "cap sm")
+            s.text(X(636) + 5, y + 110, "five at 636 ms", "lbl")
+    s.line(X(0), 250, X(930), 250, "axis")
+    for t in (0, 300, 600, 900):
+        s.line(X(t), 247, X(t), 253, "axis")
+        s.text(X(t), 268, f"{t} ms" if t else "0", "cap sm mute", "middle" if t else "start")
+    return s.svg()
+
+FIG3 = figure("On one thread, no heartbeat ran during the report, and then five ran at the same time",
+              "The long bar is the report of 450 ms, and each short mark is a heartbeat. A heartbeat is due each 100 ms.",
+              beats(True), beats(False),
+              "One run of `SharedThreadDemo` for each group, on the test Mac. Three runs gave a longest gap of 507 to 518 ms with one thread, and 103 to 108 ms with two threads.")
 
 # ------------------------------------------------------------------ part 5
 S4 = """Keep the `ScheduledFuture` of each repeating task, and call `cancel(false)` to stop that task. Call `shutdown()` to stop the scheduler.

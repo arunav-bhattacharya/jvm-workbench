@@ -74,3 +74,8 @@ No measured number of the video is wrong: the board (2, 4, 4; queue 4, 2, 0; don
 - A real log library (SLF4J MDC), and scoped values (JEP 506): the lesson only names them.
 - A real service that stops on a signal from its platform; the demos stop on their own.
 - The `beforeExecute`, `afterExecute` and `terminated` hooks (from the Javadoc).
+
+### Figures, second pass
+
+- Part 4 (index 3). Was: table of cards. Now: sequence (question 4). Reason: two threads take turns, and the order decides. The results with no wrapper are in the caption.
+- Part 6 (index 5). Was: compare. Now: the same, 2 units higher. Reason: the frame cut the outline of the last card.

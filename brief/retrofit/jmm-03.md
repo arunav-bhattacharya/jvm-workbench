@@ -73,3 +73,7 @@ drill and a 5-minute video.
 - The lines "exactly 4,000,000" for `AtomicInteger` and `LongAdder`, the trace from 41 to 42, and the
   last seat sold two times agree with the runs. The quick check about `max` now has a measured answer
   in part 3 of the lesson.
+
+### Figures, second pass
+
+- Part 4 (index 3). Was: table of cards. Now: a table in the text, no figure. Reason: four kinds of field, each with one tool, are four rows with two properties.

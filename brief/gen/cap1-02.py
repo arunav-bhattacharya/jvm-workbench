@@ -263,7 +263,16 @@ For 50 accounts the time is small. For 500,000 accounts it was 78 to 85 ms in th
 
 {pair(LATEST_JAVA, LATEST_KT)}
 
-A reader gets all of version 7 or all of version 8, and never a mix. Why is that safe? The lesson on happens-before asks for a named link from each write to each read of shared data. The figure gives the link for each shared field of the ledger. Three of the fields need a comment:
+A reader gets all of version 7 or all of version 8, and never a mix. Why is that safe? The lesson on happens-before asks for a named link from each write to each read of shared data. The table gives the link for each shared field of the ledger:
+
+| Field | Guard | Link to each reader |
+|---|---|---|
+| balance of an account | its own lock | release, then the next lock |
+| `version` of the ledger | all account locks | release, then the next lock |
+| `latest` | `volatile` | the write, then a later read |
+| fields of a snapshot | `final` | the end of the constructor |
+
+Three of the fields need a comment:
 
 - `latest` needs `volatile`. The lesson on safe publication has `WaitForCardDemo`, where a thread waits for a new object in a plain field. On the test Mac, that thread was still in its loop 3 seconds after the write, in three runs of three. With a `volatile` field, it got the object in three runs of three.
 - The fields of `BalanceSnapshot` are `final`, and `Map.copyOf` gives a map that no code can change. A reader that gets the reference sees a complete record.
@@ -271,34 +280,7 @@ A reader gets all of version 7 or all of version 8, and never a mix. Why is that
 
 `snapshot()` writes `latest` before it releases the locks. Two snapshots cannot overlap, because each one needs all locks. So the versions arrive in order, and a reader never goes back to an older version.
 
-Next action: cover the right column of the figure, and name the link of each field."""
-
-LINKS = [("balance of an account", "its own lock", "release, then the next lock"),
-         ("version of the ledger", "all account locks", "release, then the next lock"),
-         ("latest", "volatile", "the write, then a later read"),
-         ("fields of a snapshot", "final", "the end of the constructor")]
-LINKS_PHONE = ["balance, by its own lock", "version, by all account locks", "latest, by volatile", "snapshot fields, by final"]
-def links(wide):
-    label = "A table of the shared fields of the ledger, the guard of each field, and the happens-before link to a reader. " + " ".join(
-        f"Field: {f}. Guard: {g}. Link: {l}." for f, g, l in LINKS)
-    if wide:
-        xs, ws = (10, 230, 420), (210, 180, 270)
-        s = Svg(700, 30 + len(LINKS) * 46 - 6, label)
-        for x, w, t in zip(xs, ws, ("Field", "Guard", "Link to each reader")):
-            s.text(x + w / 2, 18, t, "cap mute")
-        for i, row in enumerate(LINKS):
-            for j, (x, w, t) in enumerate(zip(xs, ws, row)):
-                s.card(x, 30 + i * 46, w, 36, t, "acc" if (i, j) == (2, 0) else ("lilac" if j == 0 else "stone"))
-        return s.svg()
-    s = Svg(340, len(LINKS) * 60 + 2, label)
-    for i, (f, g, l) in enumerate(LINKS):
-        s.card(10, 4 + i * 60, 320, 52, LINKS_PHONE[i], "acc" if i == 2 else "lilac", sub=l)
-    return s.svg()
-
-FIG3 = figure("Each shared field of the ledger has one guard, and the guard gives the link to each reader",
-              "The shared fields of `Ledger`, `Account` and `BalanceSnapshot`. A link orders a write before a later read on a second thread.",
-              links(True), links(False),
-              "`latest` is the only `volatile` field. The lesson on happens-before has the rule for each link: a lock, a `volatile` field, and a `final` field.")
+Next action: cover the right column of the table, and name the link of each field."""
 
 # ------------------------------------------------------------------ part 5: shutdown
 STOP_JAVA = same_as(f"{lab}/solution/{P}/LedgerService.java", '''public ShutdownReport shutdown(Duration grace) throws InterruptedException {
@@ -416,30 +398,20 @@ Next action: run the box below, and take the dump in a second terminal."""
 
 def stuck(wide):
     label = ("Two columns. On the left, the two threads of the pool: ledger-0 runs the statement of acc-01, and ledger-1 runs the "
-             "statement of acc-02. Each one waits in get() for a lookup. On the right, the queue: the lookup of acc-01, the lookup "
-             "of acc-02 and the statement of acc-03. No thread is free, so no lookup starts.")
-    if wide:
-        s = Svg(700, 206, label)
-        s.text(180, 18, "The 2 threads of the pool", "cap mute").text(520, 18, "The queue", "cap mute")
-        s.card(60, 30, 240, 50, "ledger-0: statement acc-01", "mint", sub="waits in get()")
-        s.card(400, 30, 240, 50, "lookup acc-01", "lilac", sub="needs a thread")
-        s.line(306, 55, 392, 55, "ln", head=True)
-        s.card(60, 90, 240, 50, "ledger-1: statement acc-02", "mint", sub="waits in get()")
-        s.card(400, 90, 240, 50, "lookup acc-02", "lilac", sub="needs a thread")
-        s.line(306, 115, 392, 115, "ln", head=True)
-        s.card(60, 150, 240, 50, "0 free threads", "acc", sub="so no lookup starts")
-        s.card(400, 150, 240, 50, "statement acc-03", "lilac", sub="needs a thread")
-        return s.svg()
-    s = Svg(340, 206, label)
-    s.text(80, 18, "Pool threads", "cap sm mute").text(260, 18, "The queue", "cap sm mute")
-    s.card(10, 30, 140, 50, "ledger-0", "mint", sub="waits in get()")
-    s.card(190, 30, 140, 50, "lookup acc-01", "lilac", sub="needs a thread")
-    s.line(155, 55, 184, 55, "ln", head=True)
-    s.card(10, 90, 140, 50, "ledger-1", "mint", sub="waits in get()")
-    s.card(190, 90, 140, 50, "lookup acc-02", "lilac", sub="needs a thread")
-    s.line(155, 115, 184, 115, "ln", head=True)
-    s.card(10, 150, 140, 50, "0 free threads", "acc", sub="no lookup starts")
-    s.card(190, 150, 140, 50, "statement 03", "lilac", sub="needs a thread")
+             "statement of acc-02. Each one waits in get() for a lookup. On the right, the queue, with its first task at the top: the "
+             "statement of acc-03, then the lookup of acc-01 and the lookup of acc-02. No thread is free, so no task of the queue starts.")
+    W, small = (700, "") if wide else (340, " sm")
+    L, w, R, w2 = (60, 240, 400, 240) if wide else (8, 145, 179, 153)
+    s = Svg(W, 206, label)
+    s.text(L + w / 2, 18, "The 2 threads of the pool" if wide else "Pool threads", f"cap{small} mute")
+    s.text(R + w2 / 2, 18, "The queue, first task at the top" if wide else "Queue, first on top", f"cap{small} mute")
+    s.card(L, 30, w, 50, "0 free threads", "acc", sub="no task starts")
+    s.card(R, 30, w2, 50, "statement acc-03", "lilac", sub="first in the queue")
+    for i in range(2):
+        y = 90 + i * 60
+        s.card(L, y, w, 50, f"ledger-{i}: statement acc-0{i + 1}" if wide else f"ledger-{i}", "mint", sub="waits in get()")
+        s.card(R, y, w2, 50, f"lookup acc-0{i + 1}", "lilac", sub="behind the statement" if wide else "behind it")
+        s.line(L + w + 6, y + 25, R - 8, y + 25, "ln", head=True)
     return s.svg()
 
 FIG5 = figure("Each pool thread waits for a lookup, and each lookup waits in the queue for a thread",
@@ -584,7 +556,8 @@ L = {
               "Add `-Pargs=locked` to the command, and run it again. The reader then holds every lock while it adds."],
     "code": jv("TornSnapshotDemo"),
     "expect": "With one account at a time, most sums are torn. On the test Mac, three runs gave 3,533 to 6,059 torn sums of 4,077 to 6,476, and the transfers took 75 to 81 ms. With every lock held, three runs gave 0 torn sums of 192,091 to 293,087, and the transfers took 212 to 242 ms. The Kotlin twin gave 5,393 torn of 6,212, then 0 of 126,591. Your numbers will be different."}},
-  {"h": "One volatile write publishes the snapshot", "body": S3, "figure": FIG3,
+  {"h": "One volatile write publishes the snapshot", "body": S3,
+   "no_figure": "Four fields with the same three properties are a table, and the table is in the text.",
    "refs": [{"title": "java.util.concurrent package summary: Memory Consistency Properties", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/package-summary.html#MemoryVisibility", "kind": "docs"}]},
   {"h": "Stop the pool, and lose no transfer", "body": S4, "figure": FIG4,
    "refs": [{"title": "ExecutorService (Java SE 25 API): the usage example with two phases", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ExecutorService.html", "kind": "docs"}],

@@ -6,7 +6,7 @@ OpenJDK 25.0.5). The runs are listed in brief/retrofit/exec-01.md.
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure
+from fig2 import Svg, bars, compare, figure
 
 lab = "labs/executors/src"
 P = "java/workbench/executors/l01"
@@ -134,34 +134,30 @@ Next action: run the box below, and read the lines that start with `new thread e
  POOL=pair("ExecutorService pool = Executors.newFixedThreadPool(4);   // 4 threads, and a queue with no limit",
            "val pool = Executors.newFixedThreadPool(4)                   // 4 threads, and a queue with no limit"))
 
-def pool_wide():
-    s = Svg(700, 114, "Flow from left to right. 3,000 tasks arrive together and go into the queue of the pool. "
-            "2,996 tasks wait in the queue, and each of the 4 threads of the pool runs one task.")
-    s.text(604, 14, "4 threads: 4 tasks run", "cap mute")
-    s.card(10, 41, 170, 48, "3,000 tasks", "peach", sub="arrive together")
-    s.line(184, 65, 246, 65, "ln", head=True)
-    s.card(250, 41, 200, 48, "Queue: 2,996 tasks", "acc", sub="wait, with no thread")
-    s.line(454, 65, 514, 65, "ln", head=True)
-    for i, (x, y) in enumerate(((518, 24), (606, 24), (518, 70), (606, 70))):
-        s.card(x, y, 84, 36, f"Thread {i + 1}", "mint")
-    return s.svg()
+def burst(pool):
+    """The same 3,000 tasks at the top, and the threads that are alive at the bottom. The pool has a queue between them."""
+    def draw(s, x, y):
+        s.card(x + 50, y, 220, 44, "3,000 tasks", "peach", sub="arrive together")
+        if pool:
+            s.line(x + 160, y + 48, x + 160, y + 70, "ln", True)
+            s.card(x + 50, y + 76, 220, 44, "queue: 2,996 tasks", "lilac", sub="wait, with no thread")
+            s.line(x + 160, y + 124, x + 160, y + 146, "ln", True)
+            for i in range(4):
+                s.card(x + 1 + i * 81, y + 152, 75, 50, f"thread {i + 1}", "mint", cls="cap sm")
+        else:
+            s.line(x + 160, y + 48, x + 160, y + 146, "ln", True)
+            s.text(x + 174, y + 102, "no queue", "cap mute", "start")
+            s.card(x + 1, y + 152, 318, 50, "3,000 threads", "acc", sub="one for each task")
+        s.text(x + 160, y + 226, f"{'4' if pool else '3,000'} threads alive at the same time", "cap")
+    return draw
 
-def pool_phone():
-    s = Svg(340, 248, "Flow from top to bottom. 3,000 tasks arrive together and go into the queue of the pool. "
-            "2,996 tasks wait in the queue, and each of the 4 threads of the pool runs one task.")
-    s.card(70, 6, 200, 46, "3,000 tasks", "peach", sub="arrive together")
-    s.line(170, 55, 170, 73, "ln", head=True)
-    s.card(50, 77, 240, 46, "Queue: 2,996 tasks", "acc", sub="wait, with no thread")
-    s.line(170, 126, 170, 144, "ln", head=True)
-    for i, (x, y) in enumerate(((40, 148), (175, 148), (40, 188), (175, 188))):
-        s.card(x, y, 125, 34, f"Thread {i + 1}", "mint")
-    s.text(170, 240, "4 threads: 4 tasks run", "cap mute")
-    return s.svg()
-
-FIG1 = figure("A pool of 4 kept 4 threads alive, and 2,996 tasks waited in its queue",
-              "The path of 3,000 tasks that arrive together at a pool of 4 threads.",
-              pool_wide(), pool_phone(),
-              "The numbers of one run of `NoLimitDemo` on the test Mac. With a new thread for each task, the same 3,000 tasks kept 3,000 threads alive.")
+aria1 = ("Two panels with the same 3,000 tasks that arrive together. Left, a new thread for each task: no queue, and 3,000 threads are alive at "
+         "the same time. Right, a pool of 4: 2,996 tasks wait in the queue, and 4 threads are alive, each with one task.")
+BURST = ("A new thread for each task", burst(False)), ("A pool of 4", burst(True))
+FIG1 = figure("The same 3,000 tasks kept 3,000 threads alive with no pool, and 4 threads with a pool",
+              "3,000 tasks arrive together, and each task waits for one slow service.",
+              compare(aria1, 234, *BURST), compare(aria1, 234, *BURST, wide=False),
+              "The numbers of `NoLimitDemo` on the test Mac, the same in three runs.")
 
 # ------------------------------------------------------------------ part 3
 S2 = """Use `execute` for a task that no code waits for. Use `submit` only when some code calls `get()` on the result. The two methods handle a failed task in opposite ways.

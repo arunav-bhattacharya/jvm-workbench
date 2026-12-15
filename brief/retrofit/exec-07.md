@@ -93,3 +93,10 @@ the same JVM. A time limit in other clients (a database driver, a message client
 names them and gives no setting. JDK versions other than 25.0.5 and 21.0.13. The minutes (70) are
 an estimate: 15 to read, 24 for the boxes, 15 for the lab, 6 for the questions, 5 for the drill, 6
 for the video.
+
+### Figures, second pass
+
+- Part 2 (index 1). Was: table of cards. Now: no figure. Reason: the list and the output block already give the two properties of the four handlers.
+- Part 3 (index 2). Was: table of cards. Now: flow (question 5). Reason: one failure goes from a future to the next stage, and gets a wrapper there.
+- Part 5 (index 4). Was: chart, two bars. Now: chart, a timeline (question 1). Reason: the fast call is the victim, and the old chart did not show it.
+- Part 7 (index 6). Was: compare. Now: the same, 2 units higher. Reason: the frame cut the outline of the last card.

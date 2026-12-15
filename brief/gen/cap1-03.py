@@ -7,7 +7,7 @@ brief/retrofit/cap1-03.md.
 import json, pathlib, re, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure
+from fig2 import Svg, bars, compare, figure, iso
 
 lab = "labs/ledger/src"
 PK = "kotlin/workbench/ledger/l03"
@@ -72,33 +72,12 @@ One wait has no deadline: `ledger.submit(t).get()`. After the pool accepts a tra
 
 Next action: do the box below on paper before you run a demo."""
 
-def limits(wide):
-    label = ("A request on its own new virtual thread starts two checks: the safety check, behind 20 permits, and the limits check. "
-             "One deadline of 300 milliseconds covers the two checks. Then the request goes to the ledger pool, which has a bounded queue.")
-    if wide:
-        s = Svg(700, 140, label)
-        s.text(350, 14, "one deadline: 300 ms", "cap mute")
-        s.card(10, 52, 170, 50, "Request", "sky", sub="a new virtual thread")
-        s.card(265, 24, 170, 50, "Safety check", "acc", sub="20 permits")
-        s.card(265, 84, 170, 50, "Limits check", "stone", sub="a fast check")
-        s.card(520, 52, 170, 50, "Ledger pool", "mint", sub="a bounded queue")
-        s.line(186, 68, 257, 52, "ln", head=True).line(186, 88, 257, 106, "ln", head=True)
-        s.line(441, 52, 512, 68, "ln", head=True).line(441, 106, 512, 88, "ln", head=True)
-        return s.svg()
-    s = Svg(340, 238, label)
-    s.card(10, 4, 320, 48, "Request", "sky", sub="a new virtual thread")
-    s.line(87, 58, 87, 86, "ln", head=True).line(253, 58, 253, 86, "ln", head=True)
-    s.text(170, 76, "deadline: 300 ms", "cap sm mute")
-    s.card(10, 92, 155, 48, "Safety check", "acc", sub="20 permits")
-    s.card(175, 92, 155, 48, "Limits check", "stone", sub="a fast check")
-    s.line(87, 146, 87, 174, "ln", head=True).line(253, 146, 253, 174, "ln", head=True)
-    s.card(10, 180, 320, 48, "Ledger pool", "mint", sub="a bounded queue")
-    return s.svg()
-
+ISO0 = iso("cap1-03", "limits")   # the scene is in brief/gen/iso/cap1-03.js
 FIG0 = figure("The thread of a request has no limit, and each resource behind it has one",
-              "The path of one request. An arrow goes from the caller to the thing that it calls.",
-              limits(True), limits(False),
-              "The lab has three limits. The safety service has 20 permits, the ledger pool has a bounded queue, and the two checks share one deadline of 300 ms.")
+              "The path of one request, from 1 to 3. An arrow goes from the caller to the thing that it calls.",
+              ISO0["svg"], ISO0["phone"],
+              "The lab has three limits. The safety service has 20 permits, the ledger pool has a bounded queue, and the two checks share one deadline of 300 ms.",
+              legend=ISO0["legend"])
 
 # ------------------------------------------------------------------ part 2: the bulkhead
 BULK_JAVA = '''<T> T call(long waitNanos, Callable<T> block) throws Exception {
@@ -199,12 +178,29 @@ Give the network client of the safety service a time limit of its own also. A ca
 
 Next action: run the box below, and write the number of approved requests that you expect for each form."""
 
-rows2 = [("With the interrupt", 1004, "1,004", "mint"), ("With no interrupt", 680, "680", "stone")]
-aria2 = ("Bars: of 1,200 requests, 1,004 were approved with the interrupt at the deadline, and 680 were approved with no interrupt. "
-         "The safety service was slow in the first second only.")
-FIG2 = figure("With the interrupt at the deadline, 1,004 of 1,200 requests were approved, and with no interrupt 680",
-              "Approved requests of 1,200. The safety service took 2 seconds in the first second of the run, and 20 ms after it.",
-              bars(rows2, 1200, aria2, accent=1), bars(rows2, 1200, aria2, accent=1, wide=False),
+def permit_panel(interrupt):
+    """One permit from 0 to 2,000 ms, under the request that asked for it. 0.15 units for each ms."""
+    def draw(s, x, y):
+        x0, cut = x + 8, 45                                   # 300 ms is at 45 units, and 2,000 ms is at 300 units
+        s.text(x0, y + 14, "the request", "cap mute", "start")
+        s.rect(x0, y + 22, cut, 28, "bar sky", rx=3)
+        s.text(x0 + cut + 10, y + 41, "leaves at 300 ms", "cap", "start")
+        s.text(x0, y + 78, "the permit of its safety call", "cap mute", "start")
+        s.rect(x0, y + 86, cut, 34, "bar butter", rx=3)
+        s.rect(x0 + cut, y + 86, 255, 34, "bar mint" if interrupt else "bar acc", rx=3)
+        s.text(x0 + cut + 128, y + 108, "free for a new request" if interrupt else "held by the abandoned call", "lbl" if interrupt else "lbl on-acc")
+        s.line(x0, y + 132, x0 + 300, y + 132, "axis")
+        s.text(x0, y + 148, "0", "cap sm mute", "start").text(x0 + cut, y + 148, "300 ms", "cap sm mute").text(x0 + 300, y + 148, "2,000 ms", "cap sm mute", "end")
+        s.text(x + 160, y + 178, ("1,004" if interrupt else "680") + " of 1,200 requests approved", "cap")
+    return draw
+
+aria2 = ("Two panels with one permit on a time line from 0 to 2,000 milliseconds. Left, no interrupt: the request leaves at 300 milliseconds, "
+         "and its abandoned safety call holds the permit until 2,000 milliseconds. 680 of 1,200 requests were approved. Right, an interrupt "
+         "at the deadline: the permit is free for a new request at 300 milliseconds. 1,004 of 1,200 requests were approved.")
+PERMIT = ("No interrupt", permit_panel(False)), ("Interrupt at the deadline", permit_panel(True))
+FIG2 = figure("The interrupt gives the permit back at the deadline, and with no interrupt the abandoned call holds it",
+              "One of the 20 permits, in the first second of the run, when the safety service takes 2 seconds.",
+              compare(aria2, 186, *PERMIT), compare(aria2, 186, *PERMIT, wide=False),
               "One run of each form of `SafetyOutageDemoJava recover` on the test Mac. In three runs: 972 to 1,004 with the interrupt, and 664 to 680 with no interrupt.")
 
 # ------------------------------------------------------------------ part 4: fail fast
@@ -265,13 +261,31 @@ One rule applies to each check: it must stop at an interrupt. `sleep`, locks, qu
 
 Next action: run the box below, and write the time of each verdict that you expect."""
 
-rows3 = [("In submit order", 568, "568 ms", "stone"), ("In completion order", 12, "12 ms", "mint")]
-aria3 = ("Bars: the limits check said no after 10 milliseconds. In submit order, the request got the verdict after 568 milliseconds. "
-         "In completion order, it got the verdict after 12 milliseconds.")
-FIG3 = figure("The no was ready after 10 ms: in submit order it arrived after 568 ms, and in completion order after 12 ms",
-              "The time from the start of the two checks to the verdict of the request, in milliseconds.",
-              bars(rows3, 600, aria3, accent=0), bars(rows3, 600, aria3, accent=0, wide=False),
-              "One run of `FailFastDemoJava` on the test Mac. In three runs: 568 to 587 ms and 12 to 16 ms. The times change with the load of the computer.")
+def check_panel(fast):
+    """Three lanes on one scale from 0 to 600 ms, 0.5 units for each ms: the two checks and the verdict."""
+    def draw(s, x, y):
+        x0, safety, verdict = x + 8, 13 if fast else 539, 12 if fast else 568
+        s.text(x0, y + 14, "limits check: no at 10 ms", "cap", "start")
+        s.rect(x0, y + 22, 5, 26, "bar mint", rx=2)
+        if not fast:
+            s.rect(x0 + 5, y + 22, (568 - 10) / 2, 26, "bar acc", rx=3)
+            s.text(x0 + 145, y + 40, "the no waits", "lbl on-acc")
+        s.text(x0, y + 72, "safety check: " + ("interrupted at 13 ms" if fast else "yes at 539 ms"), "cap", "start")
+        s.rect(x0, y + 80, safety / 2, 26, "bar stone", rx=3 if not fast else 2)
+        s.text(x0, y + 130, f"verdict: declined at {verdict} ms", "cap", "start")
+        s.rect(x0 + verdict / 2 - 2.5, y + 138, 5, 26, "bar sky", rx=2)
+        s.line(x0, y + 174, x0 + 300, y + 174, "axis")
+        s.text(x0, y + 190, "0", "cap sm mute", "start").text(x0 + 150, y + 190, "300 ms", "cap sm mute").text(x0 + 300, y + 190, "600 ms", "cap sm mute", "end")
+    return draw
+
+aria3 = ("Two panels on one time scale from 0 to 600 milliseconds. Left, get() in submit order: the limits check says no at 10 milliseconds, "
+         "the safety check says yes at 539 milliseconds, and the verdict comes at 568 milliseconds, so the no waits for all that time. "
+         "Right, fail fast: the limits check says no at 10 milliseconds, the verdict comes at 12, and the safety check gets an interrupt at 13.")
+CHECKS = ("In submit order", check_panel(False)), ("Fail fast", check_panel(True))
+FIG3 = figure("The no was ready after 10 ms, and in submit order it waited for the yes",
+              "The same two checks on one time scale. A bar is a check that runs, and a short mark is an event.",
+              compare(aria3, 196, *CHECKS), compare(aria3, 196, *CHECKS, wide=False),
+              "One run of `FailFastDemoJava` on the test Mac. In three runs, the verdict came after 568 to 587 ms in submit order, and after 12 to 16 ms with fail fast.")
 
 # ------------------------------------------------------------------ part 5: the scope of the lock
 LOCK_JAVA = same_as(f"{lab}/demo/{DJ}/LockScopeDemoJava.java", '''shopLock.lock();
@@ -378,12 +392,28 @@ The file had 14.9 MB for the 10,000 threads. Nobody reads it line by line, and t
 
 Next action: run the box below, and take the two dumps in a second terminal."""
 
-rows5 = [("Wait for a permit", 9980, "9,980", "sky"), ("In the safety call", 20, "20", "mint")]
-aria5 = "Bars: of 10,000 parked requests, 9,980 wait for a permit of the bulkhead, and 20 are in the safety call."
-FIG5 = figure("Of 10,000 parked requests, 9,980 wait for a permit, and 20 are in the safety call",
-              "The virtual threads of `ParkedRequestsDemoJava`, grouped by the frame where the demo code waits.",
-              bars(rows5, 10000, aria5, accent=0), bars(rows5, 10000, aria5, accent=0, wide=False),
-              "From one JSON dump on the test Mac with JDK 25. The dump also listed 12 carrier threads, and `Thread.print` listed none of the 10,000 requests.")
+ENTRY = [("virtual: true", "a virtual thread", "sky"), ("name: request-0", "which request", "sky"),
+         ("state: WAITING", "it waits", "stone"), ("parkBlocker: CountDownLatch", "the object that it waits for", "butter"),
+         ("stack: CountDownLatch.await", "the call that waits", "lilac"), ("handle, line 23", "the first frame of your code", "acc")]
+def entry(wide):
+    label = ("One entry of the dump as a card with six parts. " + " ".join(f"{a}: {b}." for a, b, _ in ENTRY))
+    s = Svg(700, 296, label) if wide else Svg(340, 356, label)
+    if wide:
+        s.rect(64, 6, 320, 284, "card", rx=8)
+        for i, (part, note, hue) in enumerate(ENTRY):
+            y = 16 + i * 45
+            s.card(76, y, 296, 38, part, hue)
+            s.line(390, y + 19, 432, y + 19, "ln-b")
+            s.text(442, y + 24, note, "lbl" if hue == "acc" else "cap", "start")
+        return s.svg()
+    for i, (part, note, hue) in enumerate(ENTRY):
+        s.card(20, 4 + i * 59, 300, 50, part, hue, sub=note)
+    return s.svg()
+
+FIG5 = figure("One entry says who waits, for what, and in which line of your code",
+              "The parts of the entry of `request-0`, in the order of the file, and what each part tells you.",
+              entry(True), entry(False),
+              "From one JSON dump on the test Mac with JDK 25. The accent is the frame that the second command of this part uses to group the stacks.")
 
 # ------------------------------------------------------------------ code of the other blocks
 HANDLE_JAVA = '''Reply handle(Transfer t) throws InterruptedException, ExecutionException {
