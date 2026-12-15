@@ -590,6 +590,9 @@ L = {
   {"title": "asContextElement (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/as-context-element.html"}
  ]
 }
+# the stage: the lesson in six steps, at the top of the page (brief/gen/co04_stage.py)
+from co04_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/co-04.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

@@ -1,0 +1,497 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 35.85,
+   "sha": "918548a8e8",
+   "take": "1451564:1797374723",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.74,
+     "s": [
+      [
+       0.5,
+       2.84
+      ],
+      [
+       3.89,
+       3.35
+      ]
+     ]
+    },
+    {
+     "t": 7.99,
+     "d": 6.44,
+     "s": [
+      [
+       7.99,
+       2.76
+      ],
+      [
+       11.3,
+       3.13
+      ]
+     ]
+    },
+    {
+     "t": 15.18,
+     "d": 7.17,
+     "s": [
+      [
+       15.18,
+       1.38
+      ],
+      [
+       17.11,
+       5.24
+      ]
+     ]
+    },
+    {
+     "t": 23.1,
+     "d": 7.07,
+     "s": [
+      [
+       23.1,
+       3.29
+      ],
+      [
+       26.93,
+       3.24
+      ]
+     ]
+    },
+    {
+     "t": 30.92,
+     "d": 3.62,
+     "s": [
+      [
+       30.92,
+       3.62
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Your guests come tonight, and Tom cooks alone.",
+     "Five pots must simmer, each for two hundred milliseconds."
+    ],
+    [
+     "Tom stands at each pot until it is ready.",
+     "That takes more than one second, and your guests wait."
+    ],
+    [
+     "So you give Tom a timer.",
+     "Tom makes the salad, and all five pots are ready in two hundred thirty-nine milliseconds."
+    ],
+    [
+     "Tom is a thread, and each pot is a coroutine.",
+     "Thread sleep holds Tom, and delay lets Tom go."
+    ],
+    [
+     "But when the timer rings, must Tom come back to the pot?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 35.46,
+   "sha": "de1f310c16",
+   "take": "1374764:1797374743",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.71,
+     "s": [
+      [
+       0.5,
+       3.17
+      ],
+      [
+       4.22,
+       2.99
+      ]
+     ]
+    },
+    {
+     "t": 7.96,
+     "d": 5.78,
+     "s": [
+      [
+       7.96,
+       2.78
+      ],
+      [
+       11.69,
+       2.05
+      ]
+     ]
+    },
+    {
+     "t": 14.49,
+     "d": 4.27,
+     "s": [
+      [
+       14.49,
+       4.27
+      ]
+     ]
+    },
+    {
+     "t": 19.5,
+     "d": 7.65,
+     "s": [
+      [
+       19.5,
+       3.64
+      ],
+      [
+       23.7,
+       3.46
+      ]
+     ]
+    },
+    {
+     "t": 27.91,
+     "d": 6.25,
+     "s": [
+      [
+       27.91,
+       3.74
+      ],
+      [
+       32.4,
+       1.76
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Mia comes to help, so your kitchen has two cooks.",
+     "Tom is worker three, and Mia is worker one."
+    ],
+    [
+     "Does the word suspend send a recipe to Mia?",
+     "No, it only permits a pause."
+    ],
+    [
+     "A recipe with no pause stays with Tom from start to end."
+    ],
+    [
+     "Then a dish pauses for twenty milliseconds, and Tom leaves.",
+     "The timer rings, Mia is free, and Mia goes on."
+    ],
+    [
+     "The note in the pocket of Tom stays with Tom: that is a thread local.",
+     "So how does Mia find the next step?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 32.8,
+   "sha": "fab884b344",
+   "take": "1232684:1797374763",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.55,
+     "s": [
+      [
+       0.5,
+       2.77
+      ],
+      [
+       3.82,
+       2.23
+      ]
+     ]
+    },
+    {
+     "t": 6.8,
+     "d": 5.37,
+     "s": [
+      [
+       6.8,
+       2.61
+      ],
+      [
+       9.95,
+       2.21
+      ]
+     ]
+    },
+    {
+     "t": 12.92,
+     "d": 5.05,
+     "s": [
+      [
+       12.92,
+       1.73
+      ],
+      [
+       15.2,
+       2.77
+      ]
+     ]
+    },
+    {
+     "t": 18.72,
+     "d": 5.86,
+     "s": [
+      [
+       18.72,
+       1.42
+      ],
+      [
+       20.89,
+       3.69
+      ]
+     ]
+    },
+    {
+     "t": 25.33,
+     "d": 6.17,
+     "s": [
+      [
+       25.33,
+       1.55
+      ],
+      [
+       27.83,
+       3.67
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Before each pause, Tom puts a bookmark in the book.",
+     "Mia opens the book there, and goes on."
+    ],
+    [
+     "Two pauses cut this sauce into three states.",
+     "The bookmark has the number of the next one."
+    ],
+    [
+     "The bookmark is the continuation.",
+     "The compiler writes it, with your local variables in it."
+    ],
+    [
+     "No cook waits with it.",
+     "So one hundred thousand paused pots need about thirty-two megabytes."
+    ],
+    [
+     "But who calls Mia back?",
+     "Here the timer does it, but your bread comes from a bakery with no timer."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 34.41,
+   "sha": "f2eca3845d",
+   "take": "1359404:1797374785",
+   "match": 0.966,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.5,
+     "s": [
+      [
+       0.5,
+       3.77
+      ],
+      [
+       4.82,
+       2.17
+      ]
+     ]
+    },
+    {
+     "t": 7.75,
+     "d": 5.79,
+     "s": [
+      [
+       7.75,
+       2.64
+      ],
+      [
+       10.94,
+       2.6
+      ]
+     ]
+    },
+    {
+     "t": 14.29,
+     "d": 5.89,
+     "s": [
+      [
+       14.29,
+       2.04
+      ],
+      [
+       16.88,
+       3.29
+      ]
+     ]
+    },
+    {
+     "t": 20.93,
+     "d": 5.04,
+     "s": [
+      [
+       20.93,
+       2.6
+      ],
+      [
+       24.08,
+       1.88
+      ]
+     ]
+    },
+    {
+     "t": 26.71,
+     "d": 6.4,
+     "s": [
+      [
+       26.71,
+       3.52
+      ],
+      [
+       30.79,
+       2.33
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Tom orders the bread, and the bakery says: we call you back.",
+     "Tom does not stand next to the telephone."
+    ],
+    [
+     "Tom puts in the bookmark, and makes the salad.",
+     "In the code, that is suspend coroutine."
+    ],
+    [
+     "One second later, the telephone rings.",
+     "The callback calls resume, and Tom goes on with ticket seventeen."
+    ],
+    [
+     "The bakery must call exactly one time.",
+     "A second call throws an exception."
+    ],
+    [
+     "And if the bakery never calls, Tom never cuts the bread.",
+     "Your guests look at the clock, so you set a limit."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 34.75,
+   "sha": "bd87e2b690",
+   "take": "1447724:1797374806",
+   "match": 0.978,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.65,
+     "s": [
+      [
+       0.5,
+       3.32
+      ],
+      [
+       4.37,
+       1.78
+      ]
+     ]
+    },
+    {
+     "t": 6.9,
+     "d": 7.27,
+     "s": [
+      [
+       6.9,
+       2.31
+      ],
+      [
+       9.75,
+       4.42
+      ]
+     ]
+    },
+    {
+     "t": 14.92,
+     "d": 6.49,
+     "s": [
+      [
+       14.92,
+       1.95
+      ],
+      [
+       17.42,
+       3.99
+      ]
+     ]
+    },
+    {
+     "t": 22.16,
+     "d": 4.22,
+     "s": [
+      [
+       22.16,
+       4.22
+      ]
+     ]
+    },
+    {
+     "t": 27.13,
+     "d": 6.32,
+     "s": [
+      [
+       27.13,
+       1.86
+      ],
+      [
+       29.54,
+       3.91
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "You give Tom a limit of one hundred milliseconds for the bread.",
+     "The bakery needs one second."
+    ],
+    [
+     "The limit looks correct, and it fails.",
+     "Tom waited the full second, because the first wrapper does not hear a cancel."
+    ],
+    [
+     "The cancellable wrapper hears it.",
+     "Tom stops after one hundred fourteen milliseconds, and the bakery knows."
+    ],
+    [
+     "So dinner is ready: five pots, one timer, and no cook who waits."
+    ],
+    [
+     "Now look at your own code.",
+     "Where does a thread stand at a pot, and which wait does not hear a cancel?"
+    ]
+   ]
+  }
+ ]
+}

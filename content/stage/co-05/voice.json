@@ -1,0 +1,588 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 32.73,
+   "sha": "cf33b9c3dc",
+   "take": "1278764:1797375889",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.2,
+     "s": [
+      [
+       0.5,
+       2.59
+      ],
+      [
+       3.64,
+       2.06
+      ]
+     ]
+    },
+    {
+     "t": 6.45,
+     "d": 5.22,
+     "s": [
+      [
+       6.45,
+       1.91
+      ],
+      [
+       8.91,
+       2.76
+      ]
+     ]
+    },
+    {
+     "t": 12.42,
+     "d": 6.5,
+     "s": [
+      [
+       12.42,
+       3.06
+      ],
+      [
+       16.03,
+       2.88
+      ]
+     ]
+    },
+    {
+     "t": 19.66,
+     "d": 4.8,
+     "s": [
+      [
+       19.66,
+       1.48
+      ],
+      [
+       21.69,
+       2.77
+      ]
+     ]
+    },
+    {
+     "t": 25.21,
+     "d": 6.22,
+     "s": [
+      [
+       25.21,
+       1.82
+      ],
+      [
+       27.78,
+       3.65
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The dinner is off: your guests are ill.",
+     "You leave a note on the kitchen table."
+    ],
+    [
+     "In the code, the note is cancel.",
+     "It stops nobody: it is only a mark on the job."
+    ],
+    [
+     "Kate waits for the soup, and in a pause she looks at the table.",
+     "She stopped one or two milliseconds after your note."
+    ],
+    [
+     "Her pause is a delay.",
+     "It reads the note, and throws a cancellation exception."
+    ],
+    [
+     "The kitchen is quiet now.",
+     "But Jack still sorts lentils, for a dinner that nobody eats."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 31.84,
+   "sha": "59c19b6583",
+   "take": "1225004:1797375904",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.83,
+     "s": [
+      [
+       0.5,
+       3.24
+      ],
+      [
+       4.29,
+       1.05
+      ]
+     ]
+    },
+    {
+     "t": 6.08,
+     "d": 4.61,
+     "s": [
+      [
+       6.08,
+       4.61
+      ]
+     ]
+    },
+    {
+     "t": 11.44,
+     "d": 5.64,
+     "s": [
+      [
+       11.44,
+       3.33
+      ],
+      [
+       15.32,
+       1.76
+      ]
+     ]
+    },
+    {
+     "t": 17.82,
+     "d": 7.38,
+     "s": [
+      [
+       17.82,
+       4.79
+      ],
+      [
+       23.17,
+       2.04
+      ]
+     ]
+    },
+    {
+     "t": 25.96,
+     "d": 4.59,
+     "s": [
+      [
+       25.96,
+       1.53
+      ],
+      [
+       28.23,
+       2.31
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Jack has a sack of lentils, and he counts the stones in it.",
+     "He does not look at the table."
+    ],
+    [
+     "So he works for nine hundred eleven milliseconds more, until the sack is empty."
+    ],
+    [
+     "A calculation has no pause in it, so it never reads the note.",
+     "You must tell Jack to look up."
+    ],
+    [
+     "Now Jack looks up after each thousand lentils, and he stops in zero milliseconds.",
+     "In the code, that is ensure active."
+    ],
+    [
+     "Now they both read your note.",
+     "But one evening, Kate does not understand it."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 34.25,
+   "sha": "135fc23700",
+   "take": "1267244:1797375920",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.52,
+     "s": [
+      [
+       0.5,
+       4.52
+      ],
+      [
+       5.77,
+       2.25
+      ]
+     ]
+    },
+    {
+     "t": 8.77,
+     "d": 4.43,
+     "s": [
+      [
+       8.77,
+       1.06
+      ],
+      [
+       10.79,
+       2.41
+      ]
+     ]
+    },
+    {
+     "t": 13.95,
+     "d": 5.45,
+     "s": [
+      [
+       13.95,
+       2.62
+      ],
+      [
+       17.11,
+       2.29
+      ]
+     ]
+    },
+    {
+     "t": 20.15,
+     "d": 6.05,
+     "s": [
+      [
+       20.15,
+       2.69
+      ],
+      [
+       23.59,
+       2.61
+      ]
+     ]
+    },
+    {
+     "t": 26.96,
+     "d": 5.99,
+     "s": [
+      [
+       26.96,
+       3.43
+      ],
+      [
+       31.13,
+       1.82
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Kate calls the butcher twenty times, and one bad call must not stop her.",
+     "So each call has run catching around it."
+    ],
+    [
+     "It looks correct.",
+     "Then your note comes in call three."
+    ],
+    [
+     "Kate reads it, and thinks: the call failed.",
+     "She makes seventeen more calls, in two milliseconds."
+    ],
+    [
+     "A catch does not take the note off the table.",
+     "So each pause throws again, at once."
+    ],
+    [
+     "So Kate throws the exception again, and then she makes no more calls.",
+     "But then, who gives the jam pan back?"
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 30.38,
+   "sha": "86e7bda935",
+   "take": "1175084:1797375935",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.32,
+     "s": [
+      [
+       0.5,
+       3.28
+      ],
+      [
+       4.33,
+       1.49
+      ]
+     ]
+    },
+    {
+     "t": 6.57,
+     "d": 5.94,
+     "s": [
+      [
+       6.57,
+       2.81
+      ],
+      [
+       10.13,
+       2.38
+      ]
+     ]
+    },
+    {
+     "t": 13.26,
+     "d": 2.55,
+     "s": [
+      [
+       13.26,
+       2.55
+      ]
+     ]
+    },
+    {
+     "t": 16.56,
+     "d": 6.54,
+     "s": [
+      [
+       16.56,
+       3.56
+      ],
+      [
+       20.67,
+       2.42
+      ]
+     ]
+    },
+    {
+     "t": 23.85,
+     "d": 5.23,
+     "s": [
+      [
+       23.85,
+       2.81
+      ],
+      [
+       27.2,
+       1.87
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The jam pan is from the community kitchen, and it must go back.",
+     "Kate calls the desk for that."
+    ],
+    [
+     "Her call is in finally, so it runs after your note.",
+     "But the call pauses, reads the note, and fails."
+    ],
+    [
+     "Kate goes home, and the pan stays in your kitchen."
+    ],
+    [
+     "With non cancellable around this one call, Kate ignores the note.",
+     "The pan went back after sixty milliseconds."
+    ],
+    [
+     "Keep such a call short, because nothing can stop it.",
+     "And who leaves the note when you are not at home?"
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 32.15,
+   "sha": "911ab18099",
+   "take": "1282604:1797375952",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.71,
+     "s": [
+      [
+       0.5,
+       4.4
+      ],
+      [
+       5.45,
+       2.76
+      ]
+     ]
+    },
+    {
+     "t": 8.96,
+     "d": 6.7,
+     "s": [
+      [
+       8.96,
+       2.49
+      ],
+      [
+       12.0,
+       3.66
+      ]
+     ]
+    },
+    {
+     "t": 16.41,
+     "d": 6.46,
+     "s": [
+      [
+       16.41,
+       1.89
+      ],
+      [
+       18.85,
+       4.02
+      ]
+     ]
+    },
+    {
+     "t": 23.62,
+     "d": 2.72,
+     "s": [
+      [
+       23.62,
+       2.72
+      ]
+     ]
+    },
+    {
+     "t": 27.09,
+     "d": 3.76,
+     "s": [
+      [
+       27.09,
+       2.06
+      ],
+      [
+       29.69,
+       1.16
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Kate asks the bakery for bread, and the bakery needs one and a half seconds.",
+     "You set a kitchen timer to three hundred milliseconds."
+    ],
+    [
+     "The timer rings, and leaves the same note.",
+     "With timeout throws, and with timeout or null returns null."
+    ],
+    [
+     "But a cancel is not a failure.",
+     "Inside launch, the dinner goes on with no bread, and nobody tells you."
+    ],
+    [
+     "So make an error from the null, and you hear of it."
+    ],
+    [
+     "A timer works when Kate can read the note.",
+     "What if she cannot?"
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 33.64,
+   "sha": "c0befba73e",
+   "take": "1370924:1797375972",
+   "match": 0.983,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.1,
+     "s": [
+      [
+       0.5,
+       2.18
+      ],
+      [
+       3.23,
+       4.37
+      ]
+     ]
+    },
+    {
+     "t": 8.35,
+     "d": 7.8,
+     "s": [
+      [
+       8.35,
+       1.59
+      ],
+      [
+       10.49,
+       5.66
+      ]
+     ]
+    },
+    {
+     "t": 16.9,
+     "d": 4.24,
+     "s": [
+      [
+       16.9,
+       4.24
+      ]
+     ]
+    },
+    {
+     "t": 21.89,
+     "d": 4.69,
+     "s": [
+      [
+       21.89,
+       4.69
+      ]
+     ]
+    },
+    {
+     "t": 27.34,
+     "d": 5.0,
+     "s": [
+      [
+       27.34,
+       2.15
+      ],
+      [
+       30.44,
+       1.9
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The bakery also has an old line.",
+     "Kate must hold the phone until a person answers: one and a half seconds."
+    ],
+    [
+     "That is a blocking call.",
+     "Run interruptible interrupts the thread, and Kate is free after three hundred six milliseconds."
+    ],
+    [
+     "A socket read does not hear an interrupt, so give it a timeout of its own."
+    ],
+    [
+     "The next time a dinner is off, Kate stops, Jack looks up, and the pan goes back."
+    ],
+    [
+     "In your code, which loop never looks up?",
+     "And which call cannot put the phone down?"
+    ]
+   ]
+  }
+ ]
+}

@@ -617,6 +617,9 @@ L = {
   {"title": "launch (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/launch.html"}
  ]
 }
+# the stage: the lesson in five steps, at the top of the page (brief/gen/co06_stage.py)
+from co06_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/co-06.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

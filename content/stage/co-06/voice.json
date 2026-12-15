@@ -1,0 +1,502 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 37.51,
+   "sha": "53bfa2e49b",
+   "take": "1455404:1797376161",
+   "match": 0.95,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.84,
+     "s": [
+      [
+       0.5,
+       2.8
+      ],
+      [
+       4.05,
+       3.29
+      ]
+     ]
+    },
+    {
+     "t": 8.09,
+     "d": 7.05,
+     "s": [
+      [
+       8.09,
+       2.67
+      ],
+      [
+       11.31,
+       3.83
+      ]
+     ]
+    },
+    {
+     "t": 15.89,
+     "d": 7.09,
+     "s": [
+      [
+       15.89,
+       1.97
+      ],
+      [
+       18.41,
+       4.57
+      ]
+     ]
+    },
+    {
+     "t": 23.73,
+     "d": 6.91,
+     "s": [
+      [
+       23.73,
+       2.21
+      ],
+      [
+       26.48,
+       4.15
+      ]
+     ]
+    },
+    {
+     "t": 31.39,
+     "d": 4.82,
+     "s": [
+      [
+       31.39,
+       1.33
+      ],
+      [
+       33.47,
+       2.74
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Tomorrow is your bake sale, and Zoe bakes.",
+     "But first, she makes lunch: gravy and potatoes."
+    ],
+    [
+     "The gravy burns after one hundred milliseconds.",
+     "Zoe asks for it at five hundred, so you expect the news then."
+    ],
+    [
+     "But everybody smells it at once.",
+     "The potatoes stop, and Zoe has the exception after one hundred forty-two milliseconds."
+    ],
+    [
+     "The main course is a coroutine scope.",
+     "A child that fails cancels its parent, with launch and with async."
+    ],
+    [
+     "For lunch, that is correct.",
+     "But tomorrow, one burned tray can leave your table empty."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 35.53,
+   "sha": "7258f306eb",
+   "take": "1332524:1797376189",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.45,
+     "s": [
+      [
+       0.5,
+       3.22
+      ],
+      [
+       4.47,
+       3.48
+      ]
+     ]
+    },
+    {
+     "t": 8.7,
+     "d": 5.91,
+     "s": [
+      [
+       8.7,
+       2.95
+      ],
+      [
+       12.4,
+       2.21
+      ]
+     ]
+    },
+    {
+     "t": 15.36,
+     "d": 6.9,
+     "s": [
+      [
+       15.36,
+       1.24
+      ],
+      [
+       17.35,
+       4.92
+      ]
+     ]
+    },
+    {
+     "t": 23.01,
+     "d": 6.43,
+     "s": [
+      [
+       23.01,
+       2.78
+      ],
+      [
+       26.34,
+       3.11
+      ]
+     ]
+    },
+    {
+     "t": 30.2,
+     "d": 4.03,
+     "s": [
+      [
+       30.2,
+       2.0
+      ],
+      [
+       32.75,
+       1.47
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "One burned tray must stay one burned tray.",
+     "So Zoe puts a notebook next to the oven, for each failure."
+    ],
+    [
+     "It looks correct: make a note, and bake on.",
+     "Then a tray burns in the coroutine scope."
+    ],
+    [
+     "The notebook is empty.",
+     "The tray told its parent, the parent told Zoe, and the notebook got nothing."
+    ],
+    [
+     "A handler gets a failure only when no parent takes it.",
+     "And it only makes a note: it cannot save a tray."
+    ],
+    [
+     "So Zoe does not need a better notebook.",
+     "She needs a different parent."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 35.04,
+   "sha": "5d194d62fb",
+   "take": "1324844:1797376600",
+   "match": 0.988,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.36,
+     "s": [
+      [
+       0.5,
+       4.36
+      ]
+     ]
+    },
+    {
+     "t": 5.61,
+     "d": 6.16,
+     "s": [
+      [
+       5.61,
+       4.31
+      ],
+      [
+       10.47,
+       1.3
+      ]
+     ]
+    },
+    {
+     "t": 12.51,
+     "d": 7.01,
+     "s": [
+      [
+       12.51,
+       1.93
+      ],
+      [
+       15.0,
+       4.53
+      ]
+     ]
+    },
+    {
+     "t": 20.27,
+     "d": 6.48,
+     "s": [
+      [
+       20.27,
+       2.87
+      ],
+      [
+       23.9,
+       2.86
+      ]
+     ]
+    },
+    {
+     "t": 27.5,
+     "d": 6.24,
+     "s": [
+      [
+       27.5,
+       1.7
+      ],
+      [
+       29.95,
+       1.6
+      ],
+      [
+       32.5,
+       1.24
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The scones burned, the scope stopped the cookies and the muffins, and no tray is baked."
+    ],
+    [
+     "So Zoe changes one word, to supervisor scope, and bakes again.",
+     "The scones burn again."
+    ],
+    [
+     "This time, the notebook gets a line.",
+     "The muffins were ready, and then the cookies, after three hundred twenty-two milliseconds."
+    ],
+    [
+     "Under a supervisor, a child fails alone.",
+     "But a cancel from Zoe still goes down to each tray."
+    ],
+    [
+     "So two trays are good.",
+     "But which trays are they?",
+     "Zoe does not know."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 37.14,
+   "sha": "f61ac13181",
+   "take": "1459244:1797376241",
+   "match": 0.921,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 8.31,
+     "s": [
+      [
+       0.5,
+       2.4
+      ],
+      [
+       3.65,
+       5.16
+      ]
+     ]
+    },
+    {
+     "t": 9.56,
+     "d": 6.43,
+     "s": [
+      [
+       9.56,
+       3.03
+      ],
+      [
+       13.15,
+       2.84
+      ]
+     ]
+    },
+    {
+     "t": 16.74,
+     "d": 6.64,
+     "s": [
+      [
+       16.74,
+       6.64
+      ]
+     ]
+    },
+    {
+     "t": 24.13,
+     "d": 5.95,
+     "s": [
+      [
+       24.13,
+       2.86
+      ],
+      [
+       27.54,
+       2.54
+      ]
+     ]
+    },
+    {
+     "t": 30.83,
+     "d": 5.01,
+     "s": [
+      [
+       30.83,
+       1.65
+      ],
+      [
+       33.23,
+       2.61
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Zoe wants an answer from each tray.",
+     "So each tray is an async, and Zoe calls await three times."
+    ],
+    [
+     "The burned scones keep their failure until Zoe asks.",
+     "A try around each await catches it there."
+    ],
+    [
+     "After three hundred forty-six milliseconds, Zoe has the full list: cookies baked, scones failed, muffins baked."
+    ],
+    [
+     "With a coroutine scope, the same try did not help.",
+     "And with no try, a supervisor does not help."
+    ],
+    [
+     "Zoe likes her supervisor now.",
+     "So in the evening, she puts one on the dessert too."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 32.17,
+   "sha": "037d577425",
+   "take": "1274924:1797376267",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.26,
+     "s": [
+      [
+       0.5,
+       4.64
+      ],
+      [
+       5.69,
+       1.07
+      ]
+     ]
+    },
+    {
+     "t": 7.51,
+     "d": 3.25,
+     "s": [
+      [
+       7.51,
+       3.25
+      ]
+     ]
+    },
+    {
+     "t": 11.51,
+     "d": 5.66,
+     "s": [
+      [
+       11.51,
+       2.41
+      ],
+      [
+       14.47,
+       2.7
+      ]
+     ]
+    },
+    {
+     "t": 17.92,
+     "d": 5.77,
+     "s": [
+      [
+       17.92,
+       2.1
+      ],
+      [
+       20.78,
+       2.92
+      ]
+     ]
+    },
+    {
+     "t": 24.44,
+     "d": 6.43,
+     "s": [
+      [
+       24.44,
+       3.65
+      ],
+      [
+       28.64,
+       2.24
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A burned dessert must not stop dinner, so Zoe launches it with a supervisor job.",
+     "It looks correct."
+    ],
+    [
+     "But now the dessert has a different parent, and the dinner does not know it."
+    ],
+    [
+     "You stop the dinner at one hundred milliseconds.",
+     "The main course stops, and the dessert bakes on."
+    ],
+    [
+     "So put the supervisor in the scope.",
+     "Then a dish fails alone, and you can still stop it."
+    ],
+    [
+     "The sale opens with two full trays, and one line in the notebook.",
+     "In your code, which failure can stay alone?"
+    ]
+   ]
+  }
+ ]
+}

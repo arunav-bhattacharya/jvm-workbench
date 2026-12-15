@@ -334,6 +334,19 @@ Use an object from real life, from the `analogy` of the lesson. `site/stage/libr
 | `Bin` | work or a message that a program drops (`ticket`: 2 characters at most) |
 | `Oven` | a slow service or a connection pool (`dishes`: 0 to 10, `count`: a number on the display, `limit`: a bulkhead) |
 | `OrderScreen` | a `Future` and its state (`ticket`, `word`: 9 characters at most, `tone`) |
+| `Hob` | the coroutines of one thread: a hob with 6 places (`pots`: a list of `boil`, `still`, `burnt`), with the timer that resumes them (`timer`: `set` or `ring`) |
+| `RecipeBook` | a suspend function and its continuation: the bookmark (`mark`: the number of the next step) |
+| `Telephone` | a call to a library or a slow service, and its callback (`state`: `down`, `ring`, `up`) |
+| `Stall` | a slow service that does its own work during the wait (`answer`, `closed`: the call fails) |
+| `DinnerTable` | a scope that ends when each child is done (`plates`: 4 at most, `empty`, `full`, `cover`), or the mark of a cancel (`note`: 5 characters at most; then put the name below the table) |
+| `Trolley` | a node of the job tree that waits for its children (`dishes`: 3 at most, `off`: cancelled) |
+| `Burner` | one coroutine, a child in the job tree (`state`: `on`, `off`, `burnt`, `done`) |
+| `BakeTray` | one child of a scope with a result of its own (`what`: `cookies`, `scones`, `muffins`, `cake`; `state`: `baking`, `baked`, `burnt`, `stopped`) |
+| `House` | work outside the job tree: `GlobalScope` (`smoke`: it still works) |
+| `HelperRow` | the threads of a dispatcher (`place`: `boards` is Default, `bench` is IO; `people`: 3 of `chop`, `wait`, `idle`; `limit`: 3 characters at most) |
+| `FrontDoor` | the place where a slow answer comes in (`open`, `parcel`) |
+| `NotedDish` | a coroutine and its context (`note`: 5 characters at most) |
+| `LentilTable` | a loop with no pause, which hears a cancel only at a check (`sack`: `full`, `half`, `empty`; `stones`: 0 to 5) |
 | `Block` | a plain block: the last choice |
 
 If the analogy needs an object that is not there, add it to `site/stage/things-jvm.js` in the same way as `Tally`:

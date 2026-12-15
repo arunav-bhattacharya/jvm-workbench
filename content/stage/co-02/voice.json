@@ -1,0 +1,497 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 30.95,
+   "sha": "a6bcf8f329",
+   "take": "1194284:1797374998",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.87,
+     "s": [
+      [
+       0.5,
+       2.29
+      ],
+      [
+       3.34,
+       3.03
+      ]
+     ]
+    },
+    {
+     "t": 7.12,
+     "d": 5.41,
+     "s": [
+      [
+       7.12,
+       2.25
+      ],
+      [
+       9.92,
+       2.61
+      ]
+     ]
+    },
+    {
+     "t": 13.28,
+     "d": 4.53,
+     "s": [
+      [
+       13.28,
+       2.62
+      ],
+      [
+       16.45,
+       1.36
+      ]
+     ]
+    },
+    {
+     "t": 18.56,
+     "d": 5.01,
+     "s": [
+      [
+       18.56,
+       2.52
+      ],
+      [
+       21.63,
+       1.93
+      ]
+     ]
+    },
+    {
+     "t": 24.32,
+     "d": 5.33,
+     "s": [
+      [
+       24.32,
+       3.26
+      ],
+      [
+       28.12,
+       1.53
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Tonight you give a dinner, and the time is short.",
+     "The table is empty, and Nora makes the sauce."
+    ],
+    [
+     "You put a ticket on the rail: set the table.",
+     "That is launch, and you get a job at once."
+    ],
+    [
+     "The job is active, and the table is still empty.",
+     "Nora did not start."
+    ],
+    [
+     "When Nora pauses, the ticket gets its turn.",
+     "Only then the table gets its plates."
+    ],
+    [
+     "Now you need a price for tomatoes, and the shops close soon.",
+     "A job has no answer in it."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 37.73,
+   "sha": "814a56e331",
+   "take": "1497644:1797376454",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 8.14,
+     "s": [
+      [
+       0.5,
+       4.29
+      ],
+      [
+       5.34,
+       3.3
+      ]
+     ]
+    },
+    {
+     "t": 9.39,
+     "d": 7.79,
+     "s": [
+      [
+       9.39,
+       2.18
+      ],
+      [
+       12.12,
+       5.06
+      ]
+     ]
+    },
+    {
+     "t": 17.93,
+     "d": 6.12,
+     "s": [
+      [
+       17.93,
+       1.28
+      ],
+      [
+       19.76,
+       4.29
+      ]
+     ]
+    },
+    {
+     "t": 24.8,
+     "d": 5.84,
+     "s": [
+      [
+       24.8,
+       5.84
+      ]
+     ]
+    },
+    {
+     "t": 31.39,
+     "d": 5.04,
+     "s": [
+      [
+       31.39,
+       1.74
+      ],
+      [
+       34.08,
+       2.35
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Nora asks one shop, waits for the answer, and asks the next one.",
+     "Three shops take six hundred forty-five milliseconds."
+    ],
+    [
+     "So you put each question in an async.",
+     "Nora still awaits each answer, and the time is six hundred forty-one milliseconds."
+    ],
+    [
+     "The fix is the order.",
+     "Nora sends all three questions first, and only then looks at the phone."
+    ],
+    [
+     "Await all has the three answers after three hundred nine milliseconds, the time of the slowest answer."
+    ],
+    [
+     "Nora is fast now.",
+     "But what if she goes home before the answers come?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 33.05,
+   "sha": "6f224439da",
+   "take": "1294124:1797375046",
+   "match": 0.982,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.56,
+     "s": [
+      [
+       0.5,
+       4.56
+      ]
+     ]
+    },
+    {
+     "t": 5.81,
+     "d": 4.2,
+     "s": [
+      [
+       5.81,
+       2.06
+      ],
+      [
+       8.42,
+       1.59
+      ]
+     ]
+    },
+    {
+     "t": 10.76,
+     "d": 7.47,
+     "s": [
+      [
+       10.76,
+       3.77
+      ],
+      [
+       15.08,
+       3.14
+      ]
+     ]
+    },
+    {
+     "t": 18.97,
+     "d": 6.26,
+     "s": [
+      [
+       18.97,
+       2.32
+      ],
+      [
+       22.24,
+       2.99
+      ]
+     ]
+    },
+    {
+     "t": 25.98,
+     "d": 5.77,
+     "s": [
+      [
+       25.98,
+       2.92
+      ],
+      [
+       29.65,
+       2.1
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Nora sends the three questions, and says after one millisecond: done."
+    ],
+    [
+     "But not one shop gave its answer.",
+     "Who reads the answers now?"
+    ],
+    [
+     "So you make a rule: a course goes out when each part of it is ready.",
+     "That is coroutine scope, after three hundred thirteen milliseconds."
+    ],
+    [
+     "And if the market is closed?",
+     "The scope cancels the other questions, and you get the exception."
+    ],
+    [
+     "Now Nora can do three things at the same time, you think.",
+     "So you give her three dishes to chop."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 36.85,
+   "sha": "a6f10420d2",
+   "take": "1417004:1797375073",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.65,
+     "s": [
+      [
+       0.5,
+       3.16
+      ],
+      [
+       4.41,
+       3.74
+      ]
+     ]
+    },
+    {
+     "t": 8.9,
+     "d": 4.09,
+     "s": [
+      [
+       8.9,
+       1.93
+      ],
+      [
+       11.38,
+       1.61
+      ]
+     ]
+    },
+    {
+     "t": 13.74,
+     "d": 5.51,
+     "s": [
+      [
+       13.74,
+       1.79
+      ],
+      [
+       16.28,
+       2.97
+      ]
+     ]
+    },
+    {
+     "t": 20.0,
+     "d": 7.31,
+     "s": [
+      [
+       20.0,
+       4.74
+      ],
+      [
+       25.28,
+       2.02
+      ]
+     ]
+    },
+    {
+     "t": 28.05,
+     "d": 7.5,
+     "s": [
+      [
+       28.05,
+       3.61
+      ],
+      [
+       32.62,
+       2.93
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Nora starts each dish with async, as before.",
+     "But they took six hundred twenty-seven milliseconds, and nothing is faster."
+    ],
+    [
+     "A shop works while Nora waits.",
+     "A cutting board does not."
+    ],
+    [
+     "Chopping has no pause in it.",
+     "So dish two cannot start before dish one is done."
+    ],
+    [
+     "So you call three friends, and each dish has its own cook: three hundred four milliseconds.",
+     "That is the default dispatcher."
+    ],
+    [
+     "Ask about each call: does it wait, or does it calculate?",
+     "One friend, Max, stays and helps Nora with the phone."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 33.99,
+   "sha": "5a184680a0",
+   "take": "1309484:1797375098",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.21,
+     "s": [
+      [
+       0.5,
+       3.52
+      ],
+      [
+       4.57,
+       3.14
+      ]
+     ]
+    },
+    {
+     "t": 8.46,
+     "d": 7.15,
+     "s": [
+      [
+       8.46,
+       2.47
+      ],
+      [
+       11.68,
+       3.92
+      ]
+     ]
+    },
+    {
+     "t": 16.36,
+     "d": 3.25,
+     "s": [
+      [
+       16.36,
+       3.25
+      ]
+     ]
+    },
+    {
+     "t": 20.35,
+     "d": 6.04,
+     "s": [
+      [
+       20.35,
+       3.33
+      ],
+      [
+       24.24,
+       2.15
+      ]
+     ]
+    },
+    {
+     "t": 27.14,
+     "d": 5.55,
+     "s": [
+      [
+       27.14,
+       2.22
+      ],
+      [
+       29.91,
+       2.78
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Nora and Max have eight questions of two hundred milliseconds.",
+     "They are free in each wait: two hundred twenty-seven milliseconds."
+    ],
+    [
+     "Then somebody puts run blocking in the function.",
+     "Now each holds the phone until it answers: eight hundred fifty-nine milliseconds."
+    ],
+    [
+     "You call stop after fifty milliseconds, and nobody hears you."
+    ],
+    [
+     "So keep it at the front door, in main and in tests.",
+     "Inside the kitchen, use coroutine scope."
+    ],
+    [
+     "The table is set, and the tomatoes are on it.",
+     "In your code, which question waits for the answer before it?"
+    ]
+   ]
+  }
+ ]
+}

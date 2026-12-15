@@ -640,6 +640,9 @@ L = {
   {"title": "Thread.sleep (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Thread.html#sleep(long)"}
  ]
 }
+# the stage: the lesson in six steps, at the top of the page (brief/gen/co05_stage.py)
+from co05_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/co-05.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)

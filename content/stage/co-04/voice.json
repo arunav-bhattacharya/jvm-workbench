@@ -1,0 +1,573 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 32.46,
+   "sha": "f478ab90a7",
+   "take": "1278764:1797375580",
+   "match": 0.994,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 3.29,
+     "s": [
+      [
+       0.5,
+       3.29
+      ]
+     ]
+    },
+    {
+     "t": 4.54,
+     "d": 6.4,
+     "s": [
+      [
+       4.54,
+       3.56
+      ],
+      [
+       8.65,
+       2.29
+      ]
+     ]
+    },
+    {
+     "t": 11.69,
+     "d": 6.08,
+     "s": [
+      [
+       11.69,
+       3.65
+      ],
+      [
+       15.89,
+       1.88
+      ]
+     ]
+    },
+    {
+     "t": 18.52,
+     "d": 6.57,
+     "s": [
+      [
+       18.52,
+       1.31
+      ],
+      [
+       20.58,
+       4.51
+      ]
+     ]
+    },
+    {
+     "t": 25.84,
+     "d": 5.33,
+     "s": [
+      [
+       25.84,
+       2.34
+      ],
+      [
+       28.93,
+       2.24
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "It is a large evening at your house, and many friends help Emma."
+    ],
+    [
+     "A helper who chops gets a cutting board, one for each core.",
+     "That is the default dispatcher."
+    ],
+    [
+     "A helper who waits for a delivery sits on the bench near the door.",
+     "That is the I O dispatcher."
+    ],
+    [
+     "Emma needs a recipe.",
+     "With context sends the slow read to the bench, and brings the answer back to Emma."
+    ],
+    [
+     "The plan is good, and your guests are hungry.",
+     "But your friends all like to stand at the boards."
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 32.74,
+   "sha": "ba9e6a06e9",
+   "take": "1301804:1797375597",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.64,
+     "s": [
+      [
+       0.5,
+       4.64
+      ]
+     ]
+    },
+    {
+     "t": 5.89,
+     "d": 5.99,
+     "s": [
+      [
+       5.89,
+       2.99
+      ],
+      [
+       9.44,
+       2.45
+      ]
+     ]
+    },
+    {
+     "t": 12.64,
+     "d": 8.06,
+     "s": [
+      [
+       12.64,
+       2.95
+      ],
+      [
+       16.14,
+       4.56
+      ]
+     ]
+    },
+    {
+     "t": 21.45,
+     "d": 3.88,
+     "s": [
+      [
+       21.45,
+       3.88
+      ]
+     ]
+    },
+    {
+     "t": 26.07,
+     "d": 5.37,
+     "s": [
+      [
+       26.07,
+       2.55
+      ],
+      [
+       29.38,
+       2.07
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Now thirty-two helpers wait for a delivery, and they take all twelve cutting boards."
+    ],
+    [
+     "Each helper has a knife in the hand, and looks at the door.",
+     "The kitchen is full, and nobody chops."
+    ],
+    [
+     "Emma has one small task, of one microsecond.",
+     "She waits three hundred eighty-nine milliseconds for a board, and no error tells you why."
+    ],
+    [
+     "So you send the helpers to the bench, and now Emma waits one millisecond."
+    ],
+    [
+     "A thread that only waits uses no core.",
+     "So one bench for all of them looks correct."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 33.46,
+   "sha": "9bbb2f18d5",
+   "take": "1344044:1797375721",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.17,
+     "s": [
+      [
+       0.5,
+       5.17
+      ]
+     ]
+    },
+    {
+     "t": 6.42,
+     "d": 7.64,
+     "s": [
+      [
+       6.42,
+       2.87
+      ],
+      [
+       9.84,
+       4.22
+      ]
+     ]
+    },
+    {
+     "t": 14.81,
+     "d": 6.27,
+     "s": [
+      [
+       14.81,
+       3.34
+      ],
+      [
+       18.7,
+       2.38
+      ]
+     ]
+    },
+    {
+     "t": 21.83,
+     "d": 6.31,
+     "s": [
+      [
+       21.83,
+       2.0
+      ],
+      [
+       24.37,
+       3.77
+      ]
+     ]
+    },
+    {
+     "t": 28.89,
+     "d": 3.27,
+     "s": [
+      [
+       28.89,
+       3.27
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Then the bakery is slow, and one hundred calls to it take all sixty-four places on the bench."
+    ],
+    [
+     "Emma needs one place, to read the recipe book.",
+     "She waits three hundred twenty-five milliseconds, and she did nothing wrong."
+    ],
+    [
+     "So you give the bakery a bench of its own, with twenty places.",
+     "In the code, that is limited parallelism."
+    ],
+    [
+     "Now Emma waits two milliseconds.",
+     "The bakery calls take about two seconds, and only the bakery waits for them."
+    ],
+    [
+     "If one bench helps so much, can you get more places for everybody?"
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 33.05,
+   "sha": "91c90e13d2",
+   "take": "1259564:1797375632",
+   "match": 0.972,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.62,
+     "s": [
+      [
+       0.5,
+       3.19
+      ],
+      [
+       4.24,
+       1.88
+      ]
+     ]
+    },
+    {
+     "t": 6.87,
+     "d": 5.53,
+     "s": [
+      [
+       6.87,
+       1.89
+      ],
+      [
+       9.32,
+       3.08
+      ]
+     ]
+    },
+    {
+     "t": 13.15,
+     "d": 5.25,
+     "s": [
+      [
+       13.15,
+       5.25
+      ]
+     ]
+    },
+    {
+     "t": 19.15,
+     "d": 5.45,
+     "s": [
+      [
+       19.15,
+       2.42
+      ],
+      [
+       22.12,
+       2.48
+      ]
+     ]
+    },
+    {
+     "t": 25.35,
+     "d": 6.4,
+     "s": [
+      [
+       25.35,
+       2.32
+      ],
+      [
+       28.41,
+       3.33
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The bakery did not take places from the old bench.",
+     "Its own bench is an extra one."
+    ],
+    [
+     "So you test four hundred calls.",
+     "The old bench needs about one and a half seconds."
+    ],
+    [
+     "A new bench with four hundred places takes them all at the same time: two hundred fifty-one milliseconds."
+    ],
+    [
+     "Then you want four hundred places at the cutting boards.",
+     "You get twelve, and almost seven seconds."
+    ],
+    [
+     "You can buy a bench, but not a core.",
+     "Now the helpers have their places, and the dishes start to move."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 33.14,
+   "sha": "7cb125e123",
+   "take": "1305644:1797375650",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.24,
+     "s": [
+      [
+       0.5,
+       4.24
+      ]
+     ]
+    },
+    {
+     "t": 5.49,
+     "d": 7.03,
+     "s": [
+      [
+       5.49,
+       3.67
+      ],
+      [
+       9.71,
+       2.81
+      ]
+     ]
+    },
+    {
+     "t": 13.27,
+     "d": 7.16,
+     "s": [
+      [
+       13.27,
+       4.24
+      ],
+      [
+       18.06,
+       2.37
+      ]
+     ]
+    },
+    {
+     "t": 21.18,
+     "d": 6.09,
+     "s": [
+      [
+       21.18,
+       3.49
+      ],
+      [
+       25.21,
+       2.05
+      ]
+     ]
+    },
+    {
+     "t": 28.01,
+     "d": 3.83,
+     "s": [
+      [
+       28.01,
+       3.83
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Many dishes go from hand to hand, so Emma puts a note on each one."
+    ],
+    [
+     "It has a name, a station and a place in the dinner.",
+     "In the code, the note is the context."
+    ],
+    [
+     "You join two notes with a plus, and the name on the right side wins.",
+     "Soup plus salad is salad."
+    ],
+    [
+     "A child copies the note of its parent, so it keeps the station.",
+     "Only its job is always new."
+    ],
+    [
+     "But Emma has the name of the guest in her pocket, and not on the note."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 32.82,
+   "sha": "f5b0daf61b",
+   "take": "1236524:1797375673",
+   "match": 0.989,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.13,
+     "s": [
+      [
+       0.5,
+       3.66
+      ],
+      [
+       4.71,
+       1.92
+      ]
+     ]
+    },
+    {
+     "t": 7.38,
+     "d": 5.79,
+     "s": [
+      [
+       7.38,
+       2.01
+      ],
+      [
+       9.94,
+       3.23
+      ]
+     ]
+    },
+    {
+     "t": 13.92,
+     "d": 5.71,
+     "s": [
+      [
+       13.92,
+       3.37
+      ],
+      [
+       18.03,
+       1.6
+      ]
+     ]
+    },
+    {
+     "t": 20.38,
+     "d": 5.76,
+     "s": [
+      [
+       20.38,
+       1.41
+      ],
+      [
+       22.54,
+       3.59
+      ]
+     ]
+    },
+    {
+     "t": 26.89,
+     "d": 4.63,
+     "s": [
+      [
+       26.89,
+       1.46
+      ],
+      [
+       28.9,
+       2.62
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Emma is the thread main, and the pocket is a thread local.",
+     "There, Emma can read the name."
+    ],
+    [
+     "Then the dish goes to a cutting board.",
+     "The helper there looks in a different pocket, and finds nothing."
+    ],
+    [
+     "So Emma writes the name on the note, with as context element.",
+     "Now each helper reads it."
+    ],
+    [
+     "Your guests eat now.",
+     "The helpers who chop have a board, and the helpers who wait have a bench."
+    ],
+    [
+     "Look at your own code.",
+     "Which call stands at a cutting board, and looks at the door?"
+    ]
+   ]
+  }
+ ]
+}
