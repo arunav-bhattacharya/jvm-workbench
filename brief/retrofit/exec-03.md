@@ -8,7 +8,7 @@ and `analogy`, `in_your_world` and `mistake` as fields. The parts on work that w
 bulkhead now have a measured demo; before, they had only a story. The compare block shows the
 payment task of `BulkheadDemo` in Java and Kotlin (the two ran); the old coroutine version did not
 run in this repo and is gone. The video stays at section index 2, with the same subject (Little's
-law). The generator is `brief/gen/exec03.py`; the old `brief/gen/exec-03.py` is not deleted.
+law). The generator is `brief/gen/exec-03.py`.
 
 **Lab code** (`labs/executors/src/demo/.../l03/`, Java and Kotlin for each).
 

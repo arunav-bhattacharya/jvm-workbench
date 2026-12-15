@@ -6,8 +6,7 @@ the pattern with `close()`); each concept is now one part. The opening, the clos
 gone. New: "Before you start", one figure for each part (seven new ones; the old lifecycle figure is
 gone), a box for each part, and `analogy`, `in_your_world` and `mistake` as fields. The lab has five
 steps in place of six. The video stays at section index 0, with the same subject (the price of a new
-thread for each task). The generator is `brief/gen/exec01.py`; the old `brief/gen/exec-01.py` (it has
-a Linux path and does not run here) is not deleted.
+thread for each task). The generator is `brief/gen/exec-01.py`.
 
 **Lab code.** One new demo, in Java and Kotlin: `NoLimitDemo` (`labs/executors/src/demo/.../l01/`).
 It counts the threads that are alive for 3,000 tasks that wait, with a new thread for each task and
