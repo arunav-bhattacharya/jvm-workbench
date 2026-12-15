@@ -5,6 +5,7 @@ import reactor.core.publisher.Mono;
 
 import java.math.BigDecimal;
 import java.time.Duration;
+import java.util.ArrayList;
 
 /** A cake's weight and the price per kilogram change at different times. zip vs combineLatest. */
 public class CombineLatestDemo {
@@ -19,7 +20,15 @@ public class CombineLatestDemo {
     }
 
     public static void main(String[] args) {
-        System.out.println("zip:           " + Flux.zip(weights(), pricesPerKg(), BigDecimal::multiply).collectList().block());
-        System.out.println("combineLatest: " + Flux.combineLatest(weights(), pricesPerKg(), BigDecimal::multiply).collectList().block());
+        Flux.just(1).delayElements(Duration.ofMillis(1)).blockLast();   // warm up, so the times are fair
+        show("zip:           ", Flux.zip(weights(), pricesPerKg(), BigDecimal::multiply));
+        show("combineLatest: ", Flux.combineLatest(weights(), pricesPerKg(), BigDecimal::multiply));
+    }
+
+    static void show(String name, Flux<BigDecimal> shown) {
+        var times = new ArrayList<Long>();                       // when each total came out, in ms
+        long t0 = System.nanoTime();
+        var out = shown.doOnNext(total -> times.add((System.nanoTime() - t0) / 1_000_000)).collectList().block();
+        System.out.println(name + out + " after " + times + " ms");
     }
 }

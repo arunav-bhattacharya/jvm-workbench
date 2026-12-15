@@ -1,31 +1,168 @@
 {
  "id": "rx-04",
+ "format": 2,
  "title": "Combining streams: zip, merge, concat, combineLatest",
- "minutes": 35,
- "goal": "By the end you can fan out independent calls with `Mono.zip` without losing empty results, and choose between `merge`, `concat`, `zip` and `combineLatest` from when each source is subscribed and when output is produced.",
- "opening": "Picture the packing table at the end of the bakery, where two belts arrive. One brings loaves from the oven. The other brings jars of jam from the jam kitchen. The packer can work in four ways. She can box whatever arrives first, from either belt. She can finish all the loaves before she looks at the jam. She can make gift boxes, one loaf and one jar in each. Or she can keep the price board on the wall up to date, whenever either price changes.\n\nReactor has an operator for each of those four, and they differ in two things: when each belt is switched on, and when something comes out. The trap is the gift box. When one belt arrives empty, Reactor's gift-box packer ships no box and says nothing at all.\n\nTransforming streams worked on one belt at a time. In this lesson, we'll join several: `zip` for gift boxes, `merge` and `concat` for mixing and taking turns, and `combineLatest` for the price board. Before we start, make a guess, and keep it in mind.",
+ "minutes": 60,
+ "goal": "By the end, you can start calls at the same time with `Mono.zip` and not lose an empty result. You can choose between `merge`, `concat`, `zip` and `combineLatest` from two facts: when each source gets its subscriber, and when an item comes out.",
+ "before": [
+  {
+   "id": "rx-03",
+   "idea": "`flatMap` subscribes to many inner publishers at once, and `concatMap` subscribes to one at a time."
+  },
+  {
+   "id": "rx-02",
+   "idea": "A `Mono` can complete with no value: it sends only `onComplete`."
+  }
+ ],
  "warmup": {
-  "q": "The bakery's order page builds a quote with `Mono.zip(price, deliveryFee, discount)`. The price and the delivery fee arrive, but this customer has no discount, so `discount` completes empty. What does the zip do?",
+  "q": "The order page builds a quote with `Mono.zip(price, deliveryFee, discount)`. The price and the delivery fee arrive. This customer has no discount, so `discount` completes empty. What does the zip do?",
   "options": [
-   "It fails with `NoSuchElementException`",
-   "It emits a tuple with `null` in the third slot",
-   "It completes empty, with no value and no error, and cancels the other calls",
-   "It waits forever for the discount"
+   "It fails with `NoSuchElementException`, because one of its three values is not there",
+   "It sends a tuple with `null` in the third position",
+   "It completes empty, with no value and no error, and it cancels the other lookups",
+   "It waits with no end for the discount"
   ],
   "answer": 2,
-  "why": "`Mono.zip` needs one value from every source. When one completes empty, there is nothing to put in that slot, so the zip completes empty right away and cancels the others. Reactive Streams forbids `null` items, so a tuple with a null slot can't happen. The quote quietly disappears, which is the trap this lesson fixes."
+  "why": "On the test Mac, `ZipDemo` printed `price lookup cancelled` and `Mono.zip result: null`, and `null` there means \"completed empty\". `Mono.zip` needs one value from each source. A stream cannot send `null` as an item, so the zip has no value for the third position and completes empty. The quote is lost, and no error shows it."
  },
  "sections": [
   {
-   "h": "Four ways to join two belts, starting with zip, which pairs by position",
-   "body": "Every combining operator answers two questions: when does it subscribe to each source, and when does something come out? Here are the four from the opening in those terms. `zip` subscribes to all its sources at once and emits only when it has one item from each. `merge` subscribes to all at once and emits each item as it arrives. `concat` subscribes to the next source only after the previous one has completed. `combineLatest` subscribes to all at once and emits whenever any source changes. We'll take them in that order, starting with the gift boxes.\n\n`Flux.zip(a, b)` waits until every source has emitted one item, combines those items, and repeats. It pairs by position, first with first and second with second, like one loaf and one jar in each gift box. It completes as soon as any source completes, so the extra items of a longer source are left over. `Flux.zip(Flux.just(1, 2, 3), Flux.just(\"a\", \"b\"))` gives `[[1,a], [2,b]]`, and the 3 is never used.\n\nIn everyday code you'll use `Mono.zip` far more often, for **fan-out**: starting several independent calls at once and combining their results. The bakery's order page needs three lookups for a cake quote, each from a different part of the program:\n\n```java\nMono<Quote> quote = Mono.zip(prices.forCake(cake), delivery.feeTo(address), tax.rateFor(address))\n        .map(t -> new Quote(t.getT1(), t.getT2(), t.getT3()));\n```\n\n```kotlin\nval quote: Mono<Quote> = Mono.zip(prices.forCake(cake), delivery.feeTo(address), tax.rateFor(address))\n    .map { t -> Quote(t.t1, t.t2, t.t3) }\n```\n\n`Mono.zip` subscribes to all of its sources at once. If the price takes 100 ms, the delivery fee 300 ms and the tax rate 200 ms, the quote is ready after 300 ms, not 600. The result is a **tuple**, a small object that holds one value per source, read with `getT1()`, `getT2()` and so on. There are typed versions for up to eight sources.\n\nIf any source fails, the zip fails and cancels the others. That's usually what you want. The surprise is the other ending. The `Mono.zip` Javadoc, Reactor's reference page for the method, says it plainly: an \"empty completion of any source will cause other sources to be cancelled and the resulting Mono to immediately ... complete\". **No error, no value.**\n\n`ZipDemo`, in the Try it, zips a price, a delivery fee and a discount, for a customer who has no discount. So the discount `Mono` completes empty:\n\n```text\n  price lookup cancelled\nMono.zip result: null\n```\n\nThe price lookup was cancelled, and `doOnSuccess` received `null`, which here means \"completed empty\". No quote, no error, no complaint. One belt arrived empty, so the quiet packer shipped no box. A web page would show an empty answer, `block()` would return `null`, and the logs would show nothing at all.\n\nThis is where the gift-box picture breaks. A real packer with no jam would say \"we're out of jam\". `Mono.zip` just completes. So decide what \"empty\" means for each source, and say it in code. Either it has a sensible default, as a missing discount means no discount, or it's a real error, as a cake must have a price:\n\n```java\nMono<BigDecimal> safeDiscount = discount.defaultIfEmpty(BigDecimal.ZERO);   // empty means \"no discount\"\nMono<BigDecimal> safePrice = price.switchIfEmpty(\n        Mono.error(() -> new IllegalStateException(\"missing price\")));      // empty is an error\n```\n\n```kotlin\nval safeDiscount = discount.defaultIfEmpty(BigDecimal.ZERO)                  // empty means \"no discount\"\nval safePrice = price.switchIfEmpty(\n    Mono.error { IllegalStateException(\"missing price\") })                   // empty is an error\n```\n\nThe demo runs both, on the discount:\n\n```text\nwith defaultIfEmpty: [24.00,3.50,0.00]\n  price lookup cancelled\nwith switchIfEmpty: missing discount\n```\n\n**Mono.zip turns one empty source into an empty result. Say what empty means on every source.**\n\nOne more consequence: a `Mono<Void>` is always empty, so it can never take part in a zip. The last section shows the tool for that.\n\n`zip` waits for one item from each belt. The next two operators either don't wait at all, or wait for a whole belt.",
+   "h": "Four ways to join two streams: merge, concat, zip and combineLatest",
+   "body": "Ask two questions about each operator that joins streams. When does it subscribe to each source? When does it send an item?\n\n| Operator | Subscribes to the second source | Sends an item |\n|---|---|---|\n| `merge` | at once | when an item arrives from a source |\n| `concat` | after the first source completes | when an item arrives |\n| `zip` | at once | when it has one item from each source |\n| `combineLatest` | at once | after each new item, with the newest item of the other source |\n\nThe kitchen of the bakery gets orders from two sources: the shop counter and the website. `FourWaysDemo` gives the same two sources to the four operators. The counter sends `c0`, `c1` and `c2` after 30, 60 and 90 ms. The website sends `w0`, `w1` and `w2` after 40, 80 and 120 ms.\n\n```java\nFlux<String> screen = Flux.merge(counter, web);\nFlux<String> sheet  = Flux.concat(counter, web);\nFlux<String> pairs  = Flux.zip(counter, web, (c, w) -> c + \"+\" + w);\nFlux<String> board  = Flux.combineLatest(counter, web, (c, w) -> c + \"+\" + w);\n```\n\n```kotlin\nval screen: Flux<String> = Flux.merge(counter, web)\nval sheet: Flux<String> = Flux.concat(counter, web)\nval pairs: Flux<String> = Flux.zip(counter, web) { c, w -> \"$c+$w\" }\nval board: Flux<String> = Flux.combineLatest(counter, web) { c, w -> \"$c+$w\" }\n```\n\nOn the test Mac, one run printed:\n\n```text\nmerge         6 items in 130 ms: [c0, w0, c1, w1, c2, w2]\nconcat        6 items in 220 ms: [c0, c1, c2, w0, w1, w2]\nzip           3 items in 134 ms: [c0+w0, c1+w1, c2+w2]\ncombineLatest 5 items in 134 ms: [c0+w0, c1+w0, c1+w1, c2+w1, c2+w2]\n```\n\nRead the four lines with the two questions:\n\n- `merge` mixed the orders by the time of arrival.\n- `concat` started the website only after the counter completed, so it took 90 ms longer.\n- `zip` made pairs by position: the first with the first, the second with the second.\n- `combineLatest` sent a new pair after each change. The order `c0` sent nothing, because the website had no item yet.\n\n`merge` and `concat` pass the items with no change. `zip` and `combineLatest` make a new value from one item of each source.\n\nNext action: run the box below, and write the number of items for each operator before you read the output.",
+   "figure": {
+    "title": "The same six orders gave 6 items with merge and concat, 3 with zip and 5 with combineLatest",
+    "lead": "Each bar is the number of items that one operator sent. The input was three orders from each of two sources.",
+    "svg": "<svg viewBox=\"0 0 700 156\" role=\"img\" aria-label=\"The number of items that four operators sent for the same two sources of three orders each. merge sent 6 items. concat sent 6. zip sent 3. combineLatest sent 5.\"><line class=\"axis\" x1=\"386.875\" y1=\"12\" x2=\"386.875\" y2=\"148\"/><text class=\"lbl\" x=\"10\" y=\"33\">merge: each item when it arrives</text><rect class=\"bar sky\" x=\"386.875\" y=\"17\" width=\"230.75\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"33\" text-anchor=\"end\">6 items</text><text class=\"lbl\" x=\"10\" y=\"67\">concat: the first source, then the second</text><rect class=\"bar sky\" x=\"386.875\" y=\"51\" width=\"230.75\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"67\" text-anchor=\"end\">6 items</text><text class=\"lbl\" x=\"10\" y=\"101\">zip: one pair for each position</text><rect class=\"bar acc\" x=\"386.875\" y=\"85\" width=\"115.375\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"101\" text-anchor=\"end\">3 items</text><text class=\"lbl\" x=\"10\" y=\"135\">combineLatest: a new pair after each change</text><rect class=\"bar mint\" x=\"386.875\" y=\"119\" width=\"192.292\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"135\" text-anchor=\"end\">5 items</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 194\" role=\"img\" aria-label=\"The number of items that four operators sent for the same two sources of three orders each. merge sent 6 items. concat sent 6. zip sent 3. combineLatest sent 5.\"><text class=\"lbl\" x=\"10\" y=\"21\">merge: by arrival</text><rect class=\"bar sky\" x=\"10\" y=\"26\" width=\"247.625\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"40\" text-anchor=\"end\">6 items</text><text class=\"lbl\" x=\"10\" y=\"67\">concat: one source, then the next</text><rect class=\"bar sky\" x=\"10\" y=\"72\" width=\"247.625\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"86\" text-anchor=\"end\">6 items</text><text class=\"lbl\" x=\"10\" y=\"113\">zip: pairs by position</text><rect class=\"bar acc\" x=\"10\" y=\"118\" width=\"123.812\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"132\" text-anchor=\"end\">3 items</text><text class=\"lbl\" x=\"10\" y=\"159\">combineLatest: after each change</text><rect class=\"bar mint\" x=\"10\" y=\"164\" width=\"206.354\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"178\" text-anchor=\"end\">5 items</text></svg>",
+    "caption": "`FourWaysDemo` on the test Mac, with Reactor 3.8.8. Three runs in Java and one run in Kotlin printed the same four lists."
+   },
+   "refs": [
+    {
+     "title": "Flux Javadoc source, reactor-core 3.8.x (merge, concat, mergeSequential, combineLatest, zip)",
+     "url": "https://github.com/reactor/reactor-core/blob/3.8.x/reactor-core/src/main/java/reactor/core/publisher/Flux.java",
+     "kind": "docs"
+    }
+   ],
    "try": {
-    "title": "Watch a quote disappear",
+    "title": "Join the same two sources in four ways",
+    "minutes": 3,
+    "steps": [
+     "Read `FourWaysDemo`, and write the number of items that you expect from each operator.",
+     "Run the command of the box from the `labs` folder.",
+     "Find the operator that took about 90 ms longer, and write the cause."
+    ],
+    "code": {
+     "lang": "java",
+     "title": "FourWaysDemo.java",
+     "src": "package workbench.reactive.l04;\n\nimport reactor.core.publisher.Flux;\n\nimport java.time.Duration;\nimport java.util.List;\n\n/** The same two order sources through four operators. Count the items that come out. */\npublic class FourWaysDemo {\n    static Flux<String> counter() {                 // c0, c1, c2 after 30, 60 and 90 ms\n        return Flux.interval(Duration.ofMillis(30)).map(i -> \"c\" + i).take(3);\n    }\n\n    static Flux<String> web() {                     // w0, w1, w2 after 40, 80 and 120 ms\n        return Flux.interval(Duration.ofMillis(40)).map(i -> \"w\" + i).take(3);\n    }\n\n    public static void main(String[] args) {\n        Flux.interval(Duration.ofMillis(1)).take(2).blockLast();   // warm up, so the times are fair\n        show(\"merge        \", Flux.merge(counter(), web()));\n        show(\"concat       \", Flux.concat(counter(), web()));\n        show(\"zip          \", Flux.zip(counter(), web(), (c, w) -> c + \"+\" + w));\n        show(\"combineLatest\", Flux.combineLatest(counter(), web(), (c, w) -> c + \"+\" + w));\n    }\n\n    static void show(String name, Flux<String> joined) {\n        long t0 = System.nanoTime();\n        List<String> out = joined.collectList().block();\n        System.out.printf(\"%s %d items in %3d ms: %s%n\", name, out.size(), (System.nanoTime() - t0) / 1_000_000, out);\n    }\n}\n",
+     "run": "./gradlew :reactive:demo -Pmain=workbench.reactive.l04.FourWaysDemo",
+     "file": "labs/reactive/src/demo/java/workbench/reactive/l04/FourWaysDemo.java",
+     "alt": {
+      "lang": "kotlin",
+      "title": "FourWaysDemo.kt",
+      "src": "package workbench.reactive.l04\n\nimport reactor.core.publisher.Flux\nimport java.time.Duration\n\n// c0, c1, c2 after 30, 60 and 90 ms\nprivate fun counter(): Flux<String> = Flux.interval(Duration.ofMillis(30)).map { i -> \"c$i\" }.take(3)\n\n// w0, w1, w2 after 40, 80 and 120 ms\nprivate fun web(): Flux<String> = Flux.interval(Duration.ofMillis(40)).map { i -> \"w$i\" }.take(3)\n\n/** The same two order sources through four operators. Count the items that come out. */\nfun main() {\n    Flux.interval(Duration.ofMillis(1)).take(2).blockLast()        // warm up, so the times are fair\n    show(\"merge        \", Flux.merge(counter(), web()))\n    show(\"concat       \", Flux.concat(counter(), web()))\n    show(\"zip          \", Flux.zip(counter(), web()) { c, w -> \"$c+$w\" })\n    show(\"combineLatest\", Flux.combineLatest(counter(), web()) { c, w -> \"$c+$w\" })\n}\n\nprivate fun show(name: String, joined: Flux<String>) {\n    val t0 = System.nanoTime()\n    val out = joined.collectList().block()!!\n    println(\"%s %d items in %3d ms: %s\".format(name, out.size, (System.nanoTime() - t0) / 1_000_000, out))\n}\n",
+      "run": "./gradlew :reactive:demo -Pmain=workbench.reactive.l04.FourWaysDemoKt",
+      "file": "labs/reactive/src/demo/kotlin/workbench/reactive/l04/FourWaysDemo.kt"
+     }
+    },
+    "expect": "`merge` and `concat` print 6 items, `zip` prints 3 and `combineLatest` prints 5. On the test Mac, `concat` took 220 to 224 ms, and the other three took 123 to 137 ms. `concat` subscribes to the website only after the counter completes, so the clock of the website starts 90 ms late."
+   }
+  },
+  {
+   "h": "Items as they arrive with merge, and one source after the other with concat",
+   "body": "Use `merge` for sources that have no end. Use `concat` when the second source must start late.\n\n```java\nFlux<String> screen   = Flux.merge(counterOrders, webOrders);   // the two at once, by arrival\nFlux<String> daySheet = Flux.concat(collected, waiting);        // waiting starts after collected completes\n```\n\n```kotlin\nval screen: Flux<String> = Flux.merge(counterOrders, webOrders)     // the two at once, by arrival\nval daySheet: Flux<String> = Flux.concat(collected, waiting)        // waiting starts after collected completes\n```\n\n`Flux.concat(a, b)` subscribes to `b` only after `a` completes. That fits a second source that costs something, such as a slow search that must not start early. `Flux.merge(a, b)` subscribes to all its sources at once.\n\n`MergeConcatDemo` prints the time of each subscription. On the test Mac, one run printed these lines for `concat`:\n\n```text\nconcat:\n  [  0 ms] counter subscribed\n  [100 ms] web subscribed\n  [counter-0, counter-1, counter-2, web-0, web-1, web-2], done at about 230 ms\n  orders after [33, 70, 100, 142, 184, 227] ms\n```\n\nThe website got its subscriber after 100 ms, in the millisecond of the last counter order. Its clock of 40 ms started then, so its orders came after 142, 184 and 227 ms. With `merge`, the two sources got their subscribers after 2 ms, and the run was done at about 130 ms.\n\nThe trap is a first source with no end. A live stream of counter orders never sends `onComplete`, so `concat` never subscribes to the second source. In a scratch run of one second, `concat` behind such a source passed 33 counter orders and no web order. `merge` passed all three web orders in the same second.\n\n`Flux.mergeSequential(a, b)` is between the two. It subscribes to all its sources at once, and it sends the items source by source. The demo printed this line for it:\n\n```text\n  orders after [40, 65, 100, 100, 100, 129] ms\n```\n\nThe orders `web-0` and `web-1` arrived early and waited in a buffer. They came out in the millisecond when the counter completed.\n\nNext action: run the box below, and write the time of the `web subscribed` line for each operator before you read the output.",
+   "figure": {
+    "title": "concat subscribed to the web source after 100 ms, when the counter source completed",
+    "lead": "One lane for each source of `concat`. A card with a number is one order, at the time when it came out.",
+    "svg": "<svg viewBox=\"0 0 700 132\" role=\"img\" aria-label=\"A time line with two lanes for concat. The counter source sent its orders after 33, 70 and 100 ms. concat subscribed to the web source after 100 ms, when the counter source completed. The web source sent its orders after 142, 184 and 227 ms.\"><line class=\"axis\" x1=\"180\" y1=\"24\" x2=\"180\" y2=\"124\"/><text class=\"cap mute\" x=\"180\" y=\"16\" text-anchor=\"middle\">0 ms</text><line class=\"axis\" x1=\"284.167\" y1=\"24\" x2=\"284.167\" y2=\"124\"/><text class=\"cap mute\" x=\"284.167\" y=\"16\" text-anchor=\"middle\">50 ms</text><line class=\"axis\" x1=\"388.333\" y1=\"24\" x2=\"388.333\" y2=\"124\"/><text class=\"cap mute\" x=\"388.333\" y=\"16\" text-anchor=\"middle\">100 ms</text><line class=\"axis\" x1=\"492.5\" y1=\"24\" x2=\"492.5\" y2=\"124\"/><text class=\"cap mute\" x=\"492.5\" y=\"16\" text-anchor=\"middle\">150 ms</text><line class=\"axis\" x1=\"596.667\" y1=\"24\" x2=\"596.667\" y2=\"124\"/><text class=\"cap mute\" x=\"596.667\" y=\"16\" text-anchor=\"middle\">200 ms</text><text class=\"lbl\" x=\"10\" y=\"58.5\">Counter source</text><line class=\"axis\" x1=\"180\" y1=\"54\" x2=\"690\" y2=\"54\"/><rect class=\"card peach\" x=\"235.75\" y=\"40\" width=\"26\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"248.75\" y=\"58.5\" text-anchor=\"middle\">0</text><rect class=\"card peach\" x=\"312.833\" y=\"40\" width=\"26\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"325.833\" y=\"58.5\" text-anchor=\"middle\">1</text><rect class=\"card peach\" x=\"375.333\" y=\"40\" width=\"26\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"388.333\" y=\"58.5\" text-anchor=\"middle\">2</text><text class=\"lbl\" x=\"10\" y=\"106.5\">Web source</text><line class=\"axis\" x1=\"180\" y1=\"102\" x2=\"690\" y2=\"102\"/><rect class=\"card acc\" x=\"337.208\" y=\"88\" width=\"102.25\" height=\"28\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"388.333\" y=\"106.5\" text-anchor=\"middle\">subscribed</text><rect class=\"card sky\" x=\"462.833\" y=\"88\" width=\"26\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"475.833\" y=\"106.5\" text-anchor=\"middle\">0</text><rect class=\"card sky\" x=\"550.333\" y=\"88\" width=\"26\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"563.333\" y=\"106.5\" text-anchor=\"middle\">1</text><rect class=\"card sky\" x=\"639.917\" y=\"88\" width=\"26\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"652.917\" y=\"106.5\" text-anchor=\"middle\">2</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 158\" role=\"img\" aria-label=\"A time line with two lanes for concat. The counter source sent its orders after 33, 70 and 100 ms. concat subscribed to the web source after 100 ms, when the counter source completed. The web source sent its orders after 142, 184 and 227 ms.\"><text class=\"cap sm mute\" x=\"24\" y=\"15\" text-anchor=\"middle\">0 ms</text><text class=\"cap sm mute\" x=\"144\" y=\"15\" text-anchor=\"middle\">100 ms</text><text class=\"cap sm mute\" x=\"274\" y=\"15\" text-anchor=\"middle\">200 ms</text><text class=\"lbl\" x=\"14\" y=\"46\">Counter source</text><line class=\"axis\" x1=\"14\" y1=\"70\" x2=\"326\" y2=\"70\"/><rect class=\"card peach\" x=\"44.9\" y=\"57\" width=\"24\" height=\"26\" rx=\"6\"/><text class=\"lbl\" x=\"56.9\" y=\"74.5\" text-anchor=\"middle\">0</text><rect class=\"card peach\" x=\"93\" y=\"57\" width=\"24\" height=\"26\" rx=\"6\"/><text class=\"lbl\" x=\"105\" y=\"74.5\" text-anchor=\"middle\">1</text><rect class=\"card peach\" x=\"132\" y=\"57\" width=\"24\" height=\"26\" rx=\"6\"/><text class=\"lbl\" x=\"144\" y=\"74.5\" text-anchor=\"middle\">2</text><text class=\"lbl\" x=\"14\" y=\"110\">Web source</text><line class=\"axis\" x1=\"14\" y1=\"134\" x2=\"326\" y2=\"134\"/><rect class=\"card acc\" x=\"115.438\" y=\"121\" width=\"57.125\" height=\"26\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"144\" y=\"138.5\" text-anchor=\"middle\">start</text><rect class=\"card sky\" x=\"186.6\" y=\"121\" width=\"24\" height=\"26\" rx=\"6\"/><text class=\"lbl\" x=\"198.6\" y=\"138.5\" text-anchor=\"middle\">0</text><rect class=\"card sky\" x=\"241.2\" y=\"121\" width=\"24\" height=\"26\" rx=\"6\"/><text class=\"lbl\" x=\"253.2\" y=\"138.5\" text-anchor=\"middle\">1</text><rect class=\"card sky\" x=\"297.1\" y=\"121\" width=\"24\" height=\"26\" rx=\"6\"/><text class=\"lbl\" x=\"309.1\" y=\"138.5\" text-anchor=\"middle\">2</text></svg>",
+    "caption": "One run of `MergeConcatDemo` on the test Mac. In three runs in Java, the web source got its subscriber after 95 to 100 ms. The last order came after 224 to 227 ms. The times change with the load."
+   },
+   "try": {
+    "title": "Find the moment when the second source starts",
     "minutes": 4,
     "steps": [
-     "`ZipDemo` zips two Fluxes of different lengths. Then it zips three Monos where the discount is empty, and does it again with `defaultIfEmpty` and with `switchIfEmpty` on the discount.",
-     "Predict each line, including whether the slow price lookup finishes or is cancelled.",
-     "Run it. Then change the empty discount to `Mono.just(\"2.00\")` and predict how long the first zip takes."
+     "Read `MergeConcatDemo`. For each operator, write the time of the `web subscribed` line that you expect.",
+     "Run the command of the box from the `labs` folder.",
+     "In `counter()`, change `take(3)` to `take(6)`, and run the demo again.",
+     "Find the new time of `web subscribed` for `concat`."
+    ],
+    "code": {
+     "lang": "java",
+     "title": "MergeConcatDemo.java",
+     "src": "package workbench.reactive.l04;\n\nimport reactor.core.publisher.Flux;\n\nimport java.time.Duration;\nimport java.util.ArrayList;\nimport java.util.function.BiFunction;\n\n/** Two order sources: the shop counter every 30 ms, the website every 40 ms. Three ways to combine them. */\npublic class MergeConcatDemo {\n    static Flux<String> counter() {\n        return Flux.interval(Duration.ofMillis(30)).map(i -> \"counter-\" + i).take(3)\n                .doOnSubscribe(s -> System.out.printf(\"  [%3d ms] counter subscribed%n\", ms()));\n    }\n\n    static Flux<String> web() {\n        return Flux.interval(Duration.ofMillis(40)).map(i -> \"web-\" + i).take(3)\n                .doOnSubscribe(s -> System.out.printf(\"  [%3d ms] web subscribed%n\", ms()));\n    }\n\n    static long t0;\n\n    static long ms() {\n        return (System.nanoTime() - t0) / 1_000_000;\n    }\n\n    public static void main(String[] args) {\n        // warm up, so the first timing doesn't include class loading\n        Flux.merge(Flux.interval(Duration.ofMillis(1)).take(2), Flux.just(9L)).concatWith(Flux.mergeSequential(Flux.just(1L))).blockLast();\n        String.format(\"%3d\", 0);\n        run(\"merge\", Flux::merge);\n        run(\"concat\", Flux::concat);\n        run(\"mergeSequential\", Flux::mergeSequential);\n    }\n\n    static void run(String name, BiFunction<Flux<String>, Flux<String>, Flux<String>> combine) {\n        System.out.println(name + \":\");\n        t0 = System.nanoTime();\n        var times = new ArrayList<Long>();                       // when each order came out, in ms\n        var out = combine.apply(counter(), web()).doOnNext(order -> times.add(ms())).collectList().block();\n        System.out.printf(\"  %s, done at about %d ms%n\", out, Math.round(ms() / 10.0) * 10);\n        System.out.println(\"  orders after \" + times + \" ms\");\n    }\n}\n",
+     "run": "./gradlew :reactive:demo -Pmain=workbench.reactive.l04.MergeConcatDemo",
+     "file": "labs/reactive/src/demo/java/workbench/reactive/l04/MergeConcatDemo.java",
+     "alt": {
+      "lang": "kotlin",
+      "title": "MergeConcatDemo.kt",
+      "src": "package workbench.reactive.l04\n\nimport reactor.core.publisher.Flux\nimport java.time.Duration\nimport kotlin.math.roundToLong\n\nprivate var t0 = 0L\nprivate fun ms() = (System.nanoTime() - t0) / 1_000_000\n\nprivate fun counter(): Flux<String> =\n    Flux.interval(Duration.ofMillis(30)).map { i -> \"counter-$i\" }.take(3)\n        .doOnSubscribe { println(\"  [%3d ms] counter subscribed\".format(ms())) }\n\nprivate fun web(): Flux<String> =\n    Flux.interval(Duration.ofMillis(40)).map { i -> \"web-$i\" }.take(3)\n        .doOnSubscribe { println(\"  [%3d ms] web subscribed\".format(ms())) }\n\n/** Two order sources: the shop counter every 30 ms, the website every 40 ms. Three ways to combine them. */\nfun main() {\n    // warm up, so the first timing doesn't include class loading\n    Flux.merge(Flux.interval(Duration.ofMillis(1)).take(2), Flux.just(9L)).concatWith(Flux.mergeSequential(Flux.just(1L))).blockLast()\n    \"%3d\".format(0)\n    run(\"merge\") { a, b -> Flux.merge(a, b) }\n    run(\"concat\") { a, b -> Flux.concat(a, b) }\n    run(\"mergeSequential\") { a, b -> Flux.mergeSequential(a, b) }\n}\n\nprivate fun run(name: String, combine: (Flux<String>, Flux<String>) -> Flux<String>) {\n    println(\"$name:\")\n    t0 = System.nanoTime()\n    val times = ArrayList<Long>()                                // when each order came out, in ms\n    val out = combine(counter(), web()).doOnNext { times.add(ms()) }.collectList().block()\n    println(\"  $out, done at about ${(ms() / 10.0).roundToLong() * 10} ms\")\n    println(\"  orders after $times ms\")\n}\n",
+      "run": "./gradlew :reactive:demo -Pmain=workbench.reactive.l04.MergeConcatDemoKt",
+      "file": "labs/reactive/src/demo/kotlin/workbench/reactive/l04/MergeConcatDemo.kt"
+     }
+    },
+    "expect": "`merge` and `mergeSequential` subscribe to the website in the first 5 ms. `concat` does it after about 95 to 100 ms, and it is done at about 220 to 230 ms. With six counter orders, a copy of the demo on the test Mac printed `web subscribed` for `concat` after 185 to 190 ms. `mergeSequential` then sent the last counter order and all three web orders in the same millisecond."
+   }
+  },
+  {
+   "h": "Mono.zip starts all its calls at once",
+   "body": "Use `Mono.zip` to start many calls at once and to get one result from all of them. This is a fan-out. The order page of the bakery needs three lookups for a quote: the price, the delivery fee and the tax rate.\n\n```java\nMono<Quote> quote = Mono.zip(prices.forCake(cake), delivery.feeTo(address), tax.rateFor(address))\n        .map(t -> new Quote(t.getT1(), t.getT2(), t.getT3()));\n```\n\n```kotlin\nval quote: Mono<Quote> = Mono.zip(prices.forCake(cake), delivery.feeTo(address), tax.rateFor(address))\n    .map { t -> Quote(t.t1, t.t2, t.t3) }\n```\n\n`Mono.zip` subscribes to all its sources at once. It sends one tuple when each source has a value. A tuple is a small object with one value for each source, and you read the values with `getT1()`, `getT2()` and `getT3()`.\n\n`FanOutDemo` runs three lookups of 100, 300 and 200 ms in two ways. On the test Mac, one run printed:\n\n```text\none after the other:\n  [  1 ms] price lookup starts\n  [113 ms] delivery fee lookup starts\n  [429 ms] tax rate lookup starts\n  quote [24.00, 3.50, 0.08] after 634 ms\nMono.zip:\n  [  0 ms] price lookup starts\n  [  0 ms] delivery fee lookup starts\n  [  0 ms] tax rate lookup starts\n  quote [24.00, 3.50, 0.08] after 303 ms\n```\n\nWith `Mono.zip`, the quote was ready with the slowest lookup, and not after the sum of the three. In three runs, the times were 634 to 635 ms and 303 to 306 ms.\n\n`Flux.zip` does the same for streams, item by item. It completes when one source completes, so an item with no partner has no use. `ZipDemo` gave `Flux.zip` the sources 1, 2, 3 and a, b, and it printed `[[1,a], [2,b]]`.\n\nNext action: run the box below, and write the two times before you read the output.",
+   "figure": {
+    "title": "Three lookups took 634 ms one after the other, and 303 ms with Mono.zip",
+    "lead": "The first three bars are the waits in the code, in ms. The last two bars are the measured times to the quote.",
+    "svg": "<svg viewBox=\"0 0 700 190\" role=\"img\" aria-label=\"Times in ms. The price lookup is set to 100 ms, the delivery fee lookup to 300 ms and the tax rate lookup to 200 ms. The quote took 634 ms with one lookup after the other, and 303 ms with Mono.zip.\"><line class=\"axis\" x1=\"300.625\" y1=\"12\" x2=\"300.625\" y2=\"182\"/><text class=\"lbl\" x=\"10\" y=\"33\">Price lookup</text><rect class=\"bar stone\" x=\"300.625\" y=\"17\" width=\"51.3604\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"33\" text-anchor=\"end\">100 ms</text><text class=\"lbl\" x=\"10\" y=\"67\">Delivery fee lookup</text><rect class=\"bar stone\" x=\"300.625\" y=\"51\" width=\"154.081\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"67\" text-anchor=\"end\">300 ms</text><text class=\"lbl\" x=\"10\" y=\"101\">Tax rate lookup</text><rect class=\"bar stone\" x=\"300.625\" y=\"85\" width=\"102.721\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"101\" text-anchor=\"end\">200 ms</text><text class=\"lbl\" x=\"10\" y=\"135\">Quote, one lookup after the other</text><rect class=\"bar peach\" x=\"300.625\" y=\"119\" width=\"325.625\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"135\" text-anchor=\"end\">634 ms</text><text class=\"lbl\" x=\"10\" y=\"169\">Quote with Mono.zip</text><rect class=\"bar acc\" x=\"300.625\" y=\"153\" width=\"155.622\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"169\" text-anchor=\"end\">303 ms</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 240\" role=\"img\" aria-label=\"Times in ms. The price lookup is set to 100 ms, the delivery fee lookup to 300 ms and the tax rate lookup to 200 ms. The quote took 634 ms with one lookup after the other, and 303 ms with Mono.zip.\"><text class=\"lbl\" x=\"10\" y=\"21\">Price lookup</text><rect class=\"bar stone\" x=\"10\" y=\"26\" width=\"40.418\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"40\" text-anchor=\"end\">100 ms</text><text class=\"lbl\" x=\"10\" y=\"67\">Delivery fee lookup</text><rect class=\"bar stone\" x=\"10\" y=\"72\" width=\"121.254\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"86\" text-anchor=\"end\">300 ms</text><text class=\"lbl\" x=\"10\" y=\"113\">Tax rate lookup</text><rect class=\"bar stone\" x=\"10\" y=\"118\" width=\"80.836\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"132\" text-anchor=\"end\">200 ms</text><text class=\"lbl\" x=\"10\" y=\"159\">Quote, one after the other</text><rect class=\"bar peach\" x=\"10\" y=\"164\" width=\"256.25\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"178\" text-anchor=\"end\">634 ms</text><text class=\"lbl\" x=\"10\" y=\"205\">Quote with Mono.zip</text><rect class=\"bar acc\" x=\"10\" y=\"210\" width=\"122.466\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"224\" text-anchor=\"end\">303 ms</text></svg>",
+    "caption": "One run of `FanOutDemo` on the test Mac. Three runs gave 634 to 635 ms and 303 to 306 ms. The times change with the load."
+   },
+   "refs": [
+    {
+     "title": "Mono Javadoc source, reactor-core 3.8.x (zip, zipDelayError, when)",
+     "url": "https://github.com/reactor/reactor-core/blob/3.8.x/reactor-core/src/main/java/reactor/core/publisher/Mono.java",
+     "kind": "docs"
+    }
+   ],
+   "try": {
+    "title": "Measure a fan-out",
+    "minutes": 3,
+    "steps": [
+     "Read `FanOutDemo`, and write the two times to the quote that you expect.",
+     "Run the command of the box from the `labs` folder.",
+     "Change the wait of the delivery fee from 300 to 500 in the two chains, and run the demo again."
+    ],
+    "code": {
+     "lang": "java",
+     "title": "FanOutDemo.java",
+     "src": "package workbench.reactive.l04;\n\nimport reactor.core.publisher.Mono;\n\nimport java.time.Duration;\n\n/** Three lookups for one quote: one after the other, and then all at once with Mono.zip. */\npublic class FanOutDemo {\n    static long t0;\n\n    static long ms() {\n        return (System.nanoTime() - t0) / 1_000_000;\n    }\n\n    static Mono<String> lookup(String name, String value, long millis) {\n        return Mono.delay(Duration.ofMillis(millis)).thenReturn(value)\n                .doOnSubscribe(s -> System.out.printf(\"  [%3d ms] %s lookup starts%n\", ms(), name));\n    }\n\n    public static void main(String[] args) {\n        Mono.zip(Mono.delay(Duration.ofMillis(1)), Mono.just(1)).block();   // warm up, so the times are fair\n        String.format(\"%3d\", 0);\n\n        System.out.println(\"one after the other:\");\n        t0 = System.nanoTime();\n        String slow = lookup(\"price\", \"24.00\", 100)\n                .flatMap(price -> lookup(\"delivery fee\", \"3.50\", 300)\n                        .flatMap(fee -> lookup(\"tax rate\", \"0.08\", 200)\n                                .map(tax -> price + \", \" + fee + \", \" + tax)))\n                .block();\n        System.out.printf(\"  quote [%s] after %d ms%n\", slow, ms());\n\n        System.out.println(\"Mono.zip:\");\n        t0 = System.nanoTime();\n        var t = Mono.zip(lookup(\"price\", \"24.00\", 100), lookup(\"delivery fee\", \"3.50\", 300), lookup(\"tax rate\", \"0.08\", 200))\n                .block();\n        System.out.printf(\"  quote [%s, %s, %s] after %d ms%n\", t.getT1(), t.getT2(), t.getT3(), ms());\n    }\n}\n",
+     "run": "./gradlew :reactive:demo -Pmain=workbench.reactive.l04.FanOutDemo",
+     "file": "labs/reactive/src/demo/java/workbench/reactive/l04/FanOutDemo.java",
+     "alt": {
+      "lang": "kotlin",
+      "title": "FanOutDemo.kt",
+      "src": "package workbench.reactive.l04\n\nimport reactor.core.publisher.Mono\nimport java.time.Duration\n\nprivate var t0 = 0L\nprivate fun ms() = (System.nanoTime() - t0) / 1_000_000\n\nprivate fun lookup(name: String, value: String, millis: Long): Mono<String> =\n    Mono.delay(Duration.ofMillis(millis)).thenReturn(value)\n        .doOnSubscribe { println(\"  [%3d ms] %s lookup starts\".format(ms(), name)) }\n\n/** Three lookups for one quote: one after the other, and then all at once with Mono.zip. */\nfun main() {\n    Mono.zip(Mono.delay(Duration.ofMillis(1)), Mono.just(1)).block()        // warm up, so the times are fair\n    \"%3d\".format(0)\n\n    println(\"one after the other:\")\n    t0 = System.nanoTime()\n    val slow = lookup(\"price\", \"24.00\", 100)\n        .flatMap { price ->\n            lookup(\"delivery fee\", \"3.50\", 300)\n                .flatMap { fee -> lookup(\"tax rate\", \"0.08\", 200).map { tax -> \"$price, $fee, $tax\" } }\n        }\n        .block()\n    println(\"  quote [$slow] after ${ms()} ms\")\n\n    println(\"Mono.zip:\")\n    t0 = System.nanoTime()\n    val t = Mono.zip(lookup(\"price\", \"24.00\", 100), lookup(\"delivery fee\", \"3.50\", 300), lookup(\"tax rate\", \"0.08\", 200))\n        .block()!!\n    println(\"  quote [${t.t1}, ${t.t2}, ${t.t3}] after ${ms()} ms\")\n}\n",
+      "run": "./gradlew :reactive:demo -Pmain=workbench.reactive.l04.FanOutDemoKt",
+      "file": "labs/reactive/src/demo/kotlin/workbench/reactive/l04/FanOutDemo.kt"
+     }
+    },
+    "expect": "The first chain starts each lookup after the lookup before it, and the quote comes after about 635 ms. With `Mono.zip`, all three lookups start in the first millisecond, and the quote comes after about 305 ms. With a delivery fee of 500 ms, a copy of the demo printed 819 to 833 ms and 502 to 511 ms."
+   }
+  },
+  {
+   "h": "An empty source makes Mono.zip complete empty",
+   "body": "Decide what an empty source means before you give it to `Mono.zip`. If one source completes with no value, the zip completes with no value and no error.\n\nThe Javadoc of `Mono.zip` says that an empty completion of a source \"will cause other sources to be cancelled\".\n\n`ZipDemo` zips a price, a delivery fee and a discount. This customer has no discount, so the discount `Mono` is empty. On the test Mac, the demo printed:\n\n```text\n  price lookup cancelled\nMono.zip result: null\n```\n\nHere `null` means \"completed empty\". The zip did not wait for the price lookup of 200 ms. In a scratch run with a clock, the empty result came after 1 to 8 ms. A web page then shows an empty answer, `block()` returns `null`, and the log has no line.\n\nSay in code what empty means for each source:\n\n```java\nMono<String> safeDiscount = discount.defaultIfEmpty(\"0.00\");            // empty means \"no discount\"\nMono<String> safePrice = price.switchIfEmpty(\n        Mono.error(() -> new IllegalStateException(\"missing price\")));   // empty is an error\n```\n\n```kotlin\nval safeDiscount: Mono<String> = discount.defaultIfEmpty(\"0.00\")         // empty means \"no discount\"\nval safePrice: Mono<String> = price.switchIfEmpty(\n    Mono.error { IllegalStateException(\"missing price\") })               // empty is an error\n```\n\nThe demo does the two on the discount, and it printed:\n\n```text\nwith defaultIfEmpty: [24.00,3.50,0.00]\n  price lookup cancelled\nwith switchIfEmpty: missing discount\n```\n\nA `Mono<Void>` is always empty, so it cannot be a source of `Mono.zip`. A scratch run zipped a save of 20 ms, which returns `Mono<Void>`, with a price lookup of 100 ms. The zip completed empty after 22 to 29 ms and cancelled the price lookup. `save.then(price)` gave the price after 136 to 140 ms. To wait for many `Mono<Void>` jobs, use `Mono.when(a, b)`.\n\nNext action: run the box below, and write each line of the output before you read it.",
+   "figure": {
+    "title": "One empty source made Mono.zip complete empty, with no value and no error",
+    "lead": "The three sources of the zip in `ZipDemo`, and what the zip sent downstream.",
+    "svg": "<svg viewBox=\"0 0 700 186\" role=\"img\" aria-label=\"Three sources go into Mono.zip. The price lookup of 200 ms is cancelled. The delivery fee lookup needs 100 ms. The discount lookup is empty. Mono.zip completes empty, with no value and no error.\"><rect class=\"card stone\" x=\"20\" y=\"10\" width=\"200\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"120\" y=\"31\" text-anchor=\"middle\">Price lookup</text><text class=\"cap sm\" x=\"120\" y=\"47\" text-anchor=\"middle\">200 ms: cancelled</text><rect class=\"card stone\" x=\"20\" y=\"70\" width=\"200\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"120\" y=\"91\" text-anchor=\"middle\">Delivery fee lookup</text><text class=\"cap sm\" x=\"120\" y=\"107\" text-anchor=\"middle\">100 ms</text><rect class=\"card stone\" x=\"20\" y=\"130\" width=\"200\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"120\" y=\"151\" text-anchor=\"middle\">Discount lookup</text><text class=\"cap sm\" x=\"120\" y=\"167\" text-anchor=\"middle\">empty: only onComplete</text><rect class=\"card sky\" x=\"295\" y=\"70\" width=\"110\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"350\" y=\"97.5\" text-anchor=\"middle\">Mono.zip</text><rect class=\"card acc\" x=\"480\" y=\"70\" width=\"200\" height=\"46\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"580\" y=\"91\" text-anchor=\"middle\">Completes empty</text><text class=\"cap sm on-acc\" x=\"580\" y=\"107\" text-anchor=\"middle\">no value and no error</text><line class=\"ln\" x1=\"220\" y1=\"33\" x2=\"291\" y2=\"84\"/><path class=\"ah\" d=\"M291 84L286.6 76.4L282.4 82.3Z\"/><line class=\"ln\" x1=\"220\" y1=\"93\" x2=\"291\" y2=\"93\"/><path class=\"ah\" d=\"M291 93L283.0 89.4L283.0 96.6Z\"/><line class=\"ln\" x1=\"220\" y1=\"153\" x2=\"291\" y2=\"102\"/><path class=\"ah\" d=\"M291 102L282.4 103.7L286.6 109.6Z\"/><line class=\"ln\" x1=\"405\" y1=\"93\" x2=\"476\" y2=\"93\"/><path class=\"ah\" d=\"M476 93L468.0 89.4L468.0 96.6Z\"/></svg>",
+    "phone": "<svg viewBox=\"0 0 340 300\" role=\"img\" aria-label=\"Three sources go into Mono.zip. The price lookup of 200 ms is cancelled. The delivery fee lookup needs 100 ms. The discount lookup is empty. Mono.zip completes empty, with no value and no error.\"><rect class=\"card stone\" x=\"50\" y=\"8\" width=\"240\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"28\" text-anchor=\"middle\">Price lookup</text><text class=\"cap sm\" x=\"170\" y=\"44\" text-anchor=\"middle\">200 ms: cancelled</text><rect class=\"card stone\" x=\"50\" y=\"58\" width=\"240\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"78\" text-anchor=\"middle\">Delivery fee lookup</text><text class=\"cap sm\" x=\"170\" y=\"94\" text-anchor=\"middle\">100 ms</text><rect class=\"card stone\" x=\"50\" y=\"108\" width=\"240\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"128\" text-anchor=\"middle\">Discount lookup</text><text class=\"cap sm\" x=\"170\" y=\"144\" text-anchor=\"middle\">empty: only onComplete</text><line class=\"ln\" x1=\"170\" y1=\"152\" x2=\"170\" y2=\"172\"/><path class=\"ah\" d=\"M170 172L173.6 164.0L166.4 164.0Z\"/><rect class=\"card sky\" x=\"115\" y=\"176\" width=\"110\" height=\"40\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"200.5\" text-anchor=\"middle\">Mono.zip</text><line class=\"ln\" x1=\"170\" y1=\"216\" x2=\"170\" y2=\"236\"/><path class=\"ah\" d=\"M170 236L173.6 228.0L166.4 228.0Z\"/><rect class=\"card acc\" x=\"50\" y=\"240\" width=\"240\" height=\"46\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"261\" text-anchor=\"middle\">Completes empty</text><text class=\"cap sm on-acc\" x=\"170\" y=\"277\" text-anchor=\"middle\">no value and no error</text></svg>",
+    "caption": "`ZipDemo` on the test Mac printed `price lookup cancelled` and `Mono.zip result: null` in three runs of three. The Kotlin twin printed the same lines."
+   },
+   "try": {
+    "title": "Lose a quote, and get it back",
+    "minutes": 4,
+    "steps": [
+     "Read `ZipDemo`. Write each line that you expect, and write whether the price lookup completes.",
+     "Run the command of the box from the `labs` folder.",
+     "Change the empty discount to `Mono.just(\"2.00\")`, and run the demo again."
     ],
     "code": {
      "lang": "java",
@@ -41,157 +178,128 @@
       "file": "labs/reactive/src/demo/kotlin/workbench/reactive/l04/ZipDemo.kt"
      }
     },
-    "expect": "`Flux.zip: [[1,a], [2,b]]`. The plain `Mono.zip` prints `price lookup cancelled` and `Mono.zip result: null`: `doOnSuccess` got no value, because the zip completed empty. `defaultIfEmpty` gives `[24.00,3.50,0.00]` after about 200 ms, the time of the slowest lookup. `switchIfEmpty` cancels the price lookup again and prints `with switchIfEmpty: missing discount`, so now the problem is visible. With a real discount, every zip gets all three values after about 200 ms. The last one then prints nothing, because it only prints when it catches an error."
-   },
-   "refs": [
-    {
-     "title": "Mono Javadoc source, reactor-core 3.8.x (zip, zipDelayError, when, firstWithValue)",
-     "url": "https://github.com/reactor/reactor-core/blob/3.8.x/reactor-core/src/main/java/reactor/core/publisher/Mono.java",
-     "kind": "docs"
-    }
-   ]
-  },
-  {
-   "h": "Mix or take turns: merge and concat",
-   "body": "`Flux.merge(a, b)` subscribes to every source at once and passes items on as they arrive, from whichever source has one. On the bakery line, it's two belts feeding one: loaves join in the order they arrive. It completes when all sources have completed, and by default the first error from any source ends it and cancels the rest.\n\n`Flux.concat(a, b)` subscribes to `b` only after `a` has completed. The output is all of `a`, then all of `b`: the first belt runs until its end-of-day bell rings, and only then is the second switched on. That makes `concat` the right tool when the second source must not start early: orders already collected before the slow search for those still waiting, saved results before fresh ones, the first page before the rest.\n\nThe bakery's kitchen has a screen that shows new orders from two places, the shop counter and the website. At closing time it prints a day sheet. Here are both:\n\n```java\nFlux<String> screen = Flux.merge(counterOrders, webOrders);    // both at once, as they arrive\nFlux<String> daySheet = Flux.concat(collected, waiting);       // waiting only after collected completes\n```\n\n```kotlin\nval screen: Flux<String> = Flux.merge(counterOrders, webOrders)    // both at once, as they arrive\nval daySheet: Flux<String> = Flux.concat(collected, waiting)       // waiting only after collected completes\n```\n\nThe trap with `concat` is a first source that never completes. A live stream of counter orders never sends `onComplete`, so `Flux.concat(counterOrders, webOrders)` never subscribes to the web orders at all. They wait for a bell that never rings. If the inputs are endless, you want `merge`.\n\n`Flux.mergeSequential(a, b)` sits in between. It subscribes to all its sources at once, like `merge`, but emits them source by source, like `concat`, and buffers what arrives early. It's the combining twin of `flatMapSequential` from the last lesson.\n\n`MergeConcatDemo`, in the Try it, makes counter orders every 30 ms and web orders every 40 ms, three of each, and prints when each source is subscribed. One run on this busy machine:\n\n```text\nmerge:\n  [  8 ms] counter subscribed\n  [ 11 ms] web subscribed\n  [counter-0, web-0, counter-1, web-1, counter-2, web-2], done at about 130 ms\nconcat:\n  [  0 ms] counter subscribed\n  [ 92 ms] web subscribed\n  [counter-0, counter-1, counter-2, web-0, web-1, web-2], done at about 210 ms\nmergeSequential:\n  [  3 ms] counter subscribed\n  [  3 ms] web subscribed\n  [counter-0, counter-1, counter-2, web-0, web-1, web-2], done at about 120 ms\n```\n\n`merge` subscribed to both at once and mixed them by time. `concat` subscribed to the web orders only at 92 ms, when the counter source completed. It finished late, because the web source starts its own 40 ms clock only when it is subscribed. `mergeSequential` gave concat's order at merge's speed. It received web-0 and web-1 early, held them while the counter orders went out, and released both the moment the counter source completed. The figure below draws all three on one clock.\n\n**concat waits for each source to complete. Behind an endless source, the next one never starts.**\n\n`merge` and `concat` pass items through unchanged. Sometimes you want a new value, made from the latest item on each belt.",
-   "figure": {
-    "svg": "<svg viewBox=\"0 0 680 300\" role=\"img\" aria-label=\"Marble diagram. Counter orders at 30, 60, 90 ms and web orders at 40, 80, 120 ms. merge mixes them by time; concat emits the counter orders, then starts the web source at 90 ms; mergeSequential emits the counter orders, then the buffered web orders.\"><line class=\"ln-d\" x1=\"150.0\" y1=\"38\" x2=\"150.0\" y2=\"285\"/><text class=\"t-s t-m\" x=\"150.0\" y=\"28\" text-anchor=\"middle\">0</text><line class=\"ln-d\" x1=\"250.0\" y1=\"38\" x2=\"250.0\" y2=\"285\"/><text class=\"t-s t-m\" x=\"250.0\" y=\"28\" text-anchor=\"middle\">50</text><line class=\"ln-d\" x1=\"350.0\" y1=\"38\" x2=\"350.0\" y2=\"285\"/><text class=\"t-s t-m\" x=\"350.0\" y=\"28\" text-anchor=\"middle\">100</text><line class=\"ln-d\" x1=\"450.0\" y1=\"38\" x2=\"450.0\" y2=\"285\"/><text class=\"t-s t-m\" x=\"450.0\" y=\"28\" text-anchor=\"middle\">150</text><line class=\"ln-d\" x1=\"550.0\" y1=\"38\" x2=\"550.0\" y2=\"285\"/><text class=\"t-s t-m\" x=\"550.0\" y=\"28\" text-anchor=\"middle\">200</text><text class=\"t-s t-m\" x=\"650\" y=\"28\" text-anchor=\"middle\">ms</text><text class=\"t t-code\" x=\"16\" y=\"67\">counter</text><line class=\"ln\" x1=\"150\" y1=\"62\" x2=\"640\" y2=\"62\" marker-end=\"url(#arr)\"/><circle class=\"box-a\" cx=\"210.0\" cy=\"62\" r=\"9.5\"/><text class=\"t-s\" x=\"210.0\" y=\"66\" text-anchor=\"middle\">c0</text><circle class=\"box-a\" cx=\"270.0\" cy=\"62\" r=\"9.5\"/><text class=\"t-s\" x=\"270.0\" y=\"66\" text-anchor=\"middle\">c1</text><circle class=\"box-a\" cx=\"330.0\" cy=\"62\" r=\"9.5\"/><text class=\"t-s\" x=\"330.0\" y=\"66\" text-anchor=\"middle\">c2</text><text class=\"t t-code\" x=\"16\" y=\"111\">web</text><line class=\"ln\" x1=\"150\" y1=\"106\" x2=\"640\" y2=\"106\" marker-end=\"url(#arr)\"/><circle class=\"box-b\" cx=\"230.0\" cy=\"106\" r=\"9.5\"/><text class=\"t-s\" x=\"230.0\" y=\"110\" text-anchor=\"middle\">w0</text><circle class=\"box-b\" cx=\"310.0\" cy=\"106\" r=\"9.5\"/><text class=\"t-s\" x=\"310.0\" y=\"110\" text-anchor=\"middle\">w1</text><circle class=\"box-b\" cx=\"390.0\" cy=\"106\" r=\"9.5\"/><text class=\"t-s\" x=\"390.0\" y=\"110\" text-anchor=\"middle\">w2</text><text class=\"t t-code\" x=\"16\" y=\"173\">merge</text><line class=\"ln\" x1=\"150\" y1=\"168\" x2=\"640\" y2=\"168\" marker-end=\"url(#arr)\"/><circle class=\"box-a\" cx=\"210.0\" cy=\"168\" r=\"9.5\"/><text class=\"t-s\" x=\"210.0\" y=\"172\" text-anchor=\"middle\">c0</text><circle class=\"box-b\" cx=\"230.0\" cy=\"168\" r=\"9.5\"/><text class=\"t-s\" x=\"230.0\" y=\"172\" text-anchor=\"middle\">w0</text><circle class=\"box-a\" cx=\"270.0\" cy=\"168\" r=\"9.5\"/><text class=\"t-s\" x=\"270.0\" y=\"172\" text-anchor=\"middle\">c1</text><circle class=\"box-b\" cx=\"310.0\" cy=\"168\" r=\"9.5\"/><text class=\"t-s\" x=\"310.0\" y=\"172\" text-anchor=\"middle\">w1</text><circle class=\"box-a\" cx=\"330.0\" cy=\"168\" r=\"9.5\"/><text class=\"t-s\" x=\"330.0\" y=\"172\" text-anchor=\"middle\">c2</text><circle class=\"box-b\" cx=\"390.0\" cy=\"168\" r=\"9.5\"/><text class=\"t-s\" x=\"390.0\" y=\"172\" text-anchor=\"middle\">w2</text><text class=\"t t-code\" x=\"16\" y=\"221\">concat</text><line class=\"ln\" x1=\"150\" y1=\"216\" x2=\"640\" y2=\"216\" marker-end=\"url(#arr)\"/><circle class=\"box-a\" cx=\"210.0\" cy=\"216\" r=\"9.5\"/><text class=\"t-s\" x=\"210.0\" y=\"220\" text-anchor=\"middle\">c0</text><circle class=\"box-a\" cx=\"270.0\" cy=\"216\" r=\"9.5\"/><text class=\"t-s\" x=\"270.0\" y=\"220\" text-anchor=\"middle\">c1</text><circle class=\"box-a\" cx=\"330.0\" cy=\"216\" r=\"9.5\"/><text class=\"t-s\" x=\"330.0\" y=\"220\" text-anchor=\"middle\">c2</text><circle class=\"box-b\" cx=\"410.0\" cy=\"216\" r=\"9.5\"/><text class=\"t-s\" x=\"410.0\" y=\"220\" text-anchor=\"middle\">w0</text><circle class=\"box-b\" cx=\"490.0\" cy=\"216\" r=\"9.5\"/><text class=\"t-s\" x=\"490.0\" y=\"220\" text-anchor=\"middle\">w1</text><circle class=\"box-b\" cx=\"570.0\" cy=\"216\" r=\"9.5\"/><text class=\"t-s\" x=\"570.0\" y=\"220\" text-anchor=\"middle\">w2</text><text class=\"t t-code\" x=\"16\" y=\"269\">mergeSequential</text><line class=\"ln\" x1=\"150\" y1=\"264\" x2=\"640\" y2=\"264\" marker-end=\"url(#arr)\"/><circle class=\"box-a\" cx=\"210.0\" cy=\"264\" r=\"9.5\"/><text class=\"t-s\" x=\"210.0\" y=\"268\" text-anchor=\"middle\">c0</text><circle class=\"box-a\" cx=\"270.0\" cy=\"264\" r=\"9.5\"/><text class=\"t-s\" x=\"270.0\" y=\"268\" text-anchor=\"middle\">c1</text><circle class=\"box-a\" cx=\"330.0\" cy=\"264\" r=\"9.5\"/><text class=\"t-s\" x=\"330.0\" y=\"268\" text-anchor=\"middle\">c2</text><circle class=\"box-b\" cx=\"350.0\" cy=\"264\" r=\"9.5\"/><text class=\"t-s\" x=\"350.0\" y=\"268\" text-anchor=\"middle\">w0</text><circle class=\"box-b\" cx=\"370.0\" cy=\"264\" r=\"9.5\"/><text class=\"t-s\" x=\"370.0\" y=\"268\" text-anchor=\"middle\">w1</text><circle class=\"box-b\" cx=\"390.0\" cy=\"264\" r=\"9.5\"/><text class=\"t-s\" x=\"390.0\" y=\"268\" text-anchor=\"middle\">w2</text><line class=\"ln-d\" x1=\"20\" y1=\"136\" x2=\"660\" y2=\"136\"/></svg>",
-    "caption": "The same two sources through three combinators. concat starts the web source late; mergeSequential starts it early, holds w0 and w1 back, and releases them when the counter source completes at 90 ms."
-   },
-   "try": {
-    "title": "Three ways to join two order feeds",
-    "minutes": 4,
-    "steps": [
-     "`MergeConcatDemo` makes counter orders every 30 ms and web orders every 40 ms, three of each, and prints when each source is subscribed.",
-     "For each combinator, predict when the web source is subscribed, the output order and the total time.",
-     "Run it. Then, in `main`, comment out the `merge` and `mergeSequential` runs, remove `.take(3)` from `counter()`, and predict what `concat` prints. Stop it with Ctrl+C, and put both back afterwards."
-    ],
-    "code": {
-     "lang": "java",
-     "title": "MergeConcatDemo.java",
-     "src": "package workbench.reactive.l04;\n\nimport reactor.core.publisher.Flux;\n\nimport java.time.Duration;\nimport java.util.function.BiFunction;\n\n/** Two order sources: the shop counter every 30 ms, the website every 40 ms. Three ways to combine them. */\npublic class MergeConcatDemo {\n    static Flux<String> counter() {\n        return Flux.interval(Duration.ofMillis(30)).map(i -> \"counter-\" + i).take(3)\n                .doOnSubscribe(s -> System.out.printf(\"  [%3d ms] counter subscribed%n\", ms()));\n    }\n\n    static Flux<String> web() {\n        return Flux.interval(Duration.ofMillis(40)).map(i -> \"web-\" + i).take(3)\n                .doOnSubscribe(s -> System.out.printf(\"  [%3d ms] web subscribed%n\", ms()));\n    }\n\n    static long t0;\n\n    static long ms() {\n        return (System.nanoTime() - t0) / 1_000_000;\n    }\n\n    public static void main(String[] args) {\n        // warm up, so the first timing doesn't include class loading\n        Flux.merge(Flux.interval(Duration.ofMillis(1)).take(2), Flux.just(9L)).concatWith(Flux.mergeSequential(Flux.just(1L))).blockLast();\n        String.format(\"%3d\", 0);\n        run(\"merge\", Flux::merge);\n        run(\"concat\", Flux::concat);\n        run(\"mergeSequential\", Flux::mergeSequential);\n    }\n\n    static void run(String name, BiFunction<Flux<String>, Flux<String>, Flux<String>> combine) {\n        System.out.println(name + \":\");\n        t0 = System.nanoTime();\n        var out = combine.apply(counter(), web()).collectList().block();\n        System.out.printf(\"  %s, done at about %d ms%n\", out, Math.round(ms() / 10.0) * 10);\n    }\n}\n",
-     "run": "./gradlew :reactive:demo -Pmain=workbench.reactive.l04.MergeConcatDemo",
-     "file": "labs/reactive/src/demo/java/workbench/reactive/l04/MergeConcatDemo.java",
-     "alt": {
-      "lang": "kotlin",
-      "title": "MergeConcatDemo.kt",
-      "src": "package workbench.reactive.l04\n\nimport reactor.core.publisher.Flux\nimport java.time.Duration\nimport kotlin.math.roundToLong\n\nprivate var t0 = 0L\nprivate fun ms() = (System.nanoTime() - t0) / 1_000_000\n\nprivate fun counter(): Flux<String> =\n    Flux.interval(Duration.ofMillis(30)).map { i -> \"counter-$i\" }.take(3)\n        .doOnSubscribe { println(\"  [%3d ms] counter subscribed\".format(ms())) }\n\nprivate fun web(): Flux<String> =\n    Flux.interval(Duration.ofMillis(40)).map { i -> \"web-$i\" }.take(3)\n        .doOnSubscribe { println(\"  [%3d ms] web subscribed\".format(ms())) }\n\n/** Two order sources: the shop counter every 30 ms, the website every 40 ms. Three ways to combine them. */\nfun main() {\n    // warm up, so the first timing doesn't include class loading\n    Flux.merge(Flux.interval(Duration.ofMillis(1)).take(2), Flux.just(9L)).concatWith(Flux.mergeSequential(Flux.just(1L))).blockLast()\n    \"%3d\".format(0)\n    run(\"merge\") { a, b -> Flux.merge(a, b) }\n    run(\"concat\") { a, b -> Flux.concat(a, b) }\n    run(\"mergeSequential\") { a, b -> Flux.mergeSequential(a, b) }\n}\n\nprivate fun run(name: String, combine: (Flux<String>, Flux<String>) -> Flux<String>) {\n    println(\"$name:\")\n    t0 = System.nanoTime()\n    val out = combine(counter(), web()).collectList().block()\n    println(\"  $out, done at about ${(ms() / 10.0).roundToLong() * 10} ms\")\n}\n",
-      "run": "./gradlew :reactive:demo -Pmain=workbench.reactive.l04.MergeConcatDemoKt",
-      "file": "labs/reactive/src/demo/kotlin/workbench/reactive/l04/MergeConcatDemo.kt"
-     }
-    },
-    "expect": "`merge` subscribes to both at once and mixes them: `counter-0, web-0, counter-1, web-1, counter-2, web-2`, done at about 120 to 140 ms. `concat` subscribes to the web source only at about 90 ms and finishes at about 210 ms. `mergeSequential` subscribes to both at once, emits the counter orders and then the web orders, and finishes at about 120 ms, like merge. Timings drift by a few milliseconds, more on a busy machine. With an endless counter source, `concat` prints `counter subscribed` and then nothing, forever: `web subscribed` never appears."
+    "expect": "The first run prints `Flux.zip: [[1,a], [2,b]]`, then `price lookup cancelled` and `Mono.zip result: null`. `defaultIfEmpty` gives `[24.00,3.50,0.00]`, and `switchIfEmpty` gives `missing discount` after a second cancel. With a discount of 2.00, a copy of the demo printed `[24.00,3.50,2.00]` two times, each after 202 to 210 ms. It printed no cancel line and no third line, because the last zip prints only an error."
    }
   },
   {
-   "h": "Recompute on every change: combineLatest",
-   "body": "`Flux.combineLatest(a, b, f)` waits until every source has emitted at least once. After that, each new item from any source is combined with the most recent item from each of the others. Its Javadoc warns that elements \"can and will be passed to the combinator multiple times\", because the latest value stays in use until it is replaced.\n\nOn the bakery wall, it's the price board. The board shows a cake's price, its weight times the price per kilogram. The customer can change the weight on the order page, the owner can change the price per kilogram, and the board shows a new total whenever either one changes:\n\n```java\nFlux<BigDecimal> shown = Flux.combineLatest(weightsInKg, pricesPerKg, BigDecimal::multiply);\nFlux<Bill> bills = orders.withLatestFrom(pricesPerKg, Order::billAt);      // only orders trigger\n```\n\n```kotlin\nval shown: Flux<BigDecimal> = Flux.combineLatest(weightsInKg, pricesPerKg) { w, p -> w.multiply(p) }\nval bills: Flux<Bill> = orders.withLatestFrom(pricesPerKg) { o, p -> o.billAt(p) }   // only orders trigger\n```\n\n`CombineLatestDemo`, in the Try it, runs `zip` and `combineLatest` on the same timeline. The weight is 1.5 kg at 0 ms and 2.0 kg at 300 ms. The price per kilogram is 20.00 at 100 ms, 22.00 at 200 ms and 21.00 at 400 ms:\n\n```text\nzip:           [30.000, 44.000]\ncombineLatest: [30.000, 33.000, 44.000, 42.000]\n```\n\n`zip` paired by position, as gift boxes do: the first weight with the first price, and the second weight with the second price. So 2.0 kg was multiplied by 22.00, though the price had moved to 21.00 by the end, and the change at 200 ms never showed. `combineLatest` showed every state the inputs passed through: 1.5 x 20.00, then 1.5 x 22.00, then 2.0 x 22.00, then 2.0 x 21.00. That's what a price board should do. (The three decimal places come from `BigDecimal`, which keeps every digit when it multiplies a number with one decimal place by a number with two.)\n\nTwo details. `combineLatest` stays silent until every source has emitted once, so an input that might never emit needs a starting value, such as `pricesPerKg.startWith(listPrice)`. And when only one side should trigger output, use `withLatestFrom`, from the second line above. Each order is billed at the price that is current when the order arrives, and a price change on its own emits nothing.\n\n**combineLatest shows every change. zip shows only matched pairs.**\n\nWe now have four combinators and a few look-alikes. The last section puts them side by side, and looks at what happens when one source fails.",
+   "h": "A new value after each change with combineLatest",
+   "body": "Use `combineLatest` for a value that must follow each change of its inputs. After each source has one item, each new item goes out with the newest item of the other source.\n\nThe example is the price board of the bakery. It shows the weight of a cake times the price for one kilogram:\n\n```java\nFlux<BigDecimal> shown = Flux.combineLatest(weightsInKg, pricesPerKg, BigDecimal::multiply);\n```\n\n```kotlin\nval shown: Flux<BigDecimal> = Flux.combineLatest(weightsInKg, pricesPerKg) { w, p -> w.multiply(p) }\n```\n\n`CombineLatestDemo` runs `zip` and `combineLatest` on the same inputs. The weight is 1.5 kg at the start and 2.0 kg after 300 ms. The price is 20.00 after 100 ms, 22.00 after 200 ms and 21.00 after 400 ms. On the test Mac, one run printed:\n\n```text\nzip:           [30.000, 44.000] after [107, 305] ms\ncombineLatest: [30.000, 33.000, 44.000, 42.000] after [108, 217, 311, 427] ms\n```\n\n`zip` made pairs by position: 1.5 x 20.00, and then 2.0 x 22.00. It never showed 33, and it never used the price of 21.00. `combineLatest` showed each state of the inputs: 1.5 x 20.00, 1.5 x 22.00, 2.0 x 22.00 and 2.0 x 21.00.\n\n`combineLatest` has two limits:\n\n1. It sends nothing until each source has one item. In a scratch run, a price source with no item gave an empty list. With `startWith(new BigDecimal(\"19.00\"))` on that source, the output was `[28.500, 38.000]`.\n2. A new item from each source starts an output. When only one source must do that, use `withLatestFrom`. In a copy of the demo, `weights.withLatestFrom(prices, BigDecimal::multiply)` printed `[44.000]`.\n\nThe first weight came before a price was there, so `withLatestFrom` dropped it.\n\nNext action: run the box below, and write the two lists before you read the output.",
+   "figure": {
+    "title": "combineLatest showed 33 after the price changed to 22, and zip never showed it",
+    "lead": "Two lanes of input, and one lane of output for each operator. A card in an output lane is one total on the board.",
+    "svg": "<svg viewBox=\"0 0 700 228\" role=\"img\" aria-label=\"A time line with four lanes. The weight is 1.5 kg at the start and 2.0 kg after 300 ms. The price for one kilogram is 20 after 100 ms, 22 after 200 ms and 21 after 400 ms. zip sent 30 after 107 ms and 44 after 305 ms. combineLatest sent 30 after 108 ms, 33 after 217 ms, 44 after 311 ms and 42 after 427 ms.\"><line class=\"axis\" x1=\"180\" y1=\"24\" x2=\"180\" y2=\"220\"/><text class=\"cap mute\" x=\"180\" y=\"16\" text-anchor=\"middle\">0 ms</text><line class=\"axis\" x1=\"291.111\" y1=\"24\" x2=\"291.111\" y2=\"220\"/><text class=\"cap mute\" x=\"291.111\" y=\"16\" text-anchor=\"middle\">100 ms</text><line class=\"axis\" x1=\"402.222\" y1=\"24\" x2=\"402.222\" y2=\"220\"/><text class=\"cap mute\" x=\"402.222\" y=\"16\" text-anchor=\"middle\">200 ms</text><line class=\"axis\" x1=\"513.333\" y1=\"24\" x2=\"513.333\" y2=\"220\"/><text class=\"cap mute\" x=\"513.333\" y=\"16\" text-anchor=\"middle\">300 ms</text><line class=\"axis\" x1=\"624.444\" y1=\"24\" x2=\"624.444\" y2=\"220\"/><text class=\"cap mute\" x=\"624.444\" y=\"16\" text-anchor=\"middle\">400 ms</text><text class=\"lbl\" x=\"10\" y=\"58.5\">Weight, kg</text><line class=\"axis\" x1=\"180\" y1=\"54\" x2=\"690\" y2=\"54\"/><rect class=\"card peach\" x=\"180\" y=\"40\" width=\"41.875\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"200.938\" y=\"58.5\" text-anchor=\"middle\">1.5</text><rect class=\"card peach\" x=\"492.396\" y=\"40\" width=\"41.875\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"513.333\" y=\"58.5\" text-anchor=\"middle\">2.0</text><text class=\"lbl\" x=\"10\" y=\"106.5\">Price for 1 kg</text><line class=\"axis\" x1=\"180\" y1=\"102\" x2=\"690\" y2=\"102\"/><rect class=\"card peach\" x=\"274.486\" y=\"88\" width=\"33.25\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"291.111\" y=\"106.5\" text-anchor=\"middle\">20</text><rect class=\"card peach\" x=\"385.597\" y=\"88\" width=\"33.25\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"402.222\" y=\"106.5\" text-anchor=\"middle\">22</text><rect class=\"card peach\" x=\"607.819\" y=\"88\" width=\"33.25\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"624.444\" y=\"106.5\" text-anchor=\"middle\">21</text><text class=\"lbl\" x=\"10\" y=\"154.5\">zip</text><line class=\"axis\" x1=\"180\" y1=\"150\" x2=\"690\" y2=\"150\"/><rect class=\"card mint\" x=\"282.264\" y=\"136\" width=\"33.25\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"298.889\" y=\"154.5\" text-anchor=\"middle\">30</text><rect class=\"card mint\" x=\"502.264\" y=\"136\" width=\"33.25\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"518.889\" y=\"154.5\" text-anchor=\"middle\">44</text><text class=\"lbl\" x=\"10\" y=\"202.5\">combineLatest</text><line class=\"axis\" x1=\"180\" y1=\"198\" x2=\"690\" y2=\"198\"/><rect class=\"card mint\" x=\"283.375\" y=\"184\" width=\"33.25\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"300\" y=\"202.5\" text-anchor=\"middle\">30</text><rect class=\"card acc\" x=\"404.486\" y=\"184\" width=\"33.25\" height=\"28\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"421.111\" y=\"202.5\" text-anchor=\"middle\">33</text><rect class=\"card mint\" x=\"508.931\" y=\"184\" width=\"33.25\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"525.556\" y=\"202.5\" text-anchor=\"middle\">44</text><rect class=\"card mint\" x=\"637.819\" y=\"184\" width=\"33.25\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"654.444\" y=\"202.5\" text-anchor=\"middle\">42</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 286\" role=\"img\" aria-label=\"A time line with four lanes. The weight is 1.5 kg at the start and 2.0 kg after 300 ms. The price for one kilogram is 20 after 100 ms, 22 after 200 ms and 21 after 400 ms. zip sent 30 after 107 ms and 44 after 305 ms. combineLatest sent 30 after 108 ms, 33 after 217 ms, 44 after 311 ms and 42 after 427 ms.\"><text class=\"cap sm mute\" x=\"24\" y=\"15\" text-anchor=\"middle\">0 ms</text><text class=\"cap sm mute\" x=\"152.667\" y=\"15\" text-anchor=\"middle\">200 ms</text><text class=\"cap sm mute\" x=\"291.333\" y=\"15\" text-anchor=\"middle\">400 ms</text><text class=\"lbl\" x=\"14\" y=\"46\">Weight, kg</text><line class=\"axis\" x1=\"14\" y1=\"70\" x2=\"326\" y2=\"70\"/><rect class=\"card peach\" x=\"14\" y=\"57\" width=\"39.875\" height=\"26\" rx=\"6\"/><text class=\"lbl\" x=\"33.9375\" y=\"74.5\" text-anchor=\"middle\">1.5</text><rect class=\"card peach\" x=\"202.062\" y=\"57\" width=\"39.875\" height=\"26\" rx=\"6\"/><text class=\"lbl\" x=\"222\" y=\"74.5\" text-anchor=\"middle\">2.0</text><text class=\"lbl\" x=\"14\" y=\"110\">Price for 1 kg</text><line class=\"axis\" x1=\"14\" y1=\"134\" x2=\"326\" y2=\"134\"/><rect class=\"card peach\" x=\"67.7083\" y=\"121\" width=\"31.25\" height=\"26\" rx=\"6\"/><text class=\"lbl\" x=\"83.3333\" y=\"138.5\" text-anchor=\"middle\">20</text><rect class=\"card peach\" x=\"137.042\" y=\"121\" width=\"31.25\" height=\"26\" rx=\"6\"/><text class=\"lbl\" x=\"152.667\" y=\"138.5\" text-anchor=\"middle\">22</text><rect class=\"card peach\" x=\"275.708\" y=\"121\" width=\"31.25\" height=\"26\" rx=\"6\"/><text class=\"lbl\" x=\"291.333\" y=\"138.5\" text-anchor=\"middle\">21</text><text class=\"lbl\" x=\"14\" y=\"174\">zip</text><line class=\"axis\" x1=\"14\" y1=\"198\" x2=\"326\" y2=\"198\"/><rect class=\"card mint\" x=\"72.5617\" y=\"185\" width=\"31.25\" height=\"26\" rx=\"6\"/><text class=\"lbl\" x=\"88.1867\" y=\"202.5\" text-anchor=\"middle\">30</text><rect class=\"card mint\" x=\"209.842\" y=\"185\" width=\"31.25\" height=\"26\" rx=\"6\"/><text class=\"lbl\" x=\"225.467\" y=\"202.5\" text-anchor=\"middle\">44</text><text class=\"lbl\" x=\"14\" y=\"238\">combineLatest</text><line class=\"axis\" x1=\"14\" y1=\"262\" x2=\"326\" y2=\"262\"/><rect class=\"card mint\" x=\"73.255\" y=\"249\" width=\"31.25\" height=\"26\" rx=\"6\"/><text class=\"lbl\" x=\"88.88\" y=\"266.5\" text-anchor=\"middle\">30</text><rect class=\"card acc\" x=\"148.828\" y=\"249\" width=\"31.25\" height=\"26\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"164.453\" y=\"266.5\" text-anchor=\"middle\">33</text><rect class=\"card mint\" x=\"214.002\" y=\"249\" width=\"31.25\" height=\"26\" rx=\"6\"/><text class=\"lbl\" x=\"229.627\" y=\"266.5\" text-anchor=\"middle\">44</text><rect class=\"card mint\" x=\"294.428\" y=\"249\" width=\"31.25\" height=\"26\" rx=\"6\"/><text class=\"lbl\" x=\"310.053\" y=\"266.5\" text-anchor=\"middle\">42</text></svg>",
+    "caption": "One run of `CombineLatestDemo` on the test Mac. The inputs are at the delays in the code. In three runs, `combineLatest` sent 33 after 206 to 217 ms. The times change with the load."
+   },
    "try": {
-    "title": "zip versus combineLatest",
+    "title": "Compare zip with combineLatest",
     "minutes": 3,
     "steps": [
-     "`CombineLatestDemo` multiplies a cake's weight by the price per kilogram, with `zip` and with `combineLatest`, on the timeline from the section.",
-     "Write down both outputs before you run it.",
-     "Run it. Then swap `combineLatest` for `weights().withLatestFrom(pricesPerKg(), ...)` (keep the multiply) and predict the output."
+     "Read `CombineLatestDemo`, and write the two lists of totals that you expect.",
+     "Run the command of the box from the `labs` folder.",
+     "Mark the total that `zip` never shows."
     ],
     "code": {
      "lang": "java",
      "title": "CombineLatestDemo.java",
-     "src": "package workbench.reactive.l04;\n\nimport reactor.core.publisher.Flux;\nimport reactor.core.publisher.Mono;\n\nimport java.math.BigDecimal;\nimport java.time.Duration;\n\n/** A cake's weight and the price per kilogram change at different times. zip vs combineLatest. */\npublic class CombineLatestDemo {\n    static Flux<BigDecimal> weights() {    // 1.5 kg at 0 ms, 2.0 kg at 300 ms\n        return Flux.concat(Mono.just(new BigDecimal(\"1.5\")), Mono.just(new BigDecimal(\"2.0\")).delayElement(Duration.ofMillis(300)));\n    }\n\n    static Flux<BigDecimal> pricesPerKg() {   // 20.00 at 100 ms, 22.00 at 200 ms, 21.00 at 400 ms\n        return Flux.just(\"20.00\", \"22.00\", \"21.00\").map(BigDecimal::new)\n                .zipWith(Flux.just(100L, 100L, 200L), (price, wait) -> Mono.just(price).delayElement(Duration.ofMillis(wait)))\n                .concatMap(m -> m);\n    }\n\n    public static void main(String[] args) {\n        System.out.println(\"zip:           \" + Flux.zip(weights(), pricesPerKg(), BigDecimal::multiply).collectList().block());\n        System.out.println(\"combineLatest: \" + Flux.combineLatest(weights(), pricesPerKg(), BigDecimal::multiply).collectList().block());\n    }\n}\n",
+     "src": "package workbench.reactive.l04;\n\nimport reactor.core.publisher.Flux;\nimport reactor.core.publisher.Mono;\n\nimport java.math.BigDecimal;\nimport java.time.Duration;\nimport java.util.ArrayList;\n\n/** A cake's weight and the price per kilogram change at different times. zip vs combineLatest. */\npublic class CombineLatestDemo {\n    static Flux<BigDecimal> weights() {    // 1.5 kg at 0 ms, 2.0 kg at 300 ms\n        return Flux.concat(Mono.just(new BigDecimal(\"1.5\")), Mono.just(new BigDecimal(\"2.0\")).delayElement(Duration.ofMillis(300)));\n    }\n\n    static Flux<BigDecimal> pricesPerKg() {   // 20.00 at 100 ms, 22.00 at 200 ms, 21.00 at 400 ms\n        return Flux.just(\"20.00\", \"22.00\", \"21.00\").map(BigDecimal::new)\n                .zipWith(Flux.just(100L, 100L, 200L), (price, wait) -> Mono.just(price).delayElement(Duration.ofMillis(wait)))\n                .concatMap(m -> m);\n    }\n\n    public static void main(String[] args) {\n        Flux.just(1).delayElements(Duration.ofMillis(1)).blockLast();   // warm up, so the times are fair\n        show(\"zip:           \", Flux.zip(weights(), pricesPerKg(), BigDecimal::multiply));\n        show(\"combineLatest: \", Flux.combineLatest(weights(), pricesPerKg(), BigDecimal::multiply));\n    }\n\n    static void show(String name, Flux<BigDecimal> shown) {\n        var times = new ArrayList<Long>();                       // when each total came out, in ms\n        long t0 = System.nanoTime();\n        var out = shown.doOnNext(total -> times.add((System.nanoTime() - t0) / 1_000_000)).collectList().block();\n        System.out.println(name + out + \" after \" + times + \" ms\");\n    }\n}\n",
      "run": "./gradlew :reactive:demo -Pmain=workbench.reactive.l04.CombineLatestDemo",
      "file": "labs/reactive/src/demo/java/workbench/reactive/l04/CombineLatestDemo.java",
      "alt": {
       "lang": "kotlin",
       "title": "CombineLatestDemo.kt",
-      "src": "package workbench.reactive.l04\n\nimport reactor.core.publisher.Flux\nimport reactor.core.publisher.Mono\nimport java.math.BigDecimal\nimport java.time.Duration\n\n// 1.5 kg at 0 ms, 2.0 kg at 300 ms\nprivate fun weights(): Flux<BigDecimal> =\n    Flux.concat(Mono.just(BigDecimal(\"1.5\")), Mono.just(BigDecimal(\"2.0\")).delayElement(Duration.ofMillis(300)))\n\n// 20.00 at 100 ms, 22.00 at 200 ms, 21.00 at 400 ms\nprivate fun pricesPerKg(): Flux<BigDecimal> =\n    Flux.just(\"20.00\", \"22.00\", \"21.00\").map { BigDecimal(it) }\n        .zipWith(Flux.just(100L, 100L, 200L)) { price, wait -> Mono.just(price).delayElement(Duration.ofMillis(wait)) }\n        .concatMap { it }\n\n/** A cake's weight and the price per kilogram change at different times. zip vs combineLatest. */\nfun main() {\n    println(\"zip:           \" + Flux.zip(weights(), pricesPerKg()) { w, p -> w.multiply(p) }.collectList().block())\n    println(\"combineLatest: \" + Flux.combineLatest(weights(), pricesPerKg()) { w, p -> w.multiply(p) }.collectList().block())\n}\n",
+      "src": "package workbench.reactive.l04\n\nimport reactor.core.publisher.Flux\nimport reactor.core.publisher.Mono\nimport java.math.BigDecimal\nimport java.time.Duration\n\n// 1.5 kg at 0 ms, 2.0 kg at 300 ms\nprivate fun weights(): Flux<BigDecimal> =\n    Flux.concat(Mono.just(BigDecimal(\"1.5\")), Mono.just(BigDecimal(\"2.0\")).delayElement(Duration.ofMillis(300)))\n\n// 20.00 at 100 ms, 22.00 at 200 ms, 21.00 at 400 ms\nprivate fun pricesPerKg(): Flux<BigDecimal> =\n    Flux.just(\"20.00\", \"22.00\", \"21.00\").map { BigDecimal(it) }\n        .zipWith(Flux.just(100L, 100L, 200L)) { price, wait -> Mono.just(price).delayElement(Duration.ofMillis(wait)) }\n        .concatMap { it }\n\n/** A cake's weight and the price per kilogram change at different times. zip vs combineLatest. */\nfun main() {\n    Flux.just(1).delayElements(Duration.ofMillis(1)).blockLast()    // warm up, so the times are fair\n    show(\"zip:           \", Flux.zip(weights(), pricesPerKg()) { w, p -> w.multiply(p) })\n    show(\"combineLatest: \", Flux.combineLatest(weights(), pricesPerKg()) { w, p -> w.multiply(p) })\n}\n\nprivate fun show(name: String, shown: Flux<BigDecimal>) {\n    val times = ArrayList<Long>()                                // when each total came out, in ms\n    val t0 = System.nanoTime()\n    val out = shown.doOnNext { times.add((System.nanoTime() - t0) / 1_000_000) }.collectList().block()\n    println(\"$name$out after $times ms\")\n}\n",
       "run": "./gradlew :reactive:demo -Pmain=workbench.reactive.l04.CombineLatestDemoKt",
       "file": "labs/reactive/src/demo/kotlin/workbench/reactive/l04/CombineLatestDemo.kt"
      }
     },
-    "expect": "`zip: [30.000, 44.000]` and `combineLatest: [30.000, 33.000, 44.000, 42.000]`. With `withLatestFrom`, only the weights trigger output. The first weight arrives at 0 ms, before any price exists, so it is dropped. The second weight (300 ms) uses the latest price, 22.00, which gives `[44.000]`."
+    "expect": "`zip` prints `[30.000, 44.000]`, and `combineLatest` prints `[30.000, 33.000, 44.000, 42.000]`. The times are near 100, 200, 300 and 400 ms. `zip` never shows 33.000 and 42.000. The three decimal places come from `BigDecimal`: it keeps one place of the weight and two places of the price."
    }
   },
   {
-   "h": "Choosing a combinator, and what errors do",
-   "body": "Most combining questions come down to this table:\n\n| You want | Use |\n|---|---|\n| One result from several independent lookups | `Mono.zip`, with `switchIfEmpty` or `defaultIfEmpty` on each source |\n| Items from several streams, as they arrive | `Flux.merge` |\n| One stream after another, the next one started late | `Flux.concat` |\n| Several streams started together, output stream by stream | `Flux.mergeSequential` |\n| Item-by-item pairs | `Flux.zip` |\n| A value recomputed from the latest of every input | `Flux.combineLatest` |\n| Each item of one stream, with the latest of another | `withLatestFrom` |\n| Wait for several jobs that return `Mono<Void>` | `Mono.when` |\n| The first of several sources to produce a value | `Mono.firstWithValue` |\n\n`Mono.when(a, b)` exists because `Mono.zip` and `Mono<Void>` don't mix: a `Mono<Void>` always completes empty, so zipping it completes the whole zip empty. `Mono.when(orderBook.save(order), receipts.print(order)).then(Mono.just(ticket))` waits for both jobs to finish, then carries on with the ticket.\n\n`Mono.firstWithValue(millA.flourPrice(), millB.flourPrice())` asks two flour mills for a price, takes the first answer that arrives, and cancels the slower call. Empty sources are skipped. This is called a hedged request. It trades extra work for the mills for a faster answer, so keep it for calls that are cheap for the other side.\n\nEvery combinator in the table gives up at the first error: the first failure cancels the other sources. Each has a `DelayError` version, such as `Mono.zipDelayError`, `Flux.mergeDelayError` and `Flux.concatDelayError`, that lets the other sources finish and reports the error at the end. Use those when partial work is still useful, such as a nightly job that should process every file before it reports the bad one. The `DelayError` versions treat empty differently too: `Mono.zipDelayError` waits for the other sources to finish before it completes empty, instead of cancelling them.\n\n**The first error ends every combinator here. Use a DelayError version when the rest is still worth finishing.**\n\nIf a combinator surprises you, ask the two questions from the start of this lesson. When does it subscribe to each source? And what does it do when a source completes early or empty? Those two answers explain every row of the table.\n\nQuick check: `Mono.zip(orderBook.save(order), prices.forCake(cake))`, where the save is a `Mono<Void>` that completes after 20 ms and the price takes 100 ms. What does the zip emit, when, and what happens to the price lookup? (It completes empty at about 20 ms, because the save completed with no value, and it cancels the price lookup that is still in flight. A run here printed `null` at 22 ms. `orderBook.save(order).then(prices.forCake(cake))` gives you the price after the save.)",
-   "refs": [
-    {
-     "title": "Flux Javadoc source, reactor-core 3.8.x (merge, concat, mergeSequential, combineLatest, zip)",
-     "url": "https://github.com/reactor/reactor-core/blob/3.8.x/reactor-core/src/main/java/reactor/core/publisher/Flux.java",
-     "kind": "docs"
-    }
-   ]
+   "h": "The first error ends the combined stream",
+   "body": "Expect the first error of a source to end the combined stream. The operator cancels the other sources and sends the error downstream.\n\n```java\nMono<Tuple2<String, String>> strict  = Mono.zip(price, deliveryFee);            // the first error ends it\nMono<Tuple2<String, String>> patient = Mono.zipDelayError(price, deliveryFee);  // the other source completes first\n```\n\n```kotlin\nval strict: Mono<Tuple2<String, String>> = Mono.zip(price, deliveryFee)             // the first error ends it\nval patient: Mono<Tuple2<String, String>> = Mono.zipDelayError(price, deliveryFee)  // the other source completes first\n```\n\nA scratch run on the test Mac zipped a price lookup that fails after 50 ms with a delivery fee lookup of 300 ms. It printed:\n\n```text\n  fee lookup cancelled at 59\n  Mono.zip failed: price service down at 60\n  fee lookup done at 311\n  Mono.zipDelayError failed: price service down at 312\n```\n\n`Mono.zip` gave the error after 60 ms and cancelled the fee lookup. `Mono.zipDelayError` let the fee lookup complete, and it gave the same error after 312 ms. In three runs, the times were 51 to 60 ms and 310 to 312 ms.\n\n`merge` follows the same rule. In the scratch run, a counter source failed after its first order. `Flux.merge` ended after 37 to 43 ms with one item, and it cancelled the web source. `Flux.mergeDelayError` passed all three web orders and then gave the error.\n\nChoose between the two forms with one question: do the other results have a use after a failure?\n\n- Yes: use a `DelayError` form. An example is a night job that must process each file.\n- No: use the plain form. An example is a quote with no price.\n\nThe two forms do not try the failed source again.\n\nNext action: do the task of this lesson, which starts with the zip of three lookups.",
+   "figure": {
+    "title": "Mono.zip gave the error after 60 ms, and Mono.zipDelayError gave it after 312 ms",
+    "lead": "The first two bars are the waits in the code, in ms. The last two bars are the measured times to the error.",
+    "svg": "<svg viewBox=\"0 0 700 156\" role=\"img\" aria-label=\"Times in ms. The price lookup is set to fail after 50 ms, and the delivery fee lookup needs 300 ms. Mono.zip gave the error after 60 ms. Mono.zipDelayError gave the error after 312 ms.\"><line class=\"axis\" x1=\"292\" y1=\"12\" x2=\"292\" y2=\"148\"/><text class=\"lbl\" x=\"10\" y=\"33\">The price lookup fails after</text><rect class=\"bar stone\" x=\"292\" y=\"17\" width=\"53.5657\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"33\" text-anchor=\"end\">50 ms</text><text class=\"lbl\" x=\"10\" y=\"67\">The delivery fee lookup needs</text><rect class=\"bar stone\" x=\"292\" y=\"51\" width=\"321.394\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"67\" text-anchor=\"end\">300 ms</text><text class=\"lbl\" x=\"10\" y=\"101\">Mono.zip gave the error after</text><rect class=\"bar acc\" x=\"292\" y=\"85\" width=\"64.2788\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"101\" text-anchor=\"end\">60 ms</text><text class=\"lbl\" x=\"10\" y=\"135\">Mono.zipDelayError gave it after</text><rect class=\"bar peach\" x=\"292\" y=\"119\" width=\"334.25\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"135\" text-anchor=\"end\">312 ms</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 194\" role=\"img\" aria-label=\"Times in ms. The price lookup is set to fail after 50 ms, and the delivery fee lookup needs 300 ms. Mono.zip gave the error after 60 ms. Mono.zipDelayError gave the error after 312 ms.\"><text class=\"lbl\" x=\"10\" y=\"21\">Price lookup fails after</text><rect class=\"bar stone\" x=\"10\" y=\"26\" width=\"41.0657\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"40\" text-anchor=\"end\">50 ms</text><text class=\"lbl\" x=\"10\" y=\"67\">Delivery fee lookup needs</text><rect class=\"bar stone\" x=\"10\" y=\"72\" width=\"246.394\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"86\" text-anchor=\"end\">300 ms</text><text class=\"lbl\" x=\"10\" y=\"113\">Mono.zip: error after</text><rect class=\"bar acc\" x=\"10\" y=\"118\" width=\"49.2788\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"132\" text-anchor=\"end\">60 ms</text><text class=\"lbl\" x=\"10\" y=\"159\">Mono.zipDelayError: error after</text><rect class=\"bar peach\" x=\"10\" y=\"164\" width=\"256.25\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"178\" text-anchor=\"end\">312 ms</text></svg>",
+    "caption": "One scratch run on the test Mac, with Reactor 3.8.8. Three runs gave 51 to 60 ms and 310 to 312 ms. The times change with the load."
+   }
   }
  ],
+ "analogy": "Two belts arrive at the packing table of a bakery. One packer boxes each item when it arrives: that is `merge`. One packer empties the first belt before she starts the second: that is `concat`. One packer makes gift boxes with one loaf and one jar in each: that is `zip`. The picture breaks when a belt arrives empty. A real packer says that the jam is not there, and `Mono.zip` completes with no word.",
+ "in_your_world": "You meet these operators when one answer needs data from many places. Examples are a page that needs a price, a fee and a tax rate, and a screen that shows orders from two feeds. Search your code for `Mono.zip(`, and ask for each source what an empty result means. Search also for `concat` with a live feed as its first source.",
+ "mistake": "The usual mistake is a `Mono.zip` with a source that can be empty. It shows as a page with no data and no error in the log, only for some customers. A test with a value for each source does not find it. Put `switchIfEmpty` or `defaultIfEmpty` on each source before the zip. Then add a test with an empty source: in the task of this lesson, such a test failed with `expected: onError(); actual: onComplete()`.",
  "compare": {
-  "title": "Fan-out with Mono.zip and Mono.when in Java and Kotlin",
+  "title": "A quote that cannot complete empty, in Java and Kotlin",
   "java": {
    "title": "OrderPage.java",
-   "src": "// three lookups at once; ready when the slowest one is\nMono<Quote> quote = Mono.zip(\n                prices.forCake(cake).switchIfEmpty(missing(\"price\")),\n                delivery.feeTo(address).switchIfEmpty(missing(\"delivery fee\")),\n                tax.rateFor(address).switchIfEmpty(missing(\"tax rate\")))\n        .map(t -> new Quote(t.getT1(), t.getT2(), t.getT3()));\n\n// three jobs that return Mono<Void>: zip would complete empty\nMono<String> done = Mono.when(orderBook.save(order), receipts.print(order), screen.show(order))\n        .then(Mono.just(ticket));"
+   "src": "Mono<Quote> quote = Mono.zip(\n                price.switchIfEmpty(missing(\"price\")),                 // empty is an error\n                deliveryFee.switchIfEmpty(missing(\"delivery fee\")),\n                discount.defaultIfEmpty(BigDecimal.ZERO))              // empty means \"no discount\"\n        .map(t -> new Quote(t.getT1(), t.getT2(), t.getT3()));\n\nstatic <T> Mono<T> missing(String what) {\n    return Mono.error(() -> new IllegalStateException(\"missing \" + what));\n}"
   },
   "kotlin": {
    "title": "OrderPage.kt",
-   "src": "// three lookups at once; ready when the slowest one is\nval quote: Mono<Quote> = Mono.zip(\n        prices.forCake(cake).switchIfEmpty(missing(\"price\")),\n        delivery.feeTo(address).switchIfEmpty(missing(\"delivery fee\")),\n        tax.rateFor(address).switchIfEmpty(missing(\"tax rate\")))\n    .map { t -> Quote(t.t1, t.t2, t.t3) }\n\n// `when` is a Kotlin keyword, so the method name needs backticks\nval done: Mono<String> = Mono.`when`(orderBook.save(order), receipts.print(order), screen.show(order))\n    .then(Mono.just(ticket))"
+   "src": "val quote: Mono<Quote> = Mono.zip(\n        price.switchIfEmpty(missing(\"price\")),                 // empty is an error\n        deliveryFee.switchIfEmpty(missing(\"delivery fee\")),\n        discount.defaultIfEmpty(BigDecimal.ZERO))              // empty means \"no discount\"\n    .map { t -> Quote(t.t1, t.t2, t.t3) }\n\nprivate fun <T : Any> missing(what: String): Mono<T> =\n    Mono.error { IllegalStateException(\"missing $what\") }"
   },
-  "note": "The Reactor calls are the same. In Kotlin, tuple getters read as properties (`t.t1`), and core Reactor has no destructuring for tuples. `when` is a keyword in Kotlin, so `Mono.when` has to be written with backticks. Kotlin's own fan-out looks different: inside `coroutineScope { }` you start each call with `async { }` and then `await()` them. The Reactor bridge `awaitSingleOrNull()` turns an empty `Mono` into `null`, which the compiler then makes you handle. That makes the empty case hard to forget, while `Mono.zip` lets you forget it. The coroutines track covers `async`."
+  "note": "The Reactor calls are the same in the two languages. In Kotlin, you read a tuple with properties: `t.t1`, `t.t2`, `t.t3`. The lambda of `Mono.error { ... }` is the supplier form, so the exception is made only for an empty source. On the test Mac, `SafeQuoteDemo` and its Kotlin twin printed `all three values: 24.00 + 3.50, tax rate 0.08` and `no tax rate:      error: missing tax rate`."
  },
  "worked": {
-  "title": "Make a cake quote fail loudly instead of disappearing",
+  "title": "Make a quote fail with a message",
   "steps": [
    {
-    "say": "The order page fans out three lookups for a quote. It passed every test, and yet customers in a new delivery area see an empty order page.",
+    "say": "The order page starts three lookups for a quote. In this example, customers in a new delivery area get an empty page, and the log has no error. Read the method, and find the source that can be empty.",
     "code": "Mono<Quote> quote(String cake, String address) {\n    return Mono.zip(prices.forCake(cake), delivery.feeTo(address), tax.rateFor(address))\n            .map(t -> new Quote(t.getT1(), t.getT2(), t.getT3()));\n}",
     "lang": "java",
     "alt_code": "fun quote(cake: String, address: String): Mono<Quote> =\n    Mono.zip(prices.forCake(cake), delivery.feeTo(address), tax.rateFor(address))\n        .map { t -> Quote(t.t1, t.t2, t.t3) }",
     "alt_lang": "kotlin"
    },
    {
-    "say": "Nobody has set a tax rate for the new area yet, so `tax.rateFor(address)` completes empty. `Mono.zip` then completes empty and cancels the other two lookups. The `map` never runs, the page has nothing to show, and no error is logged. Decide for each source: here a missing price, delivery fee or tax rate is a real error. A source with a sensible default, such as a discount, would take `defaultIfEmpty` instead.",
+    "say": "The new area has no tax rate yet, so `tax.rateFor(address)` completes empty. `Mono.zip` then completes empty and cancels the other two lookups. The `map` never runs. Decide for each source: here, a quote with no price, no delivery fee or no tax rate is an error.",
     "code": "",
     "lang": ""
    },
    {
-    "say": "Write those decisions on each source, before the zip.",
-    "code": "Mono<Quote> quote(String cake, String address) {\n    return Mono.zip(\n                    prices.forCake(cake).switchIfEmpty(missing(\"price\")),           // 1. empty becomes an error\n                    delivery.feeTo(address).switchIfEmpty(missing(\"delivery fee\")),\n                    tax.rateFor(address).switchIfEmpty(missing(\"tax rate\")))\n            .map(t -> new Quote(t.getT1(), t.getT2(), t.getT3()));                 // 2. only reached with all three\n}\n\nprivate static <T> Mono<T> missing(String what) {\n    return Mono.error(() -> new IllegalStateException(\"missing \" + what));        // 3. built only when needed\n}",
+    "say": "Write that decision on each source, before the zip. On the test Mac, `SafeQuoteDemo` ran this pattern with an empty tax rate and printed `error: missing tax rate`.",
+    "code": "Mono<Quote> quote(String cake, String address) {\n    return Mono.zip(\n                    prices.forCake(cake).switchIfEmpty(missing(\"price\")),\n                    delivery.feeTo(address).switchIfEmpty(missing(\"delivery fee\")),\n                    tax.rateFor(address).switchIfEmpty(missing(\"tax rate\")))\n            .map(t -> new Quote(t.getT1(), t.getT2(), t.getT3()));\n}\n\nprivate static <T> Mono<T> missing(String what) {\n    return Mono.error(() -> new IllegalStateException(\"missing \" + what));   // made only for an empty source\n}",
     "lang": "java",
-    "alt_code": "fun quote(cake: String, address: String): Mono<Quote> =\n    Mono.zip(\n        prices.forCake(cake).switchIfEmpty(missing(\"price\")),           // 1. empty becomes an error\n        delivery.feeTo(address).switchIfEmpty(missing(\"delivery fee\")),\n        tax.rateFor(address).switchIfEmpty(missing(\"tax rate\")))\n        .map { t -> Quote(t.t1, t.t2, t.t3) }                          // 2. only reached with all three\n\nprivate fun <T : Any> missing(what: String): Mono<T> =\n    Mono.error { IllegalStateException(\"missing $what\") }              // 3. built only when needed",
+    "alt_code": "fun quote(cake: String, address: String): Mono<Quote> =\n    Mono.zip(\n        prices.forCake(cake).switchIfEmpty(missing(\"price\")),\n        delivery.feeTo(address).switchIfEmpty(missing(\"delivery fee\")),\n        tax.rateFor(address).switchIfEmpty(missing(\"tax rate\")))\n        .map { t -> Quote(t.t1, t.t2, t.t3) }\n\nprivate fun <T : Any> missing(what: String): Mono<T> =\n    Mono.error { IllegalStateException(\"missing $what\") }                    // made only for an empty source",
     "alt_lang": "kotlin"
    },
    {
-    "say": "Pin the behavior with a test for the empty case, the one the original tests never had.",
-    "code": "StepVerifier.create(orderPage.quote(\"chocolate\", \"new-area-7\"))\n        .expectErrorMessage(\"missing tax rate\")     // 4. the case that used to complete empty\n        .verify(Duration.ofSeconds(1));",
+    "say": "Keep the fix with a test for the empty case. `new-area-7` is the area with no tax rate. Before the fix, such a test fails with `expected: onError(); actual: onComplete()`.",
+    "code": "StepVerifier.create(orderPage.quote(\"chocolate\", \"new-area-7\"))\n        .expectErrorMessage(\"missing tax rate\")     // this case completed empty before the fix\n        .verify(Duration.ofSeconds(1));",
     "lang": "java",
-    "alt_code": "StepVerifier.create(orderPage.quote(\"chocolate\", \"new-area-7\"))\n    .expectErrorMessage(\"missing tax rate\")         // 4. the case that used to complete empty\n    .verify(Duration.ofSeconds(1))",
+    "alt_code": "StepVerifier.create(orderPage.quote(\"chocolate\", \"new-area-7\"))\n    .expectErrorMessage(\"missing tax rate\")         // this case completed empty before the fix\n    .verify(Duration.ofSeconds(1))",
     "alt_lang": "kotlin"
    }
   ]
  },
  "lab": {
-  "title": "Four combinators for the bakery's order page",
-  "minutes": 13,
+  "title": "Four operators for the order page of the bakery",
+  "minutes": 15,
   "files": [
    "labs/reactive/src/main/java/workbench/reactive/l04/OrderPage.java",
    "labs/reactive/src/main/java/workbench/reactive/l04/Quote.java"
   ],
   "run": "./gradlew :reactive:test --tests 'workbench.reactive.l04.*'",
   "steps": [
-   "Read the Javadoc on the four methods in `OrderPage`. For each one, decide on the combinator before you write code: when must each source be subscribed, and when should output appear?",
-   "`quote`: run the three lookups at once, build a `Quote`, and turn an empty lookup into `IllegalStateException(\"missing <name>\")`.",
-   "`kitchenScreen`: counter and web orders, in the order they arrive.",
-   "`daySheet`: collected orders, then waiting ones, without subscribing to the waiting source early. The test checks this with a `PublisherProbe`, a test helper that records whether anything subscribed to it.",
-   "`cakePrice`: a new value whenever either the weight or the price per kilogram changes. Run the tests until all five pass."
+   "Read the Javadoc of the four methods in `OrderPage`, and run the tests. On the test Mac, all five tests failed with `UnsupportedOperationException` before the fix.",
+   "Write `quote`: start the three lookups at once, and build a `Quote`. For an empty lookup, fail with `IllegalStateException(\"missing <name>\")`.",
+   "Write `kitchenScreen`: the orders of the counter and of the website, in the order of arrival.",
+   "Write `daySheet`: the collected orders, and then the orders that wait. Do not subscribe to the second source early.",
+   "Write `cakePrice`: a new total after each change of the weight or of the price. Run the tests until all five pass."
   ],
   "hints": [
-   "If the empty-quote test says `expected: onError(); actual: onComplete()`, you zipped the sources as they are. Add `switchIfEmpty(Mono.error(...))` to each one.",
-   "`Mono.error(() -> new IllegalStateException(...))`, with a supplier, builds the exception only if the source really is empty.",
-   "If `cakePrice` emits 30 and 44 but not 33, you used `zip`: it waits for a new item from both sides before it emits."
+   "`expected: onError(); actual: onComplete()` means that the zip got an empty source. Put `switchIfEmpty(Mono.error(...))` on each source.",
+   "`PublisherProbe should not have been subscribed but it was` means that `daySheet` subscribes to the two sources at once. `merge` and `mergeSequential` do that.",
+   "`predicate failed on value: 44.000` means that `cakePrice` did not send 33. `zip` waits for a new item from each source."
   ],
   "done_when": "All five tests in `OrderPageTest` pass."
  },
  "drill": {
   "title": "Write the safe fan-out from memory",
   "minutes": 4,
-  "prompt": "Close this page. Write `Mono<Quote> quote(Mono<BigDecimal> price, Mono<BigDecimal> deliveryFee, Mono<BigDecimal> taxRate)` so that all three run at once, and any empty source fails with an `IllegalStateException(\"missing ...\")` that names it. Then compare.",
+  "prompt": "Close this page. Write `Mono<Quote> quote(Mono<BigDecimal> price, Mono<BigDecimal> deliveryFee, Mono<BigDecimal> taxRate)`. The three lookups must run at the same time. An empty source must fail with an `IllegalStateException(\"missing ...\")` that names the source.",
   "answer": {
    "lang": "java",
    "src": "Mono<Quote> quote(Mono<BigDecimal> price, Mono<BigDecimal> deliveryFee, Mono<BigDecimal> taxRate) {\n    return Mono.zip(\n                    price.switchIfEmpty(missing(\"price\")),\n                    deliveryFee.switchIfEmpty(missing(\"delivery fee\")),\n                    taxRate.switchIfEmpty(missing(\"tax rate\")))\n            .map(t -> new Quote(t.getT1(), t.getT2(), t.getT3()));\n}\n\nstatic <T> Mono<T> missing(String what) {\n    return Mono.error(() -> new IllegalStateException(\"missing \" + what));\n}",
@@ -202,28 +310,27 @@
   }
  },
  "recap": [
+  "`merge` subscribes to all its sources at once and sends each item when it arrives.",
+  "`concat` subscribes to the next source only after the source before it completes. Behind a source with no end, the next source never starts.",
   "`Mono.zip` subscribes to all its sources at once, so a fan-out takes as long as its slowest call.",
-  "If any zipped source completes empty, the zip completes empty and cancels the others. Say what empty means with `switchIfEmpty` or `defaultIfEmpty`.",
-  "`merge` subscribes to everything at once and emits in arrival order; `concat` subscribes to the next source only after the previous one completes.",
-  "`concat` behind an endless source never reaches the second source. Use `merge` for live feeds.",
-  "`combineLatest` emits again whenever any input changes, using the latest of the others. `zip` pairs strictly by position.",
-  "The limit: every combinator gives up at the first error and cancels the rest. The `DelayError` versions let the others finish, but none of them can try again."
+  "If one source of `Mono.zip` completes empty, the zip completes empty and cancels the others. Use `switchIfEmpty` or `defaultIfEmpty` on each source.",
+  "`combineLatest` sends a new value after each change of an input. `zip` makes pairs by position.",
+  "The first error ends each of these operators and cancels the other sources. A `DelayError` form lets the other sources complete first."
  ],
- "closing": "We started at a packing table with two belts. `zip` makes gift boxes, and ships nothing when one belt is empty. `merge` boxes whatever comes first, `concat` finishes one belt before it switches on the next, and `combineLatest` keeps the price board current.\n\nNow search your own code for `Mono.zip(` and check each source: what should happen if it completes empty?\n\nNext, we'll look at errors, retries and timeouts. Every combinator here gave up at the first error, because `onError` is a terminal signal. When the icing machine fails once, how do we try again, and how long should we wait before giving up?",
  "quiz": [
   {
-   "q": "`Mono.zip(price, deliveryFee)`: the price lookup fails after 50 ms, and the delivery fee would take 2 seconds. What happens?",
+   "q": "In `Mono.zip(price, deliveryFee)`, the price lookup fails after 50 ms, and the delivery fee needs 2 seconds. What occurs?",
    "options": [
-    "The zip waits 2 seconds, then fails",
-    "The zip fails at about 50 ms and cancels the delivery-fee call",
-    "The zip emits the delivery fee with a null price",
+    "The zip waits 2 seconds for the delivery fee, and then it fails with the error of the price lookup",
+    "The zip fails after about 50 ms and cancels the delivery fee lookup",
+    "The zip sends the delivery fee with `null` for the price",
     "The zip calls the price lookup again"
    ],
    "answer": 1,
-   "why": "Combinators give up at the first error: it ends the zip and cancels the other sources. Waiting for the others is what `Mono.zipDelayError` does. Nothing is tried again unless you add `retry` (lesson 5 of this track)."
+   "why": "The first error ends the zip and cancels the other sources. In a scratch run on the test Mac, with a delivery fee of 300 ms, the error came after 51 to 60 ms. A wait for the delivery fee is the rule of `Mono.zipDelayError`: there, the error came after 310 to 312 ms."
   },
   {
-   "q": "The end-of-day sheet must show collected orders, then waiting ones. The search for waiting orders is slow and must not start until the collected list is complete. Which line fits?",
+   "q": "The day sheet must show the collected orders, and then the orders that wait. The search for those is slow and must not start before the collected list is complete. Which line fits?",
    "options": [
     "`Flux.merge(collected, waiting)`",
     "`Flux.mergeSequential(collected, waiting)`",
@@ -231,102 +338,110 @@
     "`Flux.zip(collected, waiting)`"
    ],
    "answer": 2,
-   "why": "`concat` subscribes to `waiting` only after `collected` completes. `mergeSequential` gives the same output order but subscribes to both at once, so the slow search starts early. `merge` mixes them, and `zip` pairs orders that have nothing to do with each other."
+   "why": "`concat` subscribes to `waiting` only after `collected` completes. `mergeSequential` gives the same output order, and it subscribes to the two sources at once. With it, the test of the task said `PublisherProbe should not have been subscribed but it was`."
   },
   {
-   "q": "Counter orders and web orders are two endless streams. The kitchen screen uses `Flux.concat(counterOrders, webOrders)`. What does it show?",
+   "q": "The counter orders and the web orders are two streams with no end. The kitchen screen uses `Flux.concat(counterOrders, webOrders)`. What does it show?",
    "options": [
-    "Only counter orders, forever",
-    "Counter and web orders, mixed by arrival",
-    "Nothing until both streams complete",
+    "Only counter orders",
+    "Counter orders and web orders, mixed by the time of arrival",
+    "Nothing until the two streams complete",
     "Web orders first, because there are fewer of them"
    ],
    "answer": 0,
-   "why": "`concat` waits for the first source to complete before it subscribes to the second, and an endless stream never completes. The web stream is never subscribed. `merge` is the combinator for live feeds."
+   "why": "`concat` waits for the end of the first source before it subscribes to the second. A stream with no end never completes. In a scratch run of one second, `concat` passed 33 counter orders and no web order."
   },
   {
-   "q": "Weights: 1.5 kg at 0 ms, 2.0 kg at 300 ms. Prices per kilogram: 20.00 at 100 ms, 22.00 at 200 ms. What does `Flux.combineLatest(weights, prices, BigDecimal::multiply)` emit?",
+   "q": "The weights are 1.5 kg at the start and 2.0 kg after 300 ms. The prices are 20.00 after 100 ms and 22.00 after 200 ms. What does `Flux.combineLatest(weights, prices, BigDecimal::multiply)` send?",
    "options": [
     "`30, 44`",
     "`30, 33, 44`",
     "`30, 33`",
-    "`40, 44`"
+    "`40, 44, 30, 33`"
    ],
    "answer": 1,
-   "why": "Nothing until both have emitted (100 ms: 1.5 x 20.00 = 30). Then every change from either side emits again with the latest of the other: the price change at 200 ms gives 1.5 x 22.00 = 33, and the weight change at 300 ms gives 2.0 x 22.00 = 44. `zip` would give only `30, 44`."
+   "why": "It sends nothing before each source has one item: 1.5 x 20.00 = 30 after 100 ms. Then each change sends a new total with the newest value of the other source: 33 after 200 ms and 44 after 300 ms. `zip` gives only `30, 44`."
   },
   {
-   "q": "From \"CompletableFuture: errors, timeouts and fan-out\": you fan out three calls with `CompletableFuture.allOf(a, b, c)`, and `a` fails at once. When does the `allOf` future complete?",
+   "q": "`Flux.mergeSequential(a, b)` subscribes to all its sources at once and sends their items source by source. Which operator does the same with inner publishers?",
    "options": [
-    "At once, exceptionally, and it cancels `b` and `c`",
-    "Normally, and you have to check each future yourself",
-    "Never, because one future failed",
-    "Exceptionally, but only after `b` and `c` have also completed"
+    "`flatMap`",
+    "`concatMap`",
+    "`flatMapSequential`",
+    "`flatMap` with a limit of 1"
    ],
-   "answer": 3,
-   "why": "`allOf` completes when all of the given futures complete, and exceptionally if any of them did. It doesn't cancel the others. That's the opposite of `Mono.zip`, which fails at the first error and cancels the remaining sources.",
-   "from": "exec-07"
+   "answer": 2,
+   "why": "`flatMapSequential` subscribes to its inners at once and holds results to keep the input order. `concatMap` and `flatMap` with a limit of 1 subscribe to one inner at a time, as `concat` does with its sources.",
+   "from": "rx-03"
   }
  ],
  "flashcards": [
   {
-   "front": "What does `Mono.zip` do when one of its sources completes empty?",
-   "back": "It completes empty right away (no value, no error) and cancels the other sources."
+   "front": "What does `Mono.zip` do when one source completes empty?",
+   "back": "It completes empty at once, with no value and no error, and it cancels the other sources."
   },
   {
-   "front": "How do you make an empty source fail inside a `Mono.zip`?",
-   "back": "Put `.switchIfEmpty(Mono.error(...))` on that source before zipping it (or `defaultIfEmpty(x)` if there is a sensible default)."
+   "front": "How do you make an empty source fail in a `Mono.zip`?",
+   "back": "Put `.switchIfEmpty(Mono.error(...))` on that source before the zip. Use `defaultIfEmpty(x)` if empty has a default value."
   },
   {
-   "front": "`merge` vs `concat`: when is the second source subscribed?",
-   "back": "`merge`: at once, together with the first. `concat`: only after the first source completes."
+   "front": "`merge` and `concat`: when does the second source get its subscriber?",
+   "back": "`merge`: at once, with the first source. `concat`: only after the first source completes."
   },
   {
-   "front": "`Flux.concat(endless, other)`: what happens to `other`?",
-   "back": "It is never subscribed, because `endless` never completes."
+   "front": "`Flux.concat(endless, other)`: what occurs with `other`?",
+   "back": "It never gets a subscriber, because `endless` never completes."
   },
   {
-   "front": "When does `combineLatest` emit?",
-   "back": "Once every source has emitted at least once, and then on every new item from any source, combined with the latest of the others."
+   "front": "When does `combineLatest` send a value?",
+   "back": "After each source has one item, and then after each new item of a source, with the newest item of the others."
   },
   {
-   "front": "Why can't you `Mono.zip` a `Mono<Void>`?",
-   "back": "It always completes empty, so the zip completes empty. Use `Mono.when(...)` to wait for jobs like that, then `.then(...)`."
+   "front": "Why can a `Mono<Void>` not be a source of `Mono.zip`?",
+   "back": "It always completes empty, so the zip completes empty. Use `Mono.when(...)` or `then(...)`."
+  },
+  {
+   "front": "What does a `DelayError` form change?",
+   "back": "The other sources complete before the error goes downstream. The plain form cancels them at the first error."
   }
  ],
  "terms": [
   {
    "term": "Fan-out",
-   "plain": "Starting several independent calls at once and combining their results."
+   "plain": "To start many calls that do not depend on each other at once, and to join their results."
+  },
+  {
+   "term": "Tuple",
+   "plain": "A small object with one value for each source of a zip: `getT1()`, `getT2()`."
   },
   {
    "term": "zip",
-   "plain": "Combines one item from each source, position by position; completes when any source completes."
+   "plain": "It joins one item from each source by position. It completes when one source completes."
   },
   {
    "term": "merge",
-   "plain": "Subscribes to all sources at once and emits their items in arrival order."
+   "plain": "It subscribes to all sources at once and sends their items in the order of arrival."
   },
   {
    "term": "concat",
-   "plain": "Subscribes to each source only after the previous one has completed."
+   "plain": "It subscribes to each source only after the source before it completes."
   },
   {
    "term": "combineLatest",
-   "plain": "Emits a new combination whenever any source emits, using the latest item of each."
+   "plain": "It sends a new value after each new item of a source, from the newest item of each source."
   },
   {
-   "term": "DelayError version",
-   "plain": "A version of a combinator that lets the other sources finish before it reports an error."
+   "term": "DelayError form",
+   "plain": "A form of an operator that lets the other sources complete before it sends an error."
   }
  ],
  "explain_back": {
-  "prompt": "A teammate's order page uses `Mono.zip` over three lookups, and it \"sometimes shows nothing, with no error\". Explain in your own words what is happening, and how you would fix it so it can't happen silently again.",
-  "answer": "`Mono.zip` needs a value from every source. If any of them completes without a value, there is nothing to combine, so the zip completes empty at once and cancels the other lookups. No error is raised, so nothing is logged, and the page has nothing to show. It happens for whichever lookup can be empty, for example a delivery area with no tax rate set up. The fix is to decide what empty means for each lookup and write it down before zipping: `switchIfEmpty(Mono.error(...))` where empty is a real error, and `defaultIfEmpty(...)` where there is a sensible default. Then add a test with an empty stub for each lookup, so the case stays covered."
+  "prompt": "The order page of a teammate uses `Mono.zip` on three lookups. Sometimes it shows nothing, and the log has no error. Explain the cause and the fix.",
+  "answer": "`Mono.zip` needs a value from each source. If one lookup completes with no value, the zip completes empty at once and cancels the other lookups. No error goes downstream, so the log has no line and the page has no data. The fix is a decision for each lookup, written before the zip. Use `switchIfEmpty(Mono.error(...))` where empty is an error, and `defaultIfEmpty(...)` where empty has a default value. Then add a test with an empty stub for each lookup."
  },
  "deeper": {
-  "minutes": 8,
-  "body": "**Zip in a chain.** `mono.zipWith(other)` zips two Monos without the static call. `Mono.zipWhen(value -> otherCall(value))` runs the second call *after* the first and gives you both results. That's handy when the second lookup needs the first one's answer, such as fetching a customer and then that customer's discount. It is one after another on purpose, so it takes the sum of both times.\n\n**Numbering items.** `flux.index()` pairs each item with its position, which is often what people reach for `zip` with `Flux.range` to do.\n\n**Many Monos, number unknown.** For a list of calls, `Mono.zip(listOfMonos, array -> ...)` exists, but it hands you an `Object[]`. Usually `Flux.fromIterable(ids).flatMap(this::lookup, n).collectList()` is clearer: it caps how many calls run at once, which `Mono.zip` cannot, and it returns results in arrival order (use `flatMapSequential` to keep the input order).\n\n**Merge and backpressure.** `merge` asks each source for a small batch ahead (a prefetch) and requests more only as items move downstream, so a fast source can't flood a slow subscriber. Lesson 7 of this track looks at demand in detail.\n\n**`switchIfEmpty` is lazy, its argument isn't.** `switchIfEmpty(Mono.error(new IllegalStateException(...)))` builds the exception object on every call, even when the source has a value. That's cheap but wasteful, and the stack trace points at the place where the chain was built. The supplier form, `Mono.error(() -> new IllegalStateException(...))`, builds it only when it is needed."
+  "minutes": 4,
+  "body": "Three more results from the scratch runs on the test Mac show how a `Mono<Void>` and time work together.\n\n`Mono.when(save, print)` waits for jobs that return `Mono<Void>`. The save took 20 ms and the print took 60 ms. `Mono.when(save, print).then(Mono.just(ticket))` gave the ticket after 62 to 66 ms, so the jobs ran at the same time.\n\n`then` runs its argument after the first job. With a save of 20 ms and a price lookup of 100 ms, `save.then(price)` gave the price after 136 to 140 ms. That is the sum of the two waits.\n\n`mergeDelayError` keeps the items of the good sources. A counter source failed after its first order. `Flux.mergeDelayError(32, counter, web)` sent `[counter-0, web-0, web-1, web-2]` and gave the error after 124 to 130 ms. The plain `merge` sent `[counter-0]` and gave the error after 37 to 43 ms."
  },
  "sources": [
   {
@@ -338,12 +453,12 @@
    "url": "https://github.com/reactor/reactor-core/blob/3.8.x/reactor-core/src/main/java/reactor/core/publisher/Flux.java"
   },
   {
-   "title": "Reactor reference: Testing (StepVerifier, TestPublisher, PublisherProbe) (source)",
+   "title": "Reactor reference: testing with StepVerifier, TestPublisher and PublisherProbe (source)",
    "url": "https://github.com/reactor/reactor-core/blob/3.8.x/docs/modules/ROOT/pages/testing.adoc"
   },
   {
-   "title": "CompletableFuture.allOf (Java SE 25 API)",
-   "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/CompletableFuture.html"
+   "title": "Reactor 3 reference guide",
+   "url": "https://projectreactor.io/docs/core/release/reference/index.html"
   }
  ]
 }

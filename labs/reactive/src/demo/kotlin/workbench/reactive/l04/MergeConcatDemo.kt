@@ -28,6 +28,8 @@ fun main() {
 private fun run(name: String, combine: (Flux<String>, Flux<String>) -> Flux<String>) {
     println("$name:")
     t0 = System.nanoTime()
-    val out = combine(counter(), web()).collectList().block()
+    val times = ArrayList<Long>()                                // when each order came out, in ms
+    val out = combine(counter(), web()).doOnNext { times.add(ms()) }.collectList().block()
     println("  $out, done at about ${(ms() / 10.0).roundToLong() * 10} ms")
+    println("  orders after $times ms")
 }

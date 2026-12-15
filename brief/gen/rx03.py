@@ -1,32 +1,88 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
+"""Lesson rx-03, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/rx03.py
+
+Each number and each output in this lesson comes from a run on the test Mac (Apple M2 Max, 12 cores,
+macOS 27.0.1, OpenJDK 25.0.5, Reactor 3.8.8). The runs are listed in brief/retrofit/rx-03.md.
+"""
+import json, pathlib, sys
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, figure, tw
+
 lab = "labs/reactive/src"
 P = "java/workbench/reactive/l03"
-PK = "kotlin/workbench/reactive/l03"
+K = "kotlin/workbench/reactive/l03"
 read = lambda p: (ROOT / p).read_text()
-DEMO = "./gradlew :reactive:demo -Pmain=workbench.reactive.l03."
-
-
-def demo(name):
+demo = lambda name: f"./gradlew :reactive:demo -Pmain=workbench.reactive.l03.{name}"
+def kt(name):
+    """The Kotlin twin of a Java demo: Foo.kt with a top-level main, class FooKt."""
+    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{K}/{name}.kt"),
+            "run": demo(f"{name}Kt"), "file": f"{lab}/demo/{K}/{name}.kt"}
+def jv(name):
     return {"lang": "java", "title": f"{name}.java", "src": read(f"{lab}/demo/{P}/{name}.java"),
-            "run": DEMO + name, "file": f"{lab}/demo/{P}/{name}.java",
-            "alt": {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{PK}/{name}.kt"),
-                    "run": DEMO + name + "Kt", "file": f"{lab}/demo/{PK}/{name}.kt"}}
-
-
+            "run": demo(name), "file": f"{lab}/demo/{P}/{name}.java", "alt": kt(name)}
 def pair(java, kotlin):
     """A Java fence and its Kotlin twin, side by side, as the validator expects."""
     return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
 
+# Two helpers that the kit (fig2.py) does not have: a sequence between two parties, and a time line with lanes.
+def seq(wide, left, right, rows, label):
+    """rows: ("call", text) goes left to right as a solid line, ("signal", text) goes right to left
+    as a dashed line, ("note", text) is the one accent card."""
+    W = 700 if wide else 340
+    xl, xr, hw = (150, 550, 230) if wide else (66, 274, 122)
+    H = 52 + sum(54 if k == "note" else 30 for k, _ in rows) + 10
+    s = Svg(W, H, label)
+    s.line(xl, 46, xl, H - 4, "axis").line(xr, 46, xr, H - 4, "axis")
+    s.card(xl - hw / 2, 8, hw, 38, left, "sky").card(xr - hw / 2, 8, hw, 38, right, "stone")
+    y = 52
+    for kind, text in rows:
+        if kind == "note":
+            w = tw(text) + 26
+            s.card(W / 2 - w / 2, y + 14, w, 30, text, "acc")
+            y += 54
+            continue
+        y += 30
+        s.text(W / 2, y - 7, text, "cap")
+        if kind == "call":
+            s.line(xl, y, xr - 4, y, "ln", head=True)
+        else:
+            s.line(xr, y, xl + 4, y, "ln-r", head=True)
+    return s.svg()
 
-# ---------------------------------------------------------------- opening
-OPENING = """Back on the bakery line, the belt now has stations along it. A slicer takes each loaf, slices it and puts it back on the belt. A wrapper wraps it. Each station does one quick job per loaf, and the loaves come out in the order they went in.
+def timeline(wide, span, ticks, lanes, label):
+    """Lanes on one time scale, in ms. lanes: (name, [(ms, text, hue, mode)]). mode "c" puts the card
+    with its centre at the time, and mode "l" puts its left edge at the time."""
+    n = len(lanes)
+    if wide:
+        x0, x1, row, top = 180, 680, 48, 54
+        s = Svg(700, top + (n - 1) * row + 30, label)
+        X = lambda ms: x0 + ms * (x1 - x0) / span
+        for ms in ticks:
+            s.line(X(ms), 24, X(ms), top + (n - 1) * row + 22, "axis")
+            s.text(X(ms), 16, f"{ms} ms", "cap mute")
+        for i, (name, marks) in enumerate(lanes):
+            yc = top + i * row
+            s.text(10, yc + 4.5, name, "lbl", "start")
+            s.line(x0, yc, 690, yc, "axis")
+            for ms, text, hue, mode in marks:
+                w = max(26, tw(text) + 16)
+                s.card(X(ms) - (w / 2 if mode == "c" else 0), yc - 14, w, 28, text, hue)
+        return s.svg()
+    x0, x1, row, top = 14, 326, 64, 30
+    s = Svg(340, top + n * row, label)
+    X = lambda ms: x0 + ms * (x1 - x0) / span
+    for ms in ticks[::2]:
+        s.text(max(X(ms), 24), 15, f"{ms} ms", "cap sm mute")
+    for i, (name, marks) in enumerate(lanes):
+        y = top + i * row
+        s.text(x0, y + 16, name, "lbl", "start")
+        s.line(x0, y + 40, x1, y + 40, "axis")
+        for ms, text, hue, mode in marks:
+            w = max(24, tw(text) + 14)
+            s.card(X(ms) - (w / 2 if mode == "c" else 0), y + 27, w, 26, text, hue)
+    return s.svg()
 
-Cakes are different, because icing takes a while. So the bakery sends its cakes to an icing room, where four decorators work at once. Send in cakes 1, 2 and 3, and they may come back as 2, 3 and 1, in whatever order the decorators finish them.
-
-The trap is that the code for the icing room looks almost exactly like the code for the slicer, and the wrong one compiles. In Mono and Flux, a chain was an order form that ran nothing until someone subscribed. In this lesson, we'll add stations to that form: `map` and `filter` for quick jobs, then `flatMap`, `concatMap`, `flatMapSequential` and `switchMap` for jobs that take time. Before we start, make a guess, and keep it in mind."""
-
-# ---------------------------------------------------------------- section 0
+# ------------------------------------------------------------------ part 1
 J_MF = """Flux.range(1, 10)
         .doOnRequest(n -> System.out.println("  oven asked for " + n))
         .filter(loaf -> loaf % 3 == 0)               // only every third loaf has seeds
@@ -39,18 +95,12 @@ K_MF = """Flux.range(1, 10)
     .map { loaf -> "sliced loaf-$loaf" }
     .take(2)                                         // we only want two
     .subscribe { s -> println("got $s") }"""
-J_BUG = """Flux<Mono<String>> iced = cakes.map(cake -> icing.ice(cake));   // Naive: a belt of unsigned forms"""
-K_BUG = """val iced: Flux<Mono<String>> = cakes.map { cake -> icing.ice(cake) }   // Naive: a belt of unsigned forms"""
 
-S0 = """`map` and `filter` are the operators you may know from Java's streams in `java.util.stream`, with one difference: here they run when items arrive, not when you call them.
-
-`map(f)` is the slicer: one item in, one item out, right away, on whatever thread delivered the item. Use it for quick, pure work, which only computes a new value from the item, such as turning a loaf number into a label, or cents into euros. `filter(p)` is the inspector who lifts burnt loaves off the belt: it keeps only the items that pass a test.
-
-`filter` also keeps the slips honest. A loaf it removes doesn't count against the packer's slip, so `filter` asks the source for another one. `MapFilterDemo`, in the Try it, keeps every third loaf, slices it, and takes two:
+S0 = """Use `map` for a quick calculation on each item, and use `filter` to remove items. The two operators are synchronous: your function gets one item and returns before the next item comes.
 
 """ + pair(J_MF, K_MF) + """
 
-`doOnRequest` is an operator that prints each request passing up through it, so we can watch the slip reach the oven:
+`doOnRequest` prints each request that goes up through it. On the test Mac, `MapFilterDemo` printed:
 
 ```text
   oven asked for 2
@@ -58,38 +108,97 @@ got sliced loaf-3
 got sliced loaf-6
 ```
 
-`take(2)` wrote one slip for 2, and the oven saw exactly that slip. Yet the oven sent loaves 1 to 6, because `filter` asked for a replacement each time it threw a loaf away.
+`take(2)` sent one request for 2 loaves. The oven sent 6 loaves for that request, because a loaf that `filter` removes does not count. `filter` gets a replacement for each loaf that it removes.
 
-Now the most common `map` bug. Say the bakery has a slow icing machine, and `icing.ice(cake)` returns a `Mono<String>` that completes when the cake is iced:
+In this chain, the oven and `filter` use a shortcut of Reactor. `filter` returns "not passed" in the same call, and no new request goes up. The operator `hide()` turns such shortcuts off. With `hide()` before the `filter`, a copy of the chain printed five requests: 2, 1, 1, 1 and 1.
 
-""" + pair(J_BUG, K_BUG) + """
+Two rules apply to the function that you give to `map`:
 
-The function returns a `Mono`, so `map` gives you a `Flux<Mono<String>>`: a belt that carries order forms instead of cakes. Remember the last lesson: a `Mono` that nobody subscribes to does nothing. So not one cake is iced. The compiler is happy, a test that only counts items is happy, and the icing machine never switches on.
+1. It cannot return `null`. The second chain of the Java demo failed with `NullPointerException: The mapper [...] returned a null value.`
+2. It must be quick, and it must not block. The next item waits until your function returns.
 
-When your function returns a publisher, you need one of the flattening operators in the next sections. The type is your friend here. If you see `Flux<Mono<T>>`, you used `map` where you needed `flatMap`.
+To skip an item, use `handle` in place of `map`. The Kotlin twin of the demo does that, and it printed only `made dark bread`.
 
-Two smaller rules. In Reactor 3.8, a `map` function may not return `null`. In Java the stream fails with `NullPointerException: The mapper [...] returned a null value.`, and in Kotlin the lambda doesn't even compile, thanks to Reactor's JSpecify annotations. Filter first, or use `handle`, which works like a `map` that may emit zero or one item for each input.
+Next action: run the box below, and write the number of requests before you read the output."""
 
-And `map` must stay quick and must not block, because it runs on the thread that delivered the item. A slow database call inside `map` holds that thread for every single item. Lesson 6 of this track shows where blocking calls belong.
+ROWS0 = [("Loaves that take(2) requested", 2, "2", "sky"), ("Loaves that the oven sent", 6, "6", "peach"),
+         ("Loaves that filter removed", 4, "4", "stone"), ("Loaves that the subscriber got", 2, "2", "mint")]
+ROWS0P = [("Requested by take(2)", 2, "2", "sky"), ("Sent by the oven", 6, "6", "peach"),
+          ("Removed by filter", 4, "4", "stone"), ("Got by the subscriber", 2, "2", "mint")]
+L0 = ("Four counts of loaves from one run of MapFilterDemo. take(2) requested 2 loaves. The oven sent 6. "
+      "filter removed 4. The subscriber got 2.")
+FIG0 = figure("One request for 2 loaves made the oven send 6, because filter removed 4",
+              "Four counts of loaves from one run. The first is the only request that the oven got.",
+              bars(ROWS0, 6, L0, 1), bars(ROWS0P, 6, L0, 1, wide=False),
+              "One run of `MapFilterDemo` on the test Mac, with a counter after the oven in a copy of the demo. The Kotlin twin printed the same three lines.")
 
-**`map` is for quick work that returns a value. If your function returns a `Mono`, `map` is the wrong station.**
+# ------------------------------------------------------------------ part 2
+J_MAP = """Flux<Mono<String>> forms = cakes.map(cake -> ice(cake));       // no cake is iced
+Flux<String> iced = cakes.flatMap(cake -> ice(cake));           // each cake is iced"""
+K_MAP = """val forms: Flux<Mono<String>> = cakes.map { cake -> ice(cake) }       // no cake is iced
+val iced: Flux<String> = cakes.flatMap { cake -> ice(cake) }           // each cake is iced"""
 
-So what is the right station, when every cake needs a trip to the icing machine?"""
+S1 = """Use `flatMap` when your function returns a `Mono` or a `Flux`. With `map`, the same function gives you a stream of `Mono` objects, and no work starts.
 
-# ---------------------------------------------------------------- section 1
-J_FM4 = """Flux<String> iced = cakes.flatMap(cake -> icing.ice(cake), 4);   // at most 4 cakes at the machine"""
-K_FM4 = """// the lambda stays inside the parentheses when another argument follows it
-val iced: Flux<String> = cakes.flatMap({ cake -> icing.ice(cake) }, 4)   // at most 4 cakes at the machine"""
+In the bakery, `ice(cake)` is the icing machine. It returns a `Mono<String>` that completes when the cake has its icing:
 
-S1 = """`flatMap(f)` takes a function that returns a publisher, called the **inner** publisher, and does three things with it:
+""" + pair(J_MAP, K_MAP) + """
 
-1. For each source item, it calls `f` and subscribes to the inner right away, without waiting for earlier inners to finish.
-2. It keeps up to `concurrency` inners subscribed at once. The default is 256.
-3. It merges all their items into one output, in the order they arrive.
+A `Mono` with no subscriber does no work. `map` puts each `Mono` on the stream as an item, and nothing subscribes to it. The type shows the fault: `Flux<Mono<String>>`.
 
-In the bakery, `flatMap` is the hatch to the icing room. Each cake goes through the hatch as soon as it arrives, several decorators work at once, and iced cakes come back out in whatever order they're finished. That last point is the one to remember: the output order follows finishing time, not input order. Reactor's Javadoc, the reference pages built from its source code, says flatMap "does not necessarily preserve original ordering", and with real calls of different speeds, it almost never does.
+`flatMap` does three things:
 
-Two facts about `flatMap` surprise people. First, **flatMap does not create threads**. This is where the icing-room picture breaks: flatMap hires no decorators. If the inner is synchronous, such as a `Mono.fromCallable` with nothing to move it elsewhere, the inners run one after another on the calling thread. `FlatMapThreadsDemo`, in the Try it, shows both cases:
+1. It calls your function for each item. The publisher that the function returns is the inner publisher.
+2. It subscribes to each inner at once. It does not wait for the inner before it.
+3. It sends each result downstream when the result arrives.
+
+`MapVsFlatMapDemo` sends the cakes 3, 1 and 2 at one time, and cake `i` takes `i` x 100 ms. On the test Mac, one run printed:
+
+```text
+map:     3 items of type Mono, icing started for 0 cakes
+  cake 1 is iced after 113 ms
+  cake 2 is iced after 214 ms
+  cake 3 is iced after 314 ms
+flatMap: [cake 1, cake 2, cake 3], icing started for 3 cakes
+```
+
+The three jobs ran at the same time, so the last cake came after 314 ms and not after 600 ms. The output order is the order of completion, not the input order. The Javadoc of `flatMap` says that the operator "does not necessarily preserve original ordering".
+
+In three runs, the first cake came after 107 to 114 ms and the last cake after 310 to 314 ms. These times change with the load on the computer.
+
+One failure ends the stream. In a scratch run with three inners, the first inner failed after 50 ms. `flatMap` cancelled the other two and sent the error downstream.
+
+Next action: run the box below, and write the output order before you read the output."""
+
+ROWS1 = [("Cake 3, first in", 314, "314 ms", "mint"), ("Cake 1, second in", 113, "113 ms", "mint"), ("Cake 2, third in", 214, "214 ms", "mint")]
+ROWS1P = [("Cake 3, first in", 314, "314 ms", "mint"), ("Cake 1, second in", 113, "113 ms", "mint"), ("Cake 2, third in", 214, "214 ms", "mint")]
+L1 = ("Time from subscribe to each cake with flatMap, in the order of the input. Cake 3, the first in: 314 ms. "
+      "Cake 1, the second in: 113 ms, the first out. Cake 2, the third in: 214 ms.")
+FIG1 = figure("Cakes 3, 1 and 2 went in at one time, and cake 1 came out first, after 113 ms",
+              "Each bar is the time from subscribe to one cake, in ms. The rows are in the order of the input.",
+              bars(ROWS1, 314, L1, 1), bars(ROWS1P, 314, L1, 1, wide=False),
+              "One run of `MapVsFlatMapDemo` on the test Mac, with Reactor 3.8.8. Three runs gave 107 to 114 ms for cake 1 and 310 to 314 ms for cake 3. The times change with the load.")
+
+# ------------------------------------------------------------------ part 3
+J_FM4 = """Flux<String> iced = cakes.flatMap(cake -> ice(cake), 4);   // 4 cakes at the machine at most"""
+K_FM4 = """// the lambda stays in the parentheses when a second argument follows it
+val iced: Flux<String> = cakes.flatMap({ cake -> ice(cake) }, 4)   // 4 cakes at the machine at most"""
+
+S2 = """Give `flatMap` a second argument when the inner calls a shared service. `flatMap(f, 4)` keeps four inners in flight at most. With no second argument, the limit is 256.
+
+""" + pair(J_FM4, K_FM4) + """
+
+The limit works through demand. `FlatMapThreadsDemo` prints the requests that each operator sends to a source of six items. On the test Mac, it printed:
+
+```text
+  flatMap(f)    requests: 256
+  flatMap(f, 2) requests: 2 1 1 1 1
+  concatMap(f)  requests: 1 1 1 1 1 1
+```
+
+`flatMap` first requests as many items as its limit. Then it requests one more item for each inner that completes. With a limit of 2, the source cannot send item 3 before one of the first two inners ends.
+
+`flatMap` makes no threads. The first two parts of the demo print the thread of each result:
 
 ```text
 1. synchronous inners:
@@ -102,153 +211,131 @@ Two facts about `flatMap` surprise people. First, **flatMap does not create thre
   iced cake 1 on parallel-1
 ```
 
-In part 1, everything ran on `main`, in order. In part 2, each inner was a `Mono.delay`, which waits on a timer and then finishes on one of Reactor's own threads. Cake 3 had the shortest wait, so it came out first. The concurrency came from the inners themselves: a timer, a non-blocking network call, or a blocking call moved to another thread with `subscribeOn` (lesson 6 of this track). flatMap only subscribes to several of them before the first one finishes.
+In part 1, each inner is a `Mono.fromCallable`, and the three inners ran on `main`, one after the other. In part 2, each inner is a `Mono.delay`: a timer that ends on a thread of Reactor. So the work at the same time comes from the inner publishers, such as a timer or a network call that does not block. `flatMap` only subscribes to many inners before the first one ends.
 
-Second, **concurrency is also demand**. `flatMap(f, 4)` writes a first slip for 4 items, then a slip for 1 more each time an inner completes. That makes the concurrency argument a cap on calls in flight:
+How large is the effect of the limit? A scratch run on the test Mac sent 600 calls of 120 ms through `flatMap`. With no limit, 256 calls were in flight at one time, and the run took 385 to 391 ms. With a limit of 10, 10 calls were in flight, and the run took about 7.6 seconds.
 
-""" + pair(J_FM4, K_FM4) + """
+Next action: run the box below, and write the three request lines before you read the output."""
 
-Part 3 of the demo prints the slips each operator sends to the source:
+SEQ_ROWS = [("call", "request(2)"), ("signal", "onNext(1), onNext(2)"), ("note", "2 inners in flight: the limit"),
+            ("call", "request(1), after one inner completes"), ("signal", "onNext(3)")]
+L2 = ("A sequence between flatMap with a limit of 2 and its source. flatMap sends request(2). The source sends items 1 and 2. "
+      "Two inners are in flight, which is the limit. After one inner completes, flatMap sends request(1), and the source sends item 3.")
+FIG2 = figure("With a limit of 2, flatMap asked the source for 2 items, and then for 1 item four times",
+              "The first messages between `flatMap(f, 2)` and a source of six items. A solid line is a request, and a dashed line is an item.",
+              seq(True, "flatMap(f, 2)", "The source: range(1, 6)", SEQ_ROWS, L2),
+              seq(False, "flatMap", "The source", [(k, "request(1), after one ends" if t.startswith("request(1)") else t) for k, t in SEQ_ROWS], L2),
+              "`FlatMapThreadsDemo` on the test Mac printed `2 1 1 1 1` in three runs of three. With no limit it printed `256`, and `concatMap` printed `1` six times.")
 
-```text
-  flatMap(f)    requests: 256
-  flatMap(f, 2) requests: 2 1 1 1 1
-  concatMap(f)  requests: 1 1 1 1 1 1
-```
+# ------------------------------------------------------------------ part 4
+S3 = """Use `concatMap` when each step must start after the step before it ends. Use `flatMapSequential` when only the order of the output matters.
 
-Set the concurrency whenever the inner touches something shared. flatMap is generous by default: unless told otherwise, it sends 256 cakes to an icing machine with four nozzles, or 256 queries to a database that allows 20 connections. Pick the number from what the other side allows, not from a feeling.
-
-**flatMap's default is 256 calls at once. Set the concurrency to what the other side can take.**
-
-Each inner also gets a prefetch of 32: if an inner is a `Flux`, flatMap asks it for 32 items at a time. That rarely matters for `Mono` inners. One more behavior to know now: if any inner fails, flatMap cancels the others and the whole stream fails. Lesson 5 of this track shows how to keep an error inside one inner.
-
-So flatMap is fast, and it has no sense of order. Sometimes order is the whole point."""
-
-# ---------------------------------------------------------------- section 2
-S2 = """When order matters, you have two choices with very different costs.
-
-`concatMap(f)` is a single decorator who finishes one cake before taking the next. It asks the source for one item, waits for that item's inner to complete, then asks for the next. Output order is input order, and the total time is the sum of all the inner times. In Reactor 3.8, it doesn't fetch ahead from the source at all, which is why the last demo showed its slips of 1.
-
-`flatMapSequential(f)` is the icing room with a clerk at the exit. It subscribes to inners eagerly, like flatMap (concurrency 256, prefetch 32), but the clerk holds back results from later inners until all earlier inners have finished. Output order is input order, and the total time is about the time of the slowest inner.
-
-That speed has two costs. One is memory, since cakes that finish early wait in a buffer. The other is **head-of-line blocking**: one slow cake at the front holds back every cake behind it, even the finished ones.
-
-`OrderingDemo`, in the Try it, runs all three operators on the same input. The source emits 3, 1, 2 at once, and item `i` takes `i x 100 ms`. The figure below draws the result:
+`OrderingDemo` sends the items 3, 1 and 2 through three operators, and item `i` takes `i` x 100 ms. On the test Mac, one run printed:
 
 ```text
-flatMap           -> [1, 2, 3] in about 300 ms
-concatMap         -> [3, 1, 2] in about 600 ms
-flatMapSequential -> [3, 1, 2] in about 300 ms
+flatMap           -> [1, 2, 3] in about 300 ms, items after [105, 207, 312] ms
+concatMap         -> [3, 1, 2] in about 600 ms, items after [308, 414, 624] ms
+flatMapSequential -> [3, 1, 2] in about 300 ms, items after [313, 313, 313] ms
 ```
 
-`flatMap` let the fastest item out first. `concatMap` kept the order and added up the times: 300, then 100, then 200. `flatMapSequential` kept the order at flatMap's speed, because items 1 and 2 finished early and waited for 3.
+`concatMap` subscribes to one inner at a time. It requests one item, waits until the inner of that item completes, and then requests the next item. The times add up: 300, then 100, then 200 ms.
 
-Ordered output isn't the only reason to pick `concatMap`. Pick it when each step must *start* after the previous one has finished. A tall layer cake is the bakery's case. The second layer may only go on after the first has set, because it sits on top, and after a layer collapses, no more layers go on. `flatMapSequential` would report the layers in the right order while placing all four at the same moment, which is exactly what the cake can't take.
+`flatMapSequential` subscribes to all inners at once, as `flatMap` does. It holds a result until all the results before it are out. Items 1 and 2 were ready after about 100 and 200 ms, and they waited for item 3. That has two costs:
 
-Here is a short guide:
+- Memory: a result that is ready early waits in a buffer.
+- Head-of-line blocking: one slow item at the front holds all the items behind it.
+
+`flatMapSequential` puts the results in order. It does not put the work in order. A tall cake needs `concatMap`, because the second layer goes on only after the first layer is firm. With `flatMapSequential` in the task of this lesson, the test counted four layers in work at one time.
 
 | You need | Use |
 |---|---|
-| Independent calls, any order | `flatMap(f, n)` |
-| Output in input order, calls may overlap | `flatMapSequential(f, n)` |
-| One at a time, each after the previous | `concatMap(f)` |
-| Only the latest item matters | `switchMap(f)` |
+| Calls that do not depend on each other, in any order | `flatMap(f, n)` |
+| Output in the input order, and calls at the same time | `flatMapSequential(f, n)` |
+| One call at a time, each after the call before it | `concatMap(f)` |
 
-**flatMapSequential orders the results, not the work. When each step must wait for the last, use concatMap.**
+Next action: run the box below, and write the order and the time for each operator before you read the output."""
 
-The last row of the table solves a different problem: work that a newer item makes pointless."""
+def order(wide):
+    label = ("A time line with three lanes, for the items 3, 1 and 2. flatMap sent 1 after 105 ms, 2 after 207 ms and 3 after 312 ms. "
+             "concatMap sent 3 after 308 ms, 1 after 414 ms and 2 after 624 ms. flatMapSequential sent 3, 1 and 2 together after 313 ms.")
+    lanes = [("flatMap", [(105, "1", "mint", "c"), (207, "2", "mint", "c"), (312, "3", "mint", "c")]),
+             ("concatMap", [(308, "3", "mint", "c"), (414, "1", "mint", "c"), (624, "2", "mint", "c")]),
+             ("flatMapSequential", [(313, "3, 1, 2", "acc", "c")])]
+    return timeline(wide, 700, [0, 100, 200, 300, 400, 500, 600], lanes, label)
 
-# marble diagram: source 3,1,2 at t=0; item i takes i*100 ms
-X0, PX = 170, 0.7
-def x(ms): return X0 + ms * PX
-rows = [
-    ("flatMap", 112, [(100, "1"), (200, "2"), (300, "3")], "300 ms"),
-    ("concatMap", 172, [(300, "3"), (400, "1"), (600, "2")], "600 ms"),
-    ("flatMapSequential", 232, [(300, "3"), (300, "1"), (300, "2")], "300 ms"),
-]
-SVG = ('<svg viewBox="0 0 700 280" role="img" aria-label="Marble diagram. Source emits 3, 1, 2 at time zero. flatMap emits 1, 2, 3 at 100, 200 and 300 ms. '
-       'concatMap emits 3, 1, 2 at 300, 400 and 600 ms. flatMapSequential emits 3, 1, 2 together at 300 ms.">')
-for ms in range(0, 700, 100):
-    SVG += f'<line class="ln-d" x1="{x(ms)}" y1="40" x2="{x(ms)}" y2="250"/>'
-    SVG += f'<text class="t-s t-m" x="{x(ms)}" y="30" text-anchor="middle">{ms}</text>'
-SVG += '<text class="t-s t-m" x="668" y="30" text-anchor="middle">ms</text>'
-SVG += f'<text class="t t-code" x="20" y="61">source</text><line class="ln" x1="{X0}" y1="56" x2="634" y2="56" marker-end="url(#arr)"/>'
-SVG += '<text class="t-s t-m" x="330" y="82" text-anchor="middle">all three at 0 ms</text>'
-for k, v in enumerate("312"):
-    cx = X0 + 4 + k * 26
-    SVG += f'<circle class="box-b" cx="{cx}" cy="56" r="11"/><text class="t-s" x="{cx}" y="60" text-anchor="middle">{v}</text>'
-for name, y, marbles, done in rows:
-    SVG += f'<text class="t t-code" x="20" y="{y + 5}">{name}</text>'
-    SVG += f'<line class="ln" x1="{X0}" y1="{y}" x2="634" y2="{y}" marker-end="url(#arr)"/>'
-    seen = {}
-    for ms, v in marbles:
-        off = seen.get(ms, 0); seen[ms] = off + 1
-        cx = x(ms) + off * 26
-        SVG += f'<circle class="box-a" cx="{cx}" cy="{y}" r="11"/><text class="t-s" x="{cx}" y="{y + 4}" text-anchor="middle">{v}</text>'
-    SVG += f'<text class="t-s t-ok" x="668" y="{y + 4}" text-anchor="middle">{done}</text>'
-SVG += '<text class="t-s t-m" x="420" y="272" text-anchor="middle">flatMapSequential: 1 and 2 finished early and waited for 3</text>'
-SVG += '</svg>'
+FIG3 = figure("flatMapSequential kept the input order, and it sent all three items after 313 ms",
+              "One lane for each operator. A card marks the time when its items came out. The input was 3, 1, 2.",
+              order(True), order(False),
+              "One run of `OrderingDemo` on the test Mac. Four runs gave 302 to 309 ms for the first item of `concatMap` and 608 to 624 ms for its last item. The times change with the load.")
 
-# ---------------------------------------------------------------- section 3
-J_SW = """Flux<String> prices = sizePicks.switchMap(size -> priceService.priceOf(size));"""
-K_SW = """val prices: Flux<String> = sizePicks.switchMap { size -> priceService.priceOf(size) }"""
+# ------------------------------------------------------------------ part 5
+J_SW = """Flux<String> shown = typed.switchMap(prefix -> suggestions(prefix));"""
+K_SW = """val shown: Flux<String> = typed.switchMap { prefix -> suggestions(prefix) }"""
 
-S3 = """`switchMap(f)` is for streams where a new item makes the old work pointless. Each time the source emits, switchMap cancels the inner for the previous item and subscribes to a new one.
+S4 = """Use `switchMap` when a new item makes the old work useless. For each new item, `switchMap` cancels the inner of the item before it and subscribes to a new inner.
 
-Picture a customer on the bakery's website, choosing a cake size from a list. Each pick asks a price service for the price. The customer picks small, then medium 50 ms later, while the price for small is still on its way. With `flatMap`, both prices eventually arrive. If the small one is slower, it arrives last and replaces the medium one on screen, and the customer sees the price of a cake they no longer want. With `switchMap`, the request for the small price is cancelled the moment medium is picked, and its result can never reach the page:
+The example is the search box on the website of the bakery. Each prefix that the customer types starts a lookup. A lookup sends one suggestion every 60 ms, three in total. The customer types `cr`, and then `cro` 100 ms later:
 
 """ + pair(J_SW, K_SW) + """
 
-On the bakery line, it's the customer who keeps changing their mind, and a decorator who bins the half-iced cake each time. `SwitchMapDemo`, in the Try it, does the same with a search box. The customer types `cr`, then `cro` 100 ms later, and each prefix starts a lookup that sends a suggestion every 60 ms:
+On the test Mac, one run of `SwitchMapDemo` printed:
 
 ```text
-show cr-match0
-  cancelled lookup for cr
-show cro-match0
-show cro-match1
-show cro-match2
+typed cr after 105 ms
+show cr-match0 after 179 ms
+typed cro after 215 ms
+  cancelled lookup for cr after 215 ms
+show cro-match0 after 279 ms
+show cro-match1 after 336 ms
+show cro-match2 after 406 ms
 all shown: [cr-match0, cro-match0, cro-match1, cro-match2]
 ```
 
-The `cr` lookup showed one suggestion and was cancelled when `cro` arrived. No stale `cr` suggestion appeared after that.
+The lookup for `cr` showed one suggestion. `switchMap` cancelled it in the millisecond when `cro` arrived, and no `cr` suggestion came after that. With `flatMap` in place of `switchMap`, a copy of the demo showed six suggestions. Two of them, `cr-match1` and `cr-match2`, came after the customer typed `cro`.
 
-Cancellation travels upstream through the inner, so a reactive web client can abort the request it was making, and a `Flux.interval` inside stops ticking. Here the bakery picture breaks once more. A decorator who stops icing really stops. A service on another computer may finish its work anyway; cancelling only promises that you stop listening.
+`switchMap` has two limits:
 
-A few details. switchMap requests an unbounded amount from its source, so it applies no backpressure upstream: every pick is seen, and older ones are dropped by cancelling. The stream completes when the source has completed and the last inner has completed. Search as you type, "recompute when the settings change" and "show the latest stock level" all have this shape.
+1. A cancel stops the inner in your program: the timer of the `cr` lookup sent no more items. A service on a different computer can finish its work after the cancel.
+2. `switchMap` gives no backpressure to its source. In a scratch run, it sent one request for `Long.MAX_VALUE` items. It takes each item, and it removes old work with a cancel.
 
-**When a newer item makes the older work pointless, switchMap cancels it for you.**
+Next action: run the box below, and write the list of suggestions before you read the output."""
 
-Kotlin's own `Flow` has the same operator under another name: `flatMapLatest`, or `mapLatest` when the block returns a single value. The comparison below shows how the other three operators map onto Flow."""
+def switch(wide):
+    label = ("A time line with three lanes. The customer typed cr after 105 ms and cro after 215 ms. The lookup for cr sent "
+             "match 0 after 179 ms, and switchMap cancelled it after 215 ms. The lookup for cro sent match 0 after 279 ms, "
+             "match 1 after 336 ms and match 2 after 406 ms.")
+    lanes = [("Typed", [(105, "cr", "peach", "c"), (215, "cro", "peach", "c")]),
+             ("Lookup for cr", [(179, "0", "mint", "c"), (215, "cancelled", "acc", "l")]),
+             ("Lookup for cro", [(279, "0", "mint", "c"), (336, "1", "mint", "c"), (406, "2", "mint", "c")])]
+    return timeline(wide, 450, [0, 100, 200, 300, 400], lanes, label)
 
-# ---------------------------------------------------------------- closing
-CLOSING = """We started with a slicer and an icing room, and they turned out to need different stations. `map` is the slicer: one quick job per item. `flatMap` sends items to the icing room and takes them back in any order. `concatMap` uses one decorator at a time, `flatMapSequential` puts a clerk at the exit, and `switchMap` drops the cake nobody wants any more.
+FIG4 = figure("switchMap cancelled the lookup for cr at 215 ms, the moment when cro arrived",
+              "The top lane is the input. A card with a number is one suggestion, with its match number.",
+              switch(True), switch(False),
+              "One run of `SwitchMapDemo` on the test Mac. In three runs, the cancel came after 215 to 222 ms, and the last suggestion after 406 to 407 ms. The times change with the load.")
 
-Now search your own code for `flatMap(` with no second argument, and ask how many calls the other side can really take at once.
-
-Next, we'll bring several belts together. When one cake order needs a price, a delivery fee and a tax rate from three places, how do we combine three streams into one?"""
-
-# ---------------------------------------------------------------- compare, worked
-CJ = """// any order, at most 4 cakes at the icing machine
+# ------------------------------------------------------------------ compare, worked, drill
+CJ = """// any order, 4 cakes at the icing machine at most
 Flux<String> iced = cakes.flatMap(cake -> icing.ice(cake), 4);
 
-// one at a time, each after the previous one completes
+// one at a time, each after the one before it completes
 Flux<String> stacked = layers.concatMap(layer -> stacker.place(layer));
 
-// overlapping calls, output in input order
+// calls at the same time, output in the input order
 Flux<String> report = ingredients.flatMapSequential(item -> supplier.stockOf(item), 4);
 
-// latest wins: a new pick cancels the previous price
+// the newest wins: a new pick cancels the price lookup before it
 Flux<String> prices = sizePicks.switchMap(size -> priceService.priceOf(size));"""
-CK = """// any order, at most 4 cakes at the icing machine
+CK = """// any order, 4 cakes at the icing machine at most
 val iced = cakes.flatMap({ cake -> icing.ice(cake) }, 4)
 
-// one at a time, each after the previous one completes
+// one at a time, each after the one before it completes
 val stacked = layers.concatMap { layer -> stacker.place(layer) }
 
-// overlapping calls, output in input order
+// calls at the same time, output in the input order
 val report = ingredients.flatMapSequential({ item -> supplier.stockOf(item) }, 4)
 
-// latest wins: a new pick cancels the previous price
+// the newest wins: a new pick cancels the price lookup before it
 val prices = sizePicks.switchMap { size -> priceService.priceOf(size) }"""
 W0J = """Flux<StockRow> nightlyCheck(Flux<String> ingredients) {
     return ingredients
@@ -260,205 +347,195 @@ W0K = """fun nightlyCheck(ingredients: Flux<String>): Flux<StockRow> =
         .flatMap { item -> supplier.stockOf(item) }     // Mono<Stock>, about 120 ms each
         .map { StockRow.from(it) }"""
 W2J = """return ingredients
-        .flatMap(item -> supplier.stockOf(item), 10)   // 1. never more than 10 in flight
+        .flatMap(item -> supplier.stockOf(item), 10)   // never more than 10 in flight
         .map(StockRow::from);"""
 W2K = """ingredients
-    .flatMap({ item -> supplier.stockOf(item) }, 10)    // 1. never more than 10 in flight
+    .flatMap({ item -> supplier.stockOf(item) }, 10)    // never more than 10 in flight
     .map { StockRow.from(it) }"""
 W3J = """return ingredients
-        .flatMapSequential(item -> supplier.stockOf(item), 10)   // 2. same cap, list order
+        .flatMapSequential(item -> supplier.stockOf(item), 10)   // the same limit, in list order
         .map(StockRow::from);"""
 W3K = """ingredients
-    .flatMapSequential({ item -> supplier.stockOf(item) }, 10)    // 2. same cap, list order
+    .flatMapSequential({ item -> supplier.stockOf(item) }, 10)    // the same limit, in list order
     .map { StockRow.from(it) }"""
+DRILL = """flatMap            [B, C, A]   B after about 100 ms, C after 200 ms, A after 300 ms
+concatMap          [A, B, C]   A after about 300 ms, B after 400 ms, C after 600 ms
+flatMapSequential  [A, B, C]   all three after about 300 ms, when A is ready
+switchMap          [C]         after about 200 ms: B cancels A, and C cancels B
+
+On the test Mac, three runs gave these times for the last item:
+flatMap 303 to 310 ms, concatMap 614 to 627 ms, flatMapSequential 305 to 310 ms, switchMap 210 to 211 ms."""
+
+REF = "https://github.com/reactor/reactor-core/blob/3.8.x/"
+FLUX = REF + "reactor-core/src/main/java/reactor/core/publisher/Flux.java"
 
 L = {
  "id": "rx-03",
+ "format": 2,
  "title": "Transforming streams: map, flatMap, concatMap",
- "minutes": 35,
- "goal": "By the end you can choose between `map`, `flatMap`, `concatMap`, `flatMapSequential` and `switchMap` from what a pipeline needs (order, one at a time, a cap on calls in flight, latest wins), and prove the choice with a virtual-time test.",
- "opening": OPENING,
+ "minutes": 60,
+ "goal": "By the end, you can choose between `map`, `flatMap`, `concatMap`, `flatMapSequential` and `switchMap`. You choose from the order, the limit and the cancel that a pipeline needs. A test that counts the calls in flight proves the choice.",
+ "before": [
+  {"id": "rx-02", "idea": "A `Mono` does no work until a subscriber subscribes to it."},
+  {"id": "rx-01", "idea": "A publisher sends an item only after the subscriber asks for it with `request(n)`."}
+ ],
  "warmup": {
-  "q": "Three cakes, numbered 3, 1 and 2, reach the icing station at the same moment. Cake `i` takes `i x 100 ms` to ice, and the station uses `flatMap`. What comes out, and when is the last cake done?",
-  "options": [
-   "`[3, 1, 2]`, finishing at 600 ms",
-   "`[1, 2, 3]`, finishing at 300 ms",
-   "`[3, 1, 2]`, finishing at 300 ms",
-   "`[1, 2, 3]`, finishing at 600 ms"
-  ],
+  "q": "Three cakes with the numbers 3, 1 and 2 reach the icing machine at the same moment. Cake `i` takes `i` x 100 ms, and the chain uses `flatMap`. What comes out, and when is the last cake ready?",
+  "options": ["`[3, 1, 2]`, and the last cake after about 600 ms", "`[1, 2, 3]`, and the last cake after about 300 ms",
+              "`[3, 1, 2]`, and the last cake after about 300 ms", "`[1, 2, 3]`, and the last cake after about 600 ms, in sorted order"],
   "answer": 1,
-  "why": "flatMap subscribes to all three calls at once and emits each result as it finishes: 1 at 100 ms, 2 at 200 ms, 3 at 300 ms. Keeping the input order at the same speed is `flatMapSequential`; keeping the order by icing one cake at a time is `concatMap`, which takes 600 ms."
+  "why": "On the test Mac, `MapVsFlatMapDemo` printed cake 1 after 113 ms, cake 2 after 214 ms and cake 3 after 314 ms. `flatMap` subscribes to the three calls at once and sends each result when it arrives. `flatMapSequential` gives `[3, 1, 2]` after about 300 ms, and `concatMap` gives `[3, 1, 2]` after about 600 ms."
  },
  "sections": [
-  {
-   "h": "Stations that change one item at a time: map and filter",
-   "body": S0,
-   "try": {
-    "title": "Count the slips a filter sends",
-    "minutes": 3,
-    "steps": [
-     "`MapFilterDemo` keeps every third loaf from 1 to 10, slices it, and takes 2. A `doOnRequest` prints what the oven is asked for.",
-     "Predict how many requests the oven sees and which loaves print. In Java, predict what the second pipeline does with the `null`; in Kotlin, read the comment that says why that line can't be written.",
-     "Run it. Then change `take(2)` to `take(4)` and run it again."
-    ],
-    "code": demo("MapFilterDemo"),
-    "expect": "The oven is asked for 2 once, yet it sends loaves 1 to 6, because `filter` asks for a replacement for each loaf it removes. You get `sliced loaf-3` and `sliced loaf-6`. The Java version's second pipeline prints `made dark bread`, then `error: java.lang.NullPointerException: The mapper [...] returned a null value.`. The Kotlin version uses `handle`, so it prints only `made dark bread`: the compiler caught the `null` case instead. With `take(4)` the oven is asked for 4 and runs to 10, but only three loaves pass the filter, so you get three and the stream completes."
-   }
-  },
-  {
-   "h": "flatMap sends many items out at once, and they come back in any order",
-   "body": S1,
-   "try": {
-    "title": "Where does flatMap's concurrency come from?",
-    "minutes": 4,
-    "steps": [
-     "`FlatMapThreadsDemo` runs flatMap with synchronous inners, then with `Mono.delay` inners, and prints the thread for each result. Then it prints the slips flatMap and concatMap send to the source.",
-     "Predict the threads and the order in parts 1 and 2. Predict the request numbers in part 3.",
-     "Run it. Then change part 3's concurrency from 2 to 3, and predict the new request line."
-    ],
-    "code": demo("FlatMapThreadsDemo"),
-    "expect": "Part 1 runs on `main`, in order: flatMap made no threads. Part 2 prints cake 3 first (100 ms), then 2, then 1, on `parallel-N` threads that belong to `Mono.delay`. Part 3 prints `256` for plain flatMap, `2 1 1 1 1` for concurrency 2, and `1 1 1 1 1 1` for concatMap. With concurrency 3 you get `3 1 1 1`: the first request is the cap, then one more per finished inner."
-   },
-   "refs": [{"title": "Flux Javadoc source, reactor-core 3.8.x (flatMap, concatMap, flatMapSequential, switchMap)", "url": "https://github.com/reactor/reactor-core/blob/3.8.x/reactor-core/src/main/java/reactor/core/publisher/Flux.java", "kind": "docs"}]
-  },
-  {
-   "h": "Putting the order back: concatMap and flatMapSequential",
-   "body": S2,
-   "figure": {"svg": SVG, "caption": "The same three calls through three operators. Only flatMapSequential is both ordered and fast, and it pays with a buffer."},
-   "try": {
-    "title": "Measure the three operators",
-    "minutes": 3,
-    "steps": [
-     "`OrderingDemo` runs the source 3, 1, 2 through all three operators, with real delays.",
-     "Write down your prediction for each output and time, then run it.",
-     "Change the source to `Flux.just(1, 2, 3)`. Which operator's output changes, and which timing changes?"
-    ],
-    "code": demo("OrderingDemo"),
-    "expect": "`flatMap -> [1, 2, 3]` in about 300 ms, `concatMap -> [3, 1, 2]` in about 600 ms, `flatMapSequential -> [3, 1, 2]` in about 300 ms, as in the figure. With source 1, 2, 3, all three print `[1, 2, 3]`: the input order now matches the finishing order, so flatMap looks ordered. That's why order bugs hide in tests where every fake call takes the same time. concatMap still takes 600 ms, and the other two still take 300 ms."
-   }
-  },
-  {
-   "h": "When only the latest matters: switchMap cancels the old work",
-   "body": S3,
-   "try": {
-    "title": "Cancel a stale lookup",
-    "minutes": 3,
-    "steps": [
-     "`SwitchMapDemo` plays a customer typing in the bakery's search box: `cr` at 100 ms, then `cro` at 200 ms. Each prefix starts a lookup that sends a suggestion every 60 ms, three in total.",
-     "Predict which suggestions are shown, and when the first lookup is cancelled. Run it.",
-     "Replace `switchMap` with `flatMap` and run it again."
-    ],
-    "code": demo("SwitchMapDemo"),
-    "expect": "You see `show cr-match0` (at about 160 ms), then `cancelled lookup for cr` when `cro` arrives at 200 ms, then the three `cro` suggestions: `[cr-match0, cro-match0, cro-match1, cro-match2]`. With flatMap nothing is cancelled, and the two lookups interleave: `[cr-match0, cr-match1, cro-match0, cr-match2, cro-match1, cro-match2]`. A stale `cr` suggestion shows up after the customer has already typed `cro`, which is the race that switchMap prevents."
-   },
-   "refs": [{"title": "Kotlin docs: Asynchronous Flow (flattening flows)", "url": "https://kotlinlang.org/docs/flow.html", "kind": "docs"}]
-  }
+  {"h": "map and filter change one item at a time", "body": S0, "figure": FIG0,
+   "try": {"title": "Count the requests of a filter", "minutes": 3,
+    "steps": ["Read `MapFilterDemo`, and write how many requests the oven gets and which loaves print.",
+              "Run the command of the box from the `labs` folder.",
+              "Change `take(2)` to `take(4)`, and run the demo again."],
+    "code": jv("MapFilterDemo"),
+    "expect": "The first chain prints `oven asked for 2` one time, then `got sliced loaf-3` and `got sliced loaf-6`. The second chain of the Java demo prints `made dark bread` and then the `NullPointerException` of the mapper. The Kotlin twin prints only `made dark bread`. With `take(4)`, the test Mac printed `oven asked for 4` and the loaves 3, 6 and 9. Only three loaves of ten pass the filter, so the stream completed after three."}},
+  {"h": "flatMap gives the results in the order of completion", "body": S1, "figure": FIG1,
+   "refs": [{"title": "Flux Javadoc source, reactor-core 3.8.x (flatMap, concatMap, flatMapSequential, switchMap)", "url": FLUX, "kind": "docs"}],
+   "try": {"title": "Ice three cakes with map, and then with flatMap", "minutes": 4,
+    "steps": ["Read `MapVsFlatMapDemo`. Write the number of cakes that `map` starts, and the order that `flatMap` prints.",
+              "Run the command of the box from the `labs` folder.",
+              "Give `flatMap` a limit of 1. Java: `.flatMap(MapVsFlatMapDemo::ice, 1)`. Kotlin: `.flatMap({ cake -> ice(cake) }, 1)`.",
+              "Run the demo again, and compare the order and the times."],
+    "code": jv("MapVsFlatMapDemo"),
+    "expect": "The `map` line says `3 items of type Mono, icing started for 0 cakes`. `flatMap` prints cake 1, cake 2 and cake 3, each about 100 ms after the one before it. With a limit of 1, the test Mac printed cake 3 after 314 ms, cake 1 after 435 ms and cake 2 after 647 ms. One call at a time keeps the input order, and the times add up."}},
+  {"h": "flatMap makes no threads, and its limit is its demand", "body": S2, "figure": FIG2,
+   "try": {"title": "Read the threads and the requests", "minutes": 4,
+    "steps": ["Read `FlatMapThreadsDemo`. Write the thread names for parts 1 and 2, and the request numbers for part 3.",
+              "Run the command of the box from the `labs` folder.",
+              "In part 3, change the limit from 2 to 3, and run the demo again."],
+    "code": jv("FlatMapThreadsDemo"),
+    "expect": "Part 1 prints `main` three times, in the input order. Part 2 prints cake 3 first, then cake 2 and cake 1, on threads with the names `parallel-3`, `parallel-2` and `parallel-1`. Part 3 prints `256`, then `2 1 1 1 1`, then `1 1 1 1 1 1`. With a limit of 3, the test Mac printed `3 1 1 1` in three runs of three."}},
+  {"h": "Two operators keep the input order: concatMap and flatMapSequential", "body": S3, "figure": FIG3,
+   "try": {"title": "Measure the three operators", "minutes": 4,
+    "steps": ["Read `OrderingDemo`. For each operator, write the output and the time that you expect.",
+              "Run the command of the box from the `labs` folder.",
+              "Change the source in `run` to `Flux.just(1, 2, 3)`, and run the demo again.",
+              "Find the operator for which the item times changed most."],
+    "code": jv("OrderingDemo"),
+    "expect": "The first run prints `[1, 2, 3]` in about 300 ms, `[3, 1, 2]` in about 600 ms and `[3, 1, 2]` in about 300 ms. With the source 1, 2, 3, all three operators print `[1, 2, 3]`. On the test Mac, `flatMapSequential` then sent its items after 105, 203 and 305 ms, because no item waited for a slow one. `concatMap` took about 600 ms again. A test in which the fast call comes first does not show an order fault."}},
+  {"h": "A new item cancels the old work in switchMap", "body": S4, "figure": FIG4,
+   "try": {"title": "Cancel an old lookup", "minutes": 3,
+    "steps": ["Read `SwitchMapDemo`, and write the suggestions that you expect on the screen.",
+              "Run the command of the box from the `labs` folder.",
+              "Replace `switchMap` with `flatMap`, and run the demo again."],
+    "code": jv("SwitchMapDemo"),
+    "expect": "The first run shows `cr-match0`, then the `cancelled lookup for cr` line, then three `cro` suggestions. With `flatMap`, the test Mac printed no cancel line and this list: `[cr-match0, cr-match1, cro-match0, cr-match2, cro-match1, cro-match2]`. In one run, `cr-match1` came after 225 ms, which was 12 ms after the customer typed `cro`."}}
  ],
+ "analogy": "A slicer on the belt is `map`: one loaf in, one loaf out, in the same order. The icing room is `flatMap`: each cake goes through a hatch at once, and the cakes come back in the order of completion. `concatMap` is one decorator who completes each cake before the next. `flatMapSequential` is the icing room with a clerk at the exit, who holds cakes to keep the order. The picture breaks at the decorators, because `flatMap` hires nobody. The work at the same time comes from the inner publishers.",
+ "in_your_world": "You meet these operators each time a reactive call needs the result of the call before it. Examples are a handler that loads an order and then its customer, and a batch job that calls a service for each row. Search your code for `flatMap(` with one argument, and ask how many calls the service permits at one time. Search also for `Flux<Mono<` in a type, because it shows a `map` that needs a `flatMap`.",
+ "mistake": "The usual mistake is `flatMap` with no limit around a call to a shared service. A test with three items does not find it, and it shows only under real load. In a scratch run on the test Mac, 600 calls through `flatMap(f)` had 256 calls in flight at one time. Give the limit as the second argument. Then test it with a counter of the calls in flight, as the task of this lesson does.",
  "compare": {
-  "title": "The four flattening operators in Java and Kotlin",
+  "title": "The four operators that flatten, in Java and Kotlin",
   "java": {"title": "BakeryStations.java", "src": CJ},
   "kotlin": {"title": "BakeryStations.kt", "src": CK},
-  "note": "Same operators, two syntax details. In Kotlin a lambda can only trail outside the parentheses when it is the last argument, so `flatMap({ ... }, 4)` keeps it inside. And Kotlin lambdas adapt to Reactor's `Function<? super T, Publisher<? extends V>>` parameter without fuss, so the `switchMap` typing problem the lab hints at in Java doesn't arise. The bigger difference is with Kotlin's own streams. In Kotlin's `Flow` the default is one at a time: a `map` whose block suspends waits for each call, so it behaves like `concatMap`. You ask for concurrency with `flatMapMerge(concurrency = 4)`, whose default is 16 rather than Reactor's 256. `flatMapLatest` and `mapLatest` are Flow's `switchMap`, and there is no `flatMapSequential`. In kotlinx.coroutines 1.11 those Flow operators still need `@OptIn(ExperimentalCoroutinesApi::class)`. `FlowOperators.kt` in the demo folder runs the same 3, 1, 2 example with Flow (`-Pmain=workbench.reactive.l03.FlowOperatorsKt`)."
+  "note": "The operators are the same Reactor API in the two languages. In Kotlin, a lambda goes after the parentheses only when it is the last argument, so `flatMap({ ... }, 4)` keeps it inside. The `Flow` type of Kotlin starts from the opposite side: a `map` with a suspending block waits for each call, as `concatMap` does. On the test Mac, `FlowOperators.kt` printed `flatMapMerge: [1, 2, 3], map: [3, 1, 2], mapLatest: [medium=price, large=price]` for the same input. `mapLatest` is the `switchMap` of `Flow`. Run it with `-Pmain=workbench.reactive.l03.FlowOperatorsKt`."
  },
  "worked": {
-  "title": "Fix a nightly job that floods the supplier",
+  "title": "Repair a night job that sends too many calls",
   "steps": [
-   {"say": "Every night the bakery's program checks the stock of each of its 5,000 ingredients with the supplier's web service. The supplier allows 10 calls at once from each customer. Last night the job got hundreds of answers saying `429 Too Many Requests`, the web's way of saying \"slow down\". Read the pipeline.",
+   {"say": "Each night, a job asks the web service of a supplier for the stock of each ingredient. In this example, the supplier permits 10 calls at one time from each customer. Read the pipeline, and find the number of calls in flight.",
     "code": W0J, "lang": "java", "alt_code": W0K, "alt_lang": "kotlin"},
-   {"say": "flatMap with no concurrency argument subscribes to up to 256 inners at once, and its first slip to the source asks for 256. With 5,000 ingredients, the job keeps about 256 calls in flight the whole time. The supplier allows 10.", "code": "", "lang": ""},
-   {"say": "Cap the calls in flight at the supplier's limit. By Little's law, which says calls in flight equal calls per second times the time per call, 10 calls at 120 ms each finish at most 10 / 0.12 s, about 83 calls a second. So 5,000 ingredients take about a minute. That's the honest speed this supplier allows.",
+   {"say": "`flatMap` with one argument has a limit of 256, and its first request to the source is for 256 items. In a scratch run on the test Mac, 600 calls of 120 ms went through this pipeline. 256 calls were in flight at one time. The supplier permits 10.", "code": "", "lang": ""},
+   {"say": "Set the limit to the number that the supplier permits. In the scratch run, 10 calls were then in flight at most, and the 600 calls took 7,575 to 7,641 ms. That is about 79 calls each second, and it is the speed that this supplier permits.",
     "code": W2J, "lang": "java", "alt_code": W2K, "alt_lang": "kotlin"},
-   {"say": "The owner then asks for the report in the same order as the ingredient list, so it lines up with yesterday's. Switching to `concatMap` would cut the speed to one call at a time, about 8 a second, or ten minutes for the list. `flatMapSequential` keeps the cap of 10 and restores the order, at the cost of buffering results that finish early.",
+   {"say": "Now the owner wants the report in the order of the ingredient list. `concatMap` gives that order with one call at a time: 50 calls took 6.3 seconds in the scratch run. `flatMapSequential` keeps the limit of 10 and gives the order: 600 calls took 7,627 to 7,674 ms, all in the input order.",
     "code": W3J, "lang": "java", "alt_code": W3K, "alt_lang": "kotlin"}
   ]
  },
  "lab": {
-  "title": "Pick the right operator for three bakery stations",
-  "minutes": 12,
+  "title": "Choose the operator for three bakery stations",
+  "minutes": 15,
   "files": [f"{lab}/main/{P}/CakeFlows.java"],
   "run": "./gradlew :reactive:test --tests 'workbench.reactive.l03.*'",
   "steps": [
-   "Read the Javadoc on each of the three methods in `CakeFlows`. Each body is one line. Decide on the operator before you write anything.",
-   "`iceAll`: any order, at most 4 cakes at the icing machine, and all 4 nozzles in use.",
-   "`stackLayers`: each layer only after the one below it has set, results in stacking order, and nothing placed after a failure.",
-   "`latestPrices`: only the most recent pick matters; a price still on its way must be cancelled when the customer picks again.",
-   "Run the tests. They use `StepVerifier.withVirtualTime`, a test clock that skips the waits, so the 100 ms delays take no real time. Read `CakeFlowsTest` to see how it counts calls in flight and cancellations."
+   "Read the Javadoc of the three methods in `CakeFlows`. Each body is one line, so decide on the operator before you write.",
+   "Run the tests. On the test Mac, all four tests failed with `UnsupportedOperationException` before the fix.",
+   "Write `iceAll`: any order, four cakes at the icing machine at most, and all four nozzles in use.",
+   "Write `stackLayers`: one layer at a time, results in the order of the layers, and no layer after a failure.",
+   "Write `latestPrices`: a new pick cancels the price that is not yet there. Run the tests until all four pass."
   ],
   "hints": [
-   "If a test says `Expecting AtomicInteger(12) to have value: 4`, you used flatMap without its concurrency argument.",
-   "`flatMapSequential` gets the order right for `stackLayers`, but places all four layers at once; the in-flight check catches it.",
-   "If `sizePicks.switchMap(priceService)` doesn't compile, pass a lambda: `switchMap(size -> priceService.apply(size))`. `switchMap` declares its parameter as `Function<? super T, Publisher<? extends V>>`, and a `Function<String, Mono<String>>` variable is not that type, although a lambda or a method reference can be."
+   "`Expecting AtomicInteger(12) to have value: 4` means that `flatMap` has no limit. Give it the second argument.",
+   "`Expecting AtomicInteger(4) to have value: 1` means that all four layers started at once. `flatMapSequential` puts only the results in order.",
+   "`switchMap(priceService)` does not compile: javac says `no suitable method found for switchMap(Function<String,Mono<String>>)`. Give it a lambda: `switchMap(size -> priceService.apply(size))`."
   ],
   "done_when": "All four tests in `CakeFlowsTest` pass."
  },
  "drill": {
-  "title": "Predict the marbles",
+  "title": "Predict the order and the times",
   "minutes": 5,
-  "prompt": "No code this time. Cakes A, B and C reach a station at the same moment. A takes 300 ms, B 100 ms and C 200 ms. On paper, write the output order and the time the stream completes for `flatMap`, `concatMap`, `flatMapSequential` and `switchMap`. Then check your answers.",
-  "answer": {"lang": "text", "src": "flatMap            [B, C, A]   done at 300 ms   (B at 100, C at 200, A at 300)\nconcatMap          [A, B, C]   done at 600 ms   (A at 300, B at 400, C at 600)\nflatMapSequential  [A, B, C]   done at 300 ms   (all three released when A finishes)\nswitchMap          [C]         done at 200 ms   (B cancels A, C cancels B, only C finishes)"}
+  "prompt": "Close this page, and use paper. The cakes A, B and C reach a station at the same moment. A takes 300 ms, B takes 100 ms and C takes 200 ms. For `flatMap`, `concatMap`, `flatMapSequential` and `switchMap`, write the output order and the time of each item.",
+  "answer": {"lang": "text", "src": DRILL}
  },
  "recap": [
-  "`map` is synchronous, one in and one out. If your function returns a `Mono`, `map` gives you `Flux<Mono<T>>` and no calls are made.",
-  "`flatMap` subscribes to up to `concurrency` inners at once (default 256) and emits results in the order they finish. It creates no threads.",
-  "The concurrency argument is also flatMap's demand: `flatMap(f, 4)` requests 4, then 1 per finished inner. Use it as a cap on calls in flight.",
-  "`concatMap` runs one inner at a time, in order; `flatMapSequential` runs them at once but buffers results to emit them in order.",
-  "`switchMap` cancels the previous inner when a new item arrives. Use it when only the latest result matters.",
-  "The limits: cancelling only stops you listening, and the far side may finish its work anyway. And one failing inner ends the whole stream, until lesson 5 of this track."
+  "`map` is synchronous: one item in and one item out. If the function returns a `Mono`, `map` gives a `Flux<Mono<T>>` and no call starts.",
+  "`flatMap` subscribes to many inners at once and sends the results in the order of completion. It makes no threads.",
+  "The limit of `flatMap` is its demand: `flatMap(f, 4)` requests 4 items, and then one more for each inner that completes. The default limit is 256.",
+  "`concatMap` runs one inner at a time, in order. `flatMapSequential` runs the inners at the same time and holds results to keep the order.",
+  "`switchMap` cancels the inner of the item before when a new item arrives. Use it when only the newest result has a use."
  ],
- "closing": CLOSING,
  "quiz": [
-  {"q": "You need the delivery time for each of 10,000 orders. The delivery service allows 20 calls at once, and the output order doesn't matter. Which line fits?",
-   "options": ["`orders.map(o -> delivery.timeFor(o))`", "`orders.concatMap(o -> delivery.timeFor(o))`", "`orders.flatMap(o -> delivery.timeFor(o), 20)`", "`orders.switchMap(o -> delivery.timeFor(o))`"],
+  {"q": "You need the delivery time for each of 10,000 orders. The delivery service permits 20 calls at one time, and the output order is not important. Which line fits?",
+   "options": ["`orders.map(o -> delivery.timeFor(o))`", "`orders.concatMap(o -> delivery.timeFor(o))`",
+               "`orders.flatMap(o -> delivery.timeFor(o), 20)`", "`orders.flatMapSequential(o -> delivery.timeFor(o))`"],
    "answer": 2,
-   "why": "flatMap with concurrency 20 keeps exactly as many calls in flight as the service allows. `map` would give a `Flux<Mono<...>>` and make no calls. `concatMap` is correct but makes one call at a time, and `switchMap` would cancel every lookup but the last."},
-  {"q": "`orderBook.status(id)` returns `Mono<String>`. What happens when you subscribe to `ids.map(id -> orderBook.status(id))`?",
-   "options": ["Each status is fetched, one at a time", "You receive one `Mono<String>` per id, and no call is made unless something subscribes to those Monos", "It doesn't compile", "All statuses are fetched at once"],
+   "why": "`flatMap` with a limit of 20 keeps as many calls in flight as the service permits. `map` makes no call. `concatMap` makes one call at a time. `flatMapSequential` with one argument has a limit of 256: on the test Mac, its first request was for 256 items."},
+  {"q": "`orderBook.status(id)` returns a `Mono<String>`. What occurs when you subscribe to `ids.map(id -> orderBook.status(id))`?",
+   "options": ["Each status comes in, one call at a time, in the order of the ids", "You get one `Mono<String>` for each id, and no call starts",
+               "The code does not compile", "All the calls start at once"],
    "answer": 1,
-   "why": "`map` passes each returned `Mono` along as an item, giving `Flux<Mono<String>>`. A `Mono` is an order form; nobody subscribes to these, so nothing runs. `flatMap` (or `concatMap`) is what subscribes to the inner publishers."},
-  {"q": "The layers of a tall cake must be placed one at a time, each after the one below has set. A teammate proposes `flatMapSequential` because \"it keeps the order\". What is wrong with that?",
-   "options": ["Nothing, it is the right choice", "It drops layers that finish out of order", "It places all the layers at once and only reorders the results", "It cannot handle errors"],
+   "why": "`map` sends each `Mono` downstream as an item, so the type is `Flux<Mono<String>>`. A `Mono` does no work until a subscriber subscribes, and nothing subscribes to these. On the test Mac, `MapVsFlatMapDemo` started the icing for 0 cakes with `map`.",
+   "from": "rx-02"},
+  {"q": "The layers of a tall cake go on one at a time, each after the layer below it is firm. A teammate uses `flatMapSequential`, because it keeps the order. What is wrong?",
+   "options": ["Nothing is wrong, and the operator fits this job", "It drops each layer that completes out of order, so the cake has too few layers",
+               "It starts all the layers at once and orders only the results", "It cannot send an error downstream"],
    "answer": 2,
-   "why": "flatMapSequential subscribes to its inners eagerly, so every layer is placed at the same moment. Only the output is reordered. `concatMap` is the operator that waits for each inner to complete before subscribing to the next."},
-  {"q": "A `switchMap` inner is still running when the source emits a new item. What happens to that inner?",
-   "options": ["It is cancelled, and its results never reach the output", "It finishes, and its results are emitted after the new inner's", "It is paused until the new inner completes", "switchMap waits for it before starting the new inner"],
+   "why": "`flatMapSequential` subscribes to its inners at once, so each layer starts at the same moment. Only the output is in order. With it, the test of the task counted 4 layers in work at one time. `concatMap` waits for each inner before it subscribes to the next."},
+  {"q": "An inner of `switchMap` has not completed when the source sends a new item. What does `switchMap` do with that inner?",
+   "options": ["It cancels the inner, and no more results of it come out", "It lets the inner finish, and sends its results after those of the new inner",
+               "It stops the inner until the new inner completes", "It waits for the inner before it starts the new one"],
    "answer": 0,
-   "why": "switchMap cancels the current inner and switches to a new one for each source item. That stops a slow, stale result from replacing a newer one, which is what can happen with flatMap."},
-  {"q": "From \"CompletableFuture: composing async steps\": which `CompletableFuture` method plays the same role as Reactor's `flatMap` for one async step?",
-   "options": ["`thenApply`", "`thenAccept`", "`thenCombine`", "`thenCompose`"],
-   "answer": 3,
-   "why": "`thenCompose` takes a function that returns another `CompletableFuture` and flattens it, just as flatMap subscribes to the publisher your function returns. `thenApply` is like `map`: given a function that returns a future, it produces a `CompletableFuture<CompletableFuture<T>>`.",
-   "from": "exec-06"}
+   "why": "`switchMap` cancels the inner in flight and subscribes to a new inner for the new item. On the test Mac, `SwitchMapDemo` printed the cancel of the `cr` lookup in the millisecond when `cro` arrived."},
+  {"q": "A source has six items. Each inner takes 10 ms. Which requests does the source get from `flatMap(f, 2)`?",
+   "options": ["`6`", "`2 2 2`", "`2 1 1 1 1`", "`1 1 1 1 1 1`"],
+   "answer": 2,
+   "why": "`flatMap` first requests as many items as its limit, and then one more for each inner that completes. On the test Mac, `FlatMapThreadsDemo` printed `2 1 1 1 1`. Six requests of 1 is the line of `concatMap`."}
  ],
  "flashcards": [
-  {"front": "What is flatMap's default concurrency in Reactor?", "back": "256 inners at once (and a prefetch of 32 per inner). Its first request to the source is also 256."},
-  {"front": "`flatMap(f, 4)`: what does it request from the source?", "back": "4 at first, then 1 more each time an inner completes. So at most 4 inners are in flight."},
-  {"front": "Does flatMap run inners on several threads?", "back": "No. It only subscribes to several at once. The parallel work comes from inners that are themselves asynchronous (non-blocking I/O, `Mono.delay`, `subscribeOn`)."},
-  {"front": "Source 3, 1, 2; item i takes i x 100 ms. What does `concatMap` emit, and when does it finish?", "back": "`[3, 1, 2]` at 600 ms: one at a time, in order."},
-  {"front": "What does `flatMapSequential` trade for ordered output at flatMap speed?", "back": "Memory: results that finish early wait in a buffer until all earlier inners are done (and a slow first item holds back the rest)."},
-  {"front": "When does `switchMap` cancel an inner?", "back": "As soon as the source emits a new item. Only the latest item's inner is kept."},
-  {"front": "What is the Kotlin Flow version of Reactor's `switchMap`?", "back": "`flatMapLatest`, or `mapLatest` when the block returns one value."}
+  {"front": "What is the default limit of `flatMap` in Reactor?", "back": "256 inners at one time. Its first request to the source is also for 256 items."},
+  {"front": "What does `flatMap(f, 4)` request from its source?", "back": "4 items first, and then one more for each inner that completes. So 4 inners are in flight at most."},
+  {"front": "Does `flatMap` run its inners on many threads?", "back": "No. It only subscribes to many inners at once. Threads come from the inner: a timer, I/O that does not block, or a scheduler."},
+  {"front": "The source is 3, 1, 2, and item `i` takes `i` x 100 ms. What does `concatMap` give?", "back": "`[3, 1, 2]` after about 600 ms: one inner at a time, in order."},
+  {"front": "What does `flatMapSequential` pay for its order?", "back": "Memory for results that are ready early, and head-of-line blocking: one slow item at the front holds all the items behind it."},
+  {"front": "When does `switchMap` cancel an inner?", "back": "When the source sends a new item. Only the inner of the newest item stays."},
+  {"front": "The type of a chain is `Flux<Mono<String>>`. What is the fault?", "back": "A `map` with a function that returns a `Mono`. Nothing subscribes to the `Mono` objects, so use `flatMap`."}
  ],
  "terms": [
-  {"term": "Inner publisher", "plain": "The `Mono` or `Flux` your function returns inside flatMap, concatMap or switchMap."},
-  {"term": "Flattening", "plain": "Subscribing to inner publishers and merging their items into one output stream."},
-  {"term": "Concurrency (flatMap)", "plain": "The most inners flatMap keeps subscribed at once, and its first request upstream."},
-  {"term": "Prefetch", "plain": "How many items an operator requests ahead from a source, so they are ready when needed."},
-  {"term": "Head-of-line blocking", "plain": "One slow item at the front holds back items behind it that are already done."},
-  {"term": "Virtual time", "plain": "A fake clock in tests (`StepVerifier.withVirtualTime`) that you move forward by hand, so delays take no real time."}
+  {"term": "Inner publisher", "plain": "The `Mono` or `Flux` that your function returns in `flatMap`, `concatMap` or `switchMap`."},
+  {"term": "Flatten", "plain": "To subscribe to the inner publishers and put their items into one output stream."},
+  {"term": "Limit of flatMap (concurrency)", "plain": "The largest number of inners that `flatMap` keeps subscribed at one time. It is also the first request to the source."},
+  {"term": "In flight", "plain": "A call that started and did not yet complete."},
+  {"term": "Head-of-line blocking", "plain": "One slow item at the front holds items behind it that are ready."},
+  {"term": "Virtual time", "plain": "A test clock (`StepVerifier.withVirtualTime`) that the test moves, so a delay takes no real time."}
  ],
  "explain_back": {
-  "prompt": "Explain to a new teammate, in your own words, the difference between `flatMap`, `concatMap` and `flatMapSequential`, and give one bakery example where each is the right choice.",
-  "answer": "All three call a function that returns a publisher, and subscribe to it. flatMap subscribes to many at once, up to its concurrency, and emits results as they finish, so it's fast and unordered. Icing a batch of cakes on a machine with four nozzles fits it, with the concurrency set to 4. concatMap subscribes to one at a time and starts the next only after the previous completes, so it's ordered and slow. Stacking the layers of a cake needs that, because each layer sits on the one below. flatMapSequential subscribes to many at once like flatMap, but buffers results so they come out in input order. A stock report that must follow the ingredient list, but can ask the supplier about ten ingredients at once, fits it."
+  "prompt": "Explain to a new teammate the difference between `flatMap`, `concatMap` and `flatMapSequential`. Give one bakery example for each.",
+  "answer": "All three call a function that returns a publisher, and they subscribe to it. `flatMap` subscribes to many inners at once, up to its limit, and sends each result when it arrives: fast, in any order. Icing cakes on a machine with four nozzles fits it, with a limit of 4. `concatMap` subscribes to one inner at a time, so the output is in order and the times add up. The layers of a tall cake need it. `flatMapSequential` subscribes to many inners at once and holds results to keep the input order. A stock report in the order of the ingredient list fits it."
  },
  "deeper": {
-  "minutes": 10,
-  "body": "**Order within a group, concurrency across groups.** The layers of each cake must be placed in order, but different cakes can be worked on at the same time. The usual shape is `groupBy` plus `concatMap` inside a `flatMap`:\n\n```java\nlayers.groupBy(Layer::cakeId)\n        .flatMap(cake -> cake.concatMap(stacker::place), 512)\n```\n\n```kotlin\nlayers.groupBy { it.cakeId }\n    .flatMap({ cake -> cake.concatMap { stacker.place(it) } }, 512)\n```\n\nThere is a trap. Each group stays open until the source completes, and flatMap only drains as many groups as its concurrency allows. The `groupBy` Javadoc says the concurrency of the subscriber \"should be greater than or equal to the number of groups created\". In a measured run, `Flux.range(0, 1000).groupBy(i -> i % 300).flatMap(g -> g.reduce(0, Integer::sum), 10)` simply hung; with concurrency 300 it completed. If the number of cakes has no upper limit, group by `cakeId.hashCode() % 32` instead and use concurrency 32, so there are never more than 32 groups.\n\n**Delaying errors.** By default an error in any inner ends the whole stream. `flatMapDelayError(f, concurrency, prefetch)` and `concatMapDelayError(f)` let the other inners finish and report the error at the end. Use them for batch jobs where partial results are still useful, then decide what to do with the error.\n\n**`flatMapIterable`.** When your function returns a `List` that is already in memory, `flatMapIterable(order -> order.items())` flattens it without creating inner publishers.\n\n**`handle`.** `handle((item, sink) -> { if (ok(item)) sink.next(convert(item)); })` is a map and a filter in one step, and it lets you skip an item instead of returning `null`."
+  "minutes": 5,
+  "body": "To keep the order in each group and to work on many groups at the same time, use `groupBy` with a `concatMap` in a `flatMap`:\n\n```java\nlayers.groupBy(Layer::cakeId)\n        .flatMap(cake -> cake.concatMap(stacker::place), 512)\n```\n\n```kotlin\nlayers.groupBy { it.cakeId }\n    .flatMap({ cake -> cake.concatMap { stacker.place(it) } }, 512)\n```\n\nThe limit of that `flatMap` must be as large as the number of groups. The Javadoc of `groupBy` says that many groups \"can lead to hanging\" when the code downstream does not consume them. A scratch run on the test Mac showed it. `Flux.range(0, 1000).groupBy(i -> i % 300)` makes 300 groups. With `flatMap(g -> g.reduce(0, Integer::sum), 300)`, the run gave 300 sums in 64 ms. With a limit of 10, it gave no result in 5 seconds, and the test stopped it with a timeout.\n\nIf the number of cakes has no limit, group by `cakeId.hashCode() % 32`, and give `flatMap` a limit of 32."
  },
  "sources": [
-  {"title": "Flux Javadoc source, reactor-core 3.8.x", "url": "https://github.com/reactor/reactor-core/blob/3.8.x/reactor-core/src/main/java/reactor/core/publisher/Flux.java"},
+  {"title": "Flux Javadoc source, reactor-core 3.8.x", "url": FLUX},
   {"title": "Reactor 3 reference guide", "url": "https://projectreactor.io/docs/core/release/reference/index.html"},
-  {"title": "Reactor reference: Testing with StepVerifier and virtual time (source)", "url": "https://github.com/reactor/reactor-core/blob/3.8.x/docs/modules/ROOT/pages/testing.adoc"},
-  {"title": "Kotlin docs: Asynchronous Flow", "url": "https://kotlinlang.org/docs/flow.html"}
+  {"title": "Reactor reference: testing with StepVerifier and virtual time (source)", "url": REF + "docs/modules/ROOT/pages/testing.adoc"},
+  {"title": "Kotlin docs: asynchronous Flow", "url": "https://kotlinlang.org/docs/flow.html"}
  ]
 }
 out = ROOT / "content/lessons/rx-03.json"

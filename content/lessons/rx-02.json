@@ -1,31 +1,60 @@
 {
  "id": "rx-02",
+ "format": 2,
  "title": "Mono and Flux: nothing happens until you subscribe",
- "minutes": 35,
- "goal": "By the end you can tell assembly time from subscription time, predict how many times a cold `Mono` or `Flux` does its work, and choose between `Mono.just`, `fromCallable` and `defer`.",
- "opening": "At the bakery counter you can order a cake for Saturday. You fill in a form: one chocolate cake, two layers, \"Happy birthday\" on top. Nothing gets baked while you write. A form is not a cake, however neatly you fill it in. Baking starts when you sign the form and hand it over, and if you never do, the oven never hears about it.\n\nReactor, the library this track uses from here on, works the same way. A long, careful chain of Reactor calls bakes nothing. It only fills in a form, and the work starts when someone subscribes. That surprises everyone once, and it leads to two easy mistakes: signing the same form twice, and baking the cake while you're still writing the form.\n\nIn Why reactive, the oven started the moment it existed, and only the packer's slip slowed it down. In this lesson, we'll meet Reactor's two types, `Flux` and `Mono`, and watch a chain do nothing until someone subscribes. Then we'll bake a cake twice by accident, and find the eager call hiding in `Mono.just`. Before we start, make a guess, and keep it in mind.",
+ "minutes": 60,
+ "goal": "By the end, you can tell what runs when you build a Reactor chain and what runs when you subscribe. You can predict how many times a cold `Mono` does its work, and choose between `Mono.just`, `fromCallable` and `defer`.",
+ "before": [
+  {
+   "id": "rx-01",
+   "idea": "A publisher sends an item only after the subscriber asks for it with `request(n)`."
+  },
+  {
+   "id": "exec-06",
+   "idea": "A `CompletableFuture` from `supplyAsync` starts its work at once, before you ask for the result."
+  }
+ ],
  "warmup": {
-  "q": "How many times does this code ask the supplier for the price of flour?\n\n```java\nMono<String> price = Mono.just(supplier.fetchFlourPrice());\nprice.block();\nprice.block();\n```",
+  "q": "How many times does this code call `fetchFlourPrice()`?\n\n```java\nMono<String> price = Mono.just(supplier.fetchFlourPrice());\nprice.block();\nprice.block();\n```",
   "options": [
-   "Zero: nothing happens until you subscribe",
-   "Once, while the Mono is being built",
-   "Twice, once per block()",
-   "Three times: once to build it and once per block()"
+   "Zero times: nothing runs before a subscriber asks",
+   "One time, when the code builds the `Mono`",
+   "Two times, one for each `block()`",
+   "Three times: one to build and one for each `block()`"
   ],
   "answer": 1,
-  "why": "Java evaluates `supplier.fetchFlourPrice()` before `Mono.just` is even called, so the call happens while the `Mono` is being built, once. `Mono.just` then hands that same value to every subscriber. \"Nothing happens until you subscribe\" is true for the code inside operators, not for arguments you evaluate yourself."
+  "why": "On the test Mac, `LazyDemo` counted 1 call at assembly and still 1 call after two subscriptions. Java calculates the argument `supplier.fetchFlourPrice()` before it calls `Mono.just`. `Mono.just` then gives that one value to each subscriber. \"Nothing happens before you subscribe\" is true for the code in an operator. It is not true for an argument."
  },
  "sections": [
   {
    "h": "Flux for many items, Mono for one or none",
-   "body": "**Reactor** is a library that implements Reactive Streams, the contract from the last lesson, and adds hundreds of **operators**: methods that each add one step to a stream, like stations along the bakery belt. It is the engine under the reactive parts of the Spring Framework, but you need nothing from Spring to use it. Reactor has two publisher types, and the type tells you how many items to expect.\n\nA `Flux<T>` emits zero to many items, then maybe `onComplete` or `onError`. On the bakery line it's an order for a tray: any number of loaves. All three parts are optional, so a `Flux` with no terminal signal is endless, like `Flux.interval(Duration.ofSeconds(1))`, which ticks once a second forever.\n\nA `Mono<T>` emits at most one item and then completes, or emits only an error. It's an order for one cake: you get the cake, or no cake, or a note that says what went wrong. It can never send an item and then an error. `Mono<Void>` means \"tell me when it's done\", for a job that returns nothing, such as cleaning the oven.\n\n```java\nFlux<String> loaves  = Flux.just(\"rye-1\", \"rye-2\", \"rye-3\");\nFlux<Integer> trays  = Flux.range(1, 3);\nMono<String> cake    = Mono.just(\"chocolate cake\");\nMono<String> nothing = Mono.empty();\nMono<String> failed  = Mono.error(new IllegalStateException(\"out of flour\"));\n```\n\n```kotlin\nval loaves: Flux<String>  = Flux.just(\"rye-1\", \"rye-2\", \"rye-3\")\nval trays: Flux<Int>      = Flux.range(1, 3)\nval cake: Mono<String>    = Mono.just(\"chocolate cake\")\nval nothing: Mono<String> = Mono.empty()\nval failed: Mono<String>  = Mono.error(IllegalStateException(\"out of flour\"))\n```\n\nBoth types implement `org.reactivestreams.Publisher`, so every rule from the last lesson applies. The split is for readers and for operators. A method that returns `Mono<Cake>` promises one cake or none, and `Mono` has operators that only make sense for one value, such as `Mono.zip` from lesson 4 of this track. Some operators change the type: `mono.concatWith(other)` gives a `Flux`, while `mono.then(other)` gives a `Mono`.\n\nThe simplest way to run one is `subscribe` with up to three lambdas, one for each kind of signal:\n\n```java\nloaves.subscribe(\n        l -> box(l),                              // onNext\n        e -> log.error(\"the belt stopped\", e),    // onError\n        () -> log.info(\"all loaves boxed\"));      // onComplete\n```\n\n```kotlin\nloaves.subscribe(\n    { l -> box(l) },                              // onNext\n    { e -> log.error(\"the belt stopped\", e) },    // onError\n    { log.info(\"all loaves boxed\") })             // onComplete\n```\n\nThis form writes one slip for everything, `request(Long.MAX_VALUE)`. `FirstFluxDemo`, in the Try it, adds `log()` to the chain, an operator that prints every signal passing through it. The protocol from the last lesson appears line by line:\n\n```text\n[ INFO] (main) | onSubscribe([Synchronous Fuseable] FluxArray.ArraySubscription)\n[ INFO] (main) | request(unbounded)\n[ INFO] (main) | onNext(rye-1)\ngot rye-1\n...\n[ INFO] (main) | onComplete()\ndone\n```\n\nThe demo's second subscriber leaves out the error lambda, and its `Mono` fails with \"out of flour\". Reactor doesn't throw that to your code. It prints an `ERROR` log line about `ErrorCallbackNotImplemented`, and `main` carries on, cheerfully unaware. So a test that doesn't check for the error passes. The cause is rule 2.13 from the last lesson: `onError` must return normally, so the subscriber that `subscribe` builds for you can't throw. With no error lambda, it hands the error to a hook, a method Reactor calls for errors nobody handles, and the default hook only logs it.\n\n**A subscribe without an error lambda turns failures into log lines. Always pass one.**\n\nReactive Streams forbids `null` items, and Reactor 3.8 enforces it: `Mono.just(null)` throws a `NullPointerException`, and so does a `map` whose function returns `null`. Use `Mono.empty()` for \"no value\". Kotlin catches this even earlier. Reactor 3.8 marks its API with JSpecify annotations, small labels that say whether `null` is allowed, so a Kotlin `map { if (ok) x else null }` doesn't even compile.\n\nEvery `subscribe` so far ran its chain at once. Let's slow down and look at what happens before the subscribe.",
+   "body": "Return a `Flux` for zero to many items, and a `Mono` for one item at most. The two are the publisher types of Reactor, a library that implements Reactive Streams. Reactor also has operators: methods that each add one step to a stream, such as `map`.\n\n```java\nFlux<String> loaves  = Flux.just(\"rye-1\", \"rye-2\", \"rye-3\");\nFlux<Integer> trays  = Flux.range(1, 3);\nMono<String> cake    = Mono.just(\"chocolate cake\");\nMono<String> nothing = Mono.empty();\nMono<String> failed  = Mono.error(new IllegalStateException(\"out of flour\"));\n```\n\n```kotlin\nval loaves: Flux<String>  = Flux.just(\"rye-1\", \"rye-2\", \"rye-3\")\nval trays: Flux<Int>      = Flux.range(1, 3)\nval cake: Mono<String>    = Mono.just(\"chocolate cake\")\nval nothing: Mono<String> = Mono.empty()\nval failed: Mono<String>  = Mono.error(IllegalStateException(\"out of flour\"))\n```\n\n- A `Flux<T>` sends zero to many items, and then `onComplete` or `onError`. A `Flux` with no terminal signal has no end. `Flux.interval` is one.\n- A `Mono<T>` sends one item and `onComplete`, or only `onComplete`, or only `onError`.\n- A `Mono<Void>` sends no item. It only tells you that a job ended.\n\nWhy two types? The type tells the reader how many items to expect. A method that returns `Mono<Cake>` gives one cake or none.\n\nThe shortest way to start a stream is `subscribe` with lambdas, one for each kind of signal:\n\n```java\nloaves.subscribe(\n        l -> box(l),                              // onNext\n        e -> log.error(\"the belt stopped\", e),    // onError\n        () -> log.info(\"all loaves boxed\"));      // onComplete\n```\n\n```kotlin\nloaves.subscribe(\n    {{ l -> box(l) }},                              // onNext\n    {{ e -> log.error(\"the belt stopped\", e) }},    // onError\n    {{ log.info(\"all loaves boxed\") }})             // onComplete\n```\n\n`FirstFluxDemo` adds `log()` to the chain. This operator prints each signal that goes through it. On the test Mac, the demo printed:\n\n```text\n[ INFO] (main) | onSubscribe([Synchronous Fuseable] FluxArray.ArraySubscription)\n[ INFO] (main) | request(unbounded)\n[ INFO] (main) | onNext(rye-1)\ngot rye-1\n...\n[ INFO] (main) | onComplete()\ndone\n```\n\nThe lines are the signals of Reactive Streams, in the order of the specification. `request(unbounded)` is demand of `Long.MAX_VALUE`. A subscriber that you make from lambdas asks for all items in one request.\n\nReactive Streams does not permit `null` as an item. On the test Mac, `Mono.just(null)` threw `NullPointerException`. A `map` with a function that returned `null` threw it too. Use `Mono.empty()` for \"no value\".\n\nNext action: run the box below, and find the `request` line in the output.",
+   "figure": {
+    "title": "A Flux sends zero to many items, and a Mono sends one item at most",
+    "lead": "Three questions in the middle. On each side: the answer for one publisher type of Reactor.",
+    "svg": "<svg viewBox=\"0 0 700 178\" role=\"img\" aria-label=\"Grid that compares Flux and Mono in three rows. Items: a Flux sends 0 to many, and a Mono sends 0 or 1. End: a Flux ends with complete or error, or has no end. A Mono ends with complete or error. Example: Flux.range(1, 3) and Mono.just(cake).\"><text class=\"lbl\" x=\"130\" y=\"18\" text-anchor=\"middle\">Flux&lt;T&gt;</text><text class=\"lbl\" x=\"570\" y=\"18\" text-anchor=\"middle\">Mono&lt;T&gt;</text><rect class=\"card sky\" x=\"12\" y=\"30\" width=\"236\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"130\" y=\"53.5\" text-anchor=\"middle\">0 to many</text><rect class=\"card stone\" x=\"290\" y=\"30\" width=\"120\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"350\" y=\"53.5\" text-anchor=\"middle\">Items</text><rect class=\"card acc\" x=\"452\" y=\"30\" width=\"236\" height=\"38\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"570\" y=\"53.5\" text-anchor=\"middle\">0 or 1</text><rect class=\"card sky\" x=\"12\" y=\"80\" width=\"236\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"130\" y=\"103.5\" text-anchor=\"middle\">complete, error or no end</text><rect class=\"card stone\" x=\"290\" y=\"80\" width=\"120\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"350\" y=\"103.5\" text-anchor=\"middle\">End</text><rect class=\"card sky\" x=\"452\" y=\"80\" width=\"236\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"570\" y=\"103.5\" text-anchor=\"middle\">complete or error</text><rect class=\"card sky\" x=\"12\" y=\"130\" width=\"236\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"130\" y=\"153.5\" text-anchor=\"middle\">Flux.range(1, 3)</text><rect class=\"card stone\" x=\"290\" y=\"130\" width=\"120\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"350\" y=\"153.5\" text-anchor=\"middle\">Example</text><rect class=\"card sky\" x=\"452\" y=\"130\" width=\"236\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"570\" y=\"153.5\" text-anchor=\"middle\">Mono.just(cake)</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 178\" role=\"img\" aria-label=\"Grid that compares Flux and Mono in three rows. Items: a Flux sends 0 to many, and a Mono sends 0 or 1. End: a Flux ends with complete or error, or has no end. A Mono ends with complete or error. Example: Flux.range(1, 3) and Mono.just(cake).\"><text class=\"lbl\" x=\"62\" y=\"18\" text-anchor=\"middle\">Flux&lt;T&gt;</text><text class=\"lbl\" x=\"278\" y=\"18\" text-anchor=\"middle\">Mono&lt;T&gt;</text><rect class=\"card sky\" x=\"4\" y=\"30\" width=\"116\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"62\" y=\"53.5\" text-anchor=\"middle\">0 to many</text><rect class=\"card stone\" x=\"128\" y=\"30\" width=\"84\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"53.5\" text-anchor=\"middle\">Items</text><rect class=\"card acc\" x=\"220\" y=\"30\" width=\"116\" height=\"38\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"278\" y=\"53.5\" text-anchor=\"middle\">0 or 1</text><rect class=\"card sky\" x=\"4\" y=\"80\" width=\"116\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"62\" y=\"103.5\" text-anchor=\"middle\">not always</text><rect class=\"card stone\" x=\"128\" y=\"80\" width=\"84\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"103.5\" text-anchor=\"middle\">End</text><rect class=\"card sky\" x=\"220\" y=\"80\" width=\"116\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"278\" y=\"103.5\" text-anchor=\"middle\">yes</text><rect class=\"card sky\" x=\"4\" y=\"130\" width=\"116\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"62\" y=\"153.5\" text-anchor=\"middle\">Flux.range</text><rect class=\"card stone\" x=\"128\" y=\"130\" width=\"84\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"153.5\" text-anchor=\"middle\">Example</text><rect class=\"card sky\" x=\"220\" y=\"130\" width=\"116\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"278\" y=\"153.5\" text-anchor=\"middle\">Mono.just</text></svg>",
+    "caption": "From the Reactor reference. A `Flux` can have no end, as `Flux.interval` has. A `Mono` ends with `onComplete` or with `onError`."
+   },
+   "refs": [
+    {
+     "title": "Reactor reference: Flux, an asynchronous sequence of 0-N items (source)",
+     "url": "https://github.com/reactor/reactor-core/blob/3.8.x/docs/modules/ROOT/pages/coreFeatures/flux.adoc",
+     "kind": "docs"
+    },
+    {
+     "title": "Reactor reference: Mono, an asynchronous 0-1 result (source)",
+     "url": "https://github.com/reactor/reactor-core/blob/3.8.x/docs/modules/ROOT/pages/coreFeatures/mono.adoc",
+     "kind": "docs"
+    }
+   ],
    "try": {
-    "title": "Watch the signals go by",
-    "minutes": 4,
+    "title": "Read the signals of a Flux",
+    "minutes": 3,
     "steps": [
-     "Read `FirstFluxDemo`. It subscribes to a `Flux` of three loaves with `log()` in the chain, then to a failing `Mono` with no error callback.",
-     "Predict the order of the lines, including the `log()` lines. What happens to the \"out of flour\" error?",
-     "Run it. Then add an error lambda to the second `subscribe` and run it again."
+     "Read `FirstFluxDemo`, and write the order of the lines that you expect from the first `subscribe`.",
+     "Run the command of the box from the `labs` folder.",
+     "Find the `request` line, and write what the subscriber asked for."
     ],
     "code": {
      "lang": "java",
@@ -41,23 +70,34 @@
       "file": "labs/reactive/src/demo/kotlin/workbench/reactive/l02/FirstFluxDemo.kt"
      }
     },
-    "expect": "`log()` prints `onSubscribe`, then `request(unbounded)`, then each `onNext` followed by your `got ...` line, then `onComplete()` and `done`: the protocol from the last lesson, live. The failing `Mono` prints `main carries on` and an `[ERROR] ... Operator called default onErrorDropped - reactor.core.Exceptions$ErrorCallbackNotImplemented: java.lang.IllegalStateException: out of flour` log line. The two may appear in either order, since the log goes to a different output stream. Nothing is thrown at `main`. With an error lambda, your lambda prints the failure and the ERROR line is gone."
+    "expect": "`log()` prints `onSubscribe`, then `request(unbounded)`, then each `onNext` with your `got ...` line after it, then `onComplete()` and `done`. On the test Mac, a `doOnRequest` in the same place printed 9223372036854775807, which is `Long.MAX_VALUE`. The last lines of the output are an `[ERROR]` log entry. The part on the error lambda explains it."
    }
   },
   {
-   "h": "Assembly fills in the form, subscribe starts the baking",
-   "body": "Here is the most important fact about Reactor: building a chain runs none of your code.\n\n```java\nFlux<Integer> pricesInCents = Flux.range(1, 3)\n        .map(euros -> euros * 100);              // nothing has run yet\npricesInCents.subscribe(System.out::println);    // now range and map run\n```\n\n```kotlin\nval pricesInCents: Flux<Int> = Flux.range(1, 3)\n    .map { euros -> euros * 100 }                // nothing has run yet\npricesInCents.subscribe { println(it) }          // now range and map run\n```\n\nThree separate passes happen over that chain, and it helps to keep them apart. The figure below draws them.\n\n**Assembly** is when you call the operators. Each call returns a new `Flux` that wraps the one before it, so `Flux.range(1, 3).map(...)` is a `FluxMap` object holding a `FluxRange` object. Your lambda is stored, not called. This is filling in the order form. The Reactor docs call the result \"an abstract description of your asynchronous process\".\n\n**Subscription** is when you call `subscribe`. Reactor walks the chain backwards, from your end to the source. Your subscriber subscribes to `map`, and `map` makes a subscriber of its own and subscribes to `range`. Then `request(n)` travels up the same chain to the source. This is signing the form and handing it over.\n\n**Data** comes last. Only now does the source emit. `onNext` signals flow down through each operator to your lambda, then `onComplete` or `onError`. This is the baking.\n\n`AssemblyDemo`, in the Try it, counts how often `map` runs, before and after `subscribe`:\n\n```text\nafter assembly: map ran 0 times\nprice 100 cents\nprice 200 cents\nprice 300 cents\nafter subscribe: map ran 3 times\n```\n\nZero, then three. The form was filled in, and nothing was baked until it was signed.\n\nThree consequences follow, and each one catches people. First, code inside an operator runs at subscription time: maybe once, maybe once per subscriber, maybe never if nobody subscribes, and possibly on another thread (lesson 6 of this track).\n\nSecond, operators never change the object you call them on. They return a new one, so a return value you drop is a step that never happens. The second half of `AssemblyDemo` shows it:\n\n```java\nFlux<Integer> orderSizes = Flux.just(5, 50, 500);\norderSizes.filter(loaves -> loaves > 10);        // Naive: the new Flux is thrown away\norderSizes.subscribe(loaves -> System.out.println(\"big order: \" + loaves + \" loaves\"));\n```\n\n```kotlin\nval orderSizes: Flux<Int> = Flux.just(5, 50, 500)\norderSizes.filter { loaves -> loaves > 10 }      // Naive: the new Flux is thrown away\norderSizes.subscribe { loaves -> println(\"big order: $loaves loaves\") }\n```\n\nIt prints all three orders, the 5 included. `filter` built a new, filtered `Flux`, and nobody kept it. It compiles, and it filters nothing. The fix is to subscribe to what `filter` returns.\n\nThird, a method that returns a `Mono` can still do work before it returns, at assembly time. It looks lazy but isn't. That one gets the last section of this lesson.\n\n**Building a chain runs nothing. Only a subscribe starts the work.**\n\nA subscription starts the work. So what happens when two of them start it?",
+   "h": "Assembly builds the chain, and subscribe starts the work",
+   "body": "Build a chain, and none of your code runs. The work starts when a subscriber subscribes.\n\n```java\nFlux<Integer> pricesInCents = Flux.range(1, 3)\n        .map(euros -> euros * 100);              // nothing runs here\npricesInCents.subscribe(System.out::println);    // now range and map run\n```\n\n```kotlin\nval pricesInCents: Flux<Int> = Flux.range(1, 3)\n    .map {{ euros -> euros * 100 }}                // nothing runs here\npricesInCents.subscribe {{ println(it) }}          // now range and map run\n```\n\nA chain has three passes:\n\n1. Assembly: you call the operators. Each call returns a new object that wraps the object before it. Reactor keeps your lambda and does not call it.\n2. Subscription: you call `subscribe`. Each operator subscribes to the operator before it, up to the source. Then `request(n)` goes the same way.\n3. Data: the source sends items. Each item comes down through the operators to your lambda.\n\n`AssemblyDemo` counts the runs of the `map` lambda. On the test Mac, it printed:\n\n```text\nafter assembly: map ran 0 times\nprice 100 cents\nprice 200 cents\nprice 300 cents\nafter subscribe: map ran 3 times\n```\n\nWhat did assembly make? On the test Mac, `Flux.range(1, 3).map(...)` was a `FluxMapFuseable` object that holds a `FluxRange` object.\n\n`ThreePassesDemo` prints one line each time a pass reaches an operator. On the test Mac, its first lines were:\n\n```text\nassembly is done\nsubscribe reaches map\nsubscribe reaches range\nrequest reaches map\nrequest reaches range\nitem 1 leaves range\nitem 100 leaves map\nsubscriber got 100\n```\n\nThe subscription and the request reach `map` first and `range` second: they go up. The item leaves `range` first: it comes down.\n\nOne result follows. The code in an operator runs for each subscription. With three subscriptions to a chain of three items, the `map` lambda ran nine times on the test Mac. With no subscriber, it never runs.\n\nNext action: run the box below, and write the two counts before you read the output.",
    "figure": {
-    "svg": "<svg viewBox=\"0 0 680 280\" role=\"img\" aria-label=\"A chain Flux.range, map, filter, subscriber. Assembly wraps left to right and runs nothing, like filling in a form; subscribe and request travel right to left, like signing it; data travels left to right, like the baking\"><rect class=\"box\" x=\"20\" y=\"24\" width=\"140\" height=\"44\" rx=\"8\"/><text class=\"t t-code\" x=\"90\" y=\"51\" text-anchor=\"middle\">Flux.range</text><rect class=\"box\" x=\"190\" y=\"24\" width=\"130\" height=\"44\" rx=\"8\"/><text class=\"t t-code\" x=\"255\" y=\"51\" text-anchor=\"middle\">map(...)</text><rect class=\"box\" x=\"350\" y=\"24\" width=\"140\" height=\"44\" rx=\"8\"/><text class=\"t t-code\" x=\"420\" y=\"51\" text-anchor=\"middle\">filter(...)</text><rect class=\"box-a\" x=\"520\" y=\"24\" width=\"140\" height=\"44\" rx=\"8\"/><text class=\"t t-code\" x=\"590\" y=\"51\" text-anchor=\"middle\">subscriber</text><line class=\"ln\" x1=\"160\" y1=\"46\" x2=\"186\" y2=\"46\" marker-end=\"url(#arr)\"/><line class=\"ln\" x1=\"320\" y1=\"46\" x2=\"346\" y2=\"46\" marker-end=\"url(#arr)\"/><line class=\"ln\" x1=\"490\" y1=\"46\" x2=\"516\" y2=\"46\" marker-end=\"url(#arr)\"/><text class=\"t-s t-m\" x=\"340\" y=\"112\" text-anchor=\"middle\">1. assembly, the form: each call wraps the one before it. No lambda runs.</text><line class=\"ln-d\" x1=\"40\" y1=\"124\" x2=\"640\" y2=\"124\" marker-end=\"url(#arr)\"/><text class=\"t-s t-a\" x=\"340\" y=\"172\" text-anchor=\"middle\">2. subscribe(), the signature: subscribers link up the chain, then request(n) goes up</text><line class=\"ln-a\" x1=\"640\" y1=\"184\" x2=\"40\" y2=\"184\" marker-end=\"url(#arr)\"/><text class=\"t-s\" x=\"340\" y=\"232\" text-anchor=\"middle\">3. data, the baking: onNext items flow down through map and filter to you</text><line class=\"ln\" x1=\"40\" y1=\"244\" x2=\"640\" y2=\"244\" marker-end=\"url(#arr)\"/></svg>",
-    "caption": "Three passes over the same chain: assembly runs no code of yours, subscription travels up to the source, data travels down to you."
+    "title": "Subscribe and request go up to the source, and only then the items come down",
+    "lead": "One chain at the top. Below it: the three passes over the chain, each with its direction.",
+    "svg": "<svg viewBox=\"0 0 700 252\" role=\"img\" aria-label=\"A chain with Flux.range, map and a subscriber, and three passes over it. Pass 1, assembly, goes from the source to the subscriber and runs no lambda. Pass 2, subscribe and then request, goes from the subscriber up to the source. Pass 3, data, comes down from the source to the subscriber.\"><rect class=\"card stone\" x=\"40\" y=\"8\" width=\"180\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"130\" y=\"31.5\" text-anchor=\"middle\">Flux.range(1, 3)</text><rect class=\"card stone\" x=\"260\" y=\"8\" width=\"180\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"350\" y=\"31.5\" text-anchor=\"middle\">map(...)</text><rect class=\"card sky\" x=\"480\" y=\"8\" width=\"180\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"570\" y=\"31.5\" text-anchor=\"middle\">subscriber</text><line class=\"ln\" x1=\"220\" y1=\"27\" x2=\"256\" y2=\"27\"/><path class=\"ah\" d=\"M256 27L248.0 23.4L248.0 30.6Z\"/><line class=\"ln\" x1=\"440\" y1=\"27\" x2=\"476\" y2=\"27\"/><path class=\"ah\" d=\"M476 27L468.0 23.4L468.0 30.6Z\"/><rect class=\"card\" x=\"60\" y=\"66\" width=\"580\" height=\"30\" rx=\"6\"/><text class=\"lbl\" x=\"350\" y=\"85.5\" text-anchor=\"middle\">1. Assembly: each call wraps the call before it. No lambda runs.</text><line class=\"ln-b\" x1=\"40\" y1=\"110\" x2=\"656\" y2=\"110\"/><path class=\"ah\" d=\"M656 110L648.0 106.4L648.0 113.6Z\"/><rect class=\"card acc\" x=\"60\" y=\"128\" width=\"580\" height=\"30\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"350\" y=\"147.5\" text-anchor=\"middle\">2. Subscribe, then request(n): up to the source</text><line class=\"ln\" x1=\"660\" y1=\"172\" x2=\"44\" y2=\"172\"/><path class=\"ah\" d=\"M44 172L52.0 175.6L52.0 168.4Z\"/><rect class=\"card\" x=\"60\" y=\"190\" width=\"580\" height=\"30\" rx=\"6\"/><text class=\"lbl\" x=\"350\" y=\"209.5\" text-anchor=\"middle\">3. Data: each item comes down to the subscriber</text><line class=\"ln-r\" x1=\"40\" y1=\"234\" x2=\"656\" y2=\"234\"/><path class=\"ah\" d=\"M656 234L648.0 230.4L648.0 237.6Z\"/></svg>",
+    "phone": "<svg viewBox=\"0 0 340 244\" role=\"img\" aria-label=\"A chain with Flux.range, map and a subscriber, and three passes over it. Pass 1, assembly, goes from the source to the subscriber and runs no lambda. Pass 2, subscribe and then request, goes from the subscriber up to the source. Pass 3, data, comes down from the source to the subscriber.\"><rect class=\"card stone\" x=\"10\" y=\"8\" width=\"92\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"56\" y=\"30.5\" text-anchor=\"middle\">range</text><rect class=\"card stone\" x=\"112\" y=\"8\" width=\"92\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"158\" y=\"30.5\" text-anchor=\"middle\">map</text><rect class=\"card sky\" x=\"214\" y=\"8\" width=\"116\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"272\" y=\"30.5\" text-anchor=\"middle\">subscriber</text><line class=\"ln\" x1=\"102\" y1=\"26\" x2=\"109\" y2=\"26\"/><line class=\"ln\" x1=\"204\" y1=\"26\" x2=\"211\" y2=\"26\"/><rect class=\"card\" x=\"10\" y=\"62\" width=\"320\" height=\"30\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"81.5\" text-anchor=\"middle\">1. Assembly: no lambda runs</text><line class=\"ln-b\" x1=\"10\" y1=\"104\" x2=\"326\" y2=\"104\"/><path class=\"ah\" d=\"M326 104L318.0 100.4L318.0 107.6Z\"/><rect class=\"card acc\" x=\"10\" y=\"122\" width=\"320\" height=\"30\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"141.5\" text-anchor=\"middle\">2. Subscribe, then request: up</text><line class=\"ln\" x1=\"330\" y1=\"164\" x2=\"14\" y2=\"164\"/><path class=\"ah\" d=\"M14 164L22.0 167.6L22.0 160.4Z\"/><rect class=\"card\" x=\"10\" y=\"182\" width=\"320\" height=\"30\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"201.5\" text-anchor=\"middle\">3. Data: down to the subscriber</text><line class=\"ln-r\" x1=\"10\" y1=\"224\" x2=\"326\" y2=\"224\"/><path class=\"ah\" d=\"M326 224L318.0 220.4L318.0 227.6Z\"/></svg>",
+    "caption": "The order of the lines that `ThreePassesDemo` printed on the test Mac, with Reactor 3.8.8. In `AssemblyDemo`, `map` ran 0 times after assembly and 3 times after `subscribe`."
    },
+   "refs": [
+    {
+     "title": "Reactor reference: introduction to reactive programming (source)",
+     "url": "https://github.com/reactor/reactor-core/blob/3.8.x/docs/modules/ROOT/pages/reactiveProgramming.adoc",
+     "kind": "docs"
+    }
+   ],
    "try": {
     "title": "Count what runs, and when",
-    "minutes": 3,
+    "minutes": 4,
     "steps": [
-     "`AssemblyDemo` counts how often `map` runs, before and after `subscribe`. Then it filters a list of order sizes.",
-     "Predict both counts and the orders printed. Run it.",
-     "Fix the filter so that only orders above 10 loaves print."
+     "Read the first half of `AssemblyDemo`, and write the two counts that you expect.",
+     "Run the command of the box from the `labs` folder.",
+     "Run `ThreePassesDemo` with the same command and the new class name.",
+     "Mark each line of its output with \"up\" or \"down\"."
     ],
     "code": {
      "lang": "java",
@@ -73,30 +113,55 @@
       "file": "labs/reactive/src/demo/kotlin/workbench/reactive/l02/AssemblyDemo.kt"
      }
     },
-    "expect": "`after assembly: map ran 0 times`, three prices, then `after subscribe: map ran 3 times`. All three orders print, 5 included, because `orderSizes.filter(...)` returned a new `Flux` that nobody used. The fix is to subscribe to the result: `orderSizes.filter(loaves -> loaves > 10).subscribe(...)` in Java, `orderSizes.filter { it > 10 }.subscribe { ... }` in Kotlin."
+    "expect": "`AssemblyDemo` prints `after assembly: map ran 0 times`, three prices, and `after subscribe: map ran 3 times`. `ThreePassesDemo` prints `assembly is done` first. Then the two `subscribe reaches` lines and the two `request reaches` lines name `map` before `range`: up. Each `item` line names `range` before `map`: down."
+   }
+  },
+  {
+   "h": "An operator returns a new Flux",
+   "body": "Subscribe to the object that the operator returns. An operator never changes the `Flux` that you call it on.\n\nThe second half of `AssemblyDemo` has this bug. A bakery wants to print only the orders of more than 10 loaves:\n\n```java\nFlux<Integer> orderSizes = Flux.just(5, 50, 500);\norderSizes.filter(loaves -> loaves > 10);        // wrong: nothing keeps the new Flux\norderSizes.subscribe(loaves -> System.out.println(\"big order: \" + loaves + \" loaves\"));\n```\n\n```kotlin\nval orderSizes: Flux<Int> = Flux.just(5, 50, 500)\norderSizes.filter {{ loaves -> loaves > 10 }}      // wrong: nothing keeps the new Flux\norderSizes.subscribe {{ loaves -> println(\"big order: $loaves loaves\") }}\n```\n\nOn the test Mac, it printed:\n\n```text\nbig order: 5 loaves\nbig order: 50 loaves\nbig order: 500 loaves\n```\n\nAll three orders came, also the order of 5 loaves. Why? `filter` made a new `Flux` with the filter in it, and the code did not keep that object. `orderSizes` is still the source with no filter. The compiler gives no error, and the program gives no warning.\n\nThe fix is to subscribe to the result of `filter`:\n\n```java\norderSizes.filter(loaves -> loaves > 10)         // correct: one chain, from the source to subscribe\n        .subscribe(loaves -> System.out.println(\"big order: \" + loaves + \" loaves\"));\n```\n\n```kotlin\norderSizes.filter {{ loaves -> loaves > 10 }}      // correct: one chain, from the source to subscribe\n    .subscribe {{ loaves -> println(\"big order: $loaves loaves\") }}\n```\n\nWith this change, the test Mac printed only the orders of 50 and 500 loaves.\n\nThe rule applies to each operator. On the test Mac, `range == range.map(...)` was `false`: the operator returned a second object. A `timeout` or a `retry` on a line by itself protects nothing, for the same reason.\n\nHow do you find the bug? Look for a line that calls an operator and does not use the result. In a review, read each chain as one expression, from the source to `subscribe` or to `return`.\n\nNext action: do the box below, and fix the filter.",
+   "figure": {
+    "title": "The filter is in a new Flux with no subscriber, so all three orders print",
+    "lead": "The objects of the wrong code. The solid line is the subscription. The dotted line goes to the object that `filter` returned.",
+    "svg": "<svg viewBox=\"0 0 700 134\" role=\"img\" aria-label=\"The source orderSizes has two lines. One line goes to the subscriber, which gets 5, 50 and 500. The other line goes to the new Flux that filter made. That Flux has no subscriber, so the filter never runs.\"><rect class=\"card stone\" x=\"40\" y=\"44\" width=\"230\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"155\" y=\"65\" text-anchor=\"middle\">orderSizes</text><text class=\"cap sm\" x=\"155\" y=\"81\" text-anchor=\"middle\">Flux.just(5, 50, 500)</text><rect class=\"card sky\" x=\"430\" y=\"8\" width=\"230\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"545\" y=\"29\" text-anchor=\"middle\">The subscriber</text><text class=\"cap sm\" x=\"545\" y=\"45\" text-anchor=\"middle\">gets 5, 50 and 500</text><rect class=\"card acc\" x=\"430\" y=\"80\" width=\"230\" height=\"46\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"545\" y=\"101\" text-anchor=\"middle\">The Flux from filter</text><text class=\"cap sm on-acc\" x=\"545\" y=\"117\" text-anchor=\"middle\">no subscriber: it never runs</text><line class=\"ln\" x1=\"270\" y1=\"58\" x2=\"426\" y2=\"33\"/><path class=\"ah\" d=\"M426 33L417.5 30.7L418.7 37.8Z\"/><line class=\"ln-b\" x1=\"270\" y1=\"76\" x2=\"426\" y2=\"101\"/><path class=\"ah\" d=\"M426 101L418.7 96.2L417.5 103.3Z\"/></svg>",
+    "phone": "<svg viewBox=\"0 0 340 220\" role=\"img\" aria-label=\"The source orderSizes has two lines. One line goes to the subscriber, which gets 5, 50 and 500. The other line goes to the new Flux that filter made. That Flux has no subscriber, so the filter never runs.\"><rect class=\"card stone\" x=\"55\" y=\"8\" width=\"230\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"29\" text-anchor=\"middle\">orderSizes</text><text class=\"cap sm\" x=\"170\" y=\"45\" text-anchor=\"middle\">Flux.just(5, 50, 500)</text><line class=\"ln\" x1=\"170\" y1=\"54\" x2=\"170\" y2=\"80\"/><path class=\"ah\" d=\"M170 80L173.6 72.0L166.4 72.0Z\"/><rect class=\"card sky\" x=\"55\" y=\"84\" width=\"230\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"105\" text-anchor=\"middle\">The subscriber</text><text class=\"cap sm\" x=\"170\" y=\"121\" text-anchor=\"middle\">gets 5, 50 and 500</text><rect class=\"card acc\" x=\"55\" y=\"166\" width=\"230\" height=\"46\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"187\" text-anchor=\"middle\">The Flux from filter</text><text class=\"cap sm on-acc\" x=\"170\" y=\"203\" text-anchor=\"middle\">no subscriber: it never runs</text><text class=\"cap sm mute\" x=\"170\" y=\"152\" text-anchor=\"middle\">made from orderSizes, and not used</text></svg>",
+    "caption": "One run of `AssemblyDemo` on the test Mac printed the orders of 5, 50 and 500 loaves. With the fix, it printed 50 and 500."
+   },
+   "try": {
+    "title": "Fix the filter",
+    "minutes": 2,
+    "steps": [
+     "Open `AssemblyDemo` from the box above, and find the line with `filter`.",
+     "Join that line and the `subscribe` line into one chain, as the second code pair shows.",
+     "Run the demo again."
+    ],
+    "expect": "Before the change, the demo prints three `big order` lines: 5, 50 and 500 loaves. After the change, the test Mac printed two lines: `big order: 50 loaves` and `big order: 500 loaves`."
+   }
+  },
+  {
+   "h": "A cold publisher does its work again for each subscriber",
+   "body": "Subscribe one time to a `Mono` that does work. A cold publisher does its work again for each subscriber, and most Reactor sources are cold.\n\nIn `ColdDemo`, the work is a cake:\n\n```java\nMono<String> cake = bake(\"order-42\");                          // cold: no cake yet\ncake.subscribe(c -> System.out.println(\"shop log: \" + c));     // subscription 1\nString handedOver = cake.block();                              // subscription 2\n```\n\n```kotlin\nval cake: Mono<String> = bake(\"order-42\")                    // cold: no cake yet\ncake.subscribe {{ c -> println(\"shop log: $c\") }}                // subscription 1\nval handedOver = cake.block()                                  // subscription 2\n```\n\n`block()` is a subscription too. It subscribes, makes the calling thread wait, and returns the value. On the test Mac, the demo printed:\n\n```text\n  oven: baking the cake for order-42 (cake #1)\nshop log: cake-1\n  oven: baking the cake for order-42 (cake #2)\nhanded to the customer: cake-2\ncakes baked: 2\n```\n\nOne order gave two cakes. The shop log has cake-1, and the customer has cake-2.\n\nWhen is a second run correct? `retry` needs it: `retry` subscribes again, and a cold source makes a new attempt. On the test Mac, a `fromCallable` that failed each time ran four times with `retry(3)`.\n\nThe second run is a bug when you do not intend it. Two usual cases:\n\n- Code subscribes to a `Mono` to write a log, and then returns the same `Mono` to a framework that subscribes again.\n- A test calls `block()` two times on one `Mono`.\n\nThe fix is one chain with the side effect in it. `doOnNext` runs a side effect for each item and passes the item on:\n\n```java\nString handedOver = bake(\"order-42\")\n        .doOnNext(c -> System.out.println(\"shop log: \" + c))   // in the one chain\n        .block();                                             // one subscription, one cake\n```\n\n```kotlin\nval handedOver = bake(\"order-42\")\n    .doOnNext {{ c -> println(\"shop log: $c\") }}                // in the one chain\n    .block()                                                  // one subscription, one cake\n```\n\nWith this chain, the test Mac printed one oven line, and the shop log and the customer got cake-1.\n\nWhere is `block()` correct? At the edges of reactive code: a `main` method, a test, or blocking code that calls a reactive client. If some parts of a program need one shared result, use `cache()`. The lesson on hot and cold publishers covers it.\n\nNext action: run the box below, and write the number of cakes.",
+   "figure": {
+    "title": "Two subscriptions to one cold Mono baked two cakes for one order",
+    "lead": "Each row is one subscription to the same `Mono` of `ColdDemo`, from the call to the result.",
+    "svg": "<svg viewBox=\"0 0 700 176\" role=\"img\" aria-label=\"One cold Mono at the top, with two subscriptions below it. The subscribe call makes the oven bake cake number 1, and the shop log gets cake-1. The block call makes the oven bake cake number 2, and the customer gets cake-2.\"><rect class=\"card stone\" x=\"20\" y=\"8\" width=\"660\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"350\" y=\"29.5\" text-anchor=\"middle\">One cold Mono: bake(order-42)</text><rect class=\"card sky\" x=\"20\" y=\"60\" width=\"200\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"120\" y=\"81\" text-anchor=\"middle\">cake.subscribe(...)</text><text class=\"cap sm\" x=\"120\" y=\"97\" text-anchor=\"middle\">subscription 1</text><line class=\"ln\" x1=\"220\" y1=\"83\" x2=\"246\" y2=\"83\"/><path class=\"ah\" d=\"M246 83L238.0 79.4L238.0 86.6Z\"/><rect class=\"card mint\" x=\"250\" y=\"60\" width=\"200\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"350\" y=\"87.5\" text-anchor=\"middle\">Oven: bakes cake #1</text><line class=\"ln-r\" x1=\"450\" y1=\"83\" x2=\"476\" y2=\"83\"/><path class=\"ah\" d=\"M476 83L468.0 79.4L468.0 86.6Z\"/><rect class=\"card sky\" x=\"480\" y=\"60\" width=\"200\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"580\" y=\"81\" text-anchor=\"middle\">The shop log</text><text class=\"cap sm\" x=\"580\" y=\"97\" text-anchor=\"middle\">gets cake-1</text><rect class=\"card sky\" x=\"20\" y=\"120\" width=\"200\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"120\" y=\"141\" text-anchor=\"middle\">cake.block()</text><text class=\"cap sm\" x=\"120\" y=\"157\" text-anchor=\"middle\">subscription 2</text><line class=\"ln\" x1=\"220\" y1=\"143\" x2=\"246\" y2=\"143\"/><path class=\"ah\" d=\"M246 143L238.0 139.4L238.0 146.6Z\"/><rect class=\"card acc\" x=\"250\" y=\"120\" width=\"200\" height=\"46\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"350\" y=\"147.5\" text-anchor=\"middle\">Oven: bakes cake #2</text><line class=\"ln-r\" x1=\"450\" y1=\"143\" x2=\"476\" y2=\"143\"/><path class=\"ah\" d=\"M476 143L468.0 139.4L468.0 146.6Z\"/><rect class=\"card sky\" x=\"480\" y=\"120\" width=\"200\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"580\" y=\"141\" text-anchor=\"middle\">The customer</text><text class=\"cap sm\" x=\"580\" y=\"157\" text-anchor=\"middle\">gets cake-2</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 244\" role=\"img\" aria-label=\"One cold Mono at the top, with two subscriptions below it. The subscribe call makes the oven bake cake number 1, and the shop log gets cake-1. The block call makes the oven bake cake number 2, and the customer gets cake-2.\"><rect class=\"card stone\" x=\"10\" y=\"8\" width=\"320\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"29.5\" text-anchor=\"middle\">One cold Mono: bake(order-42)</text><rect class=\"card sky\" x=\"10\" y=\"58\" width=\"154\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"87\" y=\"79\" text-anchor=\"middle\">subscribe(...)</text><text class=\"cap sm\" x=\"87\" y=\"95\" text-anchor=\"middle\">subscription 1</text><line class=\"ln\" x1=\"87\" y1=\"104\" x2=\"87\" y2=\"122\"/><path class=\"ah\" d=\"M87 122L90.6 114.0L83.4 114.0Z\"/><rect class=\"card mint\" x=\"10\" y=\"126\" width=\"154\" height=\"40\" rx=\"6\"/><text class=\"lbl\" x=\"87\" y=\"150.5\" text-anchor=\"middle\">Oven: cake #1</text><line class=\"ln-r\" x1=\"87\" y1=\"166\" x2=\"87\" y2=\"184\"/><path class=\"ah\" d=\"M87 184L90.6 176.0L83.4 176.0Z\"/><rect class=\"card sky\" x=\"10\" y=\"188\" width=\"154\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"87\" y=\"209\" text-anchor=\"middle\">The shop log</text><text class=\"cap sm\" x=\"87\" y=\"225\" text-anchor=\"middle\">gets cake-1</text><rect class=\"card sky\" x=\"176\" y=\"58\" width=\"154\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"253\" y=\"79\" text-anchor=\"middle\">block()</text><text class=\"cap sm\" x=\"253\" y=\"95\" text-anchor=\"middle\">subscription 2</text><line class=\"ln\" x1=\"253\" y1=\"104\" x2=\"253\" y2=\"122\"/><path class=\"ah\" d=\"M253 122L256.6 114.0L249.4 114.0Z\"/><rect class=\"card acc\" x=\"176\" y=\"126\" width=\"154\" height=\"40\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"253\" y=\"150.5\" text-anchor=\"middle\">Oven: cake #2</text><line class=\"ln-r\" x1=\"253\" y1=\"166\" x2=\"253\" y2=\"184\"/><path class=\"ah\" d=\"M253 184L256.6 176.0L249.4 176.0Z\"/><rect class=\"card sky\" x=\"176\" y=\"188\" width=\"154\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"253\" y=\"209\" text-anchor=\"middle\">The customer</text><text class=\"cap sm\" x=\"253\" y=\"225\" text-anchor=\"middle\">gets cake-2</text></svg>",
+    "caption": "One run on the test Mac: `cakes baked: 2`. With the log in the chain and one `block()`, the demo baked one cake."
    },
    "refs": [
     {
-     "title": "Reactor reference: Introduction to reactive programming (source)",
-     "url": "https://github.com/reactor/reactor-core/blob/3.8.x/docs/modules/ROOT/pages/reactiveProgramming.adoc",
+     "title": "Reactor reference: hot versus cold (source)",
+     "url": "https://github.com/reactor/reactor-core/blob/3.8.x/docs/modules/ROOT/pages/advancedFeatures/reactor-hotCold.adoc",
      "kind": "docs"
     }
-   ]
-  },
-  {
-   "h": "Cold publishers do their work again for every subscriber",
-   "body": "Most publishers you meet are **cold**: each subscriber gets its own run, from the start. `Flux.range`, `Mono.fromCallable`, a web client's response, a reactive database query: subscribe twice and the work happens twice.\n\nThat's often what you want. The `retry` operator from lesson 5 of this track works by subscribing again, and a cold source gives it a fresh attempt. And two customers who each order a cake should get two cakes.\n\nIt bites when you subscribe twice without meaning to. In `ColdDemo`, the work inside the `Mono` is baking a cake:\n\n```java\nMono<String> cake = bake(\"order-42\");                          // cold: nothing baked yet\ncake.subscribe(c -> System.out.println(\"shop log: \" + c));     // subscription 1\nString handedOver = cake.block();                              // subscription 2\n```\n\n```kotlin\nval cake: Mono<String> = bake(\"order-42\")                    // cold: nothing baked yet\ncake.subscribe { c -> println(\"shop log: $c\") }                // subscription 1\nval handedOver = cake.block()                                  // subscription 2\n```\n\n`block()` is a subscription too. It subscribes and makes the calling thread wait until the value arrives. The demo printed:\n\n```text\n  oven: baking the cake for order-42 (cake #1)\nshop log: cake-1\n  oven: baking the cake for order-42 (cake #2)\nhanded to the customer: cake-2\ncakes baked: 2\n```\n\nTwo cakes for one order. The shop log recorded cake-1, the customer went home with cake-2, and the flour bill covers both.\n\nThis is where the order-form picture breaks. A clerk handed the same signed form twice would notice. A cold `Mono` never does: each subscription is a fresh signature, and the whole order runs again. The same thing happens when code subscribes to a `Mono` \"just to log it\" and then returns it to a framework that subscribes again. It happens when a test calls `block()` twice on the same `Mono`, too.\n\nThe fix is one chain, with the side effect inside it. `doOnNext` runs a side effect for each item and passes the item on unchanged:\n\n```java\nString handedOver = bake(\"order-42\")\n        .doOnNext(c -> System.out.println(\"shop log: \" + c))   // runs inside the one chain\n        .block();                                             // one subscription, one cake\n```\n\n```kotlin\nval handedOver = bake(\"order-42\")\n    .doOnNext { c -> println(\"shop log: $c\") }                // runs inside the one chain\n    .block()                                                  // one subscription, one cake\n```\n\nIf several parts of a program really need one shared result, say so with `cache()` or `share()`. Those turn a cold publisher into a **hot** one, which runs once and hands its items to everyone subscribed. They have sharp edges of their own, so they get lesson 8 of this track.\n\n**Every subscription to a cold publisher runs it again. Subscribe once, and put side effects inside the chain.**\n\nHere is a quick test for any `Mono` you didn't write: count its subscriptions. Wrap it with `doOnSubscribe(s -> counter.incrementAndGet())`, run your code, and check the number. The lab has you build exactly that helper.\n\nCounting finds the cake baked twice. The last trap bakes it too early, before anyone has subscribed at all.",
-   "aside": {
-    "title": "What exactly does block() do, and where is it allowed?",
-    "body": "`block()` subscribes, makes the calling thread wait, and returns the value. It returns `null` for an empty `Mono`, and throws if the `Mono` fails. That makes it a bridge from reactive code back to ordinary code that waits. It's the right tool at the edges: a `main` method, a test, or older blocking code that calls a reactive client. In the middle of a pipeline it defeats the point, because it ties up a thread, and lesson 6 of this track shows that some of Reactor's own threads refuse it with an exception."
-   },
+   ],
    "try": {
-    "title": "Bake one cake twice by accident",
+    "title": "Bake one cake two times",
     "minutes": 4,
     "steps": [
-     "`ColdDemo` builds one baking `Mono`, subscribes once for the shop log, and once with `block()` for the customer.",
-     "Predict how many cakes the oven bakes. Run it.",
-     "Rewrite `main` as one chain: `cake.doOnNext(c -> System.out.println(\"shop log: \" + c)).block()` in Java, or `cake.doOnNext { println(\"shop log: $it\") }.block()` in Kotlin. Run it again."
+     "Read `ColdDemo`, and write the number of cakes that you expect.",
+     "Run the command of the box from the `labs` folder.",
+     "Replace the `subscribe` line and the `block` line with one chain. Java: `String handedOver = cake.doOnNext(c -> System.out.println(\"shop log: \" + c)).block();`. Kotlin: `val handedOver = cake.doOnNext { println(\"shop log: $it\") }.block()`.",
+     "Run the demo again."
     ],
     "code": {
      "lang": "java",
@@ -112,19 +177,26 @@
       "file": "labs/reactive/src/demo/kotlin/workbench/reactive/l02/ColdDemo.kt"
      }
     },
-    "expect": "The first run prints two `oven: baking the cake for order-42` lines. The shop log shows `cake-1`, the customer gets `cake-2`, and the last line is `cakes baked: 2`. The log and the customer don't even agree on which cake was sold. With one chain there is one cake, and the shop log and the customer see the same one."
+    "expect": "The first run prints two `oven: baking the cake for order-42` lines, and the last line is `cakes baked: 2`. The shop log has `cake-1`, and the customer gets `cake-2`. With one chain, the test Mac printed one oven line, `shop log: cake-1`, `handed to the customer: cake-1` and `cakes baked: 1`."
    }
   },
   {
-   "h": "Mono.just is eager; fromCallable and defer are lazy",
-   "body": "`Mono.just(x)` holds a value you already have. That sounds harmless until `x` is a method call:\n\n```java\nMono<String> price = Mono.just(supplier.fetchFlourPrice());   // Naive: the call runs right here\n```\n\n```kotlin\nval price: Mono<String> = Mono.just(supplier.fetchFlourPrice())   // Naive: the call runs right here\n```\n\nJava evaluates the argument before `just` is even called. So the supplier's web service is called at assembly, on the caller's thread, exactly once. This is the cake baked while you were still writing the form.\n\nEvery later subscriber gets that same captured value, however stale it has become. If the call throws, the exception flies out of the method that builds the `Mono`, instead of arriving as `onError` where Reactor's error operators can see it. And a `retry` can never call the supplier again, because there is nothing left to run again.\n\n`LazyDemo`, in the Try it, builds the same price `Mono` three ways and subscribes to each one twice:\n\n```text\njust          calls at assembly: 1, after 2 subscriptions: 1\nfromCallable  calls at assembly: 0, after 2 subscriptions: 2\ndefer         calls at assembly: 0, after 2 subscriptions: 2\n```\n\n`just` called the supplier once, before anyone subscribed. The other two waited for each subscription. Those two factory methods suit different shapes of work:\n\n| You have | Use | When it runs |\n|---|---|---|\n| A value already in hand | `Mono.just(value)` | at assembly, once |\n| A computation that returns a value, often a blocking call | `Mono.fromCallable(() -> stock.countLoaves(kind))` | on each subscription |\n| Code that returns a `Mono`, or reads state at subscribe time | `Mono.defer(() -> kitchen.book(order, ovens.nextFreeSlot()))` | on each subscription |\n\nIn Kotlin the same calls read `Mono.fromCallable { stock.countLoaves(kind) }` and `Mono.defer { kitchen.book(order, ovens.nextFreeSlot()) }`. `fromCallable` also turns the awkward cases into signals: a thrown exception becomes `onError`, and a `null` result becomes an empty `Mono`. `Mono.fromSupplier` does the same for code that throws no checked exceptions.\n\n`defer` is for when building the publisher itself does work: picking the next free oven slot, reading the clock, choosing which kitchen to send to. Wrapping all of that in `defer` moves it to subscription time.\n\nTwo look-alikes keep the trap. `Mono.justOrEmpty(stock.countLoaves(kind))` handles `null`, but its argument is still evaluated at once. And `Mono.fromFuture(future)` takes a `CompletableFuture` that is already running when you pass it in. Use the `Supplier` overload, `Mono.fromFuture(() -> client.sendAsync(request))`, to start a new one for each subscription.\n\n**`Mono.just` takes a value, not a job. Give jobs to `fromCallable` or `defer`.**",
+   "h": "Mono.just takes a value, and fromCallable takes a job",
+   "body": "Give a value to `Mono.just`, and give a job to `Mono.fromCallable` or `Mono.defer`. `Mono.just(call())` runs `call()` at assembly, one time, before a subscriber exists:\n\n```java\nMono<String> price = Mono.just(supplier.fetchFlourPrice());   // wrong: the call runs here\n```\n\n```kotlin\nval price: Mono<String> = Mono.just(supplier.fetchFlourPrice())   // wrong: the call runs here\n```\n\nJava and Kotlin calculate an argument before they call the method. So the call to the supplier runs when the code builds the `Mono`, on the thread of the caller.\n\n`LazyDemo` builds the same `Mono` in three ways and subscribes to each one two times. On the test Mac, it printed:\n\n```text\njust          calls at assembly: 1, after 2 subscriptions: 1\nfromCallable  calls at assembly: 0, after 2 subscriptions: 2\ndefer         calls at assembly: 0, after 2 subscriptions: 2\n```\n\n`just` has three costs:\n\n- Each subscriber gets the same old value.\n- If the call throws, the exception leaves the method that builds the `Mono`. It does not come as `onError`.\n- A `retry` cannot call the supplier again.\n\nWhich factory fits?\n\n| You have | Use |\n|---|---|\n| A value | `Mono.just(value)` |\n| Code that returns a value, frequently a blocking call | `Mono.fromCallable(() -> stock.countLoaves(kind))` |\n| Code that returns a `Mono`, or reads state for each subscription | `Mono.defer(() -> kitchen.book(order, ovens.nextFreeSlot()))` |\n\nIn Kotlin, the two lazy calls are `Mono.fromCallable { ... }` and `Mono.defer { ... }`.\n\n`fromCallable` also makes signals from two hard cases. On the test Mac, a callable that returned `null` gave an empty `Mono`, and `block()` returned `null`. A callable that threw gave `onError`.\n\nTwo more factories are eager. On the test Mac, `Mono.justOrEmpty(call())` and `Mono.fromFuture(future)` each made the call at assembly, one time.\n\nNext action: run the box below, and write the six numbers before you run it.",
+   "figure": {
+    "title": "Mono.just made its one call at assembly, and the two lazy factories made a call for each subscription",
+    "lead": "Calls to `fetchFlourPrice` for each way to build the `Mono`: after assembly, and after two subscriptions.",
+    "svg": "<svg viewBox=\"0 0 700 178\" role=\"img\" aria-label=\"Grid with three factories. Mono.just made 1 call at assembly and 1 call after two subscriptions. Mono.fromCallable and Mono.defer each made 0 calls at assembly and 2 calls after two subscriptions.\"><text class=\"cap mute\" x=\"115\" y=\"18\" text-anchor=\"middle\">Calls at assembly</text><text class=\"cap mute\" x=\"350\" y=\"18\" text-anchor=\"middle\">The factory</text><text class=\"cap mute\" x=\"585\" y=\"18\" text-anchor=\"middle\">After 2 subscriptions</text><rect class=\"card acc\" x=\"30\" y=\"30\" width=\"170\" height=\"38\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"115\" y=\"53.5\" text-anchor=\"middle\">1 call</text><rect class=\"card stone\" x=\"240\" y=\"30\" width=\"220\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"350\" y=\"53.5\" text-anchor=\"middle\">Mono.just(call())</text><rect class=\"card stone\" x=\"500\" y=\"30\" width=\"170\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"585\" y=\"53.5\" text-anchor=\"middle\">1 call</text><rect class=\"card mint\" x=\"30\" y=\"80\" width=\"170\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"115\" y=\"103.5\" text-anchor=\"middle\">0 calls</text><rect class=\"card stone\" x=\"240\" y=\"80\" width=\"220\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"350\" y=\"103.5\" text-anchor=\"middle\">Mono.fromCallable(...)</text><rect class=\"card mint\" x=\"500\" y=\"80\" width=\"170\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"585\" y=\"103.5\" text-anchor=\"middle\">2 calls</text><rect class=\"card mint\" x=\"30\" y=\"130\" width=\"170\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"115\" y=\"153.5\" text-anchor=\"middle\">0 calls</text><rect class=\"card stone\" x=\"240\" y=\"130\" width=\"220\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"350\" y=\"153.5\" text-anchor=\"middle\">Mono.defer(...)</text><rect class=\"card mint\" x=\"500\" y=\"130\" width=\"170\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"585\" y=\"153.5\" text-anchor=\"middle\">2 calls</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 178\" role=\"img\" aria-label=\"Grid with three factories. Mono.just made 1 call at assembly and 1 call after two subscriptions. Mono.fromCallable and Mono.defer each made 0 calls at assembly and 2 calls after two subscriptions.\"><text class=\"cap sm mute\" x=\"48\" y=\"18\" text-anchor=\"middle\">Assembly</text><text class=\"cap sm mute\" x=\"170\" y=\"18\" text-anchor=\"middle\">The factory</text><text class=\"cap sm mute\" x=\"292\" y=\"18\" text-anchor=\"middle\">After 2</text><rect class=\"card acc\" x=\"10\" y=\"30\" width=\"76\" height=\"38\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"48\" y=\"53.5\" text-anchor=\"middle\">1 call</text><rect class=\"card stone\" x=\"104\" y=\"30\" width=\"132\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"53.5\" text-anchor=\"middle\">just(call())</text><rect class=\"card stone\" x=\"254\" y=\"30\" width=\"76\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"292\" y=\"53.5\" text-anchor=\"middle\">1 call</text><rect class=\"card mint\" x=\"10\" y=\"80\" width=\"76\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"48\" y=\"103.5\" text-anchor=\"middle\">0 calls</text><rect class=\"card stone\" x=\"104\" y=\"80\" width=\"132\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"103.5\" text-anchor=\"middle\">fromCallable</text><rect class=\"card mint\" x=\"254\" y=\"80\" width=\"76\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"292\" y=\"103.5\" text-anchor=\"middle\">2 calls</text><rect class=\"card mint\" x=\"10\" y=\"130\" width=\"76\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"48\" y=\"153.5\" text-anchor=\"middle\">0 calls</text><rect class=\"card stone\" x=\"104\" y=\"130\" width=\"132\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"153.5\" text-anchor=\"middle\">defer</text><rect class=\"card mint\" x=\"254\" y=\"130\" width=\"76\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"292\" y=\"153.5\" text-anchor=\"middle\">2 calls</text></svg>",
+    "caption": "One run of `LazyDemo` on the test Mac. The Kotlin twin printed the same numbers."
+   },
    "try": {
-    "title": "just, fromCallable, defer",
+    "title": "Count the calls of three factories",
     "minutes": 3,
     "steps": [
-     "`LazyDemo` builds the same flour-price `Mono` three ways and subscribes to each twice.",
-     "Before running, fill in a small table: calls at assembly, and calls after two subscriptions, for each of the three.",
-     "Run it and compare. Then change the `defer` line to use `Mono.justOrEmpty(fetchFlourPrice())` inside the `defer`. Does that change anything?"
+     "Read `LazyDemo`. For each of the three factories, write the calls at assembly and the calls after two subscriptions.",
+     "Run the command of the box from the `labs` folder.",
+     "In the `defer` line, change `Mono.just` to `Mono.justOrEmpty`, and run the demo again."
     ],
     "code": {
      "lang": "java",
@@ -140,63 +212,94 @@
       "file": "labs/reactive/src/demo/kotlin/workbench/reactive/l02/LazyDemo.kt"
      }
     },
-    "expect": "`just`: 1 call at assembly, still 1 after two subscriptions. `fromCallable` and `defer`: 0 at assembly, 2 after two subscriptions. `justOrEmpty` inside `defer` is still lazy, because `defer` delays the whole lambda, argument included. Outside `defer`, `justOrEmpty(fetchFlourPrice())` would be eager like `just`."
+    "expect": "`just`: 1 call at assembly, and still 1 after two subscriptions. `fromCallable` and `defer`: 0 at assembly, and 2 after two subscriptions. With `justOrEmpty` in the `defer`, the test Mac printed the same numbers: `defer` delays its full lambda. With no `defer` around it, `Mono.justOrEmpty(fetchFlourPrice())` made 1 call at assembly."
+   }
+  },
+  {
+   "h": "A subscribe with no error lambda only writes a log line",
+   "body": "Give `subscribe` an error lambda each time. With no error lambda, a failure becomes lines in the log, and your code continues.\n\n`FirstFluxDemo` ends with a `Mono` that fails. Its subscriber has only the `onNext` lambda:\n\n```java\nMono<String> cake = Mono.error(new IllegalStateException(\"out of flour\"));\ncake.subscribe(c -> System.out.println(\"got \" + c));         // no error lambda\nSystem.out.println(\"main carries on\");\n```\n\n```kotlin\nval cake: Mono<String> = Mono.error(IllegalStateException(\"out of flour\"))\ncake.subscribe {{ c -> println(\"got $c\") }}                    // no error lambda\nprintln(\"main carries on\")\n```\n\nOn the test Mac, this part of the demo printed:\n\n```text\n[ERROR] (main) Operator called default onErrorDropped - reactor.core.Exceptions$ErrorCallbackNotImplemented: java.lang.IllegalStateException: out of flour\n...\nmain carries on\n```\n\n`subscribe` threw nothing, and `main` continued. A test that does not read the log passes.\n\nWhy does Reactor not throw? Rule 2.13 of Reactive Streams says that `onError` returns normally. So the subscriber that `subscribe` builds for you cannot throw the error to your code. It gives the error to a hook: a method that Reactor calls for an error with no handler. The default hook is `onErrorDropped`, and it writes the error to the log.\n\nWith an error lambda, the same failure reaches your code:\n\n```java\ncake.subscribe(\n        c -> System.out.println(\"got \" + c),\n        e -> System.out.println(\"failed: \" + e));            // the error lambda\n```\n\n```kotlin\ncake.subscribe(\n    {{ c -> println(\"got $c\") }},\n    {{ e -> println(\"failed: $e\") }})                          // the error lambda\n```\n\nOn the test Mac, the demo then printed `failed: java.lang.IllegalStateException: out of flour`, and the `[ERROR]` lines did not come.\n\n`block()` is different, because it returns to your thread. On the test Mac, `block()` on the same `Mono` threw the `IllegalStateException` in `main`.\n\nThe limit of an error lambda: it is the last stop. It cannot replace the value or start a new attempt. The operators for that are the subject of the lesson on errors, retries and timeouts.\n\nNext action: do the box below, and add the error lambda.",
+   "figure": {
+    "title": "With no error lambda, the failure ends as an ERROR line in the log, and main gets no exception",
+    "lead": "The path of the `out of flour` error in the last part of `FirstFluxDemo`, from the source to the log.",
+    "svg": "<svg viewBox=\"0 0 700 62\" role=\"img\" aria-label=\"Flow in four steps. A Mono fails with out of flour. The subscriber has no error lambda. Reactor gives the error to the default hook, onErrorDropped. The result is an ERROR line in the log, and main gets no exception.\"><rect class=\"card stone\" x=\"8\" y=\"8\" width=\"156\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"86\" y=\"29\" text-anchor=\"middle\">Mono.error</text><text class=\"cap sm\" x=\"86\" y=\"45\" text-anchor=\"middle\">out of flour</text><rect class=\"card sky\" x=\"184\" y=\"8\" width=\"156\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"262\" y=\"29\" text-anchor=\"middle\">subscribe</text><text class=\"cap sm\" x=\"262\" y=\"45\" text-anchor=\"middle\">no error lambda</text><line class=\"ln\" x1=\"164\" y1=\"31\" x2=\"180\" y2=\"31\"/><path class=\"ah\" d=\"M180 31L172.0 27.4L172.0 34.6Z\"/><rect class=\"card stone\" x=\"360\" y=\"8\" width=\"156\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"438\" y=\"29\" text-anchor=\"middle\">onErrorDropped</text><text class=\"cap sm\" x=\"438\" y=\"45\" text-anchor=\"middle\">the default hook</text><line class=\"ln\" x1=\"340\" y1=\"31\" x2=\"356\" y2=\"31\"/><path class=\"ah\" d=\"M356 31L348.0 27.4L348.0 34.6Z\"/><rect class=\"card acc\" x=\"536\" y=\"8\" width=\"156\" height=\"46\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"614\" y=\"29\" text-anchor=\"middle\">ERROR log line</text><text class=\"cap sm on-acc\" x=\"614\" y=\"45\" text-anchor=\"middle\">main gets no error</text><line class=\"ln\" x1=\"516\" y1=\"31\" x2=\"532\" y2=\"31\"/><path class=\"ah\" d=\"M532 31L524.0 27.4L524.0 34.6Z\"/></svg>",
+    "phone": "<svg viewBox=\"0 0 340 264\" role=\"img\" aria-label=\"Flow in four steps. A Mono fails with out of flour. The subscriber has no error lambda. Reactor gives the error to the default hook, onErrorDropped. The result is an ERROR line in the log, and main gets no exception.\"><rect class=\"card stone\" x=\"50\" y=\"8\" width=\"240\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"29\" text-anchor=\"middle\">Mono.error</text><text class=\"cap sm\" x=\"170\" y=\"45\" text-anchor=\"middle\">out of flour</text><rect class=\"card sky\" x=\"50\" y=\"72\" width=\"240\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"93\" text-anchor=\"middle\">subscribe</text><text class=\"cap sm\" x=\"170\" y=\"109\" text-anchor=\"middle\">no error lambda</text><line class=\"ln\" x1=\"170\" y1=\"54\" x2=\"170\" y2=\"68\"/><path class=\"ah\" d=\"M170 68L173.6 60.0L166.4 60.0Z\"/><rect class=\"card stone\" x=\"50\" y=\"136\" width=\"240\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"157\" text-anchor=\"middle\">onErrorDropped</text><text class=\"cap sm\" x=\"170\" y=\"173\" text-anchor=\"middle\">the default hook</text><line class=\"ln\" x1=\"170\" y1=\"118\" x2=\"170\" y2=\"132\"/><path class=\"ah\" d=\"M170 132L173.6 124.0L166.4 124.0Z\"/><rect class=\"card acc\" x=\"50\" y=\"200\" width=\"240\" height=\"46\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"221\" text-anchor=\"middle\">ERROR log line</text><text class=\"cap sm on-acc\" x=\"170\" y=\"237\" text-anchor=\"middle\">main gets no error</text><line class=\"ln\" x1=\"170\" y1=\"182\" x2=\"170\" y2=\"196\"/><path class=\"ah\" d=\"M170 196L173.6 188.0L166.4 188.0Z\"/></svg>",
+    "caption": "One run on the test Mac with Reactor 3.8.8. With an error lambda, the demo printed `failed: java.lang.IllegalStateException: out of flour` and no `[ERROR]` line."
    },
-   "refs": [
-    {
-     "title": "Reactor reference: Hot versus cold (source)",
-     "url": "https://github.com/reactor/reactor-core/blob/3.8.x/docs/modules/ROOT/pages/advancedFeatures/reactor-hotCold.adoc",
-     "kind": "docs"
-    }
-   ]
+   "try": {
+    "title": "Add the error lambda",
+    "minutes": 3,
+    "steps": [
+     "Run `FirstFluxDemo` with the command of the box, and find the `[ERROR]` line.",
+     "Add an error lambda to the second `subscribe`, as the second code pair of this part shows.",
+     "Run the demo again."
+    ],
+    "code": {
+     "lang": "java",
+     "title": "FirstFluxDemo.java",
+     "src": "package workbench.reactive.l02;\n\nimport reactor.core.publisher.Flux;\nimport reactor.core.publisher.Mono;\n\n/** A Flux and a Mono, subscribed with the three callbacks, with log() printing every signal. */\npublic class FirstFluxDemo {\n    public static void main(String[] args) {\n        Flux<String> loaves = Flux.just(\"rye-1\", \"rye-2\", \"rye-3\");\n        loaves\n                .log()                                              // prints each signal that passes this point\n                .subscribe(\n                        l -> System.out.println(\"got \" + l),         // onNext\n                        e -> System.out.println(\"failed: \" + e),     // onError\n                        () -> System.out.println(\"done\"));           // onComplete\n\n        Mono<String> cake = Mono.error(new IllegalStateException(\"out of flour\"));\n        cake.subscribe(c -> System.out.println(\"got \" + c));         // no error callback: watch what happens\n        System.out.println(\"main carries on\");\n    }\n}\n",
+     "run": "./gradlew :reactive:demo -Pmain=workbench.reactive.l02.FirstFluxDemo",
+     "file": "labs/reactive/src/demo/java/workbench/reactive/l02/FirstFluxDemo.java",
+     "alt": {
+      "lang": "kotlin",
+      "title": "FirstFluxDemo.kt",
+      "src": "package workbench.reactive.l02\n\nimport reactor.core.publisher.Flux\nimport reactor.core.publisher.Mono\n\n/** A Flux and a Mono, subscribed with the three callbacks, with log() printing every signal. */\nfun main() {\n    val loaves: Flux<String> = Flux.just(\"rye-1\", \"rye-2\", \"rye-3\")\n    loaves\n        .log()                                              // prints each signal that passes this point\n        .subscribe(\n            { l -> println(\"got $l\") },                     // onNext\n            { e -> println(\"failed: $e\") },                 // onError\n            { println(\"done\") })                            // onComplete\n\n    val cake: Mono<String> = Mono.error(IllegalStateException(\"out of flour\"))\n    cake.subscribe { c -> println(\"got $c\") }               // no error callback: watch what happens\n    println(\"main carries on\")\n}\n",
+      "run": "./gradlew :reactive:demo -Pmain=workbench.reactive.l02.FirstFluxDemoKt",
+      "file": "labs/reactive/src/demo/kotlin/workbench/reactive/l02/FirstFluxDemo.kt"
+     }
+    },
+    "expect": "The first run prints `[ERROR] (main) Operator called default onErrorDropped` with `ErrorCallbackNotImplemented` and `out of flour`, and it prints `main carries on`. No exception reaches `main`. After the change, the test Mac printed `failed: java.lang.IllegalStateException: out of flour` and then `main carries on`, with no `[ERROR]` line."
+   }
   }
  ],
+ "analogy": "At a bakery, you fill in an order form for a cake, and nobody bakes while you write. The bakery starts when you sign the form and hand it over. A Reactor chain is the form, and `subscribe` is the signature. The picture breaks at the second signature. A clerk who gets the same form two times asks a question. A cold `Mono` bakes a second cake.",
+ "in_your_world": "You meet this each time a method returns a `Mono` or a `Flux`. Examples are a reactive HTTP client, a reactive database driver, and a controller method in Spring WebFlux. In such code, the framework calls `subscribe` for you, so your job is to return one chain. Search your code for `Mono.just(` with a method call in the parentheses. Search also for a `Mono` that the code subscribes to and then returns.",
+ "mistake": "The usual mistake is `Mono.just(client.call())`, written to \"make the call reactive\". The call runs at assembly on the thread of the caller, and a `retry` after it starts no new call. It shows as a retry that never helps, or as a value that is old. Wrap the call in `Mono.fromCallable`, or in `Mono.defer` if the call returns a `Mono`. A test with a counter finds it: 0 calls after assembly, and 2 calls after two subscriptions.",
  "compare": {
   "title": "Eager and lazy Monos in Java and Kotlin",
   "java": {
    "title": "Prices.java",
-   "src": "// eager: fetchFlourPrice runs here, once, before just() is called\nMono<String> eager = Mono.just(supplier.fetchFlourPrice());\n\n// lazy: the lambda runs on every subscription\nMono<String> lazy = Mono.fromCallable(() -> supplier.fetchFlourPrice());\n\n// lazy: build a whole publisher per subscription\nMono<Booking> booking = Mono.defer(() -> kitchen.book(order, ovens.nextFreeSlot()));"
+   "src": "// eager: fetchFlourPrice runs here, one time, before just() is called\nMono<String> eager = Mono.just(supplier.fetchFlourPrice());\n\n// lazy: the lambda runs for each subscription\nMono<String> lazy = Mono.fromCallable(() -> supplier.fetchFlourPrice());\n\n// lazy: build a full publisher for each subscription\nMono<Booking> booking = Mono.defer(() -> kitchen.book(order, ovens.nextFreeSlot()));"
   },
   "kotlin": {
    "title": "Prices.kt",
-   "src": "// eager: fetchFlourPrice runs here, once, before just() is called\nval eager: Mono<String> = Mono.just(supplier.fetchFlourPrice())\n\n// lazy: the lambda runs on every subscription\nval lazy: Mono<String> = Mono.fromCallable { supplier.fetchFlourPrice() }\n\n// lazy: build a whole publisher per subscription\nval booking: Mono<Booking> = Mono.defer { kitchen.book(order, ovens.nextFreeSlot()) }\n\n// lazy, written as a coroutine (kotlinx-coroutines-reactor): the block starts on each subscription\nval bookingCo: Mono<Booking> = mono { kitchen.bookSuspending(order, ovens.nextFreeSlot()) }"
+   "src": "// eager: fetchFlourPrice runs here, one time, before just() is called\nval eager: Mono<String> = Mono.just(supplier.fetchFlourPrice())\n\n// lazy: the lambda runs for each subscription\nval lazy: Mono<String> = Mono.fromCallable { supplier.fetchFlourPrice() }\n\n// lazy: build a full publisher for each subscription\nval booking: Mono<Booking> = Mono.defer { kitchen.book(order, ovens.nextFreeSlot()) }"
   },
-  "note": "The calls are the same Reactor API in both languages, and so is the trap, because it is plain argument evaluation: Kotlin evaluates `supplier.fetchFlourPrice()` before `Mono.just` runs, exactly like Java. Kotlin's trailing lambdas make the lazy forms shorter (`Mono.fromCallable { ... }`). The `kotlinx-coroutines-reactor` library adds `mono { }`, a cold `Mono` whose body is a coroutine: it starts on each subscription, and a `null` result gives an empty `Mono`. That's handy when Kotlin code has to hand a `Mono` to Java code. Kotlin's own `Flow` has the same trap under other names: `flowOf(call())` is eager, and `flow { emit(call()) }` is lazy."
+  "note": "The calls are the same Reactor API in the two languages. The trap is the same too, because it is the order of evaluation: Kotlin calculates `supplier.fetchFlourPrice()` before `Mono.just` runs, as Java does. On the test Mac, the Kotlin twin of `LazyDemo` printed the same six numbers. In Kotlin, a lambda after the call makes the lazy forms shorter: `Mono.fromCallable { ... }`."
  },
  "worked": {
   "title": "Make a booking method lazy",
   "steps": [
    {
-    "say": "This method books a cake order into a slot in the oven schedule and sends the booking to the kitchen's program. It returns a `Mono`, so it looks lazy. Mark which lines run when `book(order)` is called, and which run on subscribe.",
-    "code": "Mono<Booking> book(CakeOrder order) {\n    Slot slot = ovens.nextFreeSlot();                    // reads the oven schedule right now\n    log.info(\"booking {} into {}\", order.cake(), slot);\n    return kitchen.book(order, slot);                    // a cold Mono: books on subscribe\n}",
+    "say": "This method books a cake order into a slot of the oven schedule and sends the booking to the kitchen. It returns a `Mono`, so it looks lazy. Mark the lines that run when the code calls `book(order)`, and the lines that run on subscribe.",
+    "code": "Mono<Booking> book(CakeOrder order) {\n    Slot slot = ovens.nextFreeSlot();                    // reads the oven schedule now\n    log.info(\"booking {} into {}\", order.cake(), slot);\n    return kitchen.book(order, slot);                    // a cold Mono: books on subscribe\n}",
     "lang": "java",
-    "alt_code": "fun book(order: CakeOrder): Mono<Booking> {\n    val slot = ovens.nextFreeSlot()                      // reads the oven schedule right now\n    log.info(\"booking {} into {}\", order.cake, slot)\n    return kitchen.book(order, slot)                     // a cold Mono: books on subscribe\n}",
+    "alt_code": "fun book(order: CakeOrder): Mono<Booking> {\n    val slot = ovens.nextFreeSlot()                      // reads the oven schedule now\n    log.info(\"booking {} into {}\", order.cake, slot)\n    return kitchen.book(order, slot)                     // a cold Mono: books on subscribe\n}",
     "alt_lang": "kotlin"
    },
    {
-    "say": "The slot lookup and the log line run at call time, once. Only the booking runs on subscribe. Now add `.retry(2)` at the call site, because the kitchen's program sometimes fails. Say the first attempt fails because another order took that slot a moment earlier. Each retry subscribes again to `kitchen.book(order, slot)` with the same, already taken slot. All three attempts fail with \"slot taken\", and the log shows one \"booking\" line for three attempts.",
+    "say": "The slot lookup and the log line run when the code calls the method, one time. Only the booking runs on subscribe. Now a caller adds `.retry(2)`. In this example, the first attempt fails because a second order took the slot. Each retry subscribes again to `kitchen.book(order, slot)` with the same slot, so all three attempts fail.",
     "code": "",
     "lang": ""
    },
    {
-    "say": "Move the whole body into `defer`. Now every subscription, every retry included, looks up a fresh slot, logs again and books again.",
-    "code": "Mono<Booking> book(CakeOrder order) {\n    return Mono.defer(() -> {\n        Slot slot = ovens.nextFreeSlot();                // 1. per attempt\n        log.info(\"booking {} into {}\", order.cake(), slot);   // 2. per attempt\n        return kitchen.book(order, slot);                // 3. the cold call\n    });\n}",
+    "say": "Move the full body into `defer`. Now each subscription, and so each retry, gets a new slot, writes a log line and books again.",
+    "code": "Mono<Booking> book(CakeOrder order) {\n    return Mono.defer(() -> {\n        Slot slot = ovens.nextFreeSlot();                // 1. for each attempt\n        log.info(\"booking {} into {}\", order.cake(), slot);   // 2. for each attempt\n        return kitchen.book(order, slot);                // 3. the cold call\n    });\n}",
     "lang": "java",
-    "alt_code": "fun book(order: CakeOrder): Mono<Booking> =\n    Mono.defer {\n        val slot = ovens.nextFreeSlot()                  // 1. per attempt\n        log.info(\"booking {} into {}\", order.cake, slot) // 2. per attempt\n        kitchen.book(order, slot)                        // 3. the cold call\n    }",
+    "alt_code": "fun book(order: CakeOrder): Mono<Booking> =\n    Mono.defer {\n        val slot = ovens.nextFreeSlot()                  // 1. for each attempt\n        log.info(\"booking {} into {}\", order.cake, slot) // 2. for each attempt\n        kitchen.book(order, slot)                        // 3. the cold call\n    }",
     "alt_lang": "kotlin"
    },
    {
-    "say": "Check it with a counter, the way the lab does: build the `Mono`, check that there were no slot lookups, subscribe twice, and check that there were two. A test like this catches the next person who \"simplifies\" the method back to the eager version.",
-    "code": "Mono<Booking> m = bakery.book(order);\nassertThat(ovens.lookups()).isZero();       // nothing at assembly\nm.block();\nm.block();\nassertThat(ovens.lookups()).isEqualTo(2);   // once per subscription",
+    "say": "Check the method with a counter, as the task does. Build the `Mono`, and check for zero slot lookups. Subscribe two times, and check for two lookups.",
+    "code": "Mono<Booking> m = bakery.book(order);\nassertThat(ovens.lookups()).isZero();       // nothing at assembly\nm.block();\nm.block();\nassertThat(ovens.lookups()).isEqualTo(2);   // one lookup for each subscription",
     "lang": "java",
-    "alt_code": "val m = bakery.book(order)\nassertThat(ovens.lookups()).isZero()        // nothing at assembly\nm.block()\nm.block()\nassertThat(ovens.lookups()).isEqualTo(2)    // once per subscription",
+    "alt_code": "val m = bakery.book(order)\nassertThat(ovens.lookups()).isZero()        // nothing at assembly\nm.block()\nm.block()\nassertThat(ovens.lookups()).isEqualTo(2)    // one lookup for each subscription",
     "alt_lang": "kotlin"
    }
   ]
  },
  "lab": {
   "title": "Make an eager lookup lazy, and count subscriptions",
-  "minutes": 12,
+  "minutes": 15,
   "files": [
    "labs/reactive/src/main/java/workbench/reactive/l02/OrderLookup.java",
    "labs/reactive/src/main/java/workbench/reactive/l02/OrderBook.java",
@@ -204,166 +307,169 @@
   ],
   "run": "./gradlew :reactive:test --tests 'workbench.reactive.l02.*'",
   "steps": [
-   "Read `OrderBook`, a slow client for the bakery's order book, which lives in another program. `fetchStatus` returns an order's status, such as `\"READY\"`, or `null` for an order it doesn't know. You don't change this file.",
-   "Run the tests. All six fail. Read the messages: the order book is called while the `Mono` is being built, a failure is thrown instead of signalled, and `take(2)` still costs five calls.",
-   "Rewrite `OrderLookup.status` so that the order book is called on each subscription. Pick the factory that also turns `null` into an empty `Mono`.",
-   "Rewrite `OrderLookup.statuses` so each order is looked up only when the subscriber asks for it. You need two operators.",
-   "Write `Subscriptions.counted`: return a `Mono` that adds one to the counter every time something subscribes, and leaves the values alone. Run the tests until all six pass."
+   "Read `OrderBook`, a slow client for the order book of the bakery. `fetchStatus` returns a status such as `\"READY\"`, or `null` for an unknown order. Do not change this file.",
+   "Run the tests, and read the messages. On the test Mac, all six tests failed before the fix.",
+   "Write `OrderLookup.status` again, so that each subscription calls the order book. Use the factory that also makes an empty `Mono` from `null`.",
+   "Write `OrderLookup.statuses` again, so that it looks up an order only when the subscriber requests it. You need two operators.",
+   "Write `Subscriptions.counted`: a `Mono` that adds 1 to the counter for each subscription and does not change the values. Run the tests until all six pass."
   ],
   "hints": [
-   "`Mono.fromCallable(() -> book.fetchStatus(orderId))` does all three jobs: it's lazy, it turns an exception into `onError`, and it turns `null` into empty.",
-   "`Flux.fromIterable(ids)` emits the ids lazily. `.map(book::fetchStatus)` then calls the order book once per id, as each one is requested. `take(2)` requests only two.",
-   "`doOnSubscribe` runs a side effect once per subscription. `Mono.defer(() -> { counter.incrementAndGet(); return source; })` works too."
+   "`Mono.fromCallable(() -> book.fetchStatus(orderId))` does three jobs: it is lazy, it makes `onError` from an exception, and it makes an empty `Mono` from `null`.",
+   "`Flux.fromIterable(ids)` sends the ids one at a time. `.map(book::fetchStatus)` then calls the order book for each id that the subscriber requests. `take(2)` requests only two.",
+   "`doOnSubscribe` runs a side effect one time for each subscription. `Mono.defer(() -> { counter.incrementAndGet(); return source; })` is a second way."
   ],
   "done_when": "All six tests in `LazinessTest` pass."
  },
  "drill": {
-  "title": "Wrap a blocking lookup, from memory",
+  "title": "Wrap a blocking lookup from memory",
   "minutes": 4,
-  "prompt": "Close this page. `stock.countLoaves(kind)` is a blocking call that returns an `Integer`, or `null` when the bakery doesn't sell that kind of bread. Write `Mono<Integer> loavesLeft(String kind)` so that it is lazy, calls the stock room once per subscription, and turns `null` into an empty `Mono`. Then write three lines that prove it with an `AtomicInteger`.",
+  "prompt": "Close this page. `stock.countLoaves(kind)` is a blocking call that returns an `Integer`, or `null` for a kind of bread that the bakery does not sell. Write `Mono<Integer> loavesLeft(String kind)`. It must be lazy, call the stock room one time for each subscription, and give an empty `Mono` for `null`. Then write three lines that prove it with an `AtomicInteger`.",
   "answer": {
    "lang": "java",
-   "src": "Mono<Integer> loavesLeft(String kind) {\n    return Mono.fromCallable(() -> stock.countLoaves(kind));\n}\n\n// proof: a counting fake stock room\nAtomicInteger calls = new AtomicInteger();\nStock stock = kind -> { calls.incrementAndGet(); return null; };\nMono<Integer> m = new Shelf(stock).loavesLeft(\"spelt\");\nassert calls.get() == 0;            // lazy\nassert m.block() == null;           // empty Mono: block() returns null\nassert calls.get() == 1;            // one call per subscription",
+   "src": "Mono<Integer> loavesLeft(String kind) {\n    return Mono.fromCallable(() -> stock.countLoaves(kind));\n}\n\n// proof: a fake stock room that counts its calls\nAtomicInteger calls = new AtomicInteger();\nStock stock = kind -> { calls.incrementAndGet(); return null; };\nMono<Integer> m = new Shelf(stock).loavesLeft(\"spelt\");\nassert calls.get() == 0;            // lazy\nassert m.block() == null;           // empty Mono: block() returns null\nassert calls.get() == 1;            // one call for each subscription",
    "alt": {
     "lang": "kotlin",
-    "src": "fun loavesLeft(kind: String): Mono<Int> =\n    Mono.fromCallable { stock.countLoaves(kind) }      // a null result becomes an empty Mono\n\n// proof: a counting fake stock room (fun interface Stock { fun countLoaves(kind: String): Int? })\nval calls = AtomicInteger()\nval stock = Stock { calls.incrementAndGet(); null }\nval m = Shelf(stock).loavesLeft(\"spelt\")\ncheck(calls.get() == 0)        // lazy\ncheck(m.block() == null)       // empty Mono: block() returns null\ncheck(calls.get() == 1)        // one call per subscription"
+    "src": "fun loavesLeft(kind: String): Mono<Int> =\n    Mono.fromCallable { stock.countLoaves(kind) }      // a null result gives an empty Mono\n\n// proof: a fake stock room that counts its calls (fun interface Stock { fun countLoaves(kind: String): Int? })\nval calls = AtomicInteger()\nval stock = Stock { calls.incrementAndGet(); null }\nval m = Shelf(stock).loavesLeft(\"spelt\")\ncheck(calls.get() == 0)        // lazy\ncheck(m.block() == null)       // empty Mono: block() returns null\ncheck(calls.get() == 1)        // one call for each subscription"
    }
   }
  },
  "recap": [
-  "`Flux` is 0 to N items, `Mono` is 0 or 1. Both are Reactive Streams publishers, and neither may emit `null`.",
-  "Assembly only builds a chain of wrapper objects, like filling in an order form. Your lambdas run at subscription time, once per subscriber, possibly never.",
-  "Operators return new instances. An operator whose result you drop is not part of any chain.",
-  "Cold publishers run again for every subscriber, and `block()` counts as one. Two subscriptions to a baking `Mono` bake two cakes.",
-  "`Mono.just(call())` runs `call()` at assembly, once. Use `fromCallable` for a value and `defer` for code that builds a publisher.",
-  "Always give `subscribe` an error callback. The limit of today's tools: a cold publisher can't share one run between subscribers; that takes `cache()` or `share()`, with traps of their own (lesson 8)."
+  "A `Flux` sends zero to many items, and a `Mono` sends one item at most. Neither type can send `null`.",
+  "Assembly only builds a chain of objects. Your lambdas run after `subscribe`, one time for each subscription.",
+  "An operator returns a new object. A result that you do not use is a step that never runs.",
+  "A cold publisher does its work again for each subscriber, and `block()` is a subscriber.",
+  "`Mono.just(call())` runs the call at assembly, one time. Use `fromCallable` for a value and `defer` for code that returns a publisher.",
+  "A `subscribe` with no error lambda writes a failure to the log, and the code continues."
  ],
- "closing": "We started with an order form for a cake, and Reactor behaves just like one. Building a chain fills in the form, `subscribe` signs it, and every signature on a cold publisher bakes a fresh cake. `Mono.just(call())` is the one cake baked before the form was even finished.\n\nNow look in your own code for `Mono.just(` or `Flux.just(` with a method call inside the parentheses, and for a `Mono` that is both subscribed and returned.\n\nNext, we'll add stations to the belt. `map` changes each item as it passes. What happens when a station has to call something slow, and its function returns a `Mono`?",
  "quiz": [
   {
-   "q": "What does this print?\n\n```java\nFlux<String> f = Flux.just(\"rye\", \"spelt\")\n        .map(s -> { System.out.println(\"map \" + s); return s.toUpperCase(); });\nSystem.out.println(\"built\");\n```",
+   "q": "What does this code print?\n\n```java\nFlux<String> f = Flux.just(\"rye\", \"spelt\")\n        .map(s -> { System.out.println(\"map \" + s); return s.toUpperCase(); });\nSystem.out.println(\"built\");\n```",
    "options": [
-    "`map rye`, `map spelt`, `built`",
-    "`built` only",
-    "`built`, `map rye`, `map spelt`",
-    "Nothing"
+    "`map rye`, `map spelt`, and then `built`",
+    "Only `built`",
+    "`built`, and then `map rye` and `map spelt`",
+    "Nothing, because no code subscribes"
    ],
    "answer": 1,
-   "why": "Building the chain stores the lambda without calling it. Nobody subscribes to `f`, so `map` never runs and only `built` prints. The tempting first option is how a loop over a list would behave; here nothing ever subscribes."
+   "why": "Assembly keeps the lambda and does not call it. No code subscribes to `f`, so `map` never runs. On the test Mac, the same code printed only `built`."
   },
   {
-   "q": "`oven.bake(order)` returns a cold `Mono<Cake>` built with `fromCallable`. A handler does `Mono<Cake> c = oven.bake(order); c.subscribe(log::record); return c.block();`. How many cakes does the oven bake?",
+   "q": "`oven.bake(order)` returns a cold `Mono<Cake>` from `fromCallable`. A handler runs `Mono<Cake> c = oven.bake(order); c.subscribe(log::record); return c.block();`. How many cakes does the oven bake?",
    "options": [
-    "Two, one per subscription",
-    "One, because both use the same `Mono` object",
+    "Two, one for each subscription",
+    "One, because the two calls use the same `Mono` object",
     "Zero, because `subscribe` and `block` cancel each other",
-    "It depends on which thread runs first"
+    "One or two, because the result depends on the thread order"
    ],
    "answer": 0,
-   "why": "A cold publisher runs once per subscriber, and `subscribe` and `block` are two subscriptions, so the callable runs twice. Sharing a `Mono` object shares the order form, not the cake. Put the log in the chain with `doOnNext`, or use `cache()` if you really need to share a result."
+   "why": "A cold publisher runs one time for each subscriber, and `subscribe` and `block` are two subscriptions. On the test Mac, `ColdDemo` baked two cakes for one order. Put the log in the chain with `doOnNext`."
   },
   {
-   "q": "`stock.countLoaves(kind)` is a blocking call that may return `null`. Which line gives a lazy `Mono` that makes the call on each subscription and is empty on `null`?",
+   "q": "`stock.countLoaves(kind)` is a blocking call that can return `null`. Which line gives a lazy `Mono` that makes the call for each subscription and is empty for `null`?",
    "options": [
     "`Mono.just(stock.countLoaves(kind))`",
     "`Mono.justOrEmpty(stock.countLoaves(kind))`",
-    "`Flux.just(stock.countLoaves(kind)).next()`",
+    "`Mono.defer(() -> Mono.just(stock.countLoaves(kind)))`",
     "`Mono.fromCallable(() -> stock.countLoaves(kind))`"
    ],
    "answer": 3,
-   "why": "`fromCallable` calls the lambda on each subscription, and turns `null` into empty and exceptions into `onError`. `justOrEmpty` handles `null` too, but `stock.countLoaves(kind)` is still an argument evaluated at assembly. `Mono.just(null)` would throw."
+   "why": "`fromCallable` calls the lambda for each subscription, and it makes an empty `Mono` from `null`. `justOrEmpty` accepts `null`, and its argument still runs at assembly. `Mono.just(null)` throws `NullPointerException`, also in a `defer`."
   },
   {
-   "q": "You subscribe to `Mono.error(new IllegalStateException(\"out of flour\"))` with only an `onNext` lambda. What happens?",
+   "q": "You subscribe to `Mono.error(new IllegalStateException(\"out of flour\"))` with only an `onNext` lambda. What occurs?",
    "options": [
-    "The exception is thrown out of `subscribe` to your code",
-    "Nothing at all: errors without a handler are ignored silently",
-    "Reactor logs `ErrorCallbackNotImplemented` at ERROR level, and your code carries on",
-    "The JVM prints a stack trace and exits"
+    "`subscribe` throws the exception to your code",
+    "Nothing: Reactor ignores an error that has no handler in the chain",
+    "Reactor writes an `[ERROR]` log line, and your code continues",
+    "The JVM prints a stack trace and stops"
    ],
    "answer": 2,
-   "why": "With no error callback, Reactor hands the error to its `onErrorDropped` hook, which logs it at ERROR level. Your thread carries on undisturbed. That's why a test with no check on the error can pass even though the stream failed."
+   "why": "With no error lambda, Reactor gives the error to its `onErrorDropped` hook, and the default hook writes it to the log. On the test Mac, `main` continued and printed `main carries on`."
   },
   {
-   "q": "From \"Why reactive: push, pull and backpressure\": you call `flux.subscribe(item -> box(item))` with just the one lambda. What demand does that subscriber send to the source?",
+   "q": "You call `flux.subscribe(item -> box(item))` with one lambda. What demand does that subscriber send to the source?",
    "options": [
     "`request(1)` before each item",
-    "`request(Long.MAX_VALUE)`: unbounded",
-    "`request(256)`, then more in batches",
-    "No request until the first item arrives"
+    "`request(Long.MAX_VALUE)`: no limit",
+    "`request(256)`, and then more in batches",
+    "No request before the first item arrives"
    ],
    "answer": 1,
-   "why": "The lambda form of `subscribe` requests everything, which `log()` shows as `request(unbounded)`. That is rule 3.17's unbounded demand: no backpressure from this subscriber. Lesson 7 of this track shows how operators like `limitRate` turn it back into bounded requests.",
+   "why": "A subscriber from lambdas requests all items, and `log()` shows it as `request(unbounded)`. In the terms of the specification, that is demand with no limit (rule 3.17): this subscriber gives no backpressure.",
    "from": "rx-01"
   }
  ],
  "flashcards": [
   {
-   "front": "When does the lambda inside `flux.map(...)` run?",
-   "back": "At subscription time, once per item for each subscriber. Never at assembly, and never if nobody subscribes."
+   "front": "When does the lambda in `flux.map(...)` run?",
+   "back": "After `subscribe`, one time for each item of each subscription. Never at assembly, and never if no code subscribes."
   },
   {
-   "front": "`Mono.just(fetch())` is subscribed three times. How many times does `fetch()` run?",
-   "back": "Once, at assembly, before `just` is even called. All three subscribers get the same value."
+   "front": "The code subscribes three times to `Mono.just(fetch())`. How many times does `fetch()` run?",
+   "back": "One time, at assembly, before `just` is called. All three subscribers get the same value."
   },
   {
-   "front": "What does `Mono.fromCallable` do with a thrown exception and with a `null` result?",
-   "back": "The exception becomes `onError`. `null` becomes an empty `Mono` (just `onComplete`)."
+   "front": "What does `Mono.fromCallable` do with an exception and with a `null` result?",
+   "back": "The exception becomes `onError`. `null` gives an empty `Mono`: only `onComplete`."
   },
   {
    "front": "What is a cold publisher?",
-   "back": "One that does its work again, from the start, for every subscriber. Most Reactor sources are cold."
+   "back": "A publisher that does its work again, from the start, for each subscriber. Most Reactor sources are cold."
   },
   {
-   "front": "`orderSizes.filter(n -> n > 10);` on its own line, then `orderSizes.subscribe(...)`. Is anything filtered?",
-   "back": "No. Operators return a new `Flux`. The filtered one was thrown away, so `orderSizes` is unchanged."
+   "front": "`orderSizes.filter(n -> n > 10);` is a line by itself, and then `orderSizes.subscribe(...)`. Does the filter run?",
+   "back": "No. An operator returns a new `Flux`. The code did not keep it, so `orderSizes` has no filter."
   },
   {
-   "front": "When do you pick `Mono.defer` over `Mono.fromCallable`?",
-   "back": "When the code returns a `Mono` (or another publisher), or must read state at subscription time, such as the next free slot or the clock."
+   "front": "When do you use `Mono.defer` and not `Mono.fromCallable`?",
+   "back": "When the code returns a `Mono`, or must read state for each subscription, such as the next free slot or the clock."
+  },
+  {
+   "front": "What occurs when a `Mono` fails and `subscribe` has no error lambda?",
+   "back": "Reactor writes `ErrorCallbackNotImplemented` to the log at the ERROR level. No exception reaches your code."
   }
  ],
  "terms": [
   {
    "term": "Flux",
-   "plain": "A Reactor publisher of 0 to N items, which may end with complete or error."
+   "plain": "A Reactor publisher of zero to many items. It can end with `onComplete` or `onError`."
   },
   {
    "term": "Mono",
-   "plain": "A Reactor publisher of at most one item. `Mono<Void>` only signals completion or error."
+   "plain": "A Reactor publisher of one item at most. A `Mono<Void>` sends only `onComplete` or `onError`."
   },
   {
    "term": "Operator",
-   "plain": "A method like `map` or `filter` that wraps a publisher and returns a new one with one more step."
+   "plain": "A method such as `map` or `filter`. It wraps a publisher and returns a new one with one more step."
   },
   {
-   "term": "Assembly time",
-   "plain": "When you call operators to build the chain. Only wrapper objects are created; none of your lambdas run."
+   "term": "Assembly",
+   "plain": "The time when you call operators to build the chain. Reactor makes objects, and none of your lambdas run."
   },
   {
    "term": "Subscription time",
-   "plain": "When `subscribe` (or `block`) is called. The chain is linked up, demand goes up, and the source starts."
+   "plain": "The time when the code calls `subscribe` or `block`. The operators link up, the demand goes up, and the source starts."
   },
   {
    "term": "Cold publisher",
    "plain": "A publisher that does its work again for each subscriber."
   },
   {
-   "term": "Hot publisher",
-   "plain": "A publisher that runs once and shares its items with whoever is subscribed (lesson 8 of this track)."
+   "term": "Hook",
+   "plain": "A method that Reactor calls for a case with no handler, such as an error that no lambda takes."
   }
  ],
  "explain_back": {
-  "prompt": "A teammate wrapped a flaky call as `Mono.just(supplier.fetchFlourPrice()).retry(3)` and is puzzled that the logs show only one attempt. Explain in your own words what is going on, and how to fix it.",
-  "answer": "`supplier.fetchFlourPrice()` is an argument to `Mono.just`, so Java runs it once, right there, before any `Mono` exists. If it throws, the exception leaves the method before `retry` is even attached. If it returns, `Mono.just` holds that one value, and every subscription gets it again. `retry` works by subscribing again, and subscribing again to `just` runs nothing new. Wrapping the call as `Mono.fromCallable(() -> supplier.fetchFlourPrice())`, or `Mono.defer(...)` if the client already returns a `Mono`, moves the call to subscription time. Then each retry makes a real new attempt, and failures arrive as `onError`, where `retry` can see them."
+  "prompt": "A teammate wrapped a call that fails sometimes as `Mono.just(supplier.fetchFlourPrice()).retry(3)`. The log shows only one attempt. Explain the cause and the fix.",
+  "answer": "`supplier.fetchFlourPrice()` is an argument of `Mono.just`, so Java runs it one time, before a `Mono` exists. If it throws, the exception leaves the method before `retry` is in the chain. If it returns, `Mono.just` keeps that one value. `retry` subscribes again, and a new subscription to `just` runs no new call. `Mono.fromCallable(() -> supplier.fetchFlourPrice())` moves the call to subscription time, so each retry is a new attempt."
  },
  "deeper": {
-  "minutes": 8,
-  "body": "Two more eager traps look like the `Mono.just` one, and one pair of methods is easy to mix up.\n\n**`Flux.fromStream(stream)`.** A Java `Stream` can only be used once. The first subscriber drains it, and the second gets `IllegalStateException: stream has already been operated upon or closed`. Use the supplier overload, `Flux.fromStream(() -> orders.streamToday())`, so each subscription gets a fresh stream. `Flux.fromIterable(list)` is fine to subscribe to many times, because a `List` can be walked again.\n\n**`Mono.fromFuture(future)`.** A `CompletableFuture` stands for work that has already started. `Mono.fromFuture(client.sendAsync(request))` sends the request at assembly, and a retry subscribes again to the same finished future. `Mono.fromFuture(() -> client.sendAsync(request))` starts a new request for each subscription. This is the bridge you'll use most often from code built with the executors track's `CompletableFuture` methods.\n\n**`fromCallable` and `fromSupplier`.** The first accepts code that throws checked exceptions, because a `Callable` may throw `Exception`. The second does not. Both are lazy, and both treat `null` as empty."
+  "minutes": 5,
+  "body": "Two more factories have the eager trap of `Mono.just`. The results below are from the test Mac.\n\n`Flux.fromStream(stream)` takes a Java `Stream`, and a `Stream` works one time. The first subscriber got `[a, b]`. The second subscriber got `IllegalStateException: stream has already been operated upon or closed`. With a supplier, `Flux.fromStream(() -> orders.streamToday())`, each of two subscribers got `[a, b]`.\n\n`Mono.fromFuture(future)` takes a `CompletableFuture`, and that future runs before you give it to Reactor. The call ran one time at assembly, and two subscriptions started no new call. With a supplier, `Mono.fromFuture(() -> client.sendAsync(request))`, the call ran zero times at assembly and two times for two subscriptions."
  },
  "sources": [
   {
-   "title": "Reactor reference: Introduction to reactive programming (source)",
+   "title": "Reactor reference: introduction to reactive programming (source)",
    "url": "https://github.com/reactor/reactor-core/blob/3.8.x/docs/modules/ROOT/pages/reactiveProgramming.adoc"
   },
   {
@@ -375,8 +481,12 @@
    "url": "https://github.com/reactor/reactor-core/blob/3.8.x/docs/modules/ROOT/pages/coreFeatures/mono.adoc"
   },
   {
-   "title": "Reactor reference: Hot versus cold (source)",
+   "title": "Reactor reference: hot versus cold (source)",
    "url": "https://github.com/reactor/reactor-core/blob/3.8.x/docs/modules/ROOT/pages/advancedFeatures/reactor-hotCold.adoc"
+  },
+  {
+   "title": "Reactive Streams for the JVM: specification (rule 2.13)",
+   "url": "https://github.com/reactive-streams/reactive-streams-jvm/blob/master/README.md"
   }
  ]
 }

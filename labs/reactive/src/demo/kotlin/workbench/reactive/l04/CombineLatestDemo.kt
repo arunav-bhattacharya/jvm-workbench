@@ -17,6 +17,14 @@ private fun pricesPerKg(): Flux<BigDecimal> =
 
 /** A cake's weight and the price per kilogram change at different times. zip vs combineLatest. */
 fun main() {
-    println("zip:           " + Flux.zip(weights(), pricesPerKg()) { w, p -> w.multiply(p) }.collectList().block())
-    println("combineLatest: " + Flux.combineLatest(weights(), pricesPerKg()) { w, p -> w.multiply(p) }.collectList().block())
+    Flux.just(1).delayElements(Duration.ofMillis(1)).blockLast()    // warm up, so the times are fair
+    show("zip:           ", Flux.zip(weights(), pricesPerKg()) { w, p -> w.multiply(p) })
+    show("combineLatest: ", Flux.combineLatest(weights(), pricesPerKg()) { w, p -> w.multiply(p) })
+}
+
+private fun show(name: String, shown: Flux<BigDecimal>) {
+    val times = ArrayList<Long>()                                // when each total came out, in ms
+    val t0 = System.nanoTime()
+    val out = shown.doOnNext { times.add((System.nanoTime() - t0) / 1_000_000) }.collectList().block()
+    println("$name$out after $times ms")
 }
