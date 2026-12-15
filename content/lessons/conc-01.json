@@ -1,35 +1,38 @@
 {
  "id": "conc-01",
+ "format": 2,
  "title": "Threads from zero",
- "minutes": 35,
- "goal": "By the end you can say what a thread is and what it costs, start threads with `start()` and wait for them with `join()`, and split a job across several workers.",
- "opening": "Picture a small shop that records every sale. At the end of the year, the owner wants one number: the total of a million sales. A Java program adds them up one after another, on a single thread. A thread is one path of work that the computer follows, step by step.\n\nThe owner's laptop has four cores, the parts of the processor that can each run work at the same moment. While the program adds, three of them sit idle. So why not cut the list into four parts and add all four at once?\n\nThat sounds like a ten-minute change. Yet the first version people write usually compiles, passes every test and runs no faster than before. A `Thread` looks like any other Java object, and the method that sounds as if it runs the thread doesn't.\n\nIn this lesson, we'll meet the threads every Java program already has (even an empty `main` has company), split the total across threads of our own, and measure the gain. Before we start, make a guess, and keep it in mind.",
+ "minutes": 70,
+ "goal": "By the end, you can divide a job between threads with `start()` and `join()`. You can say what threads share, what a thread costs, and how many threads a job needs.",
  "warmup": {
-  "q": "`main` starts a thread that prints \"done\" after 2 seconds. Then `main` returns at once. What happens?",
+  "q": "`main` starts four threads. Each thread adds one slice of 1,000,000 sales and writes its sum to an array. Directly after the fourth `start()`, `main` adds the four sums. The program does this 15 times on a Mac with 12 cores. How many of the 15 totals are correct?",
   "options": [
-   "The program exits at once and \"done\" never prints",
-   "\"done\" prints after about 2 seconds, then the program exits",
-   "An IllegalThreadStateException is thrown because main ended first",
-   "It depends on how many cores the machine has"
+   "All 15, because four threads on 12 cores are fast",
+   "About half of the totals",
+   "Only the first total of each launch",
+   "No total"
   ],
-  "answer": 1,
-  "why": "The JVM keeps running until every non-daemon thread has finished, and the threads you create are non-daemon unless you say otherwise. (A daemon thread is a background helper that the JVM doesn't wait for.) Returning from `main` ends the main thread and nothing else. So the worker carries on, prints \"done\", and only then does the JVM exit. The core count changes how fast things run, not whether the JVM waits. We'll watch it happen in the last section."
+  "answer": 3,
+  "why": "On the test Mac, no total of 15 was correct. 14 totals were 0, and one was the sum of one slice. `start()` returns at once, so `main` read the array before the workers wrote to it. `join()` is the call that waits for a worker. Your totals can be different."
  },
  "sections": [
   {
    "h": "The threads you already have",
-   "body": "Let's begin with the emptiest program we can write: a `main` method that only asks the JVM which threads exist. (The JVM, the Java Virtual Machine, is the program that runs your compiled Java and Kotlin code.) Before our code has started a single thread, the list already has six:\n\n```text\nReference Handler (daemon)\nFinalizer (daemon)\nCommon-Cleaner (daemon)\nSignal Dispatcher (daemon)\nmain\nNotification Thread (daemon)\n```\n\nThat list comes from the first Try it below, run on JDK 21. `main` is the thread that runs your `main` method. The other five are the JVM's housekeepers, and they were up before your `main` was. Most of them clean up after objects the program no longer uses, and `Signal Dispatcher` handles signals, the short messages the operating system sends to a running program.\n\nNot every JVM thread makes that list. The garbage collector, which frees the memory of objects nobody uses any more, has threads of its own. So does the JIT compiler, the part of the JVM that turns code that runs often into fast machine code while your program runs. Neither shows up in the list. So you've been writing multithreaded programs all along.\n\nTwo words will carry us through this track. A **process** is a running program with its own memory, which other processes can't see. When you run a Java program, the JVM running it is one process. Your web browser is another.\n\nA **thread** is one path of execution inside that process. It runs one statement after another, and it always knows where it is in the code. All the threads of a process live in its memory, and they split it in a simple way.\n\nBefore computers, our shop would have given this job to people. Picture four clerks in a back room, adding up a year of paper receipts. The receipts sit in one shared filing cabinet. Each clerk, though, keeps a running total on a notepad of their own.\n\nIn programming terms, each clerk is a thread. The filing cabinet is the **heap**: every object you create with `new` and every `static` field lives there, and any thread with a reference can reach it. The notepad is the thread's **stack**: its local variables, its parameters and the chain of method calls in progress. Every clerk can open the cabinet but writes only on their own notepad, just as every thread can reach the heap but sees only its own stack.\n\nThat split explains most of this track. Sharing the heap is what makes threads useful: one thread puts a `Sale` into a list and another reads it, with no copying. Sharing is also what makes threads dangerous, because two of them can change the same object at the same moment. Lesson 3 of this track (Race conditions: why count++ lies) shows how that quietly loses money.\n\nIf you go on to write web services, the programs that answer requests from browsers and phone apps, you'll meet the same picture on a larger scale. The framework, the ready-made library your service is built on, starts a whole crowd of threads for you and runs each request on one of them. A busy service often has more than a hundred, all sharing one heap.\n\n**Locals belong to one thread. The heap belongs to all of them.** Code is thread-safe when it still works with several threads running it at once. So when you ask whether some code is thread-safe, start with one question: which of its values live on the heap?\n\nSix threads, and we haven't started one yet. Let's start some of our own and put those idle cores to work.",
+   "body": "Run `HelloThreads`, and the JVM lists six threads before your code starts one. The JVM (Java Virtual Machine) is the program that runs your compiled Java and Kotlin code. On the test Mac (Apple M2 Max, 12 cores, JDK 25), the list was:\n\n```text\nCommon-Cleaner (daemon)\nmain\nSignal Dispatcher (daemon)\nNotification Thread (daemon)\nFinalizer (daemon)\nReference Handler (daemon)\n```\n\n`main` is the thread that runs your `main` method. The other five belong to the JVM. They do background work, such as the cleanup after objects that the program no longer uses.\n\nWhat is a thread? A thread is one path of work in a program. It runs one statement after another, and it always knows its place in the code. A process is one program that runs, with its own memory. One JVM is one process, and all its threads live in the memory of that process.\n\nThe threads divide that memory in two parts:\n\n- The stack belongs to one thread. It holds the local variables of that thread, and the method calls that the thread is in.\n- The heap belongs to all threads. It holds each object that you make with `new`, and each `static` field.\n\nThink of clerks in the back room of a shop. Each clerk keeps a total on a notepad of that clerk: the notepad is the stack. All clerks take the receipts from one filing cabinet: the cabinet is the heap.\n\nWhy does the division matter? The shared heap makes threads useful, because one thread can read the data of a second thread with no copy. The shared heap also makes threads dangerous, because two threads can change one object at the same moment. So the first question about code with threads is: which of its values are on the heap?\n\nThe limit of this list: it shows only the Java threads. \"Go deeper\" shows the other threads of the JVM.\n\nNext action: run the box below, and count the daemon threads in your list.",
    "figure": {
-    "svg": "<svg viewBox=\"0 0 640 270\" role=\"img\" aria-label=\"One JVM process: a heap shared by all threads on top, and three threads below, each with its own stack\"><rect class=\"box-dim\" x=\"10\" y=\"10\" width=\"620\" height=\"250\" rx=\"8\"/><text class=\"t-s t-m\" x=\"320\" y=\"30\" text-anchor=\"middle\">one JVM process (its own memory, invisible to other processes)</text><rect class=\"box-a\" x=\"30\" y=\"44\" width=\"580\" height=\"78\" rx=\"8\"/><text class=\"t t-a\" x=\"320\" y=\"64\" text-anchor=\"middle\">heap: objects and static fields, shared by every thread</text><rect class=\"box\" x=\"70\" y=\"78\" width=\"130\" height=\"32\" rx=\"8\"/><text class=\"t-s t-code\" x=\"135\" y=\"99\" text-anchor=\"middle\">Sale</text><rect class=\"box\" x=\"255\" y=\"78\" width=\"130\" height=\"32\" rx=\"8\"/><text class=\"t-s t-code\" x=\"320\" y=\"99\" text-anchor=\"middle\">salesList</text><rect class=\"box\" x=\"440\" y=\"78\" width=\"130\" height=\"32\" rx=\"8\"/><text class=\"t-s t-code\" x=\"505\" y=\"99\" text-anchor=\"middle\">static count</text><rect class=\"box\" x=\"40\" y=\"160\" width=\"170\" height=\"84\" rx=\"8\"/><text class=\"t\" x=\"125\" y=\"182\" text-anchor=\"middle\">main</text><text class=\"t-s t-m\" x=\"125\" y=\"204\" text-anchor=\"middle\">own stack: locals,</text><text class=\"t-s t-m\" x=\"125\" y=\"222\" text-anchor=\"middle\">call frames, position</text><rect class=\"box\" x=\"235\" y=\"160\" width=\"170\" height=\"84\" rx=\"8\"/><text class=\"t\" x=\"320\" y=\"182\" text-anchor=\"middle\">worker-0</text><text class=\"t-s t-m\" x=\"320\" y=\"204\" text-anchor=\"middle\">own stack: locals,</text><text class=\"t-s t-m\" x=\"320\" y=\"222\" text-anchor=\"middle\">call frames, position</text><rect class=\"box\" x=\"430\" y=\"160\" width=\"170\" height=\"84\" rx=\"8\"/><text class=\"t\" x=\"515\" y=\"182\" text-anchor=\"middle\">worker-1</text><text class=\"t-s t-m\" x=\"515\" y=\"204\" text-anchor=\"middle\">own stack: locals,</text><text class=\"t-s t-m\" x=\"515\" y=\"222\" text-anchor=\"middle\">call frames, position</text><line class=\"ln-d\" x1=\"125\" y1=\"158\" x2=\"135\" y2=\"124\" marker-end=\"url(#arr)\"/><line class=\"ln-d\" x1=\"320\" y1=\"158\" x2=\"320\" y2=\"124\" marker-end=\"url(#arr)\"/><line class=\"ln-d\" x1=\"515\" y1=\"158\" x2=\"505\" y2=\"124\" marker-end=\"url(#arr)\"/><text class=\"t-s t-m\" x=\"420\" y=\"146\" text-anchor=\"middle\">every thread can read and write the heap</text></svg>",
-    "caption": "Threads in one process share the heap. Each thread has a private stack for its local variables and calls."
+    "title": "Each thread has its own stack, and all threads share one heap",
+    "lead": "Three threads of one process. An arrow means: this thread can read and write there.",
+    "svg": "<svg viewBox=\"0 0 700 170\" role=\"img\" aria-label=\"One heap at the top, shared by all threads. Below it, three stacks: one for main, one for worker-a and one for worker-b. An arrow goes from each stack up to the heap, because each thread can reach the heap.\"><rect class=\"card acc\" x=\"100\" y=\"14\" width=\"500\" height=\"50\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"350\" y=\"37\" text-anchor=\"middle\">Heap: all threads share it</text><text class=\"cap sm on-acc\" x=\"350\" y=\"53\" text-anchor=\"middle\">each object and each static field</text><rect class=\"card sky\" x=\"70\" y=\"110\" width=\"180\" height=\"50\" rx=\"6\"/><text class=\"lbl\" x=\"160\" y=\"133\" text-anchor=\"middle\">Stack of main</text><text class=\"cap sm\" x=\"160\" y=\"149\" text-anchor=\"middle\">its locals and calls</text><line class=\"ln\" x1=\"160\" y1=\"108\" x2=\"160\" y2=\"72\"/><path class=\"ah\" d=\"M160 72L156.4 80.0L163.6 80.0Z\"/><rect class=\"card sky\" x=\"260\" y=\"110\" width=\"180\" height=\"50\" rx=\"6\"/><text class=\"lbl\" x=\"350\" y=\"133\" text-anchor=\"middle\">Stack of worker-a</text><text class=\"cap sm\" x=\"350\" y=\"149\" text-anchor=\"middle\">its locals and calls</text><line class=\"ln\" x1=\"350\" y1=\"108\" x2=\"350\" y2=\"72\"/><path class=\"ah\" d=\"M350 72L346.4 80.0L353.6 80.0Z\"/><rect class=\"card sky\" x=\"450\" y=\"110\" width=\"180\" height=\"50\" rx=\"6\"/><text class=\"lbl\" x=\"540\" y=\"133\" text-anchor=\"middle\">Stack of worker-b</text><text class=\"cap sm\" x=\"540\" y=\"149\" text-anchor=\"middle\">its locals and calls</text><line class=\"ln\" x1=\"540\" y1=\"108\" x2=\"540\" y2=\"72\"/><path class=\"ah\" d=\"M540 72L536.4 80.0L543.6 80.0Z\"/></svg>",
+    "phone": "<svg viewBox=\"0 0 340 160\" role=\"img\" aria-label=\"One heap at the top, shared by all threads. Below it, three stacks: one for main, one for worker-a and one for worker-b. An arrow goes from each stack up to the heap, because each thread can reach the heap.\"><rect class=\"card acc\" x=\"10\" y=\"8\" width=\"320\" height=\"50\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"31\" text-anchor=\"middle\">Heap: all threads share it</text><text class=\"cap sm on-acc\" x=\"170\" y=\"47\" text-anchor=\"middle\">objects and static fields</text><rect class=\"card sky\" x=\"10\" y=\"102\" width=\"100\" height=\"50\" rx=\"6\"/><text class=\"lbl\" x=\"60\" y=\"125\" text-anchor=\"middle\">main</text><text class=\"cap sm\" x=\"60\" y=\"141\" text-anchor=\"middle\">own stack</text><line class=\"ln\" x1=\"60\" y1=\"100\" x2=\"60\" y2=\"66\"/><path class=\"ah\" d=\"M60 66L56.4 74.0L63.6 74.0Z\"/><rect class=\"card sky\" x=\"120\" y=\"102\" width=\"100\" height=\"50\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"125\" text-anchor=\"middle\">worker-a</text><text class=\"cap sm\" x=\"170\" y=\"141\" text-anchor=\"middle\">own stack</text><line class=\"ln\" x1=\"170\" y1=\"100\" x2=\"170\" y2=\"66\"/><path class=\"ah\" d=\"M170 66L166.4 74.0L173.6 74.0Z\"/><rect class=\"card sky\" x=\"230\" y=\"102\" width=\"100\" height=\"50\" rx=\"6\"/><text class=\"lbl\" x=\"280\" y=\"125\" text-anchor=\"middle\">worker-b</text><text class=\"cap sm\" x=\"280\" y=\"141\" text-anchor=\"middle\">own stack</text><line class=\"ln\" x1=\"280\" y1=\"100\" x2=\"280\" y2=\"66\"/><path class=\"ah\" d=\"M280 66L276.4 74.0L283.6 74.0Z\"/></svg>",
+    "caption": "A local variable is on the stack of one thread. An object that you make with `new` is on the heap, and each thread with a reference can reach it."
    },
    "try": {
-    "title": "Meet the threads you already have",
+    "title": "List the threads of an empty program",
     "minutes": 3,
     "steps": [
-     "Run `HelloThreads` with the command below, from the `labs/` folder. It lists the threads that exist before `main` starts any, then starts two of its own.",
-     "Look at the list. Which of these threads are daemons? (A daemon thread is one the JVM doesn't wait for when it exits. The last section of this lesson comes back to that.)",
-     "Now run it three more times and watch the two `hello` lines. Does `worker-a` always speak first?"
+     "Run `HelloThreads` with the command of the box, from the `labs` folder.",
+     "Count the threads in the list, and mark each daemon thread.",
+     "Run the demo three more times, and watch the order of the two `hello` lines."
     ],
     "code": {
      "lang": "java",
@@ -45,65 +48,206 @@
       "file": "labs/concurrency/src/demo/kotlin/workbench/concurrency/l01/HelloThreads.kt"
      }
     },
-    "expect": "You'll see `main` and five daemon helpers, in an order that can change from run to run. The two workers usually print in the order they were started, but not always: in one run on a 4-core Linux machine, `worker-b` said hello first. Nothing in the code promises an order, so the scheduler is free to pick. Code that depends on that order is a bug waiting for a busy day."
+    "expect": "The first line gives the number of cores: 12 on the test Mac. The list has `main` and five daemon threads, and your list can have a different order. In three runs on the test Mac, `worker-b` printed its line first in one run. No line of the demo sets the order of the two workers. A daemon thread is a background thread that the JVM does not wait for."
    }
   },
   {
-   "h": "Splitting the total across four threads",
-   "body": "Back to the shop's year of sales. The plan is simple: cut the million amounts into four slices, give each slice to a thread, and add up the four partial sums at the end. Each worker writes only its own slot of a `long[]` array, so no two threads ever write the same memory.\n\nWe hand a `Thread` two things: the work to do, as a `Runnable`, and a name. `Runnable` has a single method, `void run()`, so a lambda fits. (You can also subclass `Thread`, but I'd avoid it. The thread pools you'll meet later, ready-made groups of threads that run your tasks, take a `Runnable`.)\n\nHere's the first version. It contains the most common first bug with threads, so let's make it once, on purpose:\n\n```java\n// Naive: looks like four threads, runs on one\nlong[] partial = new long[4];\nfor (int w = 0; w < 4; w++) {\n    int slot = w;\n    Thread t = new Thread(() -> partial[slot] = sumSlice(slot), \"sales-worker-\" + w);\n    t.run();\n}\n```\n\n```kotlin\n// Naive: looks like four threads, runs on one\nval partial = LongArray(4)\nfor (w in 0 until 4) {\n    val t = Thread({ partial[w] = sumSlice(w) }, \"sales-worker-$w\")\n    t.run()\n}\n```\n\nBefore we run it, make a guess: which thread will sum each slice? Let's print the thread name inside the lambda and run it on a million amounts.\n\nFour lines come out, and they all end the same way: `slice 0 summed on main`, `slice 1 summed on main`, and so on. The total is right and the tests pass, which is what makes this bug so sneaky. Four threads were created, and not one of them ran.\n\nThe culprit is the call. `run()` is an ordinary method call, so the lambda runs on the calling thread, one slice after another, exactly as slowly as before. The call that creates a thread is `start()`: the JVM asks the operating system for a new thread, and that new thread calls `run()`. (A thread runs at most once. Call `start()` a second time and it throws `IllegalThreadStateException`.)\n\nSo let's change `run()` to `start()`, and add up `partial` right after the loop. That brings out a second bug. We ran it five times in a row on the same million amounts. The first total came out at about a quarter of the right answer, and the other four at about three quarters.\n\nThe cause is timing. `main` added up the slots while the workers were still filling them. Call it the impatient total.\n\nYou may be tempted to cure the impatience with a `Thread.sleep(100)` \"to give them time\". It will pass on your laptop and fail one day on a slower or busier computer, because `sleep` only lets time pass. The tool for waiting is `join()`. It blocks, that is, makes the caller wait, until the thread has ended, and it guarantees that the caller then sees everything that thread wrote:\n\n```java\n// Fixed: four real threads, and main waits for all of them\nThread[] workers = new Thread[4];\nfor (int w = 0; w < 4; w++) {\n    int slot = w;\n    workers[w] = new Thread(() -> partial[slot] = sumSlice(slot), \"sales-worker-\" + w);\n    workers[w].start();\n}\nfor (Thread t : workers) t.join();   // only now is partial complete\n```\n\n```kotlin\n// Fixed: four real threads, and main waits for all of them\nval workers = List(4) { w ->\n    thread(name = \"sales-worker-$w\") { partial[w] = sumSlice(w) }   // created and started\n}\nworkers.forEach { it.join() }        // only now is partial complete\n```\n\nBoth versions start every worker first and join them afterwards. Joining inside the first loop would wait for worker 0 before starting worker 1, and we'd be back to one slice at a time. The Kotlin version differs in one place: `thread { }` from `kotlin.concurrent` builds a `java.lang.Thread` and calls `start()` for you, so the `run()` mistake is hard to make.\n\nWe also gave every worker a name. When a program misbehaves and you print its list of threads, `sales-worker-2` tells you whose job it was. `Thread-7` just shrugs.\n\n**Start every worker, then join every worker. Read nothing before the last join.**\n\nThe total is right now, and the work really is spread over four threads. But is it four times faster? That depends on what sits underneath the threads.",
-   "aside": {
-    "title": "Why not just call parallelStream()?",
-    "body": "You could. For a plain sum, `amounts.parallelStream().mapToLong(Long::longValue).sum()` does the whole job in one line (in Kotlin, `amounts.parallelStream().mapToLong { it }.sum()`). Underneath, it does what we're doing by hand: it splits the list, sums the pieces on threads, and combines the results. Those threads come from the common `ForkJoinPool`, a pool of threads that the whole JVM shares. By default it has one thread fewer than you have cores, because the calling thread joins in. We build the split by hand once, so that you know what that one line costs and where it can go wrong. The lesson ForkJoinPool, work stealing and parallel streams, in the executors track, picks it up from there."
+   "h": "run() is a plain call, and start() makes a thread",
+   "body": "Call `start()` to make a thread. `run()` makes no thread: it is a plain method call, and the work runs on the caller.\n\nThe shop wants the total of 1,000,000 sales, and the plan is four threads that each add one slice of the list. A `Thread` gets two things: the work, as a `Runnable`, and a name. `Runnable` has one method, `void run()`, so a lambda fits. This is the usual first version:\n\n```java\nlong[] partial = new long[4];\nfor (int w = 0; w < 4; w++) {\n    int slot = w;\n    Thread t = new Thread(() -> partial[slot] = sumSlice(slot), \"sales-worker-\" + w);\n    t.run();                 // looks like four threads\n}\n```\n\n```kotlin\nval partial = LongArray(4)\nfor (w in 0 until 4) {\n    val t = Thread({ partial[w] = sumSlice(w) }, \"sales-worker-$w\")\n    t.run()                  // looks like four threads\n}\n```\n\nWhich thread adds each slice? `SalesTotal` prints the name of the thread from the lambda. On the test Mac, with `run()`, it printed:\n\n```text\n  slice 0 summed on main\n  slice 1 summed on main\n  slice 2 summed on main\n  slice 3 summed on main\nrun 1: total 50,500,000 of 50,500,000\n```\n\nThe total is correct, and that hides the bug. The program made four `Thread` objects, and no new thread ran. `main` added the four slices, one after the other.\n\n`start()` is the call that makes a thread. The JVM asks the operating system for a new thread, and the new thread calls `run()`. With `start()`, the same demo printed the names `sales-worker-0` to `sales-worker-3`, in a different order in each run.\n\nA thread runs one time. On the test Mac, a second `start()` on the same thread threw `IllegalThreadStateException`.\n\nWhy the names? A name such as `sales-worker-2` in a list of threads tells you whose work it was. With no name, the test Mac gave a thread the name `Thread-0`.\n\nKotlin has a helper. `thread { }` from `kotlin.concurrent` makes a `java.lang.Thread` and calls `start()` for you, so the `run()` mistake is rare in Kotlin.\n\nNext action: run the box below with `-Pargs=run`, and read the four thread names.",
+   "figure": {
+    "title": "run() does the work on main, and only start() gives it to a new thread",
+    "lead": "One `Thread` object with the name `sales-worker-0`, and two different calls on it.",
+    "svg": "<svg viewBox=\"0 0 700 176\" role=\"img\" aria-label=\"Two columns. Left, t.run(): main calls run, and main does the work. No new thread exists. Right, t.start(): main calls start, and the new thread sales-worker-0 does the work.\"><text class=\"cap mute\" x=\"185\" y=\"16\" text-anchor=\"middle\">t.run()</text><rect class=\"card sky\" x=\"50\" y=\"26\" width=\"270\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"185\" y=\"51.5\" text-anchor=\"middle\">main calls run()</text><line class=\"ln\" x1=\"185\" y1=\"70\" x2=\"185\" y2=\"108\"/><path class=\"ah\" d=\"M185 108L188.6 100.0L181.4 100.0Z\"/><rect class=\"card stone\" x=\"50\" y=\"116\" width=\"270\" height=\"50\" rx=\"6\"/><text class=\"lbl\" x=\"185\" y=\"139\" text-anchor=\"middle\">main does the work</text><text class=\"cap sm\" x=\"185\" y=\"155\" text-anchor=\"middle\">no new thread</text><text class=\"cap mute\" x=\"515\" y=\"16\" text-anchor=\"middle\">t.start()</text><rect class=\"card sky\" x=\"380\" y=\"26\" width=\"270\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"515\" y=\"51.5\" text-anchor=\"middle\">main calls start()</text><line class=\"ln\" x1=\"515\" y1=\"70\" x2=\"515\" y2=\"108\"/><path class=\"ah\" d=\"M515 108L518.6 100.0L511.4 100.0Z\"/><rect class=\"card acc\" x=\"380\" y=\"116\" width=\"270\" height=\"50\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"515\" y=\"139\" text-anchor=\"middle\">sales-worker-0 does the work</text><text class=\"cap sm on-acc\" x=\"515\" y=\"155\" text-anchor=\"middle\">a new thread</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 176\" role=\"img\" aria-label=\"Two columns. Left, t.run(): main calls run, and main does the work. No new thread exists. Right, t.start(): main calls start, and the new thread sales-worker-0 does the work.\"><text class=\"cap mute\" x=\"85\" y=\"16\" text-anchor=\"middle\">t.run()</text><rect class=\"card sky\" x=\"10\" y=\"26\" width=\"150\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"85\" y=\"51.5\" text-anchor=\"middle\">main calls it</text><line class=\"ln\" x1=\"85\" y1=\"70\" x2=\"85\" y2=\"108\"/><path class=\"ah\" d=\"M85 108L88.6 100.0L81.4 100.0Z\"/><rect class=\"card stone\" x=\"10\" y=\"116\" width=\"150\" height=\"50\" rx=\"6\"/><text class=\"lbl\" x=\"85\" y=\"139\" text-anchor=\"middle\">main</text><text class=\"cap sm\" x=\"85\" y=\"155\" text-anchor=\"middle\">does the work</text><text class=\"cap mute\" x=\"255\" y=\"16\" text-anchor=\"middle\">t.start()</text><rect class=\"card sky\" x=\"180\" y=\"26\" width=\"150\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"255\" y=\"51.5\" text-anchor=\"middle\">main calls it</text><line class=\"ln\" x1=\"255\" y1=\"70\" x2=\"255\" y2=\"108\"/><path class=\"ah\" d=\"M255 108L258.6 100.0L251.4 100.0Z\"/><rect class=\"card acc\" x=\"180\" y=\"116\" width=\"150\" height=\"50\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"255\" y=\"139\" text-anchor=\"middle\">sales-worker-0</text><text class=\"cap sm on-acc\" x=\"255\" y=\"155\" text-anchor=\"middle\">does the work</text></svg>",
+    "caption": "Measured with `SalesTotal` on the test Mac. With `run()`, each of the four slices printed the thread name `main`."
    },
    "try": {
-    "title": "Break it with run()",
-    "minutes": 3,
+    "title": "Find the thread that does the work",
+    "minutes": 4,
     "steps": [
-     "In `HelloThreads`, change `a.start()` and `b.start()` to `a.run()` and `b.run()`. Before you run it, predict the two \"hello from\" lines.",
-     "Run it with the same command as the first Try it.",
-     "Now put the `start()` calls back, and add a second `a.start();` right after the first one. What do you expect this time? Run it and see."
+     "Add `-Pargs=run` to the command of the box, and run it from the `labs` folder. Write the thread name of each slice.",
+     "Run the command with no argument, and compare the names.",
+     "In `HelloThreads`, add a second `a.start();` after the first one. Run that demo, and read the error."
     ],
-    "expect": "With `run()`, both lines say `hello from main`. No new thread was ever created, and the two joins return at once, because a thread that never started has nothing to wait for. With the double `start()`, `main` dies with an `IllegalThreadStateException`, yet `worker-a` still prints its line, because the first `start()` worked. A thread runs once, and only `start()` runs it."
+    "code": {
+     "lang": "java",
+     "title": "SalesTotal.java",
+     "src": "package workbench.concurrency.l01;\n\n/** Adds 1,000,000 sales on four threads, five times. Argument: run, start, or join (the default). */\npublic class SalesTotal {\n    static final int SALES = 1_000_000, WORKERS = 4;\n\n    public static void main(String[] args) throws InterruptedException {\n        String mode = args.length > 0 ? args[0] : \"join\";\n        long[] amounts = new long[SALES];\n        long correct = 0;\n        for (int i = 0; i < SALES; i++) {\n            amounts[i] = i % 100 + 1;                // a sale of 1 to 100 cents\n            correct += amounts[i];\n        }\n        for (int run = 1; run <= 5; run++) {\n            long[] partial = new long[WORKERS];      // one slot for each worker\n            Thread[] workers = new Thread[WORKERS];\n            boolean names = run == 1;                // print the thread names in the first run only\n            for (int w = 0; w < WORKERS; w++) {\n                int slot = w;\n                workers[w] = new Thread(() -> {\n                    long sum = 0;\n                    for (int i = slot * SALES / WORKERS; i < (slot + 1) * SALES / WORKERS; i++) sum += amounts[i];\n                    partial[slot] = sum;\n                    if (names) System.out.println(\"  slice \" + slot + \" summed on \" + Thread.currentThread().getName());\n                }, \"sales-worker-\" + w);\n                if (mode.equals(\"run\")) workers[w].run();        // a plain call: no new thread\n                else workers[w].start();                         // a new thread calls run()\n            }\n            if (mode.equals(\"join\")) for (Thread t : workers) t.join();   // wait for each worker\n\n            long total = 0;\n            for (long p : partial) total += p;\n            System.out.printf(\"run %d: total %,d of %,d%n\", run, total, correct);\n\n            if (mode.equals(\"start\")) for (Thread t : workers) t.join(); // too late for the total above\n        }\n    }\n}\n",
+     "run": "./gradlew :concurrency:demo -Pmain=workbench.concurrency.l01.SalesTotal",
+     "file": "labs/concurrency/src/demo/java/workbench/concurrency/l01/SalesTotal.java",
+     "alt": {
+      "lang": "kotlin",
+      "title": "SalesTotal.kt",
+      "src": "package workbench.concurrency.l01\n\nprivate const val SALES = 1_000_000\nprivate const val WORKERS = 4\n\n/** Adds 1,000,000 sales on four threads, five times. Argument: run, start, or join (the default). */\nfun main(args: Array<String>) {\n    val mode = args.firstOrNull() ?: \"join\"\n    val amounts = LongArray(SALES) { it % 100 + 1L }     // a sale of 1 to 100 cents\n    val correct = amounts.sum()\n    for (run in 1..5) {\n        val partial = LongArray(WORKERS)                 // one slot for each worker\n        val names = run == 1                             // print the thread names in the first run only\n        val workers = List(WORKERS) { w ->\n            Thread({\n                var sum = 0L\n                for (i in w * SALES / WORKERS until (w + 1) * SALES / WORKERS) sum += amounts[i]\n                partial[w] = sum\n                if (names) println(\"  slice $w summed on ${Thread.currentThread().name}\")\n            }, \"sales-worker-$w\").also {\n                if (mode == \"run\") it.run()              // a plain call: no new thread\n                else it.start()                          // a new thread calls run()\n            }\n        }\n        if (mode == \"join\") workers.forEach { it.join() }    // wait for each worker\n\n        println(\"run %d: total %,d of %,d\".format(run, partial.sum(), correct))\n\n        if (mode == \"start\") workers.forEach { it.join() }   // too late for the total above\n    }\n}\n",
+      "run": "./gradlew :concurrency:demo -Pmain=workbench.concurrency.l01.SalesTotalKt",
+      "file": "labs/concurrency/src/demo/kotlin/workbench/concurrency/l01/SalesTotal.kt"
+     }
+    },
+    "expect": "With `run`, each of the four slices is summed on `main`. With no argument, the names are `sales-worker-0` to `sales-worker-3`, and their order changes between runs. The total is 50,500,000 in the two cases. The second `start()` throws `IllegalThreadStateException` in `main`, and `worker-a` still prints its line."
    }
   },
   {
-   "h": "Measuring the speedup, and where it stops",
-   "body": "Look back at the first line `HelloThreads` printed. On our test machine it said `cores the JVM sees: 4`, and that number decides how much our four workers can buy.\n\nA **core** is the part of the processor that carries out instructions, and it runs one thread at a time. (Hyper-threading lets one physical core run two, each a little slower.) `Runtime.getRuntime().availableProcessors()` tells you how many cores the JVM may use. That can be fewer than the machine has, when the program is only allowed some of them.\n\nA program often has far more threads than cores, and the operating system's scheduler, the part that decides which thread runs next, makes that work. It lets a thread run for a short slice of time, then saves its registers and switches to another thread. (Registers are the handful of values a core is working on right now.)\n\nThat switch is a **context switch**. It happens thousands of times a second, which is why 200 threads on 4 cores all seem to make progress.\n\nBack in the shop's back room, give the clerks calculators, one for each core. Four clerks with four calculators all add at once. With eight clerks and four calculators, the clerks take turns. That's fine while most of them are on the phone waiting for an answer, and pointless when every one of them needs a calculator.\n\nAdding at once and taking turns have names, and the names get mixed up. Several tasks in progress at the same time, taking turns if they must, is **concurrency**, and it works even on one core. Several tasks running at the same instant on different cores is **parallelism**. Clerks taking turns at one calculator are concurrent; clerks at four calculators are parallel.\n\nOur four sales workers are concurrent on any machine. They run fully in parallel only when four cores are free for them.\n\nSo here's my guess before we time anything. Two threads should take about half the time of one, four threads about a quarter, and eight threads should be no better than four.\n\nNow the measurement. Summing a million longs takes a few milliseconds, too quick to time honestly. A real program also does more work per sale (checking it, rounding it, adding the tax). So the `ParallelSum` demo below stands in for that work with 400 million small sums of pure arithmetic, split over 1, 2, 4 and 8 threads.\n\n`ParallelSum` runs a few warm-up rounds first, so that the JIT compiler has turned the loop into machine code before we time it. On a 4-core Linux machine, one run printed 510 ms, 257 ms, 121 ms and 125 ms.\n\nCorrectness first: every run printed the same checksum, so splitting the work lost nothing. Then speed. Two threads halved the time, and four threads cut it to about a quarter, as we guessed. (Slightly better than four times, which is just the noise of one short run.)\n\nEight threads were no faster than four, which matched the guess too. The extra four threads had no cores of their own, so they took turns on the same four.\n\nThat wall is for **CPU-bound** work, work that keeps a core busy the whole time. Waiting work is different. Picture a thread that asks a slow web service, a program on another computer, for a price, and waits 120 ms for the answer. It uses no core while it waits. So a program that mostly waits can usefully run many more threads than it has cores.\n\n**CPU-bound work wants one thread per core. Waiting work can use many more.** The executors track, on Java's ready-made thread pools, turns that into a sizing formula.\n\nSo threads can buy real speed, up to the core count. They aren't free, though, and they have one more habit that surprises people when a program ends. Let's look at both.",
+   "h": "join() waits for a thread",
+   "body": "Call `join()` on each worker before you read a result. Without the joins, `main` reads the result while the workers still add.\n\nEach worker writes its sum to its own slot of the array `partial`, and `main` adds the slots. Change `run()` to `start()`, and keep the rest:\n\n```java\nfor (int w = 0; w < 4; w++) {\n    int slot = w;\n    workers[w] = new Thread(() -> partial[slot] = sumSlice(slot), \"sales-worker-\" + w);\n    workers[w].start();\n}\nlong total = 0;\nfor (long p : partial) total += p;      // too early\n```\n\n```kotlin\nval workers = List(4) { w ->\n    thread(name = \"sales-worker-$w\") { partial[w] = sumSlice(w) }\n}\nval total = partial.sum()               // too early\n```\n\nOn the test Mac, one launch of `SalesTotal` in this form printed:\n\n```text\nrun 1: total 0 of 50,500,000\nrun 2: total 0 of 50,500,000\nrun 3: total 0 of 50,500,000\nrun 4: total 0 of 50,500,000\nrun 5: total 12,625,000 of 50,500,000\n```\n\nThree launches gave 15 totals. 14 totals were 0, and one was 12,625,000, the sum of one slice. `start()` returns at once, so `main` added the slots before the workers wrote them. The program printed no error. Your totals can be different.\n\nIs `Thread.sleep(100)` a fix? No. `sleep` lets time pass, and it does not know when the workers end. A sleep of 100 ms is a guess about the speed of the computer.\n\n`join()` is the call that waits. `t.join()` blocks the caller until thread `t` ends: the caller waits and does no other work. The Java Language Specification adds a guarantee. After `join()` returns, the caller sees each value that the thread wrote.\n\n```java\nfor (Thread t : workers) t.join();      // wait for each worker\nlong total = 0;\nfor (long p : partial) total += p;      // now each slot is complete\n```\n\n```kotlin\nworkers.forEach { it.join() }           // wait for each worker\nval total = partial.sum()               // now each slot is complete\n```\n\nWith the joins, 15 runs of 15 printed 50,500,000.\n\nUse two loops: start all workers, then join all workers. A `join()` in the first loop waits for worker 0 before worker 1 starts. Then only one worker adds at a time.\n\nNext action: run the box below, and write the five totals of each form.",
+   "figure": {
+    "title": "Without join(), four runs of five read a total of 0",
+    "lead": "The total that `main` read in each run with no `join()`. The dashed mark is the correct total: 50,500,000.",
+    "svg": "<svg viewBox=\"0 0 700 208\" role=\"img\" aria-label=\"Bars: with no join, main read a total of 0 in runs 1 to 4 and 12,625,000 in run 5. The correct total is 50,500,000, and no run reached it.\"><line class=\"ln-r\" x1=\"591.75\" y1=\"22\" x2=\"591.75\" y2=\"200\"/><text class=\"cap mute\" x=\"591.75\" y=\"14\" text-anchor=\"middle\">correct: 50,500,000</text><line class=\"axis\" x1=\"59.125\" y1=\"30\" x2=\"59.125\" y2=\"200\"/><text class=\"lbl\" x=\"10\" y=\"51\">Run 1</text><rect class=\"bar sky\" x=\"59.125\" y=\"35\" width=\"2\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"51\" text-anchor=\"end\">0</text><text class=\"lbl\" x=\"10\" y=\"85\">Run 2</text><rect class=\"bar sky\" x=\"59.125\" y=\"69\" width=\"2\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"85\" text-anchor=\"end\">0</text><text class=\"lbl\" x=\"10\" y=\"119\">Run 3</text><rect class=\"bar sky\" x=\"59.125\" y=\"103\" width=\"2\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"119\" text-anchor=\"end\">0</text><text class=\"lbl\" x=\"10\" y=\"153\">Run 4</text><rect class=\"bar sky\" x=\"59.125\" y=\"137\" width=\"2\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"153\" text-anchor=\"end\">0</text><text class=\"lbl\" x=\"10\" y=\"187\">Run 5</text><rect class=\"bar acc\" x=\"59.125\" y=\"171\" width=\"133.156\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"187\" text-anchor=\"end\">12,625,000</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 260\" role=\"img\" aria-label=\"Bars: with no join, main read a total of 0 in runs 1 to 4 and 12,625,000 in run 5. The correct total is 50,500,000, and no run reached it.\"><line class=\"ln-r\" x1=\"231.75\" y1=\"20\" x2=\"231.75\" y2=\"250\"/><text class=\"cap sm mute\" x=\"231.75\" y=\"13\" text-anchor=\"middle\">correct: 50,500,000</text><text class=\"lbl\" x=\"10\" y=\"41\">Run 1</text><rect class=\"bar sky\" x=\"10\" y=\"46\" width=\"2\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"60\" text-anchor=\"end\">0</text><text class=\"lbl\" x=\"10\" y=\"87\">Run 2</text><rect class=\"bar sky\" x=\"10\" y=\"92\" width=\"2\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"106\" text-anchor=\"end\">0</text><text class=\"lbl\" x=\"10\" y=\"133\">Run 3</text><rect class=\"bar sky\" x=\"10\" y=\"138\" width=\"2\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"152\" text-anchor=\"end\">0</text><text class=\"lbl\" x=\"10\" y=\"179\">Run 4</text><rect class=\"bar sky\" x=\"10\" y=\"184\" width=\"2\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"198\" text-anchor=\"end\">0</text><text class=\"lbl\" x=\"10\" y=\"225\">Run 5</text><rect class=\"bar acc\" x=\"10\" y=\"230\" width=\"55.4375\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"244\" text-anchor=\"end\">12,625,000</text></svg>",
+    "caption": "One launch of `SalesTotal` with `-Pargs=start` on the test Mac. In three launches, 14 totals of 15 were 0. Your totals can be different."
+   },
+   "refs": [
+    {
+     "title": "Java Language Specification, section 17.4.5: Happens-before Order",
+     "url": "https://docs.oracle.com/javase/specs/jls/se25/html/jls-17.html#jls-17.4.5",
+     "kind": "docs"
+    }
+   ],
    "try": {
-    "title": "Find the core count by timing",
+    "title": "Read the total too early, then wait",
     "minutes": 4,
     "steps": [
-     "Check how many cores your machine has (the first line of `HelloThreads` tells you). Then write down a guess for 1, 2, 4 and 8 threads.",
-     "Run `ParallelSum` with the command below. Every run does the same 400 million additions, split across the threads.",
-     "Compare the times with your guess. Where does adding threads stop helping?"
+     "Run the first command of the box from the `labs` folder, and write the five totals.",
+     "Run the second command, and write the five totals. This form joins the workers before `main` adds the slots.",
+     "Find the two `join` lines in `SalesTotal`. Say why the second line is too late."
+    ],
+    "code": {
+     "lang": "bash",
+     "title": "SalesTotal, with no join and with join",
+     "src": "./gradlew :concurrency:demo -Pmain=workbench.concurrency.l01.SalesTotal -Pargs=start\n./gradlew :concurrency:demo -Pmain=workbench.concurrency.l01.SalesTotal\n"
+    },
+    "expect": "With `start`, most totals are 0. On the test Mac, 14 totals of 15 were 0, and one was 12,625,000. With no argument, each total is 50,500,000. The second `join` line runs after `main` printed the total, so it only makes sure that the workers end before the next run."
+   }
+  },
+  {
+   "h": "Busy work gains speed up to the number of cores",
+   "body": "Give busy work about one thread for each core. More threads than cores add no speed.\n\nA core is the part of the processor that runs instructions, and one core runs one thread at a time. `Runtime.getRuntime().availableProcessors()` gives the number of cores that the JVM can use. On the test Mac, the number is 12: 8 fast cores and 4 slow cores.\n\n`ParallelSum` does 400,000,000 small additions. It divides them between 1, 2, 4, 8, 16 and 32 threads, and it measures each case. Before the measured rounds, it does three rounds with no clock, so that the JVM compiles the loop to fast machine code. On the test Mac, one run printed:\n\n```text\n 1 thread(s):  324 ms  (checksum 1199999997)\n 2 thread(s):  164 ms  (checksum 1199999997)\n 4 thread(s):   82 ms  (checksum 1199999997)\n 8 thread(s):   46 ms  (checksum 1199999997)\n16 thread(s):   46 ms  (checksum 1199999997)\n32 thread(s):   42 ms  (checksum 1199999997)\n```\n\nEach line has the same checksum, so the division of the work lost nothing. From 1 to 8 threads, twice the threads took about half the time. From 8 to 32 threads, the time stayed between 42 and 57 ms in three runs.\n\nWhy does the gain stop? A program can have more threads than cores. The scheduler is the part of the operating system that decides which thread runs next. It lets one thread run for a short period, stores the state of that thread, and gives the core to the next thread. This change is a context switch. With 32 busy threads, the threads take turns on the same cores, so the full job does not end sooner.\n\nOn the test Mac, the gain stopped at 8 threads, not at 12. A probable cause: the 4 slow cores add little to this job. On your computer, expect the gain to stop near your number of cores.\n\nThese times include the load of the other programs on the computer, so they change between runs.\n\nNext action: run the box below, and find the number of threads where the time stops its fall.",
+   "figure": {
+    "title": "From 8 threads up, more threads gave no more speed on the test Mac",
+    "lead": "The time for 400,000,000 additions, in milliseconds, for each number of threads.",
+    "svg": "<svg viewBox=\"0 0 700 224\" role=\"img\" aria-label=\"Bars: 400,000,000 additions took 324 milliseconds on 1 thread, 164 on 2 threads, 82 on 4 threads, 46 on 8 threads, 46 on 16 threads and 42 on 32 threads.\"><line class=\"axis\" x1=\"102.25\" y1=\"12\" x2=\"102.25\" y2=\"216\"/><text class=\"lbl\" x=\"10\" y=\"33\">1 thread</text><rect class=\"bar sky\" x=\"102.25\" y=\"17\" width=\"524\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"33\" text-anchor=\"end\">324 ms</text><text class=\"lbl\" x=\"10\" y=\"67\">2 threads</text><rect class=\"bar sky\" x=\"102.25\" y=\"51\" width=\"265.235\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"67\" text-anchor=\"end\">164 ms</text><text class=\"lbl\" x=\"10\" y=\"101\">4 threads</text><rect class=\"bar sky\" x=\"102.25\" y=\"85\" width=\"132.617\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"101\" text-anchor=\"end\">82 ms</text><text class=\"lbl\" x=\"10\" y=\"135\">8 threads</text><rect class=\"bar acc\" x=\"102.25\" y=\"119\" width=\"74.3951\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"135\" text-anchor=\"end\">46 ms</text><text class=\"lbl\" x=\"10\" y=\"169\">16 threads</text><rect class=\"bar sky\" x=\"102.25\" y=\"153\" width=\"74.3951\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"169\" text-anchor=\"end\">46 ms</text><text class=\"lbl\" x=\"10\" y=\"203\">32 threads</text><rect class=\"bar sky\" x=\"102.25\" y=\"187\" width=\"67.9259\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"203\" text-anchor=\"end\">42 ms</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 286\" role=\"img\" aria-label=\"Bars: 400,000,000 additions took 324 milliseconds on 1 thread, 164 on 2 threads, 82 on 4 threads, 46 on 8 threads, 46 on 16 threads and 42 on 32 threads.\"><text class=\"lbl\" x=\"10\" y=\"21\">1 thread</text><rect class=\"bar sky\" x=\"10\" y=\"26\" width=\"256.25\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"40\" text-anchor=\"end\">324 ms</text><text class=\"lbl\" x=\"10\" y=\"67\">2 threads</text><rect class=\"bar sky\" x=\"10\" y=\"72\" width=\"129.707\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"86\" text-anchor=\"end\">164 ms</text><text class=\"lbl\" x=\"10\" y=\"113\">4 threads</text><rect class=\"bar sky\" x=\"10\" y=\"118\" width=\"64.8534\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"132\" text-anchor=\"end\">82 ms</text><text class=\"lbl\" x=\"10\" y=\"159\">8 threads</text><rect class=\"bar acc\" x=\"10\" y=\"164\" width=\"36.3812\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"178\" text-anchor=\"end\">46 ms</text><text class=\"lbl\" x=\"10\" y=\"205\">16 threads</text><rect class=\"bar sky\" x=\"10\" y=\"210\" width=\"36.3812\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"224\" text-anchor=\"end\">46 ms</text><text class=\"lbl\" x=\"10\" y=\"251\">32 threads</text><rect class=\"bar sky\" x=\"10\" y=\"256\" width=\"33.2176\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"270\" text-anchor=\"end\">42 ms</text></svg>",
+    "caption": "One run of `ParallelSum` on the test Mac (12 cores: 8 fast and 4 slow). In three runs, the cases with 8 to 32 threads took 42 to 57 ms."
+   },
+   "try": {
+    "title": "Find the limit of your cores",
+    "minutes": 4,
+    "steps": [
+     "Read the first line of the output of `HelloThreads`: the number of cores of your computer.",
+     "Write the time that you expect for 1, 8 and 32 threads.",
+     "Run `ParallelSum` with the command of the box, three times."
     ],
     "code": {
      "lang": "java",
      "title": "ParallelSum.java",
-     "src": "package workbench.concurrency.l01;\n\n/** Splits a CPU-bound job over 1, 2, 4 and 8 threads and times each run. */\npublic class ParallelSum {\n    static final int N = 400_000_000;\n\n    public static void main(String[] args) throws InterruptedException {\n        System.out.println(\"cores: \" + Runtime.getRuntime().availableProcessors());\n        for (int i = 0; i < 3; i++) timed(4);        // warm-up runs, so the JIT has compiled the loop\n        for (int threads : new int[] {1, 2, 4, 8}) {\n            long t0 = System.nanoTime();\n            long result = timed(threads);\n            System.out.printf(\"%d thread(s): %4d ms  (checksum %d)%n\", threads, (System.nanoTime() - t0) / 1_000_000, result);\n        }\n    }\n\n    static long timed(int threads) throws InterruptedException {\n        long[] partial = new long[threads];\n        Thread[] ts = new Thread[threads];\n        int chunk = N / threads;\n        for (int w = 0; w < threads; w++) {\n            int slot = w, from = w * chunk, to = (w == threads - 1) ? N : from + chunk;\n            ts[w] = new Thread(() -> {\n                long sum = 0;\n                for (int i = from; i < to; i++) sum += (i * 31L) % 7;   // pure CPU work\n                partial[slot] = sum;\n            });\n            ts[w].start();\n        }\n        long total = 0;\n        for (int w = 0; w < threads; w++) {\n            ts[w].join();\n            total += partial[w];\n        }\n        return total;\n    }\n}\n",
+     "src": "package workbench.concurrency.l01;\n\n/** Splits a job that keeps the processor busy over 1 to 32 threads, and times each run. */\npublic class ParallelSum {\n    static final int N = 400_000_000;\n\n    public static void main(String[] args) throws InterruptedException {\n        System.out.println(\"cores: \" + Runtime.getRuntime().availableProcessors());\n        for (int i = 0; i < 3; i++) timed(4);        // warm-up runs, so the JIT has compiled the loop\n        for (int threads : new int[] {1, 2, 4, 8, 16, 32}) {\n            long t0 = System.nanoTime();\n            long result = timed(threads);\n            System.out.printf(\"%2d thread(s): %4d ms  (checksum %d)%n\", threads, (System.nanoTime() - t0) / 1_000_000, result);\n        }\n    }\n\n    static long timed(int threads) throws InterruptedException {\n        long[] partial = new long[threads];\n        Thread[] ts = new Thread[threads];\n        int chunk = N / threads;\n        for (int w = 0; w < threads; w++) {\n            int slot = w, from = w * chunk, to = (w == threads - 1) ? N : from + chunk;\n            ts[w] = new Thread(() -> {\n                long sum = 0;\n                for (int i = from; i < to; i++) sum += (i * 31L) % 7;   // pure CPU work\n                partial[slot] = sum;\n            });\n            ts[w].start();\n        }\n        long total = 0;\n        for (int w = 0; w < threads; w++) {\n            ts[w].join();\n            total += partial[w];\n        }\n        return total;\n    }\n}\n",
      "run": "./gradlew :concurrency:demo -Pmain=workbench.concurrency.l01.ParallelSum",
      "file": "labs/concurrency/src/demo/java/workbench/concurrency/l01/ParallelSum.java",
      "alt": {
       "lang": "kotlin",
       "title": "ParallelSum.kt",
-      "src": "package workbench.concurrency.l01\n\nprivate const val N = 400_000_000\n\n// Splits a CPU-bound job over 1, 2, 4 and 8 threads and times each run.\nfun main() {\n    println(\"cores: ${Runtime.getRuntime().availableProcessors()}\")\n    repeat(3) { timed(4) }                          // warm-up runs, so the JIT has compiled the loop\n    for (threads in intArrayOf(1, 2, 4, 8)) {\n        val t0 = System.nanoTime()\n        val result = timed(threads)\n        println(\"%d thread(s): %4d ms  (checksum %d)\".format(threads, (System.nanoTime() - t0) / 1_000_000, result))\n    }\n}\n\nprivate fun timed(threads: Int): Long {\n    val partial = LongArray(threads)\n    val chunk = N / threads\n    val workers = List(threads) { w ->\n        val from = w * chunk\n        val to = if (w == threads - 1) N else from + chunk\n        Thread {\n            var sum = 0L\n            for (i in from until to) sum += (i * 31L) % 7   // pure CPU work\n            partial[w] = sum\n        }.apply { start() }\n    }\n    workers.forEach { it.join() }\n    return partial.sum()\n}\n",
+      "src": "package workbench.concurrency.l01\n\nprivate const val N = 400_000_000\n\n// Splits a job that keeps the processor busy over 1 to 32 threads, and times each run.\nfun main() {\n    println(\"cores: ${Runtime.getRuntime().availableProcessors()}\")\n    repeat(3) { timed(4) }                          // warm-up runs, so the JIT has compiled the loop\n    for (threads in intArrayOf(1, 2, 4, 8, 16, 32)) {\n        val t0 = System.nanoTime()\n        val result = timed(threads)\n        println(\"%2d thread(s): %4d ms  (checksum %d)\".format(threads, (System.nanoTime() - t0) / 1_000_000, result))\n    }\n}\n\nprivate fun timed(threads: Int): Long {\n    val partial = LongArray(threads)\n    val chunk = N / threads\n    val workers = List(threads) { w ->\n        val from = w * chunk\n        val to = if (w == threads - 1) N else from + chunk\n        Thread {\n            var sum = 0L\n            for (i in from until to) sum += (i * 31L) % 7   // pure CPU work\n            partial[w] = sum\n        }.apply { start() }\n    }\n    workers.forEach { it.join() }\n    return partial.sum()\n}\n",
       "run": "./gradlew :concurrency:demo -Pmain=workbench.concurrency.l01.ParallelSumKt",
       "file": "labs/concurrency/src/demo/kotlin/workbench/concurrency/l01/ParallelSum.kt"
      }
     },
-    "expect": "The bend in the curve sits at your core count. Each doubling roughly halves the time until the threads outnumber the cores, and after that the extra threads just take turns. If your machine is busy with something else, the curve flattens. On a 4-core machine with other heavy programs running, one run printed 498, 422, 410 and 326 ms. Our threads were now sharing the cores with other programs, and eight threads even came out ahead, because the scheduler shares the cores out thread by thread, so more threads got more turns. Measure on a quiet machine, and run it more than once."
+    "expect": "The time falls to about half with each step to twice the threads, until the cores are all busy. On the test Mac, one thread took 324 to 332 ms, and 8 to 32 threads took 42 to 57 ms. Each line has the same checksum. Your times will be different, and they change with the load of your computer."
    }
   },
   {
-   "h": "What a thread costs, and who the JVM waits for",
-   "body": "Every `Thread` we've created so far is a **platform thread**: one Java thread backed by one operating system thread. That pairing has a price, in memory and in time.\n\nMemory first. Each platform thread gets its own stack, and on 64-bit Linux the JVM reserves 1 MB for it by default. (`java -XX:+PrintFlagsFinal -version` shows `ThreadStackSize = 1024`, in KB.) The operating system hands out real memory only as the stack grows, so a thread with shallow calls uses much less.\n\nStill, 10,000 threads means 10 GB set aside for stacks, at least on paper, and 10,000 operating system threads sharing the cores. Somewhere along that road, your program dies with an `OutOfMemoryError` that says it is unable to create a native thread, meaning an operating system thread.\n\nThen time. Creating, starting and ending a thread is a round trip to the kernel, the core of the operating system. The `ThreadCost` demo starts and joins 10,000 empty threads, and on a 4-core Linux machine it printed about 130 microseconds per thread.\n\nFor one 120 ms call to a slow web service, 130 microseconds is noise. Adding up one sale, though, takes a few nanoseconds. Start a new thread for each of our million sales, and the program spends over two minutes just starting and ending threads. That cost is why the executors track reuses threads in pools, and why the virtual threads track exists at all.\n\nNow back to the warm-up question: `main` starts a worker and returns at once. Does the program end? Not yet. A **daemon** thread is a background helper that the JVM doesn't wait for. Every other thread is non-daemon, and the JVM exits only when the last non-daemon thread ends, or when something calls `System.exit`.\n\nReturning from `main` ends the main thread and nothing else, so a worker that's still printing a report keeps the JVM alive until it's done. Threads are non-daemon unless you say otherwise. The housekeepers from the first section are the other kind. All five are daemons: they do their chores in the background, and the JVM never waits for them.\n\n**Returning from `main` ends one thread, not the program.**\n\nThat's the whole toolkit of this lesson, so let's be honest about where it stops. A new thread per task suits four long slices. For thousands of short tasks, starting the threads can cost more than the work itself.\n\nA worker that fails dies alone. If its `run()` throws an exception that nothing catches, the thread ends and its stack trace goes to standard error. `main` isn't told, because `join()` simply returns. And while we can wait for a thread to finish, we have no way yet to ask a running thread to stop.",
+   "h": "Threads that wait need no core",
+   "body": "Use many threads when the work waits. A thread that waits uses no core.\n\nMuch real work is a wait: for the reply of a web service, for a disk, for a database. `WaitingThreads` puts `Thread.sleep(120)` in the place of a slow service that replies after 120 ms. It starts the threads, joins them, and prints the total time. On the test Mac, with 12 cores:\n\n- 12 threads took 125 to 131 ms.\n- 100 threads took 129 to 134 ms.\n- 1,000 threads took 159 to 161 ms.\n\nOne thread that makes 100 calls in sequence waits 100 times 120 ms, which is 12 seconds. With 100 threads, the 100 waits overlap, and the job ends after about one wait.\n\nTwo words name the difference from the busy job of `ParallelSum`:\n\n- Concurrency: several tasks are in progress in the same period. The tasks can take turns on one core.\n- Parallelism: several tasks run at the same instant, on different cores.\n\nThe 1,000 threads that wait are concurrent, and 12 cores are enough for them. The 8 busy threads of `ParallelSum` ran in parallel, and each thread needed a core.\n\nSo the rule for the number of threads has two parts. Work that keeps a core busy gets about one thread for each core. Work that waits can use many more threads than cores.\n\nThe limit: each thread has a cost in time and in memory, so 1,000,000 threads of this type are not the answer. The lessons on virtual threads give a cheaper thread for work that waits.\n\nNext action: run the box below with 100 threads, and then with 1,000 threads.",
+   "figure": {
+    "title": "1,000 threads that wait took 161 ms, and 12 threads took 131 ms",
+    "lead": "The total time in milliseconds, when each thread waits 120 ms. The dashed mark is one wait.",
+    "svg": "<svg viewBox=\"0 0 700 140\" role=\"img\" aria-label=\"Bars: 12 threads that each wait 120 milliseconds took 131 milliseconds in total, 100 threads took 134, and 1,000 threads took 161. A dashed mark shows one wait: 120 milliseconds.\"><line class=\"ln-r\" x1=\"460.208\" y1=\"22\" x2=\"460.208\" y2=\"132\"/><text class=\"cap mute\" x=\"460.208\" y=\"14\" text-anchor=\"middle\">one wait: 120 ms</text><line class=\"axis\" x1=\"128.125\" y1=\"30\" x2=\"128.125\" y2=\"132\"/><text class=\"lbl\" x=\"10\" y=\"51\">12 threads</text><rect class=\"bar sky\" x=\"128.125\" y=\"35\" width=\"362.524\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"51\" text-anchor=\"end\">131 ms</text><text class=\"lbl\" x=\"10\" y=\"85\">100 threads</text><rect class=\"bar sky\" x=\"128.125\" y=\"69\" width=\"370.826\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"85\" text-anchor=\"end\">134 ms</text><text class=\"lbl\" x=\"10\" y=\"119\">1,000 threads</text><rect class=\"bar acc\" x=\"128.125\" y=\"103\" width=\"445.545\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"119\" text-anchor=\"end\">161 ms</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 168\" role=\"img\" aria-label=\"Bars: 12 threads that each wait 120 milliseconds took 131 milliseconds in total, 100 threads took 134, and 1,000 threads took 161. A dashed mark shows one wait: 120 milliseconds.\"><line class=\"ln-r\" x1=\"180.833\" y1=\"20\" x2=\"180.833\" y2=\"158\"/><text class=\"cap sm mute\" x=\"180.833\" y=\"13\" text-anchor=\"middle\">one wait: 120 ms</text><text class=\"lbl\" x=\"10\" y=\"41\">12 threads</text><rect class=\"bar sky\" x=\"10\" y=\"46\" width=\"186.493\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"60\" text-anchor=\"end\">131 ms</text><text class=\"lbl\" x=\"10\" y=\"87\">100 threads</text><rect class=\"bar sky\" x=\"10\" y=\"92\" width=\"190.764\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"106\" text-anchor=\"end\">134 ms</text><text class=\"lbl\" x=\"10\" y=\"133\">1,000 threads</text><rect class=\"bar acc\" x=\"10\" y=\"138\" width=\"229.201\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"152\" text-anchor=\"end\">161 ms</text></svg>",
+    "caption": "The longest of three rounds of `WaitingThreads` for each case, on the test Mac with 12 cores."
+   },
    "try": {
-    "title": "Measure a thread, then let main go first",
-    "minutes": 4,
+    "title": "Start 1,000 threads that wait",
+    "minutes": 3,
     "steps": [
-     "Run `ThreadCost` with `./gradlew :concurrency:demo -Pmain=workbench.concurrency.l01.ThreadCost`. It starts and joins 10,000 empty threads, three rounds in a row. Note the microseconds per thread.",
-     "Now read `MainEndsFirst` below. `main` starts one worker, which prints a five-page sales report, and returns at once. How many \"printing page\" lines will print? Commit to a number.",
-     "Run it with `./gradlew :concurrency:demo -Pmain=workbench.concurrency.l01.MainEndsFirst`."
+     "Run `WaitingThreads` with the command of the box. It starts 100 threads that each wait 120 ms.",
+     "Write the time that you expect for 1,000 threads.",
+     "Add `-Pargs=1000` to the command, and run it again."
+    ],
+    "code": {
+     "lang": "java",
+     "title": "WaitingThreads.java",
+     "src": "package workbench.concurrency.l01;\n\n/** Starts threads that only wait, and times them. Argument: the number of threads (100 by default). */\npublic class WaitingThreads {\n    public static void main(String[] args) throws InterruptedException {\n        int n = args.length > 0 ? Integer.parseInt(args[0]) : 100;\n        System.out.println(\"cores: \" + Runtime.getRuntime().availableProcessors());\n        for (int round = 1; round <= 3; round++) {\n            long t0 = System.nanoTime();\n            Thread[] ts = new Thread[n];\n            for (int i = 0; i < n; i++) {\n                ts[i] = new Thread(() -> {\n                    try {\n                        Thread.sleep(120);           // stands for a slow service: the thread waits and uses no core\n                    } catch (InterruptedException e) {\n                        Thread.currentThread().interrupt();\n                    }\n                });\n                ts[i].start();\n            }\n            for (Thread t : ts) t.join();\n            System.out.printf(\"round %d: %,d threads, each waits 120 ms: %,d ms in total%n\",\n                    round, n, (System.nanoTime() - t0) / 1_000_000);\n        }\n    }\n}\n",
+     "run": "./gradlew :concurrency:demo -Pmain=workbench.concurrency.l01.WaitingThreads",
+     "file": "labs/concurrency/src/demo/java/workbench/concurrency/l01/WaitingThreads.java",
+     "alt": {
+      "lang": "kotlin",
+      "title": "WaitingThreads.kt",
+      "src": "package workbench.concurrency.l01\n\nimport kotlin.concurrent.thread\n\n/** Starts threads that only wait, and times them. Argument: the number of threads (100 by default). */\nfun main(args: Array<String>) {\n    val n = args.firstOrNull()?.toInt() ?: 100\n    println(\"cores: ${Runtime.getRuntime().availableProcessors()}\")\n    for (round in 1..3) {\n        val t0 = System.nanoTime()\n        val ts = List(n) {\n            thread {\n                try {\n                    Thread.sleep(120)                // stands for a slow service: the thread waits and uses no core\n                } catch (e: InterruptedException) {\n                    Thread.currentThread().interrupt()\n                }\n            }\n        }\n        ts.forEach { it.join() }\n        println(\"round %d: %,d threads, each waits 120 ms: %,d ms in total\".format(round, n, (System.nanoTime() - t0) / 1_000_000))\n    }\n}\n",
+      "run": "./gradlew :concurrency:demo -Pmain=workbench.concurrency.l01.WaitingThreadsKt",
+      "file": "labs/concurrency/src/demo/kotlin/workbench/concurrency/l01/WaitingThreads.kt"
+     }
+    },
+    "expect": "On the test Mac, 100 threads took 129 to 134 ms in total, and 1,000 threads took 159 to 161 ms. The time stays near one wait of 120 ms, because the threads wait at the same time. Your times will be different."
+   }
+  },
+  {
+   "h": "What a thread costs",
+   "body": "Do not start a new thread for each small task. On the test Mac, one start and one join of a thread took 37 to 50 microseconds.\n\nEach `Thread` of this lesson is a platform thread: one Java thread on one thread of the operating system. So each `start()` is a request to the operating system.\n\n`ThreadCost` adds 10,000 sales in two ways: in one loop on `main`, and with a new thread for each sale. One round on the test Mac printed:\n\n```text\nround 2: one loop 99 microseconds; one thread for each sale 401 ms, about 40 microseconds for each thread\n```\n\nIn nine rounds, the loop took 95 to 101 microseconds, and the threads took 377 to 507 ms. That is about 4,000 times as long for the same total. For the 1,000,000 sales of the shop, 40 microseconds for each thread is 40 seconds of starts and joins.\n\nIs 40 microseconds always too much? No. A call that waits 120 ms for a web service is 3,000 times as long as the start of its thread. The cost matters when the task is small.\n\nA thread also costs memory. The JVM reserves address space for the stack of each platform thread. On the test Mac, the default is 2,048 KB:\n\n```text\n$ java -XX:+PrintFlagsFinal -version | grep ThreadStackSize\n     intx ThreadStackSize        = 2048        {pd product} {default}\n```\n\nThe operating system gives real memory only when the stack grows. On the test Mac, 1,000 threads that sleep reserved 2.1 GB of address space. They used 90 to 98 MB of real memory. The default depends on the system: the page of the `java` command gives 1,024 KB for Linux on x64.\n\nFor many small tasks, start a small number of threads and give each thread many tasks. The lessons on executors do this with a thread pool.\n\nNext action: run the box below, and compare the two times of each round.",
+   "figure": {
+    "title": "A new thread for each sale took 401 ms, and one loop took 0.1 ms",
+    "lead": "The time to add 10,000 sales, in milliseconds. The bar of the loop is too short to see at this scale.",
+    "svg": "<svg viewBox=\"0 0 700 88\" role=\"img\" aria-label=\"Bars: one loop on main added 10,000 sales in 0.1 milliseconds. A new thread for each sale took 401 milliseconds for the same total.\"><line class=\"axis\" x1=\"205.75\" y1=\"12\" x2=\"205.75\" y2=\"80\"/><text class=\"lbl\" x=\"10\" y=\"33\">One loop on main</text><rect class=\"bar sky\" x=\"205.75\" y=\"17\" width=\"2\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"33\" text-anchor=\"end\">0.1 ms</text><text class=\"lbl\" x=\"10\" y=\"67\">A thread for each sale</text><rect class=\"bar acc\" x=\"205.75\" y=\"51\" width=\"420.5\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"67\" text-anchor=\"end\">401 ms</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 102\" role=\"img\" aria-label=\"Bars: one loop on main added 10,000 sales in 0.1 milliseconds. A new thread for each sale took 401 milliseconds for the same total.\"><text class=\"lbl\" x=\"10\" y=\"21\">One loop on main</text><rect class=\"bar sky\" x=\"10\" y=\"26\" width=\"2\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"40\" text-anchor=\"end\">0.1 ms</text><text class=\"lbl\" x=\"10\" y=\"67\">A thread for each sale</text><rect class=\"bar acc\" x=\"10\" y=\"72\" width=\"256.25\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"86\" text-anchor=\"end\">401 ms</text></svg>",
+    "caption": "Round 2 of one run of `ThreadCost` on the test Mac. In nine rounds: 95 to 101 microseconds for the loop, and 377 to 507 ms for the threads."
+   },
+   "refs": [
+    {
+     "title": "The java command: the option -Xss and its defaults",
+     "url": "https://docs.oracle.com/en/java/javase/25/docs/specs/man/java.html",
+     "kind": "docs"
+    }
+   ],
+   "try": {
+    "title": "Measure the cost of a thread",
+    "minutes": 3,
+    "steps": [
+     "Run `ThreadCost` with the command of the box, and read the three rounds.",
+     "Divide the time of the threads by the time of the loop.",
+     "Run `java -XX:+PrintFlagsFinal -version | grep ThreadStackSize`, and read the default stack size."
+    ],
+    "code": {
+     "lang": "java",
+     "title": "ThreadCost.java",
+     "src": "package workbench.concurrency.l01;\n\n/** Adds 10,000 sales in two ways: in one loop on main, and with a new thread for each sale. */\npublic class ThreadCost {\n    public static void main(String[] args) throws InterruptedException {\n        int n = args.length > 0 ? Integer.parseInt(args[0]) : 10_000;\n        long[] amounts = new long[n];\n        for (int i = 0; i < n; i++) amounts[i] = i % 100 + 1;\n        long[] total = new long[1];\n        for (int round = 1; round <= 3; round++) {\n            total[0] = 0;\n            long t0 = System.nanoTime();\n            for (int i = 0; i < n; i++) total[0] += amounts[i];              // 1. one loop on main\n            long loopMicros = (System.nanoTime() - t0) / 1_000;\n\n            total[0] = 0;\n            t0 = System.nanoTime();\n            for (int i = 0; i < n; i++) {                                    // 2. a new thread for each sale\n                int k = i;\n                Thread t = new Thread(() -> total[0] += amounts[k]);\n                t.start();\n                t.join();\n            }\n            long threadMicros = (System.nanoTime() - t0) / 1_000;\n            System.out.printf(\"round %d: one loop %,d microseconds; one thread for each sale %,d ms, about %d microseconds for each thread%n\",\n                    round, loopMicros, threadMicros / 1_000, threadMicros / n);\n        }\n    }\n}\n",
+     "run": "./gradlew :concurrency:demo -Pmain=workbench.concurrency.l01.ThreadCost",
+     "file": "labs/concurrency/src/demo/java/workbench/concurrency/l01/ThreadCost.java",
+     "alt": {
+      "lang": "kotlin",
+      "title": "ThreadCost.kt",
+      "src": "package workbench.concurrency.l01\n\nimport kotlin.concurrent.thread\n\n/** Adds 10,000 sales in two ways: in one loop on main, and with a new thread for each sale. */\nfun main(args: Array<String>) {\n    val n = args.firstOrNull()?.toInt() ?: 10_000\n    val amounts = LongArray(n) { it % 100 + 1L }\n    val total = LongArray(1)\n    for (round in 1..3) {\n        total[0] = 0\n        var t0 = System.nanoTime()\n        for (i in 0 until n) total[0] += amounts[i]                          // 1. one loop on main\n        val loopMicros = (System.nanoTime() - t0) / 1_000\n\n        total[0] = 0\n        t0 = System.nanoTime()\n        for (i in 0 until n) {                                               // 2. a new thread for each sale\n            thread { total[0] += amounts[i] }.join()\n        }\n        val threadMicros = (System.nanoTime() - t0) / 1_000\n        println(\"round %d: one loop %,d microseconds; one thread for each sale %,d ms, about %d microseconds for each thread\"\n            .format(round, loopMicros, threadMicros / 1_000, threadMicros / n))\n    }\n}\n",
+      "run": "./gradlew :concurrency:demo -Pmain=workbench.concurrency.l01.ThreadCostKt",
+      "file": "labs/concurrency/src/demo/kotlin/workbench/concurrency/l01/ThreadCost.kt"
+     }
+    },
+    "expect": "On the test Mac, the loop took 95 to 101 microseconds, and the threads took 377 to 507 ms: about 4,000 times as long. One thread cost 37 to 50 microseconds. The stack size was 2,048 KB. Your numbers will be different, and they grow with the load of your computer."
+   }
+  },
+  {
+   "h": "The JVM waits for each thread that is not a daemon",
+   "body": "A return from `main` ends one thread, and the program can go on. The JVM exits when the last thread that is not a daemon ends.\n\n`MainEndsFirst` shows it. `main` starts a worker that prints a sales report of five pages, with a sleep of 300 ms after each page. Then `main` returns at once. On the test Mac, the output was:\n\n```text\nmain: returning from main()\nworker: printing page 1 of the sales report\nworker: printing page 2 of the sales report\nworker: printing page 3 of the sales report\nworker: printing page 4 of the sales report\nworker: printing page 5 of the sales report\nworker: report printed\n```\n\nThe process ran for 1.55 seconds, and `main` was gone after the first line. The JVM waited for the worker.\n\nA daemon thread is a background thread that the JVM does not wait for. A thread that `main` makes is not a daemon, unless you call `setDaemon(true)` before `start()`. With `worker.setDaemon(true)`, three runs on the test Mac printed only the line of `main`. The JVM exited, and the worker printed no page.\n\nThe five JVM threads in the list of `HelloThreads` are daemons. So a `main` that starts no thread ends the program when it returns.\n\nA plain thread has two limits:\n\n- A worker that fails ends alone. On the test Mac, a worker threw an `IllegalStateException`. The JVM printed the stack trace, `join()` returned, and `main` went on with no error.\n- `join()` waits for a thread, and it cannot stop a thread. The lesson on the life of a thread shows how to ask a thread to stop.\n\nNext action: run the box below, and count the pages that print after the line of `main`.",
+   "figure": {
+    "title": "The JVM exits after the worker ends, 1.5 seconds after main returned",
+    "lead": "Each card is one step, in the order of time. The worker sleeps 300 ms after each page.",
+    "svg": "<svg viewBox=\"0 0 700 158\" role=\"img\" aria-label=\"Timeline. The thread main returns at the start. The worker prints page 1 to page 5, with 300 milliseconds for each page. The JVM exits after page 5, about 1,500 milliseconds after main returned.\"><rect class=\"card sky\" x=\"20\" y=\"14\" width=\"150\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"95\" y=\"37.5\" text-anchor=\"middle\">main returns</text><rect class=\"card stone\" x=\"20\" y=\"64\" width=\"100\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"70\" y=\"87.5\" text-anchor=\"middle\">page 1</text><rect class=\"card stone\" x=\"128\" y=\"64\" width=\"100\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"178\" y=\"87.5\" text-anchor=\"middle\">page 2</text><rect class=\"card stone\" x=\"236\" y=\"64\" width=\"100\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"286\" y=\"87.5\" text-anchor=\"middle\">page 3</text><rect class=\"card stone\" x=\"344\" y=\"64\" width=\"100\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"394\" y=\"87.5\" text-anchor=\"middle\">page 4</text><rect class=\"card stone\" x=\"452\" y=\"64\" width=\"100\" height=\"38\" rx=\"6\"/><text class=\"lbl\" x=\"502\" y=\"87.5\" text-anchor=\"middle\">page 5</text><rect class=\"card acc\" x=\"560\" y=\"14\" width=\"120\" height=\"88\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"620\" y=\"56\" text-anchor=\"middle\">JVM exits</text><text class=\"cap sm on-acc\" x=\"620\" y=\"72\" text-anchor=\"middle\">after page 5</text><line class=\"ln\" x1=\"20\" y1=\"122\" x2=\"680\" y2=\"122\"/><path class=\"ah\" d=\"M680 122L672.0 118.4L672.0 125.6Z\"/><text class=\"cap sm mute\" x=\"40\" y=\"144\" text-anchor=\"middle\">0 ms</text><text class=\"cap mute\" x=\"350\" y=\"144\" text-anchor=\"middle\">the worker: 300 ms for each page</text><text class=\"cap sm mute\" x=\"560\" y=\"144\" text-anchor=\"middle\">1,500 ms</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 190\" role=\"img\" aria-label=\"Timeline. The thread main returns at the start. The worker prints page 1 to page 5, with 300 milliseconds for each page. The JVM exits after page 5, about 1,500 milliseconds after main returned.\"><rect class=\"card sky\" x=\"10\" y=\"6\" width=\"320\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"28.5\" text-anchor=\"middle\">main returns</text><text class=\"cap sm mute\" x=\"170\" y=\"64\" text-anchor=\"middle\">the worker: pages 1 to 5, 300 ms each</text><rect class=\"card stone\" x=\"10\" y=\"74\" width=\"60\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"40\" y=\"96.5\" text-anchor=\"middle\">1</text><rect class=\"card stone\" x=\"75\" y=\"74\" width=\"60\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"105\" y=\"96.5\" text-anchor=\"middle\">2</text><rect class=\"card stone\" x=\"140\" y=\"74\" width=\"60\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"96.5\" text-anchor=\"middle\">3</text><rect class=\"card stone\" x=\"205\" y=\"74\" width=\"60\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"235\" y=\"96.5\" text-anchor=\"middle\">4</text><rect class=\"card stone\" x=\"270\" y=\"74\" width=\"60\" height=\"36\" rx=\"6\"/><text class=\"lbl\" x=\"300\" y=\"96.5\" text-anchor=\"middle\">5</text><rect class=\"card acc\" x=\"10\" y=\"122\" width=\"320\" height=\"46\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"143\" text-anchor=\"middle\">JVM exits</text><text class=\"cap sm on-acc\" x=\"170\" y=\"159\" text-anchor=\"middle\">1,500 ms after main returned</text></svg>",
+    "caption": "Measured with `MainEndsFirst` on the test Mac: the process ran for 1.55 seconds. With a daemon worker, three runs of three printed no page."
+   },
+   "try": {
+    "title": "Let main return first",
+    "minutes": 3,
+    "steps": [
+     "Read `MainEndsFirst`, and write the number of pages that you expect.",
+     "Run the command of the box from the `labs` folder.",
+     "Add `worker.setDaemon(true);` before `worker.start();`, and run the demo again. In Kotlin, write `thread(isDaemon = true, name = \"report-worker\")`."
     ],
     "code": {
      "lang": "java",
@@ -119,227 +263,229 @@
       "file": "labs/concurrency/src/demo/kotlin/workbench/concurrency/l01/MainEndsFirst.kt"
      }
     },
-    "expect": "`ThreadCost` prints tens to a couple of hundred microseconds per thread on most machines. Under heavy load it can be far more: with other heavy programs running alongside, a 4-core Linux machine printed 900 to 1,300. `MainEndsFirst` prints `main: returning from main()` first, then all five pages and `worker: report printed`. The JVM waited for the non-daemon worker, long after `main` was gone."
+    "expect": "The first run prints the line of `main`, then five pages, then `worker: report printed`. With the daemon worker, three runs on the test Mac printed only the line of `main`. The JVM does not wait for a daemon thread."
    }
   }
  ],
+ "analogy": "Four clerks add the receipts of a year in the back room of a shop. Each clerk writes a total on a notepad of that clerk, and all clerks take the receipts from one filing cabinet. The notepad is the stack, and the cabinet is the heap. The owner waits until each clerk gives a total: that is `join()`. The picture breaks at the work itself: a clerk always has hands to work with, and a thread works only while a core runs it.",
+ "in_your_world": "You meet threads in each program that serves many users. A web service is a program that answers requests from browsers and phone apps. Its framework starts a group of threads, and each request runs on one of them. A request waits for a database or for a second service most of the time, so such a program has many more threads than cores. All those threads share one heap. So each object that two requests can reach is shared data.",
+ "mistake": "The usual mistake is `t.run()` in the place of `t.start()`. The result is correct and each test passes, so nothing shows the bug: the work is only slow. Print `Thread.currentThread().getName()` in the work, and you see `main`. The second mistake is a result that the code reads before `join()`. Start all workers, join all workers, and read the result after the last join.",
  "compare": {
-  "title": "Starting and joining workers in Java and Kotlin",
+  "title": "Start and join four workers in Java and Kotlin",
   "java": {
    "title": "Java",
-   "src": "long[] partial = new long[4];\nList<Thread> workers = new ArrayList<>();\nfor (int w = 0; w < 4; w++) {\n    int slot = w;\n    Thread t = new Thread(() -> partial[slot] = sumSlice(slot), \"sales-worker-\" + w);\n    t.start();                      // nothing runs until start()\n    workers.add(t);\n}\nfor (Thread t : workers) t.join();  // join() throws the checked InterruptedException"
+   "src": "long[] partial = new long[4];\nList<Thread> workers = new ArrayList<>();\nfor (int w = 0; w < 4; w++) {\n    int slot = w;\n    Thread t = new Thread(() -> partial[slot] = sumSlice(slot), \"sales-worker-\" + w);\n    t.start();                      // nothing runs before start()\n    workers.add(t);\n}\nfor (Thread t : workers) t.join();  // join() throws the checked InterruptedException"
   },
   "kotlin": {
    "title": "KotlinThreads.kt",
    "src": "package workbench.concurrency.l01\n\nimport kotlin.concurrent.thread\n\n// The same slice-and-join idea as LedgerTotals, written with Kotlin's thread {} builder.\nfun main() {\n    val amounts = LongArray(1_000) { it + 1L }\n    val partial = LongArray(4)\n    val chunk = amounts.size / partial.size\n\n    val workers = List(partial.size) { w ->\n        thread(name = \"sales-worker-$w\") {        // starts at once: start = true is the default\n            var sum = 0L\n            for (i in w * chunk until (w + 1) * chunk) sum += amounts[i]\n            partial[w] = sum\n        }\n    }\n    workers.forEach { it.join() }                  // join is the same java.lang.Thread method\n\n    println(\"total = ${partial.sum()} on ${workers.map { it.name }}\")\n}\n"
   },
-  "note": "Both versions start four named workers and then join them in a second loop. Three things differ. First, Kotlin's `thread { }` is a small standard-library function: it builds a `java.lang.Thread`, sets its options and calls `start()` for you, unless you pass `start = false`, so forgetting `start()` mostly stops being a mistake you can make. Second, Kotlin has no checked exceptions, so `join()` needs no `throws InterruptedException`. The interruption rules still apply, and lesson 2 of this track covers them. Third, a Java lambda can only use local variables that never change after they're set (Java calls them effectively final), which is why the Java code copies `w` into `slot`. The Kotlin lambda captures the `w` parameter of `List(4) { w -> }` directly. Java's rule is a quiet safety net here: a lambda running on another thread can never see a captured local change under it. Kotlin lets a lambda capture and change a local `var`, so with threads, keeping that net is up to you."
+  "note": "The two versions start four workers with names, and join them in a second loop. Kotlin is different in three places. `thread { }` makes a `java.lang.Thread` and calls `start()`, unless you write `start = false`. Kotlin has no checked exceptions, so `join()` needs no `throws InterruptedException`. A Java lambda can use only local variables that do not change, so the Java code copies `w` to `slot`. The Kotlin lambda uses the parameter `w` directly."
  },
  "worked": {
-  "title": "Split the year's sales total across four threads",
+  "title": "Divide the sales of a year between four threads",
   "steps": [
    {
-    "say": "Let's write the fixed version properly, the way the lab wants it. We have the shop's one million sale amounts, in cents, in a `List<Long>`, and four workers. First, the slices: each worker gets a contiguous range, one unbroken stretch of the list, and the remainder is spread out so that sizes differ by at most one.",
-    "code": "int slices = Math.min(workers, amounts.size());   // no idle threads\nint base = amounts.size() / slices;\nint extra = amounts.size() % slices;               // the first `extra` slices get one more",
+    "say": "The shop has 1,000,000 amounts in cents in a `List<Long>`, and four workers. First calculate the slices. Each worker gets one range of the list, and the sizes of the ranges differ by one at most.",
+    "code": "int slices = Math.min(workers, amounts.size());   // no thread without work\nint base = amounts.size() / slices;\nint extra = amounts.size() % slices;               // the first `extra` slices get one more",
     "lang": "java",
-    "alt_code": "val slices = minOf(workers, amounts.size)   // no idle threads\nval base = amounts.size / slices\nval extra = amounts.size % slices             // the first `extra` slices get one more",
+    "alt_code": "val slices = minOf(workers, amounts.size)   // no thread without work\nval base = amounts.size / slices\nval extra = amounts.size % slices             // the first `extra` slices get one more",
     "alt_lang": "kotlin"
    },
    {
-    "say": "Next, one slot per worker. Worker 2 writes only `partial[2]`, so no two threads ever write the same memory, and there's nothing for them to fight over.",
+    "say": "Give each worker one slot. Worker 2 writes only `partial[2]`, so no two threads write to the same place.",
     "code": "long[] partial = new long[slices];\nThread[] threads = new Thread[slices];",
     "lang": "java",
     "alt_code": "val partial = LongArray(slices)\nval threads = ArrayList<Thread>(slices)",
     "alt_lang": "kotlin"
    },
    {
-    "say": "Now start every thread. Before you read on, ask yourself: what would happen if you called `join()` inside this same loop, right after `start()`?",
-    "code": "int from = 0;\nfor (int w = 0; w < slices; w++) {\n    int start = from, end = start + base + (w < extra ? 1 : 0), slot = w;\n    // 1. each worker sums its own slice into its own slot\n    threads[w] = new Thread(() -> {\n        long sum = 0;\n        for (int i = start; i < end; i++) sum += amounts.get(i);\n        partial[slot] = sum;\n    }, \"sales-worker-\" + w);\n    threads[w].start();\n    from = end;\n}",
+    "say": "Start each thread. Before you read the next step, answer this question: what occurs if `join()` is in this loop, directly after `start()`?",
+    "code": "int from = 0;\nfor (int w = 0; w < slices; w++) {\n    int start = from, end = start + base + (w < extra ? 1 : 0), slot = w;\n    // 1. each worker adds its own slice and writes to its own slot\n    threads[w] = new Thread(() -> {\n        long sum = 0;\n        for (int i = start; i < end; i++) sum += amounts.get(i);\n        partial[slot] = sum;\n    }, \"sales-worker-\" + w);\n    threads[w].start();\n    from = end;\n}",
     "lang": "java",
-    "alt_code": "var from = 0\nfor (w in 0 until slices) {\n    val start = from\n    val end = start + base + if (w < extra) 1 else 0\n    // 1. each worker sums its own slice into its own slot\n    threads += thread(name = \"sales-worker-$w\") {   // thread {} also starts it\n        var sum = 0L\n        for (i in start until end) sum += amounts[i]\n        partial[w] = sum\n    }\n    from = end\n}",
+    "alt_code": "var from = 0\nfor (w in 0 until slices) {\n    val start = from\n    val end = start + base + if (w < extra) 1 else 0\n    // 1. each worker adds its own slice and writes to its own slot\n    threads += thread(name = \"sales-worker-$w\") {   // thread {} also starts it\n        var sum = 0L\n        for (i in start until end) sum += amounts[i]\n        partial[w] = sum\n    }\n    from = end\n}",
     "alt_lang": "kotlin"
    },
    {
-    "say": "Joining inside the loop would wait for worker 0 before starting worker 1, and we'd be back to one thread at a time. So start them all, then join them all. Only after the last join is it safe to read `partial`, because `join()` makes each worker's write visible to the caller.",
-    "code": "// 2. wait for every worker\nfor (Thread t : threads) t.join();\n// 3. combine on the calling thread\nlong total = 0;\nfor (long p : partial) total += p;",
+    "say": "A `join()` in that loop waits for worker 0 before worker 1 starts, so one thread works at a time. Start all workers, then join all workers. After the last join, `main` sees each slot, and it can add them.",
+    "code": "// 2. wait for each worker\nfor (Thread t : threads) t.join();\n// 3. add the slots on the caller\nlong total = 0;\nfor (long p : partial) total += p;",
     "lang": "java",
-    "alt_code": "// 2. wait for every worker\nthreads.forEach { it.join() }\n// 3. combine on the calling thread\nval total = partial.sum()",
+    "alt_code": "// 2. wait for each worker\nthreads.forEach { it.join() }\n// 3. add the slots on the caller\nval total = partial.sum()",
     "alt_lang": "kotlin"
    }
   ]
  },
  "lab": {
-  "title": "Total a list of sales on N threads",
-  "minutes": 12,
+  "title": "Add a list of sales on N threads",
+  "minutes": 15,
   "files": [
    "labs/concurrency/src/main/java/workbench/concurrency/l01/LedgerTotals.java"
   ],
   "run": "./gradlew :concurrency:test --tests 'workbench.concurrency.l01.*'",
   "steps": [
-   "Open `LedgerTotals`. (A ledger is a book of money records, so read the name as \"money totals\".) Its one method, `total(amountsInCents, workers)`, adds up a list of amounts, such as the shop's sales, on `workers` threads. Run the tests once: all six fail with `UnsupportedOperationException`.",
-   "In `LedgerTotals.total`, reject `workers < 1` with an `IllegalArgumentException`.",
-   "Work out the slices: `Math.min(workers, size)` threads, contiguous ranges, sizes that differ by at most one.",
-   "Start one named thread per slice. Each thread sums its slice into its own slot of a `long[]`.",
-   "Join every thread, then add up the slots and return the total. Run the tests until all six pass."
+   "Read `LedgerTotals`, and run the tests. On the test Mac, all six tests failed with `UnsupportedOperationException`.",
+   "In `total`, throw an `IllegalArgumentException` if `workers` is less than 1.",
+   "Calculate the slices: `Math.min(workers, size)` ranges in sequence, with sizes that differ by one at most.",
+   "Start one thread with a name for each slice. Each thread adds its slice and writes the sum to its own slot of a `long[]`.",
+   "Join each thread, then add the slots and return the total. Run the tests two times."
   ],
   "hints": [
-   "One test wraps the list so it can record which threads call `get`. It fails if the caller reads any amount itself, or if the number of reading threads isn't the number of slices.",
-   "A lambda can only use local variables that never change. Copy loop variables into fresh locals (`int slot = w;`) before the lambda.",
-   "If the totals come out wrong only sometimes, check that you read `partial` after the joins, not before. That's the impatient total from the second section."
+   "One test records which threads call `get` on the list. It fails if the caller reads an amount, or if the number of threads is not the number of slices.",
+   "A Java lambda can use only local variables that do not change. Copy the loop variable to a new local (`int slot = w;`) before the lambda.",
+   "For an empty list, start no thread and return 0. A division by zero slices throws `ArithmeticException`."
   ],
-  "done_when": "All six tests in `LedgerTotalsTest` pass."
+  "done_when": "All six tests in `LedgerTotalsTest` pass in two runs in sequence."
  },
  "drill": {
-  "title": "Start, then join, from memory",
+  "title": "Write start and join from memory",
   "minutes": 4,
-  "prompt": "Close this page. Write a `main` that starts three threads named `helper-0`, `helper-1` and `helper-2`. Each one prints its own name. `main` waits for all three, then prints `all done`. When you compare with the answer, check one thing first: did you start all three before joining any?",
+  "prompt": "Close this page. In an empty file, write a `main` that starts three threads with the names `helper-0`, `helper-1` and `helper-2`. Each thread prints its own name. `main` waits for the three threads, and then prints `all done`. Then compare your code with the answer: does it start all three threads before it joins one?",
   "answer": {
    "lang": "java",
    "src": "public static void main(String[] args) throws InterruptedException {\n    List<Thread> threads = new ArrayList<>();\n    for (int i = 0; i < 3; i++) {\n        Thread t = new Thread(() -> System.out.println(Thread.currentThread().getName()), \"helper-\" + i);\n        t.start();\n        threads.add(t);\n    }\n    for (Thread t : threads) t.join();\n    System.out.println(\"all done\");\n}",
    "alt": {
     "lang": "kotlin",
     "title": "Kotlin",
-    "src": "fun main() {\n    val threads = List(3) { i ->\n        thread(name = \"helper-$i\") { println(Thread.currentThread().name) }   // created and started\n    }\n    threads.forEach { it.join() }\n    println(\"all done\")\n}"
+    "src": "fun main() {\n    val threads = List(3) { i ->\n        thread(name = \"helper-$i\") { println(Thread.currentThread().name) }   // made and started\n    }\n    threads.forEach { it.join() }\n    println(\"all done\")\n}"
    }
   }
  },
  "recap": [
-  "A process has its own memory. Its threads share the heap (objects, static fields), and each thread has a private stack (locals, calls in progress).",
-  "`start()` creates a thread, which then calls `run()`. Call `run()` yourself and the code runs on the current thread, with no warning.",
-  "`join()` waits for a thread to end and makes its writes visible to you. Start every worker, then join them all, then read the results.",
-  "Concurrency is many tasks in progress; parallelism is many running at the same instant. CPU-bound work stops getting faster at about one thread per core, while a waiting thread uses no core.",
-  "The JVM exits when the last non-daemon thread ends. Returning from `main` ends only the main thread.",
-  "The limit: a platform thread is an operating system thread, with 1 MB of stack reserved by default on 64-bit Linux and a trip to the kernel to create. A new thread per small task doesn't scale, and a worker that fails dies without telling anyone."
+  "A thread is one path of work with its own stack, and all threads of a process share one heap.",
+  "`start()` makes a thread that calls `run()`. A call to `run()` does the work on the caller.",
+  "`join()` waits for a thread to end, and then the caller sees each value that the thread wrote.",
+  "Busy work gains speed up to about one thread for each core. Work that waits can use many more threads.",
+  "A platform thread costs a request to the operating system and a reserved stack, so do not start one for each small task.",
+  "The JVM exits when the last thread that is not a daemon ends, and a return from `main` ends only `main`."
  ],
- "closing": "We started with a shop's year of sales on one thread and three idle cores. We found six threads before we wrote any, then made the `run()` mistake and the impatient total. We fixed both with `start()` and `join()`, and watched the speedup stop at the core count.\n\nNow search some Java or Kotlin code, your own or an open-source project, for `new Thread(` (and `thread {` in Kotlin). For each hit, ask who waits for that thread, and how. If the answer is a `Thread.sleep`, or nobody, you've found an impatient total.\n\nNext, we'll follow one thread through the six states of its life, and answer the question this lesson left open: how do you stop a thread that doesn't want to finish?",
  "quiz": [
   {
-   "q": "What does this print?\n\n```java\nThread t = new Thread(() -> System.out.println(Thread.currentThread().getName()), \"helper\");\nt.run();\n```",
+   "q": "What does this code print?\n\n```java\nThread t = new Thread(() -> System.out.println(Thread.currentThread().getName()), \"helper\");\nt.run();\n```\n\n```kotlin\nval t = Thread({ println(Thread.currentThread().name) }, \"helper\")\nt.run()\n```",
    "options": [
-    "helper",
-    "main",
-    "Thread-0",
-    "Nothing, because the thread was never started"
+    "`helper`",
+    "`main`",
+    "`Thread-0`",
+    "Nothing, because the thread did not start"
    ],
    "answer": 1,
-   "why": "`run()` is an ordinary method call, so the lambda runs on the thread that called it, and that's `main`. No new thread ever exists. You'd see `helper` only with `t.start()`. It does print something, though: `run()` executes the code, just on the wrong thread."
+   "why": "`run()` is a plain method call, so the lambda runs on the caller, and the caller is `main`. No new thread exists. Only `t.start()` prints `helper`."
   },
   {
-   "q": "A program resizes 10,000 photos. It is pure CPU work, with no waiting for the disk or the network. The laptop has 4 cores. Which thread count finishes the job about the fastest?",
+   "q": "A program changes the size of 10,000 photos. The work keeps the processor busy, with no wait for a disk or a network. The computer has 4 cores. Which number of threads ends the job about the fastest?",
    "options": [
-    "1",
-    "4",
-    "64",
-    "400"
+    "1 thread",
+    "4 threads",
+    "64 threads",
+    "400 threads"
    ],
    "answer": 1,
-   "why": "Pure CPU work keeps a core busy, and each core runs one thread at a time. Four threads keep all four cores working. More threads only take turns on the same cores and add context switches, just as the 8-thread run of `ParallelSum` showed. Counts like 400 make sense only when most threads spend their time waiting."
+   "why": "One core runs one thread at a time, so four busy threads use the four cores. More threads take turns on the same cores. On the test Mac, the time of `ParallelSum` did not fall from 8 to 32 threads."
   },
   {
-   "q": "A worker thread throws a `NullPointerException` out of its `run()` method. What happens to `main`, which started it?",
+   "q": "A worker thread throws a `NullPointerException` out of `run()`. `main` started the worker, and then called `join()` on it. What occurs in `main`?",
    "options": [
-    "`main` gets the NullPointerException at its next line",
-    "The JVM shuts down",
-    "`main` carries on. The worker ends and its stack trace is printed to standard error",
-    "`main` gets it when it calls `join()`"
+    "`main` gets the exception from `join()`",
+    "The JVM stops the full program",
+    "`join()` returns, and `main` goes on",
+    "`main` gets the exception at its next line"
    ],
    "answer": 2,
-   "why": "An uncaught exception ends only the thread that threw it. The default handler prints the stack trace to standard error, and nobody else is told: `join()` simply returns once the worker has ended. Getting the exception back to the caller is a job for `Future`, in the executors track."
+   "why": "An exception that nothing catches ends only its own thread. The JVM prints the stack trace, and `join()` returns as usual. On the test Mac, `main` printed its next line with no error."
   },
   {
-   "q": "What is wrong with this loop?\n\n```java\nfor (Runnable job : jobs) {\n    Thread t = new Thread(job);\n    t.start();\n    t.join();\n}\n```",
+   "q": "What is wrong with this loop?\n\n```java\nfor (Runnable job : jobs) {\n    Thread t = new Thread(job);\n    t.start();\n    t.join();\n}\n```\n\n```kotlin\nfor (job in jobs) {\n    val t = Thread(job)\n    t.start()\n    t.join()\n}\n```",
    "options": [
-    "Nothing. It runs the jobs in parallel",
-    "It runs the jobs one at a time, because each join waits before the next thread starts",
-    "It deadlocks on the second job",
-    "`join()` must be called before `start()`"
+    "Nothing: the jobs run at the same time",
+    "The second `start()` throws an exception",
+    "`join()` must come before `start()`",
+    "The jobs run one at a time"
    ],
-   "answer": 1,
-   "why": "Each `join()` blocks until that thread ends, so the next thread starts only after the previous one has finished. You pay for a thread per job and still get one job at a time. Start every thread in one loop, then join them in a second loop."
+   "answer": 3,
+   "why": "Each `join()` blocks until its thread ends, so the next thread starts after that. The loop pays for one thread for each job and still does one job at a time. Start all threads in one loop, and join them in a second loop."
   },
   {
-   "q": "A program asks a slow web service for 12 prices at once, one thread per price, on a laptop with 2 cores. Each thread spends about 120 ms waiting for its answer. Which statement is true?",
+   "q": "A program asks a slow service for 100 prices, with one thread for each price. Each reply comes after 120 ms. The computer has 12 cores. About how long does the full job take?",
    "options": [
-    "It is concurrent: 12 requests are in progress, at most 2 threads run at any instant, and most are waiting anyway",
-    "It is parallel: all 12 threads run at the same instant",
-    "It cannot work, because threads must not outnumber cores",
-    "It is neither concurrent nor parallel"
+    "About 130 ms",
+    "About 1 second, because 12 cores serve 100 threads in groups",
+    "About 12 seconds",
+    "It fails, because the threads outnumber the cores"
    ],
    "answer": 0,
-   "why": "Twelve requests in progress at once is concurrency. With 2 cores, at most 2 threads run at the same instant, and that's the parallel part. Each thread spends most of its time waiting for the web service and uses no core while it waits, so 12 threads on 2 cores is a sensible setup. One thread per core is the rule for CPU-bound work."
+   "why": "A thread that waits uses no core, so the 100 waits overlap. On the test Mac, 100 threads that each waited 120 ms took 129 to 134 ms in total. The rule of one thread for each core is for busy work."
   }
  ],
  "flashcards": [
   {
-   "front": "What do threads in one process share, and what does each thread have of its own?",
-   "back": "They share the heap: objects and static fields. Each thread has its own stack: local variables, parameters and the calls in progress."
+   "front": "What do the threads of one process share, and what does each thread own?",
+   "back": "They share the heap: objects and static fields. Each thread owns its stack: its local variables and its method calls."
   },
   {
-   "front": "What happens if you call `t.run()` instead of `t.start()`?",
-   "back": "The code runs on the current thread, like any method call. No new thread is created, and nothing warns you."
+   "front": "What occurs if you call `t.run()` in the place of `t.start()`?",
+   "back": "The work runs on the caller, as with each plain method call. No new thread exists, and nothing warns you."
   },
   {
-   "front": "Concurrency vs parallelism, in one line each.",
-   "back": "Concurrency: several tasks in progress at the same time (works on one core). Parallelism: several tasks running at the same instant on different cores."
+   "front": "What does `t.join()` do?",
+   "back": "It blocks the caller until thread `t` ends. After it returns, the caller sees each value that `t` wrote."
   },
   {
    "front": "When does the JVM exit?",
-   "back": "When the last non-daemon thread ends, or when something calls `System.exit`. Returning from `main` ends only the main thread."
+   "back": "When the last thread that is not a daemon ends. A return from `main` ends only the `main` thread."
   },
   {
-   "front": "How much stack does the JVM reserve for a platform thread on 64-bit Linux by default?",
-   "back": "1 MB (`ThreadStackSize = 1024` KB). It is set aside up front and filled in as the stack grows. Change it with `-Xss`."
+   "front": "What occurs on a second `start()` of the same Thread?",
+   "back": "It throws `IllegalThreadStateException`. A thread runs one time."
   },
   {
-   "front": "What happens when you call `start()` twice on the same Thread?",
-   "back": "The second call throws `IllegalThreadStateException`. A thread runs at most once."
+   "front": "How many threads for busy work, and how many for work that waits?",
+   "back": "Busy work: about one thread for each core. Work that waits: many more threads than cores, because a thread that waits uses no core."
   },
   {
-   "front": "A worker thread throws an uncaught exception. Who finds out?",
-   "back": "Only that thread dies. The default handler prints the stack trace to standard error. The starting thread is not told."
+   "front": "A worker thread throws an exception that nothing catches. Who gets it?",
+   "back": "Only that thread ends, and the JVM prints the stack trace. The thread that started it gets no exception, and `join()` returns as usual."
   }
  ],
  "terms": [
   {
    "term": "Process",
-   "plain": "A running program with its own memory, such as one JVM."
+   "plain": "One program that runs, with its own memory. One JVM is one process."
   },
   {
    "term": "Thread",
-   "plain": "One path of execution inside a process, with its own stack, sharing the process heap."
+   "plain": "One path of work in a process. It has its own stack and shares the heap."
+  },
+  {
+   "term": "Stack",
+   "plain": "The memory of one thread: its local variables and its method calls."
   },
   {
    "term": "Heap",
-   "plain": "The memory where objects and static fields live. Every thread can reach it."
+   "plain": "The memory for objects and static fields. Each thread can reach it."
   },
   {
    "term": "Core",
-   "plain": "A part of the processor that runs one thread at a time."
-  },
-  {
-   "term": "Context switch",
-   "plain": "The operating system pausing one thread and resuming another on the same core."
+   "plain": "The part of the processor that runs instructions. One core runs one thread at a time."
   },
   {
    "term": "Concurrency",
-   "plain": "Several tasks in progress at once, taking turns or not."
+   "plain": "Several tasks are in progress in the same period. They can take turns on one core."
   },
   {
    "term": "Parallelism",
-   "plain": "Several tasks running at the same instant on different cores."
+   "plain": "Several tasks run at the same instant, on different cores."
   },
   {
-   "term": "Platform thread",
-   "plain": "A Java thread backed one-to-one by an operating system thread."
+   "term": "Daemon thread",
+   "plain": "A background thread that the JVM does not wait for when it exits."
   }
  ],
  "explain_back": {
-  "prompt": "A friend moved a slow report onto \"four threads\" by writing `new Thread(job).run()` four times. All the tests pass, but the report is exactly as slow as before. Explain to them, in your own words, what happened and how to fix it.",
-  "answer": "`run()` is just a method call, so each job ran on the calling thread, one after the other. No new thread was ever created, which is why nothing got faster and nothing failed. `start()` is the call that creates a thread and has it call `run()`. So call `start()` on all four threads first, then `join()` each one before reading the results. That way the jobs really overlap, and `join()` makes their results visible to the caller."
+  "prompt": "A friend moved a slow report to \"four threads\" with `new Thread(job).run()`, four times. Each test passes, and the report is as slow as before. Explain what occurred, and how to fix it.",
+  "answer": "`run()` is a plain method call, so each job ran on the caller, one after the other. No new thread existed, so nothing was faster and nothing failed. `start()` is the call that makes a thread, and the new thread calls `run()`. Call `start()` on the four threads first, and then `join()` on each of them before you read the results."
  },
  "deeper": {
   "minutes": 8,
-  "body": "Since JDK 21 there's a builder API for threads. It's worth knowing now, because the virtual threads track uses the same shape:\n\n```java\nThread t = Thread.ofPlatform()\n        .name(\"sales-worker-\", 0)    // sales-worker-0, sales-worker-1, ...\n        .start(task);\n```\n\n```kotlin\nval t = Thread.ofPlatform()\n    .name(\"sales-worker-\", 0)        // sales-worker-0, sales-worker-1, ...\n    .start(task)\n```\n\n`Thread.ofPlatform()` gives you the same kind of thread as `new Thread(...)`. `Thread.ofVirtual()` gives you a virtual thread, which isn't tied to one operating system thread and costs far less. That's a whole track of its own.\n\nIf you're curious about the threads the JVM keeps for itself, look inside any running Java program with `jcmd <pid> Thread.print`. `jcmd` is a tool that comes with the JDK, and `<pid>` is the process id, the number the operating system gives each running program (`jcmd` with no arguments lists them). Besides the Java threads from the first Try it, you'll see entries such as `VM Thread`, the JIT compiler threads and the garbage collector's workers. They live inside the JVM itself, so `Thread.getAllStackTraces()` doesn't list them, but they use cores and memory like any other thread.\n\nOne more cost to keep in mind: a context switch isn't free. The kernel saves and restores registers, and the incoming thread often finds the CPU caches, the core's small and fast copies of recently used memory, full of the previous thread's data. That's part of why `ParallelSum` stops improving past the core count, and why a thousand busy threads can run slower than ten."
+  "body": "The JVM has more threads than the six in the list. `jcmd` is a tool of the JDK. `jcmd` with no argument lists each Java process with its process id, and `jcmd <pid> Thread.print` prints the threads of one process. On the test Mac, the output for an idle program also had `VM Thread`, `GC Thread#0`, `C1 CompilerThread0` and `C2 CompilerThread0`. The garbage collector frees the memory of objects that nothing uses. The compiler threads make machine code from the code that runs most.\n\nSince JDK 21, a builder makes threads with numbered names. The lessons on virtual threads use the same form.\n\n```java\nThread.Builder builder = Thread.ofPlatform().name(\"sales-worker-\", 0);\nThread a = builder.start(task);     // sales-worker-0\nThread b = builder.start(task);     // sales-worker-1\n```\n\n```kotlin\nval builder = Thread.ofPlatform().name(\"sales-worker-\", 0)\nval a = builder.start(task)         // sales-worker-0\nval b = builder.start(task)         // sales-worker-1\n```\n\nFor a plain sum, the JDK has one line that divides the work for you:\n\n```java\nlong total = amounts.parallelStream().mapToLong(Long::longValue).sum();\n```\n\n```kotlin\nval total = amounts.parallelStream().mapToLong { it }.sum()\n```\n\nOn the test Mac, this line gave 50,500,000 for the 1,000,000 sales. The work ran on `main` and on 11 threads of the common pool, a group of threads that the full JVM shares. You do the division by hand one time in this lesson, so that you know what the one line does."
  },
  "sources": [
   {
@@ -347,16 +493,20 @@
    "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Thread.html"
   },
   {
-   "title": "Defining and starting a thread (The Java Tutorials)",
-   "url": "https://docs.oracle.com/javase/tutorial/essential/concurrency/runthread.html"
+   "title": "Java Language Specification, chapter 17: Threads and Locks",
+   "url": "https://docs.oracle.com/javase/specs/jls/se25/html/jls-17.html"
+  },
+  {
+   "title": "The java command (Java SE 25): the option -Xss",
+   "url": "https://docs.oracle.com/en/java/javase/25/docs/specs/man/java.html"
   },
   {
    "title": "kotlin.concurrent.thread (Kotlin standard library)",
    "url": "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.concurrent/thread.html"
   },
   {
-   "title": "Java Concurrency in Practice, Goetz et al.",
-   "url": "https://jcip.net/"
+   "title": "Defining and starting a thread (The Java Tutorials)",
+   "url": "https://docs.oracle.com/javase/tutorial/essential/concurrency/runthread.html"
   }
  ]
 }

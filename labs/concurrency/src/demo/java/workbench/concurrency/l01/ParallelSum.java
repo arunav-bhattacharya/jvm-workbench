@@ -1,16 +1,16 @@
 package workbench.concurrency.l01;
 
-/** Splits a CPU-bound job over 1, 2, 4 and 8 threads and times each run. */
+/** Splits a job that keeps the processor busy over 1 to 32 threads, and times each run. */
 public class ParallelSum {
     static final int N = 400_000_000;
 
     public static void main(String[] args) throws InterruptedException {
         System.out.println("cores: " + Runtime.getRuntime().availableProcessors());
         for (int i = 0; i < 3; i++) timed(4);        // warm-up runs, so the JIT has compiled the loop
-        for (int threads : new int[] {1, 2, 4, 8}) {
+        for (int threads : new int[] {1, 2, 4, 8, 16, 32}) {
             long t0 = System.nanoTime();
             long result = timed(threads);
-            System.out.printf("%d thread(s): %4d ms  (checksum %d)%n", threads, (System.nanoTime() - t0) / 1_000_000, result);
+            System.out.printf("%2d thread(s): %4d ms  (checksum %d)%n", threads, (System.nanoTime() - t0) / 1_000_000, result);
         }
     }
 

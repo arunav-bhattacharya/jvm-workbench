@@ -17,12 +17,14 @@ open class SavingsAccount {
 
 class AuditedSavingsAccount : SavingsAccount() {
     @Synchronized override fun withdraw(cents: Long) {
-        println("audit: about to withdraw $cents")
+        println("audit:    holds the lock? ${Thread.holdsLock(this)}")
         super.withdraw(cents)                        // and again, through super
     }
 }
 
 fun main() {
-    AuditedSavingsAccount().withdraw(2_500)
-    println("done: no thread waited for a lock it already held")
+    val account = AuditedSavingsAccount()
+    account.withdraw(2_500)
+    println("main:     holds the lock? ${Thread.holdsLock(account)}")
+    println("done: no thread waited for a lock that it held")
 }

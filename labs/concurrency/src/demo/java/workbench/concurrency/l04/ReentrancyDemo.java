@@ -19,13 +19,15 @@ public class ReentrancyDemo {
     static class AuditedAccount extends Account {
         @Override
         public synchronized void withdraw(long cents) {
-            System.out.println("audit: about to withdraw " + cents);
+            System.out.println("audit:    holds the lock? " + Thread.holdsLock(this));
             super.withdraw(cents);                           // and again, through super
         }
     }
 
     public static void main(String[] args) {
-        new AuditedAccount().withdraw(2_500);
-        System.out.println("done: no thread waited for a lock it already held");
+        AuditedAccount account = new AuditedAccount();
+        account.withdraw(2_500);
+        System.out.println("main:     holds the lock? " + Thread.holdsLock(account));
+        System.out.println("done: no thread waited for a lock that it held");
     }
 }

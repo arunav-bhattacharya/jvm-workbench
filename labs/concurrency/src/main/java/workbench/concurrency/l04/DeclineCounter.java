@@ -4,7 +4,7 @@ package workbench.concurrency.l04;
  * Counts card declines across all request threads.
  *
  * <p>Every method is "synchronized", yet the count comes up short under load, and javac prints a
- * {@code [synchronization]} warning when it compiles this file. Find out why, and fix the class
+ * {@code [identity]} warning when it compiles this file. Find out why, and fix the class
  * so that {@link #recordDecline()} and {@link #total()} are safe from many threads.
  * Keep using {@code synchronized}; just lock on the right thing.
  */

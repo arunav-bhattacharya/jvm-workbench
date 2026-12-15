@@ -34,7 +34,6 @@ public class ThreadStates {
         }
 
         spin = false;
-        waiter.interrupt();
         for (Thread t : new Thread[] {sleeper, busy, waiter, blocked}) t.interrupt();
         for (Thread t : new Thread[] {sleeper, busy, waiter, blocked}) t.join();
         System.out.printf("%-24s%s%n", "after join():", sleeper.getState());

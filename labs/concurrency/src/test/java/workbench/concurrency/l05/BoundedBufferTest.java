@@ -7,6 +7,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicIntegerArray;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -100,6 +101,32 @@ class BoundedBufferTest {
             for (Thread t : threads) t.join();
             for (int i = 0; i < total; i++) assertThat(seen.get(i)).as("times item %d was taken", i).isEqualTo(1);
             assertThat(buffer.size()).isZero();
+        });
+    }
+
+    @Test
+    @DisplayName("2 producers and 2 consumers move 20,000 items through 1 slot, and no thread waits without end")
+    void oneSlotDoesNotStall() {
+        // With one slot, a notify() that wakes a thread of the wrong kind leaves all four threads in wait().
+        assertTimeoutPreemptively(Duration.ofSeconds(10), () -> {
+            BoundedBuffer<Integer> buffer = new BoundedBuffer<>(1);
+            int perThread = 10_000;
+            AtomicInteger taken = new AtomicInteger();
+            List<Thread> threads = new ArrayList<>();
+            for (int p = 0; p < 2; p++) {
+                threads.add(daemon(() -> {
+                    try { for (int i = 0; i < perThread; i++) buffer.put(i); }
+                    catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+                }));
+            }
+            for (int c = 0; c < 2; c++) {
+                threads.add(daemon(() -> {
+                    try { for (int i = 0; i < perThread; i++) { buffer.take(); taken.incrementAndGet(); } }
+                    catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+                }));
+            }
+            for (Thread t : threads) t.join();
+            assertThat(taken.get()).isEqualTo(2 * perThread);
         });
     }
 
