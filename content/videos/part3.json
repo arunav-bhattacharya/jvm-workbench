@@ -51,7 +51,7 @@
     {
       "slug": "kt03-delegated",
       "lesson": "kt-03",
-      "section": 1,
+      "section": 2,
       "title": "The cloakroom ticket: a delegated property is a hidden delegate field plus a getter and setter that call getValue and setValue"
     },
     {

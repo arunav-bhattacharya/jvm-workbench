@@ -1,422 +1,443 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
-lab = "labs/kotlin/src"
-P = "kotlin/workbench/kotlin/l02"
-DK = "kotlin/workbench/kotlin/l02/demo"
-DJ = "java/workbench/kotlin/l02/demo"
+"""Lesson kt-02, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/kt-02.py
+
+Each output and each compiler message in this lesson comes from a run or a compile of a lab demo on the test Mac
+(Apple M2 Max, 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, Gradle with --offline). The runs are listed in
+brief/retrofit/kt-02.md.
+"""
+import json, pathlib, re, sys, textwrap
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, compare, figure, flow
+
+UNIT = "l02"
+SRC = "labs/kotlin/src"
+J, K = f"{SRC}/demo/java/workbench/kotlin/{UNIT}/demo", f"{SRC}/demo/kotlin/workbench/kotlin/{UNIT}/demo"
+MACHINE = "the test Mac (Apple M2 Max, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21)"
 read = lambda p: (ROOT / p).read_text()
-RUN = "./gradlew :kotlin:demo -Pmain=workbench.kotlin.l02.demo."
-
-
+run = lambda cls: f"./gradlew :kotlin:demo -Pmain=workbench.kotlin.{UNIT}.demo.{cls}"
 def demo(name):
-    """Kotlin demo with its runnable Java twin."""
-    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{DK}/{name}.kt"),
-            "run": RUN + name + "Kt", "file": f"{lab}/demo/{DK}/{name}.kt",
-            "alt": {"lang": "java", "title": f"{name}Java.java", "src": read(f"{lab}/demo/{DJ}/{name}Java.java"),
-                    "run": RUN + name + "Java", "file": f"{lab}/demo/{DJ}/{name}Java.java"}}
-
-
+    """A Kotlin demo and its Java twin, read from the lab files."""
+    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{K}/{name}.kt"), "run": run(name + "Kt"), "file": f"{K}/{name}.kt",
+            "alt": {"lang": "java", "title": f"{name}Java.java", "src": read(f"{J}/{name}Java.java"), "run": run(name + "Java"), "file": f"{J}/{name}Java.java"}}
+def cut(path, first, last, skip=0):
+    """The lines of a demo from the line that contains `first` to the next line that contains `last`, with no indent."""
+    rows = read(path).splitlines()
+    a = [i for i, r in enumerate(rows) if first in r][skip]
+    b = next(i for i, r in enumerate(rows) if i >= a and last in r)
+    return textwrap.dedent("\n".join(rows[a:b + 1]))
+def jv(name, first, last, skip=0): return cut(f"{J}/{name}.java", first, last, skip)
+def kt(name, first, last, skip=0): return cut(f"{K}/{name}.kt", first, last, skip)
 def pair(java, kotlin):
-    """A Java fence and its Kotlin twin, side by side, as the validator expects."""
     return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+def save(L, video_min=0.0):
+    """Write the record, and print the time estimate: read time, boxes, task, questions, drill, video."""
+    words = [len(re.sub(r"```.*?```", " ", s["body"], flags=re.S).split()) for s in L["sections"]]
+    m = sum(words) / 130 + sum(s["try"]["minutes"] for s in L["sections"] if "try" in s) + 3 * len(L["lab"]["steps"]) + 5 + L["drill"]["minutes"] + video_min
+    out = ROOT / f"content/lessons/{L['id']}.json"
+    out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
+    print(out, words, f"estimate {m:.0f} min, record says {L['minutes']}")
 
+# ------------------------------------------------------------------ part 1 (the video is at this index)
+S0 = """Give each kind of number its own value class. Then the compiler stops a wrong unit, and the running program still has a plain `long`.
 
-FIG = (
-    '<svg viewBox="0 0 680 300" role="img" aria-label="Where a Sheets value class stays a loose long and where the compiler puts it in an envelope, a boxed Sheets object">'
-    '<text class="t t-ok" x="170" y="28" text-anchor="middle">used as Sheets: a loose long</text>'
-    '<text class="t t-bad" x="510" y="28" text-anchor="middle">used as another type: boxed</text>'
-    '<rect class="box-ok" x="30" y="46" width="280" height="40" rx="8"/>'
-    '<text class="t t-code" x="170" y="71" text-anchor="middle">val s: Sheets</text>'
-    '<rect class="box-ok" x="30" y="96" width="280" height="40" rx="8"/>'
-    '<text class="t t-code" x="170" y="121" text-anchor="middle">fun feed(s: Sheets)</text>'
-    '<rect class="box-ok" x="30" y="146" width="280" height="40" rx="8"/>'
-    '<text class="t t-code" x="170" y="171" text-anchor="middle">class PrintRun(val s: Sheets)</text>'
-    '<rect class="box-ok" x="30" y="196" width="280" height="40" rx="8"/>'
-    '<text class="t t-code" x="170" y="221" text-anchor="middle">s == Sheets(500)</text>'
-    '<rect class="box-bad" x="370" y="46" width="280" height="40" rx="8"/>'
-    '<text class="t t-code" x="510" y="71" text-anchor="middle">fun &lt;T&gt; id(x: T)</text>'
-    '<rect class="box-bad" x="370" y="96" width="280" height="40" rx="8"/>'
-    '<text class="t t-code" x="510" y="121" text-anchor="middle">val s: Sheets?</text>'
-    '<rect class="box-bad" x="370" y="146" width="280" height="40" rx="8"/>'
-    '<text class="t t-code" x="510" y="171" text-anchor="middle">val c: Counted = s</text>'
-    '<rect class="box-bad" x="370" y="196" width="280" height="40" rx="8"/>'
-    '<text class="t t-code" x="510" y="221" text-anchor="middle">listOf(s), println(s)</text>'
-    '<line class="ln-d" x1="340" y1="46" x2="340" y2="236"/>'
-    '<text class="t-s t-m" x="170" y="264" text-anchor="middle">bytecode: long, constructor-impl, equals-impl0</text>'
-    '<text class="t-s t-m" x="510" y="264" text-anchor="middle">bytecode: Sheets.box-impl(long) first</text>'
-    '<text class="t-s t-a" x="340" y="290" text-anchor="middle">the same rule as long and Long in Java</text>'
-    '</svg>'
-)
+The parcel desk of a print shop has two numbers for each parcel: the weight in grams and the number of sheets. With `Long` for each of them, `ship(sheets)` compiles. The shop then sends a parcel that weighs 500 sheets.
 
-# ---------------------------------------------------------------- opening
-OPENING = """At the print shop's parcel desk, every number on a job sheet carries a unit: 500 sheets, 2,500 grams. The clerk reads the units before a parcel goes out, and a sheet that says "weight: 500 sheets" goes straight back. In the back room the units are gone. The scale and the label printer only ever see numbers.
+A wrapper class finds this error. In Java, use a record. In Kotlin, use a value class:
 
-Code tends to lose its units much earlier. A `Long` called `grams` and a `Long` called `sheets` look the same to the compiler, so swap them in a call and it compiles. The classic fix is a small wrapper class, `Grams`, and it costs one object for every number. Kotlin's value class keeps the unit for the compiler and drops the object at run time. Mostly. The easy trap is to read "mostly" as "always".
+""" + pair(jv("ValueClassDemoJava", "record GramsRecord", "negative weight") + "\n    }\n}", kt("ValueClassDemo", "@JvmInline", "toString") + "\n}\n\n" + kt("ValueClassDemo", "fun ship(", "fun ship(")) + """
 
-In the last lesson, `inline` made the compiler paste away the object behind a lambda. This time it erases a wrapper. We'll see what a value class compiles to, find where the box comes back, read the strange names Java sees, and meet the one-field limit that waits for Valhalla. Before we start, make a guess, and keep it in mind."""
+On """ + MACHINE + """, `ship(sheets)` now gives `Argument type mismatch: actual type is 'Long', but 'Grams' was expected.`
 
-# ---------------------------------------------------------------- section 0
-J_SWAP = """static String ship(long grams) { return "shipped " + grams + " g"; }
-
-long grams = 2_500;
-long sheets = 500;
-ship(sheets);                  // compiles: both are long"""
-K_SWAP = """fun ship(grams: Long): String = "shipped $grams g"
-
-val grams: Long = 2_500
-val sheets: Long = 500
-ship(sheets)                   // compiles: both are Long"""
-J_VC = """// Java's closest shape today: a record. It's a real object, created on every new.
-record Grams(long value) {
-    Grams {
-        if (value < 0) throw new IllegalArgumentException("negative weight: " + value);
-    }
-}"""
-K_VC = """@JvmInline
-value class Grams(val value: Long) {
-    init {
-        require(value >= 0) { "negative weight: $value" }
-    }
-
-    operator fun plus(other: Grams): Grams = Grams(value + other.value)
-
-    override fun toString(): String = "$value g"
-}
-
-fun ship(weight: Grams): String = "shipped $weight"
-
-ship(sheets)   // error: argument type mismatch: actual type is 'Long', but 'Grams' was expected."""
-
-S0 = """Here are two numbers from the print shop's app: the weight of a parcel in grams, and the number of sheets in it. Both are `Long`:
-
-""" + pair(J_SWAP, K_SWAP) + """
-
-The compiler can't tell them apart, so `ship(sheets)` happily posts a parcel that weighs 500 sheets. A wrapper class, `class Grams(val value: Long)`, would catch the swap. It works, and every weight is now an extra object on the heap, the memory where the JVM keeps objects.
-
-Kotlin's **value class** keeps the wrapper's type for the compiler and, wherever it can, drops the object. At run time only the wrapped value is left, the underlying type (`Long` here). In the print shop, the unit on the job sheet is the value class. The clerk, who is the compiler, checks it at the desk. The machines in the back room, which are the JVM at run time, only see the number.
-
-Here is the wrapper in both languages:
-
-""" + pair(J_VC, K_VC) + """
-
-The rules are short. On the JVM you write `@JvmInline value class` with exactly one property in the primary constructor. You may add `init` blocks, functions, secondary constructors, and properties without backing fields, that is, without a stored value of their own (so no `lateinit` and no delegation). A value class can implement interfaces (types that only name methods and properties), can't extend a class, and is always final.
-
-At run time most of it disappears. `javap -p`, the JDK tool that lists what a class file contains, shows what the compiler built for the demo:
+What is left of `Grams` in the class file? `javap` is a tool of the JDK that lists the methods of a class. For the demo, it gave these lines, here with short names:
 
 ```text
-public static final java.lang.String ship-P0HeBCA(long);   // takes a plain long
-public static long constructor-impl(long);                // Grams(...) runs init here
-public static final long plus-vak4SgM(long, long);        // a member, now static on two longs
-public static final Grams box-impl(long);                 // used only when a box is needed
+String ship-P0HeBCA(long)
+long   constructor-impl(long)
+long   plus-vak4SgM(long, long)
+Grams  box-impl(long)
 ```
 
-`Grams(150)` compiles to a call to `constructor-impl`, which runs your `init` block and hands back the same `long`. No object is created. `plus` turned into a static method that adds two longs. The `Grams` class still exists, with one `long` field, for the moments when a real object is needed. The odd hash after `ship` is the compiler's work too, and a later section explains it.
+So `Grams(150)` is a call of `constructor-impl`. It runs your `init` block and gives the same `long` back. `plus` adds two `long` numbers. No object is made. The class `Grams` is still there, with `box-impl`, for the places where an object is necessary. Part 3 shows them.
 
-Compare a type alias. `typealias GramsAlias = Long` gives you a second name and nothing else. The docs say aliases are assignment-compatible with their underlying type, and value classes are not. In the demo, `sheets: Long` goes straight into `shipAlias` and compiles. Use aliases to shorten long type names. Use value classes where mixing up two values would be a bug.
+The check in `init` works: `Grams(-1)` gave `negative weight: -1`.
 
-You already use value classes from the standard library. `UInt`, `ULong`, `kotlin.time.Duration` and `kotlin.Result` are all declared this way, and `javap` shows the same `box-impl` and `unbox-impl` on each.
+Is a type alias not the same? `typealias GramsAlias = Long` is only a second name. In the demo, `shipAlias(sheets)` compiled and printed `shipped 500 g (alias)`.
 
-**When two values share a type but must never be swapped, give each one its own value class.**
+You use value classes already: `UInt`, `ULong`, `Duration` and `Result` are value classes.
 
-"Wherever it can" is doing a lot of work in that description, though. Let's find the places where it can't."""
+Next action: run the box below, and then send the sheets to `ship`."""
+ST0 = [(("ship(Grams(150))", "ship(Grams(150))"), ("your code", "your code"), "sky"),
+       (("The compiler", "The compiler"), ("checks the unit", "checks the unit"), "mint"),
+       (("ship(150)", "ship(150)"), ("a long at run time", "a long at run time"), "acc")]
+L0 = "Three stages in order. First, your code calls ship with Grams of 150. Second, the compiler checks the unit. Third, at run time, ship gets 150, a plain long with no object."
+FIG0 = figure("The compiler checks the unit, and then only the number is left", "One call from the source code to the running program.",
+              flow(L0, ST0, True), flow(L0, ST0, False), "From `javap` on `ValueClassDemo`. The real name in the class file is `ship-P0HeBCA`. Part 4 explains it.")
 
-# ---------------------------------------------------------------- section 1
-J_BOX = """// Java's long and Long follow the same rule: a primitive where it can, a box when it must
-static Object asGeneric(Object x) { return x; }
+# ------------------------------------------------------------------ part 2
+S1 = """Use a value class for a number that you keep in many objects. It needs the same memory as a plain `Long` property, and an ordinary wrapper needs more.
 
-long sheets = 1_999;
-Object boxed = asGeneric(sheets);     // autoboxed into a Long object
-List<Long> list = List.of(sheets);    // another Long object"""
-K_BOX = """fun <T> asGeneric(x: T): Any? = x     // used as T: boxed
-fun asNullable(s: Sheets?): Any? = s  // used as Sheets?: boxed
-fun asInterface(c: Counted): Any = c  // used as Counted, an interface: boxed
+`ParcelBytesDemo` makes 100,000 parcels and keeps them. Each parcel knows its weight in one of four ways:
 
-class PrintRun(val sheets: Sheets)    // used as Sheets: stored as a long field"""
+""" + pair(jv("ParcelBytesDemoJava", "record GramsRecord", "record RecordParcel"), kt("ParcelBytesDemo", "data class GramsBox", "class BoxParcel")) + """
 
-S1 = """Value classes do get **boxed** after all. Boxing means wrapping the value in a real object on the heap, the way Java wraps a `long` in a `Long`. The rule fits in one line of the docs: inline classes are boxed whenever they are used as another type.
+The demo counts the bytes of new objects for each parcel. Each of three runs on the test Mac gave the same numbers:
 
-Back in the print shop, some shelves only take envelopes. The shared pigeonholes accept envelopes of any kind, but never a loose number. So a number on its way there goes into an envelope with its unit printed on the front, and comes out again when someone needs the number itself.
+| The weight is | Bytes for each parcel |
+|---|---|
+| `Long` | 24 |
+| `Grams`, a value class | 24 |
+| `Grams?` | 40 |
+| `GramsBox`, a data class | 40 |
 
-The demo uses a second value class, `Sheets`, which implements a small interface, `Counted`. Here are the four ways it can end up in an envelope:
+The first two parcels are one object with the number in it. The last parcel is an object with a reference, and the reference points to a second object with the number. For a million parcels, that is 16 MB more.
 
-""" + pair(J_BOX, K_BOX) + """
+The surprise is the third line. `Grams?` can be `null`, and a `long` cannot be `null`. So the compiler keeps a reference here, and it makes an object for each weight. Only the question mark is different.
 
-Four cases box. The first is a generic type parameter such as `T`. The second is a nullable type: `Sheets?` must be able to hold `null`, and a `long` can't. The third is an interface the class implements, and the fourth is anything typed `Any`, which includes every collection and `println`.
+In Java, the record gave 40 bytes, and the `long` gave 24. There is no type between the two.
 
-In the bytecode, each case shows up as a call to `Sheets.box-impl(long)` right before the call that needs the object. So a `List<Sheets>` holds one `Sheets` object per element. The docs draw the comparison you'd draw yourself: it's like `Int`, which is either a primitive `int` or a `java.lang.Integer`.
+This demo keeps its objects. An object with a short life is a different case: the JIT compiler can remove it. The lesson on inline functions measures that.
 
-Equality still works by value. `s == Sheets(1_999)` compiles to `equals-impl0(long, long)`, a comparison of two longs. Identity doesn't exist. Identity asks "is this the very same object?", which is what Java's `==` asks of two objects and Kotlin's `===` asks too. For value classes, Kotlin refuses the question: `s === t` fails with `identity equality for arguments of types 'Sheets' and 'Sheets' is prohibited.`
+Other JVM options can change the size of an object, so your numbers can be different. The difference between the lines is the point.
 
-That's stricter than Java, and for good reason. In Java, `Long a = 1_999L, b = 1_999L; a == b` is `false`, while the same code with `100L` is `true`, because the JDK keeps one shared box for each small number. That's a fine way to lose an afternoon.
+Next action: run the box below, and give the cheap parcel a question mark."""
+ROWS1 = [("data class GramsBox", 40, "40 bytes", "stone"), ("Grams?", 40, "40 bytes", "stone"), ("value class Grams", 24, "24 bytes", "sky"), ("Long", 24, "24 bytes", "sky")]
+L1 = "Bars of the bytes for each parcel. Data class GramsBox: 40. Grams with a question mark: 40. Value class Grams: 24. Long: 24."
+FIG1 = figure("A value class needs no more memory than a Long", "The bytes of new objects for each parcel with its weight.",
+              bars(ROWS1, 40, L1, 2, True), bars(ROWS1, 40, L1, 2, False), "From `ParcelBytesDemo` on the test Mac, with 100,000 parcels for each bar. Three runs gave the same numbers.")
 
-Here the picture breaks a little. A real envelope stays the same envelope wherever it goes. A boxed value doesn't: put the same `Sheets` into two lists and you get two different boxes. That's one more reason Kotlin won't let you ask whether two of them are the same object.
+# ------------------------------------------------------------------ part 3
+S2 = """Look at the type of the place where the value goes. If the place has the type of the value class, the value is plain. If the place has a different type, the value gets an object around it.
 
-**A value class is a plain value only while it's used as itself. Anywhere else, it travels in a box.**
+The word for this step: boxing. Java does the same with `long` and `Long`. `BoxingDemo` has a value class `Sheets`, and it puts one value in four places that box:
 
-In practice, a value class saves the allocation (the work of creating an object) wherever it's used as itself: fields, parameters, return values, arithmetic. That covers most of an app's own code. A busy loop that pushes millions of values through a `List<Sheets>` or a generic `Map` pays the same boxing as `List<Long>`. If that shows up when you measure, use a `LongArray`, as you would in Java.
+""" + pair(jv("BoxingDemoJava", "static Object asGeneric", "static Object asGeneric") + "\n\n" + jv("BoxingDemoJava", "Object boxed", "Object boxed"), kt("BoxingDemo", "class PrintRun", "fun asInterface")) + """
 
-Boxing stays invisible from Kotlin. Java, though, sees the bytecode exactly as it is, and the names in it look strange."""
+The four places are:
 
-# ---------------------------------------------------------------- section 2
-J_DOOR = """System.out.println(ValueClassDemoKt.shipFromJava(199L));   // shipped 199 g
-System.out.println(ValueClassDemoKt.shipFromJava(-5L));    // shipped -5 g: init never ran
-// ValueClassDemoKt.ship(199L);                            // error: cannot find symbol"""
-K_DOOR = """@JvmName("shipFromJava")
-fun shipJava(weight: Grams): String = "shipped $weight\""""
-J_EXPOSE = """Copies copies = new Copies(125);                     // a real constructor: init runs
-System.out.println(ExposeBoxedDemoKt.describeRun(copies.doubled()));"""
-K_EXPOSE = """@file:OptIn(ExperimentalStdlibApi::class)
+- a type parameter such as `T`
+- a type with `?`, such as `Sheets?`
+- an interface of the class, here `Counted`
+- `Any`, and each element of a collection, also in `listOf(s)`.
 
-@JvmExposeBoxed
-@JvmInline
-value class Copies(val count: Long) {
-    init { require(count >= 0) { "negative copies: $count" } }
-    fun doubled(): Copies = Copies(count * 2)
-}
+For each one, the demo printed the class name `Sheets`. In the class file, `main` has four calls of `Sheets.box-impl`. For the property in `PrintRun`, it printed `long`.
 
-@JvmExposeBoxed
-fun describeRun(copies: Copies): String = "a run of ${copies.count} copies\""""
+So a `List<Sheets>` has one object for each element, the same as a `List<Long>`. For millions of numbers in a busy loop, use a `LongArray`.
 
-S2 = """Look at that name again: `ship-P0HeBCA(long)`. The compiler adds a hash to the name of every function that takes a value class. The docs call this **mangling**, and it does two jobs.
+How do you compare two values? `==` compares the numbers: `s == Sheets(1_999)` gave `true`, with no object. `===` asks if two things are the same object, and that has no answer here. The compiler stops you: `Identity equality for arguments of types 'Sheets' and 'Sheets' is prohibited.`
 
-The first job is to prevent clashes. A `JobId` value class wraps a `String`, so `describe(id: JobId)` and `describe(text: String)` would both be `describe(String)` in the bytecode. With mangling they become `describe-<hash>(String)` and `describe(String)`.
+Java permits this question for `Long`. In the Java twin, two `Long` objects with 1,999 gave `false` for `==`, and two with 100 gave `true`. The JDK shares the objects for small numbers.
 
-The second job is to keep Java away from functions that expect a checked value. A `-` can't appear in a Java method name, so `javac` can't call `ship-P0HeBCA`, however nicely you ask.
+Next action: run the box below, and count the calls of `box-impl`."""
+L2 = ("The value 1,999 in two places. Left, a PrintRun object with a property of the type Sheets: the number is in the object. Right, a list: the list has a reference, and an arrow goes from it to a second object, Sheets, with the number in it.")
+def d2(s, x, y, listed):
+    if not listed:
+        s.rect(x + 2, y + 6, 316, 84, "card sky")
+        s.text(x + 160, y + 30, "PrintRun object", "lbl")
+        s.card(x + 100, y + 42, 120, 34, "1,999", "peach")
+    else:
+        s.rect(x + 2, y + 6, 130, 84, "card sky")
+        s.text(x + 67, y + 30, "List object", "lbl")
+        s.card(x + 12, y + 42, 110, 34, "reference", "stone")
+        s.line(x + 136, y + 59, x + 178, y + 59, "ln", True)
+        s.rect(x + 184, y + 6, 134, 84, "card acc")
+        s.text(x + 251, y + 30, "Sheets object", "lbl on-acc")
+        s.card(x + 198, y + 42, 106, 34, "1,999", "peach")
+    s.text(x + 160, y + 116, "two objects" if listed else "one object", "cap")
+A2, B2 = ("A property of the type Sheets", lambda s, x, y: d2(s, x, y, False)), ("An element of a list", lambda s, x, y: d2(s, x, y, True))
+FIG2 = figure("In a property, the number is in the object, and in a list it has its own object", "The same `Sheets(1_999)` in two places.".replace("`", ""),
+              compare(L2, 124, A2, B2, True), compare(L2, 124, A2, B2, False), "From `BoxingDemo` on the test Mac. A type parameter, `Sheets?`, an interface and `Any` are the same as the list.")
 
-Mangling reaches further than functions. A class with a value-class property gets a private constructor, plus a public one with an extra `DefaultConstructorMarker` parameter that Java can't sensibly call. It also gets a mangled getter: the demo's `PrintRun` has `getSheets-auOsFv4()`. Members that return a value class are mangled too, so the lab's `Weight.Companion.parse` becomes `parse-D9kyZD4(String)`. A top-level function that only returns one is not: `parseWeight(String)` hands Java a plain `long`.
+# ------------------------------------------------------------------ part 4
+S3 = """Look for a hyphen in the name when Java cannot find your function. The compiler changes the name of each function that takes a value class.
 
-This is where the print shop picture breaks. Java comes in by the side door, and it can't read units at all. Either it can't call the function, or, once you open a door for it, it hands over a bare number that nobody checked.
+`MangledNamesDemo` has two functions with the name `describe`:
 
-For a single function, the quick door is `@JvmName`, which sets the name the function gets in the bytecode:
+""" + pair("// Java has no value class. With a record, the two methods have two different parameter types.\nstatic String describe(OrderIdRecord id) { ... }\nstatic String describe(String text) { ... }", kt("MangledNamesDemo", "fun describe(id", "fun describe(text")) + """
 
-""" + pair(J_DOOR, K_DOOR) + """
+At run time, an `OrderId` is a `String`. So the two functions have the same name and the same parameter type, and a class file cannot have that. The demo lists the real names:
 
-Read the second Java line again. Java passes a raw `long`, and nothing runs `init` on the way in.
+```text
+String describe-vsk73mk(String)
+String describe(String)
+long heaviest()
+```
 
-**@JvmName opens a door around your validation, so a function meant for Java must check its input again**, for example by building a fresh `Grams(weight.value)`.
+The compiler added a hyphen and a stable code. This has the name mangling. It does two things. It keeps the two functions apart. It also keeps Java out, because a Java name cannot have a hyphen. `ValueClassDemoKt.ship(199L)` in Java gives `cannot find symbol`.
 
-Kotlin 2.2.0 added a fuller answer, `@JvmExposeBoxed`. It is still Experimental in Kotlin 2.4, which means it may still change, so you opt in with `@OptIn(ExperimentalStdlibApi::class)`. On a class, it adds a public constructor that runs `init`. On a function, it adds a version that takes and returns the box, `describeRun(Copies)`, next to the mangled `describeRun-D2JSnUo(long)`. The compiler flag `-Xjvm-expose-boxed` does the same for a whole module:
+The rules for a class are wider. The demo has a class `Scale` with a property and a method of the type `Grams`:
 
-""" + pair(J_EXPOSE, K_EXPOSE) + """
+- The getter is `getLast-mYIfdxc`.
+- The method that gives a `Grams` is `first-mYIfdxc`.
+- The constructor `Scale(long)` is private. `new Scale(2_500L)` in Java gives `Scale(long) has private access in Scale`.
 
-Libraries see the same bytecode that Java does. Some find getters by name through reflection, that is, by inspecting a class's members while the program runs. A library that turns objects into JSON text, or one that saves them to a database, will meet `getSheets-auOsFv4`. Check how your libraries handle that before you put value classes into the classes they read.
+A function outside a class that only gives a `Grams` keeps its name. `heaviest()` gives Java a plain `long`, and the unit is gone.
 
-Mangling, boxing and side doors all come from one fact: on today's JVM, a value class is a trick the compiler plays. That trick has a hard limit."""
+Libraries see the same names. Some libraries read your classes by reflection: they look for getters by name while the program runs. Try your JSON library and your database library with one value class before you use many.
 
-# ---------------------------------------------------------------- section 3
-S3 = """Give a value class two properties and the compiler stops you: `value class must have exactly one primary constructor parameter.` So a paper size, `PaperSize(widthMm, heightMm)`, can't be a value class on the JVM in Kotlin 2.4. Neither can a weight that carries its own unit. There is no hidden flag for it either. Even the internal `-XXLanguage:+ValueClasses` earns only `warning: unknown language feature 'ValueClasses'`.
+Next action: run the box below, and find the two names with a hyphen in `Scale`."""
+L3 = ("The name ship-P0HeBCA(long) in four parts. ship is your name. The hyphen is not possible in a Java name. P0HeBCA is a stable code from the compiler. long is the real type of the parameter.")
+PARTS3 = (("ship", "your name", "sky"), ("-", "not in Java names", "acc"), ("P0HeBCA", "a stable code", "lilac"), ("(long)", "the real type", "stone"))
+def name3(wide):
+    if wide:
+        s = Svg(700, 92, L3)
+        for i, (t, n, hue) in enumerate(PARTS3):
+            s.card(10 + i * 172, 8, 164, 40, t, hue), s.line(92 + i * 172, 52, 92 + i * 172, 64, "ln-b"), s.text(92 + i * 172, 80, n, "cap")
+        return s.svg()
+    s = Svg(340, 4 * 48 + 4, L3)
+    for i, (t, n, hue) in enumerate(PARTS3):
+        s.card(32, 6 + i * 48, 120, 36, t, hue), s.line(156, 24 + i * 48, 174, 24 + i * 48, "ln-b"), s.text(182, 29 + i * 48, n, "cap", "start")
+    return s.svg()
+FIG3 = figure("The hyphen in the name keeps Java out", "The name of `fun ship(weight: Grams)` in the class file, in four parts.".replace("`", ""),
+              name3(True), name3(False), "From `javap` on `ValueClassDemo`. The code after the hyphen is the same in each build of this function.")
 
-The limit comes from the JVM. Kotlin can erase a one-field class into its field because the JVM already has a `long` to erase it into. A value with two fields and no identity needs support from the JVM itself, and that is what Project Valhalla is building.
+# ------------------------------------------------------------------ part 5
+S4 = """Open one door for Java, and check the number again behind it. Java gives your function a plain `long`, and no `init` block runs on the way.
 
-As the last track's Valhalla section said, JEP 401, Value Objects (Preview), was integrated into the JDK's main source tree on 31 July 2026. It ships in JDK 28, scheduled for March 2027, behind `--enable-preview`, the switch that turns on preview features. JDK 25, 26 and 27 don't have it.
+The quick door is `@JvmName`. It sets the name in the class file, so there is no hyphen:
 
-Kotlin's design notes explain why `@JvmInline` is required today. It marks the current compile-time trick, so that a plain `value class` without the annotation can later compile to real Valhalla value classes. The notes call multi-field value classes before Valhalla "all theoretical", and no Kotlin release has a Valhalla mode yet.
+""" + pair(jv("ValueClassDemoJava", "System.out.println(ValueClassDemoKt.shipFromJava(199L))", "shipFromJava(-5L)"), kt("ValueClassDemo", "@JvmName", "fun shipJava")) + """
 
-For now, the one-field limit shapes your design. A paper size stays a data class, perhaps holding two value classes, a `Millimetres` for each side.
+On the test Mac, the second Java line printed `shipped -5 g`. A `Grams` can never be negative in Kotlin, and here is one. Java made no `Grams`. It called the function with a number.
 
-Where do value classes pay off? Anywhere two `String`s or two `Long`s could be swapped by accident: ids (`JobId`, `CustomerId`), counts and measures with one fixed unit (`Sheets`, `Grams`), and checked strings such as a postcode. Validation runs once, in `init`, and the type is the proof that it ran.
+The repair is to build the value again in the function: `Grams(weight.value)`. With this change, the same call gave `negative weight: -5`.
 
-Where don't they? In functions that Java code calls a lot, unless you add `@JvmName` doors or `@JvmExposeBoxed`, and in classes that reflection-heavy libraries read. Keep value classes in your Kotlin code, and convert at the edges.
+A second way is a function with plain parameters, such as `reprintForJava` in the worked example. It builds the value classes itself, so each check runs.
 
-**A value class holds exactly one value. Anything with two parts stays a data class, for now.**
+The third way is `@JvmExposeBoxed`, from Kotlin 2.2. It gives Java a real class with a public constructor:
 
-In the lab, you'll build two of them, a `Weight` and a `JobId`, and give Java a door that still checks."""
+""" + pair(jv("ExposeBoxedDemoJava", "Copies copies", "describeRun"), kt("ExposeBoxedDemo", "@JvmExposeBoxed", "doubled()") + "\n}\n\n" + kt("ExposeBoxedDemo", "fun describeRun", "fun describeRun")) + """
 
-# ---------------------------------------------------------------- closing
-CLOSING = """We started at the parcel desk, where every number carries its unit until it reaches the machines. A value class is that unit: checked by the compiler, gone at run time, and back in an envelope whenever the value goes somewhere that only takes objects. Java comes in by the side door and sees bare numbers under strange names.
+`new Copies(-1)` in Java gave `negative copies: -1`, because this constructor runs `init`. `describeRun` is now there two times: one with a hyphen for Kotlin, and one that takes a `Copies` object.
 
-Now look in your own code for a function with two parameters of the same type side by side, two `String` ids or two `Long` counts. Each one is a swap that would compile.
+This annotation is experimental, so it can change. Without `@OptIn(ExperimentalStdlibApi::class)`, the build stops. The documentation also names an option for a full module, `-Xjvm-expose-boxed`. Not measured on the test Mac.
 
-Next, we'll let the compiler write a wrapper for us instead of erasing one. What does `by` forward, and to which object?"""
+Next action: run the box below, and then repair the first door."""
+L4 = ("A negative number from Java on two ways. Left, with JvmName: the arrow goes past the check of init and straight into the function, so the result is wrong. Right, with the public constructor from JvmExposeBoxed: the arrow goes into the check of init and stops there. No arrow goes to the function.")
+def d4(s, x, y, boxed):
+    s.card(x + 50, y, 220, 34, "Java: a negative number", "peach")
+    s.card(x + 50, y + 72, 220, 46, "init", "butter", sub="no negative number")
+    s.card(x + 50, y + 156, 220, 46, "Your function", "sky" if boxed else "acc", sub="no call" if boxed else "shipped -5 g")
+    if boxed:
+        s.line(x + 160, y + 38, x + 160, y + 67, "ln", True)
+    else:
+        s.line(x + 274, y + 17, x + 298, y + 17, "ln"), s.line(x + 298, y + 17, x + 298, y + 179, "ln"), s.line(x + 298, y + 179, x + 275, y + 179, "ln", True)
+    s.text(x + 160, y + 228, "the call stops at the check" if boxed else "the call goes past the check", "cap")
+A4, B4 = ("@JvmName", lambda s, x, y: d4(s, x, y, False)), ("@JvmExposeBoxed", lambda s, x, y: d4(s, x, y, True))
+FIG4 = figure("With JvmName, a wrong number goes around the check", "A negative number from Java on its way to a Kotlin function.",
+              compare(L4, 236, A4, B4, True), compare(L4, 236, A4, B4, False), "From `ValueClassDemoJava` and `ExposeBoxedDemoJava` on the test Mac. With `@JvmName`, build the value again in the function.")
 
+# ------------------------------------------------------------------ part 6
+S5 = """Put exactly one value into a value class. If an idea has two parts, use a data class.
+
+A paper size has a width and a height. Can it be a value class? No. Give `Grams` a second property, and the compiler says:
+
+```text
+Value class must have exactly one primary constructor parameter.
+```
+
+Why only one? Kotlin keeps the value in a type that the JVM already has, such as `long`. The JVM has no type for two numbers with no object. The notes of the Kotlin team say the same: there is no efficient way yet for more than one field.
+
+A value class has more limits, and each one is a compiler error:
+
+- A property with its own stored value: `Value class cannot have properties with backing fields.`
+- A superclass: `Value class cannot extend classes.` An interface is permitted.
+- A `var` in the constructor.
+
+The JVM will get objects with no identity from Project Valhalla. Its first step is JEP 401, value objects. Not measured on the test Mac: JDK 25 does not have it. Source: the pages of the project and the code of JDK 28, where it is a preview feature. A preview is off until you use an option.
+
+That is also why you write `@JvmInline`. Without it, the compiler says: `Value classes without '@JvmInline' annotation are not yet supported.` The Kotlin notes keep the form with no annotation for Valhalla.
+
+Where is a value class good today?
+
+- Ids: `CustomerId` and `PrintJobId` are two strings that nobody can swap.
+- Measures with one unit: `Grams`, `Sheets`.
+- Text with a check: an ISBN.
+
+Where is it bad? In functions that Java calls frequently, and in classes that a library reads by reflection.
+
+Next action: run the box below, and read the first error."""
+
+# ------------------------------------------------------------------ the record
 L = {
- "id": "kt-02",
+ "id": "kt-02", "format": 2,
  "title": "Value classes and what they compile to",
- "minutes": 35,
- "goal": "By the end you can write a validated value class, predict where it is a plain `long` and where it gets boxed, read its mangled names in `javap`, and give Java callers a safe way in.",
- "opening": OPENING,
+ "minutes": 65,
+ "goal": "By the end, you can write a value class with a check, and say where it is a plain `long` and where an object. You can also read its changed names in `javap`, and give Java a door that keeps the check.",
+ "before": [{"id": "dop-01", "idea": "A Java record is a class for data. Each `new` makes an object."},
+            {"id": "gen-08", "idea": "The JVM erases a type parameter, so code with `T` needs an object."},
+            {"id": "pat-06", "idea": "`==` on two `Integer` or `Long` objects in Java asks for the same object, and small numbers share one."}],
  "warmup": {
-  "q": "`@JvmInline value class Weight(val grams: Long)`. Which of these creates a `Weight` object on the heap (the memory where the JVM keeps objects) at run time?",
-  "options": ["`val total = a + b`, where `a` and `b` are `Weight`", "`listOf(a, b)`", "`class Parcel(val weight: Weight)`, when you build a `Parcel`", "None of them: a value class is never boxed"],
+  "q": "`@JvmInline value class Weight(val grams: Long)`. `a` and `b` have the type `Weight`. Which line makes a `Weight` object when the program runs?",
+  "options": ["`val total = a + b`, with an operator in the class", "`val both = listOf(a, b)`", "`Parcel(a)`, with `class Parcel(val weight: Weight)`", "None: the JVM never sees a `Weight` object"],
   "answer": 1,
-  "why": "A `List` holds objects, so each element is boxed into a real `Weight` (the compiler calls `Weight.box-impl(long)`). Inside `Parcel` the property is stored as a `long` field, and `a + b` compiles to a static method on two longs. The last option is the common belief, and the docs say the opposite: value classes are boxed whenever they are used as another type. The section on boxing lists every case."
+  "why": "A list keeps objects, so each element becomes a `Weight` object. The sum is a static method with two `long` numbers, and `Parcel` has a `long` field. `BoxingDemo` shows the same with `Sheets`. Many people choose the last line, because they read that a value class has no object. Part 3 lists the places that need one."
  },
  "sections": [
-  {
-   "h": "A value class is its own type to the compiler and a plain long at run time",
-   "body": S0,
-   "try": {
-    "title": "See what Grams compiles to",
-    "minutes": 4,
-    "steps": [
-     "Run `ValueClassDemo` with the command below.",
-     "From `labs/`, run `javap -p -cp kotlin/build/classes/kotlin/demo workbench.kotlin.l02.demo.ValueClassDemoKt workbench.kotlin.l02.demo.Grams`. Find `ship`, `constructor-impl` and `plus`.",
-     "Uncomment the wrong move in `main`, predict the error, and run. Comment it out again.",
-     "Run `ValueClassDemoJava`. Before you do, predict its second line: Java calls `shipFromJava(-5L)`."
-    ],
+  {"h": "A type for the compiler, a number for the JVM", "body": S0, "figure": FIG0,
+   "refs": [{"title": "Inline value classes (Kotlin documentation)", "url": "https://kotlinlang.org/docs/inline-classes.html", "kind": "docs"}],
+   "try": {"title": "See what is left of Grams", "minutes": 4,
+    "steps": ["Run the command of the box. Then run this command in `labs`: `javap -p -cp kotlin/build/classes/kotlin/demo workbench.kotlin.l02.demo.ValueClassDemoKt workbench.kotlin.l02.demo.Grams`.",
+              "Find `ship`, `constructor-impl` and `plus`. Write down the type of each parameter.",
+              "Remove the `//` before the last line of `main`, and run. Read the message, and undo the change."],
     "code": demo("ValueClassDemo"),
-    "expect": "The Kotlin demo prints `shipped 199 g`, `shipped 500 g (alias)` and `rejected: negative weight: -1`. `javap` lists `ship-P0HeBCA(long)`, `shipFromJava(long)` and, on `Grams`, `constructor-impl(long)` and `plus-vak4SgM(long, long)`. The wrong move fails with `argument type mismatch: actual type is 'Long', but 'Grams' was expected.` The Java twin prints `shipped -5 g`: Java passed a raw `long`, so `init` never ran. The section on mangled names explains that side door."
-   },
-   "refs": [{"title": "Inline value classes (Kotlin docs)", "url": "https://kotlinlang.org/docs/inline-classes.html", "kind": "docs"}]
-  },
-  {
-   "h": "When the box comes back: generics, nullables, interfaces and collections",
-   "body": S1,
-   "figure": {"svg": FIG, "caption": "Used as itself, a value class is its underlying long. Used as anything else, the compiler puts it in a box first."},
-   "try": {
-    "title": "Count the boxes",
-    "minutes": 4,
-    "steps": [
-     "Run `BoxingDemo` and `BoxingDemoJava`. Predict each line before you look.",
-     "From `labs/`, run `javap -c -p -cp kotlin/build/classes/kotlin/demo workbench.kotlin.l02.demo.BoxingDemoKt` and count the calls to `Sheets.\"box-impl\"` in `main`.",
-     "Uncomment the wrong move in `BoxingDemo.kt` and run it."
-    ],
+    "expect": "The demo prints `shipped 199 g`, `shipped 500 g (alias)` and `rejected: negative weight: -1`. Each parameter in the list is a `long`. The last line gives `Argument type mismatch: actual type is 'Long', but 'Grams' was expected.`"}},
+  {"h": "What a wrapper costs in memory", "body": S1, "figure": FIG1,
+   "try": {"title": "Count the bytes for each parcel", "minutes": 3,
+    "steps": ["Write the order of the four lines that you expect, from small to large. Then run the command of the box.",
+              "Change `class ValueParcel(val weight: Grams)` to `Grams?`. Write the number that you expect, and run.",
+              "Undo the change."],
+    "code": demo("ParcelBytesDemo"),
+    "expect": "24, 24, 40 and 40 bytes. With `Grams?`, the second line also gives 40: the parcel now has a reference to an object."}},
+  {"h": "Where the object comes back", "body": S2, "figure": FIG2,
+   "try": {"title": "Count the boxes", "minutes": 4,
+    "steps": ["Run the command of the box. The first line gives the type of a field, and the next four lines give a class name.",
+              "Run this command in `labs`: `javap -c -p -cp kotlin/build/classes/kotlin/demo workbench.kotlin.l02.demo.BoxingDemoKt`. Count the lines with `box-impl`.",
+              "Remove the `//` before the last line of `main`, and run. Read the message, and undo the change."],
     "code": demo("BoxingDemo"),
-    "expect": "The field in `PrintRun` is a `long`. Every other line prints `Sheets`, because generic, nullable, interface and list uses all box, and `javap` shows four `box-impl` calls in `main`, one before each of those calls. The equality line prints `true` through `equals-impl0`. The wrong move fails with `identity equality for arguments of types 'Sheets' and 'Sheets' is prohibited.` The Java twin prints `false` for `a == b` with 1,999 and `true` with 100: that's the JDK's shared box for small numbers, a trap Kotlin closes for value classes."
-   }
-  },
-  {
-   "h": "Mangled names keep Java out, and @JvmName lets it back in",
-   "body": S2,
-   "try": {
-    "title": "Open the door for Java, properly",
-    "minutes": 4,
-    "steps": [
-     "Run `ExposeBoxedDemo`, then `ExposeBoxedDemoJava`.",
-     "Run `javap -p -cp kotlin/build/classes/kotlin/demo workbench.kotlin.l02.demo.Copies workbench.kotlin.l02.demo.ExposeBoxedDemoKt`. Find the two `doubled` methods and the two `describeRun` methods.",
-     "Delete the first line of `ExposeBoxedDemo.kt` (`@file:OptIn(...)`) and run. Put it back."
-    ],
+    "expect": "The field is a `long`, and the other four lines print `Sheets`. `javap` shows four calls of `box-impl` and one of `equals-impl0`. The last line gives `Identity equality for arguments of types 'Sheets' and 'Sheets' is prohibited.`"}},
+  {"h": "A hyphen in the name", "body": S3, "figure": FIG3,
+   "try": {"title": "List the real names", "minutes": 4,
+    "steps": ["Run the command of the box. Find the constructor that Java cannot use.",
+              "Run the Java twin. Which of the two `describe` functions does Java call?",
+              "In the twin, remove the `//` before `new Scale(2_500L);`, and run. Read the message, and undo the change."],
+    "code": demo("MangledNamesDemo"),
+    "expect": "`Scale` has `first-mYIfdxc()`, `getLast-mYIfdxc()` and `private Scale(long)`. The Java twin prints `text order-7781` and `2500`: the `String` function and a plain `long`. The last step gives `Scale(long) has private access in Scale`."}},
+  {"h": "A door for Java that keeps the check", "body": S4, "figure": FIG4,
+   "refs": [{"title": "Calling Kotlin from Java (Kotlin documentation)", "url": "https://kotlinlang.org/docs/java-to-kotlin-interop.html", "kind": "docs"},
+            {"title": "What's new in Kotlin 2.2.0 (@JvmExposeBoxed)", "url": "https://kotlinlang.org/docs/whatsnew22.html", "kind": "docs"}],
+   "try": {"title": "Repair the quick door", "minutes": 4,
+    "steps": ["Run the Java twin of `ValueClassDemo`: `./gradlew :kotlin:demo -Pmain=workbench.kotlin.l02.demo.ValueClassDemoJava`. Find the negative parcel.",
+              "In `ValueClassDemo.kt`, change `$weight` in `shipJava` to `${Grams(weight.value)}`, and run the twin again. Then undo the change.",
+              "Run the two programs of this box. The Java one uses the constructor."],
     "code": demo("ExposeBoxedDemo"),
-    "expect": "Both print `a run of 250 copies`, and the Java twin also prints `rejected: negative copies: -1`, so the public constructor ran `init`. `javap` shows `doubled-8FQRi2g(long)` next to `Copies doubled()`, `describeRun-D2JSnUo(long)` next to `describeRun(Copies)`, and a public `Copies(long)` constructor. Without the opt-in, both annotations fail with `this declaration needs opt-in. Its usage must be marked with '@kotlin.ExperimentalStdlibApi' or '@OptIn(kotlin.ExperimentalStdlibApi::class)'`."
-   },
-   "refs": [{"title": "Calling Kotlin from Java: inline value classes", "url": "https://kotlinlang.org/docs/java-to-kotlin-interop.html", "kind": "docs"},
-            {"title": "KEEP-0394: @JvmExposeBoxed", "url": "https://github.com/Kotlin/KEEP/blob/main/proposals/KEEP-0394-jvm-expose-boxed.md", "kind": "read"}]
-  },
-  {
-   "h": "One field only, until Valhalla",
-   "body": S3,
-   "try": {
-    "title": "Try a second field",
-    "minutes": 2,
-    "steps": [
-     "In `ValueClassDemo.kt`, change `value class Grams(val value: Long)` to `value class Grams(val value: Long, val unit: String)`. Run the demo.",
-     "Undo it. Which of your own types would you make a value class, and which would stay a data class?"
-    ],
-    "expect": "The build fails with `value class must have exactly one primary constructor parameter.` Single-value ideas such as ids, counts and measures in one fixed unit fit. Anything with two parts (a paper size with a width and a height, a weight with its unit) stays a data class for now."
-   }
-  }
+    "expect": "The twin prints `shipped -5 g` first. After the change, it stops with `IllegalArgumentException: negative weight: -5`. The programs of the box print `a run of 250 copies`, and the Java one also prints `rejected: negative copies: -1`."}},
+  {"h": "One value only", "body": S5,
+   "no_figure": "The part gives one rule, its compiler errors and a list of good uses. No thing moves, and there are no two versions to compare.",
+   "try": {"title": "Try a second property", "minutes": 3,
+    "steps": ["In `ValueClassDemo.kt`, change `Grams(val value: Long)` to `Grams(val value: Long, val unit: String)`, and run.",
+              "Read the first line that starts with `e:`. Then undo the change.",
+              "Delete the line `@JvmInline`, and run. Read the message, and undo the change."],
+    "code": demo("ValueClassDemo"),
+    "expect": "First: `Value class must have exactly one primary constructor parameter.` The other errors are the calls with one argument. Then: `Value classes without '@JvmInline' annotation are not yet supported.`"}}
  ],
+ "analogy": "Picture the parcel desk of a print shop. Each number on a job sheet has a unit: 500 sheets, 2,500 grams. A clerk reads the units. A sheet with \"weight: 500 sheets\" goes back.\n\nIn the back room, the units are gone. The scale and the label printer see only numbers. The clerk is the compiler, and the back room is the JVM.\n\nOne shelf takes only envelopes: the shared shelf for all kinds of things. A number on this shelf goes into an envelope with its unit on the front. The clerk calls this a box.\n\nJava comes in through the side door, past the clerk. It brings a number, and nobody reads the unit.\n\nThe picture breaks in one place. An envelope stays the same envelope on each shelf. A boxed value does not: put it in two lists, and you get two objects.",
+ "in_your_world": "Search your code for functions with two `String` parameters that are ids, or two `Long` parameters with different units. Each one is a swap that the compiler cannot find. Start with the pair that caused an error before.\n\nThen look at the classes that go to JSON or to the database. Write one small test with a value class in such a class. The getter has a name such as `getLast-mYIfdxc`, and not each library expects that.",
+ "mistake": "The usual mistake is `@JvmName` on a function with a value class, so that Java can call it. The program compiles, and the tests in Kotlin pass. Then Java sends -5, and no `init` block runs.\n\nGive Java a function with plain parameters, and build the value class in it. Then the check is on the only way in.",
  "compare": {
-  "title": "A job id: Java record vs Kotlin value class",
-  "java": {"title": "JobId.java", "src": "public record JobId(String value) {\n    public JobId {\n        if (value.length() < 8 || value.length() > 64)\n            throw new IllegalArgumentException(\"job id must be 8 to 64 characters\");\n        if (!value.matches(\"[A-Za-z0-9_-]+\"))\n            throw new IllegalArgumentException(\"bad character in job id: \" + value);\n    }\n}\n\n// every new JobId(...) is an object with identity\nstatic PrintJob findJob(JobId id) { ... }   // JVM: findJob(JobId)"},
-  "kotlin": {"title": "JobId.kt", "src": "@JvmInline\nvalue class JobId(val value: String) {\n    init {\n        require(value.length in 8..64) { \"job id must be 8 to 64 characters\" }\n        require(value.matches(Regex(\"[A-Za-z0-9_-]+\"))) { \"bad character in job id: $value\" }\n    }\n}\n\n// JobId(...) runs init and returns the same String\nfun findJob(id: JobId): PrintJob? = TODO()   // JVM: findJob-<hash>(String)"},
-  "note": "Both validate once, when the value is built, and both compare by value. The record is a real object: each `new` creates one, and a map keyed by job ids holds those objects. The value class is a `String` at run time wherever it is used as itself, so `findJob` costs exactly what a `String` parameter costs. The price is on the Java side: Java sees `findJob-<hash>(String)`, which it can't call, and it can't construct a `JobId` at all without `@JvmExposeBoxed`. JEP 401, a preview in JDK 28, adds `value record` to Java: a record without identity, which lets the JVM flatten it, that is, store its fields in place with no separate object."
+  "title": "A weight with a check: record and value class",
+  "java": {"title": "ValueClassDemoJava.java", "src": jv("ValueClassDemoJava", "record GramsRecord", "negative weight") + "\n    }\n}"},
+  "kotlin": {"title": "ValueClassDemo.kt", "src": kt("ValueClassDemo", "@JvmInline", "toString") + "\n}"},
+  "note": "The two check the number one time, when you build the value. The two compare by value.\n\nEach `new GramsRecord(...)` makes an object. In a parcel that you keep, this was 16 bytes more. `Grams(...)` gives a `long` back, so a function with a `Grams` costs the same as a function with a `long`.\n\nThe price of the value class is on the Java side. Java cannot call `ship`, and it cannot make a `Grams`."
  },
  "worked": {
-  "title": "Make a swapped argument a compile error, then give Java a safe door",
+  "title": "From two strings to two types, with a door for Java",
   "steps": [
-   {"say": "The shop can reprint an old job for a customer. The reprint call takes two `String`s and a `Long`. Someone swapped the two ids in a quick fix, and it compiled.",
-    "code": "static String reprint(String customerId, String jobId, long copies) { ... }\n\nreprint(jobId, customerId, 200);   // swapped: compiles, reprints the wrong thing", "lang": "java",
-    "alt_lang": "kotlin", "alt_code": "fun reprint(customerId: String, jobId: String, copies: Long): String = TODO()\n\nreprint(jobId, customerId, 200)    // swapped: compiles, reprints the wrong thing"},
-   {"say": "Give each idea its own value class. The swapped call now fails to compile, twice, and nothing is allocated: in the bytecode the function still takes two `String`s and a `long`.",
-    "code": "@JvmInline value class CustomerId(val value: String)\n@JvmInline value class JobId(val value: String)\n@JvmInline value class Copies(val count: Long)\n\n// 1. one type per idea\nfun reprint(customer: CustomerId, job: JobId, copies: Copies): String = TODO()\n\nreprint(job, customer, Copies(200))\n// error: argument type mismatch: actual type is 'JobId', but 'CustomerId' was expected.\n// error: argument type mismatch: actual type is 'CustomerId', but 'JobId' was expected.", "lang": "kotlin",
-    "alt_lang": "java", "alt_code": "// Java gets the same safety from records, at the cost of an object each\nrecord CustomerId(String value) {}\nrecord JobId(String value) {}\n\nstatic String reprint(CustomerId customer, JobId job, long copies) { ... }\n\nreprint(job, customer, 200);   // error: incompatible types: JobId cannot be converted to CustomerId"},
-   {"say": "Check the Java view. `javap` shows `reprint-<hash>(String, String, long)`, so the older Java program that also reprints jobs can't call it any more. Don't reach for `@JvmName` here, because Java would pass raw values past every `init`. Add a Java entry point that takes the raw types and builds the value classes itself, so validation runs.",
-    "code": "// 2. a door for Java: raw types in, value classes (and their init blocks) inside\nfun reprintFromJava(customerId: String, jobId: String, copies: Long): String =\n    reprint(CustomerId(customerId), JobId(jobId), Copies(copies))\n\n// javap: reprint-<hash>(String, String, long) and reprintFromJava(String, String, long)", "lang": "kotlin",
-    "alt_lang": "java", "alt_code": "// 3. the Java program calls the plain name; a negative count would fail inside Copies' init\nString result = ReprintsKt.reprintFromJava(\"c-17\", \"job-2026-0042\", 200L);"},
-   {"say": "Java can still swap the two strings in `reprintFromJava`, so the door is a compromise: it checks values, but it can't check names. That's why the type safety belongs in Kotlin, and the door belongs at the edge, used by as few callers as possible.", "code": "", "lang": ""}
+   {"say": "The shop prints an old job again for a customer. The function takes two strings. Read the last line: what does it print?",
+    "code": kt("ReprintDemo", "fun reprintLoose", "fun reprintLoose") + "\n\n" + kt("ReprintDemo", "println(reprintLoose", "println(reprintLoose"), "lang": "kotlin",
+    "alt_code": "static String reprintLoose(String customer, String job) {\n    return \"print \" + job + \" again for \" + customer;\n}\n\nreprintLoose(\"job-42\", \"c-17\");   // swapped, and it compiles", "alt_lang": "java"},
+   {"say": "It prints `print c-17 again for job-42`. The ids are swapped, and nobody stopped it. Give each id its own type, with a check.",
+    "code": kt("ReprintDemo", "@JvmInline", "fun reprint(customer"), "lang": "kotlin",
+    "alt_code": jv("ReprintDemoJava", "record CustomerIdJava", "return \"print") + "\n}", "alt_lang": "java"},
+   {"say": "Now swap the two arguments. The compiler stops the call two times: `actual type is 'PrintJobId', but 'CustomerId' was expected`, and the same for the second argument.",
+    "code": "reprint(PrintJobId(\"job-42\"), CustomerId(\"c-17\"))   // does not compile", "lang": "kotlin",
+    "alt_code": "reprint(new PrintJobIdJava(\"job-42\"), new CustomerIdJava(\"c-17\"));\n// error: incompatible types: PrintJobIdJava cannot be converted to CustomerIdJava", "alt_lang": "java"},
+   {"say": "An old Java program also prints jobs again. Give it a door with plain strings. The door builds the two value classes, so the two checks run.",
+    "code": kt("ReprintDemo", "fun reprintForJava", "fun reprintForJava"), "lang": "kotlin",
+    "alt_code": jv("ReprintDemoJava", "System.out.println(ReprintDemoKt", "swapped"), "alt_lang": "java"},
+   {"say": "Run `./gradlew :kotlin:demo -Pmain=workbench.kotlin.l02.demo.ReprintDemoJava`. The swapped call from Java gives `rejected: not a customer id: job-42`. Java finds the error at run time, and Kotlin finds it at compile time.",
+    "code": "println(reprint(CustomerId(\"c-17\"), PrintJobId(\"job-42\")))", "lang": "kotlin",
+    "alt_code": "ReprintDemoKt.reprintForJava(\"c-17\", \"job-42\");", "alt_lang": "java"}
   ]
  },
  "lab": {
-  "title": "Weight and JobId value classes with validation",
-  "minutes": 13,
-  "files": [f"{lab}/main/{P}/Weight.kt", f"{lab}/main/{P}/JobId.kt", f"{lab}/main/{P}/Labels.kt"],
+  "title": "Weight and JobId, with a check and a door for Java",
+  "minutes": 15,
+  "files": ["labs/kotlin/src/main/kotlin/workbench/kotlin/l02/Weight.kt", "labs/kotlin/src/main/kotlin/workbench/kotlin/l02/JobId.kt", "labs/kotlin/src/main/kotlin/workbench/kotlin/l02/Labels.kt"],
   "run": "./gradlew :kotlin:test --tests 'workbench.kotlin.l02.*'",
   "steps": [
-   "The shop's app weighs every parcel and gives every job an id. Run the tests. All nine fail.",
-   "In `Weight.kt`, add the `init` block (TODO 1), then write `plus`, `times`, `compareTo`, `toString` and `parse` (TODOs 2 to 5). `parse` reads kilograms, the way the shop's scale shows them, and keeps grams.",
-   "In `JobId.kt`, add the `init` block (TODO 6): 8 to 64 characters, ASCII letters, digits, `-` and `_` only.",
-   "In `Labels.kt`, write `parcelLabel`, then add the Java entry point (TODO 7) with `@JvmName`. Make it validate.",
-   "Run the tests until all nine pass. Then run `javap -p -cp kotlin/build/classes/kotlin/main workbench.kotlin.l02.LabelsKt` and match each name to the Kotlin function it came from."
+   "Run the tests from the `labs` folder. All nine fail.",
+   "Write `Weight.kt` (TODO 1 to 5). `parse` reads kilograms and keeps grams. Run again: six tests pass.",
+   "Write the `init` block of `JobId.kt` (TODO 6). Run again: seven tests pass.",
+   "Write `parcelLabel` in `Labels.kt`, and then the door for Java (TODO 7). The door must refuse a negative number.",
+   "Run the tests until all nine pass."
   ],
   "hints": [
-   "`init { require(grams >= 0) { \"weight must be non-negative, was $grams\" } }` goes inside the class body.",
-   "`BigDecimal(\"1.2345\").setScale(3)` throws `ArithmeticException: Rounding necessary`. That's what you want, so don't pass a rounding mode.",
-   "For ASCII only, test `it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '-' || it == '_'`. `isLetterOrDigit()` alone also accepts letters such as `ö`.",
-   "TODO 7: `@JvmName(\"parcelLabelForJava\") fun parcelLabelJava(weight: Weight): String = parcelLabel(Weight(weight.grams))`. Building a new `Weight` calls `constructor-impl`, which runs `init`.",
-   "Keep `override fun toString(): String` with its explicit return type. Kotlin 2.4.21 (and 2.3.21) crash with `Backend Internal error: Exception during IR lowering` when a value class's `toString()` infers its type from a Java call such as `toPlainString()` and the value is then used in a string template."
+   "`init { require(grams >= 0) { \"weight must be non-negative, was $grams\" } }`. `BigDecimal(text).setScale(3)` throws an exception for `1.2345`, and the test wants that.",
+   "For ASCII letters only, test each character: `it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '-' || it == '_'`. The function `isLetterOrDigit()` also permits `ö`.",
+   "Keep the `: String` after `toString()` in `Weight.kt`. Without it, the compiler stops with an internal error. \"Go deeper\" shows the case."
   ],
-  "done_when": "All nine tests in `WeightTest` and `LabelsFromJavaTest` pass."
+  "done_when": "All nine tests in `WeightTest` and `LabelsFromJavaTest` pass, also the one with -500 from Java."
  },
  "drill": {
-  "title": "Write a validated Isbn from memory",
-  "minutes": 4,
-  "prompt": "The shop prints short runs of books, and every book has an ISBN. Close this page. Write `@JvmInline value class Isbn(val value: String)` that rejects anything other than 13 digits starting with 978 or 979. Then write the Java record version. Which one allocates when you call `printCover(isbn: Isbn)` with it, and what is the JVM name of `printCover` in each language?",
-  "answer": {"lang": "kotlin", "src": "@JvmInline\nvalue class Isbn(val value: String) {\n    init {\n        require(value.length == 13 && value.all { it in '0'..'9' }) { \"ISBN must be 13 digits: $value\" }\n        require(value.startsWith(\"978\") || value.startsWith(\"979\")) { \"ISBN must start with 978 or 979: $value\" }\n    }\n}\n\nfun printCover(isbn: Isbn): Unit = TODO()   // JVM: printCover-<hash>(String); no object is created",
-             "alt": {"lang": "java", "title": "Isbn.java", "src": "public record Isbn(String value) {\n    public Isbn {\n        if (!value.matches(\"[0-9]{13}\"))\n            throw new IllegalArgumentException(\"ISBN must be 13 digits: \" + value);\n        if (!value.startsWith(\"978\") && !value.startsWith(\"979\"))\n            throw new IllegalArgumentException(\"ISBN must start with 978 or 979: \" + value);\n    }\n}\n\nstatic void printCover(Isbn isbn) { }   // JVM: printCover(Isbn); every new Isbn(...) is an object"}}
+  "title": "An ISBN from memory",
+  "minutes": 5,
+  "prompt": "Close this page. Write a value class `Isbn` around a `String`. It must refuse each text that is not 13 digits, and each text that does not start with 978 or 979. Then write the Java record. Which of the two makes an object in a call of `printCover(isbn)`, and which name can Java not call?",
+  "answer": {"lang": "kotlin", "src": "@JvmInline\nvalue class Isbn(val value: String) {\n    init {\n        require(value.length == 13 && value.all { it in '0'..'9' }) { \"not 13 digits: $value\" }\n        require(value.startsWith(\"978\") || value.startsWith(\"979\")) { \"not 978 or 979: $value\" }\n    }\n}\n\nfun printCover(isbn: Isbn): String = \"cover of ${isbn.value}\"   // printCover-<code>(String): no object",
+             "alt": {"lang": "java", "src": "record Isbn(String value) {\n    Isbn {\n        if (!value.matches(\"[0-9]{13}\"))\n            throw new IllegalArgumentException(\"not 13 digits: \" + value);\n        if (!value.startsWith(\"978\") && !value.startsWith(\"979\"))\n            throw new IllegalArgumentException(\"not 978 or 979: \" + value);\n    }\n}\n\nstatic String printCover(Isbn isbn) { return \"cover of \" + isbn.value(); }   // each Isbn is an object"}}
  },
  "recap": [
-  "`@JvmInline value class X(val v: T)` has one property, validates in `init`, is its own type in Kotlin, and is a plain `T` in the bytecode wherever it's used as itself.",
-  "It is boxed whenever it's used as another type: a generic `T`, a nullable `X?`, an interface, `Any`, and so every collection.",
-  "Functions that take a value class get mangled JVM names such as `ship-P0HeBCA(long)`. That avoids clashes between overloads and keeps Java out.",
-  "`@JvmName` lets Java call such a function, but Java passes the raw value and skips `init`, so validate again. `@JvmExposeBoxed` (Experimental, opt-in) gives Java a constructor that runs `init`.",
-  "A type alias is only a second name. A value class is a new type.",
-  "The limit: only one field on the JVM. Multi-field value classes wait for Valhalla, and JEP 401 is a preview in JDK 28."
+  "A value class is a type for the compiler and a plain value for the JVM, so a wrong unit does not compile.",
+  "A parcel with a `Grams` needed 24 bytes, the same as with a `Long`. A wrapper object needed 40.",
+  "The object comes back for a type parameter, a type with `?`, an interface, `Any` and each element of a list.",
+  "The compiler puts a hyphen and a code into the name of a function that takes a value class.",
+  "Java gives a plain number, and `init` does not run. Check again behind each door for Java.",
+  "A value class has exactly one value. An idea with two parts is a data class."
  ],
- "closing": CLOSING,
  "quiz": [
-  {"q": "`@JvmInline value class Weight(val grams: Long)`. Which call boxes `w`?",
-   "options": ["`total(w, other)`, where `fun total(a: Weight, b: Weight) = a + b`", "`log(w)`, where `fun log(x: Any?)`", "`Parcel(weight = w)`, where `class Parcel(val weight: Weight)`", "`w.grams * 2`"],
-   "answer": 1, "why": "`Any?` is another type, so the compiler calls `Weight.box-impl` before `log`. `total` takes `Weight` as itself (two longs in the bytecode), `Parcel` stores a `long` field, and `w.grams` reads the long directly."},
-  {"q": "What can Java call for `fun reprint(id: JobId, copies: Copies): Boolean`, where both are value classes over `String` and `Long`?",
-   "options": ["`reprint(JobId, Copies)`", "`reprint(String, long)`", "Nothing: value classes can't be parameters of top-level functions", "Nothing by that name: the JVM method is `reprint-<hash>(String, long)`, which javac can't call"],
-   "answer": 3, "why": "Functions with value-class parameters are mangled, and the `-` makes the name impossible to write in Java. The parameters are the underlying types, so it isn't `reprint(JobId, Copies)` either. Add `@JvmName`, a raw-typed entry point, or `@JvmExposeBoxed` for Java."},
-  {"q": "Java calls `LabelsKt.parcelLabelForJava(-500L)`. In Kotlin: `@JvmName(\"parcelLabelForJava\") fun parcelLabelJava(weight: Weight) = \"Parcel $weight kg\"`, and `Weight`'s `init` rejects negative weights. What happens?",
-   "options": ["It returns `\"Parcel -0.500 kg\"`: Java passed a raw long, so no `Weight` was constructed and `init` never ran", "`IllegalArgumentException` from Weight's `init`", "javac refuses the call, because the parameter is a `Weight`", "`ClassCastException` at run time"],
-   "answer": 0, "why": "`init` runs in `constructor-impl`, which only runs when someone writes `Weight(...)`. Java skipped that and handed the function a bare `long`. The fix is to build a fresh `Weight(weight.grams)` inside the Java entry point."},
-  {"q": "You try `@JvmInline value class PaperSize(val widthMm: Int, val heightMm: Int)`. What does Kotlin 2.4 do?",
-   "options": ["It compiles, and the JVM stores two ints in place", "It compiles if you add `-XXLanguage:+ValueClasses`", "It reports `value class must have exactly one primary constructor parameter.`", "It compiles, but every use is boxed"],
-   "answer": 2, "why": "On the JVM a value class has exactly one field. Even the internal flag `-XXLanguage:+ValueClasses` only earns `warning: unknown language feature 'ValueClasses'`, and the error stays. Multi-field value classes wait for Valhalla support in the JVM."},
-  {"q": "From the last lesson: `inline fun <T> printing(block: () -> T): T = queue.withPrinter(Callable { block() })`. What does the compiler ask for?",
-   "options": ["`noinline` on `block`", "`crossinline` on `block`, because it's called inside the `Callable`", "`reified` on `T`", "Nothing: it compiles as written"],
-   "answer": 1, "why": "`block` runs inside the `Callable`, another execution context, so a non-local `return` in the caller's lambda couldn't work. The compiler says `it might contain non-local returns` and asks for `crossinline`.",
+  {"q": "`@JvmInline value class Weight(val grams: Long)`. Which call makes a `Weight` object?",
+   "options": ["`total(w, w)`, with `fun total(a: Weight, b: Weight)`", "`log(w)`, with `fun log(x: Any?)`", "`Parcel(w)`, with `class Parcel(val weight: Weight)`", "`w.grams * 2`, with the result in a `Long`"],
+   "answer": 1,
+   "why": "`Any?` is a different type, so the compiler calls `box-impl` first. The other three use the weight as a `Weight` or read the `long` directly."},
+  {"q": "Kotlin has `fun reprint(id: JobId, copies: Copies): Boolean`. `JobId` is a value class around a `String`, and `Copies` around a `Long`. What can Java call?",
+   "options": ["`reprint(JobId, Copies)`", "`reprint(String, long)`", "Nothing, because such a function cannot be at the top level", "Nothing, because the real name has a hyphen in it"],
+   "answer": 3,
+   "why": "The method in the class file is `reprint-<code>(String, long)`. A Java name cannot have a hyphen, so `javac` cannot find the function. Write a function with plain parameters for Java."},
+  {"q": "Kotlin has `@JvmName(\"labelForJava\") fun labelJava(weight: Weight) = \"Parcel ${weight.grams}\"`. The `init` block of `Weight` refuses negative numbers. Java calls `labelForJava(-500L)`. What occurs?",
+   "options": ["It gives `Parcel -500`, because no `init` block runs", "`IllegalArgumentException` from the `init` block", "`javac` refuses a `long` for a `Weight`", "`ClassCastException` in the function"],
+   "answer": 0,
+   "why": "`init` runs only when somebody writes `Weight(...)`. Java gave a plain `long` to the function. `ValueClassDemoJava` shows the same with `shipped -5 g`. Build the value again in the function."},
+  {"q": "A shop keeps 10 million parcels in memory. Each one has `val weight: Grams?`, because some parcels have no weight yet. What does the `?` cost?",
+   "options": ["Nothing, because `Grams` is a value class", "One bit for each parcel", "One object for each weight", "A compiler warning for each parcel"],
+   "answer": 2,
+   "why": "A `long` cannot be `null`, so the compiler keeps a reference to an object. `ParcelBytesDemo` measured 40 bytes in place of 24. If the memory is important, keep a special number, such as -1 in a private `Long` property."},
+  {"q": "The compiler stops at `inline fun <T> printing(block: () -> T): T = queue.withPrinter(Callable { block() })`. What does it ask for?",
+   "options": ["`noinline` on `block`", "`crossinline` on `block`", "`reified` on `T`", "`@PublishedApi` on `queue`"],
+   "answer": 1,
+   "why": "The `Callable` calls `block`, and not the inline function. So a `return` in the lambda of the caller has no function to leave. `crossinline` forbids it.",
    "from": "kt-01"}
  ],
  "flashcards": [
-  {"front": "What does `@JvmInline value class JobId(val value: String)` compile to where it's used as a `JobId`?", "back": "A plain `String`. `JobId(...)` calls the static `constructor-impl`, which runs `init` and returns the same String."},
-  {"front": "When is a value class boxed?", "back": "Whenever it's used as another type: a generic `T`, a nullable `X?`, an interface it implements, or `Any` (collections, `println`)."},
-  {"front": "Why does `fun ship(weight: Grams)` compile to `ship-P0HeBCA(long)`?", "back": "Mangling. It avoids clashes with overloads on the underlying type, and Java can't call a name with a `-` in it."},
-  {"front": "What does `@JvmName` on a value-class function give Java, and what's the catch?", "back": "A name Java can call. Java passes the raw underlying value, so `init` never runs: validate again inside."},
-  {"front": "Type alias vs value class?", "back": "An alias is another name, assignment-compatible with the original type. A value class is a new type: a `Long` won't go where `Grams` is expected."},
-  {"front": "How many properties can a Kotlin value class have on the JVM?", "back": "Exactly one: `value class must have exactly one primary constructor parameter.` More waits for Valhalla."},
-  {"front": "What does `@JvmExposeBoxed` add, and what does it need?", "back": "A public constructor that runs `init`, and boxed overloads Java can call. It's Experimental: `@OptIn(ExperimentalStdlibApi::class)`."}
+  {"front": "What is a value class when the program runs?", "back": "Its one value, such as a `long`, in each place with the type of the class. In other places, it is an object."},
+  {"front": "Name the places where a value class gets an object.", "back": "A type parameter, a type with `?`, an interface, `Any`, and each element of a collection."},
+  {"front": "Type alias or value class: which one stops a wrong unit?", "back": "The value class. A type alias is only a second name."},
+  {"front": "Why does Java not find `fun ship(weight: Grams)`?", "back": "The real name is `ship-P0HeBCA`. A Java name cannot have a hyphen."},
+  {"front": "Java calls a function with `@JvmName` and a value class. What does not run?", "back": "The `init` block. Java gives a plain number."},
+  {"front": "What does `@JvmExposeBoxed` give to Java?", "back": "A public constructor that runs `init`, and functions that take the object. It is experimental."},
+  {"front": "How many values can a value class have?", "back": "Exactly one. For two parts, use a data class."}
  ],
  "terms": [
-  {"term": "Value class", "plain": "`@JvmInline value class X(val v: T)`: its own type in Kotlin, its single property `T` at run time where possible."},
-  {"term": "Underlying type", "plain": "The type of a value class's one property, which is what the JVM actually sees."},
-  {"term": "Boxing", "plain": "Wrapping the underlying value in a real object of the value class, done when it is used as another type."},
-  {"term": "Name mangling", "plain": "The hash suffix, as in `ship-P0HeBCA`, that the compiler adds to functions with value-class parameters."},
-  {"term": "@JvmName", "plain": "Sets the JVM name of a function, which can remove the mangled suffix so Java can call it."},
-  {"term": "@JvmExposeBoxed", "plain": "Experimental annotation (Kotlin 2.2+) that adds Java-callable boxed constructors and overloads."},
-  {"term": "Type alias", "plain": "A second name for an existing type. It adds no type safety."},
-  {"term": "Project Valhalla", "plain": "The OpenJDK project that adds value objects without identity to the JVM. JEP 401 is a preview in JDK 28."}
+  {"term": "Value class", "plain": "A class with one value. The compiler sees a new type, and the JVM sees the value where possible."},
+  {"term": "Boxing", "plain": "The step that puts an object around a plain value, because a place needs an object."},
+  {"term": "Type alias", "plain": "A second name for a type. It gives no check."},
+  {"term": "Name mangling", "plain": "The change of a function name by the compiler, such as `ship-P0HeBCA`."},
+  {"term": "@JvmName", "plain": "Sets the name of a function in the class file, so that Java can call it."},
+  {"term": "@JvmExposeBoxed", "plain": "An experimental annotation that gives Java a constructor and functions with the object."},
+  {"term": "Project Valhalla", "plain": "The OpenJDK project that adds objects with no identity to the JVM."}
  ],
  "explain_back": {
-  "prompt": "A teammate who mostly writes Java asks why `fun ship(weight: Grams)` costs no allocation but `List<Grams>` does, and why their Java code can't call `ship`. Explain both in your own words.",
-  "answer": "A value class exists for the compiler, not for the JVM. Where the code uses a `Grams` as a `Grams` (a parameter, a field, a return value), the compiler passes the `long` inside it, so `ship` really takes a `long` and nothing is allocated. A `List` holds objects, so when a `Grams` goes into one, the compiler has to wrap the long in a real `Grams` object first, the same way Java wraps a `long` in a `Long`. That's boxing, and it happens whenever the value is used as another type: generic, nullable, interface or `Any`. Java can't call `ship` because the compiler mangles its name to something like `ship-P0HeBCA(long)`. The hash avoids clashes with a `ship(Long)` overload and keeps unchecked longs out. To let Java in, add a function with `@JvmName`, or one that takes a raw `Long` and builds the `Grams` itself, so the validation in `init` still runs."
+  "prompt": "A colleague says: \"A value class has no cost, so I use `Grams?` in each parcel and `List<Grams>` for the totals.\" Say what is correct in this, and what the JVM does in the two places.",
+  "answer": "The first half is correct for a property with the type `Grams`: the parcel has a `long` in it, and the compiler still checks the unit. But `Grams?` can be `null`, and a `long` cannot, so each weight is an object. A list keeps objects too, so each element is an object. The cost is then the same as for an ordinary wrapper. For many numbers, a `LongArray` or a property with no question mark is better."
  },
  "deeper": {
-  "minutes": 8,
-  "body": "Two details that matter when you design with value classes.\n\nA value class can wrap a generic type: `@JvmInline value class Box<T>(val value: T)`. The docs say the underlying type is then mapped to `Any?`, or to the upper bound of `T`, so at run time it's an `Object` field and you rarely save anything. Generic value classes help with type safety, not with speed.\n\nThe second detail is a compiler bug worth knowing about. In Kotlin 2.4.21 (and 2.3.21) this crashes the compiler with `Backend Internal error: Exception during IR lowering` and a `NoSuchElementException` from the string-concatenation lowering:\n\n```text\n@JvmInline value class W(val grams: Long) { override fun toString() = java.math.BigDecimal.valueOf(grams, 3).toPlainString() }\nfun label(w: W) = \"Parcel $w kg\"\n```\n\nThe trigger is the inferred return type: `toPlainString()` returns a Java platform type, `String!`, a type whose nullability Kotlin doesn't know. Write `override fun toString(): String = ...` and it compiles. It's a small, concrete argument for explicit return types on anything public: they keep platform types from leaking into your API, and here they also keep the compiler alive.\n\nFinally, the history of the keyword, which explains old code you'll still meet. Kotlin 1.5.0 made these classes stable with the `value` modifier plus `@JvmInline` on the JVM, and deprecated the old `inline class` spelling with a warning. The design notes give the reason for the split: `@JvmInline` names today's erasure trick, which leaves the plain `value class` free to mean a real Valhalla value class one day."
+  "minutes": 5,
+  "body": "You can meet one compiler error. In Kotlin 2.4.21, this code stops the compiler with `Backend Internal error: Exception during IR lowering`:\n\n```kotlin solo\n@JvmInline value class W(val grams: Long) {\n    override fun toString() = java.math.BigDecimal.valueOf(grams, 3).toPlainString()\n}\nfun label(w: W) = \"Parcel $w kg\"\n```\n\nWrite `override fun toString(): String`, and it compiles. The call comes from Java, so Kotlin does not know if the result can be `null`. The written type gives the answer. That is a good reason to write the type of each public function.\n\n`value class UserId<T>(val value: T)` is permitted. On the test Mac, its field had the type `Object`. With `<T : Number>`, the field had the type `Number`. So there is no plain `long` in it. Such a class gives you a check of types, and no smaller memory.\n\nOld code has `inline class Grams(val value: Long)`. It still compiles in Kotlin 2.4.21. New code uses `@JvmInline value class`."
  },
  "sources": [
-  {"title": "Inline value classes (Kotlin docs)", "url": "https://kotlinlang.org/docs/inline-classes.html"},
-  {"title": "Calling Kotlin from Java (Kotlin docs)", "url": "https://kotlinlang.org/docs/java-to-kotlin-interop.html"},
-  {"title": "What's new in Kotlin 2.2.0 (@JvmExposeBoxed)", "url": "https://kotlinlang.org/docs/whatsnew22.html"},
-  {"title": "KEEP design notes: value classes", "url": "https://github.com/Kotlin/KEEP/blob/master/notes/value-classes.md"},
-  {"title": "JEP 401: Value Objects (Preview)", "url": "https://openjdk.org/jeps/401"}
+  {"title": "Inline value classes (Kotlin documentation)", "url": "https://kotlinlang.org/docs/inline-classes.html"},
+  {"title": "Calling Kotlin from Java (Kotlin documentation)", "url": "https://kotlinlang.org/docs/java-to-kotlin-interop.html"},
+  {"title": "Design notes on value classes (Kotlin KEEP)", "url": "https://github.com/Kotlin/KEEP/blob/master/notes/value-classes.md"},
+  {"title": "Project Valhalla: status of the JEPs", "url": "https://github.com/openjdk/valhalla-docs/blob/main/site/_index.md"},
+  {"title": "PreviewFeature.java of JDK 28: the list of preview features", "url": "https://github.com/openjdk/jdk/blob/jdk28/src/java.base/share/classes/jdk/internal/javac/PreviewFeature.java"}
  ]
 }
-out = ROOT / "content/lessons/kt-02.json"
-out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
-print(out)
+save(L, 7)

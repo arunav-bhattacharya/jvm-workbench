@@ -1,479 +1,491 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
-lab = "labs/kotlin/src"
-P = "kotlin/workbench/kotlin/l01"
-DK = "kotlin/workbench/kotlin/l01/demo"
-DJ = "java/workbench/kotlin/l01/demo"
+"""Lesson kt-01, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/kt-01.py
+
+Each output and each compiler message in this lesson comes from a run or a compile of a lab demo on the test Mac
+(Apple M2 Max, 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, Gradle with --offline). The runs are listed in
+brief/retrofit/kt-01.md.
+"""
+import json, pathlib, re, sys, textwrap
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import bars, compare, figure, flow, sequence
+
+UNIT = "l01"
+SRC = "labs/kotlin/src"
+J, K = f"{SRC}/demo/java/workbench/kotlin/{UNIT}/demo", f"{SRC}/demo/kotlin/workbench/kotlin/{UNIT}/demo"
+MACHINE = "the test Mac (Apple M2 Max, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21)"
 read = lambda p: (ROOT / p).read_text()
-RUN = "./gradlew :kotlin:demo -Pmain=workbench.kotlin.l01.demo."
-
-
+run = lambda cls: f"./gradlew :kotlin:demo -Pmain=workbench.kotlin.{UNIT}.demo.{cls}"
 def demo(name):
-    """Kotlin demo with its runnable Java twin."""
-    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{DK}/{name}.kt"),
-            "run": RUN + name + "Kt", "file": f"{lab}/demo/{DK}/{name}.kt",
-            "alt": {"lang": "java", "title": f"{name}Java.java", "src": read(f"{lab}/demo/{DJ}/{name}Java.java"),
-                    "run": RUN + name + "Java", "file": f"{lab}/demo/{DJ}/{name}Java.java"}}
-
-
+    """A Kotlin demo and its Java twin, read from the lab files."""
+    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{K}/{name}.kt"), "run": run(name + "Kt"), "file": f"{K}/{name}.kt",
+            "alt": {"lang": "java", "title": f"{name}Java.java", "src": read(f"{J}/{name}Java.java"), "run": run(name + "Java"), "file": f"{J}/{name}Java.java"}}
+def cut(path, first, last, skip=0):
+    """The lines of a demo from the line that contains `first` to the next line that contains `last`, with no indent."""
+    rows = read(path).splitlines()
+    a = [i for i, r in enumerate(rows) if first in r][skip]
+    b = next(i for i, r in enumerate(rows) if i >= a and last in r)
+    return textwrap.dedent("\n".join(rows[a:b + 1]))
+def jv(name, first, last, skip=0): return cut(f"{J}/{name}.java", first, last, skip)
+def kt(name, first, last, skip=0): return cut(f"{K}/{name}.kt", first, last, skip)
 def pair(java, kotlin):
-    """A Java fence and its Kotlin twin, side by side, as the validator expects."""
     return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+def save(L, video_min=0.0):
+    """Write the record, and print the time estimate: read time, boxes, task, questions, drill, video."""
+    words = [len(re.sub(r"```.*?```", " ", s["body"], flags=re.S).split()) for s in L["sections"]]
+    m = sum(words) / 130 + sum(s["try"]["minutes"] for s in L["sections"] if "try" in s) + 3 * len(L["lab"]["steps"]) + 5 + L["drill"]["minutes"] + video_min
+    out = ROOT / f"content/lessons/{L['id']}.json"
+    out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
+    print(out, words, f"estimate {m:.0f} min, record says {L['minutes']}")
 
+# ------------------------------------------------------------------ part 1 (the video is at this index)
+S0 = """Write `inline` before a small function that takes a lambda. Then the compiler makes no call. It copies the body of the function, and the body of the lambda, into each caller.
 
-FIG = (
-    '<svg viewBox="0 0 680 320" role="img" aria-label="Without inline the caller builds a Function0 object, the slip, and calls through it; '
-    'with inline the function body and the lambda body are copied into the caller, like a photocopied procedure, and the finally block appears twice">'
-    '<text class="t t-a" x="170" y="28" text-anchor="middle">fun: hand over a slip</text>'
-    '<text class="t t-a" x="520" y="28" text-anchor="middle">inline fun: photocopy</text>'
-    '<rect class="box" x="40" y="44" width="260" height="40" rx="8"/>'
-    '<text class="t t-code" x="170" y="69" text-anchor="middle">inkNotInline(pages)</text>'
-    '<line class="ln" x1="100" y1="84" x2="100" y2="124" marker-end="url(#arr)"/>'
-    '<text class="t-s t-m" x="205" y="108" text-anchor="middle">new Function0 (indy)</text>'
-    '<rect class="box" x="40" y="128" width="260" height="40" rx="8"/>'
-    '<text class="t t-code" x="170" y="153" text-anchor="middle">timedNotInline(label, f)</text>'
-    '<line class="ln" x1="100" y1="168" x2="100" y2="208" marker-end="url(#arr)"/>'
-    '<text class="t-s t-m" x="205" y="192" text-anchor="middle">f.invoke()</text>'
-    '<rect class="box-b" x="40" y="212" width="260" height="40" rx="8"/>'
-    '<text class="t t-code" x="170" y="237" text-anchor="middle">pages * 3 / 100</text>'
-    '<text class="t-s t-bad" x="170" y="278" text-anchor="middle">result comes back boxed: checkcast, longValue</text>'
-    '<text class="t-s t-m" x="170" y="302" text-anchor="middle">one extra object and one call per use</text>'
-    '<rect class="box-dim" x="380" y="44" width="280" height="226" rx="8"/>'
-    '<text class="t t-code" x="520" y="69" text-anchor="middle">inkInline(pages)</text>'
-    '<rect class="box" x="400" y="82" width="240" height="36" rx="8"/>'
-    '<text class="t-s t-code" x="520" y="105" text-anchor="middle">start = nanoTime()</text>'
-    '<rect class="box-b" x="400" y="126" width="240" height="36" rx="8"/>'
-    '<text class="t-s t-code" x="520" y="149" text-anchor="middle">pages * 3 / 100</text>'
-    '<rect class="box" x="400" y="170" width="240" height="36" rx="8"/>'
-    '<text class="t-s t-code" x="520" y="193" text-anchor="middle">println(...)  normal path</text>'
-    '<rect class="box" x="400" y="214" width="240" height="36" rx="8"/>'
-    '<text class="t-s t-code" x="520" y="237" text-anchor="middle">println(...)  exception path</text>'
-    '<text class="t-s t-ok" x="520" y="290" text-anchor="middle">no Function0, no call, no boxing</text>'
-    '<text class="t-s t-bad" x="520" y="310" text-anchor="middle">but the finally block is copied twice</text>'
-    '</svg>'
-)
+A print shop has an app. One helper in it runs a step of a job and prints the time of the step. The step here: how much ink do the pages need? The shop counts 3 ml for 100 pages.
 
-# ---------------------------------------------------------------- opening
-OPENING = """Picture a small print shop. Behind the counter sits a binder of procedure sheets: how to time a job, what to do when a printer jams. When a clerk takes a job, she can pass it to a colleague who knows the sheet, with a slip for the one step only she can do. Or she can photocopy the sheet into the job's own folder and do every step herself. The copy is quicker. It costs paper, though, and it never hears about corrections to the master.
+""" + pair(jv("InlineDemoJava", "static <T> T timedJava", "/ 1_000") + "\n    }\n}", kt("InlineDemo", "fun <T> timedNotInline", "/ 1_000") + "\n    }\n}\n\n" + kt("InlineDemo", "fun inkNotInline", "fun inkNotInline")) + """
 
-Kotlin gives your functions the same choice, and `inline` is the photocopy. The surprise is that it changes what your code means, not only how fast it runs: a `return` inside a copied step can leave the whole job. Java habits walk straight into that.
+The text in braces at the end is a lambda: a small function that you write in place and pass as a value. This lambda uses `pages`, which comes from outside its braces. What does one call of the helper need?
 
-The last track ended with Project Valhalla, which lets the JVM drop an object's identity. This track starts by dropping a whole object, the one behind a lambda. We'll watch the compiler make the copy, follow a `return` that leaves more than you expect, meet two modifiers for lambdas that can't be copied, and count the cost. Before we start, make a guess, and keep it in mind."""
+- An object. It keeps the copy of `pages`.
+- A call of `invoke` through an interface.
+- An unboxing. The helper works for each type `T`, so the `long` comes back as a `Long` object.
 
-# ---------------------------------------------------------------- section 0
-J_TIMED = """static <T> T timed(String label, Supplier<T> block) {
-    long start = System.nanoTime();
-    try {
-        return block.get();
-    } finally {
-        System.out.println(label + " took " + (System.nanoTime() - start) / 1_000 + " us");
-    }
-}
+With `inline fun`, the code is the same, and the three are gone. `javap` is a tool of the JDK. It shows the bytecode of a class file: the instructions for the JVM. On """ + MACHINE + """, it showed this for the two callers in `InlineDemo`:
 
-long ink = timed("ink", () -> pages * 3 / 100);"""
-K_TIMED = """fun <T> timedNotInline(label: String, block: () -> T): T {
-    val start = System.nanoTime()
-    try {
-        return block()
-    } finally {
-        println("$label took ${(System.nanoTime() - start) / 1_000} us")
-    }
-}
+```text
+inkNotInline: 7 instructions          inkInline
+  invokedynamic  invoke                 invokestatic  System.nanoTime
+  invokestatic   timedNotInline         lmul
+  checkcast      Number                 ldiv
+  invokevirtual  longValue              invokestatic  System.nanoTime
+```
 
-val ink = timedNotInline("ink") { pages * 3 / 100 }"""
-J_PASTED = """long start = System.nanoTime();
-long ink;
-try {
-    ink = pages * 3 / 100;                // the lambda's body, pasted in
-} finally {
-    System.out.println("ink took " + (System.nanoTime() - start) / 1_000 + " us");
-}"""
-K_PASTED = """val start = System.nanoTime()
-val ink = try {
-    pages * 3 / 100                       // the lambda's body, pasted in
-} finally {
-    println("ink took ${(System.nanoTime() - start) / 1_000} us")
-}"""
+`invokedynamic` makes the object for the lambda. In `inkInline`, the multiply (`lmul`) and the divide (`ldiv`) of the lambda are between the two calls of `nanoTime`.
 
-S0 = """Start with a helper the print shop's app uses all over the place. It runs one step of a job, such as working out how much ink the job needs, and prints how long the step took. The shop's rule of thumb is 3 ml of ink for every 100 pages:
+You also see the price. `println` is two times in `inkInline`, because the `finally` block has one copy for the normal exit and one for an exception. Each caller has all of this code.
 
-""" + pair(J_TIMED, K_TIMED) + """
+Many functions of the standard library are inline: `forEach`, `map`, `filter`, `let`, `apply`, `use`, `repeat` and `require`.
 
-The part in braces, `{ pages * 3 / 100 }`, is a **lambda**: a small function written in place and passed as a value. Count what one call costs.
+Java gets no copy, because `javac` cannot inline Kotlin code. For Java, `timed` is an ordinary static method that takes a `Function0`.
 
-This lambda uses `pages`, a variable from outside its braces, so it is a closure: a lambda that carries the outside values it needs. To make that work, the JVM builds a small object that holds a copy of `pages`, and `timedNotInline` calls that object's `invoke` method. Kotlin creates the object with `invokedynamic`, the bytecode instruction Java also uses for its lambdas. (Bytecode is the list of instructions in a `.class` file that the JVM runs. The lesson "invokedynamic: how lambdas and string concatenation compile", later in the course, takes that instruction apart.)
+Next action: run the box below, and look for `invokedynamic` in the two callers."""
+L0 = ("The same step with two versions of the helper. Left, without inline: the caller gives a lambda object to the helper, and the helper calls it. These are three separate boxes with arrows. Right, with inline: there is one box, the caller. The code of the helper is in it, and the code of the lambda is in the code of the helper.")
+def d0a(s, x, y):
+    s.card(x + 20, y, 280, 34, "The caller", "sky")
+    s.line(x + 90, y + 38, x + 90, y + 64, "ln", True)
+    s.text(x + 102, y + 55, "makes", "cap", "start")
+    s.card(x + 20, y + 70, 140, 46, "The lambda", "peach", sub="an object")
+    s.line(x + 240, y + 38, x + 240, y + 64, "ln", True)
+    s.text(x + 250, y + 55, "calls", "cap", "start")
+    s.card(x + 180, y + 70, 120, 46, "The helper", "mint", sub="one copy")
+    s.line(x + 240, y + 120, x + 240, y + 142, "ln")
+    s.line(x + 240, y + 142, x + 90, y + 142, "ln")
+    s.line(x + 90, y + 142, x + 90, y + 121, "ln", True)
+    s.text(x + 165, y + 160, "calls invoke", "cap")
+def d0b(s, x, y):
+    s.rect(x + 20, y, 280, 164, "card sky")
+    s.text(x + 160, y + 22, "The caller", "lbl")
+    s.rect(x + 36, y + 34, 248, 116, "card mint")
+    s.text(x + 160, y + 55, "The code of the helper", "lbl")
+    s.card(x + 52, y + 70, 216, 46, "The code of the lambda", "acc", sub="pages * 3 / 100")
+    s.text(x + 160, y + 138, "no object, and no call", "cap")
+FIG0 = figure("With inline, the lambda is code in the caller, and not an object", "One step of a job, with the helper as an ordinary function and as an inline function.",
+              compare(L0, 168, ("fun", d0a), ("inline fun", d0b), True), compare(L0, 168, ("fun", d0a), ("inline fun", d0b), False),
+              "From `javap` on `InlineDemo`. A second caller with `inline` gets a second copy of the helper.")
 
-The helper is also generic: it works for any result type `T`. So the `Long` result travels back as a plain `Object` and has to be unboxed, that is, turned from a `java.lang.Long` object back into a primitive `long`. That's one object, one call through an interface (a type that only names its methods, here `invoke`) and one unboxing, on every call. The Kotlin docs name the same three costs.
+# ------------------------------------------------------------------ part 2
+S1 = """Measure before you write `inline` for speed. With one lambda, the JVM can remove the same work without your help.
 
-In the print shop, this is the clerk handing the job to a colleague. The lambda is the slip with her own step on it, and `invoke` is the colleague calling her back to do it.
+`LambdaCostDemo` has one small loop in two versions, `sumInline` and `sumPlain`. The lambda runs one time for each job. Java has no `inline`, so its twin compares two interfaces:
 
-You could skip all of that by hand, by pasting the helper's body into the caller:
+""" + pair(jv("LambdaCostDemoJava", "static long sumFunction", "return total") + "\n}", kt("LambdaCostDemo", "fun sumPlain", "return total") + "\n}") + """
 
-""" + pair(J_PASTED, K_PASTED) + """
+The demo counts the bytes of new objects and the time for each job. Three runs on the test Mac gave these ranges:
 
-Nobody writes that fifty times. The compiler, on the other hand, is happy to. Write `inline fun <T> timed(...)` with the same body, and the compiler stops making the call. At every call site, each place in the code that calls the function, it copies the function's body and the body of the lambda you passed. That's the photocopy: the whole procedure lands in the job's own folder, with the clerk's step written in place.
+| For each job | New objects | Time |
+|---|---|---|
+| not inline, first 2,000 jobs | 48 bytes | 132 to 150 ns |
+| inline, one lambda | 0 bytes | 0.7 ns |
+| not inline, one lambda | 0 bytes | 0.7 ns |
+| inline, four lambdas | 0 bytes | 0.5 ns |
+| not inline, four lambdas | 48 bytes | 4.8 to 5.3 ns |
 
-`javap`, a tool that comes with the JDK and prints the bytecode in a class file, shows the difference in the demo below. The ordinary call site in `inkNotInline` is seven instructions long. `invokedynamic` builds a `Function0` (Kotlin's interface for a function with no parameters), `invokestatic` calls `timedNotInline` with it, and `checkcast java/lang/Number` plus `longValue` unbox the result. The inline call site has none of that. The multiply (`lmul`) and the divide (`ldiv`) sit right inside `inkInline`, between two calls to `System.nanoTime`, just like the hand-pasted version.
+Your times can be different. When other programs used the computer, the last line went up to 12 ns.
 
-Read a little further and you see the price. The `finally` block appears twice in `inkInline`, once for the normal exit and once for the exit by exception. Every caller carries its own copy, so the code grows, and the docs say inlining pays off only if you avoid inlining large functions.
+The 48 bytes are two `Long` objects: one for the number that goes into the lambda, and one for the result.
 
-**inline is for small functions that take lambdas.**
+Why does the third line cost nothing? The JIT compiler changes busy code into machine code while the program runs. It saw only one lambda at this call, so it made a copy too, and the objects went away. With four lambdas through the same loop, the objects stayed.
 
-The standard library is full of them: `forEach`, `map`, `filter`, `let`, `apply`, `use`, `repeat` and `require` are all inline. That's why `jobs.map { it.pages }` costs about what a hand-written loop costs. The generics track met `inline` for one more reason: a `reified` type parameter works only because the body is copied to a call site where the real type is known.
+So is `inline` not necessary? Use it for a helper that many callers use with many lambdas. That is the usual life of `map` or `timed`. The Kotlin documentation names the same place: a call in a loop that gets many different lambdas.
 
-Java is where the picture breaks. A Java caller can't photocopy anything, because `javac` can't inline Kotlin code. For Java, `InlineDemoKt.timed(...)` is an ordinary static method that takes a `Function0`, and the Java lambda becomes an object like any other. Java always hands over the slip.
+Java has a different answer: `LongUnaryOperator` takes a `long` and gives a `long`. With four lambdas, it made 0 bytes and needed about 2.5 ns.
 
-The copy changes more than speed, though. Once the clerk's step sits in her own folder, an instruction like "stop here" means something new."""
+Next action: run the box below, and compare the last line with the line before it."""
+ROWS1 = [("not inline, four lambdas", 4.9, "4.9 ns", "stone"), ("not inline, one lambda", 0.7, "0.7 ns", "stone"),
+         ("inline, one lambda", 0.7, "0.7 ns", "sky"), ("inline, four lambdas", 0.5, "0.5 ns", "sky")]
+L1 = "Bars of the time for each job, in nanoseconds. Not inline with four lambdas: 4.9. Not inline with one lambda: 0.7. Inline with one lambda: 0.7. Inline with four lambdas: 0.5."
+FIG1 = figure("With four lambdas, the loop without inline takes about ten times as long", "The time for each job in nanoseconds, after the warm-up. A short bar is fast.",
+              bars(ROWS1, 4.9, L1, 0, True), bars(ROWS1, 4.9, L1, 0, False), "One run of `LambdaCostDemo` on the test Mac, with 20 million jobs for each line. The other runs gave 4.8 to 5.3 ns for the first bar.")
 
-# ---------------------------------------------------------------- section 1
-J_LOG = """static String firstJammed(List<String> log) {
-    for (String line : log) {
-        if (line.startsWith("JAMMED")) return line;  // Java needs a real loop to return early
-    }
-    return null;
-}
+# ------------------------------------------------------------------ part 3
+S2 = """In a lambda for an inline function, `return` leaves the function around the lambda. To leave only the lambda, write `return@forEach`.
 
-static int countDone(List<String> log) {
-    int done = 0;
-    for (String line : log) {
-        if (!line.startsWith("DONE")) continue;
-        done++;
-    }
-    return done;
-}"""
-K_LOG = """fun firstJammed(log: List<String>): String? {
-    log.forEach { if (it.startsWith("JAMMED")) return it }   // leaves firstJammed
-    return null
-}
+The printers of the shop write one line for each job: `DONE job_1`, or `JAMMED job_2 in tray 2`. Two functions read this log:
 
-fun countDone(log: List<String>): Int {
-    var done = 0
-    log.forEach {
-        if (!it.startsWith("DONE")) return@forEach           // leaves this lambda call only
-        done++
-    }
-    return done
-}"""
-J_HABIT = """jobs.forEach(job -> {
-    if (job.pages() == 0) return;          // Java: skips this job, carries on
+""" + pair(jv("NonLocalReturnDemoJava", "static String firstJammed(", "return null") + "\n}", kt("NonLocalReturnDemo", "fun firstJammed", "return null") + "\n}\n\n" + kt("NonLocalReturnDemo", "fun countDone", "return done") + "\n}") + """
+
+On the test Mac, `firstJammed` gave `JAMMED job_2 in tray 2`, and `countDone` gave 2.
+
+The `return it` in `firstJammed` is a non-local return. It is possible because `forEach` is inline: the lambda is code of `firstJammed`, so `return` has its usual meaning. In an ordinary lambda, the compiler stops you: `'return' is prohibited here.`
+
+`return@forEach` ends one call of the lambda. It is the same as `continue` in a loop.
+
+Java has no such return. A Java lambda is a method of its own, so `return` only ends that method. `firstJammedBroken` in the Java twin shows it: it always gives `null`.
+
+This difference makes an error for people who learned Java first:
+
+```java
+jobs.forEach(job -> {
+    if (job.pages() == 0) return;      // Java: go to the next job
     printer.print(job);
-});"""
-K_HABIT = """jobs.forEach { job ->
-    if (job.pages == 0) return             // Kotlin: leaves the whole function
+});
+```
+
+```kotlin
+jobs.forEach { job ->
+    if (job.pages == 0) return         // Kotlin: leave the full function
     printer.print(job)
-}"""
-
-S1 = """Inside an ordinary lambda, a bare `return` doesn't compile. The error is `'return' is prohibited here.` An ordinary lambda is an object with its own `invoke` method, and code inside that method has no way to make some other function return. An inlined lambda is different. Its body becomes part of the caller, so `return` can mean exactly what it says.
-
-The print shop's printers write one line per job into a log, such as `DONE job_1` or `JAMMED job_2 in tray 2`. Here are two small functions that read such a log:
-
-""" + pair(J_LOG, K_LOG) + """
-
-The first `return` is a **non-local return**: it leaves the function that contains the lambda, `firstJammed`, not only the lambda. It compiles only because `forEach` is inline. In the bytecode, `firstJammed` is a plain loop over an `Iterator`, with an `areturn` (the instruction that returns an object) in the middle, and no lambda object exists at all.
-
-That's the photocopy at work. The clerk's step is now written in her own folder, so when it says "stop here", she stops the whole job, not just her step. There's no colleague left to stop.
-
-To leave only the current call of the lambda, add a label. `return@forEach` means "return from this call of the lambda passed to `forEach`", and it behaves like `continue` in a loop, as in `countDone`.
-
-Since Kotlin 2.2.0, `break` and `continue` also work inside a lambda passed to an inline function. The feature is stable, so you need no compiler flag. The demo's `pagesUntilEmpty` adds up the pages of several batches of jobs, where `-1` means the paper ran out. Its `break` inside `batch.forEach { }` leaves the outer `for` loop, the way Java's labeled `break outer` does.
-
-Java has no non-local return. A Java lambda always compiles to a separate method, so `return` inside `forEach(line -> { ... })` only ends that one call, and the loop goes on. The Java twin's `firstJammedBroken` shows it: it always returns `null`.
-
-That difference sets a trap for anyone who learned Java first. In Java, `return` inside a `forEach` lambda skips to the next item, and the habit travels:
-
-""" + pair(J_HABIT, K_HABIT) + """
-
-The Kotlin version compiles without a warning. The first job with no pages ends the whole function, and every job after it is silently left unprinted. The function simply goes home early. Write `return@forEach` to skip one item, or use a plain `for` loop with `continue`, which reads better anyway.
-
-**In an inlined lambda, a bare return leaves the whole function. To skip one item, write return@forEach.**
-
-All of this works because the lambda's body is pasted into the caller's own code. Some functions can't allow that, because they keep the lambda for later or hand it to someone else."""
-
-# ---------------------------------------------------------------- section 2
-J_CROSS = """// Java lambdas already behave like crossinline ones: return leaves only the lambda
-static void runInBackground(Executor executor, Runnable task) {
-    executor.execute(task);
 }
+```
 
-runInBackground(nightShift, () -> System.out.println("printing tomorrow's flyers"));"""
-K_CROSS = """inline fun runInBackground(executor: Executor, crossinline task: () -> Unit) {
-    executor.execute { task() }            // task runs later, on the executor's thread
-}
+The Kotlin version compiles with no warning. After the first job with no pages, the shop prints nothing more.
 
-runInBackground(nightShift) { println("printing tomorrow's flyers") }
-// runInBackground(nightShift) { return }  // error: 'return' is prohibited here."""
+`break` and `continue` also work in such a lambda, from Kotlin 2.2. In `pagesUntilEmpty`, `break` leaves the `for` loop around `forEach`.
 
-S2 = """Inlining works only if the compiler can paste the lambda's body where you call it. Two things get in the way, and each one has its own modifier.
+Next action: run the box below, and then change one `return`."""
+L2 = ("A log with three lines in two functions. Left, the function firstJammed: the path goes to line 1, DONE, then to line 2, JAMMED, and there it leaves the function. Line 3 is not read. Right, the function countDone: the path goes to all three lines. At line 2, JAMMED, it goes to line 3, and the function ends after line 3.")
+def log(s, x, y, bare):
+    s.rect(x + 50, y, 220, 164, "card")
+    s.text(x + 160, y + 20, "fun firstJammed" if bare else "fun countDone", "lbl")
+    for i, t in enumerate(("DONE job_1", "JAMMED job_2", "DONE job_3")):
+        s.card(x + 94, y + 32 + i * 44, 150, 32, t, "peach" if i != 1 else "acc" if bare else "peach")
+    c = x + 72
+    s.line(c, y + 32, c, y + (92 if bare else 154), "ln", not bare)
+    for i in range(1 if bare else 3):
+        s.line(c, y + 48 + i * 44, x + 90, y + 48 + i * 44, "ln", True)
+    if bare:
+        s.line(c, y + 92, x + 90, y + 92, "ln", True)
+        s.line(x + 248, y + 92, x + 304, y + 92, "ln", True)
+    s.text(x + 160, y + 184, "return: out of the function" if bare else "return@forEach: to the next line", "cap")
+d2a, d2b = (lambda s, x, y: log(s, x, y, True)), (lambda s, x, y: log(s, x, y, False))
+FIG2 = figure("A return stops the full function at line 2, and return@forEach goes on to line 3", "The path of two functions through the same log.",
+              compare(L2, 190, ("return", d2a), ("return@forEach", d2b), True), compare(L2, 190, ("return", d2a), ("return@forEach", d2b), False),
+              "From `NonLocalReturnDemo` on the test Mac: `firstJammed` gave line 2, and `countDone` gave 2.")
 
-The first is using the lambda as a value. An inlined lambda has no object behind it, so you can't store it in a field, add it to a list or pass it to an ordinary function. Try it, and the compiler says `illegal usage of inline parameter 'listener: (String) -> Unit'. Add 'noinline' modifier to the parameter declaration.` **`noinline`** turns that one parameter back into a normal lambda object. The function's other lambda parameters are still inlined.
+# ------------------------------------------------------------------ part 4
+S3 = """Write `noinline` before a lambda parameter that you keep or pass on. An inlined lambda is only code in the caller. There is no object to keep.
 
-In the print shop, that's a note that has to stay a separate slip, because it gets pinned to the notice board. A photocopy inside one folder would be no use to whoever reads the board later.
+The app of the shop has listeners. Each one waits for an event, such as `job-finished`. `subscribe` takes two lambdas: it calls `log` immediately, and it puts `listener` into a list for later.
 
-The second is calling the lambda from somewhere else: from inside an object, a `Runnable` or another lambda. The docs call this "another execution context". That code may run later, on another thread (a separate path of execution inside the same program), when the caller may have returned long ago. A non-local `return` from there can't work, so the compiler stops you: `cannot inline 'task: () -> Unit' here: it might contain non-local returns. Add 'crossinline' modifier to parameter declaration 'task: () -> Unit'.`
+""" + pair("// no modifier in Java: each lambda is an object\nstatic void subscribe(Consumer<String> log, Consumer<String> listener) {\n    log.accept(\"subscribing listener #\" + (listeners.size() + 1));\n    listeners.add(listener);\n}", kt("ModifiersDemo", "inline fun subscribe", "listeners += listener") + "\n}") + """
 
-In the print shop, it's a set of steps sealed in an envelope for the night shift. Nobody may write "stop the whole job" inside, because by the time the night shift opens the envelope, the clerk has gone home.
+Delete `noinline`, and the build stops at the line with the list:
 
-`crossinline` is that rule, applied to the caller's lambda: no bare `return` inside it. With the rule in place, the compiler still pastes the lambda's body, now into a `Runnable` class it generates for that call site. In the demo, `javap` finds a class called `ModifiersDemoKt$main$$inlined$runInBackground$1` with no `Function0` field: the body of `main`'s lambda sits inside its `run()`.
+```text
+Illegal usage of inline parameter 'listener: (String) -> Unit'.
+Add 'noinline' modifier to the parameter declaration.
+```
 
-Here is the pair. An executor is a JDK object that runs tasks on threads it manages; `nightShift` has one thread, named `night-shift`:
+With `noinline`, this one parameter is an ordinary object again. `log` is still code in the caller. So one function can have the two kinds.
 
-""" + pair(J_CROSS, K_CROSS) + """
+When does the compiler ask for it? When you use the lambda as a value:
 
-Here the picture breaks a little. A real night-shift worker who reads "stop the whole job" can shrug and ignore it. The compiler can't shrug, so it refuses to seal the envelope until the lambda promises not to leave early.
+- You put it into a field or a collection.
+- You pass it to a function that is not inline.
+- You return it.
 
-Both modifiers would make `runInBackground` compile, so choose by what you do with the lambda. Use `crossinline` when you call it inside another lambda or object, because its body is still inlined into the new class. Use `noinline` when the lambda has to exist as a value you keep or hand on. Neither modifier changes the JVM signature: Java sees a `Function0` either way.
+A lambda with `noinline` is an ordinary lambda for the caller too. A `return` in it does not compile.
 
-**Keep the lambda: noinline. Let someone else call it later: crossinline.**
+Are all lambda parameters of your function `noinline`? Then delete `inline`. The compiler also gives a warning: the copy removes nothing.
 
-You'll need `crossinline` more often than you might think. Plenty of Java APIs take a callback to run later: `Executor.execute(Runnable)`, `CompletableFuture.supplyAsync(Supplier)`, `new Thread(Runnable)`. Every inline Kotlin wrapper around one of them needs it.
+Next action: run the box below, and delete `noinline`."""
 
-So far `inline` looks like a free upgrade with two small rules. It isn't free, and the next section adds up the bill."""
+# ------------------------------------------------------------------ part 5
+S4 = """Write `crossinline` when a different object or a different thread calls the lambda. The lambda is still code and not an object, and the caller cannot write `return` in it.
 
-# ---------------------------------------------------------------- section 3
-J_TRACE = """// Java has no internal or inline. The nearest shape: one public helper that callers reach
-public final class Tracing {
-    private static final AtomicInteger COUNTER = new AtomicInteger();
-    public static String nextTraceId() { return "trace-" + COUNTER.incrementAndGet(); }
-}"""
-K_TRACE = """inline fun <T> traced(operation: String, block: () -> T): T {
-    val id = nextTraceId()                  // must be reachable from every caller's module
-    println("[$id] start $operation")
-    val result = block()
-    println("[$id] end $operation")
-    return result
-}
+The shop prints the flyers for tomorrow at night. `runInBackground` gives the task to an executor: an object that runs tasks on its own threads. The thread here has the name `night-shift`.
 
-@PublishedApi
-internal fun nextTraceId(): String = "trace-" + counter.incrementAndGet()
+""" + pair("static void runInBackground(Executor executor, Runnable task) {\n    executor.execute(task);      // a return in a Java lambda only ends the lambda\n}", kt("ModifiersDemo", "inline fun runInBackground", "executor.execute") + "\n}") + """
 
-private val counter = AtomicInteger()       // fine: nextTraceId is not inline"""
+Here the task is not called in `runInBackground`. It is called in the second lambda, the one for `execute`. Without `crossinline`, the compiler stops:
 
-S3 = """`inline` has three costs, and all three show up in real code.
+```text
+Cannot inline 'task: () -> Unit' here: it might contain non-local returns.
+Add 'crossinline' modifier to parameter declaration 'task: () -> Unit'.
+```
 
-The first is size. The body is copied into every caller, so a 40-line function called from 200 places becomes 200 copies, and every folder in the shop gets thicker. The compiler even warns when you inline a function that takes no lambdas: `expected performance impact from inlining is insignificant. Inlining works best for functions with parameters of function types.` Without a lambda there is nothing to remove: no object, no call through an interface. And the JIT, the part of the JVM that turns busy code into machine code while the program runs, already inlines small, hot methods by itself.
+Why is a `return` a problem? Look at the order in the figure. `execute` comes back immediately, and the caller goes on. When `night-shift` starts the task, the caller is possibly at its end. A `return` from the task has no function to leave.
 
-The second is frozen copies. A caller gets its copy of the body when the caller is compiled. In one test, a small app was compiled against version 1 of a library. Then version 2 replaced the library's jar (the zip file a library ships in) without recompiling the app. The app printed `inline=v1 plain=v2`. The ordinary function ran the new code, and the inline one still ran its old copy. It's the photocopy that never heard about the correction.
+`crossinline` is a promise of the caller: no `return` in this lambda. If you write one, you get `'return' is prohibited here.` A `return@runInBackground` is permitted, because it only ends the lambda.
 
-So if you publish a library that other programs use, treat a public inline body like a public signature. A fix inside it reaches each program only when that program is rebuilt.
+Is the lambda still inlined? Yes. The compiler made a class for this one caller, `ModifiersDemoKt$main$$inlined$runInBackground$1`. In `javap`, its method `run` has the `println` of `main`, and the class has no `Function0` field.
 
-The third is visibility, and it follows from the second. The body lands in other **modules**, the separately compiled parts of a program, such as a library and the app that uses it. So it may only use what those modules can use. Call a private function from a public inline one, and you get `public-API inline function cannot access non-public-API function.`
+`noinline` also compiles here. Use this rule: if you keep the lambda, write `noinline`. If a different place calls it, write `crossinline`.
 
-The fix is `@PublishedApi internal`. `internal` means visible only inside this module, and `@PublishedApi` makes the function public in the bytecode anyway, so the pasted copies can reach it. The helper's own body isn't copied anywhere, so it can use private state freely. Here it hands out trace ids, labels that tie the start and end lines of one operation together in the log:
+You need `crossinline` for each inline helper around `execute`, `supplyAsync` or `Thread { }`.
 
-""" + pair(J_TRACE, K_TRACE) + """
+Next action: run the box below, and read the two messages."""
+ROWS4 = [("call", 0, 1, ("execute(the task)", "execute")), ("reply", 1, 0, ("comes back immediately", "comes back")),
+         ("note", 0, ("goes on to the next line", "goes on"), "sky"), ("call", 1, 2, ("gives the task", "the task")),
+         ("note", 2, ("runs the task", "runs it"), "mint"), ("note", 2, ("return: to where?", "return?"), "acc")]
+P4 = [(("main", "main"), "sky"), (("The executor", "Executor"), "stone"), (("night-shift", "night-shift"), "mint")]
+L4 = ("A sequence with three parties: main, the executor and the thread night-shift. main calls execute with the task. The executor comes back immediately, and main goes on to the next line. Later, the executor gives the task to night-shift. night-shift runs the task. A return in the task has no place to go.")
+FIG4 = figure("When the task runs, main is already at a different line", "The order of one `runInBackground` call, from the top to the bottom.".replace("`", ""),
+              sequence(L4, P4, ROWS4, True), sequence(L4, P4, ROWS4, False), "From `ModifiersDemo`, which printed `running on night-shift`. With `forEach`, the lambda runs in `main`, so there a `return` works.")
 
-The compiler adds two hard limits. An inline function can't call itself (`inline function 'fun recI(n: Int): Int' cannot be recursive.`), and it can't contain a local function (`local functions are not yet supported in inline functions.`).
+# ------------------------------------------------------------------ part 6
+S5 = """Keep an inline function small, and build each caller again when you change it. A caller has the old copy until then.
 
-Properties can be inline too, as long as the accessor has no backing field, that is, no stored value of its own. The demo's `val Long.asKilos: String inline get() = ...` turns 1,999 grams into `1.999 kg`. You'll mostly see inline properties when they need a `reified` type parameter.
+`FrozenCopyDemo` shows it with a small library, `PrintTools.kt`. It has the same function two times:
 
-My rule: inline small functions that take lambdas, or that need `reified` or a non-local return, and leave everything else ordinary. When an inline body starts to grow, split it.
+""" + pair("// Java calls the two as static methods\nPrintToolsKt.stampInline(() -> \"flyer\");\nPrintToolsKt.stampPlain(() -> \"flyer\");", kt("PrintTools", "inline fun stampInline", "fun stampPlain")) + """
 
-**Keep the inline part to a few lines, and move the real work into a @PublishedApi internal function that is compiled once.**
+The app of the shop is compiled against version 1. Then the library gets a new jar with version 2, and nobody builds the app again. The demo plays this with a class loader: the app is the old class file, and the library has `v2`. It printed:
 
-The lab puts all of this into one small helper: a retry for a printer that sometimes jams, with a non-local return, a `crossinline` lambda and a `@PublishedApi` door."""
+```text
+old jar:  inline: v1 flyer   not inline: v1 flyer
+new jar:  inline: v1 flyer   not inline: v2 flyer
+```
 
-ASIDE3 = {
-    "title": "Doesn't the JIT inline everything anyway?",
-    "body": "It inlines a lot, but it's a different tool. The JIT inlines while the program runs, only on hot paths, and it can undo its choice when its guesses turn out wrong. Kotlin inlines at compile time, at every call site, before the JVM ever sees the code. Only the compile-time kind can change what the code means, which is why a non-local `return` and a `reified` type need it. The lesson \"Inlining, deoptimization and intrinsics\" in the performance track covers the JIT's side.",
-}
+The ordinary call found the new code. The inline call ran its own copy from the time of the build. So a correction in an inline function of a library does not reach an app until somebody builds that app.
 
-# ---------------------------------------------------------------- closing
-CLOSING = """We started in a print shop that photocopies a procedure into each job's folder instead of handing it over with a slip. `inline` is that copy: no lambda object, no call through an interface, and a `return` that ends the whole job. `noinline` keeps a slip for the notice board, `crossinline` seals the night-shift envelope, and every copy stays frozen until its caller is rebuilt.
+The Java twin printed `v2` two times, because `javac` copied nothing.
 
-Now search your Kotlin code for a bare `return` inside `forEach {`. Each one leaves the whole function, not just the item.
+The second price is size. Think of a body with 40 lines and 200 callers. That is 200 copies of 40 lines.
 
-Next, we'll let the compiler erase a different object: the wrapper class that gives a number its own type. When does a value class stay a plain `long`, and when does the box come back?"""
+So when is `inline` wrong?
 
+- The function has no lambda. The compiler says: `Expected performance impact from inlining is insignificant.`
+- The function is long.
+- The function calls itself: `Inline function ... cannot be recursive.`
+- The function has a local function in it: `Local functions are not yet supported in inline functions.`
+
+Good reasons are a small body with a lambda, a `return` that must leave the caller, and `reified`. A reified type parameter needs the copy, because only the caller knows the type.
+
+Next action: run the box below, and then play the new build."""
+ST5 = [(("Build the app", "Build the app"), ("it copies the v1 code", "it copies the v1 code"), "sky"),
+       (("New library jar", "New library jar"), ("v2, and no new build", "v2, and no new build of the app"), "lilac"),
+       (("Run the app", "Run the app"), ("the copy is still v1", "the copy is still v1"), "acc")]
+L5 = "Three stages in order. First, the build of the app copies the v1 code of the library into it. Second, a new library jar with v2 comes, with no new build of the app. Third, the app runs, and its copy is still v1."
+FIG5 = figure("The app takes its copy at the build, so the new jar does not reach it", "The life of one inline call, from the build to the run.",
+              flow(L5, ST5, True), flow(L5, ST5, False), "From `FrozenCopyDemo` on the test Mac. An ordinary call has no copy, so it found `v2`.")
+
+# ------------------------------------------------------------------ part 7
+S6 = """Put the real work of an inline function into a helper with `@PublishedApi internal`. Then the copy in each caller is small, and the helper stays out of your API.
+
+An inline body goes into callers, also into the code of other modules. A module is a part of a program that is compiled alone, such as a library. So the body can use only what these callers can use.
+
+The shop wants an id for each step, so that two lines in the log belong together. `traced` is public and inline, and it needs `nextTraceId`:
+
+""" + pair("// Java has no internal: a helper is public or private to its package\nstatic String nextTraceId() { return \"trace-\" + COUNTER.incrementAndGet(); }", kt("PublishedApiDemo", "inline fun <T> traced", "return result") + "\n}\n\n" + kt("PublishedApiDemo", "@PublishedApi", "private val counter")) + """
+
+With `private fun nextTraceId`, the compiler stops in `traced`: `Public-API inline function cannot access non-public-API function.` `internal` alone gives the same error. `internal` means: visible in this module only.
+
+`@PublishedApi internal` is the middle way. Kotlin code in a different module cannot write `nextTraceId()`. But in the bytecode, the function is public, so each copy of `traced` can call it.
+
+Its body has no copy. So it can use the private `counter`, and you can change it, and the old callers get the change.
+
+Two results from the demo:
+
+- Kotlin printed `[trace-1] start weigh parcel job_7`.
+- The Java twin called `nextTraceId()` itself and got `trace-2`. `javac` does not know the rule of `internal`.
+
+A property can be inline too, if it keeps no value. `asKilos` in the demo has only a getter: `1.999 kg` for 1,999 grams. With a stored value, the compiler says `Inline property cannot have a backing field.`
+
+Next action: run the box below, and make the helper private."""
+
+# ------------------------------------------------------------------ the record
 L = {
- "id": "kt-01",
+ "id": "kt-01", "format": 2,
  "title": "Inline functions: noinline, crossinline and non-local returns",
- "minutes": 35,
- "goal": "By the end you can say what `inline` does to the bytecode, use a non-local return on purpose, add `noinline` or `crossinline` when the compiler asks and know why it asks, and decide when a function should not be inline at all.",
- "opening": OPENING,
+ "minutes": 70,
+ "goal": "By the end, you can say what `inline` puts into a caller, and use a `return` that leaves the full function. You can also choose between `noinline` and `crossinline`, and say when a function must not be inline.",
+ "before": [{"id": "fp-02", "idea": "A lambda is a function that you write in place. It can use variables from outside its braces."},
+            {"id": "gen-08", "idea": "The JVM erases type arguments, and a `reified` type parameter needs an inline function."},
+            {"id": "exec-01", "idea": "An executor takes a task and runs it on one of its own threads."}],
  "warmup": {
-  "q": "A printer writes one line per job into a log. What does `firstJammed(listOf(\"DONE job_1\", \"JAMMED job_2\", \"DONE job_3\"))` return?\n\n```kotlin\nfun firstJammed(log: List<String>): String? {\n    log.forEach { if (it.startsWith(\"JAMMED\")) return it }\n    return null\n}\n```",
-  "options": ["`null`, because `return` only leaves the lambda and `forEach` carries on", "`\"JAMMED job_2\"`, because `return` leaves `firstJammed`", "It doesn't compile: `return` is not allowed inside a lambda", "It throws, because `forEach` can't be stopped early"],
+  "q": "A printer writes one line for each job. What does `firstJammed(listOf(\"DONE job_1\", \"JAMMED job_2\", \"DONE job_3\"))` give?\n\n```kotlin\nfun firstJammed(log: List<String>): String? {\n    log.forEach { if (it.startsWith(\"JAMMED\")) return it }\n    return null\n}\n```",
+  "options": ["`null`, because `return` only ends the lambda", "`\"JAMMED job_2\"`, because `return` ends `firstJammed`", "Nothing, because `return` in a lambda does not compile", "An exception, because `forEach` cannot stop early"],
   "answer": 1,
-  "why": "`forEach` is an inline function, so its lambda is pasted into `firstJammed`, and a bare `return` there returns from `firstJammed` itself. That's a non-local return, and the section on it takes it line by line. In Java, `return` inside a `forEach` lambda would only leave the lambda, which is why the first option is tempting. Inside a lambda passed to an ordinary function, the third option would be right."
+  "why": "`forEach` is an inline function, so its lambda is code in `firstJammed`, and `return` leaves `firstJammed`. `NonLocalReturnDemo` gave the line with `JAMMED`. In Java, `return` in a `forEach` lambda only ends the lambda. With a function that is not inline, the code does not compile. Part 3 shows the three cases."
  },
  "sections": [
-  {
-   "h": "What inline does: the compiler pastes the function and its lambda into the caller",
-   "body": S0,
-   "figure": {"svg": FIG, "caption": "The same helper with and without inline. The inline caller has no lambda object and no call, but it carries its own copy of the whole body."},
-   "try": {
-    "title": "Read the bytecode of an inline call",
-    "minutes": 4,
-    "steps": [
-     "Run `InlineDemo` (or `InlineDemoJava`) with the command below. Both print `ink = 360 ml` twice.",
-     "From `labs/`, run `javap -c -p kotlin/build/classes/kotlin/demo/workbench/kotlin/l01/demo/InlineDemoKt.class`.",
-     "Find `inkNotInline` and `inkInline`. Before you look, predict which one contains `invokedynamic` and which one contains `lmul`. Then count the `println` calls inside `inkInline`."
-    ],
+  {"h": "The compiler copies the function and its lambda", "body": S0, "figure": FIG0,
+   "refs": [{"title": "Inline functions (Kotlin documentation)", "url": "https://kotlinlang.org/docs/inline-functions.html", "kind": "docs"}],
+   "try": {"title": "Find the copy in the bytecode", "minutes": 4,
+    "steps": ["Run the command of the box. Then run this command in `labs`: `javap -c -p kotlin/build/classes/kotlin/demo/workbench/kotlin/l01/demo/InlineDemoKt.class`.",
+              "Find `inkNotInline` and `inkInline`. Which one has `invokedynamic ... invoke`, and which one has `lmul`?",
+              "Count the `println` calls in `inkInline`."],
     "code": demo("InlineDemo"),
-    "expect": "`inkNotInline` is short: `invokedynamic` (a new `Function0`), `invokestatic timedNotInline`, then `checkcast java/lang/Number` and `longValue` to unbox the result. `inkInline` holds the arithmetic (`lmul`, `ldiv`) and two `PrintStream.println` calls, because the `finally` block was copied for both exits. Ignore the microsecond timings: one cold call measures class loading and lambda setup, not inlining. The bytecode is the evidence."
-   },
-   "refs": [{"title": "Inline functions (Kotlin docs)", "url": "https://kotlinlang.org/docs/inline-functions.html", "kind": "docs"}]
-  },
-  {
-   "h": "Non-local returns: a return in an inlined lambda leaves the whole function",
-   "body": S1,
-   "try": {
-    "title": "Return, label, break",
-    "minutes": 4,
-    "steps": [
-     "Run `NonLocalReturnDemo` and then `NonLocalReturnDemoJava`. Before you run the Java one, predict what `firstJammedBroken` prints.",
-     "Work out `pagesUntilEmpty` by hand from the three batches in `main`, then check your number against the output.",
-     "Uncomment the wrong move at the bottom of `main` (a lambda stored in a `val`). Predict the error, run, then comment it out again."
-    ],
+    "expect": "The demo prints `ink = 360 ml` two times. `inkNotInline` has `invokedynamic` for a `Function0`, and no `lmul`. `inkInline` has `lmul` and `ldiv`, and two `println` calls. Ignore the microseconds: one first call measures the start of the JVM, not `inline`."}},
+  {"h": "Faster than what? Measure it", "body": S1, "figure": FIG1,
+   "try": {"title": "Measure the two loops", "minutes": 4,
+    "steps": ["Run the command of the box, and write down the last two lines.",
+              "Write `inline` before `fun sumPlain`. Write the bytes that you expect in the last line, and run.",
+              "Undo the change."],
+    "code": demo("LambdaCostDemo"),
+    "expect": "The first run gives 48 bytes for `not inline, four lambdas` and 0 bytes for the other three lines after the warm-up. With `inline` before `sumPlain`, each line gives 0 bytes, and the last time is the same as for `inline`. The times can be different on your computer."}},
+  {"h": "A return leaves the full function", "body": S2, "figure": FIG2,
+   "refs": [{"title": "What's new in Kotlin 2.2.0 (non-local break and continue)", "url": "https://kotlinlang.org/docs/whatsnew22.html", "kind": "docs"}],
+   "try": {"title": "Change where the return goes", "minutes": 4,
+    "steps": ["Run the command of the box. Then add the batches in `main` by hand, and compare with `pagesUntilEmpty`.",
+              "In `countDone`, change `return@forEach` to `return done`. Write the number that you expect, and run.",
+              "Undo the change."],
     "code": demo("NonLocalReturnDemo"),
-    "expect": "Kotlin prints `firstJammed = JAMMED job_2 in tray 2`, `countDone = 2` and `pagesUntilEmpty = 1650`: 1,000 + 250 + 400, then the `-1` breaks out of the outer loop, so 900 and 75 are never added. Java's `firstJammedBroken` prints `null`. The wrong move fails with `'return' is prohibited here.`: a lambda stored in a `val` is an object, so it can't return from `main`."
-   },
-   "refs": [{"title": "What's new in Kotlin 2.2.0: non-local break and continue", "url": "https://kotlinlang.org/docs/whatsnew22.html", "kind": "docs"}]
-  },
-  {
-   "h": "When a lambda can't be copied: noinline and crossinline",
-   "body": S2,
-   "try": {
-    "title": "Make the compiler ask for each modifier",
-    "minutes": 5,
-    "steps": [
-     "Run `ModifiersDemo` (or `ModifiersDemoJava`, which calls the same Kotlin functions with plain Java lambdas).",
-     "In `ModifiersDemo.kt`, delete `noinline` in `subscribe`. Predict the error, run, read it, then put it back.",
-     "Delete `crossinline` in `runInBackground`, run, and put it back.",
-     "Uncomment the last line of `main` and run. Why does the compiler refuse a `return` that it allowed in `forEach`?",
-     "Predict without running: does `inline fun once(block: () -> Unit) = run { block() }` need `crossinline`? (`run` is itself inline.) Then add it to the file and check."
-    ],
+    "expect": "The first run prints `countDone = 2` and `pagesUntilEmpty = 1650`: 1,000 + 250 + 400, and -1 stops the two loops. With `return done`, `countDone` is 1: the function ends at the line with `JAMMED`, before it sees the second `DONE`."}},
+  {"h": "noinline: keep the lambda as an object", "body": S3,
+   "no_figure": "The part has one rule, one line of code and one compiler message. The code block shows the place of the modifier, and there is no path or order to draw.",
+   "try": {"title": "Take the object away", "minutes": 3,
+    "steps": ["Run the command of the box, and read the first two lines.",
+              "Delete `noinline` in `subscribe`, and run. Read the line that starts with `e:`.",
+              "Undo the change."],
     "code": demo("ModifiersDemo"),
-    "expect": "The first run prints `subscribing listener #1`, `listener got job-finished` and `running on night-shift`. Without `noinline` the build fails with `illegal usage of inline parameter 'listener: (String) -> Unit'`. Without `crossinline` it fails with `cannot inline 'task: () -> Unit' here: it might contain non-local returns`. The last line fails with `'return' is prohibited here.`: by the time the `Runnable` runs on the `night-shift` thread, `main` may be somewhere else entirely. `once` compiles without `crossinline`: `run` is inline too, so `block` is still pasted into the caller's own code, and a `return` in it still has a function to leave. Swap `run` for an ordinary function that takes a lambda and the error comes back."
-   }
-  },
-  {
-   "h": "When not to inline: code size, frozen copies and visibility",
-   "body": S3,
-   "aside": ASIDE3,
-   "try": {
-    "title": "Break the visibility rule",
-    "minutes": 3,
-    "steps": [
-     "Run `PublishedApiDemo`, then `PublishedApiDemoJava`.",
-     "In `PublishedApiDemo.kt`, change `@PublishedApi internal fun nextTraceId()` to `private fun nextTraceId()`. Predict the error and run the Kotlin demo.",
-     "Put it back. Why can the Java twin call `nextTraceId()` directly, when Kotlin code in another module could not?"
-    ],
+    "expect": "The first run prints `subscribing listener #1` and `listener got job-finished`. Without `noinline`, the build stops with `Illegal usage of inline parameter 'listener: (String) -> Unit'.`"}},
+  {"h": "crossinline: somebody else calls the lambda", "body": S4, "figure": FIG4,
+   "try": {"title": "Ask for a return that has no place to go", "minutes": 4,
+    "steps": ["In `runInBackground`, delete `crossinline`, and run. Read the message, and undo the change.",
+              "Remove the `//` before the last line of `main`, and run. Read the message, and undo the change.",
+              "Run this command in `labs`: `javap -p -c 'kotlin/build/classes/kotlin/demo/workbench/kotlin/l01/demo/ModifiersDemoKt$main$$inlined$runInBackground$1.class'`. Find the `println`."],
+    "code": demo("ModifiersDemo"),
+    "expect": "First: `Cannot inline 'task: () -> Unit' here: it might contain non-local returns.` Second: `'return' is prohibited here.` `javap` needs a build with no error, so run the demo again before step 3. The method `run` has `getName` and `println`: the lambda of `main`."}},
+  {"h": "A caller keeps its old copy", "body": S5, "figure": FIG5,
+   "try": {"title": "A new jar, and then a new build", "minutes": 3,
+    "steps": ["Run the command of the box, and find the `v1` in the second line.",
+              "In `PrintTools.kt`, change the two `\"v1 \"` to `\"v2 \"`. Gradle now builds the app again. Write the two lines that you expect, and run.",
+              "Undo the change. Then run the Java twin."],
+    "code": demo("FrozenCopyDemo"),
+    "expect": "First, only the inline call of the new jar is `v1`. After the new build, all four are `v2`. The Java twin prints `v2` two times for the new jar, because `javac` does not copy the body."}},
+  {"h": "A small copy, and a door to the real work", "body": S6,
+   "no_figure": "The part is about one visibility rule and its fix. The compiler message and the two lines of code show it, and no thing moves or changes its place.",
+   "try": {"title": "Close the door", "minutes": 3,
+    "steps": ["Run the command of the box, and then run the Java twin. Read the last line of the twin.",
+              "Change `@PublishedApi internal fun nextTraceId` to `private fun nextTraceId`, and run.",
+              "Undo the change."],
     "code": demo("PublishedApiDemo"),
-    "expect": "Both print `[trace-1] start weigh parcel job_7`, `[trace-1] end weigh parcel job_7` and `parcel weighs 1.999 kg`, and the Java twin also prints `trace-2` from a direct call. With `private`, the build fails with `public-API inline function cannot access non-public-API function.` `internal` is a Kotlin rule. In the bytecode the function is public, and javac doesn't know the rule exists."
-   }
-  }
+    "expect": "Kotlin prints `[trace-1] start weigh parcel job_7`, `[trace-1] end weigh parcel job_7` and `parcel weighs 1.999 kg`. The Java twin also prints `trace-2`. With `private`, the build stops with `Public-API inline function cannot access non-public-API function.`"}}
  ],
+ "analogy": "Picture a print shop with a binder of sheets. One sheet says how to time a job. A clerk has a job, and one step in it is her own.\n\nShe can give the job to a colleague who knows the sheet, with a slip for her own step. The slip is the lambda object, and the colleague comes back to her for that step. That is an ordinary function.\n\nShe can also copy the sheet into the folder of the job, and write her step in it. That is `inline`. Now \"stop here\" in her step stops the full job.\n\nA slip for the notice board must stay a slip: `noinline`. An envelope for the night shift must not say \"stop the job\", because the clerk is at home then: `crossinline`.\n\nThe picture breaks in one place. A clerk can send a correction to each folder. A program cannot: the old copy runs until somebody builds the caller again.",
+ "in_your_world": "Search your Kotlin code for `return` in a `forEach {` block. Each one leaves the full function. If you wanted to go to the next item, write `return@forEach`, or use a `for` loop with `continue`.\n\nThen look at the libraries that your team publishes. A public inline function in them is part of the contract, with its body. When you correct such a body, tell the teams that use it to build again.",
+ "mistake": "The usual mistake is `inline` on a long function, because \"inline is fast\". Each caller then has a copy of the full body, and a correction does not reach the callers that nobody builds.\n\nKeep the inline part to a few lines: call the lambda, and call one helper with `@PublishedApi internal`. If the function has no lambda and no `reified` type, delete `inline`. The compiler gives a warning for it.",
  "compare": {
-  "title": "Wrapping a callback API: Java Supplier vs Kotlin inline with crossinline",
-  "java": {"title": "Timing.java", "src": "import java.util.concurrent.CompletableFuture;\nimport java.util.concurrent.Executor;\nimport java.util.function.Supplier;\n\nfinal class Timing {\n    static <T> T timed(String label, Supplier<T> block) {\n        long start = System.nanoTime();\n        try {\n            return block.get();\n        } finally {\n            System.out.println(label + \" took \" + (System.nanoTime() - start) / 1_000 + \" us\");\n        }\n    }\n\n    // the caller's lambda is an object; supplyAsync gets a second lambda that calls it\n    static <T> CompletableFuture<T> timedAsync(String label, Executor executor, Supplier<T> block) {\n        return CompletableFuture.supplyAsync(() -> timed(label, block), executor);\n    }\n}\n\n// call site: Timing.timedAsync(\"print\", nightShift, () -> printer.print(job));"},
-  "kotlin": {"title": "Timing.kt", "src": "import java.util.concurrent.CompletableFuture\nimport java.util.concurrent.Executor\n\ninline fun <T> timed(label: String, block: () -> T): T {\n    val start = System.nanoTime()\n    try {\n        return block()\n    } finally {\n        println(\"$label took ${(System.nanoTime() - start) / 1_000} us\")\n    }\n}\n\n// block runs inside the Supplier, another execution context: crossinline\ninline fun <T> timedAsync(label: String, executor: Executor, crossinline block: () -> T): CompletableFuture<T> =\n    CompletableFuture.supplyAsync({ timed(label) { block() } }, executor)\n\n// call site: timedAsync(\"print\", nightShift) { printer.print(job) }"},
-  "note": "Both versions time a step on another thread and hand back a future, a placeholder for a result that arrives later. In Java the caller's lambda is always an object, and `timedAsync` wraps it in a second one for `supplyAsync`. In Kotlin the compiler pastes both `timed` and the caller's lambda into one `Supplier` class that it generates for that call site, so there is one object instead of two, and no call through `Supplier.get` on the caller's code. The bigger difference is the rule for the caller: inside the Kotlin block, a bare `return` is a compile error, while a Java lambda simply can't express one. Java code that calls the Kotlin `timedAsync` gets the ordinary compiled body and passes a `Function0`."
+  "title": "Time a step on a different thread",
+  "java": {"title": "TimedAsyncDemoJava.java", "src": read(f"{J}/TimedAsyncDemoJava.java")},
+  "kotlin": {"title": "TimedAsyncDemo.kt", "src": read(f"{K}/TimedAsyncDemo.kt")},
+  "note": "The two print `printed on night-shift`. In Java, the lambda of the caller is an object, and `supplyAsync` gets a second lambda that calls it. In Kotlin, the compiler puts `timed` and the lambda of the caller into one `Supplier` class for this caller.\n\nThe rule for the caller is also different. In the Kotlin block, a `return` does not compile. In Java, a `return` only ends the lambda."
  },
  "worked": {
-  "title": "Write an inline helper over a Java callback API",
+  "title": "An inline helper around a Java callback",
   "steps": [
-   {"say": "A Java library (invented for this example) lets one job at a time use the shop's printer. You pass the work as a `Callable`, the JDK's interface for a task that returns a value, and the library runs it while it holds the printer, so two jobs never mix their pages. You want Kotlin callers to write `queue.printing { printer.print(job) }`. Start with the API and an ordinary Kotlin wrapper.",
-    "code": "public interface PrinterQueue {\n    <T> T withPrinter(Callable<T> work);\n}\n\n// Java callers write the Callable themselves\nint pages = queue.withPrinter(() -> printer.print(flyers));", "lang": "java",
-    "alt_lang": "kotlin", "alt_code": "interface PrinterQueue {\n    fun <T> withPrinter(work: Callable<T>): T\n}\n\n// 1. an ordinary wrapper: it works, but each call builds a Function0 and a Callable\nfun <T> PrinterQueue.printing(block: () -> T): T = withPrinter(Callable { block() })"},
-   {"say": "The wrapper is one line and runs for every job, so make it inline. The compiler refuses, because `block()` is now called inside the `Callable`, which the library may run later or on another thread.",
-    "code": "// 2. add inline: the compiler stops here\ninline fun <T> PrinterQueue.printing(block: () -> T): T = withPrinter(Callable { block() })\n// error: cannot inline 'block: () -> T' here: it might contain non-local returns.\n// Add 'crossinline' modifier to parameter declaration 'block: () -> T'.", "lang": "kotlin",
-    "alt_lang": "java", "alt_code": "// Java has no inline and no non-local return, so the question never comes up:\n// a return inside the Callable lambda only ends the Callable\nint pages = queue.withPrinter(() -> { printer.print(flyers); return flyers.pages(); });"},
-   {"say": "Add `crossinline`. The caller's lambda is now pasted into a `Callable` class that the compiler generates for each call site. In exchange, callers lose the non-local `return`: that's the rule `crossinline` enforces.",
-    "code": "// 3. crossinline: inlined into the generated Callable, no bare return allowed\ninline fun <T> PrinterQueue.printing(crossinline block: () -> T): T =\n    withPrinter(Callable { block() })\n\nfun send(job: Job) {\n    queue.printing { printer.print(job) }\n    // queue.printing { if (job.isEmpty) return }   // error: 'return' is prohibited here.\n}", "lang": "kotlin",
-    "alt_lang": "java", "alt_code": "void send(Job job) {\n    queue.withPrinter(() -> {\n        printer.print(job);\n        return null;                 // Callable must return something\n    });\n}"},
-   {"say": "Check that it earns its place. It does: one line, a lambda parameter, called for every job. If it later grows logging, timing and error handling, keep the inline part to this one line and move the rest into a `@PublishedApi internal` function, so 300 call sites don't each carry a copy.", "code": "", "lang": ""}
+   {"say": "A queue lets one job at a time use the printer. You give the work as a `Callable`, and the queue calls it. You want Kotlin callers to write `queue.printing { ... }`. Start with an ordinary function. It works, and each call makes a `Function0` and a `Callable`.",
+    "code": kt("PrinterQueueDemo", "fun <T> PrinterQueue.printingPlain", "printingPlain"), "lang": "kotlin",
+    "alt_code": jv("PrinterQueueDemoJava", "String done", "String done"), "alt_lang": "java"},
+   {"say": "Add `inline`. Before you read on, guess the message of the compiler. It stops: `Cannot inline 'block: () -> T' here: it might contain non-local returns.` The `Callable` calls `block`, and not your function.",
+    "code": "inline fun <T> PrinterQueue.printing(block: () -> T): T = withPrinter(Callable { block() })", "lang": "kotlin",
+    "alt_code": "// Java has no inline, so it has no such question", "alt_lang": "java"},
+   {"say": "Add `crossinline`. Now the lambda of the caller goes into the `Callable`. In exchange, `queue.printing { return }` gives `'return' is prohibited here.`",
+    "code": kt("PrinterQueueDemo", "inline fun <T> PrinterQueue.printing(", "crossinline"), "lang": "kotlin",
+    "alt_code": jv("PrinterQueueDemoJava", "System.out.println(PrinterQueueDemoKt", "PrinterQueueDemoKt"), "alt_lang": "java"},
+   {"say": "Run `./gradlew :kotlin:demo -Pmain=workbench.kotlin.l01.demo.PrinterQueueDemoKt`. It prints `flyer.pdf printed` and `poster.pdf printed`. The function has one line and a lambda, and many callers use it. So `inline` is correct here.",
+    "code": kt("PrinterQueueDemo", "println(queue.printingPlain", "println(queue.printing {"), "lang": "kotlin",
+    "alt_code": jv("PrinterQueueDemoJava", "String done", "System.out.println(PrinterQueueDemoKt"), "alt_lang": "java"}
   ]
  },
  "lab": {
-  "title": "An inline retry helper, sync and async",
-  "minutes": 13,
-  "files": [f"{lab}/main/{P}/Retry.kt", f"{lab}/main/{P}/Callers.kt"],
+  "title": "An inline retry helper, with and without a second thread",
+  "minutes": 15,
+  "files": ["labs/kotlin/src/main/kotlin/workbench/kotlin/l01/Retry.kt", "labs/kotlin/src/main/kotlin/workbench/kotlin/l01/Callers.kt"],
   "run": "./gradlew :kotlin:test --tests 'workbench.kotlin.l01.*'",
   "steps": [
-   "A printer that jams on the first try often works on the second, so the shop's app retries. Run the tests. All eight fail with `NotImplementedError`. Read `Callers.kt` but don't edit it: the tests go through it, and its comment says why.",
-   "Write `retry` (TODO 1). Start at attempt 1, `return block(attempt)` inside a `try`, catch `Exception`, and decide whether to go round again. Keep the earlier failures in a list.",
-   "When you stop, `throw giveUp(attempt, e, earlier)`. The build now fails. Read the error, and fix the declaration of `giveUp` (TODO 2), not `retry`.",
-   "Write `retryAsync` (TODO 3) as `CompletableFuture.supplyAsync({ retry(maxAttempts) { block(it) } }, executor)`. Add the modifier the compiler asks for.",
-   "Run the tests until all eight pass, including `RetryFromJavaTest`, which calls your `retry` from Java with no inlining at all.",
-   "Optional: add `crossinline` to `retry`'s `block` and run again. `Callers.firstAccepted` stops compiling, because its `return printer` is a non-local return. Undo it."
+   "Run the tests from the `labs` folder. All eight fail. Then read the comment in `Callers.kt`, and do not change this file.",
+   "Write `retry` (TODO 1). When you stop, throw `giveUp(attempt, e, earlier)`. Run again: the build stops.",
+   "Read the message, and correct the declaration of `giveUp` (TODO 2). Run again: six tests pass.",
+   "Write `retryAsync` (TODO 3) with `supplyAsync`. Add the modifier that the compiler asks for.",
+   "Run the tests until all eight pass."
   ],
   "hints": [
-   "`require(maxAttempts >= 1) { \"maxAttempts must be at least 1\" }` throws `IllegalArgumentException` before the loop starts, so the block is never called.",
-   "A `while (true)` loop whose body ends only with `return` or `throw` needs no `return` after it. The compiler knows the loop never falls through.",
-   "The fix for TODO 2 is two words on the declaration: `@PublishedApi internal fun giveUp(...)`. `internal` keeps it out of the Kotlin API, and `@PublishedApi` lets public inline bodies call it.",
-   "`supplyAsync` stores a thrown exception in the future, and `get()` reports it as an `ExecutionException` whose cause is your `RetryExhaustedException`. You don't have to write anything for that."
+   "Start `retry` with `require(maxAttempts >= 1) { \"maxAttempts must be at least 1\" }`. Then write a `while (true)` loop with `return block(attempt)` in a `try`.",
+   "The correction in TODO 2 is two words on the declaration: `@PublishedApi internal`.",
+   "`CompletableFuture.supplyAsync({ retry(maxAttempts) { block(it) } }, executor)` is the full body of `retryAsync`. It puts an exception into the future for you."
   ],
-  "done_when": "All eight tests in `RetryTest` and `RetryFromJavaTest` pass."
+  "done_when": "All eight tests in `RetryTest` and `RetryFromJavaTest` pass, also the one where a `return` in the block leaves the caller."
  },
  "drill": {
-  "title": "Write timed and timedAsync from memory",
+  "title": "Two timers from memory",
   "minutes": 5,
-  "prompt": "Close this page. Write an inline `timed(label, block)` that returns the block's result and prints the elapsed time even when the block throws. Then write `timedAsync(label, executor, block)` that runs `timed` on an executor and returns a `CompletableFuture`. Which parameter needs a modifier, and which one?",
-  "answer": {"lang": "kotlin", "src": "inline fun <T> timed(label: String, block: () -> T): T {\n    val start = System.nanoTime()\n    try {\n        return block()\n    } finally {\n        println(\"$label took ${(System.nanoTime() - start) / 1_000} us\")\n    }\n}\n\n// block is called inside the Supplier: another execution context, so crossinline\ninline fun <T> timedAsync(label: String, executor: Executor, crossinline block: () -> T): CompletableFuture<T> =\n    CompletableFuture.supplyAsync({ timed(label) { block() } }, executor)",
-             "alt": {"lang": "java", "title": "Timing.java", "src": "static <T> T timed(String label, Supplier<T> block) {\n    long start = System.nanoTime();\n    try {\n        return block.get();\n    } finally {\n        System.out.println(label + \" took \" + (System.nanoTime() - start) / 1_000 + \" us\");\n    }\n}\n\n// no modifier exists in Java: the Supplier is always an object\nstatic <T> CompletableFuture<T> timedAsync(String label, Executor executor, Supplier<T> block) {\n    return CompletableFuture.supplyAsync(() -> timed(label, block), executor);\n}"}}
+  "prompt": "Close this page. Write an inline `timed(label, block)` that gives the result of the block. It must print the time also when the block throws. Then write `timedAsync(label, executor, block)`, which runs `timed` on an executor. Which parameter needs a modifier, and which one?",
+  "answer": {"lang": "kotlin", "src": kt("InlineDemo", "inline fun <T> timed(", "/ 1_000") + "\n    }\n}\n\n" + kt("TimedAsyncDemo", "inline fun <T> timedAsync", "supplyAsync"),
+             "alt": {"lang": "java", "src": jv("InlineDemoJava", "static <T> T timedJava", "/ 1_000") + "\n    }\n}\n\n" + jv("TimedAsyncDemoJava", "static <T> CompletableFuture<T> timedAsync", "supplyAsync") + "\n}"}}
  },
  "recap": [
-  "`inline` copies the function body and the bodies of its lambda arguments into each caller: no `Function` object, no call through an interface, no boxing of a generic result.",
-  "A bare `return` in a lambda passed to an inline function is a non-local return and leaves the enclosing function. `return@forEach` leaves only the lambda. Since Kotlin 2.2, `break` and `continue` work there too.",
-  "`noinline` keeps one lambda as a real object you can store or pass on. `crossinline` lets you call a lambda from another execution context (a `Runnable`, a `Supplier`, an object) by forbidding non-local returns in it.",
-  "Inline only small functions that take lambdas. Every caller carries a copy, and a public inline body stays frozen in a caller until that caller is recompiled.",
-  "A public inline function may only use public API. Reach a helper through `@PublishedApi internal`.",
-  "The limit: inlining helps only a lambda that runs right there, in the caller. Java never inlines Kotlin code; it calls the compiled body and passes `Function0` or `Function1` objects."
+  "`inline` copies the body of a function and its lambdas into each caller: no object, no call, no boxing.",
+  "With one lambda, the JIT compiler removes the same work. With four, the loop without `inline` took about ten times as long.",
+  "`return` in an inlined lambda leaves the full function, and `return@forEach` goes to the next item.",
+  "Keep the lambda: `noinline`. Let a different object or thread call it: `crossinline`.",
+  "A caller keeps its copy until you build it again, so keep inline functions small.",
+  "A public inline function reaches a hidden helper through `@PublishedApi internal`."
  ],
- "closing": CLOSING,
  "quiz": [
   {"q": "What does the compiler say about this function?\n\n```kotlin\ninline fun onIoThread(pool: Executor, task: () -> Unit) {\n    pool.execute { task() }\n}\n```",
-   "options": ["Nothing: it compiles as written", "`cannot inline 'task' here: it might contain non-local returns`, and it suggests `crossinline`", "`illegal usage of inline parameter`, and it suggests `noinline`", "Inline functions can't call Java APIs such as `Executor`"],
-   "answer": 1, "why": "`task` is called inside the `Runnable` lambda, which is another execution context. The compiler asks for `crossinline`, which forbids a `return` in the caller's lambda and still inlines its body into the generated `Runnable`. `noinline` would also make it compile, but the compiler suggests that one when you store or pass the lambda itself, and it gives up inlining the body."},
+   "options": ["Nothing: it compiles as you see it", "`Cannot inline 'task'`, and it asks for `crossinline`", "`Illegal usage of inline parameter`, and it asks for `noinline`", "A Java method such as `execute` cannot be in an inline function"],
+   "answer": 1,
+   "why": "The lambda for `execute` calls `task`, and it runs later on a thread of the pool. A `return` in `task` has no function to leave then. `crossinline` forbids it. The compiler asks for `noinline` when you use the lambda itself as a value, for example in a list."},
   {"q": "What does `process(listOf(1, 0, 2))` print?\n\n```kotlin\nfun process(xs: List<Int>) {\n    xs.forEach {\n        if (it == 0) return\n        print(it)\n    }\n    print(\" done\")\n}\n```",
    "options": ["`1`", "`12 done`", "`1 done`", "`12`"],
-   "answer": 0, "why": "`forEach` is inline, so the bare `return` leaves `process` the first time it sees 0. Nothing after that runs, not even `print(\" done\")`. `12 done` is what the Java habit expects, where `return` only skips one element; that would be `return@forEach` in Kotlin."},
-  {"q": "`shop-app` 2.0 was compiled against the library `print-tools` 1.4.0, and calls its public `inline fun <T> withRetry(block: () -> T)`. You upgrade `print-tools` to 1.4.1, which fixes a bug inside `withRetry`, and keep the `shop-app` 2.0 you already built. Which `withRetry` code runs when `shop-app` calls it?",
-   "options": ["The fixed 1.4.1 code, because the newest jar is on the classpath", "Neither: the JVM throws `NoSuchMethodError`", "The old 1.4.0 code, copied into `shop-app`'s bytecode when it was compiled", "Whichever version the class loader happens to load first"],
-   "answer": 2, "why": "An inline body is copied into the caller at the caller's compile time. `shop-app` never calls the `withRetry` method in the jar; it runs its own pasted copy of the 1.4.0 body. The classpath only decides which method exists, and nobody in `shop-app` calls it. Only rebuilding `shop-app` against 1.4.1 picks up the fix."},
-  {"q": "Which declaration makes the compiler warn `expected performance impact from inlining is insignificant`?",
-   "options": ["`inline fun <T> timed(label: String, block: () -> T): T`", "`inline fun <reified T> Any?.isA(): Boolean = this is T`", "`inline fun <T> List<T>.sumPagesBy(selector: (T) -> Int): Int`", "`inline fun toSheets(pages: Int): Int = (pages + 1) / 2`"],
-   "answer": 3, "why": "`toSheets` has no function-typed parameter and no reified type parameter, so there is nothing for inlining to remove. The JIT would inline a hot small method like that by itself. `isA` has no lambda, but it needs `inline` for its reified `T`, so the compiler doesn't warn."},
-  {"q": "From the generics track: why does `inline fun <reified T> Any?.isA() = this is T` need `inline`?",
-   "options": ["Because reflection is slow, and inlining makes it fast", "Because the reified type is stored in a hidden field of the lambda object", "Because the JVM erases `T`, and only a copy of the body at each call site knows the real class", "It doesn't: since Kotlin 2.0 `reified` works on ordinary functions too"],
-   "answer": 2, "why": "Type arguments are erased at run time, so an ordinary function can't know what `T` was. An inline function's body is compiled again at each call site, where the type argument is written in plain sight, and the compiler can put a real `instanceof` there. Ordinary functions still can't have reified type parameters.",
+   "answer": 0,
+   "why": "`forEach` is inline, so `return` leaves `process` at the 0. The last line does not run. The result `12 done` needs `return@forEach`. That is also what the same code does in Java."},
+  {"q": "The library `print-tools` corrects an error in its public `inline fun <T> withRetry(...)`. You put the new jar next to your old app, and you do not build the app again. Which code runs in the app?",
+   "options": ["The new code, because the new jar is on the class path", "None: the JVM throws `NoSuchMethodError`", "The old code, because the app has a copy of it", "The old or the new code, by chance"],
+   "answer": 2,
+   "why": "The compiler copied the body into the app when you built the app. The app does not call `withRetry` in the jar. `FrozenCopyDemo` shows it: the inline call printed `v1`, and the ordinary call printed `v2`. Build the app again."},
+  {"q": "Which of these functions gets the warning `Expected performance impact from inlining is insignificant`?",
+   "options": ["`inline fun <T> timed(label: String, block: () -> T): T`", "`inline fun <reified T> Any?.isA(): Boolean = this is T`", "`inline fun <T> List<T>.sumBy(pages: (T) -> Int): Int`", "`inline fun toSheets(pages: Int): Int = (pages + 1) / 2`"],
+   "answer": 3,
+   "why": "`toSheets` has no lambda and no reified type, so the copy removes nothing. `isA` has no lambda too, but `reified` works only in an inline function."},
+  {"q": "Why does `inline fun <reified T> Any?.isA() = this is T` need `inline`?",
+   "options": ["Reflection is slow, and the copy makes it fast", "The lambda object keeps the type in a hidden field", "The JVM erases `T`, and only the caller knows the type", "It does not: an ordinary function can have `reified`"],
+   "answer": 2,
+   "why": "At run time, an ordinary function does not know what `T` was. The compiler copies an inline body into a caller, and there it knows the type. So it can write a check for the real class.",
    "from": "gen-08"}
  ],
  "flashcards": [
-  {"front": "What does `inline` do to a function and the lambdas passed to it?", "back": "The compiler copies the function body and each lambda body into the call site. No `Function` object is created and nothing is called through an interface."},
-  {"front": "Inside `fun f()`, what does the `return` in `list.forEach { if (it == 0) return }` leave?", "back": "The whole function `f`. It's a non-local return, allowed because `forEach` is inline. `return@forEach` would leave only that lambda call."},
-  {"front": "When does the compiler ask for `noinline`?", "back": "When you use an inline lambda parameter as a value: store it in a field, add it to a collection, or pass it to a non-inline function."},
-  {"front": "When does the compiler ask for `crossinline`?", "back": "When you call the lambda from another execution context, such as an object, a `Runnable` or another lambda. `crossinline` forbids non-local returns in the caller's lambda."},
-  {"front": "Why is a public inline function's body part of your library's binary interface?", "back": "Callers get a copy of the body when they are compiled. Change the body, and an old caller keeps running its old copy until it is recompiled."},
-  {"front": "A public inline function calls a `private` helper. What happens, and what is the fix?", "back": "Compile error: `public-API inline function cannot access non-public-API function.` Mark the helper `@PublishedApi internal`."},
-  {"front": "What does Java see when it calls a Kotlin inline function?", "back": "An ordinary static method that takes `Function0`/`Function1` objects. javac inlines nothing. A reified inline function is synthetic, so javac can't see it at all."}
+  {"front": "What does `inline` do to a function and its lambdas?", "back": "The compiler copies the two bodies into each caller. There is no lambda object and no call."},
+  {"front": "In `fun f()`, what does `return` leave in `list.forEach { if (it == 0) return }`?", "back": "The full function `f`, because `forEach` is inline. `return@forEach` goes to the next item."},
+  {"front": "When does the compiler ask for `noinline`?", "back": "When you use the lambda as a value: in a list, in a field, or as an argument for an ordinary function."},
+  {"front": "When does the compiler ask for `crossinline`?", "back": "When a different object or lambda calls it, such as a `Runnable`. Then the caller cannot write `return` in it."},
+  {"front": "You correct a public inline function in a library. When does an app get the correction?", "back": "When somebody builds the app again. Until then, it runs its old copy."},
+  {"front": "A public inline function calls a private helper, and the build stops. What is the fix?", "back": "Write `@PublishedApi internal` on the helper. It is public in the bytecode only."},
+  {"front": "What does Java see when it calls an inline function?", "back": "An ordinary static method that takes `Function0` or `Function1` objects. `javac` copies nothing."}
  ],
  "terms": [
-  {"term": "Inline function", "plain": "A function whose body the compiler copies into each call site, together with the bodies of the lambdas passed to it."},
-  {"term": "Call site", "plain": "A place in the code that calls a function. With inline, this is where the copy of the body ends up."},
-  {"term": "Closure", "plain": "A lambda that uses variables from outside its braces. Unless it is inlined, the JVM keeps those values in a small object."},
-  {"term": "Non-local return", "plain": "A bare `return` inside an inlined lambda. It leaves the function that contains the lambda, not just the lambda."},
-  {"term": "Labeled return", "plain": "`return@forEach`: leaves only the current call of the lambda, like `continue` in a loop."},
-  {"term": "noinline", "plain": "Marks one lambda parameter of an inline function as an ordinary object, so you can store it or pass it on."},
-  {"term": "crossinline", "plain": "Marks a lambda parameter that is called from another execution context. Non-local returns are forbidden in it."},
-  {"term": "@PublishedApi", "plain": "Lets public inline functions use an internal declaration. The declaration is public in the bytecode."}
+  {"term": "Inline function", "plain": "A function that the compiler copies into each caller, together with the lambdas for it."},
+  {"term": "Lambda", "plain": "A small function that you write in place and pass as a value."},
+  {"term": "Non-local return", "plain": "A `return` in an inlined lambda. It leaves the function around the lambda."},
+  {"term": "noinline", "plain": "Makes one lambda parameter of an inline function an ordinary object, so you can keep it."},
+  {"term": "crossinline", "plain": "Permits a different object or thread to call the lambda, and forbids `return` in it."},
+  {"term": "@PublishedApi", "plain": "Lets a public inline function use an `internal` function. That function is public in the bytecode."},
+  {"term": "JIT compiler", "plain": "The part of the JVM that changes busy bytecode into machine code while the program runs."}
  ],
  "explain_back": {
-  "prompt": "A teammate asks why the compiler made them write `crossinline` in `inline fun <T> PrinterQueue.printing(block: () -> T) = withPrinter(Callable { block() })`. Explain, in your own words, what could go wrong without it and what they give up by adding it.",
-  "answer": "Because the function is inline, the caller's lambda is pasted into the caller, and normally a bare `return` in it would return from the caller. Here the lambda isn't called directly: it's called inside a `Callable` that the printer library runs, maybe later and maybe on another thread. By then the caller's function may already have returned, so a `return` from inside the `Callable` can't mean \"return from the caller\". The compiler can't allow that, so it asks for `crossinline`. With `crossinline`, the compiler still pastes the lambda's body, now into a `Callable` class it generates for that call site, and in exchange callers may not write a bare `return` in the block. They can still use a labeled return like `return@printing`. `noinline` would also compile, but it keeps the lambda as a separate object, which is the fix for storing a lambda, not for calling it somewhere else."
+  "prompt": "A colleague asks why the compiler wants `crossinline` in `inline fun <T> PrinterQueue.printing(block: () -> T) = withPrinter(Callable { block() })`. Say what can go wrong without it, and what the callers lose.",
+  "answer": "The function is inline, so the lambda of the caller is code in the caller, and a `return` in it leaves the caller. But here a `Callable` calls the lambda, and a different object decides when. The caller is possibly at its end then, so the `return` has no function to leave. `crossinline` forbids that `return`, and the compiler can still put the lambda into the `Callable`. The callers lose only the plain `return`. They can still write `return@printing`."
  },
  "deeper": {
-  "minutes": 10,
-  "body": "Kotlin's inlining and the JIT's inlining are different tools. Kotlin inlines at compile time, across modules, before the JVM ever sees the code. That is the only kind that can make a non-local `return` or a `reified` type work, because both change what the code means. The JIT inlines at run time, only on hot paths, and can undo its choice (deoptimization) when its assumptions break. The lesson \"Inlining, deoptimization and intrinsics\" in the performance track covers that side.\n\nThe Kotlin docs say inlining pays off \"especially at 'megamorphic' call-sites inside loops\". The reason is in the profile the JIT keeps for each call site. An ordinary `forEach` taking a `Function1` has one `invoke` call site inside it. If 30 different lambdas flow through that one call site, the JIT sees 30 receiver classes there and can't inline any of them. With an inline `forEach`, each caller has its own copy of the loop, with exactly one lambda body pasted in. Nothing is left for the JIT to guess.\n\nA `crossinline` lambda leaves two classes behind. Run `javap -p` on the `ModifiersDemoKt$...` classes in `kotlin/build/classes/kotlin/demo/workbench/kotlin/l01/demo/`:\n\n```text\nModifiersDemoKt$runInBackground$1 implements java.lang.Runnable {\n  final kotlin.jvm.functions.Function0<kotlin.Unit> $task;   // used when Java calls the compiled body\n  public final void run();\n}\nModifiersDemoKt$main$$inlined$runInBackground$1 implements java.lang.Runnable {\n  public final void run();                                   // main's lambda body is pasted in here\n}\n```\n\nThe first is the template that the compiled `runInBackground` method uses when Java (or reflection) calls it: it holds the `Function0`. The second was generated for the one call site in `main`, with the lambda's body inside `run()`. Each inlined call site of a `crossinline` function gets a class like that, which is one more reason to keep these functions few and small.\n\nFinally, a reified inline function has no callable form at all, because its body makes no sense without a concrete type. Kotlin still writes a method into the class file, but marks it `ACC_SYNTHETIC`, and `javac` ignores synthetic methods. That's why Java code can't call `filterIsInstance<T>()`-style functions."
+  "minutes": 5,
+  "body": "Does the JIT compiler not inline everything? It inlines much, but it is a different tool.\n\n- Kotlin copies at compile time, in each caller, before the JVM sees the code. That is why it can change the meaning of `return` and make `reified` possible.\n- The JIT compiler copies at run time, and only in busy code. It cannot change what the code means.\n\nPart 2 showed the two together. With one lambda, the JIT compiler reached the same speed. With four lambdas at one call, it did not.\n\nA `crossinline` lambda leaves two classes in the build folder. `javap -p` shows them:\n\n```text\nModifiersDemoKt$runInBackground$1 implements java.lang.Runnable {\n  final kotlin.jvm.functions.Function0<kotlin.Unit> $task;\n  public final void run();\n}\nModifiersDemoKt$main$$inlined$runInBackground$1 implements java.lang.Runnable {\n  public final void run();\n}\n```\n\nThe first class is for Java callers. It keeps the `Function0` in a field. The second class is for the one Kotlin call in `main`, with the lambda in `run`. Each Kotlin call of a `crossinline` function makes one more class. That is one more reason to keep these functions few."
  },
  "sources": [
-  {"title": "Inline functions (Kotlin docs)", "url": "https://kotlinlang.org/docs/inline-functions.html"},
-  {"title": "What's new in Kotlin 2.2.0 (non-local break and continue)", "url": "https://kotlinlang.org/docs/whatsnew22.html"},
-  {"title": "Calling Kotlin from Java (Kotlin docs)", "url": "https://kotlinlang.org/docs/java-to-kotlin-interop.html"},
-  {"title": "Kotlin language features and proposals", "url": "https://kotlinlang.org/docs/kotlin-language-features-and-proposals.html"}
+  {"title": "Inline functions (Kotlin documentation)", "url": "https://kotlinlang.org/docs/inline-functions.html"},
+  {"title": "What's new in Kotlin 2.2.0 (non-local break and continue)", "url": "https://kotlinlang.org/docs/whatsnew22.html"}
  ]
 }
-out = ROOT / "content/lessons/kt-01.json"
-out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
-print(out)
+save(L, 8)
