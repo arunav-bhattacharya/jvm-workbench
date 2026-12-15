@@ -10,19 +10,16 @@ class Box<T>(var value: T) {
     }
 }
 
-/** A generic function: <T> declares the blank, List<T> and T? use it. */
-fun <T> firstOrNull(items: List<T>): T? = if (items.isEmpty()) null else items[0]
-
 fun main() {
     val variety = Box("Gala")          // Box<String>
     val count = Box(12)                // Box<Int>
     val old = variety.replace("Fuji")
     println("variety was $old, now ${variety.value}")
-    println("count is ${count.value}")
-    println("first on the list: ${firstOrNull(listOf("Gala", "Fuji"))}")
+    println("count was ${count.replace(30)}, now ${count.value}")
+    // the compiler sees two types, and the JVM runs one class
+    println("at run time: variety is a ${variety.javaClass.simpleName}, count is a ${count.javaClass.simpleName}")
 
     // Wrong moves. Uncomment ONE at a time, predict the error, then run.
     // count.replace("Fuji")
     // val wrong: Box<String> = Box(42)
-    // val first: String = firstOrNull(listOf("Gala"))
 }

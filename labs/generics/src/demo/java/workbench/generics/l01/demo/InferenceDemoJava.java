@@ -20,6 +20,8 @@ public class InferenceDemoJava {
         varieties.add("Gala");
         varieties.add("Fuji");
         var none = Collections.emptyList();               // no error in Java: what did it pick?
+        var typed = Collections.<String>emptyList();      // the type argument at the call
+        List<String> alsoNone = Collections.emptyList();  // the type of the variable
 
         // int probe1 = weights;
         // int probe2 = mixed;
@@ -28,6 +30,11 @@ public class InferenceDemoJava {
         // int probe5 = varieties;
         // int probe6 = none;
 
-        System.out.println("compiled: " + (weights.size() + mixed.size() + tags.size() + prices.size() + varieties.size() + none.size()) + " values");
+        // Go deeper: <Object> makes a type wide on purpose
+        var anything = List.<Object>of(1, "a");
+        // int probe9 = anything;
+
+        System.out.println("compiled: " + (weights.size() + mixed.size() + tags.size() + prices.size() + varieties.size()
+                + none.size() + typed.size() + alsoNone.size() + anything.size()) + " values");
     }
 }

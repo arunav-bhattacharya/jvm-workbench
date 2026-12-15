@@ -1,479 +1,415 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
-LAB = "labs/generics/src"
+"""Lesson gen-04, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/gen-04.py
+
+Each output and each compiler message in this lesson comes from a run or a compile of a lab demo on the test Mac
+(Apple M2 Max, 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, Gradle with --offline). The runs are listed in
+brief/retrofit/gen-04.md. The isometric scene of part 1 is in brief/gen/iso/gen-04.js.
+"""
+import json, pathlib, sys, textwrap
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, figure, iso
+
+lab = "labs/generics/src"
+P = "kotlin/workbench/generics/l04/demo"
+J = "java/workbench/generics/l04/demo"
 read = lambda p: (ROOT / p).read_text()
-RUN = "./gradlew :generics:demo -Pmain="
-PKG = "workbench.generics.l04.demo"
+run = lambda cls: f"./gradlew :generics:demo -Pmain=workbench.generics.l04.demo.{cls}"
+def demo(name):
+    """A Kotlin demo Foo.kt (class FooKt) and its Java twin FooJava.java, read from the lab files."""
+    k = {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{P}/{name}.kt"), "run": run(name + "Kt"), "file": f"{lab}/demo/{P}/{name}.kt"}
+    j = {"lang": "java", "title": f"{name}Java.java", "src": read(f"{lab}/demo/{J}/{name}Java.java"), "run": run(name + "Java"), "file": f"{lab}/demo/{J}/{name}Java.java"}
+    k["alt"] = j
+    return k
+def cut(path, first, last):
+    """The lines of a lab file from the line that contains `first` to the next line that contains `last`, with no indent."""
+    rows = read(f"{lab}/demo/{path}").splitlines()
+    a = next(i for i, r in enumerate(rows) if first in r)
+    b = next(i for i, r in enumerate(rows) if i >= a and last in r)
+    return textwrap.dedent("\n".join(rows[a:b + 1]))
+def pair(kotlin, java):
+    """A Kotlin fence and its Java twin, side by side, as the validator expects."""
+    return f"```kotlin\n{kotlin}\n```\n\n```java\n{java}\n```"
 
+# ------------------------------------------------------------------ part 1
+K_PROD = cut(f"{P}/ProducerDemo.kt", "/** A producer: T only comes out", "fun firstGrams")
+J_PROD = cut(f"{J}/ProducerDemoJava.java", "interface Dispenser<T>", "return sum;") + "\n}"
 
-def kdemo(name, alt=None):
-    path = f"{LAB}/demo/kotlin/workbench/generics/l04/demo/{name}.kt"
-    d = {"lang": "kotlin", "title": f"{name}.kt", "src": read(path), "run": f"{RUN}{PKG}.{name}Kt", "file": path}
-    if alt:
-        d["alt"] = jdemo(alt)
-    return d
+S0 = """Declare a type parameter `out` when values of `T` only come out of the type. A `Dispenser<Apple>` then passes as a `Dispenser<Fruit>`.
 
+A type that only gives values of `T` out is a producer. Picture the apple dispenser by the shop door. Pull the lever, and an apple drops out. The machine has no slot.
 
-def jdemo(name):
-    path = f"{LAB}/demo/java/workbench/generics/l04/demo/{name}.java"
-    return {"lang": "java", "title": f"{name}.java", "src": read(path), "run": f"{RUN}{PKG}.{name}", "file": path}
+Run the substitution test. Some code expects a dispenser of `Fruit`, and gets a dispenser of `Apple`. That code can only call `next()`. Each call returns an `Apple`, and each `Apple` is a `Fruit`. No operation takes a fruit in, so a lemon has no way in.
 
+The compiler does not see that without help. A generic type is invariant until you say more. `ProducerDemo` has the two forms:
 
-def box(x, y, w, label, cls="box"):
-    return (f'<rect class="{cls}" x="{x}" y="{y}" width="{w}" height="38" rx="8"/>'
-            f'<text class="t-s t-code" x="{x + w // 2}" y="{y + 24}" text-anchor="middle">{label}</text>')
+""" + pair(K_PROD, J_PROD) + """
 
-
-FIG = (
-    '<svg viewBox="0 0 690 270" role="img" aria-label="Apple is a subtype of Fruit. Because Dispenser is declared out, Dispenser of Apple is a subtype of Dispenser of Fruit: the arrow keeps its direction. '
-    'On the right, a producer: values of T only come out of it, through next, and no member takes a T in.">'
-    '<text class="t-s t-m" x="110" y="18" text-anchor="middle">element types</text>'
-    '<text class="t-s t-m" x="330" y="18" text-anchor="middle">Dispenser&lt;out T&gt;</text>'
-    '<text class="t-s t-m" x="570" y="18" text-anchor="middle">a producer</text>'
-    + box(30, 32, 160, "Fruit")
-    + box(30, 190, 160, "Apple", "box-a")
-    + '<line class="ln-a" x1="110" y1="190" x2="110" y2="72" marker-end="url(#arr)"/>'
-    '<text class="t-s t-m" x="118" y="136">is a</text>'
-    + box(235, 32, 190, "Dispenser&lt;Fruit&gt;")
-    + box(235, 190, 190, "Dispenser&lt;Apple&gt;", "box-a")
-    + '<line class="ln-a" x1="330" y1="190" x2="330" y2="72" marker-end="url(#arr)"/>'
-    '<text class="t-s t-a" x="338" y="128">same direction</text>'
-    '<text class="t-s t-a" x="338" y="144">(covariant)</text>'
-    '<rect class="box-b" x="470" y="100" width="120" height="44" rx="8"/>'
-    '<text class="t t-code" x="530" y="127" text-anchor="middle">Dispenser&lt;T&gt;</text>'
-    '<line class="ln-a" x1="590" y1="122" x2="680" y2="122" marker-end="url(#arr)"/>'
-    '<text class="t-s t-code" x="635" y="112" text-anchor="middle">next(): T?</text>'
-    '<line class="ln-bad" x1="430" y1="200" x2="490" y2="150"/>'
-    '<text class="t-s t-bad" x="560" y="190" text-anchor="middle">no slot: nothing takes a T in</text>'
-    '<text class="t-s t-m" x="345" y="258" text-anchor="middle">Every apple that comes out is a fruit, so the substitution can never lie.</text>'
-    '</svg>'
-)
-
-OPENING = """By the shop door stands an apple dispenser. Pull the lever, and an apple drops out. A customer who wants "some fruit" can use it happily, because every apple that drops out is a fruit. There's no slot to put anything in, and that's the whole point.
-
-In code, the compiler doesn't know that your class has no slot. A `Dispenser<Apple>` won't pass as a `Dispenser<Fruit>` until you tell it, and you tell it with one small word on the declaration. That word is easy to misread as "read-only" or "immutable". It's neither.
-
-Lesson 3 of this track ended with a read-only `List<String>` passing as a `List<Any>`, because the standard library declares `List<out E>`. In this lesson, we'll write that `out` ourselves on a dispenser, and learn where `T` may appear once we do. Then we'll line up Kotlin's `List` with Java's `? extends`, and empty a dispenser to see what `out` doesn't promise. Before we start, make a guess, and keep it in mind."""
-
-S1 = """A **producer** is a type whose values of `T` only ever come out of it. The apple dispenser is one. So are an iterator, a page of search results, and a Java `Supplier`, the JDK interface whose `get()` hands you a value. You call it, and it hands you a `T`. Nothing about it takes a `T` in.
-
-Here is the dispenser in code. `next()` hands out the next item, or `null` when the dispenser is empty. The shop's fruit are the same as before: a `Fruit` interface with a name and a weight, and `Apple` and `Lemon` as data classes that implement it. `gala` and `fuji` below are two apples, of 180 g and 150 g.
-
-Run the substitution test from lesson 3 of this track on the dispenser: ask whether a secret swap could make any allowed call go wrong. Suppose some code expects a dispenser of `Fruit`, and you hand it a dispenser of `Apple`. Every call it can make returns an `Apple`, and every `Apple` is a `Fruit`. Nothing can go wrong. So it's safe to treat a `Dispenser<Apple>` as a `Dispenser<Fruit>`.
-
-The compiler can't see that by itself. Generic types are invariant unless you say otherwise: a `Dispenser<Apple>` and a `Dispenser<Fruit>` are simply unrelated types. In Kotlin, you say otherwise on the declaration, once, with **`out`**. Java has no such keyword, so it says it at every use, with the wildcard `? extends`, Java's way of writing "some subtype of":
-
-```java
-interface Dispenser<T> {
-    T next();                                       // null when it is empty
-}
-
-static int totalGrams(Dispenser<? extends Fruit> dispenser) { ... }
-
-Dispenser<Apple> apples = listDispenser(List.of(gala, fuji));
-totalGrams(apples);                                 // fine: the parameter says ? extends
-Dispenser<Fruit> plain = apples;                    // error: Dispenser<Apple> cannot be converted to Dispenser<Fruit>
-```
-
-```kotlin
-interface Dispenser<out T> {
-    fun next(): T?                                  // null when it is empty
-}
-
-fun totalGrams(dispenser: Dispenser<Fruit>): Int { ... }
-
-val apples: Dispenser<Apple> = ListDispenser(listOf(gala, fuji))
-totalGrams(apples)                                  // fine: Dispenser is declared out
-val plain: Dispenser<Fruit> = apples                // also fine
-```
-
-`ProducerDemo` in the labs runs both versions, and both print `apple total: 330 g`. Remove the `out`, and Kotlin behaves like Java's plain `Dispenser<T>`:
+`totalGrams` takes a `Dispenser<Fruit>`. The demo gives it a `Dispenser<Apple>` with a Gala of 180 g and a Fuji of 150 g. On the test Mac (Apple M2 Max, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21), the demo printed:
 
 ```text
-error: argument type mismatch: actual type is 'Dispenser<Apple>', but 'Dispenser<Fruit>' was expected.
+apple total: 330 g
+first from anything: a paper bag
+first from the plain dispenser: Gala
 ```
 
-This property is called **covariance**: the subtype arrow between the element types carries over, in the same direction, to the generic type. `Apple` is a subtype of `Fruit`, so `Dispenser<Apple>` is a subtype of `Dispenser<Fruit>`. The figure shows the two arrows side by side. In short, an apple dispenser is a fruit dispenser, because only apples come out.
-
-Where you write `out` matters. Kotlin's `out` on the declaration is called **declaration-site variance**: you think about it once, when you write `Dispenser`, and every user gets the flexible behavior for free. Java's `? extends` is **use-site variance**: every method that takes a dispenser must remember to write it, and the ones that forget are stricter than they need to be. Lesson 6 of this track shows that Kotlin has the use-site form too, for types that can't be `out` everywhere.
-
-**A type that only hands `T` out can stand in for a dispenser of any supertype. Say so with `out`.**
-
-That raises the obvious question: what stops someone from adding a slot?"""
-
-S2 = """A `Dispenser<out T>` can't also have a `fun refill(item: T)`, and the substitution test shows why. `out` lets you pass `apples`, a `Dispenser<Apple>`, where a `Dispenser<Fruit>` is expected. Through that view, `refill(Lemon("Eureka", 120))` type-checks, because a lemon is a `Fruit`. Now a dispenser that hands out apples holds a lemon, and the next `next()` gives it to code that reads it as an `Apple`: a `ClassCastException`, far from the `refill`. An apple dispenser with a slot for any fruit stops being an apple dispenser. It becomes a surprise machine.
-
-The compiler can't allow both things: treating a `Dispenser<Apple>` as a `Dispenser<Fruit>`, and a parameter of type `T`. With `out`, it keeps the first and rejects the parameter.
-
-`out` is a promise: "values of `T` only come out of this type". The compiler holds you to it by checking every member that outside code can call for a hidden slot. Each place where `T` appears has a **position**:
-
-- A return type is an **out-position**. The value flows out to the caller.
-- A parameter type is an **in-position**. The value flows in from the caller.
-- A `var` property is both at once, because it has a getter and a setter. That is an **invariant position**.
-
-In a class declared `out T`, `T` may appear only in out-positions. Try to break the rule, and the error names the position:
-
-```java
-// Java has no `out` on the declaration, so it checks the same rule where you USE the type:
-interface Producer<T> {
-    T produce();
-    void consume(T item);
-}
-
-Producer<? extends Object> view = strings;   // strings is a Producer<String>
-Object out = view.produce();     // fine: T comes out
-view.consume("Fuji");            // error: String cannot be converted to CAP#1
-```
-
-```kotlin
-interface Producer<out T> {
-    fun produce(): T             // fine
-    val latest: T                // fine: a val only has a getter
-    fun consume(item: T)         // error: ... declared as 'out' but occurs in 'in' position
-    var current: T               // error: ... declared as 'out' but occurs in 'invariant' position
-}
-```
-
-The full Kotlin message reads `type parameter 'T' is declared as 'out' but occurs in 'in' position in type 'T (of interface Producer<out T>)'.` Java's `CAP#1` is javac's name for "the unknown subtype behind `? extends`". Java can't promise that any `String` fits it, so it refuses the call.
-
-Three special cases come up all the time in Kotlin.
-
-First, constructor parameters are fine, as long as they are plain parameters or `val` properties. `class Holder<out T>(val item: T, plain: T)` compiles. Building the object puts a `T` in, but only once, while the real type is still known. A `var` constructor property is a `var`, so `class Mutable<out T>(var item: T)` fails with the invariant-position error.
-
-Second, private members are exempt. `private var hidden: T` and `private fun replace(t: T)` are allowed, because no outside code can call them with the wrong type. `protected` and `internal` members are checked like public ones.
-
-Third, `private set` is not enough. `var lastServed: T? = null` with `private set` still fails, with `occurs in 'invariant' position`, because the property is still a `var`. The fix is to split it into a `private var` for the class and a public `val` that reads it. The lab makes you do exactly that.
-
-These rules can feel strict on a dispenser you wrote yourself. They feel obvious on a type you have used for years."""
-
-S3 = """You have used a covariant type every day: Kotlin's read-only `List`. Its declaration is `public interface List<out E> : Collection<E>`. That `out` is why a `List<Apple>` goes into any function that takes a `List<Fruit>`, with no ceremony at all:
-
-```java
-static int totalWeight(List<? extends Fruit> fruit) {     // the wildcard is the flexible part
-    int sum = 0;
-    for (Fruit f : fruit) sum += f.getGrams();
-    return sum;
-}
-
-static int totalWeightInvariant(List<Fruit> fruit) { ... }
-
-List<Apple> apples = new ArrayList<>(List.of(gala, fuji));
-totalWeight(apples);              // fine
-totalWeightInvariant(apples);     // error: List<Apple> cannot be converted to List<Fruit>
-```
-
-```kotlin
-fun totalWeight(fruit: List<Fruit>): Int = fruit.sumOf { it.grams }
-
-fun totalWeightMutable(fruit: MutableList<Fruit>): Int = fruit.sumOf { it.grams }
-
-val apples: MutableList<Apple> = mutableListOf(gala, fuji)
-totalWeight(apples)               // fine: List is out
-totalWeightMutable(apples)        // error: actual type is 'MutableList<Apple>', but 'MutableList<Fruit>' was expected
-```
-
-The two snippets line up exactly. Java's `List<? extends Fruit>` and Kotlin's `List<Fruit>` are the same contract: "a list I will only read from, of `Fruit` or any subtype". Java's plain `List<Fruit>` and Kotlin's `MutableList<Fruit>` are the strict, invariant version.
-
-Kotlin keeps this promise when Java code calls it. When a parameter's type is declared `out`, Kotlin writes a `? extends` into the Java signature. `javap`, the JDK tool that prints what a class file contains, shows it for `ListOutDemo`:
+`PlainDispenser<T>` is the same interface with no `out`. The wrong line `firstGrams(plainApples)` stopped with:
 
 ```text
-public static final int totalWeight(java.util.List<? extends workbench.generics.l04.demo.Fruit>);
-public static final int totalWeightMutable(java.util.List<workbench.generics.l04.demo.Fruit>);
+e: .../ProducerDemo.kt:47:24 Argument type mismatch: actual type is 'PlainDispenser<Apple>', but 'PlainDispenser<Fruit>' was expected.
 ```
 
-So Java callers can pass a `List<Apple>` to `totalWeight` too. The demo's Java twin does exactly that, and prints `Kotlin's totalWeight(apples) from Java = 330`. Kotlin leaves the wildcard out in two places. One is return types, so Java callers don't have to handle wildcards. The other is a final type argument, a class like `String` that nothing can extend, where `? extends String` would mean nothing. The lab's tests use this rule to check your `out`: they read the Java signature of your function and look for `? extends`.
+This property is covariance: the subtype arrow of the element types carries over to the generic type, in the same direction. `Apple` is a subtype of `Fruit`, so `Dispenser<Apple>` is a subtype of `Dispenser<Fruit>`.
 
-So `out` is cheap, checked by the compiler, and visible from Java. What it isn't is a lock."""
+Java has no `out` on a declaration. Its `Dispenser<T>` stays invariant, and each method that wants the wider use writes a wildcard: `Dispenser<? extends Fruit>`. Without the wildcard, `Dispenser<Fruit> plain = apples` stopped with `Dispenser<Apple> cannot be converted to Dispenser<Fruit>`.
 
-S4 = """The most common wrong idea about covariance is that `out` means read-only, or immutable. It doesn't. `out` only limits which **types** can flow in. State can still change.
+The two forms have names. The word on the declaration is declaration-site variance. The wildcard at each use is use-site variance.
 
-Here the dispenser picture breaks, in a useful way. A real dispenser has no slot for customers, but the shop assistant can still open it, empty it or refill it. `out` says nothing about any of that.
+Next action: run the box below, and predict the error of the wrong line."""
 
-`Shelf` below keeps its items in a private `MutableList<T>`, which is allowed, because private members are exempt. `take()` removes an item and still only hands a `T` out, the way an assistant can eat the last apple without ever using the slot. `clear()` mentions no `T` at all. Both are legal in an `out` class. Java's `? extends` view behaves the same way, and so does Kotlin's `MutableList<out Fruit>`, the same idea written where the type is used (lesson 6 of this track covers it):
+ISO0 = iso("gen-04", "dispenser")   # the scene is in brief/gen/iso/gen-04.js
+FIG0 = figure("An apple comes out as a `Fruit`, and a lemon has no way in",
+              "The apple dispenser of `ProducerDemo`, as a machine by the shop door: a customer who wants fruit, and a helper with a lemon. The numbers name the two links.",
+              ISO0["svg"], ISO0["phone"],
+              "From `ProducerDemo` on the test Mac: a `Dispenser<Apple>` went into `totalGrams(dispenser: Dispenser<Fruit>)`, and the demo printed `apple total: 330 g`.",
+              legend=ISO0["legend"])
 
-```java
-List<Apple> apples = new ArrayList<>(List.of(gala, fuji));
-List<? extends Fruit> view = apples;       // "read-only" for the type only
+# ------------------------------------------------------------------ part 2
+K_POS = cut(f"{P}/PositionsDemo.kt", "interface Producer<out T>", "// class Mutable<out T>")
+J_POS = cut(f"{J}/PositionsDemoJava.java", "interface Producer<T>", "void consume(T item);") + "\n}\n\n" + cut(f"{J}/PositionsDemoJava.java", "Producer<? extends Object> view", "// view.consume(\"Fuji\");")
 
-Fruit taken = view.remove(0);              // fine: remove hands a value out
-view.clear();                              // fine: no T involved
-view.add(new Apple("Pink Lady", 170));     // error: Apple cannot be converted to CAP#1
+S1 = """Use `T` only where values come out, in a class with `out T`. The compiler checks each member that outside code can call.
+
+Why can a `Dispenser<out T>` not have `fun refill(item: T)`? With `out`, a `Dispenser<Apple>` passes as a `Dispenser<Fruit>`. Through that type, `refill(Lemon(...))` is correct, because a lemon is a `Fruit`. The apple dispenser then holds a lemon, and the next `next()` gives it to code that expects an `Apple`. So the compiler keeps the wider use, and refuses the parameter.
+
+Each place where `T` appears has a position:
+
+- A return type is an out-position: the value goes to the caller.
+- A parameter type is an in-position: the value comes from the caller.
+- A `var` property is the two at the same time, with its getter and its setter. That is an invariant position.
+
+`PositionsDemo` has one line for each case:
+
+""" + pair(K_POS, J_POS) + """
+
+Line 1 stops the build, and the message names the position:
+
+```text
+e: .../PositionsDemo.kt:7:23 Type parameter 'T' is declared as 'out' but occurs in 'in' position in type 'T (of interface Producer<out T>)'.
 ```
 
-```kotlin
-class Shelf<out T>(private val items: MutableList<T>) {
-    fun take(): T = items.removeAt(0)      // changes state, only hands T out
-    fun clear() = items.clear()            // changes state, no T at all
-}
+Line 2, the `var`, gave the same message with `'invariant' position`.
 
-val view: MutableList<out Fruit> = mutableListOf(Apple("Braeburn", 200))
-view.removeAt(0)                           // fine
-view.clear()                               // fine
-view.add(Apple("Pink Lady", 170))          // error: contains out projection which prohibits the use of 'fun add(element: E)'
+Three cases in `Holder` compile:
+
+1. A constructor parameter, plain or `val`. A `var` in the constructor is a `var`: line 4 gave `'invariant' position`.
+2. A private member. No outside code can call `replace` with a wrong type. A `protected` member has the check: line 3 gave `'in' position`.
+3. A parameter of a function type, such as `f: (T) -> R` in `map`. The class calls `f`, and gives it a `T`, so the value goes out.
+
+Java checks at the use. The `Producer<T>` of the Java twin has a `consume(T item)`. Through `Producer<? extends Object> view`, the call `view.produce()` compiles. `view.consume("Fuji")` stopped with `String cannot be converted to CAP#1`, where `CAP#1` is the name of javac for the type behind the `?`.
+
+Next action: do the box below, and write your guess for lines 1 to 4 first."""
+
+ROWS1 = [("fun produce(): T", "out-position: it compiles", "mint"), ("val latest: T", "out-position: it compiles", "mint"),
+         ("fun consume(item: T)", "in-position: error", "acc"), ("var current: T", "invariant position: error", "stone")]
+def rows_fig(rows, label, wide):
+    if wide:
+        s = Svg(700, 12 + len(rows) * 36, label)
+        for i, (expr, res, hue) in enumerate(rows):
+            y = 8 + i * 36
+            s.text(10, y + 19, expr, "cap", "start")
+            s.card(400, y, 290, 28, res, hue)
+        return s.svg()
+    s = Svg(340, 6 + len(rows) * 56, label)
+    for i, (expr, res, hue) in enumerate(rows):
+        y = 4 + i * 56
+        s.text(10, y + 14, expr, "cap sm", "start")
+        s.card(10, y + 20, 320, 28, res, hue)
+    return s.svg()
+L1 = ("A table of four members of the interface Producer with out T. fun produce returns T: an out-position, it compiles. val latest of type T: an out-position, it compiles. "
+      "fun consume with a parameter of type T: an in-position, a compile error. var current of type T: an invariant position, a compile error.")
+FIG1 = figure("In `Producer<out T>`, a return type compiles, and a parameter of type `T` does not",
+              "Four members of `interface Producer<out T>` in `PositionsDemo`, the position of `T` in each one, and the answer of the compiler.",
+              rows_fig(ROWS1, L1, True), rows_fig(ROWS1, L1, False),
+              "From `PositionsDemo` on the test Mac, with Kotlin 2.4.21. Line 1 gave `occurs in 'in' position`, and line 2 gave `occurs in 'invariant' position`.")
+
+# ------------------------------------------------------------------ part 3
+K_LIST = cut(f"{P}/ListOutDemo.kt", "/** Kotlin's List is declared", "fun totalWeightMutable") + "\n\n" + cut(f"{P}/ListOutDemo.kt", "val apples: MutableList<Apple>", "// println(totalWeightMutable(apples))")
+J_LIST = cut(f"{J}/ListOutDemoJava.java", "static int totalWeightJava", "return totalWeightJava(fruit);") + "\n}\n\n" + cut(f"{J}/ListOutDemoJava.java", "List<Apple> apples", "// System.out.println(ListOutDemoKt.totalWeightMutable")
+
+S2 = """Give a function a `List<Fruit>` parameter when it only reads. The read-only `List` of Kotlin is a covariant type: the Kotlin documentation gives the interface as `List<out E>`.
+
+`ListOutDemo` has one function with a `List<Fruit>`, and one with a `MutableList<Fruit>`:
+
+""" + pair(K_LIST, J_LIST) + """
+
+The demo gives a `MutableList<Apple>` to `totalWeight`, and printed `totalWeight(apples) = 330`. The same list does not go into `totalWeightMutable`:
+
+```text
+e: .../ListOutDemo.kt:18:32 Argument type mismatch: actual type is 'MutableList<Apple>', but 'MutableList<Fruit>' was expected.
 ```
 
-`ImmutableMythDemo` prints `took Gala, 1 left`, then `after clear: 0 left`. The `MutableList<out Fruit>` view loses its only apple too: `view after removeAt: 0 left`. Only the `add` is refused. The Kotlin docs say it plainly: the only thing variance guarantees is type safety, and immutability is a different story.
+The two languages have the same two contracts. `List<Fruit>` in Kotlin and `List<? extends Fruit>` in Java say: a list of `Fruit` or of a subtype, to read. `MutableList<Fruit>` in Kotlin and `List<Fruit>` in Java are the invariant form. In the Java twin, `totalWeightInvariant(apples)` stopped with `List<Apple> cannot be converted to List<Fruit>`.
 
-So when you need a class to be covariant, but it also seems to need a method that takes a `T`, you have three honest options:
+Kotlin keeps the promise for Java callers. `javap` is the JDK tool that prints the content of a class file. Build the demos, and run it from the `labs` folder: `javap -cp generics/build/classes/kotlin/demo workbench.generics.l04.demo.ListOutDemoKt`. On the test Mac, its output had these four lines, with the package names left out here:
 
-1. Move the method out of the class as an **extension function**, a function declared outside the class that you call as if it were a member. `fun <T> Dispenser<T>.nextOr(fallback: T): T` declares its own `T`, so the class's variance rules don't apply. The standard library does this: `plus(element: T)` and `getOrElse` on `List` are extensions.
-2. Give the method its own type parameter, such as `fun <R> map(f: (T) -> R): Tray<R>`. Here `T` sits inside the parameter of a function parameter, and two in-positions cancel out. Lesson 5 of this track shows why.
-3. Split the type in two: a covariant read interface and an invariant read-write one, like `List` and `MutableList`.
+```text
+public static final int totalWeight(java.util.List<? extends Fruit>);
+public static final int totalWeightMutable(java.util.List<Fruit>);
+public static final java.util.List<Fruit> firstTwo(java.util.List<? extends Fruit>);
+public static final int countNames(java.util.List<java.lang.String>);
+```
 
-There is also `@UnsafeVariance`, which switches the check off for one position. `List.contains(element: @UnsafeVariance E)` uses it, because `contains` only compares. It's a promise you make by hand, and lesson 10 of this track shows how to break it.
+The parameter of `totalWeight` has a `? extends`. So the Java twin gives a `List<Apple>` to the Kotlin function, and it printed `Kotlin's totalWeight(apples) from Java = 330`.
 
-That is also where `out` stops. It only fits a type whose `T` never goes in. Some types are the exact opposite: a bin you only drop things into never hands a `T` back. For those, `out` is the wrong promise, and the next lesson writes the other one."""
+Two places have no wildcard: the return type of `firstTwo`, and the parameter `List<String>` of `countNames`. `String` is a final class, so no class extends it.
 
-CLOSING = """We started at the shop door, with a dispenser that has a lever and no slot. `out T` writes that down: `T` only comes out, so a `Dispenser<Apple>` can stand in for a `Dispenser<Fruit>`, and the compiler checks every member for a hidden slot. It still doesn't stop anyone from emptying the dispenser.
+The tests of the lab use this rule. They read the Java signature of your function, and look for `? extends`.
 
-Now look in your own code for a generic class whose type parameter appears only in return types and `val`s, such as a result holder. If it isn't declared `out`, its callers pay with copies and casts.
+Next action: run the Java twin of the box below, and find the line that calls Kotlin."""
 
-Next, we'll turn the dispenser around: a bin you only drop things into. If an apple dispenser is a fruit dispenser, which way does the arrow point for a bin?"""
+def fig2(wide):
+    label = ("A table of two contracts in two languages, and what each does with a list of apples. To read: Kotlin List of Fruit, Java List of extends Fruit: "
+             "a list of apples passes. To read and write: Kotlin MutableList of Fruit, Java List of Fruit: a list of apples is a compile error.")
+    if wide:
+        s = Svg(700, 126, label)
+        s.text(250, 18, "Kotlin", "lbl").text(450, 18, "Java", "lbl").text(615, 18, "A list of apples", "lbl")
+        s.text(10, 54, "To read", "lbl", "start").text(10, 100, "To read and write", "lbl", "start")
+        s.card(160, 32, 180, 36, "List<Fruit>", "mint").card(350, 32, 200, 36, "List<? extends Fruit>", "mint").card(560, 32, 130, 36, "passes", "acc")
+        s.card(160, 78, 180, 36, "MutableList<Fruit>", "stone").card(350, 78, 200, 36, "List<Fruit>", "stone").card(560, 78, 130, 36, "compile error", "stone")
+        return s.svg()
+    s = Svg(340, 252, label)
+    s.card(10, 6, 320, 54, "Kotlin: List<Fruit>", "acc", sub="a list of apples passes")
+    s.card(10, 68, 320, 54, "Java: List<? extends Fruit>", "mint", sub="a list of apples passes")
+    s.card(10, 130, 320, 54, "Kotlin: MutableList<Fruit>", "stone", sub="a list of apples: compile error")
+    s.card(10, 192, 320, 54, "Java: List<Fruit>", "stone", sub="a list of apples: compile error")
+    return s.svg()
 
+FIG2 = figure("A Kotlin `List<Fruit>` and a Java `List<? extends Fruit>` take a list of apples",
+              "The parameter types of the four functions in `ListOutDemo` and its Java twin, and the result of a call with a list of apples.",
+              fig2(True), fig2(False),
+              "From `ListOutDemo` and `ListOutDemoJava` on the test Mac. The two calls that pass printed `330`, and the two other calls stopped the build.")
+
+# ------------------------------------------------------------------ part 4
+K_MYTH = cut(f"{P}/ImmutableMythDemo.kt", "class Shelf<out T>", "val size: Int") + "\n}\n\n" + cut(f"{P}/ImmutableMythDemo.kt", "val view: MutableList<out Fruit>", "// view.add(Apple")
+J_MYTH = cut(f"{J}/ImmutableMythDemoJava.java", "List<Apple> apples", "// view.add(new Apple")
+
+S3 = """Do not read `out` as read-only. `out` limits the types that go in. It does not stop a change of state.
+
+Here the picture of the dispenser breaks. A real dispenser has no slot for customers. A shop assistant can still open it, and take each apple out. `out` says nothing about that.
+
+`ImmutableMythDemo` has a `Shelf<out T>` with a private `MutableList<T>`:
+
+""" + pair(K_MYTH, J_MYTH) + """
+
+`take()` removes an item, and still only gives a `T` out. `clear()` uses no `T`. The two members compile in a class with `out`. The demo printed:
+
+```text
+took Gala, 1 left
+after clear: 0 left
+view after removeAt: 0 left
+```
+
+The third line comes from `val view: MutableList<out Fruit>`. That is the same promise, written at the use. `removeAt` works through that type, and only the `add` is refused:
+
+```text
+e: .../ImmutableMythDemo.kt:20:14 Receiver type 'MutableList<out Fruit>' contains out projection which prohibits the use of 'fun add(element: E): Boolean'.
+```
+
+The Java twin does the same with a `List<? extends Fruit>`. `view.remove(0)` and `view.clear()` compile, and the demo printed `after clear: 0 left, and apples has 0`. The view emptied the list of the caller. `view.add(new Apple(...))` stopped with `Apple cannot be converted to CAP#1`.
+
+When a covariant class needs a method that takes a `T`, you have three options:
+
+1. Move the method out of the class, as an extension function with a `T` of its own. The worked example does this.
+2. Give the parameter a function type, as `map` does in `PositionsDemo`.
+3. Split the type in two: a covariant type to read, and an invariant type to read and write. `List` and `MutableList` are such a pair.
+
+Next action: run the box below, and count the items that are left after each call."""
+
+ROWS3 = [("shelf.take()", "runs: 1 left", "stone"), ("shelf.clear()", "runs: 0 left", "stone"),
+         ("view.removeAt(0)", "runs: 0 left", "stone"), ("view.add(Apple(\"Pink Lady\", 170))", "compile error", "acc")]
+L3 = ("A table of four calls through a type with out. shelf.take runs, and 1 item is left. shelf.clear runs, and 0 items are left. "
+      "view.removeAt of 0 runs, and 0 items are left. view.add of an Apple is a compile error.")
+FIG3 = figure("Through a type with `out`, `clear` and `removeAt` run, and only `add` is refused",
+              "Four calls of `ImmutableMythDemo`: two on a `Shelf<Fruit>` of a class with `out T`, and two on a `MutableList<out Fruit>`.",
+              rows_fig(ROWS3, L3, True), rows_fig(ROWS3, L3, False),
+              "From one run of `ImmutableMythDemo` on the test Mac, and from one compile with the last line of `main` turned on.")
+
+# ------------------------------------------------------------------ worked example
+M = f"{P}/MachineDemo.kt"
+MJ = f"{J}/MachineDemoJava.java"
+W_K0 = cut(M, "class Machine<out T>", "// var lastGiven") + "\n\n" + textwrap.indent(cut(M, "// Wrong move 2", "// fun nextOrElse"), "    ") + "\n}"
+W_J0 = cut(MJ, "static class Machine<T>", "T nextOrElse(T fallback)") + "\n}"
+W_K1 = cut(M, "private var last: T?", "val lastServed: T?")
+W_J1 = cut(MJ, "private T last;", "private T last;") + "\n" + cut(MJ, "T lastServed()", "T lastServed()")
+W_K2 = cut(M, "/** An extension has a T of its own", "fun <T> Machine<T>.nextOr")
+W_J2 = cut(MJ, "/** A method with a T of its own", "return machine.isEmpty()") + "\n}"
+W_K3 = cut(M, "val apples: Machine<Apple>", "println(\"the apple machine is empty")
+W_J3 = cut(MJ, "Machine<Apple> apples", "// fruit.nextOrElse")
+
+# ------------------------------------------------------------------ compare, drill
+D_K = cut(f"{P}/ProducerDemo.kt", "interface Dispenser<out T>", "override fun next(): T?") + "\n}\n\n" + cut(f"{P}/ProducerDemo.kt", "fun totalGrams(dispenser: Dispenser<Fruit>)", "return sum") + "\n}\n\n// fun refill(item: T) {} in Dispenser:\n// Type parameter 'T' is declared as 'out' but occurs in 'in' position"
+D_J = J_PROD
+
+# ------------------------------------------------------------------ the record
 L = {
-    "id": "gen-04",
-    "title": "Covariance with out: producers",
-    "minutes": 35,
-    "goal": "By the end you can decide when a generic type is a producer, declare it `out` in Kotlin (or write `? extends` in Java), predict which members the compiler will reject, and fix them without breaking callers.",
-    "opening": OPENING,
-    "warmup": {
-        "q": "`interface Dispenser<T> { fun next(): T }` and `fun total(d: Dispenser<Fruit>)`. You have a `Dispenser<Apple>`. What do you need for `total(apples)` to compile?",
-        "options": [
-            "Nothing: Apple is a Fruit, so it already compiles",
-            "Declare `interface Dispenser<out T>`, because a dispenser only hands T out",
-            "Declare `interface Dispenser<in T>`",
-            "Cast: `total(apples as Dispenser<Fruit>)` is the normal way"
-        ],
-        "answer": 1,
-        "why": "Generic types are invariant unless you say otherwise, so the call doesn't compile yet. `Dispenser` only produces `T`, so a dispenser of apples can safely act as a dispenser of fruit. `out` tells the compiler that. `in` is for the opposite case, consumers, which lesson 5 of this track covers."
-    },
-    "sections": [
-        {
-            "h": "A dispenser only hands values out: covariance with out",
-            "body": S1,
-            "figure": {"svg": FIG, "caption": "Covariance keeps the arrow: a Dispenser of Apple is a Dispenser of Fruit, because a producer only hands values out."},
-            "try": {
-                "title": "Take out away and watch the call break",
-                "minutes": 4,
-                "steps": [
-                    "Run `ProducerDemo` (or `ProducerDemoJava`) with the command below. Both print the same total.",
-                    "In `ProducerDemo.kt`, remove `out` from both `interface Dispenser<out T>` and `class ListDispenser<out T>`. Predict which line fails, then run.",
-                    "Put `out` back. In the Java twin, uncomment the wrong move. Why does Java need `? extends` on `totalGrams`, while Kotlin needs nothing there?"
-                ],
-                "code": kdemo("ProducerDemo", "ProducerDemoJava"),
-                "expect": "Both versions print `apple total: 330 g` and `first from anything: a paper bag`. Without `out`, Kotlin fails on `totalGrams(apples)` with `Argument type mismatch: actual type is 'Dispenser<Apple>', but 'Dispenser<Fruit>' was expected.` The `Dispenser<Any>` line still compiles, because Kotlin infers `T = Any` for that new dispenser. The Java wrong move fails with `incompatible types: Dispenser<Apple> cannot be converted to Dispenser<Fruit>`. Java's `Dispenser<T>` is invariant, so each method that wants flexibility writes `? extends`. Kotlin wrote `out` once, on the interface."
-            }
-        },
-        {
-            "h": "Where T may appear: in, out and invariant positions",
-            "body": S2,
-            "try": {
-                "title": "Find the positions the compiler rejects",
-                "minutes": 5,
-                "steps": [
-                    "Open `PositionsDemo.kt`. For the four numbered lines, predict the position the error will name: in or invariant.",
-                    "Uncomment each line on its own and run. Comment it out again before the next.",
-                    "Run `PositionsDemoJava` and uncomment its `view.consume` line. Where does Java report the same rule?"
-                ],
-                "code": kdemo("PositionsDemo", "PositionsDemoJava"),
-                "expect": "1 (`fun consume(item: T)`) and 3 (`protected fun keep`) fail with `occurs in 'in' position`. 2 (`var current`) and 4 (`class Mutable<out T>(var item: T)`) fail with `occurs in 'invariant' position`. The demo itself prints `Holder<String> used as Holder<Any>: Gala`. Java reports the rule at the call: `String cannot be converted to CAP#1`, because Java checks variance where you use a type, not where you declare it."
-            }
-        },
-        {
-            "h": "List<out E> is the dispenser you already use, and Java's ? extends",
-            "body": S3,
-            "try": {
-                "title": "Call a Kotlin function from Java",
-                "minutes": 4,
-                "steps": [
-                    "Run `ListOutDemo`, then `ListOutDemoJava`. The Java one calls the Kotlin function `totalWeight` with a `List<Apple>`.",
-                    "In each file, uncomment the wrong move or moves one at a time, and run.",
-                    "From `labs/`, run `javap -p -cp generics/build/classes/kotlin/demo workbench.generics.l04.demo.ListOutDemoKt`. Which parameter got a wildcard?"
-                ],
-                "code": kdemo("ListOutDemo", "ListOutDemoJava"),
-                "expect": "Both print `330`, and Java prints `Kotlin's totalWeight(apples) from Java = 330`. The wrong moves fail with `actual type is 'MutableList<Apple>', but 'MutableList<Fruit>' was expected` in Kotlin, and with `List<Apple> cannot be converted to List<Fruit>` in Java, for both `totalWeightInvariant` and Kotlin's `totalWeightMutable`. `javap` shows `totalWeight(java.util.List<? extends workbench.generics.l04.demo.Fruit>)` and `totalWeightMutable(java.util.List<workbench.generics.l04.demo.Fruit>)`: Kotlin's `out` became Java's `? extends`."
-            },
-            "refs": [
-                {"title": "Variant generics in Java signatures (Calling Kotlin from Java)", "url": "https://kotlinlang.org/docs/java-to-kotlin-interop.html", "kind": "docs"}
-            ]
-        },
-        {
-            "h": "out does not mean immutable: the dispenser can still be emptied",
-            "body": S4,
-            "try": {
-                "title": "Empty a covariant shelf",
-                "minutes": 3,
-                "steps": [
-                    "Run `ImmutableMythDemo` (or `ImmutableMythDemoJava`). Before it runs, predict whether `take()` and `clear()` compile in a class declared `out T`.",
-                    "Uncomment the `view.add` line and run. Read which rule stops it."
-                ],
-                "code": kdemo("ImmutableMythDemo", "ImmutableMythDemoJava"),
-                "expect": "It prints `took Gala, 1 left`, `after clear: 0 left` and, in Kotlin, `view after removeAt: 0 left`. Variance never stopped the state from changing. The `add` fails with `Receiver type 'MutableList<out Fruit>' contains out projection which prohibits the use of 'fun add(element: E): Boolean'.` in Kotlin, and with `Apple cannot be converted to CAP#1` in Java: only the in-position is blocked."
-            },
-            "refs": [
-                {"title": "Declaration-site variance (Kotlin docs)", "url": "https://kotlinlang.org/docs/generics.html#declaration-site-variance", "kind": "docs"}
-            ]
-        }
-    ],
-    "compare": {
-        "title": "A producer, declared once in Kotlin, spelled at each use in Java",
-        "java": {
-            "title": "Dispensers.java",
-            "src": "import java.util.List;\n\ninterface Fruit { int grams(); }\nrecord Apple(int grams) implements Fruit {}\n\n// Java can't say \"T only comes out\" on the declaration\ninterface Dispenser<T> {\n    T next();\n}\n\nclass Dispensers {\n    // every method that should accept subtypes must remember ? extends\n    static int total(Dispenser<? extends Fruit> dispenser, int n) {\n        int sum = 0;\n        for (int i = 0; i < n; i++) sum += dispenser.next().grams();\n        return sum;\n    }\n\n    static int sum(List<? extends Fruit> fruit) {\n        return fruit.stream().mapToInt(Fruit::grams).sum();\n    }\n\n    // forget it once, and the method is stricter than it needs to be\n    static int strict(Dispenser<Fruit> dispenser) { return dispenser.next().grams(); }\n}"
-        },
-        "kotlin": {
-            "title": "Dispensers.kt",
-            "src": "interface Fruit { val grams: Int }\ndata class Apple(override val grams: Int) : Fruit\n\n// say it once, on the declaration\ninterface Dispenser<out T> {\n    fun next(): T\n}\n\n// plain types in every signature: Dispenser and List are both covariant\nfun total(dispenser: Dispenser<Fruit>, n: Int): Int {\n    var sum = 0\n    repeat(n) { sum += dispenser.next().grams }\n    return sum\n}\n\nfun sum(fruit: List<Fruit>): Int = fruit.sumOf { it.grams }\n\n// the compiler enforces the promise inside Dispenser:\n// fun refill(t: T) would fail with \"declared as 'out' but occurs in 'in' position\""
-        },
-        "note": "The safety rule is the same in both languages: through a covariant view you may take values out, but not put them in. The difference is who carries the burden. In Java, the type stays invariant, and every method signature has to say `? extends`, so the flexibility depends on each author remembering. In Kotlin, the author of `Dispenser` says `out` once, the compiler checks every member of `Dispenser` against it, and every signature that mentions `Dispenser<Fruit>` is flexible without extra work. When Java calls that Kotlin code, Kotlin writes the `? extends` into the parameter types for it."
-    },
-    "worked": {
-        "title": "Make the shop's Dispenser covariant without losing a feature",
-        "steps": [
-            {"say": "The shop's weighing report takes a `Dispenser<Fruit>`, but the apple dispenser is a `Dispenser<Apple>`. The dispenser only hands items out, so it should be covariant. Here it is before the change. `lastServed` remembers the last item handed out, and `nextOr` gives a fallback when the dispenser is empty.", "code": "class Dispenser<T>(items: List<T>) {\n    private val queue = ArrayDeque(items)\n    var lastServed: T? = null\n        private set\n\n    fun hasNext(): Boolean = queue.isNotEmpty()\n    fun next(): T { val item = queue.removeFirst(); lastServed = item; return item }\n    fun nextOr(fallback: T): T = if (queue.isEmpty()) fallback else next()\n}", "lang": "kotlin",
-             "alt_lang": "java", "alt_code": "class Dispenser<T> {\n    private final ArrayDeque<T> queue;\n    private T lastServed;\n\n    Dispenser(List<T> items) { queue = new ArrayDeque<>(items); }\n\n    boolean hasNext() { return !queue.isEmpty(); }\n    T next() { T item = queue.removeFirst(); lastServed = item; return item; }\n    T nextOr(T fallback) { return queue.isEmpty() ? fallback : next(); }\n    T lastServed() { return lastServed; }\n}"},
-            {"say": "1. Add `out` and read the errors. The compiler names two members. `nextOr` takes a `T`, an in-position. `lastServed` is a `var`, so its type is in an invariant position, even with a private setter. In Java there is nothing to add to the class; each caller writes `Dispenser<? extends Fruit>` instead.", "code": "class Dispenser<out T>(items: List<T>) {\n    // error: ... declared as 'out' but occurs in 'invariant' position in type 'T?'\n    var lastServed: T? = null\n        private set\n    // error: ... declared as 'out' but occurs in 'in' position in type 'T'\n    fun nextOr(fallback: T): T = ...\n}", "lang": "kotlin",
-             "alt_lang": "java", "alt_code": "// Java checks at the use site instead:\nstatic List<Fruit> drainAll(Dispenser<? extends Fruit> dispenser) { ... }\n\nDispenser<? extends Fruit> view = appleDispenser;\nFruit f = view.next();                         // fine\nview.nextOr(new Lemon(\"Eureka\", 120));         // error: cannot be converted to CAP#1"},
-            {"say": "2. Fix the property by splitting it: a private `var` (exempt) and a public `val` (an out-position). Callers still read `lastServed`, and nobody outside could set it before either.", "code": "private var last: T? = null\nval lastServed: T? get() = last", "lang": "kotlin",
-             "alt_lang": "java", "alt_code": "private T last;\nT lastServed() { return last; }   // Java: a getter with no setter"},
-            {"say": "3. Fix `nextOr` by moving it out of the class as an extension. The extension declares its own `T`, so the class's `out` doesn't constrain it. Self-check: why is this safe? (At the call `apples.nextOr(x)`, the compiler picks a `T` that fits both the dispenser and `x`. For a `Dispenser<Apple>` and a `Lemon` fallback, that `T` is `Fruit`, and the result is typed `Fruit`.)", "code": "fun <T> Dispenser<T>.nextOr(fallback: T): T = if (hasNext()) next() else fallback\n\nval apples: Dispenser<Apple> = Dispenser(listOf(Apple(\"Gala\", 180)))\nval f: Fruit = apples.nextOr(Lemon(\"Eureka\", 120))   // T = Fruit", "lang": "kotlin",
-             "alt_lang": "java", "alt_code": "// Java: a static helper with its own <T> does the same job\nstatic <T> T nextOr(Dispenser<? extends T> dispenser, T fallback) {\n    return dispenser.hasNext() ? dispenser.next() : fallback;\n}\n\nFruit f = nextOr(appleDispenser, new Lemon(\"Eureka\", 120));"}
-        ]
-    },
-    "lab": {
-        "title": "Make Dispenser and Tray covariant",
-        "minutes": 13,
-        "files": [
-            f"{LAB}/main/kotlin/workbench/generics/l04/Dispenser.kt",
-            f"{LAB}/main/kotlin/workbench/generics/l04/Tray.kt",
-            f"{LAB}/main/kotlin/workbench/generics/l04/Fruit.kt"
-        ],
-        "run": "./gradlew :generics:test --tests 'workbench.generics.l04.*'",
-        "steps": [
-            "Read `Fruit.kt`: the same `Fruit`, `Apple` and `Lemon` as in this lesson. Then run the tests. Eight of nine fail. Read the two variance failures, which say `expected: \"Dispenser<? extends Fruit>\"` (and the same for `Tray`) `but was: \"Dispenser<Fruit>\"`. The test reads the Java signature of `drainAll`, which only gets a wildcard when `Dispenser` is declared `out`.",
-            "In `Dispenser.kt`, add `out` to `Dispenser`'s type parameter. Run the tests, and read the compile error about `lastServed`.",
-            "Fix `lastServed` without making it settable from outside: split it into a `private var` and a public `val` with a getter.",
-            "Write `hasNext`, `next`, the `nextOr` extension, `drainAll` and `totalGrams`.",
-            "`Tray.kt` holds a tray of items with a label card, like the fruit in the shop window. Add `out` to `Tray`. Predict whether `map` still compiles before you run. Then write `map` and `firstOnTray`.",
-            "Run the tests until all nine pass."
-        ],
-        "hints": [
-            "`private var last: T? = null` plus `val lastServed: T? get() = last` keeps the read for callers and the write for the class.",
-            "`ArrayDeque.removeFirst()` throws `NoSuchElementException` on an empty deque, which is what `next()` should do.",
-            "`map` compiles under `out`: in `f: (T) -> R`, `T` is the parameter of a parameter, which counts as an out-position. `Tray(items.map(f), label)` is the whole body."
-        ],
-        "done_when": "All nine tests in `CovarianceTest` pass."
-    },
-    "drill": {
-        "title": "Write a producer from memory",
-        "minutes": 4,
-        "prompt": "Close this page. Write a covariant `Dispenser` interface with one method `next()`, a `ListDispenser` class that implements it over a `List`, and a function `totalGrams` that accepts a dispenser of apples as a dispenser of fruit. Write it in Kotlin with `out`, then in Java with `? extends`. Then add a `refill(t: T)` member to the Kotlin interface, and write down the error you expect.",
-        "answer": {
-            "lang": "kotlin",
-            "src": "interface Dispenser<out T> {\n    fun next(): T?\n}\n\nclass ListDispenser<out T>(items: List<T>) : Dispenser<T> {\n    private val it = items.iterator()\n    override fun next(): T? = if (it.hasNext()) it.next() else null\n}\n\nfun totalGrams(dispenser: Dispenser<Fruit>): Int {\n    var sum = 0\n    while (true) sum += (dispenser.next() ?: break).grams\n    return sum\n}\n\n// fun refill(t: T) inside Dispenser:\n// error: type parameter 'T' is declared as 'out' but occurs in 'in' position",
-            "alt": {"lang": "java", "title": "Dispenser.java", "src": "interface Dispenser<T> {\n    T next();   // null when it is empty\n}\n\nstatic <T> Dispenser<T> listDispenser(List<T> items) {\n    Iterator<T> it = items.iterator();\n    return () -> it.hasNext() ? it.next() : null;\n}\n\n// the flexibility lives in the parameter, not in Dispenser\nstatic int totalGrams(Dispenser<? extends Fruit> dispenser) {\n    int sum = 0;\n    for (Fruit f = dispenser.next(); f != null; f = dispenser.next()) sum += f.grams();\n    return sum;\n}"}
-        }
-    },
-    "recap": [
-        "A producer only hands values of `T` out. A producer of a subtype can safely stand in for a producer of the supertype, the way an apple dispenser is a fruit dispenser: that is covariance.",
-        "Kotlin declares it once, with `out T` on the declaration. Java writes `? extends T` at every use.",
-        "In an `out` class, `T` may appear in return types and `val`s, not in parameters or `var`s. Constructor `val`s and private members are fine; `private set` is not enough.",
-        "Kotlin's read-only `List<out E>` is why a `List<Apple>` fits a `List<Fruit>` parameter, and Kotlin writes `? extends` into Java parameter signatures for `out` types (except for final type arguments and return types).",
-        "The limit: `out` controls which types flow in, not whether state changes, and it only fits types whose `T` never goes in. A type that only takes `T` in needs the opposite promise."
-    ],
-    "closing": CLOSING,
-    "quiz": [
-        {
-            "q": "Which member compiles inside `class Dispenser<out T>`?",
-            "options": [
-                "`fun refill(item: T)`",
-                "`var current: T? = null` with `private set`",
-                "`fun peek(): T?`",
-                "`protected fun replay(item: T)`"
-            ],
-            "answer": 2,
-            "why": "A return type is an out-position, so `peek(): T?` is fine. `refill` takes a `T` (an in-position), and so does the protected `replay`: only private members are exempt. A `var` is an invariant position, even when its setter is private."
-        },
-        {
-            "q": "Kotlin: `interface Dispenser<out T> { fun next(): T }`, `interface Fruit`, and `fun total(d: Dispenser<Fruit>)`. What does Java see as the parameter type of `total`?",
-            "options": [
-                "`Dispenser<Fruit>`",
-                "`Dispenser<? extends Fruit>`",
-                "`Dispenser<? super Fruit>`",
-                "The raw type `Dispenser`"
-            ],
-            "answer": 1,
-            "why": "Kotlin turns a parameter of an `out`-declared type into `? extends`, so Java callers can pass a `Dispenser<Apple>` as well. It would skip the wildcard if `Fruit` were a final class, and it never adds one to a return type."
-        },
-        {
-            "q": "`class Shelf<out T>(private val items: MutableList<T>) { fun clear() = items.clear() }`. Does it compile, and what does it say about `out`?",
-            "options": [
-                "Yes: private members are exempt, and `out` restricts types, not state changes",
-                "No: an `out` class can't hold a `MutableList<T>`",
-                "No: `clear()` changes state, and `out` means immutable",
-                "Yes, but only with `@UnsafeVariance` on `items`"
-            ],
-            "answer": 0,
-            "why": "The `MutableList<T>` is private, so the variance check skips it, and `clear()` doesn't mention `T` at all. `out` guarantees that no wrongly typed value gets in through the public members. It says nothing about whether the object can change: a dispenser can still be emptied."
-        },
-        {
-            "q": "Java: `static int sum(List<? extends Number> xs)` is called with a `List<Integer>`. Which line compiles inside `sum`?",
-            "options": [
-                "`xs.add(5);`",
-                "`Integer first = xs.get(0);`",
-                "`xs.set(0, 5);`",
-                "`Number first = xs.get(0);`"
-            ],
-            "answer": 3,
-            "why": "Through `? extends Number`, you can read elements as `Number`. You can't add or set an `Integer`, because the list might really be a `List<Double>` (javac: `cannot be converted to CAP#1`). Reading as `Integer` fails for the same reason: the compiler only knows the elements are some kind of `Number`."
-        },
-        {
-            "q": "From \"Subtyping, and why List<String> is not List<Object>\": why does `val x: MutableList<Any> = mutableListOf<String>()` fail, while `val y: List<Any> = mutableListOf<String>()` compiles?",
-            "options": [
-                "`MutableList` is a different class from `List` at run time",
-                "Through `x` you could add an `Int` to a list of strings; `List` has no add, so `y` can only read",
-                "Kotlin forbids `Any` as a type argument of mutable types",
-                "`mutableListOf` returns a Java type that Kotlin can't widen"
-            ],
-            "answer": 1,
-            "why": "That is the substitution test. A mutable view of the wider type could write a wrong value into the narrower list, like a lemon into a crate of apples. A read-only view can't, which is exactly what `List<out E>` declares. At run time both are the same `java.util.List`.",
-            "from": "gen-03"
-        }
-    ],
-    "flashcards": [
-        {"front": "What makes a generic type safe to declare `out T`?", "back": "It only hands values of `T` out (return types, `val`s). It never takes a `T` in through a public member."},
-        {"front": "With `Dispenser<out T>`, is `Dispenser<Apple>` a subtype of `Dispenser<Fruit>`?", "back": "Yes. Covariance keeps the direction of the subtype arrow."},
-        {"front": "Kotlin's `out T` on a declaration corresponds to what in Java?", "back": "`? extends T`, written at each use site, such as `List<? extends Fruit>`."},
-        {"front": "Why does `var x: T` fail in a class declared `out T`?", "back": "A `var` has a setter, so `T` is in an invariant position. Even `private set` doesn't help; split it into a private `var` and a public `val`."},
-        {"front": "Are constructor parameters allowed in a class declared `out T`?", "back": "Plain parameters and `val` properties: yes. A `var` constructor property: no (invariant position)."},
-        {"front": "Does `out` make a type immutable?", "back": "No. It only blocks `T` from flowing in. `MutableList<out T>` still has `clear()` and `removeAt()`."},
-        {"front": "How do you keep a method like `nextOr(fallback: T)` on a covariant type?", "back": "Make it an extension function with its own type parameter: `fun <T> Dispenser<T>.nextOr(fallback: T): T`."}
-    ],
-    "terms": [
-        {"term": "Producer", "plain": "A type whose `T` values only come out: dispensers, iterators, read-only lists."},
-        {"term": "Covariant", "plain": "`C<Sub>` is a subtype of `C<Super>`: the arrow keeps its direction."},
-        {"term": "out", "plain": "Kotlin's keyword on a type parameter: \"T only comes out of this type\"."},
-        {"term": "Out-position", "plain": "A place where a value of `T` flows out: return types and `val` types."},
-        {"term": "In-position", "plain": "A place where a value of `T` flows in: parameter types."},
-        {"term": "Invariant position", "plain": "A place where `T` flows both ways, such as the type of a `var`."},
-        {"term": "Declaration-site variance", "plain": "Variance written once on the class (`interface Dispenser<out T>`), as Kotlin does."},
-        {"term": "Use-site variance", "plain": "Variance written where the type is used (`Dispenser<? extends Fruit>`), as Java does."}
-    ],
-    "explain_back": {
-        "prompt": "In your own words, explain to a teammate why Kotlin lets a `Tray<Apple>` be passed where a `Tray<Fruit>` is expected once `Tray` is declared `out T`, and what the compiler asks of `Tray` in return.",
-        "answer": "`Tray` only hands items out: you read `items` and `map` them, and nothing in its public members takes a `T` in. If I give you a tray of apples where you expected a tray of fruit, every item you read really is a fruit, so nothing can go wrong. `out T` is my promise that this is true, and in return the compiler lets the subtype arrow carry over from `Apple` to `Tray<Apple>`. To keep the promise honest, the compiler rejects any public member where `T` would flow in, like a parameter of type `T` or a `var`: there must be no slot. In Java, the same idea is written at each use as `Tray<? extends Fruit>`."
-    },
-    "deeper": {
-        "minutes": 10,
-        "body": "The rule \"parameters are in-positions\" has a twist when the parameter is itself a function. In `fun <R> map(f: (T) -> R)`, `T` is the input of `f`. The tray calls `f` and passes it a `T`, so the value flows out of the tray into the caller's lambda. Two in-positions cancel out. That is why `map` is legal in `Tray<out T>`, while `fun replay(): (T) -> Unit` (a function returned to the caller, which the caller will feed a `T`) is not. Lesson 5 of this track turns this into a sign rule.\n\nKotlin is strict about inferred types too. In `class E<in T> { private fun produce(): T? = null; fun use() = produce() }`, the private `produce` is fine, but the public `use()` has the inferred return type `T?`, and fails. Give public members of variant classes explicit types.\n\nPrivate members get one more rule, called private-to-this. Inside `class C<out T>(private var t: T)`, the method `fun copyFrom(o: C<@UnsafeVariance T>) { t = o.t }` fails with `cannot access 'var t: T': it is private/*private to this*/`. A private member is only exempt when you reach it through `this`, because another instance `o` might really be a `C<Subtype>` seen as a `C<T>`.\n\nFinally, Kotlin leaves the wildcard out of Java signatures when the type argument is final. `fun f(x: List<String>)` is `f(List<String>)` in Java, because nothing can extend `String`. Use `@JvmWildcard` to force one, or `@JvmSuppressWildcards` to drop them."
-    },
-    "sources": [
-        {"title": "Generics: declaration-site variance (Kotlin docs)", "url": "https://kotlinlang.org/docs/generics.html"},
-        {"title": "Calling Kotlin from Java: variant generics (Kotlin docs)", "url": "https://kotlinlang.org/docs/java-to-kotlin-interop.html"},
-        {"title": "Wildcards (The Java Tutorials)", "url": "https://docs.oracle.com/javase/tutorial/java/generics/wildcards.html"}
-    ]
+ "id": "gen-04",
+ "format": 2,
+ "title": "Covariance with out: producers",
+ "minutes": 60,
+ "goal": "By the end, you can say when a generic type is a producer, and declare it `out` in Kotlin or write `? extends` in Java. You can predict which members the compiler refuses in a class with `out`, and fix them.",
+ "before": [
+  {"id": "gen-03", "idea": "A `MutableList<Apple>` is not a `MutableList<Fruit>`, because the wider type allows the `add` of a lemon."},
+  {"id": "gen-02", "idea": "A type parameter with no bound accepts each type, and the body can use only what each type has."}
+ ],
+ "warmup": {
+  "q": "`interface PlainDispenser<T> { fun next(): T? }` has no method that takes a `T`. A function takes a `PlainDispenser<Fruit>`. Does a `PlainDispenser<Apple>` pass?",
+  "options": ["Yes: the compiler sees that the interface only gives values out", "Yes, with a warning about an unchecked cast", "No: the call compiles, and it throws when it runs", "No: the compiler prints an argument type mismatch"],
+  "answer": 3,
+  "why": "A generic type is invariant until you declare more. The wrong line of `ProducerDemo` gave `actual type is 'PlainDispenser<Apple>', but 'PlainDispenser<Fruit>' was expected.` on the test Mac. With `out T` on the interface, the same call compiles."
+ },
+ "sections": [
+  {"h": "A type that only gives `T` out can be covariant", "body": S0, "figure": FIG0,
+   "refs": [{"title": "Generics: declaration-site variance (Kotlin documentation)", "url": "https://kotlinlang.org/docs/generics.html#declaration-site-variance", "kind": "docs"}],
+   "try": {"title": "Use a dispenser of apples as a dispenser of fruit", "minutes": 4,
+    "steps": ["Run the command of the box from the `labs` folder, and read the three lines.",
+              "Remove the slashes of `println(firstGrams(plainApples))`, and run. Then put them back.",
+              "In the Java twin, remove the slashes of `Dispenser<Fruit> plain = apples;`, and run."],
+    "code": demo("ProducerDemo"),
+    "expect": "The demo prints `apple total: 330 g`, `first from anything: a paper bag` and `first from the plain dispenser: Gala`. The wrong line gives `Argument type mismatch: actual type is 'PlainDispenser<Apple>', but 'PlainDispenser<Fruit>' was expected.`\n\nThe Java twin prints the two first lines. Its wrong line gives `incompatible types: Dispenser<Apple> cannot be converted to Dispenser<Fruit>`. From Kotlin 2.4.21 and OpenJDK 25.0.5 on the test Mac."}},
+  {"h": "With `out`, `T` appears only where values come out", "body": S1, "figure": FIG1,
+   "try": {"title": "Find the positions that the compiler refuses", "minutes": 5,
+    "steps": ["Read `PositionsDemo.kt`, and write for each line 1 to 4 the position of `T`.",
+              "Remove the slashes of line 1, run the command of the box, and read the position in the message.",
+              "Put the slashes back, and do lines 2 to 4, one at a time.",
+              "In the Java twin, remove the slashes of `view.consume(\"Fuji\");`, and run."],
+    "code": demo("PositionsDemo"),
+    "expect": "With no line turned on, the demo prints `Holder<String> used as Holder<Any>: Gala` and `map: 4, holds(42): false`. Lines 1 and 3 give `declared as 'out' but occurs in 'in' position`. Lines 2 and 4 give `occurs in 'invariant' position`.\n\nThe Java twin prints `produced Gala`. Its wrong line gives `incompatible types: String cannot be converted to CAP#1`."}},
+  {"h": "`List<out E>` is a producer that you use each day", "body": S2, "figure": FIG2,
+   "refs": [{"title": "Calling Kotlin from Java: variant generics (Kotlin documentation)", "url": "https://kotlinlang.org/docs/java-to-kotlin-interop.html#variant-generics", "kind": "docs"}],
+   "try": {"title": "Call a Kotlin function from Java", "minutes": 4,
+    "steps": ["Run the command of the box, and then run the Java twin.",
+              "In `ListOutDemo.kt`, remove the slashes of the wrong line, and run. Then put them back.",
+              "In the Java twin, do the same with its two wrong lines, one at a time.",
+              "Run the `javap` command of the text, and find the two parameters with `? extends`."],
+    "code": demo("ListOutDemo"),
+    "expect": "The Kotlin demo prints `totalWeight(apples) = 330`. The Java twin prints `totalWeightJava(apples) = 330` and `Kotlin's totalWeight(apples) from Java = 330`. The Kotlin wrong line gives `actual type is 'MutableList<Apple>', but 'MutableList<Fruit>' was expected.`\n\nThe two wrong lines of Java each give `List<Apple> cannot be converted to List<Fruit>`. In the output of `javap`, `totalWeight` and `firstTwo` have a parameter with `? extends`."}},
+  {"h": "`out` does not mean read-only", "body": S3, "figure": FIG3,
+   "try": {"title": "Empty a covariant shelf", "minutes": 3,
+    "steps": ["Read `ImmutableMythDemo.kt`, and write the number of items after each call.",
+              "Run the command of the box, and compare.",
+              "Remove the slashes of `view.add(...)`, and run. Then put them back.",
+              "Run the Java twin, and read what the view did to the list `apples`."],
+    "code": demo("ImmutableMythDemo"),
+    "expect": "The demo prints `took Gala, 1 left`, `after clear: 0 left` and `view after removeAt: 0 left`. The wrong line gives `Receiver type 'MutableList<out Fruit>' contains out projection which prohibits the use of 'fun add(element: E): Boolean'.`\n\nThe Java twin prints `took Gala, 1 left` and `after clear: 0 left, and apples has 0`. Its wrong line gives `Apple cannot be converted to CAP#1`."}}
+ ],
+ "analogy": "Picture the apple dispenser by the shop door. Pull the lever, and an apple drops out. The machine has no slot. A customer who wants a fruit can use it, because each apple is a fruit.\n\nThe lever is a return type: a `T` goes out to the caller. A slot is a parameter: a `T` comes in. The word `out` is a sticker on the machine: lever only, no slot. With the sticker, a dispenser of apples is a dispenser of fruit.\n\nThe picture breaks in one place. A real dispenser has no slot, and a shop assistant can still open it and empty it. In `ImmutableMythDemo`, `clear()` ran on a `Shelf<out T>`, and the shelf had 0 items.",
+ "in_your_world": "You meet producers each day. The read-only `List` of Kotlin is one. An interface of your own that only gives values out is one too, such as a page of results. In Java code, you meet the same idea as `? extends` in a parameter type. In a review, look at a generic interface with no parameter of type `T`. Without `out`, a caller with a narrower type argument gets a compile error, as the wrong line of `ProducerDemo` shows.",
+ "mistake": "The usual mistake is to read `out` as \"read-only\" or \"this object does not change\". `out` is a rule for types: no `T` comes in. In `ImmutableMythDemo`, `take()` and `clear()` changed a `Shelf<out T>`, and a `MutableList<out Fruit>` lost its only apple through `removeAt`. In the Java twin, a `List<? extends Fruit>` view emptied the list of the caller. When a caller must not change the data, give it a read-only type, such as `List`.",
+ "compare": {
+  "title": "A producer: one word in Kotlin, a wildcard at each use in Java",
+  "java": {"title": "ProducerDemoJava.java", "src": J_PROD},
+  "kotlin": {"title": "ProducerDemo.kt", "src": cut(f"{P}/ProducerDemo.kt", "interface Dispenser<out T>", "override fun next(): T?") + "\n}\n\n" + cut(f"{P}/ProducerDemo.kt", "/** Needs a Dispenser<Fruit>", "return sum") + "\n}"},
+  "note": "The safety rule is the same: through a covariant type, values come out, and no value goes in. The two demos printed `apple total: 330 g`.\n\nThe difference is the place of the promise. In Kotlin, the author of `Dispenser` writes `out` one time, and the compiler checks each member against it. Each parameter of type `Dispenser<Fruit>` then accepts a `Dispenser<Apple>`. In Java, the type stays invariant, and each method writes `? extends`. A method without it refused the apples: `Dispenser<Apple> cannot be converted to Dispenser<Fruit>`. For Java callers, Kotlin writes the wildcard: `javap` printed `totalGrams(Dispenser<? extends Fruit>)` for the Kotlin function."
+ },
+ "worked": {
+  "title": "Make a machine covariant, and keep its two features",
+  "steps": [
+   {"say": "The report of the shop takes a `Machine<Fruit>`, and the shop has a `Machine<Apple>`. The machine only gives items out, so declare it `out`. Two members of the first draft then stop the build: the two commented lines. `var lastGiven`, with `private set`, gave `occurs in 'invariant' position`. `fun nextOrElse(fallback: T)` gave `occurs in 'in' position`. The Java class compiles with the two members.",
+    "code": W_K0, "lang": "kotlin", "alt_code": W_J0, "alt_lang": "java"},
+   {"say": "Split the property. A private `var` has no check, and a public `val` is an out-position. Callers still read `lastServed`, and only the class writes `last`.",
+    "code": W_K1, "lang": "kotlin", "alt_code": W_J1, "alt_lang": "java"},
+   {"say": "Move the method with the parameter out of the class, as an extension. The extension has a `T` of its own. For `fruit.nextOr(Lemon(...))`, that `T` is `Fruit`: the machine is a `Machine<Fruit>`, and the lemon is a `Fruit`. The lemon is a result of the call, and it does not go into the machine.",
+    "code": W_K2, "lang": "kotlin", "alt_code": W_J2, "alt_lang": "java"},
+   {"say": "Use it. `val fruit: Machine<Fruit> = apples` compiles. `MachineDemo` printed `next: Gala, last served: Gala`, `nextOr on the empty machine: Eureka` and `the apple machine is empty: true`. In Java, `nextOrElse` stays in the class, and the view refuses it: `fruit.nextOrElse(new Lemon(...))` stopped with `Lemon cannot be converted to CAP#1`.",
+    "code": W_K3, "lang": "kotlin", "alt_code": W_J3, "alt_lang": "java"}
+  ]
+ },
+ "lab": {
+  "title": "Make Dispenser and Tray covariant",
+  "minutes": 15,
+  "files": [f"{lab}/main/kotlin/workbench/generics/l04/Dispenser.kt", f"{lab}/main/kotlin/workbench/generics/l04/Tray.kt", f"{lab}/main/kotlin/workbench/generics/l04/Fruit.kt"],
+  "run": "./gradlew :generics:test --tests 'workbench.generics.l04.*'",
+  "steps": [
+   "Run the tests from the `labs` folder. On the test Mac, eight of nine failed. Two failures say `expected: \"Dispenser<? extends Fruit>\"` and `\"Tray<? extends Fruit>\"`.",
+   "In `Dispenser.kt`, add `out` to the type parameter. Run the tests, and read the compile error for `lastServed`.",
+   "Split `lastServed` into a private `var` and a public `val`. Then write `hasNext`, `next`, `nextOr`, `drainAll` and `totalGrams`.",
+   "In `Tray.kt`, add `out` to `Tray`. Predict if `map` still compiles. Then write `map` and `firstOnTray`.",
+   "Run the tests again, until all nine pass."
+  ],
+  "hints": [
+   "`private var last: T? = null` and `val lastServed: T? get() = last` keep the read for callers, and the write for the class.",
+   "`next()` on an empty dispenser must throw `NoSuchElementException`. Check `queue.isEmpty()` first, and then call `queue.removeFirst()`.",
+   "`map` compiles with `out`: in `f: (T) -> R`, the class gives a `T` to `f`. The body is `Tray(items.map(f), label)`."
+  ],
+  "done_when": "All nine tests in `CovarianceTest` pass."
+ },
+ "drill": {
+  "title": "Write a producer from memory",
+  "minutes": 4,
+  "prompt": "Close this page. Write a covariant interface `Dispenser` with one method `next()`, and a class `ListDispenser` over a `List`. Write a function `totalGrams` that accepts a dispenser of apples as a dispenser of fruit. Write the three in Kotlin with `out`, and then in Java with `? extends`. Then add `fun refill(item: T) {}` to the Kotlin interface, and write the error that you expect.",
+  "answer": {"lang": "kotlin", "src": D_K, "alt": {"lang": "java", "title": "ProducerDemoJava.java", "src": D_J}}
+ },
+ "recap": [
+  "A producer only gives values of `T` out, so a producer of apples is safe as a producer of fruit. That is covariance, and Kotlin declares it with `out T`.",
+  "In a class with `out T`, `T` appears in return types and `val` properties, and not in parameters or `var` properties. Private members and constructor parameters have no check.",
+  "The read-only `List<out E>` is the reason why a `List<Apple>` passes as a `List<Fruit>`. Java writes `List<? extends Fruit>` at each use, and Kotlin writes that wildcard for Java callers.",
+  "`out` limits the types that go in, and not a change of state: `clear()` and `removeAt` still run."
+ ],
+ "quiz": [
+  {"q": "Which member compiles inside `class Dispenser<out T>`?",
+   "options": ["`fun refill(item: T) {}`", "`var current: T? = null`", "`private var last: T? = null`", "`protected fun keep(item: T) {}`"],
+   "answer": 2,
+   "why": "A private member has no check, because no outside code can call it with a wrong type. In `PositionsDemo`, a parameter of type `T` gave `'in' position`, also on a `protected` function, and a `var` gave `'invariant' position`."},
+  {"q": "Kotlin has `interface Dispenser<out T>` and `fun totalGrams(dispenser: Dispenser<Fruit>): Int`. Which parameter type does a Java caller see?",
+   "options": ["`Dispenser<Fruit>`", "`Dispenser<? extends Fruit>`", "`Dispenser<? super Fruit>`", "`Dispenser`, a raw type, because Java has no `out`"],
+   "answer": 1,
+   "why": "For a parameter whose type is declared `out`, Kotlin writes `? extends` in the Java signature. `javap` printed `totalGrams(...Dispenser<? extends ...Fruit>)` for `ProducerDemoKt` on the test Mac. So a Java caller can pass a `Dispenser<Apple>`."},
+  {"q": "`class Shelf<out T>(private val items: MutableList<T>) { fun clear() = items.clear() }`. Which statement is correct?",
+   "options": ["It does not compile: a class with `out` has no method that changes state", "It does not compile: a `MutableList<T>` is not allowed in a class with `out`", "It compiles, and `clear()` throws when it runs", "It compiles: `out` limits the types that go in"],
+   "answer": 3,
+   "why": "`clear()` uses no `T`, and the private list has no check. `ImmutableMythDemo` ran `shelf.clear()`, and printed `after clear: 0 left`. `out` is a rule for types, and not a rule for state."},
+  {"q": "A Java method has `List<? extends Fruit> view = apples;`, where `apples` is a `List<Apple>` with two apples. Which line does javac refuse?",
+   "options": ["`view.add(new Apple(\"Pink Lady\", 170));`", "`Fruit taken = view.remove(0);`", "`view.clear();`", "`System.out.println(view.size() + \" left\");`"],
+   "answer": 0,
+   "why": "Through a `? extends` view, a value can come out, and no value can go in. `ImmutableMythDemoJava` compiled `remove`, `clear` and `size`, and the `add` stopped with `Apple cannot be converted to CAP#1`. The view is not read-only: it emptied the list."},
+  {"q": "`crate` is a `MutableList<Apple>`. `val view: MutableList<Fruit> = crate` does not compile, and `val display: List<Fruit> = crate` compiles. What is the reason?",
+   "options": ["A `List` is a different class at run time, so the JVM can check it", "A `MutableList<Fruit>` allows the `add` of a lemon, and a `List` has no `add`", "`Fruit` is not a supertype of `Apple` for a mutable type", "The compiler treats `display` as a copy of the crate, so a change does not reach the crate"],
+   "answer": 1,
+   "why": "Through a `MutableList<Fruit>`, a caller can add a lemon to the crate of apples, so the compiler refuses the wider type. `InvarianceDemo` gave `expected 'MutableList<Fruit>', actual 'MutableList<Apple>'`. A read-only `List` has no `add`, so the wider type is safe.",
+   "from": "gen-03"}
+ ],
+ "flashcards": [
+  {"front": "What is a producer?", "back": "A type whose values of `T` only come out: return types and `val` properties, and no parameter of type `T`."},
+  {"front": "What does `out T` on a declaration give?", "back": "Covariance: a `Dispenser<Apple>` passes as a `Dispenser<Fruit>`. The compiler then refuses each `T` in an in-position."},
+  {"front": "Which position is a `var` property of type `T`?", "back": "An invariant position: the getter gives a `T` out, and the setter takes a `T` in. `private set` does not help."},
+  {"front": "How does Java write \"a dispenser of some subtype of Fruit\"?", "back": "`Dispenser<? extends Fruit>`, at each use. That is use-site variance."},
+  {"front": "What does Java see for a Kotlin parameter of type `List<Fruit>`?", "back": "`List<? extends Fruit>`. Kotlin writes the wildcard, because `List` is declared `out`."},
+  {"front": "Does `out` mean read-only?", "back": "No. `out` limits the types that go in. `clear()` and `removeAt` still run through a type with `out`."}
+ ],
+ "terms": [
+  {"term": "Producer", "plain": "A type that only gives values of `T` out, such as a dispenser or a read-only list."},
+  {"term": "Covariant", "plain": "The subtype arrow carries over in the same direction: a `Dispenser<Apple>` is a `Dispenser<Fruit>`."},
+  {"term": "out", "plain": "The Kotlin word on a type parameter that declares a type covariant: values of `T` only come out."},
+  {"term": "Out-position", "plain": "A place where a `T` goes to the caller: a return type, or a `val`."},
+  {"term": "In-position", "plain": "A place where a `T` comes from the caller: a parameter type."},
+  {"term": "Invariant position", "plain": "A place that is the two at the same time, such as a `var` property."},
+  {"term": "Declaration-site variance", "plain": "Variance that the author writes one time, on the declaration: `interface Dispenser<out T>`."},
+  {"term": "Use-site variance", "plain": "Variance that each user writes at the use: `Dispenser<? extends Fruit>` in Java."}
+ ],
+ "explain_back": {
+  "prompt": "A person on your team asks: \"My `Dispenser<T>` has no method that takes a `T`. Why does the compiler still refuse a `Dispenser<Apple>` where a `Dispenser<Fruit>` is expected?\" Answer, and say what `out` promises and what it does not promise.",
+  "answer": "A generic type is invariant until the declaration says more. The compiler reads the declaration, and does not guess from the members. `out T` is the promise that values of `T` only come out. With that promise, a dispenser of apples is safe as a dispenser of fruit: each value that comes out is an apple, and each apple is a fruit. The compiler holds you to it. A parameter of type `T` or a `var` of type `T` is then a compile error, because a lemon has a way in through the wider type. `out` does not promise that the object stays the same: `clear()` and `removeAt` still run."
+ },
+ "deeper": {
+  "minutes": 8,
+  "body": "A parameter is an in-position. A parameter of a function type turns that around. In `fun <R> map(f: (T) -> R)` of `Holder`, the class calls `f`, and gives it a `T`: the value goes out to the lambda of the caller. So `map` compiles in a class with `out T`.\n\nA function type as a return type is the reverse. Line 5 of `PositionsDemo.kt`, `fun replay(): (T) -> Unit`, stopped with `occurs in 'in' position in type '(T (of class Holder<out T>)) -> Unit'`. The caller gets a function, and gives it a `T`.\n\nA private member has no check only through `this`. Line 6 reads `o.hidden` of a second `Holder`, and it stopped with `Cannot access 'var hidden: T': it is private/*private to this*/ in 'workbench.generics.l04.demo.Holder'.` The second object can be a `Holder` of a subtype.\n\n`@UnsafeVariance` turns the check off for one position. `fun holds(t: @UnsafeVariance T)` compiles in `Holder<out T>`, and the demo printed `holds(42): false` for a `Holder<String>` that is used as a `Holder<Any>`. The method only compares, so the wrong type does no harm. With that annotation, the promise is yours, and the compiler does not check it.\n\nA final type argument gets no wildcard. `javap` printed `countNames(java.util.List<java.lang.String>)` for `fun countNames(names: List<String>)` in `ListOutDemo.kt`. No class extends `String`, so `? extends String` has no use."
+ },
+ "sources": [
+  {"title": "Generics: declaration-site variance (Kotlin documentation)", "url": "https://kotlinlang.org/docs/generics.html#declaration-site-variance"},
+  {"title": "Calling Kotlin from Java: variant generics (Kotlin documentation)", "url": "https://kotlinlang.org/docs/java-to-kotlin-interop.html#variant-generics"},
+  {"title": "Wildcards (The Java Tutorials)", "url": "https://docs.oracle.com/javase/tutorial/java/generics/wildcards.html"}
+ ]
 }
-
 out = ROOT / "content/lessons/gen-04.json"
-out.write_text(json.dumps(L, indent=2, ensure_ascii=False) + "\n")
-print("wrote", out)
+out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
+print(out)

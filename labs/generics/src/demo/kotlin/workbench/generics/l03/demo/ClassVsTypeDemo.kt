@@ -1,6 +1,9 @@
 package workbench.generics.l03.demo
 
-/** Classes are what exists at run time. Types are what the compiler checks. They are not the same thing. */
+/** A map that fixes one type argument of its superclass, and passes the other one on. */
+class StringMap<V> : HashMap<String, V>()
+
+/** Classes exist at run time. Types are what the compiler checks. They are not the same thing. */
 fun main() {
     val varieties: MutableList<String> = mutableListOf("Gala")
     val weights: MutableList<Int> = mutableListOf(180)
@@ -14,8 +17,12 @@ fun main() {
     // String and String? are two types of one class
     val maybe: String? = varieties.firstOrNull()
     val sure: String = "Fuji"
-    val widened: String? = sure       // String is a subtype of String?: always fine
+    val widened: String? = sure       // String is a subtype of String?
     println("String? holds '$maybe', widened from String holds '$widened'")
+
+    // a StringMap<Int> is a Map<String, Int>: the compiler follows the type arguments up
+    val stock: Map<String, Int> = StringMap<Int>().apply { put("Gala", 12) }
+    println("stock: $stock")
 
     // Wrong moves. Uncomment ONE at a time, predict the error, then run.
     // val narrowed: String = maybe

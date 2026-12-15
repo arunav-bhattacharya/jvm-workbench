@@ -3,7 +3,7 @@ package workbench.generics.l03.demo;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Java twin of InvarianceDemo.kt. What would go wrong if a List<Apple> were a List<Fruit>? */
+/** Java twin of InvarianceDemo.kt. What goes wrong when a List<Apple> is used as a List<Fruit>? */
 public class InvarianceDemoJava {
 
     interface Fruit { String name(); }
@@ -14,19 +14,25 @@ public class InvarianceDemoJava {
     public static void main(String[] args) {
         List<Apple> apples = new ArrayList<>(List.of(new Apple("Gala")));
 
-        // Step 1: uncomment this line and run. javac refuses it.
+        // Step 1: remove the two slashes of the next line, and run. javac refuses it.
         // List<Fruit> view = apples;
 
-        // Step 2: force it through a wildcard cast. This compiles, with an unchecked warning.
+        // Step 2: force it with a cast through a wildcard. This compiles, with an unchecked warning.
         List<Fruit> anyFruit = (List<Fruit>) (List<?>) apples;
-        anyFruit.add(new Lemon("Eureka"));         // fine for a list of any fruit
+        System.out.println("one crate, two labels: " + ((Object) anyFruit == apples));
+        anyFruit.add(new Lemon("Eureka"));         // correct for a list of fruit
         System.out.println("the apple crate holds " + apples.size() + " items, and nothing failed yet");
 
         try {
-            Apple second = apples.get(1);          // javac inserted a cast to Apple here
+            Apple second = apples.get(1);          // javac put a cast to Apple here
             System.out.println("second apple: " + second.name());
         } catch (ClassCastException e) {
             System.out.println("ClassCastException: " + e.getMessage());
         }
+
+        // The title of the lesson, with the widest types
+        List<String> varieties = new ArrayList<>(List.of("Gala"));
+        // List<Object> anything = varieties;
+        System.out.println("varieties: " + varieties);
     }
 }

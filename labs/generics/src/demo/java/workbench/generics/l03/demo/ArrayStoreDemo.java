@@ -23,6 +23,7 @@ public class ArrayStoreDemo {
         List<Apple> apples = new ArrayList<>(List.of(new Apple("Gala")));
         // Step 2: uncomment the next line and run. javac refuses it.
         // List<Fruit> fruitList = apples;
+        // List<String>[] lists = new List<String>[10];
         System.out.println("crate[0] is still " + crate[0].name());
     }
 }

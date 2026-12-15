@@ -1,556 +1,519 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
-LAB = "labs/generics/src"
+"""Lesson gen-02, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/gen-02.py
+
+Each output and each compiler message in this lesson comes from a run or a compile of a lab demo on the test Mac
+(Apple M2 Max, 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, Gradle with --offline). The runs are listed in
+brief/retrofit/gen-02.md. The isometric scene of part 2 is in brief/gen/iso/gen-02.js.
+"""
+import json, pathlib, sys, textwrap
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, figure, iso
+
+lab = "labs/generics/src"
+P = "kotlin/workbench/generics/l02/demo"
+J = "java/workbench/generics/l02/demo"
 read = lambda p: (ROOT / p).read_text()
-RUN = "./gradlew :generics:demo -Pmain="
+run = lambda cls: f"./gradlew :generics:demo -Pmain=workbench.generics.l02.demo.{cls}"
+def demo(name):
+    """A Kotlin demo Foo.kt (class FooKt) and its Java twin FooJava.java, read from the lab files."""
+    k = {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{P}/{name}.kt"), "run": run(name + "Kt"), "file": f"{lab}/demo/{P}/{name}.kt"}
+    j = {"lang": "java", "title": f"{name}Java.java", "src": read(f"{lab}/demo/{J}/{name}Java.java"), "run": run(name + "Java"), "file": f"{lab}/demo/{J}/{name}Java.java"}
+    k["alt"] = j
+    return k
+def cut(path, first, last):
+    """The lines of a lab file from the line that contains `first` to the next line that contains `last`, with no indent."""
+    rows = read(f"{lab}/demo/{path}").splitlines()
+    a = next(i for i, r in enumerate(rows) if first in r)
+    b = next(i for i, r in enumerate(rows) if i >= a and last in r)
+    return textwrap.dedent("\n".join(rows[a:b + 1]))
+def pair(kotlin, java):
+    """A Kotlin fence and its Java twin, side by side, as the validator expects."""
+    return f"```kotlin\n{kotlin}\n```\n\n```java\n{java}\n```"
 
+# ------------------------------------------------------------------ part 1
+K_UNB = cut(f"{P}/UnboundedDemo.kt", "/** An unbounded T", "// fun <T> bigger")
+J_UNB = cut(f"{J}/UnboundedDemoJava.java", "static <T> String describe", "// static <T> T bigger")
 
-def demo(rel, title, main, lang="kotlin", alt=None):
-    path = f"{LAB}/demo/{rel}"
-    d = {"lang": lang, "title": title, "src": read(path), "run": RUN + main, "file": path}
-    if alt:
-        d["alt"] = demo(*alt)
-    return d
+S0 = """Use only the members of `Any?` on a value of a plain type `T`. A type parameter with no bound stands for each type that a caller can pick, so the body knows nothing more.
 
+`Any?` is the Kotlin type of each value, `null` included. `Object` has that role in Java.
 
-def jdemo(name):
-    return (f"java/workbench/generics/l02/demo/{name}.java", f"{name}.java", f"workbench.generics.l02.demo.{name}", "java")
+`UnboundedDemo` has one function that compiles, and two that do not:
 
+""" + pair(K_UNB, J_UNB) + """
 
-FIG = (
-    '<svg viewBox="0 0 640 300" role="img" aria-label="Nested fences of types. The default bound Any? allows every type including nullable ones. '
-    'T : Any allows only non-null types. Inside it, Comparable types and CharSequence types overlap; a where clause with both bounds allows only the overlap, such as String and StringBuilder.">'
-    '<rect class="box-dim" x="10" y="10" width="620" height="280" rx="8"/>'
-    '<text class="t-s" x="320" y="30" text-anchor="middle">fun &lt;T&gt;  (bound Any?): every type, null included</text>'
-    '<rect class="box" x="40" y="44" width="560" height="208" rx="8"/>'
-    '<text class="t-s" x="320" y="64" text-anchor="middle">T : Any   every non-null type</text>'
-    '<rect class="box-a" x="70" y="80" width="300" height="150" rx="8"/>'
-    '<rect class="box-b" x="270" y="80" width="300" height="150" rx="8"/>'
-    '<text class="t-s t-code" x="165" y="102" text-anchor="middle">T : Comparable&lt;T&gt;</text>'
-    '<text class="t-s t-code" x="475" y="102" text-anchor="middle">T : CharSequence</text>'
-    '<text class="t-s" x="165" y="150" text-anchor="middle">Int, LocalDate</text>'
-    '<text class="t-s" x="165" y="170" text-anchor="middle">Grams</text>'
-    '<text class="t-s" x="475" y="150" text-anchor="middle">a CharSequence</text>'
-    '<text class="t-s" x="475" y="170" text-anchor="middle">with no compareTo</text>'
-    '<text class="t-s t-a" x="320" y="140" text-anchor="middle">String</text>'
-    '<text class="t-s t-a" x="320" y="160" text-anchor="middle">StringBuilder</text>'
-    '<text class="t-s t-a" x="320" y="214" text-anchor="middle">where: both</text>'
-    '<text class="t-s t-m" x="320" y="275" text-anchor="middle">String?, Int?, null: only the default bound lets these in</text>'
-    '</svg>'
-)
-
-OPENING = """In the shop's storeroom, one box carries a sign: "fruit only". The sign shuts out the hammer and the till roll. In return, whoever unpacks the box knows something about every item in it: each one has a weight, so it can go straight on the scales.
-
-In Generics from zero, `T` was a blank on a label that each caller fills in. Any caller, any type. That freedom has a price, and it surprises people. Inside a generic function, you can't ask a `T` for its `length`, even when every caller you have in mind passes a `String`.
-
-The trap is to think the compiler knows your callers. It only knows the label. In this lesson, we'll find out what a plain `T` can do, and write signs that say "fruit only" and "can be compared". Then we'll ask for two things at once with `where`, and keep `null` out of the box with `T : Any`. Before we start, make a guess, and keep it in mind."""
-
-S1 = """Start with a plain type parameter, one with no sign on it at all. It means "some type, I don't know which", so inside the function, `T` can do only what every type can do. In Java, the type that every object belongs to is `Object`. In Kotlin, "every type" includes the nullable ones, such as `String?`, so a `T` with no bound is held to **`Any?`**.
-
-```java
-static <T> String describe(T x) {
-    return "value=" + x + ", hash=" + Objects.hashCode(x);
-}
-
-describe("Gala");   // fine
-describe(180);      // fine
-describe(null);     // fine: any Java T accepts null
-```
-
-```kotlin
-fun <T> describe(x: T): String = "value=$x, hash=${x.hashCode()}"
-
-describe("Gala")    // fine
-describe(180)       // fine
-describe(null)      // also fine: T is inferred as Nothing?
-```
-
-`toString()`, `hashCode()` and `==` work, because they exist on `Any?`. The demo prints `value=Gala, hash=2211823`, `value=180, hash=180` and `value=null, hash=0`. Anything more specific fails, even when every caller you have in mind would pass a `String`:
-
-```java
-static <T> int lengthOf(T x) { return x.length(); }
-// error: cannot find symbol: method length()
-```
-
-```kotlin
-fun <T> lengthOf(x: T) = x.length
-// error: unresolved reference 'length'.
-```
-
-The compiler isn't being fussy. Someone could call `lengthOf(42)`, and an `Int` has no `length`. A generic function must work for every type the caller is allowed to pick, so it can only use what all of them share.
-
-Comparison fails the same way. Java says `cannot find symbol: method compareTo(T)`. Kotlin gives a stranger message:
-
-```java
-static <T> T bigger(T a, T b) { return a.compareTo(b) >= 0 ? a : b; }
-// error: cannot find symbol: method compareTo(T)
-```
-
-```kotlin
-fun <T> bigger(a: T, b: T): T = if (a > b) a else b
-// error: candidate 'fun String.compareTo(other: String, ignoreCase: Boolean = ...): Int'
-//        is inapplicable because of a receiver type mismatch.
-```
-
-In Kotlin, `a > b` means `a.compareTo(b)`. The compiler goes looking for any `compareTo` it could use on a `T`, finds only the one on `String`, and reports that this one doesn't fit. It's a roundabout way of saying no. When an error mentions some unrelated type's method, read it as "this operation isn't defined for `T`".
-
-The null case surprises people coming from Java, where every `T` accepts `null` anyway and nobody thinks about it. In Kotlin, `fun <T> f(x: T)` accepts `null` too, because `T` may be `String?` or `Nothing?`. (`Nothing?` is the type Kotlin gives a bare `null`. Write `val x = null`, then `val y: Int = x`, and the error says `actual 'Nothing?'`.) If your function must not see null, you have to say so. The last section shows how.
-
-That is the job of a **bound**: a sign on the type parameter that promises more about `T`. The caller can pick from fewer types, and in return your code can do more with the one they pick."""
-
-S2 = """Here is the sign from the opening, written in code. The shop's fruit share an interface, `Fruit`, with a name and a weight in grams, and `Apple` is a small data class that implements it. An **upper bound** says "`T` must be this type or a subtype of it". For now, read subtype as a class that inherits from it, the way `Apple` inherits from `Fruit`; the next lesson gives the word its exact meaning. Java writes the bound with `extends`, even for interfaces. Kotlin writes it after a colon:
-
-```java
-interface Fruit { String name(); int grams(); }
-record Apple(String name, int grams) implements Fruit {}
-
-static <T extends Fruit> T heavier(T a, T b) {
-    return a.grams() >= b.grams() ? a : b;      // grams() comes from the bound
-}
-
-Apple apple = heavier(new Apple("Gala", 180), new Apple("Fuji", 150));
-```
-
-```kotlin
-interface Fruit { val name: String; val grams: Int }
-data class Apple(override val name: String, override val grams: Int) : Fruit
-
-fun <T : Fruit> heavier(a: T, b: T): T =
-    if (a.grams >= b.grams) a else b             // .grams comes from the bound
-
-val apple: Apple = heavier(Apple("Gala", 180), Apple("Fuji", 150))
-```
-
-The bound does two jobs. Inside the function, `a.grams` compiles, because every `T` is now some kind of `Fruit`. At each call, the sign turns everything else away: `heavier("Gala", "Fuji")` fails with `argument type mismatch: actual type is 'String', but 'Fruit' was expected.`
-
-You may wonder why `heavier` needs a `T` at all. Why not take two `Fruit` parameters and return a `Fruit`? Because then two apples in would give a `Fruit` out. To get your `Apple` back, you'd need a cast, the very thing lesson 1 of this track removed. With `T`, two apples in give an `Apple` out.
-
-The most common bound in practice isn't a class you wrote. It's `Comparable<T>`:
-
-```java
-static <T extends Comparable<T>> T maxOf2(T a, T b) {
-    return a.compareTo(b) >= 0 ? a : b;
-}
-
-maxOf2(180, 150);                                   // 180
-maxOf2("Gala", "Fuji");                             // Gala
-```
-
-```kotlin
-fun <T : Comparable<T>> maxOf2(a: T, b: T): T = if (a > b) a else b
-
-maxOf2(180, 150)                                    // 180
-maxOf2("Gala", "Fuji")                              // Gala
-maxOf2(LocalDate.of(2026, 11, 2), LocalDate.of(2026, 10, 30))   // 2026-11-02
-```
-
-Read `T : Comparable<T>` aloud as "T is something that can be compared with another T". `Int` is a `Comparable<Int>`, `String` is a `Comparable<String>`, and `LocalDate`, the JDK's class for a calendar date, is a `Comparable<ChronoLocalDate>`. Kotlin accepts that last one because `Comparable` is declared `in T`, which lesson 5 of this track explains. Inside the function, `a > b` now compiles, because the bound guarantees a `compareTo`.
-
-The `T` appears twice in `T : Comparable<T>`, and that's on purpose. `Comparable<T>` says what `T` can be compared *with*. A bound that mentions its own type parameter is called a **recursive bound**. You'll meet it again in `Enum<E : Enum<E>>`, and in builder classes in lesson 10 of this track.
-
-Now hand the comparing function two apples:
-
-```java
-maxOf2(new Apple("Gala", 180), new Apple("Fuji", 150));
-// error: method maxOf2 ... cannot be applied to given types
-//   reason: inference variable T has incompatible bounds
-//     upper bounds: Comparable<T>   lower bounds: Apple
-```
-
-```kotlin
-maxOf2(Apple("Gala", 180), Apple("Fuji", 150))
-// error: argument type mismatch: actual type is 'Apple',
-//        but 'Comparable<uninferred T (of fun <T : Comparable<T>> maxOf2)>' was expected.
-```
-
-`Apple` has no natural order. Should two apples compare by weight, by name or by price? The compiler won't guess, and it's right not to. Make `Apple` implement `Comparable<Apple>`, and the call compiles. Or, usually better, keep `Apple` plain and pass a `Comparator` where you need an order.
-
-The sign picture breaks in one place. A real "fruit only" sign is checked by a person, who looks at the item. The compiler can only trust what the types declare. A class with a `grams` property that doesn't say `: Fruit` is still turned away.
-
-One real difference between the languages shows up with `LocalDate`. In Java, `LocalDate later = maxOf2(day1, day2)` fails, because the strict bound forces `T` to be `ChronoLocalDate`. The JDK writes `<T extends Comparable<? super T>>` to fix that. Kotlin's plain `T : Comparable<T>` already returns a `LocalDate`.
-
-**A bound shuts some callers out and lets the body do more. Ask for exactly what the body uses.**
-
-One bound per type parameter covers most code. Sometimes, though, the body needs two abilities at once."""
-
-S3 = """A type parameter can have more than one bound. The angle brackets hold only one, so the rest go into a **`where` clause** after the signature. Java joins the bounds with `&`. Here is a function that picks the shortest name from a list, and uses alphabetical order to break a tie:
-
-```java
-static <T extends CharSequence & Comparable<T>> T shortestLabel(List<T> items) {
-    T best = items.get(0);
-    for (T item : items) {
-        if (item.length() < best.length()) best = item;           // CharSequence gives length()
-        else if (item.length() == best.length() && item.compareTo(best) < 0) best = item;
-    }
-    return best;
-}
-```
-
-```kotlin
-fun <T> shortestLabel(items: List<T>): T
-        where T : CharSequence, T : Comparable<T> {
-    var best = items[0]
-    for (item in items) {
-        if (item.length < best.length) best = item     // CharSequence gives .length
-        else if (item.length == best.length && item < best) best = item   // Comparable gives <
-    }
-    return best
-}
-```
-
-`T` must meet every bound at once. A `String` is both a `CharSequence`, the JDK's interface for anything made of characters, and a `Comparable<String>`, so it fits. An `Int` is comparable but has no characters:
+The demo printed these lines on the test Mac (Apple M2 Max, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21):
 
 ```text
-error: cannot infer type for type parameter 'T'. Specify it explicitly.
-error: argument type mismatch: actual type is 'Int', but 'CharSequence' was expected.
+value=Gala, hash=2211823
+value=180, hash=180
+value=null, hash=0
 ```
 
-You get two errors for one mistake. The first says the compiler gave up looking for a `T`. The second says why: an `Int` isn't a `CharSequence`, so no `T` can meet both bounds. When "cannot infer type" appears next to a mismatch, read the mismatch first. It's the real reason.
+`describe` works for a `String`, for an `Int` and for `null`, because each value has a text form and a hash code.
 
-Here is one that surprises people: `shortestLabel(listOf(StringBuilder("plum"), StringBuilder("lime")))` compiles. `StringBuilder` became a `Comparable<StringBuilder>` in JDK 11, so it sits in the overlap too.
+Why does `lengthOf` not compile, when each of your callers passes a `String`? The compiler does not look at your callers. It checks the body one time, for each type that fits the label. A caller can pass 42, and an `Int` has no length. With the line in the code, Gradle printed:
 
-At most one bound may be a class. The others must be interfaces, because a class can extend only one other class. Java also wants the class first:
-
-```java
-static <T extends Number & Exception> void numberOrError(T t) {}          // error: interface expected here
-static <T extends Number & Comparable<T>> T clampToZero(T x) { ... }      // fine: class first
-static <T extends Comparable<T> & Number> T wrong(T x) { ... }            // error: interface expected here
+```text
+e: .../UnboundedDemo.kt:7:28 Unresolved reference 'length'.
 ```
 
-```kotlin
-fun <T> numberOrError(t: T) where T : Number, T : Exception {}
-// error: only one of the upper bounds can be a class.
-fun <T> clampToZero(x: T): T where T : Number, T : Comparable<T> = x      // fine
-fun <T> anyOrder(x: T): T where T : Comparable<T>, T : Number = x         // also fine
+The Java twin stopped with `error: cannot find symbol` and `symbol: method length()`. One more line of javac gives the reason: `T extends Object declared in method <T>lengthOf(T)`. For the body, a `T` with no bound is an `Object`.
+
+The second wrong line compares two values with `a > b`. Its message is odd:
+
+```text
+e: .../UnboundedDemo.kt:8:39 Candidate 'fun String.compareTo(other: String, ignoreCase: Boolean = ...): Int' is inapplicable because of a receiver type mismatch.
 ```
 
-Kotlin has no ordering rule. It just counts classes.
+You did not write `String`. `a > b` is a call of `compareTo`. The compiler found a function with that name for a `String`, and says that a `T` is not a `String`. When an error names a method of a different type, read it as: a `T` does not have this. javac is more direct: `symbol: method compareTo(T)`.
 
-The figure draws each bound as a fence around the types a caller may pick. Each new bound moves a fence in, and a `where` clause with two bounds leaves only the overlap.
+Next action: run the box below, and predict the two errors before you remove the slashes."""
 
-Use `where` when the function needs two abilities that no single type in your code names. If you find yourself writing the same pair of bounds in five places, that pair probably wants to be one interface of your own.
+def fig0(wide):
+    label = ("A value x of a type T with no bound. The calls x.toString and x.hashCode compile, because each type has them. "
+             "The call x.length does not compile: unresolved reference length. The comparison a greater than b does not compile: a plain T has no compareTo.")
+    cells = [("x.toString(), x.hashCode()", "each type has them: it compiles", "mint"), ("x.length", "Unresolved reference 'length'", "acc"),
+             ("a > b", "a plain T has no compareTo", "stone")]
+    if wide:
+        s = Svg(700, 190, label)
+        s.card(20, 68, 200, 54, "x: T", "sky", sub="a type with no bound")
+        for i, (a, b, hue) in enumerate(cells):
+            s.card(330, 6 + i * 62, 350, 54, a, hue, sub=b)
+            s.line(228, 95, 320, 33 + i * 62, head=True)
+        return s.svg()
+    s = Svg(340, 252, label)
+    s.card(10, 6, 320, 54, "x: T", "sky", sub="a type with no bound")
+    for i, (a, b, hue) in enumerate(cells):
+        s.card(10, 68 + i * 62, 320, 54, a, hue, sub=b)
+    return s.svg()
 
-So far, every bound has asked for more abilities. The last one asks for less: it takes `null` away."""
+FIG0 = figure("With no bound, the body can call `hashCode`, and it cannot call `length`",
+              "Three things that a body tries on a value of a plain type `T`, and what the compiler said for each one in `UnboundedDemo`.",
+              fig0(True), fig0(False),
+              "From `UnboundedDemo` on the test Mac, with Kotlin 2.4.21. `describe` ran for a `String`, an `Int` and `null`. The two wrong lines stopped the build.")
 
-S4 = """The default bound is `Any?`, so `T` may be a nullable type. Most of the time that's what you want: a `Box<String?>` is a fine thing to have. Sometimes it quietly breaks your API, the functions and classes that other code calls. Here is a small cache that notes any problem found with each crate in the storeroom. The Java version has the same problem, because `HashMap` happily stores `null` values:
+# ------------------------------------------------------------------ part 2
+K_HEAVY = cut(f"{P}/HeavierDemo.kt", "interface Fruit", "fun heavierFruit")
+J_HEAVY = cut(f"{J}/HeavierDemoJava.java", "interface Fruit", "static Fruit heavierFruit") + "\n    return a.grams() >= b.grams() ? a : b;\n}"
 
-```java
-class Cache<K, V> {
-    private final Map<K, V> entries = new HashMap<>();
-    void put(K key, V value) { entries.put(key, value); }
-    V get(K key) { return entries.get(key); }   // null means "no entry"... usually
-}
+S1 = """Put an upper bound on `T` when the body needs a member that only some types have. An upper bound is a type after a colon, as in `<T : Fruit>`: `T` must be `Fruit` or a subtype of it. For now, read subtype as a class that implements or extends the type. Java writes `<T extends Fruit>`.
 
-Cache<String, String> problems = new Cache<>();
-problems.put("apples", null);                   // "checked: no problem"
-problems.get("apples");                         // null
-problems.get("figs");                           // null, but never checked
+Picture a door of the storeroom with a sign: fruit only. The sign does two things. It turns away a person with a hammer. And the person behind the door knows that each item has a weight.
+
+`HeavierDemo` has the fruit of the shop, and two functions:
+
+""" + pair(K_HEAVY, J_HEAVY) + """
+
+`a.grams` compiles in `heavier`, because each `T` is a `Fruit`. The demo printed:
+
+```text
+heavier: Apple(name=Gala, grams=180)
+heavierFruit: Apple(name=Gala, grams=180)
+an apple and a lemon: Apple(name=Gala, grams=180)
 ```
 
-```kotlin
-class Cache<K, V> {
-    private val entries = HashMap<K, V>()
-    fun put(key: K, value: V) { entries[key] = value }
-    fun get(key: K): V? = entries[key]     // null means "no entry"... usually
-}
+The sign works at the door. `heavier("Gala", "Fuji")` stopped the build:
 
-val problems = Cache<String, String?>()
-problems.put("apples", null)               // "checked: no problem"
-problems.get("apples")                     // null
-problems.get("figs")                       // null, but never checked
+```text
+e: .../HeavierDemo.kt:24:21 Argument type mismatch: actual type is 'String', but 'Fruit' was expected.
 ```
 
-With `V = String?`, `get` returns `null` for two different reasons: "we checked the apples and found no problem", and "nobody ever checked the figs". The demo prints `apples -> null` and `figs -> null`, then its last line: `Can you tell those two apart? Neither can the caller.`
+The Java twin stopped with `inference variable T has incompatible bounds`, and the lines `upper bounds: Fruit` and `lower bounds: String`.
 
-The fix is the bound **`T : Any`**, which means "any type, but not a nullable one". Java has no such bound, so the closest it gets is a check at run time:
+Why a `T` at all? `heavierFruit` takes two `Fruit`, and it printed the same apple. Look at the types. Two apples go in, and a `Fruit` comes out. `val lost: Apple = heavierFruit(...)` stopped with `Initializer type mismatch: expected 'Apple', actual 'Fruit'.` With `heavier`, two apples in give an `Apple` out, and the caller needs no cast.
 
-```java
-void put(K key, V value) {
-    entries.put(key, Objects.requireNonNull(value, "no null values"));   // fails at run time
-}
+The picture breaks in one place. A person at a real door looks at the item. The compiler reads only the declared types. `Pebble` has a name and a weight in grams, and it does not say that it is a `Fruit`. `heavier(Pebble("grey", 200), Pebble("white", 90))` stopped with `actual type is 'Pebble', but 'Fruit' was expected.`
+
+Next action: run the box below, and try the first three wrong lines one at a time."""
+
+ISO1 = iso("gen-02", "sign")   # the scene is in brief/gen/iso/gen-02.js
+FIG1 = figure("Two apples pass the sign `T : Fruit`, and the body can read `grams`",
+              "The door of the storeroom in `HeavierDemo`: the sign is the bound, the caller comes with two apples, and the body weighs each item. The numbers give the order of the events.",
+              ISO1["svg"], ISO1["phone"],
+              "From `HeavierDemo` on the test Mac: the call with two apples printed the Gala, and `heavier(\"Gala\", \"Fuji\")` gave `actual type is 'String', but 'Fruit' was expected.`",
+              legend=ISO1["legend"])
+
+# ------------------------------------------------------------------ part 3
+K_MAX = cut(f"{P}/MaxDemo.kt", "/** The bound T : Comparable<T>", "override fun compareTo") + "\n}"
+J_MAX = cut(f"{J}/MaxDemoJava.java", "static <T extends Comparable<T>> T maxOf2", "public int compareTo(Grams other)") + "\n}"
+
+S2 = """Use the bound `T : Comparable<T>` when the body compares two values. `Comparable<T>` is the interface of a type with a natural order, and it has one method, `compareTo`. Read the bound as: a `T` can be compared with a second `T`. A bound that names its own `T` is a recursive bound.
+
+`MaxDemo` has a function with this bound, and one with no bound:
+
+""" + pair(K_MAX, J_MAX) + """
+
+With the bound, `a > b` compiles: it is a call of `compareTo`. The demo printed:
+
+```text
+180
+Gala
+2026-11-02
+Grams(value=180)
+Apple(name=Gala, grams=180)
 ```
 
-```kotlin
-class Cache<K : Any, V : Any> { ... }
+`Int`, `String` and `LocalDate` have a natural order. `Grams` has one, because the class says `Comparable<Grams>` and compares by value.
 
-Cache<String, String?>()
-// error: type argument is not within its bounds: type parameter 'V (of class Cache<K : Any, V : Any>)'
-//        must be subtype of 'Any', but actual: 'String?'.
+What does `maxOf2(Apple("Gala", 180), Apple("Fuji", 150))` do? It does not compile. The first error is `Cannot infer type for type parameter 'T'`, and the second one is:
+
+```text
+e: .../MaxDemo.kt:26:20 Argument type mismatch: actual type is 'Apple', but 'Comparable<uninferred T (of fun <T : Comparable<T>> maxOf2)>' was expected.
 ```
 
-Now `V?` in `get` always means "absent", because a stored value can never be `null`. The same bound helps functions that must return a real value:
+An `Apple` has no natural order. By weight? By name? The compiler does not pick, and you have two ways out:
 
-```java
-@SafeVarargs
-static <T> T coalesce(T... values) {
-    for (T v : values) if (v != null) return v;
-    throw new IllegalArgumentException("all values were null");
-}
+- Give the type a natural order, as `Grams` does.
+- Keep the type plain, and pass a `Comparator`: an object that compares two values. `maxWith` has no bound, and the last line of the output comes from it.
 
-String variety = coalesce(null, "Gala", "Fuji");   // the type says nothing about null
+One `T` is one type. `maxOf2(1, "a")` has two values with an order, and it stopped with `actual type is 'String', but 'Int' was expected.`
+
+Java needs one more tool for `LocalDate`. `LocalDate later = maxOf2(...)` stopped with `inference variable T has incompatible bounds`, and javac printed `equality constraints: ChronoLocalDate`. A `LocalDate` is a `Comparable<ChronoLocalDate>`, and not a `Comparable<LocalDate>`. The Java demo has a second version, with the bound `Comparable<? super T>`, and that version printed the date. Kotlin needs no second version, and "Go deeper" shows the reason.
+
+Next action: run the box below, and say the result of each call before you read the output."""
+
+ROWS2 = [("Int: 180 and 150", "180"), ("String: \"Gala\" and \"Fuji\"", "Gala"), ("LocalDate: 2 Nov and 30 Oct 2026", "2026-11-02"),
+         ("Grams: 180 and 150", "Grams(value=180)"), ("Apple: Gala and Fuji", "compile error: no order")]
+def fig2(wide):
+    label = ("A table of five calls of maxOf2 and the result of each. Two Int values, 180 and 150: 180. Two String values, Gala and Fuji: Gala. "
+             "Two LocalDate values: 2026-11-02. Two Grams values: Grams 180. Two Apple values: a compile error, because an Apple has no natural order.")
+    if wide:
+        s = Svg(700, 12 + len(ROWS2) * 36, label)
+        for i, (expr, res) in enumerate(ROWS2):
+            y = 8 + i * 36
+            s.text(10, y + 19, expr, "cap", "start")
+            s.card(400, y, 290, 28, res, "acc" if i == 4 else "stone")
+        return s.svg()
+    s = Svg(340, 6 + len(ROWS2) * 56, label)
+    for i, (expr, res) in enumerate(ROWS2):
+        y = 4 + i * 56
+        s.text(10, y + 14, expr, "cap sm", "start")
+        s.card(10, y + 20, 320, 28, res, "acc" if i == 4 else "stone")
+    return s.svg()
+
+FIG2 = figure("`maxOf2` takes each type with a natural order, and an `Apple` has none",
+              "Five pairs of arguments for `fun <T : Comparable<T>> maxOf2(a: T, b: T): T`, and what each call gave in `MaxDemo`.",
+              fig2(True), fig2(False),
+              "From `MaxDemo` on the test Mac. The call with two apples is the second wrong line of the demo, and it stopped the build with Kotlin 2.4.21.")
+
+# ------------------------------------------------------------------ part 4
+K_WHERE = cut(f"{P}/WhereDemo.kt", "/** Two bounds at once", "fun <T> clampToZero")
+J_WHERE = cut(f"{J}/WhereDemoJava.java", "static <T extends CharSequence & Comparable<T>>", "static <T extends Number & Comparable<T>> T clampToZero")
+
+S3 = """Use a `where` clause when one type parameter needs two bounds. The angle brackets of Kotlin hold one bound at most. The `where` clause goes after the return type, and it lists each bound.
+
+`WhereDemo` has two functions with two bounds each:
+
+""" + pair(K_WHERE, J_WHERE) + """
+
+`sortedLabel` needs `.length` from `CharSequence`, and `<` from `Comparable<T>`. Java writes the two bounds in the angle brackets, with `&`. The demo printed:
+
+```text
+fig (3) then kiwi (4)
+lime (4) then plum (4)
+7
 ```
 
-```kotlin
-fun <T : Any> coalesce(vararg values: T?): T {
-    for (v in values) if (v != null) return v
-    throw IllegalArgumentException("all values were null")
-}
+Does a `StringBuilder` pass? Yes: the second line comes from two `StringBuilder` values. A `StringBuilder` is a `CharSequence`, and it has a natural order too.
 
-val variety: String = coalesce(null, "Gala", "Fuji")   // String, not String?
+`sortedLabel(42, 7)` does not pass. An `Int` has an order, and it is not a `CharSequence`. The build stopped with three errors, and this is the one to read:
+
+```text
+e: .../WhereDemo.kt:16:25 Argument type mismatch: actual type is 'Int', but 'CharSequence' was expected.
 ```
 
-The parameters are `T?` and the return type is `T`, and that difference only means something because `T` itself can't be nullable. Pass a bare `null` to a plain `T : Any` parameter, and you get `null cannot be a value of a non-null type`.
+A type argument must pass each bound.
 
-**When `null` already has a job in your API, such as "not found", a nullable `T` gives it two. Write `T : Any`.** Leave the default when holding a nullable value is fine, as in a `Box<String?>`.
+Two rules limit the bounds:
 
-Java types carry no nullability. A Java `<T>` always allows `null`. The best you can do is a run-time check, or an annotation such as `@NonNull`, which Kotlin reads when it calls the Java code. Lesson 10 of this track shows a related Kotlin tool, `T & Any`. It's for the rare case where one signature needs both a nullable `T` and a non-null version of it.
+1. One bound at most can be a class. A class has one superclass, so no type is a `Number` and an `Exception` at the same time. The wrong line `numberOrError` stopped with `Only one of the upper bounds can be a class.`
+2. Java wants the class first. `<T extends Comparable<T> & Number>` stopped with `error: interface expected here`. Kotlin accepts the two orders: `clampToZero` has the interface first, and it compiles.
 
-That's also where bounds stop. A bound says what one `T` may be. It says nothing about how two generic types relate to each other. Whether a crate of apples may stand in for a crate of fruit is a different question, and the next lesson's."""
+Each bound shuts callers out. Ask only for the members that the body uses.
 
-CLOSING = """We started with a storeroom box marked "fruit only". A bound is that sign on a type parameter. `T : Fruit` and `T : Comparable<T>` shut some callers out and let the body weigh and compare, `where` asks for two things at once, and `T : Any` keeps `null` out.
+Next action: run the box below, and predict which of the three calls compile."""
 
-Now look in your own code for a generic class whose `get` returns `V?` to mean "not found", such as a `Cache<K, V>`. If `V` has no bound, a stored `null` and a missing entry look the same.
+def fig3(wide):
+    label = ("A table of three types and two bounds. String is a CharSequence and is Comparable: sortedLabel printed fig (3) then kiwi (4). "
+             "StringBuilder is a CharSequence and is Comparable: sortedLabel printed lime (4) then plum (4). "
+             "Int is not a CharSequence and is Comparable: the call is a compile error.")
+    rows = [("String", "yes", "mint", "fig (3) then kiwi (4)"), ("StringBuilder", "yes", "mint", "lime (4) then plum (4)"), ("Int", "no", "acc", "compile error")]
+    if wide:
+        s = Svg(700, 30 + len(rows) * 46, label)
+        s.text(215, 18, "CharSequence", "lbl").text(365, 18, "Comparable<T>", "lbl").text(570, 18, "sortedLabel", "lbl")
+        for i, (typ, first, hue, res) in enumerate(rows):
+            y = 30 + i * 46
+            s.text(10, y + 23, typ, "lbl", "start")
+            s.card(150, y, 130, 36, first, hue).card(300, y, 130, 36, "yes", "mint").card(450, y, 240, 36, res, "stone")
+        return s.svg()
+    s = Svg(340, 190, label)
+    s.card(10, 6, 320, 54, "String: two bounds pass", "mint", sub="fig (3) then kiwi (4)")
+    s.card(10, 68, 320, 54, "StringBuilder: two bounds pass", "mint", sub="lime (4) then plum (4)")
+    s.card(10, 130, 320, 54, "Int: not a CharSequence", "acc", sub="compile error")
+    return s.svg()
 
-Next, we'll look hard at the word we've leaned on all lesson: subtype. If an apple is a fruit, is a crate of apples a crate of fruit?"""
+FIG3 = figure("A `StringBuilder` passes the two bounds, and an `Int` fails the first one",
+              "Three type arguments for `sortedLabel`, with the bounds `T : CharSequence` and `T : Comparable<T>`, and the result of each call in `WhereDemo`.",
+              fig3(True), fig3(False),
+              "From `WhereDemo` on the test Mac, with OpenJDK 25.0.5. `sortedLabel(42, 7)` gave `actual type is 'Int', but 'CharSequence' was expected.`")
 
+# ------------------------------------------------------------------ part 5
+K_NULL = cut(f"{P}/NullBoundDemo.kt", "/** A small cache", "fun <T : Any> orElse")
+J_NULL = cut(f"{J}/NullBoundDemoJava.java", "static class Cache<K, V>", "// null has one meaning here") + "\n}"
+
+S4 = """Put the bound `Any` on a type parameter when `null` must have one meaning in your API. `Any` is the type of each value that is not null. So `T : Any` shuts out each nullable type argument, such as `String?`.
+
+`NullBoundDemo` has a cache with no bound, and the same cache with the bound:
+
+""" + pair(K_NULL, J_NULL) + """
+
+`get` returns `V?`, and `null` means "no entry". Is that true each time? The demo makes a `Cache<String, String?>`. It stores `null` for the apples, with the meaning "we checked the apples: no problem". It printed:
+
+```text
+apples -> null
+figs -> null
+```
+
+The apples have a stored null, and the figs have no entry. The caller sees the same `null` two times.
+
+With `SafeCache<K : Any, V : Any>`, the type argument `String?` does not pass:
+
+```text
+e: .../NullBoundDemo.kt:36:33 Type argument is not within its bounds: type parameter 'V (of class SafeCache<K : Any, V : Any>)' must be subtype of 'Any', but actual: 'String?'.
+```
+
+And `safe.put("pears", null)` stopped with `Null cannot be a value of a non-null type 'String'.` So a `null` from `get` has one meaning: no entry. For the safe cache, the demo printed `apples -> none` and `figs -> null`.
+
+The bound helps a function too. `orElse` takes a `T?`, and returns a `T`. The difference has a meaning only because `T` is not nullable. `val variety: String = orElse(null, "Gala")` compiles, and the demo printed `orElse -> Gala`.
+
+Java has no such bound. A Java type parameter accepts `null` each time: `describe(null)` compiled in the first part. The nearest tool is a check at run time. The Java `SafeCache` calls `Objects.requireNonNull` in `put`. With `safe.put("pears", null)`, the Java twin compiled, and the run then threw `NullPointerException: no null values` in `put`, line 19.
+
+Next action: run the box below, and find the two lines that print the same `null`."""
+
+def fig4(wide):
+    label = ("Two caches and two reads. Cache of String to nullable String: get apples gives null, a stored null, and get figs gives null, no entry. "
+             "SafeCache of String to String: get apples gives none, a stored value, and get figs gives null, no entry.")
+    if wide:
+        s = Svg(700, 150, label)
+        s.text(350, 18, "get(\"apples\")", "lbl").text(580, 18, "get(\"figs\")", "lbl")
+        s.text(10, 60, "Cache<String, String?>", "lbl", "start").text(10, 122, "SafeCache<String, String>", "lbl", "start")
+        s.card(250, 30, 200, 52, "null", "acc", sub="a stored null").card(480, 30, 200, 52, "null", "stone", sub="no entry")
+        s.card(250, 92, 200, 52, "none", "mint", sub="a stored value").card(480, 92, 200, 52, "null", "stone", sub="no entry")
+        return s.svg()
+    s = Svg(340, 128, label)
+    s.card(10, 6, 320, 54, "Cache<String, String?>", "acc", sub="null and null: two meanings")
+    s.card(10, 68, 320, 54, "SafeCache<String, String>", "mint", sub="none and null: null is no entry")
+    return s.svg()
+
+FIG4 = figure("With no bound, a stored null and a missing entry give the same `null`",
+              "Two reads from each cache of `NullBoundDemo`: the key with a stored value, and the key with no entry.",
+              fig4(True), fig4(False),
+              "From one run of `NullBoundDemo` on the test Mac. With the bound `V : Any`, the type `SafeCache<String, String?>` did not compile.")
+
+# ------------------------------------------------------------------ worked example
+W_K0 = cut(f"{P}/SpanDemo.kt", "// class LooseSpan", "// class LooseSpan").replace("// ", "", 1)
+W_J0 = cut(f"{J}/SpanDemoJava.java", "// static class LooseSpan", "// static class LooseSpan").replace("// static ", "", 1)
+W_K1 = cut(f"{P}/SpanDemo.kt", "class Span<T : Comparable<T>>", "operator fun contains") + "\n}"
+W_J1 = cut(f"{J}/SpanDemoJava.java", "static class Span<T extends", "return start.compareTo(value) <= 0 && value") + "\n    }\n}"
+W_K2 = cut(f"{P}/SpanDemo.kt", "val frontShelf", "println(\"270 g")
+W_J2 = cut(f"{J}/SpanDemoJava.java", "Span<Integer> frontShelf", "System.out.println(\"270 g")
+W_K3 = cut(f"{P}/SpanDemo.kt", "try {", "println(\"IllegalArgumentException") + "\n}\n\n// the wrong move\n// val mixed = Span(1, \"z\")"
+W_J3 = cut(f"{J}/SpanDemoJava.java", "try {", "System.out.println(\"IllegalArgumentException") + "\n}\n\n// the wrong move\n// Span<Integer> mixed = new Span<>(1, \"z\");"
+assert "val mixed = Span(1, \"z\")" in read(f"{lab}/demo/{P}/SpanDemo.kt") and "Span<Integer> mixed = new Span<>(1, \"z\");" in read(f"{lab}/demo/{J}/SpanDemoJava.java")
+
+# ------------------------------------------------------------------ compare, drill
+D_K = """fun <T : Comparable<T>> largest(items: List<T>): T = TODO()
+
+fun <T> trimAndSort(items: List<T>): List<T>
+    where T : CharSequence, T : Comparable<T> = TODO()
+
+class Registry<K : Any, V : Any>"""
+D_J = """class Signatures {
+    static <T extends Comparable<T>> T largest(List<T> items) { return null; }
+
+    static <T extends CharSequence & Comparable<T>> List<T> trimAndSort(List<T> items) { return null; }
+
+    // Java has no bound for "not null": the nearest tool is a check at run time
+    static class Registry<K, V> {
+        void put(K key, V value) {
+            Objects.requireNonNull(key);
+            Objects.requireNonNull(value);
+        }
+    }
+}"""
+
+# ------------------------------------------------------------------ the record
 L = {
-    "id": "gen-02",
-    "title": "Bounds and constraints: upper bounds, where, T : Any",
-    "minutes": 35,
-    "goal": "By the end you can add an upper bound, a `where` clause or `T : Any` to a type parameter, say what each one lets your code do and which callers it shuts out, and read the matching Java `extends` and `&` syntax.",
-    "opening": OPENING,
-    "warmup": {
-        "q": "Which of these compiles: `fun <T> f(x: T) = x.length`, `fun <T> g(x: T) = x.hashCode()`, or `fun <T> h(x: T) { }` called as `h(null)`?",
-        "options": [
-            "Only `f`, because the callers will pass strings",
-            "`g` and `h(null)`, but not `f`",
-            "None of them: an unbounded T can do nothing",
-            "All three"
-        ],
-        "answer": 1,
-        "why": "With no bound, `T` can be any type, nullable ones included, so you may only use what `Any?` has: `hashCode`, `toString`, `==`. `length` isn't on every type, and the compiler doesn't know your callers. `h(null)` compiles because `T` may be a nullable type. A bound is how you ask for more."
-    },
-    "sections": [
-        {
-            "h": "What a T with no bound can do: only what Any? can do",
-            "body": S1,
-            "try": {
-                "title": "Find the edge of an unbounded T",
-                "minutes": 3,
-                "steps": [
-                    "Run `UnboundedDemo` (or `UnboundedDemoJava`). Note what `describe(null)` prints.",
-                    "Uncomment `lengthOf`, run, and read the error. Comment it out again.",
-                    "Uncomment `bigger` and run. Before you read the message, guess which type it will mention."
-                ],
-                "code": demo("kotlin/workbench/generics/l02/demo/UnboundedDemo.kt", "UnboundedDemo.kt", "workbench.generics.l02.demo.UnboundedDemoKt", alt=jdemo("UnboundedDemoJava")),
-                "expect": "`describe(null)` prints `value=null, hash=0`: null is a legal `T`. `lengthOf` fails with `Unresolved reference 'length'.` `bigger` fails with a message about `String.compareTo` being inapplicable, because the only `compareTo` the compiler could find is String's. Neither error is about your callers. Both say `T` promises nothing beyond `Any?`. The Java twin fails both with `cannot find symbol`: Java's `T` promises nothing beyond `Object`."
-            }
-        },
-        {
-            "h": "A box that only takes fruit: upper bounds",
-            "body": S2,
-            "try": {
-                "title": "Bound T, then make Apple fit",
-                "minutes": 5,
-                "steps": [
-                    "Run `MaxDemo` (or `MaxDemoJava`) and check the four results.",
-                    "Uncomment the `heavier(\"Gala\", \"Fuji\")` line, run, read the error, and comment it out. Do the same with `maxOf2(1, \"a\")`.",
-                    "Uncomment the two-apples line for `maxOf2` and run it. Then make `Apple` implement `Comparable<Apple>` by weight (`: Fruit, Comparable<Apple>` and `override fun compareTo(other: Apple) = grams.compareTo(other.grams)`) and run again.",
-                    "Bonus, in Kotlin: what type does `heavier(Apple(\"Gala\", 180), Lemon(\"Eureka\", 120))` return? Use the probe trick from lesson 1 of this track, `val probe: Int = heavier(...)`, to find out."
-                ],
-                "code": demo("kotlin/workbench/generics/l02/demo/MaxDemo.kt", "MaxDemo.kt", "workbench.generics.l02.demo.MaxDemoKt", alt=jdemo("MaxDemoJava")),
-                "expect": "The demo prints `Apple(name=Gala, grams=180)`, `180`, `Gala` and `2026-11-02`. `heavier(\"Gala\", \"Fuji\")` fails twice with `Argument type mismatch: actual type is 'String', but 'Fruit' was expected.` The mixed `maxOf2` call fails with `actual type is 'String', but 'Int' was expected.` The two-apples call fails with `Cannot infer type for type parameter 'T'` and `actual type is 'Apple', but 'Comparable<uninferred T ...>' was expected`. Once `Apple` is comparable, it prints `Apple(name=Gala, grams=180)`. The bonus probe says `actual 'Fruit'`: the closest type an apple and a lemon share. In the Java twin, every bad call fails with `method ... cannot be applied to given types`, and its extra wrong move shows why the JDK writes `Comparable<? super T>`: `LocalDate later = maxOf2(...)` fails with `inference variable T has incompatible bounds`."
-            }
-        },
-        {
-            "h": "Two requirements at once: the where clause",
-            "body": S3,
-            "figure": {"svg": FIG, "caption": "Each bound moves a fence in around the types a caller may pick. A where clause with two bounds allows only the overlap."},
-            "try": {
-                "title": "Predict which calls fit both bounds",
-                "minutes": 4,
-                "steps": [
-                    "Before running `WhereDemo` (or `WhereDemoJava`), decide whether the `StringBuilder` line compiles.",
-                    "Run it. Then uncomment `sortedLabel(42, 7)` and run again.",
-                    "Comment that out and uncomment `numberOrError`. Run, read the error, and comment it out again."
-                ],
-                "code": demo("kotlin/workbench/generics/l02/demo/WhereDemo.kt", "WhereDemo.kt", "workbench.generics.l02.demo.WhereDemoKt", alt=jdemo("WhereDemoJava")),
-                "expect": "The demo prints `fig (3) then kiwi (4)` and `lime (4) then plum (4)`: `StringBuilder` is both a `CharSequence` and a `Comparable<StringBuilder>` on JDK 11 and later. `sortedLabel(42, 7)` fails with `Cannot infer type for type parameter 'T'` and `actual type is 'Int', but 'CharSequence' was expected`. `numberOrError` fails with `Only one of the upper bounds can be a class.` In the Java twin, `sortedLabel(42, 7)` fails with `cannot be applied to given types`, and both bad bound lists fail with `interface expected here`."
-            }
-        },
-        {
-            "h": "Keeping null out of the box: T : Any",
-            "body": S4,
-            "try": {
-                "title": "Make a null mean one thing",
-                "minutes": 4,
-                "steps": [
-                    "Run `NullBoundDemo` (or `NullBoundDemoJava`). Look at the two lines it prints for `apples` and `figs`.",
-                    "Change the Kotlin class header to `class Cache<K : Any, V : Any>` and run again. Java has no such bound: in the Java twin, uncomment the `requireNonNull` line instead, and see that it fails only when it runs.",
-                    "Fix `main` so it compiles. How would you now record \"checked: no problem\"? (One answer: store an empty string. A better one: a small `sealed interface CheckResult` with a `NoProblem` object.)"
-                ],
-                "code": demo("kotlin/workbench/generics/l02/demo/NullBoundDemo.kt", "NullBoundDemo.kt", "workbench.generics.l02.demo.NullBoundDemoKt", alt=jdemo("NullBoundDemoJava")),
-                "expect": "The first run prints `apples -> null` and `figs -> null`: a stored null and a missing entry look the same. With the bound, `Cache<String, String?>()` no longer compiles: `Type argument is not within its bounds: type parameter 'V (of class Cache<K : Any, V : Any>)' must be subtype of 'Any', but actual: 'String?'.` From then on, `get` returning null can only mean \"not there\". The Java twin's `requireNonNull` compiles and throws a `NullPointerException` with your message, but only when that line runs."
-            }
-        }
-    ],
-    "compare": {
-        "title": "Bounds in Java and Kotlin",
-        "java": {
-            "title": "Bounds.java",
-            "src": "import java.util.List;\n\nclass Bounds {\n    // one bound: extends, even for an interface\n    static <T extends Comparable<T>> T maxOf2(T a, T b) {\n        return a.compareTo(b) >= 0 ? a : b;\n    }\n\n    // two bounds with &: the class (if any) must come first\n    static <T extends CharSequence & Comparable<T>> T shortest(List<T> items) {\n        T best = items.get(0);\n        for (T item : items) {\n            if (item.length() < best.length()) best = item;\n        }\n        return best;\n    }\n\n    // no way to say \"not null\": T may always be null\n    static <T> T firstOrThrow(List<T> items) {\n        return items.get(0);   // could be null\n    }\n}"
-        },
-        "kotlin": {
-            "title": "Bounds.kt",
-            "src": "// one bound: a colon\nfun <T : Comparable<T>> maxOf2(a: T, b: T): T = if (a >= b) a else b\n\n// two bounds: a where clause, in any order, at most one class\nfun <T> shortest(items: List<T>): T where T : CharSequence, T : Comparable<T> {\n    var best = items[0]\n    for (item in items) {\n        if (item.length < best.length) best = item\n    }\n    return best\n}\n\n// T : Any rules out nullable type arguments\nfun <T : Any> firstOrThrow(items: List<T>): T = items[0]   // never null"
-        },
-        "note": "The bounds mean the same thing in both languages and compile to the same JVM bounds. Kotlin uses a colon and a `where` clause and doesn't care about order. Java uses `extends` and `&` and wants the class first. The real difference is nullability. Kotlin's default bound is `Any?`, so you can opt out of null with `T : Any`. Java has no nullable types, so every Java `T` allows null, and only annotations can say otherwise. One small surprise: javap, the JDK tool that prints what a class file contains, shows Kotlin's `T : Comparable<T>` as `<T extends Comparable<? super T>>`, because Kotlin's `Comparable` is declared `in T`. Lesson 5 of this track explains that `? super`."
-    },
-    "worked": {
-        "title": "Build a size window that works for any comparable type",
-        "steps": [
-            {"say": "The shop puts apples between 150 g and 250 g on the front shelf, and it runs a sale from 2 to 6 November. You want one class for both ranges: a window with a start and an end, both included. Start without a bound, and see what breaks.", "code": "class Window<T>(val start: T, val endInclusive: T) {\n    operator fun contains(value: T) = start <= value && value <= endInclusive\n    // error: candidate 'fun String.compareTo(...)' is inapplicable\n    //        because of a receiver type mismatch.\n}", "lang": "kotlin",
-             "alt_lang": "java", "alt_code": "class Window<T> {\n    final T start, endInclusive;\n    Window(T start, T endInclusive) { this.start = start; this.endInclusive = endInclusive; }\n\n    boolean contains(T value) {\n        return start.compareTo(value) <= 0 && value.compareTo(endInclusive) <= 0;\n        // error: cannot find symbol: method compareTo(T)\n    }\n}"},
-            {"say": "1. Ask for exactly the ability you use. The body only compares, so the bound is `T : Comparable<T>`. Now `<=` resolves to `compareTo`.", "code": "class Window<T : Comparable<T>>(val start: T, val endInclusive: T) {\n    init { require(start <= endInclusive) { \"start $start is after end $endInclusive\" } }\n\n    operator fun contains(value: T): Boolean = start <= value && value <= endInclusive\n}", "lang": "kotlin",
-             "alt_lang": "java", "alt_code": "class Window<T extends Comparable<? super T>> {\n    final T start, endInclusive;\n\n    Window(T start, T endInclusive) {\n        if (start.compareTo(endInclusive) > 0) throw new IllegalArgumentException(\"start is after end\");\n        this.start = start;\n        this.endInclusive = endInclusive;\n    }\n\n    boolean contains(T value) {\n        return start.compareTo(value) <= 0 && value.compareTo(endInclusive) <= 0;\n    }\n}"},
-            {"say": "2. Use it with types that already fit the bound. `Int` and `LocalDate` are comparable out of the box. Self-check: why does `Window(1, \"z\")` fail? (Both values must be the same `T`. Kotlin settles on `Int` from the first one, then reports `actual type is 'String', but 'Int' was expected.`)", "code": "val frontShelf = Window(150, 250)\n180 in frontShelf                          // true\n\nval sale = Window(LocalDate.of(2026, 11, 2), LocalDate.of(2026, 11, 6))\nLocalDate.of(2026, 11, 4) in sale          // true", "lang": "kotlin",
-             "alt_lang": "java", "alt_code": "var frontShelf = new Window<>(150, 250);\nfrontShelf.contains(180);                     // true\n\nvar sale = new Window<>(LocalDate.of(2026, 11, 2), LocalDate.of(2026, 11, 6));\nsale.contains(LocalDate.of(2026, 11, 4));     // true (needs the ? super T form for LocalDate)"},
-            {"say": "3. Make your own type fit. A plain `Int` doesn't say what it measures. A `Grams` value with an explicit order does, and the window needs no change at all.", "code": "data class Grams(val value: Int) : Comparable<Grams> {\n    override fun compareTo(other: Grams): Int = value.compareTo(other.value)\n}\n\nval frontShelf = Window(Grams(150), Grams(250))\nGrams(270) in frontShelf                   // false", "lang": "kotlin",
-             "alt_lang": "java", "alt_code": "record Grams(int value) implements Comparable<Grams> {\n    public int compareTo(Grams other) { return Integer.compare(value, other.value); }\n}\n\nvar frontShelf = new Window<>(new Grams(150), new Grams(250));\nfrontShelf.contains(new Grams(270));   // false"}
-        ]
-    },
-    "lab": {
-        "title": "Bound your type parameters: maxOfAll, Window, shortestLabel, coalesce",
-        "minutes": 12,
-        "files": [
-            f"{LAB}/main/kotlin/workbench/generics/l02/Bounds.kt",
-            f"{LAB}/main/kotlin/workbench/generics/l02/Window.kt"
-        ],
-        "run": "./gradlew :generics:test --tests 'workbench.generics.l02.*'",
-        "steps": [
-            "Run the tests once. All nine fail.",
-            "In `Bounds.kt`, write `maxOfAll` with a loop and `>`. Then try deleting `: Comparable<T>` from its signature to see the error, and put it back.",
-            "In `Window.kt`, add the `require` in `init`, then write `contains`, `clamp` and `overlaps` using only `<`, `<=`, `>` and `>=`. The tests use it for weights in grams, for days and for plain numbers.",
-            "Write `shortestLabel`. It uses `.length` from one bound and `<` from the other.",
-            "Write `coalesce`. Notice that the test assigns its result to a plain `String`.",
-            "Run the tests until all nine pass."
-        ],
-        "hints": [
-            "`require(condition) { \"message\" }` throws `IllegalArgumentException` when the condition is false.",
-            "Two windows do NOT overlap when one ends before the other starts: `endInclusive < other.start || other.endInclusive < start`. Negate that.",
-            "In `coalesce`, `if (value != null) return value` smart-casts `value` from `T?` to `T`."
-        ],
-        "done_when": "All nine tests in `BoundsTest` pass."
-    },
-    "drill": {
-        "title": "Write three bounded signatures from memory",
-        "minutes": 4,
-        "prompt": "Close this page. Write only the signatures (no bodies): (1) a function `largest` that returns the biggest item of a `List<T>` for any comparable `T`; (2) a function `trimAndSort` that takes a `List<T>` where `T` is both a `CharSequence` and comparable to itself; (3) a class `Registry` with a key type and a value type, neither of which may be nullable. Then write (1) and (2) in Java.",
-        "answer": {
-            "lang": "kotlin",
-            "src": "fun <T : Comparable<T>> largest(items: List<T>): T = TODO()\n\nfun <T> trimAndSort(items: List<T>): List<T> where T : CharSequence, T : Comparable<T> = TODO()\n\nclass Registry<K : Any, V : Any>\n\n// Java:\n// static <T extends Comparable<T>> T largest(List<T> items)\n// static <T extends CharSequence & Comparable<T>> List<T> trimAndSort(List<T> items)",
-            "alt": {"lang": "java", "title": "Signatures.java", "src": "static <T extends Comparable<T>> T largest(List<T> items) { ... }\n\nstatic <T extends CharSequence & Comparable<T>> List<T> trimAndSort(List<T> items) { ... }\n\n// Java has no non-null bound: the closest is a run-time check in the constructor or in put()\nclass Registry<K, V> {\n    void put(K key, V value) {\n        Objects.requireNonNull(key);\n        Objects.requireNonNull(value);\n    }\n}"}
-        }
-    },
-    "recap": [
-        "An unbounded `T` has the bound `Any?`: you can use `toString`, `hashCode` and `==`, and callers may pass `null`.",
-        "An upper bound such as `T : Fruit` or `T : Comparable<T>` shuts some callers out and lets the body use what the bound promises, such as `.grams` or `<`. Two apples in still give an `Apple` out.",
-        "More than one bound goes in a `where` clause. At most one bound can be a class. Java writes `<T extends A & B>` with the class first.",
-        "`T : Any` rules out nullable type arguments, so `T?` in your API can only mean \"absent\". Java type parameters always allow null.",
-        "The limit: a bound says what one `T` may be. It says nothing about whether a generic type of a subtype, such as a crate of apples, may stand in for a crate of fruit."
-    ],
-    "closing": CLOSING,
-    "quiz": [
-        {
-            "q": "`fun <T : Comparable<T>> maxOf2(a: T, b: T): T`. Which call does NOT compile?",
-            "options": [
-                "`maxOf2(3, 7)`",
-                "`maxOf2(\"Gala\", \"Fuji\")`",
-                "`maxOf2(LocalDate.now(), LocalDate.MIN)`",
-                "`maxOf2(Apple(\"Gala\", 180), Apple(\"Fuji\", 150))` where `Apple` is a plain data class"
-            ],
-            "answer": 3,
-            "why": "`Int`, `String` and `LocalDate` are all comparable. A plain data class is not, so the compiler reports `actual type is 'Apple', but 'Comparable<uninferred T ...>' was expected`. Data classes get `equals` and `hashCode`, not an order: should apples compare by weight or by name?"
-        },
-        {
-            "q": "Which signature lets a function call both `x.length` and `x < y` on two `T` values?",
-            "options": [
-                "`fun <T : CharSequence, Comparable<T>> f(x: T, y: T)`",
-                "`fun <T> f(x: T, y: T) where T : CharSequence, T : Comparable<T>`",
-                "`fun <T : CharSequence & Comparable<T>> f(x: T, y: T)`",
-                "`fun <T : Any> f(x: T, y: T)`"
-            ],
-            "answer": 1,
-            "why": "Kotlin allows one bound inside the angle brackets. A second bound for the same `T` goes into a `where` clause. The first option declares a second type parameter called `Comparable`, which is not what you meant, and `&` is Java's spelling, not Kotlin's."
-        },
-        {
-            "q": "A teammate writes `class Cache<K, V> { fun get(key: K): V? }`. Another teammate creates `Cache<String, LocalDate?>` to record when each crate was last checked, storing `null` for \"never\". What problem appears?",
-            "options": [
-                "`get` returns `null` both for a missing key and for a stored null, so callers can't tell them apart",
-                "It does not compile: `V?` is not allowed when `V` is nullable",
-                "Every `get` throws a NullPointerException",
-                "None: `V?` and `LocalDate?` cancel out"
-            ],
-            "answer": 0,
-            "why": "With the default bound `Any?`, `V` may itself be nullable, and `V?` adds nothing. Declaring `class Cache<K : Any, V : Any>` makes `Cache<String, LocalDate?>` a compile error, so `null` from `get` always means \"missing\"."
-        },
-        {
-            "q": "Java: which bound declaration compiles?",
-            "options": [
-                "`<T extends Comparable<T> & Number>`",
-                "`<T extends Number, Comparable<T>>` with the same meaning",
-                "`<T extends Number & Comparable<T>>`",
-                "`<T : Number & Comparable<T>>`"
-            ],
-            "answer": 2,
-            "why": "In Java, the class bound must come first, and the interfaces follow after `&`. Putting `Number` second gives `interface expected here`. The comma form declares a second type parameter, and the colon is Kotlin syntax."
-        },
-        {
-            "q": "From \"Generics from zero\": what does `val probe: Int = mapOf(\"apple\" to 40, \"mango\" to 250L)` make the compiler print?",
-            "options": [
-                "expected 'Int', actual 'Map<String, Int>'",
-                "expected 'Int', actual 'Map<String, Long>'",
-                "expected 'Int', actual 'Map<String, Number>'",
-                "expected 'Int', actual 'Map<String, Any>'"
-            ],
-            "answer": 1,
-            "why": "Assigning to a wrong type is the trick for printing an inferred type. Here the compiler makes the literal `40` a `Long` so that both values share one type. With two values that really differ, such as `1` and `2.5`, you would get an intersection type instead.",
-            "from": "gen-01"
-        }
-    ],
-    "flashcards": [
-        {"front": "What is the default upper bound of a Kotlin type parameter?", "back": "`Any?`. So an unbounded `T` accepts nullable types, and `fun <T> f(x: T)` can be called with `null`."},
-        {"front": "Why write `fun <T : Fruit> heavier(a: T, b: T): T` instead of taking two `Fruit` parameters?", "back": "Two apples in give an `Apple` out. With plain `Fruit` parameters, you'd get a `Fruit` back and need a cast."},
-        {"front": "How do you say \"T can be compared with another T\"?", "back": "`<T : Comparable<T>>` in Kotlin, `<T extends Comparable<T>>` in Java."},
-        {"front": "How do you give one type parameter two bounds in Kotlin?", "back": "A `where` clause: `fun <T> f(x: T) where T : CharSequence, T : Comparable<T>`."},
-        {"front": "Why does `where T : Number, T : Exception` fail?", "back": "`only one of the upper bounds can be a class.` A JVM type has one superclass; the other bounds must be interfaces."},
-        {"front": "What does `class Cache<K : Any, V : Any>` buy you?", "back": "Neither type argument can be nullable, so `get(): V?` returning null always means \"no entry\"."},
-        {"front": "In Java's `<T extends A & B>`, which must come first?", "back": "The class, if there is one. Interfaces follow after `&`. Otherwise javac says `interface expected here`."}
-    ],
-    "terms": [
-        {"term": "Bound", "plain": "A limit on a type parameter that promises more about `T`, so the body can do more with it."},
-        {"term": "Upper bound", "plain": "\"T must be this type or a subtype of it\", written `T : Fruit` or `T : Comparable<T>`."},
-        {"term": "Default bound", "plain": "`Any?`, the bound a Kotlin type parameter has when you write none."},
-        {"term": "where clause", "plain": "The place for extra bounds on a type parameter: `where T : CharSequence, T : Comparable<T>`."},
-        {"term": "Recursive bound", "plain": "A bound that mentions the parameter itself, like `T : Comparable<T>`: T can be compared with another T."},
-        {"term": "T : Any", "plain": "A bound that rules out nullable type arguments."},
-        {"term": "Multiple bounds (Java)", "plain": "Java's `<T extends A & B>`; the class, if any, must come first."}
-    ],
-    "explain_back": {
-        "prompt": "In your own words: what does adding a bound to a type parameter take away from callers, and what does it give the function body? Use `T : Comparable<T>` and `T : Any` as your two examples.",
-        "answer": "A bound narrows the set of types a caller may pick. In exchange, the function body can rely on more. With no bound, `T` might be anything, including a nullable type, so the body can only use what `Any?` has. With `T : Comparable<T>`, callers can no longer pass types that have no order, like a plain `Apple` data class, but the body can now use `<` and `>`. With `T : Any`, callers can no longer pick a nullable type, but the body and the API get a guarantee: a `T` is never null, so a `T?` return can only mean \"absent\". In both cases the compiler enforces the deal at every call, like a sign on a box that turns the wrong items away."
-    },
-    "deeper": {
-        "minutes": 8,
-        "body": "Why does javap show Kotlin's `fun <T : Comparable<T>> maxOf2(a: T, b: T)` as `<T extends Comparable<? super T>> T maxOf2(T, T)`? Because Kotlin declares `Comparable<in T>`, and when Kotlin writes a Java signature for a parameter of an `in` type, it adds `? super`. That is also why Kotlin accepts `LocalDate`, which is a `Comparable<ChronoLocalDate>` and not a `Comparable<LocalDate>`.\n\nJava's own `Collections.max` shows how messy this gets without declaration-site variance:\n\n```java\npublic static <T extends Object & Comparable<? super T>> T max(Collection<? extends T> coll)\n```\n\n```kotlin\nfun <T : Comparable<T>> Iterable<T>.max(): T\n```\n\nThe `Object &` part is there for backward compatibility: it keeps the erased signature returning `Object`, as it did before Java 5. The `? super T` lets a `List<LocalDate>` through. The `? extends T` lets a collection of a subtype through. Kotlin's version gets the same flexibility from `in` and `out`, declared once on `Comparable` and `Iterable`. Lessons 4 to 6 of this track build up to reading that Java signature with ease.\n\nOne more bound rule: a type parameter bounded by another type parameter can't have extra bounds. `fun <T, U> f(u: U) where U : T, U : Comparable<U>` gives `type parameter cannot have any other bounds if it's bounded by another type parameter.`"
-    },
-    "sources": [
-        {"title": "Generics: upper bounds and where clauses (Kotlin docs)", "url": "https://kotlinlang.org/docs/generics.html"},
-        {"title": "Bounded type parameters (The Java Tutorials)", "url": "https://docs.oracle.com/javase/tutorial/java/generics/bounded.html"},
-        {"title": "Null safety (Kotlin docs)", "url": "https://kotlinlang.org/docs/null-safety.html"}
-    ]
+ "id": "gen-02",
+ "format": 2,
+ "title": "Bounds and constraints: upper bounds, where, T : Any",
+ "minutes": 60,
+ "goal": "By the end, you can put an upper bound, a `where` clause or `T : Any` on a type parameter. For each one, you can say what the body can do and which callers it shuts out. You can read the Java forms `extends` and `&`.",
+ "before": [
+  {"id": "gen-01", "idea": "`class Box<T>` has a blank that each user fills with a type argument, and the compiler checks each use."}
+ ],
+ "warmup": {
+  "q": "The function is `fun <T> lengthOf(x: T) = x.length`. Each caller in your program passes a `String`. Does the function compile?",
+  "options": ["Yes, because each caller passes a `String`", "Yes, with a warning about an unchecked call", "No: the compiler prints `Unresolved reference 'length'`", "Yes, and it throws when a later caller passes an `Int`"],
+  "answer": 2,
+  "why": "This is the first wrong line of `UnboundedDemo`, and Kotlin 2.4.21 printed `Unresolved reference 'length'.` on the test Mac. The compiler does not look at the callers. It checks the body for each type that a caller can pick, and an `Int` has no length."
+ },
+ "sections": [
+  {"h": "A type parameter with no bound can do only what `Any?` can do", "body": S0, "figure": FIG0,
+   "try": {"title": "Find the limit of a plain T", "minutes": 3,
+    "steps": ["Run the command of the box from the `labs` folder, and read the four lines.",
+              "Remove the slashes of `lengthOf`, and run. Then put them back.",
+              "Do the same with `bigger`, and then with the two wrong lines of the Java twin."],
+    "code": demo("UnboundedDemo"),
+    "expect": "The demo prints `value=Gala, hash=2211823`, `value=180, hash=180`, `value=null, hash=0` and `a plain null prints as null`. `lengthOf` gives `Unresolved reference 'length'.` `bigger` gives a message about `fun String.compareTo`.\n\nThe Java twin prints the same three first lines. Its wrong lines give `error: cannot find symbol`, with `symbol: method length()` and `symbol: method compareTo(T)`. From Kotlin 2.4.21 and OpenJDK 25.0.5 on the test Mac."}},
+  {"h": "An upper bound shuts callers out, and gives the body more", "body": S1, "figure": FIG1,
+   "refs": [{"title": "Generics: upper bounds (Kotlin documentation)", "url": "https://kotlinlang.org/docs/generics.html#upper-bounds", "kind": "docs"}],
+   "try": {"title": "Put a sign on the door", "minutes": 4,
+    "steps": ["Run the command of the box, and read the three lines.",
+              "Remove the slashes of `heavier(\"Gala\", \"Fuji\")`, and run. Then put them back.",
+              "Do the same with the `Pebble` line, and then with `val lost`.",
+              "Do the three wrong lines of the Java twin."],
+    "code": demo("HeavierDemo"),
+    "expect": "The demo prints `heavier: Apple(name=Gala, grams=180)`, the same apple for `heavierFruit`, and the same apple for an apple and a lemon. The wrong lines give `actual type is 'String', but 'Fruit' was expected.`, `actual type is 'Pebble', but 'Fruit' was expected.` and `expected 'Apple', actual 'Fruit'.`\n\nThe Java twin gives `inference variable T has incompatible bounds` two times, and then `incompatible types: Fruit cannot be converted to Apple`."}},
+  {"h": "`T : Comparable<T>` lets the body compare two values", "body": S2, "figure": FIG2,
+   "refs": [{"title": "Interface Comparable (Java SE 21 API)", "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Comparable.html", "kind": "docs"}],
+   "try": {"title": "Ask for a natural order", "minutes": 4,
+    "steps": ["Run the command of the box, and read the five lines.",
+              "Remove the slashes of `maxOf2(1, \"a\")`, and run. Then put them back.",
+              "Do the same with the call that has two apples.",
+              "In the Java twin, do the same with `LocalDate later`."],
+    "code": demo("MaxDemo"),
+    "expect": "The demo prints `180`, `Gala`, `2026-11-02`, `Grams(value=180)` and `Apple(name=Gala, grams=180)`. `maxOf2(1, \"a\")` gives `actual type is 'String', but 'Int' was expected.` The two apples give `Cannot infer type for type parameter 'T'`, and then `actual type is 'Apple', but 'Comparable<...>' was expected.`\n\nIn the Java twin, `LocalDate later` gives `inference variable T has incompatible bounds`, with `equality constraints: ChronoLocalDate`."}},
+  {"h": "A `where` clause gives one type parameter two bounds", "body": S3, "figure": FIG3,
+   "refs": [{"title": "Bounded type parameters (The Java Tutorials)", "url": "https://docs.oracle.com/javase/tutorial/java/generics/bounded.html", "kind": "read"}],
+   "try": {"title": "Predict which calls pass two bounds", "minutes": 4,
+    "steps": ["Read `WhereDemo.kt`, and write which of the calls in `main` compile.",
+              "Run the command of the box, and read the three lines.",
+              "Remove the slashes of `sortedLabel(42, 7)`, and run. Then put them back.",
+              "Do the same with `numberOrError`, and then with `classSecond` in the Java twin."],
+    "code": demo("WhereDemo"),
+    "expect": "The demo prints `fig (3) then kiwi (4)`, `lime (4) then plum (4)` and `7`. `sortedLabel(42, 7)` gives `actual type is 'Int', but 'CharSequence' was expected.` `numberOrError` gives `Only one of the upper bounds can be a class.`\n\nThe Java twin prints the same three lines. `classSecond` and `numberOrError` each give `error: interface expected here`."}},
+  {"h": "`T : Any` keeps null out of the type argument", "body": S4, "figure": FIG4,
+   "refs": [{"title": "Null safety (Kotlin documentation)", "url": "https://kotlinlang.org/docs/null-safety.html", "kind": "docs"}],
+   "try": {"title": "Give null one meaning", "minutes": 4,
+    "steps": ["Run the command of the box, and find the two lines that print `null` for the first cache.",
+              "Remove the slashes of `val bad`, and run. Then put them back.",
+              "Do the same with `safe.put(\"pears\", null)`.",
+              "In the Java twin, remove the slashes of `safe.put(\"pears\", null);`, and run."],
+    "code": demo("NullBoundDemo"),
+    "expect": "The demo prints `apples -> null`, `figs -> null`, `apples -> none`, `figs -> null` and `orElse -> Gala`. `val bad` gives `Type argument is not within its bounds`, with `must be subtype of 'Any', but actual: 'String?'`. `safe.put(\"pears\", null)` gives `Null cannot be a value of a non-null type 'String'.`\n\nThe Java twin compiles with its wrong line. The run prints the four lines, and then `NullPointerException: no null values`."}}
+ ],
+ "analogy": "Picture a door of the storeroom with a sign: fruit only. A person with a hammer does not pass. The person behind the door can put each item on the scales, because each item is a fruit.\n\nThe sign is the bound, `T : Fruit`. The person with the hammer is a caller that the bound shuts out. The scales are the body of the function, which can read `grams`. A second sign on the same door is a `where` clause: an item must pass each sign.\n\nThe picture breaks at the check. A person at a real door looks at the item. The compiler reads only the declared types: `HeavierDemo` turned a `Pebble` away, with a name and a weight, because the class does not say `Fruit`.",
+ "in_your_world": "You meet a bound each time a library sorts or compares. The wrong line `listOf(...).sorted()` in `MaxDemo` stopped for two apples, and the message printed the signature: `fun <T : Comparable<T>> Iterable<T>.sorted(): List<T>`. You meet `T : Any` in a cache, a registry or a result type, where `null` means \"no value\". In a review, read each bound and ask one question: does the body use it?",
+ "mistake": "The usual mistake is to drop the type parameter and to take the bound as the parameter type: `fun heavierFruit(a: Fruit, b: Fruit): Fruit`. It looks the same, and two apples in give a `Fruit` out. In `HeavierDemo`, `val lost: Apple = heavierFruit(...)` stopped with `expected 'Apple', actual 'Fruit'`, and the next step is a cast at each caller. Keep the `T` when the type of the result depends on the type of an argument: `fun <T : Fruit> heavier(a: T, b: T): T`.",
+ "compare": {
+  "title": "Two bounds in the two languages",
+  "java": {"title": "WhereDemoJava.java", "src": J_WHERE},
+  "kotlin": {"title": "WhereDemo.kt", "src": K_WHERE},
+  "note": "The model is the same: each bound shuts callers out, and gives the body the members of one type. The two demos printed the same three lines.\n\nThree things differ. Kotlin writes one bound in the angle brackets, and two bounds in a `where` clause. Java writes each bound after `extends`, with `&`, and wants the class first: `Comparable<T> & Number` gave `interface expected here`. And Java has no bound for \"not null\": its nearest tool is `Objects.requireNonNull`, a check at run time."
+ },
+ "worked": {
+  "title": "Make a range that works for each type with an order",
+  "steps": [
+   {"say": "The shop needs a range with two ends: weights from 150 g to 250 g, or the days of a sale. Start with a plain `T`. The body compares `start` with a value, and the build stops. Kotlin printed the same odd message about `fun String.compareTo`, and javac printed `symbol: method compareTo(T)`. A plain `T` has no order.",
+    "code": W_K0, "lang": "kotlin", "alt_code": W_J0, "alt_lang": "java"},
+   {"say": "Say what the body needs: an order. So the bound is `Comparable<T>`. Now `<=` compiles, and the `init` block can check that the start is not after the end. The Java twin has the bound `Comparable<? super T>`, so that a `LocalDate` passes.",
+    "code": W_K1, "lang": "kotlin", "alt_code": W_J1, "alt_lang": "java"},
+   {"say": "Use the class for three types. `SpanDemo` printed `180 g on the front shelf: true`, `4 November in the sale: true` and `270 g between 150 g and 250 g: false`. One class does the work for an `Int`, a `LocalDate` and your own `Grams`.",
+    "code": W_K2, "lang": "kotlin", "alt_code": W_J2, "alt_lang": "java"},
+   {"say": "Check the two limits. A start after the end is a check at run time: the demo printed `IllegalArgumentException: start b is after end a`. Two ends of different types are a compile error. `Span(1, \"z\")` stopped with `actual type is 'String', but 'Int' was expected.` The Java twin stopped with `cannot infer type arguments for Span<>`.",
+    "code": W_K3, "lang": "kotlin", "alt_code": W_J3, "alt_lang": "java"}
+  ]
+ },
+ "lab": {
+  "title": "Write maxOfAll, a Window, shortestLabel and coalesce with bounds",
+  "minutes": 15,
+  "files": [f"{lab}/main/kotlin/workbench/generics/l02/Bounds.kt", f"{lab}/main/kotlin/workbench/generics/l02/Window.kt"],
+  "run": "./gradlew :generics:test --tests 'workbench.generics.l02.*'",
+  "steps": [
+   "Run the tests from the `labs` folder. On the test Mac, all nine failed.",
+   "In `Bounds.kt`, write `maxOfAll` with a loop and `>`. It throws `IllegalArgumentException` for an empty list.",
+   "In `Window.kt`, add the `require` in `init`. Then write `contains`, `clamp` and `overlaps` with `<`, `<=` and `>`.",
+   "Write `shortestLabel`: `.length` comes from one bound, and `<` from the other one.",
+   "Write `coalesce`, and run the tests again. One test assigns its result to a plain `String`."
+  ],
+  "hints": [
+   "`require(condition) { \"message\" }` throws `IllegalArgumentException` when the condition is false.",
+   "Two windows do not overlap when one ends before the other one starts: `endInclusive < other.start || other.endInclusive < start`. Negate that.",
+   "In `coalesce`, `if (value != null) return value` changes the type of `value` from `T?` to `T`."
+  ],
+  "done_when": "All nine tests in `BoundsTest` pass."
+ },
+ "drill": {
+  "title": "Write three signatures with bounds from memory",
+  "minutes": 4,
+  "prompt": "Close this page. Write only the signatures, with no bodies. One: a function `largest` that returns the largest item of a `List<T>`, for each `T` with a natural order. Two: a function `trimAndSort` that takes a `List<T>`, where `T` is a `CharSequence` and has a natural order. Three: a class `Registry` with a key type and a value type that are not nullable. Then write them in Java.",
+  "answer": {"lang": "kotlin", "src": D_K, "alt": {"lang": "java", "title": "Signatures.java", "src": D_J}}
+ },
+ "recap": [
+  "A `T` with no bound stands for each type, so the body can use only the members of `Any?`, such as `toString` and `hashCode`.",
+  "An upper bound such as `T : Fruit` shuts out each type that is not a `Fruit`, and lets the body read `grams`. Two apples in still give an `Apple` out.",
+  "`T : Comparable<T>` gives the body `compareTo`, so `a > b` compiles. A type with no natural order needs a `Comparator`.",
+  "Two bounds go in a `where` clause, and a type argument must pass each one. One bound at most is a class. Java writes `<T extends A & B>`, with the class first.",
+  "`T : Any` shuts out nullable type arguments, so a `T?` in your API means \"no value\" and nothing more. A Java type parameter accepts `null` each time."
+ ],
+ "quiz": [
+  {"q": "The function is `fun <T : Comparable<T>> maxOf2(a: T, b: T): T`. Which pair of arguments does the compiler reject?",
+   "options": ["Two `Int` values, 180 and 150", "Two `LocalDate` values, 2 November and 30 October 2026", "Two `Apple` values, where `Apple` is a plain data class", "Two `Grams` values, where the class `Grams` implements `Comparable<Grams>`"],
+   "answer": 2,
+   "why": "A plain data class has no natural order, so it does not pass the bound. `MaxDemo` stopped with `actual type is 'Apple', but 'Comparable<...>' was expected`. The demo printed a result for the three other pairs. For apples, pass a `Comparator`, as `maxWith` does."},
+  {"q": "A function `cheaper(a: Fruit, b: Fruit): Fruit` returns one of its two arguments. A caller writes `val pick: Apple = cheaper(gala, fuji)` with two apples. What does the Kotlin compiler say?",
+   "options": ["Initializer type mismatch: expected 'Apple', actual 'Fruit'", "Nothing: two apples went in, so the result is an `Apple`", "Argument type mismatch: actual type is 'Apple', but 'Fruit' was expected", "Nothing, and the line throws a `ClassCastException` when it runs"],
+   "answer": 0,
+   "why": "The return type says `Fruit`, and the compiler does not look in the body. `HeavierDemo` gave this message for `heavierFruit`. With `fun <T : Fruit> cheaper(a: T, b: T): T`, two apples in give an `Apple` out."},
+  {"q": "A function has the clause `where T : CharSequence, T : Comparable<T>`. Which statement about its type arguments is correct?",
+   "options": ["`Int` passes, because it has a natural order", "`StringBuilder` passes, because it passes each bound", "`List<String>` passes, because its elements are text", "Each type passes: a `where` clause is a note for the reader, and the compiler does not check it"],
+   "answer": 1,
+   "why": "A type argument must pass each bound. `WhereDemo` printed `lime (4) then plum (4)` for two `StringBuilder` values. `sortedLabel(42, 7)` stopped with `actual type is 'Int', but 'CharSequence' was expected.`"},
+  {"q": "A `Cache<String, LocalDate?>` stores `null` for a crate that nobody checked. Its `get` returns `V?`. A caller runs `cache.get(\"figs\")`, and gets `null`. What does the caller know?",
+   "options": ["That the cache has no entry for the figs, because `null` means \"no entry\"", "That nobody checked the figs, because the cache holds a stored `null` for them", "One of the two, with no way to tell", "That the cache is empty, because `get` returns `null` only for an empty cache"],
+   "answer": 2,
+   "why": "`NullBoundDemo` printed `apples -> null` for a stored null, and `figs -> null` for a missing entry. With `V : Any`, the type argument `LocalDate?` does not compile, and a `null` from `get` has one meaning."},
+  {"q": "You write `val probe: Int = mapOf(\"apple\" to 40, \"mango\" to 250L)` to see the inferred type. Which type does the message of Kotlin 2.4.21 print?",
+   "options": ["`Map<String, Int>`", "`Map<String, Any>`", "`Map<String, Number>`", "`Map<String, Long>`"],
+   "answer": 3,
+   "why": "Kotlin saw the `Long` value `250L`, and made the literal `40` a `Long` too. The probe in `InferenceDemo` printed `Map<String, Long>` on the test Mac.",
+   "from": "gen-01"}
+ ],
+ "flashcards": [
+  {"front": "What can the body do with a value of a plain type `T`?", "back": "Only what `Any?` can do: `toString`, `hashCode`, `==`. The value can be `null`."},
+  {"front": "What does `<T : Fruit>` say, and how does Java write it?", "back": "`T` is `Fruit` or a subtype of it, so the body can use the members of `Fruit`. Java: `<T extends Fruit>`."},
+  {"front": "Why `fun <T : Fruit> heavier(a: T, b: T): T`, and not two `Fruit` parameters?", "back": "With `T`, two apples in give an `Apple` out. With `Fruit`, the result is a `Fruit`, and the caller needs a cast."},
+  {"front": "How do you read `T : Comparable<T>`?", "back": "A `T` can be compared with a second `T`. The body can use `compareTo`, and so `<` and `>`."},
+  {"front": "How do you write two bounds, in Kotlin and in Java?", "back": "Kotlin: `where T : CharSequence, T : Comparable<T>`. Java: `<T extends CharSequence & Comparable<T>>`, with a class first."},
+  {"front": "What does `T : Any` shut out?", "back": "Each nullable type argument, such as `String?`. A `T?` in the API then means \"no value\" and nothing more."}
+ ],
+ "terms": [
+  {"term": "Bound", "plain": "A condition on a type parameter. It shuts out some type arguments, and gives the body more members."},
+  {"term": "Upper bound", "plain": "`T : Fruit` or `T extends Fruit`: `T` must be `Fruit` or a subtype of it."},
+  {"term": "Default bound", "plain": "The bound of a `T` with no written bound: `Any?` in Kotlin, `Object` in Java."},
+  {"term": "Natural order", "plain": "The order that a type gives its own values with `compareTo`, such as the order of numbers."},
+  {"term": "Recursive bound", "plain": "A bound that names its own type parameter, such as `T : Comparable<T>`."},
+  {"term": "Comparator", "plain": "An object that compares two values. The caller passes it when a type has no natural order."},
+  {"term": "where clause", "plain": "The place for two or more bounds of one type parameter in Kotlin. Java uses `&`."},
+  {"term": "T : Any", "plain": "The bound that shuts out nullable type arguments."}
+ ],
+ "explain_back": {
+  "prompt": "A person on your team asks: \"I only pass fruit to my generic function. Why can the body not read `grams`?\" Answer, and say what a bound changes for the caller and for the body.",
+  "answer": "The compiler does not look at the callers. It checks the body one time, for each type that fits the label, and a plain `T` can be an `Int` or `null`. So the body can use only the members of `Any?`. A bound, `T : Fruit`, is a sign on the door. For the caller, it shuts out each type that is not a `Fruit`: `heavier(\"Gala\", \"Fuji\")` stopped with `actual type is 'String', but 'Fruit' was expected`. For the body, it gives the members of `Fruit`, so `a.grams` compiles. The result keeps the type of the argument: two apples in give an `Apple` out."
+ },
+ "deeper": {
+  "minutes": 8,
+  "body": "Why does Kotlin need no second `maxOf2` for a `LocalDate`? Build the demos, and run this command from the `labs` folder: `javap -cp generics/build/classes/kotlin/demo workbench.generics.l02.demo.MaxDemoKt`. On the test Mac, it printed:\n\n```text\npublic static final <T extends java.lang.Comparable<? super T>> T maxOf2(T, T);\n```\n\nThe Kotlin source says `Comparable<T>`, and the class file says `Comparable<? super T>`. That is the bound of the second Java version. Kotlin declares its `Comparable` with the word `in`, and the lesson on contravariance explains that word.\n\nThe JDK writes that bound by hand. The last wrong line of `MaxDemoJava` calls `Collections.max` with two apples. It stopped with `no suitable method found for max(List<Apple>)`, and javac printed the bound of the method: `T#1 extends Object,Comparable<? super T#1>`.\n\nThe bound is what stays in the class file. `javap -s` on `HeavierDemoKt` printed this descriptor for `heavier`: `(Lworkbench/generics/l02/demo/Fruit;Lworkbench/generics/l02/demo/Fruit;)Lworkbench/generics/l02/demo/Fruit;`. Each `T` is a `Fruit` there.\n\nThe Kotlin compiler puts the class first for Java. `clampToZero` has `Comparable<T>` and then `Number` in the source, and javap printed `<T extends java.lang.Number & java.lang.Comparable<? super T>>`.\n\nA type parameter with a type parameter as its bound takes no second bound. The last wrong line of `WhereDemo.kt` has `where U : T, U : Comparable<U>`, and it stopped with `Type parameter cannot have any other bounds if it's bounded by another type parameter.`\n\nThe type of a plain `null` has a name. The probe `val probe: Int = nothing` in `UnboundedDemo.kt` printed `expected 'Int', actual 'Nothing?'`. And the fourth wrong line of `HeavierDemo.kt` shows the `T` of a call with an apple and a lemon: its message printed `actual 'Fruit'`."
+ },
+ "sources": [
+  {"title": "Generics: upper bounds (Kotlin documentation)", "url": "https://kotlinlang.org/docs/generics.html#upper-bounds"},
+  {"title": "Bounded type parameters (The Java Tutorials)", "url": "https://docs.oracle.com/javase/tutorial/java/generics/bounded.html"},
+  {"title": "Null safety (Kotlin documentation)", "url": "https://kotlinlang.org/docs/null-safety.html"},
+  {"title": "Interface Comparable (Java SE 21 API)", "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Comparable.html"}
+ ]
 }
-
 out = ROOT / "content/lessons/gen-02.json"
-out.write_text(json.dumps(L, indent=2, ensure_ascii=False) + "\n")
-print("wrote", out)
+out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
+print(out)

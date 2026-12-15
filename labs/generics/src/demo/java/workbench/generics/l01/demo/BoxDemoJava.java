@@ -1,7 +1,5 @@
 package workbench.generics.l01.demo;
 
-import java.util.List;
-
 /** Java twin of BoxDemo.kt: one class with one blank, T. */
 public class BoxDemoJava {
 
@@ -18,22 +16,18 @@ public class BoxDemoJava {
         }
     }
 
-    /** A generic method: <T> before the return type declares the blank. */
-    static <T> T firstOrNull(List<T> items) {
-        return items.isEmpty() ? null : items.get(0);
-    }
-
     public static void main(String[] args) {
         Box<String> variety = new Box<>("Gala");     // diamond: javac infers <String>
         Box<Integer> count = new Box<>(12);
         String old = variety.replace("Fuji");
         System.out.println("variety was " + old + ", now " + variety.get());
-        System.out.println("count is " + count.get());
-        System.out.println("first on the list: " + firstOrNull(List.of("Gala", "Fuji")));
+        System.out.println("count was " + count.replace(30) + ", now " + count.get());
+        // javac sees two types, and the JVM runs one class
+        System.out.println("at run time: variety is a " + variety.getClass().getSimpleName()
+                + ", count is a " + count.getClass().getSimpleName());
 
         // Wrong moves. Uncomment ONE at a time, predict the error, then run.
         // count.replace("Fuji");
         // Box<String> wrong = new Box<>(42);
-        // String first = firstOrNull(List.<String>of());
     }
 }
