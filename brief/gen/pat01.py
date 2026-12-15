@@ -2,12 +2,12 @@
 
 Each output and each compiler message in this lesson comes from a run or a compile of a lab demo on the test Mac
 (Apple M2 Max, 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, Gradle with --offline). The runs are listed in
-brief/retrofit/pat-01.md. The isometric scene of part 3 is in brief/gen/iso/pat-01.js.
+brief/retrofit/pat-01.md.
 """
 import json, pathlib, re, sys, textwrap
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, iso
+from fig2 import Svg, figure
 
 UNIT = "l01"
 SRC = "labs/patterns/src"
@@ -176,10 +176,17 @@ So a static field, an `enum` and an `object` are built at the first use of the c
 Can code make a second instance? `SecondInstance` tries with reflection and with serialization. A class with a private constructor gave a second object both times. The `enum` did not: reflection threw `Cannot reflectively create enum objects`, and serialization gave the same object. *Effective Java* calls the enum the preferred approach. A Kotlin `object` is not protected, and the two attacks gave a second object.
 
 Next action: run the box below, and find the form that builds nothing at `currency()`."""
-ISO2 = iso("pat-01", "holder")   # the scene is in brief/gen/iso/pat-01.js
-FIG2 = figure("One thread goes in and writes the list, and the other thread waits",
-              "The room is the class `Holder`, and the JVM keeps its door.", ISO2["svg"], ISO2["phone"],
-              "Eight threads in `LazyRaceDemo`: the constructor ran one time, and each thread got the same list.", legend=ISO2["legend"])
+L2 = ("The steps of two threads and the class Holder. Step 1: thread A calls getInstance, and the JVM starts to initialize Holder. "
+      "Step 2: thread B calls getInstance while A is in Holder, so B waits. Step 3: thread A builds the one list, and INSTANCE is list 1. "
+      "Step 4: thread A and thread B get list 1, the same list.")
+R2 = [("step 1", [(("calls getInstance()", "calls it"), "sky"), (("the JVM lets A in", "A is in"), "stone"), None]),
+      ("step 2", [None, (("A is in", "A is in"), "stone"), (("calls it, and waits", "waits"), "acc")]),
+      ("step 3", [(("builds list 1", "builds it"), "sky"), (("INSTANCE = list 1", "list 1"), "lilac"), None]),
+      ("step 4", [(("gets list 1", "gets list 1"), "mint"), (("INSTANCE = list 1", "list 1"), "lilac"), (("gets list 1", "gets list 1"), "mint")])]
+FIG2 = gridfig("The JVM lets one thread build the list, and the other thread waits and gets the same one",
+               "The same two threads as in the race, with the class `Holder` in the middle. The steps go from the top to the bottom.",
+               L2, ["Thread A", ("The class Holder", "Holder"), "Thread B"], R2,
+               "The order is from the Java Language Specification, 12.4. Eight threads in `LazyRaceDemo`: the constructor ran one time, and each thread got the same list.", left=90)
 
 # ------------------------------------------------------------------ part 4
 S3 = """For a lazy value in each object, write `by lazy` in Kotlin, and double-checked locking in Java. The holder idiom cannot help here, because it has one static field for the full program.
@@ -208,11 +215,54 @@ What occurs when the load fails? The demo throws at the first read. The second r
 In Kotlin, do not write the double check by hand. The default of `by lazy` is the same thing, and it is correct.
 
 Next action: run the box below, and read the line `PUBLICATION` two times."""
-L3 = "The number of runs of the lazy function for eight threads. SYNCHRONIZED: 1 run. PUBLICATION: 8 runs. NONE: 8 runs."
-B3 = lambda wide: bars([("SYNCHRONIZED\u00a0\u00a0", 1, "1 run, 1 object", "mint"), ("PUBLICATION", 8, "8 runs, 1 object", "sky"), ("NONE", 8, "8 runs, 6 to 8 objects" if wide else "8 runs, 6 to 8", "stone")], 8, L3, 1, wide)
-FIG3 = figure("`PUBLICATION` gives one object, and runs the function eight times",
-              "How many times the lazy function ran for eight threads that read the value together.", B3(True), B3(False),
-              "From `LazyModes` and its Java twin on the test Mac, three runs of each. `NONE` is the line that you add in the box.")
+def gates(label, rows, wide):
+    """A path with questions, from the top to the bottom. rows: (text, small text or None, hue, way out or None).
+    A way out is (answer that leaves, text, small text, hue, answer that goes down). Each text can be a pair (wide, phone)."""
+    pick = lambda t: t if t is None or isinstance(t, str) else t[0 if wide else 1]
+    n = len(rows)
+    if wide:
+        h, gap = 44, 28
+        s = Svg(700, n * (h + gap) - gap + 8, label)
+        for i, (t, sub, hue, out) in enumerate(rows):
+            y = 4 + i * (h + gap)
+            s.card(14, y, 310, h, pick(t), hue, sub=pick(sub))
+            if i < n - 1:
+                s.line(169, y + h + 3, 169, y + h + gap - 4, "ln", True)
+                if out:
+                    s.text(181, y + h + 18, out[4], "cap sm", "start")
+            if out:
+                s.line(328, y + h / 2, 402, y + h / 2, "ln", True)
+                s.text(363, y + h / 2 - 7, out[0], "cap sm")
+                s.card(408, y, 278, h, pick(out[1]), out[3], sub=pick(out[2]))
+        return s.svg()
+    s = Svg(340, sum(106 if r[3] else 66 for r in rows) - 22 + 8, label)
+    y = 4
+    for i, (t, sub, hue, out) in enumerate(rows):
+        s.card(10, y, 320, 44, pick(t), hue, sub=pick(sub))
+        step = 106 if out else 66
+        if out:
+            s.line(76, y + 47, 76, y + 74, "ln").line(76, y + 74, 90, y + 74, "ln", True)
+            s.card(96, y + 54, 234, 40, f"{out[0]}: {pick(out[1])}", out[3], "lbl sm", sub=pick(out[2]))
+            s.text(42, y + 90, out[4], "cap sm", "start")
+        if i < n - 1:
+            s.line(36, y + 47, 36, y + step - 4, "ln", True)
+        y += step
+    return s.svg()
+
+def double(wide):
+    label = ("The path of one thread through double-checked locking, from the top to the bottom. 1: is the table null? The thread reads the field with no lock. "
+             "If it is not null, the thread returns it: the fast path. If it is null, 2: the thread takes the lock. 3: is the table null again? If it is not null, a "
+             "different thread loaded it, and the thread returns it. If it is null, 4: the thread loads the file and stores the table.")
+    rows = [("1  Is the table null?", "a read with no lock", "stone", ("no", "Return it", "the fast path", "mint", "yes")),
+            ("2  Take the lock", ("one thread at a time", "one thread at a time"), "butter", None),
+            ("3  Is it null now?", "the second check, under the lock", "acc", ("no", "Return it", ("a different thread loaded it", "loaded by a different thread"), "mint", "yes")),
+            ("4  Load the file, store the table", None, "sky", None)]
+    return gates(label, rows, wide)
+
+FIG3 = figure("The second check, under the lock, stops the second load",
+              "The path of one thread through `centsFor`. A way to the right leaves with the table, and only the last step loads the file.",
+              double(True), double(False),
+              "The order is from the code of `DeliveryChargeDemo`. In `LazyModes`, the default of `by lazy` ran the function one time for eight threads.")
 
 # ------------------------------------------------------------------ part 5
 S4 = """Make one instance in `main`, and pass it to each class that needs it. Then you have one price list, and no code asks for a global one.

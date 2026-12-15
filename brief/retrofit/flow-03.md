@@ -120,3 +120,10 @@ the lesson no longer gives.**
   collector did". The lesson names those lessons by their subjects.
 - No number is wrong: 30 ms for the collector, 0 for a plain flow, 65 with `flowOn`, 11 with a
   shelf of 10 places, and 64 places are the results of the new runs.
+
+### Figures, second pass
+
+The lesson has no isometric scene now, and `brief/gen/iso/flow-03.js` is deleted.
+
+- Part 3: isometric scene -> flow. Reason: the steps of one chain in order, each with its thread (question 5).
+- Part 4: chart, fixed. Reason: the accent was on a bar of 0, and it is now on the name of that bar.

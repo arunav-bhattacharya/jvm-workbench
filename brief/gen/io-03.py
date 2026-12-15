@@ -6,7 +6,7 @@ OpenJDK 25.0.5, Netty 4.2.20.Final). The runs are listed in brief/retrofit/io-03
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure
+from fig2 import Svg, compare, figure
 
 lab = "labs/nio/src"
 P = "java/workbench/nio/l03"
@@ -159,11 +159,11 @@ def pipe(wide):
              ("encoder", "out: bytes", "acc"), ("business", "the answer", "sky")]
     if wide:
         s = Svg(700, 150, label)
-        w, gap = 132, 10
+        w, gap = 131.6, 10
         s.text(350, 16, "inbound: a read goes from the head to the tail", "cap sm mute")
         s.line(40, 28, 660, 28, "ln", head=True)
         for i, (t, sub, hue) in enumerate(boxes):
-            s.card(i * (w + gap), 44, w, 50, t, hue, sub=sub)
+            s.card(1 + i * (w + gap), 44, w, 50, t, hue, sub=sub)
         s.line(660, 112, 40, 112, "ln", head=True)
         s.text(350, 136, "outbound: a write goes back to the head", "cap sm mute")
         return s.svg()
@@ -277,12 +277,28 @@ The last result is the reason for the limit. A frame decoder keeps the bytes of 
 
 Next action: run the box below, and write the number of replies for two lines in one write before you look."""
 
-rows3 = [("Limit 64", 0, "0 bytes", "mint"), ("Limit 2,000,000", 1_000_000, "1,000,000 bytes", "sky")]
-aria3 = ("Bars: bytes that the line decoder holds after a client sent 1,000,000 bytes with no newline. "
-         "With a limit of 64 bytes: 0. With a limit of 2,000,000 bytes: 1,000,000.")
-FIG3 = figure("With a limit of 64 bytes, the decoder held 0 of 1,000,000 bytes that had no newline",
-              "Bytes in the buffer of `LineBasedFrameDecoder` after a client sent 1,000,000 bytes and no newline.",
-              bars(rows3, 1_000_000, aria3, accent=1), bars(rows3, 1_000_000, aria3, accent=1, wide=False),
+def held(wide):
+    label = ("The same client sends 1,000,000 bytes and no newline to two line decoders. With a limit of 64 bytes, the decoder discards the bytes, and the memory of the server "
+             "holds 0 of them. With a limit of 2,000,000 bytes, the decoder keeps them, and the memory of the server holds 1,000,000 bytes.")
+    def draw(limit, sub, keep):
+        def d(s, x, y):
+            s.card(x, y, 320, 44, "The client", "peach", sub="1,000,000 bytes, no newline")
+            s.line(x + 90, y + 47, x + 90, y + 66, "ln", True)
+            s.card(x, y + 72, 180, 48, limit, "sky", sub=sub)
+            s.text(x, y + 168, "Held in the memory of the server", "cap sm mute", "start")
+            if keep:
+                s.line(x + 90, y + 123, x + 90, y + 148, "ln", True)
+                s.rect(x, y + 176, 320, 34, "bar acc", rx=3).text(x + 160, y + 198, "1,000,000 bytes", "lbl num on-acc")
+            else:
+                s.line(x + 184, y + 96, x + 212, y + 96, "ln", True)
+                s.card(x + 218, y + 76, 102, 40, "discarded", "stone")
+                s.rect(x, y + 176, 320, 34, "card ghost", rx=3).text(x + 160, y + 198, "0 bytes", "lbl num")
+        return d
+    return compare(label, 214, ("With a small limit", draw("Limit 64", "the decoder discards", False)), ("With no useful limit", draw("Limit 2,000,000", "the decoder keeps", True)), wide)
+
+FIG3 = figure("With a limit, the decoder discards a line that has no end",
+              "The same client and two `LineBasedFrameDecoder` limits. The bar at the bottom is the bytes that the decoder holds.",
+              held(True), held(False),
               "`FrameLimitDemo` on the test Mac, the same in two runs and in the Kotlin run. With the limit of 64, the error came when the newline arrived.")
 
 # ------------------------------------------------------------------ part 5
@@ -310,13 +326,28 @@ How many clients does one blocked handler stop? All the channels of its loop. A 
 
 Next action: run the box below, and write the two reply times of `FAST` that you expect."""
 
-rows4 = [("Sleep in the handler", 985, "985 ms", "sky"), ("Sleep in a pool", 1, "1 ms", "mint")]
-aria4 = ("Bars: the time until the client got the reply to FAST while another client waited for SLOW on the same event loop. "
-         "With the sleep in the handler: 985 milliseconds. With the sleep in a pool: 1 millisecond.")
-FIG4 = figure("A sleep of 1 s in one handler made a second client wait 985 ms",
-              "The time for the reply to `FAST` in `BlockingLoopDemo`. A different client waits for `SLOW` on the same loop.",
-              bars(rows4, 985, aria4, accent=0), bars(rows4, 985, aria4, accent=0, wide=False),
-              "One run on the test Mac. In four runs, the first bar was 975 to 986 ms, and the second was 1 to 2 ms.")
+def blocked(wide):
+    label = ("Client A, the event loop and client B. Client A sends SLOW, and the event loop sleeps for 1 second in the handler. Client B sends FAST 50 milliseconds after SLOW, and "
+             "the loop does not read it, because it sleeps. After the sleep, the loop sends the reply to client A. Then client B gets its reply, after 985 milliseconds.")
+    W, w = (700, 209) if wide else (340, 106)
+    s, X = Svg(W, 226, label), [W / 6, W / 2, W * 5 / 6]
+    for x, (a, b) in zip(X, ((46, 218),) * 3):
+        s.line(x, a, x, b, "axis")
+    for x, name, hue in zip(X, ("Client A", "Event loop", "Client B"), ("stone", "sky", "peach")):
+        s.card(x - w / 2, 8, w, 38, name, hue, "lbl" if wide else "lbl sm")
+    half = 80 if wide else 47            # half of the width of the sleep: it is open while FAST arrives
+    s.text((X[0] + X[1]) / 2 - (0 if wide else 22), 68, "SLOW", "cap").line(X[0] + 3, 75, X[1] - half - 5, 75, "ln", True)
+    s.rect(X[1] - half, 62, 2 * half, 88, "card acc")
+    s.text(X[1], 94, "sleeps 1 s", "lbl on-acc").text(X[1], 111, "in the handler" if wide else "in handler", "cap sm on-acc")
+    s.text((X[1] + X[2]) / 2 + (30 if wide else 24), 120, "FAST, 50 ms later" if wide else "FAST", "cap").line(X[2] - 3, 127, X[1] + half + 5, 127, "ln", True)
+    s.text((X[0] + X[1]) / 2, 172, "the reply to SLOW" if wide else "reply", "cap").line(X[1] - 3, 179, X[0] + 4, 179, "ln-r", True)
+    s.text((X[1] + X[2]) / 2, 200, "the reply, after 985 ms" if wide else "985 ms", "cap").line(X[1] + 3, 207, X[2] - 4, 207, "ln-r", True)
+    return s.svg()
+
+FIG4 = figure("One sleep in a handler makes the other client of the loop wait",
+              "Two clients of one event loop in `BlockingLoopDemo`, from the top to the bottom. `FAST` needs no work, and it arrives while the loop sleeps.",
+              blocked(True), blocked(False),
+              "One run on the test Mac. In four runs, the reply to `FAST` came after 975 to 986 ms. With the sleep in a pool, it came after 1 to 2 ms.")
 
 # ------------------------------------------------------------------ part 6
 has("HopBackDemo", "java", "ctx.executor().execute(() -> {", "served++;")
@@ -357,9 +388,9 @@ def hop(wide):
     boxes = [("event loop", "channelRead0", "sky"), ("pool thread", "the slow lookup", "stone"), ("event loop", "state, then write", "acc")]
     if wide:
         s = Svg(700, 66, label)
-        w, gap = 200, 50
+        w, gap = 199.3, 50
         for i, (t, sub, hue) in enumerate(boxes):
-            x = i * (w + gap)
+            x = 1 + i * (w + gap)          # 1 unit for the outline
             s.card(x, 10, w, 46, t, hue, sub=sub)
             if i < 2:
                 s.line(x + w + 2, 33, x + w + gap - 3, 33, "ln", head=True)

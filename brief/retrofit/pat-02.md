@@ -46,3 +46,9 @@ and dark). The minutes (65) are an estimate.
 **Video (`videos/captions/Pat02Factory.vtt`): spoken lines that are now wrong.** None. Lines 36 to 38 say that
 the demo prints `test notices -> fake: nothing sent`, and it does. The demo now prints one more line before it.
 "Forty times a day" (line 16) is a joke of the video, and the lesson does not give it.
+
+### Figures, second pass
+
+The lesson has no isometric scene now, and `brief/gen/iso/pat-02.js` is deleted.
+
+- Part 2: isometric scene -> compare. Reason: the same job with a subclass and with a function (question 3).

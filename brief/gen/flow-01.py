@@ -2,12 +2,12 @@
 
 Each number and each output in this lesson comes from a run of a lab demo on the test Mac (Apple M2 Max,
 12 cores, macOS 27.0, OpenJDK 25.0.5, Kotlin 2.4.21, kotlinx.coroutines 1.11.0). The runs are listed in
-brief/retrofit/flow-01.md. The scene of part 5 is in brief/gen/iso/flow-01.js.
+brief/retrofit/flow-01.md.
 """
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, figure, iso
+from fig2 import Svg, figure, sequence
 
 lab = "labs/flows/src"
 P = "kotlin/workbench/flows/l01"
@@ -388,7 +388,7 @@ S4 = """Write `map` as a flow that collects the flow above it. Its collector cal
 
 Read `map` from the inside. It returns a new flow. A `collect` of that flow collects the flow above with a collector of its own. That collector calls `emit` of the collector below. `filter` is the same code with an `if` before the `emit`.
 
-The figure shows the persons. The cook gives the plate to a helper. The helper adds the sauce, carries the plate to the table, and waits there. The cook waits for the helper.
+In the kitchen, the cook gives the plate to a helper. The helper adds the sauce, carries the plate to the table, and waits there. The cook waits for the helper.
 
 The two sides of an operator have names. The upstream is all code above it, in the direction of the producer. The downstream is all code below it, in the direction of the collector.
 
@@ -419,12 +419,18 @@ The Java twin printed the same order of events. Its stack had 3 frames with no `
 
 Next action: do the box below, and write the lines for value 2 before you run the demo."""
 
-ISO4 = iso("flow-01", "chain")   # the scene is in brief/gen/iso/flow-01.js
-FIG4 = figure("The cook's emit(1) was open while map gave 100 to the diner: an operator is a collector between the two",
-              "A kitchen with no shelf: the cook is the block of `flow { }`, the helper with the sauce is `map`, and the diner is the collector.",
-              ISO4["svg"], ISO4["phone"],
-              "The values are from the first lines of `OperatorChain` on the test Mac: `cook emit(1)`, `map 1 -> 100`, `diner got 100`, and then `cook emit(1) returned`.",
-              legend=ISO4["legend"])
+def calls(wide):
+    label = ("Three parties talk in turns: the cook, which is the block of flow, the helper, which is map, and the diner, which is the collector. "
+             "The cook calls emit(1) on map. map changes 1 to 100, and calls emit(100) on the diner while the call of the cook is open. "
+             "Then the calls return in the opposite order: first emit(100) returns to map, and then emit(1) returns to the cook.")
+    return sequence(label, [(("The cook: flow { }", "flow { }"), "mint"), (("The helper: map", "map"), "sky"), (("The diner: collect", "collect"), "stone")],
+                    [("call", 0, 1, "emit(1)"), ("note", 1, "1 -> 100", "lilac"), ("call*", 1, 2, "emit(100)"),
+                     ("reply", 2, 1, ("emit(100) returned", "returned")), ("reply", 1, 0, ("emit(1) returned", "returned"))], wide)
+
+FIG4 = figure("The cook's emit(1) returned only after map gave 100 to the diner",
+              "The calls for value 1, from the top to the bottom. A solid line is a call, and a dashed line is its return. The cook is the upstream of `map`, and the diner is the downstream.",
+              calls(True), calls(False),
+              "From the first lines of `OperatorChain` on the test Mac: `cook emit(1)`, `map 1 -> 100`, `diner got 100`, and then `cook emit(1) returned`. The `filter` of the demo, between `map` and the diner, is not in the figure.")
 
 # ------------------------------------------------------------------ part 6
 K_STOP = """var eaten = 0

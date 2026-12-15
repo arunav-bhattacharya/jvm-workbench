@@ -6,7 +6,7 @@ OpenJDK 25.0.5). The runs are listed in brief/retrofit/io-02.md.
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure
+from fig2 import Svg, bars, compare, figure, sequence
 
 lab = "labs/nio/src"
 P = "java/workbench/nio/l02"
@@ -233,13 +233,18 @@ One thread owns a selector. The Javadoc says that a selector is safe for use by 
 
 Next action: run the box below, and write the two counts that you expect before the run."""
 
-rows2 = [("With it.remove()", 1, "1 time", "mint"), ("With no it.remove()", 7, "7 times", "sky")]
-aria2 = ("Bars: how many times the loop handled one message of 6 bytes as readable in 300 milliseconds. "
-         "With it.remove: 1 time. With no it.remove: 7 times, one time in each pass of the loop.")
-FIG2 = figure("With no it.remove(), the loop handled one message 7 times",
-              "The number of times that the loop of `StaleKeyDemo` handled its channel as readable. The client sent one message of 6 bytes.",
-              bars(rows2, 7, aria2, accent=1), bars(rows2, 7, aria2, accent=1, wide=False),
-              "Three runs on the test Mac. The loop made 7 passes in 300 ms, and each version read 6 bytes.")
+def keys(wide):
+    label = ("Three parties talk in turns: the event loop, the Selector and the channel. The event loop calls select and waits. 6 bytes arrive at the channel. The Selector adds "
+             "the key of the channel to the selected-key set, and select returns. The event loop reads the 6 bytes from the channel. Then the event loop calls it.remove: only "
+             "your code removes the key from the set.")
+    return sequence(label, [("Event loop", "sky"), ("Selector", "lilac"), ("Channel", "stone")],
+                    [("call", 0, 1, ("select() waits", "select()")), ("call", 2, 1, ("6 bytes arrive", "6 bytes")), ("note", 1, "adds the key", "lilac"),
+                     ("reply", 1, 0, ("select() returns", "returns")), ("call", 0, 2, ("read: 6 bytes", "read: 6 bytes")), ("call*", 0, 1, "it.remove()")], wide)
+
+FIG2 = figure("The selector adds a key, and only your code removes it",
+              "One message of 6 bytes in the loop of `StaleKeyDemo`, from the top to the bottom. A solid line is a call or an arrival, and the dashed line is the return of `select()`.",
+              keys(True), keys(False),
+              "Three runs on the test Mac. With `it.remove()`, the loop handled the key 1 time. With no `it.remove()`, it handled the key in each of its 7 passes, and 6 reads found no bytes.")
 
 # ------------------------------------------------------------------ part 4
 S3 = f"""Ask for `OP_WRITE` only while you have bytes to send. A socket is writable while its send buffer has room, and that is almost always.
@@ -268,13 +273,30 @@ key.interestOps(if (pending) SelectionKey.OP_READ or SelectionKey.OP_WRITE else 
 
 Next action: run the box below, and write the two wakeup counts that you expect before the run."""
 
-rows3 = [("OP_READ", 0, "0 wakeups", "mint"), ("OP_READ | OP_WRITE", 867_090, "867,090 wakeups", "sky")]
-aria3 = ("Bars: returns of select on one idle connection in 300 milliseconds. With the interest OP_READ: 0 wakeups. "
-         "With the interest OP_READ and OP_WRITE: 867,090 wakeups.")
-FIG3 = figure("An idle connection with OP_WRITE woke the loop 867,090 times in 300 ms",
-              "The number of times that `select()` returned in 300 ms for one connection that sent nothing.",
-              bars(rows3, 867_090, aria3, accent=1), bars(rows3, 867_090, aria3, accent=1, wide=False),
-              "One run of `SpinDemo` on the test Mac, with the kqueue selector. In six runs, the second count was 583,497 to 869,556.")
+def spin(wide):
+    label = ("The same loop on the same idle socket with two interest sets. With OP_READ: no bytes came, so select waits for the full 300 milliseconds, in turns of 50 milliseconds, and the loop has 0 wakeups. "
+             "With OP_READ and OP_WRITE: the send buffer has room, so select returns at once. The loop has nothing to send and calls select again at once: 867,090 wakeups "
+             "in 300 milliseconds.")
+    def draw(cards, back):
+        def d(s, x, y):
+            for i, (t, sub, hue) in enumerate(cards):
+                s.card(x, y + i * 72, 214, 48, t, hue, sub=sub)
+            if back:
+                s.line(x + 107, y + 51, x + 107, y + 68, "ln", True).line(x + 107, y + 123, x + 107, y + 140, "ln", True)
+                s.line(x + 217, y + 168, x + 267, y + 168, "ln").line(x + 267, y + 168, x + 267, y + 150, "ln")
+                s.line(x + 267, y + 114, x + 267, y + 96, "ln").line(x + 267, y + 96, x + 219, y + 96, "ln", True)
+                s.card(x + 222, y + 117, 90, 30, "at once", "acc")
+            else:
+                s.card(x + 222, y + 117, 98, 30, "no event", "ghost")
+        return d
+    a = [("An idle socket", "no bytes came", "stone"), ("select()", "waits 300 ms", "mint"), ("The loop", "0 wakeups", "sky")]
+    b = [("An idle socket", "the send buffer has room", "stone"), ("select()", "returns, and does not wait", "stone"), ("The loop", "867,090 wakeups", "sky")]
+    return compare(label, 194, ("OP_READ", draw(a, False)), ("OP_READ | OP_WRITE", draw(b, True)), wide)
+
+FIG3 = figure("With OP_WRITE on an idle socket, select() never waits",
+              "The same loop and the same idle socket for 300 ms, with two interest sets. An arrow is the next step of the loop.",
+              spin(True), spin(False),
+              "One run of `SpinDemo` on the test Mac: 0 ms of processor time with `OP_READ`, and 299 ms with `OP_WRITE`. The demo calls `select(50)`, so the wait of 300 ms is in turns of 50 ms. In six runs, the second count was 583,497 to 869,556.")
 
 # ------------------------------------------------------------------ part 5
 has("EchoLoopDemo", "java", "conn.buf.flip();", "else conn.buf.compact();", "boolean pending = conn.buf.position() > 0;")
@@ -304,13 +326,40 @@ Why do so many writes stay partial? The demo gives the server socket a send buff
 
 Next action: run the box below, and compare the bytes that came back for each version."""
 
-rows4 = [("compact() after the write", 4_194_304, "4,194,304", "mint"), ("clear() after the write", 81_060, "81,060", "sky")]
-aria4 = ("Bars: bytes of 4,194,304 that came back from the echo server. With compact after the write: 4,194,304. "
-         "With clear after the write: 81,060.")
-FIG4 = figure("With clear() after the write, 81,060 of 4,194,304 bytes came back",
-              "Bytes that the client of `EchoLoopDemo` got back. It sent 4,194,304 bytes.",
-              bars(rows4, 4_194_304, aria4, accent=1), bars(rows4, 4_194_304, aria4, accent=1, wide=False),
-              "One run on the test Mac. In seven runs with `clear()`, 65,536 to 90,112 bytes came back. With `compact()`, each run returned all bytes.")
+def turn(wide):
+    """One buffer in five stages. The filled part is the bytes that the buffer holds."""
+    label = ("One buffer in five stages. 1: read adds bytes. 2: flip changes the buffer to read mode, with the same bytes. 3: write sends the front part, and the rest stays. "
+             "4: compact moves the rest to the front. 5: the position is above 0, so the interest set gets OP_WRITE, and select brings the loop back for the rest.")
+    steps = [("1 read", "adds bytes", 0, .8, "stone"), ("2 flip()", "read mode", 0, .8, "stone"), ("3 write", "sends a part", .5, .8, "stone"),
+             ("4 compact()", "rest to the front", 0, .3, "acc"), ("5 OP_WRITE on", "the rest waits", 0, .3, "stone")]
+    if wide:
+        s, w = Svg(700, 142, label), 127
+        for i, (t, sub, a, b, hue) in enumerate(steps):
+            x = 5 + i * 140.75
+            s.card(x, 4, w, 34, t, hue)
+            s.rect(x, 48, w, 26, "card ghost", rx=3).rect(x + w * a, 48, w * (b - a), 26, "bar lilac", rx=3)
+            s.text(x + w / 2, 94, sub, "cap sm")
+            if i:
+                s.line(x - 12, 21, x - 2, 21, "ln", True)
+        s.line(632, 102, 632, 124, "ln").line(632, 124, 466, 124, "ln").line(234, 124, 68, 124, "ln").line(68, 124, 68, 102, "ln", True)
+        s.text(350, 128, "select() reports room: the next pass", "cap sm mute")
+        return s.svg()
+    s = Svg(340, 5 * 62 + 22, label)
+    for i, (t, sub, a, b, hue) in enumerate(steps):
+        y = 4 + i * 62
+        s.card(34, y, 136, 40, t, hue)
+        s.rect(186, y, 144, 20, "card ghost", rx=3).rect(186 + 144 * a, y, 144 * (b - a), 20, "bar lilac", rx=3)
+        s.text(258, y + 37, sub, "cap sm")
+        if i:
+            s.line(102, y - 19, 102, y - 4, "ln", True)
+    s.line(31, 272, 14, 272, "ln").line(14, 272, 14, 24, "ln").line(14, 24, 30, 24, "ln", True)
+    s.text(170, 322, "select() reports room: the next pass", "cap sm mute")
+    return s.svg()
+
+FIG4 = figure("compact() keeps the bytes that a write did not send, and OP_WRITE brings the loop back for them",
+              "One buffer in one pass of the loop. The filled part is the bytes that the buffer holds.",
+              turn(True), turn(False),
+              "`EchoLoopDemo` on the test Mac: 1,009 of 1,011 passes had a partial write. With `clear()` in step 4, 81,060 of 4,194,304 bytes came back, and 65,536 to 90,112 in seven runs.")
 
 # ------------------------------------------------------------------ part 6
 has("EchoLoopDemo", "java", "if (!conn.eof && conn.buf.hasRemaining()) ops |= SelectionKey.OP_READ;")
@@ -343,9 +392,9 @@ def chain(wide):
              ("your buffer", "OP_READ off", "acc"), ("kernel", "send: full", "stone"), ("client", "reads slowly", "peach")]
     if wide:
         s = Svg(700, 66, label)
-        w, gap = 124, 20
+        w, gap = 123.6, 20
         for i, (t, sub, hue) in enumerate(boxes):
-            x = i * (w + gap)
+            x = 1 + i * (w + gap)          # 1 unit for the outline
             s.card(x, 10, w, 46, t, hue, sub=sub)
             if i < 4:
                 s.line(x + w + 1, 33, x + w + gap - 2, 33, "ln", head=True)
@@ -390,32 +439,17 @@ This bug is hard to find in a test with small messages: a small echo is out of t
 
 Next action: run the box below, and calculate the bytes that the client lost."""
 
-def grid(wide):
-    label = ("Comparison of two servers after the client sent 4,194,304 bytes and closed its sending side. The server that closes at the "
-             "EOF returned 4,186,112 bytes, and the client lost 8,192. The server that closes when its buffer is empty returned "
-             "4,194,304 bytes, and the client lost 0.")
-    if wide:
-        s = Svg(700, 128, label)
-        cols, w, jw = (125, 350, 575), 190, 190
-        heads = ("Close at the EOF", "The client", "Close when the buffer is empty")
-    else:
-        s = Svg(340, 128, label)
-        cols, w, jw = (58, 170, 282), 100, 104
-        heads = ("At the EOF", "The client", "When empty")
-    for x, t in zip(cols, heads):
-        s.text(x, 18, t, "cap mute" if wide else "cap sm mute")
-    rows = [("got back", "4,186,112", "4,194,304"), ("lost", "8,192", "0")]
-    for i, (job, a, b) in enumerate(rows):
-        y = 30 + i * 50
-        s.card(cols[0] - w / 2, y, w, 38, a, "acc" if i == 1 else "stone", "lbl num")
-        s.card(cols[1] - jw / 2, y, jw, 38, job, "stone")
-        s.card(cols[2] - w / 2, y, w, 38, b, "mint" if i == 1 else "stone", "lbl num")
-    return s.svg()
+def half(wide):
+    label = ("The client and the server talk in turns. The client calls shutdownOutput. The server reads minus 1, the EOF: a close at this point loses the last 8,192 bytes. "
+             "The server sends the bytes that wait in its buffer. The buffer is empty. Only then the server closes the channel.")
+    return sequence(label, [("The client", "stone"), ("The server", "sky")],
+                    [("call", 0, 1, "shutdownOutput()"), ("note", 1, "read() returns -1", "bad", ("a close here loses 8,192 bytes", "a close here: 8,192 lost")),
+                     ("call", 1, 0, "the bytes that wait"), ("note", 1, "the buffer is empty", "mint"), ("call*", 1, 0, "close()")], wide)
 
-FIG6 = figure("A server that closes at the EOF lost the last 8,192 bytes of the echo",
-              "Bytes of an echo of 4,194,304 bytes, for two rules to close the channel after the client closed its sending side.",
-              grid(True), grid(False),
-              "`EchoLoopDemo` on the test Mac. The version `close-at-eof` lost 8,192 bytes in ten runs of ten. The version `correct` lost 0.")
+FIG6 = figure("After the EOF, the server sends the last bytes, and only then it closes",
+              "The end of one connection, from the top to the bottom. The client closed its sending side, and it still reads.",
+              half(True), half(False),
+              "`EchoLoopDemo` on the test Mac, with 4,194,304 bytes. The version `close-at-eof` lost the last 8,192 bytes in ten runs of ten. The version `correct` lost 0.")
 
 # ------------------------------------------------------------------ the record
 L = {

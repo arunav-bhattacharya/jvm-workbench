@@ -2,12 +2,12 @@
 
 Each number and each output in this lesson comes from a run of a lab demo on the test Mac (Apple M2 Max,
 12 cores, macOS 27.0, OpenJDK 25.0.5, Kotlin 2.4.21, kotlinx.coroutines 1.11.0, Reactor 3.8.8). The runs are
-listed in brief/retrofit/flow-02.md. The scene of part 2 is in brief/gen/iso/flow-02.js.
+listed in brief/retrofit/flow-02.md.
 """
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, iso
+from fig2 import Svg, bars, figure
 
 lab = "labs/flows/src"
 P = "kotlin/workbench/flows/l02"
@@ -152,7 +152,7 @@ The source of `SafeCollector.emit` makes the checks in this order:
 
 After the checks, it calls `emit` of your collector. If that call throws, `SafeCollector` keeps the exception for check 2, and throws it again.
 
-The figure shows the picture of this lesson. An inspector stands in the kitchen door, and each plate goes past the inspector. The inspector does not taste the food: no check reads the value.
+Think of an inspector in the kitchen door: each plate goes past the inspector. The inspector does not taste the food: no check reads the value.
 
 `ThreeChecks` breaks one rule in each block. It printed this on the test Mac, the same in three runs:
 
@@ -177,12 +177,57 @@ Java has no such class. The Java twin is a checker written by hand for the toy f
 
 Next action: do the box below, and write the exception class of each block before you run the demo."""
 
-ISO1 = iso("flow-02", "door")   # the scene is in brief/gen/iso/flow-02.js
-FIG1 = figure("The roast stopped in the door: after the salad came back, SafeCollector refused the next emit",
-              "A kitchen with an inspector in the door: the cook is the block of `flow { }`, the inspector is `SafeCollector`, and the diner is the collector.",
-              ISO1["svg"], ISO1["phone"],
-              "The two events are from the first block of `TransparencyTrap` on the test Mac. The diner threw for the salad, and `emit` then threw an `IllegalStateException` for the roast.",
-              legend=ISO1["legend"])
+def gates(label, rows, wide):
+    """A path with questions, from the top to the bottom. rows: (text, small text or None, hue, way out or None).
+    A way out is (answer that leaves, text, small text, hue, answer that goes down). Each text can be a pair (wide, phone)."""
+    pick = lambda t: t if t is None or isinstance(t, str) else t[0 if wide else 1]
+    n = len(rows)
+    if wide:
+        h, gap = 44, 28
+        s = Svg(700, n * (h + gap) - gap + 8, label)
+        for i, (t, sub, hue, out) in enumerate(rows):
+            y = 4 + i * (h + gap)
+            s.card(14, y, 310, h, pick(t), hue, sub=pick(sub))
+            if i < n - 1:
+                s.line(169, y + h + 3, 169, y + h + gap - 4, "ln", True)
+                if out:
+                    s.text(181, y + h + 18, out[4], "cap sm", "start")
+            if out:
+                s.line(328, y + h / 2, 402, y + h / 2, "ln", True)
+                s.text(363, y + h / 2 - 7, out[0], "cap sm")
+                s.card(408, y, 278, h, pick(out[1]), out[3], sub=pick(out[2]))
+        return s.svg()
+    s = Svg(340, sum(106 if r[3] else 66 for r in rows) - 22 + 8, label)
+    y = 4
+    for i, (t, sub, hue, out) in enumerate(rows):
+        s.card(10, y, 320, 44, pick(t), hue, sub=pick(sub))
+        step = 106 if out else 66
+        if out:
+            s.line(76, y + 47, 76, y + 74, "ln").line(76, y + 74, 90, y + 74, "ln", True)
+            s.card(96, y + 54, 234, 40, f"{out[0]}: {pick(out[1])}", out[3], "lbl sm", sub=pick(out[2]))
+            s.text(42, y + 90, out[4], "cap sm", "start")
+        if i < n - 1:
+            s.line(36, y + 47, 36, y + step - 4, "ln", True)
+        y += step
+    return s.svg()
+
+def checks(wide):
+    label = ("The path of one emit through SafeCollector, from the top to the bottom. Check 1: is the coroutine active? If not, emit throws a "
+             "CancellationException. Check 2: did an earlier emit throw? If yes, emit throws: Flow exception transparency is violated. "
+             "Check 3: is this the context of collect? If not, emit throws: Flow invariant is violated. A value that goes through the three checks gets to your collector.")
+    rows = [("emit(value)", None, "mint", None),
+            (("1  Is the coroutine active?", "1  Coroutine active?"), None, "stone", ("no", "CancellationException", None, "", "yes")),
+            (("2  Did an earlier emit throw?", "2  Did an earlier emit throw?"), None, "acc",
+             ("yes", "IllegalStateException", ("exception transparency is violated", "transparency is violated"), "", "no")),
+            (("3  Is this the context of collect?", "3  The context of collect?"), None, "stone",
+             ("no", "IllegalStateException", "Flow invariant is violated", "", "yes")),
+            ("Your collector gets the value", None, "sky", None)]
+    return gates(label, rows, wide)
+
+FIG1 = figure("Each emit goes through three checks before it gets to your collector",
+              "The order of the checks in `SafeCollector.emit`. A way to the right is the exception that `emit` throws, and then the value does not get to the collector.",
+              checks(True), checks(False),
+              "The order is from the source of kotlinx.coroutines 1.11.0, and `ThreeChecks` printed each of the three exceptions. Check 2 refused the roast in `TransparencyTrap`: the diner threw for the salad before it.")
 
 # ------------------------------------------------------------------ part 3
 K_INV = """suspend fun attempt(name: String, f: Flow<Int>) {
@@ -247,31 +292,34 @@ Reactor has no such rule. In the Java twin, the code of the subscriber printed t
 Next action: do the box below, and write `OK` or `fails` for each of the five rows before you run the demo."""
 
 def context(wide):
-    label = ("Five flows of the demo Invariants, each with a block around emit, and the result of collect. withContext(IO) fails with Flow invariant "
-             "is violated. withContext(CoroutineName) fails with Flow invariant is violated, on the same thread. withContext(Empty) passes, and the "
-             "collector gets 1. coroutineScope passes, and the collector gets 1. launch fails with Emission from another coroutine.")
-    rows = [("withContext(IO)", "Fails", "Flow invariant is violated", "bad"),
-            ("withContext(CoroutineName)", "Fails, on the same thread", "Flow invariant is violated", "acc"),
-            ("withContext(Empty)", "Passes", "the collector got 1", "mint"),
-            ("coroutineScope", "Passes", "the collector got 1", "mint"),
-            ("launch", "Fails", "Emission from another coroutine", "bad")]
+    label = ("The context of collect and the context of emit, element by element. The name is different: CoroutineName(collector) and CoroutineName(other), "
+             "so the check fails. The dispatcher is the same object in the two contexts: BlockingEventLoop@29fde1c5. The Job is not compared in this way: "
+             "it has a rule of its own.")
+    heads = ("The context of collect", "The context of emit")
+    rows = [(("CoroutineName(collector)", "collector"), ("CoroutineName(other)", "other"), "different: it fails", "the name: different, so it fails", "lilac", "acc"),
+            (("BlockingEventLoop@29fde1c5", "Loop@29fde1c5"), ("BlockingEventLoop@29fde1c5", "Loop@29fde1c5"), "the same object", "the dispatcher: the same object", "lilac", "lilac"),
+            (("Job", "Job"), ("Job", "Job"), "a rule of its own", "the Job: a rule of its own", "ghost", "ghost")]
     if wide:
-        s = Svg(700, 4 + len(rows) * 54 - 8, label)
-        for i, (code, result, sub, hue) in enumerate(rows):
-            y = 4 + i * 54
-            s.card(40, y, 270, 46, code, "stone", cls="lbl code")
-            s.line(314, y + 23, 366, y + 23, "ln", head=True)
-            s.card(370, y, 290, 46, result, hue, sub=sub)
+        s = Svg(700, 30 + 3 * 56, label)
+        s.text(133, 18, heads[0], "lbl").text(567, 18, heads[1], "lbl")
+        for i, (a, b, word, _, ha, hb) in enumerate(rows):
+            y = 30 + i * 56
+            s.card(6, y, 254, 44, a[0], ha).card(440, y, 254, 44, b[0], hb)
+            s.text(350, y + 18, word, "cap")
+            s.line(268, y + 28, 432, y + 28, "ln-b")
         return s.svg()
-    s = Svg(340, 4 + len(rows) * 56 - 8, label)
-    for i, (code, result, sub, hue) in enumerate(rows):
-        s.card(10, 4 + i * 56, 320, 48, code, hue, sub=result + ": " + sub[0].lower() + sub[1:] if result.startswith("Passes") else result.split(",")[0] + ": " + sub)
+    s = Svg(340, 24 + 3 * 68, label)
+    s.text(86, 16, "In collect", "lbl").text(254, 16, "In emit", "lbl")
+    for i, (a, b, _, word, ha, hb) in enumerate(rows):
+        y = 24 + i * 68
+        s.text(170, y + 15, word, "cap sm")
+        s.card(10, y + 22, 152, 36, a[1], ha).card(178, y + 22, 152, 36, b[1], hb)
     return s.svg()
 
-FIG2 = figure("withContext(CoroutineName) failed on the same thread: check 3 compares each element of the context",
-              "The block around `emit` in five flows of `Invariants`, and what `collect` did with each one.",
+FIG2 = figure("withContext(CoroutineName) failed on the same thread, because one element of the context is different",
+              "The two contexts that check 3 compares for `withContext(CoroutineName(\"other\"))`, with one row for each element.",
               context(True), context(False),
-              "From `Invariants` on the test Mac, the same result in three runs. The collector ran in `runBlocking(CoroutineName(\"collector\"))`.")
+              "From the message of `Invariants` on the test Mac. Its context of `emit` also has an `UndispatchedMarker`, which `withContext` adds. The collector ran in `runBlocking(CoroutineName(\"collector\"))`.")
 
 # ------------------------------------------------------------------ part 4
 K_UNSAFE = """// kotlinx.coroutines 1.11.0: SafeCollector.common.kt

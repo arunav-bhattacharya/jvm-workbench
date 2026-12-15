@@ -8,7 +8,7 @@ The runs and the sources are listed in brief/retrofit/io-08.md.
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, iso, tw
+from fig2 import Svg, bars, figure, iso, sequence, tw
 
 lab = "labs/nio/src"
 P = "java/workbench/nio/l08"
@@ -325,34 +325,11 @@ Which transport is faster here? In three runs, NIO took 22 to 91 ms, and kqueue 
 
 Next action: run the box below, and write the transports that you expect on your computer."""
 
-def transports(wide):
-    label = ("The four socket transports of Netty 4.2.20. NioIoHandler, on each platform, uses the Selector of the JDK: kqueue on macOS and "
-             "epoll on Linux. It reports readiness and sends a file region with transferTo. KQueueIoHandler, on macOS, uses kqueue: readiness, "
-             "and a file region goes with sendfile. EpollIoHandler, on Linux, uses epoll: readiness, and a file region goes with sendfile. "
-             "IoUringIoHandler, on Linux, uses io_uring: completion, and a file region goes with splice through a pipe. "
-             "NioIoHandler and KQueueIoHandler ran on the test Mac.")
-    rows = [("NioIoHandler", "each platform: the Selector of the JDK", "kqueue on macOS, epoll on Linux", "readiness, file region: transferTo", "mint", ""),
-            ("KQueueIoHandler", "macOS", "kqueue: readiness", "file region: sendfile", "mint", ""),
-            ("EpollIoHandler", "Linux", "epoll: readiness", "file region: sendfile", "stone", ""),
-            ("IoUringIoHandler", "Linux", "io_uring: completion", "file region: splice through a pipe", "stone", "acc")]
-    if wide:
-        s = Svg(700, 4 * 50 + 3 * 12 + 8, label)
-        for i, (name, where, face, region, ran, to) in enumerate(rows):
-            y = 4 + i * 62
-            s.card(10, y, 320, 50, name, ran, sub=where)
-            s.line(336, y + 25, 364, y + 25, "ln", head=True)
-            s.card(370, y, 320, 50, face, to, sub=region)
-        return s.svg()
-    phone = ["JDK Selector: readiness, transferTo", "macOS, kqueue: readiness, sendfile", "Linux, epoll: readiness, sendfile", "Linux, io_uring: completion, splice"]
-    s = Svg(340, 4 * 50 + 3 * 12 + 8, label)
-    for i, (name, where, face, region, ran, to) in enumerate(rows):
-        s.card(10, 4 + i * 62, 320, 50, name, to or ran, sub=phone[i])
-    return s.svg()
-
-FIG2 = figure("Three transports of Netty report readiness, and the io_uring transport reports completion",
-              "Each socket transport of Netty 4.2.20, the interface that it waits with, and the call that sends a file region. Green: it ran on the test Mac.",
-              transports(True), transports(False),
-              "From the source of Netty 4.2.20 and of JDK 25. On the test Mac, `TransportsDemo` ran NIO and kqueue: three rounds of 32 MiB took 22 to 91 ms and 17 to 58 ms. The transports epoll and io_uring are not measured.")
+ISO2 = iso("io-08", "layers")   # the scene is in brief/gen/iso/io-08.js
+FIG2 = figure("One factory changes the transport layer, and the layers above it stay the same",
+              "The layers of a Netty server, from your handlers at the top to the kernel at the bottom. You change one layer: the `IoHandler`.",
+              ISO2["svg"], ISO2["phone"],
+              "From the source of Netty 4.2.20. `TransportsDemo` ran NIO and kqueue on the test Mac: rounds of 32 MiB took 22 to 91 ms and 17 to 58 ms. The transports epoll and io_uring are not measured.", legend=ISO2["legend"])
 
 # ------------------------------------------------------------------ part 5
 has(f"demo/{P}/PollerDemo.java", "s.getInputStream().read();                   // blocks: the JDK parks this virtual thread")
@@ -401,16 +378,17 @@ On Linux, expect different thread names. Not measured on the test Mac. Source: `
 
 Next action: run the box below, and write the number of platform threads that you expect."""
 
-rows3 = [("Virtual threads blocked in read()", 2000, "2,000", "stone"), ("Platform threads of the JVM", 21, "21", "sky"),
-         ("Carriers among them", 12, "12", "mint"), ("Read-Poller threads among them", 1, "1", "mint")]
-rows3p = [("Virtual threads in read()", 2000, "2,000", "stone"), ("Platform threads of the JVM", 21, "21", "sky"),
-          ("Carriers among them", 12, "12", "mint"), ("Read-Poller threads among them", 1, "1", "mint")]
-aria3 = ("Bars: the threads of PollerDemo. 2,000 virtual threads blocked in read. The JVM had 21 platform threads. "
-         "12 of them were carriers, and 1 of them was the Read-Poller thread.")
-FIG3 = figure("2,000 virtual threads blocked in read(), and the JVM had 21 platform threads with 1 Read-Poller",
-              "The threads that `PollerDemo` counted while each reader waited for a byte.",
-              bars(rows3, 2000, aria3, accent=1), bars(rows3p, 2000, aria3, accent=1, wide=False),
-              "The test Mac, JDK 25 on macOS with 12 cores. The counts were the same in three Java runs and one Kotlin run, and with 500 readers.")
+def park(wide):
+    label = ("The virtual thread, the Read-Poller and the kernel talk in turns. The virtual thread calls read, no byte is there, and it registers its socket with the poller. Then it parks, and its "
+             "carrier is free. A byte arrives, and the kernel reports the socket to the Read-Poller. The Read-Poller wakes the virtual thread, and the read continues on a free carrier.")
+    return sequence(label, [("A virtual thread", "sky"), ("The Read-Poller", "mint"), ("The kernel: kqueue", "stone")] if wide else [("Virtual", "sky"), ("Read-Poller", "mint"), ("Kernel", "stone")],
+                    [("call", 0, 1, ("registers the socket", "registers")), ("note", 0, "parks", "acc", ("its carrier is free", "carrier free")), ("call", 2, 1, ("a byte arrives", "a byte")),
+                     ("call", 1, 0, ("wakes the thread", "wakes it")), ("note", 0, ("read continues", "reads"), "stone", ("on a free carrier", "on a carrier"))], wide)
+
+FIG3 = figure("A blocked read parks the virtual thread, and the Read-Poller wakes it",
+              "One `read()` with no byte there, from the top to the bottom. The Read-Poller is one platform thread that waits for all the sockets.",
+              park(True), park(False),
+              "The steps are from the source of `Poller` in JDK 25. `PollerDemo` on the test Mac: 2,000 blocked readers, and 21 platform threads: 12 carriers, 1 Read-Poller and 8 more. The same with 500 readers.")
 
 # ------------------------------------------------------------------ part 6
 LIM_J = cut(f"demo/{P}/ExportLimitDemo.java", "exports.submit(() -> {", "});")

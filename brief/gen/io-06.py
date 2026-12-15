@@ -8,7 +8,7 @@ and the demos apply the rules on plain Vert.x.
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, iso
+from fig2 import Svg, bars, figure
 
 lab = "labs/nio/src"
 P = "java/workbench/nio/l06"
@@ -93,12 +93,33 @@ How large is the worker pool? The source of Quarkus 3.40.1 sizes it to the great
 
 Next action: run the box below, and write the thread of the first four signatures before you look."""
 
-ISO0 = iso("io-06", "dispatch")   # the scene is in brief/gen/iso/io-06.js
-FIG0 = figure("Each request arrives at the IO thread, and the signature selects the thread of the body",
-              "The post office of this lesson: the door, the counter clerk, the rule board, the back office and the temporary helper.",
-              ISO0["svg"], ISO0["phone"],
-              "In `DispatchDemo` on the test Mac, a plain value ran on `vert.x-worker-thread-0`, `Uni` ran on `vert.x-eventloop-thread-0`, and `@RunOnVirtualThread` ran on the virtual thread `vt-endpoint-0`.",
-              legend=ISO0["legend"])
+def choose(wide):
+    label = ("A request arrives on the IO thread. Then one question selects the thread of the body: what is the return type? A plain value, such as Price, goes to a worker thread: "
+             "vert.x-worker-thread-0. Uni, CompletionStage or a suspend function stays on the IO thread: vert.x-eventloop-thread-0.")
+    if wide:
+        s = Svg(700, 164, label)
+        s.card(8, 56, 144, 50, "A request", "peach", sub="on the IO thread")
+        s.line(155, 81, 181, 81, "ln", True)
+        s.card(188, 56, 130, 50, "Return type?", "acc")
+        s.line(321, 81, 340, 81, "ln").line(340, 33, 340, 129, "ln").line(340, 33, 470, 33, "ln", True).line(340, 129, 470, 129, "ln", True)
+        s.text(402, 25, "a plain value", "cap").text(402, 121, "Uni, suspend", "cap").text(405, 148, "CompletionStage", "cap")
+        s.card(477, 8, 215, 50, "A worker thread", "mint", sub="vert.x-worker-thread-0")
+        s.card(477, 104, 215, 50, "The IO thread", "sky", sub="vert.x-eventloop-thread-0")
+        return s.svg()
+    s = Svg(340, 258, label)
+    s.card(70, 4, 200, 48, "A request", "peach", sub="on the IO thread")
+    s.line(170, 55, 170, 72, "ln", True)
+    s.card(70, 78, 200, 42, "Return type?", "acc")
+    s.line(170, 123, 170, 134, "ln").line(85, 134, 255, 134, "ln").line(85, 134, 85, 144, "ln").line(255, 134, 255, 144, "ln")
+    s.text(85, 160, "a plain value", "cap sm").text(255, 160, "Uni, suspend", "cap sm").text(255, 176, "CompletionStage", "cap sm")
+    s.line(85, 166, 85, 194, "ln", True).line(255, 181, 255, 194, "ln", True)
+    s.card(6, 200, 158, 50, "A worker thread", "mint", sub="worker-thread-0").card(176, 200, 158, 50, "The IO thread", "sky", sub="eventloop-thread-0")
+    return s.svg()
+
+FIG0 = figure("The return type of an endpoint selects the thread that runs its body",
+              "The way of one request to an endpoint with no annotation. Quarkus reads only the signature, and not the code of the body.",
+              choose(True), choose(False),
+              "The rule is from the Quarkus REST guide at 3.40.1. The thread names are from `DispatchDemo` on the test Mac, which applies the rule on plain Vert.x.")
 
 # ------------------------------------------------------------------ part 2
 S1 = f"""Put `@Blocking` on an endpoint that returns `Uni` and calls blocking code. An annotation wins over the return type.

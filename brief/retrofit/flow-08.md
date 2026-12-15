@@ -80,3 +80,10 @@ lesson no longer gives.**
 - "A buffer of 500 ... all 500 stored readings fit" after the burst of 200: both are right. The first is
   from the lab, the second from the demo.
 - No number is wrong: 65, 64, 135, 0 and 199, 64 and 64 more, 100 and 200 are the results of the new runs.
+
+### Figures, second pass
+
+The lesson has no isometric scene now, and `brief/gen/iso/flow-08.js` is deleted.
+
+- Part 1: isometric scene -> sequence. Reason: the order of `collect`, the registration and the first reading is the claim (question 4).
+- Part 2: chart of the received values -> one bar in three parts. Reason: the heading is about the 135 calls that fail (question 1).

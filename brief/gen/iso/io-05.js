@@ -48,3 +48,40 @@ figures.backoffice = function (phone) {
   var legend = ['Four jobs go on one rail', 'One worker takes one job'];
   return { svg: O.svg(W, H, story, kids), legend: phone ? legend.map(function (t, i) { return { n: i + 1, text: t, on: i + 1 === NOW }; }) : null };
 };
+
+// Part 2: one verticle with two instances. Each desk has its own fields (the drawers), its own handler (the bell) and its
+// own event-loop thread (the clerk). No link goes from one desk to the other.
+// Layout: the plan of the verticle (a board) is at the back on the centre line. The two desks are a mirror pair in front of it,
+// and each desk has its cabinet at the outer side.
+figures.desks = function (phone) {
+  var kids = [], T = O.things, STEP = 15.65, W, H, ox, oy, h, k, s, step;
+  if (phone) { W = 340; H = 270; ox = 170; oy = 164; h = 3.7; k = 0.76; s = 0.66; step = 2.3; } else { W = 700; H = 336; ox = 350; oy = 222; h = 7.5; k = 1.05; s = 1.05; step = 4.2; }
+  var plan = O.node(ox, oy, -h, h), a = O.node(ox, oy, -h, -h), b = O.node(ox, oy, h, h);
+  var ca = O.node(ox, oy, -h, -h - step), cb = O.node(ox, oy, h + step, h);
+  var bd = { s: s, kind: 'lines', m: 'lilac' }, dl = { s: s, len: 2.6, dep: 2.2, m: 'sky', flip: true }, dr = { s: s, len: 2.6, dep: 2.2, m: 'sky' };
+  var fa = { s: s * 0.82, open: 0 }, fb = { s: s * 0.82, open: 0, flip: true };
+  kids.push(O.floor(W, H, ox, oy));
+  var zb = T.size('board', bd), zd = T.size('counter', dr), zc = T.size('cabinet', fa);
+  var s1 = O.trim(plan, a, zb.v * STEP + 14, (Math.min(zd.u, zd.h / 14) + zd.v) * STEP + 12), s2 = O.trim(plan, b, zb.u * STEP + 12, (Math.min(zd.v, zd.h / 14) + zd.u) * STEP + 12);
+  kids.push(O.link(s1, 'call', true), O.link(s2, 'call', true));
+  // Objects, back to front. A clerk is one step behind the desk.
+  var back = 15.4 * s;
+  kids.push(T.board(plan[0], plan[1], bd));
+  [[a, dl, null], [b, dr, 'left']].forEach(function (q) {
+    var d = q[0];
+    kids.push(T.person(d[0], d[1] - back, 'person', k, { m: 'mint', face: q[2] }), T.counter(d[0], d[1], q[1]), T.bell(d[0], d[1] - zd.h, { s: s * 0.5 }));
+  });
+  kids.push(T.cabinet(ca[0], ca[1], fa), T.cabinet(cb[0], cb[1], fb));
+  function pair(y, at, l, r, tone) {
+    var w = Math.max(+O.tag(0, 0, l).firstChild.getAttribute('width'), +O.tag(0, 0, r).firstChild.getAttribute('width'));
+    var x0 = Math.max(8, at - w / 2);
+    kids.push(O.tag(x0, y, l, { anchor: 'start', tone: tone }), O.tag(W - x0, y, r, { anchor: 'end' }));
+  }
+  var top = zb.h + 7 * (zb.u + zb.v) + 16, up = back + 64 * k + 18, low = 7 * (zc.u + zc.v) + 18;
+  kids.push(O.tag(plan[0], plan[1] - top, phone ? 'One verticle, 2 instances' : 'One verticle: setInstances(2)'));
+  if (phone) { pair(a[1] - up, a[0] - 14, 'Event loop 1', 'Event loop 2'); pair(ca[1] + low, ca[0], 'Own fields', 'Own fields', 'accent'); }
+  else { pair(a[1] - up, a[0], 'Instance 1: one event loop', 'Instance 2: one event loop'); pair(ca[1] + low, ca[0], 'Own fields, with no lock', 'Own fields, with no lock', 'accent'); }
+  var story = 'A post office with two desks that are the same. A board at the back has the plan of one verticle, and setInstances(2) makes two desks from it. Each desk is one instance with its own context: ' +
+    'its own drawers, which are the fields, its own bell, which is the handler, and its own clerk, which is one event-loop thread. No link goes from one desk to the other, so the fields need no lock.';
+  return { svg: O.svg(W, H, story, kids), legend: null };
+};

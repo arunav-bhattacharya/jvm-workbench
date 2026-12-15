@@ -2,12 +2,12 @@
 
 Each number and each output in this lesson comes from a run of a lab demo on the test Mac (Apple M2 Max,
 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, kotlinx.coroutines 1.11.0, Reactor 3.8.8). The runs are
-listed in brief/retrofit/flow-06.md. The scene of part 1 is in brief/gen/iso/flow-06.js.
+listed in brief/retrofit/flow-06.md.
 """
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, figure, iso
+from fig2 import Svg, figure
 
 lab = "labs/flows/src"
 P = "kotlin/workbench/flows/l06"
@@ -85,12 +85,54 @@ So the place of the work counts. With `serve(it)` in `collect { }`, the caller g
 A caught exception also ends the upstream. For the values 1, 2 and 3 with a `map` that fails on 2, the list was `[1, -1]`. The 3 never came.
 
 Next action: do the box below, and write the result of the five cases before you run the demo."""
-ISO0 = iso("flow-06", "net")
-FIG0 = figure("`catch` gets a failure of the kitchen, and a plate that the diner drops goes to the caller",
-              "A kitchen, the pass with crackers, a table, and the desk that took the order.",
-              ISO0["svg"], ISO0["phone"],
-              "From `CatchNet`: the timeout gave `[old loaf, crackers]`, and the dropped plate gave the caller an `IllegalStateException`.",
-              legend=ISO0["legend"])
+def gates(label, rows, wide):
+    """A path with questions, from the top to the bottom. rows: (text, small text or None, hue, way out or None).
+    A way out is (answer that leaves, text, small text, hue, answer that goes down). Each text can be a pair (wide, phone)."""
+    pick = lambda t: t if t is None or isinstance(t, str) else t[0 if wide else 1]
+    n = len(rows)
+    if wide:
+        h, gap = 44, 28
+        s = Svg(700, n * (h + gap) - gap + 8, label)
+        for i, (t, sub, hue, out) in enumerate(rows):
+            y = 4 + i * (h + gap)
+            s.card(14, y, 310, h, pick(t), hue, sub=pick(sub))
+            if i < n - 1:
+                s.line(169, y + h + 3, 169, y + h + gap - 4, "ln", True)
+                if out:
+                    s.text(181, y + h + 18, out[4], "cap sm", "start")
+            if out:
+                s.line(328, y + h / 2, 402, y + h / 2, "ln", True)
+                s.text(363, y + h / 2 - 7, out[0], "cap sm")
+                s.card(408, y, 278, h, pick(out[1]), out[3], sub=pick(out[2]))
+        return s.svg()
+    s = Svg(340, sum(106 if r[3] else 66 for r in rows) - 22 + 8, label)
+    y = 4
+    for i, (t, sub, hue, out) in enumerate(rows):
+        s.card(10, y, 320, 44, pick(t), hue, sub=pick(sub))
+        step = 106 if out else 66
+        if out:
+            s.line(76, y + 47, 76, y + 74, "ln").line(76, y + 74, 90, y + 74, "ln", True)
+            s.card(96, y + 54, 234, 40, f"{out[0]}: {pick(out[1])}", out[3], "lbl sm", sub=pick(out[2]))
+            s.text(42, y + 90, out[4], "cap sm", "start")
+        if i < n - 1:
+            s.line(36, y + 47, 36, y + step - 4, "ln", True)
+        y += step
+    return s.svg()
+
+def who(wide):
+    label = ("The path of one exception that arrives at catch. Question 1: did the collector throw it? If yes, it goes to the caller: the dropped plate, an "
+             "IllegalStateException. If no, question 2: is our own job cancelled? If yes, it goes to the caller: a JobCancellationException. If no, the "
+             "upstream threw it, and your action runs: for an IOException, for a CancellationException of the call, and for the timeout.")
+    rows = [("An exception comes to catch", None, "peach", None),
+            ("Did the collector throw it?", None, "stone", ("yes", ("The caller: a dropped plate", "to the caller"), "IllegalStateException", "", "no")),
+            ("Is our own job cancelled?", None, "stone", ("yes", ("The caller: a cancelled job", "to the caller"), "JobCancellationException", "", "no")),
+            ("Your action runs", ("the call failed, or its time was over", "the call failed, or a timeout"), "acc", None)]
+    return gates(label, rows, wide)
+
+FIG0 = figure("`catch` asks who threw, and only a failure of the upstream goes to your action",
+              "The two questions of `catch`, in the order of the source, and where each exception goes.",
+              who(True), who(False),
+              "The five cases of `CatchNet` on the test Mac: three went to the action, and two went to the caller. After the timeout, the diner had `[old loaf, crackers]`.")
 
 # ------------------------------------------------------------------ part 2
 K_RETRY = """val received = note.retry(3).toList()

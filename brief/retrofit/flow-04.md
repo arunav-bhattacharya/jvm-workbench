@@ -122,3 +122,9 @@ the lesson no longer gives.**
   readings; the lesson uses a prefetch of 0.
 - No number is wrong: 0, 1, 11 and 65; 200, 1 with 191 to 200, 1 to 11, 1 and 200; 31; 350, and
   700 in place of 600 are the results of the new runs.
+
+### Figures, second pass
+
+The lesson has no isometric scene now, and `brief/gen/iso/flow-04.js` is deleted.
+
+- Part 2: isometric scene -> compare. Reason: the same full buffer with three policies, and the scene had one (question 3).

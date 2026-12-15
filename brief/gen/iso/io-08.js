@@ -48,3 +48,26 @@ figures.dock = function (phone) {
   var legend = ['transferTo: from the dock to the van, and no parcel comes to the counter', 'read: from the dock to the counter', 'write: from the counter to the van'];
   return { svg: O.svg(W, H, story, kids), legend: phone ? legend.map(function (t, i) { return { n: i + 1, text: t, on: i + 1 === NOW }; }) : null };
 };
+
+// Part 4: the layers of a Netty server. One factory changes one layer, the IoHandler.
+// Layout: four plates on the centre line, with the same gap. Each plate has its tag on its front corner. In the wide drawing
+// the words at the left say if you change the layer, and the words at the right say what is in it.
+figures.layers = function (phone) {
+  var kids = [], W, H, ox, oy, a, gap, t = 14;
+  if (phone) { W = 340; H = 330; ox = 170; oy = 252; a = 6.4; gap = 62; } else { W = 700; H = 350; ox = 350; oy = 270; a = 7; gap = 64; }
+  kids.push(O.floor(W, H, ox, oy));
+  var layers = [['The kernel', 'stone', 'stays the same', 'moves the bytes'], ['The IoHandler: the transport', 'butter', 'you change this one', 'NIO, kqueue, epoll or io_uring'],
+    ['The event loop group', 'mint', 'stays the same', 'runs your handlers'], ['Your handlers', 'sky', 'stay the same', 'your code']];
+  layers.forEach(function (l, i) {          // from the bottom to the top, so an upper plate is in front
+    var y = oy - i * gap, on = i === 1;
+    kids.push(O.box(ox, y, a, t, l[1]));
+    kids.push(O.tag(ox, y + 7 * a - 12, l[0], { tone: on ? 'accent' : 'plain' }));
+    if (!phone) {
+      kids.push(O.note(ox - a * 14 - 26, y - 2, l[2], { anchor: 'end', strong: on }));
+      kids.push(O.note(ox + a * 14 + 26, y - 2, l[3], { anchor: 'start', strong: on }));
+    }
+  });
+  var story = 'Four layers of a Netty server, one above the other. At the top are your handlers. Below them is the event loop group. Below it is the IoHandler, the transport: NIO, kqueue, epoll or io_uring. ' +
+    'At the bottom is the kernel. One factory changes the IoHandler, and the layers above it stay the same.';
+  return { svg: O.svg(W, H, story, kids), legend: null };
+};

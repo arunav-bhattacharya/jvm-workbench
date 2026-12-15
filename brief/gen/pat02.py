@@ -2,12 +2,12 @@
 
 Each output and each compiler message in this lesson comes from a run or a compile of a lab demo on the test Mac
 (Apple M2 Max, 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, Gradle with --offline). The runs are listed in
-brief/retrofit/pat-02.md. The isometric scene of part 2 is in brief/gen/iso/pat-02.js.
+brief/retrofit/pat-02.md.
 """
 import json, pathlib, re, sys, textwrap
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, iso
+from fig2 import Svg, compare, figure
 
 UNIT = "l02"
 SRC = "labs/patterns/src"
@@ -138,10 +138,25 @@ Which form do you use? Use the function when you only pick a constructor. Keep t
 Two names are easy to confuse. A static factory method is a method of a class that gives its own objects. Factory Method is the pattern: the code that uses an object does not pick its class.
 
 Next action: run the box below, and find the two lines that come from a fake."""
-ISO1 = iso("pat-02", "bakery")   # the scene is in brief/gen/iso/pat-02.js
-FIG1 = figure("The customer asks, and the baker picks the loaf",
-              "The code that writes a notice asks for a messenger. A function decides which class it gets.", ISO1["svg"], ISO1["phone"],
-              "`OrderNotices` in `MessengerFactory` has no name of a messenger class. The program gives it one function, and a test gives it a different one.", legend=ISO1["legend"])
+def forms(wide):
+    label = ("The same job in two forms, with three levels each. With a subclass: NoticesWithHook calls createMessenger, the class FakeNotices exists only to pick a "
+             "constructor, and it makes a FakeMessenger. With a function: OrderNotices calls messengers.get, the function FakeMessenger::new picks the constructor, and it "
+             "makes a FakeMessenger. The two forms print: fake: nothing sent.")
+    def draw(cards):
+        def d(s, x, y):
+            for i, (t, sub, hue) in enumerate(cards):
+                s.card(x + 25, y + i * 76, 270, 50, t, hue, sub=sub)
+                if i:
+                    s.line(x + 160, y + i * 76 - 23, x + 160, y + i * 76 - 5, "ln", True)
+        return d
+    last = ("FakeMessenger", "prints: fake: nothing sent", "stone")
+    return compare(label, 206, ("A subclass picks the class", draw([("NoticesWithHook", "calls createMessenger()", "sky"), ("class FakeNotices", "a new class for each messenger", "stone"), last])),
+                   ("A function picks the class", draw([("OrderNotices", "calls messengers.get()", "sky"), ("FakeMessenger::new", "a function, and no new class", "acc"), last])), wide)
+
+FIG1 = figure("Factory Method needs a subclass for each messenger, and a function does the same job with none",
+              "The same notice in two forms, for a test with the fake messenger. The middle card is the code that picks the class.",
+              forms(True), forms(False),
+              "From `MessengerFactory`: the two forms printed `fake: nothing sent`. `OrderNotices` has no name of a messenger class in it. In Kotlin, the function is `::FakeMessenger`, and the call is `messengers()`.")
 
 # ------------------------------------------------------------------ part 3
 S2 = """When data decides the class, write one `switch` in one factory, and give it no `default`. Then the compiler finds each new case for you.

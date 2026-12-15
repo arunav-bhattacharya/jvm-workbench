@@ -104,3 +104,9 @@ spoken lines that the lesson no longer gives.**
 - No number is wrong: 100 and 300 ms, the second emit at 500 ms, the roast at 900 ms, 1,200 ms in
   total, 900 ms for the diner alone, 300 ms on the timer around `emit`, and 1,000 ms for four
   dishes of 50 and 200 ms (`Backpressure` with `50 200 4`) are the numbers of the new runs.
+
+### Figures, second pass
+
+The lesson has no isometric scene now, and `brief/gen/iso/flow-01.js` is deleted.
+
+- Part 5: isometric scene -> sequence. Reason: calls and returns in order, and the scene had no return (question 4). One sentence of the text spoke about the figure, and it changed.

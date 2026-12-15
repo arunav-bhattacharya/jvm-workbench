@@ -2,12 +2,12 @@
 
 Each number and each output in this lesson comes from a run of a lab demo on the test Mac (Apple M2 Max,
 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, kotlinx.coroutines 1.11.0, Reactor 3.8.8). The runs are
-listed in brief/retrofit/flow-08.md. The scene of part 1 is in brief/gen/iso/flow-08.js.
+listed in brief/retrofit/flow-08.md.
 """
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, iso
+from fig2 import Svg, figure, sequence
 
 lab = "labs/flows/src"
 P = "kotlin/workbench/flows/l08"
@@ -87,12 +87,19 @@ Without `awaitClose`, the collector gets an `IllegalStateException`. Its text st
 For a callback that comes only one time, use `suspendCancellableCoroutine`. For two coroutines of your own that feed one flow, use `channelFlow`.
 
 Next action: do the box below, and write the first two `[probe]` lines before you run the demo."""
-ISO0 = iso("flow-08", "hatch")
-FIG0 = figure("Each reading goes through the hatch, and the hatch opens later than `collect` starts",
-              "The way of one reading after the registration. The waiter at the hatch is the listener of the `callbackFlow`.",
-              ISO0["svg"], ISO0["phone"],
-              "From `ProbeBridge`: a reading before the registration went nowhere. After the registration, the collector got it.",
-              legend=ISO0["legend"])
+def late(wide):
+    label = ("Three parties in turns: the collector, the coroutine of the callbackFlow, and the probe. 1: collect starts the coroutine, and the coroutine does not run yet. "
+             "2: the probe fires reading 0 while it has no listener, so reading 0 is lost. 3: the coroutine runs and calls register, and now the probe has one listener. "
+             "4: the next reading goes from the probe into the channel with trySend. 5: the collector gets it.")
+    return sequence(label, [(("The collector", "Collector"), "sky"), (("The callbackFlow block", "Block"), "mint"), (("The probe", "Probe"), "peach")],
+                    [("call", 0, 1, ("collect starts it", "starts it")), ("note", 2, ("reading 0 is lost", "0 is lost"), "acc", "listeners = 0"),
+                     ("call", 1, 2, ("register: listeners = 1", "register")), ("call", 2, 1, ("the next reading: trySend", "trySend")),
+                     ("reply", 1, 0, ("the next reading", "a reading"))], wide)
+
+FIG0 = figure("The probe sent reading 0 before the listener was there, so the reading was lost",
+              "The collector, the block of the `callbackFlow` in its own coroutine, and the probe. The time goes from the top to the bottom.",
+              late(True), late(False),
+              "From `ProbeBridge` on the test Mac: `fired with listeners=0` came before `registered (listeners=1)`. When the demo first waited for the registration, the collector got the reading.")
 
 # ------------------------------------------------------------------ part 2
 K_BURST = """fun FakeProbe.readings(): Flow<ProbeReading> = callbackFlow { /* register, trySend, awaitClose */ }
@@ -126,16 +133,23 @@ Use `trySendBlocking` only if the library calls you on a thread that can wait. U
 Next action: do the box below, and write the five results before you run the demo."""
 
 def burst(wide):
-    label = ("The number of readings that the collector got from a burst of 200. Default buffer of 64: 65. buffer(UNLIMITED): 200. "
-             "conflate: 2. buffer(10, DROP_OLDEST): 11.")
-    rows = [("default, 64 places", 65, "65", "stone"), ("buffer(UNLIMITED)", 200, "200", "mint"), ("conflate()", 2, "2", "sky"),
-            ("buffer(10, DROP_OLDEST)", 11, "11", "sky")]
-    return bars(rows, 200, label, accent=0, wide=wide)
+    label = ("One bar for a burst of 200 readings, in three parts. 1 reading went to the collector that waited. 64 readings filled the places of the channel. "
+             "135 calls of trySend returned a failure, and these readings are lost.")
+    W, x0 = (700, 10) if wide else (340, 10)
+    k = (W - 20) / 200
+    s = Svg(W, 106, label)
+    a, b = x0 + k, x0 + 65 * k
+    s.rect(x0, 34, k, 40, "bar mint", rx=1).rect(a, 34, 64 * k, 40, "bar lilac", rx=2).rect(b, 34, 135 * k, 40, "bar acc", rx=3)
+    s.text(a + 32 * k, 59, "64", "lbl num").text(b + 67.5 * k, 59, "135", "lbl num on-acc")
+    s.text(x0, 14, "1: the collector that waited" if wide else "1: the waiting collector", "cap sm", "start").line(x0 + k / 2, 20, x0 + k / 2, 30, "ln")
+    s.text(x0 if not wide else a + 32 * k, 94, "places of the channel" if wide else "places", "cap sm", "middle" if wide else "start")
+    s.text(b + 67.5 * k, 94, "trySend returned a failure" if wide else "trySend failed", "cap sm")
+    return s.svg()
 
-FIG1 = figure("A default callbackFlow kept 65 of 200 readings: 64 places, and one for the waiting collector",
-              "The readings that the collector got from a burst of 200, for four buffers.",
+FIG1 = figure("Of 200 readings, 1 went to the collector, 64 filled the channel, and 135 calls of trySend failed",
+              "A burst of 200 readings into a `callbackFlow` with the default channel. The full bar is 200.",
               burst(True), burst(False),
-              "From `ProbeBurst`, part 1, the same in three runs on the test Mac. Only the first row has failures of `trySend`.")
+              "From `ProbeBurst`, part 1, the same in three runs on the test Mac. The collector got 65 readings: 1 + 64. The table has the counts for the other buffers.")
 
 # ------------------------------------------------------------------ part 3
 K_FACE = """class ProbeApi(private val probe: FakeProbe) {

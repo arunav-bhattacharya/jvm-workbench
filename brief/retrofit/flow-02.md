@@ -113,3 +113,10 @@ spoken lines that the lesson no longer gives.**
 - No number is wrong: soup only with `flow { }`, soup and roast with the toy, 1,000 warnings for
   1,000 items with `take(1)`, and the quick check with the name `tasting` are the results of the
   new runs.
+
+### Figures, second pass
+
+The lesson has no isometric scene now, and `brief/gen/iso/flow-02.js` is deleted.
+
+- Part 2: isometric scene -> flow. Reason: one value goes through three checks, and the scene had only check 2 (question 5). One sentence of the text spoke about the figure, and it changed.
+- Part 3: list of five results -> compare of two contexts. Reason: the reader sees what the check compares; the five results are in the text (question 3).

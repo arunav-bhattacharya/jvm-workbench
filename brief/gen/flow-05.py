@@ -2,12 +2,12 @@
 
 Each number and each output in this lesson comes from a run of a lab demo on the test Mac (Apple M2 Max,
 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, kotlinx.coroutines 1.11.0, Reactor 3.8.8). The runs are
-listed in brief/retrofit/flow-05.md. The scene of part 1 is in brief/gen/iso/flow-05.js.
+listed in brief/retrofit/flow-05.md.
 """
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, iso
+from fig2 import Svg, compare, figure
 
 lab = "labs/flows/src"
 P = "kotlin/workbench/flows/l05"
@@ -151,12 +151,37 @@ With no `concurrency` argument, the limit is `DEFAULT_CONCURRENCY`. The demo pri
 
 Next action: do the box below, and write the time of `lambda called for roast` and of `start cooking roast` before you run the demo."""
 
-ISO0 = iso("flow-05", "pass")   # the scene is in brief/gen/iso/flow-05.js
-FIG0 = figure("The head cook runs the lambda for one dish at a time, and only the returned flow gets a burner",
-              "A kitchen with a head cook at the pass, two helpers at two burners, and one table: `flatMapMerge(2)`.",
-              ISO0["svg"], ISO0["phone"],
-              "From `Burners` on the test Mac. With two burners, the lambda ran for soup, salad and roast at 0 ms, and the roast started to cook at 100 ms.",
-              legend=ISO0["legend"])
+def stove(wide):
+    label = ("Two time plans for ten dishes of 100 milliseconds, with the same five lanes: the head cook and four burners. With the cooking in the lambda, "
+             "the head cook cooks the ten dishes one after the other, the four burners stay empty, and the end is at 1,000 milliseconds. With the cooking in "
+             "the inner flow, the head cook only builds the flows, the burners cook four, four and two dishes, and the end is at 300 milliseconds.")
+    lanes, x0, k = ["Head cook", "Burner 1", "Burner 2", "Burner 3", "Burner 4"], 84, 0.234       # k: units for 1 ms
+    def plan(slow):
+        def draw(s, x, y):
+            for i, name in enumerate(lanes):
+                s.text(x, y + i * 30 + 18, name, "cap", "start")
+                s.line(x + x0, y + i * 30 + 28, x + x0 + 1000 * k, y + i * 30 + 28, "axis")
+            if slow:
+                s.rect(x + x0, y + 2, 1000 * k, 22, "bar acc", rx=3)
+                for d in range(1, 10):
+                    s.line(x + x0 + d * 100 * k, y + 3, x + x0 + d * 100 * k, y + 23, "ln")
+                for i in range(1, 5):
+                    s.text(x + x0 + 500 * k, y + i * 30 + 18, "empty", "cap sm mute")
+            else:
+                s.text(x + x0 + 6, y + 18, "only builds the flows", "cap sm", "start")
+                for d in range(10):
+                    s.rect(x + x0 + d // 4 * 100 * k, y + (d % 4 + 1) * 30 + 2, 100 * k, 22, "bar mint", rx=3)
+            end = 1000 if slow else 300
+            s.line(x + x0 + end * k, y + (26 if slow else 30), x + x0 + end * k, y + 156, "ln-r")
+            s.text(x + x0 + end * k, y + 170, f"{end:,} ms", "lbl num", "end" if slow else "middle")
+            s.text(x + x0, y + 170, "0", "cap sm num")
+        return draw
+    return compare(label, 176, ("Cook in the lambda", plan(True)), ("Cook in the inner flow", plan(False)), wide)
+
+FIG0 = figure("With the slow work in the lambda, the four burners stay empty, and in the inner flow they cook four dishes at a time",
+              "The time of ten dishes of 100 ms in two versions of `flatMapMerge(concurrency = 4)`. The head cook is the coroutine that runs the lambda. A burner is a lane.",
+              stove(True), stove(False),
+              "From `Burners` on the test Mac, in virtual time: 1,000 ms with one dish on the burners at most, and 300 ms with four.")
 
 # ------------------------------------------------------------------ part 2
 K_TRIO = """orders().flatMapConcat { n -> dish(n) }     // one order at a time
@@ -282,17 +307,7 @@ Do not build on the pairs of two flows that never suspend. For the flows `a0, a1
 
 Next action: do the box below, and write the readings of the first block before you run the demo."""
 
-def slow(wide):
-    label = ("The number of the 10 readings that a slow screen showed behind combine. combine with no operator: 6. With conflate(): 2. "
-             "With buffer(3): 8. With buffer(10): 10. Reactor's combineLatest: 10.")
-    rows = [("combine", 6, "6", "sky"), ("combine, then conflate()", 2, "2", "sky"), ("combine, then buffer(3)", 8, "8", "sky"),
-            ("combine, then buffer(10)", 10, "10", "mint"), ("Reactor: combineLatest", 10, "10", "stone")]
-    return bars(rows, 10, label, accent=0, wide=wide)
-
-FIG3 = figure("Behind combine, a screen that needs 100 ms showed 6 of 10 readings: 1, 3, 5, 7, 9 and 10",
-              "The number of readings that the screen showed, of 10 that came 10 ms apart, in `SlowBoard`.",
-              slow(True), slow(False),
-              "From `SlowBoard` on the test Mac, the same counts in three runs. The row for Reactor is from `SlowBoardJava`.")
+NOFIG3 = "The table of this part gives the readings behind each operator, and bars would show the same four rows with less in them."
 
 # ------------------------------------------------------------------ part 5
 K_MERGE = """merge(tableOrders, phoneOrders)                    // each order when it comes"""
@@ -381,7 +396,7 @@ L = {
               "Run the Reactor twin, and find the time of reading 152 with `Flux.zip`."],
     "code": demo("OvenDial"),
     "expect": "`zip` shows `150 of 180` at 250 ms and `152 of 200` at 550 ms. Reading 152 comes at 350 ms, and the readings end with `AbortFlowException: Flow was aborted, no more elements needed`. `combine` shows six lines, from `152 of 180` at 250 ms to `160 of 200` at 600 ms. With a dial that is never turned, `combine` shows no line and is done at 600 ms. The output was the same in three runs on the test Mac.\n\nReactor's `zip` gave the same two pairs, at 251 to 260 ms and at 555 to 571 ms. Its reading 152 came at 208 to 216 ms. `combineLatest` gave the same six lines. Your times are different."}},
-  {"h": "A slow collector makes `combine` skip values and slow its sources", "body": S3, "figure": FIG3,
+  {"h": "A slow collector makes `combine` skip values and slow its sources", "body": S3, "no_figure": NOFIG3,
    "refs": [{"title": "Combine.kt at the tag 1.11.0: combineInternal and zipImpl (kotlinx.coroutines source)", "url": SRC + "internal/Combine.kt", "kind": "read"}],
    "try": {"title": "Draw from a busy source", "minutes": 4,
     "steps": ["Read the first block of `SlowBoard.kt`. Write the readings that the screen shows, and the time at which the thermometer emits 5.",

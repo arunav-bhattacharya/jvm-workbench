@@ -94,3 +94,9 @@ the lesson no longer gives.**
 - "outside tests adds jitter": this fact is now from the source of Reactor, and not from a run.
 - No number is wrong: 50 and 100 ms; 1, then minus 1; flour, eggs, flour, eggs, butter; four
   collections; 0, 100, 300 and 700 ms are the results of the new runs.
+
+### Figures, second pass
+
+The lesson has no isometric scene now, and `brief/gen/iso/flow-06.js` is deleted.
+
+- Part 1: isometric scene -> flow. Reason: one exception goes through two questions, and the scene had no second check (question 5).

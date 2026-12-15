@@ -45,3 +45,7 @@ The minutes (55) are an estimate.
 
 **Video (`videos/captions/Pat04Adapter.vtt`): spoken lines that are now wrong.** None. The demo still prints the
 three lines that the video reads.
+
+### Figures, second pass
+
+- Part 4: compare -> isometric scene `ports`. Reason: the desk is in the middle and the adapters are at the edge, so the parts have a place (question 6).

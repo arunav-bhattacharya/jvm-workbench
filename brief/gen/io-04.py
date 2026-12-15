@@ -6,7 +6,7 @@ OpenJDK 25.0.5, Netty 4.2.20.Final). The runs are listed in brief/retrofit/io-04
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure
+from fig2 import Svg, bars, compare, figure
 
 lab = "labs/nio/src"
 P = "java/workbench/nio/l04"
@@ -161,9 +161,9 @@ def cumul(wide):
              ("length 9", "reader index 11", "acc"), ("letter 2", "9 bytes", "sky")]
     if wide:
         s = Svg(700, 66, label)
-        w, gap = 160, 20
+        w, gap = 159.5, 20
         for i, (t, sub, hue) in enumerate(cells):
-            s.card(i * (w + gap), 10, w, 46, t, hue, sub=sub)
+            s.card(1 + i * (w + gap), 10, w, 46, t, hue, sub=sub)
         return s.svg()
     s = Svg(340, 4 * 46 + 3 * 10 + 12, label)
     for i, (t, sub, hue) in enumerate(cells):
@@ -261,19 +261,34 @@ The fourth line is the opposite mistake. A `SimpleChannelInboundHandler` passed 
 
 Next action: run the box below, and write the count that you expect for each of the six lines."""
 
-rows3 = [("Adapter that drops it", 1, "refCnt 1: a leak", "sky"), ("Adapter that passes it on", 1, "refCnt 1: the next owner", "stone"),
-         ("SimpleChannelInboundHandler", 0, "refCnt 0", "mint"), ("ByteToMessageDecoder", 0, "refCnt 0", "mint"),
-         ("writeAndFlush on a socket", 0, "refCnt 0", "mint")]
-rows3p = [("Adapter that drops it", 1, "1: a leak", "sky"), ("Adapter that passes it on", 1, "1: next owner", "stone"),
-          ("SimpleChannelInboundHandler", 0, "0", "mint"), ("ByteToMessageDecoder", 0, "0", "mint"),
-          ("writeAndFlush on a socket", 0, "0", "mint")]
-aria3 = ("Bars: the reference count of one buffer after it went through a handler. An adapter that drops the message: 1, a leak. "
-         "An adapter that passes it on: 1, and the next handler owns it. SimpleChannelInboundHandler: 0. ByteToMessageDecoder: 0. "
-         "writeAndFlush on a socket: 0.")
-FIG3 = figure("Only the adapter that dropped its message left a count of 1 with no owner",
-              "The reference count of one buffer after each handler of `OwnershipDemo` ran. A count of 0 means that the memory went back.",
-              bars(rows3, 1, aria3, accent=0), bars(rows3p, 1, aria3, accent=0, wide=False),
-              "`OwnershipDemo` on the test Mac, the same in the Java run and the Kotlin run. In the second row, the next handler still holds the buffer and must release it.")
+def owners(wide):
+    label = ("Two paths of one buffer. First path: the buffer has the count 1. An adapter passes it on, and the count stays 1. SimpleChannelInboundHandler is the last handler that uses it, "
+             "and it releases it: the count is 0. Second path: the buffer has the count 1. An adapter drops it, and the count stays 1. The buffer has no owner: a leak.")
+    rows = [("The last handler releases the buffer", [("A buffer", "refCnt 1", "lilac"), ("An adapter passes it on", "refCnt 1", "sky"), ("SimpleChannelInboundHandler", "refCnt 0: the memory goes back", "mint")]),
+            ("No handler releases the buffer", [("A buffer", "refCnt 1", "lilac"), ("An adapter drops it", "refCnt 1", "sky"), ("No owner: a leak", "refCnt 1, and nobody has it", "acc")])]
+    if wide:
+        s = Svg(700, 172, label)
+        for r, (head, cards) in enumerate(rows):
+            y = r * 88
+            s.text(10, y + 15, head, "cap sm mute", "start")
+            for (x, w), (t, sub, hue) in zip(((10, 116), (166, 220), (426, 264)), cards):
+                s.card(x, y + 24, w, 48, t, hue, sub=sub)
+            s.line(130, y + 48, 160, y + 48, "ln", True).line(390, y + 48, 420, y + 48, "ln", True)
+        return s.svg()
+    s = Svg(340, 448, label)
+    for r, (head, cards) in enumerate(rows):
+        y = r * 228
+        s.text(170, y + 16, head, "cap sm mute")
+        for i, (t, sub, hue) in enumerate(cards):
+            s.card(30, y + 26 + i * 66, 280, 44, t, hue, sub=sub)
+            if i:
+                s.line(170, y + 26 + i * 66 - 19, 170, y + 26 + i * 66 - 4, "ln", True)
+    return s.svg()
+
+FIG3 = figure("The buffer goes on with the count 1, and the last handler that uses it makes the count 0",
+              "Two paths of one buffer through a pipeline, with its reference count after each handler.",
+              owners(True), owners(False),
+              "`OwnershipDemo` on the test Mac, the same in the Java run and the Kotlin run. The count was also 0 after a `ByteToMessageDecoder` that makes an `Integer`, and after `ctx.writeAndFlush` on a socket.")
 
 # ------------------------------------------------------------------ part 5
 LOOP_J = """for (int i = 0; i < 40 && leaks.isEmpty(); i++) {
@@ -332,9 +347,9 @@ def leak(wide):
              ("buffer(8)", "a new allocation", "stone"), ("LEAK report", "with the hint", "acc")]
     if wide:
         s = Svg(700, 66, label)
-        w, gap = 154, 28
+        w, gap = 153.5, 28
         for i, (t, sub, hue) in enumerate(boxes):
-            x = i * (w + gap)
+            x = 1 + i * (w + gap)          # 1 unit for the outline
             s.card(x, 10, w, 46, t, hue, sub=sub)
             if i < 3:
                 s.line(x + w + 2, 33, x + w + gap - 3, 33, "ln", head=True)
@@ -450,13 +465,24 @@ This is the half-close rule of the NIO lesson in a new form: close only when no 
 
 Next action: run the box below, and calculate the bytes that the client lost."""
 
-rows6 = [("close() after the flush", 327_212, "327,212 bytes", "sky"), ("close() in a listener", 4_194_304, "4,194,304 bytes", "mint")]
-rows6p = [("close() after the flush", 327_212, "327,212", "sky"), ("close() in a listener", 4_194_304, "4,194,304", "mint")]
-aria6 = ("Bars: bytes of a message of 4,194,304 bytes that a slow client got. With close directly after the flush: 327,212. "
-         "With close in a listener of the write: 4,194,304.")
-FIG6 = figure("A close() directly after the flush gave the client 327,212 of 4,194,304 bytes",
-              "Bytes that the client of `CloseDemo` got from a server that sends 4,194,304 bytes and then closes.",
-              bars(rows6, 4_194_304, aria6, accent=0), bars(rows6p, 4_194_304, aria6, accent=0, wide=False),
+def closing(wide):
+    label = ("The same last message of 4,194,304 bytes with two moments of the close. Wrong: writeAndFlush starts the write, close runs while bytes still wait in the outbound buffer, and "
+             "the client gets 327,212 bytes. Correct: writeAndFlush starts the write, all bytes are sent and the future completes, a listener then closes the channel, and the client gets 4,194,304 bytes.")
+    def draw(cards):
+        def d(s, x, y):
+            for i, (t, sub, hue) in enumerate(cards):
+                s.card(x + 20, y + i * 72, 280, 48, t, hue, sub=sub)
+                if i:
+                    s.line(x + 160, y + i * 72 - 21, x + 160, y + i * 72 - 4, "ln", True)
+        return d
+    first = ("writeAndFlush(last)", "starts the write", "sky")
+    return compare(label, 196,
+                   ("close() after the flush", draw([first, ("close() runs at once", "bytes wait in the outbound buffer", "acc"), ("The client got 327,212", "of 4,194,304 bytes", "stone")])),
+                   ("close() in a listener", draw([first, ("All bytes are sent", "then the listener closes", "mint"), ("The client got 4,194,304", "of 4,194,304 bytes", "stone")])), wide)
+
+FIG6 = figure("close() must come after the write is complete, and not after the flush starts",
+              "The last message of a channel in `CloseDemo`, in the wrong version and the correct version.",
+              closing(True), closing(False),
               "`CloseDemo` on the test Mac, the same numbers in three Java runs and one Kotlin run. The first write failed with `StacklessClosedChannelException`.")
 
 CODEC_J = """class LetterFrameEncoder extends MessageToByteEncoder<Letter> {
