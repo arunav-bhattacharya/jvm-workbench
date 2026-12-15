@@ -1,5 +1,13 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
+"""Lesson conc-02, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/conc02.py
+
+Each number in this lesson comes from a run on the test Mac (Apple M2 Max, 12 cores, macOS 27.0.1,
+OpenJDK 25.0.5). The runs are listed in brief/retrofit/conc-02.md.
+"""
+import json, pathlib, sys
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, figure
+
 lab = "labs/concurrency/src"
 P = "java/workbench/concurrency/l02"
 K = "kotlin/workbench/concurrency/l02"
@@ -9,74 +17,45 @@ def kt(name):
     """The Kotlin twin of a Java demo: Foo.kt with a top-level main, class FooKt."""
     return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{K}/{name}.kt"),
             "run": demo(f"{name}Kt"), "file": f"{lab}/demo/{K}/{name}.kt"}
+def jv(name):
+    return {"lang": "java", "title": f"{name}.java", "src": read(f"{lab}/demo/{P}/{name}.java"),
+            "run": demo(name), "file": f"{lab}/demo/{P}/{name}.java", "alt": kt(name)}
 def pair(java, kotlin):
     """A Java fence and its Kotlin twin, side by side, as the validator expects."""
     return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+def body(*blocks):
+    return "\n\n".join(blocks)
 
-FIG = (
-    '<svg viewBox="0 0 700 300" role="img" aria-label="Thread state diagram: NEW goes to RUNNABLE on start; RUNNABLE moves to and from BLOCKED, WAITING and TIMED_WAITING; RUNNABLE goes to TERMINATED when run ends">'
-    '<rect class="box-dim" x="20" y="130" width="110" height="40" rx="8"/><text class="t t-code" x="75" y="155" text-anchor="middle">NEW</text>'
-    '<rect class="box-a" x="200" y="128" width="280" height="44" rx="8"/><text class="t t-code" x="340" y="155" text-anchor="middle">RUNNABLE</text>'
-    '<rect class="box-dim" x="560" y="130" width="130" height="40" rx="8"/><text class="t t-code" x="625" y="155" text-anchor="middle">TERMINATED</text>'
-    '<rect class="box-bad" x="255" y="18" width="170" height="40" rx="8"/><text class="t t-code" x="340" y="43" text-anchor="middle">BLOCKED</text>'
-    '<rect class="box-b" x="150" y="240" width="160" height="40" rx="8"/><text class="t t-code" x="230" y="265" text-anchor="middle">WAITING</text>'
-    '<rect class="box-b" x="370" y="240" width="180" height="40" rx="8"/><text class="t t-code" x="460" y="265" text-anchor="middle">TIMED_WAITING</text>'
-    '<line class="ln" x1="130" y1="150" x2="198" y2="150" marker-end="url(#arr)"/><text class="t-s t-code" x="164" y="142" text-anchor="middle">start()</text>'
-    '<line class="ln" x1="480" y1="150" x2="558" y2="150" marker-end="url(#arr)"/><text class="t-s t-code" x="519" y="142" text-anchor="middle">run() ends</text>'
-    '<line class="ln" x1="325" y1="126" x2="325" y2="60" marker-end="url(#arr)"/><text class="t-s" x="318" y="98" text-anchor="end">lock is held</text>'
-    '<line class="ln" x1="355" y1="60" x2="355" y2="126" marker-end="url(#arr)"/><text class="t-s" x="362" y="98" text-anchor="start">gets the lock</text>'
-    '<line class="ln" x1="215" y1="174" x2="215" y2="238" marker-end="url(#arr)"/><text class="t-s t-code" x="208" y="200" text-anchor="end">wait(), join(), park()</text>'
-    '<line class="ln" x1="245" y1="238" x2="245" y2="174" marker-end="url(#arr)"/><text class="t-s" x="252" y="196" text-anchor="start">notify, unpark, end</text>'
-    '<line class="ln" x1="440" y1="174" x2="440" y2="238" marker-end="url(#arr)"/><text class="t-s t-code" x="433" y="224" text-anchor="end">sleep(ms), wait(ms)</text>'
-    '<line class="ln" x1="470" y1="238" x2="470" y2="174" marker-end="url(#arr)"/><text class="t-s" x="477" y="224" text-anchor="start">time up or woken</text>'
-    '</svg>'
-)
+def bars_phone(rows, top, label, accent, ref):
+    """Phone bars with a mark that crosses only the bars. The kit draws one line through all rows, and that
+    line runs over the names when the mark is near the left edge."""
+    from fig2 import tw
+    valw = max(tw(r[2], "lbl num") for r in rows)
+    span = 340 - 20 - valw - 12
+    s = Svg(340, 26 + len(rows) * 46 + 4, label)
+    xr = 10 + span * ref[0] / top
+    s.text(max(tw(ref[1], "cap sm") / 2 + 4, min(xr, 340 - tw(ref[1], "cap sm") / 2 - 4)), 13, ref[1], "cap sm mute")
+    for i, (name, val, txt, hue) in enumerate(rows):
+        y = 26 + i * 46
+        s.text(10, y + 15, name, "lbl", "start")
+        s.rect(10, y + 20, max(2, span * val / top), 18, "bar " + ("acc" if i == accent else hue), rx=3)
+        s.line(xr, y + 21, xr, y + 42, "ln-r")
+        s.text(330, y + 34, txt, "lbl num", "end")
+    return s.svg()
 
-OPENING = """Picture a program with a mail room. Other parts of the program drop messages into an out tray, the outbox. A helper thread, a second path of work in the same program, empties the tray and sends what it finds. When the tray is empty, it naps, then looks again. We'll call it the relay.
-
-One day you try to quit, and the program won't stop. The main thread asked the relay to stop, and waited. The relay printed one polite line, `relay interrupted, carrying on`. Then it carried on, until you pressed Ctrl+C.
-
-That bug is easy to write. Java makes you catch `InterruptedException`, and printing it is the quickest way to please the compiler. JDK engineers have shipped the same mistake.
-
-Every thread in Threads from zero finished on its own, so how do you stop one that doesn't? In this lesson, we'll follow the relay through the six states of a thread's life, weigh the ways to stop it, and fix it so the request isn't lost. Before we start, make a guess, and keep it in mind."""
-
-# ---------------------------------------------------------------- section 0
-J_NEW = """Thread relay = new Thread(new OutboxRelay(outbox, publisher, 200), "outbox-relay");
-System.out.println(relay.getState());   // NEW: only an object so far
-relay.start();                          // now a real OS thread, which calls run()"""
-K_NEW = """val relay = Thread(OutboxRelay(outbox, publisher, 200), "outbox-relay")
-println(relay.state)                    // NEW: only an object so far
-relay.start()                           // now a real OS thread, which calls run()"""
-
-S0 = """A thread is always in one of six states, and `t.getState()` tells you which. They're the six values of the `Thread.State` enum. The easiest way to learn them is to follow one thread, the relay, from the line that creates it to the moment it ends.
-
-First, the relay in code. The lab class `OutboxRelay` is our mail-room helper. It takes the next batch of messages from `outbox` and hands each one to `publisher`, the code that actually sends it. When the outbox is empty, it naps for `idleMillis` milliseconds (200 here). It starts life as an ordinary object:
-
-""" + pair(J_NEW, K_NEW) + """
-
-Before `start()`, no operating system thread exists and nothing has run, so `getState()` returns `NEW`. (Kotlin reads `getState()` as the property `state`. Otherwise the two versions are the same.)
-
-`start()` is the call that moves the relay on, as we saw in Threads from zero. The JVM, the program that runs your Java code, asks the operating system for a real thread, and that thread calls `run()`. The relay checks the outbox and sends what it finds, and `getState()` now returns `RUNNABLE`.
-
-`RUNNABLE` covers two cases that the JVM doesn't tell apart. The thread may be running on a core (a part of the processor that runs one thread at a time), or it may be ready to run and waiting for a free core. It covers a third case too, which we'll meet in the next section.
-
-Sooner or later the outbox is empty. The relay calls `Thread.sleep(idleMillis)` and gives up its core until the time is up. A thread that waits with a time limit is `TIMED_WAITING`. `join(ms)` leads there too, and so does `wait(ms)`, which we'll meet in a moment.
-
-When the time runs out, or an interrupt (another thread's request to stop, more on that soon) wakes it early, the relay is `RUNNABLE` again and looks once more.
-
-Waiting with no time limit is `WAITING`. Picture a relay fed by a `BlockingQueue` instead, a JDK queue whose `take()` method waits until there's something to take. On an empty queue, `queue.take()` parks the thread, that is, puts it to sleep until another thread wakes it, here by adding a message.
-
-`join()`, which waits for another thread to end, waits the same way, with no time limit. So does `Object.wait()`, which waits for a signal from another thread (lesson 5 of this track). In fact, the main thread from the opening was `WAITING` the whole time it sat in `relay.join()`.
-
-The fifth state is about a door. Say the relay writes each sent message into a logbook that other threads share, inside a `synchronized (logbook)` block. Such a block is a door with one key, called a **lock**: only the thread holding the lock may be inside (lesson 4 of this track covers it). If another thread is already inside, the relay waits outside the door, `BLOCKED`. When that thread leaves, the relay gets the lock and is `RUNNABLE` again.
-
-Last, `run()` returns or throws, and the relay is `TERMINATED`. That state is final. A second `start()` throws `IllegalThreadStateException`, so work that must run again needs a new thread, or better, a thread pool (a group of reusable threads, from a later track).
-
-The figure below draws that life as a map. `RUNNABLE` sits in the middle because the relay keeps coming back to it: it sends, sleeps, wakes up `RUNNABLE` and sends again. The three waiting states differ in what ends the wait: a lock for `BLOCKED`, another thread for `WAITING`, and another thread or the clock for `TIMED_WAITING`.
-
-That's a lot of claims, so let's not take my word for them. The `ThreadStates` demo in the Try it sends four small threads through the same moves, asks `getState()` at each stop and prints the answer. On JDK 21 it printed:
-
-```text
+# ------------------------------------------------------------------ part 1: the six states
+S0 = body(
+"Call `t.getState()`, and a thread tells you which of six states it is in. The states are the six values of the enum `Thread.State`.",
+"The example of this lesson is a mail room. A helper thread, the relay, takes messages from an out tray and sends them. If the tray is empty, the relay sleeps for 200 ms and looks again. The relay goes through these states:",
+"""- `NEW`: `new Thread(...)` made an object. No thread of the operating system exists.
+- `RUNNABLE`: `start()` made the thread. It runs on a core, or it is ready and waits for a free core.
+- `TIMED_WAITING`: the relay is in `Thread.sleep(200)`. It waits with a time limit.
+- `WAITING`: the thread waits with no time limit, until a second thread acts. `join()` and `wait()` lead here.
+- `BLOCKED`: the thread waits to enter a `synchronized` block that a second thread is in.""",
+"The sixth state is `TERMINATED`: `run()` returned or threw an exception. This state is final.",
+"A `synchronized` block is a door with one key. The key is a lock: only the thread that holds the lock is in the block. The lesson on `synchronized` gives the rules.",
+"`ThreadStates` puts four small threads in these states, and it prints `getState()` at each stop. On the test Mac (Apple M2 Max, 12 cores, JDK 25), it printed:",
+"""```text
 before start():         NEW
 inside sleep(2000):     TIMED_WAITING
 in a busy loop:         RUNNABLE
@@ -84,374 +63,477 @@ inside wait():          WAITING
 entering a held lock:   BLOCKED
 waiter interrupted, flag now false
 after join():           TERMINATED
-```
+```""",
+"The three states that wait differ in the thing that ends the wait. A free lock ends `BLOCKED`. A second thread ends `WAITING`. A second thread or the clock ends `TIMED_WAITING`.",
+"The limit: a state is a snapshot. One microsecond later, the thread can be in a different state.",
+"Next action: run the box below, and find the card of the figure for each line of the output.")
 
-Each state showed up where the walk said it would, though the demo visits them in its own order. The extra line about the waiter's flag is a clue for later, so hold on to it.
+def states(wide):
+    label = ("State map. A thread starts in NEW. start() moves it to RUNNABLE, in the centre. From RUNNABLE it goes to BLOCKED "
+             "to wait for a lock, to WAITING to wait for a thread, or to TIMED_WAITING to wait with a time limit, and it comes "
+             "back to RUNNABLE each time. When run() ends, the thread is TERMINATED.")
+    waits = (("BLOCKED", "waits for a lock"), ("WAITING", "waits for a thread"), ("TIMED_WAITING", "waits with a time limit"))
+    if wide:
+        s = Svg(700, 214, label)
+        s.card(40, 10, 200, 44, "NEW", "stone", sub="before start()")
+        s.card(460, 10, 200, 44, "TERMINATED", "stone", sub="run() ended")
+        s.card(40, 80, 620, 46, "RUNNABLE", "acc", sub="runs, or is ready to run")
+        s.line(140, 57, 140, 74, "ln", head=True)
+        s.line(560, 77, 560, 60, "ln", head=True)
+        for i, (name, sub) in enumerate(waits):
+            cx = 140 + i * 210
+            s.card(cx - 100, 158, 200, 46, name, "sky", sub=sub)
+            s.line(cx - 7, 129, cx - 7, 152, "ln", head=True)
+            s.line(cx + 7, 155, cx + 7, 132, "ln-r", head=True)
+        return s.svg()
+    s = Svg(340, 312, label)
+    s.card(10, 6, 150, 44, "NEW", "stone", sub="before start()")
+    s.card(180, 6, 150, 44, "TERMINATED", "stone", sub="run() ended")
+    s.card(10, 78, 320, 46, "RUNNABLE", "acc", sub="runs, or is ready to run")
+    s.line(85, 53, 85, 72, "ln", head=True)
+    s.line(255, 75, 255, 56, "ln", head=True)
+    s.line(163, 127, 163, 146, "ln", head=True)
+    s.line(177, 149, 177, 130, "ln-r", head=True)
+    s.rect(4, 152, 332, 156, "ghost", rx=8)
+    for i, (name, sub) in enumerate(waits):
+        s.card(10, 158 + i * 50, 320, 44, name, "sky", sub=sub)
+    return s.svg()
 
-`getState()` only works on a thread you hold a reference to. In a program that won't quit, you hold nothing, but you can still ask every thread at once."""
+FIG0 = figure("A thread leaves RUNNABLE only to wait, and it comes back to RUNNABLE after each wait",
+              "The six states of `Thread.State`. A solid arrow starts a move, and a dashed arrow is the way back.",
+              states(True), states(False),
+              "`ThreadStates` printed each of the six states on the test Mac, with JDK 25.")
 
-# ---------------------------------------------------------------- section 1
-SD = """Back to the program that wouldn't quit. A **thread dump** is a snapshot of every thread in the JVM, with its state and its stack, the chain of method calls it's in the middle of.
-
-`jcmd <pid> Thread.print` takes one. `jcmd` is a tool that comes with the JDK, and `<pid>` is the process id, the number the operating system gives each running program. Here's the relay a moment after it was interrupted, trimmed to the lines that matter:
-
-```text
-"outbox-relay" #19 prio=5 os_prio=0 ... waiting on condition
+# ------------------------------------------------------------------ part 2: the thread dump
+S1 = body(
+"Run `jcmd <pid> Thread.print`, and you get the state and the stack of each thread. This list is a thread dump.",
+"`jcmd` is a tool of the JDK. `<pid>` is the process id: the number that the operating system gives to each program that runs. `jcmd` with no argument lists the Java programs with their numbers.",
+"One day the mail room does not stop. `main` interrupts the relay, to ask it to stop, and waits. On the test Mac, the relay of the lab was still alive 5 seconds later. Its entry in the dump was:",
+"""```text
+"outbox-relay" #28 ... waiting on condition
    java.lang.Thread.State: TIMED_WAITING (sleeping)
-        at java.lang.Thread.sleep0(java.base@21.0.12.1/Native Method)
-        at java.lang.Thread.sleep(java.base@21.0.12.1/Thread.java:509)
-        at workbench.concurrency.l02.OutboxRelay.run(OutboxRelay.java:39)
-```
+	at java.lang.Thread.sleepNanos0(java.base@25.0.5.0.3/Native Method)
+	at java.lang.Thread.sleepNanos(java.base@25.0.5.0.3/Thread.java:509)
+	at java.lang.Thread.sleep(java.base@25.0.5.0.3/Thread.java:540)
+	at workbench.concurrency.l02.OutboxRelay.run(OutboxRelay.java:39)
+```""",
+"Read two things. The state line says `TIMED_WAITING (sleeping)`. The stack says where: in `Thread.sleep`, from line 39 of `OutboxRelay.run`. So the relay got the request and went to sleep again.",
+"Two states need care in a dump.",
+"`RUNNABLE` is not always work. The Javadoc of `Thread.State` says that a runnable thread can wait for resources of the operating system, such as a processor. On the test Mac, a thread that waited for a network connection in `ServerSocket.accept()` showed `RUNNABLE`.",
+"`BLOCKED` is only for `synchronized`. `ReentrantLock` is the second type of lock in the JDK, and the lesson on explicit locks explains it. `ThreadDump` lets one thread wait at each type of lock. On the test Mac, the thread at `synchronized` showed `BLOCKED (on object monitor)`. The thread at the `ReentrantLock` showed `WAITING (parking)`. A search for `BLOCKED` in a dump does not find the second thread.",
+"A state is a hint, and the stack is the evidence. Take two or three dumps with 5 seconds between them. A thread at the same line in each dump is stuck there.",
+"Next action: run the box below, and read the state line of each of the three threads.")
 
-The dump says what the relay is doing in two places. The state line says `TIMED_WAITING (sleeping)`, and the stack says where: in `Thread.sleep`, called from line 39 of `OutboxRelay.run`. So the relay heard the interrupt, printed that it had heard it, and went straight back to bed.
+def dump(wide):
+    label = ("Three threads in one thread dump. The thread in Thread.sleep shows TIMED_WAITING (sleeping). The thread that waits "
+             "at a synchronized block shows BLOCKED (on object monitor). The thread that waits at a ReentrantLock shows WAITING (parking).")
+    rows = (("in Thread.sleep()", "TIMED_WAITING", "(sleeping)", "stone"),
+            ("at a synchronized block", "BLOCKED", "(on object monitor)", "stone"),
+            ("at a ReentrantLock", "WAITING", "(parking)", "acc"))
+    if wide:
+        s = Svg(700, 172, label)
+        for i, (where, state, note, hue) in enumerate(rows):
+            x = 14 + i * 228
+            s.card(x, 10, 216, 42, where, "sky")
+            s.line(x + 108, 55, x + 108, 96, "ln", head=True)
+            s.card(x, 104, 216, 52, state, hue, sub=note)
+        return s.svg()
+    s = Svg(340, 190, label)
+    s.text(87, 16, "The thread waits", "cap sm mute").text(253, 16, "The dump shows", "cap sm mute")
+    short = ("in sleep()", "at synchronized", "at ReentrantLock")
+    for i, (where, state, note, hue) in enumerate(rows):
+        y = 26 + i * 54
+        s.card(10, y, 154, 46, short[i], "sky")
+        s.line(166, y + 23, 174, y + 23, "ln")
+        s.card(176, y, 154, 46, state, hue, sub=note.replace("(on object", "(object"))
+    return s.svg()
 
-A state is a snapshot, so take two or three dumps a few seconds apart. A thread at the same line in all of them isn't just passing through.
+FIG1 = figure("A thread that waits at a ReentrantLock shows WAITING, not BLOCKED",
+              "Three threads of `ThreadDump`: the place where each thread waits, and its state line in the dump.",
+              dump(True), dump(False),
+              "Measured with `ThreadDump` on the test Mac, with JDK 25, in three runs of three.")
 
-Two states need care when you read a dump. The first is `RUNNABLE`, and here is the third case we put off. The Javadoc, Java's official API documentation, says a `RUNNABLE` thread is executing in the JVM "but it may be waiting for other resources from the operating system such as processor."
+# ------------------------------------------------------------------ part 3: interrupt()
+S2 = body(
+"Call `t.interrupt()` to ask thread `t` to stop. Java has no call that stops a thread by force.",
+"The old call was `Thread.stop()`. It ended a thread at any line, in the middle of an update. On the test Mac, with JDK 25, `stop()` threw `UnsupportedOperationException`. The API page of `Thread` for JDK 26 no longer lists the method.",
+"`interrupt()` sets a flag in the thread: the interrupt flag. The effect depends on the thing that the thread does at that time:",
+"""- A thread in `sleep`, `wait` or `join` wakes at once, and the call throws `InterruptedException`.
+- A busy thread gets only the flag. Nothing occurs until the code of the thread reads the flag.""",
+"`StopRequest` shows the two cases with three threads. `sleeper` sleeps for 10 seconds. `looks` does short batches of work, and it reads the flag after each batch. `deaf` does 20,000 batches, and it does not read the flag. `main` interrupts the three threads after 200 ms. On the test Mac, one run printed:",
+"""```text
+  219 ms  main:    interrupt() on the three threads
+  237 ms  sleeper: sleep() threw InterruptedException
+  237 ms  looks:   saw the flag after 3,052 batches, and stopped
+ 1478 ms  deaf:    ended after 20,000 of 20,000 batches, flag is true
+```""",
+"`sleeper` and `looks` stopped 18 ms after the request. `deaf` had the flag for 1.26 seconds, and it did all its work. In three runs, `deaf` ended at 1,475 to 1,478 ms.",
+"So a stop in Java is cooperation. The interrupt asks. The thread reads the flag at a point where its data is complete, and returns.",
+"The relay reads the flag one time for each batch, after the batch is complete:",
+pair('''while (!Thread.currentThread().isInterrupted()) {
+    List<String> batch = outbox.get();
+    for (String message : batch) publisher.accept(message);   // the full batch
+}''', '''while (!Thread.currentThread().isInterrupted) {
+    val batch = outbox.get()
+    for (message in batch) publisher.accept(message)          // the full batch
+}'''),
+"Next action: run the box below, and find the time between the request and the last line.")
 
-So a thread that waits for a slow web service (a program on another computer) to answer over the network often shows `RUNNABLE` too. The JVM only sees that it's inside native code, code that runs outside Java in the operating system. A dump full of `RUNNABLE` threads can still be a program that does nothing.
+rows2 = [("sleeper: in sleep()", 237, "237 ms", "sky"), ("looks: reads the flag", 237, "237 ms", "sky"), ("deaf: does not read it", 1478, "1,478 ms", "sky")]
+aria2 = ("Bars: main interrupted three threads at 219 milliseconds. The thread in sleep stopped at 237 milliseconds, and the thread "
+         "that reads the flag stopped at 237 milliseconds. The thread that does not read the flag ended at 1,478 milliseconds.")
+FIG2 = figure("The thread that did not read the flag ran for 1.26 seconds after the interrupt",
+              "The time at which each thread ended, in milliseconds from the start. The dashed mark is the interrupt.",
+              bars(rows2, 1478, aria2, accent=2, ref=(219, "interrupt: 219 ms")),
+              bars_phone(rows2, 1478, aria2, accent=2, ref=(219, "interrupt: 219 ms")),
+              "One run of `StopRequest` on the test Mac. In three runs, `deaf` ended at 1,475 to 1,478 ms. Your times will be different.")
 
-The second is `BLOCKED`, which is only for `synchronized`. A thread waiting for a `ReentrantLock`, the JDK's other kind of lock (lesson 7 of this track), is parked by the lock's own Java code. So the dump shows it `WAITING`, with `LockSupport.park` near the top of its stack. Search a dump for `BLOCKED` to find threads stuck behind a lock, and you'll miss every `ReentrantLock`.
-
-**A state is a hint. The stack is the evidence. Read both.**
-
-Our relay spends nearly all of its life in `TIMED_WAITING`, asleep. So the real question is how one thread can reach into another thread's sleep and ask it to stop."""
-
-# ---------------------------------------------------------------- section 2
-J_DAEMON = """Thread relay = new Thread(outboxRelay, "outbox-relay");
-relay.setDaemon(true);   // before start(), or you get IllegalThreadStateException
-relay.start();"""
-K_DAEMON = """val relay = Thread(outboxRelay, "outbox-relay")
-relay.isDaemon = true    // before start(), or you get IllegalThreadStateException
-relay.start()            // or: thread(name = "outbox-relay", isDaemon = true) { outboxRelay.run() }"""
-
-S1 = """We know where the relay spends its time: asleep, or busy sending. Whatever we use to stop it has to reach it in both places. People try four ways, so let's take them in turn, oldest first.
-
-The oldest is `Thread.stop()`. It threw an error inside the target thread, wherever that thread happened to be. The thread unwound, leaving every method it was in, released its locks and left half-updated objects behind. Picture half a batch sent, with those messages not yet marked as sent, so they'd go out a second time.
-
-`stop()` was deprecated, that is, marked as "don't use this", in Java 1.2. It was made to always throw `UnsupportedOperationException` in JDK 20, and removed in JDK 26. Its partners `suspend()` and `resume()` went in JDK 23. In Java, deprecation is a long goodbye.
-
-Old code that calls it now fails with `NoSuchMethodError`. Strike that one.
-
-The second is to make the relay a **daemon thread**, one the JVM doesn't wait for. When the last non-daemon thread ends, the JVM exits, and daemon threads stop wherever they are, without running their `finally` blocks. A new thread copies the daemon setting of the thread that created it, so you change it yourself, before `start()`:
-
-""" + pair(J_DAEMON, K_DAEMON) + """
-
-A daemon doesn't stop the relay so much as abandon it. The JVM can cut it off between sending a message and marking it sent. Daemons suit work you can afford to lose halfway, such as the `metrics-flusher` in the Try it below, or the JVM's own housekeepers from Threads from zero. For a mail room that must not lose or repeat messages, strike this one too.
-
-The third is a flag of our own, a `running` field that the owner sets to `false` and the loop checks on every pass. (It has to be `volatile`, a keyword that makes other threads see the newest value. The memory model track, on Java's rules for what one thread sees of another's writes, explains why.) A flag works for a busy loop, but it can't wake a sleeping thread.
-
-Our relay would notice the flag only when its current sleep ends, and a relay parked in `queue.take()` would never notice it at all. Thread pools, which you'll meet later, don't know about your flag either.
-
-The fourth is `interrupt()`, and it's the one Java builds on. `t.interrupt()` sets a flag inside `t`, called the **interrupt flag**. If `t` is blocked, that is, waiting, in `sleep`, `wait`, `join` or a call such as `BlockingQueue.take()`, that call wakes up and throws `InterruptedException`.
-
-If `t` is busy instead, nothing happens right away: the interrupt flag stays set until the thread looks at it. When you shut a thread pool down with `shutdownNow()`, it stops the running tasks this same way.
-
-So stopping a thread in Java is cooperative. The interrupt asks. The thread checks, finishes what it's doing, cleans up and returns, at a moment when its data makes sense.
-
-**Java can't kill a thread. It can only ask, and the thread stops itself.**
-
-The interrupt is the right tool, then. But our relay *was* interrupted, and it carried on. Let's find out where the request went."""
-
-# ---------------------------------------------------------------- section 3
-J_SWALLOW = """// Naive: the interrupt is "handled" by printing it
-try {
+# ------------------------------------------------------------------ part 4: the flag is cleared
+S3 = body(
+"After you catch `InterruptedException`, call `Thread.currentThread().interrupt()` and stop the work. The exception clears the flag, so your catch block holds the only copy of the request.",
+"This is the bug of the relay in the lab:",
+pair('''try {
     Thread.sleep(idleMillis);
 } catch (InterruptedException e) {
-    System.err.println("relay interrupted, carrying on");
-}"""
-K_SWALLOW = """// Naive: the interrupt is "handled" by printing it
-try {
+    System.err.println("relay interrupted, carrying on");   // the request is gone
+}''', '''try {
     Thread.sleep(idleMillis)
 } catch (e: InterruptedException) {
-    System.err.println("relay interrupted, carrying on")
-}"""
-J_RESTORE = """try {
-    Thread.sleep(backoffMillis);
+    System.err.println("relay interrupted, carrying on")    // the request is gone
+}'''),
+"A method that throws `InterruptedException` clears the interrupt flag before it throws. The relay prints its line, goes around the loop, and calls `sleep` again. Nothing in the program still knows about the request. On the test Mac, the relay printed the line one time, and it was in `TIMED_WAITING` 5 seconds later.",
+"`InterruptFlag` prints the flag at each step. On the test Mac:",
+"""```text
+1. caught InterruptedException, flag is now false
+2. after interrupt(), flag is true
+3. isInterrupted() only reads it:  true
+4. Thread.interrupted() reads AND clears: true
+5. so now the flag is false
+```""",
+"You have two correct ways to handle the exception. Let it go up to your caller, with `throws InterruptedException` on the method. Or set the flag again, and stop:",
+pair('''try {
+    Thread.sleep(idleMillis);
 } catch (InterruptedException e) {
-    Thread.currentThread().interrupt();   // put the request back
-    return;                               // then stop, or throw your own exception
-}"""
-K_RESTORE = """try {
-    Thread.sleep(backoffMillis)           // Kotlin doesn't force this try, so add it on purpose
+    Thread.currentThread().interrupt();   // set the flag again
+    return;                               // and stop
+}''', '''try {
+    Thread.sleep(idleMillis)              // Kotlin does not make you write this try
 } catch (e: InterruptedException) {
-    Thread.currentThread().interrupt()    // put the request back
-    return                                // then stop, or throw your own exception
-}"""
+    Thread.currentThread().interrupt()    // set the flag again
+    return                                // and stop
+}'''),
+"Two calls read the flag, and they are different. `isInterrupted()` only reads it. The static `Thread.interrupted()` reads the flag and clears it, as lines 4 and 5 show. Use `isInterrupted()` in a loop condition.",
+"Next action: run the box below, and write the five values before you read the output.")
 
-S2 = """Here's the part of the relay that answered the stop request, straight from the lab's starting code:
+def flag(wide):
+    label = ("Four steps in order. After interrupt(), the flag is true. When sleep() throws InterruptedException, the flag is false. "
+             "After the catch block calls interrupt() again, the flag is true. After Thread.interrupted(), the flag is false.")
+    steps = (("t.interrupt()", "flag: true", "stone"), ("sleep() throws", "flag: false", "acc"),
+             ("me.interrupt()", "flag: true", "stone"), ("interrupted()", "flag: false", "stone"))
+    if wide:
+        s = Svg(700, 86, label)
+        for i, (call, val, hue) in enumerate(steps):
+            x = 8 + i * 176
+            s.card(x, 16, 156, 52, call, hue, sub=val)
+            if i:
+                s.line(x - 17, 42, x - 5, 42, "ln", head=True)
+        return s.svg()
+    s = Svg(340, 226, label)
+    for i, (call, val, hue) in enumerate(steps):
+        y = 6 + i * 58
+        s.card(10, y, 320, 42, call, hue, sub=val)
+        if i:
+            s.line(170, y - 14, 170, y - 5, "ln", head=True)
+    return s.svg()
 
-""" + pair(J_SWALLOW, K_SWALLOW) + """
+FIG3 = figure("sleep() clears the flag before it throws, so the catch block reads false",
+              "The interrupt flag of one thread after each of four calls, in the order of time. `interrupted()` is the static `Thread.interrupted()`.",
+              flag(True), flag(False),
+              "Lines 1, 2, 4 and 5 of `InterruptFlag` on the test Mac. With no `me.interrupt()` in the catch block, all five lines printed `false`.")
 
-The catch block looks harmless: the exception was caught, and a line was printed. But methods that throw `InterruptedException` clear the interrupt flag before they throw. So inside the catch block the flag already reads `false`, which was the warm-up question.
+# ------------------------------------------------------------------ part 5: join with a limit
+S4 = body(
+"After `interrupt()`, wait for the thread with `join()` and a time limit. Do not wait with `sleep`.",
+"`main` must wait for the relay before it closes the connection that the relay sends through. This is the usual first idea:",
+pair('''relay.interrupt();
+Thread.sleep(2_000);     // a guess
+mailer.close();''', '''relay.interrupt()
+Thread.sleep(2_000)      // a guess
+mailer.close()'''),
+"`Thread.sleep(2_000)` always costs 2 seconds, and it makes no promise about the relay. `join()` waits for the thread itself, and it returns when the thread ends. After `join()` returns, the caller also sees each value that the thread wrote.",
+"A plain `join()` has one weak point: it waits without limit. The relay with the bug never ends, so `main` waits until you press Ctrl+C. Give the wait a limit:",
+pair('''relay.interrupt();
+boolean stopped = relay.join(Duration.ofSeconds(5));   // JDK 19 and later: true if the thread ended
+if (!stopped) System.err.println("the relay still runs after 5 s");
+mailer.close();''', '''relay.interrupt()
+val stopped = relay.join(Duration.ofSeconds(5))        // JDK 19 and later: true if the thread ended
+if (!stopped) System.err.println("the relay still runs after 5 s")
+mailer.close()'''),
+"Does a limit make the wait longer? No. In `JoinWithTimeout`, a worker gets a price from a slow service after 500 ms. On the test Mac:",
+"""- `join` with a limit of 100 ms returned after 113 to 118 ms, with `ended=false` and `price=0`.
+- `join` with a limit of 2,000 ms returned after 509 to 520 ms, with `ended=true` and `price=10842`.""",
+"The second call did not use its 2 seconds. It returned when the worker ended.",
+"Keep `sleep` for a pause, such as the sleep of the relay between two looks at the tray.",
+"Next action: run the box below with the two limits, and compare the two first lines.")
 
-Remember the waiter's line in `ThreadStates`, `flag now false`? That was the same clearing, caught in the act. The relay prints, loops round and calls `sleep` again, and nothing anywhere remembers that someone asked it to stop.
+rows4 = [("Limit: 100 ms", 115, "115 ms, ended=false", "sky"), ("Limit: 2,000 ms", 512, "512 ms, ended=true", "sky")]
+aria4 = ("Bars on a scale of 2,000 milliseconds. A join with a limit of 100 milliseconds returned after 115 milliseconds, and the "
+         "thread was still alive. A join with a limit of 2,000 milliseconds returned after 512 milliseconds, when the worker ended.")
+FIG4 = figure("A join with a limit of 2 seconds returned after 512 ms, when the worker ended",
+              "The time until `join` returned, in milliseconds. The dashed mark is the end of the worker: 500 ms.",
+              bars(rows4, 2000, aria4, accent=1, ref=(500, "the worker ends: 500 ms")),
+              bars_phone([(n, v, t.split(",")[0], h) for n, v, t, h in rows4], 2000, aria4, accent=1, ref=(500, "the worker ends: 500 ms")),
+              "One run of `JoinWithTimeout` for each limit, on the test Mac. A full bar is 2,000 ms. In three runs: 113 to 118 ms, and 509 to 520 ms.")
 
-Picture the relay as a clerk in the mail room, and the interrupt as a note left on the clerk's desk: "please finish up". If the clerk is napping, the note wakes them. If they're busy sorting letters, they see it the next time they look up.
+# ------------------------------------------------------------------ part 6: daemon threads
+S5 = body(
+"Do not make a thread a daemon to stop it. The JVM does not stop a daemon thread: it leaves the thread in the middle of its work.",
+"A daemon thread is a thread that the JVM does not wait for. When the last thread that is not a daemon ends, the JVM exits. You set the property before `start()`:",
+pair('''Thread metrics = new Thread(flusher, "metrics-flusher");
+metrics.setDaemon(true);   // after start(), this call throws IllegalThreadStateException
+metrics.start();''', '''val metrics = Thread(flusher, "metrics-flusher")
+metrics.isDaemon = true    // after start(), this line throws IllegalThreadStateException
+metrics.start()'''),
+"In `DaemonDemo`, the thread `metrics-flusher` prints one line each 200 ms, and it has a `finally` block that prints `metrics: finally block ran`. `main` returns after 700 ms. On the test Mac, three runs printed:",
+"""```text
+metrics: flush 1
+metrics: flush 2
+metrics: flush 3
+metrics: flush 4
+main: done, returning
+```""",
+"The line of the `finally` block is not there. The JVM exited, and the daemon thread did not get to its cleanup.",
+"The clean way is a request and a wait. With `setDaemon(false)`, and with `metrics.interrupt(); metrics.join();` before the last line of `main`, three runs printed:",
+"""```text
+metrics: flush 4
+metrics: finally block ran
+main: done, returning
+```""",
+"So when is a daemon thread correct? Use one for work that the program can lose at any line. The relay must not stop between \"sent\" and \"marked as sent\", so the relay is not a daemon.",
+"Next action: run the box below, and look for the line of the `finally` block.")
 
-The catch is that waking up tears the note off. The note is the interrupt flag, and `sleep` tears it off when it throws.
+def daemon(wide):
+    label = ("Grid with two rows. Row one, the flush lines: the daemon thread printed 4, and the thread with interrupt and join printed 4. "
+             "Row two, the finally block: it did not run for the daemon thread, and it ran for the thread with interrupt and join.")
+    if wide:
+        s = Svg(700, 128, label)
+        cols, w, jw = (125, 350, 575), 190, 170
+        heads, no, yes = ("A daemon thread", "The output", "interrupt() and join()"), "did not run", "ran"
+    else:
+        s = Svg(340, 128, label)
+        cols, w, jw = (53, 170, 287), 86, 128
+        heads, no, yes = ("Daemon", "The output", "With join()"), "not run", "ran"
+    for x, t in zip(cols, heads):
+        s.text(x, 18, t, "cap mute" if wide else "cap sm mute")
+    for i, (row, a, b) in enumerate((("Flush lines", "4", "4"), ("finally block", no, yes))):
+        y = 30 + i * 50
+        s.card(cols[0] - w / 2, y, w, 38, a, "acc" if i == 1 else "stone")
+        s.card(cols[1] - jw / 2, y, jw, 38, row, "stone")
+        s.card(cols[2] - w / 2, y, w, 38, b, "mint" if i == 1 else "stone")
+    return s.svg()
 
-Once you've caught the exception, then, you hold the only copy of the request. You have two good options. Let the exception travel up to your caller, by declaring `throws InterruptedException`. Or stick the note back on, by restoring the flag before you do anything else:
+FIG5 = figure("The JVM left the daemon thread, and its finally block did not run",
+              "The output of `DaemonDemo` in two forms. On each side: the result of one form.",
+              daemon(True), daemon(False),
+              "Three runs of each form on the test Mac. The thread with `interrupt()` and `join()` was not a daemon.")
 
-""" + pair(J_RESTORE, K_RESTORE) + """
-
-**Never swallow an interrupt. Rethrow it, or restore it.**
-
-If this feels like an easy mistake, you're in good company. JDK 23 fixed `ImageIcon.loadImage` to restore the flag, and JDK 24 fixed the same bug in `FileSystemPreferences.lockFile()`. From JDK 26, the `Thread` Javadoc has a section on interruption that spells out the rule above.
-
-The relay has a second, quieter way to miss the note. When the outbox is full, it sends batch after batch and never reaches `sleep`, so no `InterruptedException` ever arrives. A loop like that must look for the note itself, once per batch, with `Thread.currentThread().isInterrupted()`.
-
-Be careful with the static `Thread.interrupted()`, which looks almost the same. It reads the flag *and clears it*, so use it only when you mean to take the note down for good.
-
-With both fixes in place, the relay stops when it's asked to. The code that asks still has one job left: wait for the relay to finish, and not forever."""
-
-ASIDE2 = {
-    "title": "Is coroutine cancellation the same thing?",
-    "body": "Same idea, separate machinery. A Kotlin coroutine is a light task that can pause without holding on to a thread, and the coroutines track covers them. Cancelling one is cooperative too: `delay()` and the other suspending functions in kotlinx.coroutines notice it and throw `CancellationException`. A `catch (e: Exception)` that swallows that exception can keep a cancelled coroutine running, much like a swallowed interrupt. But cancelling a coroutine doesn't interrupt the thread it runs on. When a coroutine must call blocking code that only listens to interrupts, wrap the call in `runInterruptible { }`, which turns cancellation into an interrupt. The coroutines track covers this in Cancellation and timeouts."
-}
-
-# ---------------------------------------------------------------- section 4
-J_SLEEPWAIT = """// Naive: hopes two seconds is enough
-relay.interrupt();
-Thread.sleep(2_000);     // "should be enough"
-mailer.close();"""
-K_SLEEPWAIT = """// Naive: hopes two seconds is enough
-relay.interrupt()
-Thread.sleep(2_000)      // "should be enough"
-mailer.close()"""
-J_TIMED = """// Fixed: ask, then wait, but not forever
-relay.interrupt();
-boolean stopped = relay.join(Duration.ofSeconds(5));   // JDK 19+: true if it ended
-if (!stopped) System.err.println("relay still running after 5 s");
-mailer.close();"""
-K_TIMED = """// Fixed: ask, then wait, but not forever
-relay.interrupt()
-val stopped = relay.join(Duration.ofSeconds(5))       // JDK 19+: true if it ended
-if (!stopped) System.err.println("relay still running after 5 s")
-mailer.close()"""
-
-S3 = """Now look at the other side of quitting. The main thread did what the textbooks say: `relay.interrupt()`, then `relay.join()`, then close the `mailer`, the connection the relay sends its messages through. With the old relay, that `join()` waited until you pressed Ctrl+C. With the fixed relay, it returns as soon as the relay has finished the batch in hand.
-
-You may be thinking, "Why wait at all? Interrupt it and close the mailer." Because the relay may still be sending, and closing the mailer under it makes those sends fail. The next idea is usually this one:
-
-""" + pair(J_SLEEPWAIT, K_SLEEPWAIT) + """
-
-`Thread.sleep(ms)` pauses the current thread for at least that long, and it promises nothing about any other thread. On a quiet laptop the relay stops within a few milliseconds, and the code works. On a computer that's busy with other programs, two seconds may not be enough.
-
-Even when the relay finishes in time, the main thread isn't promised to see what it wrote. Java's rules give `sleep` no meaning for other threads. That leaves the JIT compiler free to keep a value in a register, a small storage slot inside the core, or to move a read or a write. (The JIT compiler is the part of the JVM that turns code that runs often into machine code.) The memory model track shows a loop that never ends for exactly this reason.
-
-`join()` fixes both problems. It waits for the thread to end, and when it returns, you're guaranteed to see everything that thread wrote. The `java.util.concurrent` docs put it this way: "All actions in a thread happen-before any other thread successfully returns from a join on that thread."
-
-Happens-before is the memory model's name for that guarantee, and it's why Threads from zero could read the `partial` array after the joins with no locks at all.
-
-Plain `join()` has one weakness, and our program that wouldn't quit found it: it waits as long as it takes. So give it a limit.
-
-`join(5_000)` waits up to five seconds and returns nothing, so you check `relay.isAlive()` afterwards. Since JDK 19, `join(Duration)` returns `true` if the thread ended:
-
-""" + pair(J_TIMED, K_TIMED) + """
-
-A timed join returns as soon as the thread ends, so it costs nothing when the relay behaves. When it returns `false`, you know the relay is stuck, and can decide what to do.
-
-Keep `sleep` for what it's for: a pause. A back-off, the short wait before you try a slow web service again, is a pause, and so is the relay's nap between looks at the outbox.
-
-**Wait for the thread, not for the clock.**
-
-That completes a thread's life: we can start it, read its state, ask it to stop and wait for it to finish. But none of it protects data that two threads change while both are running, and that's where most concurrency bugs live."""
-
+# ------------------------------------------------------------------ the record
 L = {
  "id": "conc-02",
+ "format": 2,
  "title": "A thread's life: start, join, sleep, interrupt",
- "minutes": 35,
- "goal": "By the end you can name the six states a thread lives through and read them in a thread dump, wait for a thread with `join()` instead of `sleep()`, and write a worker that stops cleanly when interrupted without losing the interrupt.",
- "opening": OPENING,
+ "minutes": 65,
+ "goal": "By the end, you can read the state of a thread in a thread dump. You can write a worker that stops when a second thread interrupts it, and wait for that worker with a time limit.",
+ "before": [
+  {"id": "conc-01", "idea": "`start()` makes a thread, and the thread ends when its `run()` returns."},
+  {"id": "conc-01", "idea": "`join()` waits for a thread to end. After `join()` returns, the caller sees each value that the thread wrote."},
+  {"id": "conc-01", "idea": "The JVM exits when the last thread that is not a daemon ends."}
+ ],
  "warmup": {
-  "q": "A worker thread is inside `Thread.sleep(10_000)`. Another thread calls `worker.interrupt()` to ask it to stop. The worker catches the `InterruptedException`. Inside the catch block, what does `Thread.currentThread().isInterrupted()` return?",
-  "options": ["true, because it was just interrupted", "false, because the flag was cleared when the exception was thrown", "It throws a second InterruptedException", "It depends on the JVM"],
+  "q": "A worker thread is in `Thread.sleep(10_000)`. A second thread calls `worker.interrupt()`. The worker catches the `InterruptedException`. In the catch block, what does `Thread.currentThread().isInterrupted()` return?",
+  "options": ["`true`, because the thread got an interrupt", "`false`: the exception cleared the flag", "It throws a second `InterruptedException`", "`true` on the first read, then `false`"],
   "answer": 1,
-  "why": "Methods that throw `InterruptedException` clear the interrupt flag first, so inside the catch block the flag already reads false. If the catch only prints, the stop request is gone for good. That's exactly what happened to the relay, and it's why the rule is to rethrow, or to put the flag back with `Thread.currentThread().interrupt()`. The section on where the relay's interrupt went takes it line by line."
+  "why": "On the test Mac, `InterruptFlag` printed `false` in the catch block in three runs of three. A method that throws `InterruptedException` clears the interrupt flag before it throws. If the catch block only prints a line, the request to stop is gone."
  },
  "sections": [
-  {
-   "h": "The six states a thread lives through",
-   "body": S0,
-   "figure": {"svg": FIG, "caption": "The relay's life as a map: it starts NEW, lives in RUNNABLE, steps out to wait for a lock, another thread or the clock, and ends TERMINATED."},
-   "try": {
-    "title": "Put a thread in every state",
-    "minutes": 4,
-    "steps": [
-     "Read `ThreadStates` below. Each `show(...)` call sends a thread somewhere and asks `getState()`. Match each one to a box in the figure.",
-     "Run it from the `labs/` folder with the command below, and compare with the output in this section. Then find the extra line the waiter prints when it's interrupted out of `wait()`. It explains the relay's bug, as you'll see in the section on interrupts.",
-     "Now give the waiter a time limit: change `monitor.wait()` to `monitor.wait(5_000)`. Predict the `inside wait():` line, then run it again."
-    ],
-    "code": {"lang": "java", "title": "ThreadStates.java", "src": read(f"{lab}/demo/{P}/ThreadStates.java"),
-             "run": demo("ThreadStates"), "file": f"{lab}/demo/{P}/ThreadStates.java", "alt": kt("ThreadStates")},
-    "expect": "The first run matches the section line for line: `NEW`, then `TIMED_WAITING` (the sleeper), `RUNNABLE` (the busy loop), `WAITING` (the waiter in `wait()`), `BLOCKED` (main holds `monitor`, so the new thread can't get in) and finally `TERMINATED`. The waiter prints `waiter interrupted, flag now false`: the interrupt woke it, and the flag was cleared on the way out. With `wait(5_000)`, the waiter's line reads `TIMED_WAITING`, after a pause of about two seconds, because `show` keeps polling for a `WAITING` that never comes and then prints what it sees. Same call plus a time limit, and the thread moves to the other box."
-   }
-  },
-  {
-   "h": "Reading the states in a thread dump",
-   "body": SD
-  },
-  {
-   "h": "Weighing the ways to stop a thread",
-   "body": S1,
-   "try": {
-    "title": "Lose a finally block",
-    "minutes": 4,
-    "steps": [
-     "Run `DaemonDemo`. Its `metrics-flusher` thread prints a running count every 200 ms. Count the flushes, and look for the line from the `finally` block.",
-     "Change `setDaemon(true)` to `setDaemon(false)` (in Kotlin, `isDaemon = true` to `false`) and run it again. Stop it with Ctrl+C once you've seen enough.",
-     "Keep it non-daemon, and add `metrics.interrupt(); metrics.join();` just before main's last `println`. Predict the last two lines, then run it once more."
-    ],
-    "code": {"lang": "java", "title": "DaemonDemo.java", "src": read(f"{lab}/demo/{P}/DaemonDemo.java"),
-             "run": demo("DaemonDemo"), "file": f"{lab}/demo/{P}/DaemonDemo.java", "alt": kt("DaemonDemo")},
-    "expect": "As a daemon, you get four flushes and `main: done, returning`, and no `finally block ran`: the JVM exited underneath the thread. As a non-daemon, it flushes forever, because nothing asks it to stop. With the interrupt and the join, it stops at once and prints `metrics: finally block ran` before `main: done, returning`. That's what a clean shutdown looks like: ask, then wait."
-   }
-  },
-  {
-   "h": "Where the relay's interrupt went",
-   "body": S2,
-   "aside": ASIDE2,
-   "try": {
-    "title": "Watch the flag disappear",
-    "minutes": 4,
-    "steps": [
-     "Run `InterruptFlag` and read the five numbered lines.",
-     "Comment out the line `me.interrupt()` in the catch block. Predict lines 2 to 5, then run it again.",
-     "Explain to yourself why line 4 prints `true` with the restore in place, and why line 5 then prints `false`."
-    ],
-    "code": {"lang": "java", "title": "InterruptFlag.java", "src": read(f"{lab}/demo/{P}/InterruptFlag.java"),
-             "run": demo("InterruptFlag"), "file": f"{lab}/demo/{P}/InterruptFlag.java", "alt": kt("InterruptFlag")},
-    "expect": "With the restore: `false`, `true`, `true`, `true`, `false`. Line 1 is `false` because `sleep` cleared the flag on its way out, and line 2 shows the note stuck back on. Line 4 uses `Thread.interrupted()`, which reads the flag and clears it, so line 5 is `false`. Without the restore, every line prints `false`. The request was lost the moment the exception was caught, exactly as in the relay."
-   },
-   "refs": [
-    {"title": "Thread.java at jdk-27-ga, with the \"Thread Interruption\" section", "url": "https://github.com/openjdk/jdk/blob/jdk-27-ga/src/java.base/share/classes/java/lang/Thread.java", "kind": "docs"},
-    {"title": "Interrupts (The Java Tutorials)", "url": "https://docs.oracle.com/javase/tutorial/essential/concurrency/interrupt.html", "kind": "read"}
-   ]
-  },
-  {
-   "h": "Waiting for the relay to finish",
-   "body": S3,
-   "try": {
-    "title": "Give up waiting, then wait properly",
-    "minutes": 3,
-    "steps": [
-     "Read `JoinWithTimeout`. The worker takes about 500 ms to fetch a price from a slow web service, and `main` waits for it twice. Predict both printed lines.",
-     "Run it.",
-     "Change the timed join to `fetch.join(Duration.ofSeconds(2))` and run it again. What does `ended` say now, and how long did `main` wait?"
-    ],
-    "code": {"lang": "java", "title": "JoinWithTimeout.java", "src": read(f"{lab}/demo/{P}/JoinWithTimeout.java"),
-             "run": demo("JoinWithTimeout"), "file": f"{lab}/demo/{P}/JoinWithTimeout.java", "alt": kt("JoinWithTimeout")},
-    "expect": "First run: `ended=false, alive=true, price=0`, then `alive=false, price=10842`. The 100 ms join gave up early, and the plain join waited for the end and saw the price. With a 2-second limit, `ended=true` and the price is already there after about 500 ms. A timed join returns as soon as the thread ends; it doesn't sit out the full time."
-   }
-  }
+  {"h": "The six states a thread lives through", "body": S0, "figure": FIG0,
+   "try": {"title": "Put a thread in each state", "minutes": 4,
+    "steps": ["Read `ThreadStates`. Each call of `show(...)` sends a thread to one state and prints `getState()`.",
+              "Run the command of the box from the `labs` folder, and compare the lines with the figure.",
+              "Change `monitor.wait()` to `monitor.wait(5_000)`. Write the state that you expect for the waiter, and run the demo again."],
+    "code": jv("ThreadStates"),
+    "expect": "The first run prints `NEW`, `TIMED_WAITING`, `RUNNABLE`, `WAITING`, `BLOCKED` and `TERMINATED`, as on the test Mac. With `wait(5_000)`, the line of the waiter says `TIMED_WAITING`, after a pause of about 2 seconds. The demo looks for `WAITING` for 2 seconds, and then prints the state that it sees. The same call with a time limit gives the state with a time limit."}},
+  {"h": "Read the states in a thread dump", "body": S1, "figure": FIG1,
+   "refs": [{"title": "Thread.State (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Thread.State.html", "kind": "docs"}],
+   "try": {"title": "Take a thread dump", "minutes": 5,
+    "steps": ["Run `ThreadDump` with the command of the box. It runs `jcmd` on its own process and prints three entries.",
+              "Find the state line of each thread, and the line of the stack that names the lock.",
+              "Add `-Pargs=30` to the command, and run it again. In a second terminal, run the `jcmd` command that the demo prints.",
+              "In the full dump, find the entry of `main`, and read its state."],
+    "code": jv("ThreadDump"),
+    "expect": "The three state lines are `TIMED_WAITING (sleeping)`, `BLOCKED (on object monitor)` and `WAITING (parking)`. The stack of the blocked thread has a line `waiting to lock`, and the stack of the third thread has a line `parking to wait for` with `ReentrantLock`. In the full dump, `main` is `TIMED_WAITING (sleeping)`, because it sleeps for the 30 seconds. The numbers after `0x` are different in each run."}},
+  {"h": "Ask a thread to stop with interrupt()", "body": S2, "figure": FIG2,
+   "refs": [{"title": "Thread (Java SE 26 API): the section \"Thread Interruption\"", "url": "https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/lang/Thread.html", "kind": "docs"}],
+   "try": {"title": "Interrupt three threads", "minutes": 4,
+    "steps": ["Run `StopRequest` with the command of the box, and write the time of each line.",
+              "In the loop of `deaf`, change the condition to `done < 20_000 && !Thread.currentThread().isInterrupted()`. In Kotlin, write `isInterrupted` with no parentheses.",
+              "Run the demo again, and read the last line."],
+    "code": jv("StopRequest"),
+    "expect": "In the first run, `sleeper` and `looks` stop directly after the request, and `deaf` ends about 1.3 seconds later. On the test Mac, the request came at 219 ms, and `deaf` ended at 1,478 ms. After the change, `deaf` ended at 220 to 225 ms, after about 2,900 of its 20,000 batches. Your times and your numbers of batches will be different."}},
+  {"h": "The exception clears the flag", "body": S3, "figure": FIG3,
+   "refs": [{"title": "Interrupts (The Java Tutorials)", "url": "https://docs.oracle.com/javase/tutorial/essential/concurrency/interrupt.html", "kind": "read"}],
+   "try": {"title": "See the flag go away", "minutes": 4,
+    "steps": ["Run `InterruptFlag` with the command of the box, and read the five lines.",
+              "Put `//` before the line `me.interrupt()` in the catch block. Write the values that you expect for lines 2 to 5.",
+              "Run the demo again, and compare."],
+    "code": jv("InterruptFlag"),
+    "expect": "The first run prints `false`, `true`, `true`, `true`, `false`. Line 1 is `false` because `sleep` cleared the flag, and line 4 clears the flag again. Without `me.interrupt()`, each of the five lines printed `false` on the test Mac. The request was gone when the catch block started."}},
+  {"h": "Wait with join() and a time limit", "body": S4, "figure": FIG4,
+   "try": {"title": "Wait with two limits", "minutes": 3,
+    "steps": ["Read `JoinWithTimeout`, and write the two lines that you expect.",
+              "Run the command of the box from the `labs` folder.",
+              "Add `-Pargs=2000` to the command, and run it again. Read the time of the first line."],
+    "code": jv("JoinWithTimeout"),
+    "expect": "With the limit of 100 ms, the first line says `ended=false, alive=true, price=0`, and the second line has `price=10842`. With the limit of 2,000 ms, the first line says `ended=true` after about 510 ms. On the test Mac, the times were 113 to 118 ms and 509 to 520 ms. Your times will be different."}},
+  {"h": "A daemon thread is left, not stopped", "body": S5, "figure": FIG5,
+   "try": {"title": "Lose a finally block", "minutes": 4,
+    "steps": ["Run `DaemonDemo` with the command of the box. Count the flush lines, and look for the line of the `finally` block.",
+              "Change `setDaemon(true)` to `setDaemon(false)`. In Kotlin, change `isDaemon = true` to `false`.",
+              "Add `metrics.interrupt(); metrics.join();` before the last `println` of `main`. Run the demo again."],
+    "code": jv("DaemonDemo"),
+    "expect": "The daemon form prints four flush lines and `main: done, returning`, with no line of the `finally` block. The second form prints `metrics: finally block ran` before the line of `main`. On the test Mac, each form gave the same output in three runs. If you skip step 3, the thread never ends: stop the program with Ctrl+C."}}
  ],
+ "analogy": "The relay is a clerk in a mail room, and an interrupt is a note on the desk of the clerk: \"stop after this batch\". A note wakes a clerk who sleeps, and a busy clerk sees the note at the next look at the desk. The alarm that wakes the clerk also removes the note, so the clerk must put it back. The picture breaks at the look. A person sees a note without effort, and a thread sees the flag only at a line of code that reads it.",
+ "in_your_world": "You meet interrupts each time a program stops. A thread pool is a group of threads that run tasks, and its method `shutdownNow()` asks the tasks to stop. The Javadoc of `ExecutorService` says that typical pools do this with `Thread.interrupt()`. A task that ignores the interrupt keeps the program alive after the request. You meet thread dumps when a service does not answer: the dump shows the line where each thread waits.",
+ "mistake": "The usual mistake is a catch block for `InterruptedException` that only prints a line. The exception cleared the flag, so the loop goes on, and `join()` in the owner never returns. In Kotlin, the same bug has no `try` at all: the exception leaves the lambda, and the thread ends with a stack trace. Search the code for `catch (InterruptedException`. Each block must throw again, or call `Thread.currentThread().interrupt()` and stop the work.",
  "compare": {
-  "title": "An interruptible polling loop in Java and Kotlin",
-  "java": {"title": "Java", "src": "Thread relay = new Thread(() -> {\n    Thread me = Thread.currentThread();\n    while (!me.isInterrupted()) {\n        // poll the outbox and publish here\n        try {\n            Thread.sleep(50);        // the compiler forces you to handle the checked exception\n        } catch (InterruptedException e) {\n            me.interrupt();          // restore the flag, so the loop condition sees it\n        }\n    }\n    System.out.println(\"relay stopped, flag = \" + me.isInterrupted());\n}, \"outbox-relay\");\nrelay.start();"},
+  "title": "A loop that stops on an interrupt, in Java and Kotlin",
+  "java": {"title": "Java", "src": "Thread relay = new Thread(() -> {\n    Thread me = Thread.currentThread();\n    while (!me.isInterrupted()) {\n        // take a batch from the tray and send it here\n        try {\n            Thread.sleep(50);        // the compiler makes you handle the checked exception\n        } catch (InterruptedException e) {\n            me.interrupt();          // set the flag again, so the loop condition sees it\n        }\n    }\n    System.out.println(\"relay stopped, flag = \" + me.isInterrupted());\n}, \"outbox-relay\");\nrelay.start();"},
   "kotlin": {"title": "KotlinRelay.kt", "src": read(f"{lab}/demo/{K}/KotlinRelay.kt")},
-  "note": "Both versions follow the same protocol, line for line: loop until the flag is set, sleep, and restore the flag in the catch block. Two things differ. First, Kotlin has no checked exceptions (exceptions the compiler makes you catch or declare), so `Thread.sleep(50)` compiles with no try at all, and that changes how the bug looks. In Java the usual mistake is a catch that swallows the interrupt. In Kotlin it's often no catch at all: the `InterruptedException` escapes the lambda, the thread dies with a stack trace on standard error, and any cleanup after the loop never runs. Neither is a clean stop. Here Java's checked exception earns its keep: the compiler won't let you forget that interrupts exist, even if it can't make you handle them well. Second, `isInterrupted` reads as a property in Kotlin, while the static `Thread.interrupted()` still reads the flag and clears it."
+  "note": "The two versions use the same steps: loop until the flag is set, sleep, and set the flag again in the catch block. On the test Mac, each version printed `relay stopped, flag = true`. Kotlin has no checked exceptions, so `Thread.sleep(50)` compiles with no `try`. In Kotlin, the usual bug is a missing catch block. In Java, the usual bug is a catch block that only prints. `isInterrupted` is a property in Kotlin."
  },
  "worked": {
-  "title": "Make a retrying send cancellable",
+  "title": "Make a send with retries stop on an interrupt",
   "steps": [
-   {"say": "Here's a retry loop of a kind most programs have somewhere. It hands a letter to a mail server, a program on another computer that delivers it. When the server is too slow and the call times out, the loop waits a little longer each time and tries again. Read it and find the line where a stop request disappears.",
-    "code": "Receipt send(Letter letter) {\n    for (int attempt = 1; ; attempt++) {\n        try {\n            return mailServer.send(letter);\n        } catch (MailTimeoutException e) {\n            try {\n                Thread.sleep(200L * attempt);\n            } catch (InterruptedException ie) {\n                System.err.println(\"interrupted while waiting to retry\");   // and loop again\n            }\n        }\n    }\n}", "lang": "java",
-    "alt_code": "fun send(letter: Letter): Receipt {\n    var attempt = 1\n    while (true) {\n        try {\n            return mailServer.send(letter)\n        } catch (e: MailTimeoutException) {\n            try {\n                Thread.sleep(200L * attempt)\n            } catch (ie: InterruptedException) {\n                System.err.println(\"interrupted while waiting to retry\")   // and loop again\n            }\n        }\n        attempt++\n    }\n}", "alt_lang": "kotlin"},
-   {"say": "It's the inner catch. `sleep` cleared the flag before it threw, so after the printed line nothing remembers the request, and the loop has no limit. If the mail server is down when you quit, this thread retries until you press Ctrl+C. It's the relay's bug in a different place. Before you read on, decide what the method should do when it's interrupted.",
-    "code": "", "lang": ""},
-   {"say": "Put the request back first, then stop retrying and tell the caller why. Wrapping the cause in your own exception is fine, as long as the flag is set before you throw. And while we're here, let's give the retries a limit.",
-    "code": "Receipt send(Letter letter) {\n    for (int attempt = 1; ; attempt++) {\n        try {\n            return mailServer.send(letter);\n        } catch (MailTimeoutException e) {\n            if (attempt == 3) throw e;                            // 1. bounded retries\n            try {\n                Thread.sleep(200L * attempt);\n            } catch (InterruptedException ie) {\n                Thread.currentThread().interrupt();               // 2. restore the request\n                throw new SendCancelledException(letter.id(), ie); // 3. stop, and say why\n            }\n        }\n    }\n}", "lang": "java",
-    "alt_code": "fun send(letter: Letter): Receipt {\n    var attempt = 1\n    while (true) {\n        try {\n            return mailServer.send(letter)\n        } catch (e: MailTimeoutException) {\n            if (attempt == 3) throw e                            // 1. bounded retries\n            try {\n                Thread.sleep(200L * attempt)\n            } catch (ie: InterruptedException) {\n                Thread.currentThread().interrupt()               // 2. restore the request\n                throw SendCancelledException(letter.id, ie)      // 3. stop, and say why\n            }\n        }\n        attempt++\n    }\n}", "alt_lang": "kotlin"},
-   {"say": "Now the caller, say the relay or a thread pool that is shutting down, finds the interrupt flag still set on its thread, and the letter is reported as cancelled instead of being retried forever. If `send` could simply declare `throws InterruptedException`, that would be simpler still: there would be nothing to restore.",
-    "code": "", "lang": ""}
+   {"say": "This loop gives a letter to a mail server. If the server is slow and the call ends with a timeout, the loop sleeps and tries again. Find the line where a request to stop goes away.",
+    "code": "Receipt send(Letter letter) {\n    for (int attempt = 1; ; attempt++) {\n        try {\n            return mailServer.send(letter);\n        } catch (MailTimeoutException e) {\n            try {\n                Thread.sleep(200L * attempt);\n            } catch (InterruptedException ie) {\n                System.err.println(\"interrupted while waiting to retry\");   // and loop again\n            }\n        }\n    }\n}",
+    "lang": "java",
+    "alt_code": "fun send(letter: Letter): Receipt {\n    var attempt = 1\n    while (true) {\n        try {\n            return mailServer.send(letter)\n        } catch (e: MailTimeoutException) {\n            try {\n                Thread.sleep(200L * attempt)\n            } catch (ie: InterruptedException) {\n                System.err.println(\"interrupted while waiting to retry\")   // and loop again\n            }\n        }\n        attempt++\n    }\n}",
+    "alt_lang": "kotlin"},
+   {"say": "The line is the inner catch block. `sleep` cleared the flag before it threw, so nothing knows about the request after the line prints. The loop also has no limit. If the mail server is down, this thread tries again until you press Ctrl+C. Before you read the next step, decide what the method must do after an interrupt.", "code": "", "lang": ""},
+   {"say": "Set the flag again first. Then stop the retries, and tell the caller the reason with an exception. Give the retries a limit also.",
+    "code": "Receipt send(Letter letter) {\n    for (int attempt = 1; ; attempt++) {\n        try {\n            return mailServer.send(letter);\n        } catch (MailTimeoutException e) {\n            if (attempt == 3) throw e;                            // 1. a limit for the retries\n            try {\n                Thread.sleep(200L * attempt);\n            } catch (InterruptedException ie) {\n                Thread.currentThread().interrupt();               // 2. set the flag again\n                throw new SendCancelledException(letter.id(), ie); // 3. stop, and give the reason\n            }\n        }\n    }\n}",
+    "lang": "java",
+    "alt_code": "fun send(letter: Letter): Receipt {\n    var attempt = 1\n    while (true) {\n        try {\n            return mailServer.send(letter)\n        } catch (e: MailTimeoutException) {\n            if (attempt == 3) throw e                            // 1. a limit for the retries\n            try {\n                Thread.sleep(200L * attempt)\n            } catch (ie: InterruptedException) {\n                Thread.currentThread().interrupt()               // 2. set the flag again\n                throw SendCancelledException(letter.id, ie)      // 3. stop, and give the reason\n            }\n        }\n        attempt++\n    }\n}",
+    "alt_lang": "kotlin"},
+   {"say": "Now the caller finds the interrupt flag set on its thread, and the letter is reported as cancelled. If `send` can declare `throws InterruptedException`, that is the shorter way: the method has no flag to set again.", "code": "", "lang": ""}
   ]
  },
  "lab": {
-  "title": "Make the mail-room relay stop on interrupt",
-  "minutes": 12,
+  "title": "Make the relay of the mail room stop on an interrupt",
+  "minutes": 15,
   "files": [f"{lab}/main/{P}/OutboxRelay.java"],
   "run": "./gradlew :concurrency:test --tests 'workbench.concurrency.l02.*'",
   "steps": [
-   "Open `OutboxRelay`, the mail-room helper from this lesson. `outbox` is a `Supplier` that returns the next batch of waiting messages, `publisher` is a `Consumer` that sends one message, and `idleMillis` is how long to nap when the batch is empty.",
-   "Run the tests. All five fail, and the run is slow, because each test waits 5 seconds for a relay that never stops. This is the relay from the opening.",
-   "Read `OutboxRelay.run()`. Find the two ways it ignores an interrupt: while sleeping, and while busy with full batches.",
-   "Change the loop condition so it checks `Thread.currentThread().isInterrupted()` once per batch. Finish the batch in hand before checking.",
-   "Handle the `InterruptedException` from `sleep` by restoring the flag and leaving the loop.",
-   "Run the tests until all five pass, then run them once more."
+   "Read `OutboxRelay`: `outbox` returns the next batch, `publisher` sends one message, and `idleMillis` is the sleep for an empty batch.",
+   "Run the tests. On the test Mac, all five tests failed, and the run took 26 seconds.",
+   "Change the loop condition, so that the relay reads `Thread.currentThread().isInterrupted()` one time for each batch.",
+   "Handle the `InterruptedException` of `sleep`: set the flag again, and leave the loop.",
+   "Run the tests two times, and write the result of each run."
   ],
   "hints": [
-   "Put the `try` around the whole `while` loop. Then the catch block runs once, restores the flag, and `run()` returns.",
-   "If the loop ends because `isInterrupted()` returned true, the flag is still set. You only need to restore it after an `InterruptedException`.",
-   "The \"finishes the batch\" test counts messages: the total must be a multiple of the batch size. Don't check the flag inside the `for` loop over the batch."
+   "Put the `try` around the full `while` loop. Then the catch block runs one time, sets the flag again, and `run()` returns.",
+   "If the loop ends because `isInterrupted()` returned `true`, the flag is still set. Set it again only after an `InterruptedException`.",
+   "One test counts the messages: the total must be a multiple of the batch size. Do not read the flag in the `for` loop of a batch."
   ],
-  "done_when": "All five tests in `OutboxRelayTest` pass."
+  "done_when": "All five tests in `OutboxRelayTest` pass in two runs in sequence."
  },
  "drill": {
-  "title": "Write an interruptible poller from memory",
+  "title": "Write a loop that stops on an interrupt, from memory",
   "minutes": 4,
-  "prompt": "Close this page. Write a `Runnable` that keeps asking a `Supplier<List<String>>` for work and prints each item. When the list is empty, it sleeps 100 ms. It must stop when interrupted, whether it's sleeping or busy, and leave the flag set when it returns. Then compare with the answer.",
-  "answer": {"lang": "java", "src": "Runnable poller = () -> {\n    try {\n        while (!Thread.currentThread().isInterrupted()) {\n            List<String> batch = source.get();\n            batch.forEach(System.out::println);\n            if (batch.isEmpty()) Thread.sleep(100);\n        }\n    } catch (InterruptedException e) {\n        Thread.currentThread().interrupt();   // sleep cleared it; put it back\n    }\n};", "alt": {"lang": "kotlin", "title": "Kotlin", "src": "val poller = Runnable {\n    try {\n        while (!Thread.currentThread().isInterrupted) {\n            val batch = source.get()\n            batch.forEach(::println)\n            if (batch.isEmpty()) Thread.sleep(100)\n        }\n    } catch (e: InterruptedException) {\n        Thread.currentThread().interrupt()   // sleep cleared it; put it back\n    }\n}"}}
+  "prompt": "Close this page. In an empty file, write a `Runnable` that asks a `Supplier<List<String>>` for work in a loop, and prints each item. If the list is empty, it sleeps for 100 ms. It must stop on an interrupt in the sleep and in the busy case, and the flag must be set when it returns. Then compare your code with the answer.",
+  "answer": {"lang": "java", "src": "Runnable poller = () -> {\n    try {\n        while (!Thread.currentThread().isInterrupted()) {\n            List<String> batch = source.get();\n            batch.forEach(System.out::println);\n            if (batch.isEmpty()) Thread.sleep(100);\n        }\n    } catch (InterruptedException e) {\n        Thread.currentThread().interrupt();   // sleep cleared the flag: set it again\n    }\n};",
+   "alt": {"lang": "kotlin", "title": "Kotlin", "src": "val poller = Runnable {\n    try {\n        while (!Thread.currentThread().isInterrupted) {\n            val batch = source.get()\n            batch.forEach(::println)\n            if (batch.isEmpty()) Thread.sleep(100)\n        }\n    } catch (e: InterruptedException) {\n        Thread.currentThread().interrupt()   // sleep cleared the flag: set it again\n    }\n}"}}
  },
  "recap": [
-  "A thread starts NEW, becomes RUNNABLE at `start()`, steps out of RUNNABLE to wait for a lock (BLOCKED), for another thread (WAITING) or for another thread or the clock (TIMED_WAITING), and ends TERMINATED when `run()` returns.",
-  "In a thread dump, read the stack as well as the state. RUNNABLE also covers waiting for a core and sitting in native I/O, and a thread parked on a `ReentrantLock` shows WAITING, because BLOCKED is only for `synchronized`.",
-  "Java can't kill a thread (`Thread.stop()` was removed in JDK 26), and a daemon is abandoned, not stopped. `interrupt()` sets a flag, and blocking calls like `sleep`, `wait`, `join` and `take` throw `InterruptedException` and clear it.",
-  "When you catch `InterruptedException`, rethrow it or call `Thread.currentThread().interrupt()`. A loop that never blocks must check `isInterrupted()` itself.",
-  "`join()` waits for a thread to end and makes everything it wrote visible to you; give it a timeout when the wait must end. `sleep()` only passes time.",
-  "The limit: start, interrupt and join coordinate one thread with another. They don't protect data that two running threads change at the same time."
+  "A thread is in one of six states, and it leaves `RUNNABLE` only to wait for a lock, for a thread or for the clock.",
+  "In a thread dump, read the state line and the stack. A thread at a `ReentrantLock` shows `WAITING`, not `BLOCKED`.",
+  "`interrupt()` asks a thread to stop. It wakes a thread that sleeps, and a busy thread must read the flag.",
+  "A method that throws `InterruptedException` clears the flag, so throw again or call `Thread.currentThread().interrupt()`.",
+  "Wait for a thread with `join()` and a time limit, not with `sleep`.",
+  "The JVM leaves a daemon thread in the middle of its work, and its `finally` block does not run."
  ],
- "closing": "We started with a program that wouldn't quit and a relay that answered a stop request with one printed line. We walked the relay through its six states and caught it asleep in a thread dump. Then we struck out `stop()`, daemons and home-made flags, and fixed the relay so the interrupt survives the catch block.\n\nNow search some Java code, your own or an open-source project, for `catch (InterruptedException`. Every hit should either rethrow or call `Thread.currentThread().interrupt()`. Any hit that only prints or logs is a relay waiting for someone to press quit.\n\nNext, we'll let two RUNNABLE threads update one counter at the same time, and watch it come out wrong with no exception and no warning.",
  "quiz": [
-  {"q": "A thread is stuck inside `ReentrantLock.lock()`, waiting for another thread to release that lock. What does `getState()` return?",
-   "options": ["BLOCKED", "WAITING", "RUNNABLE", "TIMED_WAITING"],
-   "answer": 1, "why": "`ReentrantLock` parks its waiting threads with `LockSupport.park()`, and a parked thread is WAITING. BLOCKED is kept for threads trying to enter a `synchronized` block or method. Remember the difference when you scan a thread dump for threads stuck behind a lock, or you'll miss every `ReentrantLock`."},
-  {"q": "What does this print?\n\n```java\nThread t = new Thread(() -> {\n    try { Thread.sleep(5_000); }\n    catch (InterruptedException e) {\n        System.out.println(Thread.currentThread().isInterrupted());\n    }\n});\nt.start();\nt.interrupt();\n```",
-   "options": ["true", "Nothing: the thread sleeps for 5 s and ends", "false", "It depends on whether interrupt() runs before sleep() starts"],
-   "answer": 2, "why": "If the interrupt arrives during the sleep, `sleep` throws and clears the flag. If it arrives before the sleep starts, `sleep` sees the flag, clears it and throws at once. Either way the catch block sees `false`. Timing changes when the exception comes, not what the flag says."},
-  {"q": "A printer thread works through a queue of print jobs. Between jobs it runs `try { Thread.sleep(500); } catch (InterruptedException e) { System.err.println(\"interrupted\"); }` and loops again. To quit, the program calls `printer.interrupt()` and then `printer.join()`. What happens?",
-   "options": ["The printer stops, because the exception was printed", "The printer stops, but prints its last job twice", "The JVM throws IllegalMonitorStateException", "The catch clears the request, the loop keeps running, and `join()` waits until someone kills the program"],
-   "answer": 3, "why": "The `InterruptedException` cleared the flag and the catch didn't put it back, so the loop never learns it should stop, and `join()` waits for a thread that never ends. It's the relay bug from this lesson in another loop. Printing isn't handling: restore the flag and leave the loop."},
-  {"q": "A daemon thread writes lines to a log file and closes the file in a `finally` block. The last non-daemon thread ends. What happens to the daemon thread?",
-   "options": ["The JVM waits for it to finish the current line", "The JVM exits, the daemon stops where it is, and its finally block does not run", "The JVM interrupts it and waits for the finally block", "It becomes a non-daemon thread and keeps the JVM alive"],
-   "answer": 1, "why": "The JVM doesn't wait for daemon threads, and it doesn't unwind their stacks when it exits, so their `finally` blocks never run. Log lines can be lost or cut short. Work that must complete belongs on a non-daemon thread that you stop with an interrupt and then join."},
-  {"q": "From Threads from zero: a loop starts each thread and joins it in the same iteration, `t.start(); t.join();`, for four threads. While the loop runs, how many of those four threads are alive at the same time?",
-   "options": ["At most one", "All four", "Two: the current one and the next", "None, because join() stops them"],
-   "answer": 0, "why": "Each `join()` blocks the loop until that thread is TERMINATED, and only then does the next iteration start a new thread. So at most one of the four is ever alive. Start all four first, then join them in a second loop.",
+  {"q": "A thread waits in `ReentrantLock.lock()` for a lock that a second thread holds. Which state does a thread dump show for it?",
+   "options": ["`BLOCKED`", "`WAITING`", "`RUNNABLE`", "`TIMED_WAITING`"],
+   "answer": 1,
+   "why": "On the test Mac, `ThreadDump` showed `WAITING (parking)` for this thread. `BLOCKED` is only for a thread at a `synchronized` block. A search for `BLOCKED` in a dump does not find threads that wait for a `ReentrantLock`."},
+  {"q": "What does this code print?\n\n" + pair('''Thread t = new Thread(() -> {
+    try { Thread.sleep(5_000); }
+    catch (InterruptedException e) {
+        System.out.println(Thread.currentThread().isInterrupted());
+    }
+});
+t.start();
+t.interrupt();''', '''val t = thread {
+    try { Thread.sleep(5_000) }
+    catch (e: InterruptedException) {
+        println(Thread.currentThread().isInterrupted)
+    }
+}
+t.interrupt()'''),
+   "options": ["`true`", "Nothing: the thread sleeps for 5 seconds and ends", "`false`", "`true` or `false`: it depends on which call runs first"],
+   "answer": 2,
+   "why": "On the test Mac, this code printed `false`. If the interrupt comes before the sleep starts, `sleep` sees the flag, clears it and throws at once. If the interrupt comes in the sleep, `sleep` also clears the flag and throws. The order changes only the time of the exception."},
+  {"q": "A printer thread takes print jobs from a queue. Between two jobs it runs `try { Thread.sleep(500); } catch (InterruptedException e) { System.err.println(\"interrupted\"); }`, and then it loops. To stop, the program calls `printer.interrupt()` and then `printer.join()`. What occurs?",
+   "options": ["The printer stops, because the catch block ran", "The printer stops after its next job", "The JVM stops the printer after `join()` waits for 5 seconds", "The printer goes on, and `join()` does not return"],
+   "answer": 3,
+   "why": "The exception cleared the flag, and the catch block did not set it again. The loop has no sign of the request, so the thread does not end, and `join()` waits without limit. On the test Mac, the relay with this bug was still alive 5 seconds after the interrupt."},
+  {"q": "A daemon thread writes lines to a log file, and it closes the file in a `finally` block. The last thread that is not a daemon ends. What occurs to the daemon thread?",
+   "options": ["The JVM waits until it writes the current line", "The JVM exits, and the `finally` block does not run", "The JVM interrupts it and waits for the `finally` block", "It keeps the JVM alive until its loop ends"],
+   "answer": 1,
+   "why": "The JVM does not wait for a daemon thread. On the test Mac, `DaemonDemo` printed no line from the `finally` block in three runs of three. For work that must end cleanly, use a thread that is not a daemon, interrupt it, and join it."},
+  {"q": "A loop starts each of four threads and joins it in the same pass: `t.start(); t.join();`. While the loop runs, how many of the four threads are alive at the same time?",
+   "options": ["One at most", "All four", "Two: the current thread and the next one", "None, because `join()` stops a thread"],
+   "answer": 0,
+   "why": "Each `join()` blocks the loop until that thread ends, and only then the next pass starts a new thread. Start the four threads in one loop, and join them in a second loop.",
    "from": "conc-01"}
  ],
  "flashcards": [
-  {"front": "A thread waits to enter a `synchronized` block another thread holds. What state is it in?", "back": "BLOCKED."},
-  {"front": "A thread waits in `ReentrantLock.lock()`. What state is it in?", "back": "WAITING (or TIMED_WAITING for a timed tryLock). Explicit locks park the thread; BLOCKED is only for `synchronized`."},
-  {"front": "Besides waiting, what does `t.join()` guarantee?", "back": "Everything `t` wrote before it ended is visible to the thread whose `join()` returned. `sleep()` gives no such guarantee."},
-  {"front": "What happens to the interrupt flag when `sleep()` throws `InterruptedException`?", "back": "It is cleared before the exception is thrown. Inside the catch block, `isInterrupted()` returns false."},
-  {"front": "What are the two correct ways to handle a caught `InterruptedException`?", "back": "Rethrow it (declare `throws InterruptedException`), or restore the flag with `Thread.currentThread().interrupt()` and stop what you're doing."},
-  {"front": "`isInterrupted()` vs `Thread.interrupted()`?", "back": "`isInterrupted()` only reads the flag. The static `Thread.interrupted()` reads it and clears it."},
-  {"front": "What is the status of `Thread.stop()` on JDK 26?", "back": "Removed. It always threw `UnsupportedOperationException` from JDK 20, and old programs that call it get `NoSuchMethodError` on 26+."}
+  {"front": "A thread waits to enter a `synchronized` block that a second thread is in. Which state?", "back": "`BLOCKED`."},
+  {"front": "A thread waits in `ReentrantLock.lock()`. Which state?", "back": "`WAITING`. A `ReentrantLock` parks the thread. `BLOCKED` is only for `synchronized`."},
+  {"front": "What does `t.interrupt()` do to a thread in `sleep`, and to a busy thread?", "back": "The thread in `sleep` wakes, and `sleep` throws `InterruptedException`. The busy thread gets only the interrupt flag, and its code must read the flag."},
+  {"front": "What is the value of the interrupt flag in a catch block for `InterruptedException`?", "back": "`false`. The method cleared the flag before it threw the exception."},
+  {"front": "What are the two correct ways to handle `InterruptedException`?", "back": "Throw it to the caller (`throws InterruptedException`). Or call `Thread.currentThread().interrupt()` and stop the work."},
+  {"front": "`isInterrupted()` and `Thread.interrupted()`: what is the difference?", "back": "`isInterrupted()` only reads the flag. The static `Thread.interrupted()` reads the flag and clears it."},
+  {"front": "What does `t.join(Duration.ofSeconds(5))` return?", "back": "`true` if thread `t` ended in the 5 seconds. It returns when the thread ends, and it does not wait for the full limit."}
  ],
  "terms": [
-  {"term": "Thread state", "plain": "What a thread is doing right now, one of the six values of `Thread.State`."},
-  {"term": "Thread dump", "plain": "A snapshot of every thread in a JVM with its state and stack, taken with `jcmd <pid> Thread.print`."},
-  {"term": "Lock", "plain": "Something only one thread can hold at a time. A `synchronized` block waits for one."},
-  {"term": "join", "plain": "Wait for a thread to end. Afterwards you see everything it wrote."},
-  {"term": "Interrupt flag", "plain": "A per-thread true-or-false value that `interrupt()` sets to ask the thread to stop."},
-  {"term": "InterruptedException", "plain": "Thrown by blocking calls when the thread is interrupted. The flag is cleared when it is thrown."},
-  {"term": "Daemon thread", "plain": "A thread the JVM does not wait for at exit. It can stop mid-work."},
-  {"term": "Cooperative cancellation", "plain": "Stopping a thread by asking it, and letting it check and clean up itself."}
+  {"term": "Thread state", "plain": "One of the six values of `Thread.State`. It says what the thread does at this time."},
+  {"term": "Thread dump", "plain": "A list of all threads of a JVM, with the state and the stack of each thread."},
+  {"term": "Lock", "plain": "A key that one thread at a time can hold. A `synchronized` block waits for it."},
+  {"term": "Interrupt flag", "plain": "A true or false value in each thread. `interrupt()` sets it to ask the thread to stop."},
+  {"term": "InterruptedException", "plain": "The exception that `sleep`, `wait` and `join` throw after an interrupt. The flag is cleared first."},
+  {"term": "Daemon thread", "plain": "A thread that the JVM does not wait for when it exits."}
  ],
  "explain_back": {
-  "prompt": "A friend asks: \"Why can't I just catch InterruptedException and print it? The thread keeps working, so what's the harm?\" Answer them in your own words.",
-  "answer": "An interrupt is how the rest of the program asks your thread to stop: shutdown code and, later, thread pools all use it. When `sleep` or `wait` throws `InterruptedException`, it clears the interrupt flag first. If you only print it, the request is gone, and nobody above you can tell it was ever made. So the loop keeps running, and quitting hangs until someone kills the program, just like the mail-room relay. Either let the exception travel up to your caller, or call `Thread.currentThread().interrupt()` to put the flag back, then stop what you're doing."
+  "prompt": "A friend asks: \"Why can I not catch `InterruptedException` and print it? The thread goes on with its work.\" Answer in your own words.",
+  "answer": "An interrupt is the way that the program asks your thread to stop. When `sleep` or `wait` throws `InterruptedException`, it clears the interrupt flag first. If you only print the exception, the request is gone, and the loop goes on. Then the code that stops the program waits in `join()` without end. Throw the exception to your caller, or call `Thread.currentThread().interrupt()` and stop the work."
  },
  "deeper": {
-  "minutes": 8,
-  "body": "Not every blocking call listens to interrupts, and it's worth knowing which ones don't before one surprises you.\n\n`sleep`, `wait`, `join`, `BlockingQueue.take` and `Lock.lockInterruptibly` throw `InterruptedException`. A thread blocked on an `InterruptibleChannel`, from `java.nio`, the JDK's newer library for files and networks, gets different treatment: the Javadoc says the channel is closed, the flag is set and the thread receives a `ClosedByInterruptException`. So interrupting a thread that is writing to a `FileChannel` closes the file for everyone who shares that channel. That one surprises people.\n\nPlain `synchronized` doesn't respond at all. A thread that is BLOCKED waiting for a lock stays blocked when you interrupt it; only the flag changes. A platform thread reading a classic `java.net.Socket` stream may also sit there until data arrives. For those, give the wait a timeout (a socket read timeout, or `tryLock` with a timeout), so the thread wakes up now and then and can check its flag.\n\nTwo smaller facts to finish. Interrupts are part of the memory model too: if T1 interrupts T2, everything T1 did before the interrupt is visible to T2 once T2 sees it, by catching the exception or by reading the flag. And the JDK 27 Javadoc for `interrupt()` notes that interrupting a thread that isn't alive still records the request in the JDK's own implementation, so don't count on an interrupt sent before `start()` being dropped."
+  "minutes": 6,
+  "body": body(
+   "Not each wait answers an interrupt.",
+   "A thread in `BLOCKED` does not. On the test Mac, a thread waited at a `synchronized` block, and a second thread interrupted it. The thread was still `BLOCKED` 500 ms later, with its flag set. It got the lock only when the holder left the block. For a wait at a lock that must answer an interrupt, the lesson on explicit locks gives `lockInterruptibly()`.",
+   "A thread in a channel of `java.nio` answers in a different way. The Javadoc of `Thread.interrupt()` says that the channel is closed, the flag is set, and the thread gets a `ClosedByInterruptException`. So an interrupt of a thread that writes to a `FileChannel` closes the file for each thread that shares the channel.",
+   "The API page of `Thread` for JDK 26 has a new section, \"Thread Interruption\". It gives the rule of this lesson. A method that throws `InterruptedException` clears the flag first. Code that catches the exception must throw it again, or set the flag again.")
  },
  "sources": [
   {"title": "Thread (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Thread.html"},
-  {"title": "java.util.concurrent package summary, Memory Consistency Properties (source at jdk-25-ga)", "url": "https://github.com/openjdk/jdk/blob/jdk-25-ga/src/java.base/share/classes/java/util/concurrent/package-info.java"},
-  {"title": "Interrupts (The Java Tutorials)", "url": "https://docs.oracle.com/javase/tutorial/essential/concurrency/interrupt.html"},
-  {"title": "Java Concurrency in Practice, Goetz et al., chapter 7", "url": "https://jcip.net/"}
+  {"title": "Thread (Java SE 26 API): the section \"Thread Interruption\"; the page has no stop()", "url": "https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/lang/Thread.html"},
+  {"title": "Thread.State (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Thread.State.html"},
+  {"title": "ExecutorService (Java SE 25 API): shutdownNow()", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ExecutorService.html"},
+  {"title": "Java Language Specification, chapter 17: Threads and Locks", "url": "https://docs.oracle.com/javase/specs/jls/se25/html/jls-17.html"}
  ]
 }
 out = ROOT / "content/lessons/conc-02.json"

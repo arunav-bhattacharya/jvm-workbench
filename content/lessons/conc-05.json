@@ -1,39 +1,53 @@
 {
  "id": "conc-05",
+ "format": 2,
  "title": "wait, notify and guarded blocks",
- "minutes": 35,
- "goal": "By the end you can write a guarded block with `wait()` in a `while` loop, choose between `notify()` and `notifyAll()`, and build a bounded buffer from scratch.",
- "opening": "Picture a restaurant kitchen. Waiters write each order on a ticket and clip it to a metal bar called the rail. Cooks take the oldest ticket off and cook it. When the rail is empty, a cook waits for the next ticket.\n\nIn a program, the rail is a queue (a list where items join at one end and leave from the other). Each waiter and each cook is a thread, a line of work that runs side by side with the others. The lock from the last lesson keeps the rail in order: one thread at a time touches it. But a lock says nothing about waiting. Most first versions either ask the empty rail \"anything yet?\" millions of times a second, or nap between looks and make each order wait for the nap to end.\n\nEvery Java object has a better answer, built into its lock. In this lesson, we'll teach a cook to wait for free, see why a second cook must check again, watch `notify()` stall the kitchen, and build the rail by hand. Before we start, make a guess, and keep it in mind.",
+ "minutes": 60,
+ "goal": "By the end, you can write a guarded block with `wait()` in a `while` loop, and select `notify()` or `notifyAll()`. You can build a bounded buffer with them.",
+ "before": [
+  {
+   "id": "conc-04",
+   "idea": "`synchronized (lock)` lets one thread at a time run a block, and each reader of the shared data takes the lock too."
+  },
+  {
+   "id": "conc-02",
+   "idea": "A thread in `wait()` is in the state `WAITING`. A thread that waits to enter a `synchronized` block is `BLOCKED`."
+  },
+  {
+   "id": "conc-02",
+   "idea": "A method that throws `InterruptedException` clears the interrupt flag first."
+  }
+ ],
  "warmup": {
-  "q": "Two cook threads wait on an empty rail with `if (rail.isEmpty()) lock.wait(); return rail.removeFirst();`. A waiter thread adds one order and calls `notifyAll()` to wake the waiting cooks. What happens?",
+  "q": "Two cook threads wait at an empty rail with `if (rail.isEmpty()) lock.wait(); return rail.removeFirst();`. A waiter thread adds one order and calls `lock.notifyAll()`. What occurs?",
   "options": [
-   "One cook gets the order and the other goes back to waiting",
-   "Both wake; one gets the order and the other throws NoSuchElementException",
-   "Neither wakes until a second order arrives",
-   "Both cooks get the same order"
+   "One cook takes the order, and the second cook goes back to its wait",
+   "The second cook fails with `NoSuchElementException`",
+   "No cook wakes until a second order comes",
+   "The two cooks take the same order"
   ],
   "answer": 1,
-  "why": "`notifyAll()` wakes both cooks, and they take the lock back one at a time. The first one takes the order. The second one checked its `if` before it went to sleep, so it calls `removeFirst()` on an empty rail, which throws `NoSuchElementException`. With `while` instead of `if`, it would check again and go back to waiting. The second section runs exactly this program."
+  "why": "On the test Mac, `IfInsteadOfWhile` printed this result in three runs of three. `notifyAll()` wakes the two cooks, and they get the lock one after the other. The first cook takes the order. The second cook tested the rail before its wait, so it calls `removeFirst()` on an empty rail."
  },
  "sections": [
   {
-   "h": "Waiting for the rail without spinning: the guarded block",
-   "body": "Let's start with one cook and an empty rail. The cook's thread must take the lock (with `synchronized`, as in the last lesson) every time it looks at the rail, since readers need the lock too. The quickest code just keeps looking:\n\n```java\n// Naive: asks the empty rail again and again\nString nextOrder() {\n    while (true) {\n        synchronized (lock) {\n            if (!rail.isEmpty()) return rail.removeFirst();\n        }\n    }\n}\n```\n\n```kotlin\n// Naive: asks the empty rail again and again\nfun nextOrder(): String {\n    while (true) {\n        synchronized(lock) {\n            if (rail.isNotEmpty()) return rail.removeFirst()\n        }\n    }\n}\n```\n\nThat loop is correct: it never takes an order that isn't there, and it never misses one. But it's a **busy wait**, or spin: a loop that checks the same thing again and again. The thread stays `RUNNABLE` (running, or ready to run) and keeps a processor core busy the whole time it waits. The waiters have to fight it for the lock every time they add an order.\n\nThe Try it below times a simpler spinner, which checks a `volatile` flag (a field that every thread always reads fresh), against a cook that waits properly. To wait one second, the spinning cook used about a full second of CPU time (time spent running on a processor). The waiting cook used 0 ms.\n\nA `Thread.sleep(50)` between looks saves the CPU, but an order that lands just after a look then sits on the rail for up to 50 ms. A sleep is a guess about when the next order will arrive, and the guess is never quite right.\n\nWhat we want is a cook that sleeps until the rail changes, and a waiter that wakes it when it does. Every Java object can do that, through its monitor, the built-in lock that `synchronized` takes. Here's the cook's side:\n\n```java\n// Fixed: sleeps until an order arrives\nString nextOrder() throws InterruptedException {\n    synchronized (lock) {\n        while (rail.isEmpty()) {\n            lock.wait();               // give back the lock, sleep until woken, take it again\n        }\n        return rail.removeFirst();     // the rail has an order, and we hold the lock\n    }\n}\n```\n\n```kotlin\n// Fixed: sleeps until an order arrives\nfun nextOrder(): String {\n    synchronized(lock) {               // lock is a java.lang.Object: Kotlin's Any has no wait()\n        while (rail.isEmpty()) {\n            lock.wait()                // give back the lock, sleep until woken, take it again\n        }\n        return rail.removeFirst()      // the rail has an order, and we hold the lock\n    }\n}\n```\n\n`wait()` does three things, in order. First, it releases the monitor, so a waiter can get in. Then it parks the cook's thread, that is, puts it to sleep in the monitor's **wait set**, in the `WAITING` state, using no CPU. Finally, when the thread is woken, it takes the monitor back before `wait()` returns. So the line after `wait()` runs with the lock held, like the line before it.\n\nA note on names, since this kitchen comes with a pun: here a waiter is always a person who carries orders, and a thread that has called `wait()` is a waiting thread.\n\nA waiter does the other half, holding the same lock:\n\n```java\nvoid add(String order) {\n    synchronized (lock) {\n        rail.addLast(order);           // change the state first\n        lock.notifyAll();              // then wake every thread waiting on lock\n    }\n}\n```\n\n```kotlin\nfun add(order: String) {\n    synchronized(lock) {\n        rail.addLast(order)            // change the state first\n        lock.notifyAll()               // then wake every thread waiting on lock\n    }\n}\n```\n\n`notifyAll()` wakes every thread in the wait set, but it doesn't hand over the lock. Each woken thread moves to the monitor's **entry set**, the threads lining up to get in. It shows as `BLOCKED`, the state of a thread waiting for a lock, until the waiter leaves its block. (Its sibling `notify()` wakes just one waiting thread. Which one it wakes will matter in the third section.)\n\nHere's the same thing in the kitchen. The rail has one key, and only the thread holding the key may touch the rail. Threads that want the key stand in a line by the rail: that line is the entry set. A cook who finds the rail empty hangs the key back on its hook and sits on a bench at the back. The bench is the wait set. When a waiter clips a new ticket on, it rings the bell, and everyone on the bench gets up and joins the line for the key again. The bell is `notifyAll()`. The figure draws the line and the bench.\n\nThe cook's code is a **guarded block**. Its guard is a condition, a yes-or-no question about the shared state (here, \"is there a ticket on the rail?\"), and the thread waits until the answer is yes. Notice that the guard is a `while`, although with one cook an `if` looks just as good. We'll come back to that in the next section.\n\nThe order on the waiter's side matters too: state first, then the signal. If an order arrives before the cook starts waiting, the `notifyAll()` wakes nobody, and that's fine. The cook checks the rail first, finds the ticket and never calls `wait()`. Code that waits for a bare signal, with no state to check, sleeps forever when the signal comes first. That's a **lost wake-up**, and it passes tests because the waiting thread usually gets there first.\n\n**A notification is only a hint. Wait for a state, never for a signal.**\n\nOne more rule holds it all together. You must hold the monitor of the object you call `wait()` or `notifyAll()` on, or you get `IllegalMonitorStateException` at once. Since the rail can change only under the lock, no order can slip in between the cook's check and its wait.\n\nOne cook now waits for free and wakes the moment an order lands. A busy evening needs a second one.",
-   "aside": {
-    "title": "Why do the Kotlin samples lock on Object()?",
-    "body": "Kotlin's `Any` stands for `java.lang.Object`, but it doesn't expose `wait()`, `notify()` or `notifyAll()`. To call them, the Kotlin samples in this lesson declare the lock as a `java.lang.Object` itself, `private val lock = Object()`, which earns a compiler warning that the demos silence with `@Suppress(\"PLATFORM_CLASS_MAPPED_TO_KOTLIN\")`. The usual Kotlin guarded block uses a `ReentrantLock` (a lock object you take and release by calling methods) and a `Condition` (a wait set of its own, attached to that lock) instead: `await()` plays the part of `wait()`, and `signalAll()` the part of `notifyAll()`. Every rule in this lesson holds there unchanged, and lesson 7 of this track covers it."
-   },
+   "h": "Wait for an order with wait(), not with a loop",
+   "body": "Call `lock.wait()` in a `synchronized` block, and the thread sleeps with no CPU use until a second thread calls `lock.notifyAll()`.\n\nThe example is the kitchen of a restaurant. Waiter threads clip each order to a rail, and cook threads take the oldest order from it. The rail is a queue, and one lock guards it. The question is how a cook waits at an empty rail.\n\nThe first idea is a loop that looks again and again. This is a busy wait: the thread stays `RUNNABLE` and keeps one core busy. The better idea is a guarded block. It holds the lock, tests a condition, and waits until the condition is true:\n\n```java\nString nextOrder() throws InterruptedException {\n    synchronized (lock) {\n        while (rail.isEmpty()) {\n            lock.wait();               // give the lock back, sleep, take the lock again\n        }\n        return rail.removeFirst();     // the rail has an order, and the thread holds the lock\n    }\n}\n```\n\n```kotlin\nfun nextOrder(): String {\n    synchronized(lock) {               // lock is a java.lang.Object: Any has no wait()\n        while (rail.isEmpty()) {\n            lock.wait()                // give the lock back, sleep, take the lock again\n        }\n        return rail.removeFirst()      // the rail has an order, and the thread holds the lock\n    }\n}\n```\n\n`wait()` does three things in sequence:\n\n1. It releases the monitor of `lock`, so that a waiter can enter its own block.\n2. It puts the thread to sleep, in the state `WAITING`.\n3. After a wake-up, it takes the monitor again, and only then it returns.\n\nA waiter does the second half, with the same lock:\n\n```java\nvoid add(String order) {\n    synchronized (lock) {\n        rail.addLast(order);           // change the data first\n        lock.notifyAll();              // then wake each thread that waits on lock\n    }\n}\n```\n\n```kotlin\nfun add(order: String) {\n    synchronized(lock) {\n        rail.addLast(order)            // change the data first\n        lock.notifyAll()               // then wake each thread that waits on lock\n    }\n}\n```\n\n`BusyWaitDemo` lets two cooks wait 1 second for the first order. One cook spins on a flag, and one cook waits in a guarded block. On the test Mac (Apple M2 Max, 12 cores, JDK 25), it printed:\n\n```text\nthe spinning cook used about 1016 ms of CPU to wait 1 s\nthe waiting cook used about 0 ms of CPU to wait 1 s\n```\n\nIn three runs, the cook that spins used 1,003 to 1,018 ms of CPU time. The cook in `wait()` used 0 ms each time.\n\nNext action: run the box below, and compare the two CPU times.",
    "figure": {
-    "svg": "<svg viewBox=\"0 0 680 250\" role=\"img\" aria-label=\"A monitor: threads wait in the entry set for the lock, one owner runs the block, wait() moves the owner to the wait set, notify moves waiting threads back to the entry set\"><rect class=\"box-bad\" x=\"20\" y=\"60\" width=\"170\" height=\"96\" rx=\"8\"/><text class=\"t\" x=\"105\" y=\"86\" text-anchor=\"middle\">entry set</text><text class=\"t-s t-code\" x=\"105\" y=\"110\" text-anchor=\"middle\">BLOCKED</text><text class=\"t-s t-m\" x=\"105\" y=\"132\" text-anchor=\"middle\">in line for the key</text><rect class=\"box-a\" x=\"255\" y=\"60\" width=\"170\" height=\"96\" rx=\"8\"/><text class=\"t\" x=\"340\" y=\"86\" text-anchor=\"middle\">owner</text><text class=\"t-s t-code\" x=\"340\" y=\"110\" text-anchor=\"middle\">RUNNABLE</text><text class=\"t-s t-m\" x=\"340\" y=\"132\" text-anchor=\"middle\">holds the key</text><rect class=\"box-b\" x=\"490\" y=\"60\" width=\"170\" height=\"96\" rx=\"8\"/><text class=\"t\" x=\"575\" y=\"86\" text-anchor=\"middle\">wait set</text><text class=\"t-s t-code\" x=\"575\" y=\"110\" text-anchor=\"middle\">WAITING</text><text class=\"t-s t-m\" x=\"575\" y=\"132\" text-anchor=\"middle\">on the bench, no key</text><line class=\"ln\" x1=\"190\" y1=\"108\" x2=\"253\" y2=\"108\" marker-end=\"url(#arr)\"/><text class=\"t-s\" x=\"222\" y=\"98\" text-anchor=\"middle\">gets it</text><line class=\"ln\" x1=\"425\" y1=\"108\" x2=\"488\" y2=\"108\" marker-end=\"url(#arr)\"/><text class=\"t-s t-code\" x=\"456\" y=\"98\" text-anchor=\"middle\">wait()</text><line class=\"ln\" x1=\"340\" y1=\"58\" x2=\"340\" y2=\"24\" marker-end=\"url(#arr)\"/><text class=\"t-s\" x=\"350\" y=\"34\" text-anchor=\"start\">leaves the block: lock released</text><path class=\"ln-a\" d=\"M575 158 L575 205 L105 205 L105 160\" fill=\"none\" marker-end=\"url(#arr)\"/><text class=\"t-s t-a\" x=\"340\" y=\"228\" text-anchor=\"middle\">notify() / notifyAll(): back to the entry set, so it must win the lock again</text></svg>",
-    "caption": "wait() moves the owner to the wait set and gives the lock back. notify moves a waiting thread back to the entry set, where it must win the lock again, so it must re-check its condition."
+    "title": "The cook that spins used 1,016 ms of CPU to wait 1 second, and the cook in wait() used 0 ms",
+    "lead": "The CPU time of each cook thread for a wait of 1 second, in milliseconds.",
+    "svg": "<svg viewBox=\"0 0 700 88\" role=\"img\" aria-label=\"Bar chart: the CPU time that a cook thread used to wait 1 second, in milliseconds. The cook that spins in a loop: 1,016. The cook in wait(): 0.\"><line class=\"axis\" x1=\"145.375\" y1=\"12\" x2=\"145.375\" y2=\"80\"/><text class=\"lbl\" x=\"10\" y=\"33\">Cook that spins</text><rect class=\"bar acc\" x=\"145.375\" y=\"17\" width=\"463.625\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"33\" text-anchor=\"end\">1,016 ms</text><text class=\"lbl\" x=\"10\" y=\"67\">Cook in wait()</text><rect class=\"bar mint\" x=\"145.375\" y=\"51\" width=\"2\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"67\" text-anchor=\"end\">0 ms</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 102\" role=\"img\" aria-label=\"Bar chart: the CPU time that a cook thread used to wait 1 second, in milliseconds. The cook that spins in a loop: 1,016. The cook in wait(): 0.\"><text class=\"lbl\" x=\"10\" y=\"21\">Cook that spins</text><rect class=\"bar acc\" x=\"10\" y=\"26\" width=\"239\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"40\" text-anchor=\"end\">1,016 ms</text><text class=\"lbl\" x=\"10\" y=\"67\">Cook in wait()</text><rect class=\"bar mint\" x=\"10\" y=\"72\" width=\"2\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"86\" text-anchor=\"end\">0 ms</text></svg>",
+    "caption": "One run of `BusyWaitDemo` on the test Mac. In three runs: 1,003 to 1,018 ms for the cook that spins, and 0 ms for the cook in `wait()`."
    },
    "try": {
-    "title": "Spin vs wait",
+    "title": "Spin, and then wait",
     "minutes": 4,
     "steps": [
-     "Read `BusyWaitDemo`. Two cooks wait one second for the first order: the spinning cook checks a `volatile` flag over and over, and the waiting cook sits in a guarded block. Write down your guess for each thread's CPU time.",
-     "Run it and compare.",
-     "In the waiting cook, delete the `synchronized` line around the `while` loop and its closing brace, so `lock.wait()` runs without the lock. Predict what happens, run it, then put the lines back."
+     "Read `BusyWaitDemo`. Write the CPU time that you expect for each of the two cooks.",
+     "Run the command of the box from the `labs` folder, and compare.",
+     "In the cook that waits, remove the line `synchronized (lock) {` and its closing brace. Run the demo again, and read the exception.",
+     "Put the two lines back."
     ],
     "code": {
      "lang": "java",
@@ -49,19 +63,33 @@
       "file": "labs/concurrency/src/demo/kotlin/workbench/concurrency/l05/BusyWaitDemo.kt"
      }
     },
-    "expect": "The spinning cook uses about a full second of CPU to wait one second (runs here printed 992 to 1,037 ms). The waiting cook uses 0 ms. Without the `synchronized` block, the waiting cook dies at once with `IllegalMonitorStateException`: you can only wait on a monitor you hold."
+    "expect": "The cook that spins uses about 1,000 ms of CPU time for a wait of 1 second (1,003 to 1,018 ms on the test Mac). The cook in `wait()` uses 0 ms. With no `synchronized` block, the cook that waits ends at once with `IllegalMonitorStateException: current thread is not owner`."
    }
   },
   {
-   "h": "A second cook, and why every wait sits in a while loop",
-   "body": "Remember the `while` in the cook's guard? With one cook, an `if` seems to do the same job: check once, wait if the rail is empty, then take the ticket. Plenty of first versions look exactly like this:\n\n```java\n// Naive: checks once, before waiting\nsynchronized (lock) {\n    if (rail.isEmpty()) lock.wait();\n    return rail.removeFirst();\n}\n```\n\n```kotlin\n// Naive: checks once, before waiting\nsynchronized(lock) {\n    if (rail.isEmpty()) lock.wait()\n    return rail.removeFirst()\n}\n```\n\nWith one cook, that passes every test. So let's hire a second cook and send in a single order. The Try it below parks two cook threads in `wait()`, adds one order and calls `notifyAll()`. Here's what it printed:\n\n```text\ncook-2 failed: java.util.NoSuchElementException\ncook-1 took order-1\n```\n\n`notifyAll()` woke two cooks for one order, and the second one found the rail empty. `NoSuchElementException` is what `removeFirst()` throws when there is nothing to remove. Let's trace it, one thread at a time:\n\n1. Both cooks find the rail empty and call `wait()`, so both sit in the wait set.\n2. A waiter adds `order-1` and calls `notifyAll()`. Both cooks move to the entry set.\n3. Cook 1 gets the lock first. Its `wait()` returns, it takes `order-1`, and it leaves.\n4. Cook 2 gets the lock next, and its `wait()` returns too. Its `if` ran long ago, before it waited, so it goes straight to `removeFirst()` on an empty rail.\n\nWhich cook wins, and which line prints first, changes from run to run. The ending doesn't.\n\nWith `while`, cook 2 checks the rail again after waking, finds it empty and goes back to waiting. Change that one word in the Try it, and the second cook waits quietly until main gives it `order-2`.\n\n**Being woken doesn't mean the state is right. Check again, in a while loop.**\n\nThere's a second reason for the loop, in the Javadoc (the official API documentation) for `Object.wait`: \"A thread can wake up without being notified, interrupted, or timing out, a so-called spurious wakeup.\" It's rare, but it's allowed, and the Javadoc tells you to test the condition again and keep waiting. In the kitchen, nobody gets up from the bench without hearing the bell; a Java thread is allowed to. So even a lone cook needs the loop. A second cook just makes the bug show up on the first busy evening.\n\nThe loop costs nothing, so use it every time. When you read code, treat an `if` around `wait()` as a bug, even in code that has never failed. It just hasn't had two cooks at once yet.\n\nTwo cooks now share the rail safely. But nothing stops the waiters from adding orders faster than the cooks can cook them. Next, we'll give the rail a limit, and the waiting starts on the other side too.",
+   "h": "A second cook: put each wait() in a loop",
+   "body": "Put each `wait()` in a `while` loop that tests the condition again. A thread that wakes has no promise that the condition is true.\n\nWith one cook, an `if` passes each test:\n\n```java\nsynchronized (lock) {\n    if (rail.isEmpty()) lock.wait();   // tests one time, before the wait\n    return rail.removeFirst();\n}\n```\n\n```kotlin\nsynchronized(lock) {\n    if (rail.isEmpty()) lock.wait()    // tests one time, before the wait\n    return rail.removeFirst()\n}\n```\n\n`IfInsteadOfWhile` has two cooks in `wait()` and one order. A waiter adds the order and calls `notifyAll()`. On the test Mac, the demo printed:\n\n```text\ncook-1 took order-1\ncook-2 failed: java.util.NoSuchElementException\n```\n\n`notifyAll()` woke two cooks for one order:\n\n1. The two cooks find the rail empty, and each calls `wait()`.\n2. The waiter adds `order-1` and calls `notifyAll()`. The two cooks wake.\n3. Cook 1 gets the lock first, and it takes `order-1`.\n4. Cook 2 gets the lock next. Its `if` ran before the wait, so it calls `removeFirst()` on an empty rail.\n\nIn three runs, cook 2 failed each time, and the sequence of the two lines changed. With `while` in place of `if`, cook 2 tests the rail again, finds it empty, and waits. In three runs with `while`, cook 2 then took a second order.\n\nOne cook needs the loop also. The Javadoc of `Object.wait` says that a thread can wake with no notification, no interrupt and no timeout. This is a spurious wakeup. The Javadoc tells you to test the condition again and to continue the wait.\n\nThe limit: a wake-up is a hint that the data changed. It is not a promise about the data.\n\nNext action: run the box below, and then change `if` to `while`.",
+   "figure": {
+    "title": "Cook 2 woke after cook 1 took the one order, and its if did not test the rail again",
+    "lead": "The calls of three threads, from the top down. Each column is one thread.",
+    "svg": "<svg viewBox=\"0 0 700 250\" role=\"img\" aria-label=\"Sequence with three threads. Cook 1 and cook 2 call wait() on an empty rail. The waiter adds one order and calls notifyAll(). Cook 1 takes the order. Cook 2 then calls removeFirst() on the empty rail, and gets a NoSuchElementException.\"><text class=\"cap mute\" x=\"122\" y=\"14\" text-anchor=\"middle\">cook-1</text><line class=\"ln-b\" x1=\"122\" y1=\"22\" x2=\"122\" y2=\"244\"/><text class=\"cap mute\" x=\"350\" y=\"14\" text-anchor=\"middle\">waiter</text><line class=\"ln-b\" x1=\"350\" y1=\"22\" x2=\"350\" y2=\"244\"/><text class=\"cap mute\" x=\"578\" y=\"14\" text-anchor=\"middle\">cook-2</text><line class=\"ln-b\" x1=\"578\" y1=\"22\" x2=\"578\" y2=\"244\"/><rect class=\"card stone\" x=\"22\" y=\"30\" width=\"200\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"122\" y=\"50\" text-anchor=\"middle\">wait()</text><text class=\"cap sm\" x=\"122\" y=\"66\" text-anchor=\"middle\">the rail is empty</text><rect class=\"card stone\" x=\"478\" y=\"30\" width=\"200\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"578\" y=\"50\" text-anchor=\"middle\">wait()</text><text class=\"cap sm\" x=\"578\" y=\"66\" text-anchor=\"middle\">the rail is empty</text><rect class=\"card sky\" x=\"250\" y=\"86\" width=\"200\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"350\" y=\"106\" text-anchor=\"middle\">notifyAll()</text><text class=\"cap sm\" x=\"350\" y=\"122\" text-anchor=\"middle\">after it adds order-1</text><rect class=\"card mint\" x=\"22\" y=\"142\" width=\"200\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"122\" y=\"162\" text-anchor=\"middle\">takes order-1</text><text class=\"cap sm\" x=\"122\" y=\"178\" text-anchor=\"middle\">the rail is empty again</text><rect class=\"card acc\" x=\"478\" y=\"198\" width=\"200\" height=\"44\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"578\" y=\"218\" text-anchor=\"middle\">removeFirst()</text><text class=\"cap sm on-acc\" x=\"578\" y=\"234\" text-anchor=\"middle\">NoSuchElementException</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 222\" role=\"img\" aria-label=\"Sequence with three threads. Cook 1 and cook 2 call wait() on an empty rail. The waiter adds one order and calls notifyAll(). Cook 1 takes the order. Cook 2 then calls removeFirst() on the empty rail, and gets a NoSuchElementException.\"><rect class=\"card stone\" x=\"10\" y=\"4\" width=\"320\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"24\" text-anchor=\"middle\">cook-1 and cook-2: wait()</text><text class=\"cap sm\" x=\"170\" y=\"40\" text-anchor=\"middle\">the rail is empty</text><rect class=\"card sky\" x=\"10\" y=\"59\" width=\"320\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"79\" text-anchor=\"middle\">waiter: notifyAll()</text><text class=\"cap sm\" x=\"170\" y=\"95\" text-anchor=\"middle\">after it adds order-1</text><line class=\"ln\" x1=\"170\" y1=\"49\" x2=\"170\" y2=\"56\"/><path class=\"ah\" d=\"M170 56L173.6 48.0L166.4 48.0Z\"/><rect class=\"card mint\" x=\"10\" y=\"114\" width=\"320\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"134\" text-anchor=\"middle\">cook-1: takes order-1</text><text class=\"cap sm\" x=\"170\" y=\"150\" text-anchor=\"middle\">the rail is empty again</text><line class=\"ln\" x1=\"170\" y1=\"104\" x2=\"170\" y2=\"111\"/><path class=\"ah\" d=\"M170 111L173.6 103.0L166.4 103.0Z\"/><rect class=\"card acc\" x=\"10\" y=\"169\" width=\"320\" height=\"44\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"189\" text-anchor=\"middle\">cook-2: removeFirst()</text><text class=\"cap sm on-acc\" x=\"170\" y=\"205\" text-anchor=\"middle\">NoSuchElementException</text><line class=\"ln\" x1=\"170\" y1=\"159\" x2=\"170\" y2=\"166\"/><path class=\"ah\" d=\"M170 166L173.6 158.0L166.4 158.0Z\"/></svg>",
+    "caption": "`IfInsteadOfWhile` on the test Mac: `cook-2` failed in three runs of three. With `while`, `cook-2` waited again in three runs of three."
+   },
+   "refs": [
+    {
+     "title": "Object.wait (Java SE 25 API): spurious wakeups",
+     "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html",
+     "kind": "docs"
+    }
+   ],
    "try": {
-    "title": "Steal a wake-up",
+    "title": "Wake two cooks for one order",
     "minutes": 4,
     "steps": [
-     "Read `IfInsteadOfWhile`. Both cooks are parked in `wait()` before main adds one order and calls `notifyAll()`.",
-     "Run it and read both cooks' lines.",
-     "Change `if (rail.isEmpty())` to `while (rail.isEmpty())`. Write down what you expect each cook to print, then run it again."
+     "Read `IfInsteadOfWhile`. The two cooks are in `wait()` before `main` adds one order and calls `notifyAll()`.",
+     "Run the command of the box from the `labs` folder, and read the line of each cook.",
+     "Change `if (rail.isEmpty())` to `while (rail.isEmpty())`. Write the lines that you expect, and run the demo again."
     ],
     "code": {
      "lang": "java",
@@ -77,19 +105,103 @@
       "file": "labs/concurrency/src/demo/kotlin/workbench/concurrency/l05/IfInsteadOfWhile.kt"
      }
     },
-    "expect": "With `if`: one cook takes `order-1` and the other fails with `java.util.NoSuchElementException`. With `while`: one cook takes `order-1`, the other checks again and goes back to waiting, main prints `one cook is still waiting; giving it a second order`, and that cook takes `order-2`. Which cook wins can change from run to run."
+    "expect": "With `if`, one cook takes `order-1`, and the other cook fails with `java.util.NoSuchElementException`. With `while`, the demo prints `cook-1 took order-1`, then `one cook is still waiting; giving it a second order`, then `cook-2 took order-2`. On the test Mac, three runs of each form gave these lines."
    }
   },
   {
-   "h": "A limit on the rail, and why notify() can stall it",
-   "body": "So far only the cooks wait. When a big table orders twelve dishes at once, the cooks fall behind and the waiters keep adding tickets. A rail with no limit grows until the heap, the memory where Java keeps its objects, runs out. A real rail holds only so many tickets, so let's give ours a capacity, and make a waiter wait while it's full. At last, a job that suits the name:\n\n```java\nwhile (rail.size() == capacity) lock.wait();   // the waiter's guard: \"not full\"\n```\n\n```kotlin\nwhile (rail.size == capacity) lock.wait()      // the waiter's guard: \"not full\"\n```\n\nA thread that puts work in is called a **producer**, and a thread that takes work out is a **consumer**: our waiters are producers, and our cooks are consumers. Making a fast producer wait for a slow consumer like this is called **backpressure**.\n\nBackpressure also gives the monitor two kinds of waiting threads. Waiters wait for \"not full\", and cooks wait for \"not empty\". A monitor has only one wait set, so they all sit on the same bench.\n\nWith `notifyAll()`, that's harmless: everyone wakes, and each `while` loop sends back the threads that can't go on. With `notify()`, it isn't. `notify()` wakes one waiting thread, and it doesn't take requests: the JVM picks which one. Here's what that does to a rail with room for one ticket, two waiters and two cooks, where every signal is a `notify()`:\n\n1. The rail is empty, so both cooks wait.\n2. Waiter 1 clips a ticket on, and its `notify()` wakes cook 1. Before cook 1 gets the lock, both waiters find the rail full and wait. The bench now holds waiter 1, waiter 2 and cook 2.\n3. Cook 1 takes the ticket and calls `notify()`, which happens to wake cook 2, the wrong kind.\n4. Cook 2 finds the rail empty and waits again. Cook 1 loops back, finds it empty too, and waits.\n\nNow all four threads wait for a bell nobody is left to ring. No thread holds the lock, so this isn't a deadlock in the textbook sense (the next lesson has those), but the kitchen has stopped just the same. The Try it below gets there fast. One run printed:\n\n```text\nusing notify()\nafter 1 s: 8 orders cooked\nstalled after 8 orders. Thread states:\n  waiter-0: WAITING\n  waiter-1: WAITING\n  cook-0: WAITING\n  cook-1: WAITING\n```\n\nAcross runs here it stalled after 1 to 8 orders. With both signals switched to `notifyAll()`, the same four threads cooked about 136,000 to 139,000 orders in five seconds and never stalled. Each thread of the wrong kind checks its guard and goes back to waiting, so the right kind always gets a turn. The price is some extra wake-ups, which is cheap next to a stalled kitchen.\n\n**Two kinds of waiting threads on one monitor need notifyAll(). Wake them all, and let each loop decide.**\n\n`notify()` is safe only when every waiting thread waits for the same condition and one change lets at most one of them go on. Our rail with no limit, from the first two sections, qualified: only cooks waited, and one order let one cook go. A rail with a limit never does. For a precise wake-up per kind of waiting thread, give each kind its own `Condition` on a `ReentrantLock`, as lesson 7 of this track shows.\n\nWe now have all three pieces: a loop around every `wait()`, a change of state before every signal, and `notifyAll()` when the waiting threads differ. Let's put them together.",
+   "h": "A woken thread must get the lock again",
+   "body": "`notifyAll()` does not give the lock to the threads that it wakes. Each woken thread must get the monitor first, and `wait()` returns only then.\n\nA monitor has two groups of threads:\n\n- The wait set: the threads that called `wait()`. They are `WAITING`, and they do not ask for the lock.\n- The entry set: the threads that ask for the lock. They are `BLOCKED`.\n\n`notifyAll()` moves each thread of the wait set to the entry set, and `notify()` moves one. The thread that notifies still holds the lock. So no woken thread runs before that thread leaves its block.\n\n`WokenThread` shows the move. A cook waits. A waiter adds an order, calls `notifyAll()`, and keeps the lock for 500 ms more. On the test Mac, it printed:\n\n```text\n  27 ms: cook in wait():          WAITING\n  42 ms: waiter called notifyAll()\n 303 ms: cook after notifyAll():  BLOCKED\n 553 ms: waiter leaves the block\n 554 ms: cook took order-1\n```\n\nLine 2 shows that `wait()` released the monitor: the waiter entered a block on `lock` while the cook was in its own block on `lock`. After the wake-up, the cook was `BLOCKED` until the waiter left.\n\nThe code after `wait()` thus runs with the lock held, the same as the code before it. But between the wake-up and the lock, a different thread of the entry set can run first and change the data. That is the reason for the `while` loop.\n\nOne rule goes with this: call `wait()`, `notify()` and `notifyAll()` only on an object whose monitor the thread holds. On the test Mac, a call with no lock threw `IllegalMonitorStateException: current thread is not owner`.\n\nNext action: run the box below, and read the state of the cook in line 3.",
+   "figure": {
+    "title": "After notifyAll(), the cook was BLOCKED for 511 ms, until the waiter left its block",
+    "lead": "The time from the start of the demo, in milliseconds. Each bar starts and ends at its times. The dashed mark is the call of `notifyAll()`.",
+    "svg": "<svg viewBox=\"0 0 700 106\" role=\"img\" aria-label=\"Timeline from 0 to 554 milliseconds. The waiter calls notifyAll() at 42 ms and holds the lock until 553 ms. The cook is BLOCKED from 42 ms to 553 ms, and takes the order at 554 ms.\"><line class=\"ln-r\" x1=\"229.658\" y1=\"22\" x2=\"229.658\" y2=\"98\"/><text class=\"cap mute\" x=\"268.54\" y=\"14\" text-anchor=\"middle\">notifyAll(): 42 ms</text><line class=\"axis\" x1=\"197.125\" y1=\"30\" x2=\"197.125\" y2=\"98\"/><text class=\"lbl\" x=\"10\" y=\"51\">Waiter holds the lock</text><rect class=\"bar stone\" x=\"229.658\" y=\"35\" width=\"395.817\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"51\" text-anchor=\"end\">511 ms</text><text class=\"lbl\" x=\"10\" y=\"85\">Cook is BLOCKED</text><rect class=\"bar acc\" x=\"229.658\" y=\"69\" width=\"395.817\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"85\" text-anchor=\"end\">511 ms</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 122\" role=\"img\" aria-label=\"Timeline from 0 to 554 milliseconds. The waiter calls notifyAll() at 42 ms and holds the lock until 553 ms. The cook is BLOCKED from 42 ms to 553 ms, and takes the order at 554 ms.\"><text class=\"cap sm mute\" x=\"72.31\" y=\"13\" text-anchor=\"middle\">notifyAll(): 42 ms</text><text class=\"lbl\" x=\"10\" y=\"41\">Waiter holds the lock</text><rect class=\"bar stone\" x=\"29.4269\" y=\"46\" width=\"236.361\" height=\"18\" rx=\"3\"/><line class=\"ln-r\" x1=\"29.4269\" y1=\"47\" x2=\"29.4269\" y2=\"68\"/><text class=\"lbl num\" x=\"330\" y=\"60\" text-anchor=\"end\">511 ms</text><text class=\"lbl\" x=\"10\" y=\"87\">Cook is BLOCKED</text><rect class=\"bar acc\" x=\"29.4269\" y=\"92\" width=\"236.361\" height=\"18\" rx=\"3\"/><line class=\"ln-r\" x1=\"29.4269\" y1=\"93\" x2=\"29.4269\" y2=\"114\"/><text class=\"lbl num\" x=\"330\" y=\"106\" text-anchor=\"end\">511 ms</text></svg>",
+    "caption": "One run of `WokenThread` on the test Mac. The cook took the order at 554 ms. In three runs, the cook was `BLOCKED` for 505 to 511 ms. Your times will be different."
+   },
    "try": {
-    "title": "Stall a kitchen with notify()",
+    "title": "See a woken thread wait for the lock",
     "minutes": 3,
     "steps": [
-     "Run `NotifyStall`. Two waiters and two cooks share a rail with room for one ticket, and every signal is a `notify()`.",
-     "When progress stops, read the thread states it prints and match them against the four steps in this section.",
-     "Predict whether it stalls with `notifyAll()`. Then run it again with `-Pargs=all`, which switches both signals to `notifyAll()`."
+     "Read `WokenThread`. Write the state that you expect for the cook 250 ms after the call of `notifyAll()`.",
+     "Run the command of the box from the `labs` folder.",
+     "Subtract the time of line 2 from the time of line 4."
+    ],
+    "code": {
+     "lang": "java",
+     "title": "WokenThread.java",
+     "src": "package workbench.concurrency.l05;\n\nimport java.util.ArrayDeque;\nimport java.util.Deque;\n\n/** One cook waits for an order. A waiter adds it, calls notifyAll(), and keeps the lock for 500 ms more. */\npublic class WokenThread {\n    static final Object lock = new Object();\n    static final Deque<String> rail = new ArrayDeque<>();\n    static final long t0 = System.nanoTime();\n\n    public static void main(String[] args) throws InterruptedException {\n        Thread cook = new Thread(() -> {\n            synchronized (lock) {\n                try {\n                    while (rail.isEmpty()) lock.wait();     // gives the lock back while it waits\n                } catch (InterruptedException e) {\n                    Thread.currentThread().interrupt();\n                    return;\n                }\n                say(\"cook took \" + rail.removeFirst());\n            }\n        }, \"cook\");\n        cook.start();\n        while (cook.getState() != Thread.State.WAITING) Thread.sleep(10);\n        say(\"cook in wait():          \" + cook.getState());\n\n        Thread waiter = new Thread(() -> {\n            synchronized (lock) {                           // the cook is in a block on lock, and the waiter gets in\n                rail.addLast(\"order-1\");\n                lock.notifyAll();\n                say(\"waiter called notifyAll()\");\n                pause(500);                                 // the waiter keeps the lock for 500 ms more\n                say(\"waiter leaves the block\");\n            }\n        }, \"waiter\");\n        waiter.start();\n        Thread.sleep(250);                                  // the middle of the 500 ms\n        say(\"cook after notifyAll():  \" + cook.getState());\n        cook.join();\n        waiter.join();\n    }\n\n    static void say(String s) {\n        System.out.printf(\"%4d ms: %s%n\", (System.nanoTime() - t0) / 1_000_000, s);\n    }\n\n    static void pause(long ms) {\n        try { Thread.sleep(ms); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }\n    }\n}\n",
+     "run": "./gradlew :concurrency:demo -Pmain=workbench.concurrency.l05.WokenThread",
+     "file": "labs/concurrency/src/demo/java/workbench/concurrency/l05/WokenThread.java",
+     "alt": {
+      "lang": "kotlin",
+      "title": "WokenThread.kt",
+      "src": "package workbench.concurrency.l05\n\nimport java.util.ArrayDeque\nimport kotlin.concurrent.thread\n\n// One cook waits for an order. A waiter adds it, calls notifyAll(), and keeps the lock for 500 ms more.\n@Suppress(\"PLATFORM_CLASS_MAPPED_TO_KOTLIN\")\nprivate val lock = Object()\nprivate val rail = ArrayDeque<String>()\nprivate val t0 = System.nanoTime()\n\nfun main() {\n    val cook = thread(name = \"cook\") {\n        synchronized(lock) {\n            while (rail.isEmpty()) lock.wait()              // gives the lock back while it waits\n            say(\"cook took ${rail.removeFirst()}\")\n        }\n    }\n    while (cook.state != Thread.State.WAITING) Thread.sleep(10)\n    say(\"cook in wait():          ${cook.state}\")\n\n    val waiter = thread(name = \"waiter\") {\n        synchronized(lock) {                                // the cook is in a block on lock, and the waiter gets in\n            rail.addLast(\"order-1\")\n            lock.notifyAll()\n            say(\"waiter called notifyAll()\")\n            Thread.sleep(500)                               // the waiter keeps the lock for 500 ms more\n            say(\"waiter leaves the block\")\n        }\n    }\n    Thread.sleep(250)                                       // the middle of the 500 ms\n    say(\"cook after notifyAll():  ${cook.state}\")\n    cook.join()\n    waiter.join()\n}\n\nprivate fun say(s: String) {\n    println(\"%4d ms: %s\".format((System.nanoTime() - t0) / 1_000_000, s))\n}\n",
+      "run": "./gradlew :concurrency:demo -Pmain=workbench.concurrency.l05.WokenThreadKt",
+      "file": "labs/concurrency/src/demo/kotlin/workbench/concurrency/l05/WokenThread.kt"
+     }
+    },
+    "expect": "Line 1 says `WAITING`, and line 3 says `BLOCKED`. The cook takes the order directly after the waiter leaves its block. On the test Mac, the cook was `BLOCKED` for 505 to 511 ms in three runs. That is the 500 ms for which the waiter kept the lock. Your times will be different."
+   }
+  },
+  {
+   "h": "Change the data first, and wait for the data",
+   "body": "Wait for a condition on shared data, not for the call of `notifyAll()`. A notification wakes only the threads that are in `wait()` at that time.\n\nA waiter thread waits until the kitchen marks a dish as ready. The first version waits for the signal alone:\n\n```java\nsynchronized (lock) {\n    lock.wait();                        // waits for a signal\n}\n```\n\n```kotlin\nsynchronized(lock) {\n    lock.wait()                         // waits for a signal\n}\n```\n\nThe kitchen calls `lock.notifyAll()` when the dish is ready. If the dish is ready before the waiter calls `wait()`, the signal wakes no thread, and the waiter then waits without end. This bug is a lost wake-up. `SignalFirst` makes the dish ready first. On the test Mac, it printed:\n\n```text\nafter 2,019 ms the waiter thread is WAITING\nwaiter: interrupted in wait()\n```\n\nThe demo interrupts the waiter after 2 seconds, so that the program ends. The fix has two halves. The kitchen writes a field and then notifies, in one block. The waiter tests the field in a loop:\n\n```java\n// the kitchen\nsynchronized (lock) {\n    dishReady = true;                   // the data first\n    lock.notifyAll();                   // then the signal\n}\n\n// the waiter\nsynchronized (lock) {\n    while (!dishReady) lock.wait();     // waits for the data\n}\n```\n\n```kotlin\n// the kitchen\nsynchronized(lock) {\n    dishReady = true                    // the data first\n    lock.notifyAll()                    // then the signal\n}\n\n// the waiter\nsynchronized(lock) {\n    while (!dishReady) lock.wait()      // waits for the data\n}\n```\n\nWith the argument `state`, the demo uses this form. The waiter read `dishReady`, did not call `wait()`, and ended after 8 to 9 ms in three runs.\n\nThe lock makes this safe. The field changes only in the lock, and the waiter tests it in the lock. So the kitchen cannot write between the test and the `wait()`.\n\nNext action: run the box below with no argument, and then with `-Pargs=state`.",
+   "figure": {
+    "title": "The waiter that waited for a signal was still in wait() after 2 seconds",
+    "lead": "The time at which the demo read the state of the waiter thread, in milliseconds, and the state.",
+    "svg": "<svg viewBox=\"0 0 700 88\" role=\"img\" aria-label=\"Bar chart: the time until the demo read the state of the waiter thread, in milliseconds. The waiter that waits for the signal: 2,019, and it is still WAITING. The waiter that waits for the field: 9, and it ended.\"><line class=\"axis\" x1=\"188.5\" y1=\"12\" x2=\"188.5\" y2=\"80\"/><text class=\"lbl\" x=\"10\" y=\"33\">Waits for the signal</text><rect class=\"bar acc\" x=\"188.5\" y=\"17\" width=\"342.875\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"33\" text-anchor=\"end\">2,019 ms, WAITING</text><text class=\"lbl\" x=\"10\" y=\"67\">Waits for the field</text><rect class=\"bar mint\" x=\"188.5\" y=\"51\" width=\"2\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"67\" text-anchor=\"end\">9 ms, ended</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 102\" role=\"img\" aria-label=\"Bar chart: the time until the demo read the state of the waiter thread, in milliseconds. The waiter that waits for the signal: 2,019, and it is still WAITING. The waiter that waits for the field: 9, and it ended.\"><text class=\"lbl\" x=\"10\" y=\"21\">Waits for the signal</text><rect class=\"bar acc\" x=\"10\" y=\"26\" width=\"161.375\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"40\" text-anchor=\"end\">2,019 ms, WAITING</text><text class=\"lbl\" x=\"10\" y=\"67\">Waits for the field</text><rect class=\"bar mint\" x=\"10\" y=\"72\" width=\"2\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"86\" text-anchor=\"end\">9 ms, ended</text></svg>",
+    "caption": "One run of `SignalFirst` for each form, on the test Mac. The demo stops its own wait after 2 seconds. In three runs: 2,018 to 2,019 ms, and 8 to 9 ms."
+   },
+   "try": {
+    "title": "Lose a wake-up",
+    "minutes": 3,
+    "steps": [
+     "Read `SignalFirst`. The dish is ready before the waiter thread starts.",
+     "Run the command of the box from the `labs` folder, and read the state of the waiter.",
+     "Add `-Pargs=state` to the command, and run it again."
+    ],
+    "code": {
+     "lang": "java",
+     "title": "SignalFirst.java",
+     "src": "package workbench.concurrency.l05;\n\n/** The dish is ready before the waiter starts to wait. With the argument \"state\", the waiter waits for a field. */\npublic class SignalFirst {\n    static final Object lock = new Object();\n    static boolean dishReady;                               // guarded by lock\n\n    public static void main(String[] args) throws InterruptedException {\n        boolean useState = args.length > 0 && args[0].equals(\"state\");\n        synchronized (lock) {                               // the kitchen: the dish is ready, and no thread waits\n            dishReady = true;\n            lock.notifyAll();\n        }\n        long t0 = System.nanoTime();\n        Thread waiter = new Thread(() -> {\n            synchronized (lock) {\n                try {\n                    if (useState) {\n                        while (!dishReady) lock.wait();     // waits for a state\n                    } else {\n                        lock.wait();                        // waits for a signal, and the signal came before\n                    }\n                } catch (InterruptedException e) {\n                    System.out.println(\"waiter: interrupted in wait()\");\n                    return;\n                }\n                System.out.println(\"waiter: the dish is ready\");\n            }\n        }, \"waiter\");\n        waiter.start();\n        waiter.join(2_000);\n        System.out.printf(\"after %,d ms the waiter thread is %s%n\",\n                (System.nanoTime() - t0) / 1_000_000, waiter.getState());\n        waiter.interrupt();                                 // so that the demo ends\n        waiter.join();\n    }\n}\n",
+     "run": "./gradlew :concurrency:demo -Pmain=workbench.concurrency.l05.SignalFirst",
+     "file": "labs/concurrency/src/demo/java/workbench/concurrency/l05/SignalFirst.java",
+     "alt": {
+      "lang": "kotlin",
+      "title": "SignalFirst.kt",
+      "src": "package workbench.concurrency.l05\n\nimport kotlin.concurrent.thread\n\n// The dish is ready before the waiter starts to wait. With the argument \"state\", the waiter waits for a field.\n@Suppress(\"PLATFORM_CLASS_MAPPED_TO_KOTLIN\")\nprivate val lock = Object()\nprivate var dishReady = false                               // guarded by lock\n\nfun main(args: Array<String>) {\n    val useState = args.firstOrNull() == \"state\"\n    synchronized(lock) {                                    // the kitchen: the dish is ready, and no thread waits\n        dishReady = true\n        lock.notifyAll()\n    }\n    val t0 = System.nanoTime()\n    val waiter = thread(name = \"waiter\") {\n        synchronized(lock) {\n            try {\n                if (useState) {\n                    while (!dishReady) lock.wait()          // waits for a state\n                } else {\n                    lock.wait()                             // waits for a signal, and the signal came before\n                }\n            } catch (e: InterruptedException) {\n                println(\"waiter: interrupted in wait()\")\n                return@thread\n            }\n            println(\"waiter: the dish is ready\")\n        }\n    }\n    waiter.join(2_000)\n    println(\"after %,d ms the waiter thread is %s\".format((System.nanoTime() - t0) / 1_000_000, waiter.state))\n    waiter.interrupt()                                      // so that the demo ends\n    waiter.join()\n}\n",
+      "run": "./gradlew :concurrency:demo -Pmain=workbench.concurrency.l05.SignalFirstKt",
+      "file": "labs/concurrency/src/demo/kotlin/workbench/concurrency/l05/SignalFirst.kt"
+     }
+    },
+    "expect": "With no argument, the waiter is `WAITING` after about 2,000 ms (2,018 to 2,019 ms on the test Mac), and then the demo interrupts it. With `state`, the demo prints `waiter: the dish is ready`, and the waiter is `TERMINATED` after a small number of milliseconds (8 to 9 ms on the test Mac)."
+   }
+  },
+  {
+   "h": "Two kinds of threads on one monitor: use notifyAll()",
+   "body": "Use `notifyAll()` when threads wait on one monitor for different conditions. `notify()` wakes one thread, and it can be a thread of the wrong kind.\n\nA rail with no limit grows until the memory is full. So the rail gets a capacity, and a waiter waits while the rail is full:\n\n```java\nwhile (rail.size() == capacity) lock.wait();   // the guard of the waiter: not full\n```\n\n```kotlin\nwhile (rail.size == capacity) lock.wait()      // the guard of the waiter: not full\n```\n\nNow two kinds of threads wait on one monitor. Waiters wait for room, and cooks wait for an order. A monitor has one wait set, so the two kinds share it.\n\n`notify()` wakes one thread of the wait set, and the Javadoc says that the choice is arbitrary. `NotifyStall` has a rail with room for one order, two waiters and two cooks. Each signal is a `notify()`. On the test Mac, one run printed:\n\n```text\nusing notify()\nafter 1 s: 5 orders cooked\nstalled after 5 orders. Thread states:\n  waiter-0: WAITING\n  waiter-1: WAITING\n  cook-0: WAITING\n  cook-1: WAITING\n```\n\nOne sequence that ends in this state:\n\n1. The two cooks wait. Waiter 1 adds an order, and its `notify()` wakes cook 1.\n2. Before cook 1 gets the lock, the two waiters find the rail full, and they wait.\n3. Cook 1 takes the order, and its `notify()` wakes cook 2: the wrong kind.\n4. Cook 2 finds the rail empty and waits. Cook 1 comes back, finds it empty, and waits.\n\nAll four threads are in `wait()`, and no thread is left to notify. In ten runs of ten, the demo stopped, after 2 to 115 orders. With `notifyAll()`, it did not stop in three runs, and it cooked 206,651 to 561,438 orders in 5 seconds. Each thread of the wrong kind tests its guard and waits again.\n\nThe limit: `notify()` is correct only if all threads wait for the same condition, and one change lets one thread go on.\n\nNext action: run the box below, and then run it with `-Pargs=all`.",
+   "figure": {
+    "title": "With notify(), the kitchen stopped after 5 orders, and with notifyAll() it cooked 525,930",
+    "lead": "The orders that two cooks took in 5 seconds, from a rail with room for one order.",
+    "svg": "<svg viewBox=\"0 0 700 88\" role=\"img\" aria-label=\"Bar chart: orders cooked in 5 seconds by two waiters and two cooks on a rail with room for one order. With notify(): 5 orders, and then all four threads were WAITING. With notifyAll(): 525,930 orders.\"><line class=\"axis\" x1=\"110.875\" y1=\"12\" x2=\"110.875\" y2=\"80\"/><text class=\"lbl\" x=\"10\" y=\"33\">notify()</text><rect class=\"bar acc\" x=\"110.875\" y=\"17\" width=\"2\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"33\" text-anchor=\"end\">5, then it stopped</text><text class=\"lbl\" x=\"10\" y=\"67\">notifyAll()</text><rect class=\"bar mint\" x=\"110.875\" y=\"51\" width=\"411.875\" height=\"24\" rx=\"3\"/><text class=\"lbl num\" x=\"690\" y=\"67\" text-anchor=\"end\">525,930</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 102\" role=\"img\" aria-label=\"Bar chart: orders cooked in 5 seconds by two waiters and two cooks on a rail with room for one order. With notify(): 5 orders, and then all four threads were WAITING. With notifyAll(): 525,930 orders.\"><text class=\"lbl\" x=\"10\" y=\"21\">notify()</text><rect class=\"bar acc\" x=\"10\" y=\"26\" width=\"2\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"40\" text-anchor=\"end\">5, then it stopped</text><text class=\"lbl\" x=\"10\" y=\"67\">notifyAll()</text><rect class=\"bar mint\" x=\"10\" y=\"72\" width=\"152.75\" height=\"18\" rx=\"3\"/><text class=\"lbl num\" x=\"330\" y=\"86\" text-anchor=\"end\">525,930</text></svg>",
+    "caption": "One run of `NotifyStall` for each form, on the test Mac. With `notify()`, ten runs stopped after 2 to 115 orders. With `notifyAll()`, three runs gave 206,651 to 561,438 orders. Your numbers will be different."
+   },
+   "refs": [
+    {
+     "title": "Object.notify (Java SE 25 API): the choice of the thread is arbitrary",
+     "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html",
+     "kind": "docs"
+    }
+   ],
+   "try": {
+    "title": "Stop a kitchen with notify()",
+    "minutes": 3,
+    "steps": [
+     "Run `NotifyStall` with the command of the box. Each signal is a `notify()`.",
+     "Read the four states that the demo prints when the count stops.",
+     "Add `-Pargs=all` to the command. Then each signal is a `notifyAll()`. Run the demo again."
     ],
     "code": {
      "lang": "java",
@@ -105,59 +217,71 @@
       "file": "labs/concurrency/src/demo/kotlin/workbench/concurrency/l05/NotifyStall.kt"
      }
     },
-    "expect": "With `notify()` it stalls almost at once (after 1 to 8 orders in runs here), with all four threads `WAITING`. With `notifyAll()` it never stalls, and cooks roughly 28,000 orders a second for the full five seconds. Your counts will differ. On a rare run `notify()` survives the five seconds; run it again, and it almost always stalls."
+    "expect": "With `notify()`, the demo stops in the first second, and all four threads are `WAITING`. On the test Mac, ten runs stopped after 2 to 115 orders. With `notifyAll()`, the demo runs for the full 5 seconds and prints `no stall`. On the test Mac, it cooked 206,651 to 561,438 orders. Your numbers will be different. If a run with `notify()` does not stop, run it again."
    }
   },
   {
-   "h": "The bounded buffer, built by hand, and where it stops",
-   "body": "Put the three pieces together and you get the class you'll write in the lab: a **bounded buffer**, a queue with a fixed capacity that threads can share. It is our rail, written once for any kind of item. Waiters wait in `put()` when the cooks fall behind, and cooks wait in `take()` when there's nothing to cook:\n\n```java\npublic class BoundedBuffer<T> {\n    private final Object lock = new Object();\n    private final Deque<T> items = new ArrayDeque<>();\n    private final int capacity;\n\n    public void put(T item) throws InterruptedException {\n        synchronized (lock) {\n            while (items.size() == capacity) {   // 1. guard: re-check after every wake-up\n                lock.wait();\n            }\n            items.addLast(item);                 // 2. act: condition holds, lock held\n            lock.notifyAll();                    // 3. signal: the state changed\n        }\n    }\n\n    public T take() throws InterruptedException {\n        synchronized (lock) {\n            while (items.isEmpty()) {\n                lock.wait();\n            }\n            T head = items.removeFirst();\n            lock.notifyAll();\n            return head;\n        }\n    }\n}\n```\n\n```kotlin\nclass BoundedBuffer<T>(private val capacity: Int) {\n    @Suppress(\"PLATFORM_CLASS_MAPPED_TO_KOTLIN\")\n    private val lock = Object()                    // java.lang.Object: Kotlin's Any has no wait()\n    private val items = ArrayDeque<T>()\n\n    @Throws(InterruptedException::class)           // so Java callers see it, as in the Java version\n    fun put(item: T) {\n        synchronized(lock) {\n            while (items.size == capacity) {       // 1. guard: re-check after every wake-up\n                lock.wait()\n            }\n            items.addLast(item)                    // 2. act: condition holds, lock held\n            lock.notifyAll()                       // 3. signal: the state changed\n        }\n    }\n\n    @Throws(InterruptedException::class)\n    fun take(): T {\n        synchronized(lock) {\n            while (items.isEmpty()) {\n                lock.wait()\n            }\n            val head = items.removeFirst()\n            lock.notifyAll()\n            return head\n        }\n    }\n}\n```\n\n`put()` and `take()` have the same three parts. The **guard** is the `while` loop that waits until the method can go on. The **act** changes the rail, safely, because the condition holds and the lock is held. The **signal** wakes the other side, because the state it waits on just changed. Read `put()` aloud and it says: while there's no room, wait; add the item; tell everyone something changed.\n\nThree smaller choices are deliberate, and each comes from an earlier lesson. The lock is a private object, as synchronized and intrinsic locks recommended, so only the buffer can wait on it or signal it. Both methods signal with `notifyAll()`, because producers and consumers share one wait set. And both declare `throws InterruptedException`, the exception a waiting thread gets when another thread interrupts it, that is, asks it to stop. The buffer can't know what its caller wants to do about an interrupt, so it lets the exception propagate, that is, pass up to the caller. That's one of the two good answers from A thread's life.\n\nNow the honest part. In real code you won't write this class: `ArrayBlockingQueue` from the JDK does the same job, with timeouts, and lesson 9 of this track covers it. Our buffer also has a cost built in. With one wait set, every `notifyAll()` wakes producers and consumers alike, and most of them check their guard and go straight back to waiting. A `Condition` gives one lock a separate wait set per condition, and lesson 7 of this track builds on that.\n\nWhy build it, then? Because guarded blocks hide inside many libraries you'll use. If you write programs that use a database, for example, you'll meet a connection pool: a fixed set of open database connections that threads borrow and give back. A pool of 20 makes the 21st thread wait in a guarded block until a connection comes back. In a thread dump, a printout of every thread's state and the method calls it is in the middle of, those threads show `WAITING` or `TIMED_WAITING` inside the library's code. Once you've written `put()` and `take()` yourself, you can tell which condition they wait for.\n\nCheck your model before you start the lab. Delete the `notifyAll()` in `take()`. Two waiters fill a rail of capacity 2 and then wait in `put()`. A cook takes one order. What happens next? (The waiters stay in `wait()`: the take made room, but nothing woke them. The cooks empty the rail and then wait too, until every thread is waiting.)"
+   "h": "Build the bounded buffer in three steps",
+   "body": "Write each method of a bounded buffer in three steps: a guard in a `while` loop, the act, and a `notifyAll()`.\n\nA bounded buffer is a queue with a fixed capacity that threads share. It is the rail, for items of each type. `put` waits while the buffer is full:\n\n```java\npublic void put(T item) throws InterruptedException {\n    synchronized (lock) {\n        while (items.size() == capacity) {   // 1. the guard: test again after each wake-up\n            lock.wait();\n        }\n        items.addLast(item);                 // 2. the act: the condition is true, the lock is held\n        lock.notifyAll();                    // 3. the signal: the data changed\n    }\n}\n```\n\n```kotlin\n@Throws(InterruptedException::class)\nfun put(item: T) {\n    synchronized(lock) {\n        while (items.size == capacity) {     // 1. the guard: test again after each wake-up\n            lock.wait()\n        }\n        items.addLast(item)                  // 2. the act: the condition is true, the lock is held\n        lock.notifyAll()                     // 3. the signal: the data changed\n    }\n}\n```\n\n`take` has the same three steps, with the guard `items.isEmpty()`. Three choices in this code come from the parts before:\n\n- The lock is a private object, so only the buffer can wait on it or notify on it.\n- The signal is `notifyAll()`, because the threads that put and the threads that take share one wait set.\n- The method declares `throws InterruptedException`. The buffer does not know what its caller wants after an interrupt, so the exception goes to the caller.\n\nA thread that puts items in is a producer, and a thread that takes items out is a consumer.\n\nThe limit: in real code, use `ArrayBlockingQueue` of the JDK. Its source has the same `while` loop, with a `ReentrantLock` and two conditions, `notEmpty` and `notFull`. So a signal wakes only a thread of the correct kind. The lesson on explicit locks explains conditions.\n\nA test that passes does not prove a guarded block. On the test Mac, a buffer with `if` passed a copy of the large test of the lab in one run of three. A buffer with `notify()` passed the large test, and it failed only the test with one slot.\n\nNext action: start the task below, and write `take()` with the same three steps.",
+   "figure": {
+    "title": "put() is a guard, an act and a signal, in one synchronized block",
+    "lead": "The three steps of `put`, in order. `take` has the same steps with the guard `while (empty) wait()`.",
+    "svg": "<svg viewBox=\"0 0 700 112\" role=\"img\" aria-label=\"The three steps of put, all in one synchronized block. Step 1, the guard: while the buffer is full, wait. Step 2, the act: add the item. Step 3, the signal: notifyAll.\"><text class=\"cap mute\" x=\"350\" y=\"16\" text-anchor=\"middle\">synchronized (lock)</text><rect class=\"ghost\" x=\"12\" y=\"24\" width=\"676\" height=\"80\" rx=\"8\"/><rect class=\"card acc\" x=\"24\" y=\"38\" width=\"200\" height=\"52\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"124\" y=\"62\" text-anchor=\"middle\">1. Guard</text><text class=\"cap sm on-acc\" x=\"124\" y=\"78\" text-anchor=\"middle\">while (full) wait()</text><rect class=\"card sky\" x=\"250\" y=\"38\" width=\"200\" height=\"52\" rx=\"6\"/><text class=\"lbl\" x=\"350\" y=\"62\" text-anchor=\"middle\">2. Act</text><text class=\"cap sm\" x=\"350\" y=\"78\" text-anchor=\"middle\">addLast(item)</text><line class=\"ln\" x1=\"226\" y1=\"64\" x2=\"246\" y2=\"64\"/><path class=\"ah\" d=\"M246 64L238.0 60.4L238.0 67.6Z\"/><rect class=\"card sky\" x=\"476\" y=\"38\" width=\"200\" height=\"52\" rx=\"6\"/><text class=\"lbl\" x=\"576\" y=\"62\" text-anchor=\"middle\">3. Signal</text><text class=\"cap sm\" x=\"576\" y=\"78\" text-anchor=\"middle\">notifyAll()</text><line class=\"ln\" x1=\"452\" y1=\"64\" x2=\"472\" y2=\"64\"/><path class=\"ah\" d=\"M472 64L464.0 60.4L464.0 67.6Z\"/></svg>",
+    "phone": "<svg viewBox=\"0 0 340 222\" role=\"img\" aria-label=\"The three steps of put, all in one synchronized block. Step 1, the guard: while the buffer is full, wait. Step 2, the act: add the item. Step 3, the signal: notifyAll.\"><text class=\"cap sm mute\" x=\"170\" y=\"14\" text-anchor=\"middle\">synchronized (lock)</text><rect class=\"ghost\" x=\"4\" y=\"22\" width=\"332\" height=\"196\" rx=\"8\"/><rect class=\"card acc\" x=\"14\" y=\"32\" width=\"312\" height=\"46\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"53\" text-anchor=\"middle\">1. Guard</text><text class=\"cap sm on-acc\" x=\"170\" y=\"69\" text-anchor=\"middle\">while (full) wait()</text><rect class=\"card sky\" x=\"14\" y=\"94\" width=\"312\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"115\" text-anchor=\"middle\">2. Act</text><text class=\"cap sm\" x=\"170\" y=\"131\" text-anchor=\"middle\">addLast(item)</text><line class=\"ln\" x1=\"170\" y1=\"80\" x2=\"170\" y2=\"90\"/><path class=\"ah\" d=\"M170 90L173.6 82.0L166.4 82.0Z\"/><rect class=\"card sky\" x=\"14\" y=\"156\" width=\"312\" height=\"46\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"177\" text-anchor=\"middle\">3. Signal</text><text class=\"cap sm\" x=\"170\" y=\"193\" text-anchor=\"middle\">notifyAll()</text><line class=\"ln\" x1=\"170\" y1=\"142\" x2=\"170\" y2=\"152\"/><path class=\"ah\" d=\"M170 152L173.6 144.0L166.4 144.0Z\"/></svg>",
+    "caption": "The form of the solution of the lab. With this form, the seven tests of `BoundedBufferTest` passed in two runs on the test Mac."
+   },
+   "refs": [
+    {
+     "title": "ArrayBlockingQueue.java at jdk-25-ga: the fields notEmpty and notFull",
+     "url": "https://github.com/openjdk/jdk/blob/jdk-25-ga/src/java.base/share/classes/java/util/concurrent/ArrayBlockingQueue.java",
+     "kind": "read"
+    }
+   ]
   }
  ],
+ "analogy": "The rail of the kitchen has one key. Threads that want the key stand in a line at the rail: the entry set. A cook who finds the rail empty puts the key back and sits on a bench: the wait set. A waiter who adds a ticket rings a bell, and each cook on the bench gets up and goes to the line. The picture breaks at the bench. A person does not get up with no bell, and a Java thread can: that is a spurious wakeup.",
+ "in_your_world": "You meet guarded blocks in each queue that makes a thread wait. `ArrayBlockingQueue` of the JDK has the loop `while (count == 0) notEmpty.await();` in its source. You see them in a thread dump also. On the test Mac, a thread in `wait()` showed `WAITING (on object monitor)`, with a line `waiting on` that names the class of the lock object. That line tells you which monitor the thread waits on.",
+ "mistake": "The usual mistake is an `if` around `wait()`. It passes each test with one thread that waits. With two threads, the second thread wakes, does not test again, and works on data that is not there. Search the code for `.wait(`. Each call must be in a `while` loop that tests a condition on shared data.",
  "compare": {
   "title": "A guarded buffer in Java and Kotlin",
   "java": {
    "title": "BoundedBuffer.java",
-   "src": "public class BoundedBuffer<T> {\n    private final Object lock = new Object();\n    private final Deque<T> items = new ArrayDeque<>();\n    private final int capacity;\n\n    public void put(T item) throws InterruptedException {\n        synchronized (lock) {\n            while (items.size() == capacity) {   // 1. guard: re-check after every wake-up\n                lock.wait();\n            }\n            items.addLast(item);                 // 2. act: condition holds, lock held\n            lock.notifyAll();                    // 3. signal: the state changed\n        }\n    }\n\n    public T take() throws InterruptedException {\n        synchronized (lock) {\n            while (items.isEmpty()) {\n                lock.wait();\n            }\n            T head = items.removeFirst();\n            lock.notifyAll();\n            return head;\n        }\n    }\n}"
+   "src": "public class BoundedBuffer<T> {\n    private final Object lock = new Object();\n    private final Deque<T> items = new ArrayDeque<>();\n    private final int capacity;\n\n    public BoundedBuffer(int capacity) {\n        if (capacity < 1) throw new IllegalArgumentException(\"capacity must be at least 1\");\n        this.capacity = capacity;\n    }\n\n    public void put(T item) throws InterruptedException {\n        synchronized (lock) {\n            while (items.size() == capacity) {   // 1. the guard\n                lock.wait();\n            }\n            items.addLast(item);                 // 2. the act\n            lock.notifyAll();                    // 3. the signal\n        }\n    }\n\n    public T take() throws InterruptedException {\n        synchronized (lock) {\n            while (items.isEmpty()) {\n                lock.wait();\n            }\n            T head = items.removeFirst();\n            lock.notifyAll();\n            return head;\n        }\n    }\n}"
   },
   "kotlin": {
    "title": "KotlinGuarded.kt",
    "src": "package workbench.concurrency.l05\n\nimport java.util.ArrayDeque\nimport java.util.concurrent.locks.ReentrantLock\nimport kotlin.concurrent.thread\nimport kotlin.concurrent.withLock\n\n// Kotlin's Any has no wait()/notify(). The idiomatic guarded block uses a Lock and a Condition.\nclass KotlinBuffer<T>(private val capacity: Int) {\n    private val lock = ReentrantLock()\n    private val changed = lock.newCondition()      // one wait set, like a monitor's\n    private val items = ArrayDeque<T>()\n\n    fun put(item: T) = lock.withLock {\n        while (items.size == capacity) changed.await()   // same while-loop guard\n        items.addLast(item)\n        changed.signalAll()                              // same as notifyAll()\n    }\n\n    fun take(): T = lock.withLock {\n        while (items.isEmpty()) changed.await()\n        items.removeFirst().also { changed.signalAll() }\n    }\n}\n\nfun main() {\n    val buffer = KotlinBuffer<Int>(2)\n    val consumer = thread { repeat(5) { println(\"took ${buffer.take()}\") } }\n    repeat(5) { buffer.put(it) }\n    consumer.join()\n}\n"
   },
-  "note": "Both versions are the same guarded buffer: the same `while` guard, the same act, and the same signal to every waiting thread. Three things changed in the Kotlin one. `lock.withLock { }` takes and releases a `ReentrantLock` where Java writes `synchronized`. `changed.await()` stands in for `wait()`. And `changed.signalAll()` stands in for `notifyAll()`. The Java version uses the monitor that every object has carried since Java 1.0, and it needs nothing else. The Kotlin version reaches for a `Condition` because Kotlin's `Any` doesn't expose `wait()`. The rules don't change with the tool: `Condition` allows spurious wakeups too, so the `while` stays. What the `Condition` adds is room to grow, because one lock can have several conditions, so producers and consumers could wait separately. Lesson 7 of this track builds exactly that."
+  "note": "The two files have the same guard, the same act and the same signal. Kotlin's `Any` has no `wait()`: on the test Mac, `lock.wait()` on an `Any` stopped the compiler with `Unresolved reference 'wait'`. So the usual Kotlin form has a `ReentrantLock` and a `Condition`. `lock.withLock { }` is in the place of `synchronized`, `await()` is in the place of `wait()`, and `signalAll()` is in the place of `notifyAll()`. The `while` loop stays. The Kotlin demos of this lesson use the second way: a lock that is declared as `Object()`."
  },
  "worked": {
-  "title": "Wait for a dish, with a deadline",
+  "title": "Wait for a dish, with a time limit",
   "steps": [
    {
-    "say": "A waiter thread waits until the kitchen marks a table's dish as ready. After 30 seconds it gives up, so it can go and tell the table about the delay. Here is the first attempt. Before you read on, find what can go wrong.",
-    "code": "boolean awaitDish() throws InterruptedException {\n    synchronized (lock) {\n        if (!dishReady) lock.wait(30_000);\n        return dishReady;\n    }\n}",
+    "say": "A waiter thread waits until the kitchen marks a dish as ready. After 2 seconds it stops the wait, to tell the table about the delay. This is the first version. Find the error.",
+    "code": "boolean awaitDish() throws InterruptedException {\n    synchronized (lock) {\n        if (!dishReady) lock.wait(2_000);\n        return dishReady;\n    }\n}",
     "lang": "java",
-    "alt_code": "fun awaitDish(): Boolean {\n    synchronized(lock) {\n        if (!dishReady) lock.wait(30_000)\n        return dishReady\n    }\n}",
+    "alt_code": "fun awaitDish(): Boolean {\n    synchronized(lock) {\n        if (!dishReady) lock.wait(2_000)\n        return dishReady\n    }\n}",
     "alt_lang": "kotlin"
    },
    {
-    "say": "It's the `if` bug in a new shape. `wait(30_000)` waits at most 30 seconds, but it can return sooner. A spurious wakeup, or a `notifyAll()` meant for some other condition on the same lock, makes `wait()` return early with `dishReady` still false: after 2 seconds, say, instead of 30. Just moving `wait(30_000)` into a `while` loop is wrong too, because every wake-up would start a fresh 30 seconds. The cure is to set the deadline once and wait only for what's left of it.",
+    "say": "It is the `if` error again. `wait(2_000)` waits 2 seconds at most, and it can return before that. On the test Mac, a `notifyAll()` for a different condition came after 200 ms, and this method returned `false` after 202 to 210 ms. A `while` loop around `wait(2_000)` is also wrong: each wake-up starts a new wait of 2 seconds.",
     "code": "",
     "lang": ""
    },
    {
-    "say": "The guard loop now checks two things: the condition and the clock. Each pass waits only for the time that's left.",
-    "code": "boolean awaitDish(Duration timeout) throws InterruptedException {\n    long deadline = System.nanoTime() + timeout.toNanos();     // 1. fix the deadline once\n    synchronized (lock) {\n        while (!dishReady) {                                    // 2. guard on the condition\n            long leftMillis = (deadline - System.nanoTime()) / 1_000_000;\n            if (leftMillis <= 0) return false;                  // 3. out of time\n            lock.wait(leftMillis);                              // 4. wait only for what's left\n        }\n        return true;\n    }\n}",
+    "say": "Set the deadline one time, and wait only for the time that is left. The loop tests the condition and the clock.",
+    "code": "boolean awaitDish(Duration timeout) throws InterruptedException {\n    long deadline = System.nanoTime() + timeout.toNanos();     // 1. the deadline, one time\n    synchronized (lock) {\n        while (!dishReady) {                                    // 2. the guard on the condition\n            long leftMillis = (deadline - System.nanoTime()) / 1_000_000;\n            if (leftMillis <= 0) return false;                  // 3. no time is left\n            lock.wait(leftMillis);                              // 4. wait for the time that is left\n        }\n        return true;\n    }\n}",
     "lang": "java",
-    "alt_code": "fun awaitDish(timeout: Duration): Boolean {\n    val deadline = System.nanoTime() + timeout.toNanos()     // 1. fix the deadline once\n    synchronized(lock) {\n        while (!dishReady) {                                  // 2. guard on the condition\n            val leftMillis = (deadline - System.nanoTime()) / 1_000_000\n            if (leftMillis <= 0) return false                 // 3. out of time\n            lock.wait(leftMillis)                             // 4. wait only for what's left\n        }\n        return true\n    }\n}",
+    "alt_code": "fun awaitDish(timeout: Duration): Boolean {\n    val deadline = System.nanoTime() + timeout.toNanos()     // 1. the deadline, one time\n    synchronized(lock) {\n        while (!dishReady) {                                  // 2. the guard on the condition\n            val leftMillis = (deadline - System.nanoTime()) / 1_000_000\n            if (leftMillis <= 0) return false                 // 3. no time is left\n            lock.wait(leftMillis)                             // 4. wait for the time that is left\n        }\n        return true\n    }\n}",
     "alt_lang": "kotlin"
    },
    {
-    "say": "The cook's thread sets the state before it signals, both under the lock, just as the waiters did with the rail. If it runs before anyone waits, nothing is lost: the waiter thread sees `dishReady` and never calls `wait()`. One question before the last step: why does the waiter use `System.nanoTime()` and not `System.currentTimeMillis()`?",
-    "code": "void onDishReady() {\n    synchronized (lock) {\n        dishReady = true;        // state first\n        lock.notifyAll();        // then the signal\n    }\n}",
+    "say": "On the test Mac, this version returned `false` after 2,001 to 2,008 ms with the same early `notifyAll()`. When the kitchen set `dishReady` after 500 ms, it returned `true` after 500 to 507 ms. The kitchen writes the field and then notifies, in one block.",
+    "code": "void onDishReady() {\n    synchronized (lock) {\n        dishReady = true;        // the data first\n        lock.notifyAll();        // then the signal\n    }\n}",
     "lang": "java",
-    "alt_code": "fun onDishReady() {\n    synchronized(lock) {\n        dishReady = true        // state first\n        lock.notifyAll()        // then the signal\n    }\n}",
+    "alt_code": "fun onDishReady() {\n    synchronized(lock) {\n        dishReady = true        // the data first\n        lock.notifyAll()        // then the signal\n    }\n}",
     "alt_lang": "kotlin"
-   },
-   {
-    "say": "`nanoTime()` only ever moves forward, so it measures elapsed time. `currentTimeMillis()` is the wall-clock time, and the computer may move it backwards or forwards when it corrects its clock over the network (with a service called NTP), which would stretch or cut the timeout.",
-    "code": "",
-    "lang": ""
    }
   ]
  },
@@ -169,185 +293,183 @@
   ],
   "run": "./gradlew :concurrency:test --tests 'workbench.concurrency.l05.*'",
   "steps": [
-   "Meet the class. `BoundedBuffer` is this lesson's rail, written for any type of item: `put` adds at the tail and waits while the buffer is full, and `take` removes from the head and waits while it's empty.",
-   "Run the tests. All six fail, some only after a few seconds, because the threads that should wait die instead.",
-   "Add the fields: a private lock object, an `ArrayDeque` for the items, the capacity. Reject a capacity below 1 in the constructor.",
-   "Write `put`: guard with `while (full) lock.wait();`, add at the tail, then `notifyAll()`.",
-   "Write `take`: guard with `while (empty) lock.wait();`, remove the head, `notifyAll()`, and return it. Write `size()` under the lock.",
-   "Run the tests until all six pass, then twice more. The test with four producers and four consumers is the one that catches `if` and `notify()` mistakes."
+   "Run the tests. On the test Mac, all seven tests failed, and the run took 14 seconds.",
+   "Add the fields: a private final lock object and an `ArrayDeque` for the items. In the constructor, throw `IllegalArgumentException` for a capacity below 1.",
+   "Write `put` in three steps: `while (full) lock.wait();`, add the item at the tail, and call `lock.notifyAll()`.",
+   "Write `take` with the same three steps: it removes the head and returns it. Write `size()` in the lock.",
+   "Run the tests two times, and write the result of each run."
   ],
   "hints": [
-   "The blocking tests poll `getState()` until it says `WAITING`. A thread that sleeps in a loop shows `TIMED_WAITING` and fails them. Use `wait()` with no timeout.",
-   "Call `wait()` and `notifyAll()` on the same object you synchronize on. Calling `wait()` on `this` while holding `lock` throws `IllegalMonitorStateException`.",
-   "Don't catch `InterruptedException` inside the buffer. Let it propagate: both methods already declare it."
+   "Two tests look for the state `WAITING`. A thread that sleeps in a loop shows `TIMED_WAITING`, so use `wait()` with no time limit.",
+   "Call `wait()` and `notifyAll()` on the object of the `synchronized` block. A call on a different object throws `IllegalMonitorStateException`.",
+   "If the test with one slot stops after 10 seconds, look for a `notify()`. It must be `notifyAll()`."
   ],
-  "done_when": "All six tests in `BoundedBufferTest` pass, three runs in a row."
+  "done_when": "All seven tests in `BoundedBufferTest` pass in two runs in sequence."
  },
  "drill": {
   "title": "A bounded buffer from memory",
   "minutes": 6,
-  "prompt": "Close this page and the lab. In a blank file, write a bounded buffer of `String` with `put` and `take`, using `synchronized`, `wait` and `notifyAll`. Then check your work: is every `wait()` inside a `while`? Do both methods signal? Did you lock on a private object?",
+  "prompt": "Close this page and the lab. In an empty file, write a bounded buffer with `put` and `take`, with `synchronized`, `wait` and `notifyAll`. Then check three things. Is each `wait()` in a `while` loop? Do the two methods notify? Is the lock a private object?",
   "answer": {
    "lang": "java",
-   "src": "public class BoundedBuffer<T> {\n    private final Object lock = new Object();\n    private final Deque<T> items = new ArrayDeque<>();\n    private final int capacity;\n\n    public void put(T item) throws InterruptedException {\n        synchronized (lock) {\n            while (items.size() == capacity) {   // 1. guard: re-check after every wake-up\n                lock.wait();\n            }\n            items.addLast(item);                 // 2. act: condition holds, lock held\n            lock.notifyAll();                    // 3. signal: the state changed\n        }\n    }\n\n    public T take() throws InterruptedException {\n        synchronized (lock) {\n            while (items.isEmpty()) {\n                lock.wait();\n            }\n            T head = items.removeFirst();\n            lock.notifyAll();\n            return head;\n        }\n    }\n}",
+   "src": "public class BoundedBuffer<T> {\n    private final Object lock = new Object();\n    private final Deque<T> items = new ArrayDeque<>();\n    private final int capacity;\n\n    public BoundedBuffer(int capacity) {\n        if (capacity < 1) throw new IllegalArgumentException(\"capacity must be at least 1\");\n        this.capacity = capacity;\n    }\n\n    public void put(T item) throws InterruptedException {\n        synchronized (lock) {\n            while (items.size() == capacity) {   // 1. the guard\n                lock.wait();\n            }\n            items.addLast(item);                 // 2. the act\n            lock.notifyAll();                    // 3. the signal\n        }\n    }\n\n    public T take() throws InterruptedException {\n        synchronized (lock) {\n            while (items.isEmpty()) {\n                lock.wait();\n            }\n            T head = items.removeFirst();\n            lock.notifyAll();\n            return head;\n        }\n    }\n}",
    "alt": {
     "lang": "kotlin",
     "title": "Kotlin",
-    "src": "class BoundedBuffer<T>(private val capacity: Int) {\n    @Suppress(\"PLATFORM_CLASS_MAPPED_TO_KOTLIN\")\n    private val lock = Object()                    // java.lang.Object: Kotlin's Any has no wait()\n    private val items = ArrayDeque<T>()\n\n    @Throws(InterruptedException::class)           // so Java callers see it, as in the Java version\n    fun put(item: T) {\n        synchronized(lock) {\n            while (items.size == capacity) {       // 1. guard: re-check after every wake-up\n                lock.wait()\n            }\n            items.addLast(item)                    // 2. act: condition holds, lock held\n            lock.notifyAll()                       // 3. signal: the state changed\n        }\n    }\n\n    @Throws(InterruptedException::class)\n    fun take(): T {\n        synchronized(lock) {\n            while (items.isEmpty()) {\n                lock.wait()\n            }\n            val head = items.removeFirst()\n            lock.notifyAll()\n            return head\n        }\n    }\n}"
+    "src": "class BoundedBuffer<T>(private val capacity: Int) {\n    @Suppress(\"PLATFORM_CLASS_MAPPED_TO_KOTLIN\")\n    private val lock = Object()                    // java.lang.Object: Any has no wait()\n    private val items = ArrayDeque<T>()\n\n    init { require(capacity >= 1) { \"capacity must be at least 1\" } }\n\n    @Throws(InterruptedException::class)\n    fun put(item: T) {\n        synchronized(lock) {\n            while (items.size == capacity) {       // 1. the guard\n                lock.wait()\n            }\n            items.addLast(item)                    // 2. the act\n            lock.notifyAll()                       // 3. the signal\n        }\n    }\n\n    @Throws(InterruptedException::class)\n    fun take(): T {\n        synchronized(lock) {\n            while (items.isEmpty()) {\n                lock.wait()\n            }\n            val head = items.removeFirst()\n            lock.notifyAll()\n            return head\n        }\n    }\n}"
    }
   }
  },
  "recap": [
-  "A guarded block holds the lock, checks a condition, and calls `wait()` until the condition holds. `wait()` gives the monitor back while it waits and takes it again before it returns.",
-  "Call `wait()`, `notify()` or `notifyAll()` only while holding that object's monitor, or you get `IllegalMonitorStateException`.",
-  "Always `while (!condition) wait();`. Another woken thread may change the state before you get the lock back, and spurious wakeups are allowed.",
-  "Change the state, then notify. Wait for a state, never for a bare signal, so an early notification is never lost.",
-  "`notify()` wakes one waiting thread of the JVM's choosing. With two kinds of waiting threads on one monitor it can wake the wrong kind and stall everything, so default to `notifyAll()`.",
-  "The limit: a monitor has one wait set, so every `notifyAll()` wakes every kind of waiting thread. A `Condition` gives each kind its own (lesson 7), and `ArrayBlockingQueue` does the whole job for you (lesson 9)."
+  "A guarded block holds the lock, tests a condition, and calls `wait()` until the condition is true.",
+  "Put each `wait()` in a `while` loop: a woken thread has no promise that the condition is true.",
+  "`wait()` releases the monitor and takes it again before it returns, so a woken thread is `BLOCKED` until the lock is free.",
+  "Change the data first and then notify, and wait for the data, not for the signal.",
+  "`notify()` wakes one arbitrary thread, so use `notifyAll()` when threads wait for different conditions.",
+  "A bounded buffer is a guard, an act and a signal in each method. In real code, use `ArrayBlockingQueue`."
  ],
- "closing": "We started with a cook who had nothing to do but wait for the next ticket. We gave it a guarded block, a `while` loop for the second cook and `notifyAll()` for the rail with a limit, and built the rail by hand.\n\nNow search your own code for `.wait(` and `.await(`. Each should sit in a `while` loop that tests a state. An `if`, or a wait with no condition, passes every test until the evening a second cook joins in.\n\nHere, the stalled threads waited with the lock free. Next, we'll go back to the bank, where threads stop while holding locks: two transfers, each holding one account and waiting for the other. How does that happen, and how do you make sure it can't?",
  "quiz": [
   {
-   "q": "What happens when this runs on its own?\n\n```java\nObject lock = new Object();\nlock.notifyAll();\n```",
+   "q": "This code runs alone, with no `synchronized` block around it. What occurs?\n\n```java\nObject lock = new Object();\nlock.notifyAll();\n```\n\n```kotlin\nval lock = Object()\nlock.notifyAll()\n```",
    "options": [
-    "Nothing, since nobody is waiting",
-    "It wakes every thread in the JVM that is waiting on any lock",
-    "It throws IllegalMonitorStateException, because the thread doesn't hold lock's monitor",
-    "It blocks until some thread waits on lock"
+    "Nothing, because no thread waits",
+    "It wakes each thread in the JVM that waits on a lock",
+    "It throws `IllegalMonitorStateException`",
+    "It blocks until a thread waits on `lock`"
    ],
    "answer": 2,
-   "why": "`wait`, `notify` and `notifyAll` need the caller to own the object's monitor, so they belong inside `synchronized (lock)`. The JVM checks ownership first, so it doesn't matter that nobody is waiting. \"Nothing\" would be the right answer for the same call made inside the lock."
+   "why": "A thread can call `wait`, `notify` and `notifyAll` only on an object whose monitor it holds. On the test Mac, this call threw `IllegalMonitorStateException: current thread is not owner`. In a `synchronized (lock)` block, the same call did nothing, because no thread waited."
   },
   {
-   "q": "A thread wakes up from `lock.wait()` because another thread called `notifyAll()`. When does it run the line after `wait()`?",
+   "q": "A thread wakes from `lock.wait()` because a second thread called `lock.notifyAll()`. When does it run the line after `wait()`?",
    "options": [
-    "Immediately, in parallel with the notifier",
-    "After it gets the monitor back, which is at the earliest when the notifier leaves its synchronized block",
-    "Only after every other woken thread has finished",
-    "Never: it has to call wait() again"
+    "At once, in parallel with the thread that notified",
+    "After it holds the monitor again",
+    "After each other woken thread ended",
+    "It does not: it must call `wait()` again"
    ],
    "answer": 1,
-   "why": "`notifyAll()` doesn't release the lock. The woken thread moves to the entry set and competes for the monitor, and `wait()` returns only once this thread owns it again. Running \"immediately\" would put two threads inside one monitor, which a monitor never allows. Other woken threads may get the lock first and change the state, which is why the guard checks again."
+   "why": "`notifyAll()` does not release the lock. The woken thread goes to the entry set, and `wait()` returns only when the thread holds the monitor again. On the test Mac, the cook of `WokenThread` was `BLOCKED` for about 510 ms, until the waiter left its block."
   },
   {
-   "q": "A rail with room for one ticket has 2 waiters (producers) and 2 cooks (consumers), and both `put` and `take` call `notify()`. Each `wait()` is correctly inside a `while`. What can happen?",
+   "q": "A rail has room for one order, with two waiters and two cooks. `put` and `take` call `notify()`, and each `wait()` is in a `while` loop. What can occur?",
    "options": [
-    "Nothing bad, because the while loops make it safe",
-    "Two cooks take the same ticket",
-    "IllegalMonitorStateException",
-    "All four threads end up waiting with nobody left to notify them"
+    "No problem, because the `while` loops make the code safe",
+    "Two cooks take the same order",
+    "`IllegalMonitorStateException`",
+    "All four threads wait, and no thread is left to notify"
    ],
    "answer": 3,
-   "why": "The `while` loops stop a thread from acting on a false condition. They can't bring back a signal that went to the wrong thread. If a cook's `notify()` wakes the other cook instead of a waiter, that wake-up is wasted, and soon every thread waits. `notifyAll()`, or one `Condition` per kind of waiting thread, fixes it."
+   "why": "A `while` loop stops a thread that woke with a false condition. It cannot bring back a signal that went to the wrong thread. If the `notify()` of a cook wakes the second cook, that signal is lost. On the test Mac, `NotifyStall` stopped in ten runs of ten."
   },
   {
-   "q": "A waiter thread calls `lock.wait()` with no condition, \"until the dish is ready\". The cook thread calls `lock.notifyAll()` when the dish is done. Sometimes the waiter thread waits forever. Why?",
+   "q": "A waiter thread calls `lock.wait()` with no condition, until a dish is ready. The cook thread calls `lock.notifyAll()` when the dish is ready. Now and then, the waiter waits without end. Why?",
    "options": [
-    "notifyAll() only wakes threads that started waiting before it was called, so a dish that is ready early is a lost wake-up",
-    "wait() without a timeout is not allowed",
-    "notifyAll() needs a second call to wake a thread",
-    "The waiter thread must call notify() itself"
+    "The dish was ready before the waiter called `wait()`",
+    "`wait()` with no time limit is not permitted",
+    "`notifyAll()` needs a second call to wake a thread in a `synchronized` block",
+    "The waiter must call `notify()` itself"
    ],
    "answer": 0,
-   "why": "A notification wakes only threads that are already waiting. If the dish is ready first, the signal goes nowhere, and the waiter thread then waits for a signal that already happened. Wait for a state instead: `while (!ready) lock.wait();`, with `ready = true` set before `notifyAll()`. A timeout would only hide the bug."
+   "why": "A notification wakes only the threads that are in `wait()` at that time. If the dish is ready first, the signal wakes no thread, and the waiter then waits for a signal that came before. Wait for a field: `while (!ready) lock.wait();`, and set `ready = true` before `notifyAll()`."
   },
   {
-   "q": "From A thread's life: a cook thread is parked inside `lock.wait()` and another thread interrupts it. Which is true?",
+   "q": "A cook thread is in `lock.wait()`, and a second thread interrupts it. Which statement is correct?",
    "options": [
-    "wait() returns normally and the interrupt flag stays set",
-    "wait() throws InterruptedException at once, without retaking the monitor",
-    "Nothing happens until someone calls notify()",
-    "wait() retakes the monitor, then throws InterruptedException with the interrupt flag cleared"
+    "`wait()` returns normally, and the interrupt flag stays set",
+    "`wait()` throws `InterruptedException` at once, before it holds the monitor, and the flag stays set",
+    "Nothing occurs until a thread calls `notify()`",
+    "`wait()` takes the monitor again and then throws `InterruptedException`, with the flag clear"
    ],
    "answer": 3,
-   "why": "Like `sleep`, `wait` reacts to an interrupt by throwing `InterruptedException` and clearing the flag. It takes the monitor back first, so your catch or finally block still runs inside the synchronized block. The tempting \"at once\" answer misses that step: `wait()` never returns or throws without the lock. Restore the flag or let the exception propagate.",
+   "why": "As `sleep` does, `wait` throws `InterruptedException` and clears the flag. It takes the monitor first. On the test Mac, the catch block printed `holdsLock=true, isInterrupted=false`. When a different thread held the lock, the interrupted thread was `BLOCKED` until the lock was free.",
    "from": "conc-02"
   }
  ],
  "flashcards": [
   {
-   "front": "What three things does `lock.wait()` do?",
-   "back": "It releases lock's monitor, parks the thread in the wait set (WAITING), and retakes the monitor before it returns."
+   "front": "Which three things does `lock.wait()` do?",
+   "back": "It releases the monitor of `lock`. It puts the thread to sleep (`WAITING`). After a wake-up, it takes the monitor again before it returns."
   },
   {
-   "front": "Why must `wait()` always sit inside `while (!condition)`?",
-   "back": "Another woken thread may change the state before you get the lock back, and spurious wakeups are allowed."
+   "front": "Why must each `wait()` be in a `while` loop?",
+   "back": "A different woken thread can change the data before your thread gets the lock. A thread can also wake with no notification (a spurious wakeup)."
   },
   {
-   "front": "What happens if you call `wait()` or `notify()` without holding that object's monitor?",
+   "front": "What occurs if a thread calls `wait()` or `notify()` on an object whose monitor it does not hold?",
    "back": "`IllegalMonitorStateException`, at once."
   },
   {
    "front": "Does `notifyAll()` release the lock?",
-   "back": "No. The woken threads compete for the monitor after the notifier leaves its synchronized block."
+   "back": "No. The woken threads are `BLOCKED` until the thread that notified leaves its `synchronized` block."
   },
   {
-   "front": "When is `notify()` safe to use instead of `notifyAll()`?",
-   "back": "Only when every waiting thread waits for the same condition and each change lets at most one of them proceed."
+   "front": "When is `notify()` correct in place of `notifyAll()`?",
+   "back": "Only if all threads wait for the same condition, and one change lets one thread go on."
   },
   {
    "front": "What is a lost wake-up?",
-   "back": "A notify that happens before anyone waits. If the waiting thread has no condition to check, it then waits forever. Fix: wait for a state field, set before notifying."
+   "back": "A notification that comes before a thread starts to wait. A thread that waits for the signal alone then waits without end. Wait for a field that is set before the notification."
   }
  ],
  "terms": [
   {
    "term": "Busy wait",
-   "plain": "Waiting by checking a condition over and over in a loop. The thread stays RUNNABLE and keeps a core busy."
+   "plain": "A wait in a loop that tests a condition again and again. The thread stays `RUNNABLE` and keeps a core busy."
   },
   {
    "term": "Guarded block",
-   "plain": "Code that waits, under a lock, until a condition holds: `while (!cond) lock.wait();`."
+   "plain": "Code that holds a lock and waits until a condition is true: `while (!condition) lock.wait();`."
   },
   {
    "term": "Wait set",
-   "plain": "The threads parked in `wait()` on one monitor, waiting to be notified."
+   "plain": "The threads that called `wait()` on one monitor and are not woken yet."
   },
   {
    "term": "Entry set",
-   "plain": "The threads waiting to enter a monitor (BLOCKED), including woken threads that must win the lock back."
+   "plain": "The threads that ask for a monitor (`BLOCKED`). A woken thread is here until it gets the lock."
   },
   {
    "term": "Spurious wakeup",
-   "plain": "A return from `wait()` with no notify, interrupt or timeout. Allowed by the spec."
+   "plain": "A return from `wait()` with no notification, no interrupt and no timeout. The Javadoc permits it."
   },
   {
    "term": "Lost wake-up",
-   "plain": "A signal sent before anyone waits for it, so the waiting thread never hears it."
+   "plain": "A signal that comes before a thread waits for it, so no thread gets it."
   },
   {
    "term": "Producer and consumer",
-   "plain": "A producer is a thread that puts work into a shared queue; a consumer is a thread that takes work out."
+   "plain": "A producer is a thread that puts work in a shared queue. A consumer is a thread that takes work out."
   },
   {
-   "term": "Backpressure",
-   "plain": "Making a fast producer wait when the consumer can't keep up, instead of buffering without limit."
+   "term": "Bounded buffer",
+   "plain": "A shared queue with a fixed capacity. A producer waits while it is full, and a consumer waits while it is empty."
   }
  ],
  "explain_back": {
-  "prompt": "Explain to a friend who is new to threads why a bounded buffer built on one monitor needs `while` loops and `notifyAll()`, and what goes wrong if you use `if` or `notify()` instead.",
-  "answer": "Producers wait for \"not full\" and consumers wait for \"not empty\", but with one monitor they share one wait set. When a thread wakes, the state may already have changed again, because other woken threads can get the lock first, and spurious wakeups are allowed. So each waiting thread must check its condition again in a `while` loop. With `if`, a consumer can wake up and remove from an empty buffer. `notify()` wakes one waiting thread of the JVM's choosing, which may be the wrong kind: a consumer waking another consumer wastes the only signal, and soon every thread waits with nobody left to wake them. `notifyAll()` wakes everyone, and the loops send the ones that can't go on back to waiting."
+  "prompt": "A friend is new to threads. Explain why a bounded buffer on one monitor needs `while` loops and `notifyAll()`, and what goes wrong with `if` or `notify()`.",
+  "answer": "Producers wait for room, and consumers wait for an item, and with one monitor they share one wait set. A thread that wakes gets the lock after other threads, and they can change the data first. A thread can also wake with no notification. So each thread tests its condition again in a `while` loop. With `if`, a consumer wakes and removes from an empty buffer. `notify()` wakes one arbitrary thread, and it can be a thread of the wrong kind. Then that signal is lost, and soon all threads wait. `notifyAll()` wakes all threads, and the loops send back the threads that cannot go on."
  },
  "deeper": {
-  "minutes": 8,
-  "body": "Timed waits are the same idea with a clock. `wait(millis)` returns when it's notified, interrupted, woken spuriously, or when the time is up, and it doesn't tell you which. That's why the worked example tracks its own deadline with `System.nanoTime()`.\n\nThe JVM has had bugs here too. JDK 26 carries a fix titled \"Notification can be lost due to interrupt in Object.wait\". That's one more reason to use the standard library's queues and synchronizers wherever you can: they are tested far harder than any guarded block you or I will write.\n\nTwo notes on observing waits. Java Flight Recorder (JFR), the event recorder built into the JVM, has a `jdk.JavaMonitorWait` event, with the monitor's class, the thread that notified, the timeout and whether it timed out, and JDK 25 added a `jdk.JavaMonitorNotify` event. And on virtual threads (very light threads that the JVM runs on top of a few ordinary carrier threads), `Object.wait()` used to pin, that is, hold on to, the carrier thread. Since JDK 24 (JEP 491) it no longer does in most cases.\n\nFinally, the history. `wait` and `notify` have been in Java since 1.0. `java.util.concurrent` arrived in Java 5 with `Condition`, `BlockingQueue` and friends, built by Doug Lea on a framework called `AbstractQueuedSynchronizer`. Read the source of `ArrayBlockingQueue` and you'll find the same guard, act and signal as in this lesson, written with a `ReentrantLock` and two `Condition`s."
+  "minutes": 6,
+  "body": "`wait(millis)` returns for four reasons: a notification, an interrupt, a spurious wakeup, or the end of the time. It does not tell you the reason. So the worked example keeps its own deadline with `System.nanoTime()`.\n\nJava Flight Recorder (JFR) is a recorder of events in the JVM, and it records each long `wait()`. From the `labs` folder, two commands record `WokenThread` and print the event:\n\n```bash\njava -XX:StartFlightRecording=filename=w.jfr -cp concurrency/build/classes/java/demo workbench.concurrency.l05.WokenThread\njfr print --events jdk.JavaMonitorWait w.jfr\n```\n\nOn the test Mac, the event of the cook had `duration = 519 ms`, `notifier = \"waiter\"`, `timedOut = false` and `monitorClass = java.lang.Object`. So one recording names the thread that waited, the thread that notified, and the line of the `wait()` call.\n\nVirtual threads are light threads that the JDK runs on a small number of platform threads. JEP 491, in JDK 24, changed `Object.wait()` for them: a virtual thread in `wait()` now releases its platform thread while it waits."
  },
  "sources": [
   {
-   "title": "Object.wait and notify (Java SE 25 API)",
+   "title": "Object (Java SE 25 API): wait, notify and notifyAll",
    "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html"
   },
   {
-   "title": "Object.java at jdk-25-ga (wait() Javadoc on spurious wakeups)",
-   "url": "https://github.com/openjdk/jdk/blob/jdk-25-ga/src/java.base/share/classes/java/lang/Object.java"
-  },
-  {
-   "title": "Guarded blocks (The Java Tutorials)",
+   "title": "Guarded Blocks (The Java Tutorials)",
    "url": "https://docs.oracle.com/javase/tutorial/essential/concurrency/guardmeth.html"
   },
   {
-   "title": "Java Concurrency in Practice, Goetz et al., section 14.2, Condition queues",
-   "url": "https://jcip.net/"
+   "title": "ArrayBlockingQueue.java at jdk-25-ga",
+   "url": "https://github.com/openjdk/jdk/blob/jdk-25-ga/src/java.base/share/classes/java/util/concurrent/ArrayBlockingQueue.java"
+  },
+  {
+   "title": "JEP 491: Synchronize Virtual Threads without Pinning",
+   "url": "https://openjdk.org/jeps/491"
   }
  ]
 }

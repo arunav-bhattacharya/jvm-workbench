@@ -245,7 +245,8 @@ def check_lesson(path):
     F2 = L.get("format") == 2
     callouts = [] if L.get("opening") else ["analogy", "in_your_world", "mistake"]
     if F2:
-        callouts.append("before")
+        if ORDER.index(lid) > 0:              # the first lesson of the course has nothing before it
+            callouts.append("before")
         for k in ("opening", "closing"):
             if L.get(k):
                 r.err(f"a format 2 lesson has no '{k}': the first part starts with the action or the answer")
