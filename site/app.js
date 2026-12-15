@@ -144,9 +144,11 @@
     el.textContent = msg; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (el.hidden = true), 3200);
   }
   async function copyText(text, btn) {
-    try { await navigator.clipboard.writeText(text); if (btn) { btn.textContent = "Copied"; setTimeout(() => (btn.textContent = "Copy"), 1400); } }
+    try { await navigator.clipboard.writeText(text); if (btn) { btn.classList.add("is-done"); setTimeout(() => btn.classList.remove("is-done"), 1400); } }
     catch (e) { toast("Copy is blocked here. Select the text and copy it by hand."); }
   }
+  // the copy button is an icon: two sheets, and a check mark for a moment after a click
+  const copyIcon = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="a"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8"/><path d="M3.5 10.5 H3.3 A0.8 0.8 0 0 1 2.5 9.7 V3.3 A0.8 0.8 0 0 1 3.3 2.5 H9.7 A0.8 0.8 0 0 1 10.5 3.3 V3.5"/></g><path class="b" d="M3.5 8.5 L6.5 11.5 L12.5 4.5"/></svg>';
   const icon = {
     close: '<svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
     pause: '<svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4.5v11M13 4.5v11" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
@@ -166,8 +168,8 @@
   const cells = (ids, big) => `<span class="draft" aria-hidden="true">${ids.map((id) => `<i class="cell${big ? " lg" : ""} ${cellState(id)}"></i>`).join("")}</span>`;
   function codeBox(c, title) {
     if (!c) return "";
-    return `<div class="codebox"><div class="bar"><span class="nm">${esc(title || c.title || c.lang)}</span><span class="label">${esc(c.lang || "")}</span><button class="copy" data-act="copy-code">Copy</button></div>
-      <pre><code>${c.html}</code></pre>${c.run ? `<div class="run"><span>$</span><code>${esc(c.run)}</code><button class="copy" data-act="copy" data-text="${esc(c.run)}">Copy</button></div>` : ""}</div>`;
+    return `<div class="codebox"><div class="bar"><span class="nm">${esc(title || c.title || c.lang)}</span><span class="label">${esc(c.lang || "")}</span><button class="copy" data-act="copy-code" aria-label="Copy code" title="Copy">${copyIcon}</button></div>
+      <pre><code>${c.html}</code></pre>${c.run ? `<div class="run"><span>$</span><code>${esc(c.run)}</code><button class="copy" data-act="copy" data-text="${esc(c.run)}" aria-label="Copy command" title="Copy">${copyIcon}</button></div>` : ""}</div>`;
   }
 
   // Java and Kotlin versions of one sample; html[data-code] decides which shows
@@ -650,7 +652,7 @@
   }
   const figBlock = (f, si) => (f.title
     ? `<figure class="fig2"><div class="ft"><b>FIG ${pad(si + 1)}</b><span>${f.title}</span></div>${f.lead ? `<p class="fl">${f.lead}</p>` : ""}
-        <div class="svg wide">${f.svg}</div><div class="svg phone">${f.phone || f.svg}</div><figcaption>${f.caption}</figcaption></figure>`
+        <div class="svg wide">${figTint(f.svg)}</div><div class="svg phone">${figTint(f.phone || f.svg)}</div><figcaption>${f.caption}</figcaption></figure>`
     : `<figure class="fig"><div class="svg">${f.svg}</div><figcaption><b>FIG ${pad(si + 1)}</b>${f.caption}</figcaption></figure>`);
   // a format 2 part ends with one "Next action" line; it goes after the figure and before the box to do
   const splitNext = (html) => { const k = html.lastIndexOf('<p class="nextact">'); return k < 0 ? [html, ""] : [html.slice(0, k), html.slice(k)]; };

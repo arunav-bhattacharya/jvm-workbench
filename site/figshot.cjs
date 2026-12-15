@@ -20,17 +20,18 @@ if (!id) { console.log("usage: node site/figshot.cjs <lesson id> [out folder]");
 const { chromium } = require("playwright-core");
 const L = JSON.parse(fs.readFileSync(path.join(ROOT, "content/lessons", id + ".json"), "utf8"));
 const css = fs.readFileSync(path.join(ROOT, "site/style.css"), "utf8");
-const fonts = [["IBM Plex Sans", 400, "ibm-plex-sans-400.woff2"], ["IBM Plex Sans", 500, "ibm-plex-sans-500.woff2"], ["IBM Plex Sans", 600, "ibm-plex-sans-600.woff2"],
+const { figTint } = require("./figtint.js");
+const fonts = [["Inter", 400, "inter-400.woff2"], ["Inter", 500, "inter-500.woff2"], ["Inter", 600, "inter-600.woff2"], ["Inter", 700, "inter-700.woff2"],
   ["JetBrains Mono", 400, "jetbrains-mono-400.woff2"], ["JetBrains Mono", 600, "jetbrains-mono-600.woff2"]]
   .map(([f, w, file]) => `@font-face{font-family:'${f}';font-weight:${w};src:url(data:font/woff2;base64,${fs.readFileSync(path.join(ROOT, "site/fonts", file)).toString("base64")}) format('woff2')}`).join("");
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/`([^`]+)`/g, "<code>$1</code>");
 const figs = L.sections.map((s, i) => [i, s.figure]).filter(([, f]) => f && f.title);
 const body = figs.map(([i, f]) => `<div class="one" data-i="${i}">
   <figure class="fig2" style="width:700px"><div class="ft"><b>FIG ${String(i + 1).padStart(2, "0")}</b><span>${esc(f.title)}</span></div><p class="fl">${esc(f.lead)}</p>
-    <div class="svg" data-kind="wide">${f.svg}</div><figcaption>${esc(f.caption)}</figcaption></figure>
-  <figure class="fig2" style="width:340px"><div class="svg" data-kind="phone">${f.phone}</div></figure></div>`).join("");
+    <div class="svg wide" data-kind="wide">${figTint(f.svg)}</div><figcaption>${esc(f.caption)}</figcaption></figure>
+  <figure class="fig2" style="width:350px"><div class="svg phone" data-kind="phone">${figTint(f.phone)}</div></figure></div>`).join("");
 const page = (theme) => `<!doctype html><html data-theme="${theme}"><meta charset="utf-8"><style>${fonts}${css}
-  body{padding:24px;font-size:16px} .one{display:flex;gap:40px;align-items:flex-start;margin:0 0 36px} .fig2 .svg.phone{display:block}</style><body>${body}</body></html>`;
+  body{padding:24px;font-size:16px} .one{display:flex;gap:40px;align-items:flex-start;margin:0 0 36px} .fig2 .svg.phone{display:block;padding:14px 5px}</style><body>${body}</body></html>`;
 
 (async () => {
   const browser = await chromium.launch({ channel: "chrome" });

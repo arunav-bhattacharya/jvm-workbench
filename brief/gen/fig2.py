@@ -12,6 +12,11 @@ Rules that this kit keeps for you:
 Hue roles: sky = your code, mint = a worker or the good path, peach = input, lilac = stored data,
 butter = cache and memory, stone = ground or a neutral thing. "acc" marks the one thing in speech.
 
+The look is the Origin design system (brief/LESSON2.md, "The look"): each text is set in Inter, an
+object has a tint and a 1.5 px ink outline, and a plain card is a flat name label. In the dark theme
+an object keeps its light tint; site/figtint.js marks each text that sits on a tint, from the order
+of the rects and the texts, so draw a card before its text.
+
     from fig2 import Svg, bars, figure
     f = figure("The claim", "What the reader sees, with the unit.", wide_svg, phone_svg, "Where the numbers come from.")
 """

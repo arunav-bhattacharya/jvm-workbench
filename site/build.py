@@ -225,15 +225,11 @@ def compile_course():
 
 
 # the faces, served with the site (web) or inlined (preview), all under the SIL Open Font License:
-# Literata for reading, IBM Plex Sans for headings and controls, JetBrains Mono for code, and
-# CMU Serif inside the figures, where it matches the lettering of the videos
+# Inter for text, titles and every label in a figure (the Origin design system), JetBrains Mono for code
 FONTS = [
-    ("Literata", "normal", 400, "literata-400.woff2"), ("Literata", "italic", 400, "literata-400i.woff2"),
-    ("Literata", "normal", 600, "literata-600.woff2"), ("Literata", "italic", 600, "literata-600i.woff2"),
-    ("IBM Plex Sans", "normal", 400, "ibm-plex-sans-400.woff2"), ("IBM Plex Sans", "normal", 500, "ibm-plex-sans-500.woff2"),
-    ("IBM Plex Sans", "normal", 600, "ibm-plex-sans-600.woff2"),
+    ("Inter", "normal", 400, "inter-400.woff2"), ("Inter", "italic", 400, "inter-400i.woff2"),
+    ("Inter", "normal", 500, "inter-500.woff2"), ("Inter", "normal", 600, "inter-600.woff2"), ("Inter", "normal", 700, "inter-700.woff2"),
     ("JetBrains Mono", "normal", 400, "jetbrains-mono-400.woff2"), ("JetBrains Mono", "normal", 600, "jetbrains-mono-600.woff2"),
-    ("CMU Serif", "normal", 400, "cmu-serif-400.woff2"), ("CMU Serif", "italic", 400, "cmu-serif-400i.woff2"),
 ]
 
 
@@ -246,15 +242,15 @@ def font_css(inline):
 
 
 # the tab icon is the brand mark: a week done, one lesson more, and the saffron dot that is next
-ICON = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" rx="3" fill="#fdfdfb"/>'
-        + "".join(f'<circle cx="{3.5 + c * 4.5}" cy="{3.5 + r * 4.5}" r="1.5" fill="{"#23488f" if c == 0 or (c, r) == (1, 0) else "#d3921a" if (c, r) == (1, 1) else "#c9c8c0"}"/>'
+ICON = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" rx="3" fill="#ffffff"/>'
+        + "".join(f'<circle cx="{3.5 + c * 4.5}" cy="{3.5 + r * 4.5}" r="1.5" fill="{"#17233f" if c == 0 or (c, r) == (1, 0) else "#f5b400" if (c, r) == (1, 1) else "#c5c8d0"}"/>'
                   for c in range(3) for r in range(3)) + "</svg>")
 
 
 def page(course, mode, data=None):
     """data: the course JSON already serialised for the page (the --look build reuses the published one)."""
     css = (SITE / "style.css").read_text()
-    js = (SITE / "app.js").read_text()
+    js = (SITE / "figtint.js").read_text() + (SITE / "app.js").read_text()
     data = data or json.dumps(course, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     fonts = f"<style>{font_css(mode == 'preview')}</style>"
     body = (f'<title>JVM Workbench</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n'

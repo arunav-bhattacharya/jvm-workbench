@@ -76,6 +76,27 @@ Kotlin twin, as the validator asks.
    Manim video (`videos/captions/`, `content/videos/part*.json`) that gives a number or a fact that
    the new lesson no longer gives. Do not edit `brief/RETROFIT.md`; the coordinator joins the files.
 
+## The look: the Origin design system
+
+The pages and the figures follow the Origin design system (the skill `origin-design-system`). The
+stylesheet `site/style.css` holds its tokens. A writer does not change the look, and keeps these rules
+in each figure:
+
+- **One hue, one role.** `sky` is your code, `mint` is a worker or the good path, `peach` is input,
+  `lilac` is stored data, `butter` is cache and memory, `stone` is ground or a neutral thing.
+- **One accent.** `acc` (marigold) is on exactly one thing: the thing that the text talks about.
+- **One font.** Each word in a figure is set in Inter, also quoted code. A label is 13.5 units and a
+  small text is 12.6 units, and the wide drawing is shown at 95% of its size, so make no text smaller.
+- **Lines.** `ln` (solid) is a call, `ln-r` (dashed) is a reply, `ln-b` (dotted) is "belongs to".
+  No line has two heads. No line runs under or over a card, and no arrowhead touches a card.
+- **Symmetry.** Put the main object on the centre line, and give pairs the same distance from it.
+- **Dark theme.** An object keeps its light tint, so a text on a tint stays dark and a text on the
+  sheet turns light. `site/figtint.js` marks the texts on a tint for you. It reads the rects before a
+  text in drawing order, so draw a card before the text that sits on it (`Svg.card` does this).
+- **The title is a claim**, and the page shows it above the sheet with the number of the figure.
+
+`node site/figshot.cjs <id>` draws each figure with these styles, light and dark. Look at both pictures.
+
 ## Other writers work at the same time
 
 Up to five writers use this checkout and this computer together.
