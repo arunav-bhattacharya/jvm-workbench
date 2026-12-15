@@ -19,19 +19,21 @@ class BakerySdk {
     }
 }
 
-// Wrapped with suspendCoroutine: works, but cancellation cannot reach it.
+// Wrapped with suspendCoroutine: the callback resumes the coroutine, but a cancel cannot reach it.
 suspend fun BakerySdk.orderAwait(bread: String): String = suspendCoroutine { cont ->
     order(bread) { ticket -> cont.resume(ticket) }
 }
 
-fun main() = runBlocking {
+fun main(args: Array<String>) = runBlocking {
+    val limit = args.firstOrNull()?.toLong() ?: 100L   // the time that the caller allows, in ms
     val bakery = BakerySdk()
     val took = measureTimeMillis {
         try {
-            withTimeout(100) { bakery.orderAwait("sourdough") }
+            val ticket = withTimeout(limit) { bakery.orderAwait("sourdough") }
+            println("  got $ticket")
         } catch (e: TimeoutCancellationException) {
             println("  timed out")
         }
     }
-    println("withTimeout(100) returned after $took ms")
+    println("withTimeout($limit) returned after $took ms")
 }

@@ -5,36 +5,38 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
-private val T0 = System.nanoTime()
+private var t0 = 0L
 
 private fun log(msg: String) =
-    println("%4d ms  %-38s %s".format((System.nanoTime() - T0) / 1_000_000, Thread.currentThread().name, msg))
+    println("%4d ms  %-38s %s".format((System.nanoTime() - t0) / 1_000_000, Thread.currentThread().name, msg))
 
-/** A 600 ms call to a slow supplier with orTimeout(200 ms). Pass "cancel" to try cancel(true) at 200 ms instead. */
+/** A call of 600 ms to a slow supplier, with orTimeout(200 ms). Pass "cancel" to call cancel(true) after 200 ms. */
 fun main(args: Array<String>) {
     val cancel = args.firstOrNull() == "cancel"
     Executors.newFixedThreadPool(1, Thread.ofPlatform().name("io-", 1).factory()).use { io ->
-        val quote = CompletableFuture.supplyAsync({
-            log("asking the slow supplier for a price")
+        CompletableFuture.supplyAsync({ "%4d".format(0) }, io).join()   // start the thread, load the classes
+        t0 = System.nanoTime()                                          // the clock starts here
+        log("starts the call")
+        val price = CompletableFuture.supplyAsync({
             try {
-                Thread.sleep(600)
+                Thread.sleep(600)                          // the slow supplier
             } catch (e: InterruptedException) {
                 log("interrupted: the call stops here")
                 throw IllegalStateException(e)
             }
-            log("the supplier answered, but nobody is listening")
+            log("the supplier answered, and nobody waits for the answer")
             BigDecimal("19.80")
         }, io)
 
         if (cancel) {
             Thread.sleep(200)
-            log("cancel(true) returned ${quote.cancel(true)}")
+            log("cancel(true) returned ${price.cancel(true)}")
         } else {
-            quote.orTimeout(200, TimeUnit.MILLISECONDS)
+            price.orTimeout(200, TimeUnit.MILLISECONDS)
         }
-        quote.handle { v, ex ->
+        price.handle { v, ex ->
             log("the future completed with ${if (ex == null) v else ex.javaClass.simpleName}")
         }.join()
-    }   // close() waits for the supplier call, which is still running
-    log("pool closed")
+    }   // close() waits for the call, which still runs
+    log("the pool closed")
 }

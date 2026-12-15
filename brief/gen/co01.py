@@ -1,92 +1,90 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
+"""Lesson co-01, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/co01.py
+
+Each number and each output in this lesson comes from a run on the test Mac (Apple M2 Max, 12 cores,
+macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, kotlinx.coroutines 1.11.0). The runs are listed in
+brief/retrofit/co-01.md.
+"""
+import json, pathlib, sys
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, figure, tw
+
 lab = "labs/coroutines/src"
 P = "kotlin/workbench/coroutines/l01"
 J = "java/workbench/coroutines/l01"
 read = lambda p: (ROOT / p).read_text()
-run = lambda cls, extra="": f"./gradlew :coroutines:demo -Pmain=workbench.coroutines.l01.{cls}{extra}"
-
-
-def demo(kt, java):
-    """A Kotlin demo and its runnable Java twin, read from disk so the lesson never drifts."""
-    k, j = kt.replace(".kt", ""), java.replace(".java", "")
-    return {"lang": "kotlin", "title": kt, "src": read(f"{lab}/demo/{P}/{kt}"), "run": run(k + "Kt"),
-            "file": f"{lab}/demo/{P}/{kt}",
-            "alt": {"lang": "java", "title": java, "src": read(f"{lab}/demo/{J}/{java}"), "run": run(j),
-                    "file": f"{lab}/demo/{J}/{java}"}}
-
-
+run = lambda cls: f"./gradlew :coroutines:demo -Pmain=workbench.coroutines.l01.{cls}"
+def demo(name):
+    """A Kotlin demo Foo.kt (class FooKt) and its Java twin FooJava.java, read from the lab files."""
+    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{P}/{name}.kt"), "run": run(name + "Kt"),
+            "file": f"{lab}/demo/{P}/{name}.kt",
+            "alt": {"lang": "java", "title": f"{name}Java.java", "src": read(f"{lab}/demo/{J}/{name}Java.java"),
+                    "run": run(name + "Java"), "file": f"{lab}/demo/{J}/{name}Java.java"}}
 def pair(kotlin, java):
     """A Kotlin fence and its Java twin, side by side, as the validator expects."""
     return f"```kotlin\n{kotlin}\n```\n\n```java\n{java}\n```"
 
+# A helper that the kit (fig2.py) does not have: a sequence between two parties (from brief/gen/rx03.py).
+def seq(wide, left, right, rows, label):
+    """rows: ("call", text) goes left to right as a solid line, ("signal", text) goes right to left
+    as a dashed line, ("note", text) is the one accent card."""
+    W = 700 if wide else 340
+    xl, xr, hw = (150, 550, 230) if wide else (66, 274, 122)
+    H = 52 + sum(54 if k == "note" else 30 for k, _ in rows) + 10
+    s = Svg(W, H, label)
+    s.line(xl, 46, xl, H - 4, "axis").line(xr, 46, xr, H - 4, "axis")
+    s.card(xl - hw / 2, 8, hw, 38, left, "sky").card(xr - hw / 2, 8, hw, 38, right, "stone")
+    y = 52
+    for kind, text in rows:
+        if kind == "note":
+            w = tw(text) + 26
+            s.card(W / 2 - w / 2, y + 14, w, 30, text, "acc")
+            y += 54
+            continue
+        y += 30
+        s.text(W / 2, y - 7, text, "cap")
+        if kind == "call":
+            s.line(xl, y, xr - 4, y, "ln", head=True)
+        else:
+            s.line(xr, y, xl + 4, y, "ln-r", head=True)
+    return s.svg()
 
-FIG = (
-    '<svg viewBox="0 0 680 300" role="img" aria-label="State machine for makeSauce: three states joined by resume arrows. '
-    'A suspending call returns COROUTINE_SUSPENDED and frees the thread. One continuation object, the bookmark, keeps the label and the locals.">'
-    '<text class="t-s t-m" x="227" y="34" text-anchor="middle">resume</text>'
-    '<text class="t-s t-m" x="452" y="34" text-anchor="middle">resume</text>'
-    '<rect class="box-a" x="20" y="44" width="190" height="64" rx="8"/>'
-    '<text class="t" x="115" y="70" text-anchor="middle">label 0</text>'
-    '<text class="t-s t-code" x="115" y="92" text-anchor="middle">fryOnions(onions)</text>'
-    '<rect class="box-a" x="245" y="44" width="190" height="64" rx="8"/>'
-    '<text class="t" x="340" y="70" text-anchor="middle">label 1</text>'
-    '<text class="t-s t-code" x="340" y="92" text-anchor="middle">simmer(base)</text>'
-    '<rect class="box-ok" x="470" y="44" width="190" height="64" rx="8"/>'
-    '<text class="t" x="565" y="70" text-anchor="middle">label 2</text>'
-    '<text class="t-s t-code" x="565" y="92" text-anchor="middle">return sauce</text>'
-    '<line class="ln-a" x1="210" y1="76" x2="243" y2="76" marker-end="url(#arr)"/>'
-    '<line class="ln-a" x1="435" y1="76" x2="468" y2="76" marker-end="url(#arr)"/>'
-    '<line class="ln-d" x1="115" y1="108" x2="115" y2="156" marker-end="url(#arr)"/>'
-    '<line class="ln-d" x1="340" y1="108" x2="340" y2="156" marker-end="url(#arr)"/>'
-    '<rect class="box-dim" x="20" y="158" width="415" height="50" rx="8"/>'
-    '<text class="t-s t-code" x="227" y="180" text-anchor="middle">return COROUTINE_SUSPENDED</text>'
-    '<text class="t-s t-m" x="227" y="198" text-anchor="middle">the thread goes off to other work</text>'
-    '<text class="t-s t-m" x="560" y="176" text-anchor="middle">later: resumeWith(value)</text>'
-    '<text class="t-s t-m" x="560" y="194" text-anchor="middle">jumps to the saved label</text>'
-    '<rect class="box" x="20" y="230" width="640" height="52" rx="8"/>'
-    '<text class="t-s t-m" x="340" y="250" text-anchor="middle">the bookmark: one object per call, on the heap</text>'
-    '<text class="t-s t-code" x="340" y="270" text-anchor="middle">StateMachineKt$makeSauce$1 { label, L$0, L$1, result }</text>'
-    '</svg>'
-)
+def pbars(rows, top, label, accent, ref):
+    """Phone bars with a mark. The kit draws the mark as one line through the names of the rows when the
+    mark is near the left edge, so this helper draws a short mark next to each bar only."""
+    valw = max(tw(r[2], "lbl num") for r in rows)
+    span = 340 - 20 - valw - 12
+    s = Svg(340, 26 + len(rows) * 46 + 4, label)
+    xr = 10 + span * ref[0] / top
+    s.text(max(tw(ref[1], "cap sm") / 2 + 4, xr), 13, ref[1], "cap sm mute")
+    for i, (name, val, txt, hue) in enumerate(rows):
+        y = 26 + i * 46
+        s.text(10, y + 15, name, "lbl", "start")
+        s.rect(10, y + 20, max(2, span * val / top), 18, "bar " + ("acc" if i == accent else hue), rx=3)
+        s.line(xr, y + 19, xr, y + 42, "ln-r")
+        s.text(330, y + 34, txt, "lbl num", "end")
+    return s.svg()
 
-# ---------------------------------------------------------------- opening
-OPENING = """Picture a home cook making a big dinner alone. She puts the soup on to simmer for twenty minutes, and she doesn't stand and watch it. She puts a bookmark in the recipe at the simmer step, sets a kitchen timer and starts on the salad. When the timer rings, she opens the book at the bookmark and carries on. One cook, three dishes, and nobody stands still.
-
-A program that waits for a slow answer usually cooks the other way. Its thread, the worker that runs the code, stands by the pot until the answer comes. The soup doesn't cook any faster for being watched.
-
-The reactive track ended with a promise: Kotlin coroutines free the thread just as its Reactor library did, but the code still reads from top to bottom, like a recipe. The keyword is `suspend`, and the easy trap is to think the word does the work by itself. It doesn't.
-
-In this lesson, we'll share one thread among five pots, catch a `suspend` that changes nothing, read the compiler's bookmark, and wrap a callback so a cancel can reach it. Before we start, make a guess, and keep it in mind."""
-
-# ---------------------------------------------------------------- section 0
+# ------------------------------------------------------------------ part 1
 K_SOUP = """suspend fun makeSoup(): Soup {
-    val stock = boilStock()        // may pause here
+    val stock = boilStock()        // the coroutine can pause here
     return addVegetables(stock)    // and here
 }"""
-J_SOUP = """// Java equivalent: plain blocking calls on a virtual thread (JDK 21+); the JVM does the pausing
+J_SOUP = """// Java equivalent: blocking calls on a virtual thread (JDK 21 and later); the JVM does the pause
 Soup makeSoup() {
-    Stock stock = boilStock();     // the virtual thread unmounts while it waits
+    Stock stock = boilStock();     // the virtual thread leaves its carrier while it waits
     return addVegetables(stock);   // and here
 }"""
 
-S0 = """Start with what a program does while it waits. Picture code that asks a slow web service, a program on another computer that answers over the network, for something. It waits 120 ms for the answer, then asks a second service and waits 30 ms more. Nearly all of its time is waiting.
+S0 = f"""Wait with `delay` in a coroutine, and the thread is free during the wait. `Thread.sleep` holds the thread for the full time.
 
-That code runs on a **thread**, one path of work through the program, with its own stack of method calls. A thread that waits in the usual way is **blocked**: it holds its memory and does nothing else until the answer comes. That's the cook standing at the pot. The Kotlin docs put the cost plainly: a thread usually needs a few megabytes of memory, and a JVM, the program that runs compiled Kotlin and Java code, typically handles a few thousand of them at once.
+A thread that waits for an answer in the usual way is blocked: it holds its memory, and it does no other work. A suspend function waits in a different way. It is a function with the `suspend` modifier, and it can pause in the middle and go on later. During the pause, it holds no thread.
 
-Kotlin's answer is the **suspend function**, a function that can pause in the middle and carry on later, without holding its thread while it's paused:
+{pair(K_SOUP, J_SOUP)}
 
-""" + pair(K_SOUP, J_SOUP) + """
+A coroutine is one piece of such work in progress: it can pause, and it can go on later. A suspension point is a call to a suspend function, a place where the coroutine can pause. Only a coroutine or a second suspend function can call a suspend function. A builder such as `runBlocking` starts a coroutine, and the lesson on builders explains it.
 
-When `makeSoup` pauses inside `boilStock`, the thread leaves and does other work. When the stock is ready, `makeSoup` carries on at the next line. The code still reads from top to bottom, with normal `try`/`catch` and normal return values.
-
-A **coroutine** is one running piece of such code: work that can be paused and resumed. It's one dish on the go. A **suspension point** is a call to another suspend function, a place where the coroutine may pause. You start a coroutine with a builder, a function such as `runBlocking` or `launch`, which lesson 2 of this track covers. Two rules follow.
-
-You can call a suspend function only from another suspend function or from inside a coroutine. Plain code has no bookmark to hand over, so the compiler refuses. (We'll see the bookmark in the third section.)
-
-The waiting itself must be a suspending call. `delay(200)` suspends: the coroutine sets a timer and steps aside, and the thread is free. `Thread.sleep(200)` blocks: the thread stops, and every other coroutine that needs that thread waits too. The compiler accepts both without a word.
-
-Let's watch the difference. `SleepVsDelay`, in the Try it below, uses `runBlocking`, which runs coroutines on the one thread that called it, here `main`. That thread is our cook. It starts five coroutines, the pots, and each one waits 200 ms. Predict first: with `delay`, the five waits should overlap, so the run should take a little over 200 ms. On this machine, while other programs kept it busy, it printed:
+`SleepVsDelay` starts five coroutines with `runBlocking`, and all five run on one thread: `main`. Each coroutine is a pot that simmers for 200 ms. On the test Mac (Apple M2 Max, 12 cores, JDK 25, kotlinx.coroutines 1.11.0), one run printed:
 
 ```text
 pot 0 starts simmering on main
@@ -94,388 +92,474 @@ pot 1 starts simmering on main
 pot 2 starts simmering on main
 pot 3 starts simmering on main
 pot 4 starts simmering on main
-5 pots of 200 ms with delay took 358 ms
+5 pots of 200 ms with delay took 239 ms
 ```
 
-All five lines appeared at once, and the run took 358 ms: the 200 ms of waiting, plus start-up on a busy machine. Now change one word, and pass `sleep`:
+Three runs took 238 to 240 ms. The five waits ran at the same time on one thread.
 
-```text
-5 pots of 200 ms with Thread.sleep took 1130 ms
-```
+With the argument `sleep`, each pot calls `Thread.sleep(200)`, and three runs took 1,054 to 1,072 ms. Each sleep held the only thread, so the five waits ran one after the other. The Kotlin compiler accepted the two calls and printed no warning.
 
-Same code, one word changed, and the cook is back at the pot. Each sleep held the only thread, so the five waits ran one after another, and the lines appeared 200 ms apart.
+How many pots can one thread hold? With 100,000 pots and `delay`, three runs took 356 to 419 ms.
 
-**A coroutine frees its thread only while it's suspended. Wait with `delay`, never with `Thread.sleep`.**
+The limit: a coroutine frees its thread only at a suspension point. A blocking call or a long calculation in a coroutine holds the thread. Your times will be different, because they change with the load of the computer.
 
-So `suspend` lets a function step away from the stove. But who comes back to it, and on which thread?"""
+Next action: run the box below, and write the time that you expect before each run."""
 
-# ---------------------------------------------------------------- section 1
+rows0 = [("5 pots, delay", 239, "239 ms", "mint"), ("5 pots, Thread.sleep", 1072, "1,072 ms", "sky"),
+         ("100,000 pots, delay", 356, "356 ms", "mint")]
+aria0 = ("Bars: five waits of 200 milliseconds on one thread took 239 milliseconds with delay and 1,072 milliseconds "
+         "with Thread.sleep. 100,000 waits with delay took 356 milliseconds.")
+FIG0 = figure("Five waits of 200 ms took 239 ms with delay, and 1,072 ms with Thread.sleep",
+              "The time of one run of `SleepVsDelay`, in milliseconds. All coroutines ran on the one thread `main`. The dashed mark is one wait: 200 ms.",
+              bars(rows0, 1100, aria0, accent=1, ref=(200, "one wait: 200 ms")),
+              pbars(rows0, 1100, aria0, 1, (200, "one wait: 200 ms")),
+              "One run of each case on the test Mac. Three runs: 238 to 240 ms, 1,054 to 1,072 ms, and 356 to 419 ms for 100,000 pots. The times change with the load of the computer.")
+
+# ------------------------------------------------------------------ part 2
 K_SCALE = """suspend fun scaleRecipe(gramsForFour: List<Int>, guests: Int): Int {
     var total = 0
     for (g in gramsForFour) total += g * guests / 4
-    return total   // no suspension point anywhere
+    return total   // no suspension point
 }"""
-J_SCALE = """// Java equivalent: the same plain method; in Kotlin the suspend modifier changed nothing
+J_SCALE = """// Java equivalent: the same method with no modifier; in Kotlin, suspend changed nothing here
 int scaleRecipe(List<Integer> gramsForFour, int guests) {
     int total = 0;
     for (int g : gramsForFour) total += g * guests / 4;
     return total;
 }"""
 
-S1 = """The most common wrong idea about coroutines is that `suspend` sends work to a background thread. It doesn't. The word adds the ability to pause, and nothing else. Which thread runs the code is decided by the coroutine's **dispatcher**, the part of the coroutine library that hands coroutines to threads (lesson 4 of this track).
+S1 = f"""`suspend` does not move work to a different thread. The modifier lets a function pause, and it does nothing more.
 
-Here's a suspend function with nothing to wait for. It scales a recipe written for four people to any number of guests:
+Which thread runs the code? The dispatcher of the coroutine decides. A dispatcher is the part of the coroutine library that gives coroutines to threads, and the lesson on dispatchers explains it.
 
-""" + pair(K_SCALE, J_SCALE) + """
+This suspend function has no suspension point:
 
-`scaleRecipe` never suspends, so it runs from start to finish on the caller's thread, exactly like a normal function. IntelliJ IDEA, the editor JetBrains makes for Kotlin, greys out the modifier as redundant. Put a two-second calculation in a suspend function, and the thread that calls it is busy for two seconds. In the kitchen, that's chopping: the cook can't put a bookmark in the middle of slicing an onion.
+{pair(K_SCALE, J_SCALE)}
 
-Now the other half of the story. After a real suspension, the coroutine may carry on on a different thread. Picture the kitchen on a busy night, with friends helping. When the soup's timer rings, whichever cook is free opens the book at the bookmark. `Dispatchers.Default`, the library's ready-made pool of threads, works like that. It has one thread per **core**, a part of the processor that runs one thread at a time. A coroutine can start on worker-1, pause in `delay`, and resume on worker-3.
+`scaleRecipe` runs from start to end on the thread of its caller, the same as a function with no modifier. A calculation of two seconds in a suspend function keeps the thread of the caller for two seconds.
 
-`WhichThread`, in the Try it below, shows both halves. It prints where `scaleRecipe` ran. Then it starts four dishes on Default, and each one notes its thread, pauses 20 ms, and does that four times. One run printed:
+After a real pause, a different thread can run the coroutine. `Dispatchers.Default` is a thread pool of the library, and its threads have names such as `DefaultDispatcher-worker-1`. `WhichThread` starts four coroutines on this pool. Each coroutine is a dish: it records its thread and pauses for 20 ms, four times. One run on the test Mac printed:
 
 ```text
 main coroutine runs on main
 scaleRecipe says 2000 g, computed on main
-dish 1 ran on worker-2 -> worker-4 -> worker-4 -> worker-4
-dish 3 ran on worker-4 -> worker-4 -> worker-4 -> worker-4
-dish 0 ran on worker-1 -> worker-4 -> worker-4 -> worker-4
-dish 2 ran on worker-3 -> worker-4 -> worker-4 -> worker-4
+dish 2 ran on worker-3 -> worker-1 -> worker-4 -> worker-3
+dish 0 ran on worker-1 -> worker-3 -> worker-2 -> worker-4
+dish 1 ran on worker-2 -> worker-1 -> worker-4 -> worker-2
+dish 3 ran on worker-4 -> worker-1 -> worker-3 -> worker-2
 ```
 
-`scaleRecipe` ran on `main`, the caller's thread. Three of the four dishes started on one worker and finished on another, and none of them noticed.
+`scaleRecipe` ran on `main`, the thread of its caller. In each of three runs, each dish changed its thread after one pause or more. The sequences were different in each run.
 
-Two things follow for your code. A `ThreadLocal`, a variable with a separate value for each thread, isn't safe across a suspension point, because the thread that resumes you may hold someone else's value. It's a note pinned to the cook's apron: when another cook picks up the dish, the note stays with the first cook. Lesson 4 of this track shows the coroutine way to carry such a note.
+What does this change in your code? A `ThreadLocal` is a variable with one value for each thread, and it does not follow a coroutine. In a test on the test Mac, each dish wrote its name into a `ThreadLocal`, paused for 20 ms, and read the value. Dish 2 wrote `guest 2` on `worker-3`. After the pause, dish 2 ran on `worker-2` and read `guest 1`, the value of a different dish.
 
-Memory visibility, on the other hand, is taken care of. Values a coroutine wrote before it paused are visible after it resumes, even on another thread, so you don't need `@Volatile` on its locals. The reason is the hand-off. To resume you on another thread, the dispatcher submits your coroutine to its pool as a task. The JDK's rule for executors, the pools that run submitted tasks, then applies: whatever a thread wrote before it submitted a task is visible to the thread that runs it. The memory model track calls that a happens-before edge. It covers one coroutine's own state. Two coroutines that share a variable still need a lock or an atomic, the tools from the first track, as lesson 10 of this track shows.
+The local variables of a coroutine are safe. The list of threads of each dish kept all four names across three pauses.
 
-**`suspend` gives a function the right to pause, not a thread of its own. Move work to another thread on purpose.**
+Next action: run the box below, and write the thread that you expect for `scaleRecipe`."""
 
-How can a function stop in the middle on one thread and carry on, with all its local variables, on another? Somebody has to write the bookmark, and that somebody is the compiler."""
+def hops(wide):
+    label = ("Two rows. scaleRecipe has no pause, and it ran on the thread main from start to end. Dish 2 paused three times: "
+             "it ran on worker-3, then on worker-1, then on worker-4, then on worker-3 again.")
+    steps = ("worker-3", "worker-1", "worker-4", "worker-3")
+    if wide:
+        s = Svg(700, 148, label)
+        s.text(10, 39, "scaleRecipe", "lbl", "start")
+        s.text(10, 107, "dish 2", "lbl", "start")
+        s.card(150, 16, 540, 38, "main, from start to end", "stone")
+        s.text(420, 74, "no pause above, and a pause of 20 ms at each arrow below", "cap mute")
+        for i, name in enumerate(steps):
+            x = 150 + i * 144
+            s.card(x, 84, 108, 38, name, "acc" if i == 1 else "sky")
+            if i:
+                s.line(x - 34, 103, x - 4, 103, "ln", head=True)
+        s.text(420, 140, "thread of each step", "cap mute")
+        return s.svg()
+    s = Svg(340, 268, label)
+    s.text(170, 16, "scaleRecipe: no pause", "cap mute")
+    s.card(40, 24, 260, 34, "main, from start to end", "stone")
+    s.text(170, 82, "dish 2: a pause at each arrow", "cap mute")
+    for i, name in enumerate(steps):
+        y = 90 + i * 46
+        s.card(100, y, 140, 32, name, "acc" if i == 1 else "sky")
+        if i:
+            s.line(170, y - 13, 170, y - 3, "ln", head=True)
+    return s.svg()
 
-# ---------------------------------------------------------------- section 2
+FIG1 = figure("With no pause, the code stays on one thread, and after a pause a different thread goes on",
+              "The thread that ran each step, in one run of `WhichThread`. The accent marks the first step of dish 2 on a new thread.",
+              hops(True), hops(False),
+              "One run on the test Mac. In three runs, each dish changed its thread, and the sequences were different each time.")
+
+# ------------------------------------------------------------------ part 3
 K_SAUCE = """suspend fun makeSauce(onions: String): String {
     val base = fryOnions(onions)   // suspension point 1
     val sauce = simmer(base)       // suspension point 2
     return sauce
 }"""
-J_SAUCE = """// Java equivalent: the same steps on a virtual thread (JDK 21+); the JVM saves the whole stack instead
+J_SAUCE = """// Java equivalent: the same steps on a virtual thread (JDK 21 and later); the JVM saves the full stack
 String makeSauce(String onions) {
-    String base = fryOnions(onions);   // blocks; the virtual thread unmounts
+    String base = fryOnions(onions);   // blocks; the virtual thread leaves its carrier
     String sauce = simmer(base);       // and here
     return sauce;
 }"""
 
-S2 = """Coroutines need no special support from the JVM. They're a compiler feature plus a library, kotlinx.coroutines. Here's the function we'll take apart. It makes a sauce in two steps, and each step waits:
+S2 = f"""The Kotlin compiler turns each suspend function into a state machine: code that keeps a number for its next step. Coroutines need no special feature of the JVM.
 
-""" + pair(K_SAUCE, J_SAUCE) + """
+{pair(K_SAUCE, J_SAUCE)}
 
-The Kotlin compiler rewrites every suspend function in **continuation-passing style**: it adds one hidden last parameter, a `Continuation`, and changes the return type to `Any?`. `javap`, the JDK tool that prints what's inside a compiled class, shows it:
+The JDK tool `javap` prints the content of a compiled class. On the test Mac (Kotlin 2.4.21), it printed this line for `makeSauce`:
 
 ```text
-// you write
-suspend fun makeSauce(onions: String): String
-
-// javap shows
 public static final java.lang.Object makeSauce(java.lang.String, kotlin.coroutines.Continuation<? super java.lang.String>);
 ```
 
-A **continuation** is the bookmark: an object that knows how to carry on a paused coroutine. Its interface is short: `interface Continuation<in T> { val context: CoroutineContext; fun resumeWith(result: Result<T>) }`. The context holds the coroutine's settings, which lesson 4 of this track opens up. `resumeWith` is how someone says "the wait is over, here's the value". The `Object` return is either the real result or a marker, `COROUTINE_SUSPENDED`, which means "I paused; I'll call your continuation later".
+The compiler added a last parameter, a `Continuation`, and changed the return type to `Object`. A continuation is an object that can go on with a paused coroutine: some code calls its `resumeWith` method with the result. The function returns its result, or it returns the marker `COROUTINE_SUSPENDED`. The marker says: I paused, and I will call your continuation later.
 
-The body becomes a **state machine**, a class with a counter that says which step comes next. Each suspension point ends a state. For `makeSauce`, the compiler generates one small class, `StateMachineKt$makeSauce$1`. It has an `int label` for the next state and two fields, `L$0` and `L$1`, where local variables wait while the function is paused. Let's follow it:
+The compiler also made one class for the function:
 
-1. Label 0: save the locals in the object, set `label = 1`, and call `fryOnions(onions, this)`. If that returns `COROUTINE_SUSPENDED`, return the marker straight up the stack. The thread is now free.
-2. When the onions are golden, someone calls `resumeWith(base)`. That calls `makeSauce` again, with the same object. A `tableswitch`, the JVM's instruction for a `switch` over a small range of `int`s, jumps on `label` to state 1, which picks up `base` and calls `simmer`.
-3. Label 2: take the sauce and return it to whoever is waiting.
+```text
+final class StateMachineKt$makeSauce$1 extends kotlin.coroutines.jvm.internal.ContinuationImpl {{
+  java.lang.Object L$0;
+  java.lang.Object L$1;
+  java.lang.Object result;
+  int label;
+```
 
-If `fryOnions` doesn't suspend (the onions were fried earlier, say), it returns its value at once and the function carries on. Nothing is scheduled, and no thread changes.
+`label` is the number of the next state. `L$0` and `L$1` are places for local variables during a pause. One call of `makeSauce` makes one object of this class. Follow the call:
 
-The bookmark from the opening is exactly that object. `label` is the page, and the `L$` fields are the sticky note of what's already measured. You met a bigger bookmark in How virtual threads work. There, the JVM copied a virtual thread's whole stack to the heap, the memory where objects live, every frame of it, like a full order slip clipped to the board. A coroutine's bookmark is smaller: one small object for each suspend function still running, holding only that function's own fields.
+1. State 0: set `label` to 1, and call `fryOnions`. If it returns the marker, return the marker. The thread is free.
+2. Later, a timer of the library calls `resumeWith`. The object calls `makeSauce` again, and a jump on `label` goes to state 1.
+3. State 1: set `label` to 2, and call `simmer`. After the next `resumeWith`, state 2 returns the sauce.
 
-That explains both the cost and the rules. A suspended coroutine is a few small objects, not a thread's stack, so you can have hundreds of thousands. And plain code can't call a suspend function, because it has no continuation to pass in.
+In a test on the test Mac, `makeSauce` printed its caller. Before the first pause, the caller was `main`. After the pause, the caller was `StateMachineKt$makeSauce$1.invokeSuspend`: the state object.
 
-Here the picture breaks a little. A real cook hears the timer and walks back to the book herself. A paused coroutine does nothing at all until something calls `resumeWith`: the library's timer, for `delay`, or the code that got the answer. If nothing ever calls it, the coroutine stays paused for good.
+What does a paused coroutine cost? It costs small objects on the heap, and no thread stack. In a test, 100,000 coroutines that waited in `delay` used about 32 MB of heap.
 
-**A suspended coroutine is a bookmark, not a thread. Something has to call `resumeWith` to wake it.**
+The limit: a paused coroutine does nothing by itself. It waits until some code calls `resumeWith`.
 
-So who calls `resumeWith` when the answer comes from someone else's code?"""
+Next action: run the box below, and find `label` in the output of `javap`."""
 
-ASIDE = {
-    "title": "Does every pause create a new object?",
-    "body": "No. The state-machine object is created once, when the function is called, and reused at every suspension point of that call. `makeSauce` pauses twice and allocates one `StateMachineKt$makeSauce$1`. A suspend function whose only suspending call is its very last step needs no state machine at all: it passes its caller's continuation straight through. The KEEP, the design document for Kotlin coroutines (linked in the sources), describes both rules.",
-}
+def machine(wide):
+    label = ("Three states of makeSauce in a row. State 0 calls fryOnions, state 1 calls simmer, and state 2 returns the sauce. "
+             "A resume goes from each state to the next. Below the states, one object keeps the place: "
+             "the fields label, L$0, L$1 and result.")
+    states = (("label 0", "call fryOnions"), ("label 1", "call simmer"), ("label 2", "return the sauce"))
+    if wide:
+        s = Svg(700, 176, label)
+        for i, (name, sub) in enumerate(states):
+            x = 20 + i * 240
+            s.card(x, 24, 180, 50, name, "sky", sub=sub)
+            if i:
+                s.text(x - 30, 16, "resume", "cap mute")
+                s.line(x - 56, 49, x - 4, 49, "ln", head=True)
+            s.line(x + 90, 74, x + 90, 112, "ln-b")
+        s.card(20, 112, 660, 50, "one object: StateMachineKt$makeSauce$1", "acc", sub="int label, L$0, L$1, result")
+        return s.svg()
+    s = Svg(340, 300, label)
+    for i, (name, sub) in enumerate(states):
+        y = 8 + i * 76
+        s.card(60, y, 220, 46, name, "sky", sub=sub)
+        if i:
+            s.line(170, y - 28, 170, y - 4, "ln", head=True)
+            s.text(214, y - 11, "resume", "cap sm mute")
+    s.line(170, 206, 170, 238, "ln-b")
+    s.card(10, 238, 320, 50, "one object: makeSauce$1", "acc", sub="int label, L$0, L$1, result")
+    return s.svg()
 
-# ---------------------------------------------------------------- section 3
-K_WRAP = """suspend fun BakerySdk.orderAwait(bread: String): String =
-    suspendCancellableCoroutine { cont ->
-        val cancel = order(bread) { ticket -> cont.resume(ticket) }   // 1. order; resume on the callback
-        cont.invokeOnCancellation { cancel() }                         // 2. we were cancelled: tell the bakery
-    }"""
-J_WRAP = """// Java equivalent: complete a CompletableFuture from the callback, and pass cancellation back
-CompletableFuture<String> orderAsync(BakerySdk bakery, String bread) {
+FIG2 = figure("Two suspension points give three states, and one object keeps the place",
+              "The three states of `makeSauce`. The object below them holds `label`, the number of the next state.",
+              machine(True), machine(False),
+              "From the output of `javap` on the test Mac: the class `StateMachineKt$makeSauce$1` and a `tableswitch` with the cases 0 to 2.")
+
+# ------------------------------------------------------------------ part 4
+K_WRAP1 = """suspend fun BakerySdk.orderAwait(bread: String): String = suspendCoroutine { cont ->
+    order(bread) { ticket -> cont.resume(ticket) }   // the callback resumes the coroutine
+}"""
+J_WRAP1 = """// Java equivalent: complete a CompletableFuture from the callback
+static CompletableFuture<String> orderAsync(BakerySdk bakery, String bread) {
     CompletableFuture<String> result = new CompletableFuture<>();
-    Runnable cancel = bakery.order(bread, result::complete);              // 1. order; complete on the callback
-    result.whenComplete((v, e) -> { if (e != null) cancel.run(); });      // 2. timed out or cancelled: tell the bakery
+    bakery.order(bread, result::complete);           // the callback completes the future
     return result;
 }"""
 
-S3 = """Many libraries don't offer suspend functions. They take a **callback**, a function you pass in that the library calls later with the answer. Picture a bakery with an ordering library. You place an order, the call returns at once, and the library calls you back when the bread is ready. (A library that a company hands out for talking to its service is often called an SDK, a software development kit.)
+S3 = f"""Wrap a callback API with `suspendCoroutine`. It pauses the coroutine and gives you its continuation, and your callback calls `resume`.
 
-`suspendCancellableCoroutine` turns such a callback into a suspend function. It suspends the coroutine and hands you its continuation, and you resume it when the callback fires:
+A callback is a function that you give to a library, and the library calls it later with the answer. `BakerySdk` is such a library. Its `order` function returns at once. One second later, the library calls your callback with a ticket, on its own thread.
 
-""" + pair(K_WRAP, J_WRAP) + """
+{pair(K_WRAP1, J_WRAP1)}
 
-Read the Kotlin version aloud: "Pause here and place the order. When the bakery calls back, carry on with its ticket. If we're cancelled first, cancel the order." The `order` call returns a small function that cancels the order, and that's the `cancel` we keep.
+The caller writes `val ticket = bakery.orderAwait("sourdough")`, the same as a usual call. With a limit of 2,000 ms for the caller, `CallbackBridge` printed on the test Mac:
 
-Why the long name? The standard library also has a plain `suspendCoroutine`, and it works fine until someone **cancels** the caller, that is, asks the coroutine to stop. Our caller uses `withTimeout(100)`, which cancels its block if it isn't done in 100 ms. `CallbackBridge`, in the Try it below, wraps the bakery with the plain version first. The bakery takes a full second, as bakeries do. Predict: when does `withTimeout(100)` return?
+```text
+  got ticket 17: one sourdough
+withTimeout(2000) returned after 1012 ms
+```
+
+Three runs took 1,012 to 1,027 ms: the one second of the bakery.
+
+Who calls `resumeWith`? For `delay`, a timer of the library calls it. For a callback API, your wrapper calls it. `cont.resume(value)` is a short form of `resumeWith` with a value. `cont.resumeWithException(error)` gives an error, and then the paused call throws that error in the coroutine.
+
+A wrapper has two rules:
+
+- Resume exactly one time. In a test on the test Mac, a second `resume` threw `IllegalStateException: Already resumed`.
+- Resume on each path, also on the error path. If no code calls `resume`, the coroutine waits with no end.
+
+A test showed the second rule. The callback printed the ticket and did not call `resume`. The program did not end, and the test stopped it after 9 seconds. The limit of 2,000 ms for the caller did not end the wait.
+
+Why did the limit not help? A coroutine that is paused in `suspendCoroutine` cannot react to a cancel. The fix is a different function, and it comes after the box.
+
+Next action: run the box below with a limit of 2,000 ms, and read the ticket."""
+
+rows_w = [("call", "order(bread, callback)"), ("note", "the coroutine is paused, and it holds no thread"),
+          ("signal", "callback(ticket) calls cont.resume(ticket)")]
+rows_p = [("call", "order(bread, callback)"), ("note", "paused: it holds no thread"),
+          ("signal", "callback: cont.resume(ticket)")]
+aria3 = ("Sequence between your coroutine and the bakery library. The coroutine calls order with a callback. Then the coroutine "
+         "is paused, and it holds no thread. One second later, the library calls the callback with the ticket, and the "
+         "callback calls resume. The coroutine goes on.")
+FIG3 = figure("The coroutine is paused until the callback of the library calls resume",
+              "The calls between `orderAwait` and `BakerySdk`, from top to bottom in time. The dashed line is the answer.",
+              seq(True, "orderAwait (your code)", "BakerySdk (the library)", rows_w, aria3),
+              seq(False, "orderAwait", "BakerySdk", rows_p, aria3),
+              "In `CallbackBridge`, the answer comes after one second, on the thread `bakery-sdk` of the library.")
+
+# ------------------------------------------------------------------ part 5
+K_WRAP2 = """suspend fun BakerySdk.orderAwait(bread: String): String =
+    suspendCancellableCoroutine { cont ->
+        val cancel = order(bread) { ticket -> cont.resume(ticket) }   // 1. order; resume in the callback
+        cont.invokeOnCancellation { cancel() }                         // 2. after a cancel: tell the bakery
+    }"""
+J_WRAP2 = """// Java equivalent: when the future ends with an error (a timeout or a cancel), tell the bakery
+static CompletableFuture<String> orderAsync(BakerySdk bakery, String bread) {
+    CompletableFuture<String> result = new CompletableFuture<>();
+    Runnable cancel = bakery.order(bread, result::complete);             // 1. order; complete in the callback
+    result.whenComplete((v, e) -> { if (e != null) cancel.run(); });     // 2. after an error: tell the bakery
+    return result;
+}"""
+
+S4 = f"""Use `suspendCancellableCoroutine` for each callback wrapper, and pass the cancel to the library in `invokeOnCancellation`. To cancel a coroutine is to ask it to stop.
+
+`withTimeout(100)` cancels its block after 100 ms. With no argument, `CallbackBridge` gives the caller this limit, and the bakery needs one second. With the `suspendCoroutine` wrapper, three runs on the test Mac printed lines such as:
 
 ```text
   timed out
-withTimeout(100) returned after 1021 ms
+withTimeout(100) returned after 1016 ms
 ```
 
-Not after 100 ms: after a whole second. The timeout did fire at 100 ms. But a coroutine paused in `suspendCoroutine` can't react to the cancel. It stays paused until the bakery calls back, and the bakery never hears that anyone gave up. With the cancellable version and `invokeOnCancellation`, the same run printed:
+The limit was 100 ms, and the call returned after 1,016 to 1,019 ms. The coroutine stayed paused until the bakery called back. The bakery got no message, so it made bread that nobody wanted.
+
+The cancellable wrapper has two changes:
+
+{pair(K_WRAP2, J_WRAP2)}
+
+`order` returns a function that cancels the order. The wrapper keeps that function and calls it in `invokeOnCancellation`. With this wrapper, three runs took 104 to 114 ms:
 
 ```text
   bakery: order for sourdough cancelled
   timed out
-withTimeout(100) returned after 135 ms
+withTimeout(100) returned after 114 ms
 ```
 
-The order was cancelled, and the caller was free after about 100 ms, plus a little for the busy machine.
+What about a callback that comes after the cancel? The coroutine ignores it. In a test with no `invokeOnCancellation`, the bakery called back one second later, and the late `resume` threw no exception. The API documentation of `suspendCancellableCoroutine` names this rule the prompt cancellation guarantee: a cancelled coroutine does not go on with a value.
 
-Three rules make a wrapper like this correct.
+A late value can be a thing that you must give back, such as an open file. Then use the `resume` overload with a cleanup function. The library calls the cleanup function with the value that it did not deliver. The worked example below builds such a wrapper.
 
-Resume exactly once. Call `resume` with a value or `resumeWithException` with an error. A second resume on the same continuation throws `IllegalStateException`.
+The limit: this tool is for a callback that fires one time. A `CompletableFuture` needs no wrapper of your own, because the library has `await()` for it.
 
-Use the cancellable version, and tell the library when you give up, in `invokeOnCancellation`.
+Next action: do the box below, and compare the two times."""
 
-Expect late replies. If the coroutine is cancelled first, a callback that arrives afterwards is ignored. kotlinx.coroutines calls this the **prompt cancellation guarantee**: a cancelled coroutine doesn't resume successfully, even if the value was already on its way. If that late value is something you must give back, such as a borrowed pot, pass a cleanup function: `cont.resume(pot) { _, late, _ -> late.close() }`. The library calls it with the value it couldn't deliver. The worked example below builds exactly that.
+rows4 = [("suspendCoroutine", 1016, "1,016 ms", "sky"), ("suspendCancellableCoroutine", 114, "114 ms", "mint")]
+aria4 = ("Bars: with a limit of 100 milliseconds, the call returned after 1,016 milliseconds with the suspendCoroutine wrapper, "
+         "and after 114 milliseconds with the suspendCancellableCoroutine wrapper.")
+FIG4 = figure("With a limit of 100 ms, the plain wrapper returned after 1,016 ms",
+              "The time until `withTimeout(100)` returned, for each wrapper of the bakery library. The dashed mark is the limit: 100 ms.",
+              bars(rows4, 1100, aria4, accent=0, ref=(100, "the limit: 100 ms")),
+              pbars(rows4, 1100, aria4, 0, (100, "the limit: 100 ms")),
+              "One run of each wrapper on the test Mac. Three runs: 1,016 to 1,019 ms, and 104 to 114 ms. The bakery answers after 1,000 ms.")
 
-**A callback wrapper must resume once and pass the cancel on. Use `suspendCancellableCoroutine`.**
-
-This tool is for callbacks that fire once. Listeners that fire many times need `callbackFlow` (lesson 9 of this track). A `CompletableFuture` needs none of this, because `future.await()` already does it (lesson 11 of this track)."""
-
-# ---------------------------------------------------------------- closing
-CLOSING = """We started with a cook who puts a bookmark in the recipe instead of watching the pot. A suspend function does the same: it pauses at a suspension point, a small state machine keeps its place, and the thread goes off to other work. `Thread.sleep` still makes the cook stand at the pot.
-
-Now search your own Kotlin code for `Thread.sleep`, and for other blocking calls inside a `suspend fun`. Each one holds a thread that other coroutines are waiting for.
-
-Next, we'll start several dishes at once. How do `launch` and `async` start coroutines, and why does one `await` in the wrong place make three waits take as long as all three added up?"""
+# ------------------------------------------------------------------ the record
+JAVAP = ("javap -p coroutines/build/classes/kotlin/demo/workbench/coroutines/l01/StateMachineKt.class\n\n"
+         "javap -p 'coroutines/build/classes/kotlin/demo/workbench/coroutines/l01/StateMachineKt$makeSauce$1.class'\n\n"
+         "javap -c -p coroutines/build/classes/kotlin/demo/workbench/coroutines/l01/StateMachineKt.class | grep -A4 tableswitch\n")
 
 L = {
  "id": "co-01",
+ "format": 2,
  "title": "Suspend functions from zero",
- "minutes": 35,
- "goal": "By the end you can say what `suspend` really does (and what it doesn't), read the state machine the compiler builds from a suspend function, and wrap a callback API in a cancellable suspend function.",
- "opening": OPENING,
+ "minutes": 65,
+ "goal": "By the end, you can say what `suspend` does to a function and what it does not do. You can read the state machine of a suspend function, and wrap a callback API in a suspend function that a cancel can reach.",
+ "before": [
+  {"id": "conc-01", "idea": "A thread is one path of work in a program, with its own stack for its method calls."},
+  {"id": "exec-06", "idea": "A `CompletableFuture` holds a result that comes later, and a callback can complete it."},
+  {"id": "vt-02", "idea": "A virtual thread that blocks leaves its carrier thread, and the carrier runs other virtual threads."}
+ ],
  "warmup": {
-  "q": "What does adding `suspend` to a function do?",
-  "options": [
-   "It runs the function on a background thread",
-   "It lets the function pause at suspending calls and carry on later, without holding a thread while it waits",
-   "It makes the function return a `CompletableFuture`",
-   "It runs the function in parallel with its caller"
-  ],
+  "q": "`runBlocking` runs five coroutines on one thread. Each coroutine calls `delay(200)` one time. How long does the program wait for all five?",
+  "options": ["About 1,000 ms, because one thread can do only one wait at a time",
+              "About 240 ms, because the five waits overlap",
+              "About 240 ms, but only because `runBlocking` starts four more threads",
+              "It never ends, because the only thread waits for itself"],
   "answer": 1,
-  "why": "`suspend` only gives a function the ability to pause, like the cook's bookmark. It doesn't pick a thread, start anything in parallel or return a future. The coroutine's dispatcher chooses the thread, and a suspend function that never reaches a suspending call runs from start to finish on its caller's thread."
+  "why": "On the test Mac, three runs of `SleepVsDelay` took 238 to 240 ms, and each coroutine printed the thread `main`. `delay` pauses the coroutine and frees the thread, so the five waits run at the same time. With `Thread.sleep(200)`, the same program took 1,054 to 1,072 ms. Your times will be different."
  },
  "sections": [
-  {
-   "h": "One cook, five pots: a suspend function waits without holding its thread",
-   "body": S0,
-   "try": {
-    "title": "Five pots on one thread",
-    "minutes": 4,
-    "steps": [
-     "Read `SleepVsDelay.kt`. All five coroutines, the pots, run on `main`, the one cook. Predict the total time with `delay`.",
-     "Run it with the command below.",
-     "Run it again with `-Pargs=sleep` added. Predict first, then watch how the five lines appear."
-    ],
-    "code": demo("SleepVsDelay.kt", "SleepVsDelayJava.java"),
-    "expect": "With `delay` the five lines appear at once and the run takes a little over 200 ms on an idle machine (358 and 427 ms in two runs here, on a busy one): the waits overlap on one thread. With `Thread.sleep` it takes over a second (1,130 ms here), and the lines appear 200 ms apart, because each sleep holds the only thread. Same code, one word changed. The Java twin shows the same two pictures (234 ms and 1,032 ms here): a timer callback on a single-thread executor is the closest Java match for `delay`."
-   }
-  },
-  {
-   "h": "`suspend` doesn't choose a thread: the code runs wherever it's called",
-   "body": S1,
-   "try": {
-    "title": "Watch dishes change threads",
-    "minutes": 3,
-    "steps": [
-     "Read `WhichThread.kt`. Predict which thread runs `scaleRecipe`.",
-     "Run it. Look at the `dish N ran on` lines.",
-     "Run it twice more. Do the thread sequences repeat?"
-    ],
-    "code": demo("WhichThread.kt", "WhichThreadJava.java"),
-    "expect": "`scaleRecipe` runs on `main`, the caller's thread. Each dish shows a sequence such as `worker-1 -> worker-4 -> worker-4 -> worker-4`: after each `delay`, any free Default thread may pick it up. The sequences change from run to run. The Java twin shows the same thing for virtual threads: after each `Thread.sleep`, a virtual thread may carry on on a different carrier, the platform thread that runs it."
-   }
-  },
-  {
-   "h": "The bookmark the compiler writes: a suspend function becomes a state machine",
-   "body": S2,
-   "aside": ASIDE,
-   "figure": {"svg": FIG, "caption": "Each suspension point ends a state. Suspending returns a marker and frees the thread; resuming calls the same function again, and the saved label, the bookmark, says where to carry on."},
-   "try": {
-    "title": "Read the state machine with javap",
-    "minutes": 5,
-    "steps": [
-     "Run the demo once, so Gradle compiles it: `" + run("StateMachineKt") + "`.",
-     "From `labs/`, run the first `javap` command. Find the `Continuation` parameter and the `Object` return type on `makeSauce`.",
-     "Run the second command. It prints the generated state class, the bookmark. Find `label` and the `L$` fields.",
-     "Run the third command. It prints one `tableswitch` for each of the three suspend functions. Predict first: how many cases will the one for `makeSauce`, the last of the three, have?"
-    ],
-    "code": {"lang": "bash", "title": "terminal",
-             "src": "javap -p coroutines/build/classes/kotlin/demo/workbench/coroutines/l01/StateMachineKt.class\n\njavap -p 'coroutines/build/classes/kotlin/demo/workbench/coroutines/l01/StateMachineKt$makeSauce$1.class'\n\njavap -c -p coroutines/build/classes/kotlin/demo/workbench/coroutines/l01/StateMachineKt.class | grep -A4 tableswitch",
-             "run": ""},
-    "expect": "`makeSauce(java.lang.String, kotlin.coroutines.Continuation<? super java.lang.String>)` returns `java.lang.Object`, and so do `fryOnions` and `simmer`. The state class extends `kotlin.coroutines.jvm.internal.ContinuationImpl` and has `L$0`, `L$1`, `result` and `int label`. The first two `tableswitch`es say `0 to 1`: they belong to `fryOnions` and `simmer`, which pause once each. The third, in `makeSauce`, says `0 to 2`: three states for two suspension points."
-   },
-   "refs": [
-    {"title": "KEEP: Kotlin coroutines design (continuations and state machines)", "url": "https://github.com/Kotlin/KEEP/blob/master/proposals/coroutines.md", "kind": "read"}
-   ]
-  },
-  {
-   "h": "Wrapping a callback in a suspend function, so a cancel can reach it",
-   "body": S3,
-   "try": {
-    "title": "Make a timeout reach the bakery",
-    "minutes": 5,
-    "steps": [
-     "Read `CallbackBridge.kt`. The bakery answers after one second. The caller allows 100 ms. Predict how long `withTimeout(100)` takes to return.",
-     "Run it.",
-     "Change `orderAwait` to use `suspendCancellableCoroutine` (import `kotlinx.coroutines.suspendCancellableCoroutine`). Keep the function the library returns: `val cancel = order(bread) { ticket -> cont.resume(ticket) }`, then add `cont.invokeOnCancellation { cancel() }`.",
-     "Run it again.",
-     "In the Java twin, run it, then add `result.whenComplete((v, e) -> { if (e != null) cancel.run(); });` before `return result;` and run it again."
-    ],
-    "code": demo("CallbackBridge.kt", "CallbackBridgeJava.java"),
-    "expect": "First run: `timed out` after about 1,000 ms (1,021 ms here). The timeout did fire at 100 ms, but `suspendCoroutine` couldn't wake up until the bakery answered, and the bakery was never told. After the change: `bakery: order for sourdough cancelled`, then `timed out` after about 100 ms (135 ms here). The Java twin returns at about 100 ms even before your change (114 ms here), because `orTimeout` completes the future by itself. But the bakery hears about it only once you add the `whenComplete` hook (123 ms here)."
-   },
-   "refs": [
-    {"title": "suspendCancellableCoroutine (API reference)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/suspend-cancellable-coroutine.html", "kind": "docs"}
-   ]
-  }
+  {"h": "`delay` frees the thread, and `Thread.sleep` holds it", "body": S0, "figure": FIG0,
+   "try": {"title": "Five pots on one thread", "minutes": 4,
+    "steps": ["Read `SleepVsDelay.kt`, and write the time that you expect for five waits of 200 ms.",
+              "Run the command of the box from the `labs` folder.",
+              "Add `-Pargs=sleep` to the command, and run it again.",
+              "Change `repeat(5)` to `repeat(100_000)`, and delete the `println` line in `launch`. Run the demo with no argument."],
+    "code": demo("SleepVsDelay"),
+    "expect": "With `delay`, the run takes a little more than 200 ms: 238 to 240 ms in three runs on the test Mac. With `sleep`, it took 1,054 to 1,072 ms. With 100,000 pots and `delay`, it took 356 to 419 ms. The last line still says `5 pots`, because that text is fixed. The Java twin uses a timer callback in the place of `delay`: 215 to 219 ms, and 1,036 to 1,044 ms with `sleep`. Your times will be different."}},
+  {"h": "`suspend` chooses no thread", "body": S1, "figure": FIG1,
+   "try": {"title": "See the dishes change threads", "minutes": 3,
+    "steps": ["Read `WhichThread.kt`, and write the thread that you expect for `scaleRecipe`.",
+              "Run the command of the box, and read the four `dish` lines.",
+              "Run it two more times, and compare the sequences of threads."],
+    "code": demo("WhichThread"),
+    "expect": "`scaleRecipe` runs on `main`. Each dish shows a sequence such as `worker-3 -> worker-1 -> worker-4 -> worker-3`, and the sequences change between runs. The Java twin shows the same for virtual threads: after each `Thread.sleep`, a different carrier thread can go on. One line of its run on the test Mac: `dish 1 ran on worker-2 -> worker-3 -> worker-6 -> worker-4`."}},
+  {"h": "The compiler makes a state machine", "body": S2, "figure": FIG2,
+   "refs": [{"title": "KEEP: the design of Kotlin coroutines (continuations and state machines)", "url": "https://github.com/Kotlin/KEEP/blob/master/proposals/coroutines.md", "kind": "read"}],
+   "try": {"title": "Read the state machine with javap", "minutes": 5,
+    "steps": ["Run `" + run("StateMachineKt") + "` one time from the `labs` folder, so that Gradle compiles the demo.",
+              "Run the first `javap` command of the box, and find the `Continuation` parameter of `makeSauce`.",
+              "Run the second command, and find `label` and the two `L$` fields.",
+              "Run the third command. It prints one `tableswitch` for each suspend function: write the cases of the last one."],
+    "code": {"lang": "bash", "title": "javap", "src": JAVAP},
+    "expect": "The demo prints `sauce from golden onions`. `makeSauce`, `fryOnions` and `simmer` each have a `Continuation` parameter and return `java.lang.Object`. The class `StateMachineKt$makeSauce$1` has the fields `L$0`, `L$1`, `result` and `int label`. The first two `tableswitch` lines say `0 to 1`: `fryOnions` and `simmer` pause one time each. The last one, of `makeSauce`, says `0 to 2`: three states for two suspension points."}},
+  {"h": "A callback resumes the coroutine", "body": S3, "figure": FIG3,
+   "try": {"title": "Order bread, then lose the resume", "minutes": 5,
+    "steps": ["Read `CallbackBridge.kt`, and find the line that resumes the coroutine.",
+              "Add `-Pargs=2000` to the command of the box, and run it. The caller now allows 2,000 ms.",
+              "In `orderAwait`, replace `cont.resume(ticket)` with `println(\"  callback: $ticket\")`. Run the same command.",
+              "Stop the program with Ctrl+C, and undo the change."],
+    "code": demo("CallbackBridge"),
+    "expect": "The first run prints `got ticket 17: one sourdough` after about one second: 1,012 to 1,027 ms in three runs on the test Mac. After the change, the program prints `callback: ticket 17: one sourdough` and then nothing more. It does not end: no code resumes the coroutine, and the limit of 2,000 ms cannot end the wait. In a test, the program still ran after 9 seconds."}},
+  {"h": "A cancel must reach the wait", "body": S4, "figure": FIG4,
+   "refs": [{"title": "suspendCancellableCoroutine (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/suspend-cancellable-coroutine.html", "kind": "docs"}],
+   "try": {"title": "Make the limit reach the bakery", "minutes": 5,
+    "steps": ["Run the command of the box with no argument, and write the time. The caller allows 100 ms.",
+              "In `orderAwait`, change `suspendCoroutine` to `suspendCancellableCoroutine`, and import `kotlinx.coroutines.suspendCancellableCoroutine`.",
+              "Keep the function that `order` returns: `val cancel = order(bread) { ticket -> cont.resume(ticket) }`. Add `cont.invokeOnCancellation { cancel() }` after that line.",
+              "Run the demo again, and compare the two times."],
+    "code": demo("CallbackBridge"),
+    "expect": "Before the change: `timed out`, and the call returns after about 1,000 ms (1,016 to 1,019 ms on the test Mac). After the change: `bakery: order for sourdough cancelled`, then `timed out`, and the call returns after 104 to 114 ms. The Java twin returns after 107 to 111 ms with no change, because `orTimeout` completes the future. The bakery gets the cancel only after you add `result.whenComplete((v, e) -> { if (e != null) cancel.run(); });` before `return result;`. Your times will be different."}}
  ],
+ "analogy": "A cook makes a large dinner alone. She puts the soup on the stove, puts a bookmark in the recipe at that step, and sets a kitchen timer. Then she starts the salad. When the timer rings, she opens the book at the bookmark and goes on. The cook is the thread, the bookmark is the continuation, and the pot is the coroutine.\n\n`Thread.sleep` is a cook who stands at the pot for twenty minutes. The picture breaks at the timer: a real cook hears it and goes back. A paused coroutine does nothing until some code calls `resumeWith`.",
+ "in_your_world": "You meet suspend functions in each Kotlin service that calls a slow system: a database, a second service, a file store. A client library with suspend functions pauses your coroutine during the wait, and a few threads can serve many requests. A library that blocks, such as a JDBC database driver, holds the thread also inside a `suspend fun`. An older Java library with callbacks needs a wrapper of your own, and that wrapper must pass the cancel to the library. Search your Kotlin code for `Thread.sleep` and for blocking calls in suspend functions.",
+ "mistake": "The usual mistake is to write `suspend` in front of a function that blocks, and to think that the thread is now free. The modifier moves nothing: the function still holds the thread of its caller for the full call. The bug shows under load, when all threads of the dispatcher wait in blocking calls and new coroutines do not start. Replace `Thread.sleep` with `delay`. For a blocking library call, use a suspend API of the library. If the library has none, move the call to a thread pool for blocking work, as the lesson on dispatchers shows.",
  "compare": {
-  "title": "Two waits in a row: CompletableFuture vs suspend",
+  "title": "Two waits in sequence: CompletableFuture and suspend",
   "java": {"title": "Sauce.java", "src": "CompletableFuture<String> makeSauce(String onions) {\n    return kitchen.fryOnions(onions)                  // CompletableFuture<String>\n        .thenCompose(base -> kitchen.simmer(base))    // CompletableFuture<String>\n        .orTimeout(2, TimeUnit.SECONDS);\n}"},
   "kotlin": {"title": "Sauce.kt", "src": "suspend fun makeSauce(onions: String): String = withTimeout(2.seconds) {\n    val base = kitchen.fryOnions(onions)   // suspend fun\n    kitchen.simmer(base)                   // suspend fun\n}"},
-  "note": "Both versions free the thread while they wait. The Java version says \"then\" with callbacks: each `thenCompose` registers a function to run later, errors arrive wrapped in `CompletionException`, and `orTimeout` only completes the outer future with an error. The two calls underneath keep running, because cancelling a `CompletableFuture` never interrupts the work behind it. The Kotlin version reads like plain blocking code: locals, `try`/`catch` and loops all work, and the compiler builds the callbacks for you. When `withTimeout` fires, it cancels the coroutine, and the cancel reaches both calls if they're written to cooperate, as in the last section. On JDK 21 and later you can also write the Java version as plain blocking calls on a virtual thread. Lesson 11 of this track helps you choose between the two."
+  "note": "The two versions hold no thread during the waits. The Java version says \"then\" with callbacks: `thenCompose` registers a function that runs later, and an error arrives in a `CompletionException`. The Kotlin version reads the same as blocking code, with local variables, `try` and `catch`, and loops. The compiler builds the state machine for you.\n\nThe two versions also end a wait in different ways. `orTimeout` completes the future with an error, and the code that feeds the future gets a message only through a hook such as `whenComplete`. `withTimeout` cancels the coroutine, and the cancel reaches each wait that is cancellable."
  },
  "worked": {
-  "title": "Wrap a pot-lending library without losing pots",
+  "title": "Wrap a library that lends pots, and lose no pot",
   "steps": [
-   {"say": "A community kitchen lends out big stock pots. Its library's `borrow` returns a `Ticket` at once and calls you back later with a pot or an error. Every pot must be given back, which is what its `close()` does. You want `suspend fun PotLender.borrowAwait(): Pot`.",
+   {"say": "A kitchen for the neighbourhood lends large pots. The `borrow` function of its library returns a `Ticket` at once, and calls you back later with a pot or with an error. Each pot must go back to the shelf: that is the job of `close()`. The goal is `suspend fun PotLender.borrowAwait(): Pot`.",
     "code": "class Pot(val id: Int) : AutoCloseable { override fun close() { /* back to the shelf */ } }\nfun interface Ticket { fun cancel() }\ninterface PotLender {\n    fun borrow(onReady: (Pot?, Throwable?) -> Unit): Ticket\n}", "lang": "kotlin",
-    "alt_code": "// Java equivalent: the same library shape\nfinal class Pot implements AutoCloseable {\n    @Override public void close() { /* back to the shelf */ }\n}\ninterface Ticket { void cancel(); }\ninterface PotLender {\n    Ticket borrow(BiConsumer<Pot, Throwable> onReady);\n}", "alt_lang": "java"},
-   {"say": "Ask for the pot inside `suspendCancellableCoroutine`, and resume exactly once from the callback: a value on success, an exception on error.",
-    "code": "suspend fun PotLender.borrowAwait(): Pot = suspendCancellableCoroutine { cont ->\n    // 1. ask for a pot; the library calls back on its own thread\n    val ticket = borrow { pot, error ->\n        // 2. resume exactly once, with a value or an error\n        if (error != null) cont.resumeWithException(error)\n        else cont.resume(pot!!)\n    }\n}", "lang": "kotlin",
-    "alt_code": "// Java equivalent: complete a CompletableFuture from the callback\nstatic CompletableFuture<Pot> borrowAsync(PotLender lender) {\n    CompletableFuture<Pot> result = new CompletableFuture<>();\n    // 1. ask for a pot; the library calls back on its own thread\n    Ticket ticket = lender.borrow((pot, error) -> {\n        // 2. complete exactly once, with a value or an error\n        if (error != null) result.completeExceptionally(error);\n        else result.complete(pot);\n    });\n    return result;\n}", "alt_lang": "java"},
-   {"say": "If the caller gives up, stop waiting for a pot. `invokeOnCancellation` runs when the coroutine is cancelled while it's suspended here.",
-    "code": "    // 3. our caller gave up: cancel the ticket\n    cont.invokeOnCancellation { ticket.cancel() }", "lang": "kotlin",
-    "alt_code": "    // 3. our caller gave up (cancelled the future): cancel the ticket\n    result.whenComplete((p, e) -> { if (result.isCancelled()) ticket.cancel(); });", "alt_lang": "java"},
-   {"say": "One gap is left. The kitchen may hand out a pot just after you were cancelled. The continuation ignores that late resume, and the pot never goes back on the shelf. Use the `resume` overload that takes a cleanup function: the library calls it with the value it couldn't deliver.",
+    "alt_code": "// Java equivalent: the same library\nfinal class Pot implements AutoCloseable {\n    @Override public void close() { /* back to the shelf */ }\n}\ninterface Ticket { void cancel(); }\ninterface PotLender {\n    Ticket borrow(BiConsumer<Pot, Throwable> onReady);\n}", "alt_lang": "java"},
+   {"say": "Ask for the pot in `suspendCancellableCoroutine`, and resume exactly one time in the callback: with a value, or with an exception.",
+    "code": "suspend fun PotLender.borrowAwait(): Pot = suspendCancellableCoroutine { cont ->\n    // 1. ask for a pot; the library calls back on its own thread\n    val ticket = borrow { pot, error ->\n        // 2. resume exactly one time, with a value or an error\n        if (error != null) cont.resumeWithException(error)\n        else cont.resume(pot!!)\n    }\n}", "lang": "kotlin",
+    "alt_code": "// Java equivalent: complete a CompletableFuture in the callback\nstatic CompletableFuture<Pot> borrowAsync(PotLender lender) {\n    CompletableFuture<Pot> result = new CompletableFuture<>();\n    // 1. ask for a pot; the library calls back on its own thread\n    Ticket ticket = lender.borrow((pot, error) -> {\n        // 2. complete exactly one time, with a value or an error\n        if (error != null) result.completeExceptionally(error);\n        else result.complete(pot);\n    });\n    return result;\n}", "alt_lang": "java"},
+   {"say": "If the caller stops, cancel the ticket. `invokeOnCancellation` runs when a cancel comes while the coroutine is paused here.",
+    "code": "    // 3. the caller stopped: cancel the ticket\n    cont.invokeOnCancellation { ticket.cancel() }", "lang": "kotlin",
+    "alt_code": "    // 3. the caller stopped (it cancelled the future): cancel the ticket\n    result.whenComplete((p, e) -> { if (result.isCancelled()) ticket.cancel(); });", "alt_lang": "java"},
+   {"say": "One gap is left. A cancel is a request, and the library can be in the middle of its callback on a different thread. Then a pot arrives after the cancel. In a test on the test Mac with a lender that ignored the cancel, the late pot did not go back to the shelf. Use the `resume` overload with a cleanup function: the library calls it with the value that it did not deliver.",
     "code": "        else cont.resume(pot!!) { _, late, _ -> late.close() }   // 4. a late pot: give it back", "lang": "kotlin",
-    "alt_code": "        // 4. a late pot: complete() returns false when the future is already done, so give it back\n        else if (!result.complete(pot)) pot.close();", "alt_lang": "java"},
-   {"say": "Self-check: why is step 4 needed even though step 3 cancels the ticket? (Cancelling is a request. The kitchen may already be calling you back on another thread, so the pot can still arrive after you were cancelled.)",
-    "code": "", "lang": ""}
+    "alt_code": "        // 4. a late pot: complete() returns false when the future is done, so give the pot back\n        else if (!result.complete(pot)) pot.close();", "alt_lang": "java"},
+   {"say": "With the cleanup function, the same test printed that pot 7 was on the shelf again. The caller got its timeout after 100 ms in the two versions. Only the version with the cleanup function closed the late pot.", "code": "", "lang": ""}
   ]
  },
  "lab": {
-  "title": "Wrap the bakery's library, then fix a blocking pause",
-  "minutes": 12,
-  "files": [
-   f"{lab}/main/{P}/Bakery.kt",
-   f"{lab}/main/{P}/SuspendingBakery.kt",
-   f"{lab}/main/{P}/Backoff.kt"
-  ],
+  "title": "Wrap the library of the bakery, then fix a pause that blocks",
+  "minutes": 15,
+  "files": [f"{lab}/main/{P}/Bakery.kt", f"{lab}/main/{P}/SuspendingBakery.kt", f"{lab}/main/{P}/Backoff.kt"],
   "run": "./gradlew :coroutines:test --tests 'workbench.coroutines.l01.*'",
   "steps": [
-   "Meet the classes. `Bakery.kt` is the bakery's ordering library, and you don't change it. `BakeryClient.order` takes a `BreadOrder` and an `OrderCallback`, and returns a `PendingOrder` at once. Later, on its own thread, it calls `onReady` with a `Pickup` (a ticket to collect the bread) or `onFailed` with an error such as `SoldOutException`.",
-   "Run the tests once. All five fail: four hit the `TODO` in `orderAwait`, and the fifth shows three coroutines waiting one after another.",
-   "Write `orderAwait` in `SuspendingBakery.kt` with `suspendCancellableCoroutine`. Place the order with an `OrderCallback` object whose two methods resume the continuation.",
-   "Register `invokeOnCancellation`, so that a cancelled caller calls `cancel()` on the `PendingOrder`.",
-   "Fix `pauseBeforeRetry` in `Backoff.kt`, which waits before phoning the bakery again, so that it waits without blocking the thread.",
-   "Run the tests until all five pass."
+   "Read `Bakery.kt`, the library of the bakery, and do not change it. `order` returns a `PendingOrder` at once, and later calls `onReady` or `onFailed` of your `OrderCallback`.",
+   "Run the tests, and read the messages. On the test Mac, all five tests failed before the fix: four with `NotImplementedError`.",
+   "Write `orderAwait` in `SuspendingBakery.kt` with `suspendCancellableCoroutine`. Resume the continuation in the two methods of an `OrderCallback` object.",
+   "Add `invokeOnCancellation`, so that a cancelled caller calls `cancel()` on the `PendingOrder`. Then fix `pauseBeforeRetry` in `Backoff.kt`, so that it does not block the thread.",
+   "Run the tests two times, and write the result of each run."
   ],
   "hints": [
-   "You need three imports: `kotlinx.coroutines.suspendCancellableCoroutine`, `kotlin.coroutines.resume` and `kotlin.coroutines.resumeWithException`.",
-   "An anonymous object implements the callback: `object : OrderCallback { override fun onReady(pickup: Pickup) = cont.resume(pickup); ... }`.",
-   "If the cancellation test hangs for 10 seconds, you used `suspendCoroutine`. It can't react to cancellation, so `cancelAndJoin` waits forever.",
-   "The backoff test runs under `runTest`, which runs `delay` on virtual time, a pretend clock that jumps ahead instead of waiting. That's why it expects `currentTime` to be exactly 200."
+   "`orderAwait` needs three imports: `kotlinx.coroutines.suspendCancellableCoroutine`, `kotlin.coroutines.resume` and `kotlin.coroutines.resumeWithException`.",
+   "An anonymous object implements the callback: `object : OrderCallback { override fun onReady(pickup: Pickup) = cont.resume(pickup); override fun onFailed(error: Throwable) = cont.resumeWithException(error) }`.",
+   "The test of `pauseBeforeRetry` runs in `runTest`, which gives `delay` a virtual clock: the clock jumps, and nothing waits. So the test expects exactly 200 on that clock."
   ],
-  "done_when": "All five tests in `SuspendFunctionsTest` pass."
+  "done_when": "All five tests in `SuspendFunctionsTest` pass in two runs in sequence."
  },
  "drill": {
-  "title": "Wrap a callback from memory",
+  "title": "Write a callback wrapper from memory",
   "minutes": 4,
-  "prompt": "Close this page. A recipe website's library has `fun lookup(dish: String, cb: (Recipe?, Throwable?) -> Unit): Call`, and `Call` has a `cancel()` method. Write `suspend fun RecipeSite.lookupAwait(dish: String): Recipe` so that errors are thrown and a cancelled caller cancels the call. Then compare.",
+  "prompt": "Close this page. The library of a recipe site has `fun lookup(dish: String, cb: (Recipe?, Throwable?) -> Unit): Call`, and `Call` has a `cancel()` method. Write `suspend fun RecipeSite.lookupAwait(dish: String): Recipe`. It throws each error of the library, and a cancelled caller cancels the call. Then compare your code with the answer.",
   "answer": {"lang": "kotlin", "src": "suspend fun RecipeSite.lookupAwait(dish: String): Recipe =\n    suspendCancellableCoroutine { cont ->\n        val call = lookup(dish) { recipe, error ->\n            if (error != null) cont.resumeWithException(error)\n            else cont.resume(recipe!!)\n        }\n        cont.invokeOnCancellation { call.cancel() }\n    }",
-             "alt": {"lang": "java", "title": "Java equivalent", "src": "// Java equivalent: a CompletableFuture that cancels the call when it is cancelled\nstatic CompletableFuture<Recipe> lookupAsync(RecipeSite site, String dish) {\n    CompletableFuture<Recipe> result = new CompletableFuture<>();\n    Call call = site.lookup(dish, (recipe, error) -> {\n        if (error != null) result.completeExceptionally(error);\n        else result.complete(recipe);\n    });\n    result.whenComplete((v, e) -> { if (result.isCancelled()) call.cancel(); });\n    return result;\n}"}}
+             "alt": {"lang": "java", "title": "Java equivalent", "src": "// Java equivalent: a CompletableFuture that cancels the call when the caller cancels the future\nstatic CompletableFuture<Recipe> lookupAsync(RecipeSite site, String dish) {\n    CompletableFuture<Recipe> result = new CompletableFuture<>();\n    Call call = site.lookup(dish, (recipe, error) -> {\n        if (error != null) result.completeExceptionally(error);\n        else result.complete(recipe);\n    });\n    result.whenComplete((v, e) -> { if (result.isCancelled()) call.cancel(); });\n    return result;\n}"}}
  },
  "recap": [
-  "`suspend` lets a function pause at suspension points without holding a thread. It doesn't choose a thread or run anything in the background.",
-  "`delay` suspends and frees the thread; `Thread.sleep` blocks it, and every coroutine that needs that thread waits.",
-  "The compiler adds a `Continuation` parameter, returns `Any?` (`COROUTINE_SUSPENDED` or the result), and turns the body into a state machine: a `label` for the next step and fields for the locals. That object is the bookmark.",
-  "A coroutine may resume on another thread after a pause, so a `ThreadLocal` doesn't follow it, but its own writes stay visible.",
-  "Wrap a one-shot callback with `suspendCancellableCoroutine`: resume exactly once, pass the cancel on in `invokeOnCancellation`, and expect late replies.",
-  "The limit: a coroutine can pause only at a suspend call. Blocking calls and long calculations inside it hold the thread, `suspend` or not."
+  "`delay` pauses the coroutine and frees the thread. `Thread.sleep` holds the thread, and each coroutine that needs that thread waits.",
+  "`suspend` lets a function pause, and it chooses no thread. After a pause, a different thread can go on, so a `ThreadLocal` does not follow the coroutine.",
+  "The compiler adds a `Continuation` parameter and makes a state machine: one object with a `label` for the next state.",
+  "A paused coroutine waits until some code calls `resumeWith`. A callback wrapper resumes exactly one time, on each path.",
+  "`suspendCancellableCoroutine` lets a cancel end the wait, and `invokeOnCancellation` passes the cancel to the library."
  ],
- "closing": CLOSING,
  "quiz": [
-  {"q": "This runs on one thread: `runBlocking { repeat(3) { launch { Thread.sleep(100) } } }`. About how long does it take?",
-   "options": ["About 100 ms, because the three coroutines run concurrently", "About 300 ms, because each sleep blocks the only thread", "About 0 ms, because `launch` returns at once", "It doesn't compile: `Thread.sleep` isn't allowed in a coroutine"],
+  {"q": "This code runs on one thread: `runBlocking { repeat(3) { launch { Thread.sleep(100) } } }`. About how long does it take?",
+   "options": ["About 100 ms, because the three coroutines wait at the same time", "About 300 ms, because each sleep holds the only thread", "About 0 ms, because `launch` returns at once", "It does not compile, because a coroutine cannot call `Thread.sleep`"],
    "answer": 1,
-   "why": "`Thread.sleep` blocks the thread, and `runBlocking` gives all three coroutines one thread, so they sleep one after another. With `delay(100)` they would overlap and finish in about 100 ms. The compiler happily accepts `Thread.sleep` here, which is why the bug survives code review."},
-  {"q": "`suspend fun scaleRecipe(gramsForFour: List<Int>, guests: Int): Int` is pure arithmetic with no suspending calls. A coroutine on thread `worker-2` calls it. Which thread runs the arithmetic?",
-   "options": ["`worker-2`, the caller's thread", "A thread from `Dispatchers.IO`", "A new background thread for each call", "A thread the JVM picks at random"],
+   "why": "`Thread.sleep` blocks the thread, and `runBlocking` gives the three coroutines one thread. So the three sleeps run one after the other. On the test Mac, five sleeps of 200 ms took 1,054 to 1,072 ms, and five calls of `delay(200)` took 238 to 240 ms."},
+  {"q": "`suspend fun scaleRecipe(gramsForFour: List<Int>, guests: Int): Int` is a calculation with no suspension point. A coroutine on the thread `worker-2` calls it. Which thread runs the calculation?",
+   "options": ["`worker-2`, the thread of the caller", "A thread of `Dispatchers.IO`", "A new background thread for each call", "The thread `main`, where the program started"],
    "answer": 0,
-   "why": "A suspend function that never suspends is ordinary code on the caller's thread. `suspend` doesn't move work anywhere. To run CPU work elsewhere you switch dispatcher on purpose, with `withContext(Dispatchers.Default)`, which lesson 4 of this track covers."},
-  {"q": "How does `suspend fun stockOf(item: String): Int` look to a Java caller?",
-   "options": ["`int stockOf(String item)`", "`CompletableFuture<Integer> stockOf(String item)`", "`Object stockOf(String item, Continuation<? super Integer> continuation)`", "`void stockOf(String item, Consumer<Integer> callback)`"],
+   "why": "A suspend function with no suspension point is usual code on the thread of its caller. `suspend` moves no work. In `WhichThread`, the caller ran on `main`, and so `scaleRecipe` ran on `main`."},
+  {"q": "How does Java code see `suspend fun stockOf(item: String): Int`?",
+   "options": ["`int stockOf(String item)`", "`CompletableFuture<Integer> stockOf(String item)`", "`Object stockOf(String item, Continuation<? super Integer> c)`", "`void stockOf(String item, Consumer<Integer> callback)`"],
    "answer": 2,
-   "why": "The compiler adds a `Continuation` as the last parameter and changes the return type to `Object`, which holds either the result (boxed) or `COROUTINE_SUSPENDED`. That's why Java code can't simply call suspend functions; lesson 11 of this track shows the bridges, such as `future {}`."},
-  {"q": "A callback library is wrapped with `suspendCoroutine`, not the cancellable version. The caller runs `withTimeout(200) { library.callAwait() }`, and the library answers after 3 seconds. What happens?",
-   "options": ["`TimeoutCancellationException` at 200 ms, and the library call is cancelled", "The call returns the library's value after 3 seconds; the timeout is ignored", "`IllegalStateException`, because the continuation was resumed twice", "The coroutine stays suspended until the library answers at 3 s, then throws `TimeoutCancellationException`; the library is never told"],
+   "why": "The compiler adds a `Continuation` as the last parameter and changes the return type to `Object`. The return value is the result or the marker `COROUTINE_SUSPENDED`. `javap` showed this form for `makeSauce` on the test Mac."},
+  {"q": "A wrapper uses `suspendCoroutine`. The caller runs `withTimeout(200) { library.callAwait() }`, and the library answers after 3 seconds. When does `withTimeout` return?",
+   "options": ["After 200 ms, and the library call is cancelled", "After 200 ms, and the library call goes on", "It never returns", "After 3 seconds, and the library gets no cancel"],
    "answer": 3,
-   "why": "The timeout cancels the coroutine at 200 ms, but a continuation that can't be cancelled can't wake up until it's resumed. When the library answers at 3 s, the coroutine finds itself cancelled and throws. `suspendCancellableCoroutine` would resume at 200 ms and run `invokeOnCancellation`, where you cancel the library call."},
-  {"q": "From the virtual threads track: a virtual thread calls `Thread.sleep(200)`. What happens to its carrier thread?",
-   "options": ["The carrier is blocked for the full 200 ms", "The virtual thread unmounts, and the carrier is free to run other virtual threads", "The JVM creates a new carrier to replace it", "`sleep` throws, because virtual threads can't sleep"],
+   "why": "A coroutine that is paused in `suspendCoroutine` cannot react to a cancel, so it waits for the callback. On the test Mac, a limit of 100 ms on a bakery that answers after one second returned after 1,016 to 1,019 ms. With `suspendCancellableCoroutine`, it returned after 104 to 114 ms."},
+  {"q": "A virtual thread calls `Thread.sleep(200)`. What does its carrier thread do during the 200 ms?",
+   "options": ["It is blocked for the full 200 ms", "It runs other virtual threads", "It ends, and the JVM makes a new carrier", "It throws, because a virtual thread cannot sleep"],
    "answer": 1,
-   "why": "When a virtual thread blocks in `sleep`, the JVM saves its stack and unmounts it, so the carrier runs other virtual threads. It's the same idea as a coroutine suspending, done by the JVM for any blocking call instead of by the Kotlin compiler for `suspend` calls.",
+   "why": "A virtual thread that blocks in `sleep` leaves its carrier, and the carrier runs other virtual threads. The idea is the same as a coroutine that pauses. The JVM does it for a blocking call, and the Kotlin compiler does it for a call to a suspend function.",
    "from": "vt-02"}
  ],
  "flashcards": [
-  {"front": "Does `suspend` run a function on a background thread?", "back": "No. It only lets the function pause without blocking. The dispatcher decides the thread, and a suspend function that never suspends runs on its caller's thread."},
-  {"front": "Inside a coroutine, what's the difference between `delay(200)` and `Thread.sleep(200)`?", "back": "`delay` suspends the coroutine and frees the thread for others. `Thread.sleep` blocks the thread, so every coroutine waiting for that thread waits too."},
-  {"front": "What does the compiler add to a suspend function's signature?", "back": "A `Continuation<T>` as the last parameter. The return type becomes `Any?` (`Object` in Java)."},
-  {"front": "What does a compiled suspend function return when it pauses?", "back": "The marker `COROUTINE_SUSPENDED`. The real result arrives later through `continuation.resumeWith(...)`."},
-  {"front": "Where does a suspended coroutine keep its local variables?", "back": "In fields (`L$0`, `L$1`, ...) of a small state-machine object on the heap, next to an `int label` that says which state runs next."},
-  {"front": "Why wrap a callback with `suspendCancellableCoroutine` and not `suspendCoroutine`?", "back": "Only the cancellable one reacts to cancellation: it resumes the caller at once with `CancellationException` and runs `invokeOnCancellation`, where you cancel the underlying call."},
-  {"front": "A callback fires after its coroutine was cancelled. What happens to `cont.resume(value)`?", "back": "It's ignored (the prompt cancellation guarantee). If the value must be given back, pass a cleanup function: `cont.resume(value) { _, v, _ -> v.close() }`."}
+  {"front": "Does `suspend` run a function on a background thread?", "back": "No. It only lets the function pause. The dispatcher chooses the thread, and a suspend function with no suspension point runs on the thread of its caller."},
+  {"front": "In a coroutine, what is the difference between `delay(200)` and `Thread.sleep(200)`?", "back": "`delay` pauses the coroutine and frees the thread. `Thread.sleep` blocks the thread, so each coroutine that needs that thread waits."},
+  {"front": "What does the compiler add to the signature of a suspend function?", "back": "A `Continuation<T>` as the last parameter. The return type changes to `Any?` (`Object` in Java)."},
+  {"front": "What does a compiled suspend function return when it pauses?", "back": "The marker `COROUTINE_SUSPENDED`. The result comes later, through `resumeWith` of the continuation."},
+  {"front": "Which object keeps the place of a paused suspend function?", "back": "One state machine object for each call, on the heap. Its `int label` is the number of the next state, and its `L$` fields are places for local variables."},
+  {"front": "Why `suspendCancellableCoroutine` and not `suspendCoroutine` for a callback wrapper?", "back": "Only the cancellable one reacts to a cancel: the wait ends at once, and `invokeOnCancellation` runs, where you cancel the library call."},
+  {"front": "A callback fires after its coroutine was cancelled. What does `cont.resume(value)` do?", "back": "Nothing: the coroutine ignores the value, and no exception comes. If the value must be closed, use `cont.resume(value) { _, v, _ -> v.close() }`."}
  ],
  "terms": [
-  {"term": "Thread", "plain": "One path of work through a program, with its own stack of method calls. In the kitchen, a pair of hands."},
-  {"term": "Coroutine", "plain": "One running piece of work that can pause and resume later, without holding a thread while it's paused."},
-  {"term": "Suspend function", "plain": "A function marked `suspend`. It may pause at suspending calls, and it can only be called from a coroutine or another suspend function."},
-  {"term": "Suspension point", "plain": "A call to a suspend function, where the caller may pause. It doesn't always pause, for example when the answer is already there."},
-  {"term": "Continuation", "plain": "The object that knows how to resume a paused coroutine: its context plus `resumeWith(result)`. The bookmark in the recipe."},
-  {"term": "COROUTINE_SUSPENDED", "plain": "The marker a compiled suspend function returns to say it paused and will resume through the continuation."},
-  {"term": "Continuation-passing style", "plain": "Compiling a function so it receives \"what to do next\" as an extra parameter, instead of returning to a waiting caller."},
-  {"term": "Dispatcher", "plain": "The part of the coroutine library that decides which thread runs a coroutine, and which thread it resumes on."}
+  {"term": "Coroutine", "plain": "One piece of work that can pause and go on later. During a pause, it holds no thread."},
+  {"term": "Suspend function", "plain": "A function with the `suspend` modifier. It can pause at a suspension point, and only a coroutine or a suspend function can call it."},
+  {"term": "Suspension point", "plain": "A call to a suspend function: a place where the caller can pause."},
+  {"term": "Continuation", "plain": "The object that can go on with a paused coroutine. Some code calls its `resumeWith` method with the result."},
+  {"term": "COROUTINE_SUSPENDED", "plain": "The marker that a compiled suspend function returns when it pauses."},
+  {"term": "State machine", "plain": "Code that keeps a number for its next step. The compiler makes one from each suspend function."},
+  {"term": "Dispatcher", "plain": "The part of the coroutine library that decides which thread runs a coroutine."},
+  {"term": "Callback", "plain": "A function that you give to a library. The library calls it later with the answer."}
  ],
  "explain_back": {
-  "prompt": "A friend says: \"I marked our `loadRecipes` function `suspend`, so it no longer blocks the thread.\" Inside, it calls a database driver that blocks until the database answers. Explain what `suspend` really changed, and what you'd do instead.",
-  "answer": "`suspend` only gives the function the right to pause at suspension points, and the compiler adds a continuation parameter so it can be resumed later. It doesn't move the code to another thread. The database call blocks; it doesn't suspend. So the function never pauses: it holds the caller's thread for the whole query, exactly as before, like a cook standing at the pot. To keep that thread free, the blocking call has to run somewhere else, for example inside `withContext(Dispatchers.IO) { ... }` (lesson 4 of this track), or the driver has to offer a suspending or callback API that we wrap with `suspendCancellableCoroutine` or `await()`."
+  "prompt": "A friend says: \"I wrote `suspend` in front of our `loadRecipes` function, so it does not block the thread now.\" The function calls a database driver that blocks until the database answers. Explain what `suspend` changed, and what you do in its place.",
+  "answer": "`suspend` only lets the function pause at a suspension point, and the compiler adds a continuation parameter for that. It moves no code to a different thread. The database call blocks and is no suspension point, so the function never pauses: it holds the thread of its caller for the full query. To free that thread, use a driver with suspend functions, or wrap a callback API of the driver with `suspendCancellableCoroutine`. A third way is to move the blocking call to a thread pool for blocking work, as the lesson on dispatchers shows."
  },
  "deeper": {
   "minutes": 10,
-  "body": "Kotlin coroutines and Java virtual threads both rest on continuations, but they keep them in different places.\n\nKotlin's continuations are **stackless**. The compiler rewrites each suspend function into a state machine, and a suspended coroutine is a chain of those small state objects, one for each suspend function still in progress. That's why `suspend` is part of the function's type: every function between the coroutine and the suspending call must be compiled this way, or there's nowhere to save its state. People call this function coloring: suspend functions have a different color, and the color spreads to every caller. It's also why coroutines work on any JVM version, on Android, and on Kotlin/JS and Kotlin/Native, where there are no virtual threads.\n\nVirtual threads use **stackful** continuations inside the JVM. When a virtual thread blocks, the JVM copies its stack frames to the heap and unmounts it from the carrier. Any blocking call, in any library, can pause it, with no change to the code and no coloring. The price is that the JVM decides when to pause, and code that holds a monitor or calls native code could pin the carrier on older JDKs (JDK 24 removed most pinning on `synchronized`, JEP 491).\n\nNeither is free of surprises. A coroutine pauses only where you wrote a suspend call, which makes every pause visible in the code but forces the color on every caller. A virtual thread pauses anywhere the JDK blocks, which keeps old code unchanged but hides where the pauses are.\n\nRead the \"Implementation details\" part of the KEEP (linked in the sources) if you want the pseudo-Java the compiler generates, including how the generated `invokeSuspend` method re-enters the function."
+  "body": "Kotlin coroutines and Java virtual threads keep a paused piece of work in two different places.\n\nA Kotlin continuation is stackless. The compiler makes a state machine from each suspend function. A paused coroutine is a chain of state objects: one for each suspend function that is in progress. This is why `suspend` is a part of the type of a function. Each function between the coroutine and the wait must be compiled in this form, or its state has no place. The [design document of Kotlin coroutines](https://github.com/Kotlin/KEEP/blob/master/proposals/coroutines.md) describes the state machine in its section on implementation details.\n\nThe compiler keeps a local variable across a pause only when the code reads the variable after the pause. `makeSauce` does not read `onions` after `fryOnions`. In the bytecode of Kotlin 2.4.21 on the test Mac, the function stores the result of `SpillingKt.nullOutSpilledVariable` in `L$0`, and that method returns `null`. So the state object does not keep a value that no code needs.\n\nA virtual thread has a continuation with a stack, inside the JVM. When a virtual thread blocks, the JVM moves its stack frames to the heap, and the carrier thread is free. Each blocking call of the JDK can pause it, with no change to the code and no modifier. [JEP 444](https://openjdk.org/jeps/444) describes this design.\n\nEach design has a price. A coroutine pauses only at a call that you can see in the code, and each caller needs the `suspend` modifier. A virtual thread pauses at each blocking call of the JDK, so old code needs no change, and the code does not show the pauses."
  },
  "sources": [
-  {"title": "Coroutines basics (Kotlin docs)", "url": "https://kotlinlang.org/docs/coroutines-basics.html"},
-  {"title": "KEEP: Kotlin coroutines design document (Breslav, Elizarov)", "url": "https://github.com/Kotlin/KEEP/blob/master/proposals/coroutines.md"},
+  {"title": "Coroutines basics (Kotlin documentation)", "url": "https://kotlinlang.org/docs/coroutines-basics.html"},
+  {"title": "KEEP: the design document of Kotlin coroutines", "url": "https://github.com/Kotlin/KEEP/blob/master/proposals/coroutines.md"},
   {"title": "suspendCancellableCoroutine (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/suspend-cancellable-coroutine.html"},
-  {"title": "Intro to coroutines and channels (Kotlin hands-on tutorial)", "url": "https://kotlinlang.org/docs/coroutines-and-channels.html"}
+  {"title": "JEP 444: Virtual Threads", "url": "https://openjdk.org/jeps/444"}
  ]
 }
 out = ROOT / "content/lessons/co-01.json"
