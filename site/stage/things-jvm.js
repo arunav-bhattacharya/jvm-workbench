@@ -485,6 +485,333 @@
   }
   G.orderScreen = function (x, y) { return { x: x, y: y, a: 45, t: 74, parts: [{ hu: 42, hv: 3, t: 54 }] }; };
 
+  // Hob: a wide hob with six places for pots, and a kitchen timer that can stand in the last place. In this course: the
+  // coroutines of one cook, and the timer that resumes them.
+  // o: pots (a list for the places, 6 at most, the back row from the left first: 'boil' steam | 'still' a lid | 'burnt'
+  //    dark smoke | '' an empty place), timer ('set' | 'ring': a timer in the last place), highlight, enter, dim.
+  // (x, y) is the top-face centre (64 x 44, 26 high); floor at y + 26. Outline G.hob(x, y).
+  function Hob(o) {
+    o = o || {}; var x = o.x, y = o.y, hu = 32, hv = 22, h = 26, s = '', list = (o.pots || []).slice(0, 6);
+    if (o.highlight) s += ring(x, y + h, hu + 8, hv + 8);
+    s += prism(x, y, hu, hv, h, 'slab', { sdy: 4, sw: 1.5 });
+    var g = '';
+    [-20, 0, 20].forEach(function (u) { g += '<circle cx="' + u + '" cy="13" r="4" fill="' + PAPER.top + '" stroke="' + INK + '" stroke-width="1.2"' + NS + '/><path d="M' + u + ',13 V9.8" stroke="' + INK + '" stroke-width="1.4"' + NS + '/>'; });
+    s += '<g transform="' + onLeft(x, y, hv) + '">' + g + '</g>';
+    s += prism(x, y - 1.5, hu - 3, hv - 3, 1.5, DARK, { shadow: false, sw: 1 });
+    for (var i = 0; i < 6; i++) {
+      var u = (i % 3 - 1) * 19, v = i < 3 ? 10 : -10, c = Q(x, y - 1.5, u, v), kind = list[i];
+      if (i === 5 && o.timer) {
+        var r = o.timer === 'ring', b = Q(x, y - 1.5, u, v, 3);
+        s += cyl(b[0], b[1], 7.4, 3, DARK, { shadow: false, sw: 1.1 }) + '<path d="M' + P([b[0] - 7, b[1]]) + ' C' + P([b[0] - 7, b[1] - 15]) + ' ' + P([b[0] + 7, b[1] - 15]) + ' ' + P([b[0] + 7, b[1]]) + ' A7,3.5 0 0 1 ' + P([b[0] - 7, b[1]]) + ' Z" fill="#e5534b" stroke="' + INK + '" stroke-width="1.4" stroke-linejoin="round"/><path d="M' + P([b[0], b[1] - 11.4]) + ' v-4 M' + P([b[0] - 3.4, b[1] - 15]) + ' h6.8" stroke="' + INK + '" stroke-width="2.6" stroke-linecap="round"/><path d="M' + P([b[0] - 3.6, b[1] - 4]) + ' q1,-4 3.4,-4.8" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="1.8" stroke-linecap="round"/>';
+        if (r) s += '<path d="M' + P([b[0] - 9, b[1] - 15]) + ' q-4,4 -2.4,9 M' + P([b[0] + 9, b[1] - 15]) + ' q4,4 2.4,9 M' + P([b[0] - 14, b[1] - 18]) + ' q-5.6,6 -3,13 M' + P([b[0] + 14, b[1] - 18]) + ' q5.6,6 3,13" fill="none" stroke="#d98a1f" stroke-width="1.8" stroke-linecap="round"/>';
+        continue;
+      }
+      if (!kind) { s += '<ellipse cx="' + n(c[0]) + '" cy="' + n(c[1]) + '" rx="8" ry="4" fill="none" stroke="#8d86a0" stroke-width="1.3"/>'; continue; }
+      var t = [c[0], c[1] - 11], burnt = kind === 'burnt';
+      s += '<path d="M' + P([t[0] - 13, t[1] + 2.4]) + ' h26" stroke="' + INK + '" stroke-width="4" stroke-linecap="round"/>';
+      s += cyl(t[0], t[1], 9.4, 11, burnt ? DARK : { top: '#e8edf3', side: '#b9c6d6' }, { shadow: false, sw: 1.3 });
+      s += '<ellipse cx="' + n(t[0]) + '" cy="' + n(t[1]) + '" rx="7.4" ry="3.6" fill="' + (burnt ? '#1d1a22' : kind === 'still' ? '#cfd9e4' : '#f0a04b') + '" stroke="' + INK + '" stroke-width="1"/>';
+      if (kind === 'still') s += '<circle cx="' + n(t[0]) + '" cy="' + n(t[1] - 1.6) + '" r="2" fill="' + DARK.top + '" stroke="' + INK + '" stroke-width="1"/>';
+      else s += '<path d="M' + P([t[0] - 3, t[1] - 5]) + ' q-3,-4 0,-7 t0,-7 M' + P([t[0] + 3.4, t[1] - 5]) + ' q-3,-4 0,-7 t0,-7" fill="none" stroke="' + (burnt ? '#c0392b' : '#a39aa8') + '" stroke-width="' + (burnt ? 2.4 : 1.7) + '" stroke-linecap="round"/>';
+    }
+    return wrapG('ido-hob', s, o);
+  }
+  G.hob = function (x, y) { return { x: x, y: y, a: 34, t: 26, hu: 32, hv: 22 }; };
+
+  // RecipeBook: an open recipe book that stands on a wooden rest, with its pages along U. In this course: the steps of a
+  // suspend function; the red bookmark is its continuation.
+  // o: mark (the text on the bookmark: the number of the next step, 2 characters at most; none: no bookmark), highlight,
+  //    enter, dim. (x, y) is the top edge of the book; floor at y + 46. Outline G.recipeBook(x, y).
+  function RecipeBook(o) {
+    o = o || {}; var x = o.x, y = o.y, hu = 32, hv = 3, h = 40, s = '', m = o.mark != null && o.mark !== '';
+    if (o.highlight) s += ring(x, y + h + 6, hu + 7, 17);
+    s += prism(x, y + h, hu - 6, 10, 6, WOOD, { sdy: 3, sw: 1.3 });
+    s += prism(x, y, hu, hv, h, { top: '#e08a7d', side: '#c9584a' }, { shadow: false, sw: 1.4 });
+    var g = '<path d="M-29,4 Q-15,0.6 0,4.6 Q15,0.6 29,4 V36 Q15,32.6 0,36.6 Q-15,32.6 -29,36 Z" fill="' + PAPER.top + '" stroke="' + INK + '" stroke-width="1.1" stroke-linejoin="round"' + NS + '/><path d="M0,4.6 V36.6" stroke="' + INK + '" stroke-width="1.1"' + NS + '/>';
+    g += '<circle cx="-15" cy="12.4" r="5.4" fill="#f0a04b" stroke="' + INK + '" stroke-width="1"' + NS + '/><path d="M-22.6,12.4 h2 M-9.4,12.4 h2" stroke="' + INK + '" stroke-width="1.6" stroke-linecap="round"' + NS + '/>';
+    g += '<path d="M-25,22 H-5 M-25,26.4 H-5 M-25,30.8 H-11 M' + (m ? '19' : '5') + ',10 H25 M' + (m ? '19' : '5') + ',15 H25 M' + (m ? '19' : '5') + ',20 H25 M' + (m ? '19' : '5') + ',25 H25 M5,30.4 H19" stroke="' + INK + '" stroke-opacity=".5" stroke-width="1.2" stroke-linecap="round"' + NS + '/>';
+    if (m) g += '<path d="M3,-7 H17 V26 L10,21 L3,26 Z" fill="#e5534b" stroke="' + INK + '" stroke-width="1.3" stroke-linejoin="round"' + NS + '/><circle cx="10" cy="10.6" r="6.4" fill="#fff" stroke="' + INK + '" stroke-width="1"' + NS + '/>' + txt(10, 15, o.mark, 12.6, { weight: 800, max: 11 });
+    s += '<g transform="' + onLeft(x, y, hv) + '">' + g + '</g>';
+    return wrapG('ido-recipebook', s, o);
+  }
+  G.recipeBook = function (x, y) { return { x: x, y: y, a: 36, t: 46, parts: [{ hu: 32, hv: 3, t: 40 }, { z: 40, hu: 26, hv: 10, t: 6 }] }; };
+
+  // Telephone: a telephone on a small table. In this course: a call to a library or a service, and its callback.
+  // o: state 'down' (default) | 'ring' (the callback comes) | 'up' (no receiver: somebody is on the line), highlight,
+  //    enter, dim. (x, y) is the top-face centre of the telephone; floor at y + 38. Outline G.telephone(x, y).
+  function Telephone(o) {
+    o = o || {}; var x = o.x, y = o.y, s = '', RED = { top: '#8fbbe8', side: '#5d8fc7' };
+    if (o.highlight) s += ring(x, y + 38, 28, 24);
+    [[-15, 11], [-15, -11], [15, 11], [15, -11]].forEach(function (q) { var c = Q(x, y + 14, q[0], q[1]); s += prism(c[0], c[1], 1.8, 1.8, 24, WOOD, { shadow: false, sw: 1.1 }); });
+    s += prism(x, y + 11, 20, 16, 4, WOOD, { sw: 1.3 });
+    s += prism(x, y, 13, 10, 11, RED, { shadow: false, sw: 1.4 });
+    var g = '<circle cx="0" cy="2" r="5.6" fill="#fff" stroke="' + INK + '" stroke-width="1.1"' + NS + '/><circle cx="0" cy="2" r="1.7" fill="' + INK + '"/>';
+    s += '<g transform="' + onTop(x, y) + '">' + g + '</g>';
+    if (o.state !== 'up') {
+      var a = Q(x, y, -14, 5, 6), b = Q(x, y, 14, 5, 6), lift = o.state === 'ring' ? 4 : 0;
+      s += '<path d="M' + P([a[0], a[1] - lift]) + ' L' + P([b[0], b[1] - lift]) + '" stroke="' + INK + '" stroke-width="9" stroke-linecap="round"/><path d="M' + P([a[0], a[1] - lift]) + ' L' + P([b[0], b[1] - lift]) + '" stroke="#5d8fc7" stroke-width="6.2" stroke-linecap="round"/>';
+      [a, b].forEach(function (p) { s += '<ellipse cx="' + n(p[0]) + '" cy="' + n(p[1] + 2.4 - lift) + '" rx="6.6" ry="4.4" fill="#5d8fc7" stroke="' + INK + '" stroke-width="1.3"/>'; });
+    }
+    if (o.state === 'ring') s += '<path d="M' + P([x - 22, y - 22]) + ' q-5,7 -2.4,15 M' + P([x - 28, y - 25]) + ' q-7,10 -3.4,21 M' + P([x + 22, y - 18]) + ' q5,7 2.4,15 M' + P([x + 28, y - 21]) + ' q7,10 3.4,21" fill="none" stroke="#d98a1f" stroke-width="1.9" stroke-linecap="round"/>';
+    return wrapG('ido-telephone', s, o);
+  }
+  G.telephone = function (x, y) { return { x: x, y: y, a: 18, t: 38, hu: 20, hv: 16 }; };
+
+  // Stall: a market stall with a striped awning and a crate of tomatoes. In this course: a slow service that does its own
+  // work while a coroutine waits for it.
+  // o: mat (the colour of the stripes, default red), answer (true: a green price tag hangs at the front), closed (true: the
+  //    shutter is down, a red sign: the call fails), highlight, enter, dim.
+  // (x, y) is the centre of the awning; floor at y + 56. Outline G.stall(x, y).
+  function Stall(o) {
+    o = o || {}; var x = o.x, y = o.y, hu = 28, hv = 18, s = '', col = o.mat || '#e5534b';
+    if (o.highlight) s += ring(x, y + 56, hu + 7, hv + 8);
+    [[-hu + 4, hv - 3], [hu - 4, hv - 3]].forEach(function (q) { var c = Q(x, y + 6, q[0], q[1]); s += prism(c[0], c[1], 1.8, 1.8, 50, WOOD, { shadow: false, sw: 1.1 }); });
+    s += prism(x, y + 36, hu - 2, hv - 4, 20, WOOD, { sdy: 4, sw: 1.4 });
+    if (!o.closed) {
+      var c0 = Q(x, y + 36, 0, 0); s += prism(c0[0], c0[1] - 5, hu - 7, hv - 8, 5, { top: '#b98a52', side: '#9a6f3f' }, { shadow: false, sw: 1.2 });
+      for (var r = 0; r < 2; r++) for (var i = 0; i < 5; i++) { var t = Q(x, y + 30, -15 + i * 7.5, 4 - r * 8); s += '<circle cx="' + n(t[0]) + '" cy="' + n(t[1] - 2) + '" r="4.5" fill="#e8604c" stroke="' + INK + '" stroke-width="1.1"/><path d="M' + P([t[0] - 1.6, t[1] - 5.4]) + ' h3.2" stroke="#3f7d3a" stroke-width="2" stroke-linecap="round"/>'; }
+    }
+    [[-hu + 4, -hv + 3], [hu - 4, -hv + 3]].forEach(function (q) { var c = Q(x, y + 6, q[0], q[1]); s += prism(c[0], c[1], 1.8, 1.8, 50, WOOD, { shadow: false, sw: 1.1 }); });
+    if (o.closed) s += '<g transform="' + onLeft(x, y + 8, hv - 3) + '"><rect x="' + (-hu + 4) + '" y="0" width="' + (2 * hu - 8) + '" height="30" fill="#c9c4bc" stroke="' + INK + '" stroke-width="1.2"' + NS + '/><path d="M-22,6 H22 M-22,12 H22 M-22,18 H22 M-22,24 H22" stroke="' + INK + '" stroke-opacity=".35" stroke-width="1"' + NS + '/><circle cx="0" cy="15" r="10.5" fill="#d8443b" stroke="' + INK + '" stroke-width="1.3"' + NS + '/><rect x="-6.4" y="12.8" width="12.8" height="4.4" rx="1" fill="#fff"/></g>';
+    // the awning: a flat roof with stripes and a scalloped front edge
+    s += prism(x, y, hu + 3, hv + 3, 6, { top: '#fffaf2', side: '#e9dfd2' }, { shadow: false, sw: 1.4 });
+    var g = ''; for (var k = 0; k < 4; k++) g += '<rect x="' + n(-hu - 3 + k * 2 * 7.75) + '" y="' + (-hv - 3) + '" width="7.75" height="' + (2 * hv + 6) + '" fill="' + col + '"/>';
+    s += '<g transform="' + onTop(x, y) + '">' + g + '<rect x="' + (-hu - 3) + '" y="' + (-hv - 3) + '" width="' + (2 * hu + 6) + '" height="' + (2 * hv + 6) + '" fill="none" stroke="' + INK + '" stroke-width="1.4"' + NS + '/></g>';
+    var e = ''; for (var j = 0; j < 8; j++) e += '<path d="M' + n(-hu - 3 + j * 7.75) + ',0 h7.75 v8 a3.875,4 0 0 1 -7.75,0 Z" fill="' + (j % 2 ? '#fffaf2' : col) + '" stroke="' + INK + '" stroke-width="1"' + NS + '/>';
+    s += '<g transform="' + onLeft(x, y, hv + 3) + '">' + e + '</g>';
+    if (o.answer) s += '<g transform="' + onLeft(x, y + 6, hv + 3) + '"><path d="M-9,13 H15 V30 H-9 L-15,21.5 Z" fill="#5fae52" stroke="' + INK + '" stroke-width="1.3" stroke-linejoin="round"' + NS + '/><path d="M-4,21.6 L1,26 L10,16.6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"' + NS + '/></g>';
+    return wrapG('ido-stall', s, o);
+  }
+  G.stall = function (x, y) { return { x: x, y: y, a: 20, t: 56, hu: 31, hv: 21 }; };
+
+  // DinnerTable: a table with a cloth, for the plates of one course, or for a note that all persons in the kitchen can
+  // read. In this course: a scope that ends when each child is done, or the place of a cancel.
+  // o: plates (a list, 4 at most: 'empty' | 'full' | 'cover' a silver lid), note (a short word on a red card, 5 characters
+  //    at most), highlight, enter, dim. (x, y) is the top-face centre (56 x 44, 24 high); floor at y + 24.
+  // Outline G.dinnerTable(x, y).
+  function DinnerTable(o) {
+    o = o || {}; var x = o.x, y = o.y, hu = 28, hv = 22, s = '', list = (o.plates || []).slice(0, 4);
+    if (o.highlight) s += ring(x, y + 24, hu + 8, hv + 8);
+    [[-hu + 4, hv - 4], [-hu + 4, -hv + 4], [hu - 4, hv - 4], [hu - 4, -hv + 4]].forEach(function (q) { var c = Q(x, y + 6, q[0], q[1]); s += prism(c[0], c[1], 2.4, 2.4, 18, WOOD, { shadow: false, sw: 1.1 }); });
+    s += prism(x, y, hu, hv, 9, { top: '#fffaf2', side: '#dfe7f1' }, { sdy: 16, sw: 1.4 });
+    list.forEach(function (k, i) {
+      var c = Q(x, y, i % 2 ? 13 : -13, i < 2 ? 10 : -10), e = function (dy, rx, ry, f, w) { return '<ellipse cx="' + n(c[0]) + '" cy="' + n(c[1] - dy) + '" rx="' + rx + '" ry="' + ry + '" fill="' + f + '" stroke="' + INK + '" stroke-width="' + w + '"/>'; };
+      if (!k) return;
+      s += e(0, 11, 5.4, '#c9d6e6', 1.2) + e(1.4, 11, 5.4, '#f7fafd', 1.2) + e(1.4, 7, 3.3, '#e3eaf3', .9);
+      if (k === 'full') s += '<path d="M' + P([c[0] - 6, c[1] - 1.6]) + ' q1,-7 6,-7 t6,7 q-6,3 -12,0 Z" fill="#f0a04b" stroke="' + INK + '" stroke-width="1.1"/><circle cx="' + n(c[0] + 2.4) + '" cy="' + n(c[1] - 6.4) + '" r="2.2" fill="#6aa84f" stroke="' + INK + '" stroke-width=".9"/>';
+      if (k === 'cover') s += '<path d="M' + P([c[0] - 8.6, c[1] - 1.4]) + ' C' + P([c[0] - 8.6, c[1] - 15]) + ' ' + P([c[0] + 8.6, c[1] - 15]) + ' ' + P([c[0] + 8.6, c[1] - 1.4]) + ' A8.6,4 0 0 1 ' + P([c[0] - 8.6, c[1] - 1.4]) + ' Z" fill="#cfd9e4" stroke="' + INK + '" stroke-width="1.3"/><circle cx="' + n(c[0]) + '" cy="' + n(c[1] - 12.8) + '" r="2" fill="#efb041" stroke="' + INK + '" stroke-width="1"/>';
+    });
+    if (o.note) {
+      var b = Q(x, y, 0, 0); s += prism(b[0], b[1] - 2, 6, 5, 2, DARK, { shadow: false, sw: 1 });
+      s += '<g transform="' + onLeft(b[0], b[1] - 26, 0) + '"><rect x="-21" y="0" width="42" height="24" rx="2" fill="#e5534b" stroke="' + INK + '" stroke-width="1.4"' + NS + '/><rect x="-18.4" y="2.6" width="36.8" height="18.8" rx="1.2" fill="#fff" stroke="' + INK + '" stroke-width=".8"' + NS + '/>' + txt(0, 16.8, o.note, 13, { weight: 800, max: 33 }) + '</g>';
+    }
+    return wrapG('ido-dinnertable', s, o);
+  }
+  G.dinnerTable = function (x, y) { return { x: x, y: y, a: 26, t: 24, hu: 28, hv: 22 }; };
+
+  // Trolley: a serving trolley with three places for dishes. In this course: a node of the job tree that waits for its
+  // children.
+  // o: dishes (a list of 3: 'cover' a dish under a silver lid, '' an empty place), off (true: a red no-entry sign: the
+  //    course is cancelled), highlight, enter, dim.
+  // (x, y) is the top-face centre (64 x 30, 34 high); floor at y + 38. Outline G.trolley(x, y).
+  function Trolley(o) {
+    o = o || {}; var x = o.x, y = o.y, hu = 32, hv = 15, s = '', list = o.dishes || [];
+    if (o.highlight) s += ring(x, y + 38, hu + 8, hv + 8);
+    s += '<ellipse cx="' + n(x) + '" cy="' + n(y + 39) + '" rx="40" ry="17" fill="' + SHADOW + '" opacity=".18" filter="url(#ido-blur-md)"/>';
+    var legs = [[-hu + 3, hv - 3], [hu - 3, hv - 3], [-hu + 3, -hv + 3], [hu - 3, -hv + 3]];
+    var leg = function (q) { var c = Q(x, y + 4, q[0], q[1]); s += prism(c[0], c[1], 1.8, 1.8, 28, 'slab', { shadow: false, sw: 1.1 }) + '<ellipse cx="' + n(c[0]) + '" cy="' + n(c[1] + 31) + '" rx="3.4" ry="4" fill="' + DARK.top + '" stroke="' + INK + '" stroke-width="1.2"/>'; };
+    leg(legs[0]); leg(legs[1]);
+    s += prism(x, y + 22, hu - 2, hv - 2, 3, WOOD, { shadow: false, sw: 1.2 });
+    leg(legs[2]); leg(legs[3]);
+    s += prism(x, y, hu, hv, 5, WOOD, { shadow: false, sw: 1.4 });
+    [-20, 0, 20].forEach(function (u, i) {
+      var c = Q(x, y, u, 0);
+      s += '<ellipse cx="' + n(c[0]) + '" cy="' + n(c[1]) + '" rx="11" ry="5.4" fill="' + (list[i] ? '#f7fafd' : 'none') + '" stroke="' + INK + '" stroke-opacity="' + (list[i] ? 1 : .35) + '" stroke-width="1.2"' + (list[i] ? '' : ' stroke-dasharray="2.4 2.4"') + '/>';
+      if (list[i]) s += '<path d="M' + P([c[0] - 9, c[1] - .6]) + ' C' + P([c[0] - 9, c[1] - 16]) + ' ' + P([c[0] + 9, c[1] - 16]) + ' ' + P([c[0] + 9, c[1] - .6]) + ' A9,4.2 0 0 1 ' + P([c[0] - 9, c[1] - .6]) + ' Z" fill="#cfd9e4" stroke="' + INK + '" stroke-width="1.4"/><circle cx="' + n(c[0]) + '" cy="' + n(c[1] - 13.6) + '" r="2.2" fill="#efb041" stroke="' + INK + '" stroke-width="1.1"/><path d="M' + P([c[0] - 5.4, c[1] - 4]) + ' q.6,-5 4,-6.6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>';
+    });
+    if (o.off) { var b = Q(x, y, 0, 0); s += '<path d="M' + P([b[0], b[1]]) + ' v-12" stroke="' + INK + '" stroke-width="2.4"/><circle cx="' + n(b[0]) + '" cy="' + n(b[1] - 22) + '" r="11" fill="#d8443b" stroke="' + INK + '" stroke-width="1.4"/><rect x="' + n(b[0] - 6.6) + '" y="' + n(b[1] - 24.2) + '" width="13.2" height="4.4" rx="1" fill="#fff"/>'; }
+    return wrapG('ido-trolley', s, o);
+  }
+  G.trolley = function (x, y) { return { x: x, y: y, a: 42, t: 38, hu: 32, hv: 15 }; };
+
+  // Burner: a small stove with one large pot. In this course: one coroutine, a child in the job tree.
+  // o: state 'on' (default: flames and steam) | 'off' (no flame, a lid) | 'burnt' (red smoke) | 'done' (a green tick: the
+  //    child is complete), mat (the pot: a colour pair), highlight, enter, dim.
+  // (x, y) is the top-face centre (40 x 40, 24 high); floor at y + 24. Outline G.burner(x, y).
+  function Burner(o) {
+    o = o || {}; var x = o.x, y = o.y, h = 24, s = '', st = o.state || 'on', burnt = st === 'burnt', on = st === 'on' || burnt;
+    if (o.highlight) s += ring(x, y + h, 27, 27);
+    s += prism(x, y, 20, 20, h, 'slab', { sdy: 4, sw: 1.5 });
+    s += '<g transform="' + onLeft(x, y, 20) + '"><circle cx="-9" cy="11" r="4" fill="' + PAPER.top + '" stroke="' + INK + '" stroke-width="1.2"' + NS + '/><path d="M-9,11 ' + (on ? 'L-6.4,8.6' : 'V7.8') + '" stroke="' + INK + '" stroke-width="1.5"' + NS + '/><path d="M2,11 H12" stroke="' + (on ? '#e5534b' : '#a49daa') + '" stroke-width="3" stroke-linecap="round"' + NS + '/></g>';
+    s += prism(x, y - 1.5, 17.5, 17.5, 1.5, DARK, { shadow: false, sw: 1 });
+    if (on) [-9, -3, 3, 9].forEach(function (d) { s += '<path d="M' + P([x + d - 2.6, y + 3 - Math.abs(d) * .25]) + ' q2.6,-8 2.6,-8 q0,0 2.6,8 Z" fill="' + (burnt ? '#e5534b' : '#efb041') + '" stroke="' + INK + '" stroke-width=".9" stroke-linejoin="round"/>'; });
+    var ty = y - 20, pot = burnt ? DARK : o.mat || { top: '#e8edf3', side: '#9fb6d0' };
+    s += '<path d="M' + P([x - 19, ty + 4]) + ' h38" stroke="' + INK + '" stroke-width="4.6" stroke-linecap="round"/>';
+    s += cyl(x, ty, 14, 17, pot, { shadow: false, sw: 1.5 });
+    if (on) {
+      s += '<ellipse cx="' + n(x) + '" cy="' + n(ty) + '" rx="11.4" ry="5.6" fill="' + (burnt ? '#1d1a22' : '#f0a04b') + '" stroke="' + INK + '" stroke-width="1.1"/>';
+      s += '<path d="M' + P([x - 6, ty - 6]) + ' q-4,-5 0,-9 t0,-9 M' + P([x, ty - 8]) + ' q-4,-5 0,-9 t0,-9 M' + P([x + 6, ty - 6]) + ' q-4,-5 0,-9 t0,-9" fill="none" stroke="' + (burnt ? '#c0392b' : '#a39aa8') + '" stroke-width="' + (burnt ? 3 : 1.9) + '" stroke-linecap="round"/>';
+    } else {
+      s += '<ellipse cx="' + n(x) + '" cy="' + n(ty - .6) + '" rx="14" ry="6.8" fill="#dbe3ec" stroke="' + INK + '" stroke-width="1.3"/><circle cx="' + n(x) + '" cy="' + n(ty - 3.4) + '" r="3" fill="' + DARK.top + '" stroke="' + INK + '" stroke-width="1.1"/>';
+      if (st === 'done') s += '<circle cx="' + n(x) + '" cy="' + n(ty - 17) + '" r="9.4" fill="#5fae52" stroke="' + INK + '" stroke-width="1.4"/><path d="M' + P([x - 4.4, ty - 17]) + ' l3.2,3.4 l5.8,-6.6" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>';
+    }
+    return wrapG('ido-burner', s, o);
+  }
+  G.burner = function (x, y) { return { x: x, y: y, a: 48, t: 24, hu: 20, hv: 20 }; };
+
+  // House: the small house of a neighbour, with a chimney. In this course: work outside the job tree, which nobody here
+  // can see or stop (GlobalScope).
+  // o: smoke (true: a pot still cooks in the house), highlight, enter, dim.
+  // (x, y) is the centre of the walls at their top; floor at y + 34, the ridge at y - 26. Outline G.house(x, y).
+  function House(o) {
+    o = o || {}; var x = o.x, y = o.y, hu = 27, hv = 21, h = 34, s = '', WALL = { top: '#f3e3c8', side: '#e0c79d' };
+    if (o.highlight) s += ring(x, y + h, hu + 9, hv + 9);
+    s += prism(x, y, hu, hv, h, WALL, { sdy: 4, sw: 1.5 });
+    s += '<g transform="' + onLeft(x, y, hv) + '"><path d="M-20,34 V13 H-7 V34 Z" fill="#8a5a3c" stroke="' + INK + '" stroke-width="1.2"' + NS + '/><circle cx="-10" cy="24" r="1.4" fill="#efb041"/><rect x="2" y="10" width="17" height="13" rx="1" fill="' + (o.smoke ? '#ffd27a' : '#9fb3c4') + '" stroke="' + INK + '" stroke-width="1.2"' + NS + '/><path d="M10.5,10 V23 M2,16.5 H19" stroke="' + INK + '" stroke-width="1"' + NS + '/></g>';
+    // the roof: the ridge is along U
+    var ov = 5, r0 = Q(x, y, -hu - ov, 0, 26), r1 = Q(x, y, hu + ov, 0, 26), f0 = Q(x, y, -hu - ov, -hv - ov, -3), f1 = Q(x, y, hu + ov, -hv - ov, -3), b1 = Q(x, y, hu + ov, hv + ov, -3), b0 = Q(x, y, -hu - ov, hv + ov, -3);
+    s += '<path d="' + poly([r0, r1, b1, b0]) + '" fill="#b94a3e" stroke="' + INK + '" stroke-width="1.4" stroke-linejoin="round"/>';
+    s += '<path d="' + poly([Q(x, y, hu, -hv, 0), Q(x, y, hu, hv, 0), Q(x, y, hu, 0, 23)]) + '" fill="#d3b482" stroke="' + INK + '" stroke-width="1.3" stroke-linejoin="round"/>';
+    s += '<path d="' + poly([r0, r1, f1, f0]) + '" fill="#e07060" stroke="' + INK + '" stroke-width="1.5" stroke-linejoin="round"/>';
+    [1, 2].forEach(function (k) { var a = [r0[0] + (f0[0] - r0[0]) * k / 3, r0[1] + (f0[1] - r0[1]) * k / 3], b = [r1[0] + (f1[0] - r1[0]) * k / 3, r1[1] + (f1[1] - r1[1]) * k / 3]; s += '<path d="M' + P(a) + ' L' + P(b) + '" stroke="' + INK + '" stroke-opacity=".35" stroke-width="1.1"/>'; });
+    var c = Q(x, y, -14, -6, 36); s += prism(c[0], c[1], 5, 5, 16, { top: '#c98a6a', side: '#a8674a' }, { shadow: false, sw: 1.3 });
+    if (o.smoke) s += '<path d="M' + P([c[0], c[1] - 4]) + ' q-6,-5 0,-10 t0,-10 t4,-8" fill="none" stroke="#a39aa8" stroke-width="3.4" stroke-linecap="round"/>';
+    return wrapG('ido-house', s, o);
+  }
+  G.house = function (x, y) { return { x: x, y: y, a: 48, t: 34, hu: 27, hv: 21 }; };
+
+  // HelperRow: three helpers in a row, behind a counter with cutting boards or on a bench. In this course: the threads of
+  // a dispatcher: the boards are Dispatchers.Default, the bench is Dispatchers.IO.
+  // o: place 'boards' (default) | 'bench', people (a list of 3: 'chop' | 'wait' with a red clock over the head | 'idle' | ''
+  //    an empty place), limit (a number on a round sign at the side, 3 characters at most), highlight, enter, dim.
+  // (x, y) is the top-face centre of the counter or of the seat (76 x 26); floor at y + 24. Outline G.helperRow(x, y).
+  function HelperRow(o) {
+    o = o || {}; var x = o.x, y = o.y, hu = 38, hv = 13, h = 24, s = '', bench = o.place === 'bench', list = o.people || ['idle', 'idle', 'idle'];
+    var SKIN = ['deep', 'light', 'mid'], HAIR = ['#1f1a17', '#a5632f', '#3b2a20'], SHIRT = ['#9fd28f', '#f3c48f', '#a9cdf2'];
+    if (o.highlight) s += ring(x, y + h, hu + 8, hv + 9);
+    var body = function (i, px, py) {
+      var who = list[i], t = '', hx = px - 1, hy = py - 27;
+      t += '<path d="M' + P([px - 9, py]) + ' L' + P([px - 9, py - 14]) + ' C' + P([px - 9, py - 22]) + ' ' + P([px + 9, py - 22]) + ' ' + P([px + 9, py - 14]) + ' L' + P([px + 9, py]) + ' A9,4 0 0 1 ' + P([px - 9, py]) + ' Z" fill="' + SHIRT[i] + '" stroke="' + INK + '" stroke-width="1.5" stroke-linejoin="round"/>';
+      t += '<circle cx="' + n(hx) + '" cy="' + n(hy) + '" r="8" fill="url(#ido-skin-' + SKIN[i] + ')" stroke="' + INK + '" stroke-width="1.4"/>';
+      var e = who === 'wait' ? 2.4 : -2;
+      t += '<circle cx="' + n(hx + e - 2.6) + '" cy="' + n(hy + (who === 'wait' ? .4 : 2)) + '" r="1" fill="' + INK + '"/><circle cx="' + n(hx + e + 2.6) + '" cy="' + n(hy + (who === 'wait' ? .4 : 2)) + '" r="1" fill="' + INK + '"/>';
+      t += '<path d="M' + P([hx - 8, hy - .4]) + ' A8,8 0 0 1 ' + P([hx + 8, hy - .4]) + ' Q' + P([hx + 1, hy - 5]) + ' ' + P([hx - 8, hy - .4]) + ' Z" fill="' + HAIR[i] + '" stroke="' + INK + '" stroke-width="1.2" stroke-linejoin="round"/>';
+      if (who === 'wait') t += '<circle cx="' + n(hx) + '" cy="' + n(hy - 17) + '" r="6.6" fill="#fff" stroke="#d8443b" stroke-width="2.2"/><path d="M' + P([hx, hy - 20.6]) + ' v3.8 h2.8" fill="none" stroke="#d8443b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>';
+      return t;
+    };
+    var spot = function (i, v) { return Q(x, y, (i - 1) * 25, v); };
+    if (bench) {
+      [-1, 1].forEach(function (e) { var c = Q(x, y + 4, e * (hu - 8), 0); s += prism(c[0], c[1], 3, hv - 3, 20, 'slab', { sdy: 3, sw: 1.2 }); });
+      s += prism(x, y, hu, hv, 4, WOOD, { shadow: false, sw: 1.4 });
+      for (var i = 0; i < 3; i++) if (list[i]) {
+        var p = spot(i, 2), L = '';
+        [5, -3].forEach(function (d) {
+          var a = [p[0] + d * .9, p[1] - 2 + d * .45], k = [a[0] - 10, a[1] + 5], f = [k[0], k[1] + 14], pth = 'M' + P(a) + ' L' + P(k) + ' L' + P(f);
+          L += '<path d="' + pth + '" fill="none" stroke="' + INK + '" stroke-width="7.4" stroke-linecap="round" stroke-linejoin="round"/><path d="' + pth + '" fill="none" stroke="#585e72" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="' + n(f[0] - 1.6) + '" cy="' + n(f[1] + 2) + '" rx="4.2" ry="2.3" fill="' + INK + '"/>';
+        });
+        s += L + body(i, p[0], p[1]);
+      }
+    } else {
+      for (var j = 0; j < 3; j++) if (list[j]) { var q = spot(j, 19); s += body(j, q[0], q[1] + 2); }
+      s += prism(x, y, hu, hv, h, WOOD, { sdy: 4, sw: 1.5 });
+      for (var b = 0; b < 3; b++) {
+        var c = spot(b, 0); s += prism(c[0], c[1] - 2, 10, 9, 2, { top: '#f7e8c8', side: '#d9bd8c' }, { shadow: false, sw: 1.1 });
+        if (list[b] === 'chop') [[-4, 3], [0, 3], [4, 3], [-4, -2], [0, -2]].forEach(function (z) { var r = Q(c[0], c[1] - 2, z[0], z[1]); s += '<ellipse cx="' + n(r[0]) + '" cy="' + n(r[1] - .8) + '" rx="2.2" ry="1.3" fill="#f08a3c" stroke="' + INK + '" stroke-width=".8"/>'; });
+        var k0 = Q(c[0], c[1] - 2, 7, -6), k1 = Q(c[0], c[1] - 2, 7, 2), k2 = Q(c[0], c[1] - 2, 7, 6.6);
+        s += '<path d="M' + P(k0) + ' L' + P(k1) + '" stroke="' + INK + '" stroke-width="3.4" stroke-linecap="round"/><path d="M' + P(k0) + ' L' + P(k1) + '" stroke="#dfe5ec" stroke-width="1.7" stroke-linecap="round"/><path d="M' + P(k1) + ' L' + P(k2) + '" stroke="' + INK + '" stroke-width="4" stroke-linecap="round"/>';
+      }
+    }
+    if (o.limit != null && o.limit !== '') s += '<g transform="matrix(1 -.5 0 1 ' + n(x + hu) + ' ' + n(y + hu / 2) + ')"><circle cx="2" cy="11" r="' + (String(o.limit).length > 2 ? 15.6 : 12.6) + '" fill="#fff" stroke="#d8443b" stroke-width="3.6"/><circle cx="2" cy="11" r="' + (String(o.limit).length > 2 ? 17.4 : 14.4) + '" fill="none" stroke="' + INK + '" stroke-width="1"/>' + txt(2, 15.6, o.limit, 12.8, { weight: 800, max: String(o.limit).length > 2 ? 27 : 20 }) + '</g>';
+    return wrapG('ido-helperrow', s, o);
+  }
+  G.helperRow = function (x, y) { return { x: x, y: y, a: 50, t: 24, hu: 38, hv: 13 }; };
+
+  // FrontDoor: a front door in its frame, with a mat. In this course: the place where the answer of a slow system comes
+  // in. A helper who waits for it blocks a thread.
+  // o: open (true: the door is open), parcel (true: a parcel on the mat), highlight, enter, dim.
+  // (x, y) is the top edge of the frame; its face is along U; floor at y + 66. Outline G.frontDoor(x, y).
+  function FrontDoor(o) {
+    o = o || {}; var x = o.x, y = o.y, hu = 22, hv = 3, h = 66, s = '';
+    if (o.highlight) s += ring(x, y + h, hu + 9, 20);
+    s += prism(x, y, hu, hv, h, { top: '#e8d4b4', side: '#d0b083' }, { sdy: 4, sw: 1.5 });
+    var g = '<rect x="-16" y="7" width="32" height="' + (h - 7) + '" fill="' + (o.open ? '#ffe9b8' : '#4f8f6b') + '" stroke="' + INK + '" stroke-width="1.3"' + NS + '/>';
+    if (!o.open) g += '<rect x="-11" y="12" width="22" height="16" rx="1" fill="#cfe6f1" stroke="' + INK + '" stroke-width="1.1"' + NS + '/><path d="M0,12 V28" stroke="' + INK + '" stroke-width="1"' + NS + '/><rect x="-11" y="35" width="22" height="18" rx="1" fill="none" stroke="' + INK + '" stroke-opacity=".55" stroke-width="1.1"' + NS + '/><circle cx="12" cy="36" r="2.2" fill="#efb041" stroke="' + INK + '" stroke-width="1"' + NS + '/>';
+    s += '<g transform="' + onLeft(x, y, hv) + '">' + g + '</g>';
+    if (o.open) { var a = Q(x, y + 7, -16, -hv), b = Q(x, y + 7, -16, -hv - 24); s += '<path d="' + poly([a, b, [b[0], b[1] + h - 7], [a[0], a[1] + h - 7]]) + '" fill="#4f8f6b" stroke="' + INK + '" stroke-width="1.5" stroke-linejoin="round"/><circle cx="' + n(b[0] + 5) + '" cy="' + n(b[1] + 26) + '" r="2.2" fill="#efb041" stroke="' + INK + '" stroke-width="1"/>'; }
+    var m = Q(x, y + h, 0, -14); s += '<path d="' + poly([Q(m[0], m[1], -15, -7), Q(m[0], m[1], -15, 7), Q(m[0], m[1], 15, 7), Q(m[0], m[1], 15, -7)]) + '" fill="#b98a6a" stroke="' + INK + '" stroke-width="1.2" stroke-linejoin="round"/>';
+    if (o.parcel) { var q = Q(x, y + h, 2, -14, 13); s += prism(q[0], q[1], 9, 8, 13, { top: '#f3d3a4', side: '#dcae72' }, { shadow: false, sw: 1.3 }) + '<path d="M' + P(Q(q[0], q[1], 0, -8)) + ' L' + P(Q(q[0], q[1], 0, 8)) + '" stroke="#e5534b" stroke-width="2.4"/>'; }
+    return wrapG('ido-frontdoor', s, o);
+  }
+  G.frontDoor = function (x, y) { return { x: x, y: y, a: 14, t: 66, parts: [{ hu: 22, hv: 3, t: 66 }] }; };
+
+  // NotedDish: a dish under a lid on a small table, with a paper note at its front. In this course: a coroutine and its
+  // context, which travels with it.
+  // o: note (a short word on the note, 5 characters at most; none: lines), mat (the table), highlight, enter, dim.
+  // (x, y) is the top-face centre of the table (40 x 36, 26 high); floor at y + 26. Outline G.notedDish(x, y).
+  function NotedDish(o) {
+    o = o || {}; var x = o.x, y = o.y, s = '';
+    if (o.highlight) s += ring(x, y + 26, 28, 26);
+    s += prism(x, y, 20, 18, 26, o.mat || 'slab', { sdy: 4, sw: 1.5 });
+    var cy = y - 2;
+    s += '<ellipse cx="' + n(x) + '" cy="' + n(cy + 1.6) + '" rx="20" ry="9.4" fill="#c9d6e6" stroke="' + INK + '" stroke-width="1.3"/><ellipse cx="' + n(x) + '" cy="' + n(cy) + '" rx="20" ry="9.4" fill="#f7fafd" stroke="' + INK + '" stroke-width="1.3"/>';
+    s += '<path d="M' + P([x - 15.6, cy - .6]) + ' C' + P([x - 15.6, cy - 25]) + ' ' + P([x + 15.6, cy - 25]) + ' ' + P([x + 15.6, cy - .6]) + ' A15.6,7.2 0 0 1 ' + P([x - 15.6, cy - .6]) + ' Z" fill="#cfd9e4" stroke="' + INK + '" stroke-width="1.6"/><circle cx="' + n(x) + '" cy="' + n(cy - 21.6) + '" r="3" fill="#efb041" stroke="' + INK + '" stroke-width="1.2"/><path d="M' + P([x - 9.6, cy - 6]) + ' q1,-8.4 7,-10.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>';
+    var g = '<rect x="-17.4" y="3" width="36" height="20" rx="1.4" fill="' + PAPER.top + '" stroke="' + INK + '" stroke-width="1.3"' + NS + '/><circle cx="0.6" cy="3.6" r="2" fill="#e5534b" stroke="' + INK + '" stroke-width=".9"' + NS + '/>';
+    g += o.note != null && o.note !== '' ? txt(.6, 18, o.note, 13, { weight: 800, max: 31 }) : '<path d="M-12,10.6 H13 M-12,15 H13 M-12,19 H4" stroke="' + INK + '" stroke-opacity=".5" stroke-width="1.2" stroke-linecap="round"' + NS + '/>';
+    s += '<g transform="' + onLeft(x, y, 18) + '">' + g + '</g>';
+    return wrapG('ido-noteddish', s, o);
+  }
+  G.notedDish = function (x, y) { return { x: x, y: y, a: 28, t: 26, hu: 20, hv: 18 }; };
+
+  // LentilTable: a helper at a table with a sack of lentils and a bowl of stones. In this course: a calculation with no
+  // pause in it, a loop that reads its job only when you put a check in it.
+  // o: sack 'full' (default) | 'half' | 'empty', stones (0 to 5 in the bowl, default 2), skin, hair, glasses, face, shirt
+  //    (default blue), highlight, enter, dim.
+  // (x, y) is the top-face centre of the table (40 x 32, 22 high); floor at y + 22. Outline G.lentilTable(x, y).
+  function LentilTable(o) {
+    o = o || {}; var x = o.x, y = o.y, hu = 20, hv = 16, h = 22, s = '', k = o.sack || 'full', py = y - 38;
+    if (o.highlight) s += ring(x, y + h - 2, hu + 10, hv + 10);
+    s += D.Person({ x: x, y: py, role: 'person', shirt: o.shirt || 'blue', skin: o.skin || 'deep', hair: o.hair || '#1f1a17', glasses: o.glasses, face: o.face || 'left', hold: 'none' });
+    s += prism(x, y, hu, hv, h, WOOD, { sdy: 3, sw: 1.5 });
+    var a = Q(x, y, -9, 3), top = k === 'full' ? 19 : k === 'half' ? 14 : 8, ax = a[0], ay = a[1];
+    s += '<path d="M' + P([ax - 10, ay - 1]) + ' C' + P([ax - 15, ay - top * .5]) + ' ' + P([ax - 10, ay - top + 2]) + ' ' + P([ax - 9, ay - top]) + ' L' + P([ax + 9, ay - top]) + ' C' + P([ax + 10, ay - top + 2]) + ' ' + P([ax + 15, ay - top * .5]) + ' ' + P([ax + 10, ay - 1]) + ' A10.5,5 0 0 1 ' + P([ax - 10, ay - 1]) + ' Z" fill="#d9bd8c" stroke="' + INK + '" stroke-width="1.5" stroke-linejoin="round"/>';
+    s += '<ellipse cx="' + n(ax) + '" cy="' + n(ay - top) + '" rx="10" ry="4.6" fill="#f3e3c2" stroke="' + INK + '" stroke-width="1.4"/><ellipse cx="' + n(ax) + '" cy="' + n(ay - top + .6) + '" rx="7.4" ry="3.1" fill="' + (k === 'empty' ? '#8a7350' : '#b5582a') + '" stroke="' + INK + '" stroke-width=".9"/>';
+    if (k !== 'empty') [[-3.6, 0], [0, -1.2], [3.6, .2], [.4, 1.5]].forEach(function (q) { s += '<circle cx="' + n(ax + q[0]) + '" cy="' + n(ay - top + .5 + q[1]) + '" r="1" fill="#f0a04b"/>'; });
+    var b = Q(x, y, 9, -2), m = Math.max(0, Math.min(5, o.stones == null ? 2 : o.stones));
+    s += '<path d="M' + P([b[0] - 8.6, b[1] - 6]) + ' C' + P([b[0] - 7, b[1] + 3.4]) + ' ' + P([b[0] + 7, b[1] + 3.4]) + ' ' + P([b[0] + 8.6, b[1] - 6]) + ' Z" fill="#8fb6e0" stroke="' + INK + '" stroke-width="1.4" stroke-linejoin="round"/><ellipse cx="' + n(b[0]) + '" cy="' + n(b[1] - 6) + '" rx="8.6" ry="3.8" fill="#e9f1fa" stroke="' + INK + '" stroke-width="1.3"/>';
+    [[-3, .2], [2.6, .6], [0, -1], [4.6, -.6], [-5, -.6]].slice(0, m).forEach(function (q) { s += '<circle cx="' + n(b[0] + q[0]) + '" cy="' + n(b[1] - 6.4 + q[1]) + '" r="1.7" fill="#8d8894" stroke="' + INK + '" stroke-width=".7"/>'; });
+    return wrapG('ido-lentiltable', s, o);
+  }
+  G.lentilTable = function (x, y) { return { x: x, y: y, a: 34, t: 22, hu: 20, hv: 16 }; };
+
+  // BakeTray: a baking tray on a wire stand. In this course: one child of a scope, with a result of its own.
+  // o: what 'cookies' (default) | 'scones' | 'muffins' | 'cake', state 'baking' (default: steam) | 'baked' (a green check)
+  //    | 'burnt' (black, red smoke) | 'stopped' (pale, a red no-entry sign: cancelled), highlight, enter, dim.
+  // (x, y) is the top-face centre of the tray (44 x 36, 22 high); floor at y + 22. Outline G.bakeTray(x, y).
+  function BakeTray(o) {
+    o = o || {}; var x = o.x, y = o.y, hu = 22, hv = 18, s = '', what = o.what || 'cookies', st = o.state || 'baking', burnt = st === 'burnt', raw = st === 'stopped';
+    if (o.highlight) s += ring(x, y + 22, hu + 9, hv + 9);
+    [[-hu + 3, -hv + 3], [-hu + 3, hv - 3], [hu - 3, -hv + 3], [hu - 3, hv - 3]].forEach(function (q) { var c = Q(x, y + 6, q[0], q[1]); s += prism(c[0], c[1], 2, 2, 16, 'slab', { shadow: false, sw: 1.1 }); });
+    s += prism(x, y + 2, hu, hv, 4, DARK, { sdy: 17, sw: 1.4 });
+    s += prism(x, y + .5, hu - 2.4, hv - 2.4, .5, { top: '#6a6576', side: '#3d3947' }, { shadow: false, sw: .8 });
+    var fill = burnt ? '#2b2833' : raw ? '#f3e6cd' : { cookies: '#dc9b4c', scones: '#f2cc82', muffins: '#e9a95b', cake: '#f6d9e2' }[what];
+    var e = function (cx, cy, rx, ry, f, w) { return '<ellipse cx="' + n(cx) + '" cy="' + n(cy) + '" rx="' + rx + '" ry="' + ry + '" fill="' + f + '" stroke="' + INK + '" stroke-width="' + (w || 1.1) + '"/>'; };
+    if (what === 'cake') {
+      s += cyl(x, y - 12, 14, 12, burnt ? DARK : raw ? { top: '#f7ecd8', side: '#e6d5b4' } : { top: '#fdf3f6', side: '#eaa9bd' }, { shadow: false, sw: 1.4 });
+      if (!burnt) [[-7, 0], [0, -3], [7, 0], [0, 3]].forEach(function (q) { s += '<circle cx="' + n(x + q[0]) + '" cy="' + n(y - 14 + q[1]) + '" r="2.2" fill="' + (raw ? '#e6d5b4' : '#e5534b') + '" stroke="' + INK + '" stroke-width=".9"/>'; });
+    } else [[-12, 8], [0, 8], [12, 8], [-12, -7], [0, -7], [12, -7]].forEach(function (q) {
+      var c = Q(x, y, q[0], q[1]), cx = c[0], cy = c[1];
+      if (what === 'cookies') { s += e(cx, cy - .8, 6.6, 3.4, fill, 1.2); if (!burnt) [[-2.4, -.6], [1.4, -1.6], [2, .8]].forEach(function (d) { s += '<circle cx="' + n(cx + d[0]) + '" cy="' + n(cy - 1 + d[1]) + '" r=".95" fill="#5a3a24"/>'; }); }
+      else if (what === 'scones') s += '<path d="M' + P([cx - 6, cy]) + ' V' + n(cy - 5) + ' A6,3 0 0 1 ' + P([cx + 6, cy - 5]) + ' V' + n(cy) + ' A6,3 0 0 1 ' + P([cx - 6, cy]) + ' Z" fill="' + fill + '" stroke="' + INK + '" stroke-width="1.2" stroke-linejoin="round"/><path d="M' + P([cx - 6, cy - 5]) + ' A6,3 0 0 0 ' + P([cx + 6, cy - 5]) + '" fill="none" stroke="' + INK + '" stroke-opacity=".6" stroke-width="1"/>';
+      else s += '<path d="M' + P([cx - 5.4, cy - 5]) + ' L' + P([cx - 3.8, cy + 1]) + ' A4,2 0 0 0 ' + P([cx + 3.8, cy + 1]) + ' L' + P([cx + 5.4, cy - 5]) + ' Z" fill="' + (burnt ? '#1d1a22' : '#b79ce6') + '" stroke="' + INK + '" stroke-width="1.1" stroke-linejoin="round"/><path d="M' + P([cx - 6.4, cy - 4.6]) + ' C' + P([cx - 7, cy - 12]) + ' ' + P([cx + 7, cy - 12]) + ' ' + P([cx + 6.4, cy - 4.6]) + ' Q' + P([cx, cy - 2.4]) + ' ' + P([cx - 6.4, cy - 4.6]) + ' Z" fill="' + fill + '" stroke="' + INK + '" stroke-width="1.2" stroke-linejoin="round"/>';
+    });
+    var ty = y - (what === 'cake' ? 24 : 18);
+    if (st === 'baking' || burnt) s += '<path d="M' + P([x - 9, ty + 3]) + ' q-4,-5 0,-9 t0,-9 M' + P([x, ty]) + ' q-4,-5 0,-9 t0,-9 M' + P([x + 9, ty + 3]) + ' q-4,-5 0,-9 t0,-9" fill="none" stroke="' + (burnt ? '#c0392b' : '#a39aa8') + '" stroke-width="' + (burnt ? 3 : 1.9) + '" stroke-linecap="round"/>';
+    if (st === 'baked') s += '<circle cx="' + n(x) + '" cy="' + n(ty - 8) + '" r="9.4" fill="#5fae52" stroke="' + INK + '" stroke-width="1.4"/><path d="M' + P([x - 4.4, ty - 8]) + ' l3.2,3.4 l5.8,-6.6" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>';
+    if (raw) s += '<circle cx="' + n(x) + '" cy="' + n(ty - 8) + '" r="9.4" fill="#e5534b" stroke="' + INK + '" stroke-width="1.4"/><path d="M' + P([x - 5, ty - 8]) + ' h10" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/>';
+    return wrapG('ido-baketray', s, o);
+  }
+  G.bakeTray = function (x, y) { return { x: x, y: y, a: 34, t: 22, hu: 22, hv: 18 }; };
+
   // The catalog of this course: the things above, and what each thing of library.js stands for in the JVM lessons.
   var JVM_CATALOG = [
     { name: 'Tally', geo: 'tally', what: 'a paper tally with its total: one shared variable (a counter, a balance, a list of records)' },
@@ -505,8 +832,21 @@
     { name: 'Bench', geo: 'bench', what: 'a bench with the people who sit on it: the wait set of a monitor (sit: a list of cook | waiter)' },
     { name: 'Oven', geo: 'oven', what: 'an oven with ten places: a slow service or a connection pool that a thread waits for (dishes: how many are inside, count: a number on the display, limit: a bulkhead)' },
     { name: 'Chef', geo: 'chef', what: 'a cook with no station, on the same floor level as Waiter: a consumer thread next to its producers' },
-    { name: 'OrderScreen', geo: 'orderScreen', what: 'the screen of a takeaway counter: a Future and its state (ticket, word, tone)' }
+    { name: 'OrderScreen', geo: 'orderScreen', what: 'the screen of a takeaway counter: a Future and its state (ticket, word, tone)' },
+    { name: 'Hob', geo: 'hob', what: 'a hob with six places: the coroutines of one thread (pots: a list of boil | still | burnt), and the timer that resumes them (timer: set | ring)' },
+    { name: 'RecipeBook', geo: 'recipeBook', what: 'an open recipe book with a red bookmark: a suspend function and its continuation (mark: the number of the next step)' },
+    { name: 'Telephone', geo: 'telephone', what: 'a telephone on a small table: a call to a library or a slow service, and its callback (state down | ring | up)' },
+    { name: 'Stall', geo: 'stall', what: 'a market stall with a striped awning: a slow service that answers later (answer: true, closed: the call fails)' },
+    { name: 'DinnerTable', geo: 'dinnerTable', what: 'a table with the plates of one course: a scope that ends when each child is done (plates: empty | full | cover), or the place of a cancel (note)' },
+    { name: 'Trolley', geo: 'trolley', what: 'a serving trolley with three places: a node of the job tree that waits for its children (dishes: cover or empty, off: cancelled)' },
+    { name: 'Burner', geo: 'burner', what: 'a small stove with one pot: one coroutine, a child in the job tree (state on | off | burnt | done)' },
+    { name: 'House', geo: 'house', what: 'the house of a neighbour: work outside the job tree, GlobalScope (smoke: it still works)' },
+    { name: 'HelperRow', geo: 'helperRow', what: 'three helpers behind a counter with cutting boards, or on a bench: the threads of a dispatcher (place: boards | bench, people: chop | wait | idle, limit: the number on its sign)' },
+    { name: 'FrontDoor', geo: 'frontDoor', what: 'a front door with a mat: the place where a slow answer comes in (open, parcel)' },
+    { name: 'NotedDish', geo: 'notedDish', what: 'a dish with a paper note: a coroutine and its context (note: a short word)' },
+    { name: 'LentilTable', geo: 'lentilTable', what: 'a helper with a sack of lentils: a long calculation with no pause, which hears a cancel only at a check (sack: full | half | empty, stones: 0 to 5)' },
+    { name: 'BakeTray', geo: 'bakeTray', what: 'a baking tray: one child of a scope with a result of its own (what: cookies | scones | muffins | cake, state: baking | baked | burnt | stopped)' }
   ];
-  Object.assign(D, { Tally: Tally, Pen: Pen, Till: Till, Cabinet: Cabinet, Adder: Adder, Cook: Cook, Rail: Rail, Waiter: Waiter, MailDesk: MailDesk, LetterTray: LetterTray, PostBox: PostBox, AlarmClock: AlarmClock, GlassVault: GlassVault, Bin: Bin, Bell: Bell, Bench: Bench, Oven: Oven, Chef: Chef, OrderScreen: OrderScreen });
+  Object.assign(D, { Tally: Tally, Pen: Pen, Till: Till, Cabinet: Cabinet, Adder: Adder, Cook: Cook, Rail: Rail, Waiter: Waiter, MailDesk: MailDesk, LetterTray: LetterTray, PostBox: PostBox, AlarmClock: AlarmClock, GlassVault: GlassVault, Bin: Bin, Bell: Bell, Bench: Bench, Oven: Oven, Chef: Chef, OrderScreen: OrderScreen, Hob: Hob, RecipeBook: RecipeBook, Telephone: Telephone, Stall: Stall, DinnerTable: DinnerTable, Trolley: Trolley, Burner: Burner, House: House, HelperRow: HelperRow, FrontDoor: FrontDoor, NotedDish: NotedDish, LentilTable: LentilTable, BakeTray: BakeTray });
   JVM_CATALOG.forEach(function (c) { c.jvm = true; D.library.push(c); });
 })();

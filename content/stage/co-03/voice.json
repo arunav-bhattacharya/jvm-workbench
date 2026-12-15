@@ -1,0 +1,484 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 31.65,
+   "sha": "9d27b11b54",
+   "take": "1194284:1797375390",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.93,
+     "s": [
+      [
+       0.5,
+       1.94
+      ],
+      [
+       2.99,
+       3.44
+      ]
+     ]
+    },
+    {
+     "t": 7.18,
+     "d": 5.04,
+     "s": [
+      [
+       7.18,
+       5.04
+      ]
+     ]
+    },
+    {
+     "t": 12.97,
+     "d": 6.47,
+     "s": [
+      [
+       12.97,
+       1.71
+      ],
+      [
+       15.23,
+       4.22
+      ]
+     ]
+    },
+    {
+     "t": 20.19,
+     "d": 4.42,
+     "s": [
+      [
+       20.19,
+       2.27
+      ],
+      [
+       23.02,
+       1.6
+      ]
+     ]
+    },
+    {
+     "t": 25.37,
+     "d": 4.98,
+     "s": [
+      [
+       25.37,
+       2.73
+      ],
+      [
+       28.84,
+       1.5
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Your family comes for dinner, and Leo cooks.",
+     "You worry about a pot that cooks on after everybody goes home."
+    ],
+    [
+     "So your rule is: each dish belongs to a course, and the course belongs to the dinner."
+    ],
+    [
+     "Coroutines have the same tree.",
+     "Each launch makes a child of the scope around it, and this course has three."
+    ],
+    [
+     "The roast is ready, and then the potatoes.",
+     "The course waits for the gravy."
+    ],
+    [
+     "Then the course goes out, and no pot is on the heat.",
+     "But what if a dish burns?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 35.06,
+   "sha": "189027fed2",
+   "take": "1382444:1797375298",
+   "match": 0.978,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.41,
+     "s": [
+      [
+       0.5,
+       3.28
+      ],
+      [
+       4.33,
+       3.58
+      ]
+     ]
+    },
+    {
+     "t": 8.66,
+     "d": 4.49,
+     "s": [
+      [
+       8.66,
+       1.78
+      ],
+      [
+       10.99,
+       2.17
+      ]
+     ]
+    },
+    {
+     "t": 13.91,
+     "d": 5.09,
+     "s": [
+      [
+       13.91,
+       2.63
+      ],
+      [
+       17.29,
+       1.71
+      ]
+     ]
+    },
+    {
+     "t": 19.74,
+     "d": 5.54,
+     "s": [
+      [
+       19.74,
+       5.54
+      ]
+     ]
+    },
+    {
+     "t": 26.04,
+     "d": 7.72,
+     "s": [
+      [
+       26.04,
+       5.21
+      ],
+      [
+       31.99,
+       1.77
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Next time, the roast burns after one hundred milliseconds.",
+     "The potatoes need one second, and they cook on."
+    ],
+    [
+     "The roast tells its parent.",
+     "A course with no roast is off."
+    ],
+    [
+     "So the course takes the potatoes and the gravy off the heat.",
+     "Then it waits until they stop."
+    ],
+    [
+     "Only now Leo gets the news: one exception, about three milliseconds after the roast burned."
+    ],
+    [
+     "A Java executor has no tree, so it cooked the potatoes to the end, for a dinner that was off.",
+     "But does each stop end your dinner?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 30.5,
+   "sha": "ca2765a317",
+   "take": "1178924:1797375315",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.13,
+     "s": [
+      [
+       0.5,
+       2.95
+      ],
+      [
+       4.0,
+       3.62
+      ]
+     ]
+    },
+    {
+     "t": 8.38,
+     "d": 6.07,
+     "s": [
+      [
+       8.38,
+       3.01
+      ],
+      [
+       11.93,
+       2.51
+      ]
+     ]
+    },
+    {
+     "t": 15.2,
+     "d": 7.83,
+     "s": [
+      [
+       15.2,
+       3.55
+      ],
+      [
+       19.3,
+       3.73
+      ]
+     ]
+    },
+    {
+     "t": 23.78,
+     "d": 5.42,
+     "s": [
+      [
+       23.78,
+       1.36
+      ],
+      [
+       25.89,
+       3.31
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Nobody wants gravy today, so Leo takes it off the heat.",
+     "The roast and the potatoes were done at three hundred fifteen milliseconds."
+    ],
+    [
+     "Cancel the course, and all three dishes stop.",
+     "A cancel goes down the tree, and not up."
+    ],
+    [
+     "The course knows a cancel by its type: cancellation exception.",
+     "Throw that type for a real failure, and nobody hears about the fire."
+    ],
+    [
+     "So the kitchen is safe.",
+     "Then Leo has a pot of stock, and the stove is full."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 33.78,
+   "sha": "ebb630467a",
+   "take": "1305644:1797375408",
+   "match": 0.966,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.56,
+     "s": [
+      [
+       0.5,
+       3.44
+      ],
+      [
+       4.49,
+       1.57
+      ]
+     ]
+    },
+    {
+     "t": 6.81,
+     "d": 5.88,
+     "s": [
+      [
+       6.81,
+       2.52
+      ],
+      [
+       9.88,
+       2.81
+      ]
+     ]
+    },
+    {
+     "t": 13.44,
+     "d": 7.01,
+     "s": [
+      [
+       13.44,
+       4.02
+      ],
+      [
+       18.01,
+       2.44
+      ]
+     ]
+    },
+    {
+     "t": 21.2,
+     "d": 5.07,
+     "s": [
+      [
+       21.2,
+       2.36
+      ],
+      [
+       24.11,
+       2.16
+      ]
+     ]
+    },
+    {
+     "t": 27.02,
+     "d": 5.46,
+     "s": [
+      [
+       27.02,
+       1.5
+      ],
+      [
+       29.07,
+       3.41
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Leo takes the stock to the stove of the neighbour, and comes back.",
+     "It looks like a good idea."
+    ],
+    [
+     "In the code, that house is global scope.",
+     "Look at your tree: no line goes to it."
+    ],
+    [
+     "At two hundred sixty milliseconds, your family calls the dinner off.",
+     "Each pot in your kitchen goes off the heat."
+    ],
+    [
+     "And the stock simmers for four more steps.",
+     "That is the pot that you worried about."
+    ],
+    [
+     "That is a leaked coroutine.",
+     "Work that goes on needs an owner, and not a neighbour."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 32.59,
+   "sha": "e304bbbfd5",
+   "take": "1263404:1797375346",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.49,
+     "s": [
+      [
+       0.5,
+       1.78
+      ],
+      [
+       2.83,
+       3.16
+      ]
+     ]
+    },
+    {
+     "t": 6.74,
+     "d": 6.17,
+     "s": [
+      [
+       6.74,
+       3.14
+      ],
+      [
+       10.43,
+       2.48
+      ]
+     ]
+    },
+    {
+     "t": 13.66,
+     "d": 5.63,
+     "s": [
+      [
+       13.66,
+       2.61
+      ],
+      [
+       16.82,
+       2.47
+      ]
+     ]
+    },
+    {
+     "t": 20.05,
+     "d": 4.61,
+     "s": [
+      [
+       20.05,
+       2.16
+      ],
+      [
+       22.76,
+       1.9
+      ]
+     ]
+    },
+    {
+     "t": 25.4,
+     "d": 5.89,
+     "s": [
+      [
+       25.4,
+       3.04
+      ],
+      [
+       28.99,
+       2.3
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Your oven is such an owner.",
+     "Leo puts in three trays, and goes back to the cutting board."
+    ],
+    [
+     "In the code, the oven is a class with its own scope.",
+     "Each tray is a child of that scope."
+    ],
+    [
+     "At the end of the evening, Leo calls cancel.",
+     "The call returned, and three trays were still inside."
+    ],
+    [
+     "Cancel and join also waits.",
+     "When it returned, the oven was empty."
+    ],
+    [
+     "Now everybody can go home, because no pot cooks on.",
+     "In your code, which launch has no owner?"
+    ]
+   ]
+  }
+ ]
+}

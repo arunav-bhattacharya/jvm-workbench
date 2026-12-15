@@ -576,6 +576,9 @@ L = {
   {"title": "JEP 505: Structured Concurrency (Fifth Preview)", "url": "https://openjdk.org/jeps/505"}
  ]
 }
+# the stage: the lesson in five steps, at the top of the page (brief/gen/co03_stage.py)
+from co03_stage import STAGE
+L["stage"] = STAGE
 out = ROOT / "content/lessons/co-03.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
 print(out)
