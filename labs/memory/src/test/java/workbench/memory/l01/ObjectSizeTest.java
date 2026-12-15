@@ -21,6 +21,8 @@ class ObjectSizeTest {
     static void letJolReadRecords() {
         // JOL cannot read record field offsets on JDK 21 without this; it must be set before JOL starts
         System.setProperty("jol.magicFieldOffset", "true");
+        // without this, JOL attaches a debugger to the test JVM, and on macOS that freezes it
+        System.setProperty("jol.skipHotspotSAAttach", "true");
     }
 
     @Test

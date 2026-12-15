@@ -1,446 +1,420 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
-lab = "labs/memory/src"
-P = "java/workbench/memory/l03"
-K = "kotlin/workbench/memory/l03"
+"""Lesson mem-03, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/mem-03.py
+
+Each result in this lesson comes from a run of a lab demo on the test Mac (Apple M2 Max, 12 cores, 32 GB, macOS 27.0.1,
+OpenJDK 25.0.5, G1, Kotlin 2.4.21). The rules of the references come from the documentation in the source of JDK 25. The
+runs, the sources and the choice of each figure are in brief/retrofit/mem-03.md. The isometric scene of part 1 is in
+brief/gen/iso/mem-03.js.
+"""
+import json, pathlib, re, sys, textwrap
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, compare, figure, flow, iso, tw
+
+
+UNIT = "l03"
+SRC = "labs/memory/src"
+P = f"java/workbench/memory/{UNIT}"
+K = f"kotlin/workbench/memory/{UNIT}"
 read = lambda p: (ROOT / p).read_text()
-DEMO = "./gradlew :memory:demo -Pmain=workbench.memory.l03."
-
-
+run = lambda cls, args="": f"./gradlew -q :memory:demo -Pmain=workbench.memory.{UNIT}.{cls}{' -Pargs=' + args if args else ''} --offline"
 def demo(name):
-    return {"lang": "java", "title": f"{name}.java", "src": read(f"{lab}/demo/{P}/{name}.java"),
-            "run": DEMO + name, "file": f"{lab}/demo/{P}/{name}.java",
-            "alt": {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{K}/{name}.kt"),
-                    "run": DEMO + name + "Kt", "file": f"{lab}/demo/{K}/{name}.kt"}}
+    """A Java demo Foo.java and its Kotlin twin Foo.kt (class FooKt), read from the lab files."""
+    d = {"lang": "java", "title": f"{name}.java", "src": read(f"{SRC}/demo/{P}/{name}.java"), "run": run(name), "file": f"{SRC}/demo/{P}/{name}.java"}
+    d["alt"] = {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{SRC}/demo/{K}/{name}.kt"), "run": run(name + "Kt"), "file": f"{SRC}/demo/{K}/{name}.kt"}
+    return d
+def cut(path, first, last):
+    """The lines of a lab file from the line that contains `first` to the next line that contains `last`, with no indent."""
+    rows = read(f"{SRC}/{path}").splitlines()
+    a = next(i for i, r in enumerate(rows) if first in r)
+    b = next(i for i, r in enumerate(rows) if i >= a and last in r)
+    return textwrap.dedent("\n".join(rows[a:b + 1]))
+def jv(name, first, last): return cut(f"demo/{P}/{name}.java", first, last)
+def kt(name, first, last): return cut(f"demo/{K}/{name}.kt", first, last)
+def pair(java, kotlin):
+    """A Java fence and its Kotlin twin, side by side, as the validator expects."""
+    return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+def bash(*lines): return {"lang": "bash", "title": "terminal", "src": "\n".join(lines), "run": ""}
+def save(L, video_min=0.0):
+    """Write the record, and print the time estimate: read time, boxes, task, questions, drill, video."""
+    words = sum(len(re.sub(r"```.*?```", " ", s["body"], flags=re.S).split()) for s in L["sections"])
+    m = words / 130 + sum(s["try"]["minutes"] for s in L["sections"] if "try" in s) + 3 * len(L["lab"]["steps"]) + 5 + L["drill"]["minutes"] + video_min
+    out = ROOT / f"content/lessons/{L['id']}.json"
+    out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
+    print(out, f"{words} words, estimate {m:.0f} min, record says {L['minutes']}")
 
+HS = "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src"
+REFPKG = HS + "/java.base/share/classes/java/lang/ref/package-info.java"
+SOFT = HS + "/java.base/share/classes/java/lang/ref/SoftReference.java"
+WHM = HS + "/java.base/share/classes/java/util/WeakHashMap.java"
+CLEAN = HS + "/java.base/share/classes/java/lang/ref/Cleaner.java"
+FENCE = HS + "/java.base/share/classes/java/lang/ref/Reference.java"
 
-FIGURE = """<svg viewBox="0 0 680 290" role="img" aria-label="From the GC roots, a plain reference keeps a thumbnail alive; a SoftReference holds a decoded photo until memory is short; a WeakReference holds a plugin listener until the next GC; a PhantomReference only reports that a native buffer's owner is gone">
-<rect class="box-a" x="16" y="105" width="124" height="80" rx="8"/>
-<text class="t" x="78" y="140" text-anchor="middle">GC roots</text>
-<text class="t-s" x="78" y="160" text-anchor="middle">stacks, statics</text>
-<line class="ln" x1="140" y1="145" x2="186" y2="48" marker-end="url(#arr)"/>
-<line class="ln" x1="140" y1="145" x2="186" y2="112" marker-end="url(#arr)"/>
-<line class="ln" x1="140" y1="145" x2="186" y2="178" marker-end="url(#arr)"/>
-<line class="ln" x1="140" y1="145" x2="186" y2="244" marker-end="url(#arr)"/>
-<rect class="box" x="190" y="28" width="160" height="40" rx="8"/>
-<text class="t" x="270" y="53" text-anchor="middle">plain field</text>
-<rect class="box" x="190" y="92" width="160" height="40" rx="8"/>
-<text class="t" x="270" y="117" text-anchor="middle">SoftReference</text>
-<rect class="box" x="190" y="158" width="160" height="40" rx="8"/>
-<text class="t" x="270" y="183" text-anchor="middle">WeakReference</text>
-<rect class="box" x="190" y="224" width="160" height="40" rx="8"/>
-<text class="t" x="270" y="249" text-anchor="middle">PhantomReference</text>
-<line class="ln" x1="350" y1="48" x2="386" y2="48" marker-end="url(#arr)"/>
-<line class="ln-d" x1="350" y1="112" x2="386" y2="112" marker-end="url(#arr)"/>
-<line class="ln-d" x1="350" y1="178" x2="386" y2="178" marker-end="url(#arr)"/>
-<line class="ln-d" x1="350" y1="244" x2="386" y2="244" marker-end="url(#arr)"/>
-<rect class="box-ok" x="390" y="28" width="140" height="40" rx="8"/>
-<text class="t" x="460" y="53" text-anchor="middle">thumbnail</text>
-<rect class="box-b" x="390" y="92" width="140" height="40" rx="8"/>
-<text class="t" x="460" y="117" text-anchor="middle">decoded photo</text>
-<rect class="box-b" x="390" y="158" width="140" height="40" rx="8"/>
-<text class="t" x="460" y="183" text-anchor="middle">plugin listener</text>
-<rect class="box-dim" x="390" y="224" width="140" height="40" rx="8"/>
-<text class="t" x="460" y="249" text-anchor="middle">native buffer</text>
-<text class="t-s" x="605" y="52" text-anchor="middle">never collected</text>
-<text class="t-s" x="605" y="116" text-anchor="middle">cleared before OOM</text>
-<text class="t-s" x="605" y="182" text-anchor="middle">cleared at next GC</text>
-<text class="t-s" x="605" y="248" text-anchor="middle">get() is always null</text>
-</svg>"""
+# ------------------------------------------------------------------ part 1 (the video is at this index)
+S0 = """To free an object, remove the last path of references to it. You do not tell the garbage collector (GC) that you are done. It finds that out by itself, and it looks only for paths.
 
-OPENING = """Back in the warehouse, a cleaning crew keeps the floor from filling up. The crew never asks the workers which boxes they still need, since the workers would say "all of them". Instead it starts at the desks and at the noticeboard by the door. It follows every shelf number written on a note, then every note found inside those boxes, and keeps whatever it reaches. Everything else goes.
+The GC starts at the roots. A root is a place where the running program holds a reference directly:
 
-Most days that's exactly right. Then the thumbnail service caches its decoded photos behind a `SoftReference`, which sounds like "keep it if there's room", and the whole cache empties at once on the busiest afternoon of the year. Or a `WeakHashMap` that should forget finished uploads grows all day.
+- a local variable of a method that runs now, on any thread
+- a static field
+- a reference in native code, such as a library in C.
 
-Both traps are easy to fall into, because the names promise more than the contracts. In the last lesson, every box went onto the floor in a few instructions; this one asks when the crew may take it away. We'll follow the crew's notes from the start, try the three looser holds Java offers, and write a cleanup that really runs. Before we start, make a guess, and keep it in mind."""
+From the roots, the GC follows each reference to an object, and then each reference in that object. It keeps each object that it finds. All other objects are garbage, and the GC uses their memory again.
 
-S1 = """The garbage collector doesn't free the objects you stopped using. It frees the objects nothing can reach. It starts from the **GC roots**, the places where a running program holds references directly, not inside another object. The roots are the local variables on every live thread's stack (the desks) and the static fields (the noticeboard by the door). References held by native code (code written in a language such as C, which Java calls through JNI, the Java Native Interface) count as roots too. From the roots the collector follows every reference, and keeps whatever it finds. Everything else is garbage.
+`GcRootsDemo` asks the GC about four things:
 
-That rule ignores how many references point at an object. A box that nobody's note leads to is garbage, even if a hundred other forgotten boxes point at it.
+```text
+static field               kept
+through the static field   kept
+local variable             kept
+ring of three              collected
+```
 
-The package `java.lang.ref` lets you point at an object without holding it as tightly as an ordinary reference does. A reference object, such as a `SoftReference`, points at another object, called its referent, and `get()` returns the referent while it's still there. The package's documentation defines a ladder, from the firmest hold to none:
+The ring is three albums. Each album has a reference to the next one, so each has a reference to it. But no root leads to the ring, and the GC took all three. The GC does not count references. It asks one question: can a root reach this object?
 
-- An object is **strongly reachable** if a chain of ordinary references leads to it. The GC leaves it alone.
-- It is **softly reachable** if the only way to it goes through a `SoftReference`: "keep it if there's room". The GC may clear that reference when memory gets tight.
-- It is **weakly reachable** if the only way goes through a `WeakReference`: "keep it only while someone else holds it". The next collection that finds it clears the reference.
-- It is **phantom reachable** if only a `PhantomReference` is left. Its `get()` always returns `null`; it only tells you, afterwards, that the object is gone.
-- Otherwise it's unreachable, and its memory can be reused.
+When does this occur? When the heap needs room. That can be many times in a second in a service with much work, and not one time in an hour in a quiet one. So never make a plan that needs the time of a collection.
 
-Each reference object can carry a ReferenceQueue, a tray where the collector drops the slip. "Some time after" the GC sees the object drop to that rung, it clears the reference and puts it on the queue. That's the specification's own wording, and it promises no deadline:
+`System.gc()` is a request. Its documentation gives no guarantee, and the flag `-XX:+DisableExplicitGC` makes the JVM ignore it. The demos of this lesson use it. Do not use it in the code of a service.
+
+Next action: run the box below, and then cut one more path."""
+ISO0 = iso("mem-03", "roots")   # the scene is in brief/gen/iso/mem-03.js
+FIG0 = figure("The collector keeps what a root can reach, and a ring with no root goes",
+              "The boxes are objects, and the arrows are references. The desk and the noticeboard are roots.",
+              ISO0["svg"], ISO0["phone"],
+              "Each box of the ring has an arrow to it, and that does not help. `GcRootsDemo` gave this result in three runs, with G1 on JDK 25.0.5.",
+              legend=ISO0["legend"])
+
+# ------------------------------------------------------------------ part 2
+S1 = """Use a reference object when you want to know an object, but not hold it. The package `java.lang.ref` has three kinds. Each one points at one object, and `get()` gives you that object while it is there.
+
+An object is as safe as its strongest path from a root:
+
+| The strongest path | When the GC clears it | `get()` after one GC |
+|---|---|---|
+| strong: a usual reference | never | the object |
+| `SoftReference` | when memory is short | the object |
+| `WeakReference` | at the next GC that finds it | `null` |
+| `PhantomReference` | at the next GC that finds it | `null`, also before |
+
+The last column is from `ReferenceLadderDemo`, with G1 on JDK 25. The demo puts an array behind each kind, asks for one GC, and looks again.
+
+A phantom reference never gives you the object. It has one use: it tells you that the object is gone. For that, you give it a `ReferenceQueue`. When the GC clears a reference, it puts the reference object on that queue, and your code can take it:
 
 ```java
 ReferenceQueue<byte[]> queue = new ReferenceQueue<>();
 WeakReference<byte[]> weak = new WeakReference<>(new byte[1_000], queue);
 System.gc();                              // a request, fine in a demo
-Reference<?> gone = queue.remove(500);    // the same weak reference, once the GC cleared it
+Reference<?> gone = queue.remove(500);    // wait 500 ms at most: the same object as `weak`
 ```
 
 ```kotlin
 val queue = ReferenceQueue<ByteArray>()
 val weak = WeakReference(ByteArray(1_000), queue)
 System.gc()                               // a request, fine in a demo
-val gone = queue.remove(500)              // the same weak reference, once the GC cleared it
+val gone = queue.remove(500)              // wait 500 ms at most: the same object as `weak`
 ```
 
-Here the warehouse picture breaks, and the break matters for everything in this lesson. A real cleaning crew comes on a schedule. The JVM's crew comes when the heap needs room: many times a second on a busy service, and perhaps not for an hour on a quiet one. Nothing on the ladder says *when*.
+In the demo, the weak and the phantom reference came to the queue. The soft one did not, because the heap had much room.
 
-**The GC frees what the roots can't reach, at a time it chooses. Never plan around that time.**
+The table gives no time, and no collector promises one. With Shenandoah, a different collector, the same demo also cleared the soft reference.
 
-That missing "when" is the whole story of the first rung below strong."""
+Next action: cover the last column of the table, and say it for each line. Then run the box."""
 
-S2 = """`SoftReference` sounds made for caches, and its Javadoc says so: "Soft references are most often used to implement memory-sensitive caches." The contract is thinner than it sounds. The JVM guarantees one thing: every soft reference to a softly reachable object is cleared before it throws an `OutOfMemoryError`, the error that means the heap has no room left. Otherwise, in the Javadoc's words, "no constraints are placed upon the time" of clearing. HotSpot ties it to a flag, `-XX:SoftRefLRUPolicyMSPerMB` (default 1000), described as the "number of milliseconds per MB of free space in the heap" that an unused soft referent may live.
+# ------------------------------------------------------------------ part 3
+S2 = """Do not build the cache of a service with soft references. Use a cache with a maximum size and a time limit for each entry.
 
-So let's squeeze one. The thumbnail service decodes photos before it shrinks them, and a decoded photo is big. Here a 64 MB heap keeps one 40 MB decoded photo behind a soft reference, and then the service decodes a second one of the same size. This is the GC log on JDK 25, cut to the lines that matter:
+A `SoftReference` sounds right for a cache: keep the object if there is room. Its documentation promises one thing only. The JVM clears all soft references before it throws an `OutOfMemoryError`. For all other cases, it names no time.
+
+So make the memory short, and look. `SoftCacheDemo` has a heap of 64 MB. It keeps one photo of 40 MB behind a soft reference, and then it needs room for a second photo of 40 MB. This is the GC log on the test Mac, with G1 and JDK 25:
 
 ```text
 beach photo cached: true
-GC(5) Pause Full (G1 Compaction Pause) 42M->42M(64M) 5.464ms
-GC(6) Pause Full (G1 Compaction Pause) 42M->1M(64M) 5.325ms
+GC(5) Pause Full (G1 Compaction Pause) 42M->42M(64M) 1.493ms
+GC(6) Pause Full (G1 Compaction Pause) 42M->1M(64M) 2.096ms
 after decoding a 40 MB dog photo: beach photo cached: false
 ```
 
-G1, the JVM's default collector, ran a **full GC**, a collection of the whole heap with every thread stopped, and it kept the soft referent. There was still no room, so G1 ran a second full GC that cleared the soft reference, and the new photo fit. The cached photo is gone, and the next request for it has to decode it again.
+A full GC collects the complete heap while all threads stop. The first one kept the photo, and 42 MB stayed in use. There was no room. So G1 did a second full GC, and that one cleared the soft reference.
 
-That's the trouble with soft caches in a service. A soft cache keeps your things right up to the moment you need them most. It empties in bulk, when the heap is nearly full and the collector is already running full GCs. Then every request that misses the cache rebuilds its entry at the same moment, on a machine that is slow for the same reason. And a heap full of soft references always looks full, so you can't size it by watching it.
+Now think of a service with a thousand photos in such a cache. Three bad things come together:
 
-Use a cache with an explicit size limit and an expiry time instead, and size the heap to hold it. Lesson 7 builds one. I'd keep soft references for data that is truly optional and cheap to rebuild, and decoded photos are neither.
+- The cache keeps the heap full, so the GC has much work all the time.
+- It becomes empty at one moment, when memory is short.
+- Then each request must decode its photo again, while the service is slow.
 
-Soft references hold on too long and let go all at once. Weak references have the opposite problem, and one job they do perfectly."""
+Also, you cannot see how much heap you need, because the cache takes all the room that there is.
 
-S3 = """A weak reference holds nothing up. Once only weak references lead to an object, the next GC that finds it clears all of them at once. In the research behind this course, a short loop of GC requests cleared a weak reference on every run, under every collector it tried.
+A cache with a maximum size has none of these problems. You choose the size, and you give the heap room for it. The lesson on memory leaks builds one.
 
-That makes weak references wrong for caches: a weakly held value lasts until the next GC, which on a busy service is milliseconds away. It makes them right for one job: attaching data to an object whose lifetime someone else controls, without making that object live any longer.
+Next action: run the box below, and find the line where the photo goes."""
+R2 = [("Before the second photo", 42, "42 MB", "butter"), ("After the first full GC", 42, "42 MB", "butter"), ("After the second full GC", 1, "1 MB", "butter")]
+L2 = "Heap in use, with a limit of 64 MB. Before the second photo: 42 MB. After the first full GC: 42 MB, and the soft reference still holds its photo. After the second full GC: 1 MB."
+FIG2 = figure("The soft reference holds its photo until the second full collection",
+              "Heap in use. The limit is 64 MB, and the next photo needs 40 MB.",
+              bars(R2, 64, L2, 1, ref=(64, "limit: 64 MB")), bars(R2, 64, L2, 1, wide=False, ref=(64, "limit: 64 MB")),
+              "From the GC log of `SoftCacheDemo` with `-Xmx64m`: G1, JDK 25.0.5. The two steps were the same in three runs.")
 
-`WeakHashMap` is that idea as a map. Its keys are weak and its values are strong. When a key becomes unreachable, its entry disappears the next time you call `size()`, `get()` or `put()`. Here the service keeps a small preview record for each photo it knows about:
+# ------------------------------------------------------------------ part 4
+S3 = """Use a weak reference to add data to an object that belongs to other code. Never use one for a cache: the next GC makes it empty.
 
-```java
-Map<Photo, Preview> previews = new WeakHashMap<>();
+`WeakHashMap` is a map with this idea. Its keys are weak, and its values are strong. When no other path leads to a key, the GC clears it. The next call of `size()`, `get()` or `put()` then removes the entry:
+
+""" + pair("""Map<Photo, Preview> previews = new WeakHashMap<>();
 previews.put(beach, new Preview(160));
-beach = null;               // the photo is deleted; after a GC, previews.size() is 0
-```
-
-```kotlin
-val previews = WeakHashMap<Photo, Preview>()
+beach = null;               // the photo is deleted: after a GC, the size is 0""", """val previews = WeakHashMap<Photo, Preview>()
 previews[beach] = Preview(160)
-// once the photo is unreachable, the entry goes after the next GC
+beach = null                // the photo is deleted: after a GC, the size is 0""") + """
+
+There is one trap. The value must not have a path to its own key. `WeakHashMapDemo` has two maps with one photo each:
+
+```text
+previews left:   0
+thumbnails left: 1
 ```
 
-There's one trap, and the `WeakHashMap` Javadoc warns about it: a value must not refer to its own key. Suppose the map holds a `Thumbnail` value that keeps a reference to its source `Photo`. The map's strong value now holds the weak key strongly, so the key never becomes weakly reachable, and the entry never goes away. The demo below fills two maps and shows one emptying and the other stuck.
+A `Preview` has only a width. A `Thumbnail` has a field with its photo. So the map holds the thumbnail, and the thumbnail holds the key. The path from the root is strong, and the entry stays as long as the map.
 
-The same idea gives you a listener registry that doesn't leak. The thumbnail service lets plugins, such as a watermarker or a statistics counter, register to hear about each finished thumbnail. A registry that keeps its listeners in a plain list keeps every plugin alive, plus everything each plugin refers to, until someone remembers to unregister it. Hold them through `WeakReference` instead, and a plugin whose owner is gone simply disappears from the list.
+A list of listeners has the same problem. A plugin registers to hear about each new thumbnail. If the list holds it strongly, a plugin that you removed stays in memory. With a `WeakReference` for each listener, it goes.
 
-The catch is the mirror image. A lambda registered inline, with no other reference to it anywhere, disappears too, at the next GC. It was a very short registration. Whoever owns a listener must keep a reference to it. The lab builds this registry.
+But then each owner must keep a reference to its listener. `WeakListenerDemo` registers three lambdas. After a GC, the held one was there, and the one that uses a local variable was gone. The third one uses no variable. The JVM makes one object for it and keeps it, so it stayed. Do not depend on that.
 
-The last rung, phantom, holds nothing at all. Its only job is to say when an object is gone, so that something outside the heap can be cleaned up."""
+Next action: run the box below, and then find the path that keeps the entry."""
+def panel(wrong):
+    def draw(s, x, y):
+        s.card(x + 90, y + 4, 140, 34, "WeakHashMap", "lilac")
+        s.card(x + 6, y + 112, 120, 44, "Photo", "peach", sub="the key")
+        s.card(x + 194, y + 112, 120, 44, "Thumbnail" if wrong else "Preview", "butter", sub="the value")
+        s.line(x + 128, y + 42, x + 78, y + 106, "ln-b")
+        s.line(x + 192, y + 42, x + 242, y + 106, "ln", True)
+        s.text(x + 92, y + 74, "weak", "cap sm", "end")
+        s.text(x + 228, y + 74, "strong", "cap sm", "start")
+        if wrong:
+            s.line(x + 190, y + 134, x + 132, y + 134, "ln", True)
+            s.card(x + 45, y + 172, 230, 32, "strong path to the key", "acc")
+        else:
+            s.text(x + 160, y + 192, "no path to the key", "cap sm")
+    return draw
+L3 = "Two maps. On one side, the map holds a Preview strongly and its key, a Photo, weakly. The Preview has no path to the Photo, so the entry goes. On the other side, the value is a Thumbnail, and it has a strong reference to the Photo, so the entry stays."
+FIG3 = figure("A value that refers to its key keeps the entry for ever",
+              "Solid arrows are strong references. The dotted line is the weak reference to the key.",
+              compare(L3, 210, ("After a GC: 0 entries", panel(False)), ("After a GC: 1 entry", panel(True))),
+              compare(L3, 210, ("After a GC: 0 entries", panel(False)), ("After a GC: 1 entry", panel(True)), wide=False),
+              "From `WeakHashMapDemo` on the test Mac: G1, JDK 25.0.5, three runs.")
 
-S4 = """Some objects own something the GC can't see. The service's image decoder, a native library written in C, hands out buffers of native memory, outside the heap, and each one must be given back exactly once. When the Java object that owns a buffer becomes garbage, the GC frees the object. The native memory stays taken, unless some code runs to free it.
+# ------------------------------------------------------------------ part 5
+S4 = """Free native memory in `close()`, and use a `Cleaner` only as the safety net. The action of the cleaner must not hold the object.
 
-`finalize()` was the first way to run code when an object died. Java 9 deprecated it, and since JDK 18 it has been deprecated for removal (JEP 421, the JDK Enhancement Proposal behind that step). A finalizer can bring its own object back to life. Finalizers run on one JVM thread, in no set order and at no set time. And an object with a finalizer needs at least two collections before its memory is freed. You can check whether your program still depends on one: start it with `--finalization=disabled` (JDK 18 and later), and no finalizer runs. In the demo on JDK 25, 1,000 objects with a finalizer ran 1,000 finalizers by default and 0 with the flag.
+Some objects own a thing that the GC does not see, such as memory of a library in C. When the GC takes the Java object, that memory stays in use. Some code must give it back.
 
-The replacement is `java.lang.ref.Cleaner`, built on phantom references. You register an object with a cleaning action. When the object becomes phantom reachable, the cleaner's thread runs the action. That thread is patient and literal: it runs the action when the slip arrives, and not a moment before. `register` returns a `Cleanable`, and its `clean()` runs the action at most once and unregisters it:
+`finalize()` was the first tool for this. Do not use it: it is deprecated, and Java will remove it. It also keeps objects longer. In `FinalizerHeapDemo`, an object of 40 MB with a `finalize()` was still there after one GC, and went at the second. With a `Cleaner`, it went at the first.
 
-```java
-public final class NativeBuffer implements AutoCloseable {
-    private static final Cleaner CLEANER = Cleaner.create();       // one thread for all buffers
-    private final Cleaner.Cleanable cleanable;
+You register an object with a `Cleaner`, and give it an action. When only phantom references lead to the object, the thread of the cleaner runs the action. Here are two buffers. One of them has a bug:
 
-    public NativeBuffer(NativeMemory memory, int bytes) {
-        long handle = memory.allocate(bytes);
-        cleanable = CLEANER.register(this, new Release(memory, handle));
-    }
+""" + pair(jv("CleanerDemo", "static class LambdaBuffer", "record Release") + "\n    }\n}", kt("CleanerDemo", "private class LambdaBuffer", "override fun run") + "\n    }\n}") + """
 
-    private record Release(NativeMemory memory, long handle) implements Runnable {
-        public void run() { memory.free(handle); }                 // no reference to the buffer
-    }
+`CleanerDemo` forgets both buffers, and asks for 20 collections. On the test Mac:
 
-    @Override public void close() { cleanable.clean(); }           // the normal path, safe to call twice
-}
+```text
+free B (the record holds the handle) on thread Cleaner-0
+20 collections are done
+the program ends
 ```
 
-```kotlin
-class NativeBuffer(memory: NativeMemory, bytes: Int) : AutoCloseable {
-    private val cleanable: Cleaner.Cleanable
+Buffer A never came. Its lambda reads the field `handle`, and that is `this.handle`. So the cleaner holds the lambda, the lambda holds the buffer, and the GC can never take it. The record holds only the text of the handle.
 
-    init {
-        val handle = memory.allocate(bytes)
-        cleanable = CLEANER.register(this, Release(memory, handle))
-    }
+The demo also makes a buffer C just before the end. No GC occurred, so nothing freed it. That is why a cleaner is only the net:
 
-    // a nested class has no reference to the outer object; only an `inner` class does
-    private class Release(val memory: NativeMemory, val handle: Long) : Runnable {
-        override fun run() = memory.free(handle)
-    }
+- `close()` calls `cleanable.clean()`. This runs the action one time at most, so a second `close()` is safe.
+- Your code uses try-with-resources in Java, or `use {}` in Kotlin.
 
-    override fun close() = cleanable.clean()                       // the normal path, safe to call twice
+Next action: run the box below. The lab then repairs the same bug."""
+def chain(wrong):
+    def draw(s, x, y):
+        s.card(x + 100, y + 4, 120, 34, "Cleaner", "mint")
+        s.card(x + 70, y + 70, 180, 34, "Action: the lambda" if wrong else "Action: the record", "sky")
+        s.line(x + 160, y + 42, x + 160, y + 64, "ln", True)
+        if wrong:
+            s.card(x + 6, y + 142, 130, 44, "Buffer A", "acc", sub="never goes")
+            s.line(x + 108, y + 108, x + 80, y + 136, "ln", True)
+            s.line(x + 140, y + 164, x + 180, y + 164, "ln", True)
+        else:
+            s.card(x + 6, y + 142, 130, 44, "Buffer B", "butter", sub="can go")
+            s.line(x + 212, y + 108, x + 240, y + 136, "ln", True)
+        s.card(x + 184, y + 142, 130, 44, "Handle", "peach", sub="native memory")
+    return draw
+L4 = "Two chains of references. In the first, the cleaner holds the action, the lambda holds buffer A, and the buffer holds the handle, so the buffer never goes. In the second, the cleaner holds the action, and the record holds the handle only. Nothing leads to buffer B, so it can go."
+FIG4 = figure("A lambda that reads a field holds the buffer, so its action never runs",
+              "Each arrow is a strong reference. The cleaner is in a static field, so it is always reachable.",
+              compare(L4, 192, ("The lambda reads this.handle", chain(True)), ("The record has the handle", chain(False))),
+              compare(L4, 192, ("The lambda reads this.handle", chain(True)), ("The record has the handle", chain(False)), wide=False),
+              "From `CleanerDemo` on the test Mac: after 20 collections, only the action of B had run. G1, JDK 25.0.5, three runs.")
 
-    companion object { private val CLEANER: Cleaner = Cleaner.create() }
-}
-```
-
-Read the constructor in order. It takes a handle from the native library, then registers `this` with the cleaner, together with a small `Release` object that holds only the library and the handle. `close()` doesn't free anything itself. It asks the `Cleanable` to run `Release` now, and a second `close()` finds nothing left to run.
-
-**The cleaning action must not refer to the object it cleans.** If it does, the object never becomes phantom reachable, and the action never runs. A lambda that reads a field captures `this`: in `() -> memory.free(handle)`, `handle` means `this.handle`. A non-static inner class in Java captures `this` too. The `Cleaner` Javadoc warns about both.
-
-And the cleaner is only a safety net. It runs some time after a GC, and maybe not at all before the JVM exits. Release resources with try-with-resources (`use {}` in Kotlin), and let the cleaner catch the ones somebody forgot. The lab hands you a `NativeBuffer` that breaks the rule in bold, and a registry that holds on too tightly."""
-
-ASIDE = {
-    "title": "Is it safe to call System.gc()?",
-    "body": "It's a request, not a command. Its Javadoc promises nothing about how much it reclaims or when, `-XX:+DisableExplicitGC` turns it into nothing at all, and some collectors run it alongside the program instead of stopping it. This lesson uses it only in demos, and in test helpers that keep asking until a `ReferenceQueue` delivers and give up after a few seconds. Never put it in service code."
-}
-
+# ------------------------------------------------------------------ the record
+WK = lambda a, b: jv("UploadProgressDemo", a, b) + "\n}"
+WKK = lambda a, b: kt("UploadProgressDemo", a, b) + "\n}"
 L = {
- "id": "mem-03",
+ "id": "mem-03", "format": 2,
  "title": "Reachability: strong, soft, weak and phantom references",
- "minutes": 37,
- "goal": "By the end you can say when the GC clears each kind of reference, pick the right one (or none) for caches, listeners and native resources, and write a Cleaner that really runs.",
- "opening": OPENING,
+ "minutes": 60,
+ "goal": "By the end, you can find the path that keeps an object in memory. You can say when the GC clears each kind of reference, and choose one for listeners and for data on other objects. You can also write a `Cleaner` that runs.",
+ "before": [{"id": "mem-01", "idea": "Objects are in the heap, and the references of local variables are in the stack of each thread."},
+            {"id": "conc-11", "idea": "Each thread has its own map for its `ThreadLocal` values, and a pool thread keeps it from task to task."}],
  "warmup": {
-  "q": "The thumbnail service caches decoded watermark pictures as `Map<String, WeakReference<Picture>>`. Nothing else refers to the pictures. How long does a cached picture survive under normal load?",
-  "options": ["Until memory runs low", "Until the next garbage collection that finds it", "Until the map entry is removed", "For the lifetime of the JVM"],
+  "q": "Three albums refer to each other in a ring: 1 to 2, 2 to 3, and 3 to 1. No variable and no field refers to any of them. The GC runs. What occurs?",
+  "options": ["All three stay, because each one has a reference to it", "All three go", "The JVM throws an `OutOfMemoryError`", "Only the first one goes"],
   "answer": 1,
-  "why": "A weak reference doesn't keep its object alive. Once only weak references point to the picture, the next GC that finds it clears them, which on a busy service can be milliseconds after it was cached. \"Until memory runs low\" describes soft references. The map entry stays, but it holds an empty reference."
+  "why": "`GcRootsDemo` printed `ring of three: collected`. The GC starts at the roots and follows references. No root leads to the ring, so the GC never sees it. The references in the ring do not count."
  },
  "sections": [
-  {
-   "h": "Following the notes: GC roots and the reachability ladder",
-   "body": S1,
-   "figure": {"svg": FIGURE, "caption": "Each kind of reference is a weaker rung on the ladder: the GC clears soft ones under memory pressure, weak ones at the next collection that finds them, and phantom ones only report that the object is gone."},
-   "aside": ASIDE,
-   "try": {
-    "title": "Climb down the ladder",
-    "minutes": 3,
-    "steps": [
-     "Read `ReferenceLadderDemo` (or the Kotlin twin). It makes four 1,000-byte arrays: one held strongly, one softly, one weakly and one through a phantom reference. Predict which survive a `System.gc()`, and which references land on the queue.",
-     "Run it with the command below."
-    ],
+  {"h": "The GC keeps what a root can reach", "body": S0, "figure": FIG0,
+   "refs": [{"title": "java.lang.ref: the definition of each kind of reachability (JDK 25)", "url": REFPKG, "kind": "docs"}],
+   "try": {"title": "Cut one more path", "minutes": 4,
+    "steps": ["Run the command of the box from the `labs` folder.",
+              "Add the line `front = null;` directly before the loop with `System.gc()`. Write what you expect for the first two lines of the output.",
+              "Run it again, and compare.",
+              "Put the file back."],
+    "code": demo("GcRootsDemo"),
+    "expect": "On the test Mac: `kept`, `kept`, `kept`, `collected`. With `front = null;`, the first two lines also say `collected`: the static field was the only path to both albums."}},
+  {"h": "Strong, soft, weak and phantom", "body": S1,
+   "no_figure": "The part gives four kinds with the same two properties (when the GC clears it, and what get() gives), so it has a table.",
+   "refs": [{"title": "java.lang.ref: the definition of each kind of reachability (JDK 25)", "url": REFPKG, "kind": "docs"}],
+   "try": {"title": "One array behind each kind", "minutes": 3,
+    "steps": ["Read `ReferenceLadderDemo`. Write which references still give an array after the GC.",
+              "Write which references come to the queue.",
+              "Run the command of the box, and compare."],
     "code": demo("ReferenceLadderDemo"),
-    "expect": "Before the GC: soft `true`, weak `true`, and `phantom.get()` is `null` (it always is). After it: soft is still `true`, because memory isn't tight, and weak is `false`. The queue receives the `WeakReference` and the `PhantomReference`. The strong array is untouched."
-   },
-   "refs": [
-    {"title": "java.lang.ref package docs at jdk-25-ga: the reachability definitions", "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/java.base/share/classes/java/lang/ref/package-info.java", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "Keep it if there's room: soft references and memory pressure",
-   "body": S2,
-   "try": {
-    "title": "Squeeze a soft cache",
-    "minutes": 3,
-    "steps": [
-     "Read `SoftCacheDemo`. It starts a child JVM with `-Xmx64m -Xlog:gc`, keeps a 40 MB decoded photo behind a soft reference, then decodes a second 40 MB photo. Predict: does the second allocation fail?",
-     "Run it and read the GC lines between the two printouts."
-    ],
+    "expect": "Before the GC: soft `true`, weak `true`, and `phantom.get()` is `null`. After it: soft `true`, weak `false`. The queue gets the `WeakReference` and the `PhantomReference`. The strong array is still there. The result was the same in three runs."}},
+  {"h": "Soft references make a bad cache", "body": S2, "figure": FIG2,
+   "refs": [{"title": "SoftReference (JDK 25, source with its documentation)", "url": SOFT, "kind": "docs"}],
+   "try": {"title": "Make the memory short", "minutes": 4,
+    "steps": ["Read `SoftCacheDemo`. Write if the second photo fits.",
+              "Run the command of the box. The demo starts a second JVM with `-Xmx64m -Xlog:gc`.",
+              "Find the two lines with `Pause Full`, and read the numbers before and after each arrow."],
     "code": demo("SoftCacheDemo"),
-    "expect": "No `OutOfMemoryError`. Between the two printouts, on JDK 25, you'll see `Pause Full (G1 Compaction Pause) 42M->42M(64M)`, which kept the soft referent, then a second `Pause Full (G1 Compaction Pause) 42M->1M(64M)`, which cleared it. The last line says the beach photo is no longer cached. Two full GCs to empty one cache is the cost a soft cache hides."
-   },
-   "refs": [
-    {"title": "SoftReference source at jdk-25-ga: the clearing contract", "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/java.base/share/classes/java/lang/ref/SoftReference.java", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "Keep it while someone else holds it: weak references and WeakHashMap",
-   "body": S3,
-   "try": {
-    "title": "Watch a WeakHashMap empty, and one that doesn't",
-    "minutes": 3,
-    "steps": [
-     "Read `WeakHashMapDemo`. Both maps get one entry, and both photos are dropped. Only the `Thumbnail` value refers back to its key.",
-     "Predict both sizes, then run it."
-    ],
+    "expect": "No `OutOfMemoryError`. The first `Pause Full` shows `42M->42M(64M)`, and the second `42M->1M(64M)`. The last line says `beach photo cached: false`. The two pauses took 1.5 to 2.5 ms on the test Mac."}},
+  {"h": "Weak references, and the trap of WeakHashMap", "body": S3, "figure": FIG3,
+   "refs": [{"title": "WeakHashMap (JDK 25, source with its documentation)", "url": WHM, "kind": "docs"}],
+   "try": {"title": "Two maps, one entry each", "minutes": 4,
+    "steps": ["Read `WeakHashMapDemo`. Write the two numbers that you expect.",
+              "Run the command of the box, and compare.",
+              "Change `Thumbnail` to hold the name: `record Thumbnail(String source, int width)`, and `new Thumbnail(dog.name(), 160)`. Run again.",
+              "Put the file back."],
     "code": demo("WeakHashMapDemo"),
-    "expect": "`previews left: 0` and `thumbnails left: 1`. The thumbnail holds its `Photo` strongly, so the weak key never becomes weakly reachable. That entry will stay for as long as the map does."
-   }
-  },
-  {
-   "h": "Tell me after it's gone: Cleaner, phantom references and the end of finalize",
-   "body": S4,
-   "try": {
-    "title": "Switch finalization off",
-    "minutes": 3,
-    "steps": [
-     "Read `FinalizerDemo`. It creates 1,000 objects whose class overrides `finalize()`, asks for 20 GCs, and counts the finalizer calls, once with default flags and once with `--finalization=disabled`.",
-     "Run it. Then think of one library your own code uses that might still have a finalizer, and how you'd test without it."
-    ],
-    "code": demo("FinalizerDemo"),
-    "expect": "`finalized 1000 of 1000` with default flags and `finalized 0 of 1000` with `--finalization=disabled`. The objects were still collected in the second run; only the finalizers were skipped. Running a test suite with that flag shows whether anything depends on them."
-   },
-   "refs": [
-    {"title": "Cleaner source at jdk-25-ga: the rules for cleaning actions", "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/java.base/share/classes/java/lang/ref/Cleaner.java", "kind": "docs"},
-    {"title": "JEP 421: Deprecate Finalization for Removal", "url": "https://openjdk.org/jeps/421", "kind": "read"}
-   ]
-  }
+    "expect": "`previews left: 0` and `thumbnails left: 1`, the same in three runs. After the change, the second number is 0: the thumbnail has the text of the name, and no path to the photo."}},
+  {"h": "Clean up after an object: close() and Cleaner", "body": S4, "figure": FIG4,
+   "refs": [{"title": "Cleaner (JDK 25, source with its documentation)", "url": CLEAN, "kind": "docs"}],
+   "try": {"title": "Which action runs?", "minutes": 4,
+    "steps": ["Read `CleanerDemo`. Write which of A, B and C you expect in the output.",
+              "Run the command of the box, and compare.",
+              "Change the lambda: `String h = handle; CLEANER.register(this, () -> free(h));`. Run again.",
+              "Put the file back. Then run `FinalizerDemo`, to see a JVM with no finalizers."],
+    "code": demo("CleanerDemo"),
+    "expect": "Only B at first. After the change, A also comes: the lambda holds a local variable, and not `this`. C never comes. `FinalizerDemo` prints `finalized 1000 of 1000`, and then `finalized 0 of 1000` with the flag `--finalization=disabled`. Run your tests with this flag to find old finalizers."}}
  ],
+ "analogy": "Picture the warehouse at night. A cleaning crew takes the boxes that nobody needs. The crew does not ask the workers, because each worker says: \"I need all of them.\"\n\nThe crew starts at the desks of the workers, and at the noticeboard at the door. It follows each note with a shelf number to a box. It reads the notes in that box, and goes on. Each box that it finds stays. All others go, also three boxes that have notes to each other.\n\nThe picture breaks in one place. A real crew comes each night at the same time. The GC comes when the heap needs room, and you do not know when that is.",
+ "in_your_world": "You meet this when the memory of a service grows each day. The objects are not lost. Some root still reaches them: a static map, a list of listeners, or a `ThreadLocal` on a pool thread. A heap dump shows you the path from the root, and the lesson on memory leaks does that step.\n\nYou also meet it in libraries. Netty, database drivers and image decoders have native memory, and they ask you to call `close()` or `release()`.",
+ "mistake": "The usual mistake is a cleaner with a lambda that reads a field: `CLEANER.register(this, () -> free(handle))`. It looks right, and no test fails, because most code calls `close()`. The net is broken, and you see it only when native memory is full.\n\nThe fix is a small type for the action, and you give it only the handle. In Java, use a `record` or a static nested class. In Kotlin, use a nested class.",
  "compare": {
-  "title": "Who holds a reference to the outer object",
-  "java": {"title": "ThumbnailWriter.java", "src": "class ThumbnailWriter {\n    private final Path tempFile;\n\n    // inner (the default in Java): holds ThumbnailWriter.this\n    class Cleanup implements Runnable {\n        public void run() { deleteQuietly(tempFile); }\n    }\n\n    // static nested: holds only what you pass in\n    static class SafeCleanup implements Runnable {\n        private final Path file;\n        SafeCleanup(Path file) { this.file = file; }\n        public void run() { deleteQuietly(file); }\n    }\n}"},
-  "kotlin": {"title": "ThumbnailWriter.kt", "src": "class ThumbnailWriter(private val tempFile: Path) {\n\n    // inner (you must ask for it in Kotlin): holds this@ThumbnailWriter\n    inner class Cleanup : Runnable {\n        override fun run() = deleteQuietly(tempFile)\n    }\n\n    // nested (the default in Kotlin): holds only what you pass in\n    class SafeCleanup(private val file: Path) : Runnable {\n        override fun run() = deleteQuietly(file)\n    }\n}"},
-  "note": "The defaults are opposite. A class declared inside a class is inner in Java unless you write `static`, and nested in Kotlin unless you write `inner`. So a Java cleaning action written as a plain inner class silently holds the object it should clean, while the same code in Kotlin doesn't. Lambdas behave the same in both: one that reads a property or a field captures `this`. Kotlin also has no `override` for `finalize()`: to write one you declare `protected fun finalize()`, which is one more reason not to."
+  "title": "Who holds the outer object",
+  "java": {"title": "NativeThumbnail.java", "src": "class NativeThumbnail {\n    private final long handle = allocate();\n\n    // a class in a class is inner: it holds NativeThumbnail.this\n    class Wrong implements Runnable {\n        public void run() { free(handle); }\n    }\n\n    // write static: it holds only its own fields\n    static class Right implements Runnable {\n        private final long handle;\n        Right(long handle) { this.handle = handle; }\n        public void run() { free(handle); }\n    }\n}"},
+  "kotlin": {"title": "NativeThumbnail.kt", "src": "class NativeThumbnail {\n    private val handle: Long = allocate()\n\n    // you must write inner: it holds this@NativeThumbnail\n    inner class Wrong : Runnable {\n        override fun run() = free(handle)\n    }\n\n    // a class in a class is nested: it holds only its own fields\n    class Right(private val handle: Long) : Runnable {\n        override fun run() = free(handle)\n    }\n}"},
+  "note": "The defaults are opposite. In Java, a class in a class holds the outer object, until you write `static`. In Kotlin, it does not, until you write `inner`. So the bug is easier to make in Java.\n\nLambdas are the same in the two languages: a lambda that reads a field or a property holds `this`.\n\nRun the two forms in `CleanerDemo` and `CleanerDemoKt`: each of them frees only buffer B."
  },
  "worked": {
-  "title": "Find why a WeakHashMap keeps growing",
+  "title": "Find why a WeakHashMap does not become empty",
   "steps": [
-   {"say": "The service shows a progress bar for every upload. It keeps the progress in a `WeakHashMap` keyed by the upload, so finished uploads drop out by themselves once nothing else refers to them. Each entry also holds a callback that tells the photo's owner when the upload is done. The map grows all day and never shrinks. Read the code and look for a strong path back to the key.",
-    "code": "record UploadProgress(AtomicLong bytesReceived, Runnable onDone) {}\n\nstatic final Map<Upload, UploadProgress> PROGRESS = new WeakHashMap<>();\n\nstatic void track(Upload upload) {\n    PROGRESS.put(upload, new UploadProgress(new AtomicLong(), () -> notifyOwner(upload.owner())));\n}",
-    "lang": "java",
-    "alt_code": "data class UploadProgress(val bytesReceived: AtomicLong, val onDone: () -> Unit)\n\nval PROGRESS: MutableMap<Upload, UploadProgress> = WeakHashMap()\n\nfun track(upload: Upload) {\n    PROGRESS[upload] = UploadProgress(AtomicLong()) { notifyOwner(upload.owner) }\n}",
-    "alt_lang": "kotlin"},
-   {"say": "1. Follow the references from a GC root. The static field holds the map, the map holds its entries, and each entry holds its value strongly. The value holds the callback, and the callback is a lambda that captured `upload`, because it calls `upload.owner()` later. So every finished upload is still strongly reachable from `PROGRESS`, through its own progress record, and its weak key is never cleared.",
-    "code": "static PROGRESS -> WeakHashMap -> Entry (weak key, STRONG value)\n                                    -> UploadProgress -> onDone lambda -> upload   <- the key itself",
-    "lang": "text"},
-   {"say": "2. Break the strong path. The callback only needs the owner's name, so read it once, before building the lambda, and capture that instead of the upload.",
-    "code": "static void track(Upload upload) {\n    String owner = upload.owner();                                       // capture the name, not the upload\n    PROGRESS.put(upload, new UploadProgress(new AtomicLong(), () -> notifyOwner(owner)));\n}",
-    "lang": "java",
-    "alt_code": "fun track(upload: Upload) {\n    val owner = upload.owner                                             // capture the name, not the upload\n    PROGRESS[upload] = UploadProgress(AtomicLong()) { notifyOwner(owner) }\n}",
-    "alt_lang": "kotlin"},
-   {"say": "3. Prove it with a test that doesn't trust timing. Drop the upload, keep a weak probe on it with its own queue, ask for GCs until the probe arrives (with a limit), then check the map. `size()` removes cleared entries before it counts.",
-    "code": "Upload u = newTestUpload();\ntrack(u);\nReferenceQueue<Object> q = new ReferenceQueue<>();\nWeakReference<Object> probe = new WeakReference<>(u, q);\nu = null;\nReference<?> seen = null;\nfor (int i = 0; i < 50 && seen == null; i++) { System.gc(); seen = q.remove(50); }   // bounded wait\nassertThat(seen).isSameAs(probe);\nassertThat(PROGRESS).isEmpty();",
-    "lang": "java",
-    "alt_code": "var u: Upload? = newTestUpload()\ntrack(u!!)\nval q = ReferenceQueue<Any>()\nval probe = WeakReference<Any>(u, q)\nu = null\nvar seen: Reference<*>? = null\nfor (i in 0 until 50) { System.gc(); seen = q.remove(50); if (seen != null) break }   // bounded wait\nassertThat(seen).isSameAs(probe)\nassertThat(PROGRESS).isEmpty()",
-    "alt_lang": "kotlin"}
+   {"say": "The photo site shows the progress of each upload. The progress is in a `WeakHashMap` with the upload as the key, so finished uploads must go by themselves. Each entry also has a callback that tells the owner. `UploadProgressDemo` adds 1,000 finished uploads. After five collections, all 1,000 are still there.",
+    "code": WK("static void trackWrong", "HOLDS_KEY.put"), "lang": "java", "alt_code": WKK("private fun trackWrong", "HOLDS_KEY["), "alt_lang": "kotlin"},
+   {"say": "Start at the root, and write each reference. The static field holds the map, and the map holds each value. The value holds the callback. The callback is a lambda that uses `upload`, so it holds the key.",
+    "code": "static HOLDS_KEY -> WeakHashMap -> Progress -> onDone (a lambda) -> upload = the key", "lang": "text"},
+   {"say": "Cut the path at the lambda. The callback needs only the name of the owner. Read the name before you make the lambda.",
+    "code": WK("static void trackRight", "HOLDS_NAME.put"), "lang": "java", "alt_code": WKK("private fun trackRight", "HOLDS_NAME["), "alt_lang": "kotlin"},
+   {"say": "Run the demo. On the test Mac, the map with the first form has 1,000 entries left, and the map with the second form has 0. The method is the same for each leak: find the path from a root, and cut it.",
+    "code": run("UploadProgressDemo"), "lang": "bash"}
   ]
  },
  "lab": {
-  "title": "A Cleaner that runs, and a registry that forgets",
-  "minutes": 14,
-  "files": [
-   "labs/memory/src/main/java/workbench/memory/l03/NativeBuffer.java",
-   "labs/memory/src/main/java/workbench/memory/l03/WeakListenerRegistry.java",
-   "labs/memory/src/main/java/workbench/memory/l03/NativeMemory.java"
-  ],
+  "title": "A cleaner that runs, and a list that forgets",
+  "minutes": 15,
+  "files": ["labs/memory/src/main/java/workbench/memory/l03/NativeBuffer.java", "labs/memory/src/main/java/workbench/memory/l03/WeakListenerRegistry.java", "labs/memory/src/main/java/workbench/memory/l03/NativeMemory.java"],
   "run": "./gradlew :memory:test --tests 'workbench.memory.l03.*'",
   "steps": [
-   "Run the tests. Four of seven fail, and the GC waits make the failing run take several seconds. `NativeMemory` stands in for a native library such as an image decoder: read it, but don't change it.",
-   "Fix `NativeBuffer.close()`: keep the `Cleaner.Cleanable` that `register` returns, and call its `clean()`. A second close then does nothing.",
-   "Find out why a forgotten buffer is never cleaned. Look hard at the lambda: what does `handle` mean inside it? Replace it with a `static` nested class or a `record` that holds only the `NativeMemory` and the handle value.",
-   "Make `WeakListenerRegistry` hold `WeakReference<L>`. `size()` drops cleared references before counting. `fire()` drops them too, and holds a strong reference to each plugin while it calls it.",
-   "Run the tests until all seven pass, then twice more."
+   "Run the tests from the `labs` folder. Four of seven fail. Read `NativeMemory`, which takes the place of a library in C, and do not change it.",
+   "In `NativeBuffer`, keep the `Cleanable` that `register` returns. Call its `clean()` in `close()`.",
+   "Replace the lambda with a record or a static class that has only the `NativeMemory` and the handle.",
+   "In `WeakListenerRegistry`, keep a `WeakReference<L>` for each listener. `size()` and `fire()` first remove the empty ones.",
+   "Run the tests again, until all seven pass."
   ],
   "hints": [
-   "A field read inside a lambda is `this.field`, so the lambda captures `this`. Copying the field to a local variable first would also work, but a small static class makes the rule visible to the next reader.",
-   "`list.removeIf(ref -> ref.get() == null)` drops the cleared references.",
-   "The tests never assume a GC happened. They ask for one up to 50 times and wait on a `ReferenceQueue` or a condition, so a correct solution passes in well under a second.",
-   "`Reference.reachabilityFence(plugin)` in a test keeps `plugin` strongly reachable until that line, even if the JIT sees no later use of the variable."
+   "In the lambda, `memory` and `handle` are fields: `this.memory` and `this.handle`.",
+   "`list.removeIf(ref -> ref.get() == null)` removes the empty references.",
+   "In `fire()`, put the result of `ref.get()` in a local variable, and check it for `null`. The variable is a strong reference, so the listener stays during the call."
   ],
-  "done_when": "All 7 tests in `ReachabilityTest` pass, three runs in a row."
+  "done_when": "All 7 tests in `ReachabilityTest` pass."
  },
  "drill": {
-  "title": "Write a Cleaner-backed temp file from memory",
+  "title": "Write a temporary file with a cleaner from memory",
   "minutes": 5,
-  "prompt": "Close the page. Write a class `TempPreview` that creates a temp file in its constructor, deletes it in `close()`, and deletes it from a `Cleaner` if nobody closes it. `close()` must be safe to call twice. Check your cleaning action: what does it refer to?",
-  "answer": {
-   "lang": "java",
-   "src": "final class TempPreview implements AutoCloseable {\n    private static final Cleaner CLEANER = Cleaner.create();\n    private final Path file;\n    private final Cleaner.Cleanable cleanable;\n\n    TempPreview() throws IOException {\n        file = Files.createTempFile(\"preview-\", \".jpg\");\n        cleanable = CLEANER.register(this, new Delete(file));   // Delete holds the path, not this\n    }\n\n    private record Delete(Path file) implements Runnable {\n        public void run() {\n            try { Files.deleteIfExists(file); } catch (IOException ignored) { }\n        }\n    }\n\n    Path file() { return file; }\n\n    @Override public void close() { cleanable.clean(); }        // at most once\n}",
-   "alt": {
-    "lang": "kotlin",
-    "src": "class TempPreview : AutoCloseable {\n    val file: Path = Files.createTempFile(\"preview-\", \".jpg\")\n    private val cleanable = CLEANER.register(this, Delete(file))   // Delete holds the path, not this\n\n    private class Delete(private val file: Path) : Runnable {        // nested, not inner\n        override fun run() {\n            try { Files.deleteIfExists(file) } catch (ignored: IOException) { }\n        }\n    }\n\n    override fun close() = cleanable.clean()                          // at most once\n\n    companion object { private val CLEANER: Cleaner = Cleaner.create() }\n}"
-   }
-  }
+  "prompt": "Close this page. Write a class `TempPreview` that makes a temporary file. `close()` deletes the file, and a second `close()` does nothing. If nobody calls `close()`, a `Cleaner` deletes it. What does your action hold?",
+  "answer": {"lang": "java", "src": "final class TempPreview implements AutoCloseable {\n    private static final Cleaner CLEANER = Cleaner.create();\n    private final Path file;\n    private final Cleaner.Cleanable cleanable;\n\n    TempPreview() throws IOException {\n        file = Files.createTempFile(\"preview-\", \".jpg\");\n        cleanable = CLEANER.register(this, new Delete(file));   // the path, and not `this`\n    }\n\n    private record Delete(Path file) implements Runnable {\n        public void run() {\n            try { Files.deleteIfExists(file); } catch (IOException ignored) { }\n        }\n    }\n\n    @Override public void close() { cleanable.clean(); }        // one time at most\n}",
+   "alt": {"lang": "kotlin", "src": "class TempPreview : AutoCloseable {\n    private val file: Path = Files.createTempFile(\"preview-\", \".jpg\")\n    private val cleanable = CLEANER.register(this, Delete(file))   // the path, and not `this`\n\n    private class Delete(private val file: Path) : Runnable {        // nested, and not inner\n        override fun run() {\n            try { Files.deleteIfExists(file) } catch (ignored: IOException) { }\n        }\n    }\n\n    override fun close() = cleanable.clean()                          // one time at most\n\n    companion object { private val CLEANER: Cleaner = Cleaner.create() }\n}"}}
  },
  "recap": [
-  "The GC keeps what it can reach from the roots (thread stacks, static fields, native references) and frees the rest, at a time it chooses. Reference objects add looser rungs: soft, weak and phantom.",
-  "Soft references are cleared before an `OutOfMemoryError` and at no promised time otherwise. They empty in bulk under pressure, so they make poor service caches.",
-  "Weak references are cleared by the next GC that finds their object. Use them to attach data to objects you don't own (`WeakHashMap`, listener registries), never for caches. A value that refers to its own key keeps the entry forever.",
-  "`Cleaner` replaces `finalize()`, which is deprecated for removal. The cleaning action must not refer to the object it cleans, and `close()` should call `cleanable.clean()`.",
-  "`System.gc()` is a request. Use it in demos and in bounded test helpers that wait on a `ReferenceQueue`, never in service code.",
-  "The limit: references and `Cleaner` tell you when the GC has decided. They can't make it decide sooner, so anything that must be released on time needs an explicit `close()`."
+  "The GC keeps each object that a root can reach: from local variables, static fields and native code. It does not count references.",
+  "A soft reference goes when memory is short, and a weak one at the next GC that finds it. A phantom one only tells you that the object is gone.",
+  "Soft references keep the heap full, and then let all objects go at one moment. For a cache, use a maximum size.",
+  "Weak references add data to objects of other code. A value of a `WeakHashMap` must not have a path to its key.",
+  "Free native memory in `close()`. A `Cleaner` is the safety net, and its action must not hold the object."
  ],
- "closing": """We started with a cleaning crew that follows the notes from the desks and the noticeboard, and keeps whatever it reaches. The GC works from its roots the same way, and Java adds three looser notes: soft for "keep it if there's room", weak for "keep it while someone else holds it", and phantom for "tell me after it's gone".
-
-Now search your own code for `SoftReference`, `WeakHashMap` and `finalize`. For each one, ask what really holds the object, and when it would be released.
-
-Next, we'll watch the crew itself at work. How does a collector find the live boxes in a big heap without stopping the program for long, and why does G1 split the floor into regions?""",
  "quiz": [
-  {
-   "q": "A `WeakHashMap<Album, AlbumView>` keeps growing even after albums are deleted everywhere else. `AlbumView` has a field `Album album` used for logging. What is the cause?",
-   "options": [
-    "`WeakHashMap` only removes entries after `System.gc()`",
-    "Each value strongly refers to its own key, so the keys never become weakly reachable",
-    "`Album` doesn't override `equals` and `hashCode`",
-    "The map needs a `ReferenceQueue` to remove entries"
-   ],
-   "answer": 1,
-   "why": "Values in a `WeakHashMap` are strong. A value that points back to its key gives the key a strong path from the map itself, so the GC never clears it. Normal GCs clear weak keys without any `System.gc()`, and the map already manages its own internal queue: `size()`, `get()` and `put()` remove stale entries."
-  },
-  {
-   "q": "You need a cache of watermark pictures that the service reloads from disk on a miss. Which choice fits best?",
-   "options": [
-    "`Map<String, WeakReference<Picture>>`",
-    "`Map<String, SoftReference<Picture>>`",
-    "A cache with a maximum size and an expiry time, and a heap sized for it",
-    "`Map<String, PhantomReference<Picture>>`"
-   ],
-   "answer": 2,
-   "why": "A bounded cache keeps exactly as much as you decided, and expiry keeps its contents fresh. Weak values are gone at the next GC, so the hit rate collapses. Soft values stay until the heap is nearly full and then go in bulk during full GCs, sending all the reloads at once. A phantom reference can't even return its value."
-  },
-  {
-   "q": "A class registers `CLEANER.register(this, () -> codec.release(nativeHandle))`, where `codec` and `nativeHandle` are fields. One code path forgets to call `close()`. What happens to the native memory?",
-   "options": [
-    "The cleaner frees it at the next GC",
-    "The cleaner frees it when the JVM exits",
-    "It is never freed, because the lambda captures `this` and the object never becomes phantom reachable",
-    "The JVM throws an exception when the object is collected"
-   ],
-   "answer": 2,
-   "why": "Reading `codec` and `nativeHandle` inside the lambda means `this.codec` and `this.nativeHandle`, so the lambda holds `this`. The cleaner holds the lambda, so the object stays strongly reachable forever: a leak of both the object and its native memory. The Javadoc also makes no promise that cleaners run at exit."
-  },
-  {
-   "q": "A library you use still overrides `finalize()`. What's the cheapest way to find out whether your program relies on it before finalization is removed?",
-   "options": [
-    "Run the program and its tests with `--finalization=disabled`",
-    "Run with `-XX:+DisableExplicitGC`",
-    "Search the logs for `Finalizer`",
-    "Call `System.runFinalization()` after each request"
-   ],
-   "answer": 0,
-   "why": "`--finalization=disabled` (JDK 18 and later) stops every finalizer from running, which is exactly the world after removal. If the tests and a load run pass, nothing depends on it. `DisableExplicitGC` only ignores `System.gc()`, and calling `runFinalization` makes the dependency worse."
-  },
-  {
-   "q": "From the threads track: a task on a fixed pool of one thread does `buffer.set(new byte[1 << 20])` on a `ThreadLocal` and never calls `remove()`. The task finishes. When can that 1 MiB array be collected?",
-   "options": [
-    "At the next GC, because the task is done",
-    "Only when a later task on that same pool thread calls `buffer.remove()`, or the thread ends",
-    "When the `ThreadLocal` object itself is garbage collected",
-    "Never, while the JVM runs"
-   ],
-   "answer": 1,
-   "why": "The value lives in the pool thread's own map, and a live thread is a GC root. In the research behind this course, a weak probe on the array stayed set after five `System.gc()` calls and cleared only after a task called `remove()` on the same pooled thread. The thread outlives every task, so the value does too.",
-   "from": "conc-11"
-  }
+  {"q": "A `WeakHashMap<Album, AlbumView>` grows all day, also after the albums are deleted. `AlbumView` has a field `Album album` for the log. What is the cause?",
+   "options": ["The map removes entries only after `System.gc()`", "Each value has a strong path to its own key", "`Album` has no `equals` and no `hashCode`", "The map needs a `ReferenceQueue` from you to remove entries"], "answer": 1,
+   "why": "The map holds its values strongly. The view holds the album, so a strong path leads from the map to the key, and the GC never clears it. Each usual GC clears weak keys, and the map has its own queue."},
+  {"q": "You need a cache for watermark pictures. After a miss, the service reads the picture from disk. Which choice fits?",
+   "options": ["`Map<String, WeakReference<Picture>>`", "`Map<String, SoftReference<Picture>>`", "`Map<String, PhantomReference<Picture>>`", "A cache with a maximum size and a time limit"], "answer": 3,
+   "why": "You decide the size, so you know how much heap it needs. Weak references are empty after the next GC. Soft references keep the heap full, and go at one moment when memory is short. A phantom reference never gives you the picture."},
+  {"q": "A class calls `CLEANER.register(this, () -> codec.release(pointer))`. `codec` and `pointer` are fields. One part of the code forgets `close()`. What occurs to the native memory?",
+   "options": ["It stays in use: the lambda holds `this`, so the action never runs", "The cleaner frees it at the next GC", "The cleaner frees it when the JVM ends", "The JVM throws an exception"], "answer": 0,
+   "why": "The lambda reads `this.codec` and `this.pointer`, so it holds the object, and the cleaner holds the lambda. The object stays reachable. In `CleanerDemo`, buffer A has this bug, and its action did not run in 20 collections."},
+  {"q": "You want to know if a library in your program still needs `finalize()`. What do you do first?",
+   "options": ["Look for the word `Finalizer` in the log", "Call `System.runFinalization()` after each request", "Run the tests with `--finalization=disabled`", "Run the tests with `-XX:+DisableExplicitGC`"], "answer": 2,
+   "why": "With this flag, the JVM calls no finalizer. `FinalizerDemo` then printed `finalized 0 of 1000`. If your tests pass, they do not need one. The last flag only makes the JVM ignore `System.gc()`."},
+  {"q": "A task on a pool with one thread stores an array of 1 MB in a `ThreadLocal`, and does not call `remove()`. The task ends. What keeps the array in memory?",
+   "options": ["Nothing: the next GC takes it", "The map of the pool thread, and the thread is alive", "The queue of the pool", "The stack frame of the task"], "answer": 1,
+   "why": "Each thread has its own map for `ThreadLocal` values. The pool thread is alive, so the GC can reach its map, and the map holds the array. The frame of the task is gone. Call `remove()` in a `finally` block.",
+   "from": "conc-11"}
  ],
  "flashcards": [
-  {"front": "What are GC roots?", "back": "Where reachability starts: local variables on live threads' stacks, static fields, and references held by native code."},
-  {"front": "When is a `SoftReference` guaranteed to be cleared?", "back": "Before the JVM throws an `OutOfMemoryError`. At any other time, the specification promises nothing."},
-  {"front": "When is a `WeakReference` cleared?", "back": "By the next GC that finds its object reachable only through weak references."},
-  {"front": "What does `PhantomReference.get()` return?", "back": "Always `null`. A phantom reference only tells you, through its queue, that the object is gone."},
-  {"front": "In a `WeakHashMap`, what keeps an entry alive forever?", "back": "A value that refers to its own key, directly or indirectly. Values are strong."},
-  {"front": "Why might a `Cleaner` action never run?", "back": "The action refers to the object it cleans (a lambda reading a field, a Java inner class), so the object never becomes phantom reachable."},
-  {"front": "How do you test whether code still relies on finalizers?", "back": "Run it with `--finalization=disabled` (JDK 18 and later): no finalizer runs."}
+  {"front": "What does the GC keep?", "back": "Each object that it can reach from a root by a path of references."},
+  {"front": "Name three kinds of GC root.", "back": "Local variables of running methods, static fields, and references in native code."},
+  {"front": "When does the GC clear a weak reference?", "back": "At the next GC that finds no stronger path to the object."},
+  {"front": "What does the JVM promise for soft references?", "back": "It clears all of them before it throws an `OutOfMemoryError`. It promises no other time."},
+  {"front": "When does a `WeakHashMap` entry never go?", "back": "When its value has a strong path to its own key."},
+  {"front": "What must a cleaning action not hold?", "back": "The object that it cleans. Use a record or a static class that has only the handle."}
  ],
  "terms": [
-  {"term": "GC root", "plain": "A starting point for reachability: a live thread's stack, a static field, a native reference."},
-  {"term": "Strongly reachable", "plain": "Reachable through ordinary references. The GC never frees it."},
-  {"term": "SoftReference", "plain": "A reference the GC clears when memory is short, at the latest before an OutOfMemoryError."},
-  {"term": "WeakReference", "plain": "A reference the GC clears as soon as nothing stronger holds the object."},
-  {"term": "PhantomReference", "plain": "A reference whose get() is always null; it reports that an object is gone."},
-  {"term": "ReferenceQueue", "plain": "Where the GC puts reference objects after clearing them, so your code can react."},
-  {"term": "Cleaner", "plain": "Runs a cleanup action after an object becomes phantom reachable, or when you call clean()."},
-  {"term": "Finalization", "plain": "The old finalize() mechanism. Deprecated for removal since JDK 18."}
+  {"term": "GC root", "plain": "A place where the program holds a reference directly: a local variable, a static field, or native code."},
+  {"term": "Reachable", "plain": "A path of references leads from a root to the object."},
+  {"term": "SoftReference", "plain": "A reference that the GC clears when memory is short."},
+  {"term": "WeakReference", "plain": "A reference that the GC clears when no stronger path leads to the object."},
+  {"term": "PhantomReference", "plain": "A reference that never gives the object, and tells you when it is gone."},
+  {"term": "ReferenceQueue", "plain": "The queue where the GC puts a reference object after it cleared it."},
+  {"term": "Cleaner", "plain": "A thread that runs your action after the object is gone, or when you call `clean()`."},
+  {"term": "Finalizer", "plain": "The old `finalize()` method. It is deprecated, and Java will remove it."}
  ],
  "explain_back": {
-  "prompt": "A teammate wants to free a native decoder handle in `finalize()` \"in case someone forgets to close it\". Explain what you would do instead, and the one rule that makes it work.",
-  "answer": "`finalize()` is deprecated for removal, runs on one thread at no set time, and can even be switched off with `--finalization=disabled`. Make the class `AutoCloseable` and close it with try-with-resources, so the handle is released at a known point. As a safety net, register the object with a shared `Cleaner` and keep the `Cleanable`; `close()` calls `cleanable.clean()`, which runs the action at most once. The rule: the cleaning action must not refer to the object. Put the handle in a small static class or record, not in a lambda that reads a field, or the object can never become phantom reachable and the action never runs. If the cleaner ever fires, log it, because it means a code path forgot to close."
+  "prompt": "A person on your team says: \"I set the variable to null, so the photo is gone.\" Explain what the GC does, and what you look at to know if the photo can go.",
+  "answer": "The variable was one path to the photo, and there can be others. The GC starts at the roots: the local variables of all threads, the static fields and native code. It keeps each object that it can reach from there. So I look for all paths from a root: a static map, a list of listeners, a lambda that uses the photo, a ThreadLocal on a pool thread. When the last path is gone, the photo can go. It goes at a later GC, and I do not know when, so native memory needs a call of close()."
  },
  "deeper": {
-  "minutes": 8,
-  "body": "There's a race the `Cleaner` pattern can hit even when you follow the rule. The JVM may decide an object is unreachable earlier than the source suggests, even while one of its methods is still running. The `Reference.reachabilityFence` Javadoc describes it: the JIT can load a field's value early, the object is then no longer needed, and the cleaner's thread can free a resource that the method is about to use.\n\nSo a method that passes a native handle to native code should keep its object reachable until the call returns:\n\n```java\npublic int decode(byte[] input) {\n    try {\n        return Decoder.decode(handle, input);      // native call that uses the handle\n    } finally {\n        Reference.reachabilityFence(this);         // `this` stays reachable until here\n    }\n}\n```\n\n```kotlin\nfun decode(input: ByteArray): Int {\n    try {\n        return Decoder.decode(handle, input)       // native call that uses the handle\n    } finally {\n        Reference.reachabilityFence(this)          // `this` stays reachable until here\n    }\n}\n```\n\nThe lab's tests use the same method for the opposite reason: to keep a plugin strongly reachable until the asserts are done. Its Javadoc also states a guarantee in the terms of the memory model track: actions in a thread before `reachabilityFence(x)` happen-before the garbage collector clears any reference to `x`, so a cleanup thread sees everything the method wrote.\n\nTwo more details are useful. Phantom references used to keep their object in memory until you cleared them; since JDK 9 the GC clears them automatically when it enqueues them, which is why `Cleaner` works without extra steps. And a `Cleaner` owns a daemon thread, so create one per library (a `static final` field), never one per object."
+  "minutes": 5,
+  "body": "The JVM can see an object as unreachable earlier than you think, also while one of its methods runs. After the last use of `this` in a method, the compiled code needs the object no more. If the method still uses a native handle that it read before, the cleaner can free this handle too early.\n\nThe method `Reference.reachabilityFence(x)` keeps `x` reachable until that line:\n\n```java\nint decode(byte[] input) {\n    try {\n        return Decoder.decode(handle, input);      // a native call with the handle\n    } finally {\n        Reference.reachabilityFence(this);         // `this` is reachable until here\n    }\n}\n```\n\n```kotlin\nfun decode(input: ByteArray): Int {\n    try {\n        return Decoder.decode(handle, input)       // a native call with the handle\n    } finally {\n        Reference.reachabilityFence(this)          // `this` is reachable until here\n    }\n}\n```\n\nNot measured on the test Mac. Source: the documentation of `Reference.reachabilityFence`. The tests of the lab use the same method to keep a listener reachable until the last check.\n\nOne more fact from `FinalizerHeapDemo`: its `finalize()` adds 1 to a counter. With an empty `finalize()`, the object went at the first GC. The JVM ignores an empty one.\n\nA `Cleaner` has its own thread. So make one for your library, in a static field, and not one for each object."
  },
  "sources": [
-  {"title": "java.lang.ref package docs at jdk-25-ga: reachability", "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/java.base/share/classes/java/lang/ref/package-info.java"},
-  {"title": "Cleaner source at jdk-25-ga", "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/java.base/share/classes/java/lang/ref/Cleaner.java"},
-  {"title": "WeakHashMap source at jdk-25-ga", "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/java.base/share/classes/java/util/WeakHashMap.java"},
-  {"title": "JEP 421: Deprecate Finalization for Removal", "url": "https://openjdk.org/jeps/421"}
+  {"title": "java.lang.ref: the definition of each kind of reachability (JDK 25)", "url": REFPKG},
+  {"title": "SoftReference (JDK 25, source with its documentation)", "url": SOFT},
+  {"title": "WeakHashMap (JDK 25, source with its documentation)", "url": WHM},
+  {"title": "Cleaner (JDK 25, source with its documentation)", "url": CLEAN},
+  {"title": "Reference.reachabilityFence (JDK 25, source with its documentation)", "url": FENCE}
  ]
 }
-
-(ROOT / "content/lessons/mem-03.json").write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
-print("wrote mem-03")
+save(L, 5.2)

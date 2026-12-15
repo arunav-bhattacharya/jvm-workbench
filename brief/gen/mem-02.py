@@ -1,417 +1,358 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
-lab = "labs/memory/src"
-P = "java/workbench/memory/l02"
-K = "kotlin/workbench/memory/l02"
+"""Lesson mem-02, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/mem-02.py
+
+Each number in this lesson comes from a run of a lab demo on the test Mac (Apple M2 Max, 12 cores, 32 GB, macOS 27.0.1,
+OpenJDK 25.0.5, G1, Kotlin 2.4.21). The fast path, the limit of 64 elements and the limit of half a region come from the
+source code of JDK 25. The runs, the sources and the choice of each figure are in brief/retrofit/mem-02.md. The
+isometric scene of part 1 is in brief/gen/iso/mem-02.js.
+"""
+import json, pathlib, re, sys, textwrap
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, compare, figure, flow, iso, tw
+
+
+UNIT = "l02"
+SRC = "labs/memory/src"
+P = f"java/workbench/memory/{UNIT}"
+K = f"kotlin/workbench/memory/{UNIT}"
 read = lambda p: (ROOT / p).read_text()
-DEMO = "./gradlew :memory:demo -Pmain=workbench.memory.l02."
-
-
+run = lambda cls, args="": f"./gradlew -q :memory:demo -Pmain=workbench.memory.{UNIT}.{cls}{' -Pargs=' + args if args else ''} --offline"
 def demo(name):
-    return {"lang": "java", "title": f"{name}.java", "src": read(f"{lab}/demo/{P}/{name}.java"),
-            "run": DEMO + name, "file": f"{lab}/demo/{P}/{name}.java",
-            "alt": {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{K}/{name}.kt"),
-                    "run": DEMO + name + "Kt", "file": f"{lab}/demo/{K}/{name}.kt"}}
+    """A Java demo Foo.java and its Kotlin twin Foo.kt (class FooKt), read from the lab files."""
+    d = {"lang": "java", "title": f"{name}.java", "src": read(f"{SRC}/demo/{P}/{name}.java"), "run": run(name), "file": f"{SRC}/demo/{P}/{name}.java"}
+    d["alt"] = {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{SRC}/demo/{K}/{name}.kt"), "run": run(name + "Kt"), "file": f"{SRC}/demo/{K}/{name}.kt"}
+    return d
+def cut(path, first, last):
+    """The lines of a lab file from the line that contains `first` to the next line that contains `last`, with no indent."""
+    rows = read(f"{SRC}/{path}").splitlines()
+    a = next(i for i, r in enumerate(rows) if first in r)
+    b = next(i for i, r in enumerate(rows) if i >= a and last in r)
+    return textwrap.dedent("\n".join(rows[a:b + 1]))
+def jv(name, first, last): return cut(f"demo/{P}/{name}.java", first, last)
+def kt(name, first, last): return cut(f"demo/{K}/{name}.kt", first, last)
+def pair(java, kotlin):
+    """A Java fence and its Kotlin twin, side by side, as the validator expects."""
+    return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+def bash(*lines): return {"lang": "bash", "title": "terminal", "src": "\n".join(lines), "run": ""}
+def save(L, video_min=0.0):
+    """Write the record, and print the time estimate: read time, boxes, task, questions, drill, video."""
+    words = sum(len(re.sub(r"```.*?```", " ", s["body"], flags=re.S).split()) for s in L["sections"])
+    m = words / 130 + sum(s["try"]["minutes"] for s in L["sections"] if "try" in s) + 3 * len(L["lab"]["steps"]) + 5 + L["drill"]["minutes"] + video_min
+    out = ROOT / f"content/lessons/{L['id']}.json"
+    out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
+    print(out, f"{words} words, estimate {m:.0f} min, record says {L['minutes']}")
 
+HS = "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src"
+TLABSRC = HS + "/hotspot/share/gc/shared/threadLocalAllocBuffer.inline.hpp"
+C2SRC = HS + "/hotspot/share/opto/c2_globals.hpp"
+BEAN = HS + "/jdk.management/share/classes/com/sun/management/ThreadMXBean.java"
+G1SRC = HS + "/hotspot/share/gc/g1/g1CollectedHeap.hpp"
 
-FIGURE = """<svg viewBox="0 0 680 270" role="img" aria-label="Eden is split into thread-local allocation buffers, one stretch per thread. Each thread bumps its own top pointer; only a refill touches the shared eden pointer, and humongous objects bypass TLABs">
-<text class="t t-m" x="340" y="24" text-anchor="middle">eden: the new-arrivals part of the heap</text>
-<rect class="box-dim" x="20" y="36" width="640" height="120" rx="8"/>
-<rect class="box-a" x="36" y="52" width="190" height="88" rx="8"/>
-<text class="t" x="131" y="74" text-anchor="middle">TLAB of thread A</text>
-<rect class="box-ok" x="48" y="86" width="110" height="26" rx="8"/>
-<text class="t-s" x="103" y="104" text-anchor="middle">used</text>
-<text class="t-s t-code" x="190" y="104" text-anchor="middle">top</text>
-<line class="ln-a" x1="162" y1="99" x2="174" y2="99" marker-end="url(#arr)"/>
-<text class="t-s t-m" x="131" y="130" text-anchor="middle">free until end</text>
-<rect class="box-a" x="244" y="52" width="190" height="88" rx="8"/>
-<text class="t" x="339" y="74" text-anchor="middle">TLAB of thread B</text>
-<rect class="box-ok" x="256" y="86" width="60" height="26" rx="8"/>
-<text class="t-s" x="286" y="104" text-anchor="middle">used</text>
-<text class="t-s t-code" x="348" y="104" text-anchor="middle">top</text>
-<line class="ln-a" x1="320" y1="99" x2="332" y2="99" marker-end="url(#arr)"/>
-<text class="t-s t-m" x="339" y="130" text-anchor="middle">free until end</text>
-<rect class="box" x="452" y="52" width="192" height="88" rx="8"/>
-<text class="t" x="548" y="82" text-anchor="middle">unclaimed eden</text>
-<text class="t-s t-m" x="548" y="104" text-anchor="middle">next TLAB comes from here</text>
-<text class="t-s t-m" x="548" y="122" text-anchor="middle">(one atomic update)</text>
-<text class="t-s" x="20" y="186">fast path: new Thumbnail() in thread A = check top + 40 against end, then top += 40</text>
-<text class="t-s" x="20" y="208">slow path: TLAB full, so thread A claims a fresh TLAB from unclaimed eden</text>
-<rect class="box-b" x="20" y="222" width="640" height="36" rx="8"/>
-<text class="t-s" x="340" y="245" text-anchor="middle">G1: an object over half a region is humongous and skips TLABs and eden entirely</text>
-</svg>"""
+# ------------------------------------------------------------------ part 1 (the video is at this index)
+S0 = """Make small objects with no fear of a lock. Each thread puts its new objects into its own piece of the heap, and no other thread uses that piece.
 
-OPENING = """Back in the warehouse, new boxes arrive all day. Picture every worker walking to the floor manager's desk with each new box to ask where it should go. The queue at that desk would soon be longer than the work. So each worker reserves a stretch of empty shelf, and puts every new box in the next free spot of their own stretch, without asking anyone.
+New objects go into eden, the part of the heap for new arrivals. All threads share eden. If each `new` took its memory directly from there, the threads had to take turns. So a thread takes a large piece of eden for itself, one time. The name of this piece is TLAB (thread-local allocation buffer).
 
-That's how the JVM creates objects. In the last lesson, every box cost its label plus its fields: 40 bytes for a `Thumbnail`. Putting one on the shelf costs a few machine instructions. And sometimes, when a box never leaves a worker's desk, the JVM doesn't make it at all.
+In a TLAB, `new` is three small steps:
 
-Two traps sit on either side of that. One says allocation is free, so never think about it. The other says allocation is slow, so reuse objects. Both are wrong, and in useful ways.
+1. Compare: does the object fit between `top` and the end?
+2. If it fits, move `top` forward by the size of the object.
+3. Write the header, and set the fields to zero.
 
-In this lesson, we'll watch threads claim their stretches of shelf, count the bytes a piece of code allocates, catch the JVM's compiler skipping a box, and find where a program's bytes really come from. Before we start, make a guess, and keep it in mind."""
+This is the fast path. The source code of JDK 25 has it in five lines. When the TLAB is full, the thread goes to the shared eden for a new one.
 
-S1 = """New objects go into **eden**, the part of the heap set aside for new arrivals. (Lesson 4 explains why the heap has a separate area for them.) Every thread shares eden. If each `new` took its memory straight from eden, every thread would have to update one shared "next free byte" pointer. They'd take turns, like workers queueing at the floor manager's desk.
+How frequently does that occur? `TlabDemo` makes 5,000,000 arrays of 40 bytes, with `-Xmx256m` and G1. On the test Mac with JDK 25, one thread filled 236 TLABs before the second collection. Together they had 118 MB. That is 500 KB for each TLAB, and 13,000 arrays for one visit to eden.
 
-So each thread claims a chunk of eden for itself, its **TLAB** (thread-local allocation buffer), and allocates inside it with no locking at all. That's the reserved stretch of shelf. In the JDK 25 demo below, each chunk was about 500 KB, room for twelve thousand small arrays.
+What does a shared eden cost? `SharedEdenDemo` starts eight threads, and each one makes 5,000,000 arrays. With TLABs, the first round took 93 to 103 ms in three runs. With `-XX:-UseTLAB`, it took 6.9 to 9.1 seconds. The threads wait for each other, and each `new` also takes a longer way through the JVM.
 
-Allocating inside a TLAB means moving a "top" pointer forward, which is called bump-pointer allocation. This is HotSpot's fast path, from the JDK 25 source:
+A very large object does not go into a TLAB. With G1, an object that is larger than half a region gets regions of its own. The lesson on generations and G1 measures that.
 
-```text
-HeapWord* obj = top();
-if (pointer_delta(end(), obj) >= size) {   // does the object fit?
-  set_top(obj + size);                     // bump the pointer
-  return obj;
-}
-return nullptr;                            // no: take the slow path
-```
+So one `new` is cheap, and you pay later. Each full TLAB brings a full eden nearer, and a full eden starts a collection. The number to look at is the allocation rate: the bytes that your program allocates in one second.
 
-It's a compare, an add and a store. Then the JVM writes the object's header and zeroes its fields. Once a method is compiled by the JIT (the part of the JVM that turns busy bytecode into machine code), these few instructions sit right inside your code, so a `new` doesn't even make a call.
+Next action: run the box below, and calculate the size of one TLAB."""
+ISO0 = iso("mem-02", "tlab")   # the scene is in brief/gen/iso/mem-02.js
+FIG0 = figure("A thread goes to the shared eden only when its own TLAB is full",
+              "Two workers put new boxes on their own tables. The shelves at the back are for all of them.",
+              ISO0["svg"], ISO0["phone"],
+              "The workers are threads, the tables are TLABs, and the shelves are eden. In `TlabDemo`, one table had room for 13,000 arrays.",
+              legend=ISO0["legend"])
 
-The slow path runs when the object doesn't fit. Usually the TLAB is simply full, and the thread claims a fresh one from eden with one atomic update, a single step that no other thread can interrupt. That's the only moment two threads' allocations can meet. Objects too big for a TLAB go straight into eden. G1, the JVM's default garbage collector, splits the heap into equal regions of 1 to 32 MB. An object bigger than half a region is humongous: a 3 MB photo in one `byte[]`, on a heap with 2 MB regions, skips TLABs and eden entirely. Lesson 4 shows why that costs more.
+# ------------------------------------------------------------------ part 2
+S1 = """To know what a piece of code allocates, read a counter before it and after it. The JVM counts the bytes of each thread.
 
-Here the warehouse picture breaks, and the break teaches something. In a warehouse, carrying a box to its shelf is the hard part. In the JVM, the bump costs a few instructions, and the bill comes later. Every TLAB a thread fills brings eden closer to full, and a full eden is what calls the cleaning crew: a young collection, the GC run that empties eden.
-
-So what you pay for is the **allocation rate**, the bytes allocated per second. A service that allocates 1 GB a second fills a 500 MB eden twice a second, and with G1 each of those is a pause, a moment when the program's threads stop while the collector works. The objects that are already dead cost almost nothing even then, because a young collection copies only the objects still alive. Kotlin compiles to the same `new` bytecode, so all of this is identical in both languages.
-
-The rate, then, is worth measuring. How many bytes does one piece of code allocate? You don't have to guess."""
-
-S2 = """HotSpot counts every byte each thread allocates. A `ThreadMXBean` is the JDK's management interface for facts about threads, and `com.sun.management.ThreadMXBean`, an extension of the standard one, hands you the counter with `getCurrentThreadAllocatedBytes()` (since JDK 14). Read it, run the code, read it again:
-
-```java
-var threads = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
+""" + pair("""var threads = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
 long before = threads.getCurrentThreadAllocatedBytes();
 byte[] photo = new byte[1 << 20];
-long bytes = threads.getCurrentThreadAllocatedBytes() - before;   // 1,048,592
-```
-
-```kotlin
-val threads = ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean
+long bytes = threads.getCurrentThreadAllocatedBytes() - before;   // 1,048,592""", """val threads = ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean
 val before = threads.currentThreadAllocatedBytes
 val photo = ByteArray(1 shl 20)
-val bytes = threads.currentThreadAllocatedBytes - before          // 1,048,592
-```
+val bytes = threads.currentThreadAllocatedBytes - before          // 1,048,592""") + """
 
-The Javadoc calls the number "an approximation". For code that runs once, it's exact to the byte in practice: 1 MiB of data plus a 16-byte array header gave 1,048,592. That makes it the best way to test your model from the last lesson. A thousand `Long` boxes for values above the cache allocate 24,000 bytes, exactly 1,000 times 24.
+The array has 1,048,576 bytes of data, and its header with the length has 16. The counter gave exactly the sum. `AllocationCounterDemo` also made 1,000 `Long` objects, and the counter said 24,000 bytes. A `Long` has 24.
 
-The counter has two traps, and the demo below walks into both.
+The counter has two traps:
 
-The first call to anything pays for one-time setup. The first `Long.valueOf` builds the JDK's cache of the 256 boxes from -128 to 127, and that cost 7,456 bytes on JDK 25. The first string concatenation sets itself up too: a thousand `"img-" + i` cost 100,480 bytes the first time and 48,000 the second, 48 bytes per name. Measure twice and trust the second number.
+- The first run also pays for the setup. The first `Long.valueOf` makes 256 objects for the values from -128 to 127, and keeps them: 7,456 bytes. The second run allocated 0 bytes, because each value was there. So measure two times, and use the second number.
+- On a virtual thread, the counter gives -1. Measure on a platform thread.
 
-The second trap is a virtual thread, the lightweight kind of thread that the JDK runs on top of a few platform threads. There the counter returns -1, its polite way of saying "not here". Measure on a platform thread.
+This gives you a good test, in three steps. Call the method one time with a small input, so that its classes are there. Then measure one call with the real input. At the end, compare the bytes with the size of the result.
 
-In a test, the pattern has three steps. Call the code once on tiny input, so its classes are loaded. Measure one call on real input. Then compare the bytes with what the result itself needs, plus a margin. A method that returns a `long[500]` needs 4,016 bytes. If it allocates 1.5 MB, something inside it is boxing. That comparison is deterministic, and it's exactly what the lab's tests do.
+A method that returns a `long[500]` needs 4,016 bytes. If it allocates 1.5 MB, it makes objects that nobody asked for. The lab has tests of this form.
 
-The counter answers questions like "which step of this request allocates?" For the allocation rate of a whole running program, use JFR (Java Flight Recorder, the JDK's built-in recorder) or the GC log. The performance track covers JFR, and lesson 6 of this track reads GC logs.
+The counter tells you which code allocates. It does not tell you the rate of the full program. For that, use the GC log or JFR (Java Flight Recorder), which have their own lessons.
 
-Sometimes, though, the counter reports 0 for code that plainly says `new`."""
+Next action: write your number for each line of the demo, and then run the box."""
+R1 = [("1,000 names, first run", 100480, "100,480 bytes", "peach"), ("1,000 names, second run", 48000, "48,000 bytes", "peach"),
+      ("Cached Long, first run", 7456, "7,456 bytes", "butter"), ("Cached Long, second run", 0, "0 bytes", "butter")]
+L1 = "Bytes that 1,000 operations allocate. Names such as img-7: 100,480 bytes in the first run and 48,000 in the second. Long values from the cache: 7,456 bytes in the first run and 0 in the second."
+FIG1 = figure("The first run costs more than the second, because it also pays for the setup",
+              "Bytes of 1,000 calls of `\"img-\" + i`, and of 1,000 calls of `Long.valueOf(i % 128)`.",
+              bars(R1, 100480, L1, 0), bars(R1, 100480, L1, 0, wide=False),
+              "From `AllocationCounterDemo` on the test Mac: JDK 25.0.5. In three runs, the first bar was 100,480 to 100,720 bytes, and the others did not change.")
 
-S3 = """C2 is the JIT compiler that optimizes a program's hottest methods, and it pays close attention. First it does inlining: it copies the small methods a method calls into the method's own body. Then it runs **escape analysis**, which checks whether an object can be seen anywhere outside the method it's compiling. If it can't, C2 can skip the object and keep its fields in registers, the processor's own small storage slots. That step is called **scalar replacement**. In the warehouse, it's a worker noticing that a box never leaves the desk, and writing its contents on the notepad instead.
+# ------------------------------------------------------------------ part 3
+S2 = """Do not change your code to remove a small object from a hot loop. The JIT compiler can remove it for you. But never write a test that needs this.
 
-Here's a loop that makes a million short-lived points:
+This loop makes a million points:
 
-```java
-record Point(long x, long y) {}
+""" + pair(jv("EscapeDemo", "static long sumPoints", "return s;") + "\n}", kt("EscapeDemo", "fun sumPoints", "return s") + "\n}") + """
 
-static long sumPoints(int n) {
-    long s = 0;
-    for (int i = 0; i < n; i++) {
-        Point p = new Point(i, i + 1);   // p never leaves the method
-        s += p.x() + p.y();
-    }
-    return s;
-}
-```
-
-```kotlin
-data class Point(val x: Long, val y: Long)
-
-fun sumPoints(n: Int): Long {
-    var s = 0L
-    for (i in 0 until n) {
-        val p = Point(i.toLong(), i + 1L)   // p never leaves the function
-        s += p.x + p.y
-    }
-    return s
-}
-```
-
-A `Point` is a 12-byte header plus two `long`s, 28 bytes, padded to 32. So a call with n = 1,000,000 should allocate 32,000,000 bytes. Call it ten times and count each call on JDK 25:
+A `Point` is 12 + 8 + 8 = 28 bytes, and that becomes 32. So one call must allocate 32,000,000 bytes. `EscapeDemo` calls it ten times, and counts each call. On the test Mac, with JDK 25:
 
 ```text
-round 0:    3,282,776 bytes
-round 1:    1,572,832 bytes
+round 0:   10,137,816 bytes
+round 1:    8,912,864 bytes
 round 2:      262,112 bytes
-round 3:            0 bytes
-...
-round 9:            0 bytes
+round 3:      262,112 bytes
+round 4:            0 bytes
 ```
 
-Same code, same `new`, zero bytes. With `-XX:-DoEscapeAnalysis`, which switches the analysis off, every round allocated 32,000,000 bytes: a million 32-byte points.
+The code still says `new`, and no byte goes to the heap. C2 does this. It is the compiler of the JVM for the code that runs most.
 
-Now look at the first rounds. The interpreter (which runs bytecode one instruction at a time) and C1 (the quick JIT compiler that runs first) create every object. The allocation only disappears once C2 has compiled the method, and when that happens depends on timing: one run of the Kotlin twin on JDK 21 reached 0 only at round 5. Here the warehouse picture breaks again. A person would notice the first time that a box never leaves the desk. C2 notices only after it has watched a method run thousands of times, and only inside the code it inlined.
+C2 asks if other code can see the object. The name of this check is escape analysis. Here `p` stays in the method, so C2 keeps `x` and `y` in registers of the processor, and makes no object. That step is scalar replacement.
 
-**Escape analysis is a bonus, not a promise. Never assert "allocates nothing" in a unit test.** It can pass on your laptop and fail on a busier machine. The lab asserts only the allocations the code really needs.
+With `-XX:-DoEscapeAnalysis`, each round allocated 32,000,000 bytes.
 
-An object escapes when you store it in a field, an array or a collection, return it, or pass it to a method C2 didn't inline. C2 also won't scalar-replace an array with more than 64 elements (the `EliminateAllocationArraySizeLimit` flag). So escape analysis helps tight loops. It can't help a design that keeps every size in a `HashMap<Integer, Long>`, because those boxes live on inside the map. And that's where most of a program's bytes come from."""
+Look at the first rounds. The interpreter and the first compiler (C1) make each object. The zero comes only after C2 compiled the method. In one of three runs, it came in round 6. So a test that asks for 0 bytes can pass on your computer, and fail on a server with more load.
 
-S4 = """Most of the allocation in a program doesn't come from the `new` statements you wrote. It hides in boxing (wrapping a primitive such as a `long` in an object such as `java.lang.Long`), in collection helpers and in strings. The lab's upload report is a typical case. It adds up the bytes each user uploaded today:
+An object escapes in these cases:
 
-```java
-Map<Integer, Long> totals = new HashMap<>();
-for (int i = 0; i < userIds.length; i++) {
-    totals.merge(userIds[i], sizes[i], Long::sum);   // boxes the key, the size and the sum
-}
-```
+- You store it in a field, an array or a collection.
+- You return it.
+- You give it to a method that C2 did not copy into the caller.
 
-```kotlin
-val totals = HashMap<Int, Long>()
-for (i in userIds.indices) {
-    totals.merge(userIds[i], sizes[i]) { a, b -> a + b }   // the same three boxes
-}
-```
+The demo has a second form, with `last = p` in the loop. It allocated 32,000,000 bytes in each round. C2 also does not remove an array with more than 64 elements. (Not measured on the test Mac. Source: the flag `EliminateAllocationArraySizeLimit` of JDK 25.)
 
-For 20,000 uploads from 500 users, this allocates 1,539,040 bytes, about 77 bytes per upload. User ids above 127 become new `Integer` boxes, and every size and every running sum becomes a new 24-byte `Long`. The caller only needs one total per user: a `long[500]` of 4,016 bytes. Index the array by user id and you get the same answer with no garbage at all.
+Next action: run the box below, and find the round with the first zero."""
+ROUNDS = [10137816, 8912864, 262112, 262112, 0, 0, 0, 0, 0, 0]
+L2 = "Bytes of each of ten rounds. Round 0: 10.1 MB. Round 1: 8.9 MB. Rounds 2 and 3: 0.26 MB. Rounds 4 to 9: 0. A dashed line at 32 MB shows each round with no escape analysis."
+def rounds(wide):
+    W, H, x0, x1, base, top = (700, 236, 40, 660, 196, 36) if wide else (340, 236, 16, 324, 196, 36)
+    s = Svg(W, H, L2)
+    step, scale = (x1 - x0) / 10, (base - top) / 32e6
+    s.text(W / 2, 22, "32.0 MB in each round with -XX:-DoEscapeAnalysis" if wide else "32.0 MB: no escape analysis", "cap" if wide else "cap sm")
+    s.line(x0, top, x1, top, "ln-r")
+    s.line(x0, base, x1, base, "axis")
+    names = {0: "10.1 MB", 1: "8.9 MB", 2: "0.26 MB"} if wide else {0: "10.1", 1: "8.9", 2: "0.3"}
+    for i, b in enumerate(ROUNDS):
+        cx, h = x0 + step * (i + 0.5), b * scale
+        if b:
+            s.rect(cx - step * 0.3, base - max(h, 2), step * 0.6, max(h, 2), "bar sky", rx=2)
+        if i in names:
+            s.text(cx, base - h - 8, names[i], "cap sm")
+        s.text(cx, base + 20, str(i), "cap sm")
+    mid = x0 + step * 7
+    s.card(mid - (95 if wide else 68), base - 44, 190 if wide else 136, 30, "0 bytes from round 4" if wide else "0 from round 4", "acc", "lbl" if wide else "lbl sm")
+    return s.svg()
+FIG2 = figure("The same `new` allocates 10 MB in round 0, and nothing from round 4",
+              "Bytes for each round of a million points. The numbers below are the rounds.",
+              rounds(True), rounds(False),
+              "One run of `EscapeDemo` on the test Mac: JDK 25.0.5, default flags. In two other runs, the first zero was in round 4 and in round 6.")
 
-These are the usual suspects:
+# ------------------------------------------------------------------ part 4
+S3 = """Look for allocation in the lines with no `new`. Most of the bytes come from boxes, copies and strings.
 
-- Boxed collections: `List<Long>`, `Map<String, Integer>`, and in Kotlin anything typed `Long?` or used as a type argument.
-- Helpers that copy: `toList()`, `map {}`, `windowed`, `zip`, and streams of boxed values.
-- Strings: each `"img-" + i` costs 48 bytes (a `String` and its array). `String.format`, the most expensive way to glue three values together, cost about 700 bytes per call in the worked example below.
-- Lambdas that capture local variables, which create a new object each time the expression runs.
+A box is an object around a primitive value, such as a `Long` around a `long`. The report of the photo site adds the bytes of each user, and this line makes three boxes for each upload:
 
-Don't chase every allocation, though. A request that allocates 50 KB is fine. Fix the loops over large batches, and the code behind a young GC that runs several times a second. Measure, change one thing, and measure again.
+""" + pair(jv("HiddenAllocationDemo", "totals.merge", "totals.merge"), kt("HiddenAllocationDemo", "totals.merge", "totals.merge")) + """
 
-A check before the lab. In Kotlin, `sizes.map { it * 2 }.sum()`, or in Java, `sizes.stream().map(s -> s * 2).toList()`, on a `List<Long>` of 10,000 sizes above 1,000 bytes. Count the objects each one creates and estimate the bytes. (About 10,000 new 24-byte `Long` boxes and a 40 KB array for the new list, so roughly 280 KB. The same loop over a `LongArray` creates nothing.)
+`HiddenAllocationDemo` does it for 20,000 uploads from 500 users. With the `HashMap`, the Java form allocated 1,209,912 bytes. The user ids are 0 to 499, so they can be the index of a `long[500]`. The same totals then cost about 4,000 bytes.
 
-The lab hands you the upload report's two methods. Both give the right answer, and both are wasteful. Your job is to make them allocate only their result."""
+The Kotlin form with the map allocated 1,528,832 bytes. The compiler makes one more object of 16 bytes for each call of `merge`, to change the Kotlin lambda into a Java `BiFunction`.
 
-ASIDE = {
-    "title": "Should I reuse objects instead of creating new ones?",
-    "body": "For short-lived objects, no. A temporary object that dies in eden costs the collector almost nothing, because a young collection copies only survivors. A pooled object survives, so the collector copies it out of eden and later into the old generation, the heap's long-term storage, and every young object you store into it must be tracked by the write barrier from lesson 4. Pools also need locking and reset code, and a missed reset leaks one request's data into the next. Keep pools for things that are truly expensive to create: connections, threads and large buffers outside the heap."
-}
+The figure shows three more lines that look free:
 
+- `"img-" + id` makes a string and its array: 48 bytes for each name.
+- `map` on a list of `Long` makes a new box for each value, and a new list.
+- A lambda that uses a local variable is a new object each time: 16 bytes.
+
+In a hot loop, use a primitive array: `long[]` in Java, `LongArray` in Kotlin. For a key with three parts, use a record, and not a string. The worked example measures that change.
+
+Do not go after each allocation. A request that allocates 50 KB is fine. Start with the loops over large lists, and with the code that runs for each request. Measure, change one line, and measure again.
+
+Next action: run the box below, and write the bytes for one upload of each line."""
+R3 = [("Totals in a HashMap", 1209912, "1,209,912 bytes", "peach"), ("A name for each upload", 960024, "960,024 bytes", "peach"), ("Each size times 2 in a list", 560256, "560,256 bytes", "peach"),
+      ("A lambda for each upload", 320024, "320,024 bytes", "peach"), ("Totals in a long[500]", 4040, "4,040 bytes", "mint")]
+L3 = "Bytes for 20,000 uploads. Totals in a HashMap: 1,209,912. A name for each upload: 960,024. Each size times 2 in a list: 560,256. A lambda for each upload: 320,024. Totals in a long array of 500: 4,040."
+FIG3 = figure("A map with boxes allocates 300 times the bytes of a primitive array",
+              "Bytes for 20,000 uploads from 500 users, for five ways to process them.",
+              bars(R3, 1209912, L3, 0), bars(R3, 1209912, L3, 0, wide=False),
+              "From `HiddenAllocationDemo` (Java) on the test Mac: JDK 25.0.5. The first and the last bar have the same result.")
+
+# ------------------------------------------------------------------ the record
 L = {
- "id": "mem-02",
+ "id": "mem-02", "format": 2,
  "title": "Allocation, TLABs and escape analysis",
- "minutes": 36,
- "goal": "By the end you can explain why `new` is cheap, count the bytes a piece of code allocates, say when escape analysis removes an allocation, and take the boxing out of a hot loop.",
- "opening": OPENING,
+ "minutes": 55,
+ "goal": "By the end, you can say why `new` needs no lock, and you can count the bytes that a piece of code allocates. You can find the lines that make hidden objects, and you can say why a test must not depend on escape analysis.",
+ "before": [{"id": "mem-01", "idea": "The size of an object is its header of 12 bytes, plus its fields, rounded up to a multiple of 8. A `Long` has 24 bytes."}],
  "warmup": {
-  "q": "A loop runs `Point p = new Point(i, i + 1); sum += p.x() + p.y();` a million times, and `p` is never stored anywhere. Once the method has run many times and the JVM's optimizing compiler (C2) has compiled it, how many bytes does one call allocate?",
-  "options": ["32,000,000: a million 32-byte points", "16,000,000: only the fields", "0, usually", "It depends on the heap size"],
-  "answer": 2,
-  "why": "C2's escape analysis sees that `p` never leaves the method, so it keeps `x` and `y` in registers and never creates the object. In the lesson's JDK 25 run, the first three rounds allocated megabytes while the code ran in the interpreter and C1, and every later round allocated 0. With `-XX:-DoEscapeAnalysis`, every round allocated 32,000,000 bytes. The heap size plays no part."
+  "q": "A loop runs `Point p = new Point(i, i + 1); sum += p.x() + p.y();` a million times. `p` goes nowhere else. The method already ran many times. How many bytes does one more call usually allocate?",
+  "options": ["32,000,000 bytes: a million points", "16,000,000 bytes: only the fields", "12,000,000 bytes: only the headers", "0 bytes"],
+  "answer": 3,
+  "why": "`EscapeDemo` printed 0 bytes from round 4. The compiler C2 saw that `p` stays in the method, so it made no object. The first rounds allocated megabytes, because C2 was not ready. With `-XX:-DoEscapeAnalysis`, each round allocated 32,000,000 bytes."
  },
  "sections": [
-  {
-   "h": "A private stretch of shelf: allocation is a pointer bump in a TLAB",
-   "body": S1,
-   "figure": {"svg": FIGURE, "caption": "Each thread allocates inside its own TLAB by bumping a pointer. Only a refill touches shared eden."},
-   "try": {
-    "title": "Count TLAB refills",
-    "minutes": 3,
-    "steps": [
-     "Read `TlabDemo`. It allocates 5,000,000 arrays of 40 bytes, 200 MB in all, in a child JVM that logs a TLAB summary at every GC. Predict: how often will the main thread go back to eden for a fresh TLAB?",
-     "Run it with the command below.",
-     "Find the `GC(1) TLAB totals` line. Divide the megabytes that pause found by the number of `refills`."
-    ],
+  {"h": "A piece of the heap for each thread: the TLAB", "body": S0, "figure": FIG0,
+   "refs": [{"title": "threadLocalAllocBuffer.inline.hpp of JDK 25: the fast path", "url": TLABSRC, "kind": "read"}],
+   "try": {"title": "Count the visits to eden", "minutes": 4,
+    "steps": ["Run the command of the box from the `labs` folder.",
+              "Find the line `GC(1) TLAB totals`, and write the number after `refills`.",
+              "Find the line `GC(1) Pause Young`. The first number is the heap before the collection, and the second one is the heap after it.",
+              "Divide the difference by the refills."],
     "code": demo("TlabDemo"),
-    "expect": "On JDK 25: `GC(1) TLAB totals: thrds: 1 refills: 196 ... slow allocs: 0 ... waste: 0.1%`, then `Pause Young (Normal) (G1 Evacuation Pause) 99M->1M`. One thread allocated about 98 MB in 196 refills, so each TLAB held about 500 KB, roughly 12,500 arrays per trip to the shared eden. `slow allocs: 0` means no array had to skip its TLAB. JDK 21 uses smaller TLABs (about 305 refills for 61 MB), and the counts change from run to run."
-   },
-   "refs": [
-    {"title": "threadLocalAllocBuffer.inline.hpp at jdk-25-ga: the fast path", "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/hotspot/share/gc/shared/threadLocalAllocBuffer.inline.hpp", "kind": "read"}
-   ]
-  },
-  {
-   "h": "Counting bytes with the thread's allocation counter",
-   "body": S2,
-   "try": {
-    "title": "Predict four allocation counts",
-    "minutes": 4,
-    "steps": [
-     "Read `AllocationCounterDemo` (or the Kotlin twin). Write down your prediction for each line, for the first run and for the second.",
-     "Run it with the command below.",
-     "Explain each difference between the first column and the second."
-    ],
+    "expect": "On the test Mac: `thrds: 1 refills: 236`, and then `119M->1M`. So 118 MB in 236 TLABs is 0.5 MB for each one. `slow allocs: 0` says that no array went around its TLAB. The Kotlin twin had 224 refills. With JDK 21, the TLABs were smaller. Your numbers can be different."}},
+  {"h": "Count the bytes of a piece of code", "body": S1, "figure": FIG1,
+   "refs": [{"title": "com.sun.management.ThreadMXBean (JDK 25, source with its documentation)", "url": BEAN, "kind": "docs"}],
+   "try": {"title": "Four lines, two runs", "minutes": 4,
+    "steps": ["Read `AllocationCounterDemo`. Write your number for each line, for the first run and for the second.",
+              "Run the command of the box, and compare.",
+              "Say why the second line has a 0.",
+              "Read the last line, from the virtual thread."],
     "code": demo("AllocationCounterDemo"),
-    "expect": "On JDK 25, the 1 MiB array costs 1,048,592 bytes both times (the Kotlin twin's first run adds 40 bytes of one-time setup). `Long.valueOf(i % 128)` costs 7,456 bytes the first time, to build the box cache, and 0 after, because every value comes from the cache. `Long.valueOf(1_000 + i)` costs 24,000 both times. The string concatenation costs about 100,000 bytes the first time and 48,000 after: 48 bytes per name. On the virtual thread the counter says -1."
-   },
-   "refs": [
-    {"title": "com.sun.management.ThreadMXBean (JDK 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/jdk.management/com/sun/management/ThreadMXBean.html", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "The box that never leaves the desk: escape analysis",
-   "body": S3,
-   "try": {
-    "title": "Watch an allocation disappear, then bring it back",
-    "minutes": 5,
-    "steps": [
-     "Run `EscapeDemo`. It runs the measurement in two child JVMs: one with default flags, one with `-XX:-DoEscapeAnalysis`.",
-     "Now make `p` escape. In the Java version add `static Point last;` to the class and `last = p;` inside the loop. In Kotlin add a top-level `var last: KPoint? = null` and `last = p`. Predict the new numbers, then run it again.",
-     "Remove the change when you're done."
-    ],
+    "expect": "`new byte[1 MiB]`: 1,048,592 bytes two times. `Long.valueOf(i % 128)`: 7,456 and then 0. `Long.valueOf(1_000 + i)`: 24,000 two times. `\"img-\" + i`: about 100,000 and then 48,000. The virtual thread gives -1. The first run of the Kotlin twin has 40 bytes more for the array."}},
+  {"h": "Objects that the compiler removes: escape analysis", "body": S2, "figure": FIG2,
+   "refs": [{"title": "c2_globals.hpp of JDK 25: DoEscapeAnalysis and the limit for arrays", "url": C2SRC, "kind": "read"}],
+   "try": {"title": "Let the point escape", "minutes": 4,
+    "steps": ["Run the command of the box. Write the number of the first round with 0 bytes.",
+              "Compare it with the second half of the output, with no escape analysis.",
+              "Add `-Pargs=store` to the command. Each point then goes into a static field. Write your number, and run.",
+              "Find the line `last = p` in the code."],
     "code": demo("EscapeDemo"),
-    "expect": "With default flags, the first few rounds allocate megabytes, then the count drops to 0 and stays there (from round 3 in the JDK 25 run behind this lesson). With `-XX:-DoEscapeAnalysis`, every round allocates 32,000,000 bytes. After you add `last = p`, the default run also allocates 32,000,000 bytes in every round, because the point now escapes into a static field and C2 has to create it."
-   }
-  },
-  {
-   "h": "Where the bytes really come from: boxing, strings and copies",
-   "body": S4,
-   "aside": ASIDE
-  }
+    "expect": "With default flags, the bytes fall to 0: in round 4, 4 and 6 in three runs on the test Mac. With `-XX:-DoEscapeAnalysis`, each round has 32,000,000 bytes. With `-Pargs=store`, also each round: the point escapes, and C2 must make it."}},
+  {"h": "Boxes, copies and strings", "body": S3, "figure": FIG3,
+   "try": {"title": "Bytes for one upload", "minutes": 4,
+    "steps": ["Read `HiddenAllocationDemo`, and write which line allocates most.",
+              "Run the command of the box. Divide each number by 20,000.",
+              "Run the Kotlin twin, and compare the line `totals in a HashMap`.",
+              "Find the line of your own code that is most like one of these five."],
+    "code": demo("HiddenAllocationDemo"),
+    "expect": "On the test Mac, Java gave about 60, 48, 28 and 16 bytes for one upload, and 0.2 bytes for the `long[]`. Kotlin gave 76 for the map, and the same numbers for the other lines. The numbers did not change in three runs."}}
  ],
+ "analogy": "Picture the warehouse again. New boxes come in all day. If each worker went to the shared shelves with each box, the workers had to wait for each other.\n\nSo each worker has an own table for new boxes. A box goes on the next free place, and nobody asks. When the table is full, the worker goes to the shared shelves one time, for a new table. The workers are threads, the table is a TLAB, and the shelves are eden.\n\nThe picture breaks in one place. In a warehouse, the walk with the box is the work. In the JVM, the new object costs almost nothing, and the work comes later, when eden is full.",
+ "in_your_world": "You meet the allocation rate in the GC log of a service: many young collections in each second, and a small heap after each one. The objects are short-lived, and some line of code makes them.\n\nLook at the keys of your caches first: `String.format` is an expensive way to make one. Then look at each `Map<Integer, Long>` in a report, and at each chain of `map` calls on a large list. Measure them with the counter on one thread.",
+ "mistake": "The usual mistake is a test such as \"this method allocates 0 bytes\". It passes after C2 compiled the method, and it fails when the same code runs for the first time. The result depends on the load of the computer.\n\nThe fix is a limit that does not need C2: the size of the result, and some room more. The tests of the lab allow 512 bytes more than the result. One box for each of 20,000 uploads is far over that limit.",
  "compare": {
-  "title": "A file-size type with and without an object",
-  "java": {"title": "FileSize.java", "src": "// Java: a record is always an object (escape analysis may remove short-lived ones)\nrecord FileSize(long bytes) {\n    FileSize plus(FileSize other) { return new FileSize(bytes + other.bytes); }   // a new 24-byte object\n}\n\nFileSize total = new FileSize(0);\nfor (long s : sizes) total = total.plus(new FileSize(s));"},
-  "kotlin": {"title": "FileSize.kt", "src": "// Kotlin: a value class is a plain long at runtime, unless it has to be boxed\n@JvmInline\nvalue class FileSize(val bytes: Long) {\n    operator fun plus(other: FileSize) = FileSize(bytes + other.bytes)       // compiles to long + long\n}\n\nvar total = FileSize(0)\nfor (s in sizes) total += FileSize(s)                                        // no objects"},
-  "note": "The Kotlin `value class` compiles to a raw `long` in fields, parameters and return types, so the loop allocates nothing, even in the interpreter. The Java record is a real object every time. C2 may scalar-replace the short-lived ones in a hot loop, but you can't count on it. The Kotlin version boxes as soon as the value is used as a type argument, a nullable type or `Any`: a `List<FileSize>` or a `FileSize?` holds boxed objects again, just as `List<Long>` does."
+  "title": "A type for a file size, with an object and with none",
+  "java": {"title": "From FileSizeDemo.java", "src": jv("FileSizeDemo", "record FileSize", "FileSize plus") + "\n}\n\n" + jv("FileSizeDemo", "static FileSize total", "return total;") + "\n}"},
+  "kotlin": {"title": "From FileSizeDemo.kt", "src": kt("FileSizeDemo", "@JvmInline", "operator fun plus") + "\n}\n\n" + kt("FileSizeDemo", "fun total", "return total") + "\n}"},
+  "note": f"The two programs add 10,000 sizes. `FileSizeDemo` runs them with `-Xint`, so no compiler can remove an object. On the test Mac, the Java record allocated 480,024 bytes, and the Kotlin value class allocated 0.\n\nA Kotlin `value class` is a plain `long` in the compiled code. A Java record is an object each time. C2 can remove it in a hot loop, and you cannot depend on that.\n\nThe Kotlin value becomes an object again when you use it as a type argument or as a nullable type: `List<FileSize>` or `FileSize?`.\n\nRun: `{run('FileSizeDemo')}`, and then `FileSizeDemoKt`."
  },
  "worked": {
-  "title": "Take the allocation out of a cache lookup",
+  "title": "A key for a cache: from 632 bytes to 24",
   "steps": [
-   {"say": "The thumbnail service keeps finished thumbnails in a map, so a second request for the same photo at the same size is served from memory. The first version builds each lookup key with `String.format`. Measured with the allocation counter over 10,000 lookups in Java on JDK 25, it allocated about 712 bytes per lookup at first, and still 632 to 656 once the code was hot.",
-    "code": "// Naive: a varargs array, a Formatter, its buffers and the string, per lookup\nbyte[] find(String name, int width, int height) {\n    return cache.get(String.format(\"%s@%dx%d\", name, width, height));\n}",
-    "lang": "java",
-    "alt_code": "// Naive: a varargs array, a Formatter, its buffers and the string, per lookup\nfun find(name: String, width: Int, height: Int): ByteArray? =\n    cache[\"%s@%dx%d\".format(name, width, height)]",
-    "alt_lang": "kotlin"},
-   {"say": "1. Build the same string with plain concatenation. The Java version allocated 64 bytes per lookup: a 24-byte `String` and a 40-byte array for the 19 letters of `photo-0.jpg@160x120`. Once the code was hot, 40 bytes.",
-    "code": "byte[] find(String name, int width, int height) {\n    return cache.get(name + \"@\" + width + \"x\" + height);\n}",
-    "lang": "java",
-    "alt_code": "fun find(name: String, width: Int, height: Int): ByteArray? =\n    cache[\"$name@${width}x$height\"]",
-    "alt_lang": "kotlin"},
-   {"say": "2. Drop the string. A record key holds the three values as they are, and its `equals` and `hashCode` come for free. It's a 12-byte header, one reference and two `int`s: 24 bytes per lookup. And once C2 had compiled the lookup, the counter read 0, because the key never escapes `find`, so C2 scalar-replaced it. With `-XX:-DoEscapeAnalysis` it stayed at 24.",
-    "code": "record ThumbKey(String name, int width, int height) {}\n\nfinal Map<ThumbKey, byte[]> cache = new HashMap<>();\n\nbyte[] find(String name, int width, int height) {\n    return cache.get(new ThumbKey(name, width, height));\n}",
-    "lang": "java",
-    "alt_code": "data class ThumbKey(val name: String, val width: Int, val height: Int)\n\nval cache = HashMap<ThumbKey, ByteArray>()\n\nfun find(name: String, width: Int, height: Int): ByteArray? =\n    cache[ThumbKey(name, width, height)]",
-    "alt_lang": "kotlin"},
-   {"say": "3. Check that nothing changed but the bytes. In the run behind these numbers, all three versions found all 100 cached thumbnails, and the formatted key equals the concatenated one. Then put the saving in context: at, say, 2,000 lookups a second, the first version makes 1.4 MB of garbage a second and the record at most 48 KB. That's worth a change on a path that runs for every request, and not worth one on a path that runs once a minute."}
+   {"say": "The photo site keeps thumbnails in a map. A request asks for a photo name and a size. The first form makes the key with `String.format`. On the test Mac, one lookup allocated 769 bytes in the first round, and 632 in round 20.",
+    "code": jv("LookupKeyDemo", "static byte[] findFormat", "return byText") + "\n}", "lang": "java", "alt_code": kt("LookupKeyDemo", "private fun findFormat", "byText["), "alt_lang": "kotlin"},
+   {"say": "Make the same text with `+`. The key is equal, so the map does not change. One lookup allocated 78 bytes in the first round. After C2 compiled it, the number was 40: only the array of the 19 letters.",
+    "code": jv("LookupKeyDemo", "static byte[] findConcat", "return byText") + "\n}", "lang": "java", "alt_code": kt("LookupKeyDemo", "private fun findConcat", "byText["), "alt_lang": "kotlin"},
+   {"say": "Make no text. A record keeps the three values as they are, and its `equals` and `hashCode` are ready. The size of one key is 12 + 4 + 4 + 4 = 24 bytes. Round 20 gave 24 bytes in two runs, and 0 in the third run.",
+    "code": jv("LookupKeyDemo", "record ThumbKey", "record ThumbKey") + "\n\n" + jv("LookupKeyDemo", "static byte[] findRecord", "return byKey") + "\n}", "lang": "java", "alt_code": kt("LookupKeyDemo", "private data class ThumbKey", "private data class ThumbKey") + "\n\n" + kt("LookupKeyDemo", "private fun findRecord", "byKey["), "alt_lang": "kotlin"},
+   {"say": "The 0 is the work of C2, and it is not a promise. The step from 632 to 24 is in your code, and it is always there. With 2,000 lookups in a second, the first form makes 1.3 MB of garbage in each second, and the record makes 48 KB at most. Run the demo to see the three lines.",
+    "code": run("LookupKeyDemo"), "lang": "bash"}
   ]
  },
  "lab": {
   "title": "Make the upload report allocate only its result",
-  "minutes": 13,
-  "files": [
-   "labs/memory/src/main/kotlin/workbench/memory/l02/AllocationMeter.kt",
-   "labs/memory/src/main/kotlin/workbench/memory/l02/UploadReport.kt"
-  ],
+  "minutes": 15,
+  "files": ["labs/memory/src/main/kotlin/workbench/memory/l02/AllocationMeter.kt", "labs/memory/src/main/kotlin/workbench/memory/l02/UploadReport.kt"],
   "run": "./gradlew :memory:test --tests 'workbench.memory.l02.*'",
   "steps": [
-   "Run the tests. Five of seven fail. The two that pass check the answers: the report's code is correct, only wasteful. Read the failure messages: `bytesByUser` allocates 1,539,040 bytes where its result is 4,016.",
-   "Write `AllocationMeter.bytesAllocatedBy`: read the counter, run the block, read it again. Throw `IllegalStateException` if the counter is -1, which is what a virtual thread gets.",
-   "Rewrite `bytesByUser` with one `LongArray(userCount)` indexed by user id.",
-   "Rewrite `rollingSums` with a running sum: add up the first `window` sizes, then for each step add the size that enters the window and subtract the one that leaves.",
-   "Run the tests until all seven pass."
+   "Run the tests from the `labs` folder. Five of seven fail. Read the message of `bytesByUser`: about 1,539,000 bytes, and its result has 4,016.",
+   "Write `bytesAllocatedBy` in `AllocationMeter.kt`: the counter, the block, the counter. If the counter is -1, throw `IllegalStateException`.",
+   "Write `bytesByUser` again, with one `LongArray(userCount)`. The user id is the index.",
+   "Write `rollingSums` again, with one sum. In each step, add the new size, and subtract the oldest one.",
+   "Run the tests again, until all seven pass."
   ],
   "hints": [
-   "`check(before >= 0) { \"...\" }` throws `IllegalStateException` with your message.",
-   "`for (i in userIds.indices)` compiles to a plain index loop over the array. It allocates no iterator and no range object.",
-   "The tests call each method once on tiny input before they measure. That loads every class the method uses, so one-time setup doesn't count against you.",
-   "The allocation tests allow 512 bytes above the result array. Any boxing at all blows through that: 20,000 boxes are 480,000 bytes."
+   "`check(before >= 0) { \"message\" }` throws `IllegalStateException` when the condition is false.",
+   "`for (i in userIds.indices)` is a plain loop in the compiled code. It makes no iterator.",
+   "The two tests that pass at the start check the answers. They must also pass at the end."
   ],
   "done_when": "All 7 tests in `AllocationTest` pass."
  },
  "drill": {
-  "title": "Write the allocation meter from memory",
+  "title": "Write the allocation counter from memory",
   "minutes": 4,
-  "prompt": "Close the page. Write a function that returns the number of bytes a block of code allocates on the current thread. Make it refuse to run where the counter doesn't work. Which threads are those?",
-  "answer": {
-   "lang": "java",
-   "src": "static final com.sun.management.ThreadMXBean THREADS =\n        (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();\n\nstatic long bytesAllocatedBy(Runnable block) {\n    long before = THREADS.getCurrentThreadAllocatedBytes();\n    if (before < 0) throw new IllegalStateException(\"no counter here: use a platform thread\");   // -1 on a virtual thread\n    block.run();\n    return THREADS.getCurrentThreadAllocatedBytes() - before;\n}",
-   "alt": {
-    "lang": "kotlin",
-    "src": "private val THREADS = ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean\n\nfun bytesAllocatedBy(block: () -> Unit): Long {\n    val before = THREADS.currentThreadAllocatedBytes\n    check(before >= 0) { \"no counter here: use a platform thread\" }   // -1 on a virtual thread\n    block()\n    return THREADS.currentThreadAllocatedBytes - before\n}"
-   }
-  }
+  "prompt": "Close this page. Write a function that returns the number of bytes that a block of code allocates on this thread. It must fail where the counter does not work. Which threads are these?",
+  "answer": {"lang": "java", "src": "static final com.sun.management.ThreadMXBean THREADS =\n        (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();\n\nstatic long bytesAllocatedBy(Runnable block) {\n    long before = THREADS.getCurrentThreadAllocatedBytes();\n    if (before < 0) throw new IllegalStateException(\"use a platform thread\");   // -1 on a virtual thread\n    block.run();\n    return THREADS.getCurrentThreadAllocatedBytes() - before;\n}",
+   "alt": {"lang": "kotlin", "src": "private val THREADS = ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean\n\nfun bytesAllocatedBy(block: () -> Unit): Long {\n    val before = THREADS.currentThreadAllocatedBytes\n    check(before >= 0) { \"use a platform thread\" }   // -1 on a virtual thread\n    block()\n    return THREADS.currentThreadAllocatedBytes - before\n}"}}
  },
  "recap": [
-  "Each thread allocates inside its own TLAB, a chunk of eden, by bumping a pointer. Only a refill touches shared memory, and G1's humongous objects skip TLABs entirely.",
-  "`new` is cheap. The allocation rate is what costs you, because it decides how often eden fills and a young collection runs.",
-  "`com.sun.management.ThreadMXBean.getCurrentThreadAllocatedBytes()` counts a thread's bytes exactly. Measure twice to skip one-time setup, and never on a virtual thread, where it returns -1.",
-  "C2's escape analysis can remove an object that never leaves a compiled method. It only happens after C2 compiles the code, so show it in demos and never assert it in tests.",
-  "Most allocation hides in boxing, copying helpers and strings. Use primitive arrays and plain keys in hot loops, and measure before and after each change.",
-  "The limit of today's tools: the counter says how many bytes a piece of code allocates, not how long they live. Whether they cost the collector 1 ms or 100 ms depends on what survives."
+  "Each thread has its own piece of eden, the TLAB. A `new` moves one pointer in it, with no lock.",
+  "The counter of `com.sun.management.ThreadMXBean` gives the bytes of one thread. Use the second run, and a platform thread.",
+  "C2 can remove an object that stays in a method. This comes only after C2 compiled the code, so a test must not depend on it.",
+  "Most bytes come from boxes, copies and strings. In a hot loop, use a primitive array and a record as the key."
  ],
- "closing": """We started with workers who each reserve a stretch of shelf and fill it without asking anyone. The JVM does the same with TLABs, so a `new` is a pointer bump, and C2 skips the box entirely when it never leaves the desk. What costs you is the rate, and boxing is where most of it hides.
-
-Now search your own code for `String.format`, `Map<Integer, ...>` or `List<Long>` inside a loop that runs for every request or every item. Each one is a box per pass.
-
-Next, we'll ask which boxes the cleaning crew may throw away. Java lets you hold an object loosely, so what do soft, weak and phantom references promise?""",
  "quiz": [
-  {
-   "q": "A test warms up `parseSize` three times, then asserts that it allocates 0 bytes. It passes on your laptop and fails on the build server. What's the most likely reason?",
-   "options": [
-    "The build server has smaller TLABs",
-    "The zero depends on C2 having compiled the method with escape analysis, which depends on timing",
-    "The allocation counter is less accurate on Linux",
-    "The build server runs the tests on virtual threads"
-   ],
-   "answer": 1,
-   "why": "The interpreter and C1 create every object. The allocation only disappears once C2 compiles the method, three calls rarely get it there, and when it happens depends on the machine and on what else is running. TLAB size doesn't change how many bytes are allocated. A virtual thread would make the counter return -1, not a small positive number."
-  },
-  {
-   "q": "A service runs G1 with 2 MB regions. Which allocation does NOT happen in a TLAB?",
-   "options": ["`new Thumbnail()`", "`new byte[1_024]`", "`new byte[1_500_000]` for an uploaded photo", "`Long.valueOf(1_000_000)`"],
-   "answer": 2,
-   "why": "In G1, an object bigger than half a region is humongous and never goes in a TLAB: 1.5 MB is more than half of 2 MB. The other three are small and take the bump-pointer fast path. The boxed `Long` is outside the cache range, so it's a fresh 24-byte object, but still a TLAB allocation."
-  },
-  {
-   "q": "Which of these loops keeps allocating once C2 has compiled it?",
-   "options": [
-    "`results.add(new Point(i, i + 1));`",
-    "`Point p = new Point(i, i + 1); sum += p.x();`",
-    "`totals[userIds[i]] += sizes[i];`",
-    "`sum += sizes[i] / 1_024;`"
-   ],
-   "answer": 0,
-   "why": "Adding the point to a list makes it escape: it outlives the loop, so it has to exist on the heap. The local point that only feeds a sum can be scalar-replaced. The last two never create objects at all."
-  },
-  {
-   "q": "In Kotlin, which of these holds 10,000 file sizes without one box per size?",
-   "options": ["`List<Long>`", "`Array<Long>`", "`MutableList<Long?>`", "`LongArray`"],
-   "answer": 3,
-   "why": "`LongArray` compiles to a JVM `long[]`, with the values stored inline. `List<Long>`, `Array<Long>` (a `Long[]`) and any list of `Long?` hold references to `java.lang.Long` boxes, 24 bytes each for values outside the -128 to 127 cache."
-  },
-  {
-   "q": "From the previous lesson: with default settings, how many bytes do 1,000 calls of `Long.valueOf(1_000 + i)` allocate?",
-   "options": ["0, because of the Long cache", "8,000", "16,000", "24,000"],
-   "answer": 3,
-   "why": "Values from 1,000 up are outside the -128 to 127 cache, so each call creates a new `Long`. A `Long` is a 12-byte header plus 8 bytes of value, rounded up to 24. The allocation counter reports exactly 24,000. 8,000 counts only the values, and 16,000 is what compact object headers would give.",
-   "from": "mem-01"
-  }
+  {"q": "A test calls `parseSize` three times, and then checks that a call allocates 0 bytes. It passes on your computer and fails on the build server. What is the most likely reason?",
+   "options": ["The TLABs of the server are smaller", "The server did not compile the method with C2 before the check", "The counter is not exact on Linux", "The server runs its tests on virtual threads"], "answer": 1,
+   "why": "The interpreter and C1 make each object. The object goes away only after C2 compiled the method, and the time of that changes. The size of a TLAB does not change the number of bytes. A virtual thread gives -1."},
+  {"q": "A service uses G1 with regions of 2 MB. Which object does not go into a TLAB?",
+   "options": ["`new byte[1_500_000]` for a photo", "`new Thumbnail()`", "`new byte[1_024]`", "`Long.valueOf(1_000_000)`"], "answer": 0,
+   "why": "With G1, an object that is larger than half a region gets regions of its own. Half of 2 MB is about 1,000,000 bytes. The other three are small, and they go into the TLAB of the thread."},
+  {"q": "Which of these lines still allocates after C2 compiled its loop?",
+   "options": ["`Point p = new Point(i, i + 1); sum += p.x();`", "`totals[userIds[i]] += sizes[i];`", "`sum += sizes[i] / 1_024;`", "`results.add(new Point(i, i + 1));`"], "answer": 3,
+   "why": "The point goes into a list, so it escapes, and the JVM must make it. In the line with the sum, C2 can keep `x` in a register. The other two lines make no object at all."},
+  {"q": "You have 10,000 file sizes in Kotlin. Which type keeps them with no box?",
+   "options": ["`List<Long>`", "`Array<Long>`", "`LongArray`", "`MutableList<Long?>`"], "answer": 2,
+   "why": "`LongArray` is a `long[]` in the JVM, with the values in the array. `Array<Long>` is a `Long[]`, so it has references to boxes, the same as the two lists. Each box has 24 bytes."},
+  {"q": "With default flags on JDK 25, how many bytes do 1,000 calls of `Long.valueOf(1_000 + i)` allocate?",
+   "options": ["0 bytes", "24,000 bytes", "16,000 bytes", "8,000 bytes"], "answer": 1,
+   "why": "The cache of `Long` has the values from -128 to 127, so each call makes a new object. Its size is 12 + 8 = 20 bytes, and that becomes 24. With compact headers it is 16.",
+   "from": "mem-01"}
  ],
  "flashcards": [
-  {"front": "What is a TLAB?", "back": "A thread-local allocation buffer: a chunk of eden owned by one thread. Allocating inside it is a pointer bump with no locking."},
-  {"front": "What happens when an object doesn't fit in the current TLAB?", "back": "The slow path: the thread claims a fresh TLAB from eden (one atomic update), or a large object goes straight into eden."},
-  {"front": "Which G1 objects never go into a TLAB?", "back": "Humongous objects: anything bigger than half a region."},
-  {"front": "How do you count the bytes a block of code allocates?", "back": "Read `com.sun.management.ThreadMXBean.getCurrentThreadAllocatedBytes()` before and after, on a platform thread. Measure twice to skip one-time setup."},
-  {"front": "What does `getCurrentThreadAllocatedBytes()` return on a virtual thread?", "back": "-1. Measure on a platform thread."},
-  {"front": "What is scalar replacement?", "back": "C2 replaces an object that never escapes the compiled method with its fields in registers, so the allocation never happens."},
-  {"front": "Why must a unit test never assert that code allocates 0 bytes?", "back": "The interpreter and C1 create every object. The zero only appears after C2 compiles the method, which depends on timing."}
+  {"front": "What is a TLAB?", "back": "A piece of eden for one thread. The thread puts new objects into it with no lock."},
+  {"front": "What does `new` do in a TLAB?", "back": "It compares, moves `top` forward by the size of the object, and writes the header."},
+  {"front": "When does a thread go to the shared eden?", "back": "When its TLAB is full, to get a new one."},
+  {"front": "What gives you the bytes that a thread allocated?", "back": "`getCurrentThreadAllocatedBytes()` of `com.sun.management.ThreadMXBean`. On a virtual thread it gives -1."},
+  {"front": "When does an object escape?", "back": "When you store it in a field, an array or a collection, or return it. Also when you give it to a method that C2 did not copy."},
+  {"front": "Why must a test not ask for 0 bytes?", "back": "The zero needs C2, and the moment when C2 compiles the code changes from run to run."},
+  {"front": "How many boxes does `totals.merge(userId, size, Long::sum)` make?", "back": "Up to three: the key, the size and the new sum."}
  ],
  "terms": [
-  {"term": "Eden", "plain": "The part of the heap where new objects are created."},
-  {"term": "TLAB", "plain": "A chunk of eden that one thread allocates into without locking."},
-  {"term": "Bump-pointer allocation", "plain": "Allocating by moving a 'top' pointer forward by the object's size."},
-  {"term": "Allocation rate", "plain": "Bytes allocated per second. It decides how often young collections run."},
-  {"term": "Escape analysis", "plain": "C2's check for whether an object can be seen outside the method being compiled."},
-  {"term": "Scalar replacement", "plain": "Keeping a non-escaping object's fields in registers instead of creating the object."},
-  {"term": "Boxing", "plain": "Wrapping a primitive in an object, such as a `long` in a `java.lang.Long`."}
+  {"term": "Eden", "plain": "The part of the heap for new objects."},
+  {"term": "TLAB", "plain": "A piece of eden that only one thread uses for its new objects."},
+  {"term": "Allocation rate", "plain": "The bytes that a program allocates in one second."},
+  {"term": "C2", "plain": "The compiler of the JVM for the code that runs most. C1 compiles the code first, and faster."},
+  {"term": "Escape analysis", "plain": "The check of C2 that asks if code outside the method can see an object."},
+  {"term": "Scalar replacement", "plain": "C2 keeps the fields of an object in registers, and makes no object."},
+  {"term": "Box", "plain": "An object around a primitive value, such as a `Long` around a `long`."}
  ],
  "explain_back": {
-  "prompt": "A colleague says: \"Allocation is free on the JVM, so I never think about it.\" Explain in your own words what is true in that, and what is missing.",
-  "answer": "The allocation itself is nearly free. Each thread owns a TLAB in eden and allocates by bumping a pointer, with no locking, and dead young objects cost the collector almost nothing because it only copies survivors. What's missing is the rate. Every byte allocated brings the next young collection closer, so a hot path that boxes every value or formats a string per lookup makes the collector run more often. Escape analysis can remove some short-lived objects, but only after C2 compiles the code and only if they never escape. So don't fear `new`, but measure the bytes in big loops and per-request paths, and remove boxing there."
+  "prompt": "A person on your team says: \"We must reuse our objects, because each `new` needs the lock of the heap.\" Explain what `new` does, and what you look at in place of it.",
+  "answer": "A `new` needs no lock. Each thread has its own TLAB, a piece of eden, and a new object only moves a pointer in it. The thread goes to the shared eden only for a new TLAB, and in our demo that was one time for 13,000 arrays. Objects that stay in a method can disappear fully, because C2 keeps their fields in registers. The cost of allocation comes later: a full eden starts a collection. So I measure the bytes of the hot code with the counter of the thread, and I remove boxes and strings from large loops first."
  },
  "deeper": {
-  "minutes": 8,
-  "body": "The TLAB trace has more in it than the summary the demo prints. With `-Xlog:gc+tlab=trace`, each refill prints a line like this one from JDK 25:\n\n```text\nTLAB: fill thread: 0x00007f96ec01a030 [id: 20675] desired_size: 512KB slow allocs: 0  refill waste: 8192B alloc: 0.92801    20906KB refills: 44 waste  0.1% gc: 0B slow: 26144B\n```\n\n`desired_size` is the TLAB size the JVM aims for with this thread. It adapts to how fast the thread allocates and how many threads share eden. `refill waste` is the most free space the JVM is willing to throw away to start a new TLAB. When an object doesn't fit and less than that is left, the thread abandons the rest of its TLAB and claims a new one. When more is left, the thread keeps its TLAB, puts that one object directly in eden, and counts a slow allocation. The abandoned tail of a TLAB is filled with a dummy object so the heap stays easy to walk, and the `waste` percentage counts those tails.\n\nEscape analysis helps with locks too. If an object never escapes, no other thread can ever lock it, so C2 can drop the `synchronized` blocks on it (the `EliminateLocks` flag). A local `StringBuffer`, whose methods are all synchronized, is the classic example.\n\nFinally, the counter you used is per thread. `getThreadAllocatedBytes(long[] ids)` reads it for other threads too. For a whole program, JFR records allocation samples with stack traces, so it can show which code allocates the most. The per-second rate from JFR or the GC log tells you whether allocation is a problem at all; the per-block counter then tells you where the bytes come from."
+  "minutes": 4,
+  "body": "A TLAB has no fixed size. `-Xlog:gc+tlab=trace` prints a line for each new TLAB. This one is from the test Mac, with JDK 25 and `-Xmx256m`:\n\n```text\nTLAB: fill thread: 0x0000000102b0dd00 [id: 4867] desired_size: 512KB slow allocs: 0  refill waste: 8192B\n```\n\n`desired_size` is the size that the JVM wants for this thread. It depends on how much the thread allocates. `refill waste` is for an object that does not fit. If the TLAB has less than 8,192 bytes of room, the thread leaves it and gets a new one. If it has more, the thread keeps the TLAB, and puts this one object directly into eden. The log counts that as a `slow alloc`.\n\nEscape analysis also helps with locks. When no other thread can see an object, C2 can remove the `synchronized` on it. Not measured on the test Mac. Source: the flag `EliminateLocks` of JDK 25.\n\nThe counter also works for other threads: `getThreadAllocatedBytes(long[] ids)`. For a full program, JFR records which code allocates most."
  },
  "sources": [
-  {"title": "threadLocalAllocBuffer.hpp at jdk-25-ga: what a TLAB is", "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/hotspot/share/gc/shared/threadLocalAllocBuffer.hpp"},
-  {"title": "c2_globals.hpp at jdk-25-ga: DoEscapeAnalysis, EliminateAllocations, EliminateAllocationArraySizeLimit", "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/hotspot/share/opto/c2_globals.hpp"},
-  {"title": "com.sun.management.ThreadMXBean source at jdk-25-ga", "url": "https://raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/jdk.management/share/classes/com/sun/management/ThreadMXBean.java"},
+  {"title": "threadLocalAllocBuffer.inline.hpp of JDK 25: the fast path", "url": TLABSRC},
+  {"title": "c2_globals.hpp of JDK 25: DoEscapeAnalysis, EliminateAllocationArraySizeLimit, EliminateLocks", "url": C2SRC},
+  {"title": "com.sun.management.ThreadMXBean (JDK 25, source with its documentation)", "url": BEAN},
+  {"title": "g1CollectedHeap.hpp of JDK 25: an object larger than half a region", "url": G1SRC},
   {"title": "Inline value classes (Kotlin documentation)", "url": "https://kotlinlang.org/docs/inline-classes.html"}
  ]
 }
-
-(ROOT / "content/lessons/mem-02.json").write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
-print("wrote mem-02")
+save(L, 5.7)

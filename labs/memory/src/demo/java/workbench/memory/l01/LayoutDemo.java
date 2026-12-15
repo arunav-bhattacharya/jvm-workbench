@@ -32,6 +32,8 @@ public class LayoutDemo {
             Jvm.run(Arrays.asList(args), LayoutDemo.class.getName());
             return;
         }
+        // JOL tries to attach a debugger to this JVM. On macOS that freezes the program, and the sizes do not need it.
+        System.setProperty("jol.skipHotspotSAAttach", "true");
         System.out.println(ClassLayout.parseClass(Thumbnail.class).toPrintable());
 
         List<Integer> boxed = new ArrayList<>();
