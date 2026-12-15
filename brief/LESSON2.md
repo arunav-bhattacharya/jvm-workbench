@@ -56,7 +56,8 @@ Kotlin twin, as the validator asks.
 1. Read and measure. Keep the real output in your scratch folder.
 2. Plan the parts: for each part, the question of the learner, the answer, the figure and the question
    that it answers, and the box to do. If an old section has two concepts, make two parts.
-3. Write the generator `brief/gen/<id>.py` again in the form of `brief/gen/conc03.py` (`ROOT` from
+3. Write the generator again, over the old file and with its old name (`conc04.py` in some tracks,
+   `exec-04.py` in others; one generator for each lesson), in the form of `brief/gen/conc03.py` (`ROOT` from
    `__file__`, code from the lab files with `jv()` and `kt()`), and run it.
 4. Draw each figure with `fig2.py`: `bars(...)` for numbers on one scale, `Svg` cards and lines for a
    flow, a sequence, an anatomy or a comparison. Each figure has a wide drawing (700 units) and a
