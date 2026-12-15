@@ -6,7 +6,7 @@ import reactor.core.publisher.Mono;
 import java.time.Duration;
 
 // Closest Java equivalent: Reactor's zip and combineLatest on the same thermometer and dial.
-// Real time; the rounded column is the model.
+// Real time: the printed times change from run to run.
 public class OvenDialJava {
     static long t0;
 
@@ -14,7 +14,7 @@ public class OvenDialJava {
 
     static void log(String msg) {
         long ms = (System.nanoTime() - t0) / 1_000_000;
-        String line = String.format("%5d ms (about %3d)  %s", ms, Math.round(ms / 50.0) * 50, msg);
+        String line = String.format("%5d ms  %s", ms, msg);
         if (!quiet) System.out.println(line);
     }
 

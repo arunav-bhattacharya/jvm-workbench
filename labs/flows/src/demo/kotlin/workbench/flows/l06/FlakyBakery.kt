@@ -2,10 +2,7 @@
 
 package workbench.flows.l06
 
-import kotlinx.coroutines.CoroutineExceptionHandler
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -13,12 +10,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.single
 import kotlinx.coroutines.flow.timeout
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.runTest
 import java.io.IOException
@@ -66,8 +60,6 @@ private fun case(title: String, bakery: Bakery, backup: Bakery, budget: Duration
     log("  $outcome  (corner calls ${bakery.calls}, backup calls ${backup.calls})")
 }
 
-class BakeryTimeout(cause: Throwable) : Exception("the bakery timed out", cause)
-
 fun main() {
     case("A: two dropped calls, then a 50 ms answer", Bakery("corner") { n -> if (n <= 2) IOException("line dropped") else 50L }, Bakery("backup") { 30L })
     case("B: the corner bakery always takes 1000 ms", Bakery("corner") { 1_000L }, Bakery("backup") { 30L })
@@ -75,17 +67,14 @@ fun main() {
     case("D: both bakeries closed", Bakery("corner") { IOException("corner bakery closed") }, Bakery("backup") { IOException("backup bakery closed") })
     case("E: B again, with timeout(1s) as an overall budget", Bakery("corner") { 1_000L }, Bakery("backup") { 30L }, budget = 1.seconds)
 
-    println("== a timeout that escapes launchIn is a cancellation: nobody hears it")
+    println("== the timer runs only while the operator waits for the upstream")
+    val two = flow { emit("roll 1"); delay(50); emit("roll 2") }
     runTest {
-        val handler = CoroutineExceptionHandler { _, e -> println("  handler got ${e::class.simpleName}: ${e.message}") }
-        val scope = CoroutineScope(Job() + handler + StandardTestDispatcher(testScheduler))
-        val silent = flow { delay(200); emit(1) }.timeout(50.milliseconds).launchIn(scope)
-        silent.join()
-        println("  silent: job cancelled=${silent.isCancelled}, scope active=${scope.isActive}")
-        val loud = flow { delay(200); emit(1) }.timeout(50.milliseconds)
-            .catch { e -> if (e is TimeoutCancellationException) throw BakeryTimeout(e) else throw e }
-            .launchIn(scope)
-        loud.join()
-        println("  loud: job cancelled=${loud.isCancelled}, scope active=${scope.isActive}")
+        two.timeout(100.milliseconds).collect { log("  got $it"); delay(300) }
+        log("  done: the collector took 300 ms for each roll, the limit was 100 ms")
+    }
+    runTest {
+        val e = runCatching { flow { delay(150); emit("roll 1") }.timeout(100.milliseconds).collect { } }.exceptionOrNull()!!
+        log("  a first roll after 150 ms: ${e::class.simpleName}: ${e.message}")
     }
 }

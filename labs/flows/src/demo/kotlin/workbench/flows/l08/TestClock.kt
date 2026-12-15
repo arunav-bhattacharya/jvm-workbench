@@ -40,6 +40,11 @@ fun main() {
         advanceUntilIdle(); println("  after advanceUntilIdle(): t=$currentTime fired=$fired")
     }
     runTest {
+        val fired = mutableListOf<Long>()
+        launch { delay(100); fired += currentTime }
+        advanceTimeBy(101); println("  after advanceTimeBy(101): t=$currentTime fired=$fired")
+    }
+    runTest {
         println("== 2. advanceUntilIdle() stops once only backgroundScope work is left")
         var polls = 0
         backgroundScope.launch { while (true) { delay(1_000); polls++ } } // a poller that never ends, like a thermometer

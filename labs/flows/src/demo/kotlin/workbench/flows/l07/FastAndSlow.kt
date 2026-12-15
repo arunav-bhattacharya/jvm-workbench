@@ -15,8 +15,8 @@ import kotlinx.coroutines.test.runTest
 // copies each announcement into the kitchen diary by hand, 1,000 ms a line. Six announcements, 10 ms apart.
 // All times are virtual milliseconds (runTest), so the output is the same on every run.
 @OptIn(ExperimentalCoroutinesApi::class)
-private fun bellWith(policy: BufferOverflow, diaryHasOwnBuffer: Boolean = false) = runTest {
-    val bell = MutableSharedFlow<Int>(extraBufferCapacity = 2, onBufferOverflow = policy)
+private fun bellWith(policy: BufferOverflow, diaryHasOwnBuffer: Boolean = false, places: Int = 2) = runTest {
+    val bell = MutableSharedFlow<Int>(extraBufferCapacity = places, onBufferOverflow = policy)
     val waiter = mutableListOf<Int>()
     val diary = mutableListOf<Int>()
     backgroundScope.launch { bell.collect { waiter += it } }
@@ -31,7 +31,7 @@ private fun bellWith(policy: BufferOverflow, diaryHasOwnBuffer: Boolean = false)
         delay(10)
     }
     advanceTimeBy(10_000); runCurrent()
-    println(if (diaryHasOwnBuffer) "$policy, the diary collects bell.buffer(64)" else "$policy")
+    println("$policy, $places places" + if (diaryHasOwnBuffer) ", the diary collects bell.buffer(64)" else "")
     println("  waiter got $waiter")
     println("  diary got  $diary")
     println("  emit returned: $returned")
@@ -42,4 +42,6 @@ fun main() {
     bellWith(BufferOverflow.SUSPEND)
     bellWith(BufferOverflow.DROP_OLDEST)
     bellWith(BufferOverflow.SUSPEND, diaryHasOwnBuffer = true)
+    bellWith(BufferOverflow.DROP_LATEST, places = 3)
+    bellWith(BufferOverflow.SUSPEND, places = 3)
 }

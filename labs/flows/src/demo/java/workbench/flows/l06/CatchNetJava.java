@@ -38,6 +38,10 @@ public class CatchNetJava {
         run("serving below the net", Flux.just("old loaf", "fresh loaf"), false);
         run("serving above the net (doOnNext first)", Flux.just("old loaf", "fresh loaf"), true);
 
+        System.out.println("a caught error ends the source:                " + Flux.just(1, 2, 3)
+                .map(n -> { if (n == 2) throw new IllegalStateException("map failed"); return n; })
+                .onErrorResume(e -> Mono.just(-1)).collectList().block());
+
         String[] caught = {"nothing"};
         Disposable subscription = Flux.concat(Flux.just("old loaf"), Flux.<String>never())
                 .onErrorResume(e -> { caught[0] = e.toString(); return Mono.empty(); })

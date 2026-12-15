@@ -7,7 +7,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -28,6 +33,11 @@ private fun <T> Flow<T>.myCatch(action: suspend FlowCollector<T>.(Throwable) -> 
     }
 }
 
+// The same operator with no check: it treats each exception as its own.
+private fun <T> Flow<T>.carelessCatch(action: suspend FlowCollector<T>.(Throwable) -> Unit): Flow<T> = flow {
+    try { collect { emit(it) } } catch (e: Throwable) { action(e) }
+}
+
 private fun describe(e: Throwable?) = e?.let { "${it::class.simpleName}: ${it.message?.lineSequence()?.first()}" } ?: "nothing"
 
 // The bread course: yesterday's loaf goes out first, then a fresh one from the bakery. Five ways for it to end.
@@ -41,7 +51,11 @@ private val cases: List<Pair<String, Flow<String>>> = listOf(
 
 private fun run(label: String, net: String, f: Flow<String>) {
     var caught: Throwable? = null
-    val netted = if (net == "catch") f.catch { caught = it; emit("crackers") } else f.myCatch { caught = it; emit("crackers") }
+    val netted = when (net) {
+        "catch" -> f.catch { caught = it; emit("crackers") }
+        "myCatch" -> f.myCatch { caught = it; emit("crackers") }
+        else -> f.carelessCatch { caught = it; emit("crackers") }
+    }
     val got = mutableListOf<String>()
     var callerSaw: Throwable? = null
     runBlocking {
@@ -62,4 +76,21 @@ fun main() {
         run(label, "catch", f)
         run(label, "myCatch", f)
     }
+
+    println("== the diner drops a plate, and the operator does not check who threw")
+    val (label, f) = cases.first { it.first == "the diner drops a plate" }
+    run(label, "careless", f)
+
+    println("== the place of the work")
+    val served = mutableListOf<String>()
+    fun serve(loaf: String) { served += loaf; if (loaf == "old loaf") error("the diner dropped the plate") }
+    val bread = flowOf("old loaf", "fresh loaf")
+    val inCollect = runCatching { runBlocking { bread.catch { e -> served += "caught ${e.message}" }.collect { serve(it) } } }
+    println("  serve in collect { }, below catch:  $served, the caller saw ${describe(inCollect.exceptionOrNull())}")
+    served.clear()
+    val inOnEach = runCatching { runBlocking { bread.onEach { serve(it) }.catch { e -> served += "caught ${e.message}" }.collect() } }
+    println("  serve in onEach { }, above catch:   $served, the caller saw ${describe(inOnEach.exceptionOrNull())}")
+
+    println("== a caught exception ends the upstream")
+    println("  " + runBlocking { flowOf(1, 2, 3).map { if (it == 2) error("map failed") else it }.catch { emit(-1) }.toList() })
 }

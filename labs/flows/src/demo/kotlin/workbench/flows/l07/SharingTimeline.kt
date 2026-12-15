@@ -1,9 +1,6 @@
 package workbench.flows.l07
 
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -11,7 +8,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
@@ -45,25 +41,10 @@ private fun screen(started: SharingStarted) = runTest {
     delay(1_500); println("  t=$currentTime: end, upstream starts=${thermometer.starts}")
 }
 
-// A board that people only glance at with .value. Nobody collects it.
-@OptIn(ExperimentalCoroutinesApi::class)
-private fun readOnly() = runTest {
-    println("== a hall board that people only read with .value")
-    for (started in listOf(SharingStarted.WhileSubscribed(5_000), SharingStarted.Lazily, SharingStarted.Eagerly)) {
-        var fetches = 0
-        val feed = flow { while (true) { fetches++; emit(176 + fetches); delay(1_000) } }
-        val scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
-        val board: StateFlow<Int?> = feed.stateIn(scope, started, initialValue = null)
-        delay(3_500)
-        println("  $started: three glances read ${List(3) { board.value }}, upstream fetches=$fetches")
-        scope.cancel()
-    }
-}
-
 fun main(args: Array<String>) {
     when (args.firstOrNull()) {
         "expire" -> screen(SharingStarted.WhileSubscribed(5_000, replayExpirationMillis = 0))
         "stop0" -> screen(SharingStarted.WhileSubscribed())
-        else -> { screen(SharingStarted.WhileSubscribed(5_000)); readOnly() }
+        else -> screen(SharingStarted.WhileSubscribed(5_000))
     }
 }

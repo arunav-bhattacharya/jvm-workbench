@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.flatMapMerge
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.test.TestCoroutineScheduler
@@ -30,6 +31,19 @@ private suspend fun cook(dish: String): String {
     onBurners++; mostOnBurners = maxOf(mostOnBurners, onBurners)
     log("    start cooking $dish (on the burners: $onBurners)")
     try { delay(cookingMs.getValue(dish)); return "$dish:plate" } finally { onBurners-- }
+}
+
+// The first block: a ticket of ten dishes, 100 ms each, with no line for each dish.
+private suspend fun cook100(dish: Int): String {
+    onBurners++; mostOnBurners = maxOf(mostOnBurners, onBurners)
+    try { delay(100); return "plate $dish" } finally { onBurners-- }
+}
+
+private fun ticket(title: String, plates: (Flow<Int>) -> Flow<String>) = runTest {
+    mostOnBurners = 0
+    var count = 0
+    plates((1..10).asFlow()).collect { count++ }
+    println("%-52s %2d plates, done at %4d ms, most on the burners = %d".format(title, count, now(), mostOnBurners))
 }
 
 // flatMapMerge, built by hand: one coroutine runs the lambda per value, a semaphore caps the lanes,
@@ -51,6 +65,12 @@ private fun scenario(title: String, plates: (Flow<String>) -> Flow<String>) = ru
 }
 
 fun main() {
+    println("== a ticket of ten dishes, 100 ms each")
+    ticket("map { cook(it) }") { dishes -> dishes.map { d -> cook100(d) } }
+    ticket("flatMapMerge(4) { flowOf(cook(it)) }") { dishes -> dishes.flatMapMerge(concurrency = 4) { d -> val plate = cook100(d); flowOf(plate) } }
+    ticket("flatMapMerge(4) { flow { emit(cook(it)) } }") { dishes -> dishes.flatMapMerge(concurrency = 4) { d -> flow { emit(cook100(d)) } } }
+    ticket("flatMapMerge { flow { emit(cook(it)) } }") { dishes -> dishes.flatMapMerge { d -> flow { emit(cook100(d)) } } }
+    ticket("flatMapMerge(1) { flow { emit(cook(it)) } }") { dishes -> dishes.flatMapMerge(concurrency = 1) { d -> flow { emit(cook100(d)) } } }
     println("DEFAULT_CONCURRENCY = $DEFAULT_CONCURRENCY")
     scenario("flatMapMerge(2): the cooking is INSIDE the returned flow") { dishes ->
         dishes.flatMapMerge(concurrency = 2) { d -> log("  lambda called for $d"); flow { emit(cook(d)) } }
