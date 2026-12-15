@@ -933,3 +933,6 @@ ul.before li button { justify-self: start; text-align: left; font-weight: 600; }
 .tcard { border: 0; border-radius: var(--r-3); background: var(--sheet); padding: 18px 20px; }
 .tcard:hover { background: var(--hair); }
 p code, li code, td code, dd code, figcaption code, .fl code, .note code { font-size: max(12px, 0.84em); }
+
+/* a narrow phone: the top bar holds one more button (Style), so the brand is the short name */
+@media (max-width: 440px) { .brand i { display: none; } }
