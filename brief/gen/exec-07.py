@@ -7,7 +7,7 @@ import json, pathlib, re, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import fig2
-from fig2 import Svg, figure, tw
+from fig2 import Svg, compare, figure, tw
 
 lab = "labs/executors/src"
 P = "java/workbench/executors/l07"
@@ -64,24 +64,6 @@ def spans(wide, label, rows, top, ticks):
         s.text(left, y + 15, name, "lbl", "start")
         s.rect(left + span * lo / top, y + 20, max(2, span * (hi - lo) / top), 18, "bar " + hue, rx=3)
         s.text(330, y + 34, txt, "lbl num", "end")
-    return s.svg()
-
-def table(wide, label, heads, rows, acc):
-    """Two columns: a case on the left, its answer on the right, and an arrow between them.
-    rows: (case, answer). acc: the row whose answer has the accent."""
-    if wide:
-        s = Svg(700, 26 + len(rows) * 46 - 6, label)
-        lx, lw, rx, rw, hc = 10, 330, 390, 300, "cap mute"
-    else:
-        s = Svg(340, 26 + len(rows) * 46 - 6, label)
-        lx, lw, rx, rw, hc = 2, 198, 218, 120, "cap sm mute"
-    s.text(lx + lw / 2, 16, heads[0], hc)
-    s.text(rx + rw / 2, 16, heads[1], hc)
-    for i, (case, answer) in enumerate(rows):
-        y = 26 + i * 46
-        s.card(lx, y, lw, 38, case, "stone")
-        s.card(rx, y, rw, 38, answer, "acc" if i == acc else "sky")
-        s.line(lx + lw + (4 if wide else 2), y + 19, rx - (4 if wide else 2), y + 19, "ln", head=True)
     return s.svg()
 
 # ------------------------------------------------------------------ part 1 (the video is here)
@@ -513,19 +495,38 @@ private fun safe(call: CompletableFuture<BigDecimal>): CompletableFuture<Optiona
 // each call: its own time limit, and then no failure
 lowest(asks.map { f -> safe(f.orTimeout(200, TimeUnit.MILLISECONDS)) })'''))
 
-def fig_fan(wide):
-    label = ("Four ways to combine the three calls, and the result of each. allOf on the three calls fails after 310 milliseconds. "
-             "handle on each call and then allOf gives 19.80 after 315 milliseconds. orTimeout and handle on each call give 21.50 after "
-             "217 milliseconds. One orTimeout on allOf fails after 208 milliseconds.")
-    rows = ([("allOf on the three calls", "fails after 310 ms"), ("handle on each call, then allOf", "19.80 after 315 ms"),
-             ("orTimeout and handle on each call", "21.50 after 217 ms"), ("One orTimeout on allOf", "fails after 208 ms")] if wide else
-            [("allOf", "fails"), ("handle, then allOf", "19.80"), ("orTimeout + handle", "21.50"), ("orTimeout on allOf", "fails")])
-    return table(wide, label, ("The code", "The request"), rows, 2)
+def fan(each):
+    """The two suppliers that answer and the request, on one scale in ms. each: the limit is on each call, and not on the request."""
+    def draw(s, x, y):
+        X = lambda t: x + 64 + t * 0.8
+        for i, lane in enumerate(("market", "mill", "request")):
+            s.text(x, y + 38 + i * 36, lane, "cap", "start")
+            s.line(X(0), y + 49 + i * 36, X(316), y + 49 + i * 36, "axis")
+        s.card(X(0), y + 20, 80, 26, "21.50", "sky")
+        if each:
+            s.rect(X(0), y + 56, 160, 26, "bar stone", rx=3)
+            s.rect(X(200), y + 56, 80, 26, "ghost", rx=3)
+            s.text(X(100), y + 73, "no answer yet", "cap sm")
+        else:
+            s.card(X(0), y + 56, 240, 26, "19.80", "stone")
+        s.card(X(0), y + 92, (217 if each else 208) * 0.8, 26, "21.50 at 217 ms" if each else "fails at 208 ms", "mint" if each else "acc")
+        a, b = (16, 84) if each else (88, 124)
+        s.line(X(200), y + a, X(200), y + b, "ln")
+        s.text(X(200), y + (10 if each else 139), "limit, 200 ms", "cap sm")
+        for t in (0, 100, 200, 300):
+            s.text(X(t), y + 160, str(t), "cap sm mute")
+    return draw
 
-FIG6 = figure("With a time limit and a `handle` on each call, the request gave 21.50 after 217 ms; with one limit on `allOf`, it failed",
-              "Four ways to combine the three calls, and what the request gave. The time limit is 200 ms.",
+def fig_fan(wide):
+    label = ("Two panels with a lane for the market, the mill and the request, on one scale in milliseconds. The market answers 21.50 after 100, and the mill "
+             "19.80 after 300. A limit on each call: the limit of 200 cuts the call to the mill, and the request gives 21.50 at 217. One limit on allOf: "
+             "the limit of 200 cuts the request, which fails at 208 with no price.")
+    return compare(label, 166, ("A limit on each call", fan(True)), ("One limit on allOf", fan(False)), wide)
+
+FIG6 = figure("A limit on each call cuts only the slow mill, and one limit on `allOf` cuts the full request",
+              "Time in milliseconds. In the dashed part, the call to the mill runs on. The corner shop fails in the two versions, and the drawing leaves it out.",
               fig_fan(True), fig_fan(False),
-              "One run of each mode of `FanOutDemo` on the test Mac: `all`, `safe`, `limit` and `onelimit`. The failures came after 310 ms and 208 ms, and 19.80 came after 315 ms.")
+              "The result times are from one run of `FanOutDemo` with `limit` and one with `onelimit`, on the test Mac. Three runs gave 214 to 217 ms and 207 to 214 ms.")
 
 # ------------------------------------------------------------------ the record
 L = {

@@ -118,6 +118,6 @@ video.
 
 ## Figures, second pass
 
-- Part 1, A stress test: chart to compare. The threads meet or do not meet. The lengths of the bars are not measured.
+- Part 1, A stress test: chart to compare. The threads meet or do not meet. The lengths of the bars are not measured. The stress test now has 8 bars for its 8 threads.
 - Part 4, Hold a thread with a latch: chart to sequence. The order between the test, the callers and the loader makes the race come each time.
 - Part 7, A JFR recording: a chart with different bars. The bars are now the times of the waits, not the counts. The mean of 5 ms is 1,680 ms divided by 332 waits.

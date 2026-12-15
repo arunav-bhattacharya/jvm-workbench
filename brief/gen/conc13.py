@@ -112,21 +112,23 @@ threads.forEach { it.join() }'''))
 def overlap(stress):
     """Threads as bars on a time line, from left to right. stress: all threads leave one start line."""
     def draw(s, x, y):
-        for r, (a, w) in enumerate(((20, 276), (20, 292), (20, 268), (20, 300)) if stress else ((20, 96), (136, 96))):
-            s.card(x + a, y + 22 + r * 30, w, 26, f"thread {r + 1}", "mint" if stress else "sky")
+        ends = (286, 294, 282, 300, 290, 278, 296, 288)
+        for r, (a, w) in enumerate([(20, w - 20) for w in ends] if stress else ((20, 96), (136, 96))):
+            s.text(x + 2, y + 30 + r * 17, str(r + 1), "cap sm", "start")
+            s.rect(x + a, y + 19 + r * 17, w, 13, "bar mint" if stress else "bar sky", rx=3)
         if stress:
-            s.text(x + 4, y + 12, "start line", "cap", "start")
-            s.rect(x + 8, y + 18, 6, 122, "bar acc", rx=2)
-        s.text(x + 20, y + 160, "100,000 adds each" if stress else "1,000 adds each", "cap", "start")
-        s.text(x + 320, y + 160, "failed 20 of 20" if stress else "failed 2 of 20", "lbl num", "end")
+            s.text(x + 14, y + 10, "start line", "cap", "start")
+            s.rect(x + 13, y + 15, 6, 140, "bar acc", rx=2)
+        s.text(x + 14, y + 176, "100,000 adds each" if stress else "1,000 adds each", "cap", "start")
+        s.text(x + 320, y + 176, "failed 20 of 20" if stress else "failed 2 of 20", "lbl num", "end")
     return draw
 
 aria0 = ("Two panels with threads as bars, and time from left to right. In the usual test, thread 1 ends before thread 2 starts, and the test failed in 2 of 20 runs. "
-         "In the stress test, the threads leave one start line together and overlap for the full time, and the test failed in 20 of 20 runs.")
+         "In the stress test, the 8 threads leave one start line together and overlap for the full time, and the test failed in 20 of 20 runs.")
 FIG0 = figure("In the usual test the threads rarely meet, and in the stress test they overlap",
-              "One bar for each thread, with time from left to right. The stress test has eight threads, and the drawing shows four.",
-              compare(aria0, 166, ("Usual test: 2 threads", overlap(False)), ("Stress test: 8 threads", overlap(True))),
-              compare(aria0, 166, ("Usual test: 2 threads", overlap(False)), ("Stress test: 8 threads", overlap(True)), wide=False),
+              "One numbered bar for each thread, with time from left to right.",
+              compare(aria0, 182, ("Usual test: 2 threads", overlap(False)), ("Stress test: 8 threads", overlap(True))),
+              compare(aria0, 182, ("Usual test: 2 threads", overlap(False)), ("Stress test: 8 threads", overlap(True)), wide=False),
               "One run of `NaiveVsStress` on the test Mac. The bars are not measured times. In three runs, the usual test failed 0, 6 and 2 times of 20. Your numbers will be different.")
 
 # ------------------------------------------------------------------ part 2: the invariant and the time limit
