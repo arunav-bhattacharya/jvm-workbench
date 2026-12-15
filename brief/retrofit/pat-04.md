@@ -49,3 +49,8 @@ three lines that the video reads.
 ### Figures, second pass
 
 - Part 4: compare -> isometric scene `ports`. Reason: the desk is in the middle and the adapters are at the edge, so the parts have a place (question 6).
+
+### Figures, third pass: tables in cards
+
+- Part 1: table -> sequence. Reason: the shop, the adapter and the library talk in turns (question 4).
+- Part 2: table -> flow of the fields. Reason: the quantity and the unit become one field; the three products are in the output block (question 5).

@@ -109,11 +109,31 @@ One method gave two classes. For an enum with 64 constants or fewer, `EnumSet.no
 Use the usual names, so that a reader finds your factory: `of`, `from`, `valueOf`, `parse`, `create`. Make the constructor private. Then each object in the program came through your checks. The price is small: a class with only private constructors cannot have a subclass outside its own file.
 
 Next action: run the box below, and write the four class names first."""
-L0 = "Four calls of two factories and the class of each result. List.of(1) gives List12. List.of(1, 2, 3) gives ListN. EnumSet of 7 constants gives RegularEnumSet. EnumSet of 171 constants gives JumboEnumSet."
-R0 = [("one element", [(("List.of(1)", "List.of(1)"), "sky"), ("List12", "lilac")]), ("three elements", [(("List.of(1, 2, 3)", "List.of(1, 2, 3)"), "sky"), ("ListN", "acc")]),
-      ("7 constants", [("EnumSet.noneOf", "sky"), ("RegularEnumSet", "lilac")]), ("171 constants", [("EnumSet.noneOf", "sky"), ("JumboEnumSet", "lilac")])]
-FIG0 = gridfig("The same method gives two different classes", "Two factories of the JDK, each with a small input and a larger one.",
-               L0, ["You call", "You get"], R0, "From `FactoriesInTheJdk` on the test Mac, JDK 25. A different JDK can use different classes.", left=150)
+def choose(wide):
+    label = ("The factory EnumSet.noneOf asks one question: has the enum 64 constants or fewer? Yes: TimeUnit has 7 constants, and the result is a RegularEnumSet. "
+             "No: the enum of the scripts has 171 constants, and the result is a JumboEnumSet.")
+    if wide:
+        s = Svg(700, 164, label)
+        s.card(6, 56, 170, 50, "Your code", "sky", sub="EnumSet.noneOf(type)")
+        s.line(179, 81, 203, 81, "ln", True)
+        s.card(209, 56, 180, 50, "64 or fewer?", "acc", sub="constants of the enum")
+        s.line(392, 81, 410, 81, "ln").line(410, 33, 410, 129, "ln").line(410, 33, 509, 33, "ln", True).line(410, 129, 509, 129, "ln", True)
+        s.text(456, 25, "yes", "cap").text(456, 121, "no", "cap")
+        s.card(515, 8, 179, 50, "RegularEnumSet", "mint", sub="TimeUnit: 7").card(515, 104, 179, 50, "JumboEnumSet", "lilac", sub="the scripts: 171")
+        return s.svg()
+    s = Svg(340, 236, label)
+    s.card(70, 4, 200, 48, "Your code", "sky", sub="EnumSet.noneOf(type)")
+    s.line(170, 55, 170, 72, "ln", True)
+    s.card(70, 78, 200, 44, "64 or fewer?", "acc", sub="constants of the enum")
+    s.line(170, 125, 170, 134, "ln").line(85, 134, 255, 134, "ln").line(85, 134, 85, 172, "ln", True).line(255, 134, 255, 172, "ln", True)
+    s.text(97, 157, "yes", "cap sm", "start").text(243, 157, "no", "cap sm", "end")
+    s.card(6, 178, 158, 50, "RegularEnumSet", "mint", sub="TimeUnit: 7").card(176, 178, 158, 50, "JumboEnumSet", "lilac", sub="the scripts: 171")
+    return s.svg()
+
+FIG0 = figure("The same method gives two different classes",
+              "The way of one call of `EnumSet.noneOf`. The factory asks a question about the input, and the answer picks the class.",
+              choose(True), choose(False),
+              "From `FactoriesInTheJdk` on the test Mac, JDK 25. `List.of` picks a class in the same way: `List12` for one element, and `ListN` for three. A different JDK can use different classes.")
 
 # ------------------------------------------------------------------ part 2 (the video is at this index)
 S1 = """Do not write `new` in the code that uses an object, if a different place must decide the class. Let that code ask for the object.
@@ -183,13 +203,35 @@ A real customer gets no notice. No compiler, no test and no log tells you. The `
 The same rule is good for a sealed type, because the compiler knows each of its subtypes. It is not possible for a `String` or an `int`: the compiler cannot list all the values, so a `default` is necessary. Change such a value into an enum at the edge of your program, and then use a `switch` with no `default`.
 
 Next action: do the box below, and add the pigeon."""
-L2 = ("A new constant PIGEON in the enum. With no default, the build stops at the factory, and no notice is lost. "
-      "With a default that gives the fake messenger, the build passes, and the notice goes to the fake.")
-R2 = [("no default", [("stops at the factory", "mint"), (("none is lost", "none is lost"), "mint")]), ("with a default", [("passes", "stone"), (("goes to the fake messenger", "goes to the fake"), "acc")])]
+def stop(s, x1, y1, x2, y2):
+    """An arrow that does not arrive: a line that ends at a bar."""
+    d = 9
+    s.line(x1, y1, x2, y2, "ln")
+    s.line(x2 - d, y2, x2 + d, y2, "ln") if x1 == x2 else s.line(x2, y2 - d, x2, y2 + d, "ln")
 
-FIG2 = gridfig("A `default` sends the new notice to the fake messenger, with no error", "The enum has a new constant, `PIGEON`. What the build does, and where the notice goes.",
-               L2, ["The build", "The notice"], [(n, [(c[0] if c[0] != "stops at the factory" else ("stops at the factory", "stops"), c[1]) for c in cs]) for n, cs in R2],
-               "From `MessengerFactory` and its Kotlin twin on the test Mac, with the changes of the box.", left=150)
+
+def branches(wide):
+    label = ("The switch of the factory with the new constant PIGEON, two times. SMS, EMAIL and FAKE each go to their own messenger. With no default, PIGEON has no branch, and the build stops with an error. "
+             "With a default, PIGEON goes to the FakeMessenger, so nothing is sent.")
+    def draw(default):
+        def d(s, x, y):
+            for i, (a, b) in enumerate((("SMS", "SmsMessenger"), ("EMAIL", "EmailMessenger"), ("FAKE", "FakeMessenger"))):
+                s.card(x, y + i * 48, 88, 34, a, "stone").card(x + 180, y + i * 48, 140, 34, b, "acc" if default and i == 2 else "mint")
+                s.line(x + 91, y + i * 48 + 17, x + 174, y + i * 48 + 17, "ln", True)
+            s.card(x, y + 144, 88, 34, "PIGEON", "peach")
+            if default:
+                s.line(x + 91, y + 161, x + 176, y + 124, "ln", True)
+                s.text(x + 250, y + 165, "no error", "cap sm mute")
+            else:
+                stop(s, x + 91, y + 161, x + 152, y + 161)
+                s.card(x + 180, y + 144, 140, 34, "a build error", "bad")
+        return d
+    return compare(label, 182, ("No default", draw(False)), ("With a default", draw(True)), wide)
+
+FIG2 = figure("A `default` sends the new notice to the fake messenger, with no error",
+              "The branches of the factory after the enum got a new constant, `PIGEON`. An arrow is a branch of the `switch`.",
+              branches(True), branches(False),
+              "From `MessengerFactory` and its Kotlin twin on the test Mac, with the changes of the box. With the `default`, the demo printed `PIGEON -> fake: nothing sent`.")
 
 # ------------------------------------------------------------------ part 4
 S3 = """Return a sealed result from a factory that checks its input. Then the caller must handle the bad answer, and the compiler checks it.
@@ -215,10 +257,53 @@ Kotlin has two more places for a factory:
 - A function at the top of a file with the name of the interface. The Kotlin coding conventions permit it for an abstract return type. `Job()` and `MutableStateFlow(0)` of kotlinx.coroutines are such functions. They gave a `JobImpl` and a `StateFlowImpl`.
 
 Next action: do the box below, and add a fourth type of result."""
-L3 = "Three inputs of Slot.parse and their result. sat 10 gives Ok, with the slot SAT 10:00. FRI 23 gives BadHour, with the hour 23. MOON 9 gives BadDay, with the text MOON. None throws."
-R3 = [("sat 10", [("Ok", "mint"), ("SAT 10:00", "mint")]), ("FRI 23", [("BadHour", "acc"), ("23", "peach")]), ("MOON 9", [("BadDay", "stone"), ("MOON", "peach")])]
-FIG3 = gridfig("Each input gives a result with a type, and nothing throws", "What `Slot.parse` returns for three texts of a customer: the type, and the data in it.",
-               L3, ["The type", "The data"], R3, "From `CompanionFactories` and its Java twin on the test Mac. The shop delivers from 8 to 19.", left=110)
+def gates(label, rows, wide):
+    """A path with questions, from the top to the bottom. rows: (text, small text or None, hue, way out or None).
+    A way out is (answer that leaves, text, small text, hue, answer that goes down). Each text can be a pair (wide, phone)."""
+    pick = lambda t: t if t is None or isinstance(t, str) else t[0 if wide else 1]
+    n = len(rows)
+    if wide:
+        h, gap = 44, 28
+        s = Svg(700, n * (h + gap) - gap + 8, label)
+        for i, (t, sub, hue, out) in enumerate(rows):
+            y = 4 + i * (h + gap)
+            s.card(14, y, 310, h, pick(t), hue, sub=pick(sub))
+            if i < n - 1:
+                s.line(169, y + h + 3, 169, y + h + gap - 4, "ln", True)
+                if out:
+                    s.text(181, y + h + 18, out[4], "cap sm", "start")
+            if out:
+                s.line(328, y + h / 2, 402, y + h / 2, "ln", True)
+                s.text(363, y + h / 2 - 7, out[0], "cap sm")
+                s.card(408, y, 278, h, pick(out[1]), out[3], sub=pick(out[2]))
+        return s.svg()
+    s = Svg(340, sum(106 if r[3] else 66 for r in rows) - 22 + 8, label)
+    y = 4
+    for i, (t, sub, hue, out) in enumerate(rows):
+        s.card(10, y, 320, 44, pick(t), hue, sub=pick(sub))
+        step = 106 if out else 66
+        if out:
+            s.line(76, y + 47, 76, y + 74, "ln").line(76, y + 74, 90, y + 74, "ln", True)
+            s.card(96, y + 54, 234, 40, f"{out[0]}: {pick(out[1])}", out[3], "lbl sm", sub=pick(out[2]))
+            s.text(42, y + 90, out[4], "cap sm", "start")
+        if i < n - 1:
+            s.line(36, y + 47, 36, y + step - 4, "ln", True)
+        y += step
+    return s.svg()
+
+def parse(wide):
+    label = ("The way of a text through Slot.parse. First question: is the day known? No: the result is BadDay, for the text MOON 9. Second question: is the hour from 8 to 19? "
+             "No: the result is BadHour, for FRI 23. Yes to both: the result is Ok, for sat 10. Each way out is a result, and none is an exception.")
+    rows = [("Slot.parse(text)", None, "sky", None),
+            ("Is the day known?", None, "stone", ("no", "BadDay", "MOON 9 gives the text MOON", "peach", "yes")),
+            ("Is the hour from 8 to 19?", None, "stone", ("no", "BadHour", "FRI 23 gives the hour 23", "acc", "yes")),
+            ("Ok", "sat 10 gives the slot SAT 10:00", "mint", None)]
+    return gates(label, rows, wide)
+
+FIG3 = figure("Each input gives a result with a type, and nothing throws",
+              "The two questions of `Slot.parse`. A way to the right is a bad answer of the customer, and it is a result too.",
+              parse(True), parse(False),
+              "From `CompanionFactories` and its Java twin on the test Mac. The shop delivers from 8 to 19.")
 
 # ------------------------------------------------------------------ part 5
 S4 = """When some objects must match, make one choice for the full set. The pattern Abstract Factory is one interface that makes each object of a set.
@@ -245,12 +330,25 @@ What is cheap, and what is expensive? A new company is cheap: one branch in the 
 Do you have one set for the full program? Then pick it one time in `main`, and write no factory.
 
 Next action: run the box below, and then add the third service."""
-L4 = ("Two references and two trackers. The reference PP-o-17-2500 of Pedal Post: the tracker of Pedal Post finds it, the tracker of Big Blue Vans refuses it. "
-      "The reference BB-o-17-2500 of Big Blue Vans: the tracker of Big Blue Vans finds it.")
-R4 = [(("PP-o-17-2500", "reference PP-o-17-2500"), [("on its way", "mint"), ("refused", "acc")]), (("BB-o-17-2500", "reference BB-o-17-2500"), [("refused", "stone"), ("on its way", "mint")])]
-FIG4 = gridfig("A reference is good only at the company that made it", "Two booking references, and the answer of each tracker.",
-               L4, [("Tracker of Pedal Post", "Pedal Post"), ("Tracker of Big Blue Vans", "Big Blue Vans")], R4,
-               "From the first four lines of `CourierFamilies` on the test Mac. A refused reference gives an exception.", left=150)
+def families(wide):
+    label = ("Two courier companies, each with a booker and a tracker, drawn two times. One choice for the set: the reference PP-o-17-2500 goes from the booker of Pedal Post to the tracker of Pedal Post, "
+             "and it finds the parcel. A choice for each part: the same reference goes to the tracker of Big Blue Vans, and it refuses the reference.")
+    def draw(wrong):
+        def d(s, x, y):
+            for c, name in ((0, "Pedal Post"), (170, "Big Blue Vans")):
+                s.rect(x + c, y, 150, 166, "card ghost")
+                s.text(x + c + 75, y + 20, name, "cap")
+            s.card(x + 12, y + 32, 126, 46, "Booker", "sky", sub="PP-o-17-2500").card(x + 182, y + 32, 126, 46, "Booker", "stone")
+            s.card(x + 12, y + 110, 126, 46, "Tracker", *(("stone",) if wrong else ("mint",)), sub=None if wrong else "finds it")
+            s.card(x + 182, y + 110, 126, 46, "Tracker", "acc" if wrong else "stone", sub="refuses it" if wrong else None)
+            s.line(x + 75, y + 81, x + (196 if wrong else 75), y + 105, "ln", True)
+        return d
+    return compare(label, 170, ("One choice for the set", draw(False)), ("A choice for each part", draw(True)), wide)
+
+FIG4 = figure("A reference is good only at the company that made it",
+              "The two companies, each with its booker and its tracker. The arrow is the reference that the booker gave.",
+              families(True), families(False),
+              "From the first four lines of `CourierFamilies` on the test Mac. A refused reference gives an exception, and `BB-o-17-2500` at Pedal Post gives it too.")
 
 # ------------------------------------------------------------------ the record
 DK = """class Email private constructor(val value: String) {

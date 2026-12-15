@@ -7,7 +7,7 @@ brief/retrofit/co-09.md. The isometric scene of part 1 is in brief/gen/iso/co-09
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, sequence, figure, iso, tw
+from fig2 import Svg, bars, compare, sequence, figure, iso, tw
 
 lab = "labs/coroutines/src"
 P = "kotlin/workbench/coroutines/l09"
@@ -405,23 +405,27 @@ Two related tools: for a callback that runs one time, use `suspendCancellableCor
 
 Next action: run the box below, and compare the two lines `listeners left`."""
 
+def levels(s, x, y, cards, links):
+    """Cards from the top to the bottom in a panel of 320 units. cards: (text, second line, hue).
+    links, between two cards: "go" is an arrow, "stop" is a line that ends at a bar, None is no link."""
+    for i, (t, sub, hue) in enumerate(cards):
+        s.card(x + 25, y + i * 72, 270, 46, t, hue, sub=sub)
+        if i and links[i - 1] == "go":
+            s.line(x + 160, y + i * 72 - 23, x + 160, y + i * 72 - 5, "ln", True)
+        elif i and links[i - 1] == "stop":
+            s.line(x + 160, y + i * 72 - 23, x + 160, y + i * 72 - 12, "ln").line(x + 148, y + i * 72 - 12, x + 172, y + i * 72 - 12, "ln")
+
+
 def probefig(wide):
-    label = ("A comparison of two flows from one listener API. With awaitClose, the collector got three readings, and no listener stayed. "
-             "With no awaitClose, callbackFlow threw IllegalStateException, and one listener stayed in the probe.")
-    if wide:
-        s = Svg(700, 142, label)
-        s.text(320, 18, "With awaitClose", "lbl").text(570, 18, "With no awaitClose", "lbl")
-        s.text(10, 56, "The collector got", "lbl", "start").text(10, 110, "Listeners left in the probe", "lbl", "start")
-        s.card(210, 30, 220, 42, "3 readings", "mint").card(460, 30, 220, 42, "IllegalStateException", "stone")
-        s.card(210, 84, 220, 42, "0", "mint").card(460, 84, 220, 42, "1", "acc")
-        return s.svg()
-    s = Svg(340, 124, label)
-    s.card(10, 6, 320, 50, "With awaitClose", "mint", sub="3 readings, 0 listeners left")
-    s.card(10, 68, 320, 50, "With no awaitClose", "acc", sub="IllegalStateException, 1 listener left")
-    return s.svg()
+    label = ("The block of callbackFlow with awaitClose and without it. With awaitClose: the block registers a listener, awaitClose pauses the block until take(3) stops the collector, the block unregisters the listener, "
+             "and the probe has 0 listeners. With no awaitClose: the block registers a listener and ends at once with an IllegalStateException. The unregister never runs, and the probe still has 1 listener.")
+    first = ("register { ... }", "the probe has 1 listener", "sky")
+    a = [first, ("awaitClose", "waits: 3 readings come", "mint"), ("unregister()", "take(3) stopped the collector", "sky"), ("The probe", "0 listeners left", "stone")]
+    b = [first, ("The block ends", "IllegalStateException", "stone"), ("unregister()", "never runs", "ghost"), ("The probe", "1 listener left", "acc")]
+    return compare(label, 264, ("With awaitClose", lambda s, x, y: levels(s, x, y, a, ["go"] * 3)), ("With no awaitClose", lambda s, x, y: levels(s, x, y, b, ["go", "stop", None])), wide)
 
 FIG5 = figure("With no awaitClose, callbackFlow threw IllegalStateException, and one listener stayed in the probe",
-              "The result of `take(3)` on two flows of `ProbeBridge`, and the number of listeners that the probe still had.",
+              "The steps of the block in two flows of `ProbeBridge`, with `take(3)`. The line stops where the block ends too early.",
               probefig(True), probefig(False),
               "From the output of `ProbeBridge` on the test Mac, the same in three runs. The Reactor twin with no `onDispose` printed three readings, and one listener stayed.")
 

@@ -7,7 +7,7 @@ brief/retrofit/pat-04.md. The isometric scene is in brief/gen/iso/pat-04.js.
 import json, pathlib, re, sys, textwrap
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, iso
+from fig2 import Svg, figure, iso, sequence
 
 UNIT = "l04"
 SRC = "labs/patterns/src"
@@ -122,12 +122,17 @@ The error of the courier went through your port. Now each caller must know about
 For a port with one method, a lambda is sufficient. `Courier { _, grams -> "QUICK-$grams" }` is an adapter, and it is a good fake for a test.
 
 Next action: run the box below, and then delete the `catch` in each language."""
-L0 = ("Three things cross the adapter. The request: book 12 Mill Lane and 2500 grams becomes a parcel tag in XML. The answer: the tag ok with ref R-2500 becomes the text R-2500. The error: IOException becomes CourierUnavailable.")
-R0 = [("request", [(("12 Mill Lane, 2500 g", "12 Mill Lane"), "sky"), (("<parcel grams='2500' ...>", "<parcel ...>"), "stone")]),
-      ("answer", [("R-2500", "sky"), (("<ok ref='R-2500'/>", "<ok ref=...>"), "stone")]),
-      ("error", [(("CourierUnavailable", "Unavailable"), "acc"), ("IOException", "stone")])]
-FIG0 = gridfig("The adapter translates the request, the answer and the error", "Each row is one thing that crosses the adapter: the words of the shop, and the words of the courier.",
-               L0, [("Your side of the adapter", "Your side"), ("The side of the courier", "Their side")], R0, "From `XmlAdapterDemo`. The row in colour is the one that Kotlin lets you forget.", left=110)
+def talk(wide):
+    label = ("The shop, the adapter and the library of the courier talk in turns. The shop calls book with an address and 2500 grams. The adapter sends a parcel tag in XML to the library. The library answers with an ok tag that has the "
+             "reference R-2500. The adapter gives the text R-2500 to the shop. When the office is closed, the library throws an IOException, and the adapter throws CourierUnavailable to the shop.")
+    return sequence(label, [("The shop", "sky"), ("The adapter", "mint"), ("The courier library", "stone")] if wide else [("Shop", "sky"), ("Adapter", "mint"), ("Library", "stone")],
+                    [("call", 0, 1, ("book(address, 2500)", "book()")), ("call", 1, 2, ("<parcel grams='2500' ...>", "<parcel ...>")), ("reply", 2, 1, ("<ok ref='R-2500'/>", "<ok ref=...>")),
+                     ("reply", 1, 0, "R-2500"), ("reply", 2, 1, ("or an IOException", "IOException")), ("reply*", 1, 0, ("CourierUnavailable", "our exception"))], wide)
+
+FIG0 = figure("The adapter translates the request, the answer and the error",
+              "Two bookings, from the top to the bottom: one with an answer, and one with an error. A dashed line is what comes back.",
+              talk(True), talk(False),
+              "From `XmlAdapterDemo`. The message in colour is `CourierUnavailable`, the translation that Kotlin lets you forget.")
 
 # ------------------------------------------------------------------ part 2
 S1 = """Use a function as the adapter when you only change data from one form to another. You need no port and no class.
@@ -162,11 +167,28 @@ Two rules:
 What about a unit that you do not know? Throw. The function has an `else` that stops with `unknown unit OZ`. A wrong weight is worse than an error.
 
 Next action: run the box below, and write the grams of the new row first."""
-L1 = ("Three rows of the supplier and the product of the shop. 2.5 KG and Y gives 2500 grams, in stock. 1.5 LB and Y gives 680 grams, in stock. 10 KG and N gives 10000 grams, not in stock.")
-R1 = [("T-1001", [("2.5 KG, Y", "stone"), (("2,500 g, in stock", "2,500 g, yes"), "mint")]), ("T-1002", [("1.5 LB, Y", "stone"), (("680 g, in stock", "680 g, yes"), "acc")]),
-      ("T-1003", [("10 KG, N", "stone"), (("10,000 g, not in stock", "10,000 g, no"), "mint")])]
-FIG1 = gridfig("One function changes pounds to grams, and pounds stop there", "Three rows of the price list, and the product that the shop gets.",
-               L1, [("The row of the supplier", "The supplier"), ("Our product", "Our product")], R1, "From `ExtensionAdapters` and its Java twin on the test Mac. 1.5 pounds is 680.4 grams, and the function rounds it.", left=110)
+def fields(wide):
+    label = ("One row of the supplier and the product of the shop, field by field. The code T-1002 goes to code. The quantity 1.5 and the unit LB go together into one field: 680 grams. avail Y goes to inStock true. "
+             "No field of the product has a unit.")
+    W, w, h, st = (700, 220, 34, 44) if wide else (340, 138, 34, 44)
+    s = Svg(W, 206, label)
+    lx, rx = (40, 440) if wide else (6, 196)
+    s.text(lx + w / 2, 18, "The row of the supplier" if wide else "SupplierItem", "cap").text(rx + w / 2, 18, "The product of the shop" if wide else "Product", "cap")
+    for i, t in enumerate(("code = T-1002", "qty = 1.5", "unit = LB", "avail = Y")):
+        s.card(lx, 30 + i * st, w, h, t, "peach")
+    for r, t, hue in ((0, "code = T-1002", "sky"), (1.5, "grams = 680", "acc"), (3, "inStock = true", "sky")):
+        s.card(rx, 30 + r * st, w, h, t, hue)
+    cy = lambda r: 30 + r * st + h / 2
+    for a, b in ((0, 0), (1, 1.5), (2, 1.5), (3, 3)):
+        s.line(lx + w + 3, cy(a), rx - 6, cy(b) + (b - a) * -8, "ln", True)
+    if wide:
+        s.text(350, 40, "toProduct()", "cap sm mute")
+    return s.svg()
+
+FIG1 = figure("One function changes pounds to grams, and pounds stop there",
+              "The second row of the price list, and the product that `toProduct()` makes from it. Two fields of the supplier become one field of the shop.",
+              fields(True), fields(False),
+              "From `ExtensionAdapters` and its Java twin on the test Mac. 1.5 pounds is 680.4 grams, and the function rounds it. The other two rows are 2.5 KG and 10 KG.")
 
 # ------------------------------------------------------------------ part 3
 S2 = """Put a job with more than one step behind one method. That class is a facade. It owns the order of the steps, and the repair after a failure.

@@ -51,3 +51,10 @@ The minutes (70) are an estimate.
 - Line 65, "Kotlin 2.4 only warns, at the line that calls copy". It also warns at the class.
 - Lines 38 to 42 have a form with a list that is clipped to it. The lesson has a form and a board. The two
   pictures say the same thing, so this is not an error.
+
+### Figures, third pass: tables in cards
+
+- Part 1: table -> compare. Reason: the second `true` goes to one parameter or to the other one (question 3).
+- Part 3: table -> compare. Reason: the line stops at the edge of the inner block, or it goes to the outer block (question 3).
+- Part 5: table -> compare with three panels. Reason: two owners point to one list or to two (question 3).
+- Part 6: table -> compare. Reason: `copy()` goes past the check, or through it (question 3).

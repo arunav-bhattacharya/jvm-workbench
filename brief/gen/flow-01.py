@@ -7,7 +7,7 @@ brief/retrofit/flow-01.md.
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, figure, sequence
+from fig2 import Svg, compare, figure, sequence
 
 lab = "labs/flows/src"
 P = "kotlin/workbench/flows/l01"
@@ -545,18 +545,29 @@ In `RealFlowJava`, a publisher of three dishes cooked nothing after `subscribe`.
 Next action: do the box below, and write the line that `RealFlowJava` prints directly after `subscribe`."""
 
 def real(wide):
-    label = ("The toy and the library, in three rows. The collector: ToyCollector.emit(value) and FlowCollector.emit(value). "
-             "The flow: ToyFlow.collect(collector) and Flow.collect(collector). The builder: toyFlow keeps the block, with 7 frames below "
-             "the diner. flow of the library keeps the block and adds SafeCollector, with 12 frames below the diner.")
-    rows = [(("ToyCollector.emit(value)", "a fun interface", "stone"), ("FlowCollector.emit(value)", "a fun interface", "stone")),
-            (("ToyFlow.collect(collector)", "an interface", "stone"), ("Flow.collect(collector)", "an interface", "stone")),
-            (("toyFlow { } keeps the block", "7 frames below the diner", "sky"), ("flow { } adds SafeCollector", "12 frames below the diner", "acc"))]
-    return cols(("The toy of this lesson", "kotlinx.coroutines 1.11.0"), rows, label, wide)
+    label = ("The way of one value in the toy and in the library. The toy: emit of the block calls the collector of the diner directly, with 7 frames below the diner. The library: emit of the block calls SafeCollector, "
+             "and SafeCollector calls the collector of the diner, with 12 frames below the diner.")
+    def draw(lib):
+        def d(s, x, y):
+            s.card(x + 40, y, 240, 46, "flow { }" if lib else "toyFlow { }", "mint", sub="emit(value)")
+            if lib:
+                s.line(x + 160, y + 49, x + 160, y + 68, "ln", True)
+                s.card(x + 40, y + 74, 240, 46, "SafeCollector", "acc", sub="makes the checks")
+                s.line(x + 160, y + 123, x + 160, y + 142, "ln", True)
+            else:
+                s.line(x + 160, y + 49, x + 160, y + 142, "ln", True)
+            s.card(x + 40, y + 148, 240, 46, "The diner", "sky", sub="the lambda of collect")
+            n = 12 if lib else 7
+            s.text(x + 16, y + 222, f"{n} frames below the diner", "cap", "start")
+            for i in range(n):
+                s.rect(x + 16 + i * 24, y + 232, 20, 16, "bar stone", rx=3)
+        return d
+    return compare(label, 252, ("The toy of this lesson", draw(False)), ("kotlinx.coroutines 1.11.0", draw(True)), wide)
 
 FIG6 = figure("The library has the same two functions, and flow { } adds a checker: 12 frames below the diner, where the toy has 7",
-              "The two interfaces and the builder: the toy on the left, the library on the right. The frames are the stack below the collector, with no operator.",
+              "The way of one value from `emit` to the collector. A small box at the bottom is one frame of the stack below the collector, with no operator.",
               real(True), real(False),
-              "The frames are from the lines `0 map` of `OperatorChain` on the test Mac. The interfaces are from `Flow.kt` and `FlowCollector.kt` of kotlinx.coroutines 1.11.0.")
+              "The frames are from the lines `0 map` of `OperatorChain` on the test Mac. The place of the checker is from the source of kotlinx.coroutines 1.11.0.")
 
 # ------------------------------------------------------------------ the record
 DOC_FLOW = "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/-flow/"

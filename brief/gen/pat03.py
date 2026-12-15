@@ -7,7 +7,7 @@ brief/retrofit/pat-03.md. The isometric scene is in brief/gen/iso/pat-03.js.
 import json, pathlib, re, sys, textwrap
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, iso
+from fig2 import Svg, compare, figure, iso
 
 UNIT = "l03"
 SRC = "labs/patterns/src"
@@ -126,12 +126,36 @@ The block `init` has the rules. It runs each time that an object is made, and `c
 Java has no named arguments and no defaults. It sees a Kotlin class with defaults as one constructor with seven parameters. Add `@JvmOverloads`, and Java sees six constructors. On """ + MACHINE + """, they had 2 to 7 parameters. They leave out parameters only from the end, so the position problem comes back.
 
 Next action: run the box below, and find the label that is wrong."""
-L0 = ("The label that the clerk wants, and two ways to ask for it. The clerk wants FRAGILE and EXPRESS. Seven arguments by position give FRAGILE and THIS-WAY-UP. "
-      "Named arguments give FRAGILE and EXPRESS.")
-R0 = [("by position", [(("true, true, false", "true, true, false"), "stone"), (("FRAGILE, THIS-WAY-UP", "THIS-WAY-UP"), "acc")]),
-      ("by name", [(("fragile and express = true", "names = true"), "sky"), (("FRAGILE, EXPRESS", "EXPRESS"), "mint")])]
-FIG0 = gridfig("One `true` in the wrong place prints the wrong label", "The clerk wants FRAGILE and EXPRESS. Each row is a way to ask, and the marks on the label.",
-               L0, ["The call", ("The label", "The second mark")], R0, "From `LabelDemo` on the test Mac. No compiler stops the first call.", left=110)
+def stop(s, x1, y1, x2, y2):
+    """An arrow that does not arrive: a line that ends at a bar."""
+    d = 9
+    s.line(x1, y1, x2, y2, "ln")
+    s.line(x2 - d, y2, x2 + d, y2, "ln") if x1 == x2 else s.line(x2, y2 - d, x2, y2 + d, "ln")
+
+
+def slots(wide):
+    label = ("The three boolean parameters of a label, and the values of one call, two times. By position: true goes to fragile, the second true goes to thisWayUp, and false goes to express. The label has FRAGILE and "
+             "THIS-WAY-UP. With names: fragile = true goes to fragile, express = true goes to express, and thisWayUp stays false. The label has FRAGILE and EXPRESS.")
+    def draw(named):
+        def d(s, x, y):
+            vals = [("true", "fragile ="), ("true", "express =")] if named else [("true", None), ("true", None), ("false", None)]
+            for i, (v, name) in enumerate(vals):
+                s.card(x + i * 110, y, 100, 44, v, "sky", sub=name) if not name else (s.rect(x + i * 110, y, 100, 44, "card sky"), s.text(x + i * 110 + 50, y + 18, name, "cap sm"), s.text(x + i * 110 + 50, y + 35, v, "lbl"))
+            for i, (p, v) in enumerate((("fragile", "true"), ("thisWayUp", "stays false" if named else "true"), ("express", "true" if named else "false"))):
+                wrong = not named and i == 1
+                s.card(x + i * 110, y + 86, 100, 46, p, "acc" if wrong else "mint" if v == "true" else "ghost" if named else "stone", sub=v)
+                if not named or i == 0:
+                    s.line(x + i * 110 + 50, y + 47, x + i * 110 + 50, y + 81, "ln", True)
+            if named:
+                s.line(x + 160, y + 47, x + 258, y + 81, "ln", True)
+            s.text(x + 160, y + 160, "The label: FRAGILE, " + ("EXPRESS" if named else "THIS-WAY-UP"), "lbl")
+        return d
+    return compare(label, 168, ("By position", draw(False)), ("With names", draw(True)), wide)
+
+FIG0 = figure("One `true` in the wrong place prints the wrong label",
+              "The clerk wants FRAGILE and EXPRESS. The upper row is the call, and the lower row is the parameters.",
+              slots(True), slots(False),
+              "From `LabelDemo` on the test Mac. No compiler stops the first call. The four other parameters are not in the figure.")
 
 # ------------------------------------------------------------------ part 2
 S1 = """Write a builder when Java code makes the object, or when the object grows in more than one step. A builder is a helper object. It collects the values, and its method `build()` makes the finished object.
@@ -220,10 +244,29 @@ Round(driver=oops, stops=[Stop(orderId=o-101, parcels=2), Stop(orderId=o-102, pa
 Use a DSL only for data in levels. A flat label is simpler with named arguments.
 
 Next action: do the box below, and write the wrong line."""
-L2 = ("The line driver = oops in the inner block of the stops. With the marker RoundDsl, the build stops, so no wrong round exists. Without the marker, the build passes, and the driver of the round is oops.")
-R2 = [("with @RoundDsl", [(("stops with an error", "stops"), "mint"), (("no wrong round", "no wrong round"), "mint")]), ("with no marker", [("passes", "stone"), ("oops", "acc")])]
-FIG2 = gridfig("With no marker, a line in the inner block changes the outer round", "The line `driver = \"oops\"` in the block `stops { }`. What the build does, and the driver of the round.",
-               L2, ["The build", "The driver"], R2, "From `DslScope` on the test Mac, with the changes of the box.", left=150)
+def scopes(wide):
+    label = ("The block stops is inside the block round, and the line driver = oops is in the inner block. With the marker RoundDsl, the line cannot get out of the inner block, and the build gives an error. "
+             "With no marker, the line goes out to the outer block, and the driver of the round is oops.")
+    def draw(open_):
+        def d(s, x, y):
+            s.rect(x, y, 320, 164, "card")          # no tint: an arrow is light in the dark theme
+            s.text(x + 14, y + 29, "round { }", "lbl", "start")
+            s.card(x + 148, y + 8, 160, 34, 'driver = "oops"' if open_ else 'driver = "Sam"', "acc" if open_ else "stone")
+            s.rect(x + 12, y + 70, 296, 82, "card ghost")
+            s.text(x + 26, y + 98, "stops { }", "lbl", "start")
+            s.card(x + 148, y + 110, 148, 34, 'driver = "oops"', "peach")
+            if open_:
+                s.line(x + 222, y + 107, x + 222, y + 47, "ln", True)
+            else:
+                stop(s, x + 222, y + 107, x + 222, y + 78)
+                s.text(x + 238, y + 98, "an error", "cap sm", "start")
+        return d
+    return compare(label, 168, ("With @RoundDsl", draw(False)), ("With no marker", draw(True)), wide)
+
+FIG2 = figure("With no marker, a line in the inner block changes the outer round",
+              "The two blocks of the round, one in the other. The arrow is the line `driver = \"oops\"` of the inner block, and the builder that it finds.",
+              scopes(True), scopes(False),
+              "From `DslScope` on the test Mac, with the changes of the box. With the marker, the build stops, so no wrong round exists.")
 
 # ------------------------------------------------------------------ part 4 (the video is at this index)
 S3 = """Look at the type of each field before you copy an object. A copy has its own fields, but a field can point to a list that the two objects share.
@@ -278,13 +321,29 @@ Is a data class with a `List` good enough? Usually yes, if you give it a list th
 A copy is as safe as the parts that it shares. So share only parts that cannot change.
 
 Next action: run the box below, and then remove the line that copies the list."""
-L4 = ("Three boxes. After Anna gets the tag no nuts or the caller adds to the list, the tags of the template: with clone(), weekly and no nuts. With the list of the caller, weekly and sneaky. With an own copy, only weekly.")
-R4 = [("clone()", [(("Anna gets “no nuts”", "Anna: no nuts"), "sky"), ("weekly, no nuts", "acc")]),
-      (("caller's list", "the list of the caller"), [(("the caller adds “sneaky”", "caller: sneaky"), "sky"), ("weekly, sneaky", "acc2")]),
-      ("own copy", [(("the two changes", "the two changes"), "sky"), ("weekly", "mint")])]
-R4[1][1][1] = ("weekly, sneaky", "peach")
-FIG4 = gridfig("Only the box with its own list keeps its tags", "The template starts with the tag “weekly”. Then a person makes a change, and we read the tags of the template.",
-               L4, ["The change", ("The template after it", "The template")], R4, "From `SafeCopy` and its Java twin on the test Mac.", left=130)
+def tags(wide):
+    """Three panels with two owners and their list or lists."""
+    label = ("Three ways to make a template, with the lists behind them. clone(): the template and the box of Anna point to one list, so the template has weekly and no nuts. The list of the caller: the template and "
+             "the caller point to one list, so the template has weekly and sneaky. Its own copy: the template has the list weekly, and the box of Anna has a second list with weekly and no nuts.")
+    panels = [("clone()", "Anna", ["no nuts"]), ("The list of the caller", "the caller", ["sneaky"]), ("A list of its own", "Anna", None)]
+    s = Svg(700, 166, label) if wide else Svg(340, 3 * 170 - 8, label)
+    for k, (name, other, shared) in enumerate(panels):
+        x, y = (10 + 233 * k, 0) if wide else (63, 170 * k)
+        s.text(x + 107, y + 18, name, "lbl")
+        s.card(x, y + 30, 102, 34, "template", "sky").card(x + 112, y + 30, 102, 34, other, "peach" if other != "Anna" else "sky")
+        if shared:
+            s.line(x + 51, y + 67, x + 82, y + 98, "ln", True).line(x + 163, y + 67, x + 132, y + 98, "ln", True)
+            s.card(x + 47, y + 104, 120, 46, "weekly", "stone", sub=shared[0])
+        else:
+            s.line(x + 51, y + 67, x + 51, y + 98, "ln", True).line(x + 163, y + 67, x + 163, y + 98, "ln", True)
+            s.card(x, y + 104, 102, 46, "weekly", "acc").card(x + 112, y + 104, 102, 46, "weekly", "stone", sub="no nuts")
+        if k:
+            s.line(x - 9, 8, x - 9, 158, "axis") if wide else s.line(10, y - 2, 330, y - 2, "axis")
+    return s.svg()
+
+FIG4 = figure("Only the box with its own list keeps its tags",
+              "The template starts with the tag “weekly”, and then a person adds a tag. An arrow goes to the list that each one reads.",
+              tags(True), tags(False), "From `SafeCopy` and its Java twin on the test Mac.")
 
 # ------------------------------------------------------------------ part 6
 S5 = """Put a rule into `init`, and not only into a factory. A private constructor does not stop `copy()`.
@@ -322,12 +381,28 @@ Use the first one for a rule about the values. Use the second one when the facto
 A Java record never had this hole, because its constructor cannot be more private than the record. A public record with a private compact constructor does not compile. So in Java, the rule must go into the compact constructor. The wrong form in Java is only the one above: a check in `of`, and an open `new Email(...)` beside it.
 
 Next action: do the box below, and close the hole in two ways."""
-L5 = ("Three ways to make an Email with the text not-an-email. Email.of refuses it. copy() with the check only in the factory gives a wrong email. copy() with the check in init refuses it.")
-R5 = [("Email.of", [(("in the factory", "in the factory"), "stone"), ("refused", "mint")]),
-      (("copy()", "copy()"), [("in the factory", "stone"), (("a wrong email exists", "wrong email"), "acc")]),
-      (("copy() ", "copy(), after the repair"), [("in init", "sky"), ("refused", "mint")])]
-FIG5 = gridfig("A check in the factory does not see `copy()`, and a check in `init` does", "A person tries to make an `Email` from the text `not-an-email`, in three ways.",
-               L5, [("Where the check is", "The check is"), "The result"], R5, "From `CopyTrap` on the test Mac. The last row is step 3 of the box.", left=110)
+def hole(wide):
+    label = ("Two ways to make an Email from the text not-an-email, with the check at two places. The check in the factory: Email.of goes to the check, and it stops there. copy() goes past the check, and a wrong Email exists. "
+             "The check in init: Email.of and copy() both go to the check, and both stop there.")
+    def draw(init):
+        def d(s, x, y):
+            s.card(x, y, 150, 36, "Email.of", "sky").card(x + 170, y, 150, 36, "copy()", "sky")
+            s.line(x + 75, y + 39, x + 75, y + 62, "ln", True)
+            if init:
+                s.line(x + 245, y + 39, x + 245, y + 62, "ln", True)
+                s.card(x, y + 68, 320, 46, "The check in init", "mint", sub="refuses the text")
+                s.card(x + 170, y + 146, 150, 36, "no Email", "ghost")
+            else:
+                s.card(x, y + 68, 150, 46, "The check in of", "mint", sub="refuses the text")
+                s.line(x + 245, y + 39, x + 245, y + 140, "ln", True)
+                s.card(x + 170, y + 146, 150, 36, "a wrong Email", "acc")
+            s.card(x, y + 146, 150, 36, "no Email", "ghost")
+        return d
+    return compare(label, 186, ("The rule in the factory", draw(False)), ("The rule in init", draw(True)), wide)
+
+FIG5 = figure("A check in the factory does not see `copy()`, and a check in `init` does",
+              "Two ways to make an `Email` from the text `not-an-email`. An arrow stops where the rule stops the text.",
+              hole(True), hole(False), "From `CopyTrap` on the test Mac. The right side is step 3 of the box.")
 
 # ------------------------------------------------------------------ the record
 DK = """data class Round(val label: String, val stops: List<Stop>)

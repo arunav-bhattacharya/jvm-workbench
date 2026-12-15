@@ -7,7 +7,7 @@ brief/retrofit/pat-01.md.
 import json, pathlib, re, sys, textwrap
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, figure
+from fig2 import Svg, compare, figure, sequence
 
 UNIT = "l01"
 SRC = "labs/patterns/src"
@@ -110,15 +110,28 @@ You already use patterns of the JDK. `PatternsYouAlreadyUse` prints six lines, a
 Each lesson of this track uses one program: the orders of a corner shop. Its first need is a price list that each part of the program can read.
 
 Next action: do the box below, and write the six lines before you run the file."""
-L0 = ("Four patterns, with their form in 1994 and now. Singleton: a class with a static field, now an enum or a Kotlin object. "
-      "Strategy: an interface and classes, now a lambda. Observer: a list of listeners, now a Flow from a library. Adapter: a class, and still a class that you write.")
-R0 = [("Singleton", [(("a class with a static field", "a static field"), "stone"), (("an enum, or a Kotlin object", "enum, or object"), "acc")]),
-      ("Strategy", [(("an interface and its classes", "interface, classes"), "stone"), ("a lambda", "sky")]),
-      ("Observer", [(("a list of listeners", "list of listeners"), "stone"), (("Flow, from a library", "Flow, a library"), "lilac")]),
-      ("Adapter", [(("a class that you write", "your class"), "stone"), (("a class that you write", "the same class"), "stone")])]
-FIG0 = gridfig("The language writes Singleton now, and you still write Adapter",
-               "Four of the 23 patterns: the usual form in an older program, and the form in Java 21 or Kotlin.",
-               L0, ["Before", "Now"], R0, "A map of this track, and not a measurement. The pattern in colour is the subject of this lesson.", left=110)
+def boxes(wide):
+    label = ("Boxed numbers as variables and objects. For 127, the variables a and b point to one shared object, so a == b is true. "
+             "For 128, the variables c and d point to two objects with the same value, so c == d is false.")
+    def draw(names, n, result):
+        def d(s, x, y):
+            for i, v in enumerate(names):
+                s.card(x + i * 170, y, 150, 38, f"{v} = {n}", "sky")
+            if n == 127:
+                s.line(x + 75, y + 41, x + 124, y + 78, "ln", True).line(x + 245, y + 41, x + 196, y + 78, "ln", True)
+                s.card(x + 60, y + 84, 200, 46, "Integer 127", "acc", sub="one shared object")
+            else:
+                for c in (75, 245):
+                    s.line(x + c, y + 41, x + c, y + 78, "ln", True)
+                    s.card(x + c - 75, y + 84, 150, 46, "Integer 128", "lilac", sub="a new object")
+            s.text(x + 160, y + 156, result, "lbl")
+        return d
+    return compare(label, 164, ("127, a shared number", draw("ab", 127, "a == b is true")), ("128, outside the range", draw("cd", 128, "c == d is false")), wide)
+
+FIG0 = figure("The JDK shares one object for 127 and makes two for 128: that is the pattern Flyweight",
+              "Two variables for each number. An arrow goes from a variable to its object, and `==` asks if it is the same object.",
+              boxes(True), boxes(False),
+              "From lines 2 and 3 of `PatternsYouAlreadyUse` on the test Mac. `Integer.valueOf` shares the objects from -128 to 127.")
 
 # ------------------------------------------------------------------ part 2 (the video is at this index)
 S1 = """Do not make a lazy singleton with a plain null check. Two threads can both see `null`, and each one builds an object.
@@ -143,14 +156,17 @@ The video shows the same race with a town hall: one building that each person kn
 A null check cannot promise one instance. The JVM or a lock must promise it.
 
 Next action: run the box below, first with the slow load and then with `fast`."""
-L1 = ("The race step by step. Step 1: thread A reads null. Step 2: thread B reads null. Step 3: thread A stores list 1. "
-      "Step 4: thread B stores list 2 over it. The field goes from null to list 1 to list 2.")
-R1 = [("step 1", [("reads null", "sky"), ("null", "stone"), None]), ("step 2", [None, ("null", "stone"), ("reads null", "acc")]),
-      ("step 3", [(("stores list 1", "sets list 1"), "sky"), ("list 1", "lilac"), None]), ("step 4", [None, ("list 2", "lilac"), (("stores list 2", "sets list 2"), "sky")])]
-FIG1 = gridfig("Thread B reads `null` before thread A stores its list, so two lists exist",
-               "The steps of two threads in the racy getter, from the top to the bottom, and the value of the field.",
-               L1, ["Thread A", "The field", "Thread B"], R1,
-               "The order that loses. With a load of 20 ms, all eight threads of `LazyRaceDemo` read `null` before the first store.", left=90)
+def race(wide):
+    label = ("Thread A, the field and thread B, from the top to the bottom. Thread A reads null from the field, and it starts its load of 20 milliseconds. Thread B reads null too, "
+             "because the field is still empty. Thread A stores list 1. Then thread B stores list 2 over it. Two lists exist.")
+    return sequence(label, [("Thread A", "sky"), ("The field", "lilac"), ("Thread B", "sky")] if wide else [("Thread A", "sky"), ("Field", "lilac"), ("Thread B", "sky")],
+                    [("call", 0, 1, "reads null"), ("note", 0, ("builds list 1", "builds 1"), "stone", "20 ms"), ("call*", 2, 1, "reads null"),
+                     ("call", 0, 1, "stores list 1"), ("call", 2, 1, "stores list 2")], wide)
+
+FIG1 = figure("Thread B reads `null` before thread A stores its list, so two lists exist",
+              "Two threads in the racy getter, from the top to the bottom. Each arrow is a read or a write of the field.",
+              race(True), race(False),
+              "The order that loses. With a load of 20 ms, all eight threads of `LazyRaceDemo` read `null` before the first store.")
 
 # ------------------------------------------------------------------ part 3
 S2 = """Put the instance in a static field of a class, and the JVM makes it one time. The JVM initializes a class at its first use, one thread does the work, and each other thread waits for it.
@@ -176,17 +192,17 @@ So a static field, an `enum` and an `object` are built at the first use of the c
 Can code make a second instance? `SecondInstance` tries with reflection and with serialization. A class with a private constructor gave a second object both times. The `enum` did not: reflection threw `Cannot reflectively create enum objects`, and serialization gave the same object. *Effective Java* calls the enum the preferred approach. A Kotlin `object` is not protected, and the two attacks gave a second object.
 
 Next action: run the box below, and find the form that builds nothing at `currency()`."""
-L2 = ("The steps of two threads and the class Holder. Step 1: thread A calls getInstance, and the JVM starts to initialize Holder. "
-      "Step 2: thread B calls getInstance while A is in Holder, so B waits. Step 3: thread A builds the one list, and INSTANCE is list 1. "
-      "Step 4: thread A and thread B get list 1, the same list.")
-R2 = [("step 1", [(("calls getInstance()", "calls it"), "sky"), (("the JVM lets A in", "A is in"), "stone"), None]),
-      ("step 2", [None, (("A is in", "A is in"), "stone"), (("calls it, and waits", "waits"), "acc")]),
-      ("step 3", [(("builds list 1", "builds it"), "sky"), (("INSTANCE = list 1", "list 1"), "lilac"), None]),
-      ("step 4", [(("gets list 1", "gets list 1"), "mint"), (("INSTANCE = list 1", "list 1"), "lilac"), (("gets list 1", "gets list 1"), "mint")])]
-FIG2 = gridfig("The JVM lets one thread build the list, and the other thread waits and gets the same one",
-               "The same two threads as in the race, with the class `Holder` in the middle. The steps go from the top to the bottom.",
-               L2, ["Thread A", ("The class Holder", "Holder"), "Thread B"], R2,
-               "The order is from the Java Language Specification, 12.4. Eight threads in `LazyRaceDemo`: the constructor ran one time, and each thread got the same list.", left=90)
+def held(wide):
+    label = ("Thread A, the class Holder and thread B, from the top to the bottom. Thread A calls getInstance, and the JVM starts to initialize Holder for it. Thread B calls getInstance, and it waits. "
+             "Holder builds list 1, one time. Then thread A gets list 1, and thread B gets the same list 1.")
+    return sequence(label, [("Thread A", "sky"), ("The class Holder", "lilac"), ("Thread B", "sky")] if wide else [("Thread A", "sky"), ("Holder", "lilac"), ("Thread B", "sky")],
+                    [("call", 0, 1, ("getInstance()", "asks first")), ("call", 2, 1, ("getInstance()", "asks too")), ("note", 2, "waits", "acc"),
+                     ("note", 1, ("builds list 1", "builds list 1"), "stone", "one time"), ("reply", 1, 0, "list 1"), ("reply", 1, 2, ("the same list 1", "list 1"))], wide)
+
+FIG2 = figure("The JVM lets one thread build the list, and the other thread waits and gets the same one",
+              "The same two threads as in the race, with the class `Holder` in the middle. A dashed line is the list that comes back.",
+              held(True), held(False),
+              "The order is from the Java Language Specification, 12.4. Eight threads in `LazyRaceDemo`: the constructor ran one time, and each thread got the same list.")
 
 # ------------------------------------------------------------------ part 4
 S3 = """For a lazy value in each object, write `by lazy` in Kotlin, and double-checked locking in Java. The holder idiom cannot help here, because it has one static field for the full program.
@@ -289,13 +305,27 @@ Each test has its own prices in one lambda. The basket test gave 900 after the s
 When is a global singleton good? Use it for an object with no state, such as a comparator. Use it also for a thing that the JVM owns, such as `Runtime`. Pass in all that reads a file, uses the network or holds settings.
 
 Next action: run the box below, and find the line that expects 900 and gets 2."""
-L4 = ("The result of the basket test, which expects 900. Before the sale test: 900 with the global list and 900 with the list passed in. "
-      "After the sale test: 2 with the global list, and 900 with the list passed in.")
-R4 = [("before the sale test", [("900", "mint"), ("900", "mint")]), ("after the sale test", [("2", "acc"), ("900", "mint")])]
-FIG4 = gridfig("The same test gets 900, and then 2, because one list is global",
-               "The result in cents of the basket test. Two loaves at 450 cents must give 900.",
-               L4, [("The global list", "Global list"), ("The list passed in", "List passed in")], R4,
-               "From `PassItIn` and its Kotlin twin on the test Mac. The sale test set the price of a loaf to 1 cent.", left=180)
+def lists(wide):
+    label = ("Two tests and their price lists. Global: the sale test and the basket test use the same price list. The sale test left a loaf at 1 cent, so the basket test gets 2, and it expects 900. "
+             "Passed in: each test has prices of its own, 1 cent and 450 cents, and the basket test gets 900.")
+    def draw(shared):
+        def d(s, x, y):
+            s.card(x, y, 150, 46, "The sale test", "sky", sub="sets 1 cent").card(x + 170, y, 150, 46, "The basket test", "sky", sub="expects 900")
+            if shared:
+                s.line(x + 75, y + 49, x + 120, y + 80, "ln", True).line(x + 245, y + 49, x + 200, y + 80, "ln", True)
+                s.card(x + 40, y + 86, 240, 46, "One price list", "acc", sub="a loaf costs 1 cent now")
+            else:
+                for c, t in ((75, "a loaf: 1 cent"), (245, "a loaf: 450 cents")):
+                    s.line(x + c, y + 49, x + c, y + 80, "ln", True)
+                    s.card(x + c - 75, y + 86, 150, 46, "Its own prices", "lilac", sub=t)
+            s.text(x + 160, y + 160, "The basket test gets " + ("2" if shared else "900"), "lbl")
+        return d
+    return compare(label, 168, ("A global list", draw(True)), ("A list that you pass in", draw(False)), wide)
+
+FIG4 = figure("The same test gets 900, and then 2, because one list is global",
+              "The two tests, and the prices that each one reads. Two loaves at 450 cents must give 900.",
+              lists(True), lists(False),
+              "From `PassItIn` and its Kotlin twin on the test Mac. Before the sale test, the basket test got 900 with the global list too.")
 
 # ------------------------------------------------------------------ the record
 DJ = """// (a) the holder idiom: lazy, and no lock in your code

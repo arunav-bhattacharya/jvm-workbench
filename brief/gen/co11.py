@@ -7,7 +7,7 @@ are listed in brief/retrofit/co-11.md.
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, sequence, figure, tw
+from fig2 import Svg, bars, compare, sequence, figure, tw
 
 lab = "labs/coroutines/src"
 P = "kotlin/workbench/coroutines/l11"
@@ -291,12 +291,28 @@ Block 4 is the limit of the blocking door: 300 ms for a dish of 1 second. The ca
 
 Next action: run the box below, and say which of the two dishes is ready at the end."""
 
-rows3 = [("At cookBlocking()", ["InterruptedException", "cancelled"], ["stone", "mint"]), ("At cookAsync().get()", ["InterruptedException", "cooked the pie"], ["stone", "mint"])]
-aria3 = ("A table: an interrupt of the Java caller after 100 milliseconds, at two doors. At the blocking door, the caller got InterruptedException, and the coroutine "
-         "was cancelled. At get of the future door, the caller got InterruptedException, and the coroutine went on and cooked the pie.")
+def levels(s, x, y, cards, links):
+    """Cards from the top to the bottom in a panel of 320 units. cards: (text, second line, hue).
+    links, between two cards: "go" is an arrow, "stop" is a line that ends at a bar, None is no link."""
+    for i, (t, sub, hue) in enumerate(cards):
+        s.card(x + 25, y + i * 72, 270, 46, t, hue, sub=sub)
+        if i and links[i - 1] == "go":
+            s.line(x + 160, y + i * 72 - 23, x + 160, y + i * 72 - 5, "ln", True)
+        elif i and links[i - 1] == "stop":
+            s.line(x + 160, y + i * 72 - 23, x + 160, y + i * 72 - 12, "ln").line(x + 148, y + i * 72 - 12, x + 172, y + i * 72 - 12, "ln")
+
+
+def doors(wide):
+    label = ("The way of an interrupt at two doors. At the blocking door: the interrupt ends the wait of the Java caller with an InterruptedException, runBlocking passes it on as a cancel, and the coroutine is cancelled. "
+             "At the future door: the interrupt ends get() of the caller with an InterruptedException, and it stops there. The future is not cancelled, and the coroutine cooks the pie.")
+    top = ("An interrupt", "100 ms after the call", "peach")
+    a = [top, ("The caller", "InterruptedException", "stone"), ("cookBlocking()", "cancels the coroutine", "sky"), ("The coroutine", "the roast was cancelled", "stone")]
+    b = [top, ("The caller", "InterruptedException", "stone"), ("The future", "is not cancelled", "sky"), ("The coroutine", "the pie is ready", "acc")]
+    return compare(label, 264, ("The blocking door", lambda s, x, y: levels(s, x, y, a, ["go"] * 3)), ("The future door", lambda s, x, y: levels(s, x, y, b, ["go", "stop", None])), wide)
+
 FIG3 = figure("An interrupt at get() ended the wait of the caller, and the coroutine cooked the pie",
-              "The result of an interrupt of the Java thread, 100 ms after the call, for the caller and for the Kotlin coroutine. A dish needs 1 second.",
-              table(["The caller got", "The coroutine"], rows3, (1, 1), aria3, True), table([], rows3, (1, 1), aria3, False),
+              "The way of an interrupt of the Java thread, from the caller to the Kotlin coroutine. A dish needs 1 second. The line stops where the interrupt stops.",
+              doors(True), doors(False),
               "From blocks 2 and 3 of `BlockingDoor` and its Java twin on the test Mac, the same in three runs. The exceptions came after 104 to 129 ms.")
 
 # ------------------------------------------------------------------ part 5
