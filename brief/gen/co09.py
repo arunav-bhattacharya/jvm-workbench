@@ -1,90 +1,57 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
+"""Lesson co-09, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/co09.py
+
+Each number and each output in this lesson comes from a run of a lab demo on the test Mac (Apple M2 Max,
+12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, kotlinx.coroutines 1.11.0). The runs are listed in
+brief/retrofit/co-09.md. The isometric scene of part 1 is in brief/gen/iso/co-09.js.
+"""
+import json, pathlib, sys
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, figure, iso, tw
+
 lab = "labs/coroutines/src"
 P = "kotlin/workbench/coroutines/l09"
 J = "java/workbench/coroutines/l09"
 read = lambda p: (ROOT / p).read_text()
-run = lambda cls, extra="": f"./gradlew :coroutines:demo -Pmain=workbench.coroutines.l09.{cls}{extra}"
-
-
-def demo(kt, java, extra_kt="", extra_java=""):
-    """A Kotlin demo and its runnable Java twin, read from disk so the lesson never drifts."""
-    k, j = kt.replace(".kt", ""), java.replace(".java", "")
-    return {"lang": "kotlin", "title": kt, "src": read(f"{lab}/demo/{P}/{kt}"), "run": run(k + "Kt", extra_kt),
-            "file": f"{lab}/demo/{P}/{kt}",
-            "alt": {"lang": "java", "title": java, "src": read(f"{lab}/demo/{J}/{java}"), "run": run(j, extra_java),
-                    "file": f"{lab}/demo/{J}/{java}"}}
-
-
+run = lambda cls: f"./gradlew :coroutines:demo -Pmain=workbench.coroutines.l09.{cls}"
+def demo(name):
+    """A Kotlin demo Foo.kt (class FooKt) and its Java twin FooJava.java, read from the lab files."""
+    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{P}/{name}.kt"), "run": run(name + "Kt"),
+            "file": f"{lab}/demo/{P}/{name}.kt",
+            "alt": {"lang": "java", "title": f"{name}Java.java", "src": read(f"{lab}/demo/{J}/{name}Java.java"),
+                    "run": run(name + "Java"), "file": f"{lab}/demo/{J}/{name}Java.java"}}
 def pair(kotlin, java):
     """A Kotlin fence and its Java twin, side by side, as the validator expects."""
     return f"```kotlin\n{kotlin}\n```\n\n```java\n{java}\n```"
 
+# A helper that the kit (fig2.py) does not have.
+def pbars(rows, top, label, accent, ref=None):
+    """Phone bars. With a mark, the kit draws one line through the names of the rows when the mark is near
+    the left edge, so this helper draws a short mark next to each bar only. From brief/gen/co04.py."""
+    valw = max(tw(r[2], "lbl num") for r in rows)
+    span = 340 - 20 - valw - 12
+    top_y = 26 if ref else 6
+    s = Svg(340, top_y + len(rows) * 46 + 4, label)
+    if ref:
+        xr = 10 + span * ref[0] / top
+        s.text(min(max(tw(ref[1], "cap sm") / 2 + 4, xr), 340 - tw(ref[1], "cap sm") / 2 - 4), 13, ref[1], "cap sm mute")
+    for i, (name, val, txt, hue) in enumerate(rows):
+        y = top_y + i * 46
+        s.text(10, y + 15, name, "lbl", "start")
+        s.rect(10, y + 20, max(2, span * val / top), 18, "bar " + ("acc" if i == accent else hue), rx=3)
+        if ref:
+            s.line(xr, y + 19, xr, y + 42, "ln-r")
+        s.text(330, y + 34, txt, "lbl num", "end")
+    return s.svg()
 
-helpers = ""
-for i, y in enumerate([28, 76, 124, 172]):
-    helpers += (f'<line class="ln" x1="270" y1="132" x2="318" y2="{y + 18}" marker-end="url(#arr)"/>'
-                f'<rect class="box-a" x="320" y="{y}" width="110" height="36" rx="8"/>'
-                f'<text class="t" x="375" y="{y + 23}" text-anchor="middle">helper {i + 1}</text>'
-                f'<line class="ln" x1="430" y1="{y + 18}" x2="468" y2="132" marker-end="url(#arr)"/>')
-
-FIG = (
-    '<svg viewBox="0 0 680 270" role="img" aria-label="A fan-out and fan-in pipeline: produce sends twelve dishes into a rendezvous channel, the hatch. '
-    'Four helper coroutines receive from it, and each dish goes to exactly one helper. Every helper sends what it cooked into a second channel, done, '
-    'which the caller reads in one loop. At most four dishes cook at once.">'
-    '<rect class="box" x="15" y="110" width="130" height="44" rx="8"/>'
-    '<text class="t t-code" x="80" y="137" text-anchor="middle">produce { }</text>'
-    '<text class="t-s t-m" x="80" y="174" text-anchor="middle">sends 12 dishes</text>'
-    '<line class="ln" x1="145" y1="132" x2="168" y2="132" marker-end="url(#arr)"/>'
-    '<rect class="box-b" x="170" y="110" width="100" height="44" rx="8"/>'
-    '<text class="t" x="220" y="130" text-anchor="middle">hatch</text>'
-    '<text class="t-s" x="220" y="147" text-anchor="middle">rendezvous</text>'
-    + helpers +
-    '<rect class="box-b" x="470" y="110" width="100" height="44" rx="8"/>'
-    '<text class="t" x="520" y="130" text-anchor="middle">done</text>'
-    '<text class="t-s" x="520" y="147" text-anchor="middle">fan-in</text>'
-    '<line class="ln" x1="570" y1="132" x2="598" y2="132" marker-end="url(#arr)"/>'
-    '<rect class="box" x="600" y="110" width="70" height="44" rx="8"/>'
-    '<text class="t" x="635" y="137" text-anchor="middle">caller</text>'
-    '<text class="t-s t-a" x="375" y="228" text-anchor="middle">at most 4 dishes cooking at once</text>'
-    '<text class="t-s t-m" x="340" y="254" text-anchor="middle">each dish is received by exactly one helper; done is closed after joinAll</text>'
-    '</svg>'
-)
-
-CAP_TABLE = (
-    "| Capacity | `send` suspends when | Picture it | Like |\n"
-    "|---|---|---|---|\n"
-    "| `Channel.RENDEZVOUS` (0, the default) | no receiver is waiting | no shelf: hand to hand | `SynchronousQueue` |\n"
-    "| `Channel(n)` | n elements are already waiting | a shelf with n spots | `ArrayBlockingQueue(n)` |\n"
-    "| `Channel.BUFFERED` | 64 are waiting (a JVM property changes the default) | a long shelf | `ArrayBlockingQueue(64)` |\n"
-    "| `Channel.UNLIMITED` | never: memory is the limit | a shelf with no end | `LinkedBlockingQueue` |\n"
-    "| `Channel.CONFLATED` | never: a new element replaces the waiting one | one spot, and the new plate takes it | no JDK equivalent |\n"
-)
-
-BP_TABLE = (
-    "| Pipeline | The screen shows | Expected | Measured here |\n"
-    "|---|---|---|---|\n"
-    "| plain | 1, 2, 3 | 1,200 ms: (100 + 300) x 3 | 1,246 ms |\n"
-    "| `buffer()` | 1, 2, 3 | 1,000 ms: the probe runs ahead | 1,061 ms |\n"
-    "| `conflate()` | 1, 3 | 700 ms: a busy screen skips to the latest | 720 ms |\n"
-    "| `collectLatest { }` | starts 1, 2 and 3, finishes only 3 | 600 ms: a new reading cancels the old work | 619 ms |\n"
-)
-
-# ---------------------------------------------------------------- opening
-OPENING = """Between the kitchen and the dining room of an old house there's a hatch, a small window in the wall with a shelf. The cook puts a plate on the shelf, and on the other side a helper picks it up and carries it to the table. The shelf holds two plates. When it's full, the cook waits. When it's empty, the helper waits. And a plate, unlike a ring of the bell, can be eaten only once.
-
-StateFlow, SharedFlow and hot streams ended at this hatch. Its board and bell sent every value to everyone. A **queue** between coroutines, a line of items taken out in the order they went in, hands each item to exactly one taker, and that's how work gets shared out. The easy trap is the last plate. The helper can't see the cook take off her apron, and unless she tells him, he waits at the hatch all night.
-
-In this lesson, we'll build the hatch and size its shelf, put a team of helpers behind it, take whichever answer comes first, and find the hatches hidden inside flows. Before we start, make a guess, and keep it in mind."""
-
-# ---------------------------------------------------------------- section 0
+# ------------------------------------------------------------------ part 1
 K_HATCH = """val hatch = Channel<String>(capacity = 2)
 launch {
-    for (dish in dinner) hatch.send(dish)   // suspends while the shelf is full
-    hatch.close()                           // the last plate: the receiving loop will end
+    for (dish in dinner) hatch.send(dish)   // pauses while the two places are full
+    hatch.close()                           // the last plate: the loop of the receiver ends
 }
-for (dish in hatch) serve(dish)              // receives until the hatch is closed and empty"""
-J_HATCH = """// Java equivalent: a bounded BlockingQueue, with an end marker because a queue can't be closed
+for (dish in hatch) serve(dish)             // receives until the hatch is closed and empty"""
+J_HATCH = """// Java equivalent: a BlockingQueue with two places, and a marker value in the place of close()
 BlockingQueue<String> hatch = new ArrayBlockingQueue<>(2);
 Thread.ofVirtual().start(() -> {
     for (String dish : dinner) putQuietly(hatch, dish);   // blocks while the queue is full
@@ -92,135 +59,312 @@ Thread.ofVirtual().start(() -> {
 });
 for (String dish = hatch.take(); !dish.equals(LAST); dish = hatch.take()) serve(dish);"""
 
-S0 = """A `Channel<T>` connects **coroutines**, pieces of work that can pause without holding a thread, the worker that runs the code. One coroutine calls `send` to put an element in, and another calls `receive` to take one out. Each element is received exactly once, by one receiver. That's the difference from the SharedFlow of the last lesson, where every subscriber heard every ring.
+S0 = """A `Channel` gives each element to exactly one receiver. Its capacity is the number of elements that can wait in it, and that number sets the pace of the sender.
+
+One coroutine calls `send`, and a different coroutine calls `receive`. The two calls pause the coroutine, and they hold no thread. A `SharedFlow` is different: it gives each value to each subscriber.
 
 """ + pair(K_HATCH, J_HATCH) + """
 
-Read the Kotlin aloud: the cook puts each dish through the hatch, then says "that's the last one", and the helper serves plates until the hatch is closed and empty. The Java version is the `BlockingQueue` from the first track, with one difference that matters. Where a queue blocks a thread, a channel suspends a coroutine, so a helper waiting at an empty hatch holds no thread at all.
-
-The **capacity** is the size of the shelf: how many elements can wait in the channel before `send` has to suspend. The default, a **rendezvous** channel, has no shelf at all. The cook holds the plate until a helper's hands take it.
-
-""" + CAP_TABLE + """
-Predict the four lines before you read them. `ChannelCapacities`, in the Try it below, has a cook who puts five plates through the hatch as fast as she can, and a helper who needs 100 ms per plate:
+`ChannelCapacities` measures the pace. A cook sends five plates with no wait between them, and a helper needs 100 ms for each plate. One run on the test Mac (Apple M2 Max, 12 cores, JDK 25, kotlinx.coroutines 1.11.0) printed:
 
 ```text
-RENDEZVOUS   send() returned at [38, 142, 247, 348, 448] ms received [1, 2, 3, 4, 5]
-capacity 2   send() returned at [0, 0, 0, 101, 201] ms     received [1, 2, 3, 4, 5]
+RENDEZVOUS   send() returned at [3, 110, 219, 328, 434] ms received [1, 2, 3, 4, 5]
+capacity 2   send() returned at [0, 0, 0, 110, 220] ms     received [1, 2, 3, 4, 5]
 UNLIMITED    send() returned at [0, 0, 0, 0, 0] ms         received [1, 2, 3, 4, 5]
-CONFLATED    send() returned at [3, 3, 3, 3, 3] ms         received [1, 5]
+CONFLATED    send() returned at [1, 1, 1, 1, 1] ms         received [1, 5]
 ```
 
-With no shelf, the cook moved in step with the helper, one plate every 100 ms (the first 38 ms is the program warming up). With a shelf for two, three sends returned at once: two plates on the shelf, and one straight into the helper's hands. Then the cook waited. `UNLIMITED` never waited. `CONFLATED` never waited either, and only plates 1 and 5 were received, because each new plate replaced the one on the shelf.
+Each capacity gave a different result:
 
-That waiting has a name. **Backpressure** is a slow receiver slowing down a fast sender, so work doesn't pile up between them. A rendezvous channel gives it for free, which is why it's the default. Add a small shelf to absorb bursts. Be suspicious of `UNLIMITED`: with a slow helper, plates pile up until the program runs out of memory, an `OutOfMemoryError` some hours later.
+- `Channel.RENDEZVOUS` is the default, and it has no place. Each `send` waited for the helper: one plate each 100 ms.
+- `Channel(2)` has two places. Three sends returned at once: plate 1 went to the helper, and plates 2 and 3 waited. Then the cook waited.
+- `Channel.UNLIMITED` never made the cook wait. The plates wait in memory, and the channel sets no limit for them.
+- `Channel.CONFLATED` has one place, and a new plate replaces the plate that waits. The helper got plates 1 and 5 only.
 
-Now the last plate. `for (dish in hatch)` ends only when the channel is closed and empty. Delete `hatch.close()` in the Try it, and the program never ends. The helper waits at the hatch, loyal to a fault, for a plate that will never come. Here the picture breaks: a real helper would see the cook take off her apron. A coroutine can't tell "later" from "never" until someone calls `close()`.
+The lists were the same in three runs, and no time differed by more than 10 ms. Your times differ, and they change with the load of the computer.
 
-The `produce { }` builder does it for you. It starts a coroutine that sends into a new channel, closes the channel when the block ends or fails, and returns its receiving half, a `ReceiveChannel`. It is still marked `@ExperimentalCoroutinesApi` in kotlinx.coroutines 1.11, so it needs an opt-in.
+This wait of the sender has a name: backpressure. A slow receiver slows the sender, so the work does not pile up between the two. A rendezvous channel gives backpressure with no buffer, and a small capacity takes a burst.
 
-**A receiver stops only when the channel is closed. Close it, or let `produce` close it.**
+The library has one more capacity. `Channel.BUFFERED` uses the default size of the library, which is 64.
 
-A channel is hot, like the board and the bell: plates sit on the shelf whether or not anyone takes them, and a coroutine suspended in `send` waits until someone does. For a stream with one consumer, a cold `Flow`, the recipe card of Flow basics that runs only when someone collects it, is usually simpler. Channels earn their place when coroutines hand work to each other, and the first job worth handing out is more dishes than one helper can carry."""
+A channel is hot: a plate waits in it also when no receiver comes. For a stream with one consumer, a cold `Flow` is the simpler tool.
 
-# ---------------------------------------------------------------- section 1
+The Java twin uses a `BlockingQueue`. A queue blocks a thread where a channel pauses a coroutine, and the JDK has no conflated queue.
+
+Next action: do the box below, and write the five times that you expect for a capacity of 2."""
+
+ISO0 = iso("co-09", "hatch")   # the scene is in brief/gen/iso/co-09.js
+FIG0 = figure("With two places in the hatch, three sends returned at once, and the cook waited with plates 4 and 5",
+              "The cook, the hatch and the helper of `ChannelCapacities`, for a channel with a capacity of 2. The numbers give the order of the events.",
+              ISO0["svg"], ISO0["phone"],
+              "From the line `capacity 2` of `ChannelCapacities` on the test Mac: the sends returned at 0, 0, 0, 110 and 220 ms. The list was the same in three runs, with 4 ms of difference at most.",
+              legend=ISO0["legend"])
+
+# ------------------------------------------------------------------ part 2
+K_CLOSE = """val hatch = produce {                    // starts a coroutine that sends into a new channel
+    for (dish in dinner) send(dish)
+}                                       // the block ends: produce closes the channel
+for (dish in hatch) serve(dish)         // ends after the last dish"""
+J_CLOSE = """// Java equivalent: a queue has no close(), so a marker value says "no more plates"
+Thread.ofVirtual().start(() -> {
+    for (String dish : dinner) putQuietly(hatch, dish);
+    putQuietly(hatch, LAST);                                 // forget this line, and take() waits with no end
+});
+for (String dish = hatch.take(); !dish.equals(LAST); dish = hatch.take()) serve(dish);"""
+
+S1 = """Call `close()` after the last `send`. A `for` loop over a channel ends only when the channel is closed and empty.
+
+A receiver cannot see that the sender is done. An empty channel can mean "later" or "never", and only `close()` tells the difference.
+
+`LastPlate` shows it. A cook sends three plates, one each 100 ms. The demo stops a helper that still waits after 1,000 ms. One run on the test Mac printed:
+
+```text
+no close()             served [1, 2, 3], the helper still waited after 1010 ms
+close()                served [1, 2, 3], the loop ended after 325 ms
+produce { }            served [1, 2, 3], the loop ended after 325 ms
+close(), 3 plates wait served [1, 2, 3], the loop ended after 0 ms
+send after close():      ClosedSendChannelException: Channel was closed
+receive after close():   ClosedReceiveChannelException: Channel was closed
+trySend after close():   isClosed = true
+```
+
+With no `close()`, the helper got all three plates and then waited. No exception showed the problem: only the limit of the demo ended the wait. With `close()`, the loop ended after the last plate: 321 to 325 ms in three runs.
+
+`produce` is a builder that closes the channel for you:
+
+""" + pair(K_CLOSE, J_CLOSE) + """
+
+`produce` starts a coroutine that sends into a new channel. It closes the channel when its block ends, and it returns the receive side, a `ReceiveChannel`. The library marks `produce` with `@ExperimentalCoroutinesApi`. Without `@OptIn`, the compiler gives a warning.
+
+The last four lines of the output show the rules of a closed channel:
+
+- The plates that wait at `close()` are not lost. The receiver gets them, and then the loop ends.
+- `send` throws `ClosedSendChannelException`.
+- `receive` on an empty closed channel throws `ClosedReceiveChannelException`. A `for` loop does not throw: it ends.
+- `trySend` does not throw. Its result has `isClosed = true`.
+
+A Java `BlockingQueue` has no `close()`. The twin of the demo puts a marker value into the queue after the last plate. With no marker, its helper also waited until the limit of 1,000 ms.
+
+Next action: run the box below, and find the line of the helper that still waited."""
+
+rows1 = [("No close()", 1010, "waits at 1,010 ms", "sky"), ("close()", 325, "ended at 325 ms", "mint"), ("produce { }", 325, "ended at 325 ms", "mint")]
+aria1 = ("Bars: the time when the loop of the helper ended. With no close, the helper still waited when the demo stopped it at 1,010 milliseconds. "
+         "With close, the loop ended at 325 milliseconds. With produce, the loop ended at 325 milliseconds. The last plate came at 300 milliseconds.")
+FIG1 = figure("With no close(), the helper still waited 700 ms after the last plate",
+              "The time when the loop of the helper ended, in milliseconds. The dashed mark is the last plate: 300 ms.",
+              bars(rows1, 1100, aria1, accent=0, ref=(300, "the last plate: 300 ms")),
+              pbars(rows1, 1100, aria1, 0, (300, "the last plate: 300 ms")),
+              "One run of `LastPlate` on the test Mac. Three runs: 1,009 to 1,017 ms, 321 to 325 ms, and 314 to 325 ms. The demo stops a helper that waits for 1,000 ms.")
+
+# ------------------------------------------------------------------ part 3
+K_FAN = """val hatch = produce { for (dish in dishes) send(dish) }
+repeat(4) {                                      // four helpers on one channel
+    launch { for (dish in hatch) cook(dish) }    // each dish goes to exactly one helper
+}"""
+J_FAN = """// Java equivalent: a pool of four threads takes the tasks from its queue
+ExecutorService helpers = Executors.newFixedThreadPool(4);
+for (String dish : dishes) helpers.submit(() -> cook(dish));   // each task goes to exactly one thread"""
+
+S2 = """Put N coroutines on one channel, and at most N elements are in work at the same time. This is fan-out.
+
+""" + pair(K_FAN, J_FAN) + """
+
+Each dish still goes to exactly one helper. The documentation calls channels fair: the helpers get dishes in the order in which they asked.
+
+`FanOutFanIn` has 20 dishes that take 50 to 150 ms each. One cook sends them through a rendezvous channel. The demo counts the dishes in work, and prints the largest number. One run with four helpers on the test Mac printed:
+
+```text
+4 helpers: {helper 0=5, helper 1=5, helper 2=5, helper 3=5}
+20 dishes took 576 ms, at most 4 at the same time
+```
+
+In three runs, each helper got 4 to 6 dishes, and the peak was 4 each time. The argument of the demo sets the number of helpers:
+
+| Run | Time in three runs | Peak |
+|---|---|---|
+| 1 helper | 2,212 to 2,344 ms | 1 |
+| 4 helpers | 576 to 671 ms | 4 |
+| 10 helpers | 292 to 344 ms | 10 |
+| `async` for each dish | 164 to 191 ms | 20 |
+
+Why not `dishes.map { async { cook(it) } }.awaitAll()` each time? The last row is the answer. It was the fastest run for 20 dishes, because all 20 started at once. Send 5,000 orders to a bakery with 8 phone lines in this way, and the bakery gets 5,000 calls at the same time.
+
+A team of N is the limit. It needs no thread pool: a helper that waits at the channel holds no thread. The rendezvous channel also keeps the list short. The cook gives a dish only when a helper is free, so no dish waits in a queue.
+
+The team has a cost. One slow dish holds one helper, and the dishes behind it wait for the other helpers.
+
+The Java twin uses a pool of N threads, with the same peaks: 1, 4 and 10. With a virtual thread for each dish, its peak was 20.
+
+Next action: run the box below with `-Pargs=2`, and write the time that you expect."""
+
+rows2 = [("1 helper", 2344, "2,344 ms, peak 1", "stone"), ("4 helpers", 576, "576 ms, peak 4", "mint"),
+         ("10 helpers", 344, "344 ms, peak 10", "mint"), ("async for each dish", 191, "191 ms, peak 20", "sky")]
+aria2 = ("Bars: the time for 20 dishes, and the largest number of dishes in work at the same time. One helper: 2,344 milliseconds, peak 1. "
+         "Four helpers: 576 milliseconds, peak 4. Ten helpers: 344 milliseconds, peak 10. One async for each dish: 191 milliseconds, peak 20.")
+FIG2 = figure("Four helpers on one channel cooked 20 dishes in 576 ms, with never more than 4 in work",
+              "The time for 20 dishes of 50 to 150 ms each, in milliseconds, and the largest number of dishes in work at the same time.",
+              bars(rows2, 2500, aria2, accent=1), pbars(rows2, 2500, aria2, 1),
+              "One run of each mode of `FanOutFanIn` on the test Mac. Three runs: 2,212 to 2,344 ms, 576 to 671 ms, 292 to 344 ms, and 164 to 191 ms. The peaks were the same in each run.")
+
+# ------------------------------------------------------------------ part 4
 K_TEAM = """suspend fun cookAll(dishes: List<String>, helpers: Int, cook: suspend (String) -> String): Map<String, String> =
     coroutineScope {
-        val hatch = produce { dishes.forEach { send(it) } }        // fan-out source
-        val done = Channel<Pair<String, String>>()                 // fan-in
+        val hatch = produce { for (dish in dishes) send(dish) }        // 1. fan-out
+        val done = Channel<Pair<String, String>>()                     // 2. fan-in
         val team = List(helpers) { launch { for (dish in hatch) done.send(dish to cook(dish)) } }
-        launch { team.joinAll(); done.close() }                    // close once every helper is done
+        launch { team.joinAll(); done.close() }                        // 3. the closer
         val result = mutableMapOf<String, String>()
-        for ((dish, plate) in done) result[dish] = plate
+        for ((dish, plate) in done) result[dish] = plate               // 4. ends when done is closed
         result
     }"""
-J_TEAM = """// Java equivalent: a fixed pool takes tasks from its queue, a CompletionService collects results
+J_TEAM = """// Java equivalent: a pool, and a CompletionService that gives the results in the order of their end
 Map<String, String> cookAll(List<String> dishes, int helpers) throws Exception {
     try (ExecutorService pool = Executors.newFixedThreadPool(helpers)) {
         CompletionService<Map.Entry<String, String>> done = new ExecutorCompletionService<>(pool);
         for (String dish : dishes) done.submit(() -> Map.entry(dish, cook(dish)));
         Map<String, String> result = new HashMap<>();
-        for (int i = 0; i < dishes.size(); i++) { var e = done.take().get(); result.put(e.getKey(), e.getValue()); }
+        for (int i = 0; i < dishes.size(); i++) {      // no close(): the caller counts the results
+            var e = done.take().get();
+            result.put(e.getKey(), e.getValue());
+        }
         return result;
     }
 }"""
 
-S1 = """One helper at the hatch carries one plate at a time. Twenty dishes of about 100 ms each take two seconds. The fix in a real kitchen is plain: put more helpers at the same hatch.
+S3 = """Close the channel of the results after the last helper ends, from a coroutine of its own. Then the loop of the caller can end.
 
-That's **fan-out**: several coroutines receive from the same channel. Each element still goes to exactly one of them, and channels are fair: receivers waiting in line are served in the order they asked. So one channel plus N helper coroutines is a team that cooks at most N dishes at once, with no thread pool involved. **Fan-in** is the reverse: many senders into one channel, read by one receiver, like every helper bringing finished plates to one table.
-
-Here is the lab's `cookAll`, which cooks a list of dishes with a fixed number of helpers and returns what each dish became:
+Fan-in is the opposite of fan-out: many senders, one channel, one receiver. The lab function `cookAll` has the two:
 
 """ + pair(K_TEAM, J_TEAM) + """
 
-Walk through it in order. `produce` puts the dishes through a rendezvous hatch, one at a time. `List(helpers) { launch { ... } }` starts the team. Each helper loops over the hatch, cooks what it gets and sends the result into `done`. A separate coroutine waits for the whole team with `joinAll()`, then closes `done`. Finally, the caller's loop reads `done` into a map.
+The closer is line 3. Who else can close `done`? No helper can, because the other helpers still send. The caller cannot, because its loop waits for the close.
 
-The tricky line is the closer. Close `done` too early, and a helper's `send` throws `ClosedSendChannelException`. Never close it, and the caller's loop waits all night, like the helper in the last section. A coroutine of its own that calls `joinAll()` and then `close()` is the usual answer.
-
-`FanOutFanIn`, in the Try it below, runs the same shape with 20 dishes of 50 to 150 ms each:
+`TeamTable` runs three helpers and six dishes of 100 ms with four closers. One run on the test Mac printed:
 
 ```text
-4 helpers: {helper 0=5, helper 1=4, helper 2=6, helper 3=5}
-20 dishes took 614 ms
+joinAll  6 plates at the table, 0 helpers cancelled, the loop ended after 240 ms
+early    0 plates at the table, 2 helpers cancelled, ClosedSendChannelException after 121 ms: Channel was closed
+never    6 plates at the table, 0 helpers cancelled, the loop still waited after 1001 ms
+fails    0 plates at the table, 2 helpers cancelled, IOException after 110 ms: the oven broke
 ```
 
-Twenty dishes of about 100 ms on four helpers should take about 500 ms, and 614 is close on a busy machine. With `-Pargs=1` the same run took 2,181 ms, and with `-Pargs=10` it took 324 ms, two dishes per helper.
+The four lines were the same in three runs, with 10 ms of difference at most:
 
-Everything sits inside `coroutineScope`, so the pipeline belongs to its caller's job tree, as in Structured concurrency. If one `cook` throws, the scope cancels the producer, the other helpers and the closer, then rethrows. No coroutine is left waiting at a hatch.
+1. `joinAll` is the closer of `cookAll`. The loop ended after two rounds of three dishes.
+2. `early` closes the channel directly after the start of the team. The first `send` of a helper threw `ClosedSendChannelException`.
+3. `never` has no closer. All six plates came, and the loop still waited when the demo stopped it.
+4. `fails` has the correct closer, and dish 2 throws an `IOException`.
 
-Why not `dishes.map { async { cook(it) } }.awaitAll()`? Because that starts every call at once. Order 5,000 loaves that way, and the bakery gets 5,000 phone calls in the same second, and it will not thank you. The team caps them at N. It also gives each helper a natural home for its own things, such as one pan per helper. And it grows into a **pipeline**: stations in a row with a channel between each pair, such as shape, then bake, then pack, each with as many helpers as it needs. The worked example below builds one.
+Line 4 shows why the code is in one `coroutineScope`. The failure cancelled the two other helpers, and the caller got the exception after 110 ms. No coroutine stayed at a channel.
 
-**A fixed team on one channel caps the work at the team's size. Size the team to what the slow part can take.**
+The Java twin has a different result. Its `get()` threw after 104 to 110 ms. But the pool did not stop the other tasks: it closed after 211 to 217 ms, with five dishes cooked.
 
-A team takes whatever comes through the hatch next. Sometimes, though, you are waiting for two different things, and you want whichever comes first."""
+Next action: run the box below, and say which closer each line of the output has."""
 
-# ---------------------------------------------------------------- section 2
+def teamfig(wide):
+    label = ("A flow from left to right. produce sends six dishes into the hatch channel. Three helpers receive from the hatch, and each "
+             "one sends its plates into the table channel. The caller reads the table channel in a for loop. A closer coroutine waits for "
+             "the three helpers with joinAll, and then closes the table channel.")
+    if wide:
+        s = Svg(700, 206, label)
+        s.card(10, 54, 112, 44, "produce { }", "sky", sub="6 dishes")
+        s.card(160, 54, 96, 44, "hatch", "lilac", sub="channel")
+        for i in range(3):
+            s.card(294, 8 + i * 48, 112, 38, f"helper {i + 1}", "mint")
+        s.card(444, 54, 96, 44, "table", "lilac", sub="channel")
+        s.card(578, 54, 112, 44, "caller", "sky", sub="for loop")
+        s.line(122, 76, 154, 76, "ln", head=True)
+        for y in (27, 75, 123):
+            s.line(256, 76, 288, y, "ln", head=True)
+        for y1, y2 in ((27, 68), (75, 76), (123, 84)):
+            s.line(406, y1, 438, y2, "ln", head=True)
+        s.line(540, 76, 572, 76, "ln", head=True)
+        s.card(166, 164, 380, 36, "closer: team.joinAll(), then table.close()", "acc")
+        s.line(350, 142, 350, 164, "ln-b")
+        s.line(492, 164, 492, 104, "ln", head=True)
+        return s.svg()
+    s = Svg(340, 280, label)
+    for i, (name, sub, hue) in enumerate((("produce { }", "6 dishes", "sky"), ("hatch", "channel", "lilac"), ("3 helpers", "one dish each", "mint"),
+                                          ("table", "channel", "lilac"), ("caller", "for loop", "sky"))):
+        s.card(10, 6 + i * 56, 132, 42, name, hue, sub=sub)
+        if i:
+            s.line(76, i * 56 - 8, 76, i * 56, "ln", head=True)
+    s.card(170, 118, 160, 42, "closer", "acc", sub="joinAll, then close")
+    s.line(142, 139, 170, 139, "ln-b")
+    s.line(210, 160, 150, 190, "ln", head=True)
+    return s.svg()
+
+FIG3 = figure("The closer waits for the three helpers, and only then closes the table channel",
+              "The coroutines and the two channels of `TeamTable`. A dotted line is the wait of `joinAll()`, and the arrow from the closer is `close()`.",
+              teamfig(True), teamfig(False),
+              "With this closer, `TeamTable` printed 6 plates and the end of the loop after 232 to 240 ms, in three runs on the test Mac. With an early close, a helper got `ClosedSendChannelException`.")
+
+# ------------------------------------------------------------------ part 5
 K_SELECT = """val answer = coroutineScope {
-    val corner = async { cornerBakery.ask() }
-    val market = async { marketBakery.ask() }
+    val corner = async { cornerBakery.ask() }      // answers after 300 ms
+    val market = async { marketBakery.ask() }      // answers after 120 ms
     val first = select {
         corner.onAwait { it }
         market.onAwait { it }
-        onTimeout(500) { "we bake our own" }   // needs @OptIn(ExperimentalCoroutinesApi::class)
+        onTimeout(500) { "we bake our own bread" }
     }
-    corner.cancel(); market.cancel()          // hang up on the others
+    corner.cancel(); market.cancel()               // end the calls that lost
     first
 }"""
-J_SELECT = """// Java equivalent: anyOf completes with the first future, completeOnTimeout adds a fallback
+J_SELECT = """// Java equivalent: anyOf completes with the first future, and completeOnTimeout adds the fallback
 Object first = CompletableFuture.anyOf(corner, market)
-    .completeOnTimeout("we bake our own", 500, TimeUnit.MILLISECONDS)
+    .completeOnTimeout("we bake our own bread", 500, TimeUnit.MILLISECONDS)
     .join();
-corner.cancel(true); market.cancel(true);     // only marks the futures; the calls may run on"""
+corner.cancel(true); market.cancel(true);          // only marks the futures: the calls run on"""
 
-S2 = """Picture the cook phoning two bakeries to ask who still has bread tonight. The corner bakery takes 300 ms to answer, and the market bakery 120 ms. She'll take the first answer and hang up on the other. If neither answers within 500 ms, she'll bake her own.
+S4 = """`select` waits for more than one thing, and runs the clause of the thing that is ready first. The other clauses do not run.
 
-`select { }` is that pair of phone calls. It suspends until the first of several **clauses**, the things it waits on, can complete. Then it runs that clause and drops the rest. The clauses you'll use are `deferred.onAwait` (an `async` result is ready), `channel.onReceive` (a plate is at the hatch), `channel.onSend(value)` (there's room on the shelf) and `onTimeout(ms)`, the kitchen timer.
+A cook phones two bakeries for bread. The corner bakery answers after 300 ms, and the market bakery after 120 ms. With no answer in 500 ms, the cook bakes:
 
 """ + pair(K_SELECT, J_SELECT) + """
 
-Expect the market's answer after about 120 ms. `SelectFirst`, in the Try it below, printed this:
+A clause is one thing that `select` waits for. The clauses of the library are `deferred.onAwait`, `channel.onReceive`, `channel.onSend(value)` and `onTimeout(ms)`. The library marks `onTimeout` with `@ExperimentalCoroutinesApi`.
+
+`SelectFirst` runs the race two times. The first round includes the start work of the library, so read the second. One run on the test Mac printed:
 
 ```text
-after 213 ms: market bakery: plenty of sourdough
+  the call to the corner bakery ended with a cancel after 139 ms
+round 1, after 142 ms: market bakery: plenty of sourdough
+  the call to the corner bakery ended with a cancel after 123 ms
+round 2, after 123 ms: market bakery: plenty of sourdough
+two ready clauses, 1000 rounds: select took the first clause 1000 times, selectUnbiased 499 times
 ```
 
-The extra 90 ms is a cold program on a busy machine: the clock starts before the coroutine machinery has loaded. With `-Pargs=100`, a budget of 100 ms, the timer won: `nobody answered within 100 ms: we bake our own bread`.
+The answer of the market bakery came after 123 to 130 ms in round 2 of three runs. With `-Pargs=100`, the limit is 100 ms, and the timer won: `nobody answered within 100 ms: we bake our own bread`.
 
-Three details matter. First, `select` is **biased**: if several clauses are ready at the same moment, the first one listed wins, so list the one you prefer first. Second, hanging up is your job, just as with `anyOf`. The difference is what the hang-up reaches. A coroutine's cancel arrives at the losing call's next suspension point, as Cancellation and timeouts showed. `future.cancel(true)` only marks a Java future as cancelled, and the work behind it may run on. Third, the status is mixed. In 1.11 the `select` builder compiles without an opt-in, the guide still calls select expressions experimental, and `onTimeout` needs `@OptIn(ExperimentalCoroutinesApi::class)`.
+Two rules matter:
 
-Without the timer, this is the lab's `firstOffer`, written for a list of shops: `select { calls.forEach { c -> c.onAwait { it } } }`. The lambda registers one clause per call.
+1. `select` prefers the first clause. When two clauses are ready at the same time, the first clause in the code wins: 1,000 of 1,000 rounds. `selectUnbiased` picks at random, and it took the first clause 485 to 505 times in six runs.
+2. The cancel of the calls that lost is your work. The cancel ended the call to the corner bakery at its `delay`, at 123 ms.
 
-`select` over the `onReceive` clauses of several channels can merge streams by hand, like a helper at two hatches, one for soup and one for bread, who takes whichever plate shows up first. For most merging, though, Flow operators such as `merge` and `combine` are simpler and harder to get wrong. Keep `select` for "the first of these, then stop", and for the rare loop that must react to whichever of several channels has something.
+The Java twin shows the difference of rule 2. `cancel(true)` only marked the future: `isCancelled()` was `true`, and the call ran to its end, after 301 to 306 ms.
 
-**`select` takes the first clause that's ready, and prefers the first one listed. Cancel the losers yourself.**
+The lab function `firstOffer` is this code for a list of shops: `select { calls.forEach { c -> c.onAwait { it } } }`.
 
-Every channel so far was one we made on purpose. The last two hide inside flows, and one of them rescues an old gadget."""
+To join streams, use the Flow operators `merge` and `combine`. Keep `select` for one question: which of these is first?
 
-# ---------------------------------------------------------------- section 3
+Next action: run the box below, and write the answer that you expect for a limit of 100 ms."""
+
+rows4 = [("Kotlin: the losing coroutine", 123, "cancel at 123 ms", "sky"), ("Java: the losing call", 302, "ran to 302 ms", "stone")]
+aria4 = ("Bars: the time when the losing call to the corner bakery ended. In Kotlin, the cancel ended the coroutine at 123 milliseconds. "
+         "In Java, the call behind the cancelled future ran to its end at 302 milliseconds. The corner bakery answers after 300 milliseconds.")
+FIG4 = figure("The cancel ended the losing coroutine at 123 ms, and the losing Java call ran to 302 ms",
+              "The end of the call to the corner bakery, in milliseconds after the start of round 2. The dashed mark is the answer time of that bakery.",
+              bars(rows4, 340, aria4, accent=0, ref=(300, "the corner bakery answers: 300 ms")),
+              pbars(rows4, 340, aria4, 0, (300, "the corner bakery answers: 300 ms")),
+              "Round 2 of one run of `SelectFirst` and of its Java twin on the test Mac. Three runs: 123 to 130 ms, and 301 to 306 ms.")
+
+# ------------------------------------------------------------------ part 6
 K_PROBE = """fun OvenProbe.readings(): Flow<Reading> = callbackFlow {
-    val registration = register { reading -> trySend(reading) }   // called on the probe's thread
+    val registration = register { reading -> trySend(reading) }   // runs on the thread of the probe
     awaitClose { registration.unregister() }                      // runs when the collector stops
 }"""
-J_PROBE = """// Java equivalent: Flux.create with a sink, and onDispose for the cleanup
+J_PROBE = """// Java equivalent: Flux.create gives the listener a sink, and onDispose runs the cleanup
 Flux<Reading> readings(OvenProbe probe) {
     return Flux.create(sink -> {
         Registration registration = probe.register(sink::next);
@@ -228,241 +372,364 @@ Flux<Reading> readings(OvenProbe probe) {
     });
 }"""
 
-S3 = """A flow is sequential: `emit` may be called only from the flow's own coroutine, as Flow basics showed. Some values come from somewhere else. Picture an older wireless oven probe, a thermometer you push into the roast. Its library has a **listener** API: you register a function, and the probe calls it on its own thread with every new reading, until you unregister it. Such a function is a **callback**, code you hand over for someone else to call later.
+S5 = """Use `callbackFlow` to make a `Flow` from a listener API. End its block with `awaitClose`, and remove the listener there.
 
-`callbackFlow` turns that into a Flow by putting a channel inside it. The callback calls `trySend` on the channel, and the collector receives from it:
+A `flow { }` block calls `emit` from its own coroutine only. A listener API is different. You give it a function, the callback, and its own thread calls that function for each new value. An old oven probe has such an API:
 
 """ + pair(K_PROBE, J_PROBE) + """
 
-`awaitClose` is not optional. It suspends until the collector goes away, then runs the cleanup. Without it, the block returns right after registering, and `callbackFlow` throws `IllegalStateException` rather than leave the listener behind. That's the bug in the lab's starting code. From the callback, use `trySend`: it never blocks the probe's thread, and it fails if the channel's buffer (64 by default) is full. For a callback that fires once, `suspendCancellableCoroutine` from Suspend functions from zero is the right tool. And `channelFlow` is the same idea for your own coroutines: `launch` several producers inside it, and each one can `send` safely.
+`callbackFlow` has a channel inside. The callback puts each reading into the channel with `trySend`, and the collector receives from the channel. `trySend` never blocks the thread of the probe. It fails when the buffer of the channel is full, and the default buffer has 64 places.
 
-The other hidden channels sit inside three **backpressure operators**. Take the guide's numbers, told with our probe: a reading every 100 ms, a screen on the fridge that needs 300 ms to redraw, and three readings. `FlowBackpressure`, in the Try it below, measured them:
+`ProbeBridge` has a probe that calls its listeners each 50 ms, from a thread with the name `probe`. One run on the test Mac printed:
 
-""" + BP_TABLE + """
-`buffer` keeps every reading and lets the probe run ahead into a channel. `conflate` keeps only the latest, which suits a thermometer and never suits a list of orders. `collectLatest` cancels and restarts the collector's block for each new value, like a cook who starts the sauce again every time someone changes their order. That suits "work out the time left whenever the temperature changes". It's wrong for anything with side effects you can't take back, because the cancelled run may have done half its work.
+```text
+with awaitClose, collected on the thread main:
+  54 C from the thread probe
+  58 C from the thread probe
+  62 C from the thread probe
+  listeners left: 0
+with no awaitClose:
+  IllegalStateException: 'awaitClose { yourCallbackOrListener.cancel() }' should be used in the end of callbackFlow block.
+Otherwise, a callback/listener may leak in case of external cancellation.
+See callbackFlow API documentation for the details.
+  listeners left: 1
+```
 
-All three trade memory, completeness and freshness against each other, and the plain flow is the safe default. Reactor makes the same three trades with `onBackpressureBuffer`, `onBackpressureLatest` and `switchMap`, as Backpressure in practice showed in the reactive track, and the Java twin measures them.
+The output was the same in three runs. The callback ran on the thread `probe`, and the collector ran on `main`: the channel moved the readings between the two.
 
-**Pick buffer, conflate or collectLatest by asking which values you can afford to lose.**
+`awaitClose` pauses the block until the collector stops. Here `take(3)` stopped the collector, and the block of `awaitClose` removed the listener.
 
-Every hatch in this lesson moved a plate from one coroutine to another, so no two coroutines ever held the same plate. A kitchen also has things that everyone writes on."""
+With no `awaitClose`, the block ends directly after `register`. `callbackFlow` then throws `IllegalStateException`, and the listener stays in the probe. This is the bug in the start code of the lab.
 
-# ---------------------------------------------------------------- closing
-CLOSING = """We started at a hatch between the kitchen and the dining room, with a shelf for two plates. A channel is that hatch: each element goes to one receiver, the capacity sets the pace, and `close()` is the cook's word that the last plate is through. A team of helpers on one hatch caps the work, `select` takes whichever answer comes first, and `callbackFlow` hides a hatch inside a flow.
+The Java twin uses `Flux.create` of Reactor, with `sink.onDispose` for the cleanup. Reactor does not check for it. With no `onDispose`, the three readings came, one listener stayed, and no exception showed it.
 
-Now search your own code for `Channel(`. For each channel, find the line that closes it, and ask how full its shelf may get.
+Two related tools: for a callback that runs one time, use `suspendCancellableCoroutine`. For your own coroutines, `channelFlow` is the same builder: each coroutine that you `launch` in it can `send`.
 
-Next, we'll hang one shopping list on the fridge for every helper to write on. What happens when coroutines share a variable instead of passing plates?"""
+Next action: run the box below, and compare the two lines `listeners left`."""
 
+def probefig(wide):
+    label = ("A comparison of two flows from one listener API. With awaitClose, the collector got three readings, and no listener stayed. "
+             "With no awaitClose, callbackFlow threw IllegalStateException, and one listener stayed in the probe.")
+    if wide:
+        s = Svg(700, 142, label)
+        s.text(320, 18, "With awaitClose", "lbl").text(570, 18, "With no awaitClose", "lbl")
+        s.text(10, 56, "The collector got", "lbl", "start").text(10, 110, "Listeners left in the probe", "lbl", "start")
+        s.card(210, 30, 220, 42, "3 readings", "mint").card(460, 30, 220, 42, "IllegalStateException", "stone")
+        s.card(210, 84, 220, 42, "0", "mint").card(460, 84, 220, 42, "1", "acc")
+        return s.svg()
+    s = Svg(340, 124, label)
+    s.card(10, 6, 320, 50, "With awaitClose", "mint", sub="3 readings, 0 listeners left")
+    s.card(10, 68, 320, 50, "With no awaitClose", "acc", sub="IllegalStateException, 1 listener left")
+    return s.svg()
+
+FIG5 = figure("With no awaitClose, callbackFlow threw IllegalStateException, and one listener stayed in the probe",
+              "The result of `take(3)` on two flows of `ProbeBridge`, and the number of listeners that the probe still had.",
+              probefig(True), probefig(False),
+              "From the output of `ProbeBridge` on the test Mac, the same in three runs. The Reactor twin with no `onDispose` printed three readings, and one listener stayed.")
+
+# ------------------------------------------------------------------ part 7
+K_BP = """ovenReadings().collect { draw(it) }              // plain: the probe waits for the screen
+ovenReadings().buffer().collect { draw(it) }     // the probe runs ahead, and no reading is lost
+ovenReadings().conflate().collect { draw(it) }   // the screen gets the newest reading
+ovenReadings().collectLatest { draw(it) }        // a new reading cancels the old draw"""
+J_BP = """// Java equivalent, with Reactor
+readings().concatMap(this::draw, 0);                          // asks for one reading at a time
+readings().onBackpressureBuffer().concatMap(this::draw, 0);   // keeps each reading
+readings().onBackpressureLatest().concatMap(this::draw, 0);   // keeps the newest reading
+readings().switchMap(this::draw);                             // a new reading cancels the old draw"""
+
+S6 = """Choose the operator by the values that you can lose. `buffer` loses none, `conflate` drops old values, and `collectLatest` cancels old work.
+
+Each of the three puts a channel between the flow and its collector. In `FlowBackpressure`, a probe gives three readings, one each 100 ms. The screen of the fridge needs 300 ms to draw one reading:
+
+""" + pair(K_BP, J_BP) + """
+
+One run on the test Mac printed:
+
+```text
+1 2 3  plain:         1255 ms
+1 2 3  buffer():      1033 ms
+1 3  conflate():    725 ms
+start 1, start 2, start 3, done 3  collectLatest: 621 ms
+```
+
+The readings were the same in three runs, and the times differed by 20 ms at most. Each line has a reason:
+
+- Plain: the probe waits for the screen. The time is (100 + 300) x 3 = 1,200 ms, and the run added 55 ms.
+- `buffer()`: the probe runs ahead into the channel. The time is 100 + 3 x 300 = 1,000 ms.
+- `conflate()`: the channel keeps only the newest reading. Reading 2 came while the screen drew reading 1, and reading 3 replaced it.
+- `collectLatest`: a new reading cancels the block for the old reading. Only the block for reading 3 ended.
+
+`conflate` drops a value only when the collector is busy. With a screen that needs 50 ms (`-Pargs=50`), it printed `1 2 3`.
+
+When is each one correct? `conflate` fits a thermometer, and it never fits a list of orders. `collectLatest` fits work that only the newest value needs, such as the time that the roast still needs. It is wrong for work with an effect that you cannot undo, because a cancelled block is possibly half done.
+
+The plain flow is the safe default. Reactor has the same three choices, and its twin printed the same readings. The times were 1,020 to 1,027 ms, 718 to 725 ms, and 616 to 625 ms.
+
+Next action: run the box below with `-Pargs=50`, and write the four lines that you expect."""
+
+rows6 = [("Plain flow", 1255, "1 2 3 in 1,255 ms", "sky"), ("buffer()", 1033, "1 2 3 in 1,033 ms", "mint"),
+         ("conflate()", 725, "1 3 in 725 ms", "peach"), ("collectLatest", 621, "only 3 in 621 ms", "lilac")]
+aria6 = ("Bars: the readings that the screen showed, and the time. A plain flow showed 1, 2 and 3 in 1,255 milliseconds. buffer showed 1, 2 and 3 "
+         "in 1,033 milliseconds. conflate showed 1 and 3 in 725 milliseconds. collectLatest ended only the block for reading 3, in 621 milliseconds.")
+FIG6 = figure("conflate() showed readings 1 and 3 in 725 ms, and dropped reading 2",
+              "The readings that the screen showed, and the time for the three readings, in milliseconds. A reading comes each 100 ms, and the screen needs 300 ms.",
+              bars(rows6, 1300, aria6, accent=2), pbars(rows6, 1300, aria6, 2),
+              "One run of `FlowBackpressure` on the test Mac. Three runs: 1,244 to 1,255 ms, 1,033 to 1,037 ms, 713 to 733 ms, and 621 to 635 ms.")
+
+# ------------------------------------------------------------------ worked example
+W_K1 = """suspend fun oneLoop(cookies: Int): Int {
+    var inBox = 0
+    var boxes = 0
+    for (ball in 1..cookies) {
+        bake(ball)                                  // 20 ms, one cookie at a time
+        if (++inBox == BOX) { boxes++; inBox = 0 }
+    }
+    return boxes
+}"""
+W_J1 = """// Java equivalent of the one loop
+static int oneLoop(int cookies) throws InterruptedException {
+    int inBox = 0, boxes = 0;
+    for (int ball = 1; ball <= cookies; ball++) {
+        bake(ball);                                 // 20 ms, one cookie at a time
+        if (++inBox == BOX) { boxes++; inBox = 0; }
+    }
+    return boxes;
+}"""
+W_K2 = """suspend fun threeStations(cookies: Int): Int = coroutineScope {
+    // 1. shape: one coroutine, and room for 24 balls
+    val balls = produce(capacity = 24) {
+        for (ball in 1..cookies) send(ball)
+    }"""
+W_J2 = """static int threeStations(int cookies) throws InterruptedException {
+    // 1. shape: one thread, and room for 24 balls
+    BlockingQueue<Integer> balls = new ArrayBlockingQueue<>(24);
+    Thread.ofVirtual().start(() -> {
+        for (int ball = 1; ball <= cookies; ball++) putQuietly(balls, ball);
+        putQuietly(balls, LAST);
+    });"""
+W_K3 = """    // 2. bake: 12 coroutines, because the oven has 12 places
+    val baked = Channel<Int>(capacity = 48)
+    val bakers = List(12) { launch { for (ball in balls) baked.send(bake(ball)) } }
+    launch { bakers.joinAll(); baked.close() }"""
+W_J3 = """    // 2. bake: 12 threads, because the oven has 12 places
+    BlockingQueue<Integer> baked = new ArrayBlockingQueue<>(48);
+    List<Thread> bakers = new ArrayList<>();
+    for (int i = 0; i < 12; i++) bakers.add(Thread.ofVirtual().start(() -> {
+        for (int ball = takeQuietly(balls); ball != LAST; ball = takeQuietly(balls)) putQuietly(baked, bake(ball));
+        putQuietly(balls, LAST);   // give the marker to the next baker
+    }));
+    Thread.ofVirtual().start(() -> { joinAll(bakers); putQuietly(baked, LAST); });"""
+W_K4 = """    // 3. pack: one coroutine, boxes of 12
+    var inBox = 0
+    var boxes = 0
+    for (cookie in baked) {
+        if (++inBox == BOX) { boxes++; inBox = 0 }
+    }
+    boxes
+}"""
+W_J4 = """    // 3. pack: this thread, boxes of 12
+    int inBox = 0, boxes = 0;
+    for (int cookie = baked.take(); cookie != LAST; cookie = baked.take()) {
+        if (++inBox == BOX) { boxes++; inBox = 0; }
+    }
+    return boxes;
+}"""
+
+# ------------------------------------------------------------------ the record
 L = {
  "id": "co-09",
+ "format": 2,
  "title": "Channels, select and pipelines",
- "minutes": 35,
- "goal": "By the end you can pick a channel capacity, build a fan-out and fan-in team of workers with produce, race calls with select, turn a listener API into a flow with callbackFlow, and choose between buffer, conflate and collectLatest.",
- "opening": OPENING,
+ "minutes": 75,
+ "goal": "By the end, you can choose the capacity of a channel, and close the channel at the correct time. You can build a team of coroutines on one channel, and take the first of some answers with `select`. You can make a flow from a listener API.",
+ "before": [
+  {"id": "co-01", "idea": "A coroutine that pauses frees its thread, and goes on later."},
+  {"id": "co-03", "idea": "`coroutineScope` waits for its children, and the failure of one child cancels the others."},
+  {"id": "co-08", "idea": "A `SharedFlow` gives each value to each subscriber."}
+ ],
  "warmup": {
-  "q": "Three helper coroutines each run `for (dish in hatch) serve(dish)` over the same `Channel<String>`. The cook sends 9 dishes into it, then closes it. How many times is each dish served?",
-  "options": [
-   "Three times: every helper gets every dish",
-   "Exactly once: each element goes to one receiver",
-   "Once, but all 9 go to whichever helper started first",
-   "It can't work: only one coroutine may receive from a channel"
-  ],
+  "q": "A cook sends five plates with no wait into `Channel<Int>(2)`. A helper receives them, and needs 100 ms for each plate. How many of the five `send` calls return at once?",
+  "options": ["Two: the capacity of the channel", "Three: one plate for the helper, and two that wait", "Five: `send` never waits on a channel with a buffer", "None: each `send` waits for the helper"],
   "answer": 1,
-  "why": "A channel is a queue: each element is received by exactly one receiver, like a plate taken off the hatch. Several receivers on one channel is fan-out, and the channel serves waiting receivers in turn, so the dishes spread across the three helpers. Sending every value to every subscriber is what a SharedFlow does, the bell from the last lesson."
+  "why": "On the test Mac, `ChannelCapacities` printed `[0, 0, 0, 110, 220]` ms for the five sends, the same list in three runs. Plate 1 went directly to the helper, who waited at the channel. Plates 2 and 3 took the two places. The cook then waited with plate 4 until the helper took a plate, 110 ms later."
  },
  "sections": [
-  {
-   "h": "A channel is the hatch between coroutines, and its shelf sets the pace",
-   "body": S0,
-   "try": {
-    "title": "Five plates, four hatches",
-    "minutes": 4,
-    "steps": [
-     "Read `ChannelCapacities.kt`. The cook sends five plates as fast as she can, and the helper needs 100 ms per plate. For each capacity, predict when each `send` returns, and what is received.",
-     "Run it.",
-     "Delete the `hatch.close()` line and run it again. Predict first: what happens?",
-     "Put the line back, and run the Java twin, which uses three `BlockingQueue`s."
-    ],
-    "code": demo("ChannelCapacities.kt", "ChannelCapacitiesJava.java"),
-    "expect": "Rendezvous: each `send` returns about 100 ms after the previous one, in step with the helper. Capacity 2: the first three return at once (two on the shelf, one handed straight to the waiting helper), then one every 100 ms. Unlimited: all five at once. Conflated: all five at once, but only `[1, 5]` is received, because each new plate replaced the waiting one. Without `close()`, the program never ends: the `for` loop waits for a plate that will never come (stop it with Ctrl+C). The Java twin's three queues match the first three lines."
-   },
-   "refs": [
-    {"title": "Channels (Kotlin docs)", "url": "https://kotlinlang.org/docs/channels.html", "kind": "read"}
-   ]
-  },
-  {
-   "h": "Fan out to a team of helpers, and fan in to one table",
-   "body": S1,
-   "figure": {"svg": FIG, "caption": "One channel feeds four helpers, so at most four dishes cook at once; a second channel brings what they cooked back to one place."},
-   "try": {
-    "title": "Share 20 dishes among a team",
-    "minutes": 3,
-    "steps": [
-     "Read `FanOutFanIn.kt`. Twenty dishes take 50 to 150 ms each. Predict the total time with 4 helpers, and how the dishes spread across them.",
-     "Run it, then run it with `-Pargs=1` and `-Pargs=10`.",
-     "Run the Java twin, a fixed pool with an `ExecutorCompletionService`."
-    ],
-    "code": demo("FanOutFanIn.kt", "FanOutFanInJava.java", " -Pargs=1"),
-    "expect": "With 4 helpers each one serves about 5 dishes, and the run takes roughly 20 x 100 ms / 4, about 500 to 700 ms. With 1 helper it takes about 2 s. With 10 helpers it takes about 300 ms, and each helper serves about 2. The Java twin spreads the work across its four pool threads the same way."
-   }
-  },
-  {
-   "h": "Take whichever answer comes first with select",
-   "body": S2,
-   "try": {
-    "title": "Phone two bakeries at once",
-    "minutes": 3,
-    "steps": [
-     "Read `SelectFirst.kt`. The corner bakery answers in 300 ms, the market bakery in 120 ms, and the budget is 500 ms. Predict the answer and the time.",
-     "Run it.",
-     "Run it with `-Pargs=100`, a budget of 100 ms. Predict first.",
-     "Run the Java twin both ways."
-    ],
-    "code": demo("SelectFirst.kt", "SelectFirstJava.java", " -Pargs=100", " -Pargs=100"),
-    "expect": "With 500 ms the answer is `market bakery: plenty of sourdough` after about 120 ms (more on a cold, busy machine: 213 ms here), and the corner bakery is cancelled. With 100 ms the timer wins: `nobody answered within 100 ms: we bake our own bread`. The Java twin gives the same answers with `anyOf` and `completeOnTimeout`."
-   },
-   "refs": [
-    {"title": "Select expression (Kotlin docs)", "url": "https://kotlinlang.org/docs/select-expression.html", "kind": "read"}
-   ]
-  },
-  {
-   "h": "Hatches inside flows: callbackFlow and the backpressure operators",
-   "body": S3,
-   "try": {
-    "title": "Time four ways to keep up",
-    "minutes": 4,
-    "steps": [
-     "Read `FlowBackpressure.kt`. Predict what each of the four lines prints, and roughly how long it takes.",
-     "Run it.",
-     "In the `conflate()` line, change the collector's `delay(300)` to `delay(50)`. Predict first: does it still skip a reading?",
-     "Run the Java twin with the Reactor counterparts."
-    ],
-    "code": demo("FlowBackpressure.kt", "FlowBackpressureJava.java"),
-    "expect": "Plain: `1 2 3` in about 1,200 ms. `buffer()`: `1 2 3` in about 1,000 ms. `conflate()`: `1 3` in about 700 ms. `collectLatest`: `start 1, start 2, start 3, done 3` in about 600 ms. With a 50 ms collector, `conflate()` prints `1 2 3`: it skips only values that arrive while the collector is busy, and now it never is. The Java twin prints the same readings in about the same times with `concatMap`, `onBackpressureBuffer`, `onBackpressureLatest` and `switchMap`."
-   },
-   "refs": [
-    {"title": "callbackFlow (API reference)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/callback-flow.html", "kind": "docs"},
-    {"title": "conflate (API reference)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/conflate.html", "kind": "docs"}
-   ]
-  }
+  {"h": "A channel is the hatch between coroutines, and its shelf sets the pace", "body": S0, "figure": FIG0,
+   "refs": [{"title": "Channels (Kotlin documentation)", "url": "https://kotlinlang.org/docs/channels.html", "kind": "read"}],
+   "try": {"title": "Send five plates through four channels", "minutes": 4,
+    "steps": ["Read `ChannelCapacities.kt`, and write the five times that you expect for each capacity.",
+              "Run the command of the box from the `labs` folder.",
+              "Compare the line `capacity 2` with your times.",
+              "Run the Java twin. It has three queues, because the JDK has no conflated queue."],
+    "code": demo("ChannelCapacities"),
+    "expect": "Rendezvous: one `send` returns each 100 ms, at 3, 110, 219, 328 and 434 ms on the test Mac. Capacity 2: three sends return at 0 ms, and then one at 110 ms and one at 220 ms. Unlimited: all five at 0 ms. Conflated: all five at 0 or 1 ms, and the helper received `[1, 5]` only. Your times differ by some milliseconds.\n\nThe Java twin printed the same pattern for its three queues: `SynchronousQueue`, `ArrayBlockingQueue(2)` and `LinkedBlockingQueue`."}},
+  {"h": "A receiver stops only when the channel is closed", "body": S1, "figure": FIG1,
+   "refs": [{"title": "produce (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.channels/produce.html", "kind": "docs"}],
+   "try": {"title": "Find the helper that waits", "minutes": 3,
+    "steps": ["Read `LastPlate.kt`, and write which of the four helpers waits with no end.",
+              "Run the command of the box, and compare.",
+              "Run the Java twin, and find the marker value in its code."],
+    "code": demo("LastPlate"),
+    "expect": "The line `no close()` says that the helper still waited after 1,009 to 1,017 ms on the test Mac. The lines `close()` and `produce { }` end after 314 to 325 ms. The line with three plates that wait ends after 0 or 1 ms, with all three plates served. Then come `ClosedSendChannelException`, `ClosedReceiveChannelException`, and `isClosed = true`.\n\nThe Java twin: with no marker, the helper still waited after 1,001 to 1,007 ms. With a marker, the loop ended after 311 to 318 ms."}},
+  {"h": "A team on one channel limits the work to the size of the team", "body": S2, "figure": FIG2,
+   "refs": [{"title": "Channels: fan-out and fan-in (Kotlin documentation)", "url": "https://kotlinlang.org/docs/channels.html#fan-out", "kind": "read"}],
+   "try": {"title": "Give 20 dishes to a team", "minutes": 4,
+    "steps": ["Read `FanOutFanIn.kt`, and write the time and the peak that you expect for 4 helpers.",
+              "Run the command of the box.",
+              "Run it with `-Pargs=1`, with `-Pargs=10` and with `-Pargs=async`. Write the peak of each run.",
+              "Run the Java twin with the same four arguments."],
+    "code": demo("FanOutFanIn"),
+    "expect": "On the test Mac, four helpers took 576 to 671 ms, with a peak of 4. One helper took 2,212 to 2,344 ms, and ten helpers took 292 to 344 ms. With `async`, all 20 dishes started at once: 164 to 191 ms, and a peak of 20. Each dish takes a random time, so your times differ.\n\nThe Java twin took 589 to 636 ms with four threads, 2,024 to 2,150 ms with one, and 291 to 313 ms with ten. With a virtual thread for each dish, it took 198 to 225 ms. The peaks were 4, 1, 10 and 20."}},
+  {"h": "Fan in to one table, and close it after the last helper", "body": S3, "figure": FIG3,
+   "refs": [{"title": "coroutineScope (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/coroutine-scope.html", "kind": "docs"}],
+   "try": {"title": "Close the table at three different times", "minutes": 4,
+    "steps": ["Read the `when` block of `TeamTable.kt`, and write the end that you expect for each closer.",
+              "Run the command of the box, and compare the four lines.",
+              "Run the Java twin, and compare its line `fails` with the Kotlin line."],
+    "code": demo("TeamTable"),
+    "expect": "On the test Mac: `joinAll` ended the loop after 232 to 240 ms with 6 plates. `early` gave `ClosedSendChannelException` after 116 to 121 ms, with 0 plates. `never` still waited after 1,001 to 1,011 ms, with 6 plates. `fails` gave `IOException` after 109 to 110 ms, with 2 helpers cancelled.\n\nThe Java twin: the loop ended after 228 to 252 ms. In its line `fails`, `get()` threw after 104 to 110 ms. The pool closed after 211 to 217 ms with 5 dishes cooked, and 0 or 2 plates were at the table."}},
+  {"h": "Take the first answer with `select`", "body": S4, "figure": FIG4,
+   "refs": [{"title": "Select expression (Kotlin documentation)", "url": "https://kotlinlang.org/docs/select-expression.html", "kind": "read"}],
+   "try": {"title": "Phone two bakeries at the same time", "minutes": 4,
+    "steps": ["Read `SelectFirst.kt`, and write the answer and the time that you expect for round 2.",
+              "Run the command of the box.",
+              "Run it with `-Pargs=100`, a limit of 100 ms. Write the answer that you expect before the run.",
+              "Run the Java twin in the two modes, and find the time when the corner bakery call ends."],
+    "code": demo("SelectFirst"),
+    "expect": "With 500 ms, the answer is `market bakery: plenty of sourdough`. On the test Mac, it came after 141 to 148 ms in round 1, and after 123 to 130 ms in round 2. The call to the corner bakery ended with a cancel at the same time. With 100 ms, the timer won in each round, and the two calls ended with a cancel. The last line gave 1,000 for `select`, and 485 to 505 for `selectUnbiased`.\n\nThe Java twin gave the same answers. The call to the corner bakery ran to its end after 301 to 327 ms, also with `isCancelled() = true`. `anyOf` took the first of two complete futures 1,000 times of 1,000."}},
+  {"h": "A flow from a listener: `callbackFlow`", "body": S5, "figure": FIG5,
+   "refs": [{"title": "callbackFlow (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/callback-flow.html", "kind": "docs"}],
+   "try": {"title": "Leave a listener in the probe", "minutes": 3,
+    "steps": ["Read the two flow functions of `ProbeBridge.kt`, and write the result that you expect for each.",
+              "Run the command of the box, and compare the two lines `listeners left`.",
+              "Run the Java twin, and find the difference in its second block."],
+    "code": demo("ProbeBridge"),
+    "expect": "With `awaitClose`: the readings 54, 58 and 62 C from the thread `probe`, and `listeners left: 0`. With no `awaitClose`: `IllegalStateException`, with a message that names `awaitClose`, and `listeners left: 1`. The same in three runs on the test Mac.\n\nThe Java twin printed three readings in each block: 58, 62, 66 and then 70, 74, 78. With `onDispose`, no listener stayed. With no `onDispose`, one listener stayed, and Reactor threw no exception."}},
+  {"h": "Three operators for a slow collector: buffer, conflate, collectLatest", "body": S6, "figure": FIG6,
+   "refs": [{"title": "conflate (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/conflate.html", "kind": "docs"}],
+   "try": {"title": "Time four flows with a slow screen", "minutes": 4,
+    "steps": ["Read `FlowBackpressure.kt`, and write the readings and the time that you expect for each line.",
+              "Run the command of the box.",
+              "Run it with `-Pargs=50`, a screen that needs 50 ms. Write first if `conflate()` still drops a reading.",
+              "Run the Java twin in the two modes."],
+    "code": demo("FlowBackpressure"),
+    "expect": "On the test Mac, the plain flow printed `1 2 3` in 1,244 to 1,255 ms, and `buffer()` printed `1 2 3` in 1,033 to 1,037 ms. `conflate()` printed `1 3` in 713 to 733 ms. `collectLatest` printed `start 1, start 2, start 3, done 3` in 621 to 635 ms. With 50 ms, each line showed all three readings. The plain flow took 495 to 504 ms, and the three others 376 to 392 ms.\n\nThe Java twin printed `1 2 3` in 1,310 to 1,330 ms with `concatMap`, and in 1,020 to 1,027 ms with `onBackpressureBuffer`. It printed `1 3` in 718 to 725 ms with `onBackpressureLatest`, and `3` in 616 to 625 ms with `switchMap`."}}
  ],
+ "analogy": "An old house has a hatch between the kitchen and the dining room: a small window in the wall, with a shelf. The cook puts a plate on the shelf, and a helper on the other side carries it to the table. The shelf has two places. When it is full, the cook waits. When it is empty, the helper waits. Each plate goes to one helper, and one person eats it.\n\nThe picture breaks at the last plate. A real helper sees that the cook goes home. A coroutine at an empty channel sees nothing, and it waits until some code calls `close()`.",
+ "in_your_world": "You meet a team on one channel when a job calls a service with a limit, such as 8 calls to a payment partner. You meet `callbackFlow` at each library with a listener: a message client, a sensor, a file watcher. You meet `conflate` in each screen that shows a live value. In a review, look for the line that closes each channel, and for a capacity of `UNLIMITED`: the elements wait in memory with no limit.",
+ "mistake": "The usual mistake is a channel that no code closes. The loop `for (x in channel)` gets all the elements and then waits. The request never returns, and no exception and no log line shows the cause. In `LastPlate`, the helper still waited when the demo stopped it after 1,000 ms. Use `produce`, which closes its channel when its block ends. For a channel with more than one sender, close it from one coroutine, after `joinAll()` of the senders.",
  "compare": {
-  "title": "A capped team of helpers: ExecutorService vs a channel and coroutines",
-  "java": {"title": "BreadRun.java", "src": "List<String> orderAll(List<String> loaves) throws Exception {\n    try (ExecutorService pool = Executors.newFixedThreadPool(8)) {          // 1. 8 threads = at most 8 calls\n        CompletionService<String> done = new ExecutorCompletionService<>(pool);\n        for (String loaf : loaves) done.submit(() -> bakery.order(loaf));     // 2. every task queued up front\n        List<String> tickets = new ArrayList<>();\n        for (int i = 0; i < loaves.size(); i++) tickets.add(done.take().get());   // 3. fan-in, in finish order\n        return tickets;\n    }   // a failure surfaces at get(); the other tasks keep running until close() waits for them\n}"},
-  "kotlin": {"title": "BreadRun.kt", "src": "suspend fun orderAll(loaves: List<String>): List<String> = coroutineScope {\n    val hatch = produce { loaves.forEach { send(it) } }                 // 2. handed out one at a time\n    val tickets = Channel<String>()\n    val team = List(8) { launch { for (loaf in hatch) tickets.send(bakery.order(loaf)) } }   // 1. 8 helpers\n    launch { team.joinAll(); tickets.close() }\n    val result = mutableListOf<String>()\n    for (t in tickets) result += t                                      // 3. fan-in, in finish order\n    result\n}   // a failure cancels the producer and every helper, then rethrows"},
-  "note": "Both keep the bakery's phone line at 8 calls at once and collect the tickets in the order the calls finish. The Java version spends 8 threads, which sit blocked while the bakery answers, and it queues every task up front. The Kotlin version spends 8 coroutines, which suspend while waiting, and the rendezvous channel hands out an order only when a helper is free, so a list of a million loaves never sits in a task queue. The bigger difference is failure. In Java, one failed order shows up at `get()`, and the other tasks keep running until `close()` waits for them. In Kotlin, the whole team is one `coroutineScope`, so the first failure cancels the producer and every helper before the exception reaches the caller."
+  "title": "A team with a limit: a thread pool, and coroutines on a channel",
+  "java": {"title": "BreadRun.java", "src": "List<String> orderAll(List<String> loaves) throws Exception {\n    try (ExecutorService pool = Executors.newFixedThreadPool(8)) {          // 1. 8 threads: 8 calls at most\n        CompletionService<String> done = new ExecutorCompletionService<>(pool);\n        for (String loaf : loaves) done.submit(() -> bakery.order(loaf));     // 2. each task goes into the queue of the pool\n        List<String> tickets = new ArrayList<>();\n        for (int i = 0; i < loaves.size(); i++) tickets.add(done.take().get());   // 3. fan-in, in the order of the end\n        return tickets;\n    }   // get() throws the failure of one task; close() waits for the other tasks\n}"},
+  "kotlin": {"title": "BreadRun.kt", "src": "suspend fun orderAll(loaves: List<String>): List<String> = coroutineScope {\n    val hatch = produce { for (loaf in loaves) send(loaf) }             // 2. one order at a time, to a free helper\n    val tickets = Channel<String>()\n    val team = List(8) { launch { for (loaf in hatch) tickets.send(bakery.order(loaf)) } }   // 1. 8 helpers\n    launch { team.joinAll(); tickets.close() }\n    val result = mutableListOf<String>()\n    for (t in tickets) result += t                                      // 3. fan-in, in the order of the end\n    result\n}   // one failure cancels the producer and each helper, and the caller gets the exception"},
+  "note": "The two versions keep the bakery at 8 calls at the same time. They collect the tickets in the order in which the calls end. `FanOutFanIn` and its twin measured the same peaks for a team and for a pool.\n\nThe Java version uses 8 threads, which block while the bakery answers. It puts each task into the queue of the pool at the start. The Kotlin version uses 8 coroutines, which pause. Its rendezvous channel gives an order only to a free helper.\n\nThe larger difference is a failure. In `TeamTable`, the `IOException` of one dish cancelled the two other helpers, and the caller got it after 110 ms. In the Java twin, `get()` threw at the same time, but the pool cooked five dishes and closed after 211 to 217 ms."
  },
  "worked": {
-  "title": "A three-station bake sale",
+  "title": "A bake sale with three stations",
   "steps": [
-   {"say": "The house is baking 600 cookies for a school bake sale. Each one is shaped from the dough (quick), baked (the slow part: 20 ms per cookie in our code, and the oven holds 12 at once), and packed into boxes of 12. In one loop, the oven bakes one cookie at a time: 600 x 20 ms is 12 seconds, with 11 spots in the oven empty the whole time.",
-    "code": "suspend fun bakeSale(dough: Dough) {\n    val box = mutableListOf<Cookie>()\n    repeat(600) {\n        val ball = dough.shape()                  // quick\n        val cookie = oven.bake(ball)              // 20 ms, one cookie at a time\n        box += cookie\n        if (box.size == 12) { packer.pack(box.toList()); box.clear() }\n    }\n    if (box.isNotEmpty()) packer.pack(box)\n}", "lang": "kotlin",
-    "alt_code": "// Java equivalent of the same single loop\nvoid bakeSale(Dough dough) {\n    List<Cookie> box = new ArrayList<>();\n    for (int i = 0; i < 600; i++) {\n        Ball ball = dough.shape();                // quick\n        Cookie cookie = oven.bake(ball);          // 20 ms, one cookie at a time\n        box.add(cookie);\n        if (box.size() == 12) { packer.pack(List.copyOf(box)); box.clear(); }\n    }\n    if (!box.isEmpty()) packer.pack(box);\n}", "alt_lang": "java"},
-   {"say": "Station 1 shapes the dough into a small buffer, a little ahead of the oven. `produce` closes the channel when the dough runs out.",
-    "code": "@OptIn(ExperimentalCoroutinesApi::class)\nsuspend fun bakeSale(dough: Dough) = coroutineScope {\n    // 1. shape: one helper, a little ahead of the oven\n    val balls = produce(capacity = 24) {\n        repeat(600) { send(dough.shape()) }\n    }", "lang": "kotlin",
-    "alt_code": "void bakeSale(Dough dough) throws Exception {\n    // 1. shape: one thread, a little ahead of the oven\n    BlockingQueue<Ball> balls = new ArrayBlockingQueue<>(24);\n    Thread shaper = Thread.ofPlatform().start(() -> {\n        for (int i = 0; i < 600; i++) putQuietly(balls, dough.shape());\n        putQuietly(balls, Ball.LAST);\n    });", "alt_lang": "java"},
-   {"say": "Station 2 fans out to 12 bakers, one per spot in the oven. They fan in to one channel, which a coroutine of its own closes when all 12 are done.",
-    "code": "    // 2. bake: 12 helpers, because the oven holds 12 cookies at once\n    val cookies = Channel<Cookie>(capacity = 48)\n    val bakers = List(12) {\n        launch { for (ball in balls) cookies.send(oven.bake(ball)) }\n    }\n    launch { bakers.joinAll(); cookies.close() }", "lang": "kotlin",
-    "alt_code": "    // 2. bake: 12 threads, because the oven holds 12 cookies at once\n    BlockingQueue<Cookie> cookies = new ArrayBlockingQueue<>(48);\n    ExecutorService bakers = Executors.newFixedThreadPool(12);\n    for (int i = 0; i < 12; i++) bakers.submit(() -> {\n        for (Ball ball = balls.take(); ball != Ball.LAST; ball = balls.take())\n            cookies.put(oven.bake(ball));\n        balls.put(Ball.LAST);   // pass the end marker on to the next baker\n        return null;\n    });", "alt_lang": "java"},
-   {"say": "Station 3 is a single packer, so the boxes stay simple. When `cookies` is closed and empty, the loop ends, and `coroutineScope` returns once every station has finished. If any station throws, the scope cancels the others. The oven is now full: 600 x 20 ms / 12 is about one second instead of twelve.",
-    "code": "    // 3. pack: one helper, boxes of 12\n    val box = mutableListOf<Cookie>()\n    for (c in cookies) {\n        box += c\n        if (box.size == 12) { packer.pack(box.toList()); box.clear() }\n    }\n    if (box.isNotEmpty()) packer.pack(box)\n}", "lang": "kotlin",
-    "alt_code": "    // 3. pack: one thread, boxes of 12 (the end of station 2 needs its own marker or a latch)\n    bakers.shutdown();\n    List<Cookie> box = new ArrayList<>();\n    while (!(bakers.isTerminated() && cookies.isEmpty())) {\n        Cookie c = cookies.poll(100, TimeUnit.MILLISECONDS);\n        if (c == null) continue;\n        box.add(c);\n        if (box.size() == 12) { packer.pack(List.copyOf(box)); box.clear(); }\n    }\n    if (!box.isEmpty()) packer.pack(box);\n    shaper.join();\n}", "alt_lang": "java"},
-   {"say": "Self-check: the packer runs out of boxes and slows to a crawl. Trace what happens to the counter and the oven. (The packer falls behind, `cookies` fills up to 48, the bakers suspend in `send`, `balls` fills up to 24, and the shaper suspends too. Dough never piles up on the counter, and the oven simply waits. Backpressure travels all the way back to the first station.)",
+   {"say": "A house bakes cookies for a school sale. A cookie needs 20 ms in the oven, the oven has 12 places, and a box has 12 cookies. In one loop, the oven bakes one cookie at a time. `BakeSale` measured this loop on the test Mac. A batch of 120 cookies took 3,213 to 3,236 ms in three runs. In that time, 11 places of the oven stayed empty.",
+    "code": W_K1, "lang": "kotlin", "alt_code": W_J1, "alt_lang": "java"},
+   {"say": "A pipeline is a row of stations, with a channel between each pair. Station 1 shapes the dough. `produce` gives it a channel with room for 24 balls, and closes the channel after the last ball.",
+    "code": W_K2, "lang": "kotlin", "alt_code": W_J2, "alt_lang": "java"},
+   {"say": "Station 2 is a team of 12 bakers, one for each place of the oven. The bakers send into one channel, and a closer closes it after the last baker ends. The Java twin has no `close()`, so a marker value goes from baker to baker.",
+    "code": W_K3, "lang": "kotlin", "alt_code": W_J3, "alt_lang": "java"},
+   {"say": "Station 3 is one packer, so the count of the boxes needs no lock. The loop ends when `baked` is closed and empty, and `coroutineScope` returns when each station is done. `BakeSale` printed 10 boxes in 262 to 280 ms for this version: about 12 times as fast as the one loop.",
+    "code": W_K4, "lang": "kotlin", "alt_code": W_J4, "alt_lang": "java"},
+   {"say": "What occurs when the packer is slow? Run `BakeSale` with `-Pargs=slow`: 600 cookies, and a packer that needs 5 ms for each cookie. It printed `at most 85 of 600 cookies between the dough and a box`, in each of three runs. The number is the sum of the places: 48 in `baked`, 12 in the oven, 24 in `balls`, and 1 with the shaper. When these are full, each station before the packer waits. Backpressure goes from the last station to the first.",
     "code": "", "lang": ""}
   ]
  },
  "lab": {
-  "title": "A team of helpers, an oven probe and the first shop to answer",
-  "minutes": 13,
+  "title": "A team of helpers, an oven probe and the first shop that answers",
+  "minutes": 15,
   "files": [f"{lab}/main/{P}/PipelineModel.kt", f"{lab}/main/{P}/CookAll.kt", f"{lab}/main/{P}/ProbeFlow.kt", f"{lab}/main/{P}/FirstOffer.kt"],
   "run": "./gradlew :coroutines:test --tests 'workbench.coroutines.l09.*'",
   "steps": [
-   "Meet the code. `PipelineModel.kt` has the oven probe with its listener API, the `Registration` it hands back, and a shop's `Offer`. `cookAll` cooks a list of dishes, but one at a time; `readings()` should turn the probe into a Flow; `firstOffer` should phone every shop and keep the first answer. Run the tests: five of seven fail.",
-   "In `CookAll.kt`, build the team inside `coroutineScope`: `produce` the dishes, start `helpers` coroutines that loop over that channel and send `dish to cook(dish)` into a second channel, close the second channel after `joinAll()`, and read it into a map.",
-   "In `ProbeFlow.kt`, keep the `Registration` that `register` returns, and end the block with `awaitClose { registration.unregister() }`.",
-   "In `FirstOffer.kt`, start every call with `async`, `select` on their `onAwait` clauses, cancel all the calls, and return the winner.",
-   "Run the tests until all seven pass."
+   "Read `PipelineModel.kt` and the three stub files. Run the tests: on the test Mac, five of the seven failed.",
+   "In `CookAll.kt`, build the team in a `coroutineScope`: `produce` the dishes, start `helpers` coroutines, and close the second channel after `joinAll()`.",
+   "In `ProbeFlow.kt`, keep the `Registration` that `register` returns. End the block with `awaitClose { registration.unregister() }`.",
+   "In `FirstOffer.kt`, start each call with `async`, and `select` on the `onAwait` clauses. Then cancel each call, and return the first offer.",
+   "Run the tests two times, and write the result of each run."
   ],
   "hints": [
-   "`produce` needs `@OptIn(ExperimentalCoroutinesApi::class)` on the function. It closes its channel when its block ends.",
-   "Close the second channel from a coroutine of its own: `launch { team.joinAll(); done.close() }`. If you close it after the receiving loop, the loop never ends.",
-   "`awaitClose` comes from `kotlinx.coroutines.channels`. It suspends until the collector stops, so it must be the last line of the `callbackFlow` block.",
-   "`select { calls.forEach { c -> c.onAwait { it } } }` is a whole `select`: the lambda registers one clause per call. Cancelling a call that already finished does nothing, so you can cancel them all."
+   "`produce` needs `@OptIn(ExperimentalCoroutinesApi::class)` on the function. Close the second channel from a coroutine of its own: `launch { team.joinAll(); done.close() }`.",
+   "`awaitClose` is in the package `kotlinx.coroutines.channels`. It pauses until the collector stops, so it is the last line of the `callbackFlow` block.",
+   "`select { calls.forEach { c -> c.onAwait { it } } }` is one `select` with one clause for each call. A cancel of a call that is done has no effect, so you can cancel each call."
   ],
-  "done_when": "All seven tests in `ChannelsTest` pass."
+  "done_when": "All seven tests in `ChannelsTest` pass in two runs in sequence."
  },
  "drill": {
-  "title": "Three sinks, from memory",
+  "title": "Write a team of three from memory",
   "minutes": 5,
-  "prompt": "Close this page. The kitchen has three sinks. Write `suspend fun washAll(pans: List<String>)` that calls the suspend function `wash(pan)` for every pan, with at most 3 washes at once, using a channel and 3 helper coroutines. It returns when every pan is clean, and a failure in any wash cancels the rest.",
-  "answer": {"lang": "kotlin", "src": "@OptIn(ExperimentalCoroutinesApi::class)\nsuspend fun washAll(pans: List<String>) = coroutineScope {\n    val pile = produce { for (pan in pans) send(pan) }   // closed when the block ends\n    repeat(3) {\n        launch { for (pan in pile) wash(pan) }           // each pan goes to one helper\n    }\n}   // coroutineScope waits for the producer and all three helpers",
-             "alt": {"lang": "java", "title": "Java equivalent", "src": "// Java equivalent: a pool of 3 threads, and invokeAll to wait for every task\nvoid washAll(List<String> pans) throws Exception {\n    try (ExecutorService sinks = Executors.newFixedThreadPool(3)) {\n        List<Callable<Void>> tasks = pans.stream()\n            .<Callable<Void>>map(pan -> () -> { wash(pan); return null; })\n            .toList();\n        for (Future<Void> f : sinks.invokeAll(tasks)) f.get();   // rethrows the first failure\n    }   // unlike coroutineScope, the other washes are not cancelled on a failure\n}"}}
+  "prompt": "Close this page. A kitchen has three sinks. Write `suspend fun washAll(pans: List<String>)`. It calls the suspend function `wash(pan)` for each pan, with three washes at the same time at most. Use a channel and three coroutines. The function returns when each pan is clean, and a failure of one wash cancels the others.\n\nCompare your code with the answer.",
+  "answer": {"lang": "kotlin", "src": "@OptIn(ExperimentalCoroutinesApi::class)\nsuspend fun washAll(pans: List<String>) = coroutineScope {\n    val pile = produce { for (pan in pans) send(pan) }   // closed when the block ends\n    repeat(3) {\n        launch { for (pan in pile) wash(pan) }           // each pan goes to one helper\n    }\n}   // coroutineScope waits for the producer and the three helpers",
+             "alt": {"lang": "java", "title": "Java equivalent", "src": "// Java equivalent: a pool of 3 threads, and invokeAll to wait for each task\nvoid washAll(List<String> pans) throws Exception {\n    try (ExecutorService sinks = Executors.newFixedThreadPool(3)) {\n        List<Callable<Void>> tasks = pans.stream()\n            .<Callable<Void>>map(pan -> () -> { wash(pan); return null; })\n            .toList();\n        for (Future<Void> f : sinks.invokeAll(tasks)) f.get();   // throws the first failure\n    }   // a failure does not cancel the other washes\n}"}}
  },
  "recap": [
-  "A `Channel` is a hatch between coroutines: each element goes to exactly one receiver, and `send` and `receive` suspend instead of blocking a thread.",
-  "Capacity is the shelf: rendezvous (the default) hands over directly, `Channel(n)` holds n, `UNLIMITED` never makes the sender wait and can run out of memory, `CONFLATED` keeps only the newest. Close the channel when sending is done, or let `produce { }` close it.",
-  "Fan-out, N coroutines on one channel, caps the work at N. Close a fan-in channel after `joinAll()`. Inside `coroutineScope`, one failure cancels the whole pipeline.",
-  "`select` takes whichever clause completes first (`onAwait`, `onReceive`, `onTimeout`). It prefers the first clause listed, and cancelling the losers is your job.",
-  "`callbackFlow` turns a listener into a Flow and must end with `awaitClose { unregister() }`. `buffer`, `conflate` and `collectLatest` trade completeness for speed or freshness.",
-  "The limit: a channel hands each element from one coroutine to another. It does nothing for two coroutines that change the same variable."
+  "A `Channel` gives each element to exactly one receiver. Its capacity sets the pace of the sender: rendezvous, n places, unlimited or conflated.",
+  "A `for` loop over a channel ends only when the channel is closed and empty. Call `close()` after the last `send`, or use `produce`.",
+  "N coroutines on one channel keep at most N elements in work. For many senders into one channel, a closer calls `close()` after `joinAll()`.",
+  "`select` runs the first clause that is ready, and it prefers the first clause in the code. The cancel of the other calls is your work.",
+  "`callbackFlow` makes a flow from a listener API. Its block ends with `awaitClose`, which removes the listener.",
+  "`buffer` keeps each value, `conflate` drops old values while the collector is busy, and `collectLatest` cancels the old block."
  ],
- "closing": CLOSING,
  "quiz": [
-  {"q": "`val hatch = Channel<String>()`. A coroutine runs `hatch.send(\"soup\"); println(\"sent\")`, and nothing ever receives from `hatch`. What happens?",
-   "options": ["`sent` prints at once, because `send` puts the element in a buffer", "`send` suspends forever, so `sent` never prints", "`send` throws `IllegalStateException` because nobody is receiving", "The element is dropped and `sent` prints"],
+  {"q": "The code has `val hatch = Channel<String>()`. A coroutine calls `hatch.send(\"soup\")`, and then prints `sent`. No coroutine receives from `hatch`. What occurs?",
+   "options": ["`sent` prints at once, because `send` puts the element into a buffer", "`send` pauses with no end, and `sent` does not print", "`send` throws `IllegalStateException`, because the channel has no receiver", "The channel drops the element, and `sent` prints after that"],
    "answer": 1,
-   "why": "The default capacity is rendezvous, a hatch with no shelf: `send` waits until a receiver takes the element. With no receiver it waits forever, and the coroutine never finishes. A buffered channel would accept it at once."},
-  {"q": "Four helpers each run `for (dish in hatch) cook(dish)` on the same channel. The cook sends 40 dishes and closes it. Which statement is true?",
-   "options": ["Each dish is cooked exactly once, and at most 4 cook calls run at the same time", "Each dish is cooked four times, once per helper", "All 40 go to the first helper, because it started first", "The helpers deadlock, because they compete for the same channel"],
-   "answer": 0,
-   "why": "A channel is a queue: each element goes to one receiver, and fair receiving spreads the dishes across the waiting helpers. Four helpers means at most four dishes in progress. That is fan-out."},
-  {"q": "What happens when this flow is collected?\n\n```kotlin\ncallbackFlow {\n    probe.register { trySend(it) }\n}\n```",
-   "options": ["Readings flow normally until the collector cancels", "Nothing is ever emitted, but the collector waits forever", "`callbackFlow` throws `IllegalStateException`, because the block returned without `awaitClose`", "The listener is unregistered automatically when the block returns"],
+   "why": "The default capacity is rendezvous: the channel has no place, so `send` waits until a receiver takes the element. In `ChannelCapacities`, each rendezvous `send` returned only when the helper took the plate, one each 100 ms. With no receiver, the coroutine waits with no end, and no exception shows it."},
+  {"q": "Three helpers send their results into the channel `done`, and the caller runs `for (r in done)`. The code calls `done.close()` directly after it starts the helpers. What occurs?",
+   "options": ["The loop gets each result, and then it ends without an error", "The loop waits with no end, because `close()` came too early", "A `send` of a helper throws `ClosedSendChannelException`", "`close()` pauses until the three helpers are done with their work"],
    "answer": 2,
-   "why": "`callbackFlow` requires the block to suspend in `awaitClose { }` until the collector stops. If the block returns while the channel is still open, it throws `IllegalStateException`, and the listener it registered is never unregistered."},
-  {"q": "A screen on the fridge shows how many minutes the roast still needs. Working that out from a probe reading takes 300 ms, and readings arrive every 100 ms. Only the latest estimate matters, and a stale calculation should stop at once. Which operator fits?",
-   "options": ["`buffer()`", "`conflate()`", "`Channel.UNLIMITED` between the probe and the screen", "`collectLatest { }`"],
+   "why": "A closed channel accepts no element, so the first `send` after the close throws. `TeamTable` printed `ClosedSendChannelException` after 116 to 121 ms for this case, with 0 plates at the table. `close()` does not wait. Put it in a coroutine of its own, after `team.joinAll()`."},
+  {"q": "A collector starts this flow. What occurs?\n\n```kotlin solo\ncallbackFlow {\n    probe.register { trySend(it) }\n}\n```",
+   "options": ["The readings come until the collector stops, and then the listener goes away", "No reading comes, and the collector waits for the first one with no end", "The library removes the listener for you when the block of the flow ends", "`callbackFlow` throws `IllegalStateException`"],
    "answer": 3,
-   "why": "`collectLatest` cancels the calculation in progress when a new reading arrives, so only the latest is worked out to the end. `conflate` skips readings that arrive while busy, but still finishes every calculation it starts. `buffer` and an unlimited channel work out every stale reading."},
-  {"q": "From the reactive track: which Kotlin Flow operator behaves most like Reactor's `onBackpressureLatest()`?",
+   "why": "The block ends directly after `register`, with no `awaitClose`. `ProbeBridge` printed the `IllegalStateException` of this case, and the probe still had 1 listener. `awaitClose { ... }` keeps the block open until the collector stops, and then removes the listener."},
+  {"q": "A screen shows the minutes that a roast still needs. One calculation takes 300 ms, and a probe gives a reading each 100 ms. Only the newest result is of use, and an old calculation must stop at once. Which operator fits?",
+   "options": ["`collectLatest { }`", "`conflate()`, because it keeps the newest reading", "`buffer()`, because it loses no reading", "A channel with `Channel.UNLIMITED`"],
+   "answer": 0,
+   "why": "`collectLatest` cancels the block in work when a new reading comes. In `FlowBackpressure`, it started three blocks and ended only the block for reading 3. `conflate` drops readings, but it ends each calculation that it starts. `buffer` and an unlimited channel do each old calculation."},
+  {"q": "A Reactor pipeline uses `onBackpressureLatest()` for the readings of a thermometer. Which Kotlin Flow operator has the same effect?",
    "options": ["`buffer()`", "`conflate()`", "`collectLatest { }`", "`flowOn(Dispatchers.IO)`"],
    "answer": 1,
-   "why": "Both keep only the newest value while the consumer is busy, and hand it over when the consumer is ready. `collectLatest` is closer to `switchMap`, because it cancels the work in progress. `buffer` is `onBackpressureBuffer`.",
+   "why": "The two keep only the newest value while the consumer is busy. The demo and its Reactor twin printed `1 3` for the two. `collectLatest` is the twin of `switchMap`, which cancels the work in progress. `buffer()` is the twin of `onBackpressureBuffer`.",
    "from": "rx-07"}
  ],
  "flashcards": [
-  {"front": "What is the default capacity of `Channel<T>()`, and what does it mean for `send`?", "back": "`RENDEZVOUS` (0): `send` suspends until a receiver takes the element."},
-  {"front": "What does a `Channel.CONFLATED` channel do with a new element when one is already waiting?", "back": "It replaces the waiting one. `send` never suspends, and a slow receiver gets only the newest."},
-  {"front": "Several coroutines receive from one channel. How many of them get each element?", "back": "Exactly one. That is fan-out, and it caps the work in progress at the number of receivers."},
-  {"front": "When does `for (x in channel)` stop?", "back": "When the channel has been closed and every element in it has been received."},
-  {"front": "Why must a `callbackFlow` block end with `awaitClose { ... }`?", "back": "It keeps the flow open until the collector stops, then runs the cleanup. Without it, `callbackFlow` throws `IllegalStateException` and the listener is left registered."},
-  {"front": "Two `select` clauses are ready at the same moment. Which one wins?", "back": "The one listed first: `select` is biased toward the first clause."},
-  {"front": "`conflate()` vs `collectLatest { }` for a slow collector?", "back": "`conflate` skips values that arrived while busy, but finishes each one it starts. `collectLatest` cancels the block in progress when a new value arrives."}
+  {"front": "What is the default capacity of `Channel<T>()`, and what does it mean for `send`?", "back": "`RENDEZVOUS`: no place. `send` pauses until a receiver takes the element."},
+  {"front": "What does a `Channel.CONFLATED` channel do with a new element when one waits?", "back": "The new element replaces it. `send` never pauses, and a slow receiver gets only the newest element."},
+  {"front": "More than one coroutine receives from one channel. How many of them get each element?", "back": "Exactly one. This is fan-out, and N receivers keep at most N elements in work."},
+  {"front": "When does `for (x in channel)` end?", "back": "When the channel is closed and each element in it is received."},
+  {"front": "Why must a `callbackFlow` block end with `awaitClose { ... }`?", "back": "It keeps the flow open until the collector stops, and then removes the listener. Without it, `callbackFlow` throws `IllegalStateException`."},
+  {"front": "Two `select` clauses are ready at the same time. Which one wins?", "back": "The first clause in the code. `selectUnbiased` picks at random."},
+  {"front": "What is the difference between `conflate()` and `collectLatest { }` for a slow collector?", "back": "`conflate` drops the values that come while the block runs. `collectLatest` cancels the block when a new value comes."}
  ],
  "terms": [
-  {"term": "Channel", "plain": "A queue between coroutines: each element is received once, and send and receive suspend instead of blocking. The hatch."},
-  {"term": "Rendezvous", "plain": "A channel with no buffer: the sender waits until a receiver takes the element."},
-  {"term": "Backpressure", "plain": "A slow receiver slowing down a fast sender, so work doesn't pile up between them."},
-  {"term": "Fan-out", "plain": "Several receivers on one channel, so each element is handled by exactly one of them."},
-  {"term": "Fan-in", "plain": "Several senders into one channel, read by one receiver."},
-  {"term": "produce", "plain": "A builder that starts a coroutine sending into a new channel and closes the channel when the block ends."},
-  {"term": "select", "plain": "Waits for whichever of several clauses can complete first, and runs only that one."},
-  {"term": "callbackFlow", "plain": "A flow builder with a channel inside, for turning listener callbacks into a Flow."}
+  {"term": "Channel", "plain": "A queue between coroutines. Each element goes to one receiver, and `send` and `receive` pause the coroutine and block no thread."},
+  {"term": "Capacity", "plain": "The number of elements that can wait in a channel before `send` pauses."},
+  {"term": "Rendezvous", "plain": "A channel with no place: the sender waits until a receiver takes the element."},
+  {"term": "Backpressure", "plain": "A slow receiver slows the sender, so the work does not pile up between the two."},
+  {"term": "Fan-out and fan-in", "plain": "Fan-out: more than one receiver on one channel. Fan-in: more than one sender into one channel."},
+  {"term": "produce", "plain": "A builder that starts a coroutine with a new channel, and closes the channel when the block ends."},
+  {"term": "select", "plain": "Waits for more than one clause, and runs the clause that is ready first."},
+  {"term": "callbackFlow", "plain": "A flow builder with a channel inside. It makes a flow from the callbacks of a listener API."}
  ],
  "explain_back": {
-  "prompt": "A friend wants to order 5,000 loaves for a festival with `loaves.map { async { bakery.order(it) } }.awaitAll()`, and the bakery's phone line takes 8 calls at once. Explain the problem, and how a channel and a team of helpers fix it.",
-  "answer": "That code starts 5,000 coroutines at once, so the bakery gets 5,000 calls in the same moment, far more than its 8 lines. Most of them get a busy signal or time out, and we hold 5,000 calls in memory while we wait. With a channel, one producer sends the orders into a rendezvous channel, and 8 helper coroutines loop over it. Each order goes to exactly one helper, so at most 8 calls are in flight, and the producer just waits until a helper is free, which keeps memory flat. The helpers send their tickets into a second channel that one loop reads, and a separate coroutine closes that channel after all the helpers finish, so the loop can end. Because it all runs inside coroutineScope, one failed order cancels the producer and the other helpers, and the exception reaches the caller."
+  "prompt": "A friend wants to order 5,000 loaves for a festival with `loaves.map { async { bakery.order(it) } }.awaitAll()`. The bakery can take 8 calls at the same time. Tell the friend the problem, and how a channel with a team solves it.",
+  "answer": "That code starts 5,000 coroutines at once, so the bakery gets 5,000 calls at the same time. In `FanOutFanIn`, the `async` mode had all 20 dishes in work at once. With a channel, one producer sends the orders into a rendezvous channel, and 8 coroutines loop over it. Each order goes to exactly one of them, so at most 8 calls run, and the producer waits until a helper is free. The helpers send the tickets into a second channel. A coroutine of its own closes that channel after `joinAll()`, so the loop of the caller can end. All of it is in one `coroutineScope`: one failed order cancels the producer and the other helpers, and the caller gets the exception."
  },
  "deeper": {
   "minutes": 10,
-  "body": "`actor { }`, which older tutorials use to guard shared state with a channel of messages, is marked `@ObsoleteCoroutinesApi`: its KDoc says it will become obsolete when \"complex actors\" arrive. A plain coroutine looping over a channel you create does the same job without the warning, and the next lesson calls that confinement. `BroadcastChannel` was deprecated in 1.7, and its deprecation level was raised in 1.9. Use a `SharedFlow` from the last lesson for one-to-many.\n\nThe `BUFFERED` default of 64 comes from the JVM system property `kotlinx.coroutines.channels.defaultBuffer`. It is also the buffer that `flowOn`, `buffer()`, `channelFlow` and `callbackFlow` use unless you pass a size. When you size a pipeline for memory, count those hidden shelves too.\n\nChannels also have `trySend` and `tryReceive`, which never suspend and return a `ChannelResult`. They are for code at the edge that can't suspend, like a listener callback, and `trySendBlocking` is the blocking variant for a plain thread that may wait. kotlinx.coroutines 1.11 added `ReceiveChannel.consumeTo(collection)`, which drains a channel into a collection.\n\nThe prime-sieve pipeline in the official channels guide is a fun read: each prime gets its own filtering coroutine, chained by channels, so the pipeline grows as it runs. It shows how cheap coroutines and channels are. It is a poor model for real programs, where a fixed number of stations with a known number of helpers is far easier to watch and to cancel.\n\nThis lesson is the first look at `callbackFlow` and the backpressure operators. Bridges and tests, in the Kotlin Flow in depth track, comes back to `callbackFlow`, and Buffering explains how `buffer`, `conflate` and `flowOn` merge their hidden channels into one."
+  "body": "The source of kotlinx.coroutines 1.11.0 marks two old tools. `actor { }` has the mark `@ObsoleteCoroutinesApi`. A coroutine that loops over a channel of messages does the same work, and the lesson on shared state calls this confinement. `BroadcastChannel` is deprecated with the level `ERROR`, and its message names `SharedFlow` as the replacement.\n\nThe default buffer of 64 comes from the property `kotlinx.coroutines.channels.defaultBuffer`. In the source, [`buffer()`](https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/buffer.html), `channelFlow` and `callbackFlow` use this default when you give no size. When you calculate the memory of a pipeline, count these buffers too.\n\n`trySend` and `tryReceive` never pause, and they return a `ChannelResult`. They are for code that cannot pause, such as a callback. `trySendBlocking` is for a plain thread that can wait.\n\nThe [channels guide](https://kotlinlang.org/docs/channels.html#prime-numbers-with-pipeline) has a pipeline that finds prime numbers. Each prime gets its own coroutine, so the pipeline grows while it runs. It shows that coroutines and channels are small. For a real program, a fixed number of stations is easier to watch and to cancel.\n\nThe track on Kotlin Flow goes on from here. Its lesson on buffering explains how `buffer`, `conflate` and `flowOn` join their channels into one. Its lesson on bridges and tests comes back to `callbackFlow`."
  },
  "sources": [
-  {"title": "Channels (Kotlin docs)", "url": "https://kotlinlang.org/docs/channels.html"},
-  {"title": "Select expression (Kotlin docs)", "url": "https://kotlinlang.org/docs/select-expression.html"},
+  {"title": "Channels (Kotlin documentation)", "url": "https://kotlinlang.org/docs/channels.html"},
+  {"title": "Select expression (Kotlin documentation)", "url": "https://kotlinlang.org/docs/select-expression.html"},
   {"title": "Channel (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.channels/-channel/"},
-  {"title": "callbackFlow (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/callback-flow.html"}
+  {"title": "callbackFlow (kotlinx.coroutines API)", "url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/callback-flow.html"},
+  {"title": "kotlinx.coroutines 1.11.0 (source code)", "url": "https://github.com/Kotlin/kotlinx.coroutines/tree/1.11.0/kotlinx-coroutines-core"}
  ]
 }
 out = ROOT / "content/lessons/co-09.json"

@@ -15,9 +15,11 @@ public class FlowBackpressureJava {
         return Flux.range(1, 3).concatMap(i -> Mono.just(i).delayElement(Duration.ofMillis(100)), 1);
     }
 
-    /** Redrawing the screen on the fridge: 300 ms per reading. */
+    /** The time to draw one reading on the screen of the fridge: 300 ms, or the number of the argument. */
+    static long drawMs = 300;
+
     static Mono<Integer> draw(int i) {
-        return Mono.just(i).delayElement(Duration.ofMillis(300)).doOnNext(x -> System.out.print(x + " "));
+        return Mono.just(i).delayElement(Duration.ofMillis(drawMs)).doOnNext(x -> System.out.print(x + " "));
     }
 
     static void time(String label, Function<Flux<Integer>, Flux<Integer>> pipeline) {
@@ -27,6 +29,7 @@ public class FlowBackpressureJava {
     }
 
     public static void main(String[] args) {
+        if (args.length > 0) drawMs = Long.parseLong(args[0]);
         time("concatMap, prefetch 0:", f -> f.concatMap(FlowBackpressureJava::draw, 0));
         time("onBackpressureBuffer:", f -> f.onBackpressureBuffer().concatMap(FlowBackpressureJava::draw, 0));
         time("onBackpressureLatest:", f -> f.onBackpressureLatest().concatMap(FlowBackpressureJava::draw, 0));
