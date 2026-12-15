@@ -2,12 +2,12 @@
 
 Each number and each output in this lesson comes from a run of a lab demo on the test Mac (Apple M2 Max,
 12 cores, macOS 27.0, OpenJDK 25.0.5, Kotlin 2.4.21, kotlinx.coroutines 1.11.0, Reactor 3.8.8). The runs are
-listed in brief/retrofit/flow-03.md. The scene of part 3 is in brief/gen/iso/flow-03.js.
+listed in brief/retrofit/flow-03.md.
 """
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, iso
+from fig2 import Svg, bars, figure, tw
 
 lab = "labs/flows/src"
 P = "kotlin/workbench/flows/l03"
@@ -248,12 +248,41 @@ The rule is one line.
 
 Next action: do the box below, and write the thread of each of the four steps before you run the demo."""
 
-ISO2 = iso("flow-03", "rooms")   # the scene is in brief/gen/iso/flow-03.js
-FIG2 = figure("Two flowOn calls made three rooms: emit and map1 ran on io-thread, map2 on cpu-thread, and collect stayed on main",
-              "A kitchen with two walls. Each wall is one `flowOn`, and the code above a wall works in the room behind it.",
-              ISO2["svg"], ISO2["phone"],
-              "The threads are from the first block of `FlowOnThreads` on the test Mac, the same in three runs. The debug names showed three coroutines.",
-              legend=ISO2["legend"])
+def rooms(wide):
+    label = ("The chain in order: emit, map1, flowOn(io), map2, flowOn(cpu), collect. An arrow from flowOn(io) goes to the thread io-thread, which ran "
+             "emit and map1, the steps above it. An arrow from flowOn(cpu) goes to the thread cpu-thread, which ran only map2, the step between the two "
+             "flowOn calls. collect has no flowOn below it, and it stayed on the thread main.")
+    steps = [("emit", 72, "sky"), ("map1", 72, "sky"), ("flowOn(io)", 106, "acc"), ("map2", 106, "sky"), ("flowOn(cpu)", 114, "stone"), ("collect", 90, "sky")]
+    if wide:
+        s, x, at = Svg(700, 122, label), 8, []
+        gap = (684 - sum(w for _, w, _ in steps)) / 5
+        for i, (t, w, hue) in enumerate(steps):
+            s.card(x, 6, w, 42, t, hue)
+            at.append((x, x + w))
+            if i:
+                s.line(x - gap + 3, 27, x - 3, 27, "ln", True)
+            x += w + gap
+        for a, b, name in ((0, 1, "io-thread"), (3, 3, "cpu-thread"), (5, 5, "main")):
+            s.card(at[a][0], 76, at[b][1] - at[a][0], 38, name, "mint")
+        for i, end in ((2, 1), (4, 3)):      # each flowOn sets the thread of the steps before it
+            c = (at[i][0] + at[i][1]) / 2
+            s.line(c, 51, c, 95, "ln").line(c, 95, at[end][1] + 5, 95, "ln", True)
+        return s.svg()
+    s = Svg(340, 6 * 54 - 2, label)
+    for i, (t, _, hue) in enumerate(steps):
+        s.card(10, 4 + i * 54, 170, 38, t, hue)
+        if i:
+            s.line(95, 4 + i * 54 - 13, 95, i * 54 + 1, "ln", True)
+    for a, b, name in ((0, 1, "io-thread"), (3, 3, "cpu-thread"), (5, 5, "main")):
+        s.card(206, 4 + a * 54, 124, (b - a) * 54 + 38, name, "mint")
+    for i in (2, 4):
+        s.line(183, 23 + i * 54, 268, 23 + i * 54, "ln").line(268, 23 + i * 54, 268, (i - 1) * 54 + 47, "ln", True)
+    return s.svg()
+
+FIG2 = figure("Each flowOn moved only the steps above it, up to the flowOn before it",
+              "The steps of the chain in the order of the code, and the thread that ran each one. An arrow from a `flowOn` goes to the thread that it gives to the steps before it.",
+              rooms(True), rooms(False),
+              "The threads are from the first block of `FlowOnThreads` on the test Mac, the same in three runs. The debug names showed three coroutines.")
 
 # ------------------------------------------------------------------ part 4
 K_CASES = """ahead("collector on main, flowOn(io)") { it.flowOn(io) }
@@ -303,13 +332,38 @@ Reactor has a rule that looks the same for `subscribeOn`. In the Java twin, the 
 Next action: do the box below, and write the five counts before you run the demo."""
 
 def cases(wide):
+    """Bars on one scale. The claim is about a bar of 0, so the accent is on its name and not on the bar."""
     label = ("The number of emit calls that returned while the collector held value 1, in five cases. A collector on main with flowOn(io): 65. "
              "A collector on io with flowOn(io): 0, so no channel. A collector on Dispatchers.Default with flowOn(Dispatchers.IO): 65. "
              "Two flowOn calls in sequence: 65, one channel. Two flowOn calls with a map between them: 130, two channels.")
-    rows = [("main, flowOn(io)", 65, "65", "sky"), ("io, flowOn(io)", 0, "0", "stone"), ("Default, flowOn(IO)" if wide else "Default, with IO", 65, "65", "sky"),
-            ("flowOn(io).flowOn(cpu)" if wide else "Two flowOn calls", 65, "65", "sky"),
-            ("flowOn(io).map { }.flowOn(cpu)" if wide else "Two calls and a map", 130, "130", "mint")]
-    return bars(rows, 130, label, accent=1, wide=wide, ref=(65, "one channel: 64 + 1"))
+    rows = [(("main, flowOn(io)", "main, flowOn(io)"), 65, "sky"), (("io, flowOn(io)", "io, flowOn(io)"), 0, "stone"), (("Default, flowOn(IO)", "Default, flowOn(IO)"), 65, "sky"),
+            (("flowOn(io).flowOn(cpu)", "Two flowOn calls"), 65, "sky"), (("flowOn(io).map { }.flowOn(cpu)", "Two calls and a map"), 130, "mint")]
+    mark = "one channel: 64 + 1"
+    if wide:
+        left, span = 286, 350
+        s = Svg(700, 30 + 5 * 36 + 6, label)
+        s.line(left + span / 2, 22, left + span / 2, 30 + 5 * 36, "ln-r").text(left + span / 2, 14, mark, "cap mute")
+        s.line(left, 28, left, 30 + 5 * 36, "axis")
+        for i, (name, val, hue) in enumerate(rows):
+            y = 30 + i * 36
+            if val:
+                s.text(14, y + 21, name[0], "lbl", "start").rect(left, y + 4, span * val / 130, 26, "bar " + hue, rx=3)
+            else:
+                s.card(6, y + 2, tw(name[0]) + 18, 30, name[0], "acc")
+                s.rect(left, y + 4, 2, 26, "bar stone", rx=1).text(left + 12, y + 21, "no channel", "cap mute", "start")
+            s.text(690, y + 21, str(val), "lbl num", "end")
+        return s.svg()
+    s = Svg(340, 26 + 5 * 50, label)
+    s.line(150, 20, 150, 26 + 5 * 50 - 6, "ln-r").text(150, 13, mark, "cap sm mute")
+    for i, (name, val, hue) in enumerate(rows):
+        y = 26 + i * 50
+        if val:
+            s.text(10, y + 17, name[1], "lbl", "start").rect(10, y + 23, 280 * val / 130, 18, "bar " + hue, rx=3)
+        else:
+            s.card(4, y - 1, tw(name[1]) + 16, 23, name[1], "acc")
+            s.rect(10, y + 25, 2, 18, "bar stone", rx=1).text(22, y + 38, "no channel", "cap sm mute", "start")
+        s.text(330, y + 37, str(val), "lbl num", "end")
+    return s.svg()
 
 FIG3 = figure("With a collector that is on io, flowOn(io) let 0 emit calls go ahead: the same dispatcher gives no channel",
               "The number of `emit` calls that returned while the collector held the first of 200 values, in five cases of `FlowOnCases`.",

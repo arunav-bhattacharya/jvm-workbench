@@ -6,7 +6,7 @@ OpenJDK 25.0.5, Vert.x 5.2.3 on Netty 4.2.20.Final). The runs are listed in brie
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, iso
+from fig2 import Svg, bars, compare, figure, iso
 
 lab = "labs/nio/src"
 P = "java/workbench/nio/l05"
@@ -55,13 +55,30 @@ The promise has a price. While a handler runs, its event loop does nothing else,
 
 Next action: run the box below, and write the two counts that you expect before you look."""
 
-rows0 = [("Direct, from 4 threads", 362_797, "362,797", "sky"), ("In a handler of one verticle", 1_000_000, "1,000,000", "mint")]
-rows0p = [("Direct, from 4 threads", 362_797, "362,797", "sky"), ("In a handler of one verticle", 1_000_000, "1,000,000", "mint")]
-aria0 = ("Bars: the value of a plain int after four threads added 250,000 each, 1,000,000 in total. With direct additions from the four "
-         "threads: 362,797. With one message for each addition to a handler of one verticle: 1,000,000.")
-FIG0 = figure("A plain int lost 637,203 of 1,000,000 additions on four threads, and none in a handler",
-              "The value of a plain `int` after four threads added 250,000 each, in `OneAtATimeDemo`. A full bar is 1,000,000.",
-              bars(rows0, 1_000_000, aria0, accent=1), bars(rows0p, 1_000_000, aria0, accent=1, wide=False),
+def adders(wide):
+    label = ("The same four threads with 250,000 additions each, and one plain int. Direct: the four threads write the int at the same time, and the count is 362,797, so 637,203 additions "
+             "are lost. In a handler: the four threads send one message for each addition, one event-loop thread takes the messages one at a time, and the count is 1,000,000.")
+    X = [34, 118, 202, 286]
+    def draw(one):
+        def d(s, x, y):
+            s.text(x + 160, y + 10, "4 threads, 250,000 additions each", "cap sm mute")
+            for i, c in enumerate(X):
+                s.card(x + c - 32, y + 18, 64, 32, f"T{i + 1}", "stone")
+            if one:
+                for c in X:
+                    s.line(x + c, y + 53, x + 160 + (c - 160) * .55, y + 82, "ln", True)
+                s.card(x + 40, y + 88, 240, 46, "One event-loop thread", "acc", sub="takes one message at a time")
+                s.line(x + 160, y + 137, x + 160, y + 166, "ln", True)
+            else:
+                for c in X:
+                    s.line(x + c, y + 53, x + 160 + (c - 160) * .45, y + 166, "ln", True)
+            s.card(x + 40, y + 172, 240, 48, f"count = {'1,000,000' if one else '362,797'}", "mint" if one else "lilac", sub="no addition is lost" if one else "637,203 additions are lost")
+        return d
+    return compare(label, 224, ("Direct", draw(False)), ("In a handler", draw(True)), wide)
+
+FIG0 = figure("Four threads that write one int lose additions, and one handler thread loses none",
+              "The way of 1,000,000 additions to a plain `int` with no lock, in the two versions of `OneAtATimeDemo`.",
+              adders(True), adders(False),
               "One run on the test Mac. In three runs, the direct count was 362,588 to 368,504, and the count of the handler was 1,000,000 each time.")
 
 # ------------------------------------------------------------------ part 2
@@ -111,28 +128,11 @@ The desk picture breaks at the worker verticle. A real desk keeps its clerk all 
 
 Next action: run the box below, and write the thread name of each line before you look."""
 
-def models(wide):
-    label = ("Three threading models of a verticle, and the thread that ran start() in ContextsDemo. EVENT_LOOP, the default: "
-             "vert.x-eventloop-thread-0. WORKER: vert.x-worker-thread-0. VIRTUAL_THREAD: vert.x-virtual-thread-0.")
-    cells = [("EVENT_LOOP", "vert.x-eventloop-thread-0", "acc"), ("WORKER", "vert.x-worker-thread-0", "mint"),
-             ("VIRTUAL_THREAD", "vert.x-virtual-thread-0", "sky")]
-    if wide:
-        s = Svg(700, 84, label)
-        s.text(110, 16, "the default: no block", "cap sm mute")
-        s.text(350, 16, "can block", "cap sm mute")
-        s.text(590, 16, "can block, Java 21", "cap sm mute")
-        for i, (t, sub, hue) in enumerate(cells):
-            s.card(i * 240, 26, 220, 48, t, hue, sub=sub)
-        return s.svg()
-    s = Svg(340, 3 * 48 + 2 * 12 + 12, label)
-    for i, (t, sub, hue) in enumerate(cells):
-        s.card(50, 6 + i * 60, 240, 48, t, hue, sub=sub)
-    return s.svg()
-
-FIG1 = figure("The threading model of a verticle selects the thread that runs its code",
-              "The three models of `DeploymentOptions`, each with the thread that ran `start()` in `ContextsDemo`.",
-              models(True), models(False),
-              "Thread names from `ContextsDemo` on the test Mac, the same in three Java runs and one Kotlin run. `EVENT_LOOP` is the default.")
+ISO1 = iso("io-05", "desks")   # the scene is in brief/gen/iso/io-05.js
+FIG1 = figure("Two instances of one verticle have two contexts, and each one has its own fields",
+              "The post office after `setInstances(2)`. Each desk is one instance: the drawers are its fields, the bell is its handler, and the clerk is its one event-loop thread.",
+              ISO1["svg"], ISO1["phone"],
+              "`deployVerticle(WeighingDesk::new, ...)` makes the two objects. No link goes from one desk to the other: to talk, they send a message.", legend=ISO1["legend"])
 
 # ------------------------------------------------------------------ part 3
 has(f"demo/{P}/EventBusDemo.java", 'eb.publish("news", "release 1.0");', 'eb.<String>request("greet", "dev" + i)')
@@ -166,29 +166,25 @@ Which types can a message have? The documentation lists the basic types, strings
 
 Next action: run the box below, and write the instance that answers each of the four requests."""
 
-def turns(wide):
-    label = ("Four requests to the address greet and two instances of one verticle. Instance 2, on vert.x-eventloop-thread-0, answered "
-             "dev0 and dev2. Instance 1, on vert.x-eventloop-thread-1, answered dev1 and dev3.")
-    if wide:
-        s = Svg(700, 152, label)
-        s.card(240, 8, 220, 46, 'request("greet", ...)', "acc", sub="4 requests: dev0 to dev3")
-        s.line(300, 58, 196, 96, "ln", head=True)
-        s.line(400, 58, 504, 96, "ln", head=True)
-        s.card(40, 100, 270, 46, "instance#2: dev0, dev2", "mint", sub="vert.x-eventloop-thread-0")
-        s.card(390, 100, 270, 46, "instance#1: dev1, dev3", "mint", sub="vert.x-eventloop-thread-1")
-        return s.svg()
-    s = Svg(340, 160, label)
-    s.card(60, 6, 220, 46, 'request("greet", ...)', "acc", sub="4 requests: dev0 to dev3")
-    s.line(130, 56, 92, 96, "ln", head=True)
-    s.line(210, 56, 248, 96, "ln", head=True)
-    s.card(6, 100, 160, 50, "#2: dev0, dev2", "mint", sub="eventloop-thread-0")
-    s.card(174, 100, 160, 50, "#1: dev1, dev3", "mint", sub="eventloop-thread-1")
-    return s.svg()
+def bus(wide):
+    label = ("The same two instances with two methods of the event bus. request on the address greet: dev0 goes only to instance 2, and the next message, dev1, goes only to instance 1. "
+             "publish on the address news: the one message, release 1.0, goes to instance 1 and also to instance 2.")
+    def draw(top, sub, a, b, ha, hb, out):
+        def d(s, x, y):
+            s.card(x, y, 320, 46, top, "sky", sub=sub)
+            for c, t, hue, name in ((75, a, ha, "instance#1"), (245, b, hb, "instance#2")):
+                s.line(x + c, y + 49, x + c, y + 64, "ln")
+                s.card(x + c - 62, y + 66, 124, 30, t, hue)
+                s.line(x + c, y + 98, x + c, y + 120, "ln", True)
+                s.card(x + c - 75, y + 126, 150, 46, name, "mint", sub=out)
+        return d
+    return compare(label, 176, ("request: one consumer", draw('request("greet", ...)', "two messages, one for each instance", "then dev1", "first dev0", "peach", "peach", "answers it")),
+                   ("publish: each consumer", draw('publish("news", ...)', "one message", "release 1.0", "release 1.0", "peach", "acc", "gets it")), wide)
 
-FIG2 = figure("Four requests went to the two instances in turn, each on its own event loop",
-              "The four `request` calls of `EventBusDemo`, and the instance and the thread that answered each one.",
-              turns(True), turns(False),
-              "One run on the test Mac. In six runs, the two instances took turns each time. The documentation promises only a non-strict round-robin.")
+FIG2 = figure("request gives a message to one consumer, and publish gives it to each consumer",
+              "Two instances of `Greeter` in `EventBusDemo`, with a consumer each for the two addresses. The cards on the arrows are the messages.",
+              bus(True), bus(False),
+              "One run on the test Mac. In six runs, the two instances took turns for `request`. The documentation promises only a non-strict round-robin.")
 
 # ------------------------------------------------------------------ part 4
 has(f"demo/{P}/EventBusDemo.java", 'eb.request("silent", "x", new DeliveryOptions().setSendTimeout(timeoutMs))', 'm.fail(42, "boom from instance#" + id)')

@@ -57,3 +57,10 @@ with `figshot.cjs` (0 problems, light and dark). The minutes (65) are an estimat
 - Lines 93 and 96: "run the racy version three times, and it prints: constructor ran 1 time" and "shrank to a
   few microseconds". The box now uses the argument `fast`, and the result is a number of wrong rounds.
 - The town hall is the picture of the video. The lesson has a room with one door, and names the town hall in part 2.
+
+### Figures, second pass
+
+The lesson has no isometric scene now, and `brief/gen/iso/pat-01.js` is deleted.
+
+- Part 3: isometric scene -> sequence, in the form of the race figure. Reason: two threads take turns on one class (question 4).
+- Part 4: chart -> flow. Reason: no figure showed the two checks of double-checked locking; the three rows of the chart are in the table (question 5).

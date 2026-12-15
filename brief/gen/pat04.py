@@ -224,11 +224,11 @@ A layer of adapters that keeps the model of an outside program out of your code 
 How do you find a hole in it? Search your code for the words of the outside program. If you find `"51"` or `TimeoutException` outside the adapter, the translation is not complete.
 
 Next action: run the box below, and then find each class that knows the code 00."""
-L3 = ("What each program says and what the desk gets. No stock: the old program says 51 and a pipe, the new program says -1, and the desk gets NoStock. A hold: 00 and H4711, or 13711, and the desk gets Held. No answer: the new program throws TimeoutException, and the desk gets Closed.")
-R3 = [("a hold", [(("00|H4711", "00|H4711"), "stone"), ("13711", "stone"), ("Held", "mint")]), ("no stock", [("51|", "stone"), ("-1", "stone"), ("NoStock", "acc")]),
-      ("no answer", [None, (("TimeoutException", "Timeout"), "stone"), ("Closed", "mint")])]
-FIG3 = gridfig("Two programs say it in different words, and the desk gets one answer", "What each program gives to its adapter, and what the adapter gives to the desk.",
-               L3, [("The old program", "Old"), ("The new program", "New"), ("The desk gets", "The desk")], R3, "From the code of `PortsDemo`. The old program of the demo always answers, so it has no third row.", left=110)
+ISO3 = iso("pat-04", "ports")   # the scene is in brief/gen/iso/pat-04.js
+FIG3 = figure("The desk knows only its port, and each outside program has its own adapter at the edge",
+              "The order desk in the middle, and two programs outside it. The door in front of each program is its adapter: it changes the words of the program into an answer of the shop.",
+              ISO3["svg"], ISO3["phone"],
+              "From `PortsDemo`, for 60 kg of flour: `51|` and -1 became the same answer, `NoStock`. A hold is `00|H4711` or 13711, and the desk gets `Held`. A test puts a lambda behind the same port.", legend=ISO3["legend"])
 
 # ------------------------------------------------------------------ the record
 DJ = """interface DistrictOf { Optional<String> district(String postcode); }

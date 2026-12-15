@@ -88,3 +88,8 @@ lesson no longer gives.**
   right. The lesson calls it the old value.
 - No number is wrong: 1, 2, 3; 1, 5, 6; 1 second; 2.5, 4, 6, 11 and 14 seconds; 104, 111 and 200 are the
   results of the new runs.
+
+### Figures, second pass
+
+- Part 1: isometric scene, fixed. Reason: announcement 4 of the title was not in the drawing, and it has a tag now.
+- Part 2: chart -> none. Reason: the table of seven rows has the same counts and also the values.

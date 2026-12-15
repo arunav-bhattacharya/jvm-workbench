@@ -31,6 +31,8 @@ figures.slate = function (phone) {
   // Tags: above the slate, and below the two listeners. The accent is the tag of the slate, the one shared buffer.
   var up = back * 1.9 + 78 * k + 18, under = 7 * (zd.u + zd.v) + 22;
   kids.push(O.tag(slate[0], slate[1] - up, phone ? 'One slate: 2 and 3' : 'One slate with 2 lines for all listeners: 2 and 3', { tone: 'accent' }));
+  // Announcement 4 is beside the cook, with no line on the slate for it.
+  kids.push(O.tag(slate[0] + (phone ? 44 : 62), slate[1] - back * 1.9 - (phone ? 34 : 44), phone ? '4: no place' : 'Announcement 4: no place', { anchor: 'start' }));
   if (phone) {
     kids.push(O.tag(8, left[1] + under, 'Waiter: fast', { anchor: 'start' }), O.tag(W - 8, right[1] + under, 'Diary: slow', { anchor: 'end' }));
   } else {

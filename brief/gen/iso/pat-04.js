@@ -44,3 +44,39 @@ figures.reception = function (phone) {
   var legend = ['A lunch box: reserve the stock', 'A taxi: book a van', 'A call: tell the customer'];
   return { svg: O.svg(W, H, story, kids), legend: phone ? legend.map(function (t, i) { return { n: i + 1, text: t, on: false }; }) : null };
 };
+
+// Part 4: ports and adapters. From PortsDemo: one desk, the port Store, and one adapter for each outside program.
+// Layout: a V. The desk is at the front on the centre line. Each arm goes back to an outside program, and a door in the
+// middle of the arm is the adapter: the words of the program stop at the door.
+figures.ports = function (phone) {
+  var kids = [], T = O.things, STEP = 15.65, W, H, ox, oy, n, far, k, s;
+  if (phone) { W = 340; H = 218; ox = 170; oy = 154; n = 5; far = 10.2; k = 0.74; s = 0.55; } else { W = 700; H = 322; ox = 350; oy = 250; n = 9.6; far = 18; k = 1.05; s = 1; }
+  var desk = O.node(ox, oy, 0, 0), da = O.node(ox, oy, -n, 0), db = O.node(ox, oy, 0, n), oldP = O.node(ox, oy, -far, 0), newP = O.node(ox, oy, 0, far);
+  var co = { s: s, len: 2.6, dep: 2.2, m: 'sky' }, la = { s: s, open: true, flip: true }, lb = { s: s, open: true }, cb = { s: s * 0.95, m: 'stone' }, rg = { s: s * 1.05, m: 'stone' };
+  kids.push(O.floor(W, H, ox, oy));
+  var zc = T.size('counter', co), zo = T.size('cabinet', cb), zn = T.size('register', rg), dz = 0.25 * s * STEP;
+  var o1 = O.trim(oldP, da, zo.u * STEP + 8, dz + 10), o2 = O.trim(da, desk, dz + 12, (zc.u + zc.h / 14) * STEP + 8);
+  var w1 = O.trim(newP, db, zn.v * STEP + 8, dz + 10), w2 = O.trim(db, desk, dz + 12, (zc.v + zc.h / 14) * STEP + 8);
+  [o1, o2, w1, w2].forEach(function (q) { kids.push(O.link(q, 'call', true)); });
+  // Objects, back to front. The clerk is one step behind the desk.
+  kids.push(T.cabinet(oldP[0], oldP[1], cb), T.register(newP[0], newP[1], rg), T.door(da[0], da[1], la), T.door(db[0], db[1], lb));
+  kids.push(T.person(desk[0], desk[1] - 16 * s, 'person', k, { m: 'sky' }), T.counter(desk[0], desk[1], co));
+  function pair(y, l, left, right) {
+    var w = Math.max(+O.tag(0, 0, left).firstChild.getAttribute('width'), +O.tag(0, 0, right).firstChild.getAttribute('width'));
+    var x0 = Math.max(8, l[0] - w / 2);
+    kids.push(O.tag(x0, y, left, { anchor: 'start' }), O.tag(W - x0, y, right, { anchor: 'end' }));
+  }
+  pair(oldP[1] - zo.h - 7 * (zo.u + zo.v) - 18, oldP, phone ? 'Old program' : 'The old program', phone ? 'New program' : 'The new program');
+  pair(da[1] + (phone ? 36 : 46), [da[0] - (phone ? 16 : 10), 0], phone ? 'Adapter' : 'Its adapter', phone ? 'Adapter' : 'Its adapter');
+  kids.push(O.tag(desk[0], desk[1] + 7 * (zc.u + zc.v) + 18, phone ? 'Desk and its port: Store' : 'The desk knows only its port: Store', { tone: 'accent' }));
+  var marks = [[o1, 1, '51|', 'end'], [w1, 2, '-1', 'start'], [o2, 0, 'NoStock', 'end'], [w2, 0, 'NoStock', 'start']];
+  marks.forEach(function (mk) {
+    var p = O.mid(mk[0], 0.45), left = mk[3] === 'end';
+    if (phone) { if (mk[1]) kids.push(O.step(p[0], p[1], mk[1], true)); }
+    else kids.push(O.note(p[0] + (left ? 10 : -10), p[1] - 12, mk[2], { anchor: left ? 'start' : 'end', strong: !mk[1] }));
+  });
+  var story = 'An order desk is in the middle, and it knows only its port, Store. Two programs are outside, one at the left and one at the right. Between each program and the desk is a door: the adapter of that program. ' +
+    'For no stock, the old program says 51 and a line, and its adapter gives the desk the answer NoStock. The new program says minus 1, and its adapter gives the desk the same answer, NoStock.';
+  var legend = ['The old program says 51|, and its adapter gives NoStock', 'The new program says -1, and its adapter gives NoStock'];
+  return { svg: O.svg(W, H, story, kids), legend: phone ? legend.map(function (t, i) { return { n: i + 1, text: t, on: false }; }) : null };
+};

@@ -6,7 +6,7 @@ OpenJDK 25.0.5, Jetty 12.1.14). The runs are listed in brief/retrofit/io-07.md.
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, iso
+from fig2 import Svg, bars, figure, iso, sequence
 
 lab = "labs/nio/src"
 P = "java/workbench/nio/l07"
@@ -131,18 +131,17 @@ The request is a `Content.Source`, and you can also read it in chunks. The docum
 
 Next action: run the box below, and write the five results that you expect."""
 
-rows1 = [("true, callback complete in handle: status 200", 71, "71 ms", "mint"), ("false: status 404", 5, "5 ms", "stone"),
-         ("true, callback complete 200 ms later: status 200", 208, "208 ms", "mint"), ("true, callback never complete: no response", 1000, "1,000 ms", "sky")]
-rows1p = [("true, callback in handle: 200", 71, "71 ms", "mint"), ("false: 404", 5, "5 ms", "stone"),
-          ("true, callback 200 ms later: 200", 208, "208 ms", "mint"), ("true, no callback: no response", 1000, "1,000 ms", "sky")]
-aria1 = ("Bars: the time until the client had an answer, for four handlers. A handler that returns true and completes the callback in handle: "
-         "status 200 after 71 ms. A handler that returns false: status 404 after 5 ms. A handler that returns true and completes the callback "
-         "200 ms later: status 200 after 208 ms. A handler that returns true and never completes the callback: no response, and the client "
-         "stopped after its limit of 1,000 ms.")
-FIG1 = figure("A handler that returned true and never completed the callback gave no response in 1,000 ms",
-              "The time until the client of `HandlerContractDemo` had an answer, in ms. The client waits 1,000 ms at the most.",
-              bars(rows1, 1000, aria1, accent=3), bars(rows1p, 1000, aria1, accent=3, wide=False),
-              "One run on the test Mac. In three runs: 56 to 79 ms, 3 to 5 ms, 208 to 213 ms, and 1,000 to 1,005 ms. The first bar is also the first request of the run. A fifth handler in the same run answered in 3 to 6 ms.")
+def contract(wide):
+    label = ("The client, Jetty and the handler talk in turns. The client sends a request. Jetty calls handle with the request, the response and a callback. handle returns true at once, and no "
+             "response is there. 200 milliseconds later, a different thread completes the callback. Then Jetty sends the status 200 to the client, after 208 milliseconds.")
+    return sequence(label, [("The client", "stone"), ("Jetty", "lilac"), ("The handler", "sky")] if wide else [("Client", "stone"), ("Jetty", "lilac"), ("Handler", "sky")],
+                    [("call", 0, 1, ("a request", "request")), ("call", 1, 2, ("handle(..., callback)", "handle()")), ("reply", 2, 1, "true, at once"),
+                     ("call*", 2, 1, ("callback, 200 ms later", "callback")), ("reply", 1, 0, ("200, after 208 ms", "200"))], wide)
+
+FIG1 = figure("handle returns true at once, and the response goes out when the callback completes",
+              "The third handler of `HandlerContractDemo`, from the top to the bottom. No thread waits between `true` and the callback, which comes 200 ms later.",
+              contract(True), contract(False),
+              "The test Mac: the status 200 came after 208 ms, and after 208 to 213 ms in three runs. With no callback, no response came in 1,000 ms. With `false`, the status 404 came after 3 to 5 ms.")
 
 # ------------------------------------------------------------------ part 3 (the video is on this part)
 S2 = """Extend `Handler.Abstract` for code that can wait, and `Handler.Abstract.NonBlocking` only for code that never waits. Jetty reads this label, and it selects the thread from it.

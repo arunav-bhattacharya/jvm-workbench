@@ -7,7 +7,7 @@ listed in brief/retrofit/flow-07.md. The scene of part 1 is in brief/gen/iso/flo
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, iso
+from fig2 import Svg, figure, iso
 
 lab = "labs/flows/src"
 P = "kotlin/workbench/flows/l07"
@@ -106,17 +106,7 @@ A drop policy returns `true` for a value that it drops. So `true` does not mean 
 
 Next action: do the box below, and fill the second column from the rule before you run the demo."""
 
-def accepted(wide):
-    label = ("The number of the 6 tryEmit calls that returned true. No subscriber: 6. MutableSharedFlow() with a subscriber: 0. "
-             "extraBufferCapacity 2: 2. replay 2: 2. replay 1 and extraBufferCapacity 2: 3. DROP_OLDEST with 2 places: 6.")
-    rows = [("no subscriber", 6, "6", "stone"), ("no place", 0, "0", "sky"), ("extra = 2", 2, "2", "sky"),
-            ("replay = 2", 2, "2", "sky"), ("replay = 1, extra = 2", 3, "3", "sky"), ("extra = 2, DROP_OLDEST", 6, "6", "mint")]
-    return bars(rows, 6, label, accent=4, wide=wide)
-
-FIG1 = figure("With replay = 1 and extraBufferCapacity = 2, tryEmit took 3 of 6 values: the two numbers add up",
-              "The number of `tryEmit` calls that returned `true`, of 6 in sequence. One subscriber waits, but not in the first row.",
-              accepted(True), accepted(False),
-              "From `OneTape`, the same in three runs on the test Mac. A drop policy returns `true` for each call.")
+NOFIG1 = "The table of this part has the count for each flow and also the values that the subscriber got, and the figure of the part before shows the rule of the slowest subscriber."
 
 # ------------------------------------------------------------------ part 3
 K_SOUP = """val soup = MutableStateFlow("tomato")
@@ -328,7 +318,7 @@ L = {
               "Run the Reactor twin, and find the sink that drops values only for the slow subscriber."],
     "code": demo("FastAndSlow"),
     "expect": "`DROP_LATEST`: each listener gets `[1, 2, 3]`. `SUSPEND`: each one gets all six, and `emit(4)`, `emit(5)` and `emit(6)` return at 1,000, 2,000 and 3,000 ms. `DROP_OLDEST`: the waiter gets all six, and the diary keeper gets `[1, 5, 6]`. With `bell.buffer(64)`, each one gets all six, and the last `emit` returns at 50 ms.\n\nWith 3 places, `DROP_LATEST` gives `[1, 2, 3, 4]`, and `emit(5)` is the first one that waits. The output was the same in three runs on the test Mac.\n\nIn Reactor, `directAllOrNothing()` gives each listener `[1]`. `directBestEffort()` gives the waiter all six and the diary keeper `[1]`. `SharedFlow` has no such policy."}},
-  {"h": "Count what the slowest subscriber did not take: that number decides each `emit`", "body": S1, "figure": FIG1,
+  {"h": "Count what the slowest subscriber did not take: that number decides each `emit`", "body": S1, "no_figure": NOFIG1,
    "refs": [{"title": "tryEmit (kotlinx.coroutines API)", "url": API + "-mutable-shared-flow/try-emit.html", "kind": "docs"}],
    "try": {"title": "Fill the buffer with tryEmit", "minutes": 5,
     "steps": ["Read `OneTape.kt`. For each of the eight flows, write the six results and the values that the subscriber gets.",

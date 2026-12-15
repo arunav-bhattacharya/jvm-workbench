@@ -2,12 +2,12 @@
 
 Each number and each output in this lesson comes from a run of a lab demo on the test Mac (Apple M2 Max,
 12 cores, macOS 27.0, OpenJDK 25.0.5, Kotlin 2.4.21, kotlinx.coroutines 1.11.0, Reactor 3.8.8). The runs are
-listed in brief/retrofit/flow-04.md. The scene of part 2 is in brief/gen/iso/flow-04.js.
+listed in brief/retrofit/flow-04.md.
 """
 import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, iso
+from fig2 import Svg, bars, figure
 
 lab = "labs/flows/src"
 P = "kotlin/workbench/flows/l04"
@@ -155,12 +155,45 @@ One row is different. `onBackpressureBuffer(10)` with no strategy showed 1 to 11
 
 Next action: do the box below, and write the readings of each row before you run the demo."""
 
-ISO1 = iso("flow-04", "belt")   # the scene is in brief/gen/iso/flow-04.js
-FIG1 = figure("With DROP_OLDEST, the producer did not wait: 189 of 200 values went in the bin, and the collector got 1 and 191 to 200",
-              "A kitchen with a belt of 10 places between the cook and the diner. The diner is on the phone and holds value 1.",
-              ISO1["svg"], ISO1["phone"],
-              "The numbers are from the row `buffer(10, DROP_OLDEST)` of `DropPolicies` on the test Mac, the same in three runs.",
-              legend=ISO1["legend"])
+def policies(wide):
+    """Three panels with the same full channel at the moment when reading 12 comes."""
+    label = ("The same full channel in three versions, at the moment when reading 12 comes. The channel has 10 places, and it holds readings 2 to 11, "
+             "because the screen holds reading 1. SUSPEND: reading 12 waits outside, and the screen later showed all 200 readings. DROP_OLDEST: reading 2 "
+             "goes out of the channel and is lost, and reading 12 goes in; the screen showed 1 and 191 to 200. DROP_LATEST: reading 12 is lost, and the channel "
+             "does not change; the screen showed 1 to 11.")
+    P = [("SUSPEND", "all 200", "mint"), ("DROP_OLDEST", "1, 191 to 200", "stone"), ("DROP_LATEST", "1 to 11", "stone")]
+    w, ph = (216, 206) if wide else (320, 196)
+    s = Svg(700, ph + 4, label) if wide else Svg(340, 3 * ph + 20, label)
+    for k, (name, shown, hue) in enumerate(P):
+        x, y = (10 + k * 232, 0) if wide else (10, k * (ph + 10))
+        c = w / 10
+        s.text(x + w / 2, y + 17, name, "lbl")
+        new = (x + w - 78, y + 30, 78, 30)                                    # reading 12 comes at the right end of the channel
+        if k == 2:
+            s.card(*new, "12", "peach").card(x, y + 30, 102, 30, "12 is lost", "stone")
+            s.line(x + w - 82, y + 45, x + 107, y + 45, "ln", True)
+        else:
+            s.card(*new, "12", "peach")
+        ry = y + 92                                                           # the row of 10 places
+        for i in range(10):
+            s.rect(x + i * c, ry, c, 28, "card lilac", rx=2)
+        s.text(x + c / 2, ry + 18.5, "2", "cap sm").text(x + w - c / 2, ry + 18.5, "11", "cap sm")
+        if k == 0:
+            s.text(x + w - 88, y + 49, "waits", "cap", "end")
+        if k == 1:
+            s.line(x + w - c / 2, y + 63, x + w - c / 2, ry - 5, "ln", True)
+            s.line(x + c / 2, ry - 3, x + c / 2, y + 65, "ln", True)
+            s.card(x, y + 30, 102, 30, "2 is lost", "acc")
+        s.text(x + w / 2, ry + 50, "The screen showed", "cap sm mute")
+        s.card(x + w / 2 - 75, ry + 60, 150, 34, shown, hue, "lbl num")
+        if k < 2:
+            s.line(x + w + 8, 10, x + w + 8, ph - 8, "axis") if wide else s.line(10, y + ph + 1, 330, y + ph + 1, "axis")
+    return s.svg()
+
+FIG1 = figure("A full buffer waits, loses the oldest reading, or loses the new reading",
+              "The same channel in three versions, at the moment when reading 12 comes. Its 10 places hold readings 2 to 11, because the screen still holds reading 1.",
+              policies(True), policies(False),
+              "From `DropPolicies` with `buffer(10)` and 200 readings on the test Mac, the same in three runs. With each of the two drop policies, the screen showed 11 readings, and 189 were lost.")
 
 # ------------------------------------------------------------------ part 3
 K_CONF = """readings.conflate()                                        // one place: the newest reading replaces the reading that waits

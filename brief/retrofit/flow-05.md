@@ -119,3 +119,10 @@ the lesson no longer gives.**
 - "the default is 16, Reactor's is 256." The 16 has a run. The 256 is now from the source of Reactor.
 - No number is wrong: 1,000 and 300; 450 and 800; 300, 800, 600, 400 and 400; 900 and 600 in the
   quick check are the results of the new runs.
+
+### Figures, second pass
+
+The lesson has no isometric scene now, and `brief/gen/iso/flow-05.js` is deleted.
+
+- Part 1: isometric scene -> compare. Reason: the same ten dishes in two versions, on four burners and in time (question 3).
+- Part 4: chart -> none. Reason: the table has the same four rows and also gives the readings.
