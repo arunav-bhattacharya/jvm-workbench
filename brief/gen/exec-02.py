@@ -6,7 +6,7 @@ OpenJDK 25.0.5). The runs are listed in brief/retrofit/exec-02.md.
 import json, math, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure
+from fig2 import Svg, bars, figure, iso
 
 lab = "labs/executors/src"
 P = "java/workbench/executors/l02"
@@ -120,10 +120,12 @@ Next action: do the box below, and write where each of the seven tasks goes befo
 G0 = [("1. Core thread", (1, 2), "mint"), ("2. Queue", (3, 4), "lilac"), ("3. New thread", (5, 6), "mint"), ("4. Rejected", (7,), "stone")]
 aria0 = ("Seven tasks in four groups, one group for each rule. Rule 1: tasks 1 and 2 start the two core threads. Rule 2: tasks 3 and 4 "
          "go into the queue. Rule 3: tasks 5 and 6 get new threads. Rule 4: the pool rejects task 7.")
+ISO0 = iso("exec-02", "rules")   # the scene is in brief/gen/iso/exec-02.js
 FIG0 = figure("The pool put tasks 3 and 4 in the queue before it started threads for tasks 5 and 6",
-              "The rule that took each of seven tasks, for a pool with core 2, maximum 4 and a queue of 2.",
-              seven(True, aria0, G0, 1), seven(False, aria0, G0, 1),
-              "The result of `PoolPuzzleDemo` on the test Mac, the same in three runs. Each task takes 500 ms, so no thread is free in the burst.")
+              "Where each of seven tasks went, for a pool with core 2, maximum 4 and a queue of 2. The numbers give the order of the four rules.",
+              ISO0["svg"], ISO0["phone"],
+              "The result of `PoolPuzzleDemo` on the test Mac, the same in three runs. Each task takes 500 ms, so no thread is free in the burst.",
+              legend=ISO0["legend"])
 
 # ------------------------------------------------------------------ part 2
 S1 = """A new thread runs the task that made the pool start it. So tasks 5 and 6 run before tasks 3 and 4, which came earlier.

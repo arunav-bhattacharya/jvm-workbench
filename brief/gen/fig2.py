@@ -127,7 +127,19 @@ def bars(rows, top, label, accent, wide=True, ref=None):
     return s.svg()
 
 
-def figure(title, lead, wide, phone, caption):
-    """title = the claim. lead = what the reader sees, with the unit. caption = the source of the numbers, or the limit."""
+def figure(title, lead, wide, phone, caption, legend=None):
+    """title = the claim. lead = what the reader sees, with the unit. caption = the source of the numbers, or the limit.
+    legend = for an isometric scene: the words of the numbered links, shown under the phone drawing."""
     assert title and lead and caption
-    return {"title": title, "lead": lead, "svg": wide, "phone": phone, "caption": caption}
+    f = {"title": title, "lead": lead, "svg": wide, "phone": phone, "caption": caption}
+    if legend:
+        f["legend"] = legend
+    return f
+
+
+def iso(lesson, name):
+    """An isometric scene of a lesson. Write it in brief/gen/iso/<lesson>.js with the diagram kit of Origin, then run
+    `node site/isofig.cjs <lesson>`: it draws the scene in a browser and writes brief/gen/iso/<lesson>.json.
+    Use: s = iso("exec-02", "rules"); figure(title, lead, s["svg"], s["phone"], caption, legend=s["legend"])"""
+    import json, pathlib
+    return json.loads((pathlib.Path(__file__).parent / "iso" / f"{lesson}.json").read_text())[name]

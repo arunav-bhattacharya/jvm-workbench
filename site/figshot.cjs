@@ -29,7 +29,7 @@ const figs = L.sections.map((s, i) => [i, s.figure]).filter(([, f]) => f && f.ti
 const body = figs.map(([i, f]) => `<div class="one" data-i="${i}">
   <figure class="fig2" style="width:700px"><div class="ft"><b>FIG ${String(i + 1).padStart(2, "0")}</b><span>${esc(f.title)}</span></div><p class="fl">${esc(f.lead)}</p>
     <div class="svg wide" data-kind="wide">${figTint(f.svg)}</div><figcaption>${esc(f.caption)}</figcaption></figure>
-  <figure class="fig2" style="width:350px"><div class="svg phone" data-kind="phone">${figTint(f.phone)}</div></figure></div>`).join("");
+  <figure class="fig2" style="width:350px"><div class="svg phone" data-kind="phone">${figTint(f.phone)}</div>${f.legend ? `<ol class="o-legend" style="display:flex">${f.legend.map((x) => `<li${x.on ? ' class="is-on"' : ""}><i>${x.n}</i>${esc(x.text)}</li>`).join("")}</ol>` : ""}</figure></div>`).join("");
 const page = (theme) => `<!doctype html><html data-theme="${theme}" style="--font-text:'Inter',sans-serif;--font-display:'Inter',sans-serif;--font-diagram:'Inter',sans-serif;--dw:700;--dt:1;--dlh:0;--ds:1"><meta charset="utf-8"><style>${fonts}${css}
   body{padding:24px;font-size:16px} .one{display:flex;gap:40px;align-items:flex-start;margin:0 0 36px} .fig2 .svg.phone{display:block;padding:14px 5px}</style><body>${body}</body></html>`;
 
