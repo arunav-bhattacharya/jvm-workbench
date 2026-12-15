@@ -13,14 +13,16 @@ import java.net.InetSocketAddress
 import java.net.Socket
 import java.util.concurrent.TimeUnit
 
-/** Which event-loop thread serves each connection? One acceptor loop, two worker loops, four clients. */
-fun main() {
+/** Which event-loop thread serves each connection? One acceptor loop, two worker loops, four clients. Args: [worker loops] [clients]. */
+fun main(args: Array<String>) {
+    val loops = args.getOrNull(0)?.toInt() ?: 2
+    val clients = args.getOrNull(1)?.toInt() ?: 4
     val defaults = MultiThreadIoEventLoopGroup(NioIoHandler.newFactory())
     println("default loop count: ${defaults.executorCount()} (availableProcessors=${Runtime.getRuntime().availableProcessors()})")
     defaults.shutdownGracefully(0, 0, TimeUnit.SECONDS).sync()
 
     val boss = MultiThreadIoEventLoopGroup(1, NioIoHandler.newFactory())      // accepts
-    val workers = MultiThreadIoEventLoopGroup(2, NioIoHandler.newFactory())   // serves
+    val workers = MultiThreadIoEventLoopGroup(loops, NioIoHandler.newFactory())   // serves
     try {
         val server = ServerBootstrap()
             .group(boss, workers)
@@ -44,7 +46,7 @@ fun main() {
             .bind(InetAddress.getLoopbackAddress(), 0).sync().channel()
         val port = (server.localAddress() as InetSocketAddress).port
 
-        repeat(4) {
+        repeat(clients) {
             Socket(InetAddress.getLoopbackAddress(), port).use { client ->
                 client.getOutputStream().write("hi".toByteArray())
                 client.getInputStream().readNBytes(2)

@@ -4,7 +4,7 @@ import java.nio.ByteBuffer;
 
 import static java.nio.charset.StandardCharsets.US_ASCII;
 
-/** Walks a ByteBuffer through put, flip, get, compact and clear, printing its cursor after each step. */
+/** Walks a ByteBuffer through put, flip, get, compact and clear, and prints its position and limit after each step. */
 public class BufferDemo {
     static void show(String step, ByteBuffer b) {
         System.out.printf("%-20s pos=%-2d lim=%-2d cap=%-2d remaining=%d%n",
@@ -31,10 +31,20 @@ public class BufferDemo {
         b.get(rest);
         System.out.println("readable content: \"" + new String(rest, US_ASCII) + "\"");
 
+        ByteBuffer c = ByteBuffer.allocate(16);     // the same steps with clear() in the place of compact()
+        c.put("hello".getBytes(US_ASCII)).flip();
+        c.get(two);
+        c.clear();                                  // position = 0, limit = capacity: the unread "llo" is forgotten
+        show("clear(), not compact", c);
+        c.put("XY".getBytes(US_ASCII)).flip();
+        byte[] left = new byte[c.remaining()];
+        c.get(left);
+        System.out.println("readable content: \"" + new String(left, US_ASCII) + "\"");
+
         ByteBuffer forgot = ByteBuffer.allocate(8);
-        forgot.put((byte) 1).put((byte) 2);         // no flip() before handing it to write()
-        System.out.println("forgot flip(): remaining()=" + forgot.remaining()
-                + ", so a write would send 6 stale bytes, not the 2 you put");
+        forgot.put((byte) 1).put((byte) 2);         // no flip() before a write
+        System.out.println("no flip(): remaining()=" + forgot.remaining()
+                + ", so a write sends the 6 empty bytes after your 2 bytes");
 
         ByteBuffer heap = ByteBuffer.allocate(64), direct = ByteBuffer.allocateDirect(64);
         System.out.println("heap:   isDirect=" + heap.isDirect() + " hasArray=" + heap.hasArray() + " " + heap.getClass().getName());

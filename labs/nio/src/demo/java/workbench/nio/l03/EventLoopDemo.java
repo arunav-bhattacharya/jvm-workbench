@@ -17,16 +17,21 @@ import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.util.concurrent.TimeUnit;
 
-/** Which event-loop thread serves each connection? One acceptor loop, two worker loops, four clients. */
+/**
+ * Which event-loop thread serves each connection? One acceptor loop, two worker loops, four clients.
+ * Args: [worker loops] [clients], default 2 and 4.
+ */
 public class EventLoopDemo {
     public static void main(String[] args) throws Exception {
+        int loops = args.length > 0 ? Integer.parseInt(args[0]) : 2;
+        int clients = args.length > 1 ? Integer.parseInt(args[1]) : 4;
         MultiThreadIoEventLoopGroup defaults = new MultiThreadIoEventLoopGroup(NioIoHandler.newFactory());
         System.out.println("default loop count: " + defaults.executorCount()
                 + " (availableProcessors=" + Runtime.getRuntime().availableProcessors() + ")");
         defaults.shutdownGracefully(0, 0, TimeUnit.SECONDS).sync();
 
         EventLoopGroup boss = new MultiThreadIoEventLoopGroup(1, NioIoHandler.newFactory());     // accepts
-        EventLoopGroup workers = new MultiThreadIoEventLoopGroup(2, NioIoHandler.newFactory());  // serves
+        EventLoopGroup workers = new MultiThreadIoEventLoopGroup(loops, NioIoHandler.newFactory());  // serves
         try {
             Channel server = new ServerBootstrap()
                     .group(boss, workers)
@@ -55,7 +60,7 @@ public class EventLoopDemo {
                     .bind(InetAddress.getLoopbackAddress(), 0).sync().channel();
             int port = ((InetSocketAddress) server.localAddress()).getPort();
 
-            for (int i = 0; i < 4; i++) {
+            for (int i = 0; i < clients; i++) {
                 try (Socket client = new Socket(InetAddress.getLoopbackAddress(), port)) {
                     client.getOutputStream().write("hi".getBytes());
                     InputStream in = client.getInputStream();

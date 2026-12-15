@@ -8,6 +8,7 @@ import io.netty.channel.ChannelInitializer;
 import io.netty.channel.ChannelOption;
 import io.netty.channel.EventLoopGroup;
 import io.netty.channel.MultiThreadIoEventLoopGroup;
+import io.netty.channel.WriteBufferWaterMark;
 import io.netty.channel.nio.NioIoHandler;
 import io.netty.channel.socket.SocketChannel;
 import io.netty.channel.socket.nio.NioServerSocketChannel;
@@ -21,18 +22,20 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * An echo server and a client that writes 8 MiB fast but reads slowly. How much piles up in the
- * server's outbound buffer, with and without backpressure?
+ * An echo server and a client that writes 8 MiB fast and reads slowly. How many bytes wait in the
+ * outbound buffer of the server? Three versions: no check, a check of isWritable() after each batch
+ * of reads, and a check after each read.
  */
 public class BackpressureDemo {
     public static void main(String[] args) throws Exception {
-        for (boolean backpressure : new boolean[] {false, true}) {
-            System.out.printf("backpressure=%-5s -> peak bytes waiting in the outbound buffer: %,d%n",
-                    backpressure, peakPending(backpressure, 8));
+        WriteBufferWaterMark marks = WriteBufferWaterMark.DEFAULT;
+        System.out.printf("default water marks: low %,d bytes, high %,d bytes%n", marks.low(), marks.high());
+        for (String check : new String[] {"none", "batch", "read"}) {
+            System.out.printf("check=%-5s -> the largest number of bytes in the outbound buffer: %,d%n", check, peakPending(check, 8));
         }
     }
 
-    static long peakPending(boolean backpressure, int megabytes) throws Exception {
+    static long peakPending(String check, int megabytes) throws Exception {
         EventLoopGroup group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.newFactory());
         AtomicLong peak = new AtomicLong();
         try {
@@ -48,20 +51,23 @@ public class BackpressureDemo {
                                     ctx.write(msg);   // queue the echo in the outbound buffer
                                     long pending = ctx.channel().unsafe().outboundBuffer().totalPendingWriteBytes();
                                     peak.accumulateAndGet(pending, Math::max);
+                                    if (check.equals("read") && !ctx.channel().isWritable()) {
+                                        ctx.channel().config().setAutoRead(false);   // stop in the middle of a batch of reads
+                                    }
                                 }
 
                                 @Override
                                 public void channelReadComplete(ChannelHandlerContext ctx) {
                                     ctx.flush();
-                                    if (backpressure && !ctx.channel().isWritable()) {
-                                        ctx.channel().config().setAutoRead(false);   // stop reading from a peer we can't write to
+                                    if (!check.equals("none") && !ctx.channel().isWritable()) {
+                                        ctx.channel().config().setAutoRead(false);   // stop the reads: the client does not read its echo
                                     }
                                 }
 
                                 @Override
                                 public void channelWritabilityChanged(ChannelHandlerContext ctx) {
-                                    if (backpressure && ctx.channel().isWritable()) {
-                                        ctx.channel().config().setAutoRead(true);    // drained below the low water mark
+                                    if (!check.equals("none") && ctx.channel().isWritable()) {
+                                        ctx.channel().config().setAutoRead(true);    // below the low water mark again
                                     }
                                     ctx.fireChannelWritabilityChanged();
                                 }

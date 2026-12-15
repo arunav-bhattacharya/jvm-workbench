@@ -6,6 +6,7 @@ import io.netty.channel.ChannelInboundHandlerAdapter
 import io.netty.channel.ChannelInitializer
 import io.netty.channel.ChannelOption
 import io.netty.channel.MultiThreadIoEventLoopGroup
+import io.netty.channel.WriteBufferWaterMark
 import io.netty.channel.nio.NioIoHandler
 import io.netty.channel.socket.SocketChannel
 import io.netty.channel.socket.nio.NioServerSocketChannel
@@ -17,16 +18,19 @@ import java.util.concurrent.atomic.AtomicLong
 import kotlin.concurrent.thread
 
 /**
- * An echo server and a client that writes 8 MiB fast but reads slowly. How much piles up in the
- * server's outbound buffer, with and without backpressure?
+ * An echo server and a client that writes 8 MiB fast and reads slowly. How many bytes wait in the
+ * outbound buffer of the server? Three versions: no check, a check of isWritable after each batch
+ * of reads, and a check after each read.
  */
 fun main() {
-    for (backpressure in listOf(false, true)) {
-        println("backpressure=%-5s -> peak bytes waiting in the outbound buffer: %,d".format(backpressure, peakPending(backpressure, 8)))
+    val marks = WriteBufferWaterMark.DEFAULT
+    println("default water marks: low %,d bytes, high %,d bytes".format(marks.low(), marks.high()))
+    for (check in listOf("none", "batch", "read")) {
+        println("check=%-5s -> the largest number of bytes in the outbound buffer: %,d".format(check, peakPending(check, 8)))
     }
 }
 
-private fun peakPending(backpressure: Boolean, megabytes: Int): Long {
+private fun peakPending(check: String, megabytes: Int): Long {
     val group = MultiThreadIoEventLoopGroup(1, NioIoHandler.newFactory())
     val peak = AtomicLong()
     try {
@@ -40,18 +44,21 @@ private fun peakPending(backpressure: Boolean, megabytes: Int): Long {
                             ctx.write(msg)   // queue the echo in the outbound buffer
                             val pending = ctx.channel().unsafe().outboundBuffer().totalPendingWriteBytes()
                             peak.accumulateAndGet(pending) { a, b -> maxOf(a, b) }
+                            if (check == "read" && !ctx.channel().isWritable) {
+                                ctx.channel().config().isAutoRead = false   // stop in the middle of a batch of reads
+                            }
                         }
 
                         override fun channelReadComplete(ctx: ChannelHandlerContext) {
                             ctx.flush()
-                            if (backpressure && !ctx.channel().isWritable) {
-                                ctx.channel().config().isAutoRead = false   // stop reading from a peer we can't write to
+                            if (check != "none" && !ctx.channel().isWritable) {
+                                ctx.channel().config().isAutoRead = false   // stop the reads: the client does not read its echo
                             }
                         }
 
                         override fun channelWritabilityChanged(ctx: ChannelHandlerContext) {
-                            if (backpressure && ctx.channel().isWritable) {
-                                ctx.channel().config().isAutoRead = true    // drained below the low water mark
+                            if (check != "none" && ctx.channel().isWritable) {
+                                ctx.channel().config().isAutoRead = true    // below the low water mark again
                             }
                             ctx.fireChannelWritabilityChanged()
                         }

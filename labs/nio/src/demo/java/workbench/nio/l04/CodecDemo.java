@@ -16,7 +16,10 @@ import java.util.List;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 
-/** A length-prefixed codec fed in awkward slices: [int length][byte type][UTF-8 text]. */
+/**
+ * A codec with a length field, fed in pieces: [int length][byte type][UTF-8 text].
+ * Args: the places of the cuts, default 3 9 14.
+ */
 public class CodecDemo {
     record Frame(int type, String text) { }
 
@@ -54,7 +57,9 @@ public class CodecDemo {
         System.out.println("wire: " + wire.readableBytes() + " bytes, hex " + ByteBufUtil.hexDump(wire));
 
         EmbeddedChannel ch = server();
-        int[] cuts = {3, 9, 14, wire.readableBytes()};   // inside the length, inside body 1, across the boundary, the rest
+        List<Integer> cuts = new ArrayList<>();             // default: in the length, in body 1, across the two letters
+        for (String a : args.length > 0 ? args : new String[] {"3", "9", "14"}) cuts.add(Integer.parseInt(a));
+        cuts.add(wire.readableBytes());                     // the rest
         int from = 0;
         for (int to : cuts) {
             ch.writeInbound(wire.retainedSlice(from, to - from));
