@@ -1,0 +1,86 @@
+# Redo a lesson in format 2
+
+Each lesson is redone with the `lesson-writer` skill. The skill gives the method and the text rules. This
+file says how the method fits this repository. The model is `content/lessons/conc-03.json` and its
+generator `brief/gen/conc03.py`. Read the two files before you start.
+
+This file replaces `brief/REWRITE.md` and `brief/VOICE.md` for a redone lesson. `brief/BRIEF.md` still
+gives the lesson contract (the quiz "from" rule, the sources, the lab layout).
+
+## Read first
+
+1. The skill: load `lesson-writer` with the Skill tool. Read its `references/text.md`,
+   `references/structure.md` and `references/figures.md`.
+2. `brief/gen/conc03.py`, `content/lessons/conc-03.json` and `brief/gen/fig2.py` (the figure kit).
+3. Your lesson, its generator in `brief/gen/`, its lab in `labs/<lab>/src/`, and the lessons before and
+   after it in the track.
+4. `content/videos/part*.json`: the section index of each video of your lesson. Keep that section at
+   the same index, with the same subject.
+
+## The rules of the owner, in this repository
+
+1. **Measure first.** Run each demo, each lab test and each command of the lesson on this computer.
+   Run a demo three times when its result changes between runs. The lesson gives the numbers of your
+   runs and names the computer ("on the test Mac"). A number that you did not measure goes out of the
+   lesson. A fact from documentation gets a link to its source.
+2. **No key and no cost.** Each lab runs with the JDK and Gradle only. This course has no model call,
+   so the "local model" rule of the skill means: no lab needs a network service or a key.
+3. **Text rules.** `site/lessoncheck.py` is the check. It runs inside `site/validate.py`.
+4. **One figure with a reason for each part.** A `sim` counts as the figure of its part.
+5. **No calendar.** No week, no day, no "the previous lesson". Name a lesson by its title or its
+   subject ("the lesson on `synchronized`").
+6. **Estimate the minutes:** read time of the parts at 130 words a minute, the minutes of each try
+   box, 3 minutes for each lab step, 1 minute for each question, the drill, and each video. Round to 5.
+
+## The record (what changes from format 1)
+
+| Field | Format 2 |
+|---|---|
+| `format` | `2` |
+| `opening`, `closing`, `aside` | Not used. The first part starts with the action or the answer. |
+| `before` | New. 1 to 3 items: `{"id": <an earlier lesson>, "idea": <one sentence>}`. Not for the first lesson of the course. |
+| `warmup` | The guess: a question about a real, measured result. Four choices. |
+| `sections` | 4 to 8 parts, one concept each, 150 to 400 words of prose. Each ends with one `Next action: ...` line. |
+| `sections[].figure` | `{title, lead, svg, phone, caption}` from `fig2.figure(...)`. The title is the claim. |
+| `sections[].try` | One box for each part (one part can skip it). 3 or 4 steps. `expect` gives the measured result. |
+| `analogy`, `in_your_world`, `mistake` | Required again: one picture and where it breaks; where the learner meets the idea in real work; the usual mistake and its fix. |
+| `lab` | The task: 5 steps or fewer, up to 3 hints, one `done_when`. |
+| `quiz` | 5 questions (the review deck and mixed practice use them). Four choices each; the right one is not the longest; one has `from`. |
+| `compare`, `worked`, `drill`, `recap`, `flashcards`, `terms`, `explain_back`, `deeper`, `sources` | Same fields as format 1, with the text rules of the skill. The recap has one sentence for each part (4 to 6). |
+
+Keep the lesson id and the title (they are in `content/course.json`). Keep each Java fence next to its
+Kotlin twin, as the validator asks.
+
+## Steps
+
+1. Read and measure. Keep the real output in your scratch folder.
+2. Plan the parts: for each part, the question of the learner, the answer, the figure and the question
+   that it answers, and the box to do. If an old section has two concepts, make two parts.
+3. Write the generator `brief/gen/<id>.py` again in the form of `brief/gen/conc03.py` (`ROOT` from
+   `__file__`, code from the lab files with `jv()` and `kt()`), and run it.
+4. Draw each figure with `fig2.py`: `bars(...)` for numbers on one scale, `Svg` cards and lines for a
+   flow, a sequence, an anatomy or a comparison. Each figure has a wide drawing (700 units) and a
+   phone drawing (340 units), with one accent on the thing that the text talks about. The kit stops
+   on a text that is out of the frame or on a second text.
+5. Check, and fix each line:
+
+       python3 site/validate.py content/lessons/<id>.json
+       NODE_PATH=~/.cache/explainer-video/node_modules node site/figshot.cjs <id> <scratch folder>
+
+   Then look at the two PNG files (light and dark) with the Read tool.
+6. If you changed lab or demo code, run the Gradle checks of `brief/outlines/_common.md` for the
+   lesson: the solution tests pass, the stubs fail as the lab steps say, the demos run.
+7. Add your lesson to `brief/RETROFIT.md`: what changed, what you measured, what you did not test.
+
+## Do not
+
+- Do not run `site/build.py`, and do not run a git command. The coordinator builds, commits and deploys.
+- Do not edit `site/`, `brief/gen/fig2.py`, a lesson of another writer, or a file in `web/` or `videos/`.
+  If the kit lacks something, put a helper in your generator and say so in your report.
+- Do not copy a number from the old lesson. Measure it again or remove it.
+
+## Report (under 250 words)
+
+For each lesson: the parts and their figure titles, the measured facts that changed from the old
+lesson, the minutes estimate, the validator result, lab code changes with test results, and what you
+did not test.

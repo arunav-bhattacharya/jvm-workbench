@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>conc03-race: count++ is three steps</title>
+<!--
+  A video deck for the explainer-video skill. Copy this file, keep the style block and the script, replace the scenes.
+  One scene = one <section data-say="..."> with one SVG, 1280 by 720 units. The renderer starts a scene with beat 0,
+  then starts sentence N of data-say (counted from 1) and sets beat N. The script below then gives each .part its state:
+  on, now (in speech) or rest. At beat 0 the parts have the state of sentence 1, so the highlight is there when the voice starts.
+  To look at the deck in a browser: press the right arrow key to go to the next sentence, the left arrow key to go back.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  /* With no network, put InterVariable.woff2 in a fonts folder next to the deck. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: block;
+               src: local("Inter"), local("Inter Variable"), url("fonts/InterVariable.woff2") format("woff2"); }
+  :root {
+    --paper: #FAF5EA; --ink: #17233F; --quiet: #7E8598; --accent: #F5B400;
+    --sky: #DDEAFB; --mint: #DDF1D8; --peach: #FFE4CF; --lilac: #EBE4FA; --butter: #FCF2CF; --stone: #F1EDE3;
+  }
+  html, body { margin: 0; }
+  body { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper);
+         color: var(--ink); font-family: Inter, sans-serif; }
+
+  /* The contract with the renderer: a scene shows while it has data-beat, and fades while it has data-was. */
+  section[data-say] { position: absolute; inset: 0; display: none; background: var(--paper); }
+  section[data-beat], section[data-was] { display: block; }
+  section[data-was] { z-index: 2; animation: leave .5s forwards; }
+  @keyframes leave { to { opacity: 0; } }
+  svg { display: block; width: 1280px; height: 720px; }
+  .ve-caption { font-family: Inter, sans-serif !important; }
+
+  /* Text: Inter only. */
+  text { font-family: Inter, sans-serif; fill: var(--ink); }
+  .big   { font-size: 64px; font-weight: 600; text-anchor: middle; }   /* the one line of a title or closing scene */
+  .title { font-size: 46px; font-weight: 600; text-anchor: middle; }   /* the claim of a scene */
+  .name  { font-size: 24px; font-weight: 600; }                        /* the name of an object */
+  .value { font-size: 20px; font-weight: 500; }                        /* a number with its unit */
+  .cap   { font-size: 20px; font-weight: 500; text-anchor: middle; }   /* a caption on a link: plain text, no card */
+  .mid { text-anchor: middle; } .end { text-anchor: end; }
+
+  /* Drawing: one ink outline, flat fills. */
+  .shape { stroke: var(--ink); stroke-width: 2; transition: stroke-width .5s ease; }
+  .line  { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; transition: stroke-width .5s ease; }
+  .reply { stroke-dasharray: 10 8; }
+  .head  { fill: var(--ink); }
+  .card  { fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; }
+  .m-sky { fill: var(--sky); } .m-mint { fill: var(--mint); } .m-peach { fill: var(--peach); }
+  .m-lilac { fill: var(--lilac); } .m-butter { fill: var(--butter); } .m-stone { fill: var(--stone); }
+
+  /* The states of a part. Only the part in speech has the accent. */
+  .part { opacity: 0; transition: opacity .5s ease; }
+  .part.on { opacity: 1; }
+  .part.rest { opacity: .45; }
+  .part.now .shape, .part.now .line { stroke-width: 3.5; }
+  /* The accent mark: a short bar under the name (no fill until the part is in speech), or the value bar of a chart (it keeps its tint). */
+  .hl { transition: fill .5s ease; }
+  .hl:not([class*="m-"]) { fill: transparent; }
+  .part.now .hl { fill: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- Scene 1. Title: one claim, no object. -->
+<section data-say="Count plus plus looks like one step, and it is three steps." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="count++ looks like one step. It is three steps.">
+    <text class="big" x="640" y="316">count++ looks like one step.</text>
+    <text class="big" x="640" y="396">It is three steps.</text>
+  </svg>
+</section>
+
+<!-- Scene 2. Form: bars. Reason: three totals on one scale. Source: 15 runs of RaceDemo on the test Mac. -->
+<section data-say="Two threads each add one to a counter, one million times, so the correct total is two million. The highest total of fifteen runs was still below two million. The lowest total was below one million.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="The correct total is 2,000,000. Of 15 runs, the highest total was 1,994,160 and the lowest was 997,235.">
+    <text class="title" x="640" y="130">No run of 15 reached 2,000,000</text>
+    <g class="part" data-now="1">
+      <text class="name" x="240" y="232">Correct total</text>
+      <text class="value end" x="1040" y="232">2,000,000</text>
+      <rect class="shape m-stone" x="240" y="250" width="800" height="40" rx="8"/>
+      <rect class="shape hl m-mint" x="240" y="250" width="800" height="40" rx="8"/>
+    </g>
+    <g class="part" data-now="2">
+      <text class="name" x="240" y="352">Highest of 15 runs</text>
+      <text class="value end" x="1040" y="352">1,994,160</text>
+      <rect class="shape m-stone" x="240" y="370" width="800" height="40" rx="8"/>
+      <rect class="shape hl m-sky" x="240" y="370" width="797.664" height="40" rx="8"/>
+    </g>
+    <g class="part" data-now="3">
+      <text class="name" x="240" y="472">Lowest of 15 runs</text>
+      <text class="value end" x="1040" y="472">997,235</text>
+      <rect class="shape m-stone" x="240" y="490" width="800" height="40" rx="8"/>
+      <rect class="shape hl m-sky" x="240" y="490" width="398.894" height="40" rx="8"/>
+    </g>
+  </svg>
+</section>
+
+<!-- Scene 3. Form: flow. Reason: three steps in an order. The middle step is on the centre line. -->
+<section data-say="The first instruction reads the counter. The second instruction adds one. The third instruction writes the result to the counter.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="count++ is three instructions: getstatic reads the counter, iadd adds one, putstatic writes the result.">
+    <text class="title" x="640" y="130">count++ is a read, an add and a write</text>
+    <g class="part" data-now="1">
+      <rect class="shape m-sky" x="140" y="300" width="260" height="150" rx="12"/>
+      <text class="name mid" x="270" y="371">Read</text>
+      <rect class="hl" x="242" y="383" width="56" height="6" rx="3"/>
+      <text class="value mid" x="270" y="417">getstatic</text>
+    </g>
+    <g class="part">
+      <line class="line" x1="414" y1="375" x2="482" y2="375"/>
+      <polygon class="head" points="496,375 478,366 478,384"/>
+    </g>
+    <g class="part" data-now="2">
+      <rect class="shape m-sky" x="510" y="300" width="260" height="150" rx="12"/>
+      <text class="name mid" x="640" y="371">Add</text>
+      <rect class="hl" x="612" y="383" width="56" height="6" rx="3"/>
+      <text class="value mid" x="640" y="417">iadd</text>
+    </g>
+    <g class="part">
+      <line class="line" x1="784" y1="375" x2="852" y2="375"/>
+      <polygon class="head" points="866,375 848,366 848,384"/>
+    </g>
+    <g class="part" data-now="3">
+      <rect class="shape m-sky" x="880" y="300" width="260" height="150" rx="12"/>
+      <text class="name mid" x="1010" y="371">Write</text>
+      <rect class="hl" x="982" y="383" width="56" height="6" rx="3"/>
+      <text class="value mid" x="1010" y="417">putstatic</text>
+    </g>
+  </svg>
+</section>
+
+<!-- Scene 4. Form: compare. Reason: two threads do the same step; the counter is on the centre line. -->
+<section data-say="Thread one reads forty-one from the counter. Thread two reads the same forty-one before thread one writes.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Thread 1 reads 41 from the counter. Thread 2 also reads 41, before thread 1 writes.">
+    <text class="title" x="640" y="130">Two threads read the same 41</text>
+    <g class="part" data-now="1">
+      <rect class="shape m-sky" x="140" y="330" width="330" height="96" rx="12"/>
+      <text class="name mid" x="305" y="387">Thread 1 reads 41</text>
+      <rect class="hl" x="277" y="399" width="56" height="6" rx="3"/>
+    </g>
+    <g class="part" data-now="2">
+      <rect class="shape m-sky" x="810" y="330" width="330" height="96" rx="12"/>
+      <text class="name mid" x="975" y="387">Thread 2 reads 41</text>
+      <rect class="hl" x="947" y="399" width="56" height="6" rx="3"/>
+    </g>
+    <g class="part">
+      <rect class="shape m-lilac" x="540" y="330" width="200" height="96" rx="12"/>
+      <text class="name mid" x="640" y="387">count: 41</text>
+      <rect class="hl" x="612" y="399" width="56" height="6" rx="3"/>
+    </g>
+  </svg>
+</section>
+
+<!-- Scene 5. The same drawing, with the two writes as a mirrored pair and the result on the centre line. -->
+<section data-say="Each thread adds one and writes forty-two. Two increments ran, and the counter moved by one.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Each thread writes 42. Two increments ran, and the counter moved from 41 to 42.">
+    <text class="title" x="640" y="130">Two increments moved the counter by one</text>
+    <g class="part">
+      <rect class="shape m-sky" x="140" y="250" width="330" height="96" rx="12"/>
+      <text class="name mid" x="305" y="307">Thread 1 reads 41</text>
+      <rect class="hl" x="277" y="319" width="56" height="6" rx="3"/>
+    </g>
+    <g class="part">
+      <rect class="shape m-sky" x="810" y="250" width="330" height="96" rx="12"/>
+      <text class="name mid" x="975" y="307">Thread 2 reads 41</text>
+      <rect class="hl" x="947" y="319" width="56" height="6" rx="3"/>
+    </g>
+    <g class="part">
+      <rect class="shape m-lilac" x="540" y="250" width="200" height="96" rx="12"/>
+      <text class="name mid" x="640" y="307">count: 41</text>
+      <rect class="hl" x="612" y="319" width="56" height="6" rx="3"/>
+    </g>
+    <g class="part" data-now="1" data-pair>
+      <rect class="shape m-sky" x="140" y="410" width="330" height="96" rx="12"/>
+      <text class="name mid" x="305" y="467">Thread 1 writes 42</text>
+      <rect class="hl" x="277" y="479" width="56" height="6" rx="3"/>
+    </g>
+    <g class="part" data-now="1" data-pair>
+      <rect class="shape m-sky" x="810" y="410" width="330" height="96" rx="12"/>
+      <text class="name mid" x="975" y="467">Thread 2 writes 42</text>
+      <rect class="hl" x="947" y="479" width="56" height="6" rx="3"/>
+    </g>
+    <g class="part" data-now="2">
+      <rect class="shape m-lilac" x="540" y="410" width="200" height="96" rx="12"/>
+      <text class="name mid" x="640" y="467">count: 42</text>
+      <rect class="hl" x="612" y="479" width="56" height="6" rx="3"/>
+    </g>
+  </svg>
+</section>
+
+<!-- Scene 6. Form: compare. Reason: the broken step and the fix, with the same two rows. -->
+<section data-say="Count plus plus leaves two gaps between its three steps. An atomic integer does the read, the add and the write as one step. Ten runs of ten gave two million with the atomic integer.">
+  <svg viewBox="0 0 1280 720" role="img" aria-label="count++ is three steps with two gaps, and 15 of 15 runs gave a wrong total. AtomicInteger is one step with no gap, and 10 of 10 runs gave 2,000,000.">
+    <text class="title" x="640" y="130">An atomic step leaves no gap</text>
+    <g class="part" data-now="1">
+      <rect class="shape m-stone" x="150" y="250" width="420" height="230" rx="12"/>
+      <text class="name mid" x="360" y="318">count++</text>
+      <rect class="hl" x="332" y="330" width="56" height="6" rx="3"/>
+      <text class="value mid" x="360" y="386">3 steps, 2 gaps</text>
+      <text class="value mid" x="360" y="426">15 of 15 runs: wrong total</text>
+    </g>
+    <g class="part" data-now="2 3">
+      <rect class="shape m-mint" x="710" y="250" width="420" height="230" rx="12"/>
+      <text class="name mid" x="920" y="318">AtomicInteger</text>
+      <rect class="hl" x="892" y="330" width="56" height="6" rx="3"/>
+      <text class="value mid" x="920" y="386">1 step, no gap</text>
+      <text class="value mid" x="920" y="426">10 of 10 runs: 2,000,000</text>
+    </g>
+  </svg>
+</section>
+
+<!-- Scene 7. Closing: the one line to remember. -->
+<section data-say="So make the read, the add and the write one step." data-nohl>
+  <svg viewBox="0 0 1280 720" role="img" aria-label="Make the read, the add and the write one step.">
+    <text class="big" x="640" y="316">Make the read, the add</text>
+    <text class="big" x="640" y="396">and the write one step.</text>
+  </svg>
+</section>
+
+<script>
+  // Sentence N of a scene starts (N counts from 1): give each part of that scene its state.
+  //   data-on="N"    the part is visible from sentence N (default 1)
+  //   data-now="N M" the voice names the part at sentences N and M
+  // The renderer sends beat 0 at the start of a scene, about half a second before the voice. The parts then get the
+  // state of sentence 1, so no frame is without its highlight.
+  addEventListener('ve:beat', function (e) {
+    var beat = Math.max(1, e.detail.beat), parts = [].slice.call(e.target.querySelectorAll('.part'));
+    function inSpeech(p) { return (p.getAttribute('data-now') || '').split(/\s+/).indexOf(String(beat)) >= 0; }
+    function visible(p) { return beat >= +(p.getAttribute('data-on') || 1); }
+    var some = parts.some(function (p) { return visible(p) && inSpeech(p); });
+    parts.forEach(function (p) {
+      var on = visible(p), now = on && inSpeech(p);
+      p.classList.toggle('on', on);
+      p.classList.toggle('now', now);
+      p.classList.toggle('rest', on && some && !now);
+    });
+  });
+
+  // Preview in a browser: the arrow keys do what the renderer does. The renderer never presses a key.
+  (function () {
+    var scenes = [].slice.call(document.querySelectorAll('[data-say]')), steps = [], at = -1;
+    scenes.forEach(function (s, i) {
+      var n = s.getAttribute('data-say').trim().split(/(?<=[.!?])\s+/).filter(Boolean).length || 1;
+      for (var b = 1; b <= n; b++) steps.push([i, b]);
+    });
+    addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      at = Math.max(0, Math.min(steps.length - 1, at + d));
+      var i = steps[at][0], beat = steps[at][1], list = [];
+      for (var k = 0; k <= beat; k++) list.push(k);
+      scenes.forEach(function (s, j) { s.removeAttribute('data-was'); if (j !== i) s.removeAttribute('data-beat'); });
+      scenes[i].setAttribute('data-beat', list.join(' '));
+      scenes[i].dispatchEvent(new CustomEvent('ve:beat', { bubbles: true, detail: { scene: i, beat: beat } }));
+    });
+  })();
+</script>
+</body>
+</html>

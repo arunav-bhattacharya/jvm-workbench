@@ -219,13 +219,18 @@
   const RATES = ["0.75", "0.9", "1", "1.1", "1.25", "1.5", "2"];
   const vidVoices = (voices) => VOICE_ORDER.filter((k) => k === "orig" || (voices && voices[k]));
   const pickVoice = (voices) => { const vs = vidVoices(voices); return vs.includes(S.narrator) ? S.narrator : vs.includes("us-f") ? "us-f" : "orig"; };
-  const videoFig = (v) => {
+  /* a video can have two versions: Spotlight (flat frames, one calm highlight on the object the voice names) and the earlier Manim one */
+  const VER_LABEL = { spot: "Spotlight", manim: "Manim" };
+  const videoFig = (v0) => {
+    const ver = v0.spot ? (S.vver === "manim" ? "manim" : "spot") : "";
+    const v = ver === "spot" ? Object.assign({ voices: {} }, v0.spot) : v0;
     const vs = vidVoices(v.voices), cur = pickVoice(v.voices), rate = S.vrate || "1";
     const sel = (key, label, opts) => `<label class="vpick"><span>${label}</span><select class="field" data-vset="${key}" aria-label="${label} for all videos">${opts}</select></label>`;
     return `<figure class="vid" data-voices="${esc(JSON.stringify(v.voices || {}))}">
       <video controls preload="none" playsinline poster="${v.poster}">
-      <source src="${v.src}" type="video/mp4"><track kind="captions" srclang="en" label="English" src="${v.vtt}"></video>
+      <source src="${v.src}" type="video/mp4">${v.vtt ? `<track kind="captions" srclang="en" label="English" src="${v.vtt}">` : ""}</video>
       <figcaption><b>WATCH · ${mmss(v.secs)}</b><span class="vt">${v.title}</span><span class="vpicks">
+        ${ver ? sel("vver", "Version", ["spot", "manim"].map((k) => `<option value="${k}"${k === ver ? " selected" : ""}>${VER_LABEL[k]}</option>`).join("")) : ""}
         ${vs.length > 1 ? sel("narrator", "Voice", vs.map((k) => `<option value="${k}"${k === cur ? " selected" : ""}>${VOICE_LABEL[k]}</option>`).join("")) : ""}
         ${sel("vrate", "Speed", RATES.map((r) => `<option value="${r}"${r === rate ? " selected" : ""}>${r}×</option>`).join(""))}</span></figcaption></figure>`;
   };
@@ -554,6 +559,9 @@
       toc.push(["opening", "Introduction"]);
       h += `<section class="block opening flush" id="opening"><div class="prose lede">${l.opening}</div></section>`;
     }
+    if (l.before && l.before.length) {
+      h += `<section class="block" id="before"><span class="label">Before you start</span><ul class="before">${l.before.map((b) => `<li><button class="linkish" data-go="${b.id}">${esc(b.title)}</button><span>${b.idea}</span></li>`).join("")}</ul></section>`;
+    }
     if (l.warmup) {
       toc.push(["warmup", "Before you read"]);
       h += `<section class="block" id="warmup"><span class="label">Before you read · guess, no score</span>${mcqCard(l.warmup, "w:" + l.id, 0, { warm: true })}</section>`;
@@ -562,12 +570,13 @@
       toc.push([`s${si}`, s.h + (s.video ? `<span class="vbadge" title="Has a video">${icon.video}</span>` : ""), pad(si + 1)]);
       h += `<section class="lsec" id="s${si}"><div class="shead"><span class="sn">${pad(si + 1)}</span><h2>${s.h}</h2></div>
         ${s.video ? videoFig(s.video) : ""}
-        <div class="prose">${s.html}</div>
+        <div class="prose">${splitNext(s.html)[0]}</div>
         ${s.aside ? callout("aside", s.aside.title || "You might be wondering", s.aside.html) : ""}
-        ${s.figure ? `<figure class="fig"><div class="svg">${s.figure.svg}</div><figcaption><b>FIG ${pad(si + 1)}</b>${s.figure.caption}</figcaption></figure>` : ""}
+        ${s.figure ? figBlock(s.figure, si) : ""}
         ${s.sim ? `<div class="sim" data-sim="${l.id}-${si}"></div>` : ""}
+        ${splitNext(s.html)[1] ? `<div class="prose">${splitNext(s.html)[1]}</div>` : ""}
         ${si === 0 && l.analogy ? callout("analogy", "Picture it", l.analogy) : ""}
-        ${si === Math.min(1, l.sections.length - 1) && l.world ? callout("world", "In your services", l.world) : ""}
+        ${si === Math.min(1, l.sections.length - 1) && l.world ? callout("world", l.format === 2 ? "In real work" : "In your services", l.world) : ""}
         ${si === l.sections.length - 1 && l.mistake ? callout("mistake", "Common mistake", l.mistake) : ""}
         ${s.try ? tryIt(s.try) : ""}
         ${s.refs && s.refs.length ? `<div class="refs">${s.refs.map((r) => `<div><span class="kind">${esc(r.kind)}</span><a href="${esc(r.url)}" target="_blank" rel="noopener">${r.title}</a></div>`).join("")}</div>` : ""}
@@ -639,6 +648,12 @@
       .then((b) => { Object.assign(l, b); if (route() === l.id) render(true); })
       .catch(() => { l.failed = true; delete loading[l.id]; if (route() === l.id) render(true); });
   }
+  const figBlock = (f, si) => (f.title
+    ? `<figure class="fig2"><div class="ft"><b>FIG ${pad(si + 1)}</b><span>${f.title}</span></div>${f.lead ? `<p class="fl">${f.lead}</p>` : ""}
+        <div class="svg wide">${f.svg}</div><div class="svg phone">${f.phone || f.svg}</div><figcaption>${f.caption}</figcaption></figure>`
+    : `<figure class="fig"><div class="svg">${f.svg}</div><figcaption><b>FIG ${pad(si + 1)}</b>${f.caption}</figcaption></figure>`);
+  // a format 2 part ends with one "Next action" line; it goes after the figure and before the box to do
+  const splitNext = (html) => { const k = html.lastIndexOf('<p class="nextact">'); return k < 0 ? [html, ""] : [html.slice(0, k), html.slice(k)]; };
   const callout = (kind, title, html) => `<aside class="call ${kind}"><span class="label">${title}</span><div class="prose">${html}</div></aside>`;
   function tryIt(t) {
     return `<aside class="tryit"><div class="th"><span class="label">Try it</span><b>${t.title}</b><span class="mins">${t.minutes} min</span></div>
@@ -1072,6 +1087,7 @@
     const vset = ev.target.dataset && ev.target.dataset.vset;
     if (vset) {
       S[vset] = ev.target.value; save();
+      if (vset === "vver") { render(true); return; }
       $$(`select[data-vset="${vset}"]`).forEach((el) => { if ([...el.options].some((o) => o.value === S[vset])) el.value = S[vset]; });
       liveVids.forEach((w) => w.apply());
       return;
