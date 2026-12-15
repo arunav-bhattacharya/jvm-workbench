@@ -493,5 +493,995 @@
    "title": "Java Language Specification, chapter 17: Threads and Locks",
    "url": "https://docs.oracle.com/javase/specs/jls/se25/html/jls-17.html"
   }
- ]
+ ],
+ "stage": {
+  "labels": [
+   "Which code?",
+   "What occurs?",
+   "What can go wrong?"
+  ],
+  "alt": "An isometric mail room. A clerk with the name Relay stands behind a desk in the middle. Around the desk stand an out tray with letters, a post box, an alarm clock and the manager. Each of them has a link to the desk.",
+  "legend": [
+   [
+    "a letter",
+    "msg"
+   ],
+   [
+    "an interrupt",
+    "req"
+   ],
+   [
+    "the alarm",
+    "ping"
+   ]
+  ],
+  "view": {
+   "wide": [
+    -350,
+    -176,
+    700,
+    384
+   ],
+   "phone": [
+    -170,
+    -210,
+    340,
+    464
+   ]
+  },
+  "slots": {
+   "top": {
+    "wide": [
+     0,
+     -154
+    ],
+    "phone": [
+     0,
+     -191
+    ]
+   },
+   "left": {
+    "wide": [
+     -250,
+     11
+    ],
+    "phone": [
+     0,
+     -160
+    ]
+   },
+   "right": {
+    "wide": [
+     250,
+     11
+    ],
+    "phone": [
+     0,
+     202
+    ]
+   }
+  },
+  "things": {
+   "relay": {
+    "kind": "Waiter",
+    "at": [
+     -4,
+     4
+    ],
+    "phone": [
+     -4,
+     4
+    ],
+    "name": "Relay",
+    "tag": "over",
+    "opts": {
+     "shirt": "green",
+     "face": "right",
+     "skin": "deep",
+     "hair": "#1f1a17",
+     "glasses": true
+    }
+   },
+   "desk": {
+    "kind": "MailDesk",
+    "at": [
+     0,
+     0
+    ],
+    "phone": [
+     0,
+     0
+    ]
+   },
+   "tray": {
+    "kind": "LetterTray",
+    "at": [
+     -12,
+     0
+    ],
+    "phone": [
+     -8,
+     0
+    ],
+    "name": "Out tray"
+   },
+   "clock": {
+    "kind": "AlarmClock",
+    "at": [
+     0,
+     12
+    ],
+    "phone": [
+     0,
+     8
+    ],
+    "name": "Alarm"
+   },
+   "boss": {
+    "kind": "Waiter",
+    "at": [
+     0,
+     -12
+    ],
+    "phone": [
+     0,
+     -8
+    ],
+    "name": "Manager",
+    "opts": {
+     "manager": true,
+     "shirt": "orange",
+     "face": "right",
+     "skin": "light",
+     "hair": "#5a3a24"
+    }
+   },
+   "post": {
+    "kind": "PostBox",
+    "at": [
+     12,
+     0
+    ],
+    "phone": [
+     8,
+     0
+    ],
+    "name": "Post box"
+   },
+   "dump": {
+    "kind": "Form",
+    "at": [
+     8,
+     -8
+    ],
+    "phone": [
+     8,
+     -8
+    ],
+    "name": "Thread dump",
+    "opts": {
+     "rows": [
+      {},
+      {},
+      {},
+      {
+       "short": true
+      }
+     ]
+    }
+   },
+   "watch": {
+    "kind": "Stopwatch",
+    "at": [
+     8,
+     -8
+    ],
+    "phone": [
+     8,
+     -8
+    ],
+    "name": "A time limit",
+    "opts": {
+     "value": 0.26
+    }
+   }
+  },
+  "links": {
+   "in": [
+    "tray",
+    "desk"
+   ],
+   "out": [
+    "desk",
+    "post"
+   ],
+   "note": [
+    "boss",
+    "desk"
+   ],
+   "alarm": [
+    "clock",
+    "desk",
+    {
+     "variant": "dashed"
+    }
+   ]
+  },
+  "steps": [
+   {
+    "part": 0,
+    "title": "The relay works, sleeps or waits: a thread has one state",
+    "chips": [
+     "`t.getState()`",
+     "One of six states",
+     "A state is only a snapshot"
+    ],
+    "show": [
+     "relay",
+     "desk",
+     "tray",
+     "clock",
+     "boss",
+     "post"
+    ],
+    "beats": [
+     {
+      "say": "This clerk is the relay: it takes letters from the tray, and sends them.",
+      "mark": [
+       "relay"
+      ],
+      "move": [
+       [
+        "in",
+        "msg",
+        0
+       ],
+       [
+        "out",
+        "msg",
+        1300
+       ],
+       [
+        "in",
+        "msg",
+        2200
+       ],
+       [
+        "out",
+        "msg",
+        3300
+       ]
+      ],
+      "notes": [
+       [
+        "top",
+        "the relay is a thread",
+        "sand"
+       ]
+      ]
+     },
+     {
+      "say": "Before `start()`, the relay is `NEW`. With letters in the tray, it is `RUNNABLE`.",
+      "voice": "Before start, the relay is new. With letters in the tray, it is runnable.",
+      "mark": [
+       "tray"
+      ],
+      "move": [
+       [
+        "in",
+        "msg",
+        2600
+       ],
+       [
+        "out",
+        "msg",
+        3650
+       ]
+      ],
+      "notes": [
+       [
+        "left",
+        "before start(): NEW",
+        "plain"
+       ],
+       [
+        "left",
+        "at work: RUNNABLE",
+        "mint"
+       ]
+      ]
+     },
+     {
+      "say": "Now the tray is empty, so the relay sleeps for 200 ms. This is `TIMED_WAITING`: the clock ends the wait.",
+      "voice": "Now the tray is empty, so the relay sleeps for two hundred milliseconds. This is timed waiting: the clock ends the wait.",
+      "mark": [
+       "clock"
+      ],
+      "set": {
+       "tray": {
+        "letters": 0
+       }
+      },
+      "move": [
+       [
+        "alarm",
+        "ping",
+        5400
+       ]
+      ],
+      "notes": [
+       [
+        "right",
+        "in sleep(200): TIMED_WAITING",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "In `WAITING`, only a second thread ends the wait. In `BLOCKED`, the relay waits for a lock.",
+      "voice": "In waiting, only a second thread ends the wait. In blocked, the relay waits for a lock.",
+      "mark": [
+       "relay"
+      ],
+      "notes": [
+       [
+        "left",
+        "for a second thread: WAITING",
+        "plain"
+       ],
+       [
+        "left",
+        "for a lock: BLOCKED",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "The last state is `TERMINATED`. So how do we see these states from outside?",
+      "voice": "The last state is terminated. So how do we see these states from outside?",
+      "mark": [
+       "relay"
+      ],
+      "notes": [
+       [
+        "right",
+        "run() returned: TERMINATED",
+        "plain"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "part": 1,
+    "title": "The dump shows a relay that got the request, and sleeps again",
+    "chips": [
+     "`jcmd <pid> Thread.print`",
+     "State and stack of each thread",
+     "A search for `BLOCKED` only"
+    ],
+    "show": [
+     "relay",
+     "desk",
+     "tray",
+     "clock",
+     "boss",
+     "post"
+    ],
+    "set": {
+     "tray": {
+      "letters": 0
+     }
+    },
+    "beats": [
+     {
+      "say": "One day the mail room does not close. The manager, `main`, asked the relay to stop.",
+      "voice": "One day the mail room does not close. The manager, main, asked the relay to stop.",
+      "mark": [
+       "boss"
+      ],
+      "move": [
+       [
+        "note",
+        "req",
+        2600
+       ]
+      ],
+      "notes": [
+       [
+        "left",
+        "the manager is main",
+        "sand"
+       ],
+       [
+        "right",
+        "5 seconds later: still alive",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "A tool of the JDK takes a picture of all threads. This picture is a thread dump.",
+      "add": [
+       "dump"
+      ],
+      "mark": [
+       "dump"
+      ],
+      "notes": [
+       [
+        "top",
+        "jcmd <pid> Thread.print",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "The state is `TIMED_WAITING`, and the stack says where: in `sleep`. The relay went to bed again.",
+      "voice": "The state is timed waiting, and the stack says where: in sleep. The relay went to bed again.",
+      "mark": [
+       "dump"
+      ],
+      "notes": [
+       [
+        "right",
+        "TIMED_WAITING (sleeping)",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "Do not search for `BLOCKED` only: a thread at the second type of lock shows `WAITING`.",
+      "voice": "Do not search for blocked only: a thread at the second type of lock shows waiting.",
+      "mark": [
+       "dump"
+      ],
+      "notes": [
+       [
+        "left",
+        "synchronized: BLOCKED",
+        "plain"
+       ],
+       [
+        "left",
+        "ReentrantLock: WAITING",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "A state is a hint, and the stack is the evidence. So what did the request do?",
+      "mark": [
+       "dump"
+      ],
+      "notes": [
+       [
+        "top",
+        "the stack is the evidence",
+        "mint"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "part": 2,
+    "title": "An interrupt is a note, and a busy clerk must look at the desk",
+    "chips": [
+     "`t.interrupt()`",
+     "A flag, and a wake-up",
+     "Code that does not read the flag"
+    ],
+    "show": [
+     "relay",
+     "desk",
+     "tray",
+     "clock",
+     "boss",
+     "post"
+    ],
+    "beats": [
+     {
+      "say": "Nobody can stop a clerk by force. So the manager puts a note on the desk: stop after this batch.",
+      "mark": [
+       "boss"
+      ],
+      "set": {
+       "desk": {
+        "note": "STOP"
+       }
+      },
+      "move": [
+       [
+        "note",
+        "req",
+        2600
+       ]
+      ],
+      "notes": [
+       [
+        "left",
+        "no call stops a thread by force",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "That note is `interrupt()`. A thread that sleeps wakes at once.",
+      "voice": "That note is interrupt. A thread that sleeps wakes at once.",
+      "mark": [
+       "desk"
+      ],
+      "set": {
+       "clock": {
+        "ringing": true
+       }
+      },
+      "move": [
+       [
+        "alarm",
+        "ping",
+        1900
+       ]
+      ],
+      "notes": [
+       [
+        "left",
+        "the note is the interrupt flag",
+        "sand"
+       ],
+       [
+        "right",
+        "a sleeper wakes at once",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "A busy thread gets only the flag. Nothing occurs until its code reads it.",
+      "mark": [
+       "relay"
+      ],
+      "set": {
+       "clock": {
+        "ringing": false
+       }
+      },
+      "move": [
+       [
+        "in",
+        "msg",
+        0
+       ],
+       [
+        "out",
+        "msg",
+        1300
+       ]
+      ],
+      "notes": [
+       [
+        "right",
+        "a busy thread must look",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "One thread looked, and stopped in 18 ms. One did not look, and worked for more than 1 second.",
+      "voice": "One thread looked, and stopped in eighteen milliseconds. One did not look, and worked for more than one second.",
+      "mark": [
+       "desk"
+      ],
+      "move": [
+       [
+        "in",
+        "msg",
+        4200
+       ],
+       [
+        "out",
+        "msg",
+        5400
+       ]
+      ],
+      "notes": [
+       [
+        "right",
+        "it looks: 18 ms",
+        "mint"
+       ],
+       [
+        "right",
+        "it does not look: 1.26 seconds",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "So look at the flag after each full batch. But this note can disappear.",
+      "mark": [
+       "desk"
+      ],
+      "notes": [
+       [
+        "left",
+        "read the flag after each batch",
+        "mint"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "part": 3,
+    "title": "The alarm wakes the relay, and it takes the note away",
+    "chips": [
+     "`catch (InterruptedException e)`",
+     "The exception clears the flag",
+     "The request is gone"
+    ],
+    "callout": [
+     "next",
+     "Rule",
+     "After you catch `InterruptedException`, set the flag again, and stop the work."
+    ],
+    "show": [
+     "relay",
+     "desk",
+     "tray",
+     "clock",
+     "boss",
+     "post"
+    ],
+    "set": {
+     "tray": {
+      "letters": 0
+     },
+     "desk": {
+      "note": "STOP"
+     }
+    },
+    "beats": [
+     {
+      "say": "The relay sleeps when the note comes. The alarm wakes the relay, and takes the note away.",
+      "mark": [
+       "clock"
+      ],
+      "set": {
+       "clock": {
+        "ringing": true
+       }
+      },
+      "move": [
+       [
+        "note",
+        "req",
+        0
+       ],
+       [
+        "alarm",
+        "ping",
+        2600
+       ]
+      ],
+      "notes": [
+       [
+        "right",
+        "sleep() clears the flag",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "Look at the desk: no note. The relay prints that it carries on, and sleeps again.",
+      "mark": [
+       "desk"
+      ],
+      "set": {
+       "desk": {
+        "note": null
+       },
+       "clock": {
+        "ringing": false
+       }
+      },
+      "notes": [
+       [
+        "left",
+        "the flag is false",
+        "danger"
+       ],
+       [
+        "right",
+        "relay interrupted, carrying on",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "That was the bug. Only the catch block knew about the request, and it told nobody.",
+      "mark": [
+       "relay"
+      ],
+      "notes": [
+       [
+        "left",
+        "the request is gone",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "So put the note back: interrupt your own thread, and return.",
+      "mark": [
+       "desk"
+      ],
+      "set": {
+       "desk": {
+        "note": "STOP"
+       }
+      },
+      "notes": [
+       [
+        "left",
+        "set the flag again, then return",
+        "mint"
+       ]
+      ]
+     },
+     {
+      "say": "Now the relay can stop. But when can the manager close the mail room?",
+      "mark": [
+       "boss"
+      ],
+      "notes": [
+       [
+        "right",
+        "the flag is true",
+        "mint"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "part": 4,
+    "title": "With a limit of 2 seconds, `join()` returned after 512 ms",
+    "chips": [
+     "`join(Duration.ofSeconds(5))`",
+     "Wait for the end of a thread",
+     "A wait with no limit"
+    ],
+    "callout": [
+     "next",
+     "Rule",
+     "Ask with `interrupt()`, and then wait with `join()` and a time limit."
+    ],
+    "show": [
+     "relay",
+     "desk",
+     "tray",
+     "clock",
+     "boss",
+     "post"
+    ],
+    "set": {
+     "desk": {
+      "note": "STOP"
+     },
+     "tray": {
+      "letters": 1
+     }
+    },
+    "beats": [
+     {
+      "say": "Not at once: the relay can still have a letter in its hand. The manager must wait.",
+      "mark": [
+       "relay"
+      ],
+      "move": [
+       [
+        "in",
+        "msg",
+        600
+       ],
+       [
+        "out",
+        "msg",
+        2000
+       ]
+      ],
+      "notes": [
+       [
+        "left",
+        "main waits for the relay",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "A sleep of 2 seconds always costs 2 seconds, and it makes no promise.",
+      "voice": "A sleep of two seconds always costs two seconds, and it makes no promise.",
+      "mark": [
+       "clock"
+      ],
+      "notes": [
+       [
+        "right",
+        "sleep(2_000): a guess",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "`join()` waits for the thread itself. But a thread with a bug never ends, so give the wait a limit.",
+      "voice": "Join waits for the thread itself. But a thread with a bug never ends, so give the wait a limit.",
+      "add": [
+       "watch"
+      ],
+      "mark": [
+       "watch"
+      ],
+      "notes": [
+       [
+        "right",
+        "join() with a limit",
+        "mint"
+       ]
+      ]
+     },
+     {
+      "say": "Does the limit make the wait longer? No: with 2 seconds, `join()` returned after 512 ms.",
+      "voice": "Does the limit make the wait longer? No: with two seconds, join returned after five hundred twelve milliseconds.",
+      "mark": [
+       "watch"
+      ],
+      "notes": [
+       [
+        "top",
+        "limit 2,000 ms, returned after 512 ms",
+        "mint"
+       ]
+      ]
+     },
+     {
+      "say": "One question is open. Can we leave a thread that nobody needs?",
+      "mark": [
+       "boss"
+      ],
+      "notes": [
+       [
+        "left",
+        "main can close the mail room",
+        "mint"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "part": 5,
+    "title": "The JVM leaves a daemon in the middle of its work",
+    "chips": [
+     "`setDaemon(true)`",
+     "The JVM does not wait",
+     "A `finally` that does not run"
+    ],
+    "show": [
+     "relay",
+     "desk",
+     "tray",
+     "clock",
+     "boss",
+     "post"
+    ],
+    "set": {
+     "relay": {
+      "name": "Metrics",
+      "shirt": "purple",
+      "skin": "mid",
+      "hair": "#9aa0aa",
+      "glasses": false
+     }
+    },
+    "beats": [
+     {
+      "say": "A different clerk only counts the mail. The manager makes it a daemon, so nobody waits for it.",
+      "mark": [
+       "relay"
+      ],
+      "notes": [
+       [
+        "top",
+        "metrics: one line each 200 ms",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "The manager goes home after 700 ms, and the JVM exits.",
+      "voice": "The manager goes home after seven hundred milliseconds, and the JVM exits.",
+      "remove": [
+       "boss"
+      ],
+      "mark": [
+       "desk"
+      ],
+      "notes": [
+       [
+        "left",
+        "main returned after 700 ms",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "The clerk wrote four lines. Its `finally` block did not run, so there was no cleanup.",
+      "voice": "The clerk wrote four lines. Its finally block did not run, so there was no cleanup.",
+      "mark": [
+       "relay"
+      ],
+      "notes": [
+       [
+        "right",
+        "the finally block did not run",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "So the JVM does not stop a daemon: it leaves it. Use one only for work that you can lose.",
+      "mark": [
+       "relay"
+      ],
+      "notes": [
+       [
+        "left",
+        "for work that you can lose",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "The relay sends real letters, so it is not a daemon. Ask it to stop, and then wait.",
+      "mark": [
+       "desk"
+      ],
+      "set": {
+       "relay": {
+        "name": "Relay",
+        "shirt": "green",
+        "skin": "deep",
+        "hair": "#1f1a17",
+        "glasses": true
+       },
+       "desk": {
+        "note": "STOP"
+       }
+      },
+      "move": [
+       [
+        "in",
+        "msg",
+        400
+       ],
+       [
+        "out",
+        "msg",
+        1700
+       ]
+      ],
+      "notes": [
+       [
+        "top",
+        "the relay: interrupt(), then join()",
+        "mint"
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ }
 }

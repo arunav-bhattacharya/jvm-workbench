@@ -1,0 +1,649 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 30.63,
+   "sha": "1db8a1913c",
+   "take": "1232684:1797365376",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.43,
+     "s": [
+      [
+       0.5,
+       4.43
+      ]
+     ]
+    },
+    {
+     "t": 5.68,
+     "d": 4.04,
+     "s": [
+      [
+       5.68,
+       4.04
+      ]
+     ]
+    },
+    {
+     "t": 10.47,
+     "d": 6.83,
+     "s": [
+      [
+       10.47,
+       4.34
+      ],
+      [
+       15.57,
+       1.74
+      ]
+     ]
+    },
+    {
+     "t": 18.05,
+     "d": 5.05,
+     "s": [
+      [
+       18.05,
+       1.57
+      ],
+      [
+       20.17,
+       2.93
+      ]
+     ]
+    },
+    {
+     "t": 23.85,
+     "d": 5.48,
+     "s": [
+      [
+       23.85,
+       3.1
+      ],
+      [
+       27.7,
+       1.63
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A bank keeps its balance book in a vault, with one door and one key on a hook."
+    ],
+    [
+     "The teller takes the key, moves money between the two balances, and puts the key back."
+    ],
+    [
+     "The auditor adds the two balances, and each total must be two thousand.",
+     "But the auditor takes no key."
+    ],
+    [
+     "And the walls are glass.",
+     "In one run, thirty-seven percent of the totals were wrong."
+    ],
+    [
+     "When the auditor takes the key too, no total is wrong.",
+     "So what does the key promise?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 29.3,
+   "sha": "e7545d0d22",
+   "take": "1098284:1797367621",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.69,
+     "s": [
+      [
+       0.5,
+       2.76
+      ],
+      [
+       3.81,
+       1.38
+      ]
+     ]
+    },
+    {
+     "t": 5.94,
+     "d": 4.27,
+     "s": [
+      [
+       5.94,
+       4.27
+      ]
+     ]
+    },
+    {
+     "t": 10.96,
+     "d": 4.95,
+     "s": [
+      [
+       10.96,
+       4.95
+      ]
+     ]
+    },
+    {
+     "t": 16.66,
+     "d": 5.13,
+     "s": [
+      [
+       16.66,
+       3.05
+      ],
+      [
+       20.26,
+       1.53
+      ]
+     ]
+    },
+    {
+     "t": 22.54,
+     "d": 5.46,
+     "s": [
+      [
+       22.54,
+       2.39
+      ],
+      [
+       25.88,
+       2.12
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The key is a lock that each Java object carries.",
+     "Its name is a monitor."
+    ],
+    [
+     "The first promise: while one thread has the key, no second thread comes in."
+    ],
+    [
+     "The second promise: the next thread that takes the key sees each change of the last holder."
+    ],
+    [
+     "A thread that only looks through the glass gets no promise.",
+     "It can read an old value."
+    ],
+    [
+     "What if the code in the vault throws an exception?",
+     "Java puts the key back on its hook."
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 32.4,
+   "sha": "e7c91900da",
+   "take": "1178924:1797367635",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.34,
+     "s": [
+      [
+       0.5,
+       3.41
+      ],
+      [
+       4.46,
+       2.38
+      ]
+     ]
+    },
+    {
+     "t": 7.59,
+     "d": 5.19,
+     "s": [
+      [
+       7.59,
+       2.72
+      ],
+      [
+       11.27,
+       1.52
+      ]
+     ]
+    },
+    {
+     "t": 13.53,
+     "d": 6.98,
+     "s": [
+      [
+       13.53,
+       1.24
+      ],
+      [
+       15.52,
+       4.99
+      ]
+     ]
+    },
+    {
+     "t": 21.26,
+     "d": 4.76,
+     "s": [
+      [
+       21.26,
+       2.43
+      ],
+      [
+       24.24,
+       1.77
+      ]
+     ]
+    },
+    {
+     "t": 26.76,
+     "d": 4.33,
+     "s": [
+      [
+       26.76,
+       2.26
+      ],
+      [
+       29.58,
+       1.52
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The teller has the key, and calls a second method.",
+     "That method also asks for the key."
+    ],
+    [
+     "Must the teller wait for a key that the teller has?",
+     "That wait has no end."
+    ],
+    [
+     "So Java counts.",
+     "Each entry adds one, each exit subtracts one, and at zero the key is free."
+    ],
+    [
+     "Our demo went three levels deep with no wait.",
+     "This lock is reentrant."
+    ],
+    [
+     "But then the lock does not stop its own holder.",
+     "Remember that for the last step."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 32.63,
+   "sha": "440de50104",
+   "take": "1251884:1797367649",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.88,
+     "s": [
+      [
+       0.5,
+       4.88
+      ]
+     ]
+    },
+    {
+     "t": 6.13,
+     "d": 7.32,
+     "s": [
+      [
+       6.13,
+       3.32
+      ],
+      [
+       10.2,
+       3.25
+      ]
+     ]
+    },
+    {
+     "t": 14.2,
+     "d": 5.54,
+     "s": [
+      [
+       14.2,
+       2.15
+      ],
+      [
+       16.9,
+       2.84
+      ]
+     ]
+    },
+    {
+     "t": 20.49,
+     "d": 4.14,
+     "s": [
+      [
+       20.49,
+       4.14
+      ]
+     ]
+    },
+    {
+     "t": 25.38,
+     "d": 5.95,
+     "s": [
+      [
+       25.38,
+       2.36
+      ],
+      [
+       28.5,
+       2.84
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Eight threads count refused card payments, and the total must be eight hundred thousand."
+    ],
+    [
+     "Each thread locks, but on its own new object.",
+     "So each thread has a different key, and nobody waits."
+    ],
+    [
+     "The total was about two hundred ten thousand.",
+     "Each thread was careful, and most counts are gone."
+    ],
+    [
+     "A boxed number is the same trap: each new number is a new object."
+    ],
+    [
+     "One private final object counted them all.",
+     "But what if two classes share one key by accident?"
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 29.31,
+   "sha": "3aced52cbe",
+   "take": "1098284:1797365471",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.41,
+     "s": [
+      [
+       0.5,
+       4.41
+      ]
+     ]
+    },
+    {
+     "t": 5.66,
+     "d": 6.54,
+     "s": [
+      [
+       5.66,
+       2.69
+      ],
+      [
+       9.11,
+       3.1
+      ]
+     ]
+    },
+    {
+     "t": 12.95,
+     "d": 3.13,
+     "s": [
+      [
+       12.95,
+       3.13
+      ]
+     ]
+    },
+    {
+     "t": 16.83,
+     "d": 5.66,
+     "s": [
+      [
+       16.83,
+       2.51
+      ],
+      [
+       19.89,
+       2.61
+      ]
+     ]
+    },
+    {
+     "t": 23.25,
+     "d": 4.76,
+     "s": [
+      [
+       23.25,
+       1.78
+      ],
+      [
+       25.77,
+       2.23
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Here two classes lock on a string literal, and by chance it is the same word."
+    ],
+    [
+     "Java keeps one object for each literal.",
+     "So there is one key, and the two classes share it."
+    ],
+    [
+     "The token cache takes the key for a slow load of one second."
+    ],
+    [
+     "The metrics class only wants to add one count.",
+     "It waits eight hundred ninety-seven milliseconds at the door."
+    ],
+    [
+     "So keep the key private to your class.",
+     "But even a private key can stay away too long."
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 31.61,
+   "sha": "80b6586fb6",
+   "take": "1251884:1797365494",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.27,
+     "s": [
+      [
+       0.5,
+       4.64
+      ],
+      [
+       5.69,
+       2.08
+      ]
+     ]
+    },
+    {
+     "t": 8.52,
+     "d": 4.27,
+     "s": [
+      [
+       8.52,
+       4.27
+      ]
+     ]
+    },
+    {
+     "t": 13.54,
+     "d": 4.62,
+     "s": [
+      [
+       13.54,
+       4.62
+      ]
+     ]
+    },
+    {
+     "t": 18.91,
+     "d": 5.44,
+     "s": [
+      [
+       18.91,
+       5.44
+      ]
+     ]
+    },
+    {
+     "t": 25.1,
+     "d": 5.2,
+     "s": [
+      [
+       25.1,
+       2.93
+      ],
+      [
+       28.58,
+       1.73
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Before each transfer, the teller asks a fraud check on a different computer.",
+     "One answer takes forty milliseconds."
+    ],
+    [
+     "The teller asks with the key in hand, so all the others stand at the door."
+    ],
+    [
+     "Eight threads made forty transfers in one thousand eight hundred forty-two milliseconds."
+    ],
+    [
+     "Now the teller asks first, and takes the key after the answer: two hundred thirty-three milliseconds."
+    ],
+    [
+     "Move out only the work that does not use the shared data.",
+     "The rest stays in the vault."
+    ]
+   ]
+  },
+  {
+   "file": "7.mp3",
+   "dur": 29.58,
+   "sha": "5a6f24d5db",
+   "take": "1152044:1797365513",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.24,
+     "s": [
+      [
+       0.5,
+       3.04
+      ],
+      [
+       4.09,
+       2.65
+      ]
+     ]
+    },
+    {
+     "t": 7.49,
+     "d": 5.37,
+     "s": [
+      [
+       7.49,
+       1.99
+      ],
+      [
+       10.03,
+       2.83
+      ]
+     ]
+    },
+    {
+     "t": 13.6,
+     "d": 5.69,
+     "s": [
+      [
+       13.6,
+       2.56
+      ],
+      [
+       16.71,
+       2.59
+      ]
+     ]
+    },
+    {
+     "t": 20.05,
+     "d": 2.96,
+     "s": [
+      [
+       20.05,
+       2.96
+      ]
+     ]
+    },
+    {
+     "t": 23.75,
+     "d": 4.53,
+     "s": [
+      [
+       23.75,
+       4.53
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The bank tells its listeners about each new balance.",
+     "A listener is code that you did not write."
+    ],
+    [
+     "The bank calls it with the key in hand.",
+     "One listener started a helper that needs the same key."
+    ],
+    [
+     "The helper did not finish, and the test failed.",
+     "A different listener came in and changed the list."
+    ],
+    [
+     "We saw the cause: the lock does not stop its own holder."
+    ],
+    [
+     "So copy the list in the lock, put the key back, and only then call the listeners."
+    ]
+   ]
+  }
+ ]
+}

@@ -1,0 +1,588 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 30.67,
+   "sha": "6ca62315d5",
+   "take": "1167404:1797364966",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.53,
+     "s": [
+      [
+       0.5,
+       4.53
+      ]
+     ]
+    },
+    {
+     "t": 5.78,
+     "d": 4.79,
+     "s": [
+      [
+       5.78,
+       1.93
+      ],
+      [
+       8.26,
+       2.32
+      ]
+     ]
+    },
+    {
+     "t": 11.32,
+     "d": 6.58,
+     "s": [
+      [
+       11.32,
+       3.59
+      ],
+      [
+       15.46,
+       2.44
+      ]
+     ]
+    },
+    {
+     "t": 18.65,
+     "d": 5.55,
+     "s": [
+      [
+       18.65,
+       2.69
+      ],
+      [
+       21.89,
+       2.31
+      ]
+     ]
+    },
+    {
+     "t": 24.95,
+     "d": 4.42,
+     "s": [
+      [
+       24.95,
+       1.4
+      ],
+      [
+       27.1,
+       2.27
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "This clerk is the relay: it takes letters from the tray, and sends them."
+    ],
+    [
+     "Before start, the relay is new.",
+     "With letters in the tray, it is runnable."
+    ],
+    [
+     "Now the tray is empty, so the relay sleeps for two hundred milliseconds.",
+     "This is timed waiting: the clock ends the wait."
+    ],
+    [
+     "In waiting, only a second thread ends the wait.",
+     "In blocked, the relay waits for a lock."
+    ],
+    [
+     "The last state is terminated.",
+     "So how do we see these states from outside?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 30.65,
+   "sha": "236ea5d8a3",
+   "take": "1148204:1797367503",
+   "match": 0.976,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.37,
+     "s": [
+      [
+       0.5,
+       2.46
+      ],
+      [
+       3.51,
+       2.36
+      ]
+     ]
+    },
+    {
+     "t": 6.62,
+     "d": 5.11,
+     "s": [
+      [
+       6.62,
+       2.83
+      ],
+      [
+       10.0,
+       1.73
+      ]
+     ]
+    },
+    {
+     "t": 12.49,
+     "d": 5.98,
+     "s": [
+      [
+       12.49,
+       3.61
+      ],
+      [
+       16.65,
+       1.82
+      ]
+     ]
+    },
+    {
+     "t": 19.22,
+     "d": 4.14,
+     "s": [
+      [
+       19.22,
+       4.14
+      ]
+     ]
+    },
+    {
+     "t": 24.1,
+     "d": 5.24,
+     "s": [
+      [
+       24.1,
+       2.75
+      ],
+      [
+       27.6,
+       1.75
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "One day the mail room does not close.",
+     "The manager, main, asked the relay to stop."
+    ],
+    [
+     "A tool of the JDK takes a picture of all threads.",
+     "This picture is a thread dump."
+    ],
+    [
+     "The state is timed waiting, and the stack says where: in sleep.",
+     "The relay went to bed again."
+    ],
+    [
+     "Do not search for blocked only: a thread at the second type of lock shows waiting."
+    ],
+    [
+     "A state is a hint, and the stack is the evidence.",
+     "So what did the request do?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 33.16,
+   "sha": "7446507f97",
+   "take": "1290284:1797367518",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 7.11,
+     "s": [
+      [
+       0.5,
+       2.13
+      ],
+      [
+       3.38,
+       4.24
+      ]
+     ]
+    },
+    {
+     "t": 8.36,
+     "d": 4.55,
+     "s": [
+      [
+       8.36,
+       1.46
+      ],
+      [
+       10.57,
+       2.34
+      ]
+     ]
+    },
+    {
+     "t": 13.67,
+     "d": 5.03,
+     "s": [
+      [
+       13.67,
+       2.19
+      ],
+      [
+       16.41,
+       2.29
+      ]
+     ]
+    },
+    {
+     "t": 19.45,
+     "d": 7.0,
+     "s": [
+      [
+       19.45,
+       3.22
+      ],
+      [
+       23.21,
+       3.23
+      ]
+     ]
+    },
+    {
+     "t": 27.19,
+     "d": 4.66,
+     "s": [
+      [
+       27.19,
+       2.52
+      ],
+      [
+       30.46,
+       1.39
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Nobody can stop a clerk by force.",
+     "So the manager puts a note on the desk: stop after this batch."
+    ],
+    [
+     "That note is interrupt.",
+     "A thread that sleeps wakes at once."
+    ],
+    [
+     "A busy thread gets only the flag.",
+     "Nothing occurs until its code reads it."
+    ],
+    [
+     "One thread looked, and stopped in eighteen milliseconds.",
+     "One did not look, and worked for more than one second."
+    ],
+    [
+     "So look at the flag after each full batch.",
+     "But this note can disappear."
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 29.24,
+   "sha": "4ccf2e2b0b",
+   "take": "1148204:1797365017",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.22,
+     "s": [
+      [
+       0.5,
+       2.02
+      ],
+      [
+       3.07,
+       2.65
+      ]
+     ]
+    },
+    {
+     "t": 6.47,
+     "d": 5.47,
+     "s": [
+      [
+       6.47,
+       1.88
+      ],
+      [
+       8.91,
+       3.03
+      ]
+     ]
+    },
+    {
+     "t": 12.69,
+     "d": 5.3,
+     "s": [
+      [
+       12.69,
+       1.37
+      ],
+      [
+       14.81,
+       3.19
+      ]
+     ]
+    },
+    {
+     "t": 18.74,
+     "d": 3.66,
+     "s": [
+      [
+       18.74,
+       3.66
+      ]
+     ]
+    },
+    {
+     "t": 23.16,
+     "d": 4.79,
+     "s": [
+      [
+       23.16,
+       1.48
+      ],
+      [
+       25.39,
+       2.55
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The relay sleeps when the note comes.",
+     "The alarm wakes the relay, and takes the note away."
+    ],
+    [
+     "Look at the desk: no note.",
+     "The relay prints that it carries on, and sleeps again."
+    ],
+    [
+     "That was the bug.",
+     "Only the catch block knew about the request, and it told nobody."
+    ],
+    [
+     "So put the note back: interrupt your own thread, and return."
+    ],
+    [
+     "Now the relay can stop.",
+     "But when can the manager close the mail room?"
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 31.67,
+   "sha": "04da512285",
+   "take": "1175084:1797365033",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.53,
+     "s": [
+      [
+       0.5,
+       3.6
+      ],
+      [
+       4.65,
+       1.38
+      ]
+     ]
+    },
+    {
+     "t": 6.78,
+     "d": 4.61,
+     "s": [
+      [
+       6.78,
+       4.61
+      ]
+     ]
+    },
+    {
+     "t": 12.14,
+     "d": 5.89,
+     "s": [
+      [
+       12.14,
+       1.77
+      ],
+      [
+       14.66,
+       3.37
+      ]
+     ]
+    },
+    {
+     "t": 18.78,
+     "d": 6.85,
+     "s": [
+      [
+       18.78,
+       1.93
+      ],
+      [
+       21.67,
+       3.97
+      ]
+     ]
+    },
+    {
+     "t": 26.38,
+     "d": 3.99,
+     "s": [
+      [
+       26.38,
+       1.28
+      ],
+      [
+       28.41,
+       1.96
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Not at once: the relay can still have a letter in its hand.",
+     "The manager must wait."
+    ],
+    [
+     "A sleep of two seconds always costs two seconds, and it makes no promise."
+    ],
+    [
+     "Join waits for the thread itself.",
+     "But a thread with a bug never ends, so give the wait a limit."
+    ],
+    [
+     "Does the limit make the wait longer?",
+     "No: with two seconds, join returned after five hundred twelve milliseconds."
+    ],
+    [
+     "One question is open.",
+     "Can we leave a thread that nobody needs?"
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 30.67,
+   "sha": "32c305028e",
+   "take": "1232684:1797365052",
+   "match": 0.976,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 5.4,
+     "s": [
+      [
+       0.5,
+       2.14
+      ],
+      [
+       3.19,
+       2.71
+      ]
+     ]
+    },
+    {
+     "t": 6.65,
+     "d": 4.43,
+     "s": [
+      [
+       6.65,
+       4.43
+      ]
+     ]
+    },
+    {
+     "t": 11.82,
+     "d": 4.85,
+     "s": [
+      [
+       11.82,
+       1.48
+      ],
+      [
+       13.86,
+       2.82
+      ]
+     ]
+    },
+    {
+     "t": 17.43,
+     "d": 6.0,
+     "s": [
+      [
+       17.43,
+       3.14
+      ],
+      [
+       21.12,
+       2.31
+      ]
+     ]
+    },
+    {
+     "t": 24.18,
+     "d": 5.19,
+     "s": [
+      [
+       24.18,
+       2.94
+      ],
+      [
+       27.67,
+       1.7
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A different clerk only counts the mail.",
+     "The manager makes it a daemon, so nobody waits for it."
+    ],
+    [
+     "The manager goes home after seven hundred milliseconds, and the JVM exits."
+    ],
+    [
+     "The clerk wrote four lines.",
+     "Its finally block did not run, so there was no cleanup."
+    ],
+    [
+     "So the JVM does not stop a daemon: it leaves it.",
+     "Use one only for work that you can lose."
+    ],
+    [
+     "The relay sends real letters, so it is not a daemon.",
+     "Ask it to stop, and then wait."
+    ]
+   ]
+  }
+ ]
+}

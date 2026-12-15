@@ -1,0 +1,511 @@
+{
+ "voice": "algieba",
+ "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+ "format": "MP3, one channel, 24 kHz, 48 kbit/s, -16 LUFS",
+ "steps": [
+  {
+   "file": "1.mp3",
+   "dur": 28.36,
+   "sha": "c5dada35d9",
+   "take": "1082924:1797366347",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.04,
+     "s": [
+      [
+       0.5,
+       3.79
+      ],
+      [
+       4.84,
+       1.7
+      ]
+     ]
+    },
+    {
+     "t": 7.29,
+     "d": 5.62,
+     "s": [
+      [
+       7.29,
+       2.24
+      ],
+      [
+       10.08,
+       2.83
+      ]
+     ]
+    },
+    {
+     "t": 13.66,
+     "d": 6.75,
+     "s": [
+      [
+       13.66,
+       2.23
+      ],
+      [
+       16.44,
+       3.97
+      ]
+     ]
+    },
+    {
+     "t": 21.16,
+     "d": 5.9,
+     "s": [
+      [
+       21.16,
+       3.65
+      ],
+      [
+       25.56,
+       1.5
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "This kitchen has four chopping boards, and the cooks only chop.",
+     "Do more cooks chop faster?"
+    ],
+    [
+     "Four cooks keep four boards busy.",
+     "A fifth cook comes, and waits for a board."
+    ],
+    [
+     "A board is a core of the processor.",
+     "With twelve cores, forty-eight threads were not faster than twelve threads."
+    ],
+    [
+     "So for work that only computes, use one thread for each core.",
+     "But what if a cook must wait?"
+    ]
+   ]
+  },
+  {
+   "file": "2.mp3",
+   "dur": 28.75,
+   "sha": "b37b21ff02",
+   "take": "1129004:1797368614",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.53,
+     "s": [
+      [
+       0.5,
+       4.53
+      ]
+     ]
+    },
+    {
+     "t": 5.78,
+     "d": 5.91,
+     "s": [
+      [
+       5.78,
+       2.39
+      ],
+      [
+       8.73,
+       2.96
+      ]
+     ]
+    },
+    {
+     "t": 12.44,
+     "d": 6.79,
+     "s": [
+      [
+       12.44,
+       1.76
+      ],
+      [
+       14.95,
+       4.28
+      ]
+     ]
+    },
+    {
+     "t": 19.98,
+     "d": 5.04,
+     "s": [
+      [
+       19.98,
+       5.04
+      ]
+     ]
+    },
+    {
+     "t": 25.77,
+     "d": 1.68,
+     "s": [
+      [
+       25.77,
+       1.68
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Now each dish needs one minute on the board, and then nine minutes in the oven."
+    ],
+    [
+     "The cook waits, and the board does nothing.",
+     "One thread for each core left most cores idle."
+    ],
+    [
+     "So send more cooks.",
+     "Nine wait for the oven, one chops, and the board is always busy."
+    ],
+    [
+     "The rule is one, plus the oven time divided by the board time: here, ten threads."
+    ],
+    [
+     "How many dishes bake now?"
+    ]
+   ]
+  },
+  {
+   "file": "3.mp3",
+   "dur": 28.25,
+   "sha": "38783084a7",
+   "take": "1121324:1797368639",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.83,
+     "s": [
+      [
+       0.5,
+       4.68
+      ],
+      [
+       5.73,
+       1.59
+      ]
+     ]
+    },
+    {
+     "t": 8.08,
+     "d": 5.83,
+     "s": [
+      [
+       8.08,
+       3.37
+      ],
+      [
+       11.99,
+       1.91
+      ]
+     ]
+    },
+    {
+     "t": 14.65,
+     "d": 5.46,
+     "s": [
+      [
+       14.65,
+       5.46
+      ]
+     ]
+    },
+    {
+     "t": 20.86,
+     "d": 6.09,
+     "s": [
+      [
+       20.86,
+       3.65
+      ],
+      [
+       25.06,
+       1.89
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Each minute, two dishes go into the oven, and each dish stays five minutes.",
+     "Guess the number inside."
+    ],
+    [
+     "It is ten: two in a minute, times five minutes.",
+     "That is Little's law."
+    ],
+    [
+     "It also counts requests: four hundred in a second, a quarter of a second each, keep one hundred inside."
+    ],
+    [
+     "If each request holds one thread, one hundred threads are busy.",
+     "Does a real pool obey this law?"
+    ]
+   ]
+  },
+  {
+   "file": "4.mp3",
+   "dur": 27.24,
+   "sha": "1eff604f5b",
+   "take": "1029164:1797366388",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.12,
+     "s": [
+      [
+       0.5,
+       2.86
+      ],
+      [
+       4.11,
+       2.51
+      ]
+     ]
+    },
+    {
+     "t": 7.37,
+     "d": 4.98,
+     "s": [
+      [
+       7.37,
+       2.57
+      ],
+      [
+       10.49,
+       1.86
+      ]
+     ]
+    },
+    {
+     "t": 13.1,
+     "d": 6.63,
+     "s": [
+      [
+       13.1,
+       1.16
+      ],
+      [
+       15.01,
+       4.72
+      ]
+     ]
+    },
+    {
+     "t": 20.48,
+     "d": 5.45,
+     "s": [
+      [
+       20.48,
+       3.18
+      ],
+      [
+       24.41,
+       1.52
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "A cook stands at the oven until the dish is done.",
+     "So divide the cooks by the time of one dish."
+    ],
+    [
+     "Twice the cooks must then end twice the dishes.",
+     "The test agrees, up to twenty threads."
+    ],
+    [
+     "But measure the time.",
+     "The code says fifty milliseconds, and each request held its thread for fifty-seven."
+    ],
+    [
+     "With the time from the code, each prediction was too high.",
+     "Next, the oven gets full."
+    ]
+   ]
+  },
+  {
+   "file": "5.mp3",
+   "dur": 28.44,
+   "sha": "167f08c478",
+   "take": "1067564:1797367383",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 6.07,
+     "s": [
+      [
+       0.5,
+       2.78
+      ],
+      [
+       4.03,
+       2.54
+      ]
+     ]
+    },
+    {
+     "t": 7.32,
+     "d": 4.48,
+     "s": [
+      [
+       7.32,
+       1.15
+      ],
+      [
+       9.23,
+       2.58
+      ]
+     ]
+    },
+    {
+     "t": 12.55,
+     "d": 5.82,
+     "s": [
+      [
+       12.55,
+       3.43
+      ],
+      [
+       16.53,
+       1.84
+      ]
+     ]
+    },
+    {
+     "t": 19.12,
+     "d": 4.76,
+     "s": [
+      [
+       19.12,
+       2.64
+      ],
+      [
+       22.31,
+       1.57
+      ]
+     ]
+    },
+    {
+     "t": 24.63,
+     "d": 2.52,
+     "s": [
+      [
+       24.63,
+       2.52
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "The kitchen is slow, so the manager doubles the cooks.",
+     "But this oven has only ten places."
+    ],
+    [
+     "Ten dishes bake.",
+     "The other cooks stand in a line and hold cold food."
+    ],
+    [
+     "Twenty threads ended one hundred seventy-three requests in a second.",
+     "Forty threads ended one more."
+    ],
+    [
+     "The full oven is often the connection pool of a database.",
+     "Find the smallest limit first."
+    ],
+    [
+     "And what if one slow dish takes all the cooks?"
+    ]
+   ]
+  },
+  {
+   "file": "6.mp3",
+   "dur": 27.65,
+   "sha": "9b49f30b4e",
+   "take": "1090604:1797366416",
+   "match": 1.0,
+   "beats": [
+    {
+     "t": 0.5,
+     "d": 4.72,
+     "s": [
+      [
+       0.5,
+       4.72
+      ]
+     ]
+    },
+    {
+     "t": 5.97,
+     "d": 6.11,
+     "s": [
+      [
+       5.97,
+       2.01
+      ],
+      [
+       8.53,
+       3.56
+      ]
+     ]
+    },
+    {
+     "t": 12.83,
+     "d": 6.39,
+     "s": [
+      [
+       12.83,
+       3.02
+      ],
+      [
+       16.41,
+       2.82
+      ]
+     ]
+    },
+    {
+     "t": 19.97,
+     "d": 6.37,
+     "s": [
+      [
+       19.97,
+       3.07
+      ],
+      [
+       23.59,
+       2.76
+      ]
+     ]
+    }
+   ],
+   "text": [
+    [
+     "Two kinds of orders arrive: quick pages, and payments that wait for a slow bank."
+    ],
+    [
+     "Soon each cook waits with a payment.",
+     "The pages never need the bank, and only eighteen of one hundred are fast."
+    ],
+    [
+     "Now the oven takes only four payments at one time.",
+     "Other cooks stay free, and each page is fast."
+    ],
+    [
+     "That limit is a bulkhead, like a wall inside a ship.",
+     "The price: it refused twenty-eight of forty payments."
+    ]
+   ]
+  }
+ ]
+}

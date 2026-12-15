@@ -508,5 +508,1255 @@
    "title": "Defining and starting a thread (The Java Tutorials)",
    "url": "https://docs.oracle.com/javase/tutorial/essential/concurrency/runthread.html"
   }
- ]
+ ],
+ "stage": {
+  "labels": [
+   "Which code?",
+   "What occurs?",
+   "What can go wrong?"
+  ],
+  "alt": "An isometric back room of a shop. Four clerks with notepads stand in one row. One filing cabinet stands behind them, and the owner of the shop stands in front of them. Each clerk has a link to the cabinet and a link to the owner.",
+  "legend": [
+   [
+    "a read",
+    "back"
+   ],
+   [
+    "a write",
+    "req"
+   ],
+   [
+    "a call of the owner",
+    "msg"
+   ]
+  ],
+  "view": {
+   "wide": [
+    -350,
+    -176,
+    700,
+    376
+   ],
+   "phone": [
+    -170,
+    -182,
+    340,
+    424
+   ]
+  },
+  "slots": {
+   "left": {
+    "wide": [
+     -212,
+     -124
+    ],
+    "phone": [
+     0,
+     -164
+    ]
+   },
+   "right": {
+    "wide": [
+     212,
+     -124
+    ],
+    "phone": [
+     0,
+     -134
+    ]
+   },
+   "low": {
+    "wide": [
+     -212,
+     130
+    ],
+    "phone": [
+     0,
+     166
+    ]
+   },
+   "low2": {
+    "wide": [
+     212,
+     130
+    ],
+    "phone": [
+     0,
+     197
+    ]
+   }
+  },
+  "things": {
+   "cab": {
+    "kind": "Cabinet",
+    "at": [
+     -8,
+     8
+    ],
+    "phone": [
+     -5,
+     5
+    ],
+    "name": "Cabinet",
+    "tag": "over"
+   },
+   "c1": {
+    "kind": "Person",
+    "at": [
+     -8,
+     -8
+    ],
+    "phone": [
+     -5,
+     -4
+    ],
+    "name": "Clerk 1",
+    "opts": {
+     "role": "person",
+     "shirt": "blue",
+     "hold": "book",
+     "face": "right",
+     "skin": "light",
+     "hair": "#5a3a24"
+    }
+   },
+   "c2": {
+    "kind": "Person",
+    "at": [
+     -3,
+     -3
+    ],
+    "phone": [
+     -2,
+     -1
+    ],
+    "opts": {
+     "role": "person",
+     "shirt": "blue",
+     "hold": "book",
+     "face": "right",
+     "skin": "deep",
+     "hair": "#1f1a17",
+     "glasses": true
+    }
+   },
+   "c3": {
+    "kind": "Person",
+    "at": [
+     3,
+     3
+    ],
+    "phone": [
+     1,
+     2
+    ],
+    "opts": {
+     "role": "person",
+     "shirt": "blue",
+     "hold": "book",
+     "face": "left",
+     "skin": "mid",
+     "hair": "#3b2a20",
+     "bun": true
+    }
+   },
+   "c4": {
+    "kind": "Person",
+    "at": [
+     8,
+     8
+    ],
+    "phone": [
+     4,
+     5
+    ],
+    "name": "Clerk 4",
+    "opts": {
+     "role": "person",
+     "shirt": "blue",
+     "hold": "book",
+     "face": "left",
+     "skin": "light",
+     "hair": "#9aa0aa"
+    }
+   },
+   "owner": {
+    "kind": "Person",
+    "at": [
+     8,
+     -8
+    ],
+    "phone": [
+     4,
+     -4
+    ],
+    "name": "Owner",
+    "opts": {
+     "role": "person",
+     "shirt": "orange",
+     "hold": "none",
+     "face": "right",
+     "skin": "mid",
+     "hair": "#2a211b"
+    }
+   },
+   "core": {
+    "kind": "Adder",
+    "at": [
+     0,
+     0
+    ],
+    "phone": [
+     2,
+     -2
+    ],
+    "name": "A core"
+   },
+   "wait": {
+    "kind": "Hourglass",
+    "at": [
+     0,
+     0
+    ],
+    "phone": [
+     2,
+     -2
+    ],
+    "name": "A wait"
+   }
+  },
+  "links": {
+   "h1": [
+    "c1",
+    "cab",
+    {
+     "heads": "both"
+    }
+   ],
+   "h2": [
+    "c2",
+    "cab",
+    {
+     "heads": "both",
+     "prefer": "U"
+    }
+   ],
+   "h3": [
+    "c3",
+    "cab",
+    {
+     "heads": "both",
+     "prefer": "V"
+    }
+   ],
+   "h4": [
+    "c4",
+    "cab",
+    {
+     "heads": "both"
+    }
+   ],
+   "o1": [
+    "owner",
+    "c1",
+    {
+     "heads": "none",
+     "variant": "dashed"
+    }
+   ],
+   "o2": [
+    "owner",
+    "c2",
+    {
+     "heads": "none",
+     "variant": "dashed",
+     "prefer": "U"
+    }
+   ],
+   "o3": [
+    "owner",
+    "c3",
+    {
+     "heads": "none",
+     "variant": "dashed",
+     "prefer": "V"
+    }
+   ],
+   "o4": [
+    "owner",
+    "c4",
+    {
+     "heads": "none",
+     "variant": "dashed"
+    }
+   ]
+  },
+  "steps": [
+   {
+    "part": 0,
+    "title": "Each clerk has a notepad, and all clerks share one cabinet",
+    "chips": [
+     "`HelloThreads`",
+     "Own stack, shared heap",
+     "Two threads change one object"
+    ],
+    "show": [
+     "cab",
+     "c1",
+     "c2",
+     "c3",
+     "c4"
+    ],
+    "beats": [
+     {
+      "say": "Four clerks add the receipts of a year, and each clerk has a notepad.",
+      "mark": [
+       "c1",
+       "c4"
+      ],
+      "notes": [
+       [
+        "low",
+        "a notepad for each clerk",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "All receipts are in one cabinet, and each clerk can open it.",
+      "mark": [
+       "cab"
+      ],
+      "set": {
+       "cab": {
+        "open": 1
+       }
+      },
+      "move": [
+       [
+        "h1",
+        "back",
+        0,
+        "back"
+       ],
+       [
+        "h4",
+        "back",
+        600,
+        "back"
+       ],
+       [
+        "h2",
+        "back",
+        1200,
+        "back"
+       ],
+       [
+        "h3",
+        "back",
+        1800,
+        "back"
+       ]
+      ],
+      "notes": [
+       [
+        "left",
+        "one cabinet for all",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "A clerk is a thread, the notepad is its stack, and the cabinet is the heap.",
+      "mark": [
+       "cab"
+      ],
+      "notes": [
+       [
+        "left",
+        "the cabinet is the heap",
+        "sand"
+       ],
+       [
+        "low",
+        "the notepad is the stack",
+        "sand"
+       ],
+       [
+        "low2",
+        "a clerk is a thread",
+        "sand"
+       ]
+      ]
+     },
+     {
+      "say": "The cabinet is useful, and it is the danger: two clerks can change one paper together.",
+      "mark": [
+       "cab"
+      ],
+      "move": [
+       [
+        "h1",
+        "req",
+        2600
+       ],
+       [
+        "h4",
+        "req",
+        2600
+       ]
+      ],
+      "notes": [
+       [
+        "right",
+        "two clerks, one paper",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "The JVM has six threads before your code starts one. Next, the clerks get some work.",
+      "mark": [
+       "c1",
+       "c4"
+      ],
+      "notes": [
+       [
+        "low2",
+        "before your code: main and five more",
+        "plain"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "part": 1,
+    "title": "With `run()`, the owner adds all four slices, and no clerk works",
+    "chips": [
+     "`run()` in place of `start()`",
+     "`main` adds each slice",
+     "A correct total hides the bug"
+    ],
+    "show": [
+     "cab",
+     "c1",
+     "c2",
+     "c3",
+     "c4",
+     "owner"
+    ],
+    "beats": [
+     {
+      "say": "The owner is `main`. The job is 1,000,000 sales, and each clerk must add one slice of them.",
+      "voice": "The owner is main. The job is one million sales, and each clerk must add one slice of them.",
+      "mark": [
+       "owner"
+      ],
+      "notes": [
+       [
+        "low",
+        "the owner is main",
+        "sand"
+       ],
+       [
+        "low2",
+        "1,000,000 sales, four slices",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "The program calls `run()`, and the total is correct. But did the clerks do it?",
+      "voice": "The program calls run, and the total is correct. But did the clerks do it?",
+      "mark": [
+       "owner"
+      ],
+      "notes": [
+       [
+        "low2",
+        "total 50,500,000: correct",
+        "mint"
+       ]
+      ]
+     },
+     {
+      "say": "No. The output shows `main` four times: the owner did all the work, and the clerks watched.",
+      "voice": "No. The output shows main four times: the owner did all the work, and the clerks watched.",
+      "mark": [
+       "owner"
+      ],
+      "dim": [
+       "c1",
+       "c2",
+       "c3",
+       "c4"
+      ],
+      "notes": [
+       [
+        "low",
+        "slices 0 to 3: summed on main",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "`run()` is a plain call, and `start()` makes a thread. With `start()`, each clerk adds one slice.",
+      "voice": "Run is a plain call, and start makes a thread. With start, each clerk adds one slice.",
+      "mark": [
+       "c1",
+       "c4"
+      ],
+      "move": [
+       [
+        "o1",
+        "msg",
+        1500
+       ],
+       [
+        "o2",
+        "msg",
+        1800
+       ],
+       [
+        "o3",
+        "msg",
+        2100
+       ],
+       [
+        "o4",
+        "msg",
+        2400
+       ],
+       [
+        "h1",
+        "back",
+        3800,
+        "back"
+       ],
+       [
+        "h4",
+        "back",
+        4100,
+        "back"
+       ]
+      ],
+      "notes": [
+       [
+        "low",
+        "run(): a plain call on main",
+        "plain"
+       ],
+       [
+        "low2",
+        "start(): a new thread",
+        "mint"
+       ]
+      ]
+     },
+     {
+      "say": "But now the owner can be too fast.",
+      "mark": [
+       "owner"
+      ],
+      "notes": [
+       [
+        "low",
+        "is the total ready?",
+        "plain"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "part": 2,
+    "title": "The owner reads the total before the clerks write it",
+    "chips": [
+     "`start()`, then `join()`",
+     "`join()` waits for a thread",
+     "A total of 0, with no error"
+    ],
+    "callout": [
+     "next",
+     "Rule",
+     "Start all the threads, then join all the threads, and only then read the result."
+    ],
+    "show": [
+     "cab",
+     "c1",
+     "c2",
+     "c3",
+     "c4",
+     "owner"
+    ],
+    "beats": [
+     {
+      "say": "Now each clerk starts, and the owner reads the total immediately. Is it correct?",
+      "mark": [
+       "owner"
+      ],
+      "move": [
+       [
+        "o1",
+        "msg",
+        0
+       ],
+       [
+        "o2",
+        "msg",
+        200
+       ],
+       [
+        "o3",
+        "msg",
+        400
+       ],
+       [
+        "o4",
+        "msg",
+        600
+       ]
+      ],
+      "notes": [
+       [
+        "low2",
+        "the correct total: 50,500,000",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "It is 0, because the owner did not wait for the clerks.",
+      "voice": "It is zero, because the owner did not wait for the clerks.",
+      "mark": [
+       "owner"
+      ],
+      "move": [
+       [
+        "h1",
+        "back",
+        1100,
+        "back"
+       ],
+       [
+        "h4",
+        "back",
+        1100,
+        "back"
+       ],
+       [
+        "h2",
+        "back",
+        1700,
+        "back"
+       ],
+       [
+        "h3",
+        "back",
+        1700,
+        "back"
+       ]
+      ],
+      "notes": [
+       [
+        "low",
+        "the owner reads 0",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "In 14 runs of 15, the owner read 0, and no error came.",
+      "voice": "In fourteen runs of fifteen, the owner read zero, and no error came.",
+      "mark": [
+       "owner"
+      ],
+      "notes": [
+       [
+        "low",
+        "0 in 14 runs of 15",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "`Thread.sleep()` is only a guess about time. `join()` waits until the clerk ends.",
+      "voice": "Thread sleep is only a guess about time. Join waits until the clerk ends.",
+      "mark": [
+       "owner"
+      ],
+      "notes": [
+       [
+        "low",
+        "sleep: a guess",
+        "plain"
+       ],
+       [
+        "low2",
+        "join(): wait until the clerk ends",
+        "mint"
+       ]
+      ]
+     },
+     {
+      "say": "Start all four clerks, and then join all four: 15 runs of 15 are correct. But is that faster?",
+      "voice": "Start all four clerks, and then join all four: fifteen runs of fifteen are correct. But is that faster?",
+      "mark": [
+       "c1",
+       "c4"
+      ],
+      "move": [
+       [
+        "h1",
+        "req",
+        0
+       ],
+       [
+        "h2",
+        "req",
+        200
+       ],
+       [
+        "h3",
+        "req",
+        400
+       ],
+       [
+        "h4",
+        "req",
+        600
+       ],
+       [
+        "o1",
+        "msg",
+        1800,
+        "back"
+       ],
+       [
+        "o2",
+        "msg",
+        2100,
+        "back"
+       ],
+       [
+        "o3",
+        "msg",
+        2400,
+        "back"
+       ],
+       [
+        "o4",
+        "msg",
+        2700,
+        "back"
+       ]
+      ],
+      "notes": [
+       [
+        "low",
+        "50,500,000 in 15 runs of 15",
+        "mint"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "part": 3,
+    "title": "From 8 threads up, more clerks add no speed",
+    "chips": [
+     "Busy work in `ParallelSum`",
+     "Speed up to the cores",
+     "More threads than cores"
+    ],
+    "show": [
+     "cab",
+     "c1",
+     "c2",
+     "c3",
+     "c4",
+     "core"
+    ],
+    "beats": [
+     {
+      "say": "A clerk always has hands, but a thread needs a core. The core is our adding machine.",
+      "mark": [
+       "core"
+      ],
+      "notes": [
+       [
+        "low",
+        "the machine is a core",
+        "sand"
+       ],
+       [
+        "low2",
+        "the job: 400,000,000 additions",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "One thread did the job in 324 ms, and eight threads did it in 46 ms.",
+      "voice": "One thread did the job in three hundred twenty-four milliseconds, and eight threads did it in forty-six milliseconds.",
+      "mark": [
+       "core"
+      ],
+      "move": [
+       [
+        "h1",
+        "back",
+        0,
+        "back"
+       ],
+       [
+        "h4",
+        "back",
+        900,
+        "back"
+       ],
+       [
+        "h2",
+        "back",
+        1800,
+        "back"
+       ],
+       [
+        "h3",
+        "back",
+        2700,
+        "back"
+       ]
+      ],
+      "notes": [
+       [
+        "low2",
+        "1 thread: 324 ms",
+        "plain"
+       ],
+       [
+        "low2",
+        "8 threads: 46 ms",
+        "mint"
+       ]
+      ]
+     },
+     {
+      "say": "So are 32 threads much faster? They took 42 ms: almost no gain.",
+      "voice": "So are thirty-two threads much faster? They took forty-two milliseconds: almost no gain.",
+      "mark": [
+       "core"
+      ],
+      "notes": [
+       [
+        "low2",
+        "8 threads: 46 ms",
+        "plain"
+       ],
+       [
+        "low2",
+        "32 threads: 42 ms",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "With no free machine, the clerks take turns. Each change is a context switch.",
+      "mark": [
+       "core"
+      ],
+      "dim": [
+       "c2",
+       "c3"
+      ],
+      "notes": [
+       [
+        "low",
+        "busy threads take turns on a core",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "For busy work, use about one thread for each core. Next, the clerks stop and wait.",
+      "mark": [
+       "core"
+      ],
+      "notes": [
+       [
+        "low",
+        "busy work: one thread for each core",
+        "mint"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "part": 4,
+    "title": "On 12 cores, 1,000 threads that wait end in 161 ms",
+    "chips": [
+     "`Thread.sleep(120)`",
+     "The waits overlap",
+     "A thread is not free"
+    ],
+    "show": [
+     "cab",
+     "c1",
+     "c2",
+     "c3",
+     "c4",
+     "wait"
+    ],
+    "beats": [
+     {
+      "say": "Now each clerk makes a telephone call, and waits 120 ms for the answer.",
+      "voice": "Now each clerk makes a telephone call, and waits one hundred twenty milliseconds for the answer.",
+      "mark": [
+       "wait"
+      ],
+      "notes": [
+       [
+        "low",
+        "a slow service: 120 ms",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "One clerk makes 100 calls in sequence, and that takes 12 seconds.",
+      "voice": "One clerk makes one hundred calls in sequence, and that takes twelve seconds.",
+      "mark": [
+       "c1"
+      ],
+      "dim": [
+       "c2",
+       "c3",
+       "c4"
+      ],
+      "notes": [
+       [
+        "low2",
+        "1 thread, 100 calls: 12 seconds",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "With 100 clerks, the waits overlap, and the job ends after about one wait.",
+      "voice": "With one hundred clerks, the waits overlap, and the job ends after about one wait.",
+      "mark": [
+       "wait"
+      ],
+      "notes": [
+       [
+        "low2",
+        "100 threads: 129 to 134 ms",
+        "mint"
+       ]
+      ]
+     },
+     {
+      "say": "1,000 threads took 161 ms on 12 cores, because a thread that waits uses no core.",
+      "voice": "One thousand threads took one hundred sixty-one milliseconds on twelve cores, because a thread that waits uses no core.",
+      "mark": [
+       "wait"
+      ],
+      "notes": [
+       [
+        "low2",
+        "1,000 threads: 161 ms",
+        "mint"
+       ]
+      ]
+     },
+     {
+      "say": "Waits that overlap are concurrency, and busy cores are parallelism. So why not one clerk for each receipt?",
+      "mark": [
+       "wait"
+      ],
+      "notes": [
+       [
+        "low",
+        "waits that overlap: concurrency",
+        "plain"
+       ],
+       [
+        "low2",
+        "busy cores: parallelism",
+        "plain"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "part": 5,
+    "title": "A new thread for each sale takes 401 ms in place of 0.1 ms",
+    "chips": [
+     "`new Thread` for each sale",
+     "A request to the system",
+     "A thread for a tiny task"
+    ],
+    "callout": [
+     "next",
+     "Rule",
+     "Busy work gets about one thread for each core. Work that waits can use many more."
+    ],
+    "show": [
+     "cab",
+     "c1",
+     "c2",
+     "c3",
+     "c4",
+     "owner"
+    ],
+    "beats": [
+     {
+      "say": "The owner tries exactly that, for 10,000 sales.",
+      "voice": "The owner tries exactly that, for ten thousand sales.",
+      "mark": [
+       "owner"
+      ],
+      "move": [
+       [
+        "o1",
+        "msg",
+        600
+       ],
+       [
+        "o4",
+        "msg",
+        900
+       ],
+       [
+        "o2",
+        "msg",
+        1200
+       ],
+       [
+        "o3",
+        "msg",
+        1500
+       ],
+       [
+        "o1",
+        "msg",
+        1900
+       ],
+       [
+        "o4",
+        "msg",
+        2200
+       ]
+      ],
+      "notes": [
+       [
+        "low",
+        "one new thread for each sale",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "One loop adds the sales in about 100 microseconds. The new clerks take 401 ms.",
+      "voice": "One loop adds the sales in about one hundred microseconds. The new clerks take four hundred one milliseconds.",
+      "mark": [
+       "owner"
+      ],
+      "notes": [
+       [
+        "low2",
+        "one loop: 0.1 ms",
+        "mint"
+       ],
+       [
+        "low2",
+        "10,000 threads: 401 ms",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "The total is the same, but each start and join takes about 40 microseconds.",
+      "voice": "The total is the same, but each start and join takes about forty microseconds.",
+      "mark": [
+       "c1",
+       "c4"
+      ],
+      "notes": [
+       [
+        "low",
+        "one start and join: 40 microseconds",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "A thread also reserves memory for its stack. A clerk wants a desk, also for one receipt.",
+      "mark": [
+       "c1",
+       "c4"
+      ],
+      "notes": [
+       [
+        "low",
+        "one stack: 2,048 KB reserved",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "For many small tasks, use a small number of threads. Next, the owner goes home.",
+      "mark": [
+       "owner"
+      ],
+      "notes": [
+       [
+        "low",
+        "few threads, many tasks for each",
+        "mint"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "part": 6,
+    "title": "The shop stays open until the last clerk leaves",
+    "chips": [
+     "`setDaemon(true)`",
+     "The JVM waits for a worker",
+     "A daemon loses its work"
+    ],
+    "show": [
+     "cab",
+     "c1",
+     "c2",
+     "c3",
+     "c4",
+     "owner"
+    ],
+    "beats": [
+     {
+      "say": "The owner goes home: `main` returned. Does the shop close now?",
+      "voice": "The owner goes home: main returned. Does the shop close now?",
+      "mark": [
+       "owner"
+      ],
+      "dim": [
+       "c1",
+       "c2",
+       "c3"
+      ],
+      "notes": [
+       [
+        "low",
+        "main returned",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "No. One clerk still prints a report, and the JVM waits for that clerk.",
+      "remove": [
+       "owner"
+      ],
+      "mark": [
+       "c4"
+      ],
+      "dim": [
+       "c1",
+       "c2",
+       "c3"
+      ],
+      "move": [
+       [
+        "h4",
+        "back",
+        1200,
+        "back"
+       ],
+       [
+        "h4",
+        "back",
+        2500,
+        "back"
+       ],
+       [
+        "h4",
+        "back",
+        3800,
+        "back"
+       ]
+      ],
+      "notes": [
+       [
+        "low2",
+        "one worker prints five pages",
+        "plain"
+       ]
+      ]
+     },
+     {
+      "say": "The program ran for 1.55 seconds, and most of that time it had no owner.",
+      "voice": "The program ran for one point five five seconds, and most of that time it had no owner.",
+      "mark": [
+       "c4"
+      ],
+      "dim": [
+       "c1",
+       "c2",
+       "c3"
+      ],
+      "notes": [
+       [
+        "low2",
+        "the program ran for 1.55 seconds",
+        "mint"
+       ]
+      ]
+     },
+     {
+      "say": "Now make that clerk a daemon: the JVM does not wait for it. The shop closes, and no page prints.",
+      "mark": [
+       "c4"
+      ],
+      "dim": [
+       "c1",
+       "c2",
+       "c3"
+      ],
+      "notes": [
+       [
+        "low2",
+        "a daemon: no page printed",
+        "danger"
+       ]
+      ]
+     },
+     {
+      "say": "The five threads of the JVM are daemons. They never keep an empty shop open.",
+      "mark": [
+       "cab"
+      ],
+      "dim": [
+       "c1",
+       "c2",
+       "c3",
+       "c4"
+      ],
+      "notes": [
+       [
+        "low",
+        "the five JVM threads are daemons",
+        "plain"
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ }
 }
