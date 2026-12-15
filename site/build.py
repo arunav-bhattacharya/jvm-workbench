@@ -155,6 +155,8 @@ def lesson(L, n, track):
         "explain": {"prompt": inline(L["explain_back"]["prompt"]), "answer": md(L["explain_back"]["answer"])} if L.get("explain_back") else None,
         "deeper": {"minutes": L["deeper"].get("minutes", 10), "html": md(L["deeper"].get("body", ""))} if L.get("deeper") else None,
         "sources": [{"title": inline(s["title"]), "url": s["url"]} for s in L.get("sources", [])],
+        # the stage: the lesson in steps, at the top of the page (brief/LESSON2.md). The player reads the record as it is.
+        **({"stage": L["stage"]} if L.get("stage") else {}),
     }
 
 
@@ -256,9 +258,14 @@ ICON = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width
                   for c in range(3) for r in range(3)) + "</svg>")
 
 
+STAGE_JS = ["bundle.js", "library.js", "things-jvm.js", "player.js"]   # site/stage/, in load order
+
+
 def page(course, mode, data=None):
     """data: the course JSON already serialised for the page (the --look build reuses the published one)."""
-    css = (SITE / "style.css").read_text()
+    css = (SITE / "style.css").read_text() + (SITE / "stage/stage.css").read_text()
+    # the lesson stage: the engine and the object library of ai-engineer-from-zero, the things of this course, the player
+    stage_js = "\n".join((SITE / "stage" / f).read_text() for f in STAGE_JS).replace("</script", "<\\/script")
     style_js = (SITE / "origin-style.js").read_text().replace("</", "<\\/")   # the Style menu of Origin; it puts the saved choices on <html> before the first paint
     js = (SITE / "figtint.js").read_text() + (SITE / "app.js").read_text()
     data = data or json.dumps(course, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
@@ -272,6 +279,7 @@ def page(course, mode, data=None):
             f'<script>{style_js}</script>\n'
             f'<div id="app"></div>\n'
             f'<script type="application/json" id="course">{data}</script>\n'
+            f'<script>{stage_js}</script>\n'
             f'<script>{js}</script>\n')
     if mode == "preview":
         return body

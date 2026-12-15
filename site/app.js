@@ -438,6 +438,12 @@
     liveVids.forEach((w) => w.stop());
     page.innerHTML = html;
     page.classList.toggle("is-lesson", !!L[cur]);
+    // the stage of a lesson keeps its step and its play state while the page is drawn again; each other page stops it
+    if (window.JWStage) {
+      const sg = $("#stage[data-stage]");
+      if (sg && L[cur] && L[cur].stage) JWStage.mount(sg, L[cur].stage, { id: cur, parts: L[cur].sections.map((x) => x.h) });
+      else JWStage.drop();
+    }
     $$(".sim[data-sim]").forEach((el) => simRender(el));
     liveVids = $$("figure.vid").map(wireVideo);
     jumpPending();
@@ -558,6 +564,8 @@
         <div class="donebar">${done ? `<span class="done-pill">■ Done</span><button class="btn ghost sm" data-act="undone" data-id="${l.id}">Mark not done</button>` : `<button class="btn ghost sm" data-act="done" data-id="${l.id}">Mark lesson done</button>`}
         <button class="btn ghost sm" data-act="timer">Start a 35-minute session</button></div>
       </header>`;
+    // the stage: the lesson in steps, as the first thing under the head (site/stage/player.js fills it after the page is drawn)
+    if (l.stage && window.JWStage) h += `<div id="stage" data-stage="${l.id}"></div>`;
     if (l.opening) {
       toc.push(["opening", "Introduction"]);
       h += `<section class="block opening flush" id="opening"><div class="prose lede">${l.opening}</div></section>`;

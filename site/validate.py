@@ -232,6 +232,8 @@ def to_record(L):
            "explain_back": L.get("explain_back", {}), "recap": L.get("recap", []), "check": L.get("quiz", []),
            "cards": [[c.get("front", ""), c.get("back", "")] for c in L.get("flashcards", [])],
            "deeper": {"body": (L.get("deeper") or {}).get("body", "")}}
+    if isinstance(L.get("stage"), dict):   # the words of the stage follow the same text rules
+        rec["stage"] = stage_words(L["stage"])
     return rec
 
 
@@ -470,7 +472,158 @@ def check_lesson(path):
             r.err("lessoncheck: " + p)
         if info:
             r.warn(info)
+    if L.get("stage") is not None:
+        check_stage(L, r)
     return r
+
+
+# ---------------------------------------------------------------- the stage (brief/LESSON2.md, "The stage")
+STAGE_LINKS = {"solid", "dashed", "off", "beat", "cut", "hide"}
+STAGE_PACKETS = {"req", "back", "heavy", "slow", "mine", "msg", "poison", "write", "ping", "kill", "empty"}
+STAGE_TONES = {"plain", "violet", "danger", "sand", "mint"}
+STAGE_CALLOUTS = {"next", "insight", "tip", "warn"}
+NUMBER = re.compile(r"(?<![\w.])\d[\d,]*(?:\.\d+)?(?!\w)")
+
+
+def stage_kinds():
+    """The things that a stage can show: the catalog of site/stage/library.js and of things-jvm.js (an entry with an outline)."""
+    kinds = {"Block"}
+    for f in ("library.js", "things-jvm.js"):
+        src = (ROOT / "site/stage" / f).read_text()
+        for m in re.finditer(r"\{ name: '(\w+)', geo: '\w+'(, kind: '(\w+)')?", src):
+            if m.group(3) != "flat":
+                kinds.add(m.group(1))
+    return kinds
+
+
+def stage_words(S):
+    """Each string of a stage that the learner reads."""
+    out = [x for x in S.get("labels", []) if isinstance(x, str)] + [S.get("alt", "")]
+    out += [g[0] for g in S.get("legend", []) if isinstance(g, list) and g]
+    out += [t.get("name", "") for t in (S.get("things") or {}).values() if isinstance(t, dict)]
+    for st in S.get("steps", []):
+        if not isinstance(st, dict):
+            continue
+        out.append(st.get("title", ""))
+        out += [c[0] if isinstance(c, list) else c for c in st.get("chips", [])]
+        if isinstance(st.get("callout"), list) and len(st["callout"]) == 3:
+            out += st["callout"][1:]
+        for b in st.get("beats", []):
+            out.append(b.get("say", ""))
+            out += [n[1] for n in b.get("notes", []) if isinstance(n, list) and len(n) > 1]
+    return [x for x in out if isinstance(x, str) and x]
+
+
+def check_stage(L, r):
+    S, w = L["stage"], "stage"
+    if not isinstance(S, dict):
+        return r.err("stage: must be an object")
+    need(S, ["labels", "alt", "view", "things", "steps"], w, r)
+    if len(S.get("labels", [])) != 3:
+        r.err("stage.labels: needs the 3 questions of the fact chips")
+    for k, width in (("wide", 700), ("phone", 340)):
+        v = (S.get("view") or {}).get(k)
+        if not (isinstance(v, list) and len(v) == 4 and v[2] == width):
+            r.err(f"stage.view.{k}: needs [x, y, {width}, height] (the {k} drawing is {width} units)")
+    kinds, things = stage_kinds(), S.get("things") or {}
+    cell = lambda c: isinstance(c, list) and len(c) == 2 and all(isinstance(x, int) for x in c)
+    for tid, t in things.items():
+        if not isinstance(t, dict) or t.get("kind") not in kinds:
+            r.err(f"stage.things.{tid}: kind must be a thing of site/stage/library.js or things-jvm.js")
+            continue
+        if not cell(t.get("at")):
+            r.err(f"stage.things.{tid}.at: needs [u, v], cells along the two axes (whole numbers)")
+        if "phone" in t and t["phone"] is not None and not cell(t["phone"]):
+            r.err(f"stage.things.{tid}.phone: needs [u, v], or null to leave the thing out of the phone drawing")
+    links, slots = S.get("links") or {}, S.get("slots") or {}
+    for lid, l in links.items():
+        if not (isinstance(l, list) and len(l) >= 2 and l[0] in things and l[1] in things):
+            r.err(f"stage.links.{lid}: needs [from, to] with two things of the stage")
+    for sid, sl in slots.items():
+        if not (isinstance(sl, dict) and all(isinstance(sl.get(k), list) and len(sl[k]) == 2 for k in ("wide", "phone"))):
+            r.err(f"stage.slots.{sid}: needs wide [x, y] and phone [x, y]")
+    for g in S.get("legend", []):
+        if not (isinstance(g, list) and len(g) == 2 and g[1] in STAGE_PACKETS):
+            r.err(f"stage.legend: each entry is [words, packet kind]; {g!r}")
+    secs, steps = L.get("sections", []), S.get("steps") or []
+    if len(steps) != len(secs):
+        r.err(f"stage: {len(steps)} steps for {len(secs)} parts (one step for each part, in the order of the parts)")
+    calls = 0
+    for i, st in enumerate(steps):
+        w = f"stage.steps[{i}]"
+        if not isinstance(st, dict):
+            r.err(f"{w}: must be an object")
+            continue
+        need(st, ["title", "chips", "show", "beats"], w, r)
+        if st.get("part") != i:
+            r.err(f"{w}.part: must be {i} (step {i + 1} is the summary of part {i + 1})")
+        title = st.get("title", "")
+        if len(title.replace("`", "")) > 64:
+            r.err(f"{w}.title: {len(title)} characters (64 or fewer, so it takes two lines)")
+        if i < len(secs) and " ".join(title.lower().split()) == " ".join(secs[i].get("h", "").lower().split()):
+            r.err(f"{w}.title: only repeats the title of the part (write the claim of the picture)")
+        if len(st.get("chips", [])) != 3:
+            r.err(f"{w}.chips: needs 3 values, one for each question of stage.labels")
+        if st.get("callout") is not None:
+            calls += 1
+            c = st["callout"]
+            if not (isinstance(c, list) and len(c) == 3 and c[0] in STAGE_CALLOUTS and c[1] and c[2]):
+                r.err(f"{w}.callout: needs [kind, label, text] with kind one of {sorted(STAGE_CALLOUTS)}")
+        ids = lambda key, src: [x for x in (src.get(key) or []) if x not in things]
+        for key in ("show",):
+            if ids(key, st):
+                r.err(f"{w}.{key}: unknown thing {ids(key, st)}")
+        beats = st.get("beats") or []
+        if not (1 <= len(beats) <= 2):
+            r.err(f"{w}.beats: {len(beats)} beats (one or two; a beat is one sentence of the step)")
+        for src, ww in [(st, w)] + [(b, f"{w}.beats[{k}]") for k, b in enumerate(beats) if isinstance(b, dict)]:
+            for tid, o in (src.get("set") or {}).items():
+                if tid not in things:
+                    r.err(f"{ww}.set: unknown thing '{tid}'")
+                elif things[tid].get("kind") == "Tally" and len(str((o or {}).get("total", ""))) > 5:
+                    r.err(f"{ww}.set.{tid}.total: {o['total']!r} is too long for the tally (5 characters or fewer; put a long number in a note)")
+            for lid, v in (src.get("links") or {}).items():
+                if lid not in links or v not in STAGE_LINKS:
+                    r.err(f"{ww}.links.{lid}: needs a link of the stage and one of {sorted(STAGE_LINKS)}")
+        for k, b in enumerate(beats):
+            ww = f"{w}.beats[{k}]"
+            if not isinstance(b, dict) or not str(b.get("say", "")).strip():
+                r.err(f"{ww}: needs 'say', the sentence of this beat")
+                continue
+            if len(re.findall(r"[.!?](?:\s|$)", strip_code(b["say"]))) != 1:
+                r.err(f"{ww}.say: must be one sentence")
+            for key in ("add", "remove", "mark", "dim"):
+                if ids(key, b):
+                    r.err(f"{ww}.{key}: unknown thing {ids(key, b)}")
+            if len(b.get("mark") or []) > 2:
+                r.err(f"{ww}.mark: {len(b['mark'])} things (mark at most two; the mark is the accent)")
+            for m in b.get("move") or []:
+                if not (isinstance(m, list) and len(m) >= 2 and m[0] in links and m[1] in STAGE_PACKETS
+                        and (len(m) < 3 or isinstance(m[2], (int, float))) and (len(m) < 4 or m[3] == "back")):
+                    r.err(f"{ww}.move: each entry is [link, packet kind, delay in ms, \"back\"]; {m!r}")
+            per = {}
+            for n in b.get("notes") or []:
+                if not (isinstance(n, list) and len(n) == 3 and n[0] in slots and n[2] in STAGE_TONES and isinstance(n[1], str)):
+                    r.err(f"{ww}.notes: each entry is [slot, text, tone] with a slot of stage.slots and a tone of {sorted(STAGE_TONES)}; {n!r}")
+                    continue
+                per[n[0]] = per.get(n[0], 0) + 1
+                if len(n[1]) > 44:
+                    r.err(f"{ww}.notes: {len(n[1])} characters in {n[1]!r} (44 or fewer, so the note fits the phone drawing)")
+            for sid, c in per.items():
+                if c > 2:
+                    r.err(f"{ww}.notes: {c} notes in the slot '{sid}' (two or fewer)")
+    if steps and not (1 <= calls <= 2):
+        r.err(f"stage: {calls} steps have a callout (one or two steps give the rule)")
+    # each number of the stage is a number of the lesson text
+    rest = {k: v for k, v in L.items() if k != "stage"}
+    known = {m.group(0).rstrip(",") for m in NUMBER.finditer(json.dumps(rest, ensure_ascii=False))}
+    for s in stage_words(S) + [str(o.get("total", "")) for st in steps if isinstance(st, dict)
+                               for src in [st] + [b for b in st.get("beats", []) if isinstance(b, dict)]
+                               for o in (src.get("set") or {}).values() if isinstance(o, dict)]:
+        for m in NUMBER.finditer(s):
+            n = m.group(0).rstrip(",")
+            if n not in known:
+                r.err(f"stage: the number {n} in {s[:60]!r} is not in the lesson text (a stage adds no new fact)")
 
 
 def check_track(tid):
