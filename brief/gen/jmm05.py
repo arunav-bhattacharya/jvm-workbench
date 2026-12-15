@@ -1,550 +1,650 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
+"""Lesson jmm-05, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/jmm05.py
+
+Each number in this lesson comes from a run on the test Mac (Apple M2 Max, 12 cores, macOS 27.0.1,
+OpenJDK 25.0.5), or from a source that the text links. The runs are listed in brief/retrofit/jmm-05.md.
+"""
+import json, pathlib, sys
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, figure
+
 lab = "labs/jmm/src"
 P = "java/workbench/jmm/l05"
 K = "kotlin/workbench/jmm/l05"
 read = lambda p: (ROOT / p).read_text()
-demo = lambda name: f"{lab}/demo/{P}/{name}.java"
-kdemo = lambda name: f"{lab}/demo/{K}/{name}.kt"
-run = lambda name: f"./gradlew :jmm:demo -Pmain=workbench.jmm.l05.{name}"
+demo = lambda name: f"./gradlew :jmm:demo -Pmain=workbench.jmm.l05.{name}"
+def kt(name):
+    """The Kotlin twin of a Java demo: Foo.kt with a top-level main, class FooKt."""
+    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{K}/{name}.kt"),
+            "run": demo(f"{name}Kt"), "file": f"{lab}/demo/{K}/{name}.kt"}
+def jv(name):
+    return {"lang": "java", "title": f"{name}.java", "src": read(f"{lab}/demo/{P}/{name}.java"),
+            "run": demo(name), "file": f"{lab}/demo/{P}/{name}.java", "alt": kt(name)}
+def pair(java, kotlin):
+    """A Java fence and its Kotlin twin, side by side, as the validator expects."""
+    return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
 
+JLS12 = "https://docs.oracle.com/javase/specs/jls/se25/html/jls-12.html"
+JLS8 = "https://docs.oracle.com/javase/specs/jls/se25/html/jls-8.html#jls-8.9"
+S07 = "https://github.com/openjdk/jcstress/blob/master/jcstress-samples/src/main/java/org/openjdk/jcstress/samples/primitives/singletons/Singleton_07_BrokenNonVolatileDCL.java"
+LAZYSRC = "https://github.com/JetBrains/kotlin/blob/master/libraries/stdlib/jvm/src/kotlin/util/LazyJVM.kt"
+LAZYDOC = "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-lazy-thread-safety-mode/"
+GETORPUT = "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/get-or-put.html"
+CHM = "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ConcurrentHashMap.html#computeIfAbsent(K,java.util.function.Function)"
+JEP531 = "https://openjdk.org/jeps/531"
 
-def code(name):
-    """A Java demo with its Kotlin twin (Foo.kt with a top-level main, class FooKt)."""
-    return {"lang": "java", "title": f"{name}.java", "src": read(demo(name)), "run": run(name), "file": demo(name),
-            "alt": {"lang": "kotlin", "title": f"{name}.kt", "src": read(kdemo(name)), "run": run(name + "Kt"), "file": kdemo(name)}}
+# ------------------------------------------------------------------ part 1
+C0 = pair('''private IssuerTable table;                // a plain field
 
-
-def row(y, question, answer, answer_cls="box-ok", last=False):
-    s = (
-        f'<rect class="box" x="20" y="{y}" width="300" height="44" rx="8"/>'
-        f'<text class="t" x="170" y="{y + 27}" text-anchor="middle">{question}</text>'
-        f'<line class="ln" x1="320" y1="{y + 22}" x2="378" y2="{y + 22}" marker-end="url(#arr)"/>'
-        f'<text class="t-s t-m" x="349" y="{y + 14}" text-anchor="middle">yes</text>'
-        f'<rect class="{answer_cls}" x="380" y="{y}" width="280" height="44" rx="8"/>'
-        f'<text class="t-s" x="520" y="{y + 27}" text-anchor="middle">{answer}</text>'
-    )
-    if not last:
-        s += (f'<line class="ln-d" x1="170" y1="{y + 44}" x2="170" y2="{y + 68}" marker-end="url(#arr)"/>'
-              f'<text class="t-s t-m" x="186" y="{y + 61}">no</text>')
-    return s
-
-
-FIG = (
-    '<svg viewBox="0 0 680 300" role="img" aria-label="Decision guide. Needed by nearly every call: build it at startup. '
-    'One per program and building it cannot fail: holder idiom, enum or Kotlin object. One value per key: computeIfAbsent. '
-    'One per object, or must retry after a failure: volatile double-checked locking or Kotlin by lazy.">'
-    + row(16, "Needed by nearly every call?", "Build it eagerly, at startup")
-    + row(86, "One per program, can't fail?", "Holder idiom, enum, Kotlin object")
-    + row(156, "One value per key?", "ConcurrentHashMap.computeIfAbsent")
-    + row(226, "One per object, or must retry?", "volatile DCL, or Kotlin by lazy", "box-a", last=True)
-    + '</svg>'
-)
-
-SIM = {
-    "title": "Broken double-checked locking",
-    "intro": "T1 builds the card table under the lock. Its two stores are listed in the order another thread may see them: the reference first, the table's rows second. T2 takes the fast path, with no lock. Run T1 until it has stored the reference, then switch to T2. Can T2 use a table with no rows in it?",
-    "vars": {"table": 0, "rows": 0, "seenRows": -1},
-    "locks": ["lock"],
-    "threads": [
-        {"name": "T1", "steps": [
-            {"op": "lock", "lock": "lock", "code": "synchronized (CardBinTable.class) {"},
-            {"op": "check", "var": "table", "eq": 0, "code": "if (table == null) {   // second check"},
-            {"op": "set", "var": "table", "n": 1, "code": "table = t;   // the reference becomes visible first"},
-            {"op": "set", "var": "rows", "n": 3, "code": "t.rows = 3;   // the constructor's write, seen later"},
-            {"op": "unlock", "lock": "lock", "code": "}   // leave the lock"}]},
-        {"name": "T2", "steps": [
-            {"op": "check", "var": "table", "eq": 1, "code": "if (table != null) {   // fast path: no lock"},
-            {"op": "read", "var": "rows", "reg": "r", "code": "int rows = table.rows;"},
-            {"op": "write", "var": "seenRows", "reg": "r", "code": "lookUp(rows);"}]}
-    ],
-    "goal": {"var": "seenRows", "eq": 0, "say": "T2 used a table with 0 rows. It saw the reference but not the constructor's write, because its read on the fast path has no edge to anything T1 did under the lock. A volatile table field forbids this order."}
-}
-
-OPENING = """A small shop keeps its stockroom at the back. Opening it takes a while: find the key, switch on the lights, pull the covers off the shelves. Most days nobody needs anything from it, so the shopkeeper opens it only when the first customer asks.
-
-Now give the shop several assistants. Two customers ask at the same moment, two assistants see the door shut, and both go to open it. Worse, the usual fix can send a customer into a room whose door is open and whose lights are still off.
-
-Programs build things on first use too, often on several threads at once. (A thread is one path of work running beside others in the same program.) The usual fix, checking twice, looks so plainly right that it passes every test on a laptop. The last lesson showed that a reference can arrive before the fields behind it, and first use is the worst moment for that. In this lesson, we'll break the naive version, fix the double check with one word, let the JVM do the locking, and look inside Kotlin's `by lazy`. Before we start, make a guess, and keep it in mind."""
-
-S0 = """Every payment card number starts with six digits, called the BIN, that say which bank issued the card. The shop's program keeps a `CardBinTable` from those six digits to the bank's name. Loading it means reading a big file, which takes about 50 ms, and some runs of the program never need it at all. So the program builds it on first use. That's called lazy initialization: building something the first time it's needed, instead of at startup. Here's the version most people write first:
-
-```java
-// Naive: check, then act
-private static CardBinTable instance;
-
-static CardBinTable instance() {
-    if (instance == null) {              // check: is the stockroom open?
-        instance = new CardBinTable();   // act: two threads can both get here
-    }
-    return instance;
-}
-```
-
-```kotlin
-// Naive: check, then act
-private var instance: CardBinTable? = null
-
-fun instance(): CardBinTable {
-    if (instance == null) {              // check: is the stockroom open?
-        instance = CardBinTable()        // act: two threads can both get here
-    }
-    return instance!!
-}
-```
-
-That's the check-then-act race from Race conditions: a check, then an action, with a gap between them that another thread can use. Two threads can both see `null`, and both build a table. Here that wastes 50 ms. With something that opens a network connection, one connection leaks. There's a second bug, from Safe publication: the table is published through a plain field, so a reader can see the reference before the constructor's writes.
-
-Marking the method `synchronized` fixes both. Its lock, the thing that lets one thread at a time into a piece of code, makes the check and the build one step. It's correct, and often good enough. In the shop, it's one key on a hook by the counter: every assistant takes the key before going near the stockroom, all day, even when the door has stood open since the morning. Every caller takes the lock on every call, for a value that never changes after the first one.
-
-So programmers came up with **double-checked locking** (DCL for short): glance at the door first, and take the key only if it's shut.
-
-```java
-// Broken: double-checked locking without volatile
-static CardBinTable instance() {
-    if (instance == null) {                      // 1. first check, no lock
-        synchronized (CardBinTable.class) {
-            if (instance == null) {              // 2. second check, under the lock
-                instance = new CardBinTable();
+IssuerTable get() {
+    if (table == null) {                  // first check, with no lock
+        synchronized (this) {
+            if (table == null) {          // second check, under the lock
+                table = new IssuerTable();
             }
         }
     }
-    return instance;                             // a plain read on the fast path
-}
-```
+    return table;
+}''', '''private var table: IssuerTable? = null    // a plain property
 
-```kotlin
-// Broken: double-checked locking without @Volatile
-private val lock = Any()
-
-fun instance(): CardBinTable {
-    if (instance == null) {                      // 1. first check, no lock
-        synchronized(lock) {
-            if (instance == null) {              // 2. second check, under the lock
-                instance = CardBinTable()
+fun get(): IssuerTable {
+    if (table == null) {                  // first check, with no lock
+        synchronized(this) {
+            if (table == null) {          // second check, under the lock
+                table = IssuerTable()
             }
         }
     }
-    return instance!!                            // a plain read on the fast path
-}
-```
+    return table!!
+}''')
 
-The lock and the second check do stop two builds: one thread at a time gets past the lock, and whoever comes second finds the table there. The fast path, the first check that takes no lock, is the problem. A thread that finds `instance != null` never takes the lock. So no happens-before edge, the link that guarantees one thread sees another's writes, connects its read to the builder's writes. As in Safe publication, the JIT (the compiler inside the JVM that turns busy code into machine code) and the processor may let the reference out before the constructor's field writes. That thread can return a table that isn't null and is still empty. The door is open, and the lights are off.
+S0 = f"""Do not write a double check on a plain field. A caller that takes no lock can get a table that is not `null` and is not complete.
 
-jcstress, the OpenJDK tool that runs tiny tests on several threads at once, millions of times, has a sample of exactly this, `Singleton_07_BrokenNonVolatileDCL`. Two threads ask a non-volatile DCL for a singleton, an object meant to exist once, whose data field isn't final. Here is the run recorded in the sample, on an AArch64 machine, a 64-bit ARM one:
+Each card number starts with digits that name the bank of the card. A shop program keeps a table from those digits to the bank. To load the table takes time, so the program builds it at the first call. This is lazy initialization. Double-checked locking is one way to do it, with one check outside a lock and one check inside:
+
+{C0}
+
+The lock and the second check do their job: only one thread builds the table. The fault is in the first check. A caller that finds a table there takes no lock. So nothing links its read to the writes of the builder, and the code has a data race. The caller can see the write of the reference before a write of the constructor. It gets a half-built object, as in the lesson on safe publication.
+
+`BrokenDclDemo` counts such tables. In each round, two threads ask 2,097,152 lazies for a table, and they ask each lazy at the same time. With only the C1 compiler, one launch on the test Mac printed:
 
 ```text
-            RESULT        SAMPLES     FREQ       EXPECT  DESCRIPTION
-      data1, data1  1,470,891,960   63.17%   Acceptable  Trivial.
-  data1, null-data      1,124,329    0.05%  Interesting  Data races.
-      data2, data2    855,805,003   36.75%   Acceptable  Trivial.
-  null-data, data2        665,052    0.03%  Interesting  Data races.
+round 1: half-built tables  plain field:   402   volatile field: 0
+round 2: half-built tables  plain field:    77   volatile field: 0
+round 3: half-built tables  plain field:   236   volatile field: 0
+round 4: half-built tables  plain field:    95   volatile field: 0
+round 5: half-built tables  plain field:   194   volatile field: 0
+each round: 2,097,152 tables, and two threads ask for each table at the same moment
+one half-built table: rows=0 firstIssuer=Northwind Bank
 ```
 
-About 1.8 million of 2.3 billion callers got a singleton that wasn't null and carried no data. When the sample made the data field final, there were no failures at all, on x86_64 or AArch64, because final fields arrive whole through any race. That's why broken DCL so often seems to work: many such objects happen to have only final fields, and x86 machines (the Intel and AMD kind) rarely show the reordering. The simulator below lets you play the bad order by hand.
+Three launches with only C1 gave 77 to 492 half-built tables in a round. The default setting gave none in 15 rounds, and C2 alone gave none in 15 rounds. The data race is the same in each run. The compiler changes only how frequently the fault shows.
 
-**Checking twice without volatile can hand out an object that looks finished and isn't. The fast path needs an edge.**
+A second computer shows it also. The jcstress sample [Singleton_07]({S07}) of OpenJDK tests the same code on a 64-bit ARM computer. Its comment records about 2.33 billion samples, and 1,789,381 of them gave an object with no data. With a `final` data field, the sample records no such object.
 
-One word gives it one."""
+Next action: give out a table with 0 rows in the simulator, and then run the box below."""
 
-S1 = """Make the field `volatile`, a field whose reads always see the latest write, and double-checked locking is correct. That has been true since Java 5. Java 5 rewrote the memory model, the rules for what one thread sees of another thread's writes (JSR-133), and gave volatile its release and acquire meaning.
+SIM = {
+ "title": "A double check on a plain field gives T2 a table with 0 rows",
+ "intro": ("T1 builds the card table under the lock. Its two writes are in an order that a second thread can see: "
+           "the reference first, and the rows of the table second. T2 takes the path with no lock. "
+           "You are the scheduler: click a thread to run its next line. Can T2 use a table with 0 rows?"),
+ "vars": {"table": 0, "rows": 0, "seenRows": -1},
+ "locks": ["lock"],
+ "threads": [
+  {"name": "T1", "steps": [
+   {"op": "lock", "lock": "lock", "code": "synchronized (this) {"},
+   {"op": "check", "var": "table", "eq": 0, "code": "if (table == null) {   // second check"},
+   {"op": "set", "var": "table", "n": 1, "code": "table = t;   // T2 can see this write first"},
+   {"op": "set", "var": "rows", "n": 3, "code": "t.rows = 3;   // the write of the constructor"},
+   {"op": "unlock", "lock": "lock", "code": "}   // leave the lock"}]},
+  {"name": "T2", "steps": [
+   {"op": "check", "var": "table", "eq": 1, "code": "if (table != null) {   // first check, no lock"},
+   {"op": "read", "var": "rows", "reg": "r", "code": "int rows = table.rows;"},
+   {"op": "write", "var": "seenRows", "reg": "r", "code": "lookUp(rows);"}]}
+ ],
+ "goal": {"var": "seenRows", "eq": 0,
+          "say": ("T2 used a table with 0 rows. It saw the reference, and it did not see the write of the constructor. "
+                  "Its read on the path with no lock has no link to the writes of T1 under the lock. "
+                  "A volatile field forbids this order.")}
+}
 
-In the stockroom, volatile turns the door into a sign. The assistant who opens the room hangs up the OPEN sign only after the lights are on and the covers are off. The other assistants trust the sign, not a glance through the door. Where the picture breaks: in a real shop you'd notice a dark room the moment you walked in. In the JVM, a half-built object looks exactly like a finished one. The reference isn't null, and nothing warns you that its fields are still empty.
+# ------------------------------------------------------------------ part 2
+C1 = pair('''private volatile Object table;
 
-DCL's real job is a lazy field that belongs to one object, so here is that version. For a static field, the next section has something simpler.
-
-```java
-// Fixed: double-checked locking on a volatile field
-class CardBinTableProvider {
-    private volatile CardBinTable table;
-
-    CardBinTable table() {
-        CardBinTable t = table;                  // 1. fast path: one volatile read
+Object get() {
+    Object t = table;                // 1. fast path: one volatile read, no lock
+    if (t != null) return t;
+    synchronized (this) {            // 2. slow path: one thread at a time
+        t = table;                   // 3. second check: a thread before this one built the table
         if (t != null) return t;
-        synchronized (this) {                    // 2. slow path: one thread at a time
-            t = table;                           // 3. check again: another thread may have won
-            if (t == null) {
-                t = new CardBinTable();
-                table = t;                       // 4. a volatile write publishes the finished table
-            }
-            return t;
-        }
+        t = load();
+        table = t;                   // 4. the volatile write publishes the complete table
+        return t;
     }
-}
+}''', '''@Volatile private var table: Any? = null
+
+fun get(): Any {
+    val t = table                    // 1. fast path: one volatile read, no lock
+    if (t != null) return t
+    synchronized(this) {             // 2. slow path: one thread at a time
+        val again = table            // 3. second check: a thread before this one built the table
+        if (again != null) return again
+        val fresh = load()
+        table = fresh                // 4. the volatile write publishes the complete table
+        return fresh
+    }
+}''')
+
+S1 = f"""Make the field `volatile`, and keep the two checks. Then each caller gets the same table, and the table is complete.
+
+{C1}
+
+Each piece prevents one fault:
+
+- The lock lets one thread at a time into the slow path.
+- The second check stops a thread that waited for the lock. The winner built the table during that wait.
+- `volatile` makes the link. The write of the field is the release, and the read on the fast path is the acquire. A caller that sees the reference also sees each write of the constructor.
+- The local variable `t` keeps the fast path to one `volatile` read.
+
+`DclDemo` starts 8 threads that ask for the table at the same time. Its load sleeps 50 ms. Three launches on the test Mac gave this line in each of 9 rounds:
+
+```text
+round 1: table loaded 1 time(s), threads saw 1 distinct table(s)
 ```
 
-```kotlin
-// Fixed: double-checked locking on a @Volatile field
-class CardBinTableProvider {
-    @Volatile private var table: CardBinTable? = null
+Two changes show which piece prevents which fault. With the second check deleted, each of 9 rounds printed this line:
 
-    fun table(): CardBinTable {
-        table?.let { return it }                 // 1. fast path: one volatile read
-        synchronized(this) {                     // 2. slow path: one thread at a time
-            table?.let { return it }             // 3. check again: another thread may have won
-            val t = CardBinTable()
-            table = t                            // 4. a volatile write publishes the finished table
-            return t
-        }
-    }
-}
+```text
+round 1: table loaded 8 time(s), threads saw 8 distinct table(s)
 ```
 
-Let's read it in order. First we read the field once, into a local. If the table is there, we're done, and that's what nearly every call does. If not, we take the lock, read the field again, and build the table only if it's still missing. Finally, one volatile write publishes it.
+Each thread that waited for the lock built its own table.
 
-The edge is the one from volatile: what it gives you and what it doesn't. The volatile write in step 4 is a release: it sends everything written before it along with it. The volatile read in step 1 is an acquire: when it sees that write, it receives all of it. So a thread whose read finds the table sees everything the builder wrote before step 4, including every field the constructor set. The sign goes up last, so whoever sees the sign finds the lights on.
+With `volatile` deleted, the output did not change: 1 load and 1 table in each of 9 rounds. This demo cannot see the missing link, because it counts tables and does not look inside them. `BrokenDclDemo` looks inside, and with only C1 it found 77 to 492 half-built tables in a round.
 
-Three details matter.
+So a test that passes is no proof for a double check. Read the declaration of the field.
 
-Read the field once, into a local. A final `return table` would be a second volatile read. That's still correct, but the local keeps the fast path to one read. Joshua Bloch's *Effective Java* (item 83) writes it the same way.
+Next action: run the box below, and make the two changes."""
 
-Both checks matter. Drop the first and you've rebuilt the synchronized method. Drop the second and every thread that queued at the lock waits politely for its turn, then builds a table of its own. The Try it shows that one.
+def pieces(wide):
+    label = ("Three rows. With no second check: 8 tables for 8 threads, in each of 9 rounds. With no volatile: 1 table, and 77 to 492 "
+             "half-built tables in a round with only the C1 compiler. With nothing left out, two checks and a volatile field: "
+             "1 table, and 0 half-built tables in each round.")
+    if wide:
+        s = Svg(700, 196, label)
+        s.text(175, 16, "What the version leaves out", "cap mute").text(525, 16, "What the runs gave", "cap mute")
+        rows = [(("No second check", "a lock and one check outside", "sky"), ("8 tables for 8 threads", "in each of 9 rounds", "stone")),
+                (("No volatile", "two checks on a plain field", "sky"), ("1 table", "77 to 492 half-built in a round", "stone")),
+                (("Nothing", "two checks and a volatile field", "sky"), ("1 table, and it is complete", "0 half-built in each round", "acc"))]
+        for i, (l, r) in enumerate(rows):
+            y = 28 + i * 56
+            s.card(45, y, 260, 46, l[0], l[2], sub=l[1])
+            s.card(395, y, 260, 46, r[0], r[2], sub=r[1])
+            s.line(308, y + 23, 392, y + 23, "ln", head=True)
+        return s.svg()
+    s = Svg(340, 196, label)
+    s.text(85, 14, "Left out", "cap sm mute").text(255, 14, "Result", "cap sm mute")
+    rows = [(("No second check", None), ("8 tables", "for 8 threads", "stone")),
+            (("No volatile", None), ("1 table", "max 492 half-built", "stone")),
+            (("Nothing", "the full version"), ("1 table", "0 half-built", "acc"))]
+    for i, (l, r) in enumerate(rows):
+        y = 24 + i * 58
+        s.card(5, y, 160, 46, l[0], "sky", sub=l[1])
+        s.card(175, y, 160, 46, r[0], r[2], sub=r[1])
+    return s.svg()
 
-Null needs care. DCL uses `null` to mean "not built yet", so an initializer that returns `null` runs again on every call. Kotlin's `lazy` uses a sentinel instead, a private marker object that only means "not built yet".
+FIG1 = figure("The second check stops the extra tables, and volatile stops the half-built table",
+              "Three versions of the lazy table, and what the runs on the test Mac gave for each one.",
+              pieces(True), pieces(False),
+              "Runs of `DclDemo` (8 threads, 9 rounds for each version) and of `BrokenDclDemo` (15 rounds with only the C1 compiler). Your counts can be different.")
 
-If the constructor throws, nothing is stored, so the next caller tries again. Keep that in mind, because the holder class in the next section behaves differently.
+# ------------------------------------------------------------------ part 3
+C2 = pair('''private Object table;                  // a plain field is correct here
 
-**Double-checked locking is correct only on a volatile field. Read it once, and check it twice.**
+synchronized Object get() {            // each call takes the lock
+    if (table == null) table = load();
+    return table;
+}''', '''private var table: Any? = null         // a plain property is correct here
 
-That's a lot of care for one field. For a static field, the JVM will take all of it off your hands."""
+@Synchronized
+fun get(): Any {                       // each call takes the lock
+    if (table == null) table = load()
+    return table!!
+}''')
 
-S2 = """For a static singleton, one object for the whole program, you don't need DCL at all. The JVM already has a lazy, thread-safe, run-once mechanism: class initialization.
+S2 = f"""Start with a `synchronized` getter. It is correct with a plain field, and it has no fast path that can go wrong.
 
-A class is initialized right before its first active use: creating an instance, calling a static method, or reading a static field that isn't a compile-time constant (Java Language Specification, section 12.4). A compile-time constant is a value the compiler can work out on its own, such as `static final int MAX = 3`. Initializing it means running its static initializers, once: the assignments to its static fields and its `static { }` blocks. The JVM does that under a lock of its own, one per class, and every thread that uses the class afterwards sees what the initializer wrote. That's the first seal from Safe publication.
+{C2}
 
-In the shop, this is the building's own rule. The landlord holds the only key to each room. The first time anyone asks for a room, the landlord opens it, and everyone else who asks meanwhile waits at the door until it's ready. The JVM is that landlord, a strict doorman: it lets one thread run the initializer and makes the others wait.
+Each call takes the lock, also long after the first build. The lock gives each caller a link to the writes of the builder, so no caller gets a half-built table. The price is time, and the price depends on the number of threads.
 
-The **holder class idiom** puts the instance in a small nested class, so building it waits for the first call that touches that class:
+`LockCostDemo` builds the table one time. Then each thread calls a getter 10,000,000 times, and the demo times three getters. One launch with 8 threads on the test Mac printed:
 
-```java
-public final class CardBinTable {
-    private CardBinTable() { /* read the big BIN file */ }
-
-    private static final class Holder {        // not initialized until instance() touches it
-        static final CardBinTable INSTANCE = new CardBinTable();
-    }
-
-    public static CardBinTable instance() {
-        return Holder.INSTANCE;                // the first call initializes Holder, once, under the JVM's lock
-    }
-}
+```text
+run 1: synchronized method  2,093 ms   volatile double check   33 ms   holder class   46 ms
+run 2: synchronized method  2,402 ms   volatile double check   24 ms   holder class   27 ms
+run 3: synchronized method  1,989 ms   volatile double check   30 ms   holder class   27 ms
+each time: 8 thread(s), 10,000,000 calls for each thread
 ```
 
-```kotlin
-class CardBinTable private constructor() {
-    private object Holder {                    // an object is initialized on first access
-        val INSTANCE = CardBinTable()
+Three launches gave 9 runs. The `synchronized` method took 1,957 to 3,349 ms for the 80 million calls, and the double check took 24 to 33 ms. Eight threads wait in a line for one lock. The fast path of the double check takes no lock, so no thread waits.
+
+With one thread, the result is different. The `synchronized` method took 66 to 71 ms for 10 million calls. That is about 7 nanoseconds for a call. A getter that runs before a database call does not show that price.
+
+Read the small numbers as "almost nothing", and not as exact times. The JIT compiler can remove a part of the work from a loop this small.
+
+So the choice has two cases:
+
+- Few calls, or few threads: use the `synchronized` getter.
+- Many threads that call the getter all the time: use a correct double check, a holder class, or `by lazy` of Kotlin.
+
+Next action: run the box below with 8 threads, and then with 1 thread."""
+
+rows2 = [("synchronized method", 1957, "1,957 ms", "sky"), ("volatile double check", 24, "24 ms", "mint"), ("holder class", 27, "27 ms", "mint")]
+aria2 = ("Bars: the time for 80 million calls of a getter on 8 threads, the fastest of 9 runs. A synchronized method: 1,957 milliseconds. "
+         "A volatile double check: 24 milliseconds. A holder class: 27 milliseconds.")
+FIG2 = figure("With 8 threads, 80 million calls took 1,957 ms through the lock and 24 ms through the double check",
+              "The fastest of 9 runs for each getter, in milliseconds. Eight threads make 10,000,000 calls each, after the first build.",
+              bars(rows2, 2000, aria2, accent=0), bars(rows2, 2000, aria2, accent=0, wide=False),
+              "Runs of `LockCostDemo` on the test Mac. The ranges of the 9 runs: 1,957 to 3,349 ms, 24 to 33 ms and 27 to 46 ms. With one thread, the lock took 66 to 71 ms for 10 million calls.")
+
+# ------------------------------------------------------------------ part 4
+C3 = pair('''final class LazyBins {
+    private LazyBins() { /* load the table */ }
+
+    private static final class Holder {
+        static final LazyBins INSTANCE = new LazyBins();   // the JVM runs this line one time
+    }
+
+    static LazyBins instance() { return Holder.INSTANCE; } // the first call initializes Holder
+}''', '''class LazyBins private constructor() {       // load the table in an init block
+    private object Holder {
+        val INSTANCE = LazyBins()                           // the JVM runs this line one time
     }
 
     companion object {
-        fun instance(): CardBinTable = Holder.INSTANCE
+        fun instance(): LazyBins = Holder.INSTANCE          // the first call initializes Holder
     }
-}
+}''')
+
+S3 = f"""For one static instance, write no lock. Put the instance in a `static final` field of a small nested class:
+
+{C3}
+
+The JVM initializes a class at its first use, and not when the program starts. The [Java Language Specification]({JLS12}#jls-12.4.1) lists the uses. Two of them are a call of a static method and a read of a static field that is not a constant. So the class `Holder` stays untouched until the first call of `instance()`.
+
+The JVM also does the lock and the check. [Section 12.4.2]({JLS12}#jls-12.4.2) gives each class one initialization lock, and one thread runs the static initializer. A thread that comes later waits, and then it gets the complete instance. This is the static initializer from the lesson on safe publication. Your code has no `volatile`, no `synchronized` and no second check.
+
+`HolderIdiomDemo` prints a line when a table is built. On the test Mac it printed:
+
+```text
+1. call EagerBins.tableSize()
+     EagerBins built
+2. call LazyBins.tableSize()
+3. call LazyBins.instance()
+     LazyBins built
+4. call LazyBins.instance() again
+5. call EnumBins.tableSize()
+     EnumBins.INSTANCE built
 ```
 
-Your code has no volatile and no lock. The Kotlin version uses a private nested `object`, which is initialized on first access, like the Java holder class. The jcstress sample `Singleton_09_Holder` notes that in hot code the JIT will likely drop the initialization check altogether, so `instance()` becomes a single field read.
+`EagerBins` keeps the instance in a static field of the class itself, so the first use of the class builds the table. `LazyBins` builds nothing in step 2, and it builds the table in step 3. An `enum` with one constant builds at the first use of the enum class, as `EagerBins` does.
 
-The holder has three limits. It only works for statics: one instance per class, never one per object. The constructor can't take arguments you only know while the program runs. And it never retries. If the initializer throws, the first caller gets `ExceptionInInitializerError`, and every later caller gets `NoClassDefFoundError: Could not initialize class CardBinTable$Holder`, until the program restarts. The doorman has a long memory: a room that failed to open once stays shut for good. So keep anything that can fail, such as a network connection, out of a holder.
+Kotlin has a keyword for this. An `object` declaration compiles to a class with a static field `INSTANCE`, and the first use of the object builds it. In the Kotlin twin, step 5 calls such an object, and the line `BinTable built` comes after it.
 
-An enum gives you the same guarantee: `enum CardBinTable { INSTANCE; ... }` is built by the enum's own static initializer. *Effective Java* recommends it for singletons, because serialization (turning objects into bytes and back) and reflection (code that inspects and builds objects while the program runs) can't create a second instance. In Kotlin, an `object` declaration is the same idea, and the Kotlin docs say its initialization is thread-safe and done on first access.
+The holder class has two limits. It holds one instance for the program, so it does not fit a field of an object. And its build gets only one attempt.
 
-One surprise: lazy here means on first use of the class, not of the instance. A plain `static final INSTANCE` in a class with other static methods is built the first time any of them runs. A Kotlin companion object is initialized together with its class. The holder exists to separate the two, and the Try it shows exactly when each one is built.
+Next action: run the box below, and compare step 2 with step 3."""
 
-**For one object per program, let class initialization do the locking. Keep anything that can fail out of it.**
+def holder(wide):
+    label = ("Three calls in the order of time. LazyBins.tableSize(): nothing is built, and the class Holder is not initialized. "
+             "LazyBins.instance(): the JVM initializes Holder now, and the table is built. instance() again: nothing is built, "
+             "and the call is a read of a static field.")
+    if wide:
+        s = Svg(700, 146, label)
+        s.text(350, 16, "three calls, in the order of time", "cap mute")
+        calls = ["LazyBins.tableSize()", "LazyBins.instance()", "instance() again"]
+        res = [("nothing built", "Holder: not initialized", "stone"), ("the table is built", "Holder is initialized", "acc"),
+               ("nothing built", "a read of a static field", "stone")]
+        for i in range(3):
+            x = 20 + i * 230
+            s.card(x, 26, 200, 40, calls[i], "sky")
+            s.line(x + 100, 68, x + 100, 86, "ln", head=True)
+            s.card(x, 88, 200, 46, res[i][0], res[i][2], sub=res[i][1])
+            if i < 2:
+                s.line(x + 203, 46, x + 227, 46, "ln", head=True)
+        return s.svg()
+    s = Svg(340, 196, label)
+    s.text(85, 14, "The call", "cap sm mute").text(255, 14, "What the JVM does", "cap sm mute")
+    calls = ["tableSize()", "instance()", "instance() again"]
+    res = [("nothing built", "Holder: untouched", "stone"), ("table built", "Holder initialized", "acc"), ("nothing built", "one field read", "stone")]
+    for i in range(3):
+        y = 24 + i * 58
+        s.card(5, y, 160, 46, calls[i], "sky")
+        s.card(175, y, 160, 46, res[i][0], res[i][2], sub=res[i][1])
+    return s.svg()
 
-Statics are covered. For a lazy field on an object, Kotlin has a one-word answer, and it turns out to be an old friend."""
+FIG3 = figure("The JVM builds the table at the first call of instance(), and not at the first use of LazyBins",
+              "Three calls of `HolderIdiomDemo` in the order of time, and what each call makes the JVM do.",
+              holder(True), holder(False),
+              "From the output of `HolderIdiomDemo` on the test Mac: the line `LazyBins built` comes after step 3, and not after step 2 or step 4.")
 
-S3 = """`val x by lazy { ... }` is the double-checked locking from earlier in this lesson, written once in Kotlin's standard library. The property compiles to a `private final kotlin.Lazy x$delegate` field, and its getter calls `getValue()` on that delegate, the object that does the work for the property. The default mode is `LazyThreadSafetyMode.SYNCHRONIZED`. Its implementation class, `SynchronizedLazyImpl`, has a volatile value field, a fast path that reads it once, and a `synchronized` block with a second check.
+# ------------------------------------------------------------------ part 5
+S4 = f"""Use a holder class only for a build that cannot fail. If its static initializer throws, each later call fails also.
 
-It adds three things to the version you'd write by hand. A sentinel instead of null, so a null result is kept too. A retry: the docs promise that if the initializer throws, it runs again on the next access. And it drops the initializer after the first run, so whatever the lambda captured can be cleaned up by the garbage collector, the part of the JVM that frees memory nobody uses.
+A till connects to its receipt printer at the first use. `FailedBuildDemo` does this in two ways. The printer is off at call 1 and on at call 2. On the test Mac it printed:
 
-Here's a `Till`, one of the shop's cash registers, which several threads share. It connects to its receipt printer on first use, which is slow and can fail, and it reads the list of public holidays, which is cheap:
-
-```kotlin
-class Till(private val shop: Shop) {
-    val printer: ReceiptPrinter by lazy {                  // SYNCHRONIZED: runs once, others wait
-        shop.connectPrinter()                               // slow, and it can fail
-    }
-    val holidays: Set<LocalDate> by lazy(LazyThreadSafetyMode.PUBLICATION) {
-        parseHolidays(HOLIDAYS)                             // cheap and pure: may run twice, one result wins
-    }
-}
+```text
+double check, call 1: java.lang.IllegalStateException: the printer is off
+holder class, call 1: java.lang.ExceptionInInitializerError
+-- the printer is on now --
+double check, call 2: got a printer
+holder class, call 2: java.lang.NoClassDefFoundError: Could not initialize class workbench.jmm.l05.FailedBuildDemo$HolderTill$Holder
 ```
 
-```java
-// Java has no by lazy: a volatile double check stands in for SYNCHRONIZED, a compareAndSet for PUBLICATION
-final class Till {
-    private final Shop shop;
-    private volatile ReceiptPrinter printer;
-    private final AtomicReference<Set<LocalDate>> holidays = new AtomicReference<>();
+The double check stores nothing when the constructor throws, so the field stays `null`. The next call finds `null`, and it builds again. The caller of call 1 gets the real exception with its message.
 
-    Till(Shop shop) { this.shop = shop; }
+The holder class gets one attempt. [Section 12.4.2]({JLS12}#jls-12.4.2) says what the JVM does when a static initializer throws. It marks the class as erroneous, and each later use throws `NoClassDefFoundError`. The message of that error names only the class. On JDK 25, its cause still carried the text of the first exception.
 
-    ReceiptPrinter printer() {
-        ReceiptPrinter p = printer;
-        if (p != null) return p;
-        synchronized (this) {
-            if (printer == null) printer = shop.connectPrinter();
-            return printer;
-        }
-    }
+The Kotlin twin uses `by lazy` and an `object`, and it showed the same two results:
 
-    Set<LocalDate> holidays() {
-        Set<LocalDate> h = holidays.get();
-        if (h != null) return h;
-        holidays.compareAndSet(null, parseHolidays(HOLIDAYS));   // losers throw their result away
-        return holidays.get();
-    }
-}
+```text
+by lazy, call 1: java.lang.IllegalStateException: the printer is off
+object,  call 1: java.lang.ExceptionInInitializerError
+-- the printer is on now --
+by lazy, call 2: got a printer
+object,  call 2: java.lang.NoClassDefFoundError: Could not initialize class workbench.jmm.l05.PrinterHolder
 ```
 
-The Kotlin version is two properties. The Java version spells out what each mode does, and it shows that `lazy` is no magic: a volatile double check, or a compare-and-set, the "update it only if nobody beat me to it" call from Atomics and compare-and-set. There are three modes:
+So the build decides the tool:
 
-| Mode | The initializer runs | Use it for |
-|---|---|---|
-| `SYNCHRONIZED` (default) | once; other callers wait on a lock | anything slow or with side effects |
-| `PUBLICATION` | maybe on several threads at once; one result wins | cheap work with no side effects |
-| `NONE` | with no synchronization at all | values that never leave one thread |
+- A build from constants, or from files that come with the program: a holder class or a Kotlin `object`.
+- A build that uses the network, a database or a device: a double check or `by lazy`.
 
-Keep the default unless you have a reason. `PUBLICATION` fits a cheap, pure initializer when you'd rather waste a little work than make anyone wait. The losers' results are thrown away without any cleanup, so never use it for work with side effects, changes outside the value itself, such as opening a connection. `NONE` fits code that only one thread ever runs. Never put it on a property that several threads share: the docs call the result unspecified, and the Try it shows eight threads getting eight different values.
+Next action: run the box below, and read the two lines of call 2."""
 
-`SYNCHRONIZED` has two traps. The lock is held while the initializer runs, so a 120 ms call to a slow web service inside `lazy` makes every caller who arrives meanwhile wait up to 120 ms. And by default the lock is the `Lazy` object itself; the docs warn that synchronizing on it from your own code can cause a deadlock.
+def failed(wide):
+    label = ("Grid with two rows. A till with a double check: call 1, with the printer off, gives IllegalStateException, and the field "
+             "stays null. Call 2, with the printer on, gets a printer after a second build. A till with a holder class: call 1 gives "
+             "ExceptionInInitializerError, and the class is now broken. Call 2 gives NoClassDefFoundError, and each later call gives it also.")
+    if wide:
+        s = Svg(700, 150, label)
+        for x, t in ((135, "Call 1: the printer is off"), (350, "The till uses"), (565, "Call 2: the printer is on")):
+            s.text(x, 18, t, "cap mute")
+        rows = [("a double check", ("IllegalStateException", "the field stays null", "stone"), ("got a printer", "a second build", "mint")),
+                ("a holder class", ("ExceptionInInitializerError", "the class is now broken", "stone"), ("NoClassDefFoundError", "in each later call", "acc"))]
+        for i, (mid, l, r) in enumerate(rows):
+            y = 30 + i * 58
+            s.card(10, y, 250, 46, l[0], l[2], sub=l[1])
+            s.card(275, y, 150, 46, mid, "sky")
+            s.card(440, y, 250, 46, r[0], r[2], sub=r[1])
+        return s.svg()
+    s = Svg(340, 204, label)
+    rows = [("a double check", ("call 1: IllegalStateException", "stone"), ("call 2: got a printer", "mint")),
+            ("a holder class", ("call 1: ExceptionInInitializerError", "stone"), ("call 2: NoClassDefFoundError", "acc"))]
+    for i, (name, c1, c2) in enumerate(rows):
+        y = i * 104
+        s.text(170, y + 14, name, "cap sm mute")
+        s.card(5, y + 22, 330, 34, c1[0], c1[1])
+        s.card(5, y + 62, 330, 34, c2[0], c2[1])
+    return s.svg()
 
-**Keep lazy's default mode unless you have a reason. Never share a NONE lazy between threads.**
+FIG4 = figure("After one failed build, the double check builds again, and the holder class fails in each later call",
+              "Two tills connect to a printer at the first use. The printer is off at call 1, and on at call 2.",
+              failed(True), failed(False),
+              "From the output of `FailedBuildDemo` on the test Mac, in two runs. The Kotlin twin gave the same results for `by lazy` and for an `object`.")
 
-The figure sums up the choice. The simplest answer is often not to be lazy at all: if nearly every call needs the value, build it at startup, and a failure shows up when the program starts instead of in front of a customer. And every tool in this lesson rests on the same pair from volatile: a release write and an acquire read. Next, we'll take that pair apart and see what else it can do."""
+# ------------------------------------------------------------------ part 6
+C5 = '''```kotlin solo
+val table: CardTable by lazy { load() }                                        // SYNCHRONIZED, the default
+val names: List<String> by lazy(LazyThreadSafetyMode.PUBLICATION) { read() }
+val label: String by lazy(LazyThreadSafetyMode.NONE) { render() }              // for one thread only
+```'''
+
+S5 = f"""In Kotlin, write `by lazy`, and the standard library does the double check for you.
+
+{C5}
+
+The compiler stores a `Lazy` object in a private final field with the name `table$delegate`. The getter asks that object for the value. The [source of the default implementation]({LAZYSRC}) is the code of this lesson. It has a `@Volatile` field, one read into a local variable, a lock, and a second check.
+
+`LazyModesDemo` asks 8 threads for one lazy value at the same time. Its initializer sleeps 50 ms. One launch on the test Mac printed:
+
+```text
+SYNCHRONIZED initializer ran 1 time(s), threads saw 1 distinct value(s)
+PUBLICATION  initializer ran 8 time(s), threads saw 1 distinct value(s)
+NONE         initializer ran 8 time(s), threads saw 6 distinct value(s)
+```
+
+Three launches gave the same first two lines. `NONE` gave 6, 8 and 7 distinct values. The three modes make three different promises:
+
+- `SYNCHRONIZED`: one thread runs the initializer, and the other threads wait for it.
+- `PUBLICATION`: each thread can run the initializer, and the first result wins. Use it when a second run does no harm.
+- `NONE`: no lock and no `volatile`. The [documentation]({LAZYDOC}) does not specify its behavior for more than one thread. Use it for a value that one thread owns.
+
+A failed build is not final. If the initializer throws, the next access runs it again, as `FailedBuildDemoKt` showed.
+
+Java has no such keyword in JDK 25. `LazyModesDemoJava` writes the three modes by hand, and three launches gave the same pattern. Its `NONE` version gave 6 to 8 distinct values.
+
+Next action: run the box below three times, and compare the line of `NONE` in each launch."""
+
+def modes(wide):
+    label = ("Grid with three rows, for 8 threads that read one lazy value at the same time. SYNCHRONIZED: the initializer ran 1 time, "
+             "and the threads got 1 value. PUBLICATION: the initializer ran 8 times, and the threads got 1 value. NONE: the "
+             "initializer ran 8 times, and the threads got 6 to 8 different values.")
+    if wide:
+        s = Svg(700, 208, label)
+        for x, t in ((125, "The initializer ran"), (350, "Mode"), (575, "The 8 threads got")):
+            s.text(x, 18, t, "cap mute")
+        rows = [("SYNCHRONIZED", ("1 time", "the other threads waited", "stone"), ("1 value", None, "mint")),
+                ("PUBLICATION", ("8 times", "one run for each thread", "stone"), ("1 value", "the first result won", "mint")),
+                ("NONE", ("8 times", "one run for each thread", "stone"), ("6 to 8 values", "no lock and no volatile", "acc"))]
+        for i, (mid, l, r) in enumerate(rows):
+            y = 30 + i * 58
+            s.card(10, y, 230, 46, l[0], l[2], sub=l[1])
+            s.card(265, y, 170, 46, mid, "sky")
+            s.card(460, y, 230, 46, r[0], r[2], sub=r[1])
+        return s.svg()
+    s = Svg(340, 236, label)
+    s.text(85, 14, "Initializer ran", "cap sm mute").text(255, 14, "Threads got", "cap sm mute")
+    rows = [("SYNCHRONIZED", ("1 time", "stone"), ("1 value", "mint")), ("PUBLICATION", ("8 times", "stone"), ("1 value", "mint")),
+            ("NONE", ("8 times", "stone"), ("6 to 8 values", "acc"))]
+    for i, (mid, l, r) in enumerate(rows):
+        y = 20 + i * 72
+        s.text(170, y + 14, mid, "cap sm mute")
+        s.card(5, y + 22, 160, 40, l[0], l[1])
+        s.card(175, y + 22, 160, 40, r[0], r[1])
+    return s.svg()
+
+FIG5 = figure("Only NONE gave different values to the threads: 6 to 8 values for 8 threads",
+              "The three modes of `lazy`, with 8 threads that read one lazy value at the same time. Left: the runs of the initializer. Right: the distinct values.",
+              modes(True), modes(False),
+              "Three launches of `LazyModesDemo` on the test Mac, with an initializer that sleeps 50 ms. With no sleep, `PUBLICATION` ran the initializer 2 or 3 times, and `NONE` gave 2 values.")
+
+# ------------------------------------------------------------------ the record
+LAZY_CODE = {"lang": "kotlin", "title": "LazyModesDemo.kt", "src": read(f"{lab}/demo/{K}/LazyModesDemo.kt"),
+             "run": demo("LazyModesDemoKt"), "file": f"{lab}/demo/{K}/LazyModesDemo.kt",
+             "alt": {"lang": "java", "title": "LazyModesDemoJava.java", "src": read(f"{lab}/demo/{P}/LazyModesDemoJava.java"),
+                     "run": demo("LazyModesDemoJava"), "file": f"{lab}/demo/{P}/LazyModesDemoJava.java"}}
 
 L = {
  "id": "jmm-05",
+ "format": 2,
  "title": "Lazy init done right: double-checked locking and holders",
- "minutes": 35,
- "goal": "By the end you can explain why double-checked locking without volatile is broken, write a correct lazy value with a volatile double check, the holder class idiom and Kotlin's `by lazy`, and pick the simplest one that fits.",
- "opening": OPENING,
+ "minutes": 75,
+ "goal": "By the end, you can build a value at its first use so that each thread gets one complete instance. You can choose between a `synchronized` getter, a `volatile` double check, a holder class and `by lazy` of Kotlin.",
+ "before": [
+  {"id": "jmm-04", "idea": "A reader that gets a reference through a plain field can find fields that are still `null` or 0: a half-built object."},
+  {"id": "jmm-03", "idea": "A `volatile` write and a later `volatile` read of the same field are a link. The link carries each earlier write of the writer."},
+  {"id": "conc-04", "idea": "A `synchronized` block lets one thread at a time in, and it links only the threads that take the same lock."}
+ ],
  "warmup": {
-  "q": "A program builds its card table on first use: `if (table == null) { synchronized (Tables.class) { if (table == null) table = new CardBinTable(); } } return table;`. The `table` field is a plain static field, and CardBinTable has some fields that aren't final. What can go wrong when many threads call it at once?",
-  "options": [
-   "Nothing: the lock and the second check make it safe",
-   "Two tables can be built",
-   "A caller can get a table that isn't null but whose non-final fields still hold their defaults",
-   "Two threads calling it at once deadlock"
-  ],
-  "answer": 2,
-  "why": "The lock and the second check do make sure only one table is built, so option 2 is wrong. The trouble is the first check: a thread that sees `table != null` never takes the lock, so nothing links its read to the constructor's writes. It can see the reference before the fields. Making the field volatile fixes it, as the first two sections show."
+  "q": "Eight threads call a correct double-checked `get()` at the same time, and the load takes 50 ms. You delete the word `volatile` from the field and run the demo again. What does it print in 9 rounds?",
+  "options": ["8 loads and 8 tables in each round, as with no lock at all", "1 load and 1 table in each round, as before", "A `NullPointerException` in most rounds", "1 load in each round, and 2 distinct tables in some rounds"],
+  "answer": 1,
+  "why": "On the test Mac, `DclDemo` with no `volatile` printed 1 load and 1 table in each of 9 rounds. The demo counts tables, and it does not look inside them. `BrokenDclDemo` looks inside: with only the C1 compiler, it found 77 to 492 half-built tables in a round. A test that passes is no proof for a double check."
  },
  "sections": [
-  {
-   "h": "Checking twice without volatile hands out a half-built table",
-   "body": S0,
-   "sim": SIM,
-   "refs": [
-    {"title": "jcstress sample Singleton_07_BrokenNonVolatileDCL, with its recorded results", "url": "https://github.com/openjdk/jcstress/blob/master/jcstress-samples/src/main/java/org/openjdk/jcstress/samples/primitives/singletons/Singleton_07_BrokenNonVolatileDCL.java", "kind": "read"}
-   ]
-  },
-  {
-   "h": "Making the double check correct: one volatile field",
-   "body": S1,
-   "try": {
-    "title": "Break the double check two ways",
-    "minutes": 5,
-    "steps": [
-     "Run `DclDemo` (Java or Kotlin) with the command below. Eight threads ask for the card table at the same moment, and loading it takes 50 ms.",
-     "Delete the line marked `try deleting this line`. Predict the output, then run it.",
-     "Put the line back. Remove `volatile` (`@Volatile` in Kotlin). Predict, then run."
-    ],
-    "code": code("DclDemo"),
-    "expect": "The correct version loads the table once per round, and all eight threads get the same table. Without the second check, it loads 8 times and hands out 8 different tables: each thread that queued at the lock builds its own. Without volatile, the output doesn't change at all. On an x86 laptop the missing edge almost never shows, so no run of this program can prove the code correct. That's the trap of broken double-checked locking: you need a stress tool like jcstress, ideally on an ARM machine, to see it fail."
-   }
-  },
-  {
-   "h": "Letting the JVM lock for you: the holder class idiom",
-   "body": S2,
-   "try": {
-    "title": "When is each singleton built?",
-    "minutes": 4,
-    "steps": [
-     "Read `HolderIdiomDemo`. It has three versions of the card table: an eager `static final`, a holder, and an enum (an `object` in Kotlin). Each one prints a line when it's built.",
-     "Before you run it, write down after which numbered step each `built` line will appear.",
-     "Run it, Java first, then Kotlin."
-    ],
-    "code": code("HolderIdiomDemo"),
-    "expect": "`EagerBins built` appears right after step 1: calling a static method initialized the class, and that built INSTANCE. `LazyBins built` appears only after step 3, the first `instance()` call, because `tableSize()` in step 2 never touched Holder, and it doesn't appear again in step 4. The enum (or the Kotlin `object`) is built in step 5, the first time anything in it runs. Class initialization is lazy per class; the holder gives the instance a class of its own."
-   },
-   "refs": [
-    {"title": "jcstress sample Singleton_09_Holder", "url": "https://github.com/openjdk/jcstress/blob/master/jcstress-samples/src/main/java/org/openjdk/jcstress/samples/primitives/singletons/Singleton_09_Holder.java", "kind": "read"}
-   ]
-  },
-  {
-   "h": "Kotlin's by lazy: the same double check, in three modes",
-   "body": S3,
-   "figure": {"svg": FIG, "caption": "Pick the simplest tool that fits. Many values that are built lazily should simply be built at startup."},
-   "try": {
-    "title": "Race the three lazy modes",
-    "minutes": 4,
-    "steps": [
-     "For each mode, predict how many times the 50 ms initializer runs, and how many different values eight threads see.",
-     "Run the Kotlin demo with the command below, then the Java twin, which builds the three modes by hand.",
-     "Change the sleep from 50 to 0 and run it a few times. Which numbers move?"
-    ],
-    "code": {"lang": "kotlin", "title": "LazyModesDemo.kt", "src": read(kdemo("LazyModesDemo")), "run": run("LazyModesDemoKt"), "file": kdemo("LazyModesDemo"),
-             "alt": {"lang": "java", "title": "LazyModesDemoJava.java", "src": read(demo("LazyModesDemoJava")), "run": run("LazyModesDemoJava"), "file": demo("LazyModesDemoJava")}},
-    "expect": "SYNCHRONIZED: 1 run, 1 value. PUBLICATION: up to 8 runs (here all 8, because every thread started before the first one finished) but 1 value, because the first compare-and-set won and everyone returns its result. NONE: 8 runs and 8 values, each thread keeping its own. With no sleep, PUBLICATION and NONE usually run fewer times, because some threads arrive after the first one has finished. The bug in NONE didn't go away. The window just got smaller."
-   },
-   "refs": [
-    {"title": "Kotlin docs: lazy properties", "url": "https://kotlinlang.org/docs/delegated-properties.html", "kind": "docs"},
-    {"title": "LazyThreadSafetyMode (Kotlin API)", "url": "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-lazy-thread-safety-mode/", "kind": "docs"}
-   ]
-  }
+  {"h": "A double check on a plain field can give out a half-built table", "body": S0, "sim": SIM,
+   "refs": [{"title": "jcstress sample Singleton_07_BrokenNonVolatileDCL, with its recorded results", "url": S07, "kind": "read"}],
+   "try": {"title": "Give out a half-built table", "minutes": 5,
+    "steps": ["In the simulator above, click T1 three times. Then click T2 three times.",
+              "Run the command of the box from the `labs` folder, and read the column `plain field`.",
+              "Run `java -XX:TieredStopAtLevel=1 jmm/src/demo/java/workbench/jmm/l05/BrokenDclDemo.java`. This launch uses only the C1 compiler."],
+    "code": jv("BrokenDclDemo"),
+    "expect": "In the simulator, T2 uses a table with 0 rows. The command of the box showed 0 in each of 15 rounds on the test Mac. With only C1, each round shows half-built tables: 77 to 492 on the test Mac. The column `volatile field` shows 0 in each launch. Your counts can be different, and a count above 0 with the default setting is also a legal result."}},
+  {"h": "One volatile field makes the double check correct", "body": S1, "figure": FIG1,
+   "try": {"title": "Remove one piece at a time", "minutes": 6,
+    "steps": ["Run the command of the box from the `labs` folder.",
+              "Delete the line with the comment `(try deleting this line)`, and run the demo again. Then put the line back.",
+              "Delete the word `volatile` from the field `table`, and run the demo again. Then put the word back."],
+    "code": jv("DclDemo"),
+    "expect": "The first run prints `table loaded 1 time(s), threads saw 1 distinct table(s)` in each round. With no second check, each round prints `table loaded 8 time(s), threads saw 8 distinct table(s)`. With no `volatile`, the output is the same as in the first run. On the test Mac, three launches of each version gave these results."}},
+  {"h": "A lock in each call is correct, and it is slow only under load", "body": S2, "figure": FIG2,
+   "try": {"title": "Time the lock with 8 threads and with 1 thread", "minutes": 5,
+    "steps": ["Run the command of the box from the `labs` folder.",
+              "Add `-Pargs=1` to the command, and run it again. Now one thread makes the calls.",
+              "Divide each time of the `synchronized` method by the number of calls: 80 million, and then 10 million."],
+    "code": jv("LockCostDemo"),
+    "expect": "On the test Mac, the `synchronized` method took 1,957 to 3,349 ms with 8 threads. That is 24 to 42 nanoseconds for a call. With one thread it took 66 to 71 ms, which is about 7 nanoseconds for a call. The two other getters took 16 to 46 ms in each run. Your times will be different."}},
+  {"h": "A holder class lets the JVM do the lock and the check", "body": S3, "figure": FIG3,
+   "refs": [{"title": "Java Language Specification, section 12.4: Initialization of Classes and Interfaces", "url": JLS12 + "#jls-12.4", "kind": "docs"}],
+   "try": {"title": "Find the step that builds each table", "minutes": 4,
+    "steps": ["Read `HolderIdiomDemo`, and write the step after which you expect each `built` line.",
+              "Run the command of the box from the `labs` folder.",
+              "Run the Kotlin twin `HolderIdiomDemoKt`, and read the lines after step 5."],
+    "code": jv("HolderIdiomDemo"),
+    "expect": "`EagerBins built` comes after step 1, and `LazyBins built` comes after step 3. Steps 2 and 4 print no `built` line. `EnumBins.INSTANCE built` comes after step 5. In the Kotlin twin, step 5 calls an `object`, and the line is `BinTable built`. One run of each demo on the test Mac gave these lines."}},
+  {"h": "A failed build breaks a holder class for good", "body": S4, "figure": FIG4,
+   "try": {"title": "Make the build fail one time", "minutes": 4,
+    "steps": ["Read `FailedBuildDemo`, and write the four results that you expect.",
+              "Run the command of the box from the `labs` folder.",
+              "Run the Kotlin twin `FailedBuildDemoKt`, and compare the two lines of call 2."],
+    "code": jv("FailedBuildDemo"),
+    "expect": "Call 1 gives `IllegalStateException: the printer is off` for the double check and `ExceptionInInitializerError` for the holder class. Call 2 gives `got a printer` for the double check and `NoClassDefFoundError: Could not initialize class ...` for the holder class. The Kotlin twin prints the same results for `by lazy` and for an `object`. Two runs on the test Mac gave these lines."}},
+  {"h": "In Kotlin, by lazy is the double check, with three modes", "body": S5, "figure": FIG5,
+   "refs": [{"title": "LazyThreadSafetyMode (Kotlin standard library)", "url": LAZYDOC, "kind": "docs"}],
+   "try": {"title": "Run the three modes", "minutes": 5,
+    "steps": ["Read `LazyModesDemo.kt`, and write the two numbers that you expect for each mode.",
+              "Run the command of the box three times from the `labs` folder.",
+              "Change `Thread.sleep(50)` to `Thread.sleep(0)`, and run the demo again. Then put the 50 back."],
+    "code": LAZY_CODE,
+    "expect": "`SYNCHRONIZED` prints 1 run and 1 value in each launch. `PUBLICATION` prints 8 runs and 1 value. `NONE` prints 8 runs, and 6 to 8 values on the test Mac. With `sleep(0)`, five launches gave 2 or 3 runs for `PUBLICATION`, and 2 runs with 2 values for `NONE`. A fast initializer makes the fault of `NONE` smaller, and the fault stays. Your counts can be different."}}
  ],
+ "analogy": "A shop opens its stockroom only when the first customer needs something from it. One key hangs on a hook, so only one assistant opens the room. A walk to the hook for each visit makes a line at the hook. So each assistant looks at the door first, and takes the key only when the door is shut.\n\nA look through the door is the plain field: the door can be open while the lights are still off. A sign with the word OPEN is the `volatile` field. The assistant who opens the room hangs the sign last, after the lights are on. The picture breaks at the room: you see a dark room at once, and a half-built object looks the same as a complete one.",
+ "in_your_world": "In a service, a lazy value is a client for a second system, a parsed configuration or a table of codes. Ask first whether each request needs the value. If the answer is yes, build it at startup, and keep it in a `final` field. A failure then shows at startup, and not at the first customer.\n\nKeep lazy initialization for a value that some runs never need. In a code review, search for `== null` near `synchronized`, and read the declaration of the field.",
+ "mistake": "The usual mistake is this sentence: \"The write is inside the `synchronized` block, so it is safe.\" The block links only the threads that take the lock, and the fast path takes no lock. The second mistake is trust in a test. On the test Mac, a double check with no `volatile` passed `DclDemo` in 9 rounds. `BrokenDclDemo` gave 0 half-built tables in 15 rounds with the default setting, and 77 to 492 in a round with only C1.",
  "compare": {
-  "title": "One lazy value per key: computeIfAbsent in Java, and the getOrPut trap in Kotlin",
-  "java": {"title": "IssuerClients.java", "src": "class IssuerClients {\n    private final ConcurrentMap<String, IssuerClient> clients = new ConcurrentHashMap<>();\n\n    IssuerClient clientFor(String issuerId) {\n        // connect runs at most once per missing key; other callers for that key wait for it\n        return clients.computeIfAbsent(issuerId, this::connect);\n    }\n\n    private IssuerClient connect(String issuerId) {\n        return new IssuerClient(issuerId);   // opens a connection\n    }\n}"},
-  "kotlin": {"title": "IssuerClients.kt", "src": "class IssuerClients {\n    private val clients = ConcurrentHashMap<String, IssuerClient>()\n\n    // looks the same, isn't: two threads can both run connect() for one key\n    fun clientForRacy(issuerId: String): IssuerClient =\n        clients.getOrPut(issuerId) { connect(issuerId) }\n\n    // the same guarantee as Java: call the JDK method\n    fun clientFor(issuerId: String): IssuerClient =\n        clients.computeIfAbsent(issuerId) { connect(it) }\n\n    private fun connect(issuerId: String): IssuerClient = IssuerClient(issuerId)   // opens a connection\n}"},
-  "note": "Sometimes you need one lazy value per key, such as one connection per card issuer, the bank that issued a card. Both versions keep the connections in a `ConcurrentHashMap`. Kotlin's `getOrPut` reads like `computeIfAbsent`, and on a concurrent map it never replaces a value that is already there. But its docs say the lambda may run even if the key is already in the map. So two threads can both connect, every caller ends up with the same client, and the losing connection is dropped without being closed. `computeIfAbsent` is the JDK's atomic version: the function runs at most once per missing key. Its Javadoc asks you to keep that function short, because other updates to the map can wait while it runs. For a slow connect, store a lazy in the map, `clients.computeIfAbsent(id) { lazy { connect(id) } }.value`, so the map is busy only while the cheap `Lazy` object is made."
+  "title": "One lazy value for each key: computeIfAbsent in Java, and getOrPut in Kotlin",
+  "java": {"title": "IssuerClients.java", "src": "class IssuerClients {\n    private final ConcurrentMap<String, IssuerClient> clients = new ConcurrentHashMap<>();\n\n    IssuerClient clientFor(String issuerId) {\n        // connect runs one time for a key that is not in the map\n        return clients.computeIfAbsent(issuerId, this::connect);\n    }\n\n    private IssuerClient connect(String issuerId) {\n        return new IssuerClient(issuerId);   // opens a connection\n    }\n}"},
+  "kotlin": {"title": "IssuerClients.kt", "src": "class IssuerClients {\n    private val clients = ConcurrentHashMap<String, IssuerClient>()\n\n    // looks the same, and is not: two threads can run connect() for one key\n    fun clientForRacy(issuerId: String): IssuerClient =\n        clients.getOrPut(issuerId) { connect(issuerId) }\n\n    // the same promise as in Java: call the method of the JDK\n    fun clientFor(issuerId: String): IssuerClient =\n        clients.computeIfAbsent(issuerId) { connect(it) }\n\n    private fun connect(issuerId: String): IssuerClient = IssuerClient(issuerId)   // opens a connection\n}"},
+  "note": "Sometimes you need one lazy value for each key, such as one connection for each bank. The two versions keep the clients in a `ConcurrentHashMap`. `getOrPut` of Kotlin reads as `computeIfAbsent` does, and it makes a weaker promise. Its [documentation](" + GETORPUT + ") says that it never replaces a value in the map, but the function can run when the key is already there.\n\nA test for this lesson asked 8 threads for one key, with a connect of 50 ms. With `getOrPut`, connect ran 8 times in each of three runs, and each thread got the same client. The map kept one client, and the 7 other results had no owner. With `computeIfAbsent`, connect ran one time.\n\nThe [Javadoc](" + CHM + ") of `computeIfAbsent` asks for a short function, because other updates of the map can wait during its run. For a slow connect, store a `Lazy` in the map: `clients.computeIfAbsent(id) { lazy { connect(id) } }.value`. In the same test, connect ran one time with this form."
  },
  "worked": {
-  "title": "Make lazily downloaded discount rules safe",
+  "title": "Download the discount rules at the first payment",
   "steps": [
-   {"say": "The shop's program downloads the day's discount rules from head office on first use. The download takes 300 ms, and sometimes it fails. When the shop opens, 200 payments arrive at once. Name the two bugs, then choose a tool before you read on.",
-    "code": "public class DiscountRulesProvider {\n    private final RulesClient rulesClient;\n    private DiscountRules rules;                // a plain field\n\n    public DiscountRulesProvider(RulesClient rulesClient) { this.rulesClient = rulesClient; }\n\n    public DiscountRules rules() {              // called by every payment thread\n        if (rules == null) {\n            rules = rulesClient.download();     // 300 ms, and it can fail\n        }\n        return rules;\n    }\n}", "lang": "java",
-    "alt_lang": "kotlin", "alt_code": "class DiscountRulesProvider(private val rulesClient: RulesClient) {\n    private var rules: DiscountRules? = null    // a plain field\n\n    fun rules(): DiscountRules {                // called by every payment thread\n        if (rules == null) {\n            rules = rulesClient.download()      // 300 ms, and it can fail\n        }\n        return rules!!\n    }\n}"},
-   {"say": "First, check-then-act: every payment in the first 300 ms sees `null` and starts its own download. Second, a plain field: a payment thread can see the reference before the rules' fields. Now the tool. Not the holder: the field belongs to one object, and a failed download must be tried again on the next payment, not turned into `NoClassDefFoundError`. A volatile double check fits, and in Kotlin `by lazy` is that double check.", "code": "", "lang": ""},
-   {"say": "Write it with a label on each step. In Kotlin the whole thing is one line, and the retry after a failure comes from the standard library.",
-    "code": "public class DiscountRulesProvider {\n    private final RulesClient rulesClient;\n    private volatile DiscountRules rules;               // 1. volatile: the fast path needs the edge\n\n    public DiscountRulesProvider(RulesClient rulesClient) { this.rulesClient = rulesClient; }\n\n    public DiscountRules rules() {\n        DiscountRules r = rules;                        // 2. fast path: one volatile read\n        if (r != null) return r;\n        synchronized (this) {                           // 3. slow path: one download at a time\n            r = rules;\n            if (r == null) {                            // 4. check again: someone may have won\n                r = rulesClient.download();             //    if this throws, nothing is stored\n                rules = r;                              // 5. publish the finished rules\n            }\n            return r;\n        }\n    }\n}", "lang": "java",
-    "alt_lang": "kotlin", "alt_code": "class DiscountRulesProvider(private val rulesClient: RulesClient) {\n    // SYNCHRONIZED by default: steps 1 to 5 of the Java version, plus a retry if download() throws\n    val rules: DiscountRules by lazy { rulesClient.download() }\n}"},
-   {"say": "Ask one more question: does every payment need the rules anyway? Then lazy buys you a slow first payment, and a failure you discover on the first customer instead of at startup. Download the rules when the program starts and publish them through a volatile field, as in Safe publication. Keep lazy for values that some calls never need.", "code": "", "lang": ""}
+   {"say": "A shop program downloads the discount rules of the day from the head office at the first use. The download takes 300 ms, and sometimes it fails. When the shop opens, 200 payments arrive at the same time. Find the two faults, and choose a tool, before you read the next step.",
+    "code": "public class DiscountRulesProvider {\n    private final RulesClient rulesClient;\n    private DiscountRules rules;                // a plain field\n\n    public DiscountRulesProvider(RulesClient rulesClient) { this.rulesClient = rulesClient; }\n\n    public DiscountRules rules() {              // each payment thread calls it\n        if (rules == null) {\n            rules = rulesClient.download();     // 300 ms, and it can fail\n        }\n        return rules;\n    }\n}",
+    "lang": "java", "alt_lang": "kotlin",
+    "alt_code": "class DiscountRulesProvider(private val rulesClient: RulesClient) {\n    private var rules: DiscountRules? = null    // a plain property\n\n    fun rules(): DiscountRules {                // each payment thread calls it\n        if (rules == null) {\n            rules = rulesClient.download()      // 300 ms, and it can fail\n        }\n        return rules!!\n    }\n}"},
+   {"say": "The first fault is a check and then a write with no lock. Each payment of the first 300 ms finds `null` and starts a download. The second fault is the plain field: a payment thread can get the reference before the fields of the rules. Now the tool. A holder class does not fit, because the field belongs to one object, and a failed download needs a second attempt. A `volatile` double check fits, and `by lazy` is that double check in Kotlin.", "code": "", "lang": ""},
+   {"say": "Write the double check with a number on each step. In Kotlin, the same code is one line.",
+    "code": "public class DiscountRulesProvider {\n    private final RulesClient rulesClient;\n    private volatile DiscountRules rules;               // 1. volatile: the fast path needs the link\n\n    public DiscountRulesProvider(RulesClient rulesClient) { this.rulesClient = rulesClient; }\n\n    public DiscountRules rules() {\n        DiscountRules r = rules;                        // 2. fast path: one volatile read\n        if (r != null) return r;\n        synchronized (this) {                           // 3. slow path: one download at a time\n            r = rules;\n            if (r == null) {                            // 4. second check: a thread before this one won\n                r = rulesClient.download();             //    if this throws, the field stays null\n                rules = r;                              // 5. publish the complete rules\n            }\n            return r;\n        }\n    }\n}",
+    "lang": "java", "alt_lang": "kotlin",
+    "alt_code": "class DiscountRulesProvider(private val rulesClient: RulesClient) {\n    // SYNCHRONIZED by default: steps 1 to 5 of the Java version, and a new attempt after an exception\n    val rules: DiscountRules by lazy { rulesClient.download() }\n}"},
+   {"say": "A test for this lesson ran the two Java versions on the test Mac, with 200 threads and a download of 300 ms. The first version made 200 downloads in each of three runs. The second version made 1 download, and the 200 calls ended after 307 to 310 ms. Then the download failed one time: call 1 threw the exception, and call 2 returned the rules after a second download.", "code": "", "lang": ""},
+   {"say": "Ask one more question: does each payment need the rules? If yes, lazy initialization gives a slow first payment, and a failure that shows at the first customer. Download the rules when the program starts, and publish them through a `volatile` field. Keep lazy initialization for a value that some runs never need.", "code": "", "lang": ""}
   ]
  },
  "lab": {
-  "title": "Three lazy initializers that build exactly once",
-  "minutes": 13,
-  "files": [
-   "labs/jmm/src/main/java/workbench/jmm/l05/DoubleCheckedLazy.java",
-   "labs/jmm/src/main/java/workbench/jmm/l05/CardBinTable.java",
-   "labs/jmm/src/main/java/workbench/jmm/l05/IssuerClients.java"
-  ],
+  "title": "Three lazy values that are built one time",
+  "minutes": 15,
+  "files": [f"{lab}/main/{P}/DoubleCheckedLazy.java", f"{lab}/main/{P}/CardBinTable.java", f"{lab}/main/{P}/IssuerClients.java"],
   "run": "./gradlew :jmm:test --tests 'workbench.jmm.l05.*'",
   "steps": [
-   "Meet the classes. `DoubleCheckedLazy` is a general lazy value that you'll write from scratch. `CardBinTable` is this lesson's card table, built with check-then-act. `IssuerClients` keeps one connection per card issuer, made on first use with a `get` and then a `put`.",
-   "Run the tests once. All six fail: the `DoubleCheckedLazy` tests hit the TODO or find no volatile field, the card table gets built more than once, and one issuer gets connected more than once.",
-   "Write `DoubleCheckedLazy`: a volatile field for the value, a field for the initializer, a fast path with one volatile read, and a `synchronized` slow path that checks again. Set the initializer to null once it has run.",
-   "Rewrite `CardBinTable.instance()` with the holder class idiom. Keep `creations()` as it is: calling it must not build the table.",
-   "Fix `IssuerClients.clientFor` with one map call, so each issuer is connected exactly once.",
-   "Run the tests until all six pass, then twice more."
+   "Read the three classes. You write `DoubleCheckedLazy`, `CardBinTable` builds its table with a check and then a write, and `IssuerClients` keeps one client for each issuer.",
+   "Run the tests, and read the messages. On the test Mac, all six tests failed: three with the `TODO` exception, and one because eight threads built eight tables.",
+   "Write `DoubleCheckedLazy.get()` as a double check on a `volatile` field. Set the initializer field to `null` after its run.",
+   "Change `CardBinTable.instance()` to the holder class idiom. Then fix `IssuerClients.clientFor` with one call of the map.",
+   "Run the tests three times, and write the result of each run."
   ],
   "hints": [
-   "The initializer field is only read and written inside the lock, so it doesn't need to be volatile. The value field is read outside the lock, so it does.",
-   "In `CardBinTable`, delete the static `instance` field and add `private static final class Holder { static final CardBinTable INSTANCE = new CardBinTable(); }`. Ask yourself why calling `creations()` doesn't initialize Holder.",
-   "`ConcurrentHashMap.computeIfAbsent` runs the function at most once per missing key. The compare block shows why Kotlin's `getOrPut` would not be enough."
+   "Only code under the lock reads and writes the initializer field, so a plain field is correct for it. The fast path reads the value field with no lock, so that field needs `volatile`.",
+   "In `CardBinTable`, delete the static field `instance`, and add `private static final class Holder { static final CardBinTable INSTANCE = new CardBinTable(); }`. Keep `creations()`: a call of it must not build the table.",
+   "`ConcurrentHashMap.computeIfAbsent` runs the function one time for a key that is not in the map."
   ],
-  "done_when": "All six tests in `LazyInitTest` pass, three runs in a row."
+  "done_when": "All six tests in `LazyInitTest` pass in three runs in sequence."
  },
  "drill": {
-  "title": "Holder and volatile double check from memory",
+  "title": "Write a holder class and a volatile double check from memory",
   "minutes": 5,
-  "prompt": "Close this page. Write (1) a static `CardBinTable.instance()` with the holder class idiom, and (2) a `printer()` method on a `Till` that connects to the printer on first use, with double-checked locking. Mark the line that needs volatile and say why. Then compare with the answer. Did you read the volatile field only once on the fast path?",
-  "answer": {"lang": "java", "src": "public final class CardBinTable {\n    private CardBinTable() { /* read the BIN file */ }\n\n    private static final class Holder {\n        static final CardBinTable INSTANCE = new CardBinTable();   // built once, under the class-init lock\n    }\n\n    public static CardBinTable instance() { return Holder.INSTANCE; }\n}\n\npublic final class Till {\n    private final Shop shop;\n    private volatile ReceiptPrinter printer;   // volatile: the fast path reads it without the lock\n\n    public Till(Shop shop) { this.shop = shop; }\n\n    public ReceiptPrinter printer() {\n        ReceiptPrinter p = printer;            // one volatile read\n        if (p != null) return p;\n        synchronized (this) {\n            p = printer;                       // check again under the lock\n            if (p == null) {\n                p = shop.connectPrinter();\n                printer = p;                   // a volatile write publishes the finished printer\n            }\n            return p;\n        }\n    }\n}",
-             "alt": {"lang": "kotlin", "src": "class CardBinTable private constructor() {\n    private object Holder {\n        val INSTANCE = CardBinTable()      // built once, on first access to Holder\n    }\n\n    companion object {\n        fun instance(): CardBinTable = Holder.INSTANCE\n    }\n}\n\nclass Till(private val shop: Shop) {\n    @Volatile private var printer: ReceiptPrinter? = null   // the fast path reads it without the lock\n\n    fun printer(): ReceiptPrinter {\n        printer?.let { return it }         // one volatile read\n        synchronized(this) {\n            printer?.let { return it }     // check again under the lock\n            val p = shop.connectPrinter()\n            printer = p                    // a volatile write publishes the finished printer\n            return p\n        }\n    }\n    // in everyday Kotlin: val printer by lazy { shop.connectPrinter() }\n}"}}
+  "prompt": "Close this page. Write a static `CardBinTable.instance()` with the holder class idiom. Then write a method `printer()` of a class `Till` that connects to the printer at the first use, with a double check. Mark the line that needs `volatile`, and say why. Then compare your code with the answer, and count the reads of the field on your fast path.",
+  "answer": {"lang": "java", "src": "public final class CardBinTable {\n    private CardBinTable() { /* read the file of the table */ }\n\n    private static final class Holder {\n        static final CardBinTable INSTANCE = new CardBinTable();   // one time, under the lock of the JVM\n    }\n\n    public static CardBinTable instance() { return Holder.INSTANCE; }\n}\n\npublic final class Till {\n    private final Shop shop;\n    private volatile ReceiptPrinter printer;   // volatile: the fast path reads it with no lock\n\n    public Till(Shop shop) { this.shop = shop; }\n\n    public ReceiptPrinter printer() {\n        ReceiptPrinter p = printer;            // one volatile read\n        if (p != null) return p;\n        synchronized (this) {\n            p = printer;                       // second check, under the lock\n            if (p == null) {\n                p = shop.connectPrinter();\n                printer = p;                   // the volatile write publishes the complete printer\n            }\n            return p;\n        }\n    }\n}",
+             "alt": {"lang": "kotlin", "src": "class CardBinTable private constructor() {\n    private object Holder {\n        val INSTANCE = CardBinTable()      // one time, at the first use of Holder\n    }\n\n    companion object {\n        fun instance(): CardBinTable = Holder.INSTANCE\n    }\n}\n\nclass Till(private val shop: Shop) {\n    @Volatile private var printer: ReceiptPrinter? = null   // the fast path reads it with no lock\n\n    fun printer(): ReceiptPrinter {\n        printer?.let { return it }         // one volatile read\n        synchronized(this) {\n            printer?.let { return it }     // second check, under the lock\n            val p = shop.connectPrinter()\n            printer = p                    // the volatile write publishes the complete printer\n            return p\n        }\n    }\n    // the usual Kotlin form: val printer by lazy { shop.connectPrinter() }\n}"}}
  },
  "recap": [
-  "Naive lazy initialization is check-then-act on a plain field: it can build twice and publish a half-built object.",
-  "Double-checked locking without volatile builds once but is still broken: the fast path, which takes no lock, has no edge to the write.",
-  "With a volatile field, double-checked locking is correct. Read the field once into a local, keep both checks, and use a sentinel if the value can be null.",
-  "The holder class idiom rides on class initialization: lazy, locked by the JVM, free after the first call. It's for statics only, and it never retries after a failure.",
-  "Kotlin's `by lazy` is a volatile double check with a sentinel and a retry on failure. PUBLICATION may run the initializer several times; NONE is for one thread only.",
-  "The limit: every lazy tool makes the first caller wait and hides failures until first use. If nearly every call needs the value, build it at startup."
+  "A double check on a plain field can give out a half-built object. Its fast path has no link to the writes of the builder.",
+  "The correct double check has a `volatile` field, one read into a local variable, a lock, and a second check under the lock.",
+  "A `synchronized` getter is correct and simple. On the test Mac, its cost was large with 8 threads and small with 1 thread.",
+  "A holder class is lazy and safe with no lock in your code, because the JVM initializes a class one time at its first use.",
+  "After a failed build, a holder class throws `NoClassDefFoundError` in each later call. A double check and `by lazy` build again.",
+  "`by lazy` of Kotlin is a `volatile` double check by default. `PUBLICATION` can run the initializer many times, and `NONE` is for one thread."
  ],
- "closing": "We started with a shop whose stockroom opens for the first customer, and two assistants who both went to open it. One key on a hook fixed that, at a price, and the double check got the price back. Only an OPEN sign hung last, a volatile field, kept customers out of the dark. Then the JVM opened rooms for us, and Kotlin's `lazy` did the double check in one word.\n\nNow search your own code for `== null` followed by `synchronized`. Each one is a double check, and its field must be `volatile`.\n\nNext, we'll take volatile's release and acquire apart, and label each read and write with exactly the care it needs.",
  "quiz": [
-  {
-   "q": "A double-checked singleton has a volatile field. A teammate removes `volatile` because \"the write already happens inside synchronized\", and the tests stay green. What do you tell them?",
-   "options": [
-    "That's fine: leaving the synchronized block publishes the object to every thread",
-    "A thread on the fast path takes no lock, so it has no edge to that write and can get a half-built object; the test machines are x86, which rarely shows it",
-    "It can now build two instances",
-    "It will deadlock when many threads call it"
-   ],
+  {"q": "The write of `table` is inside a `synchronized` block. Why does the field still need `volatile`?",
+   "options": ["Because `synchronized` makes no link between two threads", "The fast path takes no lock, so its read has no link", "Because the JVM releases a lock before the constructor ends", "Because two threads can hold one lock at the same time when the field is plain"],
    "answer": 1,
-   "why": "Leaving a lock creates an edge only to threads that later take the same lock. The fast path takes no lock, so only a volatile read gives it an edge. The second check still prevents two builds, so option 3 is wrong, and the bug just doesn't show on most x86 runs."
-  },
-  {
-   "q": "Each `Till` object needs its own connection to its receipt printer, made on first use. Connecting fails when the printer is switched off, and the next sale should try again. Which tool fits?",
-   "options": [
-    "The holder class idiom",
-    "An enum singleton",
-    "Double-checked locking on a volatile field, or Kotlin `by lazy`",
-    "`by lazy(LazyThreadSafetyMode.NONE)`"
-   ],
+   "why": "A lock links only the threads that take it. A caller on the fast path reads the field and returns with no lock. The `volatile` write is a release, and the `volatile` read is an acquire. So the caller sees the reference and the writes of the constructor together."},
+  {"q": "You delete the second check from a correct double check. Eight threads call `get()` at the same time, and the load takes 50 ms. How many tables does `DclDemo` count?",
+   "options": ["1", "2", "8", "0, and one exception"],
    "answer": 2,
-   "why": "The holder and the enum are static, one per program, and a failed class initialization is permanent: later calls get NoClassDefFoundError. A double check stores nothing when the initializer throws, so the next call tries again, and Kotlin's `lazy` promises the same retry. NONE is unsafe on a till that several threads share."
-  },
-  {
-   "q": "`Rates` has `static final Rates INSTANCE = new Rates();`, a constructor that prints `built`, and a static method `currency()` that returns \"EUR\". `main` prints `start`, then prints `Rates.currency()`. What is the output?",
-   "options": [
-    "start, built, EUR",
-    "start, EUR, and `built` only when INSTANCE is first read",
-    "built, start, EUR, because static fields are set when the JVM starts",
-    "start, EUR, built"
-   ],
-   "answer": 0,
-   "why": "Calling a static method is an active use, so the JVM initializes `Rates` first, and that runs `new Rates()`. Class initialization is lazy per class, not per field. A holder class is how you make the instance wait for its own first use."
-  },
-  {
-   "q": "A shared Kotlin object has `val pool by lazy(LazyThreadSafetyMode.PUBLICATION) { ConnectionPool(size = 20) }`, where `ConnectionPool` opens 20 network connections. A burst of requests arrives right after startup. What can happen?",
-   "options": [
-    "Nothing bad: PUBLICATION means the pool is published safely, so it's built once",
-    "Different callers keep using different pools",
-    "The callers deadlock",
-    "Several threads can each open a pool of 20 connections; one pool is kept and the others are dropped without being closed"
-   ],
+   "why": "On the test Mac, each of 9 rounds printed 8 loads and 8 distinct tables. The eight threads find `null` at the first check. Each thread then waits for the lock, and builds its own table. The second check stops them."},
+  {"q": "The static initializer of a holder class throws at the first call. What does the second call get?",
+   "options": ["A second attempt, which can pass", "The value `null`", "The same `ExceptionInInitializerError` as the first call", "`NoClassDefFoundError`"],
    "answer": 3,
-   "why": "PUBLICATION lets the initializer run on several threads at once and keeps one result, so everyone does end up with the same pool (option 2 is wrong). The extra pools were still created, and their connections leak. Anything with side effects belongs in the default SYNCHRONIZED mode."
-  },
-  {
-   "q": "From Safe publication, final fields and escaping this: a double-checked singleton without volatile, but every field of the singleton is `final`. What can a thread on the fast path see?",
-   "options": [
-    "null, which sends it to the slow path, or the complete object; the code is still fragile, because one non-final field added later breaks it",
-    "A half-built object, just like the non-final case",
-    "Always null, so every call takes the lock",
-    "Two different instances"
-   ],
+   "why": "`FailedBuildDemo` printed `ExceptionInInitializerError` for call 1 and `NoClassDefFoundError: Could not initialize class ...` for call 2. The JVM marks the class as erroneous after one failed attempt. For a build that can fail, use a double check or `by lazy`."},
+  {"q": "Eight threads read a `by lazy(LazyThreadSafetyMode.PUBLICATION)` value at the same time, and the initializer sleeps 50 ms. What did `LazyModesDemo` print?",
+   "options": ["8 runs of the initializer, and 1 distinct value", "1 run of the initializer, and 1 distinct value", "8 runs of the initializer, and 6 to 8 distinct values", "1 run of the initializer, and then a deadlock of the 7 other threads"],
    "answer": 0,
-   "why": "Final fields are seen as the constructor left them, even through a data race, so the race on the reference does no harm. jcstress `Singleton_07` shows no failures with a final field and failures without one. Relying on that is brittle; add volatile.",
-   "from": "jmm-04"
-  }
+   "why": "In `PUBLICATION` mode, each thread can run the initializer, and the first result wins. So each thread gets the same value. The line with 6 to 8 values is the result of `NONE`, and the line with 1 run is the result of `SYNCHRONIZED`."},
+  {"q": "Which of these publishes a lazy table safely, with no `volatile` and no `synchronized` in your code?",
+   "options": ["A plain static field with a check for `null`", "A `static final` field of a nested holder class", "A plain field that the constructor of the table writes", "A plain field, with `Thread.sleep(1)` before each read"],
+   "answer": 1,
+   "why": "A static initializer is one of the safe ways to publish an object. The JVM runs it one time, under the initialization lock of the class, and each later thread gets the complete instance. A plain field gives no link, and a sleep gives no link.",
+   "from": "jmm-04"}
  ],
  "flashcards": [
-  {"front": "Why is double-checked locking without volatile broken?", "back": "The fast path reads the field without the lock, so it has no happens-before edge to the write. A thread can see the reference before the constructor's writes and use a half-built object."},
-  {"front": "What one change makes double-checked locking correct?", "back": "Declare the field `volatile` (`@Volatile` in Kotlin). The volatile write publishes the finished object; the volatile read on the fast path sees it whole."},
-  {"front": "In the holder class idiom, what does the locking?", "back": "The JVM's class initialization. `Holder` is initialized once, under a JVM lock, the first time `Holder.INSTANCE` is read."},
-  {"front": "A holder's initializer throws on the first call. What does the second call get?", "back": "`NoClassDefFoundError: Could not initialize class ...$Holder`. Class initialization never retries; only a restart does."},
-  {"front": "What does `val x by lazy { ... }` compile to, and which mode does it use?", "back": "A `private final kotlin.Lazy x$delegate` field. The default mode is SYNCHRONIZED: double-checked locking on a volatile field."},
-  {"front": "LazyThreadSafetyMode.PUBLICATION vs SYNCHRONIZED?", "back": "PUBLICATION may run the initializer on several threads at once and keeps one result. SYNCHRONIZED runs it once while the other callers wait."},
-  {"front": "Kotlin `concurrentMap.getOrPut(k) { connect() }`: can `connect()` run twice for one key?", "back": "Yes. It never replaces a value, but the lambda may run on two threads. `computeIfAbsent` runs it at most once per missing key."}
+  {"front": "What is wrong with a double check on a plain field?", "back": "The fast path reads the field with no lock, so it has no link to the builder. A caller can get a reference to a half-built object."},
+  {"front": "Name the four pieces of a correct double check.", "back": "A `volatile` field. One read into a local variable. A lock. A second check under the lock."},
+  {"front": "What does the second check prevent?", "back": "A second build by a thread that waited for the lock. With no second check, 8 threads built 8 tables on the test Mac."},
+  {"front": "Write the holder class idiom.", "back": "`private static final class Holder { static final T INSTANCE = new T(); }`, and `static T instance() { return Holder.INSTANCE; }`."},
+  {"front": "When does the JVM initialize the holder class?", "back": "At the first call of `instance()`: the first read of a static field of `Holder` that is not a constant. It does this one time, under a lock."},
+  {"front": "The build of a holder class throws. What do later calls get?", "back": "`NoClassDefFoundError: Could not initialize class ...`. A double check and `by lazy` build again at the next call."},
+  {"front": "What do the three modes of the Kotlin `lazy` promise?", "back": "`SYNCHRONIZED`: one run, and the other threads wait. `PUBLICATION`: many runs are possible, and one value wins. `NONE`: nothing for more than one thread."}
  ],
  "terms": [
-  {"term": "Lazy initialization", "plain": "Building a value the first time it's needed instead of at startup."},
-  {"term": "Double-checked locking", "plain": "Check without a lock, then lock and check again before building. Correct only with a volatile field."},
-  {"term": "Fast path", "plain": "The first check in double-checked locking, which reads the field without taking the lock."},
-  {"term": "Holder class idiom", "plain": "Keep the instance in a private nested class, so the JVM builds it on the first call, once, under its class-initialization lock."},
-  {"term": "Class initialization", "plain": "The JVM running a class's static initializers once, before the class's first active use."},
-  {"term": "Enum singleton", "plain": "A one-constant enum used as a singleton; serialization and reflection can't make a second one."},
-  {"term": "Sentinel", "plain": "A private marker object meaning \"not set yet\", so a real null result can be kept too."},
-  {"term": "LazyThreadSafetyMode", "plain": "Kotlin's choice for `lazy`: SYNCHRONIZED (once, others wait), PUBLICATION (maybe many runs, one result), NONE (one thread only)."}
+  {"term": "Lazy initialization", "plain": "To build a value at its first use, and not at the start of the program."},
+  {"term": "Double-checked locking", "plain": "A check with no lock, then a lock and a second check before the build. It is correct only with a `volatile` field."},
+  {"term": "Fast path", "plain": "The first check of a double check. It reads the field with no lock."},
+  {"term": "Holder class idiom", "plain": "The instance is in a `static final` field of a private nested class. The JVM builds it one time, at the first use of that class."},
+  {"term": "Class initialization", "plain": "The JVM runs the static initializers of a class one time, under a lock, before the first use of the class."},
+  {"term": "Initializer", "plain": "The function that builds the lazy value: the lambda of `lazy`, or the supplier of a lazy class in Java."},
+  {"term": "LazyThreadSafetyMode", "plain": "The mode of the Kotlin `lazy`: `SYNCHRONIZED`, `PUBLICATION` or `NONE`."}
  ],
  "explain_back": {
-  "prompt": "A teammate asks: \"In our double-checked locking, the write to `table` happens inside a synchronized block. Why does the field still need to be volatile?\" Explain it in your own words.",
-  "answer": "The synchronized block only gives an edge to threads that take the same lock. The whole point of double-checked locking is that the fast path doesn't take the lock: once `table` is set, callers read it and return. That read has no edge to the write. So the JIT and the processor are free to let the reference become visible before the constructor's writes, and a caller can get a table that isn't null but isn't built either. Making the field volatile turns the write into a release and the fast-path read into an acquire, so a thread that sees the reference also sees everything written before it. The lock is still needed, for a different job: making sure only one thread builds the table."
+  "prompt": "A colleague says: \"In our double check, the write of `table` is inside a `synchronized` block. Why does the field need `volatile`?\" Explain it. Then say why our test with eight threads did not find the fault.",
+  "answer": "A `synchronized` block links only the threads that take the same lock. The purpose of a double check is a fast path with no lock: a caller reads `table` and returns. That read has no link to the write under the lock. So the caller can see the reference before the writes of the constructor, and it gets a half-built table. A `volatile` field makes the write a release and the read an acquire. The lock stays, for a different job: only one thread builds the table. The test did not find the fault because it counts the tables and does not look inside them. On the test Mac, the fault also showed only in code of the C1 compiler."
  },
  "deeper": {
-  "minutes": 10,
-  "body": "A lazy object can itself reach another thread through a race, and then its own fields matter. Kotlin's `SynchronizedLazyImpl` keeps its initializer in a field that isn't final, because it sets that field to null after the first run. The jcstress sample `Lazy_01_BrokenFactory` shows what a non-final factory field costs. On AArch64, the sample handed the lazy object itself to another thread through a plain field. That thread sometimes saw the factory as null and failed with an internal error, and in one sample the factory ran twice. `by lazy` doesn't hit this in practice, because the compiler keeps the `Lazy` in a private final `x$delegate` field, and final fields are safe once the owner's constructor has finished. If you write your own lazy wrapper and also want to drop the initializer, `Lazy_05_WrapperOneShot` shows the fix: a final field pointing to a small wrapper that holds the factory.\n\nClass initialization has one more rule worth knowing. Reading a `static final` field that is a compile-time constant, such as `static final int MAX_BINS = 3`, doesn't initialize the class at all: `javac` copies the value into the caller. That's why a holder only triggers on fields like `INSTANCE`, whose value is computed while the program runs.\n\nThe JDK is growing its own answer. JDK 25 previewed stable values (JEP 502). JDK 26 renamed the idea lazy constants (JEP 526, a second preview), and JDK 27 has a third preview (JEP 531). It's a JDK type for a value that is computed at most once and that the JIT may then treat as a constant, which a volatile field never can be. It's a preview API, a feature you switch on with `--enable-preview` and that may still change, so it stays out of these labs. It's worth following if you write libraries.\n\nFinally, the history. \"The Double-Checked Locking is Broken\" declaration, signed by memory model researchers and JVM engineers before Java 5, explains why no clever trick could save double-checked locking under the old memory model. The JSR-133 memory model of Java 5 fixed it by giving volatile its acquire and release meaning, which is the fix you used today."
+  "minutes": 6,
+  "body": "Four more facts are useful after the rules are clear.\n\nThe first fact: `null` needs care. A double check uses `null` for \"not built\". So an initializer that returns `null` runs again in each call. The [source of the Kotlin `lazy`](" + LAZYSRC + ") uses a private marker object for \"not built\", so `null` is a legal value there.\n\nThe second fact: the jcstress sample records no failure for an object with a `final` data field, on x86 and on 64-bit ARM. This is the promise for `final` fields from the lesson on safe publication. Do not build on it. One field that is not `final` breaks the promise, and the sample reads the field only one time, into a local variable.\n\nThe third fact: an `enum` with one constant is a singleton that the language protects. [Section 8.9](" + JLS8 + ") of the Java Language Specification names three mechanisms. An enum constant has no clone, reflection cannot make an instance, and deserialization makes no duplicate.\n\nThe fourth fact: Java gets its own lazy value. [JEP 531](" + JEP531 + ") is the third preview of an API for lazy constants, in JDK 27. Its first preview was the stable values of JEP 502 in JDK 25. The JEP says that the JVM treats a lazy constant as a true constant, with the same optimizations as for a `final` field. It is a preview API, so it needs a flag and can change. No run for this lesson used it."
  },
  "sources": [
-  {"title": "jcstress sample Singleton_07_BrokenNonVolatileDCL", "url": "https://github.com/openjdk/jcstress/blob/master/jcstress-samples/src/main/java/org/openjdk/jcstress/samples/primitives/singletons/Singleton_07_BrokenNonVolatileDCL.java"},
-  {"title": "Java Language Specification, chapter 12 (12.4 initialization of classes and interfaces)", "url": "https://docs.oracle.com/javase/specs/jls/se25/html/jls-12.html"},
-  {"title": "Kotlin docs: delegated properties, lazy properties", "url": "https://kotlinlang.org/docs/delegated-properties.html"},
-  {"title": "LazyThreadSafetyMode (Kotlin API)", "url": "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-lazy-thread-safety-mode/"},
-  {"title": "The \"Double-Checked Locking is Broken\" Declaration", "url": "https://www.cs.umd.edu/~pugh/java/memoryModel/DoubleCheckedLocking.html"}
+  {"title": "Java Language Specification, section 12.4: Initialization of Classes and Interfaces", "url": JLS12 + "#jls-12.4"},
+  {"title": "jcstress sample Singleton_07_BrokenNonVolatileDCL of OpenJDK", "url": S07},
+  {"title": "Kotlin standard library, LazyJVM.kt: the implementations of lazy", "url": LAZYSRC},
+  {"title": "ConcurrentHashMap.computeIfAbsent (Java SE 25 API)", "url": CHM},
+  {"title": "JEP 531: Lazy Constants (Third Preview)", "url": JEP531}
  ]
 }
 out = ROOT / "content/lessons/jmm-05.json"
