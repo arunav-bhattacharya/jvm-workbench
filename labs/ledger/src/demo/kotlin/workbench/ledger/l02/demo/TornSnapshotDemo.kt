@@ -30,6 +30,7 @@ fun main(args: Array<String>) {
     var taken = 0L
     var torn = 0L
     var worst = 0L
+    val t0 = System.nanoTime()
     while (writers.any { it.isAlive }) {
         val sum = if (locked) sumAllLocked(accounts) else sumOneByOne(accounts)
         taken++
@@ -38,8 +39,9 @@ fun main(args: Array<String>) {
             worst = maxOf(worst, Math.abs(sum - 50_000))
         }
     }
-    println("%s: %,d snapshots, %,d torn (worst off by %,d cents)"
-        .format(if (locked) "every lock held" else "one account at a time", taken, torn, worst))
+    val ms = (System.nanoTime() - t0) / 1_000_000              // the time that the 800,000 transfers took
+    println("%s: %,d snapshots, %,d torn (worst off by %,d cents), 800,000 transfers in %,d ms"
+        .format(if (locked) "every lock held" else "one account at a time", taken, torn, worst, ms))
 }
 
 // each read is safe on its own; the sum is not, because money moves between reads

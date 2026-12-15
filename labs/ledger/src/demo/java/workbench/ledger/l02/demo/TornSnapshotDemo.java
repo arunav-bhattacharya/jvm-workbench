@@ -36,6 +36,7 @@ public class TornSnapshotDemo {
             }));
         }
         long taken = 0, torn = 0, worst = 0;
+        long t0 = System.nanoTime();
         while (writers.stream().anyMatch(Thread::isAlive)) {
             long sum = locked ? sumAllLocked(accounts) : sumOneByOne(accounts);
             taken++;
@@ -44,8 +45,9 @@ public class TornSnapshotDemo {
                 worst = Math.max(worst, Math.abs(sum - 50_000));
             }
         }
-        System.out.printf("%s: %,d snapshots, %,d torn (worst off by %,d cents)%n",
-                locked ? "every lock held" : "one account at a time", taken, torn, worst);
+        long ms = (System.nanoTime() - t0) / 1_000_000;       // the time that the 800,000 transfers took
+        System.out.printf("%s: %,d snapshots, %,d torn (worst off by %,d cents), 800,000 transfers in %,d ms%n",
+                locked ? "every lock held" : "one account at a time", taken, torn, worst, ms);
     }
 
     // each read is safe on its own; the sum is not, because money moves between reads

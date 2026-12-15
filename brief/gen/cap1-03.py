@@ -1,512 +1,417 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
+"""Lesson cap1-03, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/cap1-03.py
+
+Each number in this lesson comes from a run of a demo in labs/ on the test Mac (Apple M2 Max, 12 cores,
+macOS 27.0.1, OpenJDK 25.0.5; OpenJDK 21.0.13 where the text says JDK 21). The runs are listed in
+brief/retrofit/cap1-03.md.
+"""
+import json, pathlib, re, sys
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, figure
+
 lab = "labs/ledger/src"
 PK = "kotlin/workbench/ledger/l03"
-PJ = "java/workbench/ledger/l03"
 DJ = "java/workbench/ledger/l03/demo"
 DK = "kotlin/workbench/ledger/l03/demo"
 read = lambda p: (ROOT / p).read_text()
-RUN = "./gradlew :ledger:demo -Pmain=workbench.ledger.l03.demo."
-
-
-def demo(name):
-    """A Kotlin demo with its runnable Java twin (FooJava.java), both read from disk."""
+demo = lambda name: f"./gradlew :ledger:demo -Pmain=workbench.ledger.l03.demo.{name}"
+def kt(name):
+    """The Kotlin twin of a Java demo: Foo.kt with a top-level main, class FooKt."""
     return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{DK}/{name}.kt"),
-            "run": RUN + name + "Kt", "file": f"{lab}/demo/{DK}/{name}.kt",
-            "alt": {"lang": "java", "title": f"{name}Java.java", "src": read(f"{lab}/demo/{DJ}/{name}Java.java"),
-                    "run": RUN + name + "Java", "file": f"{lab}/demo/{DJ}/{name}Java.java"}}
+            "run": demo(f"{name}Kt"), "file": f"{lab}/demo/{DK}/{name}.kt"}
+def jv(name):
+    """The Java demos of this lab have the name FooJava, and the Kotlin twins have the name Foo."""
+    return {"lang": "java", "title": f"{name}Java.java", "src": read(f"{lab}/demo/{DJ}/{name}Java.java"),
+            "run": demo(f"{name}Java"), "file": f"{lab}/demo/{DJ}/{name}Java.java", "alt": kt(name)}
+def pair(java, kotlin):
+    """A Java fence and its Kotlin twin, side by side, as the validator expects."""
+    return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+def same_as(path, snippet):
+    """A typed snippet must agree with the lab file: each of its code lines is a line of that file."""
+    strip = lambda line: re.sub(r"\s+", " ", line.split("//")[0]).strip()
+    have = {strip(l) for l in read(path).splitlines()}
+    for line in snippet.splitlines():
+        assert not strip(line) or strip(line) in have, f"not in {path}: {line}"
+    return snippet
 
-
-FIGURE = (
-    '<svg viewBox="0 0 700 290" role="img" aria-label="Each request gets its own virtual thread with one 300 ms deadline. '
-    'It calls the safety service through a 20-permit bulkhead and the daily-limit check at the same time, then hands the transfer '
-    'to the bounded ledger pool, which writes the journal and applies it">'
-    '<rect class="box" x="20" y="110" width="120" height="44" rx="8"/><text class="t" x="80" y="137" text-anchor="middle">10,000 requests</text>'
-    '<line class="ln" x1="140" y1="132" x2="168" y2="132" marker-end="url(#arr)"/>'
-    '<text class="t-s t-a" x="245" y="92" text-anchor="middle">one deadline: 300 ms</text>'
-    '<rect class="box-a" x="170" y="100" width="150" height="64" rx="8"/>'
-    '<text class="t" x="245" y="128" text-anchor="middle">virtual thread</text>'
-    '<text class="t-s t-m" x="245" y="148" text-anchor="middle">one per request</text>'
-    '<line class="ln" x1="320" y1="120" x2="348" y2="56" marker-end="url(#arr)"/>'
-    '<line class="ln" x1="320" y1="132" x2="348" y2="132" marker-end="url(#arr)"/>'
-    '<line class="ln" x1="320" y1="148" x2="348" y2="222" marker-end="url(#arr)"/>'
-    '<rect class="box-b" x="350" y="32" width="160" height="48" rx="8"/><text class="t" x="430" y="61" text-anchor="middle">safety: 20 permits</text>'
-    '<rect class="box" x="350" y="108" width="160" height="48" rx="8"/><text class="t" x="430" y="137" text-anchor="middle">daily-limit check</text>'
-    '<rect class="box-a" x="350" y="198" width="160" height="48" rx="8"/><text class="t" x="430" y="227" text-anchor="middle">ledger pool 8 + 80</text>'
-    '<line class="ln" x1="510" y1="56" x2="538" y2="56" marker-end="url(#arr)"/>'
-    '<rect class="box-dim" x="540" y="32" width="140" height="48" rx="8"/><text class="t" x="610" y="61" text-anchor="middle">safety service</text>'
-    '<line class="ln" x1="510" y1="222" x2="538" y2="222" marker-end="url(#arr)"/>'
-    '<rect class="box-ok" x="540" y="198" width="140" height="48" rx="8"/><text class="t" x="610" y="227" text-anchor="middle">journal, apply</text>'
-    '<text class="t-s t-bad" x="430" y="22" text-anchor="middle">late: small amounts pass, or try again</text>'
-    '<text class="t-s t-bad" x="430" y="270" text-anchor="middle">queue full: busy</text>'
-    '<text class="t-s t-m" x="610" y="270" text-anchor="middle">per-account locks</text>'
-    '</svg>')
-
-JSON_DUMP = """{"threadDump": {
-  "processId": "29205",
-  "runtimeVersion": "21.0.12.1+1-1-24.04.4-Ubuntu",
-  "threadContainers": [
-    {"container": "<root>", "parent": null, "owner": null, "threadCount": "7",
-     "threads": [{"tid": "1", "name": "main",
-                  "stack": ["java.base/java.lang.Thread.sleep0(Native Method)", "..."]}, "..."]},
-    {"container": "java.util.concurrent.ThreadPerTaskExecutor@7cded998", "parent": "<root>",
-     "owner": null, "threadCount": "10000",
-     "threads": [
-       {"tid": "19", "name": "request-0", "stack": [
-         "java.base/java.lang.VirtualThread.park(VirtualThread.java:596)",
-         "...",
-         "java.base/java.util.concurrent.CountDownLatch.await(CountDownLatch.java:230)",
-         "workbench.ledger.l03.demo.ParkedRequestsDemoKt.handle(ParkedRequestsDemo.kt:14)",
-         "..."]},
-       "...",
-       {"tid": "10025", "name": "request-9999", "stack": [
-         "java.base/java.lang.VirtualThread.park(VirtualThread.java:596)",
-         "...",
-         "java.base/java.util.concurrent.Semaphore.acquire(Semaphore.java:318)",
-         "workbench.ledger.l03.demo.ParkedRequestsDemoKt.handle(ParkedRequestsDemo.kt:12)",
-         "..."]}]},
-    {"container": "ForkJoinPool-1/jdk.internal.vm.SharedThreadContainer@3ee32429",
-     "parent": "<root>", "owner": null, "threadCount": "4",
-     "threads": [{"tid": "20", "name": "ForkJoinPool-1-worker-1", "stack": ["..."]}, "..."]},
-    "... three empty containers ..."
-  ]}}"""
-
-JSON_25 = """{"tid": "10027", "virtual": true, "name": "request-9999", "state": "WAITING",
- "parkBlocker": {"object": "java.util.concurrent.Semaphore$NonfairSync@bebad46"},
- "stack": ["java.base/java.lang.VirtualThread.park(VirtualThread.java:745)", "...",
-           "java.base/java.util.concurrent.Semaphore.acquire(Semaphore.java:318)",
-           "workbench.ledger.l03.demo.ParkedRequestsDemoKt.handle(ParkedRequestsDemo.kt:12)", "..."]}"""
-
-JQ = """jq -r '.threadDump.threadContainers[] | "\\(.threads | length)\\t\\(.container)"' /tmp/requests.json
-
-jq -r '.threadDump.threadContainers[].threads[].stack
-       | (map(startswith("workbench.")) | index(true)) as $i
-       | select($i != null and $i > 0)
-       | "\\(.[$i-1]) <- \\(.[$i])"' /tmp/requests.json | sort | uniq -c | sort -rn"""
-
-GROUPED = """   9980 java.base/java.util.concurrent.Semaphore.acquire(Semaphore.java:318) <- workbench.ledger.l03.demo.ParkedRequestsDemoKt.handle(ParkedRequestsDemo.kt:12)
-     20 java.base/java.util.concurrent.CountDownLatch.await(CountDownLatch.java:230) <- workbench.ledger.l03.demo.ParkedRequestsDemoKt.handle(ParkedRequestsDemo.kt:14)
-      1 java.base/java.lang.Thread.sleep(Thread.java:509) <- workbench.ledger.l03.demo.ParkedRequestsDemoKt.main(ParkedRequestsDemo.kt:34)"""
-
-SCREEN_KT = """fun screen(t: Transfer): Verdict {
-    val deadline = System.nanoTime() + budget.toNanos()                 // 1. one deadline for both checks
-    val perTask = Executors.newVirtualThreadPerTaskExecutor()
-    try {
-        val done = ExecutorCompletionService<Boolean>(perTask)
-        done.submit { safetyBulkhead.call(deadline - System.nanoTime()) { safety.passes(t) } }   // 2. start both
-        done.submit { limits.passes(t) }
-        repeat(2) {
-            val next = done.poll(deadline - System.nanoTime(), TimeUnit.NANOSECONDS)
-                ?: return fallback(t)                                    // 3. deadline passed: small-amount rule
-            val passed = try {
-                next.get()
-            } catch (e: ExecutionException) {
-                if (e.cause is TimeoutException) return fallback(t)      //    no safety permit in time
-                return Verdict.DECLINED                                  // 4. a check failed: fail fast
-            }
-            if (!passed) return Verdict.DECLINED                         // 4. a check said no: fail fast
-        }
-        return Verdict.APPROVED
-    } finally {
-        perTask.shutdownNow()                                            // 5. interrupt whatever still runs...
-        perTask.close()                                                  //    ...and wait until those threads end
-    }
-}"""
-
-SCREEN_JAVA = """Verdict screen(Transfer t) throws InterruptedException {
-    long deadline = System.nanoTime() + budget.toNanos();                // 1. one deadline for both checks
-    ExecutorService perTask = Executors.newVirtualThreadPerTaskExecutor();
-    try {
-        CompletionService<Boolean> done = new ExecutorCompletionService<>(perTask);
-        done.submit(() -> safetyBulkhead.call(deadline - System.nanoTime(), () -> safety.passes(t)));   // 2. start both
-        done.submit(() -> limits.passes(t));
-        for (int i = 0; i < 2; i++) {
-            Future<Boolean> next = done.poll(deadline - System.nanoTime(), TimeUnit.NANOSECONDS);
-            if (next == null) return fallback(t);                        // 3. deadline passed: small-amount rule
-            try {
-                if (!next.get()) return Verdict.DECLINED;                // 4. a check said no: fail fast
-            } catch (ExecutionException e) {
-                if (e.getCause() instanceof TimeoutException) return fallback(t);   // no safety permit in time
-                return Verdict.DECLINED;                                 // 4. a check failed: fail fast
-            }
-        }
-        return Verdict.APPROVED;
-    } finally {
-        perTask.shutdownNow();                                           // 5. interrupt whatever still runs...
-        perTask.close();                                                 //    ...and wait until those threads end
-    }
-}"""
-
-L = {
- "id": "cap1-03",
- "title": "Serve it with virtual threads",
- "minutes": 40,
- "goal": "By the end you can serve the ledger with one virtual thread per request, cap a slow outside service with one shared semaphore, give every request one deadline with a fallback, run two checks at once that stop at the first no, keep slow work out of the account locks, read a JSON dump of 10,000 waiting virtual threads, and defend the whole design in a review.",
- "opening": """Picture the bank's app on a phone. A customer taps "send", and a request, one message asking the bank to move money, reaches the bank's program. Thousands of customers do this at once. Before any money moves, the bank asks two questions. A safety service, an outside program, says whether the transfer looks like theft. It usually answers in 20 ms; on a bad day it takes 2 seconds. A quick second check asks whether the transfer fits the account's daily limit.
-
-Virtual threads, which a program can start by the thousand, make it easy to give every request its own thread. That's the trap. Unlimited threads mean unlimited calls to the safety service, and on its bad day every request waits as long as it does.
-
-Run it on a pool you can reason about gave the journal a pool with a reason for every number. Requests are different: many, and mostly waiting. In this lesson, we'll give each request its own virtual thread, a written limit on every scarce thing and one deadline. Then we'll stop at the first no, keep slow work out of the locks, and read 10,000 waiting threads in one dump. Before we start, make a guess, and keep it in mind.""",
- "warmup": {
-  "q": "The bank's server gets 2,000 transfer requests a second. Each spends about 150 ms waiting on the safety service and almost no time anywhere else. With one thread per request, about how many threads are busy at once?",
-  "options": ["About 2", "About 300", "About 2,000", "About 150"],
-  "answer": 1,
-  "why": "Little's law from The thread-per-request wall: requests in flight = 2,000 a second x 0.15 s = 300. If the safety service slows to 2 s, the same traffic needs 4,000. Platform threads make that costly and virtual threads make it cheap, which moves the question to what each of those requests is allowed to call. 2,000 forgets that each request leaves after 150 ms, and 150 forgets the rate."
- },
- "sections": [
-  {
-   "h": "One request, one virtual thread, and every limit written down",
-   "body": """Let's follow one request through the server. It spends almost all its time waiting: on the safety service, on the daily-limit check, on the ledger pool. The thread-per-request wall gave us the number for that: requests in flight = rate x time. At 2,000 requests a second and 150 ms each, 300 requests are in flight. When the safety service slows to 2 s, 4,000 are. A platform thread is a thread the operating system runs. One per request would mean 4,000 of them, each reserving about 1 MB for its stack (the memory that holds its chain of method calls), created at the worst moment.
-
-That lesson's restaurant gave every table a personal waiter, who stood at the kitchen door the whole time. How virtual threads work kept only a few waiters, and clipped each table's order slip to a board while it waited. A **virtual thread** is that order slip: a thread the JVM manages itself. While it waits on a network call, a lock or a semaphore, it lets go of its **carrier**, the platform thread that runs it. Its stack waits on the heap, the memory where Java keeps its objects. So 4,000 waiting requests cost 4,000 small objects, not 4,000 operating-system threads.
-
-So the server starts one new virtual thread for each request, and never pools them:
-
-```java
-List<Reply> serveAll(List<Transfer> requests) throws Exception {
+# ------------------------------------------------------------------ part 1: the limits (the video is here, index 0)
+SERVE_JAVA = '''List<Reply> serveAll(List<Transfer> requests) throws Exception {
     try (ExecutorService perRequest = Executors.newVirtualThreadPerTaskExecutor()) {
         List<Future<Reply>> replies = new ArrayList<>();
-        for (Transfer t : requests) replies.add(perRequest.submit(() -> handle(t)));   // 1. start every request
+        for (Transfer t : requests) replies.add(perRequest.submit(() -> handle(t)));   // 1. start each request
         List<Reply> out = new ArrayList<>();
         for (Future<Reply> f : replies) out.add(f.get());                             // 2. then wait, in order
         return out;
     }                                                                                  // 3. close() waits for all
-}
-```
-
-```kotlin
-fun serveAll(requests: List<Transfer>): List<Reply> =
+}'''
+SERVE_KT = same_as(f"{lab}/solution/{PK}/TransferServer.kt", '''fun serveAll(requests: List<Transfer>): List<Reply> =
     Executors.newVirtualThreadPerTaskExecutor().use { perRequest ->
-        val replies = requests.map { t -> perRequest.submit(Callable { handle(t) }) }   // 1. start every request
+        val replies = requests.map { t -> perRequest.submit(Callable { handle(t) }) }   // 1. start each request
         replies.map { it.get() }                                                       // 2. then wait, in order
-    }                                                                                   // 3. close() waits for all
-```
+    }                                                                                   // 3. close() waits for all''')
 
-First we submit every request, each on its own new virtual thread (1). Then we wait for the replies, in order (2). Leaving the block calls `close()`, which waits for every request to finish (3).
+S0 = f"""Give each request its own virtual thread, and put a written limit on each resource that the request uses. A request to this bank waits for most of its time. A safety service outside the bank says if a transfer looks like theft. It answers in 20 ms on a normal day, and in 2 seconds on a bad day. A second check tests the daily limit of the account. Then the ledger pool writes the journal.
 
-Now the trap from the opening. Moving a blocking service to virtual threads warned that an old pool was also a limit nobody had written down. Take the pool away, and nothing stops 4,000 requests from calling the safety service at once. So every scarce thing gets a limit, written down where we can see it:
+How many requests are in progress? The lesson on the thread-per-request wall gives the arithmetic: the arrival rate times the time of one request. At 2,000 requests a second and 150 ms each, 300 requests are in progress. With the 2 seconds of the bad day, 4,000 are. A virtual thread for each of them is cheap, because it releases its carrier thread while it waits.
 
-- The safety service (banks call this a fraud check): one shared `Semaphore`, a counter of permits that threads take and give back, with 20 permits held only during the safety call. These are the 20 grill tokens from Using virtual threads. A limit like this, on one slow outside service, is a **bulkhead**, named after the walls in a ship that stop one flooded room from sinking the rest.
-- The journal: lesson 2's `ledger-` pool, 8 threads and 80 slots, which answers "busy" when it's full.
-- Each request: one deadline of 300 ms for all of its checks.
+{pair(SERVE_JAVA, SERVE_KT)}
 
-The ledger pool stays a pool of platform threads on purpose. It isn't there to save threads; it's a limit with a queue and a rejection rule, around work we want bounded. Request threads wait for its answer with `future.get()`. A future is the takeaway ticket from Callable, Future, cancellation and interruption: a claim on a result that isn't ready yet. Waiting on one costs a virtual thread a little heap.
+1. Each request gets a new virtual thread, and no pool holds these threads.
+2. The loop collects the replies in the order of the requests.
+3. `close()` waits until each request has its reply.
 
-**Threads are free, so every limit sits on a resource. Write each one down.**
+The trap is the pool that this code removed. The lesson on the move of a blocking service to virtual threads showed it. An old pool of 200 threads also kept each service at 200 callers, and nobody wrote that limit down. With a thread for each request, all 4,000 requests call the safety service at the same moment.
 
-Twenty permits keep the safety service from being flooded. They don't stop a request from waiting as long as the service does on its bad day. That takes a deadline.""",
-   "figure": {"svg": FIGURE, "caption": "Threads are free, so every limit sits on a resource: 20 permits for the safety service, 8 threads and 80 slots for the journal, and one deadline per request."},
-   "aside": {
-    "title": "If you write web services, who starts these threads?",
-    "body": "Your framework does, once you ask it to. A web framework is the library that receives requests over the network and calls your code for each one. In Spring Boot, the setting `spring.threads.virtual.enabled=true` runs requests on virtual threads; in Quarkus, the `@RunOnVirtualThread` annotation does it for one endpoint. Neither adds the limits for you. The shared semaphore, the bounded pool and the deadline are still yours to write."
-   },
-   "try": {
-    "title": "Do the arithmetic before the load test",
-    "minutes": 3,
-    "steps": [
-     "The safety bulkhead has 20 permits, and a safety call normally takes 20 ms. How many safety checks a second can it pass? Is that enough for 400 requests a second? For 2,000?",
-     "On a bad day, each safety call takes 2 s, but the request interrupts it at its 300 ms deadline. How many requests a second now get a permit at all, and what happens to the rest?",
-     "Open `TransferServer.handle` in the lab. Find the one wait that has no timeout, and explain why it has none."
-    ],
-    "expect": "Twenty permits at 20 ms pass at most 20 / 0.02 = 1,000 checks a second: plenty for 400, not enough for 2,000. At 2,000 a second you'd need about 40 permits, if the safety service allows that many. On the bad day, each permit is held for 300 ms, so only about 20 / 0.3 = 67 requests a second get one; the rest wait for a permit until their deadline and fall back. The next section's demo shows exactly that. The wait without a timeout is `ledger.submit(t).get()`: once the ledger pool has accepted a transfer, the money may move, and a timeout would end the wait but not the transfer."
-   },
-   "refs": [
-    {"title": "JEP 444: Virtual Threads", "url": "https://openjdk.org/jeps/444", "kind": "read"}
-   ]
-  },
-  {
-   "h": "A shared limit and one deadline for the slow safety check",
-   "body": """The safety service is the slow, shared dependency. When it slows down, two things must not follow: every request waiting as long as it does, and every request piling onto it at once. A deadline stops the first, and the bulkhead stops the second.
+So each resource gets its own limit:
 
-The bulkhead is the shared semaphore from Using virtual threads, with one change: the wait for a permit is bounded by the time the request has left.
+- The safety service gets one shared `Semaphore` with 20 permits. A request holds a permit only for the call.
+- The ledger keeps the pool of the lesson "Run it on a pool you can reason about". Its bounded queue and its rejection rule are the limit, and a full pool gives the reply `BUSY`.
+- Each request gets one deadline of 300 ms for its two checks.
 
-```java
-<T> T call(long waitNanos, Callable<T> block) throws Exception {
-    if (!inFlight.tryAcquire(waitNanos, TimeUnit.NANOSECONDS))   // 1. outside the try
+One wait has no deadline: `ledger.submit(t).get()`. After the pool accepts a transfer, the money can move. A time limit at that place ends only the wait, and the client gets a wrong answer.
+
+Next action: do the box below on paper before you run a demo."""
+
+def limits(wide):
+    label = ("A request on its own new virtual thread starts two checks: the safety check, behind 20 permits, and the limits check. "
+             "One deadline of 300 milliseconds covers the two checks. Then the request goes to the ledger pool, which has a bounded queue.")
+    if wide:
+        s = Svg(700, 140, label)
+        s.text(350, 14, "one deadline: 300 ms", "cap mute")
+        s.card(10, 52, 170, 50, "Request", "sky", sub="a new virtual thread")
+        s.card(265, 24, 170, 50, "Safety check", "acc", sub="20 permits")
+        s.card(265, 84, 170, 50, "Limits check", "stone", sub="a fast check")
+        s.card(520, 52, 170, 50, "Ledger pool", "mint", sub="a bounded queue")
+        s.line(186, 68, 257, 52, "ln", head=True).line(186, 88, 257, 106, "ln", head=True)
+        s.line(441, 52, 512, 68, "ln", head=True).line(441, 106, 512, 88, "ln", head=True)
+        return s.svg()
+    s = Svg(340, 238, label)
+    s.card(10, 4, 320, 48, "Request", "sky", sub="a new virtual thread")
+    s.line(87, 58, 87, 86, "ln", head=True).line(253, 58, 253, 86, "ln", head=True)
+    s.text(170, 76, "deadline: 300 ms", "cap sm mute")
+    s.card(10, 92, 155, 48, "Safety check", "acc", sub="20 permits")
+    s.card(175, 92, 155, 48, "Limits check", "stone", sub="a fast check")
+    s.line(87, 146, 87, 174, "ln", head=True).line(253, 146, 253, 174, "ln", head=True)
+    s.card(10, 180, 320, 48, "Ledger pool", "mint", sub="a bounded queue")
+    return s.svg()
+
+FIG0 = figure("The thread of a request has no limit, and each resource behind it has one",
+              "The path of one request. An arrow goes from the caller to the thing that it calls.",
+              limits(True), limits(False),
+              "The lab has three limits. The safety service has 20 permits, the ledger pool has a bounded queue, and the two checks share one deadline of 300 ms.")
+
+# ------------------------------------------------------------------ part 2: the bulkhead
+BULK_JAVA = '''<T> T call(long waitNanos, Callable<T> block) throws Exception {
+    if (!inFlight.tryAcquire(waitNanos, TimeUnit.NANOSECONDS))   // 1. wait, with a limit, before the try
         throw new TimeoutException("no permit in time");
     try {
-        return block.call();                                      // 2. only the slow call holds it
+        return block.call();                                      // 2. only the slow call holds the permit
     } finally {
-        inFlight.release();                                       // 3. always given back
+        inFlight.release();                                       // 3. the permit comes back on each path
     }
-}
-```
-
-```kotlin
-fun <T> call(waitNanos: Long, block: () -> T): T {
-    if (!inFlight.tryAcquire(waitNanos, TimeUnit.NANOSECONDS))   // 1. outside the try
-        throw TimeoutException("no permit in time")
+}'''
+BULK_KT = same_as(f"{lab}/solution/{PK}/Bulkhead.kt", '''fun <T> call(waitNanos: Long, block: () -> T): T {
+    if (!inFlight.tryAcquire(waitNanos, TimeUnit.NANOSECONDS)) {   // 1. wait, with a limit, before the try
+        throw TimeoutException("no permit within ${waitNanos / 1_000_000} ms")
+    }
     try {
-        return block()                                            // 2. only the slow call holds it
+        return block()                  // 2. only the slow call holds the permit
     } finally {
-        inFlight.release()                                        // 3. always given back
+        inFlight.release()              // 3. the permit comes back on each path
     }
-}
-```
+}''')
 
-First, `tryAcquire` waits for a permit, but no longer than `waitNanos` (1). It sits outside the `try`, so a thread that never got a permit never gives one back. Then only the slow call runs while holding the permit (2). Finally, the `finally` returns the permit on every path: success, failure or interrupt (3).
+S1 = f"""Put one `Semaphore` in front of the slow service, share it between all requests, and give the wait for a permit a limit. The lesson on the use of virtual threads built this limit for a database. A limit on one slow service has the name bulkhead. The lab class `Bulkhead` adds one thing: the caller says how long it can wait.
 
-The **deadline** is one number, computed once per request: `System.nanoTime() + budget`. Every wait inside the request uses what is left of it: the wait for a permit, and the wait for the safety answer. When it runs out, the request stops waiting and falls back to a plain business rule. Small transfers, up to 50.00 here, go through without the safety answer, and larger ones get a fast "try again". Banks call this kind of fallback stand-in; we'll call it the small-amount rule. Where to draw the line is a decision about risk, not about code.
+{pair(BULK_JAVA, BULK_KT)}
 
-Stopping the wait is not enough, though. Remember the takeaway ticket: you give up and catch your bus, and nobody tells the kitchen. The kitchen timer from CompletableFuture: errors, timeouts and fan-out ended the wait, not the work. Here, an abandoned safety call keeps running and keeps its permit. On a bad day, abandoned calls fill all 20 permits, and new requests can't get one, even for a call that would succeed.
+1. `tryAcquire` waits for a permit, and not longer than `waitNanos`. The call is before the `try`, so a thread with no permit never releases one.
+2. Only the slow call runs with the permit.
+3. The `finally` block gives the permit back after a result, after an exception and after an interrupt.
 
-So at the deadline, the request interrupts its own call. An **interrupt** is Java's polite request to a thread to stop what it's waiting for. Trace the smallest case on a bad day. All 20 permits are held by calls that will take 2 s. A request for 40.00 arrives, and its wait for a permit starts. Meanwhile, another request reaches its deadline. It interrupts its own safety call, and that call's `finally` hands the permit back. Our request takes it. When our own deadline comes, it does the same: it interrupts its call, the permit goes back, and the small-amount rule lets 40.00 through.
+Make one `Bulkhead` for each service, and share it. A `Bulkhead` that each request makes for itself has 20 permits for one caller, so it limits nothing.
 
-Give the safety service's network client its own timeout of the same length as well, so a call that ignores the interrupt still ends.
+How many permits? One permit serves one call at a time. So 20 permits and calls of 20 ms pass 1,000 calls a second at most. The number is also a promise to the owner of the safety service: your code never sends more than 20 calls at the same moment.
 
-This section's demo sends 400 requests a second for 3 seconds. Here are a normal day and a bad one:
+`SafetyOutageDemoJava` sends 400 requests a second for 3 seconds, each on its own virtual thread. On the test Mac, a normal day and a bad day printed these lines:
 
 ```text
-safety service takes 20 ms: {approved=1200}
-most safety calls in flight: 16, slowest reply: 35 ms
-safety service takes 2000 ms: {let through=312, timed out=888}
-most safety calls in flight: 20, slowest reply: 326 ms
+safety service takes 20 ms: {{approved=1200}}
+most safety calls in flight: 12, slowest reply: 32 ms
+safety service takes 2000 ms: {{let through=298, timed out=902}}
+most safety calls in flight: 20, slowest reply: 309 ms
 ```
 
-The safety service had a terrible afternoon, and no customer waited longer than a third of a second for an answer. It never saw more than 20 calls at once, and about a quarter of the requests, the small ones, went through anyway.
+On the normal day, 12 calls at most were in progress, and each request was approved. On the bad day, the calls stopped at 20 in each run. With no bulkhead, 400 requests a second and a wait of 300 ms give 120 calls in progress.
 
-**A timeout ends the wait, not the work. Cancel what you stop waiting for.**
+A request that gets no permit waits, and not longer than its deadline. Then `call` throws a `TimeoutException`, and the request needs a rule for that case.
 
-One check now has a limit and a deadline. Each request makes two checks, though, and the order in which we collect their answers decides how fast a no arrives.""",
-   "try": {
-    "title": "Give the safety service a bad day",
-    "minutes": 4,
-    "steps": [
-     "Run `SafetyOutageDemo` (or `SafetyOutageDemoJava`): 400 requests a second for 3 seconds, and safety calls take 20 ms. Predict the verdicts and the most safety calls in flight.",
-     "Run it with `-Pargs=outage`, so every safety call takes 2 s. Amounts are random up to 200.00, and the small-amount rule lets through up to 50.00. Predict the share let through, and the slowest reply.",
-     "Delete the `call.cancel(true)` line and run the bad day again. Predict first: what changes, and why?"
-    ],
-    "code": demo("SafetyOutageDemo"),
-    "expect": "Normally all 1,200 are approved, with at most about 16 to 20 safety calls in flight (Little's law says 400 x 0.02 = 8 on average; bursts go higher), and the slowest reply well under 100 ms. On the bad day, about a quarter of the requests are let through (291 and 312 of 1,200 in runs here), the rest time out, the safety service never sees more than 20 calls, and the slowest reply is about 320 ms. Without the cancel, the verdicts look the same, but the slowest reply is about 2,300 ms (2,296 ms here): each request's executor closes at the end of its block, and `close()` waits for the safety call nobody cancelled. With a shared executor instead, the replies would be on time, and the abandoned calls would hold their permits for the full 2 s."
-   },
-   "refs": [
-    {"title": "Semaphore (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/Semaphore.html", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "Two checks at once, and the first no wins",
-   "body": """Each request runs two checks: the safety service, slow and behind the bulkhead, and the daily-limit check, which is fast. Run them at the same time, and a request costs the slower of the two, not the sum. Starting several pieces of work at once and gathering their answers is called a **fan-out**.
+Next action: run the box below, and write the largest number of calls in progress that you expect."""
 
-The trap is in how we gather the answers. Structured concurrency and scoped values pictured a head waiter who sends helpers to fetch the parts of one order, and doesn't leave until every helper is back. If he waits for the helpers in the order he sent them, a fast "no" waits behind a slow "yes". In this section's demo, the limit check says no after 10 ms, and the request still answers after about 600 ms:
+rows1 = [("Permits", 20, "20", "stone"), ("Normal day: most calls", 12, "12", "mint"), ("Bad day: most calls", 20, "20", "sky")]
+aria1 = ("Bars: the bulkhead has 20 permits. On the normal day, 12 safety calls at most were in progress. "
+         "On the bad day, 20 safety calls at most were in progress.")
+FIG1 = figure("On the bad day, the calls in progress stopped at the 20 permits",
+              "The largest number of safety calls in progress at the same moment, with 400 requests a second for 3 seconds.",
+              bars(rows1, 20, aria1, accent=2), bars(rows1, 20, aria1, accent=2, wide=False),
+              "Nine runs of `SafetyOutageDemoJava` on the normal day and nine on the bad day, on the test Mac. Each run printed 12, or 20 on the bad day.")
+
+# ------------------------------------------------------------------ part 3: the deadline
+DEAD_JAVA = same_as(f"{lab}/demo/{DJ}/SafetyOutageDemoJava.java", '''long deadline = System.nanoTime() + BUDGET_NANOS;        // 1. one deadline, computed one time
+Future<Boolean> call = perCall.submit(() -> safetyCall(deadline));
+try {
+    return call.get(deadline - System.nanoTime(), TimeUnit.NANOSECONDS) ? "approved" : "declined";
+} catch (TimeoutException e) {                          // 2. the deadline came first
+    if (cancelAtDeadline) call.cancel(true);            // 3. interrupt the call: it holds a permit
+    return fallback(cents);                             // 4. the rule for small amounts
+}''')
+DEAD_KT = same_as(f"{lab}/demo/{DK}/SafetyOutageDemo.kt", '''val deadline = System.nanoTime() + BUDGET_NANOS         // 1. one deadline, computed one time
+val call = perCall.submit(Callable { safetyCall(deadline) })
+return try {
+    if (call.get(deadline - System.nanoTime(), TimeUnit.NANOSECONDS)) "approved" else "declined"
+} catch (e: TimeoutException) {                         // 2. the deadline came first
+    if (cancelAtDeadline) call.cancel(true)             // 3. interrupt the call: it holds a permit
+    fallback(cents)                                     // 4. the rule for small amounts
+}''')
+
+S2 = f"""Compute one deadline for each request, and interrupt the call that you stop waiting for. The deadline is one number: `System.nanoTime()` plus the budget of 300 ms. Each wait in the request uses the time that is left, so two waits never add up to 600 ms. This is the core of the demo:
+
+{pair(DEAD_JAVA, DEAD_KT)}
+
+At the deadline the request has no answer, so a business rule decides. This bank lets a transfer of 50.00 or less go through, and it tells a larger one to try again. The place of that line is a decision about risk, and not about code.
+
+On the bad day, the demo let 298 requests through, and 902 timed out. The slowest reply took 306 to 320 ms in three runs. In three runs on a busy computer, it took 326 to 366 ms.
+
+A time limit ends the wait, and not the work. The lesson on cancellation showed it: after `get` gives up, the task runs on. The abandoned call still holds a permit. So line 3 interrupts the call, and the `finally` block of the bulkhead gives the permit back. The flag `cancelAtDeadline` is there for the box below.
+
+Does the interrupt matter? With the argument `recover`, the safety service is slow only in the first second. On the test Mac, the two forms printed:
+
+```text
+safety service takes 2000 ms in the first second, then 20 ms: {{approved=1004, let through=44, timed out=152}}
+safety calls that got a permit: 1,200 of 1,200
+safety service takes 2000 ms in the first second, then 20 ms, no interrupt at the deadline: {{approved=680, let through=116, timed out=404}}
+safety calls that got a permit: 708 of 1,200
+```
+
+With the interrupt, 972 to 1,004 requests were approved in three runs. With no interrupt, 664 to 680 were. The abandoned calls of the first second held the 20 permits for 2 seconds. In that time, new requests got no permit for a service that was healthy again.
+
+Give the network client of the safety service a time limit of its own also. A call that ignores the interrupt then still ends.
+
+Next action: run the box below, and write the number of approved requests that you expect for each form."""
+
+rows2 = [("With the interrupt", 1004, "1,004", "mint"), ("With no interrupt", 680, "680", "stone")]
+aria2 = ("Bars: of 1,200 requests, 1,004 were approved with the interrupt at the deadline, and 680 were approved with no interrupt. "
+         "The safety service was slow in the first second only.")
+FIG2 = figure("With the interrupt at the deadline, 1,004 of 1,200 requests were approved, and with no interrupt 680",
+              "Approved requests of 1,200. The safety service took 2 seconds in the first second of the run, and 20 ms after it.",
+              bars(rows2, 1200, aria2, accent=1), bars(rows2, 1200, aria2, accent=1, wide=False),
+              "One run of each form of `SafetyOutageDemoJava recover` on the test Mac. In three runs: 972 to 1,004 with the interrupt, and 664 to 680 with no interrupt.")
+
+# ------------------------------------------------------------------ part 4: fail fast
+FAST_JAVA = same_as(f"{lab}/demo/{DJ}/FailFastDemoJava.java", '''ExecutorService perTask = Executors.newVirtualThreadPerTaskExecutor();
+try {
+    CompletionService<Boolean> done = new ExecutorCompletionService<>(perTask);
+    done.submit(FailFastDemoJava::safetyCheck);        // 1. start the two checks
+    done.submit(FailFastDemoJava::limitsCheck);
+    String verdict = "approved";
+    for (int i = 0; i < 2; i++) {
+        if (!done.take().get()) { verdict = "declined"; break; }   // 2. the order of completion
+    }
+} finally {
+    perTask.shutdownNow();                     // 3. interrupt the check that still runs
+    perTask.close();                           // 4. wait until its thread ends
+}''')
+FAST_KT = same_as(f"{lab}/demo/{DK}/FailFastDemo.kt", '''val perTask = Executors.newVirtualThreadPerTaskExecutor()
+try {
+    val done = ExecutorCompletionService<Boolean>(perTask)
+    done.submit { safetyCheck() }                    // 1. start the two checks
+    done.submit { limitsCheck() }
+    var verdict = "approved"
+    for (i in 1..2) {
+        if (!done.take().get()) { verdict = "declined"; break }   // 2. the order of completion
+    }
+} finally {
+    perTask.shutdownNow()                        // 3. interrupt the check that still runs
+    perTask.close()                              // 4. wait until its thread ends
+}''')
+
+S3 = f"""Start the two checks at the same time, take their answers in the order of completion, and stop at the first no. Two checks that run together cost the time of the slower one, and not the sum. Work that starts some tasks together and collects their answers has the name fan-out.
+
+The trap is the order of the two `get()` calls. The code `safety.get() && limits.get()` waits for the safety check first. `FailFastDemoJava` has a safety check that says yes after 500 ms, and a limits check that says no after 10 ms. On the test Mac, one run printed:
 
 ```text
 in order: get() the safety check, then the limits check
-   541 ms  safety check answered
-   592 ms  verdict: declined
-```
-
-The answer was known at 10 ms. The customer heard it at 592.
-
-The fix is to take the answers in the order they finish, and stop at the first no:
-
-```java
-""" + SCREEN_JAVA + """
-```
-
-```kotlin
-""" + SCREEN_KT + """
-```
-
-`ExecutorCompletionService` hands us each future as it completes, so the first no is seen at once, and so is the first exception. Either one declines the transfer. The `finally` is what makes it **fail fast**, that is, stop all the other work at the first failure. `shutdownNow()` interrupts the check that is still running, and `close()` waits until its thread has really ended. That order matters, as Structured concurrency and scoped values showed. On JDK 21, a future cancelled with `cancel(true)` counts as done at once, so `close()` could return while its thread is still running. After `shutdownNow()`, `close()` waits for the threads themselves, so no check outlives its request. The same demo, collecting in completion order, printed:
-
-```text
+   539 ms  safety check answered
+   568 ms  verdict: declined
 fail fast: take results as they finish, stop the rest at the first no
     12 ms  verdict: declined
-    14 ms  safety check interrupted
+    13 ms  safety check interrupted
 ```
 
-Our `screen` is that head waiter, built by hand from an executor. JDK 25 has `StructuredTaskScope` for exactly this job. It's a preview API there, one you must switch on with `--enable-preview`, so it stays out of the labs. Go deeper shows the same screening with it.
+The answer was ready after 10 ms, and the client got it after 568 ms. The second form gives it after 12 ms:
 
-One rule binds every check: it has to stop when interrupted. `sleep`, locks, queues, latches and semaphores all do. A check that computes in a loop and never looks at the interrupt flag keeps running, and `close()` waits for it, deadline or not.
+{pair(FAST_JAVA, FAST_KT)}
 
-**Checks that run side by side pay off only if you collect them as they finish. Stop at the first no.**
+1. Each check runs on its own virtual thread.
+2. `ExecutorCompletionService` gives each `Future` when its task ends, so the loop sees the first no at once. An exception from a check also ends the loop.
+3. `shutdownNow()` interrupts the check that nobody needs. This is fail fast: stop all the work at the first failure.
+4. `close()` waits until that thread ends, so no thread lives longer than its request.
 
-Requests now wait cheaply and stop on time. One place could still hold a carrier thread captive: the account locks from lesson 1.""",
-   "try": {
-    "title": "Collect in order, then fail fast",
-    "minutes": 3,
-    "steps": [
-     "Run `FailFastDemo`. One transfer, two checks: the safety check answers yes after 500 ms, and the limits check answers no after 10 ms. Predict when each half prints its verdict.",
-     "In the fail-fast half, replace `done.take()` with the futures in submit order: keep the two futures that `done.submit` returns, and call `get()` on them in that order. Run it again."
-    ],
-    "code": demo("FailFastDemo"),
-    "expect": "Collected in order, the verdict comes after the safety check answers, at about 550 to 620 ms, though the answer was known at 10 ms. Fail fast prints `declined` at about 12 ms, and the safety check reports `interrupted` about 2 ms later, when `shutdownNow()` reaches it. After your change, the fail-fast half waits about 500 ms again: running checks side by side only pays if you also collect them in the order they finish."
-   }
-  },
-  {
-   "h": "Nothing slow under an account lock: keeping the carriers free",
-   "body": """Lesson 1 chose `ReentrantLock` for the accounts and promised a reason. Here it is. A virtual thread is **pinned** when it waits but can't let go of its carrier, so the carrier waits with it. Pinning, ThreadLocals and other traps pictured this as a waiter holding a hot pan. He can't clip his slip to the board, because he can't put the pan down.
+In three runs, the first form gave its verdict after 568 to 587 ms, and the second form after 12 to 16 ms. These times change with the load of the computer.
 
-On JDK 21 to 23, `synchronized` was that hot pan. A virtual thread that waited inside a `synchronized` block, or waited to enter one, held on to its carrier. JDK 24 cooled the pan (JEP 491), and JDK 25 is the first long-term-support release with that fix. Our labs compile for JDK 21 and must run there too, so the ledger uses `ReentrantLock`, which has always let a waiting virtual thread step off its carrier.
+The lesson on structured concurrency built the same owner of subtasks. The JDK class for it, `StructuredTaskScope`, is a preview API in JDK 25, so the lab uses an executor. The box "Go deeper" has the version with the JDK class.
 
-The lock type is the smaller half of the rule, though. The bigger half is that nothing slow happens while we hold an account lock. Here's what someone might write to make "write the journal and credit the account" one step:
+One rule applies to each check: it must stop at an interrupt. `sleep`, locks, queues and semaphores do that. A check that calculates in a loop and never tests the interrupt flag runs on, and `close()` waits for it.
 
-```java
-synchronized (shop) {              // or shopLock.lock()
-    journal.append(t);             // 20 ms of disk writing while holding the lock
-    shop.credit(t.cents());
-}
-```
+Next action: run the box below, and write the time of each verdict that you expect."""
 
-```kotlin
-synchronized(shop) {               // or shopLock.withLock { }
-    journal.append(t)              // 20 ms of disk writing while holding the lock
-    shop.credit(t.cents)
-}
-```
+rows3 = [("In submit order", 568, "568 ms", "stone"), ("In completion order", 12, "12 ms", "mint")]
+aria3 = ("Bars: the limits check said no after 10 milliseconds. In submit order, the request got the verdict after 568 milliseconds. "
+         "In completion order, it got the verdict after 12 milliseconds.")
+FIG3 = figure("The no was ready after 10 ms: in submit order it arrived after 568 ms, and in completion order after 12 ms",
+              "The time from the start of the two checks to the verdict of the request, in milliseconds.",
+              bars(rows3, 600, aria3, accent=0), bars(rows3, 600, aria3, accent=0, wide=False),
+              "One run of `FailFastDemoJava` on the test Mac. In three runs: 568 to 587 ms and 12 to 16 ms. The times change with the load of the computer.")
 
-This section's demo runs exactly that with one carrier thread. Twenty customers pay into one busy shop's account. Meanwhile a ticker, a small thread that wants to wake every 10 ms, measures how long it really waited. A long gap between ticks means the carrier was stuck. On JDK 21 it printed:
+# ------------------------------------------------------------------ part 5: the scope of the lock
+LOCK_JAVA = same_as(f"{lab}/demo/{DJ}/LockScopeDemoJava.java", '''shopLock.lock();
+try { journalWrite(); shopBalance += 100; } finally { shopLock.unlock(); }   // a wait of 20 ms in the lock''')
+LOCK_KT = same_as(f"{lab}/demo/{DK}/LockScopeDemo.kt", '''runVariant("journal inside ReentrantLock  ") { shopLock.withLock { journalWrite(); shopBalance += 100 } }''')
+FREE_JAVA = same_as(f"{lab}/demo/{DJ}/LockScopeDemoJava.java", '''journalWrite();                                              // the wait first, with no lock
+shopLock.lock();
+try { shopBalance += 100; } finally { shopLock.unlock(); }   // the lock for one addition''')
+FREE_KT = same_as(f"{lab}/demo/{DK}/LockScopeDemo.kt", '''runVariant("journal first, then the lock  ") { journalWrite(); shopLock.withLock { shopBalance += 100 } }''')
+
+S4 = f"""Keep the journal write, and each other wait, out of the account locks. A virtual thread that waits releases its carrier thread. The lesson on pinning showed the exception on JDK 21: a wait in a `synchronized` block kept the carrier. JDK 24 removed that case (JEP 491). The labs also run on JDK 21, so the ledger uses `ReentrantLock`: a wait in that lock never kept the carrier.
+
+The lock type is the smaller part of the rule. This code makes "write the journal and credit the account" one step, and it looks safe:
+
+{pair(LOCK_JAVA, LOCK_KT)}
+
+`LockScopeDemoJava` runs it with one carrier thread. Twenty virtual threads pay into the account of one busy shop, and a journal write takes 20 ms. A ticker thread wants to wake each 10 ms, and it records its longest gap. A long gap shows that the carrier was not free. On the test Mac with JDK 25:
 
 ```text
-JDK 21.0.12.1+1-1-24.04.4-Ubuntu, 1 carrier thread
-journal inside synchronized    20 transfers in  409 ms, longest gap between ticks: 414 ms
-journal inside ReentrantLock   20 transfers in  423 ms, longest gap between ticks:  20 ms
-journal first, then the lock   20 transfers in   22 ms, longest gap between ticks:  12 ms
+JDK 25.0.5.0.3, 1 carrier thread
+journal inside synchronized    20 transfers in  442 ms, longest gap between ticks:  15 ms
+journal inside ReentrantLock   20 transfers in  421 ms, longest gap between ticks:  15 ms
+journal first, then the lock   20 transfers in   23 ms, longest gap between ticks:  15 ms
 ```
 
-Read the rows one at a time. With `synchronized`, the ticker missed 414 ms of ticks: the carrier was pinned the whole time, so nothing else ran. With `ReentrantLock`, the ticker was fine. But the 20 payments still took over 400 ms, one after another, because each held the lock for its whole disk write. That's Little's law again: a lock held for 20 ms lets through at most 50 payments a second. With the journal written first and the lock taken only for the credit, all 20 took 22 ms.
+Read the two columns one at a time:
 
-Here are the same compiled classes on JDK 25:
+- The gap is 15 ms in each row, so no row pinned the carrier on JDK 25. The same compiled class on JDK 21 gave a gap of 511 to 549 ms in the `synchronized` row.
+- The first two rows took more than 400 ms with each lock type. The 20 payments wait in a line for one lock, and each one holds it for a write of 20 ms. Such a lock passes 50 payments a second at most.
+- The third row took 23 ms. The 20 writes wait at the same time, and the lock covers one addition:
+
+{pair(FREE_JAVA, FREE_KT)}
+
+So the rule from the first lesson of this capstone applies in its strongest form. In an account lock, read and write the accounts, and do nothing else. The ledger pool follows it: a task writes the journal first, and `apply` takes the two locks after that.
+
+To check a service that runs, record the JFR event `jdk.VirtualThreadPinned`. The lesson on pinning shows how to read it.
+
+Next action: run the box below, and write the two columns that you expect for each row."""
+
+rows4 = [("Write in synchronized", 442, "442 ms", "stone"), ("Write in ReentrantLock", 421, "421 ms", "stone"),
+         ("Write first, then the lock", 23, "23 ms", "mint")]
+aria4 = ("Bars: the time of 20 payments into one account, with a journal write of 20 milliseconds. With the write in a synchronized block: "
+         "442 milliseconds. With the write in a ReentrantLock: 421 milliseconds. With the write first and the lock after it: 23 milliseconds.")
+FIG4 = figure("With the journal write in the lock, 20 payments took 421 ms, and with the write first they took 23 ms",
+              "The time of 20 payments into one account on JDK 25, in milliseconds. One journal write takes 20 ms.",
+              bars(rows4, 450, aria4, accent=1), bars(rows4, 450, aria4, accent=1, wide=False),
+              "One run of `LockScopeDemoJava` on the test Mac. In three runs: 438 to 442 ms, 421 to 443 ms, and 21 to 23 ms. The times change with the load of the computer.")
+
+# ------------------------------------------------------------------ part 6: the JSON dump
+ENTRY = '''{
+  "tid": "23",
+  "virtual": true,
+  "name": "request-0",
+  "state": "WAITING",
+  "parkBlocker": { "object": "java.util.concurrent.CountDownLatch$Sync@3a8d3dff" },
+  "stack": [
+    "java.base/java.lang.VirtualThread.park(VirtualThread.java:745)",
+    ...
+    "java.base/java.util.concurrent.CountDownLatch.await(CountDownLatch.java:230)",
+    "workbench.ledger.l03.demo.ParkedRequestsDemoJava.handle(ParkedRequestsDemoJava.java:23)",
+    ...
+  ]
+}'''
+JQ = r'''jq -r '.threadDump.threadContainers[] | "\(.threads | length) \(.container)"' /tmp/requests.json
+
+jq -r '.threadDump.threadContainers[].threads[].stack
+  | (map(startswith("workbench.")) | index(true)) as $i
+  | select($i != null and $i > 0) | "\(.[$i-1]) <- \(.[$i])"' /tmp/requests.json | sort | uniq -c | sort -rn'''
+JQ_OUT = '''8 <root>
+0 java.util.concurrent.ThreadPoolExecutor@7e0babb1
+0 ForkJoinPool.commonPool/jdk.internal.vm.SharedThreadContainer@6f2de38d
+12 ForkJoinPool-1/jdk.internal.vm.SharedThreadContainer@6a64f670
+10000 java.util.concurrent.ThreadPerTaskExecutor@77a636e9
+
+9980 ...Semaphore.acquire(Semaphore.java:318) <- ...ParkedRequestsDemoJava.handle(ParkedRequestsDemoJava.java:21)
+  20 ...CountDownLatch.await(CountDownLatch.java:230) <- ...ParkedRequestsDemoJava.handle(ParkedRequestsDemoJava.java:23)
+   1 ...Thread.sleep(Thread.java:540) <- ...ParkedRequestsDemoJava.main(ParkedRequestsDemoJava.java:43)'''
+
+S5 = f"""Group the stacks of a JSON dump by the frame where your code waits. The lesson on the pool found two stuck threads with `jcmd <pid> Thread.print`. That command does not list virtual threads. `ParkedRequestsDemoJava` parks 10,000 requests on virtual threads with the names `request-0` and up. On the test Mac, `Thread.print` listed 33 threads and no `request-` thread: `main`, 12 carrier threads, and threads of the JVM.
+
+The command for virtual threads is `jcmd <pid> Thread.dump_to_file -format=json <file>`. This is one of its 10,000 entries on JDK 25. Each `...` is text that this page removed:
 
 ```text
-JDK 25.0.5.0.3+1-1-24.04.1-Ubuntu, 1 carrier thread
-journal inside synchronized    20 transfers in  411 ms, longest gap between ticks:  16 ms
-journal inside ReentrantLock   20 transfers in  412 ms, longest gap between ticks:  16 ms
-journal first, then the lock   20 transfers in   22 ms, longest gap between ticks:  12 ms
+{ENTRY}
 ```
 
-The pan cooled: the first row's gap dropped to the second row's. Its time didn't move, because the fix removes the pinning, not the line of payments waiting behind a slow lock.
+The entry says that the thread is virtual, that it waits, and which object it waits for. The stack has the newest call first.
 
-So the rule from synchronized and intrinsic locks holds in its strongest form. Inside an account lock, read and write the accounts, and nothing else. The journal write, the safety call and any logging that might wait all happen outside. That's why lesson 2's `LedgerService` writes the journal before `apply` takes a single lock.
-
-To check a running service, keep JFR's `jdk.VirtualThreadPinned` event switched on. JFR, the JDK Flight Recorder, is built into the JVM and logs events from a running program. This event records pins longer than 20 ms by default. The old `-Djdk.tracePinnedThreads` flag was removed in JDK 24.
-
-**Inside an account lock, touch the accounts and nothing else. Write the journal first.**
-
-When something does go wrong in a running server, though, we'll need to see 10,000 waiting threads at once.""",
-   "try": {
-    "title": "Pin a carrier, then free it",
-    "minutes": 4,
-    "steps": [
-     "Run `LockScopeDemo` (or `LockScopeDemoJava`). It forces one carrier thread and runs three versions of the same 20 payments. Predict both columns for each row before you look.",
-     "Explain the second row: nothing is pinned, so why are the payments still slow?",
-     "If you have JDK 24 or later installed, point `JAVA_HOME` at it, run the demo through Gradle again, and compare. Which number changes, and which stays?"
-    ],
-    "code": demo("LockScopeDemo"),
-    "expect": "On JDK 21 (the runs here): `synchronized` took 409 to 427 ms with a gap of over 400 ms in the ticks, because the pinned carrier couldn't run the ticker. `ReentrantLock` took 409 to 423 ms with a gap of 15 to 20 ms: the carrier was free, but the payments queued behind a lock held across a disk write. Journal first took 21 or 22 ms. On JDK 25, the first row's gap dropped to about 15 ms while its time stayed near 410 ms: JEP 491 removes the pinning, not the queue behind the lock."
-   },
-   "refs": [
-    {"title": "JEP 491: Synchronize Virtual Threads without Pinning", "url": "https://openjdk.org/jeps/491", "kind": "read"}
-   ]
-  },
-  {
-   "h": "Reading 10,000 waiting threads in one JSON dump",
-   "body": """Lesson 2 found a stuck pool with `jcmd <pid> Thread.print`. Run that on the bank's server while the safety service is having its bad day, and the request threads aren't there. Ten thousand requests are waiting, and the classic dump can't find a single one. On JDK 21, `Thread.print` lists platform threads only. JDK 24 added the virtual threads that are on a carrier at that moment, which on a bad day is almost none. A waiting virtual thread is a stack on the heap, not an operating-system thread, so the classic dump never sees it.
-
-The dump for virtual threads is `Thread.dump_to_file`. It writes every thread to a file, as plain text or as **JSON**, a text format for structured data that tools can read:
+The dump puts the threads into thread containers. A container is the thing that started the threads, such as your executor. The first command below counts the threads of each container. The second one finds the first frame of your code in each stack, and counts the stacks for each wait:
 
 ```bash
-jcmd <pid> Thread.dump_to_file -format=json /tmp/requests.json
+{JQ}
 ```
 
-Here is the demo's dump of 10,000 waiting requests on JDK 21, cut down to its shape:
-
-```json
-""" + JSON_DUMP + """
-```
-
-Threads sit in **thread containers**. A container is whatever started them: our executor, with its own entry and list of threads, or `<root>` for ordinary platform threads such as `main`. The 10,000 requests are one container, and the carriers are another (`ForkJoinPool-1`, one carrier per core). On JDK 21, each thread entry has only `tid`, `name` and `stack`. The named factory, `Thread.ofVirtual().name("request-", 0)`, is what gives us `request-9999` instead of an empty name, just as the `ledger-` name tags did in lesson 2.
-
-JDK 25 says more about each thread. The same demo on JDK 25 wrote this entry, trimmed:
-
-```json
-""" + JSON_25 + """
-```
-
-It says the thread is virtual and waiting, and what it waits for: a `Semaphore`, our bulkhead.
-
-Ten thousand stacks can't be read one at a time, so we group them. The tool `jq` is a small, free command-line program for picking values out of JSON. The first command below counts the threads in each container. The second finds, in each stack, the first line of our own code and the JDK line just above it, then counts how many threads share each pair:
-
-```bash
-""" + JQ + """
-```
+`jq` is a free command-line tool for JSON. On the test Mac, the two commands printed these lines. The page shortened the class names:
 
 ```text
-""" + GROUPED + """
+{JQ_OUT}
 ```
 
-That's the bad day in three lines: 20 requests are inside the safety call, 9,980 wait for a permit, and `main` sleeps. The bulkhead held, and the safety service is the problem. A dump of 10,000 threads is about 12 MB on JDK 21 and 15 MB on JDK 25. Write it to a file and read it with tools, never in a terminal.
+The first block shows the 10,000 requests in the container of the executor, and the 12 carrier threads in `ForkJoinPool-1`. The second block is the bad day in three lines. 9,980 requests wait for a permit, 20 are in the safety call, and `main` sleeps. So the bulkhead works, and the safety service is the fault.
 
-**Ten thousand stacks say nothing one at a time. Group them by where your code waits.**
+The file had 14.9 MB for the 10,000 threads. Nobody reads it line by line, and the two commands make it short.
 
-The dump also shows where this design stops: everything in it lives in one program's memory. Two copies of the program would each have their own ledger and locks, which protect nothing across the two. The design review below starts there.""",
-   "try": {
-    "title": "Dump 10,000 waiting requests",
-    "minutes": 5,
-    "steps": [
-     "Run `ParkedRequestsDemo` (or `ParkedRequestsDemoJava`) with `-Pargs=60`. It starts 10,000 requests on named virtual threads that all wait for a safety service that hangs, and prints its process id.",
-     "In a second terminal, run `jcmd <pid> Thread.print` and look for `request-` threads.",
-     "Run `jcmd <pid> Thread.dump_to_file -format=json /tmp/requests.json`, then the two `jq` commands from this section. To take a second dump, delete the file first or add `-overwrite`.",
-     "Before you read the counts, predict them: how many requests are inside the safety call, and how many wait for a permit?"
-    ],
-    "code": demo("ParkedRequestsDemo"),
-    "expect": "`Thread.print` shows no `request-` thread at all: only `main`, the four `ForkJoinPool-1-worker-N` carriers and the JVM's own threads. On JDK 21 the JSON file is about 12 MB, with 10,000 threads under the `ThreadPerTaskExecutor`, four carriers under `ForkJoinPool-1`, `main` and a few JVM threads under `<root>`, and some empty containers. Grouped by stack: 9,980 in `Semaphore.acquire` at line 12, 20 in `CountDownLatch.await` at line 14, and `main` in `Thread.sleep`. The Java twin shows the same counts with `ParkedRequestsDemoJava.handle`. On JDK 25, every entry also carries `\"virtual\": true`, its state and what it is waiting for, and the file is about 15 MB."
-   },
-   "refs": [
-    {"title": "Thread dump JSON schema (JDK 25 source)", "url": "https://github.com/openjdk/jdk/blob/jdk-25-ga/src/jdk.management/share/classes/com/sun/management/doc-files/threadDump.schema.json", "kind": "docs"}
-   ]
-  }
- ],
- "compare": {
-  "title": "The request handler and the fan-in, in both languages",
-  "java": {"title": "TransferServer.java", "src": """Reply handle(Transfer t) throws InterruptedException, ExecutionException {
-    Verdict verdict = screening.screen(t);
+Next action: run the box below, and take the two dumps in a second terminal."""
+
+rows5 = [("Wait for a permit", 9980, "9,980", "sky"), ("In the safety call", 20, "20", "mint")]
+aria5 = "Bars: of 10,000 parked requests, 9,980 wait for a permit of the bulkhead, and 20 are in the safety call."
+FIG5 = figure("Of 10,000 parked requests, 9,980 wait for a permit, and 20 are in the safety call",
+              "The virtual threads of `ParkedRequestsDemoJava`, grouped by the frame where the demo code waits.",
+              bars(rows5, 10000, aria5, accent=0), bars(rows5, 10000, aria5, accent=0, wide=False),
+              "From one JSON dump on the test Mac with JDK 25. The dump also listed 12 carrier threads, and `Thread.print` listed none of the 10,000 requests.")
+
+# ------------------------------------------------------------------ code of the other blocks
+HANDLE_JAVA = '''Reply handle(Transfer t) throws InterruptedException, ExecutionException {
+    Verdict verdict = screening.screen(t);                       // 1. the two checks, one deadline
     if (verdict == Verdict.DECLINED) return new Reply(t.id(), Status.DECLINED, false);
     if (verdict == Verdict.TIMED_OUT) return new Reply(t.id(), Status.TIMED_OUT, false);
     Outcome outcome;
     try {
-        outcome = ledger.submit(t).get();    // no timeout: the money may already be moving
+        outcome = ledger.submit(t).get();                        // 2. no time limit: the money can move
     } catch (RejectedExecutionException e) {
-        return new Reply(t.id(), Status.BUSY, false);
+        return new Reply(t.id(), Status.BUSY, false);            // 3. the ledger pool is full
     }
     Status status = outcome == Outcome.APPLIED ? Status.APPLIED : Status.INSUFFICIENT_FUNDS;
     return new Reply(t.id(), status, verdict == Verdict.LET_THROUGH);
-}
-
-List<Reply> serveAll(List<Transfer> requests) throws Exception {
-    try (ExecutorService perRequest = Executors.newVirtualThreadPerTaskExecutor()) {
-        List<Future<Reply>> replies = new ArrayList<>();
-        for (Transfer t : requests) replies.add(perRequest.submit(() -> handle(t)));
-        List<Reply> out = new ArrayList<>();
-        for (Future<Reply> f : replies) out.add(f.get());
-        return out;
-    }
-}"""},
-  "kotlin": {"title": "TransferServer.kt", "src": """fun handle(t: Transfer): Reply {
-    val verdict = screening.screen(t)
+}'''
+HANDLE_KT = same_as(f"{lab}/solution/{PK}/TransferServer.kt", '''fun handle(t: Transfer): Reply {
+    val verdict = screening.screen(t)                        // 1. the two checks, one deadline
     if (verdict == Verdict.DECLINED) return Reply(t.id(), Status.DECLINED)
     if (verdict == Verdict.TIMED_OUT) return Reply(t.id(), Status.TIMED_OUT)
     val outcome = try {
-        ledger.submit(t).get()               // no timeout: the money may already be moving
+        ledger.submit(t).get()                               // 2. no time limit: the money can move
     } catch (e: RejectedExecutionException) {
-        return Reply(t.id(), Status.BUSY)
+        return Reply(t.id(), Status.BUSY)                    // 3. the ledger pool is full
     }
     val status = if (outcome == Outcome.APPLIED) Status.APPLIED else Status.INSUFFICIENT_FUNDS
     return Reply(t.id(), status, letThrough = verdict == Verdict.LET_THROUGH)
-}
-
-fun serveAll(requests: List<Transfer>): List<Reply> =
-    Executors.newVirtualThreadPerTaskExecutor().use { perRequest ->
-        val replies = requests.map { t -> perRequest.submit(Callable { handle(t) }) }
-        replies.map { it.get() }
-    }"""},
-  "note": "The threads, executors and futures are the same JDK classes on both sides; what differs is how each language writes the edges. Kotlin has no checked exceptions, so `get()`'s `InterruptedException` and `ExecutionException` need no `throws` clause, and an interrupted request thread still throws out of `handle`. A `try` is an expression in Kotlin, which lets `val outcome = try { ... }` replace Java's assign-inside-try. `use` on an `ExecutorService` is Kotlin's try-with-resources, and both call `close()`, which waits for every request. Kotlin's default argument (`letThrough = false`) saves the third constructor argument that the Java record needs every time. In the lab, the Kotlin server calls the Java ledger from lesson 2 directly: same package, same module, and a record's accessors, such as `t.id()`, work as ordinary methods."
- },
- "worked": {
-  "title": "Review a screening that passes the quiet-day test",
-  "steps": [
-   {"say": "Here is a teammate's first version of screening. It passes the test where both checks answer in 20 ms. Before reading on, find what goes wrong when the safety service takes 2 s, and when the limits check says no.",
-    "code": """private final ExecutorService checkPool = Executors.newFixedThreadPool(20);   // "the bulkhead"
+}''')
+BAD_JAVA = '''private final ExecutorService checkPool = Executors.newFixedThreadPool(20);   // "the bulkhead"
 
 Verdict screen(Transfer t) throws Exception {
     Future<Boolean> safety = checkPool.submit(() -> safetyClient.passes(t));
@@ -517,8 +422,8 @@ Verdict screen(Transfer t) throws Exception {
     } catch (TimeoutException e) {
         return Verdict.LET_THROUGH;
     }
-}""", "lang": "java", "alt_lang": "kotlin",
-    "alt_code": """private val checkPool = Executors.newFixedThreadPool(20)          // "the bulkhead"
+}'''
+BAD_KT = '''private val checkPool = Executors.newFixedThreadPool(20)          // "the bulkhead"
 
 fun screen(t: Transfer): Verdict {
     val safety = checkPool.submit(Callable { safetyClient.passes(t) })
@@ -529,57 +434,55 @@ fun screen(t: Transfer): Verdict {
     } catch (e: TimeoutException) {
         Verdict.LET_THROUGH
     }
-}"""},
-   {"say": "There are five problems, each from an earlier lesson. The pool caps the whole task, so on a bad day the limits checks queue behind stuck safety calls: put the limit on the resource, not on a pool. Two timeouts of 300 ms in a row allow 600 ms, so there is no single deadline. A fast no from limits waits behind the safety answer, so it doesn't fail fast. On a timeout nothing is cancelled, so the abandoned calls keep all 20 pool threads busy, and the next requests time out before they even start. And every timeout lets the transfer through, whatever the amount.", "code": "", "lang": ""},
-   {"say": "The fix is the lab's `screen`. Each numbered comment answers one problem: a deadline computed once (1); the safety call alone behind a shared semaphore whose wait uses the time left (2); the small-amount rule only for small amounts (3); completion order and an early return, to fail fast (4); and `shutdownNow()` plus `close()`, so nothing outlives the request (5).",
-    "code": SCREEN_JAVA, "lang": "java", "alt_lang": "kotlin", "alt_code": SCREEN_KT},
-   {"say": "Check it against the lab's tests, which test what a real bank cares about. A stuck safety call ends at the deadline, is interrupted, and gives its permit back. A no from either check declines at once and interrupts the other one. A full bulkhead means the fallback, without calling the safety service at all. And 10,000 requests at once never put more than 50 calls into the safety service, while every APPLIED reply, replayed on the opening balances, gives exactly the ledger's final snapshot.", "code": "", "lang": ""}
-  ]
- },
- "lab": {
-  "title": "Serve the ledger: a virtual thread per request, a bulkhead, a deadline, fail fast",
-  "minutes": 15,
-  "files": [f"{lab}/main/{PK}/Bulkhead.kt", f"{lab}/main/{PK}/Screening.kt", f"{lab}/main/{PK}/TransferServer.kt",
-            f"{lab}/main/{PJ}/LedgerService.java"],
-  "run": "./gradlew :ledger:test --tests 'workbench.ledger.l03.*'",
-  "steps": [
-   "Run the tests once. All ten fail. This lab is in Kotlin, and the ledger underneath is lesson 2's Java solution, unchanged, in the same package, so Kotlin calls it directly. Read `TransferServer.handle`. It's written for you, and its one wait without a timeout is there on purpose.",
-   "Write `Bulkhead.call`, the grill tokens with a time limit: `tryAcquire(waitNanos, TimeUnit.NANOSECONDS)` before the `try`, throw `TimeoutException` if it returns `false`, run `block()` inside the `try`, and `release()` in `finally`.",
-   "Write `Screening.screen` in the four steps of its KDoc: one deadline, an `ExecutorCompletionService` over a fresh virtual-thread executor, two polls with the time left, and `shutdownNow()` then `close()` in a `finally`.",
-   "Write `TransferServer.serveAll`: `Executors.newVirtualThreadPerTaskExecutor().use { }`, with every request submitted before the first `get()`.",
-   "Run the tests until all ten pass, then twice more. The slowest one sends 10,000 requests through the whole program and replays every APPLIED reply against the final balances."
-  ],
-  "hints": [
-   "`return` inside `repeat { }` or inside a `try` expression returns from `screen` itself, because `repeat` is inline. `?: return fallback(t)` after `poll` handles the deadline in one line.",
-   "If the fail-fast tests time out, you are waiting for both checks. Take the futures from `poll` on the completion service, not the ones `submit` returned in order.",
-   "If a test says a permit didn't come back, check that `release()` is in a `finally` and that `tryAcquire` is outside the `try`.",
-   "If the virtual-thread test reports hundreds of new platform threads, you used a pool. `Executors.newVirtualThreadPerTaskExecutor()` starts one new virtual thread per task."
-  ],
-  "done_when": "All ten tests in `TransferServerTest` pass, three runs in a row."
- },
- "drill": {
-  "title": "Write the fail-fast fan-out with a deadline from memory",
-  "minutes": 6,
-  "prompt": "Close the lab. Write `fun firstNoWins(checks: List<() -> Boolean>, budget: Duration): Boolean?`. It runs every check on its own virtual thread, and returns `false` at the first `false` or exception, `true` if all pass, and `null` if the budget runs out first. No check may still be running when it returns.",
-  "answer": {"lang": "kotlin", "src": """fun firstNoWins(checks: List<() -> Boolean>, budget: Duration): Boolean? {
-    val deadline = System.nanoTime() + budget.toNanos()            // 1. one deadline
+}'''
+SCREEN_JAVA = '''Verdict screen(Transfer t) throws InterruptedException {
+    long deadline = System.nanoTime() + budget.toNanos();                // 1. one deadline for the two checks
+    ExecutorService perTask = Executors.newVirtualThreadPerTaskExecutor();
+    try {
+        CompletionService<Boolean> done = new ExecutorCompletionService<>(perTask);
+        done.submit(() -> safetyBulkhead.call(deadline - System.nanoTime(), () -> safety.passes(t)));   // 2. start the two
+        done.submit(() -> limits.passes(t));
+        for (int i = 0; i < 2; i++) {
+            Future<Boolean> next = done.poll(deadline - System.nanoTime(), TimeUnit.NANOSECONDS);
+            if (next == null) return fallback(t);                        // 3. the deadline: the fallback
+            try {
+                if (!next.get()) return Verdict.DECLINED;                // 4. a check said no
+            } catch (ExecutionException e) {
+                if (e.getCause() instanceof TimeoutException) return fallback(t);   // no permit in time
+                return Verdict.DECLINED;                                 // 4. a check failed
+            }
+        }
+        return Verdict.APPROVED;
+    } finally {
+        perTask.shutdownNow();                                           // 5. interrupt the check that still runs
+        perTask.close();                                                 //    and wait for its thread
+    }
+}'''
+SCREEN_KT = same_as(f"{lab}/solution/{PK}/Screening.kt", '''fun screen(t: Transfer): Verdict {
+    val deadline = System.nanoTime() + budget.toNanos()                 // 1. one deadline for the two checks
     val perTask = Executors.newVirtualThreadPerTaskExecutor()
     try {
         val done = ExecutorCompletionService<Boolean>(perTask)
-        checks.forEach { check -> done.submit { check() } }         // 2. start them all
-        repeat(checks.size) {
+        done.submit { safetyBulkhead.call(deadline - System.nanoTime()) { safety.passes(t) } }   // 2. start the two
+        done.submit { limits.passes(t) }
+        repeat(2) {
             val next = done.poll(deadline - System.nanoTime(), TimeUnit.NANOSECONDS)
-                ?: return null                                      // 3. out of time
-            val ok = try { next.get() } catch (e: ExecutionException) { false }
-            if (!ok) return false                                   // 4. the first no wins
+                ?: return fallback(t)                                    // 3. the deadline: the fallback
+            val passed = try {
+                next.get()
+            } catch (e: ExecutionException) {
+                if (e.cause is TimeoutException) return fallback(t)      //    no permit in time
+                return Verdict.DECLINED                                  // 4. a check failed
+            }
+            if (!passed) return Verdict.DECLINED                         // 4. a check said no
         }
-        return true
+        return Verdict.APPROVED
     } finally {
-        perTask.shutdownNow()                                       // 5. stop the rest...
-        perTask.close()                                             //    ...and wait until they have ended
+        perTask.shutdownNow()                                            // 5. interrupt the check that still runs
+        perTask.close()                                                  //    and wait for its thread
     }
-}""",
-   "alt": {"lang": "java", "src": """Boolean firstNoWins(List<Callable<Boolean>> checks, Duration budget) throws InterruptedException {
+}''')
+DRILL_JAVA = '''Boolean firstNoWins(List<Callable<Boolean>> checks, Duration budget) throws InterruptedException {
     long deadline = System.nanoTime() + budget.toNanos();            // 1. one deadline
     ExecutorService perTask = Executors.newVirtualThreadPerTaskExecutor();
     try {
@@ -587,151 +490,290 @@ fun screen(t: Transfer): Verdict {
         for (Callable<Boolean> check : checks) done.submit(check);   // 2. start them all
         for (int i = 0; i < checks.size(); i++) {
             Future<Boolean> next = done.poll(deadline - System.nanoTime(), TimeUnit.NANOSECONDS);
-            if (next == null) return null;                           // 3. out of time
+            if (next == null) return null;                           // 3. the time is over
             boolean ok;
             try { ok = next.get(); } catch (ExecutionException e) { ok = false; }
-            if (!ok) return false;                                   // 4. the first no wins
+            if (!ok) return false;                                   // 4. the first no decides
         }
         return true;
     } finally {
-        perTask.shutdownNow();                                       // 5. stop the rest...
-        perTask.close();                                             //    ...and wait until they have ended
+        perTask.shutdownNow();                                       // 5. stop the others
+        perTask.close();                                             //    and wait for their threads
     }
-}"""}}
- },
- "recap": [
-  "One new virtual thread per request, never pooled. Write every limit down instead: a shared semaphore for each slow outside service, a bounded pool for the journal, one deadline per request.",
-  "The wait for a permit and the call itself both use the time the request has left. At the deadline, interrupt the call, so its `finally` gives the permit back.",
-  "Fail fast: take answers in the order they finish, decline at the first no or failure, then `shutdownNow()` and `close()`, so no check outlives its request.",
-  "A fallback is a business rule: let small amounts through, and give the rest a fast \"try again\". Never put a timeout on the wait for the ledger, because the money may already be moving.",
-  "Nothing slow inside an account lock. On JDK 21, waiting inside `synchronized` pins the carrier; `ReentrantLock` doesn't pin, but a lock held across a disk write still makes everyone queue.",
-  "`Thread.print` doesn't show waiting virtual threads; `Thread.dump_to_file -format=json` does. Where the design stops: it lives in one program's memory, so two copies share no locks."
- ],
- "closing": """We started with a customer tapping "send" and a safety service having a bad day. Now each request has its own virtual thread, a deadline and written limits, and money moves only inside `apply`, under both locks.
-
-That's Part 1 in one program: locks kept the books right, the memory model made every handover safe, a pool with reasons ran the journal, and virtual threads let thousands of customers wait cheaply.
-
-Now search your own code for `get(` with a timeout, and ask what stops the work when the wait gives up.
-
-Next, we'll start Part 2 with Reactive programming. Our ledger said "busy" once its queue was full. What if the receiver could tell the sender how much it can take, before it fills up?""",
- "quiz": [
-  {"q": "A colleague moves `val permits = Semaphore(20)` from the safety client into `handle()`, so each request creates its own. What does the safety service see during a spike of 5,000 requests at once?",
-   "options": ["At most 20 calls at once, as before", "Up to 5,000 calls at once: every request has its own 20 permits",
-               "At most 1 call at once", "An IllegalStateException from the second semaphore"],
-   "answer": 1,
-   "why": "A semaphore limits only the threads that share it. One per request hands every request a full set of permits, so the limit is gone. Keep one per outside service, in a field that every request uses: one hook of grill tokens for the whole kitchen.",
-   "from": "vt-03"},
-  {"q": "The ledger runs on JDK 21, and `apply` uses `synchronized` on both accounts, held for microseconds with no disk writing inside. Ten thousand virtual threads pay into the same shop's account. What can happen?",
-   "options": ["Nothing bad: the critical section is too short to matter",
-               "The JVM throws IllegalMonitorStateException under that much contention",
-               "Virtual threads waiting to enter the shop's `synchronized` block pin their carriers, so heavy contention can leave no carrier free for other requests",
-               "Each virtual thread gets its own copy of the lock"],
-   "answer": 2,
-   "why": "On JDK 21 to 23, a virtual thread waiting to enter a `synchronized` block can't step off its carrier, so with one busy account every carrier can end up waiting there, and requests that never touch the account stop too. JDK 24 fixed it (JEP 491). `ReentrantLock` frees the carrier while its waiters wait, on every JDK. A short critical section makes each wait short; it doesn't make the pins harmless.",
-   "from": "vt-04"},
-  {"q": "`call.get(300, MILLISECONDS)` throws `TimeoutException`, the request answers with the small-amount rule, and the code does nothing else. What is the safety call doing now?",
-   "options": ["Still running, and holding its bulkhead permit until the safety service answers",
-               "Cancelled, because `get` with a timeout cancels the task",
-               "Interrupted, because its request thread moved on",
-               "Finished, because its future is now done"],
-   "answer": 0,
-   "why": "A timeout on `get` ends your wait, nothing more: the takeaway ticket again. Nobody told the task to stop, so it runs on and keeps its permit, and its future is not done. Cancel it with `cancel(true)`, or `shutdownNow()` on its executor, so the call is interrupted and its `finally` releases the permit.",
-   "from": "exec-04"},
-  {"q": "In a hand-built fail-fast fan-out on JDK 21, you call `cancel(true)` on the slow check's future, then `close()` on the virtual-thread executor. Why can `close()` return while the check is still running its `finally` block?",
-   "options": ["`cancel(true)` doesn't interrupt the thread",
-               "`close()` never waits for tasks",
-               "Virtual threads skip `finally` blocks after an interrupt",
-               "The executor counts a task as finished once its future is done, and `cancel` marks the future done at once"],
-   "answer": 3,
-   "why": "On JDK 21, the per-task executor tracks tasks by their futures, and `cancel(true)` completes the future at once while the thread is still finishing. `shutdownNow()` interrupts the threads and leaves the futures alone, so `close()` keeps waiting until each thread has really ended. That's why `screen` calls `shutdownNow()` and then `close()`.",
-   "from": "vt-05"},
-  {"q": "Why does `TransferServer.handle` wait for `ledger.submit(t).get()` with no timeout?",
-   "options": ["Because the ledger pool is so fast that it never matters",
-               "Because once the pool has accepted the transfer, it may be applied, and a timeout would report a failure for money that moved",
-               "Because `Future.get` has no timeout version",
-               "Because virtual threads can't be interrupted while they wait"],
-   "answer": 1,
-   "why": "The wait is already bounded by design: a full queue turns the transfer away at once with BUSY, and 80 queued transfers drain in about 50 ms. A timeout there would end the wait, not the transfer, so the customer would try again for a transfer that already happened. If you need a hard bound, answer \"accepted\" with the transfer id at once, and let the customer ask for the outcome later."}
- ],
- "flashcards": [
-  {"front": "Why one new virtual thread per request, not a pool of virtual threads?", "back": "Creating one is cheap, and a pool would cap the whole request. Cap the scarce resource with a shared semaphore instead."},
-  {"front": "What must happen to a safety call when its request's deadline passes?", "back": "Interrupt it (`cancel(true)` or `shutdownNow()`), so it stops and its `finally` releases the bulkhead permit. A timeout alone leaves an abandoned call holding the permit."},
-  {"front": "What makes a fan-out fail fast?", "back": "Take results in the order they finish, stop at the first no or failure, then `shutdownNow()` to interrupt the rest and `close()` to wait for them."},
-  {"front": "What is the small-amount rule (stand-in)?", "back": "A fallback: when a check can't answer in time, small amounts go through unchecked and larger ones are turned away."},
-  {"front": "On JDK 21, what pins a virtual thread in ledger code?", "back": "Waiting inside `synchronized`, or waiting to enter a busy `synchronized` block. `ReentrantLock` never pins. JDK 24 removed both cases (JEP 491)."},
-  {"front": "Why don't waiting virtual threads appear in `jcmd <pid> Thread.print`?", "back": "It lists platform threads, plus virtual threads mounted on a carrier from JDK 24. Use `jcmd <pid> Thread.dump_to_file -format=json <file>`."},
-  {"front": "How do you make 10,000 stacks in a JSON dump readable?", "back": "Group them: count threads per container, and count stacks by the line where your code starts, with `jq ... | sort | uniq -c`."}
- ],
- "terms": [
-  {"term": "Virtual thread", "plain": "A thread the JVM manages itself. While it waits, it lets go of its carrier, and its stack waits on the heap."},
-  {"term": "Bulkhead", "plain": "A separate, shared limit on one outside service, so one slow service can't take every thread or connection."},
-  {"term": "Deadline", "plain": "One point in time for the whole request. Every wait inside the request uses whatever is left of it."},
-  {"term": "Small-amount rule", "plain": "This lab's fallback, which banks call stand-in: when a check can't answer in time, small amounts go through unchecked and larger ones are refused."},
-  {"term": "Fail-fast fan-out", "plain": "Running several checks at once and stopping all of them at the first failure or no."},
-  {"term": "Pinning", "plain": "A virtual thread that waits but can't let go of its carrier, so the carrier waits with it."},
-  {"term": "Thread container", "plain": "A group in a JSON thread dump: the executor or scope that started a set of threads."}
- ],
- "explain_back": {
-  "prompt": "Design review. A sceptical senior engineer has read the whole ledger, all three lessons of it, and asks: \"Why virtual threads and a thread pool in the same program? Why 20 safety permits and not 200? What happens to the money when the safety service is down, when the program is stopped, and when two copies of it run at once?\" Defend your design, and say plainly what it doesn't handle.",
-  "answer": "Requests mostly wait, on the safety service, the limit check and the ledger, so each one gets its own virtual thread. Little's law says about 300 are in flight normally and thousands on a bad day, and a waiting virtual thread costs a little heap. The ledger pool is not there to save threads. It is the limit on the journal: 8 platform threads, because 1,600 transfers a second at 5 ms of journal writing is 8 in flight, and 80 queue slots, because that is 50 ms of waiting. When it is full, a counted rejection turns overload into a fast \"busy\" that the customer retries with the same transfer id.\n\nThe 20 permits come from what the safety service can take and from Little's law: at 20 ms a call, they pass about 1,000 checks a second, above our peak. If the service allows more, the number goes up; it belongs to the service, not to us. When the safety service is down, every request still answers within its 300 ms deadline. The bulkhead caps what the service sees, the deadline interrupts calls so their permits come back, and the small-amount rule lets small transfers through and turns the rest away. Money only moves through `apply`, which keeps the three rules under per-account locks taken in id order, so a fallback can't break the books; it only takes a risk we chose on purpose.\n\nWhen the program is stopped, lesson 2's shutdown drains the pool or hands back the transfers that never started, so nothing accepted vanishes, as long as the journal on disk survives. What this design doesn't handle is anything that needs shared state. Two copies of the program each have their own ledger in memory, and their locks protect nothing across the two. A transfer sent again after a crash needs the journal replayed and a check that each transfer id is applied only once. A production version keeps balances in a database, with row locks in id order or one owner per account, and keeps the rest of this design as it is."
- },
- "deeper": {
-  "minutes": 12,
-  "body": """What a production version of this ledger adds, roughly in the order I'd build it:
-
-- Lasting state: balances and the journal in a database, row locks taken in account id order or one owner per account, a `CHECK (balance >= 0)` rule, and a unique key on the transfer id.
-- The same answer for a repeated request: store each transfer's outcome by its id, so a customer who tries again after a "busy" reply or a lost connection gets the original answer, not a second transfer. This property is called idempotence.
-- Numbers on every limit: permits in use and the wait for them, how often the small-amount rule fired, the ledger queue's size and rejections, time spent in the queue, journal write times, and JFR's `jdk.VirtualThreadPinned` events.
-- A circuit breaker in front of the safety service: a switch that stops calling a service that keeps failing, for a while, so that on a bad day requests go straight to the fallback instead of each one waiting out its deadline.
-- Request details, such as the request id, carried in a scoped value (final in JDK 25), the note pinned to the order from Structured concurrency and scoped values, or passed as a parameter, so it reaches every log line on every virtual thread.
-- Load tests with realistic response times, and a test run where the safety service hangs on purpose, checked against the same rules as the lab's tests.
-
-Structured concurrency is the JDK's own version of `screen`: the head waiter, built in. `StructuredTaskScope` is a preview API in JDK 25 (JEP 505), and still preview in JDK 26 and 27. JEP 543 makes it final in JDK 28, with the JDK 27 API. Here is the screening in the JDK 25 shape. It needs `--enable-preview`, which is why it isn't in the labs:
-
-```java
-// JDK 25, preview: javac --release 25 --enable-preview ... and java --enable-preview ...
+}'''
+DRILL_KT = '''fun firstNoWins(checks: List<() -> Boolean>, budget: Duration): Boolean? {
+    val deadline = System.nanoTime() + budget.toNanos()            // 1. one deadline
+    val perTask = Executors.newVirtualThreadPerTaskExecutor()
+    try {
+        val done = ExecutorCompletionService<Boolean>(perTask)
+        checks.forEach { check -> done.submit { check() } }         // 2. start them all
+        repeat(checks.size) {
+            val next = done.poll(deadline - System.nanoTime(), TimeUnit.NANOSECONDS)
+                ?: return null                                      // 3. the time is over
+            val ok = try { next.get() } catch (e: ExecutionException) { false }
+            if (!ok) return false                                   // 4. the first no decides
+        }
+        return true
+    } finally {
+        perTask.shutdownNow()                                       // 5. stop the others
+        perTask.close()                                             //    and wait for their threads
+    }
+}'''
+STS_JAVA = '''// JDK 25, preview: javac --release 25 --enable-preview, and java --enable-preview
 Verdict screen(Transfer t) throws InterruptedException {
     try (var scope = StructuredTaskScope.open(Joiner.<Boolean>awaitAllSuccessfulOrThrow(),
-            cf -> cf.withTimeout(budget))) {
-        scope.fork(() -> { if (!safetyBulkhead.call(budget.toNanos(), () -> safety.passes(t))) throw new Declined(); return true; });
-        scope.fork(() -> { if (!limits.passes(t)) throw new Declined(); return true; });
-        scope.join();                                  // the first failure cancels the other subtask
+            cf -> cf.withTimeout(budget))) {                    // 1. one deadline for the scope
+        scope.fork(() -> {                                      // 2. a fork for each check
+            if (!safetyBulkhead.call(budget.toNanos(), () -> safety.passes(t))) throw new Declined();
+            return true;
+        });
+        scope.fork(() -> {
+            if (!limits.passes(t)) throw new Declined();
+            return true;
+        });
+        scope.join();                                           // 3. the first failure cancels the other fork
         return Verdict.APPROVED;
     } catch (StructuredTaskScope.TimeoutException e) {
-        return fallback(t);                            // the scope has cancelled both subtasks
+        return fallback(t);                                     // 4. the scope cancelled the two forks
     } catch (StructuredTaskScope.FailedException e) {
         return e.getCause() instanceof TimeoutException ? fallback(t) : Verdict.DECLINED;
     }
-}
-```
-
-```kotlin
-// JDK 25, preview: compile and run with --enable-preview
+}'''
+STS_KT = '''// JDK 25, preview: run with java --enable-preview
 fun screen(t: Transfer): Verdict = try {
-    StructuredTaskScope.open(Joiner.awaitAllSuccessfulOrThrow<Boolean>()) { cf -> cf.withTimeout(budget) }.use { scope ->
-        scope.fork(Callable { if (!safetyBulkhead.call(budget.toNanos()) { safety.passes(t) }) throw Declined(); true })
-        scope.fork(Callable { if (!limits.passes(t)) throw Declined(); true })
-        scope.join()                                   // the first failure cancels the other subtask
+    StructuredTaskScope.open(Joiner.awaitAllSuccessfulOrThrow<Boolean>()) { cf ->
+        cf.withTimeout(budget)                                  // 1. one deadline for the scope
+    }.use { scope ->
+        scope.fork(Callable {                                   // 2. a fork for each check
+            if (!safetyBulkhead.call(budget.toNanos()) { safety.passes(t) }) throw Declined()
+            true
+        })
+        scope.fork(Callable {
+            if (!limits.passes(t)) throw Declined()
+            true
+        })
+        scope.join()                                            // 3. the first failure cancels the other fork
         Verdict.APPROVED
     }
 } catch (e: StructuredTaskScope.TimeoutException) {
-    fallback(t)                                        // the scope has cancelled both subtasks
+    fallback(t)                                                 // 4. the scope cancelled the two forks
 } catch (e: StructuredTaskScope.FailedException) {
     if (e.cause is TimeoutException) fallback(t) else Verdict.DECLINED
-}
-```
+}'''
+DEEPER = f"""This ledger is one process with its state in memory. A version for production adds these things, in the order of their value:
 
-A "no" becomes an exception (`Declined`, your own small exception class), because this joiner fails fast on exceptions, not on values. The scope's `close()` cancels and waits for every subtask, which is what your `finally` did by hand, and the JSON thread dump shows each scope as its own container under the request that opened it. In JDK 27, the built-in joiners throw `ExecutionException` instead of `FailedException`, so that `catch` changes when you move. On JDK 25 here, the Java version answered a small transfer with `LET_THROUGH` after 322 ms while the safety service hung, and declined in 4 ms when the limits check said no."""
+- State that lasts. The balances and the journal go into a database. It has row locks in account id order, a `CHECK (balance >= 0)` rule, and a unique key on the transfer id.
+- The same answer for a repeated request. Store the outcome of each transfer by its id. A client that tries again after `BUSY` then gets the first answer, and not a second transfer. This property has the name idempotence.
+- A number for each limit. Record the permits in use, the wait for a permit, and the count of the fallback. Record the size and the rejections of the ledger queue, and the time of a journal write.
+- A circuit breaker in front of the safety service. It stops the calls to a service that fails again and again, so a request goes to the fallback at once.
+- Load tests with real response times, and a test where the safety service gives no answer.
+
+A request id for the log lines can go into a scoped value, which the lesson on structured concurrency showed.
+
+`StructuredTaskScope` is the class of the JDK for the job of `screen`. It is a preview API in JDK 25 (JEP 505), so the labs do not use it. This is the same screening with a scope:
+
+{pair(STS_JAVA, STS_KT)}
+
+A no is an exception here (`Declined` is a small class of your own). This joiner stops at the first failure, and not at a value. `close()` of the scope cancels each fork and waits for it, which the `finally` block of the lab does by hand. The two versions compiled and ran on JDK 25 with the lab classes, with the option `--enable-preview`."""
+
+# ------------------------------------------------------------------ the record
+L = {
+ "id": "cap1-03",
+ "format": 2,
+ "title": "Serve it with virtual threads",
+ "minutes": 80,
+ "goal": "By the end, you can serve the ledger with one virtual thread for each request. You can put a limit and a deadline on a slow service. You can stop two checks at the first no, read a JSON dump of 10,000 parked threads, and defend the design in a review.",
+ "before": [
+  {"id": "vt-03", "idea": "One shared `Semaphore` limits the callers of one resource, and each task gets its own new virtual thread."},
+  {"id": "vt-06", "idea": "An old thread pool also kept each service at a fixed number of callers, so a move to virtual threads must write that limit down."},
+  {"id": "exec-04", "idea": "A time limit on `get()` ends the wait and not the task, and `cancel(true)` sends the task an interrupt."}
+ ],
+ "warmup": {
+  "q": "A safety service is slow for 1 second and then healthy again. A bulkhead of 20 permits is in front of it, and each request gives up after 300 ms. The demo sends 1,200 requests in 3 seconds. In one form, a request interrupts its safety call when it gives up. In the second form, it only stops waiting. How many requests are approved in each form on the test Mac?",
+  "options": ["About 800 in each form, because the service is slow for one third of the time",
+              "About 1,000 with the interrupt, and about 670 with no interrupt",
+              "About 670 with the interrupt, and about 1,000 with no interrupt",
+              "All 1,200 in each form, because the time limit protects each request"],
+  "answer": 1,
+  "why": "On the test Mac, three runs of `SafetyOutageDemoJava recover` approved 972 to 1,004 requests with the interrupt, and 664 to 680 with no interrupt. A time limit ends the wait, and not the work. The abandoned calls of the first second held the 20 permits for 2 seconds, so later requests got no permit for a healthy service. Your numbers will be different."
  },
+ "sections": [
+  {"h": "One request, one virtual thread, and a limit on each resource", "body": S0, "figure": FIG0,
+   "refs": [{"title": "JEP 444: Virtual Threads", "url": "https://openjdk.org/jeps/444", "kind": "docs"}],
+   "try": {"title": "Do the arithmetic of the limits", "minutes": 2,
+    "steps": ["A service gets 2,000 requests a second, and one request takes 150 ms. Write the number of requests in progress.",
+              "A bulkhead has 20 permits, and a safety call takes 20 ms. Write the number of calls that it can pass in a second.",
+              "Write the number of permits that 2,000 safety calls a second need."],
+    "expect": "The first answer is 300 requests in progress, from 2,000 x 0.150 seconds. The second answer is 1,000 calls a second at most, from 20 permits / 0.020 seconds. The third answer is 40 permits, from 2,000 x 0.020 seconds. That number is good only if the safety service accepts 40 callers at the same moment."}},
+  {"h": "One shared semaphore in front of the slow service", "body": S1, "figure": FIG1,
+   "refs": [{"title": "Semaphore (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/Semaphore.html", "kind": "docs"}],
+   "try": {"title": "Give the safety service a bad day", "minutes": 4,
+    "steps": ["Read `SafetyOutageDemoJava`, and write the largest number of safety calls in progress that you expect on a normal day.",
+              "Run the command of the box from the `labs` folder.",
+              "Add `-Pargs=outage` to the command, and run it again. Each safety call then takes 2 seconds."],
+    "code": jv("SafetyOutageDemo"),
+    "expect": "On a normal day, all 1,200 requests are approved, and the demo printed `most safety calls in flight: 12` in nine runs on the test Mac. Little's law gives a mean of 400 x 0.020 = 8. On the bad day, the line says 20, and no request is approved. In nine runs, 280 to 318 requests were let through, and the others timed out. The slowest reply took 306 to 366 ms. The Kotlin twin printed 12, and then 20 with 309 let through."}},
+  {"h": "One deadline, a fallback, and an interrupt", "body": S2, "figure": FIG2,
+   "try": {"title": "Leave out the interrupt, and count the approved requests", "minutes": 4,
+    "steps": ["Add `-Pargs=recover` to the command of the box, and run it. The safety service is slow in the first second only.",
+              "Write the number of approved requests that you expect with no interrupt at the deadline.",
+              "Run it with `-Pargs='recover nocancel'`, and compare the first line and the last line of the two runs."],
+    "code": jv("SafetyOutageDemo"),
+    "expect": "On the test Mac, three runs with the interrupt approved 972 to 1,004 of 1,200 requests, and all 1,200 safety calls got a permit. With `nocancel`, three runs approved 664 to 680, and only 700 to 708 calls got a permit. The slowest reply stayed at 304 to 312 ms in the two forms, so a client does not see the fault as a slow answer. The Kotlin twin approved 972 and 679. Your counts will be different."}},
+  {"h": "Two checks at the same time, and the first no decides", "body": S3, "figure": FIG3,
+   "refs": [{"title": "ExecutorCompletionService (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ExecutorCompletionService.html", "kind": "docs"}],
+   "try": {"title": "Collect in submit order, then fail fast", "minutes": 3,
+    "steps": ["Read `FailFastDemoJava`. The safety check says yes after 500 ms, and the limits check says no after 10 ms.",
+              "Write the time at which each half prints its verdict.",
+              "Run the command of the box, and find the line `safety check interrupted`."],
+    "code": jv("FailFastDemo"),
+    "expect": "The first half prints its verdict after the safety check answers. On the test Mac, that was 568 to 587 ms in three runs, and 625 to 884 ms on a busy computer. The second half printed `declined` after 12 to 16 ms, and `safety check interrupted` 1 or 2 ms later. The Kotlin twin printed 600 ms and 16 ms. Your times will be different."}},
+  {"h": "No slow work under an account lock", "body": S4, "figure": FIG4,
+   "refs": [{"title": "JEP 491: Synchronize Virtual Threads without Pinning", "url": "https://openjdk.org/jeps/491", "kind": "docs"}],
+   "try": {"title": "Move the journal write out of the lock", "minutes": 4,
+    "steps": ["Read `LockScopeDemoJava`, and write the two columns that you expect for each of the three rows.",
+              "Run the command of the box, and compare.",
+              "Say why the second row is slow when no thread is pinned.",
+              "If JDK 21 is on your computer, run the same class with it: `<jdk21>/bin/java -cp ledger/build/classes/java/demo workbench.ledger.l03.demo.LockScopeDemoJava`."],
+    "code": jv("LockScopeDemo"),
+    "expect": "On the test Mac with JDK 25, the first two rows took 421 to 443 ms in three runs. The third row took 21 to 23 ms. The gap was 15 ms in each row. In the second row, 20 payments wait for one lock, and each one holds it for 20 ms. On JDK 21, the first row had a gap of 511 to 549 ms. The Kotlin twin gave 441, 444 and 21 ms on JDK 25."}},
+  {"h": "10,000 parked threads in one JSON dump", "body": S5, "figure": FIG5,
+   "refs": [{"title": "The jcmd command (JDK 25): Thread.dump_to_file", "url": "https://docs.oracle.com/en/java/javase/25/docs/specs/man/jcmd.html", "kind": "docs"}],
+   "try": {"title": "Dump 10,000 parked requests", "minutes": 6,
+    "steps": ["Add `-Pargs=60` to the command of the box, and run it. The demo prints its process id, and the requests stay parked for 60 seconds.",
+              "In a second terminal, run `jcmd <pid> Thread.print`, and search the output for `request-`.",
+              "Run `jcmd <pid> Thread.dump_to_file -format=json /tmp/requests.json`.",
+              "Run the two `jq` commands of this part. With no `jq`, run `grep -c 'Semaphore.acquire' /tmp/requests.json`."],
+    "code": jv("ParkedRequestsDemo"),
+    "expect": "`Thread.print` shows no `request-` thread: on the test Mac it listed 33 threads, with 12 carrier threads `ForkJoinPool-1-worker-1` to `-12`. The JSON file had 14.9 MB. The first `jq` command printed 10,000 threads for the `ThreadPerTaskExecutor`, 12 for `ForkJoinPool-1` and 8 for `<root>`. The second one printed 9,980 at `Semaphore.acquire`, 20 at `CountDownLatch.await` and 1 at `Thread.sleep`. The `grep` command printed 9980, and the Kotlin twin gave the same counts. Your number of carrier threads is the number of your cores."}}
+ ],
+ "analogy": "A clinic gives each patient a slip with a number, and slips cost nothing. The laboratory has 20 chairs, and the pharmacy has one counter with a short line. Each patient also has a card with one end time for all tests. So the limits are on the chairs and on the counter, and not on the slips. The picture breaks at the end time: a patient who gives up stands up, and the chair is free. A call that your code gives up stays on its chair until the code interrupts it.",
+ "in_your_world": "In Spring Boot, the property `spring.threads.virtual.enabled` puts each request on a virtual thread. The [Spring Boot reference](https://docs.spring.io/spring-boot/appendix/application-properties/index.html) says that `server.tomcat.threads.max` then has no effect. So the limit of 200 request threads is gone, and each service behind your code can get all requests at the same moment. Before you set the property, list the resources that a request uses: the database, each service that you call, and each pool. Give each one a number of permits and a deadline.",
+ "mistake": "The usual mistake is a time limit with no cancel. The code catches the `TimeoutException`, answers the client, and does nothing else. The abandoned call runs on, and it holds its permit. On the test Mac, the demo with this mistake approved 664 to 680 of 1,200 requests after a slow second of the safety service. With the interrupt, it approved 972 to 1,004. Search your code for `get(` with a time limit, and check what stops the work after the wait ends.",
+ "compare": {
+  "title": "The handler of one request, in Java and Kotlin",
+  "java": {"title": "TransferServer.java", "src": HANDLE_JAVA},
+  "kotlin": {"title": "TransferServer.kt", "src": HANDLE_KT},
+  "note": "The lab file is Kotlin, and the ledger under it is the Java code of the lesson on the pool, in the same package. Kotlin has no checked exceptions, so `get()` needs no `throws` clause. A `try` is an expression in Kotlin, so `val outcome = try {{ ... }}` replaces the Java variable that the `try` block assigns. The default argument `letThrough = false` saves the third argument of the Java constructor. The accessor of a Java record, such as `t.id()`, is a usual method call in Kotlin. The Java version compiled and ran with the lab classes on the test Mac.".replace("{{", "{").replace("}}", "}")
+ },
+ "worked": {
+  "title": "Review a screening that passes the test of a quiet day",
+  "steps": [
+   {"say": "A colleague wrote this first version of the screening. It passes a test where the two checks answer in 20 ms. Find the faults for a safety service that takes 2 seconds, and for a limits check that says no.",
+    "code": BAD_JAVA, "lang": "java", "alt_lang": "kotlin", "alt_code": BAD_KT},
+   {"say": "The code has five faults. The pool limits the full task, so limits checks wait in its queue behind stuck safety calls. Two time limits of 300 ms in sequence permit 600 ms. A fast no from the limits check waits for the safety answer. After a time limit nothing is cancelled, so the abandoned calls keep the 20 pool threads. Each time limit lets the transfer through, also a large one.", "code": "", "lang": ""},
+   {"say": "The repair is `screen` of the lab, and each number in its comments answers one fault. One deadline (1). The safety call alone behind a shared bulkhead, with the time that is left (2). A fallback that lets only small amounts through (3). The order of completion and an early return (4). `shutdownNow()` and `close()`, so no thread lives longer than the request (5).",
+    "code": SCREEN_JAVA, "lang": "java", "alt_lang": "kotlin", "alt_code": SCREEN_KT},
+   {"say": "Check the repair with the lab tests. A no from one check declines at once and interrupts the other check. At the deadline, a small transfer is let through and a large one times out. A full bulkhead gives the fallback with no call to the safety service. The largest test sends 10,000 requests through a bulkhead of 50 permits, and it never counts more than 50 safety calls. On the test Mac, the solution passed all ten tests in two runs.", "code": "", "lang": ""}
+  ]
+ },
+ "lab": {
+  "title": "Serve the ledger: a virtual thread for each request, a bulkhead, a deadline",
+  "minutes": 15,
+  "files": [f"{lab}/main/{PK}/Bulkhead.kt", f"{lab}/main/{PK}/Screening.kt", f"{lab}/main/{PK}/TransferServer.kt",
+            f"{lab}/main/java/workbench/ledger/l03/LedgerService.java"],
+  "run": "./gradlew :ledger:test --tests 'workbench.ledger.l03.*'",
+  "steps": [
+   "Run the tests one time: on the test Mac, all ten failed before the work. This lab is in Kotlin, and the ledger under it is Java. Read `TransferServer.handle`, which is complete.",
+   "Write `Bulkhead.call`: `tryAcquire` with the wait before the `try`, a `TimeoutException` when it returns `false`, and `release()` in `finally`.",
+   "Write `Screening.screen` in the steps of its comment. It needs one deadline, an `ExecutorCompletionService` on a new virtual thread executor, and two calls of `poll`.",
+   "End `screen` with `shutdownNow()` and `close()` in a `finally` block. Then write `TransferServer.serveAll`: submit each request before the first `get()`.",
+   "Run the tests three times. The largest test sends 10,000 requests, and it replays each `APPLIED` reply on the opening balances."
+  ],
+  "hints": [
+   "A `return` in `repeat { }` returns from `screen`, because `repeat` is an inline function. `?: return fallback(t)` after `poll` handles the deadline in one line.",
+   "If a fail-fast test stops at its time limit, your code waits for the two checks. Take each `Future` from `poll`, and not from `submit`.",
+   "If a test reports hundreds of new platform threads, your code uses a pool. `Executors.newVirtualThreadPerTaskExecutor()` starts one new virtual thread for each task."
+  ],
+  "done_when": "All ten tests in `TransferServerTest` pass in three runs in sequence."
+ },
+ "drill": {
+  "title": "Write the fan-out that stops at the first no from memory",
+  "minutes": 5,
+  "prompt": "Close this page and the lab, and write `Boolean firstNoWins(List<Callable<Boolean>> checks, Duration budget)` in an empty file. In Kotlin, the signature is `fun firstNoWins(checks: List<() -> Boolean>, budget: Duration): Boolean?`. Each check runs on its own virtual thread. The method returns `false` at the first `false` or exception, `true` when all checks pass, and `null` when the budget ends first. No check runs after the method returns. Then compare your code with the answer.",
+  "answer": {"lang": "java", "src": DRILL_JAVA, "alt": {"lang": "kotlin", "src": DRILL_KT}}
+ },
+ "recap": [
+  "Give each request a new virtual thread, and put each limit on a resource: permits for a slow service, a bounded pool for the ledger.",
+  "A bulkhead is one shared `Semaphore`. Its wait has a limit, and its `finally` block gives the permit back on each path.",
+  "Compute one deadline for each request, and use the time that is left for each wait. A business rule decides at the deadline.",
+  "A time limit ends the wait and not the work. Interrupt the call that you give up: the demo approved about 1,000 requests in place of about 670.",
+  "Take the answers of checks in the order of completion, stop at the first no, and wait until each thread ends.",
+  "Keep each wait out of an account lock, and read a JSON dump in groups: 9,980 at the permit, 20 in the call."
+ ],
+ "quiz": [
+  {"q": "A colleague moves `val permits = Semaphore(20)` from the safety client into `handle()`, so each request makes its own semaphore. A burst of 5,000 requests arrives. How many calls does the safety service get at the same moment?",
+   "options": ["20, because each semaphore has 20 permits",
+               "Up to 5,000, because no two requests share a semaphore",
+               "100,000, because 5,000 semaphores have 20 permits each",
+               "None, because `acquire` blocks on a new semaphore"],
+   "answer": 1,
+   "why": "A semaphore limits only the threads that share it. Each request takes one permit of its own semaphore, and nothing makes it wait. The limit works when one object is in front of the resource and each request uses that object.",
+   "from": "vt-03"},
+  {"q": "`call.get(300, MILLISECONDS)` throws a `TimeoutException`. The request answers the client with the fallback, and the code does nothing else. What does the safety call do now?",
+   "options": ["It ends, because `get` cancels a task after a time limit",
+               "It ends when the virtual thread of the request ends",
+               "It waits for a permit, which the request gave back",
+               "It runs on, and it holds its permit until the service answers"],
+   "answer": 3,
+   "why": "A time limit on `get()` ends the wait of the caller, and the task runs on. In the demo on the test Mac, the calls with no interrupt held the 20 permits for 2 seconds. Only 664 to 680 of 1,200 requests were approved. `cancel(true)` sends the interrupt that ends the call.",
+   "from": "exec-04"},
+  {"q": "A server has 10,000 requests parked on virtual threads. You run `jcmd <pid> Thread.print`, and no request thread is in the output. Why?",
+   "options": ["`Thread.print` lists platform threads, and not virtual threads",
+               "The requests ended before the command ran, so the output has no thread of them",
+               "A parked virtual thread has no stack, so no command can print it",
+               "The option `-l` is necessary for threads that wait for a semaphore"],
+   "answer": 0,
+   "why": "On the test Mac, `Thread.print` listed 33 platform threads, with the 12 carrier threads, and no request. A parked virtual thread keeps its stack on the heap. `jcmd <pid> Thread.dump_to_file -format=json` listed all 10,000, with the object that each one waits for.",
+   "from": "vt-02"},
+  {"q": "On JDK 25, a payment takes the `ReentrantLock` of a shop account, writes the journal for 20 ms, and adds the amount. Twenty payments for one shop take more than 400 ms. No thread is pinned. What is the cause?",
+   "options": ["The 20 virtual threads share one carrier thread, so they cannot run together",
+               "`ReentrantLock` is slower than `synchronized` on JDK 25",
+               "Each payment holds the lock for the 20 ms of the write, so they go one at a time",
+               "The journal can do only one write at a time"],
+   "answer": 2,
+   "why": "The lock is held for the full write, so 20 payments need 20 x 20 ms. On the test Mac, this took 421 to 443 ms with each lock type. With the write before the lock, the 20 writes wait at the same time, and the demo took 21 to 23 ms."},
+  {"q": "Why does `TransferServer.handle` call `ledger.submit(t).get()` with no time limit?",
+   "options": ["A time limit there ends only the wait, and the transfer still moves the money",
+               "The ledger pool is fast, so its queue never makes a request wait",
+               "A virtual thread cannot use `get` with a time limit, because it has no carrier thread while it waits",
+               "The deadline of the request already covers this wait, so a second limit adds nothing"],
+   "answer": 0,
+   "why": "After the pool accepts a transfer, a task writes the journal and applies it. A request that gives up tells its client \"timed out\" for a transfer that moved the money. The limit of this wait is the bounded queue of the pool: a full pool refuses the transfer at once, and the reply is `BUSY`.",
+   "from": "cap1-02"}
+ ],
+ "flashcards": [
+  {"front": "Threads are cheap with virtual threads. Where do the limits go?", "back": "On each resource that a request uses: permits for a slow service, a bounded pool for the ledger, and one deadline for the request."},
+  {"front": "What are the three steps of `Bulkhead.call`?", "back": "`tryAcquire` with a wait limit, before the `try`. Run only the slow call with the permit. `release()` in `finally`."},
+  {"front": "A request stops waiting at its deadline. What must it also do?", "back": "Interrupt the call with `cancel(true)`. With no interrupt, the call runs on and holds its permit."},
+  {"front": "How do you collect two checks so that a no arrives at once?", "back": "With an `ExecutorCompletionService`: take each `Future` in the order of completion, return at the first no, then `shutdownNow()` and `close()`."},
+  {"front": "What may code do while it holds an account lock?", "back": "Read and write the accounts, and nothing else. A wait in the lock makes each other payment for that account wait in a line."},
+  {"front": "Which command lists parked virtual threads?", "back": "`jcmd <pid> Thread.dump_to_file -format=json <file>`. `Thread.print` lists only platform threads."},
+  {"front": "Why does the ledger pool stay a pool of platform threads?", "back": "It is a limit, and not a way to save threads: it has a bounded queue and a rejection rule around the journal."}
+ ],
+ "terms": [
+  {"term": "Virtual thread", "plain": "A thread that the JVM schedules. It releases its carrier thread while it waits, so a program can have thousands of them."},
+  {"term": "Carrier thread", "plain": "A platform thread that runs virtual threads, one at a time. The test Mac has 12 of them."},
+  {"term": "Bulkhead", "plain": "A limit on the calls that are in one slow service at the same moment. In the lab, a shared `Semaphore`."},
+  {"term": "Deadline", "plain": "One moment at which a request stops waiting. Each wait in the request uses the time that is left."},
+  {"term": "Fallback", "plain": "The rule for a request that got no answer in time. In this bank, a small amount goes through, and a large one gets \"try again\"."},
+  {"term": "Fail fast", "plain": "Stop all the work of a request at the first failure, and do not wait for the other answers."},
+  {"term": "Pinning", "plain": "A virtual thread that keeps its carrier thread while it waits, so no other virtual thread can use that carrier."},
+  {"term": "Thread container", "plain": "A group of threads in a JSON thread dump, named after the thing that started them, such as an executor."}
+ ],
+ "explain_back": {
+  "prompt": "Design review. A reviewer who doubts each choice read the three lessons of the ledger, and asks: \"Why virtual threads and a thread pool in one program? Why 20 safety permits, and not 200? What does the money do when the safety service is down, when the process stops, and when two copies of the process run?\" Defend the design, and say what it does not handle.",
+  "answer": "A request waits for most of its time, so it gets a virtual thread: it is cheap, and the code stays simple. The ledger pool is a limit, and not a way to save threads. Its bounded queue and its rejection rule protect the journal. The 20 permits are what the safety service agreed to, and 20 calls of 20 ms pass 1,000 a second, which is enough for 400.\n\nWith the safety service down, each request answers near its deadline: 306 to 320 ms in the demo. A small amount goes through, and a large one gets \"try again\". Money moves only in `apply`, under the two locks, after the journal write. When the process stops, the pool finishes what it can in a fixed time, and it hands back the transfers that did not start. Two copies are not handled: each process has its own balances and locks. That needs a database with row locks and a unique transfer id."
+ },
+ "deeper": {"minutes": 10, "body": DEEPER},
  "sources": [
   {"title": "JEP 444: Virtual Threads", "url": "https://openjdk.org/jeps/444"},
   {"title": "JEP 491: Synchronize Virtual Threads without Pinning", "url": "https://openjdk.org/jeps/491"},
   {"title": "JEP 505: Structured Concurrency (Fifth Preview)", "url": "https://openjdk.org/jeps/505"},
   {"title": "Semaphore (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/Semaphore.html"},
-  {"title": "Thread dump JSON schema (JDK 25 source)", "url": "https://github.com/openjdk/jdk/blob/jdk-25-ga/src/jdk.management/share/classes/com/sun/management/doc-files/threadDump.schema.json"}
+  {"title": "The jcmd command (JDK 25)", "url": "https://docs.oracle.com/en/java/javase/25/docs/specs/man/jcmd.html"}
  ]
 }
-
 out = ROOT / "content/lessons/cap1-03.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
-print("wrote", out)
+print(out)

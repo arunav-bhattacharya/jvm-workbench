@@ -1,617 +1,748 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
+"""Lesson cap1-02, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/cap1-02.py
+
+Each number in this lesson comes from a run of a demo in labs/ on the test Mac (Apple M2 Max, 12 cores,
+macOS 27.0.1, OpenJDK 25.0.5). The runs are listed in brief/retrofit/cap1-02.md.
+"""
+import json, pathlib, re, sys
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, figure
+
 lab = "labs/ledger/src"
 P = "java/workbench/ledger/l02"
 DJ = "java/workbench/ledger/l02/demo"
 DK = "kotlin/workbench/ledger/l02/demo"
 read = lambda p: (ROOT / p).read_text()
-RUN = "./gradlew :ledger:demo -Pmain=workbench.ledger.l02.demo."
-
-
-def demo(name):
-    """A Java demo with its runnable Kotlin twin, both read from disk."""
+demo = lambda name: f"./gradlew :ledger:demo -Pmain=workbench.ledger.l02.demo.{name}"
+def kt(name):
+    """The Kotlin twin of a Java demo: Foo.kt with a top-level main, class FooKt."""
+    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{DK}/{name}.kt"),
+            "run": demo(f"{name}Kt"), "file": f"{lab}/demo/{DK}/{name}.kt"}
+def jv(name):
     return {"lang": "java", "title": f"{name}.java", "src": read(f"{lab}/demo/{DJ}/{name}.java"),
-            "run": RUN + name, "file": f"{lab}/demo/{DJ}/{name}.java",
-            "alt": {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{DK}/{name}.kt"),
-                    "run": RUN + name + "Kt", "file": f"{lab}/demo/{DK}/{name}.kt"}}
+            "run": demo(name), "file": f"{lab}/demo/{DJ}/{name}.java", "alt": kt(name)}
+def pair(java, kotlin):
+    """A Java fence and its Kotlin twin, side by side, as the validator expects."""
+    return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
+def same_as(path, snippet):
+    """A typed Java snippet must agree with the lab file: each of its code lines is a line of that file."""
+    strip = lambda line: re.sub(r"\s+", " ", line.split("//")[0]).strip()
+    have = {strip(l) for l in read(path).splitlines()}
+    for line in snippet.splitlines():
+        assert not strip(line) or strip(line) in have, f"not in {path}: {line}"
+    return snippet
 
+# ------------------------------------------------------------------ part 1: the size of the pool
+PLAN_JAVA = same_as(f"{lab}/solution/{P}/PoolPlan.java", '''public static PoolPlan fromLittlesLaw(int perSecond, Duration timePerTransfer, Duration maxQueueWait) {
+    long threads = Math.ceilDiv(perSecond * timePerTransfer.toNanos(), 1_000_000_000L);   // rate x time on a thread
+    long queue = Math.ceilDiv(perSecond * maxQueueWait.toNanos(), 1_000_000_000L);        // rate x longest wait
+    return new PoolPlan((int) Math.max(1, threads), (int) Math.max(1, queue));
+}''')
+PLAN_KT = '''fun fromLittlesLaw(perSecond: Int, timePerTransfer: Duration, maxQueueWait: Duration): PoolPlan {
+    val threads = Math.ceilDiv(perSecond * timePerTransfer.toNanos(), 1_000_000_000L)   // rate x time on a thread
+    val queue = Math.ceilDiv(perSecond * maxQueueWait.toNanos(), 1_000_000_000L)        // rate x longest wait
+    return PoolPlan(maxOf(1L, threads).toInt(), maxOf(1L, queue).toInt())
+}'''
 
-FIGURE = (
-    '<svg viewBox="0 0 680 270" role="img" aria-label="The ledger pool: transfers arrive, 8 named threads run them, 80 queue slots wait, '
-    'and the rest are counted and turned away; each thread writes the journal first, then applies">'
-    '<text class="t-s t-m" x="20" y="24">payday peak: 1,600 transfers a second, 5 ms each</text>'
-    '<rect class="box" x="20" y="100" width="110" height="44" rx="8"/><text class="t" x="75" y="127" text-anchor="middle">transfers</text>'
-    '<line class="ln" x1="130" y1="122" x2="168" y2="122" marker-end="url(#arr)"/>'
-    '<rect class="box-b" x="170" y="96" width="170" height="52" rx="8"/>'
-    '<text class="t" x="255" y="118" text-anchor="middle">queue: 80 slots</text>'
-    '<text class="t-s t-m" x="255" y="138" text-anchor="middle">1,600/s x 50 ms</text>'
-    '<line class="ln" x1="340" y1="122" x2="378" y2="122" marker-end="url(#arr)"/>'
-    '<rect class="box-a" x="380" y="50" width="150" height="40" rx="8"/><text class="t t-code" x="455" y="75" text-anchor="middle">ledger-0</text>'
-    '<rect class="box-a" x="380" y="102" width="150" height="40" rx="8"/><text class="t t-code" x="455" y="127" text-anchor="middle">ledger-1 ...</text>'
-    '<rect class="box-a" x="380" y="154" width="150" height="40" rx="8"/><text class="t t-code" x="455" y="179" text-anchor="middle">ledger-7</text>'
-    '<text class="t-s t-m" x="455" y="214" text-anchor="middle">8 threads: 1,600/s x 5 ms</text>'
-    '<line class="ln" x1="530" y1="122" x2="558" y2="122" marker-end="url(#arr)"/>'
-    '<rect class="box-ok" x="560" y="74" width="105" height="40" rx="8"/><text class="t" x="612" y="99" text-anchor="middle">1. journal</text>'
-    '<rect class="box-ok" x="560" y="130" width="105" height="40" rx="8"/><text class="t" x="612" y="155" text-anchor="middle">2. apply</text>'
-    '<line class="ln" x1="612" y1="114" x2="612" y2="128" marker-end="url(#arr)"/>'
-    '<line class="ln-bad" x1="255" y1="148" x2="255" y2="218" marker-end="url(#arr)"/>'
-    '<rect class="box-bad" x="170" y="220" width="170" height="40" rx="8"/><text class="t" x="255" y="245" text-anchor="middle">turned away, counted</text>'
-    '<text class="t-s t-bad" x="80" y="245" text-anchor="middle">"busy, try again"</text>'
-    '</svg>')
+S0 = f"""Measure the time that one transfer holds a thread, and size the pool from that number. The ledger of this capstone writes each transfer to a journal before it changes a balance. A journal is a log on disk that is still there after a crash. The plan says that one write takes 5 ms, and the thread waits for the disk during that time.
 
-DUMP = """"ledger-0" #19 [5741] prio=5 os_prio=0 cpu=1.33ms elapsed=1.74s ... waiting on condition
-   java.lang.Thread.State: WAITING (parking)
-	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
-	- parking to wait for  <0x00000006f79ef530> (a java.util.concurrent.FutureTask)
-	at java.util.concurrent.locks.LockSupport.park(java.base@21.0.12.1/LockSupport.java:221)
-	at java.util.concurrent.FutureTask.awaitDone(java.base@21.0.12.1/FutureTask.java:500)
-	at java.util.concurrent.FutureTask.get(java.base@21.0.12.1/FutureTask.java:190)
-	at workbench.ledger.l02.demo.PoolHangDemo.statement(PoolHangDemo.java:33)
-	at workbench.ledger.l02.demo.PoolHangDemo.lambda$main$0(PoolHangDemo.java:21)
-	...
-	at java.util.concurrent.ThreadPoolExecutor.runWorker(java.base@21.0.12.1/ThreadPoolExecutor.java:1144)
-	...
-   Locked ownable synchronizers:
-	- <0x00000006f79650b8> (a java.util.concurrent.ThreadPoolExecutor$Worker)
+On payday at noon, transfers arrive at 1,600 a second. The lesson on pool sizing gives Little's law: the requests inside a system are the arrival rate times the time that one request stays inside.
 
-"ledger-1" #20 [5742] prio=5 os_prio=0 cpu=0.83ms elapsed=1.74s ... waiting on condition
-   java.lang.Thread.State: WAITING (parking)
-	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
-	- parking to wait for  <0x00000006f7602c18> (a java.util.concurrent.FutureTask)
-	...
-	at workbench.ledger.l02.demo.PoolHangDemo.statement(PoolHangDemo.java:33)
-	...
-   Locked ownable synchronizers:
-	- <0x00000006f79bb838> (a java.util.concurrent.ThreadPoolExecutor$Worker)"""
+1. Threads: 1,600 a second x 0.005 seconds = 8 transfers on a thread at the same moment.
+2. Queue: 1,600 a second x 0.050 seconds = 80 transfers, when 50 ms is the longest wait that you accept.
 
-L = {
- "id": "cap1-02",
- "title": "Run it on a pool you can reason about",
- "minutes": 40,
- "goal": "By the end you can run the ledger on a bounded pool whose every setting you can defend (sizes from Little's law, named threads, a rejection rule chosen on purpose), shut it down without losing a transfer, publish a snapshot of all balances that always adds up, and find a stuck pool in a thread dump.",
- "opening": """Picture the bank at lunchtime on payday. Transfers arrive at 1,600 a second. Before the ledger changes any balance, it writes each transfer into a journal, a record on disk that survives a crash, and each write takes about 5 ms. The writing needs threads, paths of work that run side by side, so the ledger gets a thread pool: a fixed team of threads that take tasks from a queue, like the cooks and the order rail in Thread pools and executors.
+`PoolPlan` of the lab does this arithmetic in whole nanoseconds:
 
-How big should the team be, and how long the rail? One line, `Executors.newFixedThreadPool(8)`, answers "eight cooks and a rail with no end". It passes every test. On the day the disk slows down, the rail grows by thousands of transfers a second, and each of them was told "accepted". At closing time, a plain `shutdownNow()` drops nearly all of them without a word.
+{pair(PLAN_JAVA, PLAN_KT)}
 
-Design the ledger and make it correct made the ledger right on any threads. This lesson chooses the threads. We'll size the pool from the bank's own numbers, close it without losing a transfer, publish balances that always add up, and find a stuck pool in a thread dump. Before we start, make a guess, and keep it in mind.""",
- "warmup": {
-  "q": "The ledger pool has 8 threads (core and max), a queue with room for 80 transfers, and a rule that turns the rest away. Each transfer takes 5 ms. 300 transfers arrive within a few milliseconds. About how many are accepted?",
-  "options": ["All 300: the queue makes room", "About 88: 8 running and 80 waiting", "About 8: one per thread", "About 80: the size of the queue"],
-  "answer": 1,
-  "why": "From Inside ThreadPoolExecutor: core, max, queue, rejection: the 8 threads take the first 8 tasks, the next 80 fill the queue, and with core equal to max the pool can't add threads, so the other 212 are turned away. The demo in this lesson accepts 88 in most runs, because submitting 300 tasks takes less time than the first 5 ms transfer. On a very busy machine it can accept only 80, when the threads haven't picked up their first tasks before the queue fills."
- },
- "sections": [
-  {
-   "h": "Every setting is a decision: sizing the pool from the bank's own numbers",
-   "body": """Lesson 1's ledger is correct on any number of threads. Now it needs threads to run on. A real transfer does more than change two numbers. It first goes into the **journal**, a log on disk that the ledger writes before it changes anything in memory. If the program crashes, the journal still says which transfers were accepted, so none of them is lost. Say a journal write takes 5 ms.
+Is the plan correct? `ArrivalDemo` sends transfers at 1,600 a second for 3 seconds to a pool with 8 threads and 80 queue slots. Each task calls `Thread.sleep(5)` in place of the journal write. On the test Mac, one run printed:
 
-Thread pools and executors pictured a pool as a kitchen: a team of cooks (the threads) taking tickets off a rail (the queue). The one-line pools each get one part of that kitchen wrong. `Executors.newFixedThreadPool(8)` has a rail with no end, so a slow disk turns into millions of waiting transfers and, finally, a program that runs out of memory. `Executors.newCachedThreadPool()` hires a new cook for every ticket, so the same slow disk turns into thousands of threads.
+```text
+8 threads, queue of 80: accepted 3,985, refused 815, in the queue at the end 80
+time on a thread 6.2 ms, longest wait in the queue 67 ms
+```
 
-So we build the pool ourselves, and write down a reason for every setting:
+The pool refused 815 of the 4,800 transfers. The second line gives the cause: a task held its thread for 6.2 ms, and not for 5 ms. Eight threads then finish about 1,290 transfers a second, and 1,600 arrive. The law is correct, and its input was a guess.
 
-```java
-PoolPlan plan = PoolPlan.fromLittlesLaw(1_600, Duration.ofMillis(5), Duration.ofMillis(50));   // 8 and 80
-ThreadPoolExecutor pool = new ThreadPoolExecutor(
-        plan.threads(), plan.threads(),                    // core == max: no extra threads in a rush
+With the measured time, 1,600 x 0.0062 is 9.9, so the plan needs 10 threads and some spare room. With 11 threads, three runs refused no transfer, and the longest wait was 1 to 2 ms.
+
+The queue needs its limit for the same reason. With 8 threads and a queue with no limit, the pool refused nothing. After 3 seconds, 873 to 911 transfers were in the queue, and the last ones waited 736 to 776 ms. That wait grows for as long as the load stays.
+
+The journal has a limit too. The lesson on pool sizing showed that the smallest limit decides, so more threads than the disk can serve give no speed.
+
+Next action: run the box below, and write the number of refused transfers that you expect."""
+
+rows0 = [("8 threads, queue of 80", 67, "67 ms", "sky"), ("8 threads, no limit", 776, "776 ms", "stone"),
+         ("11 threads, queue of 80", 1, "1 ms", "mint")]
+aria0 = ("Bars: the longest wait in the queue. With 8 threads and a queue of 80 slots it was 67 milliseconds. "
+         "With 8 threads and a queue with no limit it was 776 milliseconds. With 11 threads and a queue of 80 it was 1 millisecond.")
+FIG0 = figure("A queue of 80 kept the longest wait at 67 ms, and a queue with no limit let it grow to 776 ms",
+              "The longest wait of a transfer in the queue, in milliseconds. Transfers arrived at 1,600 a second for 3 seconds.",
+              bars(rows0, 800, aria0, accent=1), bars(rows0, 800, aria0, accent=1, wide=False),
+              "One run of `ArrivalDemo` for each setting, on the test Mac. With the queue of 80, the pool of 8 threads refused 815 of 4,800 transfers. The times change with the load of the computer.")
+
+# ------------------------------------------------------------------ part 2: the four choices
+START_JAVA = same_as(f"{lab}/solution/{P}/LedgerService.java", '''public static LedgerService start(Ledger ledger, Journal journal, PoolPlan plan) {
+    CountingAbortPolicy rejections = new CountingAbortPolicy();
+    ThreadPoolExecutor pool = new ThreadPoolExecutor(
+            plan.threads(), plan.threads(),                    // 1. core = max
+            0, TimeUnit.MILLISECONDS,
+            new ArrayBlockingQueue<>(plan.queueCapacity()),    // 2. a queue with a limit
+            Thread.ofPlatform().name("ledger-", 0).factory(),  // 3. ledger-0, ledger-1, ...
+            rejections);                                       // 4. count, then throw
+    pool.prestartAllCoreThreads();
+    return new LedgerService(ledger, journal, pool, rejections);
+}''')
+START_KT = '''fun start(ledger: Ledger, journal: Journal, plan: PoolPlan): LedgerService {
+    val rejections = CountingAbortPolicy()
+    val pool = ThreadPoolExecutor(
+        plan.threads, plan.threads,                            // 1. core = max
         0, TimeUnit.MILLISECONDS,
-        new ArrayBlockingQueue<>(plan.queueCapacity()),    // bounded: a full queue says no
-        Thread.ofPlatform().name("ledger-", 0).factory(),  // ledger-0, ledger-1, ... in every dump
-        new CountingAbortPolicy());                        // counted, then thrown at the caller
-pool.prestartAllCoreThreads();
+        ArrayBlockingQueue(plan.queueCapacity),                // 2. a queue with a limit
+        Thread.ofPlatform().name("ledger-", 0).factory(),      // 3. ledger-0, ledger-1, ...
+        rejections)                                            // 4. count, then throw
+    pool.prestartAllCoreThreads()
+    return LedgerService(ledger, journal, pool, rejections)
+}'''
+
+S1 = f"""Build the pool with the long constructor of `ThreadPoolExecutor`, and give a reason for each argument. `Executors.newFixedThreadPool(8)` is one line, and it hides three choices. Its queue has no limit, its threads have names such as `pool-1-thread-1`, and it never refuses a task.
+
+{pair(START_JAVA, START_KT)}
+
+The numbers in the comments are the four choices:
+
+1. Core size and maximum size are equal. The lesson on `ThreadPoolExecutor` showed that a pool adds a thread above the core size only when the queue is full. With core = max, the pool has the planned threads from the first task to the last.
+2. `ArrayBlockingQueue` has a fixed capacity, so the wait in the queue has a limit.
+3. The thread factory names the threads `ledger-0`, `ledger-1` and up. You find these names later in a thread dump.
+4. The handler decides what the pool does with a transfer when each thread is busy and the queue is full.
+
+Which rejection policy fits a bank? `DiscardPolicy` and `DiscardOldestPolicy` drop a task with no signal, and a bank cannot lose a transfer in silence. Two candidates stay, and `BurstDemo` runs the two. 300 transfers arrive together at a pool of 8 threads and 80 slots. On the test Mac:
+
+```text
+counting abort: accepted 88, rejected 212, run by the submitting thread 0
+submitting took 1 ms, all done after 78 ms
+CallerRunsPolicy: accepted 300, rejected 0, run by the submitting thread 25
+submitting took 170 ms, all done after 240 ms
 ```
 
-```kotlin
-val plan = PoolPlan.fromLittlesLaw(1_600, Duration.ofMillis(5), Duration.ofMillis(50))      // 8 and 80
-val pool = ThreadPoolExecutor(
-    plan.threads(), plan.threads(),                        // core == max: no extra threads in a rush
-    0, TimeUnit.MILLISECONDS,
-    ArrayBlockingQueue(plan.queueCapacity()),              // bounded: a full queue says no
-    Thread.ofPlatform().name("ledger-", 0).factory(),      // ledger-0, ledger-1, ... in every dump
-    CountingAbortPolicy())                                 // counted, then thrown at the caller
-pool.prestartAllCoreThreads()
+With the abort policy, the pool accepted 88 transfers: 8 for the threads and 80 for the queue. The 212 other transfers got an exception, and all 300 calls returned in 1 ms. The caller can tell its client "busy, try again".
+
+With `CallerRunsPolicy`, no transfer was refused. The submitting thread did 24 or 25 journal writes itself, and it was busy for 165 to 170 ms in three runs. A thread that accepts requests serves no other client in that time. This policy is a good brake for a batch job, and a bad one for a request thread.
+
+So the lab handler counts the rejection and then throws `RejectedExecutionException`. The count is the signal for the operators: a count that grows says that the plan is too small.
+
+Next action: run the box below, and write the number of accepted transfers that you expect."""
+
+rows1 = [("Got a thread", 8, "8", "mint"), ("Got a queue slot", 80, "80", "lilac"), ("Refused in 1 ms", 212, "212", "stone")]
+aria1 = "Bars: of 300 transfers that arrive together, 8 got a thread, 80 got a queue slot, and 212 were refused in 1 millisecond."
+FIG1 = figure("Of 300 transfers that arrive together, the pool accepts 88 and refuses 212 in 1 ms",
+              "Where each transfer of the burst went, with 8 threads, 80 queue slots and the counting abort policy.",
+              bars(rows1, 300, aria1, accent=2), bars(rows1, 300, aria1, accent=2, wide=False),
+              "Three runs of `BurstDemo` on the test Mac printed the same counts: accepted 88, rejected 212. The pool has 8 threads and 80 slots, so 88 is its limit.")
+
+# ------------------------------------------------------------------ part 3: the snapshot (the video is here, index 2)
+ONE_JAVA = same_as(f"{lab}/demo/{DJ}/TornSnapshotDemo.java", '''long sum = 0;
+for (Account a : accounts) {
+    a.lock.lock();
+    try { sum += a.balance; } finally { a.lock.unlock(); }   // each read is safe
+}                                                            // the sum is not''')
+ONE_KT = '''var sum = 0L
+for (a in accounts) {
+    sum += a.lock.withLock { a.balance }                     // each read is safe
+}                                                            // the sum is not'''
+SNAP_JAVA = same_as(f"{lab}/solution/{P}/Ledger.java", '''public BalanceSnapshot snapshot() {
+    for (Account a : inLockOrder) a.lock().lock();            // 1. all locks, in id order
+    try {
+        Map<String, Long> copy = new HashMap<>();
+        long total = 0;
+        for (Account a : inLockOrder) {                       // 2. copy the balances
+            copy.put(a.id(), a.balance());
+            total += a.balance();
+        }
+        BalanceSnapshot s = new BalanceSnapshot(copy, total, ++version);   // 3. a record with a number
+        latest = s;                                           //    one write to a volatile field
+        return s;
+    } finally {
+        for (int i = inLockOrder.size() - 1; i >= 0; i--) {   // 4. release, in the opposite order
+            inLockOrder.get(i).lock().unlock();
+        }
+    }
+}''')
+SNAP_KT = '''fun snapshot(): BalanceSnapshot {
+    inLockOrder.forEach { it.lock.lock() }                         // 1. all locks, in id order
+    try {
+        val copy = inLockOrder.associate { it.id to it.balance }   // 2. copy the balances
+        val s = BalanceSnapshot(copy, copy.values.sum(), ++version)   // 3. a record with a number
+        latest = s                                                 //    one write to a @Volatile field
+        return s
+    } finally {
+        inLockOrder.asReversed().forEach { it.lock.unlock() }      // 4. release, in the opposite order
+    }
+}'''
+
+S2 = f"""Take all the account locks before you read the first balance. The app of the bank has a page with all balances, and rule 1 says that their sum does not change. The direct way reads the accounts one after the other, each under its own lock:
+
+{pair(ONE_JAVA, ONE_KT)}
+
+Follow one case with 50 accounts of 1,000 cents each:
+
+1. The reader reads acc-03 and gets 1,000 cents.
+2. A transfer moves 300 cents from acc-40 to acc-03.
+3. The reader arrives at acc-40 and gets 700 cents.
+4. The sum is 49,700 cents, and the ledger never held that amount.
+
+A sum of this kind is torn: it mixes two moments. A panorama photo has the same fault. Each slice is sharp, and a person who walks during the sweep is in the photo two times or not at all.
+
+`TornSnapshotDemo` runs four threads that move money while a reader adds the balances. On the test Mac, one run of each form printed:
+
+```text
+one account at a time: 6,476 snapshots, 6,059 torn (worst off by 7,625 cents), 800,000 transfers in 79 ms
+every lock held: 293,087 snapshots, 0 torn (worst off by 0 cents), 800,000 transfers in 242 ms
 ```
 
-The sizes come from Little's law, from Sizing a pool: CPU-bound, IO-bound and Little's law. It says the number of things inside a system equals the rate at which they arrive times how long each one stays. At the payday peak of 1,600 transfers a second, each holding a thread for 5 ms, that's 1,600 x 0.005 = 8 transfers in flight, that is, in progress at once. So we need 8 threads. With fewer, the queue grows at every peak. With many more, we only add threads that wait on the same disk.
+Each read held a lock, and 6,059 of 6,476 sums were wrong. In six runs, 86 to 95 of each 100 sums were torn.
 
-The queue gets the same law. A busy pool finishes 1,600 transfers a second, so 80 queued transfers drain in 80 / 1,600 = 50 ms. If 50 ms is the longest a transfer should wait for a thread, 80 slots is the most the queue should hold. A queue of 10,000 would hide six seconds of waiting, long after the customer's app has given up.
+The fix is one moment with no transfer in progress. `snapshot()` of the lab takes the lock of each account, in id order. That is the order of `apply`, so a snapshot and a transfer cannot deadlock:
 
-A pool has a core size, the threads it keeps, and a maximum size, the most it may ever have. Core equals max here because, as Inside ThreadPoolExecutor showed, a pool adds threads past its core only when the queue is full. Extra threads would only add waiters on the same journal, so the right answer to a full queue is no.
+{pair(SNAP_JAVA, SNAP_KT)}
 
-That leaves the last decision: what happens to a transfer when the queue is full. That's the **rejection policy**. `DiscardPolicy` and `DiscardOldestPolicy` drop a transfer without telling anyone, so they are never right for money. `CallerRunsPolicy` makes the thread that submitted the transfer write the journal itself. That suits a nightly import, and it's wrong for a thread serving a customer who is waiting.
+1. With all locks held, no transfer can move money.
+2. The copy is the state of one moment.
+3. `BalanceSnapshot` is a record that no code can change, and it carries a version number.
+4. The `finally` block releases the locks on each path.
 
-So the lab counts and throws. The counting policy is the bank's doorman. When the waiting area is full, he turns the next customer away politely and makes a mark on his clipboard. The customer gets a fast "busy, try again in a moment" (web servers send it as status 503) and tries again with the same transfer id. The marks show up on the bank's dashboard, the screen where its staff watch the program's numbers.
+With every lock held, three runs gave no torn sum. The second line of the output also shows the price. The reader took snapshots with no pause, and the 800,000 transfers took 212 to 242 ms in place of 75 to 84 ms.
 
-The thread factory gives each thread a name tag, `ledger-0` to `ledger-7`, as Pools in production did for the kitchen's cooks. Those name tags will matter at the end of this lesson.
+Next action: run the box below, and write the number of torn sums that you expect."""
 
-**A pool you can't explain is a pool you can't trust. Write down a reason for every number.**
+def torn(wide):
+    label = ("Steps in time. The reader reads acc-03 and gets 1,000 cents. A transfer then moves 300 cents from acc-40 to acc-03. "
+             "The reader reads acc-40 and gets 700 cents. Its sum is 49,700 cents, and the ledger holds 50,000.")
+    if wide:
+        s = Svg(700, 200, label)
+        s.text(10, 49, "Reader", "lbl", "start").text(10, 101, "Transfer", "lbl", "start")
+        s.card(110, 26, 180, 38, "reads acc-03: 1,000", "sky")
+        s.card(289, 78, 220, 38, "300 cents from 40 to 03", "peach")
+        s.card(508, 26, 180, 38, "reads acc-40: 700", "sky")
+        s.line(110, 130, 688, 130, "ln", head=True)
+        s.text(399, 148, "time", "cap mute")
+        s.card(110, 158, 578, 38, "The sum is 49,700 cents, and the ledger holds 50,000", "acc")
+        return s.svg()
+    s = Svg(340, 184, label)
+    s.card(10, 6, 320, 36, "1. The reader gets acc-03: 1,000", "sky")
+    s.card(10, 50, 320, 36, "2. A transfer: 300 from 40 to 03", "peach")
+    s.card(10, 94, 320, 36, "3. The reader gets acc-40: 700", "sky")
+    s.card(10, 138, 320, 36, "4. The sum is 49,700, not 50,000", "acc")
+    return s.svg()
 
-The pool can take transfers now. The harder moment comes when it has to stop.""",
-   "figure": {"svg": FIGURE, "caption": "Little's law sizes both halves of the pool: 8 threads for the transfers in flight, 80 slots for 50 ms of waiting. Whatever doesn't fit is turned away and counted."},
-   "try": {
-    "title": "Send a burst at the pool",
-    "minutes": 4,
-    "steps": [
-     "Run `BurstDemo`: 300 transfers of 5 ms each arrive at once at the pool above. Predict how many are accepted, and how long submitting takes.",
-     "Run it with `-Pargs=callerRuns`. Predict how many transfers the submitting thread runs itself, and how long submitting takes now."
-    ],
-    "code": demo("BurstDemo"),
-    "expect": "With the counting policy, 88 are accepted (8 running, 80 waiting) and 212 are turned away within a few milliseconds. On a very busy machine you may see 80, if the threads hadn't taken their first tasks before the queue filled. The accepted ones are done after roughly 60 to 70 ms (88 x 5 ms / 8 threads, plus start-up). With `CallerRunsPolicy`, nothing is turned away, but the submitting thread ran 24 or 25 transfers itself, and submitting took 131 to 141 ms instead of 5 to 8. While that thread writes a journal entry, it can't submit anything, which slows the stream down. If it were serving a customer, that customer would have waited the whole time for other people's transfers."
-   },
-   "refs": [
-    {"title": "ThreadPoolExecutor (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "Closing time: shutting down without losing a transfer",
-   "body": """A new version of the bank's program goes live, and the old one has to stop while transfers are still queued. Each of them belongs to a customer who was told "accepted". So the rule for shutdown is simple to say. When it ends, every accepted transfer has been applied, has failed with an error its caller saw, or has been handed back to us by id. None may vanish.
+FIG2 = figure("The reader passes acc-03 before the money arrives and reads acc-40 after it leaves",
+              "One reader and one transfer of 300 cents, from left to right in time. There are 50 accounts with 1,000 cents each.",
+              torn(True), torn(False),
+              "Example numbers. In six runs of `TornSnapshotDemo` on the test Mac, 86 to 95 of each 100 sums were torn. The worst sum was off by 12,278 cents.")
 
-`pool.shutdownNow()` on its own breaks that rule. It interrupts the running tasks, that is, asks them to stop, and returns the queued ones as a `List<Runnable>`. Ignore the list, and those transfers are gone. Worse, their futures never complete. A **future** is the takeaway ticket from Callable, Future, cancellation and interruption: the caller holds it, and waits on it with `get()` until the result is ready. Here is what this section's demo printed with a bare `shutdownNow()`:
+# ------------------------------------------------------------------ part 4: publish the snapshot
+LATEST_JAVA = same_as(f"{lab}/solution/{P}/Ledger.java", '''private volatile BalanceSnapshot latest;       // the newest published snapshot
+
+public BalanceSnapshot latestSnapshot() {
+    return latest;                             // one volatile read, and no lock
+}''')
+LATEST_KT = '''@Volatile private var latest: BalanceSnapshot   // the newest published snapshot
+
+fun latestSnapshot(): BalanceSnapshot =
+    latest                                     // one volatile read, and no lock'''
+
+S3 = f"""Publish each finished snapshot with one write to a `volatile` field, and let each reader read that field. A snapshot stops all transfers while it holds the locks. `SnapshotCostDemo` measures that time with no transfer in progress. On the test Mac, one run printed:
+
+```text
+     50 accounts: one snapshot holds the locks for 1.5 microseconds
+  5,000 accounts: one snapshot holds the locks for 181.1 microseconds
+500,000 accounts: one snapshot holds the locks for 82,183.1 microseconds
+```
+
+For 50 accounts the time is small. For 500,000 accounts it was 78 to 85 ms in three runs, and each transfer waits for that time. So a reader does not take its own snapshot. One job takes a snapshot at an interval, and each reader gets the newest one:
+
+{pair(LATEST_JAVA, LATEST_KT)}
+
+A reader gets all of version 7 or all of version 8, and never a mix. Why is that safe? The lesson on happens-before asks for a named link from each write to each read of shared data. The figure gives the link for each shared field of the ledger. Three of the fields need a comment:
+
+- `latest` needs `volatile`. The lesson on safe publication has `WaitForCardDemo`, where a thread waits for a new object in a plain field. On the test Mac, that thread was still in its loop 3 seconds after the write, in three runs of three. With a `volatile` field, it got the object in three runs of three.
+- The fields of `BalanceSnapshot` are `final`, and `Map.copyOf` gives a map that no code can change. A reader that gets the reference sees a complete record.
+- `version` has no `volatile`. Only `snapshot()` uses it, and `snapshot()` holds all the locks. The release of a lock gives the link to the thread that takes the same lock next.
+
+`snapshot()` writes `latest` before it releases the locks. Two snapshots cannot overlap, because each one needs all locks. So the versions arrive in order, and a reader never goes back to an older version.
+
+Next action: cover the right column of the figure, and name the link of each field."""
+
+LINKS = [("balance of an account", "its own lock", "release, then the next lock"),
+         ("version of the ledger", "all account locks", "release, then the next lock"),
+         ("latest", "volatile", "the write, then a later read"),
+         ("fields of a snapshot", "final", "the end of the constructor")]
+LINKS_PHONE = ["balance, by its own lock", "version, by all account locks", "latest, by volatile", "snapshot fields, by final"]
+def links(wide):
+    label = "A table of the shared fields of the ledger, the guard of each field, and the happens-before link to a reader. " + " ".join(
+        f"Field: {f}. Guard: {g}. Link: {l}." for f, g, l in LINKS)
+    if wide:
+        xs, ws = (10, 230, 420), (210, 180, 270)
+        s = Svg(700, 30 + len(LINKS) * 46 - 6, label)
+        for x, w, t in zip(xs, ws, ("Field", "Guard", "Link to each reader")):
+            s.text(x + w / 2, 18, t, "cap mute")
+        for i, row in enumerate(LINKS):
+            for j, (x, w, t) in enumerate(zip(xs, ws, row)):
+                s.card(x, 30 + i * 46, w, 36, t, "acc" if (i, j) == (2, 0) else ("lilac" if j == 0 else "stone"))
+        return s.svg()
+    s = Svg(340, len(LINKS) * 60 + 2, label)
+    for i, (f, g, l) in enumerate(LINKS):
+        s.card(10, 4 + i * 60, 320, 52, LINKS_PHONE[i], "acc" if i == 2 else "lilac", sub=l)
+    return s.svg()
+
+FIG3 = figure("Each shared field of the ledger has one guard, and the guard gives the link to each reader",
+              "The shared fields of `Ledger`, `Account` and `BalanceSnapshot`. A link orders a write before a later read on a second thread.",
+              links(True), links(False),
+              "`latest` is the only `volatile` field. The lesson on happens-before has the rule for each link: a lock, a `volatile` field, and a `final` field.")
+
+# ------------------------------------------------------------------ part 5: shutdown
+STOP_JAVA = same_as(f"{lab}/solution/{P}/LedgerService.java", '''public ShutdownReport shutdown(Duration grace) throws InterruptedException {
+    pool.shutdown();                                                   // 1. no new transfers
+    if (pool.awaitTermination(grace.toNanos(), TimeUnit.NANOSECONDS)) {
+        return new ShutdownReport(true, List.of());                    // 2. the queue is empty
+    }
+    List<Transfer> neverStarted = new ArrayList<>();
+    for (Runnable r : pool.shutdownNow()) {                            // 3. interrupt, and take the queue
+        TransferTask task = (TransferTask) r;
+        task.cancel(false);                                            //    a caller in get() wakes
+        neverStarted.add(task.transfer());
+    }
+    pool.awaitTermination(grace.toNanos(), TimeUnit.NANOSECONDS);
+    return new ShutdownReport(false, List.copyOf(neverStarted));       // 4. give the list to the caller
+}''')
+STOP_KT = '''fun shutdown(grace: Duration): ShutdownReport {
+    pool.shutdown()                                               // 1. no new transfers
+    if (pool.awaitTermination(grace.toNanos(), TimeUnit.NANOSECONDS))
+        return ShutdownReport(true, emptyList())                  // 2. the queue is empty
+    val neverStarted = pool.shutdownNow().map { r ->              // 3. interrupt, and take the queue
+        val task = r as TransferTask
+        task.cancel(false)                                        //    a caller in get() wakes
+        task.transfer
+    }
+    pool.awaitTermination(grace.toNanos(), TimeUnit.NANOSECONDS)
+    return ShutdownReport(false, neverStarted)                    // 4. give the list to the caller
+}'''
+
+S4 = f"""Stop the pool in two phases, and give back each transfer that did not start. A new version of the service goes live, and the old process must stop while transfers are in the queue. The pool accepted each of them, and a client waits for each answer.
+
+`shutdownNow()` alone breaks that promise. It interrupts the tasks in progress, and it returns the queue as a list. `ShutdownDemo` accepts 1,000 transfers, and its `naive` mode drops that list. On the test Mac, three runs printed the same two lines:
 
 ```text
 naive, grace 100 ms: accepted 1,000 | applied 0 | interrupted 8 | handed back 0 | lost 992
 futures that will never complete: 992
 ```
 
-Out of 1,000 accepted transfers, 992 simply vanished, and each one left a ticket that will never be called. A customer waiting on one of them would wait, very patiently, forever.
+992 transfers have no result and no record. A caller in `get()` on one of them waits with no end. The lesson on executors and shutdown gave the order of a clean stop, and the lab method follows it:
 
-Pools in production closed the kitchen at night in order: stop taking orders, let the cooks finish within a deadline, then stop what's left and write it down. Here is that order for the ledger:
+{pair(STOP_JAVA, STOP_KT)}
 
-```java
-public ShutdownReport shutdown(Duration grace) throws InterruptedException {
-    pool.shutdown();                                              // 1. no new transfers; the queue drains
-    if (pool.awaitTermination(grace.toNanos(), TimeUnit.NANOSECONDS))
-        return new ShutdownReport(true, List.of());               // 2. everything accepted was applied
-    List<Transfer> neverStarted = new ArrayList<>();
-    for (Runnable r : pool.shutdownNow()) {                       // 3. interrupt, take back the queue
-        TransferTask task = (TransferTask) r;
-        task.cancel(false);                                       //    wakes a caller blocked in get()
-        neverStarted.add(task.transfer());
-    }
-    pool.awaitTermination(grace.toNanos(), TimeUnit.NANOSECONDS);
-    return new ShutdownReport(false, List.copyOf(neverStarted));  // 4. log them, or replay them
-}
-```
+1. `shutdown()` refuses new transfers, and the queue still runs.
+2. `awaitTermination` waits for the grace period. On `true`, each accepted transfer has its result.
+3. `shutdownNow()` interrupts the tasks in progress and returns the queue. `cancel(false)` completes each returned `Future`, so a caller in `get()` gets a `CancellationException`.
+4. The report carries the transfers that did not start. The caller logs them or sends them again.
 
-```kotlin
-fun shutdown(grace: Duration): ShutdownReport {
-    pool.shutdown()                                               // 1. no new transfers; the queue drains
-    if (pool.awaitTermination(grace.toNanos(), TimeUnit.NANOSECONDS))
-        return ShutdownReport(true, emptyList())                  // 2. everything accepted was applied
-    val neverStarted = pool.shutdownNow().map { r ->              // 3. interrupt, take back the queue
-        val task = r as TransferTask
-        task.cancel(false)                                        //    wakes a caller blocked in get()
-        task.transfer
-    }
-    pool.awaitTermination(grace.toNanos(), TimeUnit.NANOSECONDS)
-    return ShutdownReport(false, neverStarted)                    // 4. log them, or replay them
-}
-```
+Two details make this work:
 
-First, `shutdown()` closes the door to new transfers, while the queue keeps draining (1). Then we wait up to the grace period, the time we allow for draining. If the pool finished, everything accepted was applied (2). If not, `shutdownNow()` interrupts the running transfers and hands back the queue (3). We cancel each queued task, which completes its future, so a caller blocked in `get()` wakes up with a `CancellationException` instead of waiting forever. Finally, we wait once more and report the transfers that never started, so someone can log them or run them again later (4).
+- The queue holds `TransferTask` objects. A `TransferTask` is a `FutureTask` that knows its transfer. `submit` of the lab calls `pool.execute(task)`, because `pool.submit` puts a second `FutureTask` around the task.
+- Each task writes the journal first and changes the balances second. The lesson on cancellation showed that an interrupt ends a call that waits. An interrupt in the journal write ends the task before a balance changes.
 
-Two details make this work. First, the queue must hold objects that know their transfer. `pool.submit(callable)` wraps your work in an anonymous `FutureTask`, so the lab's `submit` builds a `TransferTask`, a `FutureTask` that remembers its transfer, and hands it to `execute`. Then `shutdownNow()` gives back transfers, not mystery `Runnable`s.
+With the two phases and a grace period of 100 ms, three runs applied 116 to 127 transfers and interrupted 7 or 8. They handed back 866 to 876 transfers, and they lost none. With a grace period of 5,000 ms, all 1,000 transfers were applied.
 
-Second, an interrupted task must leave nothing half done. Each task writes the journal first and changes memory second. An interrupt during the journal write means the transfer was never applied: its future fails, and no balance changed. And `apply` itself never waits for anything, so once it starts, it finishes.
+Next action: run the box below, and read the column `lost` in each line."""
 
-The grace period comes from the same numbers as the pool. A full queue of 80 drains in 50 ms, so a few seconds of grace is plenty. The system that stops a program for a new version usually waits about 30 seconds before it stops it by force, and the drain fits easily inside that. With the drain in place, the same demo printed:
+rows4 = [("Hard stop: lost", 992, "992", "stone"), ("Two phases: handed back", 870, "870", "lilac"),
+         ("Two phases: applied", 122, "122", "mint"), ("Two phases: interrupted", 8, "8", "peach"), ("Two phases: lost", 0, "0", "stone")]
+aria4 = ("Bars: of 1,000 accepted transfers, a hard stop lost 992. A stop in two phases with a grace period of 100 milliseconds "
+         "handed back 870, applied 122, interrupted 8, and lost 0.")
+FIG4 = figure("A hard stop lost 992 of 1,000 accepted transfers, and a stop in two phases lost none",
+              "Where the 1,000 accepted transfers went. The hard stop is `shutdownNow()` alone. The stop in two phases has a grace period of 100 ms.",
+              bars(rows4, 1000, aria4, accent=0), bars(rows4, 1000, aria4, accent=0, wide=False),
+              "One run of `ShutdownDemo` for each form, on the test Mac. The hard stop also interrupted 8 transfers. In three runs, the two phases applied 116 to 127 transfers.")
 
-```text
-drain, grace 100 ms: accepted 1,000 | applied 157 | interrupted 8 | handed back 835 | lost 0
-futures that will never complete: 0
-```
+# ------------------------------------------------------------------ part 6: the stuck pool
+HANG_JAVA = same_as(f"{lab}/demo/{DJ}/PoolHangDemo.java", '''static String statement(ExecutorService pool, String account) throws Exception {
+    Future<Long> balance = pool.submit(() -> balanceOf(account));   // a task from a task
+    return account + ": " + balance.get();                          // waits for it
+}''')
+HANG_KT = '''private fun statement(pool: ExecutorService, account: String): String {
+    val balance = pool.submit(Callable { balanceOf(account) })      // a task from a task
+    return "$account: ${balance.get()}"                             // waits for it
+}'''
+DUMP = '''"ledger-0" #22 [26627] prio=5 os_prio=31 cpu=0.82ms elapsed=2.78s ... waiting on condition
+   java.lang.Thread.State: WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@25.0.5.0.3/Native Method)
+	- parking to wait for  <0x00000070207e0318> (a java.util.concurrent.FutureTask)
+	...
+	at java.util.concurrent.FutureTask.get(java.base@25.0.5.0.3/FutureTask.java:192)
+	at workbench.ledger.l02.demo.PoolHangDemo.statement(PoolHangDemo.java:34)
+	at workbench.ledger.l02.demo.PoolHangDemo.lambda$main$0(PoolHangDemo.java:22)
+	...
+	at java.util.concurrent.ThreadPoolExecutor.runWorker(java.base@25.0.5.0.3/ThreadPoolExecutor.java:1090)
+	...
+   Locked ownable synchronizers:
+	- <0x00000070204c7a28> (a java.util.concurrent.ThreadPoolExecutor$Worker)'''
 
-The arithmetic holds: 100 ms is 20 rounds of 5 ms on 8 threads, about 160 transfers. Eight were stopped in the middle of their journal write, and the other 835 came back by id.
+S5 = f"""Read the name, the state and the first frame of your code for each pool thread when a pool stops. This bug passes each test with a small batch. A statement job runs on the ledger pool, and each statement task asks the same pool for a balance and waits:
 
-**Shutdown is part of the program. Drain first, then hand back what never ran.**
+{pair(HANG_JAVA, HANG_KT)}
 
-No transfer goes missing at closing time now. But a customer who asks for every balance at once can still see a number that never existed.""",
-   "try": {
-    "title": "Lose transfers, then stop losing them",
-    "minutes": 4,
-    "steps": [
-     "Run `ShutdownDemo -Pargs=naive`: 1,000 accepted transfers, then a bare `shutdownNow()`. Read the `lost` column and the last line.",
-     "Run it with no arguments (drain, 100 ms of grace), then with `-Pargs='drain 5000'`. Before each run, predict how many transfers are applied."
-    ],
-    "code": demo("ShutdownDemo"),
-    "expect": "Naive: about 990 lost (987 and 992 in runs here), and as many futures that will never complete, so their callers would wait forever. Drain with 100 ms: about 160 applied (8 threads x 20 rounds of 5 ms), 7 or 8 interrupted in the middle of their journal write, 835 handed back, and 0 lost. With 5 s of grace, all 1,000 are applied, because they need only about 625 ms on 8 threads."
-   },
-   "refs": [
-    {"title": "ExecutorService (Java SE 25 API): the shutdown idiom", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ExecutorService.html", "kind": "docs"}
-   ]
-  },
-  {
-   "h": "A snapshot of every balance, published so nobody sees it torn",
-   "body": """The bank's app has a page that shows every balance at once, and rule 1 says they must add up to the opening total. Let's try the obvious way on a small ledger: 50 accounts with 1,000 cents each, so 50,000 in total. A reader walks the accounts in id order. It locks one account, reads it, adds it and moves on:
+`PoolHangDemo` has a pool of 2 threads and 3 statements. The first two statements take the two threads. Each one submits a lookup, and the lookup goes to the queue behind the third statement. No thread is free for a lookup, so the two threads wait with no end. On the test Mac, the demo printed `after 4 s: active=2, queued=3, completed=0` in three runs of three.
 
-```java
-long sum = 0;
-for (Account a : accounts) {
-    a.lock().lock();
-    try { sum += a.balance(); } finally { a.lock().unlock(); }   // each read is safe...
-}                                                                  // ...the sum is not
-```
-
-```kotlin
-var sum = 0L
-for (a in accounts) {
-    sum += a.lock.withLock { a.balance }                         // each read is safe...
-}                                                                  // ...the sum is not
-```
-
-Trace the smallest case. The reader has already passed account 3. Now a transfer moves 300 cents from account 40 to account 3. The reader goes on and reads the rest, account 40 included, and gets 49,700. It saw account 3 before the money arrived, and account 40 after it left. Every read held a lock, and no transfer broke a rule. The sum still mixes two moments. A sum like that is **torn**: it matches no state the ledger was ever in. A transfer in the other direction makes the reader count the same money twice.
-
-In one Java run of this section's demo, 7,241 of 9,456 sums were torn, some by thousands of cents. Runs on a busier machine tore fewer, 368 to 506 sums out of thousands, but never none.
-
-A whole snapshot needs one moment at which no transfer is half done. Don't share: immutability, confinement, ThreadLocal gave us the picture. The shop owner doesn't erase prices while people read the board; she prints a new board and hangs it up in one move. For the ledger, that means taking every account's lock, in the same id order that `apply` uses, so a snapshot can never deadlock with a transfer. Then we copy the balances into a new record that never changes, publish it, and let go:
-
-```java
-public BalanceSnapshot snapshot() {
-    for (Account a : inLockOrder) a.lock().lock();                 // 1. every lock, in id order
-    try {
-        Map<String, Long> copy = new HashMap<>();
-        long total = 0;
-        for (Account a : inLockOrder) { copy.put(a.id(), a.balance()); total += a.balance(); }
-        BalanceSnapshot s = new BalanceSnapshot(copy, total, ++version);   // 2. a record that never changes
-        latest = s;                                                // 3. one volatile write publishes it
-        return s;
-    } finally {
-        for (int i = inLockOrder.size() - 1; i >= 0; i--) inLockOrder.get(i).lock().unlock();
-    }
-}
-```
-
-```kotlin
-fun snapshot(): BalanceSnapshot {
-    inLockOrder.forEach { it.lock.lock() }                         // 1. every lock, in id order
-    try {
-        val copy = inLockOrder.associate { it.id to it.balance }
-        val s = BalanceSnapshot(copy, copy.values.sum(), ++version) // 2. a record that never changes
-        latest = s                                                 // 3. one @Volatile write publishes it
-        return s
-    } finally {
-        inLockOrder.asReversed().forEach { it.lock.unlock() }
-    }
-}
-```
-
-First we take every lock, in id order (1). Now no transfer can move money. Then we copy all 50 balances into a new record, with the total and a version number (2). Then one write to `latest` publishes it (3). The keyword `volatile` marks a field whose every read sees the latest write, from any thread. Last, the `finally` releases the locks in reverse order, and any transfer that was waiting runs.
-
-Readers stop adding things up. They read one field, `latest`, which points to the last finished snapshot, and they take no lock at all. A reader who looks just before a new snapshot is published sees all of the old one: old, but whole. A reader who looks just after sees all of the new one. Old or new, never a mix.
-
-Happens-before, the rules that matter, asked us to name the rule that makes each shared field safe to read. Here is the list for the whole ledger:
-
-| Field | Why every reader sees it correctly |
-|---|---|
-| `Account.balance` | the account's lock: each release happens-before the next lock of the same account |
-| `accounts`, `inLockOrder` | final fields, set in the constructor, never changed |
-| `version` | written only while every account lock is held |
-| `latest` | volatile: its write happens-before every later read |
-| a snapshot's `balances` and `total` | final fields of a record, holding a map that `Map.copyOf` made unchangeable |
-| a `Transfer` in the pool | it never changes, and `execute` happens-before the task runs |
-| a transfer's outcome | the task's end happens-before `Future.get()` returns |
-
-Three pictures from the memory model track sit in that table. The account locks are the cashier's key: whoever takes the same key next sees everything written before it was handed on. `latest` is the museum's OPEN/CLOSED sign, a `volatile` field that every reader checks fresh. And a finished `BalanceSnapshot` is a letter in a sealed envelope, whole for anyone who receives it.
-
-Writing `latest` before the locks are released keeps snapshots in version order. Two snapshots can't overlap, because each one needs every lock.
-
-**Build the whole snapshot while no transfer can run, then publish it with one volatile write.**
-
-Every field now has a named rule behind it. One last kind of failure has no field at all: a pool that waits for itself.""",
-   "aside": {
-    "title": "Doesn't locking all 50 accounts stop the bank?",
-    "body": "For a moment, yes, and the moment is short. Copying 50 balances takes microseconds, so a transfer that arrives meanwhile waits about as long as it would behind one busy account. The cost grows with the number of accounts, though, and at five million accounts holding every lock would be a pause customers feel. Real systems then take snapshots less often, or split the accounts into groups with a snapshot each, or build snapshots from the journal on another machine. Go deeper, at the end of this lesson, sketches all three."
-   },
-   "try": {
-    "title": "Tear a snapshot, then make it whole",
-    "minutes": 3,
-    "steps": [
-     "Run `TornSnapshotDemo`. Four threads move money while the main thread adds up all 50 balances, one locked account at a time. Predict how many sums come out wrong.",
-     "Run it with `-Pargs=locked`, where the reader holds every lock while it adds."
-    ],
-    "code": demo("TornSnapshotDemo"),
-    "expect": "One account at a time, a good share of the sums are wrong: 7,241 of 9,456 in one Java run, and 506 of 4,607 and 368 of 9,422 in Java and Kotlin runs on a busier machine, some off by more than 7,000 cents, while every transfer kept the books balanced. With every lock held, no sum is torn. A real bank wouldn't let every request take all the locks. It takes one snapshot every few hundred milliseconds and lets readers share it through `latestSnapshot()`."
-   }
-  },
-  {
-   "h": "A stuck pool, found in a thread dump",
-   "body": """Here is a bug that passes every test with a small batch. At the end of each month, the bank prints a statement for every account, a page that shows its balance. The statement job runs on the ledger pool, and each statement asks the same pool for the balance:
-
-```java
-pool.submit(() -> {
-    Future<Long> balance = pool.submit(() -> balanceOf(account));    // a task inside a task
-    return account + ": " + balance.get();                           // waits for it
-});
-```
-
-```kotlin
-pool.submit(Callable {
-    val balance = pool.submit(Callable { balanceOf(account) })       // a task inside a task
-    "$account: ${balance.get()}"                                     // waits for it
-})
-```
-
-With 2 threads and 3 statements, the first two statements take both threads. Each one submits a balance lookup, which joins the queue behind the third statement. Now both threads wait for lookups that need a free thread, and no thread will ever be free. Pools in production called this pool-induced deadlock, and pictured it as cooks waiting for tickets that sit on the rail behind them. This section is about finding it in a running program.
-
-The tool is `jcmd`, which comes with the JDK and sends commands to a running Java program. One of its commands prints a **thread dump**: every thread's name, state and stack (the chain of method calls it is in the middle of) at one moment. Start `PoolHangDemo` with a long hang, then run this from a second terminal:
-
-```bash
-jcmd                          # lists running Java programs and their process ids
-jcmd <pid> Thread.print -l    # -l adds the java.util.concurrent locks each thread holds
-```
-
-Here's the part that matters, from a real run on JDK 21, trimmed:
+`jcmd` comes with the JDK, and it sends a command to a Java process. `jcmd <pid> Thread.print -l` prints a thread dump: the name, the state and the stack of each thread. This is one pool thread from a run on JDK 25 on the test Mac. Each `...` is text that this page removed:
 
 ```text
-""" + DUMP + """
+{DUMP}
 ```
 
-Read each thread in the same order. The name says which pool: both `ledger-` threads are stuck, and their name tags tell us so at once. The state, `WAITING (parking)`, means a `java.util.concurrent` tool put them to sleep; a thread stuck at a `synchronized` block would say `BLOCKED`. The `parking to wait for` line names the object they wait on, a `FutureTask`, so they are inside `get()`. The first line from our own code, `statement` at line 33, is that `get()` call. And under `Locked ownable synchronizers`, each thread holds its own `ThreadPoolExecutor$Worker`, a lock that a pool thread holds while it runs a task. Both threads are busy, and busy waiting.
+Read it in four steps:
 
-Notice what's missing: the dump never says `Found one Java-level deadlock`. The JVM's detector looks for threads that hold locks other threads want, in a circle. Here nobody holds a lock that anybody else wants. So learn this signature instead: every thread of one pool parked on a `FutureTask` from that same pool, with tasks still queued. The fixes come from that lesson. Do the lookup inline, chain the next step with `thenApply` instead of waiting, or give lookups their own pool.
+1. The name `ledger-0` says that this is a thread of the ledger pool. `ledger-1` had the same stack.
+2. The state `WAITING (parking)` says that the thread waits with no time limit.
+3. The line `parking to wait for` names the object: a `FutureTask`.
+4. The frames go from the newest call down. `FutureTask.get` has its caller in `statement`, at line 34. Lower, `runWorker` shows that a pool task made the call.
 
-**A pool whose tasks wait on the same pool can stop without any lock. Never wait on your own pool from inside it.**
+The option `-l` adds the last two lines. Each pool thread that runs a task holds its own `Worker`, so these lines do not show the cause.
 
-This pool is right for the journal writes, which are short and few at a time. It would be wrong for the customers' requests themselves. A request spends most of its time waiting on other services, and a pool of platform threads, the ordinary threads the operating system runs, can hold only a few hundred waiting requests. That's the next sitting's job.""",
-   "try": {
-    "title": "Take the dump yourself",
-    "minutes": 5,
-    "steps": [
-     "Run `PoolHangDemo` with `-Pargs=60` so it stays stuck for a minute. It prints its process id.",
-     "In a second terminal, run `jcmd <pid> Thread.print -l`. For both `ledger-` threads, find the state, the `parking to wait for` line, the first line from `workbench.ledger`, and the `Locked ownable synchronizers`. Then find `main`.",
-     "Scroll to the end of the dump. Is there a deadlock report? Explain why not.",
-     "Change `statement` to call `balanceOf(account)` directly instead of submitting it, and run the demo again."
-    ],
-    "code": demo("PoolHangDemo"),
-    "expect": "Both `ledger-0` and `ledger-1` are `WAITING (parking)` on a `FutureTask` inside `PoolHangDemo.statement`, each holding its `ThreadPoolExecutor$Worker`, and `main` is `TIMED_WAITING (sleeping)` in `Thread.sleep`. There is no deadlock report, because no thread holds a lock another thread wants. When the sleep ends, the demo prints `active=2, queued=3, completed=0`: the third statement and both lookups never ran. With the lookup inline, it prints `completed=3`. The Kotlin twin shows the same dump, with `PoolHangDemoKt.statement` as your line."
-   }
-  }
- ],
- "compare": {
-  "title": "Starting the pool and submitting a transfer",
-  "java": {"title": "LedgerService.java", "src": """public static LedgerService start(Ledger ledger, Journal journal, PoolPlan plan) {
-    CountingAbortPolicy rejections = new CountingAbortPolicy();
-    ThreadPoolExecutor pool = new ThreadPoolExecutor(
-            plan.threads(), plan.threads(), 0, TimeUnit.MILLISECONDS,
-            new ArrayBlockingQueue<>(plan.queueCapacity()),
-            Thread.ofPlatform().name("ledger-", 0).factory(),
-            rejections);
-    pool.prestartAllCoreThreads();
-    return new LedgerService(ledger, journal, pool, rejections);
+The dump had no line `Found one Java-level deadlock`. That report needs a circle of locks, and no thread here holds a lock that a second thread waits for. The name of this fault is thread starvation deadlock.
+
+The fix: a task of a pool with a limit does not wait for a task of the same pool. With the argument `inline`, the statement reads the balance itself, and the demo printed `active=0, queued=0, completed=3`.
+
+Next action: run the box below, and take the dump in a second terminal."""
+
+def stuck(wide):
+    label = ("Two columns. On the left, the two threads of the pool: ledger-0 runs the statement of acc-01, and ledger-1 runs the "
+             "statement of acc-02. Each one waits in get() for a lookup. On the right, the queue: the lookup of acc-01, the lookup "
+             "of acc-02 and the statement of acc-03. No thread is free, so no lookup starts.")
+    if wide:
+        s = Svg(700, 206, label)
+        s.text(180, 18, "The 2 threads of the pool", "cap mute").text(520, 18, "The queue", "cap mute")
+        s.card(60, 30, 240, 50, "ledger-0: statement acc-01", "mint", sub="waits in get()")
+        s.card(400, 30, 240, 50, "lookup acc-01", "lilac", sub="needs a thread")
+        s.line(306, 55, 392, 55, "ln", head=True)
+        s.card(60, 90, 240, 50, "ledger-1: statement acc-02", "mint", sub="waits in get()")
+        s.card(400, 90, 240, 50, "lookup acc-02", "lilac", sub="needs a thread")
+        s.line(306, 115, 392, 115, "ln", head=True)
+        s.card(60, 150, 240, 50, "0 free threads", "acc", sub="so no lookup starts")
+        s.card(400, 150, 240, 50, "statement acc-03", "lilac", sub="needs a thread")
+        return s.svg()
+    s = Svg(340, 206, label)
+    s.text(80, 18, "Pool threads", "cap sm mute").text(260, 18, "The queue", "cap sm mute")
+    s.card(10, 30, 140, 50, "ledger-0", "mint", sub="waits in get()")
+    s.card(190, 30, 140, 50, "lookup acc-01", "lilac", sub="needs a thread")
+    s.line(155, 55, 184, 55, "ln", head=True)
+    s.card(10, 90, 140, 50, "ledger-1", "mint", sub="waits in get()")
+    s.card(190, 90, 140, 50, "lookup acc-02", "lilac", sub="needs a thread")
+    s.line(155, 115, 184, 115, "ln", head=True)
+    s.card(10, 150, 140, 50, "0 free threads", "acc", sub="no lookup starts")
+    s.card(190, 150, 140, 50, "statement 03", "lilac", sub="needs a thread")
+    return s.svg()
+
+FIG5 = figure("Each pool thread waits for a lookup, and each lookup waits in the queue for a thread",
+              "The pool of `PoolHangDemo` after its start: 2 threads, and 3 tasks in the queue. An arrow goes from a thread to the task that it waits for.",
+              stuck(True), stuck(False),
+              "On the test Mac, the demo printed `active=2, queued=3, completed=0` in three runs of three. No lock is in this circle, so the thread dump does not report a deadlock.")
+
+# ------------------------------------------------------------------ code of the other blocks
+TASK_JAVA = same_as(f"{lab}/solution/{P}/LedgerService.java", '''static final class TransferTask extends FutureTask<Outcome> {
+    private final Transfer transfer;
+
+    TransferTask(Transfer transfer, Callable<Outcome> work) {
+        super(work);
+        this.transfer = transfer;
+    }
+
+    Transfer transfer() {
+        return transfer;
+    }
 }
 
 public Future<Outcome> submit(Transfer t) {
     TransferTask task = new TransferTask(t, () -> {
-        journal.append(t);
-        return ledger.apply(t);
+        journal.append(t);              // 1. the journal first
+        return ledger.apply(t);         // 2. then the balances
     });
-    pool.execute(task);
+    pool.execute(task);                 // 3. execute, and not submit
     return task;
-}
-
-static final class TransferTask extends FutureTask<Outcome> {
-    private final Transfer transfer;
-    TransferTask(Transfer transfer, Callable<Outcome> work) { super(work); this.transfer = transfer; }
-    Transfer transfer() { return transfer; }
-}"""},
-  "kotlin": {"title": "LedgerService.kt", "src": """fun start(ledger: Ledger, journal: Journal, plan: PoolPlan): LedgerService {
-    val rejections = CountingAbortPolicy()
-    val pool = ThreadPoolExecutor(
-        plan.threads, plan.threads, 0, TimeUnit.MILLISECONDS,
-        ArrayBlockingQueue(plan.queueCapacity),
-        Thread.ofPlatform().name("ledger-", 0).factory(),
-        rejections)
-    pool.prestartAllCoreThreads()
-    return LedgerService(ledger, journal, pool, rejections)
-}
+}''')
+TASK_KT = '''class TransferTask(val transfer: Transfer, work: Callable<Outcome>) : FutureTask<Outcome>(work)
 
 fun submit(t: Transfer): Future<Outcome> {
     val task = TransferTask(t) {
-        journal.append(t)
-        ledger.apply(t)
+        journal.append(t)               // 1. the journal first
+        ledger.apply(t)                 // 2. then the balances
     }
-    pool.execute(task)
+    pool.execute(task)                  // 3. execute, and not submit
     return task
-}
-
-class TransferTask(val transfer: Transfer, work: Callable<Outcome>) : FutureTask<Outcome>(work)"""},
-  "note": "Nothing here is special to either language: `ThreadPoolExecutor`, `ArrayBlockingQueue` and `Thread.ofPlatform()` are the same JDK classes, with the same rules. Kotlin shortens the `FutureTask` subclass to one line, because the constructor parameter `work` goes straight to the parent class in the class header, and a trailing lambda becomes the Java `Callable`. One Kotlin detail matters. When you call `pool.submit` with a bare lambda, Kotlin has to choose between `submit(Runnable)` and `submit(Callable)`. Writing `Callable { ... }` says which one you mean, so the future carries your result."
- },
- "worked": {
-  "title": "Size the pool for a busier payday",
-  "steps": [
-   {"say": "The bank expects a busier payday: 4,000 transfers a second at the peak. Under that load, a journal write takes 4 ms. We want no transfer to wait more than 100 ms for a thread. Start with Little's law, for both halves of the pool.",
-    "code": """// 1. peak rate, time each transfer holds a thread, longest acceptable wait in the queue
-PoolPlan plan = PoolPlan.fromLittlesLaw(4_000, Duration.ofMillis(4), Duration.ofMillis(100));
-// 2. 4,000/s x 0.004 s = 16 in flight; 4,000/s x 0.1 s = 400 waiting
-System.out.println(plan);   // PoolPlan[threads=16, queueCapacity=400]""",
-    "lang": "java", "alt_lang": "kotlin",
-    "alt_code": """// 1. peak rate, time each transfer holds a thread, longest acceptable wait in the queue
-val plan = PoolPlan.fromLittlesLaw(4_000, Duration.ofMillis(4), Duration.ofMillis(100))
-// 2. 4,000/s x 0.004 s = 16 in flight; 4,000/s x 0.1 s = 400 waiting
-println(plan)   // PoolPlan[threads=16, queueCapacity=400]"""},
-   {"say": "Now check what sits behind the pool, as Sizing a pool insisted. The disk that holds the journal handles 12 writes at once before each one slows down. With 16 threads, the extra 4 only queue inside the journal and make every write slower. The real ceiling is the journal's: 12 writes / 0.004 s = 3,000 transfers a second, whatever the forecast says.", "code": "", "lang": ""},
-   {"say": "Size from the scarce resource, and let the rejection policy handle the rest. At 3,000 a second, 100 ms of waiting is 300 slots. Above that rate, the doorman turns transfers away and counts them, and customers get a fast \"busy, try again\".",
-    "code": """// 3. the journal takes 12 writes at once: that sets the threads, and the throughput
-PoolPlan capped = new PoolPlan(12, 300);   // 12 / 0.004 s = 3,000 a second; 3,000 x 0.1 s = 300 slots
-LedgerService service = LedgerService.start(ledger, journal, capped);""",
-    "lang": "java", "alt_lang": "kotlin",
-    "alt_code": """// 3. the journal takes 12 writes at once: that sets the threads, and the throughput
-val capped = PoolPlan(12, 300)   // 12 / 0.004 s = 3,000 a second; 3,000 x 0.1 s = 300 slots
-val service = LedgerService.start(ledger, journal, capped)"""},
-   {"say": "If 3,000 isn't enough, more threads won't help, because the journal is the bottleneck, the narrowest point everything passes through. Make each write carry more instead. Writing a batch of transfers to disk in one go (often called group commit) raises what 12 writes at once can carry. Then check shutdown again: 300 queued transfers on 12 threads at 4 ms drain in 100 ms, so a 5 s grace period still fits well inside the usual 30 s.", "code": "", "lang": ""}
-  ]
- },
- "lab": {
-  "title": "Put the ledger on a pool, drain it, and publish snapshots",
-  "minutes": 15,
-  "files": [f"{lab}/main/{P}/PoolPlan.java", f"{lab}/main/{P}/LedgerService.java", f"{lab}/main/{P}/Ledger.java",
-            f"{lab}/main/{P}/BalanceSnapshot.java", f"{lab}/main/{P}/Journal.java"],
-  "run": "./gradlew :ledger:test --tests 'workbench.ledger.l02.*'",
-  "steps": [
-   "Run the tests once. All eight fail. `Ledger.apply` is already lesson 1's solution. Read the comments at the top of `Ledger`: they name the happens-before rule for every field, like the table in the snapshot section.",
-   "Write `PoolPlan.fromLittlesLaw`, Little's law in whole numbers: `Math.ceilDiv(perSecond * d.toNanos(), 1_000_000_000L)` for both numbers, and never less than 1.",
-   "Write `LedgerService.start` (the pool from the first section), `submit` (a `TransferTask` that writes the journal and then applies, passed to `pool.execute`) and `CountingAbortPolicy.rejectedExecution` (count, then throw).",
-   "Write `LedgerService.shutdown` in the closing-time order: `shutdown`, `awaitTermination`, then `shutdownNow`; cancel and collect each `TransferTask`, wait once more, and report.",
-   "Write `Ledger.snapshot`: lock every account in `inLockOrder`, copy the balances, build the snapshot with `++version`, write `latest`, and release the locks in reverse order in a `finally`.",
-   "Run the tests until all eight pass, then twice more."
-  ],
-  "hints": [
-   "Use `pool.execute(task)`, not `pool.submit(task)`. `submit` would wrap your `TransferTask` in another `FutureTask`, and `shutdownNow()` would hand back that wrapper.",
-   "The shutdown test's journal waits until it is interrupted. If your `shutdown` hangs, check that you call `shutdownNow()` when the first `awaitTermination` returns `false`.",
-   "If the torn-snapshot test fails, check that you take every lock before you read any balance, and release none until the snapshot is built and published.",
-   "`perSecond * timePerTransfer.toNanos()` multiplies an `int` by a `long`, so Java computes it as a `long`. It doesn't overflow at these sizes."
-  ],
-  "done_when": "All eight tests in `LedgerServiceTest` pass, three runs in a row."
- },
- "drill": {
-  "title": "Write the drain-then-hand-back shutdown from memory",
-  "minutes": 5,
-  "prompt": "Close the lab. Write `List<Runnable> stop(ExecutorService pool, Duration grace)`: stop taking new work, let the queue drain for at most `grace`, then interrupt what is still running and return the tasks that never started, after cancelling any of them that are futures. If you are interrupted while waiting, keep the interrupt flag set.",
-  "answer": {"lang": "java", "src": """List<Runnable> stop(ExecutorService pool, Duration grace) {
-    pool.shutdown();                                         // no new work; the queue keeps draining
+}'''
+DRILL_JAVA = '''List<Runnable> stop(ExecutorService pool, Duration grace) {
+    pool.shutdown();                                         // no new work; the queue still runs
     try {
         if (pool.awaitTermination(grace.toNanos(), TimeUnit.NANOSECONDS)) return List.of();
     } catch (InterruptedException e) {
         Thread.currentThread().interrupt();                  // keep the flag, then stop hard
     }
-    List<Runnable> neverStarted = pool.shutdownNow();        // interrupts the running tasks
+    List<Runnable> neverStarted = pool.shutdownNow();        // interrupts the tasks in progress
     for (Runnable r : neverStarted) {
-        if (r instanceof Future<?> f) f.cancel(false);       // a caller blocked in get() wakes up
+        if (r instanceof Future<?> f) f.cancel(false);       // a caller in get() wakes
     }
-    return neverStarted;                                     // log them, or replay them
-}""",
-   "alt": {"lang": "kotlin", "src": """fun stop(pool: ExecutorService, grace: Duration): List<Runnable> {
-    pool.shutdown()                                          // no new work; the queue keeps draining
+    return neverStarted;                                     // log them, or run them later
+}'''
+DRILL_KT = '''fun stop(pool: ExecutorService, grace: Duration): List<Runnable> {
+    pool.shutdown()                                          // no new work; the queue still runs
     try {
         if (pool.awaitTermination(grace.toNanos(), TimeUnit.NANOSECONDS)) return emptyList()
     } catch (e: InterruptedException) {
         Thread.currentThread().interrupt()                   // keep the flag, then stop hard
     }
-    val neverStarted = pool.shutdownNow()                    // interrupts the running tasks
-    neverStarted.forEach { (it as? Future<*>)?.cancel(false) }   // a caller blocked in get() wakes up
-    return neverStarted                                      // log them, or replay them
-}"""}}
- },
- "recap": [
-  "Size a pool with Little's law: threads = peak rate x time per task, queue = peak rate x the longest wait you accept. Then check what sits behind the pool, whose own limit may be lower.",
-  "Bound the queue, set core equal to max, name the threads, and choose the rejection policy on purpose: for money, count and throw, never drop.",
-  "Shut down in order: `shutdown`, `awaitTermination` with a deadline, then `shutdownNow`. Cancel what it returns, and log or replay those transfers. None may vanish.",
-  "Journal first, apply second, and never wait inside `apply`. Then an interrupt can only stop a transfer that hasn't changed anything yet.",
-  "A sum of separately locked reads is torn. A whole snapshot holds every lock in the global order, copies, and publishes a record that never changes through one volatile write.",
-  "Where this pool stops: it suits short journal writes, not requests that mostly wait. And a pool stuck waiting on itself shows only as named threads parked on a `FutureTask`, with no deadlock report."
- ],
- "closing": """We started at the bank's busy hour with a pool nobody could explain. Now every number has a reason: 8 threads for 1,600 transfers a second at 5 ms, 80 slots for 50 ms of waiting, and a doorman who counts. A closing routine loses nothing, and snapshots always add up.
-
-Now search your own code for `Executors.newFixedThreadPool(`, and for `new LinkedBlockingQueue<>()` with no size. Each one is a rail with no end. Write down how long it may grow, and what happens when it does.
-
-Next, we'll serve thousands of customers at once. When every request mostly waits on a slow outside check, how do we give each one its own thread and still keep every limit?""",
- "quiz": [
-  {"q": "A teammate builds the ledger pool as `new ThreadPoolExecutor(8, 32, 60, SECONDS, new LinkedBlockingQueue<>())`. The journal slows from 5 ms to 500 ms per write. What happens?",
-   "options": ["The pool grows to 32 threads and keeps up", "The pool stays at 8 threads and the queue grows without limit",
-               "Transfers are turned away once 32 are running", "The pool shrinks back to 8 threads after 60 seconds"],
-   "answer": 1,
-   "why": "A pool adds threads past its core size only when the queue refuses a task, and a `LinkedBlockingQueue` with no size never refuses. So the 32 is dead code, nothing is ever turned away, and every transfer waits behind a queue that only grows. The first option is what most people expect from \"max 32\".",
-   "from": "exec-02"},
-  {"q": "Peak traffic is 1,200 transfers a second, and each holds a ledger thread for 10 ms. How many threads does Little's law ask for?",
-   "options": ["12", "120", "1,200", "10"],
-   "answer": 0,
-   "why": "In flight = 1,200 a second x 0.010 s = 12. 120 would mean 100 ms per transfer, and 1,200 forgets the time entirely. After that, check that the journal can take 12 writes at once; if not, its limit is your ceiling.",
-   "from": "exec-03"},
-  {"q": "The snapshot job writes `latest = new BalanceSnapshot(copy, total, v)` to a plain field, not a volatile one, and request threads read `latest` without locks. What can a reader see?",
-   "options": ["Always the newest snapshot, because a reference is written in one step",
-               "A snapshot with some balances missing, because `Map.copyOf` copies lazily",
-               "An exception, because two threads touch the same field",
-               "An old snapshot, maybe for a long time, because no happens-before rule links the write to the read"],
-   "answer": 3,
-   "why": "Without `volatile`, nothing orders the job's write before the readers' reads, so the JIT, the part of the JVM that compiles busy code while it runs, may keep an old reference in a register, and a reader may not see a newer snapshot for a long time. The record's final fields make whatever snapshot a reader does see complete, so the risk is an old answer, not a half-built map. `Map.copyOf` copies at once. Make the field `volatile`.",
-   "from": "jmm-04"},
-  {"q": "Four statement tasks run on a 4-thread pool. Each submits a balance lookup to the same pool and calls `get()`. A dump shows all four threads `WAITING (parking)` on a `FutureTask`. Which fix does NOT work?",
-   "options": ["Do the lookup inline in the statement task",
-               "Chain with `supplyAsync(lookup, pool).thenApply(render)` and wait only at the caller",
-               "Give the pool a fifth thread",
-               "Run the lookups on a separate pool that never waits for the statement pool"],
-   "answer": 2,
-   "why": "A fifth thread only moves the hang to the fifth statement running at once, and at the end of the month there are hundreds. The other three remove the wait: inline needs no second task, chaining never holds a thread while it waits, and a separate lookup pool can't be filled up by statements.",
-   "from": "exec-09"},
-  {"q": "Which rejection policy fits the ledger pool when the submitting thread serves a customer who is waiting for the answer?",
-   "options": ["`DiscardPolicy`, because the customer can try again",
-               "A policy that counts and throws, so the customer gets a fast \"busy, try again\"",
-               "`DiscardOldestPolicy`, because the newest transfer matters most",
-               "`CallerRunsPolicy`, so the customer's thread writes the journal itself"],
-   "answer": 1,
-   "why": "A counted, thrown rejection tells the caller at once: the customer tries again with the same transfer id, and the count shows the overload on a dashboard. The discard policies drop a transfer without telling anyone, and its future never completes. `CallerRunsPolicy` suits a nightly import; here it makes one customer wait for other customers' journal writes."}
- ],
- "flashcards": [
-  {"front": "Little's law for the ledger pool's thread count?", "back": "threads = peak rate x time each transfer holds a thread. 1,600 a second x 5 ms = 8."},
-  {"front": "How big should the ledger pool's queue be?", "back": "Peak rate x the longest queue wait you accept: 1,600 a second x 50 ms = 80 slots. A bigger queue only hides waiting."},
-  {"front": "Why is `DiscardPolicy` never right for the ledger pool?", "back": "It silently drops a transfer, and the future of a dropped `submit` never completes, so a waiting caller waits forever."},
-  {"front": "What does `shutdownNow()` return, and what must you do with it?", "back": "The queued tasks that never started. Cancel their futures so waiting callers wake up, then log or replay the transfers."},
-  {"front": "Why is a sum of separately locked balance reads torn?", "back": "A transfer can run between two reads and move money from an account not yet read to one already read, or back, so the sum mixes two moments."},
-  {"front": "Thread-dump signature of a pool-induced deadlock?", "back": "Every thread of one pool `WAITING (parking)` on a `FutureTask` inside `get()`, tasks still queued, and no \"Found one Java-level deadlock\"."},
-  {"front": "Why hand a `TransferTask` to `execute` and not `submit`?", "back": "`submit` wraps it in another `FutureTask`, so `shutdownNow()` would return the wrapper instead of your task and its transfer."}
- ],
- "terms": [
-  {"term": "Journal", "plain": "A log the ledger writes to disk before it changes anything in memory, so a crash can't lose an accepted transfer. Also called a write-ahead log."},
-  {"term": "Bounded queue", "plain": "A queue with a fixed size. When it is full, new work is turned away instead of waiting without limit."},
-  {"term": "Rejection policy", "plain": "What a `ThreadPoolExecutor` does with a task it can't take: throw, run it on the caller's thread, or drop it."},
-  {"term": "Graceful shutdown", "plain": "Stopping a program so that accepted work finishes, or is handed back, within a deadline."},
-  {"term": "Torn read", "plain": "A result built from reads taken at different moments, matching no state the data was ever in."},
-  {"term": "Pool-induced deadlock", "plain": "Every thread of a pool waits for tasks queued in that same pool, so none can run. No lock is involved."},
-  {"term": "Thread dump", "plain": "Every thread's name, state and stack at one moment, printed by `jcmd <pid> Thread.print`."}
- ],
- "explain_back": {
-  "prompt": "A colleague asks why the ledger pool has only 8 threads and 80 queue slots when the machine has memory for thousands. Explain where both numbers come from, and what happens when traffic goes above the plan.",
-  "answer": "Both come from Little's law. At the planned peak of 1,600 transfers a second, each transfer holds a thread for about 5 ms while the journal writes it, so 1,600 x 0.005 = 8 transfers are in flight. Eight threads keep up, and more would only wait on the same journal. The queue absorbs bursts, but every queued transfer waits: a busy pool finishes 1,600 a second, so 80 queued transfers wait at most 50 ms, the longest wait we accept. A bigger queue would hide seconds of waiting until customers give up and try again. Above the plan, the queue fills, and the counting policy turns the extra transfers away at once: the customer gets a fast \"busy, try again\", sends the same transfer id again, and the count shows the overload on the dashboard. If that happens often, we measure the journal again and resize, or make each journal write carry more transfers."
- },
- "deeper": {
-  "minutes": 10,
-  "body": """Locking every account costs time in proportion to the number of accounts, and it stops every transfer while it copies. At 50 accounts that is microseconds. At five million accounts, it is a pause customers feel. Three designs avoid it.
-
-A snapshot per group. Split the accounts into groups, send every transfer to one group, and snapshot each group on its own. The grand total is the sum of the group totals, which stays exact only while no transfer crosses from one group to another.
-
-Copy-on-write state. Keep all balances in one map that never changes, behind an `AtomicReference`, and make every transfer a compare-and-set of a new map. Readers get a whole snapshot for free with `get()`. Writers pay for the copy and try again when another writer won, so this fits books that are read often and written rarely. It is the printed price board from Don't share: immutability, confinement, ThreadLocal, used for writes too:
-
-```java
-private final AtomicReference<Map<String, Long>> balances =
-        new AtomicReference<>(Map.of("alice", 100L, "bob", 0L));
+    val neverStarted = pool.shutdownNow()                    // interrupts the tasks in progress
+    neverStarted.forEach { (it as? Future<*>)?.cancel(false) }   // a caller in get() wakes
+    return neverStarted                                      // log them, or run them later
+}'''
+COW_JAVA = '''private final AtomicReference<Map<String, Long>> balances =
+        new AtomicReference<>(Map.of("alice", 100_000L, "bob", 0L));
 
 boolean transfer(String from, String to, long cents) {
     while (true) {
-        Map<String, Long> now = balances.get();                   // a whole snapshot, for free
+        Map<String, Long> now = balances.get();                   // a complete snapshot
         if (now.get(from) < cents) return false;
-        Map<String, Long> next = new HashMap<>(now);              // copy, change two entries
+        Map<String, Long> next = new HashMap<>(now);              // copy, and change two entries
         next.merge(from, -cents, Long::sum);
         next.merge(to, cents, Long::sum);
-        if (balances.compareAndSet(now, Map.copyOf(next))) return true;   // try again if another writer won
+        if (balances.compareAndSet(now, Map.copyOf(next))) return true;   // a second writer won: try again
     }
-}
-```
-
-```kotlin
-private val balances = AtomicReference(mapOf("alice" to 100L, "bob" to 0L))
+}'''
+COW_KT = '''private val balances = AtomicReference(mapOf("alice" to 100_000L, "bob" to 0L))
 
 fun transfer(from: String, to: String, cents: Long): Boolean {
     while (true) {
-        val now = balances.get()                                  // a whole snapshot, for free
+        val now = balances.get()                                  // a complete snapshot
         if (now.getValue(from) < cents) return false
         val next = now + mapOf(from to now.getValue(from) - cents, to to now.getValue(to) + cents)
-        if (balances.compareAndSet(now, next)) return true        // try again if another writer won
+        if (balances.compareAndSet(now, next)) return true        // a second writer won: try again
     }
-}
-```
+}'''
+DEEPER = f"""A snapshot under all locks costs time in proportion to the number of accounts. On the test Mac, it held the locks for 78 to 85 ms with 500,000 accounts. Three designs avoid that pause.
 
-Building from the journal. Treat the journal as the truth, and a snapshot as the result of applying it up to some position. That style is called event sourcing. You can build snapshots on another machine that reads the journal, and the live ledger never stops for them.
+The first design is a snapshot for each group. Divide the accounts into groups, and take the locks of one group at a time. The sum of the group totals is exact only while no transfer goes from one group to a second group.
 
-For dumps, `jcmd <pid> Thread.dump_to_file -format=json <file>` writes the same information as JSON, a text format that tools can group and count. Lesson 3 of this track uses it on 10,000 virtual threads."""
+The second design keeps all balances in one map that no code changes, behind an `AtomicReference`. Each transfer is a compare-and-set of a new map:
+
+{pair(COW_JAVA, COW_KT)}
+
+A reader gets a complete snapshot with one `get()`, and it takes no lock. A writer pays for a copy of the map for each transfer, and it tries again when a second writer was faster. This design fits data with many reads and few writes.
+
+The third design builds the snapshot from the journal. The journal has each transfer in order, so a second process can read it and apply the transfers to its own copy. This style has the name event sourcing. The live ledger does not stop for a snapshot.
+
+A thread dump also has a second form. `jcmd <pid> Thread.dump_to_file -format=json <file>` writes the same data as JSON, which a program can group and count. The lesson "Serve it with virtual threads" uses it on 10,000 virtual threads."""
+
+# ------------------------------------------------------------------ the record
+L = {
+ "id": "cap1-02",
+ "format": 2,
+ "title": "Run it on a pool you can reason about",
+ "minutes": 75,
+ "goal": "By the end, you can run the ledger on a thread pool, and you can give a reason for each of its settings. You can stop the pool with no lost transfer, publish balances that always add up, and find a stuck pool in a thread dump.",
+ "before": [
+  {"id": "exec-03", "idea": "Little's law: the requests inside a system are the arrival rate times the time that one request stays inside."},
+  {"id": "exec-02", "idea": "A `ThreadPoolExecutor` adds a thread above its core size only when the queue is full. A full pool gives the task to its rejection policy."},
+  {"id": "jmm-04", "idea": "A `volatile` write publishes an object safely, and `final` fields arrive complete at each thread that gets the reference."}
+ ],
+ "warmup": {
+  "q": "A pool has 8 threads and a queue of 80 slots. Each task calls `Thread.sleep(5)`, so the plan is 1,600 x 0.005 = 8 threads. Transfers arrive at exactly 1,600 a second for 3 seconds: 4,800 in total. How many transfers does the pool refuse on the test Mac?",
+  "options": ["None, because 1,600 x 0.005 is exactly 8 threads", "Fewer than 50, all of them in the first second",
+              "More than 700 of the 4,800", "About 4,700, because the pool holds only 88 at a time"],
+  "answer": 2,
+  "why": "On the test Mac, three runs of `ArrivalDemo` refused 791 to 815 transfers. A task held its thread for 6.1 to 6.2 ms, and not for 5 ms, so eight threads finish about 1,290 transfers a second. The queue of 80 fills, and the pool refuses the rest. With 11 threads, three runs refused none. Your numbers will be different."
  },
+ "sections": [
+  {"h": "Size the pool from the rate and the measured time", "body": S0, "figure": FIG0,
+   "try": {"title": "Send 1,600 transfers a second at the plan", "minutes": 4,
+    "steps": ["Read `ArrivalDemo`, and write the number of the 4,800 transfers that you expect the pool to refuse.",
+              "Run the command of the box from the `labs` folder, and read the time on a thread.",
+              "Add `-Pargs=11` to the command, and run it again with 11 threads.",
+              "Run it with `-Pargs='8 0'`. The queue then has no limit."],
+    "code": jv("ArrivalDemo"),
+    "expect": "On the test Mac, 8 threads refused 791 to 815 of 4,800 transfers in three runs. The time on a thread was 6.1 to 6.2 ms, and the longest wait was 67 to 69 ms. With 11 threads, the pool refused none, and the longest wait was 1 to 2 ms. With no limit, 873 to 911 transfers were in the queue at the end, and the longest wait was 736 to 776 ms. The Kotlin twin refused 841 and 0. Your numbers will be different."}},
+  {"h": "A reason for each argument of the pool", "body": S1, "figure": FIG1,
+   "refs": [{"title": "ThreadPoolExecutor (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html", "kind": "docs"},
+            {"title": "Executors.defaultThreadFactory (Java SE 25 API): the names pool-N-thread-M", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/Executors.html#defaultThreadFactory()", "kind": "docs"}],
+   "try": {"title": "Send a burst of 300 at the pool", "minutes": 3,
+    "steps": ["Read `BurstDemo`, and write the number of the 300 transfers that you expect the pool to accept.",
+              "Run the command of the box, and read the time of the submit loop.",
+              "Add `-Pargs=callerRuns` to the command, and run it again."],
+    "code": jv("BurstDemo"),
+    "expect": "With the counting abort policy, the pool accepts 88 and rejects 212. On the test Mac, the submit loop took 1 ms, and all tasks were done after 78 to 81 ms. With `CallerRunsPolicy`, the pool accepts 300, and the submitting thread runs 24 or 25 of them. The submit loop then took 165 to 170 ms. The Kotlin twin printed 88 and 212, then 300 and 24. Your times will be different."}},
+  {"h": "A sum of locked reads mixes two moments", "body": S2, "figure": FIG2,
+   "try": {"title": "Tear a sum, then make it whole", "minutes": 3,
+    "steps": ["Read `TornSnapshotDemo`, and write the number of wrong sums that you expect of each 100.",
+              "Run the command of the box.",
+              "Add `-Pargs=locked` to the command, and run it again. The reader then holds every lock while it adds."],
+    "code": jv("TornSnapshotDemo"),
+    "expect": "With one account at a time, most sums are torn. On the test Mac, three runs gave 3,533 to 6,059 torn sums of 4,077 to 6,476, and the transfers took 75 to 81 ms. With every lock held, three runs gave 0 torn sums of 192,091 to 293,087, and the transfers took 212 to 242 ms. The Kotlin twin gave 5,393 torn of 6,212, then 0 of 126,591. Your numbers will be different."}},
+  {"h": "One volatile write publishes the snapshot", "body": S3, "figure": FIG3,
+   "refs": [{"title": "java.util.concurrent package summary: Memory Consistency Properties", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/package-summary.html#MemoryVisibility", "kind": "docs"}]},
+  {"h": "Stop the pool, and lose no transfer", "body": S4, "figure": FIG4,
+   "refs": [{"title": "ExecutorService (Java SE 25 API): the usage example with two phases", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ExecutorService.html", "kind": "docs"}],
+   "try": {"title": "Lose 992 transfers, then lose none", "minutes": 4,
+    "steps": ["Add `-Pargs=naive` to the command of the box, and run it. Read the column `lost`.",
+              "Run the command with no argument. This is the stop in two phases, with a grace period of 100 ms.",
+              "Write the number of applied transfers that you expect for a grace period of 5 seconds.",
+              "Run it with `-Pargs='drain 5000'`, and compare."],
+    "code": jv("ShutdownDemo"),
+    "expect": "On the test Mac, `naive` lost 992 transfers in three runs, and 992 futures stayed open. The two phases with 100 ms applied 116 to 127 transfers, interrupted 7 or 8, handed back 866 to 876, and lost 0. With 5,000 ms, all 1,000 transfers were applied. The Kotlin twin lost 992, and then applied 131 and handed back 861. Your counts for 100 ms will be different."}},
+  {"h": "A stuck pool, found in a thread dump", "body": S5, "figure": FIG5,
+   "refs": [{"title": "The jcmd command (JDK 25): Thread.print", "url": "https://docs.oracle.com/en/java/javase/25/docs/specs/man/jcmd.html", "kind": "docs"}],
+   "try": {"title": "Take the dump of a pool that waits for itself", "minutes": 6,
+    "steps": ["Add `-Pargs=60` to the command of the box, and run it. The demo prints its process id and stays stuck for 60 seconds.",
+              "In a second terminal, run `jcmd <pid> Thread.print -l` with that process id.",
+              "Find `ledger-0` and `ledger-1`. For each one, read the state, the `parking to wait for` line and the first frame of `workbench.ledger`.",
+              "Run the demo again with `-Pargs='4 inline'`, and read its last line."],
+    "code": jv("PoolHangDemo"),
+    "expect": "The two threads are in the state `WAITING (parking)`, and each one waits for a `java.util.concurrent.FutureTask`. The first frame of the demo is `PoolHangDemo.statement(PoolHangDemo.java:34)`, under `FutureTask.get`. The dump has no line with the word `deadlock`. The stuck run ends with `active=2, queued=3, completed=0`, and the `inline` run ends with `active=0, queued=0, completed=3`. The Kotlin twin shows the frame `PoolHangDemoKt.statement(PoolHangDemo.kt:31)`. Your addresses and thread numbers will be different."}}
+ ],
+ "analogy": "A post office has 8 counters and a room with 80 chairs. When each chair is taken, a clerk at the door says \"come back later\" and makes a mark on a sheet. At closing time, the clerk locks the door, and the counters serve the people in the room until the bell. After the bell, each person who still waits gets the form back, and nobody is left in the dark. The picture breaks at one point: a person on a chair can stand up and leave. A task in a queue cannot leave, so your code must set the limit of the wait.",
+ "in_your_world": "You set these numbers in each web service, also when you do not see them. In Spring Boot, `server.tomcat.threads.max` is the number of request threads, and `server.tomcat.accept-count` is the queue of connections that wait for one. The [Spring Boot reference](https://docs.spring.io/spring-boot/appendix/application-properties/index.html) gives their defaults as 200 and 100. A database connection pool is a second limit of the same kind. Measure the time that a request holds a thread, and do the arithmetic of this lesson for each of them.",
+ "mistake": "The usual mistake is `Executors.newFixedThreadPool(n)` in a service that takes load from outside. Its queue has no limit, so the pool never refuses a task, and the wait grows in silence. On the test Mac, 8 threads with such a queue had 873 to 911 transfers in the queue after 3 seconds. The last ones waited 736 to 776 ms. Search your code for `newFixedThreadPool(` and for `new LinkedBlockingQueue<>()` with no size. Give each of them a capacity and a rejection policy.",
+ "compare": {
+  "title": "The task that knows its transfer, in Java and Kotlin",
+  "java": {"title": "LedgerService.java", "src": TASK_JAVA},
+  "kotlin": {"title": "LedgerService.kt", "src": TASK_KT},
+  "note": "`ThreadPoolExecutor`, `FutureTask` and `ArrayBlockingQueue` are the same JDK classes in the two languages. Kotlin writes the subclass in one line, because the parameter `work` goes directly to the constructor of `FutureTask`. The last expression of the Kotlin lambda is the result of the `Callable`, so it has no `return`. The two versions call `pool.execute(task)`. `pool.submit(task)` puts a second `FutureTask` around the task, and `shutdownNow()` then returns that outer object. The lab file is Java, and the Kotlin version ran in a scratch program on the test Mac."
+ },
+ "worked": {
+  "title": "One snapshot for all readers",
+  "steps": [
+   {"say": "The page with all balances gets many requests. The first version takes a new snapshot for each request. Each snapshot is correct. Find the cost before you go on.",
+    "code": """BalanceSnapshot page() {
+    return ledger.snapshot();                  // all locks, for each request
+}""", "lang": "java", "alt_lang": "kotlin",
+    "alt_code": """fun page(): BalanceSnapshot =
+    ledger.snapshot()                          // all locks, for each request"""},
+   {"say": "Each call holds all 50 locks, and each transfer waits in that time. `SnapshotJobDemo` with the argument `each` does this: a reader takes its own snapshot for each read, with no pause. On the test Mac, four threads made 8,000,000 transfers in 2,086 to 2,360 ms in three runs.", "code": "", "lang": ""},
+   {"say": "Give the snapshot to one job with its own named thread. The job takes a snapshot each 10 ms, and the page reads the field `latest`. With a fixed delay, the next run starts 10 ms after the end of the run before it, so two runs never overlap. Do not make the job a task of the ledger pool: it takes one of the planned threads from the transfers.",
+    "code": """ScheduledExecutorService job = Executors.newSingleThreadScheduledExecutor(
+        Thread.ofPlatform().name("ledger-snapshot").factory());      // 1. its own thread, with a name
+job.scheduleWithFixedDelay(ledger::snapshot, 10, 10, TimeUnit.MILLISECONDS);   // 2. one snapshot each 10 ms
+
+BalanceSnapshot page() {
+    return ledger.latestSnapshot();                                   // 3. one volatile read, no lock
+}""", "lang": "java", "alt_lang": "kotlin",
+    "alt_code": """val job = Executors.newSingleThreadScheduledExecutor(
+    Thread.ofPlatform().name("ledger-snapshot").factory())           // 1. its own thread, with a name
+job.scheduleWithFixedDelay({ ledger.snapshot() }, 10, 10, TimeUnit.MILLISECONDS)   // 2. one snapshot each 10 ms
+
+fun page(): BalanceSnapshot = ledger.latestSnapshot()                // 3. one volatile read, no lock"""},
+   {"say": "Check the result. With the job, the same 8,000,000 transfers took 542 to 602 ms in three runs. The job published 40 to 45 versions, and the reader made 3.7 to 4.3 million reads. No read was torn, and no read got an older version than the read before it. The price is the age of the data: a page can show balances that are one interval old. These times change with the load of the computer.", "code": "", "lang": ""}
+  ]
+ },
+ "lab": {
+  "title": "Put the ledger on a pool, stop it, and publish snapshots",
+  "minutes": 15,
+  "files": [f"{lab}/main/{P}/PoolPlan.java", f"{lab}/main/{P}/LedgerService.java", f"{lab}/main/{P}/Ledger.java", f"{lab}/main/{P}/BalanceSnapshot.java"],
+  "run": "./gradlew :ledger:test --tests 'workbench.ledger.l02.*'",
+  "steps": [
+   "Run the tests one time: on the test Mac, all eight failed before the work. Then write `PoolPlan.fromLittlesLaw` with `Math.ceilDiv` in whole nanoseconds.",
+   "Write `LedgerService.start` with the four choices of the second part. Write the handler `CountingAbortPolicy`: it counts, and then it throws.",
+   "Write `submit`: make a `TransferTask` that appends to the journal and then calls `ledger.apply`. Give it to `pool.execute`.",
+   "Write `shutdown` in two phases: `shutdown`, `awaitTermination`, then `shutdownNow`. Cancel each returned task, and return its transfer in the report.",
+   "Write `Ledger.snapshot`: take each lock of `inLockOrder`, copy the balances, write `latest`, and release in the opposite order. Run the tests three times."
+  ],
+  "hints": [
+   "`perSecond * timePerTransfer.toNanos()` is an `int` times a `long`, so Java computes a `long`. It does not overflow at these sizes.",
+   "The journal of the shutdown test waits until an interrupt arrives. If your `shutdown` does not return, check the call of `shutdownNow()` after the first `awaitTermination` returns `false`.",
+   "If the torn snapshot test fails, look at the order. Take every lock before the first read, and release no lock before the write to `latest`."
+  ],
+  "done_when": "All eight tests in `LedgerServiceTest` pass in three runs in sequence."
+ },
+ "drill": {
+  "title": "Write the stop in two phases from memory",
+  "minutes": 5,
+  "prompt": "Close this page and the lab. In an empty file, write `List<Runnable> stop(ExecutorService pool, Duration grace)`. It refuses new work, and it lets the queue run for the grace period at most. Then it interrupts the tasks in progress, cancels each task of the queue that is a `Future`, and returns those tasks. An interrupt of the caller during the wait must not be lost. Then compare your code with the answer.",
+  "answer": {"lang": "java", "src": DRILL_JAVA, "alt": {"lang": "kotlin", "src": DRILL_KT}}
+ },
+ "recap": [
+  "Size the pool with Little's law, and measure the time on a thread: the plan said 5 ms, and the run gave 6.2 ms.",
+  "Give the queue a capacity. On the test Mac, a queue with no limit let the longest wait grow to 776 ms in 3 seconds.",
+  "Choose the rejection policy on purpose. The ledger pool counts each rejection and then throws, so the caller gets an answer in 1 ms.",
+  "A sum of reads that each hold a lock can be torn. A snapshot takes all locks in id order and copies the balances into a record.",
+  "One write to a `volatile` field publishes the snapshot, and each shared field has a named happens-before link.",
+  "Stop in two phases, and hand back what did not start. A task does not wait for a task of the same pool."
+ ],
+ "quiz": [
+  {"q": "A colleague builds the ledger pool as `new ThreadPoolExecutor(8, 32, 60, SECONDS, new LinkedBlockingQueue<>())`. The journal write slows from 5 ms to 500 ms. What does the pool do?",
+   "options": ["The pool grows to 32 threads and keeps the rate",
+               "The pool stays at 8 threads, and the queue grows",
+               "The pool refuses each transfer after 32 are in progress",
+               "The pool grows to 32 threads after 60 seconds"],
+   "answer": 1,
+   "why": "A pool adds a thread above its core size only when the queue is full, and a `LinkedBlockingQueue` with no size is never full. So the maximum of 32 is dead code. On the test Mac, 8 threads with a queue with no limit had 873 to 911 transfers in the queue after 3 seconds.",
+   "from": "exec-02"},
+  {"q": "Transfers arrive at 1,600 a second. The plan says 5 ms for each transfer, and `ArrivalDemo` measures 6.2 ms on a thread. How many threads does Little's law give?",
+   "options": ["8 threads", "160 threads", "10 threads", "13 threads"],
+   "answer": 2,
+   "why": "The law multiplies the rate by the time that a request holds a thread: 1,600 x 0.0062 is 9.9, so 10 threads. The 5 ms of the plan gives 8, and on the test Mac a pool of 8 refused 791 to 815 of 4,800 transfers. Use the measured time, and add spare room.",
+   "from": "exec-03"},
+  {"q": "A snapshot job writes `latest = new BalanceSnapshot(copy, total, v)` to a plain field, with no `volatile`. Request threads read `latest`. The record has only `final` fields. What can a request thread get?",
+   "options": ["A snapshot with balances that are half copied",
+               "A `NullPointerException` in `latestSnapshot()`",
+               "Nothing different, because the record has final fields",
+               "An old snapshot, for an unlimited time"],
+   "answer": 3,
+   "why": "The `final` fields make each snapshot complete for a thread that gets its reference. They give no promise that a thread sees a new reference. In `WaitForCardDemo` on the test Mac, a thread read a plain field in a loop. It was still in its loop 3 seconds after the write, in three runs of three.",
+   "from": "jmm-04"},
+  {"q": "Four statement tasks run on a pool of 4 threads. Each one submits a lookup to the same pool and calls `get()`. A thread dump shows 4 threads in `WAITING (parking)` under `FutureTask.get`, and no deadlock report. What is the fault?",
+   "options": ["Each thread waits for a task that needs a free thread",
+               "The dump is not complete, and the option `-l` adds the deadlock report",
+               "The lookups are slow, and a longer time limit on `get()` repairs it",
+               "The queue is full, so the pool refused the four lookups"],
+   "answer": 0,
+   "why": "The four lookups are in the queue, and no thread is free to run them. No lock is in the circle, so the dump has no line `Found one Java-level deadlock`. Read the states and the frames. The fix: a task does not wait for a task of the same pool.",
+   "from": "conc-06"},
+  {"q": "The thread that submits a transfer serves a client who waits for the answer. Which rejection policy fits the ledger pool?",
+   "options": ["`CallerRunsPolicy`, so that the pool refuses no transfer",
+               "A handler that counts, and then throws",
+               "`DiscardOldestPolicy`, because an old request matters less",
+               "`DiscardPolicy`, because the client can send it again"],
+   "answer": 1,
+   "why": "The exception lets the request thread answer \"busy, try again\" at once, and the count shows the operators that the plan is too small. In `BurstDemo` on the test Mac, `CallerRunsPolicy` kept the submitting thread busy for 165 to 170 ms. The two discard policies drop a transfer with no signal."}
+ ],
+ "flashcards": [
+  {"front": "How do you size the threads and the queue of a pool for work that waits?", "back": "Threads = arrival rate x the measured time that a task holds a thread. Queue = arrival rate x the longest wait that you accept. Then add spare room."},
+  {"front": "What does `Executors.newFixedThreadPool(8)` hide?", "back": "A queue with no limit, thread names such as `pool-1-thread-1`, and a pool that never refuses a task."},
+  {"front": "Why can a sum of reads be wrong when each read holds a lock?", "back": "Money moves between two reads. The reader sees one account before a transfer and a second account after it, so the sum mixes two moments."},
+  {"front": "What are the four steps of `snapshot()`?", "back": "Take all account locks in id order. Copy the balances. Make an immutable record and write it to the `volatile` field `latest`. Release the locks in the opposite order."},
+  {"front": "What does `shutdownNow()` return, and what do you do with it?", "back": "The tasks that did not start. Cancel each one, so that a caller in `get()` wakes, and give the transfers back to the caller."},
+  {"front": "A pool stops, and the thread dump has no deadlock report. What do you read?", "back": "The name, the state and the frames of each pool thread. Threads in `FutureTask.get` under `runWorker` wait for a task of their own pool."},
+  {"front": "Why does a task write the journal before it changes a balance?", "back": "An interrupt in the journal write ends the task before a balance changes. So a transfer is in the journal and applied, or it is in none of the two."}
+ ],
+ "terms": [
+  {"term": "Journal", "plain": "A log on disk that gets each transfer before a balance changes. It is still there after a crash."},
+  {"term": "Bounded queue", "plain": "A queue with a fixed capacity. When it is full, the pool must refuse the next task or make the caller pay."},
+  {"term": "Rejection policy", "plain": "The handler that a `ThreadPoolExecutor` calls for a task when each thread is busy and the queue is full."},
+  {"term": "Grace period", "plain": "The time that a stop gives the queue to run empty, before it interrupts the tasks in progress."},
+  {"term": "Torn read", "plain": "A result that mixes the data of two moments, such as a sum of balances with one half of a transfer."},
+  {"term": "Snapshot", "plain": "A copy of all balances at one moment, in a record that no code can change."},
+  {"term": "Thread starvation deadlock", "plain": "Each thread of a pool waits for a task that is in the queue of the same pool. No lock is in the circle."},
+  {"term": "Thread dump", "plain": "A text with the name, the state and the stack of each thread of a JVM at one moment. `jcmd <pid> Thread.print` prints it."}
+ ],
+ "explain_back": {
+  "prompt": "A colleague asks: \"The computer has memory for thousands of threads. Why does the ledger pool have about 10 threads and 80 queue slots?\" Say where the two numbers come from, and what the pool does when the load is above the plan.",
+  "answer": "The threads come from Little's law: 1,600 transfers a second times the measured 6.2 ms on a thread is about 10. More threads give no speed, because each transfer waits for the journal, and the journal has its own limit. The queue is the rate times the longest wait that a client accepts: 1,600 x 0.050 seconds is 80 slots. Above the plan, the handler counts the transfer and throws, so the client gets \"busy\" in about 1 ms. With no limit on the queue, the longest wait grew to 736 to 776 ms in 3 seconds on the test Mac."
+ },
+ "deeper": {"minutes": 8, "body": DEEPER},
  "sources": [
   {"title": "ThreadPoolExecutor (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html"},
-  {"title": "ExecutorService (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ExecutorService.html"},
-  {"title": "Java Language Specification, chapter 17: Threads and Locks", "url": "https://docs.oracle.com/javase/specs/jls/se25/html/jls-17.html"},
-  {"title": "HotSpot diagnostic commands (diagnosticCommand.hpp, jdk-27-ga)", "url": "https://github.com/openjdk/jdk/blob/jdk-27-ga/src/hotspot/share/services/diagnosticCommand.hpp"}
+  {"title": "ExecutorService (Java SE 25 API): shutdown in two phases", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ExecutorService.html"},
+  {"title": "java.util.concurrent package summary: Memory Consistency Properties", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/package-summary.html#MemoryVisibility"},
+  {"title": "The jcmd command (JDK 25)", "url": "https://docs.oracle.com/en/java/javase/25/docs/specs/man/jcmd.html"},
+  {"title": "Spring Boot reference: common application properties", "url": "https://docs.spring.io/spring-boot/appendix/application-properties/index.html"}
  ]
 }
-
 out = ROOT / "content/lessons/cap1-02.json"
 out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
-print("wrote", out)
+print(out)
