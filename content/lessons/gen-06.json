@@ -1,386 +1,469 @@
 {
-  "id": "gen-06",
-  "title": "Use-site variance and type projections",
-  "minutes": 35,
-  "goal": "By the end you can add `out` or `in` to a single use of an invariant type such as `MutableList` or `Array`, say exactly which calls each projection allows, map it to Java's `? extends` and `? super`, and decide between declaration-site and use-site variance.",
-  "opening": "The shop's crates are the busy kind. All day, helpers take apples out and put apples in. That's why, in lesson 3, a crate of apples couldn't pass as a crate of fruit: someone might drop a lemon in.\n\nToday one helper has a single job: weigh the apples in a crate and write down the total. They'll only take apples out, so the clerk at the door gives an instruction: \"For this job, treat the crate as take-only.\" The helper, who has heard about the lemon, nods. The crate itself doesn't change, and the next helper may hear something else.\n\nIn code, `MutableList` is that busy crate. It reads and writes, so it can't be declared `out` or `in`, and a function that only reads still turns away a `MutableList<Apple>`. The easy trap is to copy the list, or cast it.\n\nContravariance with in: consumers ended with one `in` inside a parameter. In this lesson, we'll write take-only and drop-only views like that one and see what each allows. Then we'll line them up with Java's wildcards, and decide when to declare variance on the class instead. Before we start, make a guess, and keep it in mind.",
-  "warmup": {
-    "q": "`fun totalGrams(crate: MutableList<Fruit>): Int` only reads the list. You call it with `apples: MutableList<Apple>`. What happens?",
-    "options": [
-      "It compiles: an `Apple` is a `Fruit`, so a crate of apples is a crate of fruit",
-      "It doesn't compile, and the only fix is to copy `apples` into a new `MutableList<Fruit>`",
-      "It doesn't compile, but `MutableList<out Fruit>` in the signature fixes it",
-      "It compiles, and fails at run time when `totalGrams` reads the first element"
-    ],
-    "answer": 2,
-    "why": "`MutableList` is invariant, because it both reads and writes `E`, so a `MutableList<Apple>` is not a `MutableList<Fruit>`. But `totalGrams` only reads, so it can ask for a take-only view: `MutableList<out Fruit>` accepts a crate of any subtype of `Fruit`. Copying works too, but you don't need it. Option one is the intuition that lesson 3 of this track disproved."
+ "id": "gen-06",
+ "format": 2,
+ "title": "Use-site variance and type projections",
+ "minutes": 60,
+ "goal": "By the end, you can add `out` or `in` to one use of an invariant type such as `MutableList` or `Array`. You can say which calls each view allows, translate it to a Java wildcard, and choose between the declaration and the use.",
+ "before": [
+  {
+   "id": "gen-04",
+   "idea": "A type that only gives values of `T` out has `out T` on its declaration."
   },
-  "sections": [
-    {
-      "h": "A crate can't pick a side, so you project it for one job",
-      "body": "Lessons 4 and 5 of this track put the variance on the class. Variance is the rule that decides whether a `C<Apple>` may stand in for a `C<Fruit>`, that is, whether it's a subtype. A `Dispenser<out T>` only hands values out, and a `Bin<in T>` only takes them in. Many types can't do that. `MutableList<E>` has `get(): E` and `add(element: E)`, and `Array<T>` has `get` and `set`. `T` sits in both positions, so the class must stay **invariant**: a `MutableList<Apple>` is a `MutableList<Fruit>` only if `Apple` and `Fruit` are the same type. Lesson 3 showed what goes wrong when Java arrays pretend otherwise.\n\nThe trouble is that one function rarely uses both sides. Here is the copy example from the Kotlin docs, set in the shop. It puts the apples from one array into the shop window, an `Array<Fruit>` that holds two lemons. First, with no variance at all:\n\n```text\nfun copyRow(from: Array<Fruit>, to: Array<Fruit>) { for (i in from.indices) to[i] = from[i] }\n\ncopyRow(apples, window)        // apples is an Array<Apple>\nerror: argument type mismatch: actual type is 'Array<Apple>', but 'Array<Fruit>' was expected.\n```\n\nKotlin refuses for a good reason. If `copyRow` could see an `Array<Apple>` as an `Array<Fruit>`, it could write a lemon into it. But `copyRow` never writes to `from`. It only takes items out. So you tell the compiler that, right where the type is used, the way the clerk tells the helper at the door:\n\n```java\n// Java arrays are covariant, so a Fruit[] parameter already accepts an Apple[]\nstatic void copyRow(Fruit[] from, Fruit[] to) {\n    for (int i = 0; i < from.length; i++) to[i] = from[i];   // the JVM checks each store\n}\n\ncopyRow(apples, window);           // fine\ncopyRow(apples, new Lemon[2]);     // compiles, then throws ArrayStoreException\n```\n\n```kotlin\nfun copyRow(from: Array<out Fruit>, to: Array<Fruit>) {\n    for (i in from.indices) to[i] = from[i]   // get() on Array<out Fruit> returns Fruit\n}\n\ncopyRow(apples, window)                     // fine: Array<Apple> fits Array<out Fruit>\ncopyRow(apples, arrayOfNulls<Lemon>(2))     // compile error: Array<Lemon?> is not an Array<Fruit>\n```\n\n`Array<out Fruit>` is a **type projection**: an `out` or `in` written on one use of a type, instead of on its declaration. You haven't changed `Array`. You've asked for a narrower view of it, for one parameter: \"an array of `Fruit` or of some subtype, which this function will only take items out of\". Through that view, `get` returns `Fruit`, and `set` is gone:\n\n```text\nfrom[0] = Lemon(\"Eureka\", 95)\nerror: receiver type 'Array<out Fruit>' contains out projection which prohibits the use of 'fun set(index: Int, value: T): Unit'.\n```\n\nWriting variance where a type is used is called **use-site variance**. Java's wildcards, the `?` in `? extends` and `? super`, are the same idea, and they are the only kind of variance Java has. Arrays are the odd case on the Java side. Java has no wildcards for arrays, because every Java array has been covariant since Java 1.0: an `Apple[]` passes as a `Fruit[]`. Instead, the JVM, the machine that runs the code, checks each store at run time. Java arrays never got the clerk's instruction. They got a guard. `ArrayCopyDemoJava` shows the guard at work: its second copy compiles, then prints `ArrayStoreException: workbench.generics.l06.demo.Apple`.\n\nKotlin's `Array<out Fruit>` compiles to a plain `Fruit[]`, so the projection costs nothing at run time. The figure shows the three ways to look at one invariant type: the plain view takes out and puts in, the out-projection only takes out, and the in-projection only puts in.\n\nArrays are rare in everyday Kotlin. The same instruction on a `MutableList` is one you'll write often.",
-      "figure": {
-        "svg": "<svg viewBox=\"0 0 700 290\" role=\"img\" aria-label=\"Three views of one invariant MutableList. The plain MutableList of Fruit takes out a Fruit and puts in a Fruit, and accepts only a MutableList of Fruit. The out-projection takes out a Fruit, refuses add, and accepts crates of Apple or Lemon. The in-projection takes out only Any?, puts in a Fruit, and accepts crates of Fruit or Any.\"><rect class=\"box\" x=\"15\" y=\"14\" width=\"210\" height=\"38\" rx=\"8\"/><text class=\"t-s t-code\" x=\"120\" y=\"38\" text-anchor=\"middle\">MutableList&lt;Fruit&gt;</text><text class=\"t-s t-m\" x=\"120\" y=\"80\" text-anchor=\"middle\">take out</text><rect class=\"box-ok\" x=\"15\" y=\"86\" width=\"210\" height=\"38\" rx=\"8\"/><text class=\"t-s t-code\" x=\"120\" y=\"110\" text-anchor=\"middle\">get(i): Fruit</text><text class=\"t-s t-m\" x=\"120\" y=\"146\" text-anchor=\"middle\">put in</text><rect class=\"box-ok\" x=\"15\" y=\"152\" width=\"210\" height=\"38\" rx=\"8\"/><text class=\"t-s t-code\" x=\"120\" y=\"176\" text-anchor=\"middle\">add(x: Fruit)</text><text class=\"t-s t-m\" x=\"120\" y=\"214\" text-anchor=\"middle\">you can pass</text><text class=\"t-s t-code\" x=\"120\" y=\"236\" text-anchor=\"middle\">MutableList&lt;Fruit&gt; only</text><rect class=\"box-a\" x=\"245\" y=\"14\" width=\"210\" height=\"38\" rx=\"8\"/><text class=\"t-s t-code\" x=\"350\" y=\"38\" text-anchor=\"middle\">MutableList&lt;out Fruit&gt;</text><text class=\"t-s t-m\" x=\"350\" y=\"80\" text-anchor=\"middle\">take out</text><rect class=\"box-ok\" x=\"245\" y=\"86\" width=\"210\" height=\"38\" rx=\"8\"/><text class=\"t-s t-code\" x=\"350\" y=\"110\" text-anchor=\"middle\">get(i): Fruit</text><text class=\"t-s t-m\" x=\"350\" y=\"146\" text-anchor=\"middle\">put in</text><rect class=\"box-bad\" x=\"245\" y=\"152\" width=\"210\" height=\"38\" rx=\"8\"/><text class=\"t-s t-code\" x=\"350\" y=\"176\" text-anchor=\"middle\">add: not allowed</text><text class=\"t-s t-m\" x=\"350\" y=\"214\" text-anchor=\"middle\">you can pass</text><text class=\"t-s t-code\" x=\"350\" y=\"236\" text-anchor=\"middle\">MutableList&lt;Apple&gt;, &lt;Lemon&gt;</text><rect class=\"box-b\" x=\"475\" y=\"14\" width=\"210\" height=\"38\" rx=\"8\"/><text class=\"t-s t-code\" x=\"580\" y=\"38\" text-anchor=\"middle\">MutableList&lt;in Fruit&gt;</text><text class=\"t-s t-m\" x=\"580\" y=\"80\" text-anchor=\"middle\">take out</text><rect class=\"box-dim\" x=\"475\" y=\"86\" width=\"210\" height=\"38\" rx=\"8\"/><text class=\"t-s t-code\" x=\"580\" y=\"110\" text-anchor=\"middle\">get(i): Any?</text><text class=\"t-s t-m\" x=\"580\" y=\"146\" text-anchor=\"middle\">put in</text><rect class=\"box-ok\" x=\"475\" y=\"152\" width=\"210\" height=\"38\" rx=\"8\"/><text class=\"t-s t-code\" x=\"580\" y=\"176\" text-anchor=\"middle\">add(x: Fruit)</text><text class=\"t-s t-m\" x=\"580\" y=\"214\" text-anchor=\"middle\">you can pass</text><text class=\"t-s t-code\" x=\"580\" y=\"236\" text-anchor=\"middle\">MutableList&lt;Fruit&gt;, &lt;Any&gt;</text><text class=\"t-s t-m\" x=\"350\" y=\"276\" text-anchor=\"middle\">A projection closes one side of an invariant crate, for one parameter or variable.</text></svg>",
-        "caption": "One invariant MutableList, three views: plain (take out and put in, exact type only), out-projected (take out only), in-projected (put in only)."
-      },
-      "try": {
-        "title": "Copy apples into the shop window",
-        "minutes": 4,
-        "steps": [
-          "Run `ArrayCopyDemo` and its twin `ArrayCopyDemoJava`. Compare the last line of the Java output with the Kotlin file's wrong move 3.",
-          "In `ArrayCopyDemo.kt`, predict the error for each of the three wrong moves. Uncomment them one at a time and run.",
-          "Remove `out` from `copyRow`'s first parameter. Which line in `main` breaks now? Put it back."
-        ],
-        "code": {
-          "lang": "kotlin",
-          "title": "ArrayCopyDemo.kt",
-          "src": "package workbench.generics.l06.demo\n\n// The shop's fruit, used by every demo of this lesson (the Java twins use these Kotlin types too)\ninterface Fruit { val name: String; val grams: Int }\ndata class Apple(override val name: String, override val grams: Int) : Fruit {\n    override fun toString() = name                 // prints as \"Gala\", not \"Apple(name=Gala, grams=180)\"\n}\ndata class Lemon(override val name: String, override val grams: Int) : Fruit {\n    override fun toString() = name\n}\n\n/**\n * The copy example from the Kotlin docs, in the shop. Array is invariant, because it has get AND set.\n * This function only reads `from`, so it asks for an out-projection of it: take-only, for this job.\n */\nfun copyRow(from: Array<out Fruit>, to: Array<Fruit>) {\n    for (i in from.indices) to[i] = from[i]      // get() on Array<out Fruit> returns Fruit: fine\n    // from[0] = Lemon(\"Eureka\", 95)             // wrong move 2: an out-projection has no set()\n}\n\nfun main() {\n    val apples: Array<Apple> = arrayOf(Apple(\"Gala\", 180), Apple(\"Fuji\", 150))\n    val window: Array<Fruit> = arrayOf(Lemon(\"Eureka\", 120), Lemon(\"Eureka\", 95))\n    copyRow(apples, window)                      // Array<Apple> fits Array<out Fruit>\n    println(\"window: ${window.joinToString()}\")\n\n    // Wrong move 1: without a projection, Array<Apple> is not an Array<Fruit>.\n    // val strict: Array<Fruit> = apples\n\n    // Wrong move 3: the bug Java only finds at run time. Kotlin stops it here.\n    // copyRow(apples, arrayOfNulls<Lemon>(2))\n}\n",
-          "run": "./gradlew :generics:demo -Pmain=workbench.generics.l06.demo.ArrayCopyDemoKt",
-          "file": "labs/generics/src/demo/kotlin/workbench/generics/l06/demo/ArrayCopyDemo.kt",
-          "alt": {
-            "lang": "java",
-            "title": "ArrayCopyDemoJava.java",
-            "src": "package workbench.generics.l06.demo;\n\nimport java.util.Arrays;\n\n/**\n * Java twin of ArrayCopyDemo.kt. Java arrays are covariant, so a Fruit[] parameter already accepts an\n * Apple[]. There is no wildcard for arrays. The price: the JVM checks every store at run time.\n * Fruit, Apple and Lemon are the Kotlin types from ArrayCopyDemo.kt.\n */\npublic class ArrayCopyDemoJava {\n\n    static void copyRow(Fruit[] from, Fruit[] to) {\n        for (int i = 0; i < from.length; i++) to[i] = from[i];   // each store is checked by the JVM\n    }\n\n    public static void main(String[] args) {\n        Apple[] apples = {new Apple(\"Gala\", 180), new Apple(\"Fuji\", 150)};\n        Fruit[] window = {new Lemon(\"Eureka\", 120), new Lemon(\"Eureka\", 95)};\n        copyRow(apples, window);\n        System.out.println(\"window: \" + Arrays.toString(window));\n\n        try {\n            copyRow(apples, new Lemon[2]);       // compiles: a Lemon[] is a Fruit[]\n        } catch (ArrayStoreException e) {\n            System.out.println(\"ArrayStoreException: \" + e.getMessage());\n        }\n    }\n}\n",
-            "run": "./gradlew :generics:demo -Pmain=workbench.generics.l06.demo.ArrayCopyDemoJava",
-            "file": "labs/generics/src/demo/java/workbench/generics/l06/demo/ArrayCopyDemoJava.java"
-          }
-        },
-        "expect": "Kotlin prints `window: Gala, Fuji`. Java prints `window: [Gala, Fuji]` and then `ArrayStoreException: workbench.generics.l06.demo.Apple`: the copy into a `Lemon[]` compiled and failed at run time. The Kotlin wrong moves fail at compile time: (1) `Initializer type mismatch: expected 'Array<Fruit>', actual 'Array<Apple>'.`, (2) `Receiver type 'Array<out Fruit>' contains out projection which prohibits the use of 'fun set(index: Int, value: T): Unit'.`, (3) `Argument type mismatch: actual type is 'Array<Lemon?>', but 'Array<Fruit>' was expected.` Without `out`, the call `copyRow(apples, window)` fails with `Argument type mismatch: actual type is 'Array<Apple>', but 'Array<Fruit>' was expected.`"
-      },
-      "refs": [
-        {
-          "title": "Generics: type projections (Kotlin docs)",
-          "url": "https://kotlinlang.org/docs/generics.html",
-          "kind": "docs"
-        }
-      ]
-    },
-    {
-      "h": "Take-only: an out-projection is a read view, and Java spells it ? extends",
-      "body": "Here is the helper's job from the opening: weigh any mutable crate of fruit. It only takes fruit out, so it asks for a take-only view:\n\n```java\nstatic int totalGrams(List<? extends Fruit> crate) {\n    int sum = 0;\n    for (Fruit f : crate) sum += f.getGrams();   // reads come out as Fruit\n    return sum;\n}\n\ntotalGrams(apples);    // a List<Apple>\ntotalGrams(lemons);    // a List<Lemon>\n```\n\n```kotlin\nfun totalGrams(crate: MutableList<out Fruit>): Int {\n    var sum = 0\n    for (f in crate) sum += f.grams              // reads come out as Fruit\n    return sum\n}\n\ntotalGrams(apples)     // a MutableList<Apple>\ntotalGrams(lemons)     // a MutableList<Lemon>\n```\n\n`ReadViewDemo` prints `apples: 330 g, lemons: 120 g`.\n\nRead `MutableList<out Fruit>` as \"a mutable list of *some* subtype of `Fruit`, and I don't know which\". That unknown is why putting anything in is forbidden. The list might be `lemons`, and adding a Gala would put an apple into a crate of lemons. So both compilers refuse every call that takes the element type:\n\n```text\ncrate.add(Apple(\"Gala\", 180))\nKotlin: receiver type 'MutableList<out Fruit>' contains out projection which prohibits the use of 'fun add(element: E): Boolean'.\nJava:   incompatible types: Apple cannot be converted to CAP#1\n```\n\nEven a perfectly good apple is turned away, from a crate that really holds apples. The clerk isn't being rude. Through a take-only view, nobody can tell a crate of apples from a crate of lemons. `CAP#1` is the name that javac, the Java compiler, gives that unknown: a **captured type**, a placeholder for \"the one real element type of this particular list\". Kotlin prints it as `CapturedType(out Fruit)`, for example when you try `val a: Apple = crate[0]`. Nothing you can write is known to be a subtype of the placeholder, so nothing goes in.\n\nHere the picture of the clerk's instruction breaks. A helper told \"take-only\" wouldn't tip the crate out on the floor, but a take-only view allows it. Members that don't take an element still work: `size`, `isEmpty()`, `removeAt(0)` and `clear()` all compile through the view, as lesson 4 showed. The demo removes the Gala through a view and prints `after removeAt through the view: [Fuji]`. A projection limits which types flow in. It doesn't stop the crate from changing.\n\nYou need this only for invariant types. Kotlin's read-only `List`, the glass display case of lesson 3, is already declared `List<out E>`. So a plain `List<Fruit>` parameter accepts a `List<Apple>`. Write `List<out Fruit>` anyway, and the compiler warns that the projection is redundant. You'll see that warning in the Try-it.\n\n**A function that only takes items out of a crate should say so. Write `MutableList<out T>`, or take a plain `List`.**\n\nTake-only is one instruction. The clerk has a second one, for helpers who only put things in.",
-      "try": {
-        "title": "Weigh two crates, then try to add",
-        "minutes": 4,
-        "steps": [
-          "Run `ReadViewDemo` (or `ReadViewDemoJava`). One function weighs a crate of apples and a crate of lemons.",
-          "Uncomment the two wrong moves one at a time, predict, run.",
-          "Change `totalGrams`'s parameter to a read-only `List<Fruit>` and run. Then change it to `List<out Fruit>`, and look for a `w:` line in the build output."
-        ],
-        "code": {
-          "lang": "kotlin",
-          "title": "ReadViewDemo.kt",
-          "src": "package workbench.generics.l06.demo\n\n/** Weighs any mutable crate of fruit. It only takes fruit out, so it asks for an out-projection. */\nfun totalGrams(crate: MutableList<out Fruit>): Int {\n    var sum = 0\n    for (f in crate) sum += f.grams              // reads come out as Fruit\n    // crate.add(Apple(\"Gala\", 180))             // wrong move 1: no add() through an out-projection\n    return sum\n}\n\nfun main() {\n    val apples: MutableList<Apple> = mutableListOf(Apple(\"Gala\", 180), Apple(\"Fuji\", 150))\n    val lemons: MutableList<Lemon> = mutableListOf(Lemon(\"Eureka\", 120))\n    println(\"apples: ${totalGrams(apples)} g, lemons: ${totalGrams(lemons)} g\")\n\n    val view: MutableList<out Fruit> = apples   // the same projection on a variable\n    view.removeAt(0)                            // still allowed: removeAt takes an Int, not a T\n    println(\"after removeAt through the view: $apples\")\n\n    // Wrong move 2: no projection, so a MutableList<Apple> is not a MutableList<Fruit>.\n    // val strict: MutableList<Fruit> = apples\n}\n",
-          "run": "./gradlew :generics:demo -Pmain=workbench.generics.l06.demo.ReadViewDemoKt",
-          "file": "labs/generics/src/demo/kotlin/workbench/generics/l06/demo/ReadViewDemo.kt",
-          "alt": {
-            "lang": "java",
-            "title": "ReadViewDemoJava.java",
-            "src": "package workbench.generics.l06.demo;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Java twin of ReadViewDemo.kt. ? extends at the use site is Kotlin's out-projection. */\npublic class ReadViewDemoJava {\n\n    static int totalGrams(List<? extends Fruit> crate) {\n        int sum = 0;\n        for (Fruit f : crate) sum += f.getGrams();         // reads come out as Fruit\n        // crate.add(new Apple(\"Gala\", 180));             // wrong move 1: no add() through ? extends\n        return sum;\n    }\n\n    public static void main(String[] args) {\n        List<Apple> apples = new ArrayList<>(List.of(new Apple(\"Gala\", 180), new Apple(\"Fuji\", 150)));\n        List<Lemon> lemons = new ArrayList<>(List.of(new Lemon(\"Eureka\", 120)));\n        System.out.println(\"apples: \" + totalGrams(apples) + \" g, lemons: \" + totalGrams(lemons) + \" g\");\n\n        List<? extends Fruit> view = apples;               // the same wildcard on a variable\n        view.remove(0);                                    // still allowed: remove(int) takes no T\n        System.out.println(\"after remove through the view: \" + apples);\n\n        // Wrong move 2: no wildcard, so a List<Apple> is not a List<Fruit>.\n        // List<Fruit> strict = apples;\n    }\n}\n",
-            "run": "./gradlew :generics:demo -Pmain=workbench.generics.l06.demo.ReadViewDemoJava",
-            "file": "labs/generics/src/demo/java/workbench/generics/l06/demo/ReadViewDemoJava.java"
-          }
-        },
-        "expect": "Both print `apples: 330 g, lemons: 120 g` and then `[Fuji]`: `removeAt` (Java: `remove(int)`) worked through the read view. `add` fails with `Receiver type 'MutableList<out Fruit>' contains out projection which prohibits the use of 'fun add(element: E): Boolean'.` (Java: `incompatible types: Apple cannot be converted to CAP#1`), and the strict assignment with `Initializer type mismatch: expected 'MutableList<Fruit>', actual 'MutableList<Apple>'.` (Java: `List<Apple> cannot be converted to List<Fruit>`). `List<Fruit>` compiles with no projection. `List<out Fruit>` compiles with the warning `Projection is redundant: the corresponding type parameter of 'List<out Fruit>' has the same variance.`"
-      }
-    },
-    {
-      "h": "Drop-only: an in-projection is a write view, and Java spells it ? super",
-      "body": "Now flip the direction. This helper tops up a crate with Gala apples, and only ever puts apples in:\n\n```java\nstatic void restock(List<? super Apple> crate, int count) {\n    for (int i = 0; i < count; i++) crate.add(new Apple(\"Gala\", 180));\n}\n\nrestock(apples, 1);      // a List<Apple>\nrestock(fruit, 2);       // a List<Fruit>\nrestock(anything, 2);    // a List<Object>\n```\n\n```kotlin\nfun restock(crate: MutableList<in Apple>, count: Int) {\n    repeat(count) { crate.add(Apple(\"Gala\", 180)) }\n}\n\nrestock(apples, 1)       // a MutableList<Apple>\nrestock(fruit, 2)        // a MutableList<Fruit>\nrestock(anything, 2)     // a MutableList<Any>\n```\n\n`MutableList<in Apple>` means \"a mutable list of `Apple`, or of a type above `Apple` such as `Fruit` or `Any`\". Every such list accepts an apple, so `add` is safe. `WriteViewDemo` prints `apples = [Fuji, Gala], fruit = [Eureka, Gala, Gala], anything = [a paper bag, Gala, Gala]`.\n\nTaking things out is the side that gets weaker. The first item might be the Fuji, the Eureka lemon or the paper bag that was already there, and the demo prints all three. So the only thing the compiler can promise about a read is `Any?` (in Java, `Object`):\n\n```text\nval firstApple: Apple = crate[0]\nKotlin: initializer type mismatch: expected 'Apple', actual 'CapturedType(in Apple)'.\nJava:   incompatible types: CAP#1 cannot be converted to Apple\n```\n\nA `MutableList<Lemon>` is turned away at the call, because a crate of lemons can't take an apple: `argument type mismatch: actual type is 'MutableList<Lemon>', but 'MutableList<in Apple>' was expected.`\n\nThe JDK, Java's standard library, writes its utility methods this way, and calling them from Kotlin is a good way to learn the mapping. Here are two of them from `java.util.Collections`, with the same contracts written in Kotlin:\n\n```java\npublic static <T> void fill(List<? super T> list, T obj) { /* ... */ }\npublic static <T> void copy(List<? super T> dest, List<? extends T> src) { /* ... */ }\n```\n\n```kotlin\nfun <T> fill(list: MutableList<in T>, obj: T) { /* ... */ }\nfun <T> copy(dest: MutableList<in T>, src: List<T>) { /* ... */ }\n```\n\nPass the wrong thing to the real `Collections.copy` from Kotlin, and the error shows how Kotlin reads Java's wildcards:\n\n```text\njava.util.Collections.copy(apples, listOf(\"Gala\"))\nerror: argument type mismatch: actual type is 'List<String>', but '(Mutable)List<out Apple!>!' was expected.\n```\n\nJava's `? extends` became `out`. The rule in the Kotlin docs is that `Foo<? extends Bar>` becomes `Foo<out Bar!>!`, and `Foo<? super Bar>` becomes `Foo<in Bar!>!`. The `!` marks a **platform type**, a type from Java whose nullability Kotlin doesn't know. `(Mutable)List` means Kotlin can't tell whether Java will change the list. The mapping works the other way too: a Kotlin parameter `MutableList<in T>` compiles to Java's `List<? super T>`, and this lesson's lab checks exactly that.\n\nSo there are two places to write `out` and `in`: on the class, or on one use of it. Which one should you reach for?",
-      "try": {
-        "title": "Restock three crates with one helper",
-        "minutes": 4,
-        "steps": [
-          "Run `WriteViewDemo` (or `WriteViewDemoJava`). Look at what `first is` prints for each crate.",
-          "Uncomment the two wrong moves one at a time, predict, run.",
-          "Remove `in` from `restock` (Java: change `? super Apple` to `Apple`). Predict how many of the three calls in `main` still compile."
-        ],
-        "code": {
-          "lang": "kotlin",
-          "title": "WriteViewDemo.kt",
-          "src": "package workbench.generics.l06.demo\n\n/** Tops up a crate with [count] Gala apples. It only puts apples in, so any crate that takes apples will do. */\nfun restock(crate: MutableList<in Apple>, count: Int) {\n    repeat(count) { crate.add(Apple(\"Gala\", 180)) }   // putting an Apple in: fine\n    val first: Any? = crate.firstOrNull()             // reading compiles, but all you get is Any?\n    println(\"  first is $first\")\n    // val firstApple: Apple = crate[0]                // wrong move 1: an in-projection can't promise an Apple\n}\n\nfun main() {\n    val apples = mutableListOf(Apple(\"Fuji\", 150))\n    val fruit = mutableListOf<Fruit>(Lemon(\"Eureka\", 120))\n    val anything = mutableListOf<Any>(\"a paper bag\")\n    restock(apples, 1)\n    restock(fruit, 2)\n    restock(anything, 2)\n    println(\"apples = $apples, fruit = $fruit, anything = $anything\")\n\n    java.util.Collections.fill(fruit, Apple(\"Fuji\", 150))   // the JDK's fill(List<? super T> list, T obj)\n    println(\"after Collections.fill: $fruit\")\n\n    // Wrong move 2: a crate of lemons can't take an apple.\n    val lemons: MutableList<Lemon> = mutableListOf(Lemon(\"Eureka\", 95))\n    // restock(lemons, 1)\n}\n",
-          "run": "./gradlew :generics:demo -Pmain=workbench.generics.l06.demo.WriteViewDemoKt",
-          "file": "labs/generics/src/demo/kotlin/workbench/generics/l06/demo/WriteViewDemo.kt",
-          "alt": {
-            "lang": "java",
-            "title": "WriteViewDemoJava.java",
-            "src": "package workbench.generics.l06.demo;\n\nimport java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.List;\n\n/** Java twin of WriteViewDemo.kt. ? super at the use site is Kotlin's in-projection. */\npublic class WriteViewDemoJava {\n\n    static void restock(List<? super Apple> crate, int count) {\n        for (int i = 0; i < count; i++) crate.add(new Apple(\"Gala\", 180));   // putting an Apple in: fine\n        Object first = crate.isEmpty() ? null : crate.get(0);              // reading compiles, as Object\n        System.out.println(\"  first is \" + first);\n        // Apple firstApple = crate.get(0);                                // wrong move 1: ? super can't promise an Apple\n    }\n\n    public static void main(String[] args) {\n        List<Apple> apples = new ArrayList<>(List.of(new Apple(\"Fuji\", 150)));\n        List<Fruit> fruit = new ArrayList<>(List.of(new Lemon(\"Eureka\", 120)));\n        List<Object> anything = new ArrayList<>(List.of(\"a paper bag\"));\n        restock(apples, 1);\n        restock(fruit, 2);\n        restock(anything, 2);\n        System.out.println(\"apples = \" + apples + \", fruit = \" + fruit + \", anything = \" + anything);\n\n        Collections.fill(fruit, new Apple(\"Fuji\", 150));                    // fill(List<? super T> list, T obj)\n        System.out.println(\"after Collections.fill: \" + fruit);\n\n        // Wrong move 2: a crate of lemons can't take an apple.\n        // restock(new ArrayList<Lemon>(List.of(new Lemon(\"Eureka\", 95))), 1);\n    }\n}\n",
-            "run": "./gradlew :generics:demo -Pmain=workbench.generics.l06.demo.WriteViewDemoJava",
-            "file": "labs/generics/src/demo/java/workbench/generics/l06/demo/WriteViewDemoJava.java"
-          }
-        },
-        "expect": "Both print `first is Fuji`, `first is Eureka` and `first is a paper bag`, then `apples = [Fuji, Gala], fruit = [Eureka, Gala, Gala], anything = [a paper bag, Gala, Gala]` and `after Collections.fill: [Fuji, Fuji, Fuji]`. Wrong move 1: `Initializer type mismatch: expected 'Apple', actual 'CapturedType(in Apple)'.` (Java: `CAP#1 cannot be converted to Apple`). Wrong move 2: `Argument type mismatch: actual type is 'MutableList<Lemon>', but 'MutableList<in Apple>' was expected.` (Java: `ArrayList<Lemon> cannot be converted to List<? super Apple>`). Without the projection, only the `apples` call compiles."
-      },
-      "refs": [
-        {
-          "title": "Collections.fill and Collections.copy (Java SE 25 API)",
-          "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Collections.html",
-          "kind": "docs"
-        },
-        {
-          "title": "Calling Java from Kotlin: Java generics in Kotlin (Kotlin docs)",
-          "url": "https://kotlinlang.org/docs/java-interop.html",
-          "kind": "docs"
-        }
-      ]
-    },
-    {
-      "h": "Declare variance once when you can, project when you must",
-      "body": "The rule for choosing is short.\n\nIf every public member of a class only hands `T` out, declare `out T` on the class. If every member only takes `T` in, declare `in T`. You do it once, and every caller benefits: nobody writes a projection, and a `List<Apple>` simply is a `List<Fruit>`. This is **declaration-site variance**, and it's why Kotlin code has far fewer wildcards than Java code.\n\nIf the class both takes and gives `T`, it stays invariant. `MutableList` and `Array` are like that, and so is any crate, cache or store with a `put` and a `get`. Then each function that uses only one side asks for a projection. Here is a crate class of our own, with one function of each kind:\n\n```java\nstatic final class Crate<T> {                  // takes and gives T: invariant\n    private final List<T> items = new ArrayList<>();\n    void put(T item) { items.add(item); }\n    T top() { return items.get(items.size() - 1); }\n}\n\nstatic String topName(Crate<? extends Fruit> crate) { return crate.top().getName(); }\nstatic void putApple(Crate<? super Apple> crate, String name, int grams) {\n    crate.put(new Apple(name, grams));\n}\n```\n\n```kotlin\nclass Crate<T> {                               // takes and gives T: invariant\n    private val items = mutableListOf<T>()\n    fun put(item: T) { items += item }\n    fun top(): T = items.last()\n}\n\nfun topName(crate: Crate<out Fruit>): String = crate.top().name\nfun putApple(crate: Crate<in Apple>, name: String, grams: Int) =\n    crate.put(Apple(name, grams))\n```\n\n`ChooseDemo` puts a Gala into a crate of apples and a Fuji into a mixed crate that holds a lemon, and prints `Gala Fuji`. The plain types still don't mix: `val strict: Crate<Fruit> = apples` fails, because the projections live on the two functions, not on the class.\n\nJava has no declaration-site variance, so every Java class works like `Crate`. Each method that only reads or only writes must remember its wildcard, and the JDK has hundreds of them. Forget one, and your own tests still pass. The first caller with a `List<Apple>` finds out.\n\nThe Kotlin compiler also guards the line between the two kinds of variance:\n\n| You write | The compiler says |\n|---|---|\n| `List<out Fruit>` | warning: `projection is redundant: the corresponding type parameter of 'List<out Fruit>' has the same variance.` |\n| `List<in Fruit>` | error: `projection conflicts with variance of the corresponding type parameter of 'List<in Fruit>'. Remove the projection or replace it with '*'.` |\n| `fun <out T> onFunction(t: T)` | error: `variance annotations are only allowed for type parameters of classes and interfaces.` |\n\nThe last one catches people. Variance says when a `C<A>` can stand in for a `C<B>`. A generic function is not a type that one thing can stand in for, so `out` on its own type parameter has nothing to describe. Put the projection on a parameter's type instead, as `copyInto` does in this lesson's lab.\n\n**Declare variance on the class when every member uses one side. Project at the use site when the class uses both.**\n\nA projection still names a type, though: `out Fruit`, `in Apple`. The `'*'` in the second message is for the case where you can't name one at all, a crate whose label has worn off. That's the next lesson.",
-      "try": {
-        "title": "Take from one crate, put into another",
-        "minutes": 4,
-        "steps": [
-          "Run `ChooseDemo` (or `ChooseDemoJava`). `topName` only takes from a crate; `putApple` only puts into one.",
-          "Uncomment the wrong move in `main`, predict, run.",
-          "At the bottom of `ChooseDemo.kt`, predict which of lines 1 to 3 is a warning and which are errors. Uncomment them one at a time to check."
-        ],
-        "code": {
-          "lang": "kotlin",
-          "title": "ChooseDemo.kt",
-          "src": "package workbench.generics.l06.demo\n\n/** Takes T in AND hands T out, so it can't be declared out or in. It stays invariant. */\nclass Crate<T> {\n    private val items = mutableListOf<T>()\n    fun put(item: T) { items += item }\n    fun top(): T = items.last()\n}\n\n// Only takes out: ask for a take-only view. A Crate<Apple> fits.\nfun topName(crate: Crate<out Fruit>): String = crate.top().name\n\n// Only puts apples in: ask for a drop-only view. A Crate<Fruit> fits.\nfun putApple(crate: Crate<in Apple>, name: String, grams: Int) = crate.put(Apple(name, grams))\n\nfun main() {\n    val apples = Crate<Apple>()\n    val mixed = Crate<Fruit>()\n    mixed.put(Lemon(\"Eureka\", 120))\n\n    putApple(apples, \"Gala\", 180)\n    putApple(mixed, \"Fuji\", 150)\n    println(\"${topName(apples)} ${topName(mixed)}\")\n\n    // Wrong move: the class is invariant, so the plain type still doesn't fit.\n    // val strict: Crate<Fruit> = apples\n}\n\n// Predict each line, then uncomment it alone and run.\n// fun redundant(fruit: List<out Fruit>) {}          // 1\n// fun conflicting(fruit: List<in Fruit>) {}         // 2\n// fun <out T> onFunction(t: T) {}                   // 3\n",
-          "run": "./gradlew :generics:demo -Pmain=workbench.generics.l06.demo.ChooseDemoKt",
-          "file": "labs/generics/src/demo/kotlin/workbench/generics/l06/demo/ChooseDemo.kt",
-          "alt": {
-            "lang": "java",
-            "title": "ChooseDemoJava.java",
-            "src": "package workbench.generics.l06.demo;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/**\n * Java twin of ChooseDemo.kt. Java has only use-site variance, so every class is like Crate:\n * invariant, with ? extends or ? super written by each method that only reads or only writes.\n */\npublic class ChooseDemoJava {\n\n    static final class Crate<T> {\n        private final List<T> items = new ArrayList<>();\n        void put(T item) { items.add(item); }\n        T top() { return items.get(items.size() - 1); }\n    }\n\n    // only takes out: ? extends\n    static String topName(Crate<? extends Fruit> crate) { return crate.top().getName(); }\n\n    // only puts apples in: ? super\n    static void putApple(Crate<? super Apple> crate, String name, int grams) {\n        crate.put(new Apple(name, grams));\n    }\n\n    public static void main(String[] args) {\n        Crate<Apple> apples = new Crate<>();\n        Crate<Fruit> mixed = new Crate<>();\n        mixed.put(new Lemon(\"Eureka\", 120));\n\n        putApple(apples, \"Gala\", 180);\n        putApple(mixed, \"Fuji\", 150);\n        System.out.println(topName(apples) + \" \" + topName(mixed));\n\n        // Wrong move: the class is invariant, so the plain type still doesn't fit.\n        // Crate<Fruit> strict = apples;\n    }\n}\n",
-            "run": "./gradlew :generics:demo -Pmain=workbench.generics.l06.demo.ChooseDemoJava",
-            "file": "labs/generics/src/demo/java/workbench/generics/l06/demo/ChooseDemoJava.java"
-          }
-        },
-        "expect": "Both print `Gala Fuji`. The wrong move fails with `Initializer type mismatch: expected 'Crate<Fruit>', actual 'Crate<Apple>'.` (Java: `Crate<Apple> cannot be converted to Crate<Fruit>`): the projections are on the functions, not on the class. Line 1 compiles with the `Projection is redundant` warning. Line 2 fails with `Projection conflicts with variance of the corresponding type parameter of 'List<in Fruit>'.` Line 3 fails with `Variance annotations are only allowed for type parameters of classes and interfaces.`"
-      }
-    }
+  {
+   "id": "gen-05",
+   "idea": "A type that only takes values of `T` in has `in T` on its declaration, and Java writes `? super T`."
+  }
+ ],
+ "warmup": {
+  "q": "`fun totalGrams(crate: MutableList<Fruit>): Int` only reads the list. You call it with `apples: MutableList<Apple>`. What happens?",
+  "options": [
+   "It compiles: an `Apple` is a `Fruit`, so a crate of apples is a crate of fruit",
+   "It does not compile, and the only fix is a copy into a new `MutableList<Fruit>`",
+   "It does not compile, and `MutableList<out Fruit>` in the signature fixes it",
+   "It compiles, and fails at run time at the first read"
   ],
-  "compare": {
-    "title": "The same copy and fill contracts with wildcards and with projections",
-    "java": {
-      "title": "Transfers.java",
-      "src": "import java.util.List;\n\nfinal class Transfers {\n    // dest only takes T, src only gives T: the shape of Collections.copy\n    static <T> int copyInto(List<? extends T> from, List<? super T> to) {\n        for (T x : from) to.add(x);\n        return from.size();\n    }\n\n    // only writes: ? super\n    static <T> void fillWith(List<? super T> target, T value, int count) {\n        for (int i = 0; i < count; i++) target.add(value);\n    }\n\n    // a read-only parameter still needs ? extends in Java\n    static double sumAll(List<? extends Number> amounts) {\n        double sum = 0;\n        for (Number a : amounts) sum += a.doubleValue();\n        return sum;\n    }\n}"
-    },
-    "kotlin": {
-      "title": "Projections.kt",
-      "src": "// MutableList is invariant, so each function projects it at the use site\nfun <T> copyInto(from: MutableList<out T>, to: MutableList<in T>): Int {\n    for (x in from) to.add(x)\n    return from.size\n}\n\nfun <T> fillWith(target: MutableList<in T>, value: T, count: Int) {\n    repeat(count) { target.add(value) }\n}\n\n// List is declared List<out E>: no projection needed (one would only earn a warning)\nfun sumAll(amounts: List<Number>): Double {\n    var sum = 0.0\n    for (a in amounts) sum += a.toDouble()\n    return sum\n}"
-    },
-    "note": "For `MutableList`, the two versions say exactly the same thing. Kotlin's `MutableList<out T>` compiles to Java's `List<? extends T>`, `MutableList<in T>` compiles to `List<? super T>`, and Kotlin shows Java's wildcards back to you as `out` and `in`. The real difference is `sumAll`. Java has no read-only list type with declared variance, so every reading parameter needs `? extends`. Kotlin's `List` carries `out E` on its declaration, so the plain type is already flexible, and a projection on it is redundant. Arrays differ too: Java arrays are covariant, with a run-time check on every store and no wildcards, while Kotlin's `Array<out T>` is a compile-time projection that compiles down to a plain Java array."
-  },
-  "worked": {
-    "title": "Unpack the delivery crate onto the shop floor",
-    "steps": [
-      {
-        "say": "The morning delivery comes in a crate of apples. A helper moves every apple onto the shop floor, adds up the weight, and empties the delivery crate. The first draft uses plain types. The shop floor is a `MutableList<Fruit>`, because it also holds lemons. Read the error.",
-        "code": "fun unpack(delivery: MutableList<Apple>, floor: MutableList<Apple>): Int {\n    var grams = 0\n    for (a in delivery) { floor.add(a); grams += a.grams }\n    delivery.clear()\n    return grams\n}\n\nval delivery = mutableListOf(Apple(\"Gala\", 180), Apple(\"Fuji\", 150))\nval floor = mutableListOf<Fruit>(Lemon(\"Eureka\", 120))\nunpack(delivery, floor)\n// error: argument type mismatch: actual type is 'MutableList<Fruit>',\n//        but 'MutableList<Apple>' was expected.",
-        "lang": "kotlin",
-        "alt_lang": "java",
-        "alt_code": "static int unpack(List<Apple> delivery, List<Apple> floor) {\n    int grams = 0;\n    for (Apple a : delivery) { floor.add(a); grams += a.grams(); }\n    delivery.clear();\n    return grams;\n}\n\nList<Apple> delivery = new ArrayList<>(List.of(new Apple(\"Gala\", 180), new Apple(\"Fuji\", 150)));\nList<Fruit> floor = new ArrayList<>(List.of(new Lemon(\"Eureka\", 120)));\nunpack(delivery, floor);\n// error: incompatible types: List<Fruit> cannot be converted to List<Apple>"
-      },
-      {
-        "say": "Name what each parameter does with apples. `delivery` gives them to you, and is cleared at the end, which takes no element. `floor` only receives them. So for this one function, `delivery` is a producer and `floor` is a consumer. Both are `MutableList`, which can't be declared `out` or `in`, so the variance goes on the parameters.",
-        "code": "",
-        "lang": ""
-      },
-      {
-        "say": "Project each parameter. Self-check before reading the comments: why does `delivery.clear()` still compile through an out-projection? (It takes no element, so it can't let a wrong type in.)",
-        "code": "fun unpack(delivery: MutableList<out Apple>, floor: MutableList<in Apple>): Int {\n    var grams = 0\n    for (a in delivery) {     // 1. take out: each a is an Apple\n        floor.add(a)          // 2. put in: the floor takes Apple or anything above it\n        grams += a.grams\n    }\n    delivery.clear()          // 3. no element in clear(), so the take-only view allows it\n    return grams\n}\n\nunpack(delivery, floor)       // compiles: 330, and the floor holds the lemon and both apples",
-        "lang": "kotlin",
-        "alt_lang": "java",
-        "alt_code": "static int unpack(List<? extends Apple> delivery, List<? super Apple> floor) {\n    int grams = 0;\n    for (Apple a : delivery) {   // 1. take out: producer extends\n        floor.add(a);            // 2. put in: consumer super\n        grams += a.grams();\n    }\n    delivery.clear();            // 3. no T in clear()\n    return grams;\n}\n\nunpack(delivery, floor);         // compiles"
-      },
-      {
-        "say": "Check it from the caller's side. The floor can now be a `MutableList<Apple>`, a `MutableList<Fruit>` or a `MutableList<Any>`. If you later need `unpack` to read back from the floor (say, to skip a variety that's already on display), that read returns `Any?` through the in-projection, and the compiler tells you so. At that point the parameter really is read and write, and it should go back to the plain type.",
-        "code": "",
-        "lang": ""
-      }
+  "answer": 2,
+  "why": "`MutableList` gives and takes values, so it is invariant. In `ReadViewDemo`, `val strict: MutableList<Fruit> = apples` stopped the build. But the function only reads. With the parameter `MutableList<out Fruit>`, the demo weighed a crate of apples and a crate of lemons: `apples: 330 g, lemons: 120 g`."
+ },
+ "sections": [
+  {
+   "h": "A projection gives one use of an invariant type its own variance",
+   "body": "Write `out` or `in` on one use of a type. Do it when the type gives and takes values, and your function does only one of the two.\n\n`MutableList<E>` has `get(): E` and `add(element: E)`. `Array<T>` has `get` and `set`. Each one gives values of `T` and takes values of `T`, so its declaration has no `out` and no `in`. The type is invariant: a `MutableList<Apple>` is not a `MutableList<Fruit>`.\n\nPicture a busy crate in the storeroom. Helpers take apples out and put apples in. One helper has one job: copy the apples into the shop window. The clerk at the door says: \"For this job, take only.\" The crate does not change.\n\n`ArrayCopyDemo` has the first draft and the version with the instruction:\n\n```kotlin\n/** The first draft: two plain types. */\nfun copyPlain(from: Array<Fruit>, to: Array<Fruit>) {\n    for (i in from.indices) to[i] = from[i]\n}\n\n/** This function only reads `from`. So it asks for a view of the array that gives items, and takes none. */\nfun copyRow(from: Array<out Fruit>, to: Array<Fruit>) {\n    for (i in from.indices) to[i] = from[i]      // from[i] is a Fruit\n    // from[0] = Lemon(\"Eureka\", 95)             // wrong line 2\n}\n```\n\n```java\nstatic void copyRow(Fruit[] from, Fruit[] to) {\n    for (int i = 0; i < from.length; i++) to[i] = from[i];   // the JVM checks this store\n}\n```\n\n`copyPlain(apples, window)` gets an `Array<Apple>` for the parameter `from: Array<Fruit>`. Wrong line 1 stopped on the test Mac (Apple M2 Max, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21) with:\n\n```text\ne: .../ArrayCopyDemo.kt:31:15 Argument type mismatch: actual type is 'Array<Apple>', but 'Array<Fruit>' was expected.\n```\n\nThe compiler has a reason. A function with an `Array<Fruit>` can write a lemon into it. But `copyRow` only reads `from`, and `out` tells the compiler so. `copyRow(apples, window)` compiles, and the demo printed `window: Gala, Fuji`.\n\n`Array<out Fruit>` is a type projection: an `out` or an `in` on one use of a type. Variance at the use of a type is use-site variance. Through this view, `from[i]` gives a `Fruit`, and `set` is closed. Wrong line 2, `from[0] = Lemon(\"Eureka\", 95)`, stopped with:\n\n```text\ne: .../ArrayCopyDemo.kt:20:15 Receiver type 'Array<out Fruit>' contains out projection which prohibits the use of 'fun set(index: Int, value: T): Unit'.\n```\n\nJava has no such word for an array. A Java array is covariant: an `Apple[]` passes as a `Fruit[]`, and so does a `Lemon[]`. So `copyRow(apples, new Lemon[2])` compiles in the Java twin. The JVM checks each store when the program runs, and the twin printed `ArrayStoreException: workbench.generics.l06.demo.Apple`.\n\nKotlin stops the same copy before the program runs. Wrong line 3, `copyRow(apples, lemons)`, gave `actual type is 'Array<Lemon>', but 'Array<Fruit>' was expected.`\n\nNext action: run the box below, and predict the message of each wrong line.",
+   "figure": {
+    "title": "One crate gives and takes, and each helper gets an instruction for one job",
+    "lead": "A crate of apples and two helpers. The numbers name the two links: an apple that comes out, and an apple that goes in.",
+    "svg": "<svg viewBox=\"0 0 700 246\" role=\"img\" aria-label=\"A crate of apples in the storeroom, a MutableList of Apple. The crate gives and takes. 1: helper A has the instruction take only, the word out. An apple comes out of the crate to this helper. 2: helper B has the instruction put only, the word in. This helper puts an apple into the same crate. The crate does not change its type.\" class=\"o-svg\"><defs><marker id=\"o-head-gen-06-crate-w\" viewBox=\"0 0 10 10\" refX=\"8.4\" refY=\"5\" markerWidth=\"7.5\" markerHeight=\"7.5\" orient=\"auto-start-reverse\"><path d=\"M1 1.2 L9 5 L1 8.8 Z\" fill=\"var(--d-ink)\" stroke=\"var(--d-ink)\" stroke-width=\"1\" stroke-linejoin=\"round\"></path></marker><marker id=\"o-head-q-gen-06-crate-w\" viewBox=\"0 0 10 10\" refX=\"8.4\" refY=\"5\" markerWidth=\"7.5\" markerHeight=\"7.5\" orient=\"auto-start-reverse\"><path d=\"M1 1.2 L9 5 L1 8.8 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-quiet)\" stroke-width=\"1\" stroke-linejoin=\"round\"></path></marker></defs><g data-ground=\"\"><defs><pattern id=\"og-gen-06-crate-w-0\" width=\"28\" height=\"14\" patternUnits=\"userSpaceOnUse\" x=\"350\" y=\"200\"><path d=\"M0 0 L28 14 M0 14 L28 0\" stroke=\"var(--d-grid)\" stroke-width=\"0.75\" fill=\"none\"></path></pattern><radialGradient id=\"og-gen-06-crate-w-1\" cx=\"50%\" cy=\"52%\" r=\"62%\"><stop offset=\"0.45\" stop-color=\"#fff\" stop-opacity=\"1\"></stop><stop offset=\"1\" stop-color=\"#fff\" stop-opacity=\"0\"></stop></radialGradient><mask id=\"og-gen-06-crate-w-2\"><rect width=\"700\" height=\"246\" fill=\"url(#og-gen-06-crate-w-1)\"></rect></mask></defs><rect width=\"700\" height=\"246\" fill=\"url(#og-gen-06-crate-w-0)\" mask=\"url(#og-gen-06-crate-w-2)\"></rect></g><path d=\"M324.95827471997984 114.52086264001007 L176.3606797749979 188.81966011250105\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" marker-end=\"url(#o-head-q-gen-06-crate-w)\" stroke-dasharray=\"5 4.5\"></path><path d=\"M523.639320225002 188.81966011250105 L375.04172528002016 114.52086264001007\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" marker-end=\"url(#o-head-q-gen-06-crate-w)\"></path><g class=\"o-obj\"><ellipse cx=\"350\" cy=\"105.5\" rx=\"31.6\" ry=\"15.8\" fill=\"var(--d-contact)\"></ellipse><polygon points=\"317.8,67.5 350,83.6 350,118.1 317.8,102\" fill=\"var(--m-peach-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"350,83.6 382.2,67.5 382.2,102 350,118.1\" fill=\"var(--m-peach-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"317.8,67.5 350,51.4 382.2,67.5 350,83.6\" fill=\"var(--m-peach-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"330.7,73.9 337.1,77.2 337.1,111.7 330.7,108.4\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></polygon><polygon points=\"330.7,73.9 362.9,57.8 369.3,61.1 337.1,77.2\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></polygon><polygon points=\"356.4,89 370.9,81.8 370.9,97.3 356.4,104.5\" fill=\"var(--d-face)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></polygon></g><g class=\"o-obj\"><ellipse cx=\"154\" cy=\"204.5\" rx=\"19\" ry=\"9.5\" fill=\"var(--d-contact)\"></ellipse><g transform=\"translate(154 200) scale(1)\"><g><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"var(--m-stone-2)\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"var(--m-stone-1)\"></ellipse><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.3\" stroke-linejoin=\"round\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.3\"></ellipse></g><g><g><path d=\"M-7.6,-24 V-7 A3.4,1.7 0 0 0 -0.8,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.3\"></path><ellipse cx=\"-3\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M0.8,-24 V-7 A3.4,1.7 0 0 0 7.6,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.3\"></path><ellipse cx=\"5.4\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M-10.5,-21 L-10.5,-39 C-10.5,-47.5 10.5,-47.5 10.5,-39 L10.5,-21 A10.5,4.6 0 0 1 -10.5,-21 Z\" fill=\"var(--m-mint-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></path><path d=\"M-4,-44.4 Q0,-40.6 4,-44.4\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-opacity=\".55\" stroke-width=\"1.1\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"6.6\" stroke-linecap=\"round\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--m-mint-2)\" stroke-width=\"4.2\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"6.6\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--m-mint-2)\" stroke-width=\"4.2\" stroke-linecap=\"round\"></path><circle cx=\"-12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\"></circle><circle cx=\"12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\"></circle><circle cx=\"0.6\" cy=\"-54.5\" r=\"8.8\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\"></circle><path d=\"M-8.4,-53.7 A8.8,8.8 0 0 1 9.6,-53.7 Q4.6,-58.7 -0.9,-57.5 Q-5.4,-56.5 -8.4,-53.7 Z\" fill=\"var(--d-chip-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></path><circle cx=\"0\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><circle cx=\"5.6\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><path d=\"M1.2,-49.5 Q2.8,-48.3 4.4,-49.5\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1\" stroke-linecap=\"round\"></path></g></g></g></g><g class=\"o-obj\"><ellipse cx=\"546\" cy=\"204.5\" rx=\"19\" ry=\"9.5\" fill=\"var(--d-contact)\"></ellipse><g transform=\"translate(546 200) scale(1)\"><g><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"var(--m-stone-2)\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"var(--m-stone-1)\"></ellipse><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.3\" stroke-linejoin=\"round\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.3\"></ellipse></g><g><g><path d=\"M-7.6,-24 V-7 A3.4,1.7 0 0 0 -0.8,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.3\"></path><ellipse cx=\"-5.4\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M0.8,-24 V-7 A3.4,1.7 0 0 0 7.6,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.3\"></path><ellipse cx=\"3\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M-10.5,-21 L-10.5,-39 C-10.5,-47.5 10.5,-47.5 10.5,-39 L10.5,-21 A10.5,4.6 0 0 1 -10.5,-21 Z\" fill=\"var(--m-butter-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></path><path d=\"M-4,-44.4 Q0,-40.6 4,-44.4\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-opacity=\".55\" stroke-width=\"1.1\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"6.6\" stroke-linecap=\"round\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--m-butter-2)\" stroke-width=\"4.2\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"6.6\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--m-butter-2)\" stroke-width=\"4.2\" stroke-linecap=\"round\"></path><circle cx=\"-12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\"></circle><circle cx=\"12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.1\"></circle><circle cx=\"-0.6\" cy=\"-54.5\" r=\"8.8\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\"></circle><path d=\"M-9.6,-53.7 A8.8,8.8 0 0 1 8.4,-53.7 Q-4.6,-58.7 0.9,-57.5 Q5.4,-56.5 -9.6,-53.7 Z\" fill=\"var(--d-chip-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></path><circle cx=\"-5.6\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><circle cx=\"0\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><path d=\"M-4.4,-49.5 Q-2.8,-48.3 -1.2,-49.5\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1\" stroke-linecap=\"round\"></path></g></g></g></g><g class=\"o-tag o-tag--plain\"><rect x=\"41.5\" y=\"87\" width=\"225\" height=\"22\" rx=\"5\"></rect><text x=\"154\" y=\"102.3\" text-anchor=\"middle\">Helper A: told \"take only\", out</text></g><g class=\"o-tag o-tag--plain\"><rect x=\"450.5\" y=\"87\" width=\"207\" height=\"22\" rx=\"5\"></rect><text x=\"554\" y=\"102.3\" text-anchor=\"middle\">Helper B: told \"put only\", in</text></g><g class=\"o-tag o-tag--accent\"><rect x=\"182.5\" y=\"21.400000000000006\" width=\"335\" height=\"22\" rx=\"5\"></rect><text x=\"350\" y=\"36.7\" text-anchor=\"middle\">Crate: a MutableList&lt;Apple&gt;, gives and takes</text></g><g class=\"o-step o-step--quiet\"><circle cx=\"250.65947724748887\" cy=\"151.67026137625555\" r=\"10\"></circle><text x=\"250.65947724748887\" y=\"155.97026137625556\" text-anchor=\"middle\">1</text></g><text x=\"265.6594772474889\" y=\"170.67026137625555\" text-anchor=\"start\" class=\"o-note\">an Apple out</text><g class=\"o-step o-step--quiet\"><circle cx=\"461.22833034810964\" cy=\"157.61416517405485\" r=\"10\"></circle><text x=\"461.22833034810964\" y=\"161.91416517405486\" text-anchor=\"middle\">2</text></g><text x=\"446.22833034810964\" y=\"176.61416517405485\" text-anchor=\"end\" class=\"o-note\">an Apple in</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 200\" role=\"img\" aria-label=\"A crate of apples in the storeroom, a MutableList of Apple. The crate gives and takes. 1: helper A has the instruction take only, the word out. An apple comes out of the crate to this helper. 2: helper B has the instruction put only, the word in. This helper puts an apple into the same crate. The crate does not change its type.\" class=\"o-svg\"><defs><marker id=\"o-head-gen-06-crate-p\" viewBox=\"0 0 10 10\" refX=\"8.4\" refY=\"5\" markerWidth=\"7.5\" markerHeight=\"7.5\" orient=\"auto-start-reverse\"><path d=\"M1 1.2 L9 5 L1 8.8 Z\" fill=\"var(--d-ink)\" stroke=\"var(--d-ink)\" stroke-width=\"1\" stroke-linejoin=\"round\"></path></marker><marker id=\"o-head-q-gen-06-crate-p\" viewBox=\"0 0 10 10\" refX=\"8.4\" refY=\"5\" markerWidth=\"7.5\" markerHeight=\"7.5\" orient=\"auto-start-reverse\"><path d=\"M1 1.2 L9 5 L1 8.8 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-quiet)\" stroke-width=\"1\" stroke-linejoin=\"round\"></path></marker></defs><g data-ground=\"\"><defs><pattern id=\"og-gen-06-crate-p-0\" width=\"28\" height=\"14\" patternUnits=\"userSpaceOnUse\" x=\"170\" y=\"154\"><path d=\"M0 0 L28 14 M0 14 L28 0\" stroke=\"var(--d-grid)\" stroke-width=\"0.75\" fill=\"none\"></path></pattern><radialGradient id=\"og-gen-06-crate-p-1\" cx=\"50%\" cy=\"52%\" r=\"62%\"><stop offset=\"0.45\" stop-color=\"#fff\" stop-opacity=\"1\"></stop><stop offset=\"1\" stop-color=\"#fff\" stop-opacity=\"0\"></stop></radialGradient><mask id=\"og-gen-06-crate-p-2\"><rect width=\"340\" height=\"200\" fill=\"url(#og-gen-06-crate-p-1)\"></rect></mask></defs><rect width=\"340\" height=\"200\" fill=\"url(#og-gen-06-crate-p-0)\" mask=\"url(#og-gen-06-crate-p-2)\"></rect></g><path d=\"M149.15761038172445 107.0211948091378 L74.87739820199818 144.16130089900093\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" marker-end=\"url(#o-head-q-gen-06-crate-p)\" stroke-dasharray=\"5 4.5\"></path><path d=\"M265.1226017980018 144.16130089900093 L190.84238961827555 107.0211948091378\" fill=\"none\" stroke=\"var(--d-quiet)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" marker-end=\"url(#o-head-q-gen-06-crate-p)\"></path><g class=\"o-obj\"><ellipse cx=\"170\" cy=\"100.1\" rx=\"23.3\" ry=\"11.7\" fill=\"var(--d-contact)\"></ellipse><polygon points=\"146.2,71.1 170,83 170,108.5 146.2,96.6\" fill=\"var(--m-peach-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"170,83 193.8,71.1 193.8,96.6 170,108.5\" fill=\"var(--m-peach-3)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"146.2,71.1 170,59.2 193.8,71.1 170,83\" fill=\"var(--m-peach-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"></polygon><polygon points=\"155.7,75.9 160.5,78.2 160.5,103.7 155.7,101.4\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></polygon><polygon points=\"155.7,75.9 179.5,64 184.3,66.3 160.5,78.2\" fill=\"var(--m-stone-1)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></polygon><polygon points=\"174.8,87 185.5,81.6 185.5,93.1 174.8,98.5\" fill=\"var(--d-face)\" stroke=\"var(--d-ink)\" stroke-width=\"1.2\" stroke-linejoin=\"round\"></polygon></g><g class=\"o-obj\"><ellipse cx=\"55.20000000000002\" cy=\"158.5\" rx=\"15.200000000000001\" ry=\"7.6000000000000005\" fill=\"var(--d-contact)\"></ellipse><g transform=\"translate(55.20000000000002 154) scale(0.8)\"><g><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"var(--m-stone-2)\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"var(--m-stone-1)\"></ellipse><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\" stroke-linejoin=\"round\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></ellipse></g><g><g><path d=\"M-7.6,-24 V-7 A3.4,1.7 0 0 0 -0.8,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></path><ellipse cx=\"-3\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M0.8,-24 V-7 A3.4,1.7 0 0 0 7.6,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></path><ellipse cx=\"5.4\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M-10.5,-21 L-10.5,-39 C-10.5,-47.5 10.5,-47.5 10.5,-39 L10.5,-21 A10.5,4.6 0 0 1 -10.5,-21 Z\" fill=\"var(--m-mint-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.875\" stroke-linejoin=\"round\"></path><path d=\"M-4,-44.4 Q0,-40.6 4,-44.4\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-opacity=\".55\" stroke-width=\"1.375\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"8.249999999999998\" stroke-linecap=\"round\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--m-mint-2)\" stroke-width=\"5.25\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"8.249999999999998\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--m-mint-2)\" stroke-width=\"5.25\" stroke-linecap=\"round\"></path><circle cx=\"-12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.375\"></circle><circle cx=\"12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.375\"></circle><circle cx=\"0.6\" cy=\"-54.5\" r=\"8.8\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.875\"></circle><path d=\"M-8.4,-53.7 A8.8,8.8 0 0 1 9.6,-53.7 Q4.6,-58.7 -0.9,-57.5 Q-5.4,-56.5 -8.4,-53.7 Z\" fill=\"var(--d-chip-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.4999999999999998\" stroke-linejoin=\"round\"></path><circle cx=\"0\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><circle cx=\"5.6\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><path d=\"M1.2,-49.5 Q2.8,-48.3 4.4,-49.5\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.25\" stroke-linecap=\"round\"></path></g></g></g></g><g class=\"o-obj\"><ellipse cx=\"284.79999999999995\" cy=\"158.5\" rx=\"15.200000000000001\" ry=\"7.6000000000000005\" fill=\"var(--d-contact)\"></ellipse><g transform=\"translate(284.79999999999995 154) scale(0.8)\"><g><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"var(--m-stone-2)\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"var(--m-stone-1)\"></ellipse><path d=\"M-16,-4 V0 A16,8 0 0 0 16,0 V-4 Z\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\" stroke-linejoin=\"round\"></path><ellipse cx=\"0\" cy=\"-4\" rx=\"16\" ry=\"8\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></ellipse></g><g><g><path d=\"M-7.6,-24 V-7 A3.4,1.7 0 0 0 -0.8,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></path><ellipse cx=\"-5.4\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M0.8,-24 V-7 A3.4,1.7 0 0 0 7.6,-7 V-24 Z\" fill=\"var(--d-quiet)\" stroke=\"var(--d-ink)\" stroke-width=\"1.625\"></path><ellipse cx=\"3\" cy=\"-6.2\" rx=\"4.2\" ry=\"2.2\" fill=\"var(--d-ink)\"></ellipse><path d=\"M-10.5,-21 L-10.5,-39 C-10.5,-47.5 10.5,-47.5 10.5,-39 L10.5,-21 A10.5,4.6 0 0 1 -10.5,-21 Z\" fill=\"var(--m-butter-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.875\" stroke-linejoin=\"round\"></path><path d=\"M-4,-44.4 Q0,-40.6 4,-44.4\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-opacity=\".55\" stroke-width=\"1.375\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"8.249999999999998\" stroke-linecap=\"round\"></path><path d=\"M-9.3,-41 Q-13.1,-35 -12.1,-23\" fill=\"none\" stroke=\"var(--m-butter-2)\" stroke-width=\"5.25\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"8.249999999999998\" stroke-linecap=\"round\"></path><path d=\"M9.3,-41 Q13.1,-35 12.1,-23\" fill=\"none\" stroke=\"var(--m-butter-2)\" stroke-width=\"5.25\" stroke-linecap=\"round\"></path><circle cx=\"-12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.375\"></circle><circle cx=\"12.1\" cy=\"-22\" r=\"2.5\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.375\"></circle><circle cx=\"-0.6\" cy=\"-54.5\" r=\"8.8\" fill=\"var(--d-skin-mid)\" stroke=\"var(--d-ink)\" stroke-width=\"1.875\"></circle><path d=\"M-9.6,-53.7 A8.8,8.8 0 0 1 8.4,-53.7 Q-4.6,-58.7 0.9,-57.5 Q5.4,-56.5 -9.6,-53.7 Z\" fill=\"var(--d-chip-2)\" stroke=\"var(--d-ink)\" stroke-width=\"1.4999999999999998\" stroke-linejoin=\"round\"></path><circle cx=\"-5.6\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><circle cx=\"0\" cy=\"-52.5\" r=\"1.05\" fill=\"var(--d-ink)\"></circle><path d=\"M-4.4,-49.5 Q-2.8,-48.3 -1.2,-49.5\" fill=\"none\" stroke=\"var(--d-ink)\" stroke-width=\"1.25\" stroke-linecap=\"round\"></path></g></g></g></g><g class=\"o-tag o-tag--plain\"><rect x=\"26.200000000000017\" y=\"57\" width=\"58\" height=\"22\" rx=\"5\"></rect><text x=\"55.20000000000002\" y=\"72.3\" text-anchor=\"middle\">A: out</text></g><g class=\"o-tag o-tag--plain\"><rect x=\"265.29999999999995\" y=\"57\" width=\"48\" height=\"22\" rx=\"5\"></rect><text x=\"289.29999999999995\" y=\"72.3\" text-anchor=\"middle\">B: in</text></g><g class=\"o-tag o-tag--accent\"><rect x=\"67\" y=\"29.200000000000024\" width=\"206\" height=\"22\" rx=\"5\"></rect><text x=\"170\" y=\"44.50000000000002\" text-anchor=\"middle\">Crate: MutableList&lt;Apple&gt;</text></g><g class=\"o-step o-step--quiet\"><circle cx=\"112.01750429186131\" cy=\"125.59124785406937\" r=\"10\"></circle><text x=\"112.01750429186131\" y=\"129.89124785406938\" text-anchor=\"middle\">1</text></g><g class=\"o-step o-step--quiet\"><circle cx=\"233.92491268251678\" cy=\"128.5624563412584\" r=\"10\"></circle><text x=\"233.92491268251678\" y=\"132.86245634125842\" text-anchor=\"middle\">2</text></g></svg>",
+    "caption": "From `ReadViewDemo` and `WriteViewDemo` on the test Mac: the same `MutableList<Apple>` type passed as `MutableList<out Fruit>` and as `MutableList<in Apple>`.",
+    "legend": [
+     {
+      "n": 1,
+      "text": "Take only, MutableList<out Fruit>: an Apple comes out",
+      "on": false
+     },
+     {
+      "n": 2,
+      "text": "Put only, MutableList<in Apple>: an Apple goes in",
+      "on": false
+     }
     ]
-  },
-  "lab": {
-    "title": "Project MutableList at the use site, then do it in Java",
-    "minutes": 12,
-    "files": [
-      "labs/generics/src/main/kotlin/workbench/generics/l06/Projections.kt",
-      "labs/generics/src/main/java/workbench/generics/l06/Transfers.java"
-    ],
-    "run": "./gradlew :generics:test --tests 'workbench.generics.l06.*'",
-    "steps": [
-      "Run the tests. All seven fail. The signature tests print what Java sees today, such as `but was: \"List<T>\"`: no projection means no wildcard.",
-      "In `Projections.kt`, give `copyInto`'s `from` an `out` and its `to` an `in`, then write the loop and return the count. The tests copy a `MutableList<Int>` into a `MutableList<Number>`.",
-      "Give `fillWith`'s `target` the projection that matches \"only written\", then append `count` copies.",
-      "Write `sumAll`. Then change its parameter to `List<out Number>`, run the tests, and find the warning in the output. Put the plain `List<Number>` back.",
-      "In `Transfers.java`, change `drainTo`'s parameters to `Queue<? extends T>` and `Collection<? super T>`, then take items from the queue until it is empty.",
-      "Run the tests until all seven pass."
-    ],
-    "hints": [
-      "`for (x in from) to.add(x)` type-checks because a read from `MutableList<out T>` gives a `T`, and `MutableList<in T>` accepts a `T`.",
-      "`Queue.poll()` returns `null` when the queue is empty: `for (T item = from.poll(); item != null; item = from.poll())`.",
-      "Why does `sumAll(ints)` compile before you touch it? Because Kotlin's `List` is declared `List<out E>`. Only `MutableList` needs the projection."
-    ],
-    "done_when": "All seven tests in `ProjectionsTest` pass."
-  },
-  "drill": {
-    "title": "Write copyInto and its Java signature from memory",
+   },
+   "refs": [
+    {
+     "title": "Generics: type projections (Kotlin documentation)",
+     "url": "https://kotlinlang.org/docs/generics.html#type-projections",
+     "kind": "docs"
+    }
+   ],
+   "try": {
+    "title": "Copy the apples into the shop window",
     "minutes": 4,
-    "prompt": "Close this page. Write `copyInto(from, to)` for two `MutableList`s in Kotlin, with the projections that let a `MutableList<Apple>` be copied into a `MutableList<Fruit>`. Then write the Java method that Kotlin generates for it (the signature is enough), and the Java version of `fillWith`.",
-    "answer": {
-      "lang": "kotlin",
-      "src": "fun <T> copyInto(from: MutableList<out T>, to: MutableList<in T>): Int {\n    for (x in from) to.add(x)     // reads give T, writes take T\n    return from.size\n}\n\nfun <T> fillWith(target: MutableList<in T>, value: T, count: Int) {\n    repeat(count) { target.add(value) }\n}\n\n// Java sees: public static <T> int copyInto(List<? extends T> from, List<? super T> to)\n//            public static <T> void fillWith(List<? super T> target, T value, int count)",
-      "alt": {
-        "lang": "java",
-        "title": "Transfers.java",
-        "src": "static <T> int copyInto(List<? extends T> from, List<? super T> to) {\n    for (T x : from) to.add(x);   // producer extends, consumer super\n    return from.size();\n}\n\nstatic <T> void fillWith(List<? super T> target, T value, int count) {\n    for (int i = 0; i < count; i++) target.add(value);\n}"
-      }
-    }
+    "steps": [
+     "Run the command of the box from the `labs` folder, and read the line.",
+     "Remove the slashes of wrong line 1, and run. Then put them back.",
+     "Do the same with wrong lines 2 and 3, one at a time.",
+     "Run the Java twin, and compare its second line with the message of wrong line 3."
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "ArrayCopyDemo.kt",
+     "src": "package workbench.generics.l06.demo\n\n// The fruit of the shop, for each demo of this lesson. The Java twins use these Kotlin types too.\ninterface Fruit { val name: String; val grams: Int }\ndata class Apple(override val name: String, override val grams: Int) : Fruit {\n    override fun toString() = name                 // prints \"Gala\", not \"Apple(name=Gala, grams=180)\"\n}\ndata class Lemon(override val name: String, override val grams: Int) : Fruit {\n    override fun toString() = name\n}\n\n/** The first draft: two plain types. */\nfun copyPlain(from: Array<Fruit>, to: Array<Fruit>) {\n    for (i in from.indices) to[i] = from[i]\n}\n\n/** This function only reads `from`. So it asks for a view of the array that gives items, and takes none. */\nfun copyRow(from: Array<out Fruit>, to: Array<Fruit>) {\n    for (i in from.indices) to[i] = from[i]      // from[i] is a Fruit\n    // from[0] = Lemon(\"Eureka\", 95)             // wrong line 2\n}\n\nfun main() {\n    val apples: Array<Apple> = arrayOf(Apple(\"Gala\", 180), Apple(\"Fuji\", 150))\n    val window: Array<Fruit> = arrayOf(Lemon(\"Eureka\", 120), Lemon(\"Eureka\", 95))\n    val lemons: Array<Lemon> = arrayOf(Lemon(\"Eureka\", 120), Lemon(\"Eureka\", 95))\n    copyRow(apples, window)                      // an Array<Apple> passes as an Array<out Fruit>\n    println(\"window: ${window.joinToString()}\")\n\n    // Wrong line 1. Remove the slashes, predict the error, and run.\n    // copyPlain(apples, window)\n\n    // Wrong line 3. The array of lemons cannot take an apple.\n    // copyRow(apples, lemons)\n}\n",
+     "run": "./gradlew :generics:demo -Pmain=workbench.generics.l06.demo.ArrayCopyDemoKt",
+     "file": "labs/generics/src/demo/kotlin/workbench/generics/l06/demo/ArrayCopyDemo.kt",
+     "alt": {
+      "lang": "java",
+      "title": "ArrayCopyDemoJava.java",
+      "src": "package workbench.generics.l06.demo;\n\nimport java.util.Arrays;\n\n/**\n * The Java twin of ArrayCopyDemo.kt. A Java array is covariant, so a parameter Fruit[] accepts an Apple[].\n * Java has no wildcard for an array. The JVM checks each store when the program runs.\n * Fruit, Apple and Lemon are the Kotlin types of ArrayCopyDemo.kt.\n */\npublic class ArrayCopyDemoJava {\n\n    static void copyRow(Fruit[] from, Fruit[] to) {\n        for (int i = 0; i < from.length; i++) to[i] = from[i];   // the JVM checks this store\n    }\n\n    public static void main(String[] args) {\n        Apple[] apples = {new Apple(\"Gala\", 180), new Apple(\"Fuji\", 150)};\n        Fruit[] window = {new Lemon(\"Eureka\", 120), new Lemon(\"Eureka\", 95)};\n        copyRow(apples, window);\n        System.out.println(\"window: \" + Arrays.toString(window));\n\n        try {\n            copyRow(apples, new Lemon[2]);       // it compiles: a Lemon[] is a Fruit[]\n        } catch (ArrayStoreException e) {\n            System.out.println(\"ArrayStoreException: \" + e.getMessage());\n        }\n    }\n}\n",
+      "run": "./gradlew :generics:demo -Pmain=workbench.generics.l06.demo.ArrayCopyDemoJava",
+      "file": "labs/generics/src/demo/java/workbench/generics/l06/demo/ArrayCopyDemoJava.java"
+     }
+    },
+    "expect": "Kotlin prints `window: Gala, Fuji`. Wrong line 1 gives `Argument type mismatch: actual type is 'Array<Apple>', but 'Array<Fruit>' was expected.` Wrong line 2 gives `Receiver type 'Array<out Fruit>' contains out projection which prohibits the use of 'fun set(index: Int, value: T): Unit'.` Wrong line 3 gives `actual type is 'Array<Lemon>', but 'Array<Fruit>' was expected.`\n\nThe Java twin prints `window: [Gala, Fuji]`, and then `ArrayStoreException: workbench.generics.l06.demo.Apple`. From Kotlin 2.4.21 and OpenJDK 25.0.5 on the test Mac. Another version can print other words."
+   }
   },
-  "recap": [
-    "A type that both takes and gives `T` (`MutableList`, `Array`, your own `Crate`) must stay invariant.",
-    "A type projection adds `out` or `in` at one use: `MutableList<out Fruit>` is a take-only view, and `MutableList<in Apple>` is a drop-only view.",
-    "Through an out-projection, reads give the bound and calls that take `T` are refused. Through an in-projection, `T` values go in and reads give only `Any?`.",
-    "Kotlin's `out T` and `in T` projections compile to Java's `? extends T` and `? super T`, and Java's wildcards show up in Kotlin as `out` and `in`.",
-    "Declare variance on the class when every member uses one side, and project at the use site when the class uses both. Projecting an already-variant type earns a warning (`List<out T>`) or an error (`List<in T>`).",
-    "The limit: a projection still names a type (`out Fruit`, `in Apple`). For a list whose element type you don't know at all, you need the star projection."
-  ],
-  "closing": "We started with a busy crate, and a helper told at the door, \"for this job, take-only\". A projection is that instruction. `MutableList<out Fruit>` lets one function take fruit out and put nothing in, and `MutableList<in Apple>` lets one function put apples in and read back only `Any?`. Java writes the same with `? extends` and `? super`.\n\nNow look in your own code for a parameter typed `MutableList<X>`, or Java `List<X>`, that the function only reads. Each one turns away a crate of a subtype for no reason.\n\nNext, we'll open the box whose label has worn off. What can you do with a list when you don't know its element type at all?",
-  "quiz": [
-    {
-      "q": "Inside `fun weigh(crate: MutableList<out Fruit>)`, which line compiles?",
-      "options": [
-        "`crate.add(Apple(\"Gala\", 180))`",
-        "`val f: Fruit = crate[0]`",
-        "`crate[0] = Lemon(\"Eureka\", 95)`",
-        "`val a: Apple = crate[0]`"
-      ],
-      "answer": 1,
-      "why": "Reads through an out-projection come out as the bound, `Fruit`. Both writes are refused, because the real crate might be a `MutableList<Lemon>` or a `MutableList<Apple>`, and the compiler doesn't know which. Reading into `Apple` fails for the same reason: the element is only known to be some `Fruit`."
+  {
+   "h": "An out-projection only lets values out",
+   "body": "Write `MutableList<out Fruit>` for a parameter that you only take values from. That is an out-projection.\n\nA helper weighs a crate: apples, or lemons. `ReadViewDemo` has one function for the two:\n\n```kotlin\n/** Weighs a mutable crate of some fruit. It only takes fruit out, so it asks for an out-projection. */\nfun totalGrams(crate: MutableList<out Fruit>): Int {\n    var sum = 0\n    for (f in crate) sum += f.grams              // a read gives a Fruit\n    // crate.add(Apple(\"Gala\", 180))             // wrong line 1\n    // val first: Apple = crate[0]               // wrong line 2\n    return sum\n}\n```\n\n```java\nstatic int totalGrams(List<? extends Fruit> crate) {\n    int sum = 0;\n    for (Fruit f : crate) sum += f.getGrams();         // a read gives a Fruit\n    // crate.add(new Apple(\"Gala\", 180));             // wrong line 1\n    // Apple first = crate.get(0);                    // wrong line 2\n    return sum;\n}\n```\n\nThe demo printed `apples: 330 g, lemons: 120 g`.\n\nRead `MutableList<out Fruit>` as \"a mutable list of one subtype of `Fruit`, and I do not know which one\". A read gives a `Fruit`, because each element of each such list is a `Fruit`.\n\nAn `add` is closed, also for a good apple. The crate can be the crate of lemons, and the compiler cannot see which crate the caller gives. Wrong line 1, `crate.add(Apple(\"Gala\", 180))`, stopped with:\n\n```text\ne: .../ReadViewDemo.kt:7:15 Receiver type 'MutableList<out Fruit>' contains out projection which prohibits the use of 'fun add(element: E): Boolean'.\n```\n\nJava says it with a different name: `Apple cannot be converted to CAP#1`. `CAP#1` is a captured type: the name that the compiler gives to the one unknown element type of this list. Kotlin has the same idea. Wrong line 2, `val first: Apple = crate[0]`, gave `expected 'Apple', actual 'CapturedType(out Fruit)'.`\n\nHere the picture breaks. A helper who hears \"take only\" does not empty the crate on the floor. The view allows that: `removeAt(0)` takes an `Int`, and `clear()` takes nothing, so no `T` goes in. The demo printed:\n\n```text\nafter removeAt through the view: [Fuji]\nafter clear through the view: []\n```\n\nA projection limits the types that go in. It does not stop a change of the list.\n\nDo you only read, and never remove? Then take the read-only `List<Fruit>`. Its declaration already has `out`, so it needs no projection. With `List<out Fruit>`, line 4 of the demo gave a warning: `Projection is redundant: the corresponding type parameter of 'List<out Fruit>' has the same variance.`\n\nNext action: run the box below, and predict which calls the view allows.",
+   "figure": {
+    "title": "Through `MutableList<out Fruit>`, only a call that puts a `T` in is closed",
+    "lead": "Five lines with `crate: MutableList<out Fruit>`, and the answer of the compiler.",
+    "svg": "<svg viewBox=\"0 0 700 192\" role=\"img\" aria-label=\"A table of five lines with crate, a MutableList with out Fruit. A read into a Fruit: it compiles, a Fruit comes out. removeAt of 0: it compiles, no T goes in. clear: it compiles, no T goes in. add of an Apple: an error, a T goes in. A read into an Apple: an error, the element can be a Lemon.\"><text class=\"cap\" x=\"10\" y=\"27\">val f: Fruit = crate[0]</text><rect class=\"card mint\" x=\"400\" y=\"8\" width=\"290\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"545\" y=\"26.5\" text-anchor=\"middle\">it compiles: a Fruit comes out</text><text class=\"cap\" x=\"10\" y=\"63\">crate.removeAt(0)</text><rect class=\"card mint\" x=\"400\" y=\"44\" width=\"290\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"545\" y=\"62.5\" text-anchor=\"middle\">it compiles: no T goes in</text><text class=\"cap\" x=\"10\" y=\"99\">crate.clear()</text><rect class=\"card mint\" x=\"400\" y=\"80\" width=\"290\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"545\" y=\"98.5\" text-anchor=\"middle\">it compiles: no T goes in</text><text class=\"cap\" x=\"10\" y=\"135\">crate.add(Apple(...))</text><rect class=\"card acc\" x=\"400\" y=\"116\" width=\"290\" height=\"28\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"545\" y=\"134.5\" text-anchor=\"middle\">error: a T goes in</text><text class=\"cap\" x=\"10\" y=\"171\">val a: Apple = crate[0]</text><rect class=\"card stone\" x=\"400\" y=\"152\" width=\"290\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"545\" y=\"170.5\" text-anchor=\"middle\">error: it can be a Lemon</text></svg>",
+    "phone": "<svg viewBox=\"0 0 340 286\" role=\"img\" aria-label=\"A table of five lines with crate, a MutableList with out Fruit. A read into a Fruit: it compiles, a Fruit comes out. removeAt of 0: it compiles, no T goes in. clear: it compiles, no T goes in. add of an Apple: an error, a T goes in. A read into an Apple: an error, the element can be a Lemon.\"><text class=\"cap sm\" x=\"10\" y=\"18\">val f: Fruit = crate[0]</text><rect class=\"card mint\" x=\"10\" y=\"24\" width=\"320\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"42.5\" text-anchor=\"middle\">it compiles: a Fruit comes out</text><text class=\"cap sm\" x=\"10\" y=\"74\">crate.removeAt(0)</text><rect class=\"card mint\" x=\"10\" y=\"80\" width=\"320\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"98.5\" text-anchor=\"middle\">it compiles: no T goes in</text><text class=\"cap sm\" x=\"10\" y=\"130\">crate.clear()</text><rect class=\"card mint\" x=\"10\" y=\"136\" width=\"320\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"154.5\" text-anchor=\"middle\">it compiles: no T goes in</text><text class=\"cap sm\" x=\"10\" y=\"186\">crate.add(Apple(...))</text><rect class=\"card acc\" x=\"10\" y=\"192\" width=\"320\" height=\"28\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"210.5\" text-anchor=\"middle\">error: a T goes in</text><text class=\"cap sm\" x=\"10\" y=\"242\">val a: Apple = crate[0]</text><rect class=\"card stone\" x=\"10\" y=\"248\" width=\"320\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"266.5\" text-anchor=\"middle\">error: it can be a Lemon</text></svg>",
+    "caption": "From `ReadViewDemo` on the test Mac, with Kotlin 2.4.21. The read into a `Fruit` is the `for` loop of `totalGrams`."
+   },
+   "try": {
+    "title": "Weigh two crates, and try to add an apple",
+    "minutes": 4,
+    "steps": [
+     "Run the command of the box, and read the three lines.",
+     "Remove the slashes of wrong line 1, and run. Then put them back.",
+     "Do the same with wrong lines 2 and 3, one at a time.",
+     "Remove the slashes of line 4, and find the line that starts with `w:` in the output."
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "ReadViewDemo.kt",
+     "src": "package workbench.generics.l06.demo\n\n/** Weighs a mutable crate of some fruit. It only takes fruit out, so it asks for an out-projection. */\nfun totalGrams(crate: MutableList<out Fruit>): Int {\n    var sum = 0\n    for (f in crate) sum += f.grams              // a read gives a Fruit\n    // crate.add(Apple(\"Gala\", 180))             // wrong line 1\n    // val first: Apple = crate[0]               // wrong line 2\n    return sum\n}\n\nfun main() {\n    val apples: MutableList<Apple> = mutableListOf(Apple(\"Gala\", 180), Apple(\"Fuji\", 150))\n    val lemons: MutableList<Lemon> = mutableListOf(Lemon(\"Eureka\", 120))\n    println(\"apples: ${totalGrams(apples)} g, lemons: ${totalGrams(lemons)} g\")\n\n    val view: MutableList<out Fruit> = apples   // the same projection on a variable\n    view.removeAt(0)                            // removeAt takes an Int, and no T\n    println(\"after removeAt through the view: $apples\")\n    view.clear()                                // clear takes nothing\n    println(\"after clear through the view: $apples\")\n\n    // Wrong line 3. Remove the slashes, predict the error, and run.\n    // val strict: MutableList<Fruit> = apples\n}\n\n/** A read-only List needs no projection. */\nfun totalGramsOfList(crate: List<Fruit>): Int = crate.sumOf { it.grams }\n// fun totalGramsRedundant(crate: List<out Fruit>): Int = crate.sumOf { it.grams }    // line 4: a warning\n",
+     "run": "./gradlew :generics:demo -Pmain=workbench.generics.l06.demo.ReadViewDemoKt",
+     "file": "labs/generics/src/demo/kotlin/workbench/generics/l06/demo/ReadViewDemo.kt",
+     "alt": {
+      "lang": "java",
+      "title": "ReadViewDemoJava.java",
+      "src": "package workbench.generics.l06.demo;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The Java twin of ReadViewDemo.kt. The wildcard ? extends is the out-projection of Kotlin. */\npublic class ReadViewDemoJava {\n\n    static int totalGrams(List<? extends Fruit> crate) {\n        int sum = 0;\n        for (Fruit f : crate) sum += f.getGrams();         // a read gives a Fruit\n        // crate.add(new Apple(\"Gala\", 180));             // wrong line 1\n        // Apple first = crate.get(0);                    // wrong line 2\n        return sum;\n    }\n\n    public static void main(String[] args) {\n        List<Apple> apples = new ArrayList<>(List.of(new Apple(\"Gala\", 180), new Apple(\"Fuji\", 150)));\n        List<Lemon> lemons = new ArrayList<>(List.of(new Lemon(\"Eureka\", 120)));\n        System.out.println(\"apples: \" + totalGrams(apples) + \" g, lemons: \" + totalGrams(lemons) + \" g\");\n\n        List<? extends Fruit> view = apples;               // the same wildcard on a variable\n        view.remove(0);                                    // remove(int) takes an int, and no T\n        System.out.println(\"after remove through the view: \" + apples);\n        view.clear();                                      // clear takes nothing\n        System.out.println(\"after clear through the view: \" + apples);\n\n        // Wrong line 3. Remove the slashes, predict the error, and run.\n        // List<Fruit> strict = apples;\n    }\n}\n",
+      "run": "./gradlew :generics:demo -Pmain=workbench.generics.l06.demo.ReadViewDemoJava",
+      "file": "labs/generics/src/demo/java/workbench/generics/l06/demo/ReadViewDemoJava.java"
+     }
     },
-    {
-      "q": "`fun restock(crate: MutableList<in Apple>)`. What is the type of `crate[0]` inside `restock`?",
-      "options": [
-        "`Apple`",
-        "`Fruit`",
-        "`Any?`",
-        "It doesn't compile: you can't read through an in-projection"
-      ],
-      "answer": 2,
-      "why": "The crate could be a `MutableList<Apple>`, a `MutableList<Fruit>` or a `MutableList<Any?>`, so the only safe promise is `Any?`. Reading is allowed; it just tells you little. `Apple` is the tempting answer, but the crate might hold the paper bag someone put there before."
-    },
-    {
-      "q": "You own `interface Cache<K, V> { fun get(key: K): V?; fun put(key: K, value: V) }`. A report should accept a `Cache<String, Apple>` where it expects fruit of any kind, and it only calls `get`. Which change is right?",
-      "options": [
-        "Give the report's parameter the type `Cache<String, out Fruit>`",
-        "Declare `interface Cache<K, out V>`",
-        "Give the report's parameter the type `Cache<String, in Fruit>`",
-        "Make the report take a raw `Cache`"
-      ],
-      "answer": 0,
-      "why": "`Cache` both returns and takes `V`, so it must stay invariant: `out V` on the interface fails with `type parameter 'V' is declared as 'out' but occurs in 'in' position`, because of `put`. The report only reads, so it projects at the use site. `Cache<String, out Fruit>` accepts a `Cache<String, Apple>`, and `put` is unavailable through that view. `in Fruit` would make `get` return `Any?`, and Kotlin has no raw types."
-    },
-    {
-      "q": "Java's `Collections.copy` is `<T> void copy(List<? super T> dest, List<? extends T> src)`. How does Kotlin show the `dest` parameter in an error message?",
-      "options": [
-        "`List<out T>`",
-        "`MutableList<T>`",
-        "`MutableList<in T!>!`",
-        "`List<*>`"
-      ],
-      "answer": 2,
-      "why": "Java wildcards become projections: `? super T` becomes `in T`, and `? extends T` becomes `out T`. The `!` marks platform types, because Kotlin can't know Java's nullability. `List<*>` is how Kotlin shows a Java raw `List`, which is a different thing."
-    },
-    {
-      "q": "From \"Contravariance with in: consumers\": the lab's `highest(items: List<T>, comparator: Comparator<in T>)` needs an `in` on the comparator but nothing on the list. Why?",
-      "options": [
-        "Because `in` projections are always required on the last parameter",
-        "Because `Comparator` is a Kotlin interface declared `out T`",
-        "Because the list is only read, and read-only parameters never need variance",
-        "Because Kotlin's `List` is declared `out E`, while `java.util.Comparator` is a Java interface that Kotlin must treat as invariant"
-      ],
-      "answer": 3,
-      "why": "Declaration-site variance does the work for `List`. `Comparator` has no declared variance on the JVM, so its flexibility has to be written at the use site, exactly like a projection on `MutableList`. Option three is half right: reading is why `out` fits, but a `MutableList` parameter that is only read still needs `out`.",
-      "from": "gen-05"
-    }
-  ],
-  "flashcards": [
-    {
-      "front": "What is a type projection?",
-      "back": "Variance written where a type is used, such as `MutableList<out Fruit>` in a parameter. It narrows that one use to taking out or to putting in; the class itself stays invariant."
-    },
-    {
-      "front": "Through `MutableList<out Fruit>`, what do `get` and `add` do?",
-      "back": "`get` returns `Fruit`. `add` is refused: the real list might be a `MutableList<Lemon>`."
-    },
-    {
-      "front": "Through `MutableList<in Apple>`, what type does `get` return?",
-      "back": "`Any?`. The list may be a `MutableList<Fruit>` or a `MutableList<Any?>`, so nothing more specific is safe."
-    },
-    {
-      "front": "Does `clear()` compile on a `MutableList<out Fruit>`?",
-      "back": "Yes. `clear()` takes no element, so a projection doesn't block it. Projections limit types, not changes."
-    },
-    {
-      "front": "How does Kotlin show Java's `List<? extends Apple>` and `List<? super Apple>`?",
-      "back": "As `(Mutable)List<out Apple!>!` and `MutableList<in Apple!>!`: `? extends` becomes `out`, and `? super` becomes `in`."
-    },
-    {
-      "front": "Declaration-site or use-site variance: how do you choose?",
-      "back": "If every member only produces `T` (or only consumes it), declare `out` (or `in`) on the class. If the class both takes and gives `T`, keep it invariant and project in each function that uses one side."
-    },
-    {
-      "front": "What does `fun f(l: List<in String>)` give?",
-      "back": "An error: the projection conflicts with `List`'s declared `out E`. (`List<out String>` gives only a warning: the projection is redundant.)"
-    }
-  ],
-  "terms": [
-    {
-      "term": "Type projection",
-      "plain": "`out` or `in` written on one use of a type, giving a take-only or drop-only view of it."
-    },
-    {
-      "term": "Use-site variance",
-      "plain": "Variance written where a type is used, in a parameter or a variable. Java's wildcards and Kotlin's projections."
-    },
-    {
-      "term": "Declaration-site variance",
-      "plain": "Variance written once on the class (`interface List<out E>`), so every use gets it."
-    },
-    {
-      "term": "Out-projection",
-      "plain": "`C<out T>`: you can take `T` values out; calls that take a `T` are refused."
-    },
-    {
-      "term": "In-projection",
-      "plain": "`C<in T>`: you can put `T` values in; reads come back as `Any?`."
-    },
-    {
-      "term": "Captured type",
-      "plain": "The compiler's placeholder for the one unknown real type behind a projection or wildcard (`CAP#1`, `CapturedType(out Fruit)`)."
-    },
-    {
-      "term": "Platform type",
-      "plain": "A type from Java whose nullability Kotlin doesn't know, shown as `T!` (and `(Mutable)List` for Java lists)."
-    }
-  ],
-  "explain_back": {
-    "prompt": "A teammate's `fun totalGrams(crate: MutableList<Fruit>)` rejects their `MutableList<Apple>`. They propose making `MutableList` covariant \"like List\". Explain why that can't work, and what to write instead.",
-    "answer": "`MutableList` has `add(element: E)` as well as `get(): E`, so `E` sits in an in-position and an out-position. If a `MutableList<Apple>` could be used as a `MutableList<Fruit>`, someone could add a lemon to a crate of apples, which is exactly the bug Java arrays have. So the class has to stay invariant. But `totalGrams` only reads, so it can ask for a take-only view in its own signature: `MutableList<out Fruit>`. That accepts a crate of any subtype of `Fruit`, gives back `Fruit` on reads, and refuses `add`. Even simpler, if `totalGrams` never changes the list, it can take a plain read-only `List<Fruit>`, which is already covariant. In Java, the same parameter is `List<? extends Fruit>`."
+    "expect": "The demo prints `apples: 330 g, lemons: 120 g`, `after removeAt through the view: [Fuji]` and `after clear through the view: []`. Wrong line 1 gives `... contains out projection which prohibits the use of 'fun add(element: E): Boolean'.` Wrong line 2 gives `expected 'Apple', actual 'CapturedType(out Fruit)'.` Wrong line 3 gives `expected 'MutableList<Fruit>', actual 'MutableList<Apple>'.` Line 4 gives the warning `Projection is redundant`.\n\nThe wrong lines of the Java twin give `Apple cannot be converted to CAP#1`, `CAP#1 cannot be converted to Apple` and `List<Apple> cannot be converted to List<Fruit>`. From Kotlin 2.4.21 and OpenJDK 25.0.5 on the test Mac. Another version can print other words."
+   }
   },
-  "deeper": {
-    "minutes": 10,
-    "body": "Both compilers turn a wildcard or projection into a fresh **captured type** each time they check an expression: \"the one specific type this list really has\". That's why `CAP#1` shows up in javac messages. Java can also capture a wildcard for a method call, which gives a well-known trick. You can't write `l.set(i, l.get(j))` on a `List<?>`, but you can pass the `List<?>` to a private generic helper `<T> void swapHelper(List<T> l, int i, int j)`, and inside the helper the element type has a name. The JDK chose not to bother. `Collections.swap(List<?> list, int i, int j)` assigns the list to a raw `List` and calls `l.set(i, l.set(j, l.get(i)))` under `@SuppressWarnings`, with a source comment saying that capturing the wildcard would need a supplementary private method.\n\nKotlin captures projected arguments for calls too. Given `fun <T> swap(l: MutableList<T>, i: Int, j: Int)`, the calls `swap(star, 0, 1)` with `star: MutableList<*>` and `swap(view, 0, 1)` with `view: MutableList<out Fruit>` both compile with kotlinc 2.4.21. Inside `swap`, `T` is the captured type, so values read from the list may be written back into the same list. You'll meet `MutableList<*>` properly in the next lesson.\n\nArrays have one more twist. Because Java arrays carry no wildcards, Kotlin compiles `Array<out Fruit>` and `Array<Fruit>` both to `Fruit[]`, and `Array<in Fruit>` to `Object[]`. From Java, those differences are invisible; the projection exists only for the Kotlin compiler. The door opens the other way too. Kotlin shows a Java `Object[]` parameter as `Array<(out) Any!>!`, so you may pass an `Array<String>` to it, as Java code could. That brings Java's covariance back: `java.util.Arrays.fill(names, 42)` with `names: Array<String>` compiles in Kotlin and throws `ArrayStoreException: java.lang.Integer` at run time."
+  {
+   "h": "An in-projection only lets values in",
+   "body": "Write `MutableList<in Apple>` for a parameter that you only put apples into. That is an in-projection.\n\nA helper puts Gala apples into a crate. `WriteViewDemo` uses one function for three crates:\n\n```kotlin\n/** Puts [count] Gala apples into a crate. It only puts apples in, so it asks for an in-projection. */\nfun restock(crate: MutableList<in Apple>, count: Int) {\n    val first: Any? = crate.firstOrNull()             // a read compiles, and gives only an Any?\n    println(\"first is $first\")\n    // val firstApple: Apple = crate[0]                // wrong line 1\n    repeat(count) { crate.add(Apple(\"Gala\", 180)) }   // an Apple goes in\n}\n```\n\n```java\nstatic void restock(List<? super Apple> crate, int count) {\n    Object first = crate.isEmpty() ? null : crate.get(0);              // a read compiles, and gives only an Object\n    System.out.println(\"first is \" + first);\n    // Apple firstApple = crate.get(0);                                // wrong line 1\n    for (int i = 0; i < count; i++) crate.add(new Apple(\"Gala\", 180));   // an Apple goes in\n}\n```\n\n`MutableList<in Apple>` means \"a mutable list of `Apple`, or of a supertype of `Apple`\". Each such list takes an apple, so `add` is open. The demo gave it a list of `Apple`, a list of `Fruit` and a list of `Any`, and printed:\n\n```text\nfirst is Fuji\nfirst is Eureka\nfirst is a paper bag\napples = [Fuji, Gala], fruit = [Eureka, Gala, Gala], anything = [a paper bag, Gala, Gala]\n```\n\nA read is the weak side now. The first element was an apple, a lemon and a paper bag. The only type that fits all of them is `Any?`, or `Object` in Java. Wrong line 1, `val firstApple: Apple = crate[0]`, stopped with:\n\n```text\ne: .../WriteViewDemo.kt:7:27 Initializer type mismatch: expected 'Apple', actual 'CapturedType(in Apple)'.\n```\n\nA crate of lemons does not pass, because it cannot take an apple. Wrong line 2, `restock(lemons, 1)`, gave `actual type is 'MutableList<Lemon>', but 'MutableList<in Apple>' was expected.`\n\nWhat does the `in` change for the callers? With the plain type `MutableList<Apple>`, only one of the three calls compiled. The calls with `fruit` and `anything` stopped the build.\n\nNext action: run the box below, and read the three `first is` lines.",
+   "figure": {
+    "title": "Each list above `Apple` in the type tree passes as a `MutableList<in Apple>`",
+    "lead": "Four lists in the order of their element types: `Any` is above `Fruit`, and `Fruit` is above `Apple` and `Lemon`.",
+    "svg": "<svg viewBox=\"0 0 700 176\" role=\"img\" aria-label=\"A tree of types with four lists. Any is at the top, Fruit is below it, and Apple and Lemon are below Fruit. A list of Any, a list of Fruit and a list of Apple pass as a MutableList with in Apple, because each one takes an apple. A list of Lemon does not pass.\"><rect class=\"card mint\" x=\"230\" y=\"2\" width=\"240\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"350\" y=\"23.5\" text-anchor=\"middle\">MutableList&lt;Any&gt;: passes</text><rect class=\"card mint\" x=\"230\" y=\"68\" width=\"240\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"350\" y=\"89.5\" text-anchor=\"middle\">MutableList&lt;Fruit&gt;: passes</text><rect class=\"card mint\" x=\"70\" y=\"134\" width=\"260\" height=\"34\" rx=\"6\"/><text class=\"lbl\" x=\"200\" y=\"155.5\" text-anchor=\"middle\">MutableList&lt;Apple&gt;: passes</text><rect class=\"card acc\" x=\"370\" y=\"134\" width=\"260\" height=\"34\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"500\" y=\"155.5\" text-anchor=\"middle\">MutableList&lt;Lemon&gt;: refused</text><line class=\"ln-b\" x1=\"350\" y1=\"66\" x2=\"350\" y2=\"38\"/><line class=\"ln-b\" x1=\"270\" y1=\"132\" x2=\"310\" y2=\"104\"/><line class=\"ln-b\" x1=\"430\" y1=\"132\" x2=\"390\" y2=\"104\"/></svg>",
+    "phone": "<svg viewBox=\"0 0 340 206\" role=\"img\" aria-label=\"A tree of types with four lists. Any is at the top, Fruit is below it, and Apple and Lemon are below Fruit. A list of Any, a list of Fruit and a list of Apple pass as a MutableList with in Apple, because each one takes an apple. A list of Lemon does not pass.\"><rect class=\"card mint\" x=\"85\" y=\"2\" width=\"170\" height=\"48\" rx=\"6\"/><text class=\"cap sm\" x=\"170\" y=\"24\" text-anchor=\"middle\">MutableList&lt;Any&gt;</text><text class=\"cap sm\" x=\"170\" y=\"40\" text-anchor=\"middle\">passes</text><rect class=\"card mint\" x=\"85\" y=\"76\" width=\"170\" height=\"48\" rx=\"6\"/><text class=\"cap sm\" x=\"170\" y=\"98\" text-anchor=\"middle\">MutableList&lt;Fruit&gt;</text><text class=\"cap sm\" x=\"170\" y=\"114\" text-anchor=\"middle\">passes</text><rect class=\"card mint\" x=\"6\" y=\"150\" width=\"158\" height=\"48\" rx=\"6\"/><text class=\"cap sm\" x=\"85\" y=\"172\" text-anchor=\"middle\">MutableList&lt;Apple&gt;</text><text class=\"cap sm\" x=\"85\" y=\"188\" text-anchor=\"middle\">passes</text><rect class=\"card acc\" x=\"176\" y=\"150\" width=\"158\" height=\"48\" rx=\"6\"/><text class=\"cap sm on-acc\" x=\"255\" y=\"172\" text-anchor=\"middle\">MutableList&lt;Lemon&gt;</text><text class=\"cap sm on-acc\" x=\"255\" y=\"188\" text-anchor=\"middle\">refused</text><line class=\"ln-b\" x1=\"170\" y1=\"74\" x2=\"170\" y2=\"52\"/><line class=\"ln-b\" x1=\"110\" y1=\"148\" x2=\"140\" y2=\"126\"/><line class=\"ln-b\" x1=\"230\" y1=\"148\" x2=\"200\" y2=\"126\"/></svg>",
+    "caption": "From `WriteViewDemo` on the test Mac: three calls of `restock` ran, and `restock(lemons, 1)` stopped the build."
+   },
+   "try": {
+    "title": "Fill three crates with one function",
+    "minutes": 4,
+    "steps": [
+     "Run the command of the box, and read the four lines.",
+     "Remove the slashes of wrong line 1, and run. Then put them back.",
+     "Do the same with wrong line 2.",
+     "Change `in Apple` to `Apple` in `restock`, and run. Count the calls that stop. Then put the `in` back."
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "WriteViewDemo.kt",
+     "src": "package workbench.generics.l06.demo\n\n/** Puts [count] Gala apples into a crate. It only puts apples in, so it asks for an in-projection. */\nfun restock(crate: MutableList<in Apple>, count: Int) {\n    val first: Any? = crate.firstOrNull()             // a read compiles, and gives only an Any?\n    println(\"first is $first\")\n    // val firstApple: Apple = crate[0]                // wrong line 1\n    repeat(count) { crate.add(Apple(\"Gala\", 180)) }   // an Apple goes in\n}\n\nfun main() {\n    val apples = mutableListOf(Apple(\"Fuji\", 150))\n    val fruit = mutableListOf<Fruit>(Lemon(\"Eureka\", 120))\n    val anything = mutableListOf<Any>(\"a paper bag\")\n    restock(apples, 1)\n    restock(fruit, 2)\n    restock(anything, 2)\n    println(\"apples = $apples, fruit = $fruit, anything = $anything\")\n\n    // Wrong line 2. A crate of lemons cannot take an apple.\n    val lemons: MutableList<Lemon> = mutableListOf(Lemon(\"Eureka\", 95))\n    // restock(lemons, 1)\n}\n",
+     "run": "./gradlew :generics:demo -Pmain=workbench.generics.l06.demo.WriteViewDemoKt",
+     "file": "labs/generics/src/demo/kotlin/workbench/generics/l06/demo/WriteViewDemo.kt",
+     "alt": {
+      "lang": "java",
+      "title": "WriteViewDemoJava.java",
+      "src": "package workbench.generics.l06.demo;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The Java twin of WriteViewDemo.kt. The wildcard ? super is the in-projection of Kotlin. */\npublic class WriteViewDemoJava {\n\n    static void restock(List<? super Apple> crate, int count) {\n        Object first = crate.isEmpty() ? null : crate.get(0);              // a read compiles, and gives only an Object\n        System.out.println(\"first is \" + first);\n        // Apple firstApple = crate.get(0);                                // wrong line 1\n        for (int i = 0; i < count; i++) crate.add(new Apple(\"Gala\", 180));   // an Apple goes in\n    }\n\n    public static void main(String[] args) {\n        List<Apple> apples = new ArrayList<>(List.of(new Apple(\"Fuji\", 150)));\n        List<Fruit> fruit = new ArrayList<>(List.of(new Lemon(\"Eureka\", 120)));\n        List<Object> anything = new ArrayList<>(List.of(\"a paper bag\"));\n        restock(apples, 1);\n        restock(fruit, 2);\n        restock(anything, 2);\n        System.out.println(\"apples = \" + apples + \", fruit = \" + fruit + \", anything = \" + anything);\n\n        // Wrong line 2. A crate of lemons cannot take an apple.\n        List<Lemon> lemons = new ArrayList<>(List.of(new Lemon(\"Eureka\", 95)));\n        // restock(lemons, 1);\n    }\n}\n",
+      "run": "./gradlew :generics:demo -Pmain=workbench.generics.l06.demo.WriteViewDemoJava",
+      "file": "labs/generics/src/demo/java/workbench/generics/l06/demo/WriteViewDemoJava.java"
+     }
+    },
+    "expect": "The demo prints `first is Fuji`, `first is Eureka`, `first is a paper bag`, and then `apples = [Fuji, Gala], fruit = [Eureka, Gala, Gala], anything = [a paper bag, Gala, Gala]`. Wrong line 1 gives `expected 'Apple', actual 'CapturedType(in Apple)'.` Wrong line 2 gives `actual type is 'MutableList<Lemon>', but 'MutableList<in Apple>' was expected.` With the plain `MutableList<Apple>`, two calls stop: `restock(fruit, 2)` and `restock(anything, 2)`.\n\nThe wrong lines of the Java twin give `CAP#1 cannot be converted to Apple` and `List<Lemon> cannot be converted to List<? super Apple>`. From Kotlin 2.4.21 and OpenJDK 25.0.5 on the test Mac. Another version can print other words."
+   }
   },
-  "sources": [
+  {
+   "h": "`out` is `? extends`, and `in` is `? super`",
+   "body": "Read `? extends` as `out`, and `? super` as `in`. The compilers do this translation in the two directions.\n\nFrom Kotlin to Java, look at the class files. `javap` prints the signatures that Java sees. For `ReadViewDemoKt` and `WriteViewDemoKt` it printed these lines, without the package names here:\n\n```text\nint totalGrams(java.util.List<? extends Fruit>)\nvoid restock(java.util.List<? super Apple>, int)\n```\n\nFrom Java to Kotlin, call the JDK. `java.util.Collections` has two methods with wildcards: `copy(List<? super T> dest, List<? extends T> src)` and `fill(List<? super T> list, T obj)`. Those signatures are from `Collections.java` in the `src.zip` of OpenJDK 25.0.5. `MappingDemo` calls the two from Kotlin, and its Java twin calls Kotlin from Java:\n\n```kotlin\nCollections.copy(fruit, apples)                  // copy(List<? super T> dest, List<? extends T> src)\nprintln(\"after copy: $fruit\")\nCollections.fill(fruit, Apple(\"Fuji\", 150))      // fill(List<? super T> list, T obj)\nprintln(\"after fill: $fruit\")\n```\n\n```java\nSystem.out.println(\"totalGrams from Java: \" + ReadViewDemoKt.totalGrams(apples));   // List<? extends Fruit>\nWriteViewDemoKt.restock(fruit, 1);                                                 // List<? super Apple>\n```\n\nThe Kotlin demo copies two apples over a list of three lemons, and then fills the list. It printed:\n\n```text\nafter copy: [Gala, Fuji, Eureka]\nafter fill: [Fuji, Fuji, Fuji]\n```\n\nHow does Kotlin read a wildcard of Java? Make a mistake, and look at the message. Wrong line 1, `Collections.copy(apples, listOf(\"Gala\"))`, gave:\n\n```text\ne: .../MappingDemo.kt:16:30 Argument type mismatch: actual type is 'List<String>', but '(Mutable)List<out Apple!>!' was expected.\n```\n\n`? extends T` is an `out` here. Wrong line 2 gives lemons for `dest`, and the message has `'MutableList<in Apple!>!'`. The `!` marks a platform type: a type from Java, where Kotlin does not know if `null` is possible. `(Mutable)List` says that Kotlin does not know if Java changes the list.\n\nAn array is the exception. Java has no wildcard for an array, so `Array<Fruit>` and `Array<out Fruit>` are the same `Fruit[]` in `javap`. The `out` is only for the Kotlin compiler.\n\nNext action: run the box below, and find the `out` and the `in` in the two messages.",
+   "figure": {
+    "title": "Kotlin writes `out` as `? extends` and `in` as `? super`, and an array loses the word",
+    "lead": "Four parameter types in Kotlin, and the type that Java sees for each one.",
+    "svg": "<svg viewBox=\"0 0 700 176\" role=\"img\" aria-label=\"A table of four Kotlin parameter types and the type in the class file. MutableList with out Fruit becomes List with question mark extends Fruit. MutableList with in Apple becomes List with question mark super Apple. Array with out Fruit becomes a plain Fruit array. Array of Fruit becomes the same plain Fruit array.\"><text class=\"lbl\" x=\"120\" y=\"16\" text-anchor=\"middle\">Kotlin</text><text class=\"lbl\" x=\"555\" y=\"16\" text-anchor=\"middle\">Java, from javap</text><rect class=\"card stone\" x=\"10\" y=\"28\" width=\"240\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"130\" y=\"46.5\" text-anchor=\"middle\">MutableList&lt;out Fruit&gt;</text><rect class=\"card mint\" x=\"430\" y=\"28\" width=\"250\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"555\" y=\"46.5\" text-anchor=\"middle\">List&lt;? extends Fruit&gt;</text><line class=\"ln\" x1=\"258\" y1=\"42\" x2=\"422\" y2=\"42\"/><path class=\"ah\" d=\"M422 42L414.0 38.4L414.0 45.6Z\"/><rect class=\"card stone\" x=\"10\" y=\"65\" width=\"240\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"130\" y=\"83.5\" text-anchor=\"middle\">MutableList&lt;in Apple&gt;</text><rect class=\"card butter\" x=\"430\" y=\"65\" width=\"250\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"555\" y=\"83.5\" text-anchor=\"middle\">List&lt;? super Apple&gt;</text><line class=\"ln\" x1=\"258\" y1=\"79\" x2=\"422\" y2=\"79\"/><path class=\"ah\" d=\"M422 79L414.0 75.4L414.0 82.6Z\"/><rect class=\"card stone\" x=\"10\" y=\"102\" width=\"240\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"130\" y=\"120.5\" text-anchor=\"middle\">Array&lt;out Fruit&gt;</text><rect class=\"card acc\" x=\"430\" y=\"102\" width=\"250\" height=\"28\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"555\" y=\"120.5\" text-anchor=\"middle\">Fruit[]</text><line class=\"ln\" x1=\"258\" y1=\"116\" x2=\"422\" y2=\"116\"/><path class=\"ah\" d=\"M422 116L414.0 112.4L414.0 119.6Z\"/><rect class=\"card stone\" x=\"10\" y=\"139\" width=\"240\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"130\" y=\"157.5\" text-anchor=\"middle\">Array&lt;Fruit&gt;</text><rect class=\"card stone\" x=\"430\" y=\"139\" width=\"250\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"555\" y=\"157.5\" text-anchor=\"middle\">Fruit[]</text><line class=\"ln\" x1=\"258\" y1=\"153\" x2=\"422\" y2=\"153\"/><path class=\"ah\" d=\"M422 153L414.0 149.4L414.0 156.6Z\"/></svg>",
+    "phone": "<svg viewBox=\"0 0 340 274\" role=\"img\" aria-label=\"A table of four Kotlin parameter types and the type in the class file. MutableList with out Fruit becomes List with question mark extends Fruit. MutableList with in Apple becomes List with question mark super Apple. Array with out Fruit becomes a plain Fruit array. Array of Fruit becomes the same plain Fruit array.\"><text class=\"cap sm\" x=\"84\" y=\"16\" text-anchor=\"middle\">Kotlin</text><text class=\"cap sm\" x=\"256\" y=\"16\" text-anchor=\"middle\">Java, from javap</text><rect class=\"card stone\" x=\"2\" y=\"26\" width=\"208\" height=\"24\" rx=\"6\"/><text class=\"lbl\" x=\"106\" y=\"42.5\" text-anchor=\"middle\">MutableList&lt;out Fruit&gt;</text><rect class=\"card mint\" x=\"130\" y=\"55\" width=\"208\" height=\"24\" rx=\"6\"/><text class=\"lbl\" x=\"234\" y=\"71.5\" text-anchor=\"middle\">List&lt;? extends Fruit&gt;</text><rect class=\"card stone\" x=\"2\" y=\"88\" width=\"208\" height=\"24\" rx=\"6\"/><text class=\"lbl\" x=\"106\" y=\"104.5\" text-anchor=\"middle\">MutableList&lt;in Apple&gt;</text><rect class=\"card butter\" x=\"130\" y=\"117\" width=\"208\" height=\"24\" rx=\"6\"/><text class=\"lbl\" x=\"234\" y=\"133.5\" text-anchor=\"middle\">List&lt;? super Apple&gt;</text><rect class=\"card stone\" x=\"2\" y=\"150\" width=\"208\" height=\"24\" rx=\"6\"/><text class=\"lbl\" x=\"106\" y=\"166.5\" text-anchor=\"middle\">Array&lt;out Fruit&gt;</text><rect class=\"card acc\" x=\"130\" y=\"179\" width=\"208\" height=\"24\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"234\" y=\"195.5\" text-anchor=\"middle\">Fruit[]</text><rect class=\"card stone\" x=\"2\" y=\"212\" width=\"208\" height=\"24\" rx=\"6\"/><text class=\"lbl\" x=\"106\" y=\"228.5\" text-anchor=\"middle\">Array&lt;Fruit&gt;</text><rect class=\"card stone\" x=\"130\" y=\"241\" width=\"208\" height=\"24\" rx=\"6\"/><text class=\"lbl\" x=\"234\" y=\"257.5\" text-anchor=\"middle\">Fruit[]</text></svg>",
+    "caption": "From `javap` on the classes of `ReadViewDemo`, `WriteViewDemo` and `CaptureDemo` on the test Mac, with Kotlin 2.4.21."
+   },
+   "refs": [
     {
-      "title": "Generics: type projections and use-site variance (Kotlin docs)",
-      "url": "https://kotlinlang.org/docs/generics.html"
+     "title": "Calling Java from Kotlin: Java generics in Kotlin (Kotlin documentation)",
+     "url": "https://kotlinlang.org/docs/java-interop.html#java-generics-in-kotlin",
+     "kind": "docs"
     },
     {
-      "title": "Calling Java from Kotlin: Java generics and Java arrays (Kotlin docs)",
-      "url": "https://kotlinlang.org/docs/java-interop.html"
-    },
-    {
-      "title": "Calling Kotlin from Java: variant generics (Kotlin docs)",
-      "url": "https://kotlinlang.org/docs/java-to-kotlin-interop.html"
-    },
-    {
-      "title": "java.util.Collections (Java SE 25 API)",
-      "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Collections.html"
+     "title": "java.util.Collections, with copy and fill (Java SE 25 API)",
+     "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Collections.html",
+     "kind": "docs"
     }
+   ],
+   "try": {
+    "title": "Call the JDK from Kotlin, and Kotlin from Java",
+    "minutes": 4,
+    "steps": [
+     "Run the command of the box, and read the two lines.",
+     "Remove the slashes of wrong line 1, run, and find `out` in the message. Then put them back.",
+     "Do the same with wrong line 2, and find `in`.",
+     "Run the Java twin, and do the same with its wrong line."
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "MappingDemo.kt",
+     "src": "package workbench.generics.l06.demo\n\nimport java.util.Collections\n\n/** Calls the JDK from Kotlin. The wildcards of Java are projections here. */\nfun main() {\n    val apples: MutableList<Apple> = mutableListOf(Apple(\"Gala\", 180), Apple(\"Fuji\", 150))\n    val fruit: MutableList<Fruit> = mutableListOf(Lemon(\"Eureka\", 120), Lemon(\"Eureka\", 95), Lemon(\"Eureka\", 90))\n\n    Collections.copy(fruit, apples)                  // copy(List<? super T> dest, List<? extends T> src)\n    println(\"after copy: $fruit\")\n    Collections.fill(fruit, Apple(\"Fuji\", 150))      // fill(List<? super T> list, T obj)\n    println(\"after fill: $fruit\")\n\n    // Wrong line 1. Remove the slashes, predict the error, and run.\n    // Collections.copy(apples, listOf(\"Gala\"))\n\n    // Wrong line 2. Remove the slashes, predict the error, and run.\n    // Collections.copy<Apple>(mutableListOf<Lemon>(), apples)\n}\n",
+     "run": "./gradlew :generics:demo -Pmain=workbench.generics.l06.demo.MappingDemoKt",
+     "file": "labs/generics/src/demo/kotlin/workbench/generics/l06/demo/MappingDemo.kt",
+     "alt": {
+      "lang": "java",
+      "title": "MappingDemoJava.java",
+      "src": "package workbench.generics.l06.demo;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Calls Kotlin from Java. The projections of Kotlin are wildcards here. */\npublic class MappingDemoJava {\n    public static void main(String[] args) {\n        List<Apple> apples = new ArrayList<>(List.of(new Apple(\"Gala\", 180), new Apple(\"Fuji\", 150)));\n        List<Fruit> fruit = new ArrayList<>(List.of(new Lemon(\"Eureka\", 120)));\n\n        System.out.println(\"totalGrams from Java: \" + ReadViewDemoKt.totalGrams(apples));   // List<? extends Fruit>\n        WriteViewDemoKt.restock(fruit, 1);                                                 // List<? super Apple>\n        System.out.println(\"fruit = \" + fruit);\n\n        // Wrong line. Remove the slashes, predict the error, and run.\n        // WriteViewDemoKt.restock(new ArrayList<Lemon>(), 1);\n    }\n}\n",
+      "run": "./gradlew :generics:demo -Pmain=workbench.generics.l06.demo.MappingDemoJava",
+      "file": "labs/generics/src/demo/java/workbench/generics/l06/demo/MappingDemoJava.java"
+     }
+    },
+    "expect": "The demo prints `after copy: [Gala, Fuji, Eureka]` and `after fill: [Fuji, Fuji, Fuji]`. Wrong line 1 gives `actual type is 'List<String>', but '(Mutable)List<out Apple!>!' was expected.` Wrong line 2 gives `actual type is 'MutableList<Lemon>', but 'MutableList<in Apple!>!' was expected.`\n\nThe Java twin prints `totalGrams from Java: 330`, `first is Eureka` and `fruit = [Eureka, Gala]`. Its wrong line gives `ArrayList<Lemon> cannot be converted to List<? super Apple>`. From Kotlin 2.4.21 and OpenJDK 25.0.5 on the test Mac. Another version can print other words."
+   }
+  },
+  {
+   "h": "Declare the variance one time, or project at each use",
+   "body": "Declare the variance on the type when each member only gives `T`, or each member only takes `T`. Project at the use when the type does the two.\n\nVariance on the class or the interface is declaration-site variance. You write it one time, and each caller gets it. That is why a `List<Apple>` is a `List<Fruit>` in Kotlin with no extra word.\n\nA crate with a `put` and a `top` does the two, so it stays invariant. `ChooseDemo` has such a class, and one function for each direction:\n\n```kotlin\n/** It takes a T in, and gives a T out. So the class stays invariant. */\nclass Crate<T> {\n    private val items = mutableListOf<T>()\n    fun put(item: T) { items += item }\n    fun top(): T = items.last()\n}\n\n/** Only takes out: a Crate<Apple> passes. */\nfun topName(crate: Crate<out Fruit>): String = crate.top().name\n\n/** Only puts apples in: a Crate<Fruit> passes. */\nfun putApple(crate: Crate<in Apple>, name: String, grams: Int) = crate.put(Apple(name, grams))\n```\n\n```java\nstatic final class Crate<T> {\n    private final List<T> items = new ArrayList<>();\n    void put(T item) { items.add(item); }\n    T top() { return items.get(items.size() - 1); }\n}\n\n// only takes out: ? extends\nstatic String topName(Crate<? extends Fruit> crate) { return crate.top().getName(); }\n\n// only puts apples in: ? super\nstatic void putApple(Crate<? super Apple> crate, String name, int grams) {\n    crate.put(new Apple(name, grams));\n}\n```\n\nThe demo printed `Gala Fuji`. `topName` took a `Crate<Apple>`, and `putApple` took a `Crate<Fruit>`.\n\nThe compiler keeps you from a wrong choice. Line 1 writes `out` on a class with a `put`. It stopped with `Type parameter 'T' is declared as 'out' but occurs in 'in' position in type 'T (of class OutCrate<out T>)'.` Line 2, `val strict: Crate<Fruit> = apples`, also stopped: the projections are on the two functions, not on the class.\n\nThree more lines have a projection or a variance word in the wrong place:\n\n| You write | The answer of Kotlin 2.4.21 |\n|---|---|\n| `fruit: List<out Fruit>` | a warning: `Projection is redundant` |\n| `fruit: List<in Fruit>` | an error: `Projection conflicts with variance of the corresponding type parameter of 'List<in Fruit>'.` |\n| `fun <out T> onFunction(t: T)` | an error: `Variance annotations are only allowed for type parameters of classes and interfaces.` |\n\nThe last message has a reason. Variance says when one type passes as a different type. A function is not a type with a `T` of its own, so write the `out` on the type of a parameter.\n\nJava has no declaration-site variance. Each Java class is as invariant as `Crate`, and each method writes its own wildcard.\n\nNext action: do the box below, and write \"warning\" or \"error\" for lines 3 to 5 first.",
+   "figure": {
+    "title": "A type that gives and takes `T` gets its variance at each use",
+    "lead": "Three kinds of type, with examples from the shop and the standard library, and the place of the word.",
+    "svg": "<svg viewBox=\"0 0 700 156\" role=\"img\" aria-label=\"A table of three kinds of type. Each member gives T, such as List: write out on the declaration. Each member takes T, such as Bin: write in on the declaration. The type gives and takes T, such as Crate and MutableList: no word on the declaration, and a projection at each use.\"><rect class=\"card stone\" x=\"10\" y=\"4\" width=\"300\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"160\" y=\"24\" text-anchor=\"middle\">Each member gives T</text><text class=\"cap sm\" x=\"160\" y=\"40\" text-anchor=\"middle\">List, Dispenser</text><rect class=\"card mint\" x=\"430\" y=\"4\" width=\"260\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"560\" y=\"30.5\" text-anchor=\"middle\">out on the declaration</text><line class=\"ln\" x1=\"318\" y1=\"26\" x2=\"422\" y2=\"26\"/><path class=\"ah\" d=\"M422 26L414.0 22.4L414.0 29.6Z\"/><rect class=\"card stone\" x=\"10\" y=\"54\" width=\"300\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"160\" y=\"74\" text-anchor=\"middle\">Each member takes T</text><text class=\"cap sm\" x=\"160\" y=\"90\" text-anchor=\"middle\">Comparable, Bin</text><rect class=\"card butter\" x=\"430\" y=\"54\" width=\"260\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"560\" y=\"80.5\" text-anchor=\"middle\">in on the declaration</text><line class=\"ln\" x1=\"318\" y1=\"76\" x2=\"422\" y2=\"76\"/><path class=\"ah\" d=\"M422 76L414.0 72.4L414.0 79.6Z\"/><rect class=\"card stone\" x=\"10\" y=\"104\" width=\"300\" height=\"44\" rx=\"6\"/><text class=\"lbl\" x=\"160\" y=\"124\" text-anchor=\"middle\">It gives and takes T</text><text class=\"cap sm\" x=\"160\" y=\"140\" text-anchor=\"middle\">MutableList, Array, Crate</text><rect class=\"card acc\" x=\"430\" y=\"104\" width=\"260\" height=\"44\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"560\" y=\"130.5\" text-anchor=\"middle\">a projection at the use</text><line class=\"ln\" x1=\"318\" y1=\"126\" x2=\"422\" y2=\"126\"/><path class=\"ah\" d=\"M422 126L414.0 122.4L414.0 129.6Z\"/></svg>",
+    "phone": "<svg viewBox=\"0 0 340 306\" role=\"img\" aria-label=\"A table of three kinds of type. Each member gives T, such as List: write out on the declaration. Each member takes T, such as Bin: write in on the declaration. The type gives and takes T, such as Crate and MutableList: no word on the declaration, and a projection at each use.\"><rect class=\"card stone\" x=\"10\" y=\"2\" width=\"320\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"21\" text-anchor=\"middle\">Each member gives T</text><text class=\"cap sm\" x=\"170\" y=\"37\" text-anchor=\"middle\">List, Dispenser</text><rect class=\"card mint\" x=\"10\" y=\"60\" width=\"320\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"78.5\" text-anchor=\"middle\">out on the declaration</text><line class=\"ln\" x1=\"170\" y1=\"45\" x2=\"170\" y2=\"58\"/><path class=\"ah\" d=\"M170 58L173.6 50.0L166.4 50.0Z\"/><rect class=\"card stone\" x=\"10\" y=\"104\" width=\"320\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"123\" text-anchor=\"middle\">Each member takes T</text><text class=\"cap sm\" x=\"170\" y=\"139\" text-anchor=\"middle\">Comparable, Bin</text><rect class=\"card butter\" x=\"10\" y=\"162\" width=\"320\" height=\"28\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"180.5\" text-anchor=\"middle\">in on the declaration</text><line class=\"ln\" x1=\"170\" y1=\"147\" x2=\"170\" y2=\"160\"/><path class=\"ah\" d=\"M170 160L173.6 152.0L166.4 152.0Z\"/><rect class=\"card stone\" x=\"10\" y=\"206\" width=\"320\" height=\"42\" rx=\"6\"/><text class=\"lbl\" x=\"170\" y=\"225\" text-anchor=\"middle\">It gives and takes T</text><text class=\"cap sm\" x=\"170\" y=\"241\" text-anchor=\"middle\">MutableList, Array, Crate</text><rect class=\"card acc\" x=\"10\" y=\"264\" width=\"320\" height=\"28\" rx=\"6\"/><text class=\"lbl on-acc\" x=\"170\" y=\"282.5\" text-anchor=\"middle\">a projection at the use</text><line class=\"ln\" x1=\"170\" y1=\"249\" x2=\"170\" y2=\"262\"/><path class=\"ah\" d=\"M170 262L173.6 254.0L166.4 254.0Z\"/></svg>",
+    "caption": "From `ChooseDemo` on the test Mac: `out` on a class with a `put` stopped the build, and `Crate<out Fruit>` compiled."
+   },
+   "try": {
+    "title": "Find the wrong places for out and in",
+    "minutes": 4,
+    "steps": [
+     "Run the command of the box, and read the line.",
+     "Remove the slashes of line 1, run, and read the position in the message. Then put them back.",
+     "Do the same with line 2.",
+     "Do lines 3 to 5, one at a time, and compare with your guess."
+    ],
+    "code": {
+     "lang": "kotlin",
+     "title": "ChooseDemo.kt",
+     "src": "package workbench.generics.l06.demo\n\n/** It takes a T in, and gives a T out. So the class stays invariant. */\nclass Crate<T> {\n    private val items = mutableListOf<T>()\n    fun put(item: T) { items += item }\n    fun top(): T = items.last()\n}\n\n/** The same class with `out`. Remove the slashes to see the error. */\n// class OutCrate<out T>(private val items: MutableList<T>) { fun put(item: T) { items += item } }    // line 1\n\n/** Only takes out: a Crate<Apple> passes. */\nfun topName(crate: Crate<out Fruit>): String = crate.top().name\n\n/** Only puts apples in: a Crate<Fruit> passes. */\nfun putApple(crate: Crate<in Apple>, name: String, grams: Int) = crate.put(Apple(name, grams))\n\nfun main() {\n    val apples = Crate<Apple>()\n    val mixed = Crate<Fruit>()\n    mixed.put(Lemon(\"Eureka\", 120))\n\n    putApple(apples, \"Gala\", 180)\n    putApple(mixed, \"Fuji\", 150)\n    println(\"${topName(apples)} ${topName(mixed)}\")\n\n    // Line 2. Remove the slashes, predict the error, and run.\n    // val strict: Crate<Fruit> = apples\n}\n\n// Predict a warning or an error for each line. Then turn on one line at a time.\n// fun redundant(fruit: List<out Fruit>) {}          // line 3\n// fun conflicting(fruit: List<in Fruit>) {}         // line 4\n// fun <out T> onFunction(t: T) {}                   // line 5\n",
+     "run": "./gradlew :generics:demo -Pmain=workbench.generics.l06.demo.ChooseDemoKt",
+     "file": "labs/generics/src/demo/kotlin/workbench/generics/l06/demo/ChooseDemo.kt",
+     "alt": {
+      "lang": "java",
+      "title": "ChooseDemoJava.java",
+      "src": "package workbench.generics.l06.demo;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/**\n * The Java twin of ChooseDemo.kt. Java has only use-site variance. So each class is invariant, as Crate is, and\n * each method that only reads or only writes has a wildcard.\n */\npublic class ChooseDemoJava {\n\n    static final class Crate<T> {\n        private final List<T> items = new ArrayList<>();\n        void put(T item) { items.add(item); }\n        T top() { return items.get(items.size() - 1); }\n    }\n\n    // only takes out: ? extends\n    static String topName(Crate<? extends Fruit> crate) { return crate.top().getName(); }\n\n    // only puts apples in: ? super\n    static void putApple(Crate<? super Apple> crate, String name, int grams) {\n        crate.put(new Apple(name, grams));\n    }\n\n    public static void main(String[] args) {\n        Crate<Apple> apples = new Crate<>();\n        Crate<Fruit> mixed = new Crate<>();\n        mixed.put(new Lemon(\"Eureka\", 120));\n\n        putApple(apples, \"Gala\", 180);\n        putApple(mixed, \"Fuji\", 150);\n        System.out.println(topName(apples) + \" \" + topName(mixed));\n\n        // Wrong line. Remove the slashes, predict the error, and run.\n        // Crate<Fruit> strict = apples;\n    }\n}\n",
+      "run": "./gradlew :generics:demo -Pmain=workbench.generics.l06.demo.ChooseDemoJava",
+      "file": "labs/generics/src/demo/java/workbench/generics/l06/demo/ChooseDemoJava.java"
+     }
+    },
+    "expect": "The demo prints `Gala Fuji`. Line 1 gives `declared as 'out' but occurs in 'in' position`. Line 2 gives `expected 'Crate<Fruit>', actual 'Crate<Apple>'.` Line 3 gives the warning `Projection is redundant`. Line 4 gives `Projection conflicts with variance of the corresponding type parameter of 'List<in Fruit>'. Remove the projection or replace it with '*'.` Line 5 gives `Variance annotations are only allowed for type parameters of classes and interfaces.`\n\nThe Java twin prints the same line. Its wrong line gives `Crate<Apple> cannot be converted to Crate<Fruit>`. From Kotlin 2.4.21 and OpenJDK 25.0.5 on the test Mac. Another version can print other words."
+   }
+  }
+ ],
+ "analogy": "Picture a busy crate in the storeroom. Helpers take apples out and put apples in. For one job, the clerk at the door tells a helper: \"Take only.\" A second helper hears: \"Put only.\" The crate does not change.\n\nThe crate is an invariant type, such as `MutableList`. A helper is a function. The instruction is the `out` or the `in` on the parameter of that function.\n\nThe picture breaks in one place. A helper who hears \"take only\" does not empty the crate on the floor. A view with `out` allows it: in `ReadViewDemo`, `view.clear()` compiled, and the list was empty after it.",
+ "in_your_world": "Look at each parameter of type `MutableList<X>`, `Array<X>` or Java `List<X>`. Does the function only read it? Then the plain type refuses each caller with a list of a subtype. `MutableList<out X>`, a read-only `List<X>`, or Java `List<? extends X>` accepts them. The same question applies to your own types with a `get` and a `put`: a cache, a store, a channel with two ends. Keep such a type invariant, and write the projection in the function that uses one side.",
+ "mistake": "The usual mistake is to read `MutableList<out Fruit>` as a read-only list. It is not. The `out` closes each call that puts a `T` in, and a call with no `T` in its parameters stays open. In `ReadViewDemo`, `view.removeAt(0)` and `view.clear()` changed the crate of the caller. If your function must not change the list, take the read-only type `List<Fruit>`: it has no `removeAt` and no `clear`.",
+ "compare": {
+  "title": "A function that only reads a list of fruit",
+  "java": {
+   "title": "ReadViewDemoJava.java",
+   "src": "static int totalGrams(List<? extends Fruit> crate) {\n    int sum = 0;\n    for (Fruit f : crate) sum += f.getGrams();         // a read gives a Fruit\n    // crate.add(new Apple(\"Gala\", 180));             // wrong line 1\n    // Apple first = crate.get(0);                    // wrong line 2\n    return sum;\n}"
+  },
+  "kotlin": {
+   "title": "ReadViewDemo.kt",
+   "src": "/** A read-only List needs no projection. */\nfun totalGramsOfList(crate: List<Fruit>): Int = crate.sumOf { it.grams }\n\n/** Weighs a mutable crate of some fruit. It only takes fruit out, so it asks for an out-projection. */\nfun totalGrams(crate: MutableList<out Fruit>): Int {\n    var sum = 0\n    for (f in crate) sum += f.grams              // a read gives a Fruit\n    // crate.add(Apple(\"Gala\", 180))             // wrong line 1\n    // val first: Apple = crate[0]               // wrong line 2\n    return sum\n}"
+  },
+  "note": "For a mutable list, the two languages say the same thing: `MutableList<out Fruit>` is `List<? extends Fruit>` in the class file, as `javap` shows.\n\nThe difference is the read-only list. The `List` of Kotlin has `out` on its declaration, so `List<Fruit>` accepts a `List<Apple>`, and an extra `out` gives a warning. Java has one list type and no variance on a declaration, so a Java method needs `? extends` for the same callers. `javap` printed `totalGramsOfList(List<? extends Fruit>)` for the Kotlin function: Kotlin writes the wildcard for you."
+ },
+ "worked": {
+  "title": "Unpack the delivery onto the shop floor",
+  "steps": [
+   {
+    "say": "A delivery comes in a crate of apples. A helper puts each apple on the shop floor, adds the weights, and empties the crate. The floor is a `MutableList<Fruit>`, because it also has lemons. The first draft has plain types. The call `unpackPlain(delivery, floor)` stopped with `actual type is 'MutableList<Fruit>', but 'MutableList<Apple>' was expected.`",
+    "code": "fun unpackPlain(delivery: MutableList<Apple>, floor: MutableList<Apple>): Int {\n    var grams = 0\n    for (a in delivery) {\n        floor.add(a)\n        grams += a.grams\n    }\n    delivery.clear()\n    return grams\n}",
+    "lang": "kotlin",
+    "alt_code": "static int unpackPlain(List<Apple> delivery, List<Apple> floor) {\n    int grams = 0;\n    for (Apple a : delivery) {\n        floor.add(a);\n        grams += a.getGrams();\n    }\n    delivery.clear();\n    return grams;\n}",
+    "alt_lang": "java"
+   },
+   {
+    "say": "Name the role of each parameter. `delivery` gives apples, so it gets `out`. `floor` takes apples, so it gets `in`. `delivery.clear()` still compiles, because `clear` takes no `T`.",
+    "code": "fun unpack(delivery: MutableList<out Apple>, floor: MutableList<in Apple>): Int {\n    var grams = 0\n    for (a in delivery) {     // take out: a is an Apple\n        floor.add(a)          // put in: the floor takes an Apple\n        grams += a.grams\n    }\n    delivery.clear()          // clear takes no T, so the view allows it\n    return grams\n}",
+    "lang": "kotlin",
+    "alt_code": "static int unpack(List<? extends Apple> delivery, List<? super Apple> floor) {\n    int grams = 0;\n    for (Apple a : delivery) {    // take out: a is an Apple\n        floor.add(a);             // put in: the floor takes an Apple\n        grams += a.getGrams();\n    }\n    delivery.clear();             // clear takes no T, so the view allows it\n    return grams;\n}",
+    "alt_lang": "java"
+   },
+   {
+    "say": "Call it. `UnpackDemo` printed `unpacked 330 g`, and then `floor = [Eureka, Gala, Fuji], delivery = []`. The Java twin printed the same two lines. If a later version reads from `floor`, each read gives an `Any?`. Then the function reads and writes, and the plain type is correct again.",
+    "code": "println(\"unpacked ${unpack(delivery, floor)} g\")\nprintln(\"floor = $floor, delivery = $delivery\")",
+    "lang": "kotlin",
+    "alt_code": "System.out.println(\"unpacked \" + unpack(delivery, floor) + \" g\");\nSystem.out.println(\"floor = \" + floor + \", delivery = \" + delivery);",
+    "alt_lang": "java"
+   }
   ]
+ },
+ "lab": {
+  "title": "Project MutableList at the use, then do it in Java",
+  "minutes": 15,
+  "files": [
+   "labs/generics/src/main/kotlin/workbench/generics/l06/Projections.kt",
+   "labs/generics/src/main/java/workbench/generics/l06/Transfers.java"
+  ],
+  "run": "./gradlew :generics:test --tests 'workbench.generics.l06.*'",
+  "steps": [
+   "Run the tests from the `labs` folder. On the test Mac, all seven failed. One failure says `expected: \"List<? super T>\"` and `but was: \"List<T>\"`.",
+   "In `Projections.kt`, add a projection to each parameter of `copyInto`, and write the loop. Then do the same for `fillWith`.",
+   "Write `sumAll`. Then change its parameter to `List<out Number>`, run, and find the warning. Put `List<Number>` back.",
+   "In `Transfers.java`, add a wildcard to each parameter of `drainTo`. Then take items from the queue until it is empty.",
+   "Run the tests again, until all seven pass."
+  ],
+  "hints": [
+   "`for (x in from) to.add(x)` compiles: a read from `MutableList<out T>` gives a `T`, and a `MutableList<in T>` takes a `T`.",
+   "`sumAll` accepts a `List<Int>` with no projection, because the declaration of `List` has `out`.",
+   "`Queue.poll()` returns `null` when the queue is empty, so a `for` loop can stop at `item != null`."
+  ],
+  "done_when": "All seven tests in `ProjectionsTest` pass."
+ },
+ "drill": {
+  "title": "Write copyInto and its Java signature",
+  "minutes": 4,
+  "prompt": "Close this page. Write `copyInto(from, to)` for two `MutableList` parameters in Kotlin. A `MutableList<Apple>` must go into a `MutableList<Fruit>`. Return the number of items. Write `fillWith(target, value, count)` too. Then write the two methods in Java.",
+  "answer": {
+   "lang": "kotlin",
+   "src": "fun <T> copyInto(from: MutableList<out T>, to: MutableList<in T>): Int {\n    for (x in from) to.add(x)\n    return from.size\n}\n\nfun <T> fillWith(target: MutableList<in T>, value: T, count: Int) {\n    repeat(count) { target.add(value) }\n}",
+   "alt": {
+    "lang": "java",
+    "title": "The Java form",
+    "src": "static <T> int copyInto(List<? extends T> from, List<? super T> to) {\n    for (T x : from) to.add(x);\n    return from.size();\n}\n\nstatic <T> void fillWith(List<? super T> target, T value, int count) {\n    for (int i = 0; i < count; i++) target.add(value);\n}"
+   }
+  }
+ },
+ "recap": [
+  "A type that gives and takes `T`, such as `MutableList` or `Array`, is invariant. A type projection puts `out` or `in` on one use of it.",
+  "Through `MutableList<out Fruit>`, a read gives a `Fruit`, and `add` is closed. `clear` and `removeAt` stay open.",
+  "Through `MutableList<in Apple>`, an `Apple` goes in, and a read gives only an `Any?`.",
+  "`out` is `? extends` in Java, and `in` is `? super`. An array has no wildcard in Java, so the JVM checks each store.",
+  "Declare the variance on the type when each member uses one side. Project at the use when the type gives and takes."
+ ],
+ "quiz": [
+  {
+   "q": "In `fun weigh(crate: MutableList<out Fruit>)`, which line does not compile?",
+   "options": [
+    "`crate.clear()`",
+    "`crate.removeAt(0)`",
+    "`val f: Fruit = crate[0]`",
+    "`crate.add(Apple(\"Gala\", 180))`"
+   ],
+   "answer": 3,
+   "why": "`add` puts a `T` in, and the crate can be a crate of lemons. `clear` and `removeAt` take no `T`, so the view allows them, and they changed the list in `ReadViewDemo`."
+  },
+  {
+   "q": "In `fun restock(crate: MutableList<in Apple>)`, what is the type of `crate[0]`?",
+   "options": [
+    "`Apple`, because you put apples in",
+    "`Any?`, or `Object` in Java",
+    "`Fruit`, the nearest supertype of `Apple`",
+    "No type: a read does not compile"
+   ],
+   "answer": 1,
+   "why": "The crate can be a list of `Apple`, of `Fruit` or of `Any`. In `WriteViewDemo`, the first element was an apple, a lemon and a paper bag. `val firstApple: Apple = crate[0]` gave `actual 'CapturedType(in Apple)'`."
+  },
+  {
+   "q": "You own `interface Cache<V> { fun get(key: String): V?; fun put(key: String, value: V) }`. A report only calls `get`, and must accept a `Cache<Apple>` for its fruit. What is the correct change?",
+   "options": [
+    "Give the parameter of the report the type `Cache<out Fruit>`",
+    "Declare `interface Cache<out V>`, so that each caller gets it",
+    "Give the parameter of the report the type `Cache<in Fruit>`",
+    "Cast the cache of the caller to `Cache<Fruit>`"
+   ],
+   "answer": 0,
+   "why": "`Cache` takes a `V` in `put`, so `out V` on the declaration stops the build, as line 1 of `ChooseDemo` did. The report uses one side only, so the `out` goes on its parameter."
+  },
+  {
+   "q": "A Java method has the parameter `List<? super Apple> dest`. You call it from Kotlin with a wrong type. Which type does the message of the compiler name?",
+   "options": [
+    "`List<*>`",
+    "`(Mutable)List<out Apple!>!`",
+    "`MutableList<in Apple!>!`",
+    "`MutableList<Apple>`"
+   ],
+   "answer": 2,
+   "why": "`? super` is `in`, and the `!` marks a type from Java. `MappingDemo` printed this type for `dest` of `Collections.copy`, and the type with `out` for `src`."
+  },
+  {
+   "q": "`fun <T> highest(items: List<T>, order: Comparator<in T>): T` has an `in` on the comparator and no word on the list. Why?",
+   "options": [
+    "The last parameter of a generic function always gets an `in`",
+    "`List` has `out` on its declaration, and `Comparator` is a Java interface with no variance",
+    "A list is never generic at the use",
+    "`Comparator` has `out` on its declaration, and `in` turns it around"
+   ],
+   "answer": 1,
+   "why": "The `out` of `List` is on the Kotlin declaration, so the plain type is sufficient. `Comparator` is `java.util.Comparator`, so the use needs its own word: a projection.",
+   "from": "gen-05"
+  }
+ ],
+ "flashcards": [
+  {
+   "front": "What is a type projection?",
+   "back": "An `out` or an `in` on one use of a type, such as `MutableList<out Fruit>`. The declaration of the type does not change."
+  },
+  {
+   "front": "What does a read give through `MutableList<out Fruit>`? And `add`?",
+   "back": "A read gives a `Fruit`. `add` is closed: the list can be a `MutableList<Lemon>`."
+  },
+  {
+   "front": "What does a read give through `MutableList<in Apple>`?",
+   "back": "An `Any?`. The list can be a list of `Apple`, of `Fruit` or of `Any`."
+  },
+  {
+   "front": "Does `clear()` compile through `MutableList<out Fruit>`?",
+   "back": "Yes. `clear` takes no `T`. A projection limits the types that go in, and not the changes."
+  },
+  {
+   "front": "How does Kotlin show `List<? extends Apple>` from Java?",
+   "back": "As `(Mutable)List<out Apple!>!`."
+  },
+  {
+   "front": "Declaration or use: where does the variance go?",
+   "back": "On the declaration when each member uses one side. At the use when the type gives and takes."
+  },
+  {
+   "front": "What does `fruit: List<in Fruit>` give?",
+   "back": "An error: the projection conflicts with the `out` on the declaration of `List`. `List<out Fruit>` gives a warning."
+  }
+ ],
+ "terms": [
+  {
+   "term": "Type projection",
+   "plain": "`out` or `in` on one use of a type: a view with one side closed."
+  },
+  {
+   "term": "Use-site variance",
+   "plain": "Variance at the use of a type: a projection in Kotlin, a wildcard in Java."
+  },
+  {
+   "term": "Declaration-site variance",
+   "plain": "Variance on the class or the interface, such as `interface List<out E>`. Each use gets it."
+  },
+  {
+   "term": "Out-projection",
+   "plain": "`C<out T>`: values of `T` come out, and no `T` goes in."
+  },
+  {
+   "term": "In-projection",
+   "plain": "`C<in T>`: values of `T` go in, and a read gives an `Any?`."
+  },
+  {
+   "term": "Captured type",
+   "plain": "The name of the compiler for the one unknown type behind a projection or a wildcard: `CAP#1`, `CapturedType(out Fruit)`."
+  },
+  {
+   "term": "Platform type",
+   "plain": "A type from Java, such as `Apple!`. Kotlin does not know if `null` is possible."
+  }
+ ],
+ "explain_back": {
+  "prompt": "A person on your team has a `MutableList<Apple>`, and `totalGrams(crate: MutableList<Fruit>)` refuses it. They ask: \"Why is MutableList not covariant, as List is?\" Explain it, and say what to write.",
+  "answer": "`MutableList` has `get`, which gives an element, and `add`, which takes one. If a list of apples passes as a list of fruit, a function can add a lemon to the crate of apples. So the type stays invariant. But `totalGrams` only reads. Write that on its parameter: `MutableList<out Fruit>`. Then each crate of a subtype of `Fruit` passes, a read gives a `Fruit`, and `add` is closed. If the function also removes nothing, the read-only `List<Fruit>` is simpler, because its declaration has `out` already. In Java, the parameter is `List<? extends Fruit>`."
+ },
+ "deeper": {
+  "minutes": 8,
+  "body": "A compiler gives the unknown type behind a projection a name: a captured type. A generic function can use that name. `CaptureDemo` has `fun <T> swap(list: MutableList<T>, i: Int, j: Int)`, and calls it with a `view: MutableList<out Fruit>`. It compiled, and printed `after swap: [Fuji, Gala]`. In `swap`, the name of the unknown type is `T`, so a value from the list can go back into the same list.\n\nKotlin 2.4.21 accepts one more line: `view[0] = view[1]`. The value is from the same list, so its captured type fits. The demo printed `after view[0] = view[1]: [Gala, Gala]`. In Java, `view.set(0, view.get(1))` stopped with `Fruit cannot be converted to CAP#1`. A new value is closed in the two languages: `view[0] = Apple(\"Gala\", 180)` stopped the build.\n\nThe JDK has the same problem in `Collections.swap(List<?> list, int i, int j)`. Its source assigns the list to a raw `List`, and a comment there says that a capture needs a second, private method. Not run on the test Mac. Source: `Collections.java` in the `src.zip` of OpenJDK 25.0.5.\n\nAn array from Java brings the covariance of Java back. Kotlin reads a Java parameter `Object[]` as `Array<(out) Any!>!`: wrong line 2 of `CaptureDemo` printed that type. So an `Array<String>` passes. `java.util.Arrays.fill(names, 42)` compiled in Kotlin, and the demo printed `ArrayStoreException: java.lang.Integer`.\n\n`javap` shows one more difference. `Array<in Fruit>` became `Object[]` in the class file, because each supertype of `Fruit` is possible."
+ },
+ "sources": [
+  {
+   "title": "Generics: type projections (Kotlin documentation)",
+   "url": "https://kotlinlang.org/docs/generics.html#type-projections"
+  },
+  {
+   "title": "Calling Java from Kotlin: Java generics and Java arrays (Kotlin documentation)",
+   "url": "https://kotlinlang.org/docs/java-interop.html#java-generics-in-kotlin"
+  },
+  {
+   "title": "Calling Kotlin from Java: variant generics (Kotlin documentation)",
+   "url": "https://kotlinlang.org/docs/java-to-kotlin-interop.html#variant-generics"
+  },
+  {
+   "title": "java.util.Collections (Java SE 25 API)",
+   "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Collections.html"
+  }
+ ]
 }

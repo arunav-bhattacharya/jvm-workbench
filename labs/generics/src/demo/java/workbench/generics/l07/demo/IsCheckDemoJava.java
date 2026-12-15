@@ -5,7 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Java twin of IsCheckDemo.kt. instanceof works with List<?> and Map<?, ?>, not with List<Integer>. */
+/** The Java twin of IsCheckDemo.kt. instanceof works with List<?> and Map<?, ?>, and not with List<Integer>. */
 public class IsCheckDemoJava {
 
     static String shape(Object note) {
@@ -18,13 +18,14 @@ public class IsCheckDemoJava {
     static List<Integer> weightsIn(Object note) {
         List<Integer> out = new ArrayList<>();
         if (note instanceof List<?> list) {
-            for (Object e : list) if (e instanceof Integer i) out.add(i);   // check every element
+            for (Object e : list) if (e instanceof Integer i) out.add(i);   // check each element
         }
         return out;
     }
 
+    @SuppressWarnings("unchecked")
     public static void main(String[] args) {
-        Map<String, Object> fields = new LinkedHashMap<>();    // keeps key order, like Kotlin's mapOf
+        Map<String, Object> fields = new LinkedHashMap<>();    // keeps the order of the keys, as mapOf does in Kotlin
         fields.put("supplier", "Hillside Orchard");
         fields.put("weights", List.of(180, "bruised", 150));
         Object note = fields;
@@ -35,7 +36,16 @@ public class IsCheckDemoJava {
         Object weights = ((Map<?, ?>) note).get("weights");
         System.out.println("weights = " + weightsIn(weights));
 
-        // Wrong move. Uncomment, predict the error, then run.
+        List<Integer> trusted = (List<Integer>) weights;       // the cast passes, also with "bruised" in the list
+        try {
+            int sum = 0;
+            for (int w : trusted) sum += w;
+            System.out.println("sum = " + sum);
+        } catch (ClassCastException e) {
+            System.out.println("sum: ClassCastException");
+        }
+
+        // Wrong line. Remove the slashes, predict the error, and run.
         // if (weights instanceof List<Integer>) System.out.println("a list of weights");
     }
 }

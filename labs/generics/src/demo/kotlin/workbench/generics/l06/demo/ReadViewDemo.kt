@@ -1,10 +1,11 @@
 package workbench.generics.l06.demo
 
-/** Weighs any mutable crate of fruit. It only takes fruit out, so it asks for an out-projection. */
+/** Weighs a mutable crate of some fruit. It only takes fruit out, so it asks for an out-projection. */
 fun totalGrams(crate: MutableList<out Fruit>): Int {
     var sum = 0
-    for (f in crate) sum += f.grams              // reads come out as Fruit
-    // crate.add(Apple("Gala", 180))             // wrong move 1: no add() through an out-projection
+    for (f in crate) sum += f.grams              // a read gives a Fruit
+    // crate.add(Apple("Gala", 180))             // wrong line 1
+    // val first: Apple = crate[0]               // wrong line 2
     return sum
 }
 
@@ -14,9 +15,15 @@ fun main() {
     println("apples: ${totalGrams(apples)} g, lemons: ${totalGrams(lemons)} g")
 
     val view: MutableList<out Fruit> = apples   // the same projection on a variable
-    view.removeAt(0)                            // still allowed: removeAt takes an Int, not a T
+    view.removeAt(0)                            // removeAt takes an Int, and no T
     println("after removeAt through the view: $apples")
+    view.clear()                                // clear takes nothing
+    println("after clear through the view: $apples")
 
-    // Wrong move 2: no projection, so a MutableList<Apple> is not a MutableList<Fruit>.
+    // Wrong line 3. Remove the slashes, predict the error, and run.
     // val strict: MutableList<Fruit> = apples
 }
+
+/** A read-only List needs no projection. */
+fun totalGramsOfList(crate: List<Fruit>): Int = crate.sumOf { it.grams }
+// fun totalGramsRedundant(crate: List<out Fruit>): Int = crate.sumOf { it.grams }    // line 4: a warning

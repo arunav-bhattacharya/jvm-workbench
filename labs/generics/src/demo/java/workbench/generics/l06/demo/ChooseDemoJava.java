@@ -4,8 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Java twin of ChooseDemo.kt. Java has only use-site variance, so every class is like Crate:
- * invariant, with ? extends or ? super written by each method that only reads or only writes.
+ * The Java twin of ChooseDemo.kt. Java has only use-site variance. So each class is invariant, as Crate is, and
+ * each method that only reads or only writes has a wildcard.
  */
 public class ChooseDemoJava {
 
@@ -32,7 +32,7 @@ public class ChooseDemoJava {
         putApple(mixed, "Fuji", 150);
         System.out.println(topName(apples) + " " + topName(mixed));
 
-        // Wrong move: the class is invariant, so the plain type still doesn't fit.
+        // Wrong line. Remove the slashes, predict the error, and run.
         // Crate<Fruit> strict = apples;
     }
 }

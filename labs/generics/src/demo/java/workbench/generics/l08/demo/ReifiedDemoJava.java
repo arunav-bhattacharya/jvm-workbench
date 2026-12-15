@@ -4,9 +4,8 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Java twin of ReifiedDemo.kt. Java has no reified type parameters. The closest Java equivalent
- * is to pass the Class object yourself and use isInstance and cast.
- * Fruit, Apple and Lemon are the Kotlin types from ReifiedDemo.kt.
+ * The Java twin of ReifiedDemo.kt. Java has no reified type parameter, so the caller gives the Class object.
+ * Fruit, Apple and Lemon are the Kotlin types of ReifiedDemo.kt.
  */
 public class ReifiedDemoJava {
 
@@ -27,6 +26,6 @@ public class ReifiedDemoJava {
         System.out.println("nameOf(Lemon.class) = " + nameOf(Lemon.class));
     }
 
-    // Wrong move. Uncomment, predict the error, then run.
-    // static <T> boolean isErased(Object x) { return x instanceof T; }
+    // Wrong line. Remove the slashes, predict the error, and run.
+    // static <T> String nameOfT() { return T.class.getSimpleName(); }
 }
