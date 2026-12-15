@@ -2,12 +2,12 @@
 
 Each output and each compiler message in this lesson comes from a run or a compile of a lab demo on the test Mac
 (Apple M2 Max, 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, Gradle with --offline). The runs are listed in
-brief/retrofit/fp-06.md. The isometric scene of part 1 is in brief/gen/iso/fp-06.js.
+brief/retrofit/fp-06.md.
 """
 import json, pathlib, re, sys, textwrap
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, iso
+from fig2 import Svg, compare, figure
 
 UNIT = "l06"
 SRC = "labs/functional/src"
@@ -119,12 +119,32 @@ System.out.println("baking for " + program.getMinutes() + " minutes");""") + """
 The Java code is also good code. The Kotlin form shows where the setup ends.
 
 Next action: run the box below, and change one word."""
-ISO0 = iso("fp-06", "pass")   # the scene is in brief/gen/iso/fp-06.js
-FIG0 = figure("One cook brings the same dish back, and the other cook brings only the answer",
-              "The two cooks get the same pancakes and do the same work. The pass shows what each one brings back.",
-              ISO0["svg"], ISO0["phone"],
-              "The dish is the value, the work is the block, and the slip of paper is its result, 8. From the lines of `ScopeReturns`.",
-              legend=ISO0["legend"])
+def stop(s, x1, y1, x2, y2):
+    """A link that does not get through: a line with a bar at its end."""
+    s.line(x1, y1, x2, y2)
+    s.line(*((x2 - 9, y2, x2 + 9, y2) if x1 == x2 else (x2, y2 - 9, x2, y2 + 9)))
+def gives(value):
+    """The same block on the same recipe. value: the call gives back the recipe, or the result of the block."""
+    def draw(s, x, y):
+        s.card(x, y, 140, 48, "the recipe", "peach", sub="4 servings").card(x + 180, y, 140, 48, "servings * 2", "sky", sub="the block")
+        s.line(x + 147, y + 24, x + 173, y + 24, "ln", True).line(x + 250, y + 54, x + 250, y + 72, "ln", True)
+        s.card(x + 215, y + 78, 70, 32, "8", "stone")
+        if value:
+            s.line(x + 70, y + 54, x + 70, y + 138, "ln", True)
+            s.card(x, y + 144, 140, 48, "the recipe", "peach", sub="comes back")
+            stop(s, x + 250, y + 116, x + 250, y + 138)
+            s.text(x + 250, y + 162, "the 8 is gone", "cap")
+        else:
+            s.line(x + 250, y + 116, x + 250, y + 138, "ln", True)
+            s.card(x + 180, y + 144, 140, 48, "8", "acc", sub="comes back")
+    return draw
+L0 = ("A comparison of two groups of scope functions. In each one, the recipe with 4 servings goes into the block servings times 2, and the block makes 8. "
+      "With apply and also, the recipe comes back, and the 8 is gone. With let, run and with, the 8 comes back.")
+V0 = [("apply, also", gives(True)), ("let, run, with", gives(False))]
+FIG0 = figure("The same block runs, and the call gives back the value or the result",
+              "The recipe for pancakes goes into the same block two times. Look at the last box of each drawing: it is what the call gives back.",
+              compare(L0, 194, *V0), compare(L0, 194, *V0, wide=False),
+              "From the lines of `ScopeReturns` on the test Mac. The first cook of the text is `apply` or `also`, and the second cook is `let`, `run` or `with`.")
 
 # ------------------------------------------------------------------ part 2 (the video is at this index)
 S1 = """Ask two questions, and one function is left.
@@ -270,14 +290,6 @@ Use `requireNotNull` for a wrong argument, and `checkNotNull` for a wrong state 
 A smart cast does not work on a `var` property. Other code can change it between the test and the use. For `if (lastReading != null) show(lastReading)`, the compiler said `Smart cast to 'Int' is impossible`. Here `?.let` is the correct tool: `lastReading?.let(show)` reads the property one time.
 
 Next action: run the box below, and compare the exceptions."""
-L4 = ("The exception and its message for four null checks. requireNotNull: IllegalArgumentException with your message. checkNotNull: IllegalStateException with your message. "
-      "Two exclamation marks: NullPointerException with no message. Objects.requireNonNull in Java: NullPointerException with your message.")
-R4 = [("requireNotNull", [(("IllegalArgumentException", "IllegalArgument"), "mint"), (("your message", "your message"), "mint")]), ("checkNotNull", [(("IllegalStateException", "IllegalState"), "mint"), ("your message", "mint")]),
-      ("!!", [(("NullPointerException", "NullPointer"), "stone"), ("no message", "acc")]), ("Java requireNonNull", [(("NullPointerException", "NullPointer"), "stone"), ("your message", "mint")])]
-FIG4 = figure("Of the four null checks, only `!!` has no message",
-              "The exception of each check when the value is `null`.",
-              grid(L4, ["The exception", "The message"], R4, True, left=170), grid(L4, ["The exception", "The message"], R4, False),
-              "From `NullTools` and its Java twin on the test Mac, the same in each of three runs.")
 
 # ------------------------------------------------------------------ the record
 CK = kt("CookAgain", "fun cookAgain(id", "return Ordered") + "\n}\n\n" + kt("NullTools", "fun starterFor", "return \"start with") + "\n}"
@@ -344,7 +356,7 @@ L = {
               "Undo the changes. Run the Java twin, and find the bug that it does not have."],
     "code": demo("ScopeBugs"),
     "expect": "The second plan prints `no dish open, downloading a suggestion`, and then `null`. The stage is `PLANNED`. The total is a list. The nested `apply` gives `tray.minutes = 0, tray.timer.minutes = 12`. Without the property in `Timer`, the same line gives `tray.minutes = 12`, with no message. Java prints the correct name, `Lemon drizzle: 23 cm tin`."}},
-  {"h": "A null needs no box", "body": S4, "figure": FIG4,
+  {"h": "A null needs no box", "body": S4, "no_figure": "The output block in the text has each exception and its message, so a figure shows the same rows again.",
    "refs": [{"title": "Null safety (Kotlin documentation)", "url": "https://kotlinlang.org/docs/null-safety.html", "kind": "docs"}],
    "try": {"title": "Compare the null checks", "minutes": 5,
     "steps": ["Run the command of the box, and then its Java twin. Compare the exceptions.",

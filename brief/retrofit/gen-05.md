@@ -99,3 +99,9 @@ no longer gives.**
 - Still correct: the substitution test, the direction of the arrow, the pot for apple sauce, the
   words contravariance and consumer, `? super Apple` and the javac message, and the answer of the
   quick check.
+
+### Figures, second pass
+
+The lesson has no isometric scene in its parts now, and `brief/gen/iso/gen-05.js` is deleted.
+
+- Part 1: isometric scene -> map. Reason: the claim is the direction of two subtype arrows between four types (question 7); the pair of gen-04 part 1.

@@ -121,3 +121,9 @@ no longer gives.**
   about `compareTo` on `String`, the sign and its three roles, `actual type is 'String', but
   'Fruit' was expected`, two `Fruit` in and a `Fruit` out, the `Comparator`, the class with a
   weight that is turned away, and the quick check `maxOf2(1, "a")`.
+
+### Figures, second pass
+
+The lesson has no isometric scene in its parts now, and `brief/gen/iso/gen-02.js` is deleted.
+
+- Part 2: isometric scene -> compare. Reason: the same callers and the same body, with no bound and with the bound (question 3).

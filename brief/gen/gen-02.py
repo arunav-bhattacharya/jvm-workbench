@@ -2,12 +2,12 @@
 
 Each output and each compiler message in this lesson comes from a run or a compile of a lab demo on the test Mac
 (Apple M2 Max, 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, Gradle with --offline). The runs are listed in
-brief/retrofit/gen-02.md. The isometric scene of part 2 is in brief/gen/iso/gen-02.js.
+brief/retrofit/gen-02.md.
 """
 import json, pathlib, sys, textwrap
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, figure, iso
+from fig2 import Svg, compare, figure
 
 lab = "labs/generics/src"
 P = "kotlin/workbench/generics/l02/demo"
@@ -127,12 +127,31 @@ The picture breaks in one place. A person at a real door looks at the item. The 
 
 Next action: run the box below, and try the first three wrong lines one at a time."""
 
-ISO1 = iso("gen-02", "sign")   # the scene is in brief/gen/iso/gen-02.js
-FIG1 = figure("Two apples pass the sign `T : Fruit`, and the body can read `grams`",
-              "The door of the storeroom in `HeavierDemo`: the sign is the bound, the caller comes with two apples, and the body weighs each item. The numbers give the order of the events.",
-              ISO1["svg"], ISO1["phone"],
-              "From `HeavierDemo` on the test Mac: the call with two apples printed the Gala, and `heavier(\"Gala\", \"Fuji\")` gave `actual type is 'String', but 'Fruit' was expected.`",
-              legend=ISO1["legend"])
+def stop(s, x1, y1, x2, y2):
+    """A link that does not get through: a line with a bar at its end."""
+    s.line(x1, y1, x2, y2)
+    s.line(*((x2 - 9, y2, x2 + 9, y2) if x1 == x2 else (x2, y2 - 9, x2, y2 + 9)))
+def bound(sign):
+    """The door of the storeroom with a sign (T : Fruit), or with no sign."""
+    def draw(s, x, y):
+        s.card(x, y, 146, 32, "two apples", "peach").card(x + 174, y, 146, 32, "\"Gala\", \"Fuji\"", "peach")
+        s.line(x + 73, y + 38, x + 73, y + 72, "ln", True)
+        if sign:
+            stop(s, x + 247, y + 38, x + 247, y + 60)
+            s.text(x + 264, y + 55, "refused", "cap", "start")
+        else:
+            s.line(x + 247, y + 38, x + 247, y + 72, "ln", True)
+        s.card(x, y + 78, 320, 34, "T must be a Fruit" if sign else "T can be each type", "stone")
+        s.line(x + 160, y + 118, x + 160, y + 148, "ln", True)
+        s.card(x + 60, y + 154, 200, 48, "a.grams", "acc" if sign else "bad", sub="compiles" if sign else "does not compile")
+    return draw
+L1 = ("A comparison of a type parameter with no bound and with the bound T : Fruit. With no bound, two apples and two strings pass, and a.grams does not compile in the body. "
+      "With the bound, two apples pass, the two strings are refused, and a.grams compiles.")
+V1 = [("<T>", bound(False)), ("<T : Fruit>", bound(True))]
+FIG1 = figure("With `T : Fruit`, two strings are refused, and `a.grams` compiles",
+              "The same two callers and the same body, with no bound and with the bound of `heavier`. The box in the middle is the rule for `T`.",
+              compare(L1, 204, *V1), compare(L1, 204, *V1, wide=False),
+              "From `HeavierDemo` on the test Mac. The call with two apples printed the Gala. `heavier(\"Gala\", \"Fuji\")` gave `actual type is 'String', but 'Fruit' was expected.` With no bound, the body has only the members of `Any?`.")
 
 # ------------------------------------------------------------------ part 3
 K_MAX = cut(f"{P}/MaxDemo.kt", "/** The bound T : Comparable<T>", "override fun compareTo") + "\n}"

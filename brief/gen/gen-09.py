@@ -3,12 +3,11 @@
 Each output and each compiler message in this lesson comes from a run or a compile of a lab demo on the test Mac
 (Apple M2 Max, 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, Gradle with --offline). The runs are listed in
 brief/retrofit/gen-09.md. A line that says "Not run on the test Mac" gives a fact that was read in a source.
-The isometric scene of part 5 is in brief/gen/iso/gen-09.js.
 """
 import json, pathlib, sys, textwrap
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, figure, iso
+from fig2 import Svg, compare, figure
 
 lab = "labs/generics/src"
 P = "kotlin/workbench/generics/l09/demo"
@@ -273,12 +272,26 @@ The limit: the key must be exactly the same type. The demo also asked for `Shelf
 
 Next action: run the box below, and predict the number of cards in each map."""
 
-ISO4 = iso("gen-09", "drawer")   # the scene is in brief/gen/iso/gen-09.js
-FIG4 = figure("With a `KClass` key, the lemon card replaces the apple card",
-              "The card index, with the cards of two shelves. The numbers give the order.",
-              ISO4["svg"], ISO4["phone"],
-              "From `ShelfKeyDemo` on the test Mac: `cards = 1` with a `KClass` key, and `cards = 2` with a `KType` key.",
-              legend=ISO4["legend"])
+def shelves(full):
+    """Two shelves go into one map. full: the key is the full type, so there are two keys."""
+    def draw(s, x, y):
+        s.card(x, y, 148, 32, "the apples", "peach").card(x + 172, y, 148, 32, "the lemons", "peach")
+        if full:
+            s.line(x + 74, y + 38, x + 74, y + 66, "ln", True).line(x + 246, y + 38, x + 246, y + 66, "ln", True)
+            s.card(x, y + 72, 148, 34, "Shelf<Apple>", "butter").card(x, y + 106, 148, 34, "Gala, 180 g", "lilac")
+            s.card(x + 172, y + 72, 148, 34, "Shelf<Lemon>", "butter").card(x + 172, y + 106, 148, 34, "Eureka, 120 g", "lilac")
+        else:
+            s.line(x + 84, y + 38, x + 122, y + 66, "ln", True).line(x + 236, y + 38, x + 198, y + 66, "ln", True)
+            s.card(x + 86, y + 72, 148, 34, "Shelf", "acc").card(x + 86, y + 106, 148, 34, "Eureka, 120 g", "lilac")
+        s.text(x + 160, y + 166, "cards = 2" if full else "cards = 1, no apples")
+    return draw
+L4 = ("A comparison of two maps with the same two shelves. byClass has a KClass key: the apples and the lemons have the one key Shelf, so the lemons, Eureka 120 grams, replace the apples, and there is 1 card. "
+      "byType has a KType key: Shelf of Apple has Gala, 180 grams, and Shelf of Lemon has Eureka, 120 grams, and there are 2 cards.")
+V4 = [("byClass: a KClass key", shelves(False)), ("byType: a KType key", shelves(True))]
+FIG4 = figure("A `KClass` key keeps one shelf, and a `KType` key keeps two",
+              "The same two shelves go into two maps, the apples first. The upper half of a card is its key, and the lower half is the shelf that the map keeps.",
+              compare(L4, 172, *V4), compare(L4, 172, *V4, wide=False),
+              "From `ShelfKeyDemo` on the test Mac: `cards = 1` with a `KClass` key, and `cards = 2` with a `KType` key.")
 
 # ------------------------------------------------------------------ part 6
 J_TT = cut(f"{J}/TypeTokenDemoJava.java", "static abstract class TypeRef", "ParameterizedType) getClass()") + "\n    }\n}\n\nType t = new TypeRef<List<String>>() {}.type;"

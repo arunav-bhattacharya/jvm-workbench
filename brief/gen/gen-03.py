@@ -2,12 +2,12 @@
 
 Each output and each compiler message in this lesson comes from a run or a compile of a lab demo on the test Mac
 (Apple M2 Max, 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, Gradle with --offline). The runs are listed in
-brief/retrofit/gen-03.md. The isometric scene of part 3 is in brief/gen/iso/gen-03.js.
+brief/retrofit/gen-03.md.
 """
 import json, pathlib, sys, textwrap
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, figure, iso
+from fig2 import Svg, compare, figure, sequence
 
 lab = "labs/generics/src"
 P = "kotlin/workbench/generics/l03/demo"
@@ -177,12 +177,15 @@ The picture of the crate breaks here. In a real crate, you see the lemon when yo
 
 Next action: run the box below, and find the line of the output where the lemon goes in."""
 
-ISO2 = iso("gen-03", "crate")   # the scene is in brief/gen/iso/gen-03.js
-FIG2 = figure("The lemon went in through the label \"fruit\", and the read as an `Apple` threw",
-              "The crate of `InvarianceDemo` after the unchecked cast: one list with two labels, the helper who adds, and the customer who reads. The numbers give the order of the events.",
-              ISO2["svg"], ISO2["phone"],
-              "From one run of `InvarianceDemo` on the test Mac: `the apple crate holds 2 items, and nothing failed yet`, and then a `ClassCastException` at `apples[1]`.",
-              legend=ISO2["legend"])
+L2 = ("A sequence of three parties: the name anyFruit, the one list, and the name apples. Through anyFruit, a lemon is added. The list has 2 items, and there is no error. "
+      "Later, apples[1] asks the list for item 2. The list gives the lemon, and the cast to Apple throws.")
+P2 = [(("the name anyFruit", "anyFruit"), "sky"), ("the one list", "lilac"), (("the name apples", "apples"), "sky")]
+R2 = [("call", 0, 1, ("add(Lemon(\"Eureka\"))", "add(lemon)")), ("note", 1, "2 items, no error", ""), ("call", 2, 1, "apples[1]"), ("reply", 1, 2, "the lemon"),
+      ("note", 2, "cast to Apple: throws", "acc")]
+FIG2 = figure("The lemon goes in with no error, and the later read as an `Apple` throws",
+              "One list with two names, after the unchecked cast of `InvarianceDemo`. Read from the top to the bottom.",
+              sequence(L2, P2, R2, True), sequence(L2, P2, R2, False),
+              "From one run of `InvarianceDemo` on the test Mac: `the apple crate holds 2 items, and nothing failed yet`, and then a `ClassCastException` at `apples[1]`.")
 
 # ------------------------------------------------------------------ part 4
 K_ARR = cut(f"{P}/ArrayStoreDemo.kt", "val crate: Array<Apple>", "println(\"crate[0] is still")
@@ -266,31 +269,27 @@ The Java twin differs at two lines. `Object[] anys = weights` compiles, because 
 
 Next action: do the box below, and write your four guesses before the first run."""
 
-ROWS4 = [("val display: List<Fruit> = crate", "compiles", "acc"), ("val anyCrate: MutableList<Fruit> = crate", "error: invariant", "stone"),
-         ("val anys: Array<Any> = weights", "error: invariant", "stone"), ("display.add(Lemon(\"Eureka\"))", "error: no add", "stone"),
-         ("val back: List<Apple> = display", "error: one direction", "stone")]
-def fig4(wide):
-    label = ("A table of five lines of ReadOnlyListDemo and the answer of the Kotlin compiler. A MutableList of Apple to a List of Fruit: compiles. "
-             "To a MutableList of Fruit: error, invariant. An Array of Int to an Array of Any: error, invariant. "
-             "display.add of a Lemon: error, a List has no add. A List of Fruit to a List of Apple: error, the arrow points one way.")
-    if wide:
-        s = Svg(700, 12 + len(ROWS4) * 36, label)
-        for i, (expr, res, hue) in enumerate(ROWS4):
-            y = 8 + i * 36
-            s.text(10, y + 19, expr, "cap", "start")
-            s.card(400, y, 290, 28, res, hue)
-        return s.svg()
-    s = Svg(340, 6 + len(ROWS4) * 56, label)
-    for i, (expr, res, hue) in enumerate(ROWS4):
-        y = 4 + i * 56
-        s.text(10, y + 14, expr, "cap sm", "start")
-        s.card(10, y + 20, 320, 28, res, hue)
-    return s.svg()
-
-FIG4 = figure("Only the read-only view compiles: a `List<Fruit>` has no `add`",
-              "Five lines of `ReadOnlyListDemo`, with `crate` of type `MutableList<Apple>`, and the answer of the Kotlin compiler for each one.",
-              fig4(True), fig4(False),
-              "From `ReadOnlyListDemo` on the test Mac, with Kotlin 2.4.21. In the Java twin, the array line compiles, because a Java array is covariant.")
+def view(add):
+    """A crate of apples behind a type that has add (MutableList), or has no add (List)."""
+    def draw(s, x, y):
+        s.card(x, y, 320, 32, "code that expects fruit", "sky")
+        s.card(x, y + 70, 148, 34, "get: a Fruit", "mint")
+        s.line(x + 74, y + 64, x + 74, y + 38, "ln", True)
+        s.line(x + 74, y + 138, x + 74, y + 110, "ln", True)
+        s.card(x + 172, y + 70, 148, 34, "add(Lemon)" if add else "no add", "bad" if add else "acc")
+        if add:
+            s.line(x + 246, y + 38, x + 246, y + 64, "ln", True)
+            s.line(x + 246, y + 110, x + 246, y + 138, "ln", True)
+        s.card(x, y + 144, 320, 32, "the crate of apples", "lilac")
+        s.text(x + 160, y + 200, "the compiler refuses it" if add else "it compiles", "lbl")
+    return draw
+L4 = ("A comparison of two types for the same crate of apples. MutableList of Fruit: get gives a Fruit, which is safe, and add puts a Lemon in the crate of apples, so the compiler refuses the assignment. "
+      "List of Fruit: get gives a Fruit, and there is no add, so the assignment compiles.")
+V4 = [("as MutableList<Fruit>", view(True)), ("as List<Fruit>", view(False))]
+FIG4 = figure("A list with no `add` can pass as a list of fruit",
+              "The same crate, a `MutableList<Apple>`, behind two types. The arrows show the way of a fruit: out with `get`, and in with `add`.",
+              compare(L4, 204, *V4), compare(L4, 204, *V4, wide=False),
+              "From `ReadOnlyListDemo` on the test Mac, with Kotlin 2.4.21: `val display: List<Fruit> = crate` compiles, and `val anyCrate: MutableList<Fruit> = crate` does not.")
 
 # ------------------------------------------------------------------ worked example
 F = f"{P}/FreeLemonDemo.kt"

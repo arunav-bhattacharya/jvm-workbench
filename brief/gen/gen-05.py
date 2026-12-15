@@ -3,12 +3,11 @@
 Each output and each compiler message in this lesson comes from a run or a compile of a lab demo on the test Mac
 (Apple M2 Max, 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, Gradle with --offline). The runs are listed in
 brief/retrofit/gen-05.md. A line that says "Not run on the test Mac" gives a fact that was read in a source.
-The isometric scene of part 1 is in brief/gen/iso/gen-05.js.
 """
 import json, pathlib, sys, textwrap
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, figure, iso
+from fig2 import Svg, figure
 
 lab = "labs/generics/src"
 P = "kotlin/workbench/generics/l05/demo"
@@ -71,12 +70,29 @@ Java has no `in` on a declaration. Its `Bin<T>` stays invariant, and the method 
 
 Next action: run the box below, and predict the error of each wrong line."""
 
-ISO0 = iso("gen-05", "bin")   # the scene is in brief/gen/iso/gen-05.js
-FIG0 = figure("The compost bin takes each fruit, so it passes as a bin for apples",
-              "The compost bin of `BinDemo`, behind the shop: a helper who needs a bin for apples, and a helper with a lemon. The numbers name the two links.",
-              ISO0["svg"], ISO0["phone"],
-              "From `BinDemo` on the test Mac: a `Bin<Fruit>` went into `throwOut(apples, into: Bin<Apple>)`, and the same bin took a lemon. No link comes out of the bin.",
-              legend=ISO0["legend"])
+def arrows(label, box, same, foot, wide):
+    """Two subtype arrows side by side: the element types, and the generic type. An arrow goes from the subtype to the supertype."""
+    if wide:
+        s, w, xs, ax, h = Svg(700, 202, label), 230, (60, 410), (276, 424), 38
+    else:
+        s, w, xs, ax, h = Svg(340, 222, label), 155, (10, 175), (142, 198), 38
+    for x, top, low, hue in ((xs[0], "Fruit", "Apple", "peach"), (xs[1], f"{box}<Fruit>", f"{box}<Apple>", "sky")):
+        s.card(x, 8, w, h, top, hue).card(x, 122, w, h, low, hue)
+    s.line(ax[0], 115, ax[0], 53, "ln", True)
+    s.line(ax[1], *((115, ax[1], 53) if same else (53, ax[1], 115)), "ln", True)
+    s.text(ax[0] - 14, 88, "is a subtype of", "cap" if wide else "cap sm", "end")
+    t = ("the same direction" if same else "the opposite direction") if wide else ("same way" if same else "opposite way")
+    s.card(ax[1] + 14, 69, 204 if wide else 118, 30, t, "acc")
+    for i, line in enumerate([" ".join(foot)] if wide else foot):
+        s.text(s.w / 2, 190 + 20 * i, line, "cap")
+    return s.svg()
+L0 = ("A map of four types with two subtype arrows. Apple is a subtype of Fruit: the arrow goes up from Apple to Fruit. Bin of Fruit is a subtype of Bin of Apple: "
+      "this arrow goes down, in the opposite direction. drop takes each Fruit, so it takes each Apple.")
+T0 = ["drop takes each Fruit,", "so it takes each Apple"]
+FIG0 = figure("With `in`, the arrow of the bins points against the arrow of the fruit",
+              "Four types of `BinDemo`. Each arrow goes from the subtype to its supertype.",
+              arrows(L0, "Bin", False, T0, True), arrows(L0, "Bin", False, T0, False),
+              "From `BinDemo` on the test Mac: the compost bin, a `Bin<Fruit>`, went into `throwOut(apples, into: Bin<Apple>)`. The reverse direction, `val back: Bin<Fruit> = appleBin`, did not compile.")
 
 # ------------------------------------------------------------------ part 2
 K_CMP = cut(f"{P}/ComparatorDemo.kt", "/** One comparator for all fruit", "fun <T> lightestStrict") + "\n\n" + cut(f"{P}/ComparatorDemo.kt", "// sortedWith takes", "// val lost: Apple")

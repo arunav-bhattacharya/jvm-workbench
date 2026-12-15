@@ -2,12 +2,12 @@
 
 Each output and each compiler message in this lesson comes from a run or a compile of a lab demo on the test Mac
 (Apple M2 Max, 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, Gradle with --offline). The runs are listed in
-brief/retrofit/fp-01.md. The isometric scene of part 2 is in brief/gen/iso/fp-01.js.
+brief/retrofit/fp-01.md.
 """
 import json, pathlib, re, sys, textwrap
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, iso
+from fig2 import Svg, compare, figure
 
 UNIT = "l01"
 SRC = "labs/functional/src"
@@ -104,12 +104,29 @@ The order of the tests is the second problem. `OrderDependentTests` has a functi
 The usual fixes add work around the function: a fixed clock, a reset of the cupboard, a clean list for each test. They are necessary only because the function reaches outside its parameters.
 
 Next action: run the box below, and find the line with the date of your computer."""
-L0 = "Two bars on one scale: the grams of flour to buy for the same call, flourToBuy of 1500. On 31 March 2026 the answer is 1,000 grams. On 1 April 2026 the answer is 2,000 grams."
-B0 = [("31 March 2026", 1000, "1,000 g", "mint"), ("1 April 2026", 2000, "2,000 g", "stone")]
-FIG0 = figure("The same call gives 1,000 g on 31 March and 2,000 g on 1 April",
-              "The grams of flour to buy, from `flourToBuy(1500)` on two dates.",
-              bars(B0, 2000, L0, 1, True), bars(B0, 2000, L0, 1, False),
-              "From `HiddenInputs` on the test Mac, the same in each of three runs. The bag in the cupboard has 700 g, and is good until 31 March 2026.")
+ROWS0 = [("neededGrams = 1500", "sky", "in the signature"), ("Cupboard.flour", "lilac", "hidden input"), (("LocalDate.now(Today.clock)", "LocalDate.now(clock)"), "acc", "hidden input"),
+         ("ShoppingList.lines.add", "lilac", "hidden output"), ("return toBuy", "sky", "in the signature")]
+def fig0(wide):
+    label = ("The inputs and the outputs of flourToBuy. In the signature: the input neededGrams, 1500, and the returned value toBuy. "
+             "Hidden in the body: it reads Cupboard.flour, it reads the date from the clock, and it adds a line to the shopping list.")
+    s = Svg(700 if wide else 340, 236, label)
+    x, w = (190, 320) if wide else (10, 320)
+    s.rect(x, 8, w, 220, "card stone")
+    s.text(x + w / 2, 31, "flourToBuy")
+    for i, (part, hue, kind) in enumerate(ROWS0):
+        y, part = 44 + i * 36, part if isinstance(part, str) else part[0 if wide else 1]
+        s.card(x + (16 if wide else 8), y, w - 32 if wide else 198, 28, part, hue, "lbl" if wide else "lbl sm")
+        if not wide:
+            s.text(x + 214, y + 19, kind.replace("in the ", ""), "cap sm", "start")
+        elif i < 3:
+            s.text(140, y + 19, kind, "cap", "end").line(148, y + 14, 183, y + 14, "ln", True)
+        else:
+            s.line(517, y + 14, 552, y + 14, "ln", True).text(560, y + 19, kind, "cap", "start")
+    return s.svg()
+FIG0 = figure("`flourToBuy` has one parameter, two hidden inputs and one hidden output",
+              "Each thing that goes into the function or comes out of it, in the order of the code. The first three go in, and the last two come out.",
+              fig0(True), fig0(False),
+              "From `HiddenInputs` on the test Mac, the same in each of three runs. The call gave 1,000 g on 31 March 2026 and 2,000 g on 1 April 2026. The code was the same.")
 
 # ------------------------------------------------------------------ part 2 (the video is at this index)
 S1 = """Give a function each input as a parameter, and make the return value its only output. Such a function is pure. It obeys two rules:
@@ -145,12 +162,27 @@ Only 1 and 5 are pure. Look at 3 and 6: the number is correct two times, and the
 Two equal answers are not a proof. The compiler gave no error for these six functions, so you must read the body.
 
 Next action: do the box below, and write your six answers before you run it."""
-ISO1 = iso("fp-01", "cooks")   # the scene is in brief/gen/iso/fp-01.js
-FIG1 = figure("Cook B also reads the clock, an input that is not on the card",
-              "Two cooks with the same recipe card. Cook A reads only the card. Cook B reads the card and the clock.",
-              ISO1["svg"], ISO1["phone"],
-              "The card stands for the arguments. In `HiddenInputs`, the clock is the line `LocalDate.now(Today.clock)`.",
-              legend=ISO1["legend"])
+def cook(pure):
+    """The same function: each input is a parameter, or two inputs and one output are at the side."""
+    def draw(s, x, y):
+        s.card(x + 115, y, 90, 32, "1500", "peach").line(x + 160, y + 38, x + 160, y + 70, "ln", True)
+        if pure:
+            s.card(x, y, 90, 32, "the bag", "peach").card(x + 230, y, 90, 32, "the date", "peach")
+            s.line(x + 64, y + 38, x + 120, y + 70, "ln", True).line(x + 256, y + 38, x + 200, y + 70, "ln", True)
+        else:
+            s.card(x, y + 80, 64, 32, "bag", "peach").card(x + 256, y + 80, 64, 32, "clock", "acc")
+            s.line(x + 70, y + 96, x + 94, y + 96, "ln", True).line(x + 250, y + 96, x + 226, y + 96, "ln", True)
+            s.line(x + 200, y + 122, x + 244, y + 148, "ln", True).card(x + 200, y + 154, 120, 32, "shopping list", "lilac", "lbl sm")
+        s.card(x + 101, y + 76, 118, 40, "gramsToBuy" if pure else "flourToBuy", "sky")
+        s.line(x + 160, y + 122, x + 160, y + 148, "ln", True).card(x + 126, y + 154, 68, 32, "grams", "mint")
+    return draw
+L1 = ("A comparison of two functions for the same rule. gramsToBuy: 1500, the bag and the date go in as parameters, and only the grams come out. "
+      "flourToBuy: only 1500 goes in as a parameter. The bag and the clock come in from the side, and a line goes out to the shopping list next to the grams.")
+V1 = [("pure: gramsToBuy", cook(True)), ("impure: flourToBuy", cook(False))]
+FIG1 = figure("A pure function has its arguments and its result, and nothing else",
+              "The same shopping rule in two functions. An arrow from the top is a parameter. An arrow at the side is hidden from the caller.",
+              compare(L1, 188, *V1), compare(L1, 188, *V1, wide=False),
+              "In the picture of the cooks, the arguments are the recipe card, and the clock is what cook B looks at. In the code, the clock is the line `LocalDate.now(Today.clock)`.")
 
 # ------------------------------------------------------------------ part 3
 S2 = """Replace a pure call with its value, and the program does the same thing. This property is referential transparency.

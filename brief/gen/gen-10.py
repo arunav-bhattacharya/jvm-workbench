@@ -3,12 +3,11 @@
 Each output and each compiler message in this lesson comes from a run or a compile of a lab demo on the test Mac
 (Apple M2 Max, 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, Gradle with --offline). The runs are listed in
 brief/retrofit/gen-10.md. A line that says "Not run on the test Mac" gives a fact that was read in a source.
-The isometric scene of part 1 is in brief/gen/iso/gen-10.js.
 """
 import json, pathlib, sys, textwrap
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, figure, iso
+from fig2 import Svg, compare, figure
 
 lab = "labs/generics/src"
 P = "kotlin/workbench/generics/l10/demo"
@@ -99,12 +98,34 @@ Do you need a builder in Kotlin? Usually not: a data class with default argument
 
 Next action: run the box below, and compare the static type with the run-time class."""
 
-ISO0 = iso("gen-10", "form")   # the scene is in brief/gen/iso/gen-10.js
-FIG0 = figure("With `B`, a setter of the base class hands back a gift-box form",
-              "One form and two helpers. Each helper writes the weight and hands the form back with a type.",
-              ISO0["svg"], ISO0["phone"],
-              "From `SelfTypeDemo` on the test Mac: `ribbon` after `grams` compiles with `Builder<B>`, and not with `PlainBuilder`.",
-              legend=ISO0["legend"])
+def stop(s, x1, y1, x2, y2):
+    """A link that does not get through: a line with a bar at its end."""
+    s.line(x1, y1, x2, y2)
+    s.line(*((x2 - 9, y2, x2 + 9, y2) if x1 == x2 else (x2, y2 - 9, x2, y2 + 9)))
+def chain(typ, good):
+    """The chain grams, ribbon, and the type that grams gives back."""
+    def draw(s, x, y):
+        s.card(x + 50, y, 220, 32, "grams(1_200)", "sky")
+        s.line(x + 160, y + 38, x + 160, y + 58, "ln-r", True)
+        s.card(x + 50, y + 64, 220, 46, typ, "acc" if good else "stone", sub="the type it returns")
+        if good:
+            s.line(x + 160, y + 116, x + 160, y + 138, "ln", True)
+        else:
+            stop(s, x + 160, y + 116, x + 160, y + 132)
+        s.card(x + 50, y + 144, 220, 46, "ribbon(\"red\")", "sky" if good else "bad", sub="compiles" if good else "does not compile")
+        if good:
+            s.line(x + 160, y + 196, x + 160, y + 216, "ln", True)
+            s.card(x + 20, y + 222, 280, 32, "gift box, 1200 g, red ribbon", "mint")
+        else:
+            s.card(x + 20, y + 222, 280, 32, "no gift box", "ghost", "cap mute")
+    return draw
+L0 = ("A comparison of the same chain of calls with two base classes. With PlainBuilder, grams returns a PlainBuilder, and ribbon does not compile. "
+      "With Builder of B, grams returns a GiftBoxBuilder, ribbon compiles, and the result is a gift box of 1200 g with a red ribbon.")
+V0 = [("PlainBuilder", chain("PlainBuilder", False)), ("Builder<B>", chain("GiftBoxBuilder", True))]
+FIG0 = figure("With `B`, the chain keeps `ribbon` after `grams`",
+              "The chain `grams(1_200).ribbon(\"red\")` on a gift-box form, with the base class of the first try and with the repair.",
+              compare(L0, 256, *V0), compare(L0, 256, *V0, wide=False),
+              "From `SelfTypeDemo` on the test Mac: the wrong line gave `Unresolved reference 'ribbon' on receiver of type 'PlainBuilder'.`, and the repair printed `gift box, 1200 g, red ribbon`.")
 
 # ------------------------------------------------------------------ part 2
 K_CA = cut(f"{P}/SelfCastDemo.kt", "abstract class CastBuilder", "fun grams") + "\n}\n" + cut(f"{P}/SelfCastDemo.kt", "class CastPickup", "class CastPickup")

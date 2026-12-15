@@ -72,3 +72,9 @@ estimate.
 - "That's the next part of this lesson" (about the in-view). The in-view is part 3. Part 2 is the out-view.
 - Still correct: the first message (`Array<Apple>`), `window: Gala, Fuji`, the message for `set`,
   `ArrayStoreException`, `clear` through the view, the redundant warning, and the quick check.
+
+### Figures, second pass
+
+The lesson has no isometric scene in its parts now, and `brief/gen/iso/gen-06.js` is deleted.
+
+- Part 1: isometric scene -> compare. Reason: the first draft and the version with `out`, with the same call (question 3).

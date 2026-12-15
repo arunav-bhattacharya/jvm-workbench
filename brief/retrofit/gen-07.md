@@ -61,3 +61,9 @@ List<Int>` compiles, because of the smart cast. So the wrong line of `IsCheckDem
 
 **Video `gen07-in`: spoken lines.** No line is wrong. One difference in form: the voice says "first is
 Gala, emptied 2 names and 3 weights", and the demo prints `first = Gala, ...`.
+
+### Figures, second pass
+
+The lesson has no isometric scene in its parts now, and `brief/gen/iso/gen-07.js` is deleted.
+
+- Part 1: isometric scene -> anatomy. Reason: one type and its members, open or closed (question 2).
