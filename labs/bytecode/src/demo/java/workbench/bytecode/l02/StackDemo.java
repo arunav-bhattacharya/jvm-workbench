@@ -15,4 +15,8 @@ public class StackDemo {
         long fade = seconds(32, 12_500);
         System.out.println(describe("seconds", fade));   // 400 seconds
     }
+
+    static int cues;
+
+    static void nextCue() { cues++; }   // one line, and four instructions
 }
