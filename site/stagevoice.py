@@ -27,7 +27,7 @@ Needs (all on the Mac of the owner, nothing is sent to a service):
   ffmpeg, and the reference clip of the skill (~/.claude/skills/my-clone-voices/refs/algieba.wav)
 The takes stay in build/stagevoice/<id>/ (not in git), so a second run voices only the steps with new text.
 """
-import difflib, hashlib, json, os, pathlib, re, subprocess, sys, tempfile
+import difflib, fcntl, hashlib, json, os, pathlib, re, subprocess, sys, tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 VOICE_PY = os.environ.get("VOICE_PY", os.path.expanduser("~/voice-samples/.venv/bin/python"))
@@ -107,6 +107,13 @@ def main():
             sys.exit(f"step {t['id'][1:]}: the text for the voice has a digit or a symbol. Write a 'voice' for that beat: {t['text'][:90]}")
         if n > 90:
             sys.exit(f"step {t['id'][1:]}: {n} words for the voice (90 at most in one take; make the step shorter)")
+    # One speech model at a time on this Mac: a second run waits here. The lock goes away when the run ends.
+    lock = open(ROOT / "build/stagevoice/.lock", "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        print("another run of stagevoice.py uses the voice; this run waits for it", flush=True)
+        fcntl.flock(lock, fcntl.LOCK_EX)
     if check:
         sys.exit(run(ASR_PY, "--hear", work, out))
     for p in (VOICE_PY, ASR_PY):
