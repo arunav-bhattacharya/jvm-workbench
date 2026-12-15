@@ -6,8 +6,7 @@ the order in which the tasks end); the old second section had two (a queue with 
 "Before you start", one figure for each part (six new ones; the old flow figure is gone), a box for
 each part, and `analogy`, `in_your_world` and `mistake` as fields. The table of the four policies is
 now a list and a figure. The video stays at section index 0, with the same subject (seven tasks
-through four rules). The generator is `brief/gen/exec02.py`; the old `brief/gen/exec-02.py` is not
-deleted.
+through four rules). The generator is `brief/gen/exec-02.py`.
 
 **Lab code.** `PoolPuzzleDemo.java` and `PoolPuzzleDemo.kt`: each `done` line now starts with the
 time in milliseconds (`  518 ms  task 1 done on pool-1-thread-1`), so the learner sees the two rounds.
