@@ -70,7 +70,23 @@ Kotlin twin, as the validator asks.
    Then look at the two PNG files (light and dark) with the Read tool.
 6. If you changed lab or demo code, run the Gradle checks of `brief/outlines/_common.md` for the
    lesson: the solution tests pass, the stubs fail as the lab steps say, the demos run.
-7. Add your lesson to `brief/RETROFIT.md`: what changed, what you measured, what you did not test.
+7. Write `brief/retrofit/<id>.md` in the form of the conc-03 entry of `brief/RETROFIT.md`: what
+   changed, what you measured, what you did not test. Also list each spoken line of the lesson's
+   Manim video (`videos/captions/`, `content/videos/part*.json`) that gives a number or a fact that
+   the new lesson no longer gives. Do not edit `brief/RETROFIT.md`; the coordinator joins the files.
+
+## Other writers work at the same time
+
+Up to five writers use this checkout and this computer together.
+
+- Touch only the files of your lessons: `brief/gen/<id>.py`, `content/lessons/<id>.json`,
+  `brief/retrofit/<id>.md`, and the lab folders of your lessons (`labs/<lab>/src/*/.../lNN/`).
+- A Gradle run can wait for a lock of another writer. Wait, or run it again. Do not stop a Gradle
+  daemon, and do not delete a `build` or `.gradle` folder.
+- A time that you measure includes the load of the other writers. Run a timed demo three times, give
+  the range, and say in the lesson that the times change with the load of the computer. Do not
+  build a claim on a small difference between two times.
+- Keep scratch files in your own folder under the scratchpad that your task names.
 
 ## Do not
 
