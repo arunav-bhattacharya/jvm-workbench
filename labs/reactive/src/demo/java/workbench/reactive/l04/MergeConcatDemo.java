@@ -3,6 +3,7 @@ package workbench.reactive.l04;
 import reactor.core.publisher.Flux;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.function.BiFunction;
 
 /** Two order sources: the shop counter every 30 ms, the website every 40 ms. Three ways to combine them. */
@@ -35,7 +36,9 @@ public class MergeConcatDemo {
     static void run(String name, BiFunction<Flux<String>, Flux<String>, Flux<String>> combine) {
         System.out.println(name + ":");
         t0 = System.nanoTime();
-        var out = combine.apply(counter(), web()).collectList().block();
+        var times = new ArrayList<Long>();                       // when each order came out, in ms
+        var out = combine.apply(counter(), web()).doOnNext(order -> times.add(ms())).collectList().block();
         System.out.printf("  %s, done at about %d ms%n", out, Math.round(ms() / 10.0) * 10);
+        System.out.println("  orders after " + times + " ms");
     }
 }

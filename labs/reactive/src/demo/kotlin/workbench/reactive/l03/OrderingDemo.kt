@@ -16,8 +16,11 @@ fun main() {
 }
 
 private fun run(name: String, operator: (Flux<Int>) -> Flux<Int>) {
+    val times = ArrayList<Long>()                                // when each item came out, in ms
     val t0 = System.nanoTime()
-    val out = operator(Flux.just(3, 1, 2)).collectList().block()
+    val out = operator(Flux.just(3, 1, 2))
+        .doOnNext { times.add((System.nanoTime() - t0) / 1_000_000) }
+        .collectList().block()
     val ms = (System.nanoTime() - t0) / 1_000_000
-    println("$name -> $out in about ${(ms / 100.0).roundToLong() * 100} ms")
+    println("$name -> $out in about ${(ms / 100.0).roundToLong() * 100} ms, items after $times ms")
 }
