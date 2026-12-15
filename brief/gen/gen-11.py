@@ -1,482 +1,491 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
-LAB = "labs/generics/src"
+"""Lesson gen-11, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/gen-11.py
+
+Each output and each compiler message in this lesson comes from a run or a compile of a lab demo on the test Mac
+(Apple M2 Max, 12 cores, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21, Gradle with --offline). The runs are listed in
+brief/retrofit/gen-11.md. A line that says "Not run on the test Mac" gives a fact that was read in a source.
+The isometric scene of part 3 is in brief/gen/iso/gen-11.js.
+"""
+import json, pathlib, sys, textwrap
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, figure, iso
+
+lab = "labs/generics/src"
+P = "kotlin/workbench/generics/l11/demo"
+J = "java/workbench/generics/l11/demo"
 read = lambda p: (ROOT / p).read_text()
-RUN = "./gradlew :generics:demo -Pmain="
-PKG = "workbench.generics.l11.demo"
+run = lambda cls: f"./gradlew :generics:demo -Pmain=workbench.generics.l11.demo.{cls}"
+def demo(name):
+    """A Kotlin demo Foo.kt (class FooKt) and its Java twin FooJava.java, read from the lab files."""
+    k = {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{P}/{name}.kt"), "run": run(name + "Kt"), "file": f"{lab}/demo/{P}/{name}.kt"}
+    j = {"lang": "java", "title": f"{name}Java.java", "src": read(f"{lab}/demo/{J}/{name}Java.java"), "run": run(name + "Java"), "file": f"{lab}/demo/{J}/{name}Java.java"}
+    k["alt"] = j
+    return k
+def cut(path, first, last):
+    """The lines of a lab file from the line that contains `first` to the next line that contains `last`, with no indent."""
+    rows = read(f"{lab}/demo/{path}").splitlines()
+    a = next(i for i, r in enumerate(rows) if first in r)
+    b = next(i for i, r in enumerate(rows) if i >= a and last in r)
+    return textwrap.dedent("\n".join(rows[a:b + 1]))
+def pair(kotlin, java):
+    """A Kotlin fence and its Java twin, side by side, as the validator expects."""
+    return f"```kotlin\n{kotlin}\n```\n\n```java\n{java}\n```"
 
+# ------------------------------------------------------------------ shared drawings
+def rows_fig(rows, label, wide, left=400):
+    """Rows of a text and a result card."""
+    if wide:
+        s = Svg(700, 12 + len(rows) * 36, label)
+        for i, (expr, res, hue) in enumerate(rows):
+            y = 8 + i * 36
+            s.text(10, y + 19, expr, "cap", "start")
+            s.card(left, y, 690 - left, 28, res, hue)
+        return s.svg()
+    s = Svg(340, 6 + len(rows) * 56, label)
+    for i, (expr, res, hue) in enumerate(rows):
+        y = 4 + i * 56
+        s.text(10, y + 14, expr, "cap sm", "start")
+        s.card(10, y + 20, 320, 28, res, hue)
+    return s.svg()
+def grid_fig(heads, rows, label, wide):
+    """A table with two result columns: heads = (a, b), rows = (name, (a, hue), (b, hue))."""
+    if wide:
+        s = Svg(700, 40 + len(rows) * 36, label)
+        s.text(325, 20, heads[0], "lbl").text(575, 20, heads[1], "lbl")
+        for i, (name, a, b) in enumerate(rows):
+            y = 34 + i * 36
+            s.text(10, y + 19, name, "cap", "start")
+            s.card(210, y, 230, 28, *a).card(460, y, 230, 28, *b)
+        return s.svg()
+    s = Svg(340, 28 + len(rows) * 54, label)
+    s.text(87, 16, heads[0], "lbl").text(253, 16, heads[1], "lbl")
+    for i, (name, a, b) in enumerate(rows):
+        y = 24 + i * 54
+        s.text(170, y + 15, name, "cap sm")
+        s.card(6, y + 21, 162, 28, *a).card(172, y + 21, 162, 28, *b)
+    return s.svg()
 
-def kdemo(name, alt=None):
-    path = f"{LAB}/demo/kotlin/workbench/generics/l11/demo/{name}.kt"
-    d = {"lang": "kotlin", "title": f"{name}.kt", "src": read(path), "run": f"{RUN}{PKG}.{name}Kt", "file": path}
-    if alt:
-        d["alt"] = jdemo(alt)
-    return d
+# ------------------------------------------------------------------ part 1
+K_EI = cut(f"{P}/EitherDemo.kt", "sealed interface Either", "data class Right") + "\n}\n\n" + cut(f"{P}/EitherDemo.kt", "fun <L, R, L2>", "is Either.Right -> this") + "\n}"
+J_EI = cut(f"{J}/EitherDemoJava.java", "sealed interface Either", "record Right") + "\n\nstatic <L, R, L2> Either<L2, R> mapLeft(Either<L, R> e, Function<? super L, ? extends L2> f) {\n    return switch (e) {\n        case Left<L, R> l -> new Left<>(f.apply(l.value()));\n        case Right<L, R> r -> new Right<>(r.value());        // a new object\n    };\n}"
 
+S0 = """Give a result type two parameters with `out`, and put `Nothing` on the empty side. Then one object fits each result type, and you return it as it is.
 
-def jdemo(name):
-    path = f"{LAB}/demo/java/workbench/generics/l11/demo/{name}.java"
-    return {"lang": "java", "title": f"{name}.java", "src": read(path), "run": f"{RUN}{PKG}.{name}", "file": path}
+The shop checks each delivery note. The check gives a problem, or it gives a good value. A type for "one of two" is often called `Either`. `Left` holds the problem, and `Right` holds the value:
 
+""" + pair(K_EI, J_EI) + """
 
-def box(x, y, w, label, cls="box", tcls="t-s t-code"):
-    return (f'<rect class="{cls}" x="{x}" y="{y}" width="{w}" height="38" rx="8"/>'
-            f'<text class="{tcls}" x="{x + w // 2}" y="{y + 24}" text-anchor="middle">{label}</text>')
+An `Either` only gives its values, so `out` is correct for the two parameters. A `Right` has no problem in it, so its `L` is `Nothing`, the type with no values.
 
+Now read `is Either.Right -> this`. The function must return an `Either<L2, R>`, for any `L2`. A `Right<R>` is an `Either<Nothing, R>`. `Nothing` is a subtype of `L2`, and `L` has `out`, so the `Right` is already an `Either<L2, R>`.
 
-FIG = ('<svg viewBox="0 0 700 300" role="img" aria-label="A board of delivery bells, a typed event bus. Deliveries of Apple and Lemon flow out into the board. '
-       'The board keys its adapters by KClass of out Fruit. Listeners take items in: an apple listener, a listener for every Fruit, and a lemon listener. '
-       'The listener for every Fruit can listen under Apple::class because function parameters are in.">'
-       '<text class="t-s t-m" x="100" y="24" text-anchor="middle">producers: deliveries go out</text>'
-       '<text class="t-s t-m" x="592" y="24" text-anchor="middle">consumers: items go in</text>'
-       + box(15, 60, 170, "Apple(\"Gala\", 180)", "box-a")
-       + box(15, 140, 170, "Lemon(\"Eureka\", 120)", "box-a")
-       + '<line class="ln-a" x1="187" y1="79" x2="228" y2="100" marker-end="url(#arr)"/>'
-         '<line class="ln-a" x1="187" y1="159" x2="228" y2="140" marker-end="url(#arr)"/>'
-         '<rect class="box" x="230" y="40" width="240" height="160" rx="8"/>'
-         '<text class="t" x="350" y="66" text-anchor="middle">BellBoard</text>'
-         '<text class="t-s t-code" x="350" y="98" text-anchor="middle">KClass&lt;out Fruit&gt;</text>'
-         '<text class="t-s t-m" x="350" y="120" text-anchor="middle">maps to a list of adapters</text>'
-         '<text class="t-s t-code" x="350" y="152" text-anchor="middle">type.safeCast(item)?.let(l)</text>'
-         '<text class="t-s t-m" x="350" y="176" text-anchor="middle">check, then hand over</text>'
-       + '<line class="ln-a" x1="472" y1="90" x2="496" y2="59" marker-end="url(#arr)"/>'
-         '<line class="ln-a" x1="472" y1="120" x2="496" y2="119" marker-end="url(#arr)"/>'
-         '<line class="ln-a" x1="472" y1="150" x2="496" y2="179" marker-end="url(#arr)"/>'
-       + box(500, 40, 185, "(Apple) -&gt; Unit", "box-b")
-       + box(500, 100, 185, "(Fruit) -&gt; Unit", "box-b")
-       + box(500, 160, 185, "(Lemon) -&gt; Unit", "box-b")
-       + '<text class="t-s t-m" x="350" y="240" text-anchor="middle">The (Fruit) -&gt; Unit listener fits under Apple::class: function parameters are in.</text>'
-         '<text class="t-s t-m" x="350" y="262" text-anchor="middle">The keys come from item::class, which is a KClass&lt;out Fruit&gt;.</text>'
-         '</svg>')
+Java has no `Nothing` and no `out`, so its `mapLeft` makes a new `Right`. The two demos asked "the same object?". On the test Mac (Apple M2 Max, macOS 27.0.1, OpenJDK 25.0.5, Kotlin 2.4.21), Kotlin printed `true`, and Java printed `false`.
 
-OPENING = """Picture the back door of the fruit shop on a busy day. Deliveries arrive from morning to night, and a board of bells hangs by the door, one bell for each kind of delivery. When apples arrive, the apple bell rings, and everyone who asked to hear it comes: the sign-writer, who writes a card for each variety, and the stock-keeper, who counts every fruit of any kind.
+With `out`, an `Either<String, Long>` is also an `Either<Any, Number>`. So a function that prints each problem and each number takes it.
 
-Wiring up that board is where people slip. The board keeps one list of listeners per bell, and every list must accept any fruit. The sign-writer only understands apples. Force the sign-writer onto that list with a cast, and it compiles. It even works, until the day a lemon reaches the sign-writer.
+The word `sealed` helps the caller. The direct subclasses must be in the same package (Kotlin documentation), so the compiler knows them all. It finds a `when` that does not read the problem:
 
-Advanced generics: recursive bounds, T & Any, @UnsafeVariance ended with that question, and this last lesson of the track answers it with everything since lesson 1. In this lesson, we'll build four small designs: a result that is either a problem or a fruit, a storeroom with a read-only display case, the board of bells, and a container whose keys carry their value's type. Before we start, make a guess, and keep it in mind."""
-
-S1 = """The first design comes from the back door too. Each delivery note is read and checked, and the check has two possible outcomes: a problem ("no weight written") or a good value. A result type that holds exactly one of two kinds of value is often called `Either`, with a `Left` for the problem and a `Right` for the value:
-
-```java
-// Java 21: a sealed interface and records. Java has no Nothing, so Left carries an R it never uses.
-sealed interface Either<L, R> permits Left, Right {}
-record Left<L, R>(L value) implements Either<L, R> {}
-record Right<L, R>(R value) implements Either<L, R> {}
-
-static <L, R, R2> Either<L, R2> map(Either<L, R> e, Function<? super R, ? extends R2> f) {
-    return switch (e) {
-        case Left<L, R> l -> new Left<>(l.value());          // must rebuild: a Left<L, R> is not a Left<L, R2>
-        case Right<L, R> r -> new Right<>(f.apply(r.value()));
-    };
-}
+```text
+e: .../EitherDemo.kt:34:16 'when' expression must be exhaustive. Add the 'is Right<*>' branch or an 'else' branch.
 ```
 
-```kotlin
-sealed interface Either<out L, out R> {
-    data class Left<out L>(val value: L) : Either<L, Nothing>
-    data class Right<out R>(val value: R) : Either<Nothing, R>
-}
+When do you use an `Either`, and when an exception? Use the `Either` when the caller has something to do with the problem. The problem is then in the signature, and each reader of the code sees it.
 
-fun <L, R, R2> Either<L, R>.map(f: (R) -> R2): Either<L, R2> = when (this) {
-    is Either.Left -> this                                 // no rebuild needed
-    is Either.Right -> Either.Right(f(value))
-}
+Next action: run the box below, and count the errors when the `out` words are gone."""
+
+ROWS0 = [("mapLeft of a Left", ("a new Left", "mint"), ("a new Left", "stone")), ("mapLeft of a Right", ("the same object", "acc"), ("a new Right", "stone"))]
+L0 = "A table of mapLeft in two languages. For a Left, Kotlin and Java make a new Left. For a Right, Kotlin returns the same object, and Java makes a new Right."
+FIG0 = figure("Kotlin returns the same `Right`, and Java makes a new one",
+              "What `mapLeft` returns for each of the two cases.",
+              grid_fig(("Kotlin", "Java"), ROWS0, L0, True), grid_fig(("Kotlin", "Java"), ROWS0, L0, False),
+              "From `EitherDemo` and `EitherDemoJava` on the test Mac: `same object? true`, and `false`.")
+
+# ------------------------------------------------------------------ part 2
+K_DC = cut(f"{P}/StoreroomDemo.kt", "interface DisplayCase", "interface DisplayCase") + "\n\n" + cut(f"{P}/StoreroomDemo.kt", "interface Storeroom", "fun save") + "\n}\n\n" + cut(f"{P}/StoreroomDemo.kt", "fun printAll", "for (item") + "\n}"
+J_DC = cut(f"{J}/StoreroomDemoJava.java", "interface DisplayCase", "interface DisplayCase") + "\n\n" + cut(f"{J}/StoreroomDemoJava.java", "static void printAll", "for (Item") + "\n}"
+
+S1 = """Put the functions that only give a `T` into an interface of their own, and write `out` there. Readers take the small interface, and writers take the full one.
+
+The storeroom of the shop keeps suppliers and crates. You save an item, and you list the items. So the storeroom takes a `T` and gives a `T`, and it can have no `out`. That is a problem for the stock check. It only reads, and it wants to read each kind of item.
+
+A glass display case shows the way. You can see the fruit, and you cannot put fruit in:
+
+""" + pair(K_DC, J_DC) + """
+
+`findAll` only gives a `T`, so the compiler accepts `out` on `DisplayCase`. `save` takes a `T`, so `Storeroom` has no `out`. But each storeroom is a `DisplayCase` too, because of the line `: DisplayCase<T>`.
+
+On the test Mac, one function `printAll` read the suppliers, the crates and a full storeroom:
+
+```text
+suppliers:
+  item 2
+  item 7
+crates:
+  item c-1
+the storeroom, through its display case:
+  item 9
 ```
 
-Two tools from this track meet here. An `Either` only hands its values out, so both parameters are `out` (lesson 4): a dispenser with one of two things inside. And `Left` fills the unused side with `Nothing`, lesson 10's box that can never hold anything and so fits every label. Put together, a `Left<String>` is an `Either<String, Nothing>`. Because `Nothing` is a subtype of every type and `R` is `out`, it is also an `Either<String, R2>` for any `R2`. That's why `is Either.Left -> this` type-checks: the same problem slip is a valid result for any kind of success. Java has neither tool, so its `map` must build a new `Left` every time.
+The full storeroom is as safe as before. An attempt to use it as a storeroom of each item stopped with:
 
-The interface is **sealed**, which means all its subclasses are declared in the same file. So the compiler knows `Left` and `Right` are the only cases, and a `when` that forgets one is an error. A caller can `map` the value, fall back with `getOrElse`, or handle both cases. Unlike an exception, the problem is part of the signature, where every reader sees it.
-
-Covariance makes results combine, too: an `Either<String, Long>` is an `Either<Any, Number>`, so a function that reports any problem and any number accepts it. Remove the `out`s and almost everything breaks at once, including the `Left` and `Right` declarations themselves: `Type parameter 'L' is declared as 'out' but occurs in 'invariant' position in type 'Either<L (of class Left<out L>), Nothing>'.` A supertype is a position too. The demo counts six errors.
-
-**With `out` and `Nothing`, one `Left` fits every success type. Return it as it is.**
-
-`Either` only hands values out. The next design hands values out from a type that also takes them in."""
-
-S2 = """The second design is the storeroom itself. The shop keeps records of its suppliers (the farms that deliver) and its crates, each with an id. A storeroom object can save an item, find one by id and list them all. Because it both takes items in (`save`) and hands them out (`findAll`), it must be invariant, like the crate of apples in lesson 3. That hurts the readers. A stock check that wants to list items of *any* kind can't accept a `Storeroom<Supplier, Long>` as a `Storeroom<Item<Long>, Long>`.
-
-The fix is to put the reading half behind glass, as an interface of its own: lesson 3's display case.
-
-```java
-interface DisplayCase<T> { List<T> findAll(); }                     // Java: invariant, so...
-
-static void printAll(DisplayCase<? extends Item<?>> display) {      // ...each reader writes ? extends
-    for (Item<?> item : display.findAll()) System.out.println("item " + item.getId());
-}
+```text
+e: .../StoreroomDemo.kt:37:46 Initializer type mismatch: expected 'Storeroom<Item<Long>, Long>', actual 'Storeroom<Supplier, Long>'.
 ```
 
-```kotlin
-interface Item<ID : Comparable<ID>> { val id: ID }
+And that is correct. Through such a variable, `save` accepts a different item, and it goes in between the suppliers.
 
-interface DisplayCase<out T> { fun findAll(): List<T> }           // only hands T out
+In Java, an interface has no `out`. So each reader writes `? extends` in its own signature. One reader that forgets it takes only one kind of storeroom.
 
-interface Storeroom<T : Item<ID>, ID : Comparable<ID>> : DisplayCase<T> {
-    fun save(item: T): T                                           // takes T in: invariant
-    fun findById(id: ID): T?
-}
+How do you find the half that reads? Look at each function, and ask where the `T` is. Is it only in a result? Then the function can go into the display case. Is it in a parameter? Then it stays in the full type.
 
-fun printAll(display: DisplayCase<Item<*>>) {
-    for (item in display.findAll()) println("item ${item.id}")
-}
+Next action: run the box below, and then remove the `out`."""
+
+ROWS1 = [("DisplayCase<Supplier> as DisplayCase<Item<*>>", "compiles", "mint"), ("DisplayCase<Crate> as DisplayCase<Item<*>>", "compiles", "mint"), ("Storeroom<Supplier, Long> as DisplayCase<Item<*>>", "compiles", "acc"), ("Storeroom<Supplier, Long> as Storeroom<Item<Long>, Long>", "error", "stone")]
+L1 = ("A table of four uses. A DisplayCase of Supplier as a DisplayCase of Item compiles. A DisplayCase of Crate as a DisplayCase of Item compiles. "
+      "A Storeroom of Supplier as a DisplayCase of Item compiles. A Storeroom of Supplier as a Storeroom of Item is an error.")
+def fig1(wide):
+    if wide:
+        s = Svg(700, 160, L1)
+        for i, (a, b, hue) in enumerate(ROWS1):
+            y = 8 + i * 38
+            s.text(10, y + 19, a, "cap", "start").card(470, y, 210, 30, b, hue)
+        return s.svg()
+    s = Svg(340, 268, L1)
+    for i, (a, b, hue) in enumerate(ROWS1):
+        y = 4 + i * 66
+        x, t = a.split(" as ")
+        s.text(8, y + 14, x, "cap sm", "start").text(8, y + 34, "as " + t, "cap sm", "start").card(224, y + 4, 110, 30, b, hue)
+    return s.svg()
+FIG1 = figure("The full storeroom goes to each reader as a display case",
+              "Four uses of a storeroom in `StoreroomDemo`, and the answer of the compiler.",
+              fig1(True), fig1(False),
+              "From `StoreroomDemo` and its wrong line on the test Mac, with Kotlin 2.4.21.")
+
+# ------------------------------------------------------------------ part 3
+K_BB = cut(f"{P}/BellBoardDemo.kt", "class Bells", "fun ring").replace("        // adapters.add(listener)                                    // wrong line 1\n", "").replace("    // adapters.add(listener)                                    // wrong line 1\n", "") + "\n}"
+assert "wrong line" not in K_BB
+J_BB = cut(f"{J}/BellBoardDemoJava.java", "static final class Bells", "void ring") + "\n}"
+
+S2 = """Put a check in front of each listener, and store the check. Do not cast the listener.
+
+A board of bells hangs at the back door. A delivery rings the board, and each person who waits for that kind comes. In code, this is an event bus: an object that gives each event to the functions that asked for it. An event is a message that something happened. Such a function is a listener.
+
+The board has one list, and the list is for functions that take each `Fruit`. The sign-writer takes only an `Apple`. So the listener does not fit:
+
+```text
+e: .../BellBoardDemo.kt:16:22 Argument type mismatch: actual type is '(E (of fun <E : Fruit> listen)) -> Unit', but '(Fruit) -> Unit' was expected.
 ```
 
-Now `printAll` accepts the suppliers and the crates, because each storeroom *is* a `DisplayCase` of its item type, and the display case is covariant. Unlike lesson 10's display case, this one has no secret slot. The full storeroom is still invariant, and the compiler still refuses `val anyItem: Storeroom<Item<Long>, Long> = suppliers` with `Initializer type mismatch`. Nothing was weakened. The safe half simply got its own name.
+The repair is a door with a check, in front of the sign-writer. It takes each delivery, and it lets only an apple go on. In code, it is an adapter, a small function that changes one function type into another:
 
-The bounds are lesson 2's tools. `ID : Comparable<ID>` lets the lab's storeroom keep its items in a `TreeMap`, a map that keeps its keys in sorted order. `T : Item<ID>` ties each item to the type of its id: a `Long` for suppliers, and a `String` such as `"c-1"` for crates. The Kotlin docs give the same advice for any type that both reads and writes: split the interface instead of casting. You'll also hear this called interface segregation, here done by variance.
+""" + pair(K_BB, J_BB) + """
 
-Notice where the variance came from. You didn't decide that `DisplayCase` is covariant. You looked at its members, saw that each one only returns `T`, and the compiler agreed. That's the habit this track has built: read the positions, and let them tell you.
+`safeCast` gives the fruit as an `E`, or `null`. So a lemon stops at the door, with no error.
 
-**When a type both reads and writes `T`, give the reading half its own `out` interface.**
+Why not a cast? `listener as (Fruit) -> Unit` compiles with a warning, and the cast checks nothing. In `CastListenerDemo`, the apple came, and all was good. Then a lemon came:
 
-Values flow out of the display case. In the third design, values flow out of one side and into the other."""
-
-S3 = """The third design is the board from the opening, and the figure shows it. In code it's an **event bus**: an object that passes each event, a message that something happened, to everyone who asked to hear that kind of event. Here each delivery is the event. Deliveries flow *out* of the back door, and listeners take them *in*. That's lessons 4 and 5 in one class:
-
-```java
-final class Bells {
-    private final List<Consumer<Fruit>> adapters = new ArrayList<>();
-
-    <E extends Fruit> void listen(Class<E> type, Consumer<? super E> listener) {   // Consumer Super
-        adapters.add(item -> {
-            if (type.isInstance(item)) listener.accept(type.cast(item));
-        });
-    }
-}
+```text
+ClassCastException: class workbench.generics.l11.demo.Lemon cannot be cast to class workbench.generics.l11.demo.Apple
 ```
 
-```kotlin
-class BellBoard {
-    private val bells = HashMap<KClass<out Fruit>, MutableList<(Fruit) -> Unit>>()
+The error is in the code of the sign-writer. The mistake is in the board.
 
-    fun <E : Fruit> listen(type: KClass<E>, listener: (E) -> Unit) {
-        bells.getOrPut(type) { mutableListOf() }
-            .add { item -> type.safeCast(item)?.let(listener) }     // the adapter
-    }
+The stock-keeper counts each fruit, so his listener is a `(Fruit) -> Unit`. He can wait for apples with no change, because a function that takes each `Fruit` also takes an `Apple`.
 
-    fun ring(item: Fruit) { bells[item::class]?.forEach { it(item) } }
-}
+One more rule applies when a function with `inline` stores a lambda. A lambda of an `inline` function is not an object, so you cannot put it in a list or in a pair. The word `noinline` on the parameter makes it an object. With no such word, the function `entry` of the demo gave `Illegal usage of inline parameter`.
+
+Next action: run the box below, and find the adapter in the two languages."""
+
+ISO2 = iso("gen-11", "door")   # the scene is in brief/gen/iso/gen-11.js
+FIG2 = figure("The adapter takes each `Fruit`, and gives the sign-writer only an `Apple`",
+              "The way of a delivery to the sign-writer. A lemon stops at the door.",
+              ISO2["svg"], ISO2["phone"],
+              "From `BellBoardDemo` on the test Mac: after a lemon, the sign-writer printed no line.",
+              legend=ISO2["legend"])
+
+# ------------------------------------------------------------------ part 4
+K_TK = cut(f"{P}/TypedKeysDemo.kt", "data class Key<T>", "operator fun <T> get") + "\n}\n\n" + cut(f"{P}/TypedKeysDemo.kt", "val varieties: List", "val varieties: List")
+J_TK = cut(f"{J}/TypedKeysDemoJava.java", "record Key<T>", "<T> T get") + "\n}\n\n" + cut(f"{J}/TypedKeysDemoJava.java", "List<String> varieties", "List<String> varieties")
+
+S3 = """Put the type of the value into the key. Then one container holds values of many types, and the caller writes no cast.
+
+The shop keeps some facts about each order: the varieties, the weight of each piece, the total weight. Each fact has its own type. With a `Map<String, Any>`, each reader must cast, and a wrong cast fails at run time.
+
+Think of a label on a drawer with two words: the name of the fact, and the type of the fact. The key of this container is such a label:
+
+""" + pair(K_TK, J_TK) + """
+
+`VARIETIES` is a `Key<List<String>>`. So `attrs[VARIETIES]` is a `List<String>?`, and `T` comes from the key. The demo printed `varieties = [Gala, Fuji], total = 330 g`.
+
+The key also controls each write. `attrs[VARIETIES] = 42` stopped with:
+
+```text
+e: .../TypedKeysDemo.kt:35:24 Argument type mismatch: actual type is 'Int', but 'List<String>' was expected.
 ```
 
-Every piece has a reason. The map's keys are `KClass<out Fruit>`, because that's the type of `item::class`, lesson 9's note asked of a value. The listener can't go into the list as it is, and the compiler explains why: `Argument type mismatch: actual type is '(E (of fun <E : Fruit> listen)) -> Unit', but '(Fruit) -> Unit' was expected.` A listener that only takes apples can't be handed a lemon, because function parameters are `in`. So the board stores an **adapter**, a small wrapper that turns one function type into another. It takes any `Fruit`, checks it with `safeCast`, and passes on only an `E`, like a doorman at each bell who reads every delivery note before calling anyone. The same `in` helps at the call site: the stock-keeper, a `(Fruit) -> Unit`, can listen under `Apple::class`.
+Java stops it too: `method set in class Attributes cannot be applied to given types`.
 
-The shortcut from the opening is to cast the listener instead, `.add(listener as (Fruit) -> Unit)` under `@Suppress("UNCHECKED_CAST")`. It compiles, and erasure makes the cast itself succeed. Then the first lemon that reaches that list throws `ClassCastException` from inside the sign-writer's own code, far from the line that caused it. The adapter costs one line and turns the wrong delivery into nothing at all.
+Why is the `KType` in the key, when the `T` is there already? The `T` is for the compiler, and it is erased. The `KType` stays at run time. Two people can use the name "weights" for two facts: the weight of each piece, and the total. With the type in the key, these are two keys. The demo printed:
 
-For Kotlin callers, add the reified wrapper from lesson 8, with one new word:
-
-```java
-// Java callers pass the class to the Java board: bells.listen(Apple.class, a -> writeSign(a));
-// There is no Java equivalent of the reified, noinline wrapper.
+```text
+weights = [180, 150] and 330, equal keys? false
 ```
 
-```kotlin
-inline fun <reified E : Fruit> listen(noinline listener: (E) -> Unit) = listen(E::class, listener)
+There is one unchecked cast in the container, in `get`. It is safe, because there is only one way in. `set` takes a `Key<T>` and a `T` together, so the value for a `Key<T>` is always a `T`. Write that reason in a comment next to the cast.
 
-board.listen<Apple> { writeSign(it) }
+What does the container not check? It checks types, and not the meaning. A weight of minus 50 grams is an `Int`, so it goes in.
+
+Next action: run the box below, and try to write a number for the varieties."""
+
+ROWS3 = [("\"varieties\" and List<String>", "[Gala, Fuji]", "mint"), ("\"weights\" and List<Int>", "[180, 150]", "mint"), ("\"weights\" and Int", "330", "acc")]
+L3 = ("A table of three keys and their values. The name varieties with the type List of String has the value Gala, Fuji. The name weights with the type List of Int has the value 180, 150. "
+      "The name weights with the type Int has the value 330.")
+FIG3 = figure("Two keys with the name \"weights\" keep two values",
+              "Three keys of `TypedKeysDemo`: the name and the type of each one, and its value.",
+              rows_fig(ROWS3, L3, True), rows_fig(ROWS3, L3, False),
+              "From `TypedKeysDemo` on the test Mac: `equal keys? false`.")
+
+# ------------------------------------------------------------------ part 5
+K_LK = cut(f"{P}/LeakyKeyDemo.kt", "data class LeakyKey", "data class LeakyKey") + "\n\n" + cut(f"{P}/LeakyKeyDemo.kt", "operator fun <T> set", "operator fun <T> set") + "\n\n" + cut(f"{P}/LeakyKeyDemo.kt", "val varieties = leakyKey", "leaky[varieties] = 42")
+J_LK = "// Java has no out. The same mistake is the ? extends in set.\n" + cut(f"{J}/LeakyKeyDemoJava.java", "<T> void set", "<T> void set") + "\n\n" + cut(f"{J}/LeakyKeyDemoJava.java", "leaky.set", "leaky.set")
+
+S4 = """Do not write `out` on the `T` of a key, also when the compiler accepts it. The key controls what you write, so its type must be exact.
+
+Look at the class `Key`. It has a name and a `KType`, and no member has the type `T`. So the compiler has no reason to stop an `out`. A person adds it, because a `Key<String>` can then go to a function that takes a `Key<Any>`:
+
+""" + pair(K_LK, J_LK) + """
+
+The last line writes a number for the varieties, and it compiles. Read it as the compiler reads it. `set` needs one `T` for the key and the value. The value is an `Int`. With `out`, the label "list of varieties" is also a label "anything". So `T` is `Any`, and all is good for the compiler.
+
+The container then has 42 in the drawer for the varieties. The next read failed:
+
+```text
+42 is in the place of the varieties
+ClassCastException: class java.lang.Integer cannot be cast to class java.util.List
 ```
 
-A lambda passed to an inline function is normally inlined too, so it never exists as an object. This one gets stored in the map, so it must stay an object, and `noinline` says so.
+The cast in `get` was safe, and now it is not. Its reason was "the value for a `Key<T>` is always a `T`", and the `out` breaks it.
 
-One limit to know: this board rings by the exact class. A listener under `Fruit::class` never hears anything, because no delivery's run-time class is the interface itself. The "Go deeper" part shows how to walk the supertypes when you need that.
+With no `out`, a `Key<List<String>>` is a `Key<List<String>>`, and nothing else. The line with 42 does not compile.
 
-**Store a narrow listener behind a checking adapter, never behind a cast.**
+So the positions in one class are not always sufficient. A key needs one more question. Does a function take this key together with a value to write? If it does, write no `out`.
 
-The last design keeps many kinds of values in one place, and it's the most delicate of the four."""
+This question is the last decision of the track. Here are the four designs, and the reason for each type parameter:
 
-S4 = """The last design is a container for values of many types: the facts the shop keeps about one order, such as the varieties chosen, the weight of each piece and the total weight. Lesson 9's card index used the type as the whole key. Here the key is a small object that carries a name *and* the full type of its value, like a tab on a card that says both "weights" and "a list of grams":
+| Type | Its parameter | The reason |
+|---|---|---|
+| `Either<out L, out R>` | `out`, two times | It only gives its values. |
+| `DisplayCase<out T>` | `out` | It only gives items. |
+| `(E) -> Unit` | `in`, from the function type | A listener only takes. |
+| `Key<T>` | no word | It controls a read and a write. |
 
-```java
-record Key<T>(String name, Type type) {                         // Type from a super type token
-    static <T> Key<T> of(String name, TypeRef<T> ref) { return new Key<>(name, ref.type); }
-}
-static final Key<List<String>> VARIETIES = Key.of("varieties", new TypeRef<List<String>>() {});
+Next action: run the box below, and then remove the `out` from `LeakyKey`."""
 
-<T> void set(Key<T> key, T value) { values.put(key, value); }
-@SuppressWarnings("unchecked")
-<T> T get(Key<T> key) { return (T) values.get(key); }          // safe: only set puts values in
-```
+ROWS4 = [("Write 42 for the varieties", ("does not compile", "acc"), ("compiles", "stone")), ("Read the varieties", ("a list", "mint"), ("a cast fails", "stone"))]
+L4 = "A table of two keys. With Key of T, the write of 42 for the varieties does not compile, and a read gives a list. With Key of out T, the write compiles, and a cast fails at the next read."
+FIG4 = figure("With `out`, the wrong value goes in, and the next read fails",
+              "One write and one read, with the two forms of the key.",
+              grid_fig(("Key<T>", "LeakyKey<out T>"), ROWS4, L4, True), grid_fig(("Key<T>", "LeakyKey<out T>"), ROWS4, L4, False),
+              "From `TypedKeysDemo` with its wrong line, and `LeakyKeyDemo`, on the test Mac.")
 
-```kotlin
-data class Key<T>(val name: String, val type: KType)
-inline fun <reified T> key(name: String) = Key<T>(name, typeOf<T>())
+# ------------------------------------------------------------------ worked example
+B, BJ = f"{P}/DeliveryDemo.kt", f"{J}/DeliveryDemoJava.java"
 
-val VARIETIES = key<List<String>>("varieties")
-
-operator fun <T> set(key: Key<T>, value: T) { values[key] = value }
-@Suppress("UNCHECKED_CAST")
-operator fun <T> get(key: Key<T>): T? = values[key] as T?     // safe: only set puts values in
-
-val varieties: List<String>? = attributes[VARIETIES]            // no cast, no type argument at the call site
-```
-
-The key's type parameter does the typing. `attributes[VARIETIES]` is a `List<String>?`, with no cast at the call site, and `attributes[VARIETIES] = 42` is a compile error: `Argument type mismatch: actual type is 'Int', but 'List<String>' was expected.` The `KType` inside the key makes `key<List<Int>>("weights")` and `key<Int>("weights")` different keys. So when two helpers both pick the name "weights", one for the weight of each piece and one for the total, the two values don't land in the same slot.
-
-`Key<T>` is invariant on purpose, and this is the last variance decision of the track. Declare it `out T`, and a `Key<List<String>>` becomes a `Key<Any>`. Then `attributes[VARIETIES] = 42` would compile, with `T` inferred as `Any`, and the next read of the varieties throws `ClassCastException: class java.lang.Integer cannot be cast to class java.util.List`. The demo's `LeakyKey` does exactly that. A key is used to write as well as to read, so it can't be a producer, however few members it has. The one unchecked cast in `get` stays safe only while that holds. It's **safe by construction**: the only way in is `set(key: Key<T>, value: T)`, and the key can't pretend to be another type.
-
-**A key that decides what may be written must be invariant.**
-
-This is also a good place to stop adding generics. Four designs, two commented casts, one deliberately invariant key: if a design needs much more than that, a plainer one with a sealed class and a `when` is usually easier for the next person to read. And know the limit of all four. They check types, not meaning: the compiler will happily file a weight of minus 50 grams under exactly the right key."""
-
-CLOSING = """We started at the back door, with a board of bells and a sign-writer who only understands apples. From lesson 1's labeled box on, the whole track went into four designs: an `Either` whose `Left` fits every success type, a display case that lets readers in and keeps writers out, a board that keeps narrow listeners behind a checking adapter, and keys that carry their value's type and stay invariant.
-
-Search your code for `@Suppress("UNCHECKED_CAST")`. Each one should sit somewhere private, with a comment that says why it's safe by construction.
-
-Next, we'll start a new track, Functional programming in Kotlin, with pure functions, the idea everything else builds on. How can a function have more inputs than parameters?"""
-
+# ------------------------------------------------------------------ the record
+MSG = "From Kotlin 2.4.21 and OpenJDK 25.0.5 on the test Mac. Another version can print other words."
 L = {
-    "id": "gen-11",
-    "title": "Generics workshop: a type-safe container and event bus",
-    "minutes": 40,
-    "goal": "By the end you can build four small designs that use the whole track: an `Either<out L, out R>` that leans on `Nothing`, a storeroom with a covariant display-case view, a typed board of delivery bells that stores listeners behind adapters, and a container of typed keys that carry a `KType`. For each type parameter, you can say why it is `out`, `in` or invariant.",
-    "opening": OPENING,
-    "warmup": {
-        "q": "`sealed interface Either<out L, out R>` with `data class Left<out L>(val value: L) : Either<L, Nothing>`. In `fun <L, R, R2> Either<L, R>.map(f: (R) -> R2): Either<L, R2>`, can the `Left` branch simply return `this`?",
-        "options": [
-            "No: `this` is an `Either<L, R>`, and the function must return an `Either<L, R2>`",
-            "Yes: a `Left<L>` is an `Either<L, Nothing>`, which is an `Either<L, R2>` because `Nothing` is a subtype of `R2` and `R` is `out`",
-            "Only with an unchecked cast to `Either<L, R2>`",
-            "Only if `R2` is the same type as `R`"
-        ],
-        "answer": 1,
-        "why": "After the smart cast, `this` is a `Left<L>`, whose declared supertype is `Either<L, Nothing>`. With `out R`, `Nothing` below `R2` means `Either<L, Nothing>` is below `Either<L, R2>`. So one `Left` object is a valid result for any success type. Java, with no `Nothing`, has to build a new `Left` in that branch."
-    },
-    "sections": [
-        {
-            "h": "A problem or a fruit: Either, with two out parameters and Nothing",
-            "body": S1,
-            "try": {
-                "title": "Fold, mapLeft, then remove out",
-                "minutes": 4,
-                "steps": [
-                    "Run `EitherDemo` and `EitherDemoJava`. Compare how `mapLeft` handles the `Right` branch in each.",
-                    "In `EitherDemo.kt`, remove both `out`s from `sealed interface Either` (keep the ones on `Left` and `Right`). Predict how many lines break, then run.",
-                    "Put the `out`s back."
-                ],
-                "code": kdemo("EitherDemo", "EitherDemoJava"),
-                "expect": "Both print `grams: 180`, the problem in capitals (`Left(value=NOT A NUMBER: A HANDFUL)` in Kotlin, `Left[value=NOT A NUMBER: A HANDFUL]` for the Java record) and `wider = Right(value=180)`. Kotlin's `mapLeft` returns `this` for a `Right`; Java builds a new `Right`. Without the `out`s you get six errors: `Left` and `Right` themselves (`Type parameter 'L' is declared as 'out' but occurs in 'invariant' position ...`), `mapLeft`'s `when`, two in `parseGrams`, and `Initializer type mismatch: expected 'Either<Any, Number>', actual 'Either<String, Long>'.`"
-            },
-            "refs": [
-                {"title": "Sealed classes and interfaces (Kotlin docs)", "url": "https://kotlinlang.org/docs/sealed-classes.html", "kind": "docs"}
-            ]
-        },
-        {
-            "h": "Reading behind glass: a covariant display case on an invariant storeroom",
-            "body": S2,
-            "try": {
-                "title": "List any storeroom through its display case",
-                "minutes": 3,
-                "steps": [
-                    "Run `StoreroomDemo` (or `StoreroomDemoJava`). One `printAll` reads suppliers, crates and a writable storeroom.",
-                    "Uncomment the wrong move in each file. Predict, then run.",
-                    "Remove `out` from `DisplayCase` in the Kotlin file. Which calls to `printAll` still compile?"
-                ],
-                "code": kdemo("StoreroomDemo", "StoreroomDemoJava"),
-                "expect": "Both print the items `2`, `7` and `c-1`; Kotlin also prints `item 9` from the writable storeroom. The wrong moves fail with `Initializer type mismatch: expected 'Storeroom<Item<Long>, Long>', actual 'Storeroom<Supplier, Long>'.` (the full storeroom is invariant) and, in Java, `incompatible types: DisplayCase<Supplier> cannot be converted to DisplayCase<Item<?>>` (no wildcard on the variable). Without `out`, none of the three `printAll` calls compile."
-            }
-        },
-        {
-            "h": "The board of bells: deliveries flow out, listeners take them in",
-            "body": S3,
-            "figure": {"svg": FIG, "caption": "Deliveries are produced, listeners consume them. The board keys its adapters by the item's class and checks each item before handing it over."},
-            "try": {
-                "title": "Route deliveries to typed listeners",
-                "minutes": 4,
-                "steps": [
-                    "Run `BellBoardDemo` (or `BellBoardDemoJava`). The stock-keeper takes every `Fruit` but listens under `Apple::class`.",
-                    "Inside `Bells.listen`, uncomment wrong move 1 and comment out the adapter line below it. Read the error.",
-                    "Restore it, then uncomment wrong move 2 in `main`. Why is a listener for one kind refused for the supertype?"
-                ],
-                "code": kdemo("BellBoardDemo", "BellBoardDemoJava"),
-                "expect": "Both print `sign for Gala, 180 g`, `stock: one more Gala` and `lemon tray: Eureka`. Wrong move 1: `Argument type mismatch: actual type is '(E (of fun <E : Fruit> listen)) -> Unit', but '(Fruit) -> Unit' was expected.` Wrong move 2: `Argument type mismatch: actual type is '(Apple) -> Unit', but '(Fruit) -> Unit' was expected.`, because listening under `Fruit::class` would hand a lemon to a listener that only takes apples."
-            }
-        },
-        {
-            "h": "Keys that carry their value's type: one container, many types, no casts",
-            "body": S4,
-            "try": {
-                "title": "Store typed attributes, then break the key",
-                "minutes": 4,
-                "steps": [
-                    "Run `TypedKeysDemo` and `TypedKeysDemoJava`. Neither call site has a cast.",
-                    "Read `LeakyKey` in the Kotlin file: the same key with `out T`. Find the line where the bad value goes in, and the line where it fails.",
-                    "Uncomment the wrong move in each file. The invariant key stops at compile time what the leaky key let through."
-                ],
-                "code": kdemo("TypedKeysDemo", "TypedKeysDemoJava"),
-                "expect": "Both print `varieties = [Gala, Fuji], total = 330 g`. Kotlin then prints `ClassCastException: class java.lang.Integer cannot be cast to class java.util.List`: `leaky[leakyVarieties] = 42` compiled because `out T` let `T` be inferred as `Any`, and the read failed later. The wrong move fails with `Argument type mismatch: actual type is 'Int', but 'List<String>' was expected.` in Kotlin, and `method set in class Attributes cannot be applied to given types` in Java."
-            },
-            "refs": [
-                {"title": "Reflection: typeOf (Kotlin docs)", "url": "https://kotlinlang.org/docs/reflection.html", "kind": "docs"}
-            ]
-        }
-    ],
-    "compare": {
-        "title": "The board of bells in Java and Kotlin",
-        "java": {
-            "title": "BellBoard.java",
-            "src": "import java.util.ArrayList;\nimport java.util.HashMap;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.function.Consumer;\n\nfinal class BellBoard {\n    private final Map<Class<? extends Fruit>, List<Consumer<Fruit>>> bells = new HashMap<>();\n\n    // Consumer<? super E>: a listener for E or for any supertype of E\n    <E extends Fruit> void listen(Class<E> type, Consumer<? super E> listener) {\n        bells.computeIfAbsent(type, t -> new ArrayList<>()).add(item -> {\n            if (type.isInstance(item)) listener.accept(type.cast(item));   // the adapter\n        });\n    }\n\n    int ring(Fruit item) {\n        List<Consumer<Fruit>> listeners = bells.getOrDefault(item.getClass(), List.of());\n        listeners.forEach(l -> l.accept(item));\n        return listeners.size();\n    }\n}\n\n// board.listen(Apple.class, a -> writeSign(a));"
-        },
-        "kotlin": {
-            "title": "BellBoard.kt",
-            "src": "class BellBoard {\n    private val bells = HashMap<KClass<out Fruit>, MutableList<(Fruit) -> Unit>>()\n\n    // (E) -> Unit is already Function1<in E, ...>: a listener for any supertype of E fits\n    fun <E : Fruit> listen(type: KClass<E>, listener: (E) -> Unit) {\n        bells.getOrPut(type) { mutableListOf() }\n            .add { item -> type.safeCast(item)?.let(listener) }           // the adapter\n    }\n\n    inline fun <reified E : Fruit> listen(noinline listener: (E) -> Unit) = listen(E::class, listener)\n\n    fun ring(item: Fruit): Int {\n        val listeners = bells[item::class] ?: return 0\n        for (l in listeners) l(item)\n        return listeners.size\n    }\n}\n\n// board.listen<Apple> { writeSign(it) }"
-        },
-        "note": "The design is the same in both languages: keys from the item's run-time class, listeners stored behind an adapter that checks the class and casts, and a listener parameter that accepts supertypes. Where Java writes the variance at each use (`Class<? extends Fruit>` keys, `Consumer<? super E>` listeners), Kotlin gets it from declarations: `item::class` is already a `KClass<out Fruit>`, and a function type is already `in` on its parameter, so `(E) -> Unit` needs no projection. Kotlin also adds the reified wrapper, which needs `noinline` because the lambda is stored. Java callers can reach the `KClass` version only through `JvmClassMappingKt.getKotlinClass(Apple.class)`, so a board meant for Java code should also offer a `Class<E>` overload."
-    },
-    "worked": {
-        "title": "Receive a delivery note through all four designs",
-        "steps": [
-            {"say": "A delivery note arrives as a map of text fields, read from a paper form. 1. Parse it into an `Either` instead of throwing, so the caller decides what a bad note means.",
-             "code": "fun parseDelivery(note: Map<*, *>): Either<String, Fruit> {\n    val name = note[\"name\"] as? String ?: return Either.Left(\"missing name\")\n    val grams = (note[\"grams\"] as? Number)?.toInt() ?: return Either.Left(\"missing weight\")\n    return when (note[\"kind\"]) {\n        \"apple\" -> Either.Right(Apple(name, grams))\n        \"lemon\" -> Either.Right(Lemon(name, grams))\n        else -> Either.Left(\"unknown kind ${note[\"kind\"]}\")\n    }\n}",
-             "lang": "kotlin",
-             "alt_lang": "java",
-             "alt_code": "static Either<String, Fruit> parseDelivery(Map<?, ?> note) {\n    if (!(note.get(\"name\") instanceof String name)) return new Left<>(\"missing name\");\n    if (!(note.get(\"grams\") instanceof Number n)) return new Left<>(\"missing weight\");\n    int grams = n.intValue();\n    Object kind = note.get(\"kind\");\n    if (\"apple\".equals(kind)) return new Right<>(new Apple(name, grams));\n    if (\"lemon\".equals(kind)) return new Right<>(new Lemon(name, grams));\n    return new Left<>(\"unknown kind \" + kind);\n}"},
-            {"say": "2. Ring the bell for each good delivery. 3. Record each problem in the day's typed attributes. Self-check before reading the comment: why can `Either.Right(Apple(name, grams))` be returned where `Either<String, Fruit>` is expected? (`Right<Apple>` is an `Either<Nothing, Apple>`, and both parameters are `out`.)",
-             "code": "val LAST_PROBLEM = key<String>(\"delivery.lastProblem\")\n\nfun receive(note: Map<*, *>, board: BellBoard, today: Attributes): Int =\n    when (val parsed = parseDelivery(note)) {\n        is Either.Right -> board.ring(parsed.value)          // the item flows out to the listeners\n        is Either.Left -> { today[LAST_PROBLEM] = parsed.value; 0 }\n    }",
-             "lang": "kotlin",
-             "alt_lang": "java",
-             "alt_code": "static final Key<String> LAST_PROBLEM = Key.of(\"delivery.lastProblem\", new TypeRef<String>() {});\n\nstatic int receive(Map<?, ?> note, BellBoard board, Attributes today) {\n    return switch (parseDelivery(note)) {\n        case Right<String, Fruit> r -> board.ring(r.value());\n        case Left<String, Fruit> l -> { today.set(LAST_PROBLEM, l.value()); yield 0; }\n    };\n}"},
-            {"say": "4. Wire the listeners once, when the shop opens. The stock-keeper is a `(Fruit) -> Unit` and listens under both kinds; the sign-writer only understands apples. A nightly report lists the suppliers through the covariant `DisplayCase<Item<*>>`. Every type parameter in this flow has the variance its role demands, and the only casts are the two that are safe by construction: `safeCast` in the board's adapter, and the unchecked cast inside `Attributes.get`.",
-             "code": "val stockCount: (Fruit) -> Unit = { stock.add(it.name, it.grams) }\nboard.listen(Apple::class, stockCount)\nboard.listen(Lemon::class, stockCount)\nboard.listen<Apple> { signs.write(it.name) }\n\nreceive(mapOf(\"kind\" to \"apple\", \"name\" to \"Gala\", \"grams\" to 180), board, today)   // 2 listeners ran\nreceive(mapOf(\"kind\" to \"apple\", \"name\" to \"Fuji\"), board, today)                    // today[LAST_PROBLEM] == \"missing weight\"",
-             "lang": "kotlin",
-             "alt_lang": "java",
-             "alt_code": "Consumer<Fruit> stockCount = f -> stock.add(f.getName(), f.getGrams());\nboard.listen(Apple.class, stockCount);\nboard.listen(Lemon.class, stockCount);\nboard.listen(Apple.class, a -> signs.write(a.getName()));\n\nreceive(Map.of(\"kind\", \"apple\", \"name\", \"Gala\", \"grams\", 180), board, today);   // 2 listeners ran\nreceive(Map.of(\"kind\", \"apple\", \"name\", \"Fuji\"), board, today);                  // LAST_PROBLEM is \"missing weight\""}
-        ]
-    },
-    "lab": {
-        "title": "Build Either, a storeroom, a board of bells and typed keys",
-        "minutes": 16,
-        "files": [
-            f"{LAB}/main/kotlin/workbench/generics/l11/Either.kt",
-            f"{LAB}/main/kotlin/workbench/generics/l11/Storeroom.kt",
-            f"{LAB}/main/kotlin/workbench/generics/l11/BellBoard.kt",
-            f"{LAB}/main/kotlin/workbench/generics/l11/Attributes.kt",
-            f"{LAB}/main/kotlin/workbench/generics/l11/Callers.kt"
-        ],
-        "run": "./gradlew :generics:test --tests 'workbench.generics.l11.*'",
-        "steps": [
-            "Run the tests. All thirteen fail. Work through the files in order; each part has its own tests.",
-            "`Either.kt` (a TODO in each of two functions): write `map` with `is Either.Left -> this`, and `getOrElse`.",
-            "`Storeroom.kt` (TODOs 1 to 3): add `out` to `DisplayCase`. Back `InMemoryStoreroom` with a `java.util.TreeMap<ID, T>`. Write `saveAll` and `describeAll`.",
-            "`BellBoard.kt` (TODOs 4 to 6): store an adapter in `listen`, make the one-argument `listen` inline with a `reified E` and a `noinline` listener, and write `ring` so it returns the number of listeners that ran.",
-            "`Attributes.kt` (TODOs 7 and 8): make `key` inline and reified with `typeOf<T>()`, then write `set`, `get`, `getOrDefault` and `remove`. Use `key in values` for `getOrDefault`, so a stored `null` is not mistaken for a missing key.",
-            "Run until all thirteen pass. Then remove `out` from `DisplayCase` once more and watch which test turns red."
-        ],
-        "hints": [
-            "A `TreeMap` works as `byId[item.id] = item`, and `byId.values.toList()` is already in id order.",
-            "The adapter is `bells.getOrPut(type) { mutableListOf() }.add { item -> type.safeCast(item)?.let(listener) }`. `safeCast` needs `import kotlin.reflect.safeCast`.",
-            "`ring`: `val listeners = bells[item::class] ?: return 0`, then call each one and return `listeners.size`.",
-            "Each unchecked cast in `Attributes` needs `@Suppress(\"UNCHECKED_CAST\")`. Write one comment that says why it's safe: only `set(key: Key<T>, value: T)` puts values in, and `Key` is invariant."
-        ],
-        "done_when": "All thirteen tests in `WorkshopTest` pass."
-    },
-    "drill": {
-        "title": "Write Either and map from memory",
-        "minutes": 5,
-        "prompt": "Close this page. Write `Either` with `Left` and `Right` in Kotlin, with the variance and the `Nothing` that let `map` return `this` for a `Left`. Write `map`. Then write the Java version with a sealed interface and records, and point at the line where Java has to build a new object.",
-        "answer": {
-            "lang": "kotlin",
-            "src": "sealed interface Either<out L, out R> {\n    data class Left<out L>(val value: L) : Either<L, Nothing>\n    data class Right<out R>(val value: R) : Either<Nothing, R>\n}\n\nfun <L, R, R2> Either<L, R>.map(f: (R) -> R2): Either<L, R2> = when (this) {\n    is Either.Left -> this                      // Either<L, Nothing> is an Either<L, R2>\n    is Either.Right -> Either.Right(f(value))\n}",
-            "alt": {"lang": "java", "title": "Either.java", "src": "sealed interface Either<L, R> permits Left, Right {}\nrecord Left<L, R>(L value) implements Either<L, R> {}\nrecord Right<L, R>(R value) implements Either<L, R> {}\n\nstatic <L, R, R2> Either<L, R2> map(Either<L, R> e, Function<? super R, ? extends R2> f) {\n    return switch (e) {\n        case Left<L, R> l -> new Left<>(l.value());          // here: no Nothing, so a new Left\n        case Right<L, R> r -> new Right<>(f.apply(r.value()));\n    };\n}"}
-        }
-    },
-    "recap": [
-        "`Either<out L, out R>` with `Left : Either<L, Nothing>` lets one `Left` stand for every success type, so `map` can return `this`. Java must rebuild it.",
-        "When a type both reads and writes `T`, give the reading half its own `out T` interface, the display case. Readers get covariance; the full storeroom stays invariant and safe.",
-        "On a board of bells, deliveries are produced and listeners consume. Keys are `KClass<out Fruit>` from `item::class`, listeners sit behind a `safeCast` adapter rather than a cast, and a reified wrapper that stores its lambda needs `noinline`.",
-        "A typed key carries its value's type (`Key<T>` with a `KType` inside), so reads need no cast and same-named keys of different types don't collide.",
-        "A key is used to write, so it must be invariant. With `out T`, a wrong value goes in and fails later as a `ClassCastException`.",
-        "The limit: these designs check types, not meaning, and the board rings only for the exact class. When a design needs much more, a sealed class and a `when` are often plainer."
-    ],
-    "closing": CLOSING,
-    "quiz": [
-        {
-            "q": "Which interface can safely be declared with `out T`?",
-            "options": [
-                "`interface Storeroom<T> { fun save(item: T): T }`",
-                "`interface Slot<T> { var current: T }`",
-                "`interface DisplayCase<T> { fun findAll(): List<T> }`",
-                "`interface Key<T> { val name: String }`, used as `set(key: Key<T>, value: T)`"
-            ],
-            "answer": 2,
-            "why": "`DisplayCase` only hands `T` out. `save` takes a `T`, and a `var` is both read and written, so those must be invariant. The key is the subtle one: it has no `T` member at all, so `out T` would compile, but it is used to choose what may be written, and `out` would let `set(key, 42)` through."
-        },
-        {
-            "q": "On the board of bells, why can't `listen` simply do `bells[type]!!.add(listener)` with `listener: (E) -> Unit` and a list of `(Fruit) -> Unit`?",
-            "options": [
-                "Because lambdas can't be stored in a map",
-                "Because `(E) -> Unit` is not a `(Fruit) -> Unit`: function parameters are `in`, and a listener for apples can't take a lemon",
-                "Because `E` is erased, so the list can't hold it",
-                "It can; the adapter is only there for speed"
-            ],
-            "answer": 1,
-            "why": "A `(Fruit) -> Unit` must accept every fruit. A listener that only takes `Apple` doesn't, so the compiler refuses the `add`. The adapter takes any fruit and passes on only those that `safeCast` to `E`. The other direction works: a `(Fruit) -> Unit` listener is an `(Apple) -> Unit`."
-        },
-        {
-            "q": "Why does the reified `listen` need `noinline` on its listener parameter?",
-            "options": [
-                "Because reified functions can't take lambdas",
-                "Because Java callers need it",
-                "Because the listener is stored in the map, so it must exist as an object instead of being inlined",
-                "Because `noinline` makes the type parameter reified"
-            ],
-            "answer": 2,
-            "why": "Lambdas passed to an inline function are inlined too, so they don't exist as values. A lambda you store, return or pass on to a function that isn't inline must stay an object, which `noinline` asks for. It has nothing to do with `reified`, which is about the type parameter."
-        },
-        {
-            "q": "`data class Key<T>(val name: String, val type: KType)`. Why include the `KType` when the key already has a name?",
-            "options": [
-                "So that `key<List<Int>>(\"weights\")` and `key<Int>(\"weights\")` are different keys and can't collide",
-                "Because a data class needs at least two properties",
-                "So that `get` can cast without an unchecked warning",
-                "Because a `KType` makes the key covariant"
-            ],
-            "answer": 0,
-            "why": "With the name alone, two keys with the same name and different value types would share one slot, and reading one would return the other's value. The `KType` from `typeOf<T>()` makes them unequal. The cast in `get` is still unchecked; it is safe because only `set` puts values in."
-        },
-        {
-            "q": "From \"Star projection: when you don't know the type\": a helper reports the size of any in-memory list, a `MutableList<Apple>`, a `MutableList<String>` or anything else, and may clear it. Which parameter type fits best?",
-            "options": [
-                "`MutableList<Any?>`",
-                "`MutableList<in Any>`",
-                "`MutableList<Fruit>`",
-                "`MutableList<*>`"
-            ],
-            "answer": 3,
-            "why": "The helper neither reads typed elements nor writes any, so a star projection says exactly that and accepts every mutable list, while still allowing `size` and `clear()`. `MutableList<Any?>` accepts only lists whose element type is exactly `Any?`, and `in Any` accepts only lists of `Any` or `Any?`. `MutableList<Fruit>` turns away both the apple list and the string list.",
-            "from": "gen-07"
-        }
-    ],
-    "flashcards": [
-        {"front": "Why is `Left` declared `Left<out L>(val value: L) : Either<L, Nothing>`?", "back": "So one `Left` fits `Either<L, R>` for every `R`: `Nothing` is a subtype of every type, and `Either` is `out` in `R`."},
-        {"front": "A storeroom both saves and returns `T`. How do you let read-only code accept a storeroom of any item?", "back": "Split out `interface DisplayCase<out T> { fun findAll(): List<T> }` and have the full `Storeroom` extend it. Readers take `DisplayCase<Item<*>>`."},
-        {"front": "What type do the keys of a class-keyed board of bells have, and why?", "back": "`KClass<out Fruit>`, because `item::class` on a `Fruit` has exactly that type."},
-        {"front": "How do you store an `(Apple) -> Unit` in a list of `(Fruit) -> Unit`?", "back": "Wrap it: `{ item -> Apple::class.safeCast(item)?.let(listener) }`. The adapter takes any fruit and passes on only an `Apple`."},
-        {"front": "When does a lambda parameter of an inline function need `noinline`?", "back": "When the function stores it, returns it or passes it to code that isn't inline, as `listen` does with its map of listeners."},
-        {"front": "Why must a typed `Key<T>` be invariant?", "back": "It decides what may be written. With `out T`, a `Key<List<String>>` could act as a `Key<Any>`, `set(key, 42)` would compile, and the next read would throw `ClassCastException`."}
-    ],
-    "terms": [
-        {"term": "Either", "plain": "A result that is a problem (`Left`) or a value (`Right`), declared `out` in both."},
-        {"term": "Interface segregation by variance", "plain": "Splitting a type's reading half into its own covariant interface, so readers get flexibility the full type can't have."},
-        {"term": "Event bus", "plain": "An object that passes each event, a message that something happened, to everyone who asked for that kind of event."},
-        {"term": "Adapter", "plain": "A small wrapper that turns one function type into another, here by checking the item's class first."},
-        {"term": "noinline", "plain": "Marks a lambda parameter of an inline function that must stay an object, because it is stored."},
-        {"term": "Typed key", "plain": "A key object that carries the type of its value, so a container can return that type without casts."},
-        {"term": "Safe by construction", "plain": "An unchecked cast that can't fail, because a private rule guarantees what was stored."}
-    ],
-    "explain_back": {
-        "prompt": "A teammate reviews the lab's `BellBoard` and asks two things: why the board wraps every listener in a lambda instead of storing it directly, and why the stock-keeper, typed `(Fruit) -> Unit`, can listen under `Apple::class`. Explain both with the producer and consumer picture.",
-        "answer": "Deliveries are produced at the back door and consumed by listeners, so a listener's type is `in` on its parameter. That gives both answers. A listener typed `(Apple) -> Unit` can only consume apples, so it is not a `(Fruit) -> Unit`, which must consume any fruit. The board keeps one list of `(Fruit) -> Unit` per class, so it can't store the apple listener as it is. It stores an adapter instead: a function that takes any `Fruit`, checks it with `Apple::class.safeCast`, and passes it on only if it really is an apple. Casting the listener would compile, but it would fail with a `ClassCastException` inside the listener the first time a lemon arrived. The stock-keeper goes the other way. It consumes every `Fruit`, so it can certainly consume apples. Because the parameter is `in`, a `(Fruit) -> Unit` is an `(Apple) -> Unit`, and `listen(Apple::class, stockCount)` type-checks with `E = Apple`."
-    },
-    "deeper": {
-        "minutes": 10,
-        "body": "Each design has a natural next step.\n\nThe board rings only for the item's exact class. To ring a listener under `Fruit::class` for an apple too, `ring` must walk the item's supertypes. Without kotlin-reflect you can do that through Java reflection: `item.javaClass.interfaces` and `item.javaClass.superclass`, converted with `.kotlin`. With kotlin-reflect, `KClass.allSuperclasses` lists them directly. Cache the result per class, since the walk is the same every time.\n\n`Either` gets more useful with `flatMap`, which chains steps that can each fail: `fun <L, R, R2> Either<L, R>.flatMap(f: (R) -> Either<L, R2>): Either<L, R2>`. Its `Left` branch returns `this` for the same reason `map` can. The standard library's own `Result<out T>` is declared `out` too, but its failure side is always a `Throwable`; `Either` lets the problem be a type of your own, such as a `DeliveryProblem`. Libraries such as Arrow ship a full `Either`.\n\nThe storeroom can grow a write-only view as well: `interface Intake<in T> { fun save(item: T) }`. A loader that writes `Supplier`s can then accept an `Intake<Item<Long>>`. With both views, the invariant `Storeroom` is simply the type that is both.\n\nThe typed keys can carry a default: `class Key<T>(val name: String, val type: KType, val default: T)`, with `get` returning `T` instead of `T?`. Keep `Key` invariant when you do: `default` is read, but `set` still writes through the key."
-    },
-    "sources": [
-        {"title": "Generics: variance, in and out (Kotlin docs)", "url": "https://kotlinlang.org/docs/generics.html"},
-        {"title": "Reflection (Kotlin docs)", "url": "https://kotlinlang.org/docs/reflection.html"},
-        {"title": "Inline functions: noinline (Kotlin docs)", "url": "https://kotlinlang.org/docs/inline-functions.html"},
-        {"title": "Sealed classes and interfaces (Kotlin docs)", "url": "https://kotlinlang.org/docs/sealed-classes.html"}
-    ]
-}
+ "id": "gen-11",
+ "format": 2,
+ "title": "Generics workshop: a type-safe container and event bus",
+ "minutes": 60,
+ "goal": "By the end, you can build four designs: a result type, a storeroom with a reading half, a board of bells and typed keys. You can say for each type parameter why it has `out`, `in` or no word.",
+ "before": [
+  {"id": "gen-04", "idea": "`out T` is correct when a type only gives a `T`. Then a box of apples is a box of fruit."},
+  {"id": "gen-09", "idea": "`typeOf<List<String>>()` gives a `KType`, the full type. `safeCast` gives `null` for a wrong class."},
+  {"id": "gen-10", "idea": "`Nothing` has no values and is a subtype of each type. A function type has `in` on its parameter."}
+ ],
+ "warmup": {
+  "q": "`sealed interface Either<out L, out R>` has the class `Right<out R>(val value: R) : Either<Nothing, R>`. A function must return an `Either<Int, Long>`. Can it return a `Right<Long>`?",
+  "options": ["No: its `L` is `Nothing`, and not `Int`", "Only with an unchecked cast", "Yes: `Nothing` is a subtype of `Int`, and `L` has `out`", "Only when the value of the `Right` is `null`"],
+  "answer": 2,
+  "why": "A `Right<Long>` is an `Either<Nothing, Long>`. `Nothing` is a subtype of `Int`. With `out L`, the `Either<Nothing, Long>` is then an `Either<Int, Long>`. `EitherDemo` returns a `Right` in this way."
+ },
+ "sections": [
+  {"h": "One `Right` fits each problem type, with `out` and `Nothing`", "body": S0, "figure": FIG0,
+   "refs": [{"title": "Sealed classes and interfaces (Kotlin documentation)", "url": "https://kotlinlang.org/docs/sealed-classes.html", "kind": "docs"}],
+   "try": {"title": "Change the problem, then remove out", "minutes": 4,
+    "steps": ["Run the command of the box from the `labs` folder, and then the Java twin.",
+              "Remove the slashes of the wrong line, and run. Then put them back.",
+              "Remove the two `out` words from `sealed interface Either`. Predict the number of errors, and run. Then put them back.",
+              "In the Java twin, use the wrong line in the place of the line above it, and run."],
+    "code": demo("EitherDemo"),
+    "expect": """The demo prints `grams: 180`, the problem in capital letters, `the same object? true` and `wider = Right(value=180)`. Java prints `false` for the same object. The wrong line gives `'when' expression must be exhaustive.`
 
+With no `out`, there are six errors. Two are in `Left` and `Right`: `Type parameter 'L' is declared as 'out' but occurs in 'invariant' position`. The Java line gives `Right<L,R> cannot be converted to Either<L2,R>`. """ + MSG}},
+  {"h": "Give the half that reads its own interface", "body": S1, "figure": FIG1,
+   "try": {"title": "Read each storeroom with one function", "minutes": 4,
+    "steps": ["Run the command of the box, and read the four items.",
+              "Remove the slashes of the wrong line, and run. Then put them back.",
+              "Remove the `out` from `DisplayCase`, and run. Count the calls of `printAll` that fail. Then put it back.",
+              "Run the Java twin, and do the same with its wrong line."],
+    "code": demo("StoreroomDemo"),
+    "expect": """The demo prints the items 2, 7, c-1 and 9. The wrong line gives `Initializer type mismatch`. With no `out`, the three calls of `printAll` fail, with `Argument type mismatch: actual type is 'DisplayCase<Supplier>', but 'DisplayCase<Item<*>>' was expected.` for the first one.
+
+The Java line gives `DisplayCase<Supplier> cannot be converted to DisplayCase<Item<?>>`. """ + MSG}},
+  {"h": "An adapter checks each delivery before the listener gets it", "body": S2, "figure": FIG2,
+   "refs": [{"title": "Inline functions: noinline (Kotlin documentation)", "url": "https://kotlinlang.org/docs/inline-functions.html#noinline", "kind": "docs"}],
+   "try": {"title": "Ring the bells, then try the cast", "minutes": 5,
+    "steps": ["Run the command of the box, and read the three lines.",
+              "Run `CastListenerDemoKt` with the same command. Find the line where the lemon goes in.",
+              "In `BellBoardDemo`, remove the slashes of the three wrong lines, one at a time.",
+              "Run the Java twin, and do the same with its wrong line."],
+    "code": demo("BellBoardDemo"),
+    "expect": """The demo prints `sign for Gala, 180 g`, `stock: one more Gala` and `lemon tray: Eureka`. `CastListenerDemo` prints `the listener is on the board`, `sign for Gala` and the `ClassCastException`.
+
+Wrong lines 1 and 3 give `Argument type mismatch`. Wrong line 2 gives `Illegal usage of inline parameter 'listener: (E) -> Unit'. Add 'noinline' modifier to the parameter declaration.` The Java line gives `method listen in class Bells cannot be applied to given types`. """ + MSG}},
+  {"h": "A typed key gives each value its type back", "body": S3, "figure": FIG3,
+   "try": {"title": "Store facts of different types", "minutes": 3,
+    "steps": ["Run the command of the box, and read the two lines.",
+              "Remove the slashes of the wrong line, and run. Then put them back.",
+              "Run the Java twin, and do the same with its wrong line."],
+    "code": demo("TypedKeysDemo"),
+    "expect": """The two demos print `varieties = [Gala, Fuji], total = 330 g` and `weights = [180, 150] and 330, equal keys? false`. The wrong line gives `Argument type mismatch: actual type is 'Int', but 'List<String>' was expected.` Java gives `method set in class Attributes cannot be applied to given types`. """ + MSG}},
+  {"h": "A key for writing has no `out`", "body": S4, "figure": FIG4,
+   "refs": [{"title": "Generics: variance (Kotlin documentation)", "url": "https://kotlinlang.org/docs/generics.html#variance", "kind": "docs"}],
+   "try": {"title": "Break the container with one word", "minutes": 3,
+    "steps": ["Run the command of the box, and read the two lines.",
+              "Remove the `out` from `LeakyKey`, and run. Then put it back.",
+              "In the Java twin, change `Key<? extends T> key` to `Key<T> key`, and run."],
+    "code": demo("LeakyKeyDemo"),
+    "expect": """The two demos print `42 is in the place of the varieties` and the `ClassCastException`. With no `out`, the line with 42 does not compile: `Argument type mismatch: actual type is 'Int', but 'List<String>' was expected.` Java gives `method set in class LeakyAttributes cannot be applied to given types`. """ + MSG}}
+ ],
+ "analogy": "Picture the back door of the shop, with a board of bells. A delivery comes, and the board rings. The sign-writer knows only apples. So there is a door with a check in front of him: it reads the box, and lets only an apple go on.\n\nThe board is the class `Bells`, and the sign-writer is a listener for an `Apple`. The door is the adapter. It takes each `Fruit`, and it gives only an `Apple`.\n\nThe picture breaks in one place. A person at a door can send a lemon to a different room. The adapter does not do that. It drops the lemon for this listener, and nobody gets a message.",
+ "in_your_world": "Search your code for `@Suppress(\"UNCHECKED_CAST\")`, and for `@SuppressWarnings(\"unchecked\")` in Java. For each one, ask: which rule makes this cast safe? Write the rule in a comment. If you find no rule, put a check there, as the adapter does.\n\nThen look for a `Map<String, Any>` or a `Map<String, Object>` with a cast at each read. A typed key removes the casts of the callers, and leaves one cast in one private place.\n\nKeep the design small. If it needs more type parameters than you can explain to a person on your team, use a sealed class and a `when`.",
+ "mistake": "The usual mistake is to cast the listener, with `@Suppress(\"UNCHECKED_CAST\")`, because the list does not accept it. The first test uses an apple and passes. The error comes with the first lemon, in the code of the sign-writer, and not in the board.\n\nThe fix is the adapter: one line, with `safeCast`. Test the board with a delivery of a different kind too.",
+ "compare": {
+  "title": "One function that reads each storeroom",
+  "java": {"title": "StoreroomDemoJava.java", "src": J_DC},
+  "kotlin": {"title": "StoreroomDemo.kt", "src": cut(f"{P}/StoreroomDemo.kt", "interface DisplayCase", "interface DisplayCase") + "\n\n" + cut(f"{P}/StoreroomDemo.kt", "fun printAll", "for (item") + "\n}"},
+  "note": """In Kotlin, the person who writes `DisplayCase` writes `out` one time. Each reader then takes a `DisplayCase<Item<*>>`, with no more words.
+
+In Java, the person who writes the reader writes `? extends`, and does it again for each new reader. The two forms are equally safe. The Kotlin form has one place to get right."""
+ },
+ "worked": {
+  "title": "Receive a delivery note with three of the designs",
+  "steps": [
+   {"say": "A delivery note is a map of texts and numbers. Read it into an `Either`. A field that is not there gives a `Left`, and no exception.",
+    "code": cut(B, "fun readNote", "else ->") + "\n    }\n}", "lang": "kotlin", "alt_code": cut(BJ, "static Either<String, Fruit> readNote", "return new Left<>(\"no bell") + "\n}", "alt_lang": "java"},
+   {"say": "Use the two cases. A good note rings the bells. A problem goes into the attributes, with a typed key. With no line for the `Left`, the compiler said `'when' expression must be exhaustive.`",
+    "code": cut(B, "val LAST_PROBLEM", "val LAST_PROBLEM") + "\n\n" + cut(B, "fun receive", "is Either.Left ->") + "\n    }\n}", "lang": "kotlin", "alt_code": cut(BJ, "static final Key<String> LAST_PROBLEM", "static final Key<String> LAST_PROBLEM") + "\n\n" + cut(BJ, "static void receive", "case Left") + "\n    }\n}", "alt_lang": "java"},
+   {"say": "Put the listeners on the board. The sign-writer waits for apples. The stock-keeper waits for each fruit, and the adapter of `Fruit::class` lets each delivery go on.",
+    "code": cut(B, "bells.listen(Apple", "bells.listen(Fruit"), "lang": "kotlin", "alt_code": cut(BJ, "bells.listen(Apple", "bells.listen(Fruit"), "alt_lang": "java"},
+   {"say": "Send two notes. The second one has no weight. `DeliveryDemo` printed `sign for Gala`, `stock: 180 g more` and `last problem: no weight for Fuji`.",
+    "code": cut(B, "receive(mapOf(", "println(\"last problem"), "lang": "kotlin", "alt_code": cut(BJ, "receive(Map.of(", "System.out.println(\"last problem"), "alt_lang": "java"}
+  ]
+ },
+ "lab": {
+  "title": "Build Either, a storeroom, a board of bells and typed keys",
+  "minutes": 15,
+  "files": [f"{lab}/main/kotlin/workbench/generics/l11/{n}.kt" for n in ("Either", "Storeroom", "BellBoard", "Attributes")],
+  "run": "./gradlew :generics:test --tests 'workbench.generics.l11.*'",
+  "steps": [
+   "Run the tests from the `labs` folder. On the test Mac, all thirteen failed. Then write `map` and `getOrElse` in `Either.kt`.",
+   "In `Storeroom.kt`, do TODO 1 to TODO 3. Keep the items in a `java.util.TreeMap<ID, T>`. Run the tests: six pass.",
+   "In `BellBoard.kt`, do TODO 4 to TODO 6. This board has one list for each class. Run the tests: ten pass.",
+   "In `Attributes.kt`, do TODO 7 and TODO 8. Run, until all thirteen tests pass.",
+   "Remove the `out` from `DisplayCase`, and run. One test fails. Read its message, and put the `out` back."
+  ],
+  "hints": [
+   "A `TreeMap` keeps its keys in order. So `byId.values.toList()` gives the items in the order of their ids.",
+   "`bells.getOrPut(type) { mutableListOf() }` gives the list for a class, and makes it the first time. Put the adapter in it.",
+   "`ring` reads the list for `item::class`. With no list, it returns 0.",
+   "In `getOrDefault`, ask `key in values`. Then a value that is `null` is not the same as no value."
+  ],
+  "done_when": "All thirteen tests in `WorkshopTest` pass."
+ },
+ "drill": {
+  "title": "Write Either and mapLeft",
+  "minutes": 5,
+  "prompt": "Close this page. Write `Either` with `Left` and `Right` in Kotlin. The function `mapLeft` must return `this` for a `Right`. Then write the two in Java, with a sealed interface and records. Point at the line where Java makes a new object.",
+  "answer": {"lang": "kotlin", "src": K_EI, "alt": {"lang": "java", "title": "The Java form", "src": J_EI}}
+ },
+ "recap": [
+  "With `out` and `Nothing`, one `Right` is an `Either` for each problem type. Kotlin returns it as it is, and Java makes a new one.",
+  "Put the functions that only give a `T` into an interface with `out`. Readers take it, and the full type stays exact.",
+  "Store a listener behind an adapter with `safeCast`. A cast compiles, and it fails at the first wrong delivery.",
+  "A `Key<T>` with a `KType` gives each value its type. Two keys with one name and two types are different.",
+  "A key controls what you write, so it has no `out`. The compiler accepts the `out`, and the next read fails."
+ ],
+ "quiz": [
+  {"q": "Which interface can have `out T`, and stays safe?",
+   "options": ["`interface Storeroom<T> { fun save(item: T): T }`", "`interface Slot<T> { var current: T }`", "`interface DisplayCase<T> { fun findAll(): List<T> }`", "`interface Key<T> { val name: String }`, with a function `set(key: Key<T>, value: T)`"],
+   "answer": 2,
+   "why": "`findAll` only gives a `T`. `save` takes one, and you can write a `var`. The `Key` compiles with `out`, because it has no member with a `T`. But then `set` accepts a value of the wrong type."},
+  {"q": "The list of the board is for `(Fruit) -> Unit`. Why does it not accept a listener of the type `(Apple) -> Unit`?",
+   "options": ["A list cannot hold a lambda", "The listener cannot take a lemon, and the list promises that it can", "The type `Apple` is erased, so the list cannot know it", "The listener has no name"],
+   "answer": 1,
+   "why": "Each function in the list must take each `Fruit`. The other direction works: a `(Fruit) -> Unit` is an `(Apple) -> Unit`, because it takes each fruit."},
+  {"q": "The board stores a cast listener: `listener as (Fruit) -> Unit`. When does the program find the mistake?",
+   "options": ["When you compile, as an error", "At the cast, when the listener goes on the board", "Never: the lemon goes to the sign-writer as an apple", "At the first delivery of a different kind"],
+   "answer": 3,
+   "why": "The cast checks nothing, because the type is erased. In `CastListenerDemo`, the apple came with no problem. The lemon gave the `ClassCastException`, in the code of the listener."},
+  {"q": "A person on your team removes the `KType` from `Key`, because the name is sufficient. Two modules use the name \"weights\", one for a list and one for a number. What happens?",
+   "options": ["The second write replaces the first value, and a read fails", "The code does not compile, because the names are equal", "Nothing changes, because `T` is in the key", "The container keeps the two values in one list"],
+   "answer": 0,
+   "why": "`T` is erased, so two keys with one name are equal at run time. The two facts then have one place. A read of the list finds a number, and the cast fails."},
+  {"q": "A function prints the size of any list in memory, and then clears it. It can be a `MutableList<Apple>` or a `MutableList<String>`. Which parameter type is the best?",
+   "options": ["`MutableList<Any?>`", "`MutableList<in Any>`", "`MutableList<Fruit>`", "`MutableList<*>`"],
+   "answer": 3,
+   "why": "The function reads no element with a type, and writes none. A star accepts each list, and `size` and `clear()` still work. The other types do not accept a `MutableList<Apple>`.",
+   "from": "gen-07"}
+ ],
+ "flashcards": [
+  {"front": "Why is `Right<out R>` an `Either<Nothing, R>`?", "back": "It has no problem in it. With `Nothing` and `out`, it is an `Either<L, R>` for each `L`."},
+  {"front": "A type reads and writes a `T`. How do you let a reader take each kind?", "back": "Put the functions that read into an interface with `out T`. The full type extends it, and the reader takes the small interface."},
+  {"front": "How do you put an `(Apple) -> Unit` in a list of `(Fruit) -> Unit`?", "back": "With an adapter: `{ item -> Apple::class.safeCast(item)?.let(listener) }`."},
+  {"front": "When does a lambda parameter need `noinline`?", "back": "When an `inline` function stores the lambda, in a list or in a pair."},
+  {"front": "Why is there a `KType` in a typed key?", "back": "`T` is erased. With the `KType`, two keys with one name and two types are different at run time."},
+  {"front": "Why does a typed key have no `out`?", "back": "It controls a write. With `out`, the key for a list is also a key for `Any`, and a number goes in."}
+ ],
+ "terms": [
+  {"term": "Either", "plain": "A result with one of two values: a problem (`Left`) or a good value (`Right`)."},
+  {"term": "Event bus", "plain": "An object that gives each event to the functions that asked for it."},
+  {"term": "Listener", "plain": "A function that you give to an event bus. The bus calls it for each event of its kind."},
+  {"term": "Adapter", "plain": "A small function or object that changes one type into another. Here, it checks the class first."},
+  {"term": "noinline", "plain": "A word on a lambda parameter of an inline function. The lambda is then an object, and you can store it."},
+  {"term": "Typed key", "plain": "A key with the type of its value. The container gives the value back with that type."}
+ ],
+ "explain_back": {
+  "prompt": "A person on your team reads the board of bells and asks two questions. Why is there a lambda around each listener? And why can the stock-keeper, a `(Fruit) -> Unit`, wait for apples? Explain the two with the door and the sign-writer.",
+  "answer": "The board has one list, and each function in it must take each fruit. The sign-writer takes only apples, so he does not fit in the list. The lambda is a door in front of him. It takes each fruit, checks the class with `safeCast`, and lets only an apple go on. A cast of the listener compiles too, but it is no door. The first lemon then gives a `ClassCastException` in the code of the sign-writer. The stock-keeper is the other direction. He takes each fruit, so he can also take an apple. A function type has `in` on its parameter, so a `(Fruit) -> Unit` is an `(Apple) -> Unit`. He needs no change."
+ },
+ "deeper": {
+  "minutes": 6,
+  "body": """The board of the lab has one list for each class, and it reads the list of `item::class`. That is the exact class. So who hears an apple, when a listener waits for `Fruit::class`? Run this command in the `labs` folder:
+
+```text
+./gradlew :generics:demo -Pmain=workbench.generics.l11.demo.BellWalkDemoKt
+```
+
+On the test Mac, it printed:
+
+```text
+the exact class: [sign-writer]
+with the supertypes: [sign-writer, stock-keeper]
+```
+
+No delivery has the exact class `Fruit`, because `Fruit` is an interface. So a board with exact classes never calls the stock-keeper under `Fruit::class`. The function `kinds` of the demo goes from the class to its interfaces and its superclass, and finds the two names.
+
+The small board `Bells` of part 3 has no such limit. It asks each adapter, and `safeCast` accepts a subclass. The price is one check for each listener, at each delivery.
+
+Kotlin has a result type in its standard library too: `Result<out T>`. In the source of version 2.4.21, it has one type parameter, with `out`. Its problem is always a `Throwable`. With an `Either`, you choose the type of the problem."""
+ },
+ "sources": [
+  {"title": "Generics (Kotlin documentation)", "url": "https://kotlinlang.org/docs/generics.html"},
+  {"title": "Sealed classes and interfaces (Kotlin documentation)", "url": "https://kotlinlang.org/docs/sealed-classes.html"},
+  {"title": "Inline functions (Kotlin documentation)", "url": "https://kotlinlang.org/docs/inline-functions.html"}
+ ]
+}
 out = ROOT / "content/lessons/gen-11.json"
-out.write_text(json.dumps(L, indent=2, ensure_ascii=False) + "\n")
-print("wrote", out)
+out.write_text(json.dumps(L, indent=1, ensure_ascii=False) + "\n")
+print(out)

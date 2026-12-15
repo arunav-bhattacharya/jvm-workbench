@@ -2,28 +2,29 @@ package workbench.generics.l09.demo
 
 import java.lang.reflect.ParameterizedType
 import java.lang.reflect.Type
-import kotlin.reflect.KType
 import kotlin.reflect.javaType
 import kotlin.reflect.typeOf
 
-/** A super type token written in Kotlin: the anonymous subclass remembers its superclass's type argument. */
+/** A super type token. The anonymous subclass is a declaration, so its superclass keeps the type argument. */
 abstract class TypeRef<T> {
     val type: Type = (javaClass.genericSuperclass as ParameterizedType).actualTypeArguments[0]
 }
 
-/** typeOf through a reified T keeps the whole type. T::class here would keep only the class. */
-inline fun <reified T> tokenOf(): KType = typeOf<T>()
+/** In a generic function with an ordinary T, the token holds the letter T. */
+fun <T> listToken(): Type = object : TypeRef<MutableList<T>>() {}.type
 
-@OptIn(ExperimentalStdlibApi::class)                  // KType.javaType still needs the opt-in in 2.4.21
+@OptIn(ExperimentalStdlibApi::class)                  // KType.javaType needs the opt-in in Kotlin 2.4.21
 fun main() {
-    val t = typeOf<Map<String, List<Int>>>()       // each variety's name, and the grams of each piece
-    println("typeOf:           $t")
-    println("arguments:        ${t.arguments.size}, second is ${t.arguments[1]}")
-    println("javaType:         ${t.javaType}")
-    println("tokenOf<List<String>>() == typeOf<List<String>>(): ${tokenOf<List<String>>() == typeOf<List<String>>()}")
-    println("List<String> == List<Int> as KTypes: ${typeOf<List<String>>() == typeOf<List<Int>>()}")
-    println("super type token: ${object : TypeRef<Map<String, List<Int>>>() {}.type}")
+    // 1. The token holds the full type.
+    println("token:    ${object : TypeRef<MutableList<String>>() {}.type}")
 
-    // Wrong move. Uncomment, predict the error, then run.
-    // val k = List<String>::class
+    // 2. The limit: the letter T, and not String.
+    println("in a generic function: ${listToken<String>()}")
+
+    // 3. A Kotlin List is declared with out, and the token writes that as a wildcard.
+    println("token:    ${object : TypeRef<Map<String, List<Int>>>() {}.type}")
+    println("javaType: ${typeOf<Map<String, List<Int>>>().javaType}")
+
+    // Wrong line. Remove the slashes, predict the error, and run.
+    // println(TypeRef<String>().type)
 }

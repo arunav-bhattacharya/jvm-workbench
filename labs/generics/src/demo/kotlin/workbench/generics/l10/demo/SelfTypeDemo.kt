@@ -11,7 +11,7 @@ class PlainGiftBoxBuilder : PlainBuilder() {
     fun build() = "gift box, $grams g, $ribbon ribbon"
 }
 
-// 2. With a self type: B names "my own subclass", so the base setters return it.
+// 2. With a self type: B stands for the subclass, so the base setters return the subclass.
 abstract class Builder<B : Builder<B>> {
     protected var grams = 0
     fun grams(grams: Int): B { this.grams = grams; return self() }
@@ -29,7 +29,6 @@ fun main() {
     println("after grams(): static type PlainBuilder, run-time class ${lost::class.simpleName}")
     println(GiftBoxBuilder().grams(1_200).ribbon("red").build())    // the chain keeps GiftBoxBuilder
 
-    // Wrong moves. Uncomment one at a time, predict the error, then run.
-    // println(PlainGiftBoxBuilder().grams(1_200).ribbon("red").build())          // 1
-    // class Liar : Builder<GiftBoxBuilder>() { override fun self() = GiftBoxBuilder() }   // 2 (compiles: what does it break?)
+    // Wrong line. Remove the slashes, predict the error, and run.
+    // println(PlainGiftBoxBuilder().grams(1_200).ribbon("red").build())
 }

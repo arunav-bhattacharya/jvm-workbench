@@ -22,6 +22,9 @@ public class ClassVsTypeDemoJava {
         System.out.println("ArrayList<String> and ArrayList<Integer> share a class: "
             + (new ArrayList<String>().getClass() == new ArrayList<Integer>().getClass()));
         System.out.println("the field's Type keeps its argument: " + ((ParameterizedType) t).getActualTypeArguments()[0]);
-        // Java types carry no nullability, so there is no twin of typeOf<String?>().
+        // A Java type does not say if null is permitted, so there is no twin of typeOf<String?>().
+
+        // Wrong line. Remove the slashes, predict the error, and run.
+        // System.out.println(List<String>.class);
     }
 }

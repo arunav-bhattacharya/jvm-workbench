@@ -1,6 +1,6 @@
 package workbench.generics.l10.demo;
 
-/** Java twin of SelfTypeDemo.kt. The same recursive bound that java.lang.Enum uses: Enum<E extends Enum<E>>. */
+/** The Java twin of SelfTypeDemo.kt. java.lang.Enum has the same bound: Enum<E extends Enum<E>>. */
 public class SelfTypeDemoJava {
 
     static class PlainBuilder {
@@ -30,7 +30,7 @@ public class SelfTypeDemoJava {
         System.out.println("after grams(): static type PlainBuilder, run-time class " + lost.getClass().getSimpleName());
         System.out.println(new GiftBoxBuilder().grams(1_200).ribbon("red").build());
 
-        // Wrong move. Uncomment, predict the error, then run.
+        // Wrong line. Remove the slashes, predict the error, and run.
         // System.out.println(new PlainGiftBoxBuilder().grams(1_200).ribbon("red").build());
     }
 }

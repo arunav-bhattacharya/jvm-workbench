@@ -6,8 +6,7 @@ import java.util.NoSuchElementException;
 import java.util.Objects;
 
 /**
- * Java twin of NonNullDemo.kt. Java types say nothing about null, so "T, but not null" can only be
- * a convention (or an annotation such as @NotNull), checked at run time.
+ * The Java twin of NonNullDemo.kt. A Java type does not say if null is permitted, so Java checks at run time.
  */
 public class NonNullDemoJava {
 
@@ -25,7 +24,7 @@ public class NonNullDemoJava {
         System.out.println("first = " + first + ", shown = " + shown);
         System.out.println("transformed = " + new UpperCaser<String>().transform("Gala"));
 
-        // Uncomment and run: it compiles in Java. What happens at run time?
+        // This line compiles in Java. Remove the slashes, predict the result, and run.
         // String oops = elvis(null, null);
     }
 }
