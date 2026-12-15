@@ -36,5 +36,7 @@ public class BuildersDemoJava {
         } catch (UnsupportedOperationException e) {
             System.out.println("the copied list is read-only: " + e.getClass().getSimpleName());
         }
+        building.add(new LineJava("late.pdf", 1, 1));          // the first list is still open, and the copy does not change
+        System.out.println("first list: " + building.size() + " lines, copy: " + lines.size() + " lines");
     }
 }
