@@ -19,12 +19,17 @@
 .jw-stage .ido-ctl { width: 34px; height: 34px; display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--r-2); background: transparent; color: var(--ink); box-shadow: none; cursor: pointer; }
 .jw-stage .ido-ctl:hover { background: var(--hair); }
 .jw-stage .ido-ctl svg { width: 16px; height: 16px; display: block; }
+/* previous and next step follow the accent, as the previous and next lesson at the end of the page */
+.jw-stage .ido-ctl:is([data-k="back"], [data-k="next"]) { color: var(--accent-ink); }
+.jw-stage .ido-ctl:is([data-k="back"], [data-k="next"]):enabled:hover { background: var(--accent-wash); }
+.jw-stage .ido-ctl:is([data-k="back"], [data-k="next"]):enabled:active { background: var(--accent); color: var(--on-accent); }
 .jw-stage .ido-ctl--main { background: var(--raised); box-shadow: 0 0 0 1px var(--hair); margin: 0 3px; }
 .jw-stage .ido-ctl:disabled { opacity: .35; cursor: default; background: transparent; }
 /* the voice button: pressed means that the voice is on */
 .jw-stage .ido-ctl--voice[aria-pressed="true"] { background: var(--accent-wash); color: var(--accent-ink); }
 .jw-stage .ido-ctl--voice[aria-pressed="false"] { color: var(--muted); }
 .jw-stage .ido-ctl:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.jw-stage .ido-ctl:is([data-k="back"], [data-k="next"]):focus-visible { outline-color: var(--accent-ink); }
 .jw-stage .ido-pace { display: flex; align-items: center; gap: 0; margin-left: 6px; }
 .jw-stage .ido-pace output { min-width: 40px; text-align: center; font: 600 13px/1 var(--font-text); font-variant-numeric: tabular-nums; color: var(--ink-2); }
 

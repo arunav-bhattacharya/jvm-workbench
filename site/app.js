@@ -558,19 +558,31 @@
       return `<article class="lhead">${crumb}<h1>${esc(l.title)}</h1><p class="goal">${l.goal}</p><p class="label">${l.failed ? "Couldn't load this lesson. Check your connection, then reload the page." : "Loading the lesson…"}</p></article>`;
     }
     const done = isDone(l.id);
-    const toc = [];
+    // the page in groups: the lesson diagram (the stage), the lesson and its practice, then the recap and the references.
+    // A block puts [id, label, number] in toc; group() closes a group and moves its blocks to contents.
+    let toc = [];
+    const contents = [];
+    const group = (id, title, counts, body) => {
+      if (!body) return "";
+      contents.push({ id, title, items: toc }); toc = [];
+      const meta = counts.filter(([n]) => n).map(([n, w]) => `${n} ${w}${n === 1 ? "" : "s"}`).join(" · ");
+      return `<section class="group" id="${id}" aria-labelledby="${id}-h"><div class="group__head"><h2 class="group__title" id="${id}-h">${title}</h2><span class="group__meta">${meta}</span></div>${body}</section>`;
+    };
     let h = `<div class="lgrid ${S.tocHide ? "toc-off" : ""}"><article>
       <header class="lhead">${crumb}<h1>${esc(l.title)}</h1><p class="goal">${l.goal}</p>
         <div class="donebar">${done ? `<span class="done-pill">■ Done</span><button class="btn ghost sm" data-act="undone" data-id="${l.id}">Mark not done</button>` : `<button class="btn ghost sm" data-act="done" data-id="${l.id}">Mark lesson done</button>`}
         <button class="btn ghost sm" data-act="timer">Start a 35-minute session</button></div>
       </header>`;
     // the stage: the lesson in steps, as the first thing under the head (site/stage/player.js fills it after the page is drawn)
-    if (l.stage && window.JWStage) h += `<div id="stage" data-stage="${l.id}"></div>`;
+    if (l.stage && window.JWStage) { contents.push(["stage", "Lesson diagram"]); h += `<div id="stage" data-stage="${l.id}"></div>`; }
+    const top = h;
+    h = "";
     if (l.opening) {
       toc.push(["opening", "Introduction"]);
       h += `<section class="block opening flush" id="opening"><div class="prose lede">${l.opening}</div></section>`;
     }
     if (l.before && l.before.length) {
+      toc.push(["before", "Before you start"]);
       h += `<section class="block" id="before"><span class="label">Before you start</span><ul class="before">${l.before.map((b) => `<li><button class="linkish" data-go="${b.id}">${esc(b.title)}</button><span>${b.idea}</span></li>`).join("")}</ul></section>`;
     }
     if (l.warmup) {
@@ -623,8 +635,6 @@
       h += `<section class="block" id="drill"><span class="label">Drill · from memory · ${l.drill.minutes} min</span><h2>${l.drill.title}</h2><div class="prose">${l.drill.prompt}</div>
         <details class="reveal"><summary>Show the answer</summary><div class="reveal-body">${codePair(l.drill.answer, "Answer")}</div></details></section>`;
     }
-    if (l.recap.length) h += `<section class="block"><div class="recap"><span class="label">Remember</span><ul class="prose">${l.recap.map((r) => `<li>${r}</li>`).join("")}</ul></div></section>`;
-    if (l.closing) h += `<section class="block" id="closing"><aside class="call next"><span class="label">Where we go next</span><div class="prose">${l.closing}</div></aside></section>`;
     toc.push(["quiz", "Quiz"]);
     h += `<section class="block" id="quiz"><span class="label">Exit quiz · ${l.quiz.length} questions · ${Math.ceil(l.quiz.length * 0.8)} right marks the lesson done</span><h2>Check what stuck</h2>${quizBlock(l.quiz, l.id, "lesson")}</section>`;
     if (l.explain) {
@@ -633,22 +643,35 @@
         <textarea class="field" id="explain-${l.id}" rows="5" data-explain="${l.id}" placeholder="Write it in your own words. Rough is fine. It stays in this browser.">${esc(S.explain[l.id] || "")}</textarea>
         <details class="reveal"><summary>Compare with a model answer</summary><div class="call analogy reveal-body"><div class="prose">${l.explain.answer}</div></div></details></section>`;
     }
+    const lesson = group("g-lesson", "Lesson and practice", [[l.sections.length, "part"], [l.sections.filter((s) => s.video).length, "video"], [l.lab ? 1 : 0, "lab"], [l.quiz.length, "question"]], h);
+    h = "";
+    if (l.recap.length) {
+      toc.push(["recap", "Remember"]);
+      h += `<section class="block" id="recap"><div class="recap"><span class="label">Remember</span><ul class="prose">${l.recap.map((r) => `<li>${r}</li>`).join("")}</ul></div></section>`;
+    }
     if (l.terms.length) {
       toc.push(["terms", "Key terms"]);
       h += `<section class="block" id="terms"><span class="label">Key terms</span><dl class="terms">${l.terms.map((x) => `<div><dt>${x.term}</dt><dd>${x.plain}</dd></div>`).join("")}</dl></section>`;
     }
     if (l.cards.length) h += `<section class="block"><span class="label">${done ? "In your review deck" : "These cards join your review deck when you finish"}</span><div class="cards-preview">${l.cards.map((c) => `<div>${c.front}</div>`).join("")}</div></section>`;
     if (l.deeper || l.sources.length) {
-      toc.push(["deeper", "Go deeper"]);
-      h += `<section class="block" id="deeper"><details class="reveal"><summary>Go deeper${l.deeper ? ` · optional · about ${l.deeper.minutes} min` : ""}</summary><div class="reveal-body stack">
+      const name = !l.deeper ? "Sources" : l.sources.length ? "Go deeper and sources" : "Go deeper";
+      toc.push(["deeper", name]);
+      h += `<section class="block" id="deeper"><details class="reveal"><summary>${name}${l.deeper ? ` · optional · about ${l.deeper.minutes} min` : ""}</summary><div class="reveal-body stack">
         ${l.deeper ? `<div class="prose">${l.deeper.html}</div>` : ""}
         ${l.sources.length ? `<div class="refs"><span class="label">Sources</span>${l.sources.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${s.title}</a>`).join("")}</div>` : ""}</div></details></section>`;
     }
+    if (l.closing) {
+      toc.push(["closing", "Where we go next"]);
+      h += `<section class="block" id="closing"><aside class="call next"><span class="label">Where we go next</span><div class="prose">${l.closing}</div></aside></section>`;
+    }
+    h = top + lesson + group("g-recap", "Recap and references", [[l.recap.length, "point"], [l.terms.length, "term"], [l.sources.length, "source"]], h);
     h += `<section class="block"><div class="score"><div><span class="label">Finished?</span><div class="say">${done ? "This lesson is done." : "Tick it off. The plan moves with you."}</div></div>
       ${done ? `<button class="btn ghost" data-act="undone" data-id="${l.id}">Mark not done</button>` : `<button class="btn" data-act="done" data-id="${l.id}">Mark lesson done</button>`}</div></section>`;
+    const tocItem = ([id, label, n]) => `<li data-toc="${id}"><button data-act="scroll" data-id="${id}"><span class="label">${n || "•"}</span><span>${label}</span></button></li>`;
     h += pager(prev, next) + `</article>
       <button class="toc-open" data-act="toc-toggle" aria-label="Show the contents of this page" title="Show contents">${icon.toc}<span>Contents</span></button>
-      <aside class="toc" aria-label="On this page"><div class="toc-h"><span class="label">On this page</span><button class="toc-x" data-act="toc-toggle" aria-label="Hide the contents and widen the lesson" title="Hide contents">${icon.collapse}</button></div><ul>${toc.map(([id, label, n]) => `<li data-toc="${id}"><button data-act="scroll" data-id="${id}">${n ? `<span class="label">${n}</span>` : ""}${label}</button></li>`).join("")}</ul></aside></div>`;
+      <aside class="toc" aria-label="On this page"><div class="toc-h"><span class="label">On this page</span><button class="toc-x" data-act="toc-toggle" aria-label="Hide the contents and widen the lesson" title="Hide contents">${icon.collapse}</button></div><ul>${contents.map((c) => (c.items ? `<li class="toc-g"><button data-act="scroll" data-id="${c.id}">${c.title}</button><ul>${c.items.map(tocItem).join("")}</ul></li>` : tocItem(c))).join("")}</ul></aside></div>`;
     return h;
   }
   // the web build ships lesson bodies as separate files (lessons/<id>.json); the preview inlines them
@@ -677,17 +700,38 @@
     return `<nav class="pager">${prev ? `<button data-go="${prev.id}"><span class="label">← Previous</span><b>${esc(prev.title)}</b></button>` : "<span></span>"}
       ${next ? `<button class="nx" data-go="${next.id}"><span class="label">Next · ${wdLabel(next.id)} →</span><b>${esc(next.title)}</b><span class="label">${esc(T[next.track].title)}</span></button>` : "<span></span>"}</nav>`;
   }
-  let tocObs;
+  // the contents of the page mark the last block that starts above the reading line, under the top bar. The first block of
+  // a group starts at the name of the group. At the end of the page the last block is marked, also when it is short.
+  let tocMarks = [], tocFrame = 0;
   function watchToc() {
-    if (tocObs) tocObs.disconnect();
-    const items = $$(".toc li");
-    if (!items.length || !("IntersectionObserver" in window)) return;
-    tocObs = new IntersectionObserver((es) => {
-      const vis = es.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-      if (vis) items.forEach((li) => li.classList.toggle("on", li.dataset.toc === vis.target.id));
-    }, { rootMargin: "-80px 0px -65% 0px" });
-    items.forEach((li) => { const el = document.getElementById(li.dataset.toc); if (el) tocObs.observe(el); });
+    tocMarks = $$(".toc [data-toc]").map((li) => ({ li, el: document.getElementById(li.dataset.toc) }));
+    $$(".toc .toc-g").forEach((g) => { tocMarks.find((m) => m.li === $("li", g)).el = document.getElementById($("button", g).dataset.id); });
+    tocSpy();
   }
+  function tocSpy() {
+    if (!tocFrame) tocFrame = requestAnimationFrame(() => {
+      tocFrame = 0;
+      const toc = $(".toc");
+      if (!toc || !tocMarks.length) return;
+      const line = $(".top").getBoundingClientRect().bottom + 64, end = scrollY > 0 && innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
+      const above = tocMarks.filter((m) => m.el.getBoundingClientRect().top <= line);
+      const now = end ? tocMarks[tocMarks.length - 1] : above.pop() || tocMarks[0];
+      if (now.li.classList.contains("on")) return;
+      tocMarks.forEach((m) => { m.li.classList.toggle("on", m === now); $("button", m.li).setAttribute("aria-current", String(m === now)); });
+      // when the contents are higher than the window, they follow the mark
+      const box = toc.getBoundingClientRect(), r = now.li.getBoundingClientRect();
+      if (r.top < box.top || r.bottom > box.bottom) toc.scrollTop += r.top - box.top - box.height / 2;
+    });
+  }
+  // a side column shows its scroll bar only while it scrolls
+  const barTimers = new WeakMap();
+  document.addEventListener("scroll", (ev) => {
+    const el = ev.target;
+    if (el === document) return tocSpy();
+    if (!el.matches(".side, .toc")) return;
+    el.classList.add("is-scrolling"); clearTimeout(barTimers.get(el));
+    barTimers.set(el, setTimeout(() => el.classList.remove("is-scrolling"), 900));
+  }, { capture: true, passive: true });
 
   /* ---------------- quiz ---------------- */
   // key: lesson id, "t:<track>" for a track quiz, "mix" for mixed practice
@@ -845,7 +889,7 @@
       return `<div class="rv">${meta}<div class="qcard"><span class="label">A question you missed before</span><div class="q prose full">${d.q.q}</div>
         <div class="opts" role="radiogroup" aria-label="Answers">${d.q.options.map((o, k) => `<button class="opt ${answered ? (k === d.q.answer ? "right" : k === rs.pick ? "wrong" : "fade") : ""}" role="radio" aria-checked="${k === rs.pick}" data-act="rv-pick" data-k="${k}" ${answered ? "disabled" : ""}><span class="ring" aria-hidden="true"></span><span class="ot">${o}${answered && k === d.q.answer ? '<span class="sr">, the right answer</span>' : ""}</span></button>`).join("")}</div>
         ${answered ? `<div class="why"><b>${rs.pick === d.q.answer ? "Right." : "Not this one. The right answer is marked."}</b> ${d.q.why}</div>` : ""}</div>
-        ${answered ? `<div class="row"><button class="btn" data-act="rv-grade" data-g="${rs.pick === d.q.answer ? 3 : 1}">Next card</button></div>` : ""}</div>`;
+        ${answered ? `<div class="row"><button class="btn nx" data-act="rv-grade" data-g="${rs.pick === d.q.answer ? 3 : 1}">Next card</button></div>` : ""}</div>`;
     }
     const opts = [1, 2, 3, 4].map((g) => schedule(c, g, id, true).ivl);
     return `<div class="rv">${meta}
