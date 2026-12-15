@@ -1,0 +1,769 @@
+# Track pages against the new lessons
+
+Each track page was compared with its lessons. A lesson wins over the track page.
+Each entry gives the old text, the new text and the lesson that has the fact.
+
+## conc
+
+- Old: | Read-mostly data updated in place | `ReentrantReadWriteLock` (never upgrade read to write) |
+  New: | Many long reads of data updated in place | `ReentrantReadWriteLock` (never upgrade read to write) |
+  Lesson: conc-07: the read lock pays when each read is long, and it was slower than a plain lock for reads of one field
+- Old: a start latch, more threads than cores, many operations, many rounds,
+  New: a start latch, many threads, many operations, many rounds,
+  Lesson: conc-13: 8 threads on 12 cores failed 20 runs of 20, so the rule on the number of cores is gone
+- Old: the same as JSON; state and lock fields from JDK 25
+  New: the same as JSON; on JDK 25 it has state and lock fields
+  Lesson: conc-06, conc-13: the fields were seen on JDK 25, and the history of the versions is gone
+- Old: A test checks a counter with 2 threads x 1,000 increments and has passed for a year. Which version of the test could actually catch a lost update?
+  New: A test checks a counter with 2 threads x 1,000 increments and has passed for a year. Which version of the test finds the lost update in each run?
+  Lesson: conc-13: the small test failed 0, 6 and 2 of 20 runs, so a repeated small test can also find the bug
+- Old: With 1,000 increments the first thread often finishes before the second starts, so repeating the same test repeats the same lack of overlap. A start latch, more threads than cores, long runs and many rounds make the threads collide.
+  New: With 1,000 increments the first thread often finishes before the second starts. On the test Mac, that small test failed 0, 6 and 2 of 20 runs, so a repeat finds the bug only with luck. A start latch, many threads, long runs and many rounds make the threads collide: 20 failures in 20 runs.
+  Lesson: conc-13
+
+## jmm
+
+- Old: The last lesson shows how to go further with jcstress, a tool that runs tiny tests millions of times, outside Gradle.
+  New: The last lesson names the tool for more proof: jcstress, which runs tiny tests millions of times, outside Gradle.
+  Lesson: jmm-06: the box that builds a jcstress project is gone, and the lesson only describes the tool and links its README
+- Old: Shared memory is the office whiteboard, and each core works from its own notepad and outbox tray, so a note on the whiteboard is not seen until someone looks up.
+  New: Shared memory is the office whiteboard. Each core has an outbox tray, which always goes to the board, and a notepad, which no rule updates.
+  Lesson: jmm-01: the old value lives in a register (the notepad), and the caches and the store buffer deliver the write
+- Old: everyone checks it at the door, but changing it and counting visitors are two separate trips.
+  New: each guard reads the sign itself, but a new count on the visitor board is a read and then a write.
+  Lesson: jmm-03
+- Old: | the label goes on the box's lid last |
+  New: | deliver each earlier parcel before this one |
+  Lesson: jmm-06
+- Old: Test any code that leans on the lighter modes with jcstress, on ARM if you can, because x86 hides many ordering bugs.
+  New: Test any code that leans on the lighter modes with jcstress, on an ARM computer and on an x86 computer, because x86 hides some ordering bugs.
+  Lesson: jmm-06
+- Old: use jcstress, ideally on ARM, for anything
+  New: use jcstress, on ARM and on x86, for anything
+  Lesson: jmm-06
+- Old: Yes, even on x86; volatile accesses would forbid it
+  New: Yes; only volatile accesses forbid it
+  Lesson: jmm-06: no run or source of the lesson shows this result on an x86 computer
+- Old: but a later read of a different variable may still pass it, and an x86 store buffer does exactly that. Only
+  New: but a later read of a different variable may still pass it. On the test Mac, that came in 1 to 168 trials of 262,144. Only
+  Lesson: jmm-06
+- Old: Without that edge you have
+  New: Without that link you have
+  Lesson: jmm-01 to jmm-06: the lessons say link, and not edge
+- Old: ## The edges you use
+  New: ## The links you use
+  Lesson: jmm-01 to jmm-06: the lessons say link, and not edge
+- Old: | The reader does | Edge? |
+  New: | The reader does | Link? |
+  Lesson: jmm-01 to jmm-06: the lessons say link, and not edge
+- Old: Edges chain: if A
+  New: Links chain: if A
+  Lesson: jmm-01 to jmm-06: the lessons say link, and not edge
+- Old: a happens-before edge:
+  New: a happens-before link:
+  Lesson: jmm-01 to jmm-06: the lessons say link, and not edge
+- Old: Sleep is not an edge.
+  New: Sleep is not a link.
+  Lesson: jmm-01 to jmm-06: the lessons say link, and not edge
+- Old: With no edge, the JIT
+  New: With no link, the JIT
+  Lesson: jmm-01 to jmm-06: the lessons say link, and not edge
+- Old: Sleep creates no edge, and
+  New: Sleep creates no link, and
+  Lesson: jmm-01 to jmm-06: the lessons say link, and not edge
+- Old: sleep, which creates no edge at all
+  New: sleep, which creates no link at all
+  Lesson: jmm-01 to jmm-06: the lessons say link, and not edge
+- Old: a plain long has no edge at all
+  New: a plain long has no link at all
+  Lesson: jmm-01 to jmm-06: the lessons say link, and not edge
+- Old: its read has no edge to the write
+  New: its read has no link to the write
+  Lesson: jmm-01 to jmm-06: the lessons say link, and not edge
+
+## exec
+
+- Old: the thrifty manager calls temporary cooks only when the rail is full
+  New: the manager calls a temporary cook only when the rail is full
+  Lesson: exec-02
+- Old: cooks who chop all day, cooks who wait for the oven, a kitchen with two ovens
+  New: cooks who only chop need one board each, cooks who wait for the oven share a board
+  Lesson: exec-03: the kitchen with two ovens is gone
+- Old: the burned steak's note rides to the pass; the kitchen timer; three flour suppliers
+  New: the note on the ticket of the burned steak goes to the pass; three flour suppliers
+  Lesson: exec-07: the picture of the kitchen timer is gone
+- Old: a stuck Saturday night: name tags, the pinned note, closing the kitchen in order
+  New: a busy night: cooks with no name, a note that stays with the waiter, two dishes in the oven when the light goes off
+  Lesson: exec-09: the kitchen of the lesson has no Saturday night and no name tags
+- Old: | two ovens cap the kitchen |
+  New: | 40 threads in line for 10 connections |
+  Lesson: exec-03: LittlesLawDemo with 10 connections
+- Old: | a slow pizza oven mustn't hold every cook |
+  New: | the walls inside a ship |
+  Lesson: exec-03
+- Old: Up to JDK 24, a common pool with fewer than 2 threads meant a new thread per task; JDK 25 always uses the common pool.
+  New: On JDK 21, a common pool of one thread meant a new thread for each task; JDK 25 uses the common pool.
+  Lesson: exec-06: the lesson has runs on JDK 21 and JDK 25 only
+- Old: SumTask left = new SumTask(a, from, mid), right = new SumTask(a, mid, to);
+  New: Fees left = new Fees(a, from, mid), right = new Fees(a, mid, to);
+  Lesson: exec-08: the class SumTask is gone, the demo has the class Fees
+- Old: val left = SumTask(a, from, mid)
+  New: val left = Fees(a, from, mid)
+  Lesson: exec-08
+- Old: val right = SumTask(a, mid, to)
+  New: val right = Fees(a, mid, to)
+  Lesson: exec-08
+- Old: (JDK 21+) | name tags |
+  New: (JDK 21+) | each cook has the same white jacket and no name |
+  Lesson: exec-09: the kitchen of the lesson has no Saturday night and no name tags
+- Old: | the note pinned to the wrong jacket |
+  New: | the note that stays on the jacket of the waiter |
+  Lesson: exec-09
+- Old: | the board by the pass |
+  New: | the tickets on the rail |
+  Lesson: exec-09
+- Old: The thrifty manager calls extra threads only when the queue refuses a task,
+  New: The pool starts extra threads only when the queue refuses a task,
+  Lesson: exec-02
+- Old: As in the kitchen with two ovens, the smallest limit on the path is the real ceiling.
+  New: The smallest limit on the path is the real ceiling.
+  Lesson: exec-03
+- Old: `orTimeout` is the manager's kitchen timer. It completes the future with a `TimeoutException` and never touches the cook on the phone.
+  New: `orTimeout` ends only the wait of the caller. It completes the future with a `TimeoutException` and never touches the thread that makes the call.
+  Lesson: exec-07
+
+## vt
+
+- Old: a head waiter who calls his helpers back, and a note pinned to the order.
+  New: and a head waiter who calls his helpers back.
+  Lesson: vt-05: the picture of the pinned note is gone
+- Old: | A waiter chopping onions, slip in his pocket | no time slicing: a virtual thread that computes keeps its carrier | 2, 4 |
+  New: | A waiter who cuts onions, with the slip in his hand | no time slicing: a virtual thread that computes keeps its carrier | 2 |
+  Lesson: vt-02
+- Old: | An apron pocket with a pen in it | a `ThreadLocal` cache: one object per thread, so one per task with virtual threads | 4 |
+  New: (line removed)
+  Lesson: vt-04: the picture is gone (the fact stays in the table of traps and in the recap)
+- Old: | A note pinned to the order | a scoped value: everyone on the order can read it, nobody can change it | 5 |
+  New: (line removed)
+  Lesson: vt-05: the picture is gone, and only the forks of a StructuredTaskScope read the value
+- Old: | Blocking inside `synchronized` or `Object.wait()` | **pins** | unmounts |
+  New: | Blocking inside `synchronized` | **pins** | unmounts |
+  Lesson: vt-04: the lesson has no pin for Object.wait() on JDK 21
+- Old: | File I/O | keeps the carrier; the scheduler adds a temporary one | same |
+  New: | A file read | keeps the carrier | same |
+  Lesson: vt-02: on the test Mac, the second thread got the carrier only after the read ended
+- Old: 1. Run JDK 25.
+  New: 1. Run JDK 24 or later.
+  Lesson: vt-06
+- Old: 3. Write down every limit the old pool gave you as a shared semaphore. / 4. Keep connection pools small, sized from the database and multiplied by the copies of the service. / 5. Replace `ThreadLocal` caches; move a request's details to arguments or scoped values. / 6. Keep heavy computing on a bounded platform pool. / 7. Put a deadline on every wait, then measure before and after with the same load test.
+  New: 3. For each resource that the old pool protected, add one shared semaphore with a deadline. / 4. Replace `ThreadLocal` caches; move a request's details to arguments or scoped values. / 5. Keep heavy computing on a bounded platform pool. / 6. Keep connection pools small: each copy of the service has its own pool on the same database. / 7. Measure before and after with the same load test.
+  Lesson: vt-06: five changes in this order, and the two habits after them
+- Old: no global switch; `quarkus.thread-pool.max-threads` no longer caps those endpoints
+  New: you mark each endpoint or class
+  Lesson: vt-06: the lesson has only the annotation
+- Old: and work that only computes gains nothing, because there is no time slicing.
+  New: and work that only computes gains nothing, because the cores are its limit.
+  Lesson: vt-01, vt-04
+- Old: becomes one object per task, a new pen for every order.
+  New: becomes one object per task.
+  Lesson: vt-04: the picture of the pen is gone
+
+## cap1
+
+- Old: The capstone draws on all of Part 1, and calls back its pictures as it goes. Lesson 1 uses the bank's races, the vault key, Ana and Ben's frozen transfers and the stress test from Threads and the bugs they cause, and the sealed envelope from The Java Memory Model. Lesson 2 uses the kitchen with its cooks and order rail, Little's law and closing time from Thread pools and executors, and the cashier's key and the OPEN/CLOSED sign from the memory model. Lesson 3 uses the order slips, the grill tokens and the hot pan from Virtual threads.
+  New: The capstone draws on all of Part 1. Lesson 1 uses races, locks, lock order and the stress test from Threads and the bugs they cause, and safe publication from The Java Memory Model. Lesson 2 uses bounded pools, Little's law and the shutdown order from Thread pools and executors, and happens-before and `volatile` from the memory model. Lesson 3 uses one virtual thread for each request, the shared semaphore and pinning from Virtual threads. The cheat sheet connects the pictures of those lessons to the ledger.
+  Lesson: cap1-01 to cap1-03: the lessons do not use these pictures now. Their own pictures are safe-deposit boxes, a post office and a clinic
+- Old: | the starting gun (Synchronizers) |
+  New: | the door that opens on the first morning of a sale (Testing and debugging concurrent code) |
+  Lesson: conc-13: the start latch is the door of the shop, and no lesson has a starting gun
+- Old: | closing the kitchen in order (Pools in production) |
+  New: | the kitchen closes before the billing (Pools in production) |
+  Lesson: exec-09
+- Old: | cooks waiting for tickets behind them (Pools in production) |
+  New: | bill tasks that wait for tasks behind them in the queue (Pools in production) |
+  Lesson: exec-09
+- Old: | the takeaway ticket and the kitchen timer (the executors track) |
+  New: | the takeaway ticket (the executors track) |
+  Lesson: exec-04, exec-07: the kitchen timer is gone
+- Old: | ledger pool threads | 8 | Little's law: 1,600 transfers a second x 5 ms journal write |
+  New: | ledger pool threads | 8 | Little's law: 1,600 transfers a second x 5 ms journal write; with the 6.2 ms of the test Mac, about 10 |
+  Lesson: cap1-02: 8 threads refused 791 to 815 of 4,800 transfers, because a task held its thread for 6.1 to 6.2 ms
+- Old: | small-amount rule (stand-in) |
+  New: | small-amount rule |
+  Lesson: cap1-03
+- Old: Size pools and queues with Little's law, then check the limit of whatever sits behind them.
+  New: Size pools and queues with Little's law and a measured time, then check the limit of whatever sits behind them.
+  Lesson: cap1-02
+- Old: JSON dumps carry `state` and `virtual` from JDK 25;
+  New: on JDK 25, JSON dumps carry `state` and `virtual`;
+  Lesson: cap1-03: the dump is from JDK 25 only
+- Old: The ledger pool is sized by Little's law (8 threads, 80 slots), bounded and named,
+  New: The ledger pool is sized by Little's law from a measured time, bounded and named,
+  Lesson: cap1-02
+- Old: is pool-induced deadlock: cooks waiting for tickets behind them on the rail.
+  New: is pool-induced deadlock: each task waits for a task behind it in the queue.
+  Lesson: cap1-02
+- Old: `Thread.print` lists platform threads (plus virtual threads on a carrier, from JDK 24).
+  New: `Thread.print` lists platform threads: on the test Mac, 33 threads and no request.
+  Lesson: cap1-03: the statement about JDK 24 is gone
+
+## exec
+
+- Old: | cooks waiting for tickets behind them |
+  New: | bill tasks that wait for tasks behind them in the queue |
+  Lesson: exec-09
+
+## rx
+
+- Old: and a packer at the end sends slips back saying how many more she can take.
+  New: and a packer at the end sends requests back that say how many more she can take.
+  Lesson: rx-01: the slip is gone, the picture is a note on the door with "two loaves, then wait for my next note"
+- Old: also comes in Kotlin, with Kotlin `Flow` and coroutine counterparts where they exist.
+  New: also comes in Kotlin.
+  Lesson: rx-02, rx-05, rx-06, rx-08: the coroutine code is out, because no run checked it
+- Old: | the oven hands the packer a pad of slips |
+  New: | the customer can now write notes to the bakery |
+  Lesson: rx-01: the slip is gone, the picture is a note on the door with "two loaves, then wait for my next note"
+- Old: | the packer's slip: "send me n more" |
+  New: | the note on the door: "two loaves, then wait for my next note" |
+  Lesson: rx-01: the slip is gone, the picture is a note on the door with "two loaves, then wait for my next note"
+- Old: On the bakery line, that's the packer's slip.
+  New: At the bakery, that is the note on the door.
+  Lesson: rx-01: the slip is gone, the picture is a note on the door with "two loaves, then wait for my next note"
+- Old: | the slicer, the inspector |
+  New: | the slicer |
+  Lesson: rx-03: the inspector is gone
+- Old: | the customer who changes their mind |
+  New: | the search box: a new letter cancels the old search |
+  Lesson: rx-03: SwitchMapDemo
+- Old: // 4 attempts: 0, 100, 300, 700 ms
+  New: // 4 attempts; jitter changes the waits of 100, 200, 400 ms
+  Lesson: rx-05: with the default jitter, the measured waits were far from the round numbers
+- Old: | a small pile, and an alarm when it overflows |
+  New: | a small pile, and the belt stops when the pile is full |
+  Lesson: rx-07
+- Old: | a show that repeats its last announcement |
+  New: | a show that repeats its last message |
+  Lesson: rx-08
+- Old: Picture it: `StepVerifier` is a quality inspector with a script, and a clock she can wind forward.
+  New: `StepVerifier` checks each signal against a script, and virtual time moves the clock.
+  Lesson: rx-08: the picture of the inspector is gone
+- Old: `TestPublisher` drives a source by hand; `PublisherProbe` proves a branch ran. `checkpoint("name")` labels errors cheaply, `log()` prints every signal, `Hooks.onOperatorDebug()` is a costly last resort.
+  New: `TestPublisher` drives a source by hand; `PublisherProbe` proves a branch ran. `checkpoint("name")` adds a name to an error, and `log()` prints every signal.
+  Lesson: rx-08: Hooks.onOperatorDebug() is out of the lesson
+
+## co
+
+- Old: | start the potatoes and get on |
+  New: | set the table and get on |
+  Lesson: co-02: the demo starts `setTable()`
+- Old: | with virtual threads, a cheap helper at every pot |
+  New: | |
+  Lesson: co-04, co-11: no lesson has this picture
+- Old: Look the dispatcher up with `ContinuationInterceptor` (1.11).
+  New: Look the dispatcher up with `ContinuationInterceptor`.
+  Lesson: co-04: the old key is not deprecated in 1.11, it needs an opt-in
+- Old: or `while (isActive)` every few hundred items
+  New: or `while (isActive)`, for example one time for each 1,000 items
+  Lesson: co-05
+- Old: | root `launch` (in a scope you created, or a supervisor's child) |
+  New: | `launch` whose failure no parent takes (in a scope with a `SupervisorJob`, or in `supervisorScope`) |
+  Lesson: co-06: the lesson does not use the words "root coroutine"
+- Old: | root `async` | kept in the `Deferred`; `await()` rethrows it |
+  New: | `async` under a supervisor | kept in the `Deferred`; `await()` rethrows it |
+  Lesson: co-06
+- Old: Handlers only work on roots. Put
+  New: A handler gets a failure only when no parent takes it. Put
+  Lesson: co-06
+- Old: handlers only work on roots.
+  New: a handler gets a failure only when no parent takes it.
+  Lesson: co-06
+- Old: | wait for the neighbour's ticket without standing at her door |
+  New: | wait for the neighbour's pie without standing at her fence |
+  Lesson: co-11
+- Old: | a recipe card for the conveyor kitchen |
+  New: | each subscriber cooks the dish again |
+  Lesson: co-11: the conveyor kitchen is gone
+- Old: Virtual threads (a cheap helper at every pot) for
+  New: Virtual threads for
+  Lesson: co-11
+- Old: Reactor (a line of stations) where
+  New: Reactor where
+  Lesson: co-11
+
+## flow
+
+- Old: the wall with a hatch and a shelf that `flowOn` and `buffer` build, and the overflow policies that decide which plate is lost when the shelf is full.
+  New: the wall with a hatch that `flowOn` builds, the belt that `buffer` builds, and the overflow policies that decide which value is lost when the belt is full.
+  Lesson: flow-04: the picture is now a belt with places
+- Old: You string a net under the cook with `catch`, cook again with `retry`, and set an egg timer with `timeout`.
+  New: You send crackers from the pass with `catch`, cook again with `retry`, and set a limit for the wait with `timeout`.
+  Lesson: flow-06: the picture is now the pass with a plate of crackers
+- Old: to Reactor, and to a rehearsal on a fake clock.
+  New: to Reactor, and to tests on a virtual clock.
+  Lesson: flow-08: no rehearsal dinner
+- Old: | a signed "no more, thanks" note |
+  New: | the diner who wants no more food |
+  Lesson: flow-02
+- Old: | a wall with a hatch and a 64-spot shelf, and a second cook behind it |
+  New: | a wall with a hatch and a 64-spot shelf, and a reader in the back room |
+  Lesson: flow-03
+- Old: | a shelf with n spots; a shelf with one spot; shelves that snap together |
+  New: | a belt with n places; a belt with one place; two belts that become one |
+  Lesson: flow-04: the picture is now a belt with places
+- Old: | a zipper; a slate with one line per source |
+  New: | a zipper; the oven door screen with the newest reading and target |
+  Lesson: flow-05: the slate is gone
+- Old: | a net under the cook's side of the line | `catch` |
+  New: | the pass, which sends crackers when the kitchen fails | `catch` |
+  Lesson: flow-06: the picture is now the pass with a plate of crackers
+- Old: | the note left at one spot when the line stops |
+  New: | the desk at the door, which hears how the dinner ended |
+  Lesson: flow-06
+- Old: | the egg timer | `timeout` |
+  New: | the cook who does not wait longer for the bakery | `timeout` |
+  Lesson: flow-06: the egg timer is gone
+- Old: | the neighbour's line of stations, each asking for n items | Reactor and `request(n)` | 8 |
+  New: (line removed)
+  Lesson: flow-08: no lesson of the track has this picture
+- Old: | a rehearsal dinner on a fake clock, and its note-taker |
+  New: | a dinner on a virtual clock, and a writer who never misses a word |
+  Lesson: flow-08
+- Old: | same context | `emit` from another context (`withContext`, a launched child) | "Flow invariant is violated" | same kitchen, same cook? | / | exception transparency | `emit` again after the downstream threw | "Flow exception transparency is violated" | was the last plate sent back? |
+  New: | exception transparency | `emit` again after the downstream threw | "Flow exception transparency is violated" | was the last plate sent back? | / | same context | `emit` from another context (`withContext`, a launched child) | "Flow invariant is violated" | same kitchen, same cook? |
+  Lesson: flow-02: the source checks an earlier failure before the context
+- Old: | a shelf with n spots; a full shelf makes the cook wait |
+  New: | a belt with n places; a full belt makes the cook wait |
+  Lesson: flow-04: the picture is now a belt with places
+- Old: | the hatch's usual shelf |
+  New: | a belt with the usual 64 places |
+  Lesson: flow-04: the picture is now a belt with places
+- Old: | a shelf with one spot |
+  New: | a belt with one place |
+  Lesson: flow-04: the picture is now a belt with places
+- Old: | the table changed its mind: bin the old dish |
+  New: | only the newest order stays on the stove |
+  Lesson: flow-05
+- Old: | a slate with one line per source |
+  New: | the oven door screen: newest reading, newest target |
+  Lesson: flow-05
+- Old: | two queues, one door |
+  New: | orders from the table and by phone |
+  Lesson: flow-05
+- Old: `DEFAULT_CONCURRENCY`, `debounce`, `sample` and `timeout` are `@FlowPreview`
+  New: `DEFAULT_CONCURRENCY` and `timeout` are `@FlowPreview`
+  Lesson: flow-05, flow-06: no lesson has `debounce` or `sample`
+- Old: | a net under the cook's side |
+  New: | the pass sends crackers when the kitchen fails |
+  Lesson: flow-06: the picture is now the pass with a plate of crackers
+- Old: | work the net should cover |
+  New: | work that `catch` must cover |
+  Lesson: flow-06: the picture is now the pass with a plate of crackers
+- Old: | hang it above the net |
+  New: | |
+  Lesson: flow-06: the picture is now the pass with a plate of crackers
+- Old: | the note left when the line stops |
+  New: | the desk at the door hears how it ended |
+  Lesson: flow-06
+- Old: | the egg timer |
+  New: | the cook does not wait longer for the bakery |
+  Lesson: flow-06
+- Old: | the cook waits, chalk raised |
+  New: | the cook waits for the slowest listener |
+  Lesson: flow-07
+- Old: | never chalked up, or chalked over the slow reader's line |
+  New: | never on the slate, or written over the slow reader's line |
+  Lesson: flow-07
+- Old: Picture Reactor as the neighbour's line of stations, where each station asks the one before it for n items. A Flow asks nothing; it suspends.
+  New: A Reactor subscriber asks for n items. A Flow asks nothing; it suspends.
+  Lesson: flow-08
+- Old: | `conflate()` | `onBackpressureLatest()` | |
+  New: | `conflate()` | `onBackpressureLatest()` | a `concatMap` after it needs a prefetch of 0, or it keeps a stale value |
+  Lesson: flow-04: with a prefetch of 1, Reactor showed all 3 readings
+- Old: Picture `runTest` as a rehearsal dinner on a fake clock, and Turbine as its note-taker, who writes down every plate the instant it is served.
+  New: `runTest` gives a test a virtual clock. Picture Turbine as a writer who never misses a word.
+  Lesson: flow-08
+- Old: An unread event fails the test, and the timeout is 3 s of real time.
+  New: An unread event fails the test, and the timeout runs on the real clock.
+  Lesson: flow-08: the 3 s has no run
+- Old: exception transparency. The library's own operators skip
+  New: the same context ("Flow invariant is violated"). The library's own operators skip
+  Lesson: flow-02: the order of the checks
+- Old: cancellation, the same context ("Flow invariant is violated") and the same context
+  New: cancellation, an earlier failure ("Flow exception transparency is violated") and the same context
+  Lesson: flow-02
+
+## io
+
+- Old: a clerk who owns a row of boxes, an in-tray for notes from other threads, a line of stations, and a clerk who never stops to make a phone call
+  New: a clerk who keeps a row of boxes, a line of stations, and a clerk who never stops for a phone call
+  Lesson: io-03: no in-tray in the lesson
+- Old: the page count on the envelope; trays from a shared stack; the night inspector; a full out-tray with two painted marks
+  New: the page count on the envelope; trays from one stack that go back when the letter is done; the full tray of a slow customer
+  Lesson: io-04: the inspector and the painted marks are gone
+- Old: | a rule book that reads only the label on each job: counter clerk, back office or temporary helper |
+  New: | a rule board that reads only the label on each job: counter clerk, back office or temporary helper |
+  Lesson: io-06
+- Old: | the loading dock that skips the counter; a board of lit boxes; a drop box for a whole list of jobs; the JDK's own light-watcher |
+  New: | the loading dock that skips the counter |
+  Lesson: io-08: only the loading dock is in the lesson
+- Old: | virtual-thread pollers on Linux from 22; `synchronized` no longer pins from 24 (JEP 491) |
+  New: | `synchronized` no longer pins from 24 (JEP 491) |
+  Lesson: io-08: no version for the pollers, the lesson has read JDK 25 only
+- Old: the core `Handler` API is asynchronous; Servlet lives in the `ee8` to `ee11` environments
+  New: the core `Handler` API is asynchronous
+  Lesson: io-07: the Servlet environments are out of the lesson
+- Old: SIMPLE samples about 1 in 128 buffers; use PARANOID in tests
+  New: SIMPLE has a sampling interval of 128; use PARANOID in tests
+  Lesson: io-04
+- Old: | checks every 1 s; warns past 2 s; stack trace past 5 s |
+  New: | checks every 1 s; warns after 2 s of one task; stack trace after 5 s |
+  Lesson: io-05
+- Old: warning and stack trace at 2 s |
+  New: check every 2 s; the first warning has the stack trace; on the test Mac, a block of 3 s gave no warning |
+  Lesson: io-06
+- Old: | `maxThreads` 200, `maxConnections` 8192, `acceptCount` 100 |
+  New: | `maxThreads` 200, `maxConnections` 8192 |
+  Lesson: io-01: `acceptCount` is not in the lesson
+- Old: | JDK poller on Linux | JDK 21: `Read-Poller` / `Write-Poller` platform threads; JDK 22+: `MasterPoller` + one virtual read sub-poller per core (power of 2, at most 32) |
+  New: | JDK 25 poller | on the test Mac: `Read-Poller` and `Write-Poller`, platform threads; on Linux (from the source): `MasterPoller` with virtual sub-pollers |
+  Lesson: io-08
+- Old: Backpressure: in `channelReadComplete`, `if (!isWritable) autoRead = false`;
+  New: Backpressure: in `channelRead`, after each message, `if (!isWritable) autoRead = false`;
+  Lesson: io-04: with the check in `channelReadComplete`, 721,380 to 1,050,112 bytes were in the queue; with the check after each read, 100,640 to 111,920
+- Old: | the rule book that argues with itself |
+  New: | the rule board that argues with itself |
+  Lesson: io-06
+- Old: No zero-copy when the JVM must change the bytes (TLS in the JVM, compression).
+  New: No zero-copy when the program must change the bytes, for example to compress them.
+  Lesson: io-08: no source or run for TLS
+- Old: non-blocking read + JDK `Poller` (epoll one-shot) + park.
+  New: non-blocking read + JDK `Poller` (epoll or kqueue) + park.
+  Lesson: io-08
+- Old: On JDK 21, what happens when a virtual thread calls
+  New: On JDK 25, what happens when a virtual thread calls
+  Lesson: io-08: the runs and the source are JDK 25
+- Old: `NioSocketImpl` keeps the socket non-blocking, gets EAGAIN, registers the file descriptor with the `Poller` (epoll, one-shot) and parks. On JDK 21 the pollers are platform threads such as `Read-Poller`; from JDK 22 on Linux, one platform `MasterPoller` drives virtual sub-pollers.
+  New: `NioSocketImpl` finds no data, registers the socket with the `Poller` and parks. On the test Mac, one `Read-Poller` thread waited for 2,000 sockets. On Linux, one platform thread `MasterPoller` has sub-pollers that are virtual threads.
+  Lesson: io-08
+- Old: and io_uring was not faster in this track's runs.
+  New: and this track has no measurement of io_uring.
+  Lesson: io-08: io_uring was not run
+
+## gen
+
+- Old: a box signed "fruit only", a crate of apples
+  New: a door with the sign "fruit only", a crate of apples
+  Lesson: gen-02: the sign is on the door of the storeroom, and not on a box
+- Old: | a box signed "fruit only" |
+  New: | a door with the sign "fruit only" |
+  Lesson: gen-02: the sign is on the door of the storeroom, and not on a box
+- Old: | two signs on one box |
+  New: | two signs on one door |
+  Lesson: gen-02: the sign is on the door of the storeroom, and not on a box
+- Old: the caller's type must satisfy both: two signs on one box.
+  New: the caller's type must satisfy both: two signs on one door.
+  Lesson: gen-02: the sign is on the door of the storeroom, and not on a box
+- Old: `protected` and `internal` are checked.
+  New: `protected` members are checked.
+  Lesson: gen-04: only the `protected` case has a run
+- Old: and a super type token is that label carved into a shelf's frame, where erasure can't reach.
+  New: and a super type token keeps the whole label in the declaration of a subclass, where erasure can't reach.
+  Lesson: gen-09: the carved shelf is gone
+- Old: | a problem slip that fits any order |
+  New: | a delivery note that gives a problem or a good value |
+  Lesson: gen-11
+- Old: | one bell per kind of delivery, a doorman at each |
+  New: | a board of bells, and a door with a check in front of each narrow listener |
+  Lesson: gen-11
+- Old: | a card tab that names its slot and what goes in it |
+  New: | a label on a drawer: the name of the fact, and its type |
+  Lesson: gen-11
+
+## fp
+
+- Old: a second cook who checks the clock, trusts a scale left on ounces and eats batter
+  New: a second cook who looks at the clock and eats a spoon of batter
+  Lesson: fp-01: the scale is gone
+- Old: a card with a note pinned on: one shared box, not a copy
+  New: a card that points at a note on the wall: one shared note, not a copy
+  Lesson: fp-02
+- Old: cookie trays: each step finishes the whole tray first
+  New: a plate of cookies: each helper finishes the full plate first
+  Lesson: fp-05
+- Old: the same line in a disposable piping bag: squeeze it once
+  New: the same line, but it works only one time
+  Lesson: fp-05: a stream fails at the second read
+- Old: five small kitchen habits, each with one job
+  New: two cooks with one dish: the first brings the dish back, the second brings an answer
+  Lesson: fp-06
+- Old: a note saying what went wrong, instead of a pan thrown across the room
+  New: a note saying what went wrong, instead of a bowl thrown across the room
+  Lesson: fp-07
+- Old: a note that leaves by the side door and skips to the end of the line
+  New: a note that goes past the oven, to the end of the line
+  Lesson: fp-07
+- Old: a shop window: you can't touch the cakes, the baker can
+  New: a menu board on the wall: you read it, and the planner writes on it
+  Lesson: fp-08
+- Old: a printed recipe nobody edits; new editions instead of crossings-out
+  New: a printed page with the menu: a change is a new page
+  Lesson: fp-08
+- Old: | Picture it | a whole tray per step | one cookie down the whole line | the same line, single use |
+  New: | Picture it | the full plate for each step | one cookie down the whole line | the same line, single use |
+  Lesson: fp-05
+- Old: | `apply` | set up a new tray |
+  New: | `apply` | the first cook: the dish comes back |
+  Lesson: fp-06
+- Old: | `also` | note it in passing |
+  New: | `also` | the first cook: the dish comes back |
+  Lesson: fp-06
+- Old: | `let` | taste with a spoon |
+  New: | `let` | the second cook: an answer comes back |
+  Lesson: fp-06
+- Old: | `run` | read the oven's own dials |
+  New: | `run` | the second cook: an answer comes back |
+  Lesson: fp-06
+- Old: | `with(x)` | read off the card in your hand |
+  New: | `with(x)` | the second cook: an answer comes back |
+  Lesson: fp-06
+- Old: the pan thrown across the room, kept for real accidents
+  New: the bowl thrown across the room, kept for real accidents
+  Lesson: fp-07
+- Old: | catch the pan at the door |
+  New: | catch the bowl, and write a note |
+  Lesson: fp-07
+- Old: `adding`, `addingAll`, `removingAt`, `replacingAt`, `putting` return new versions that share structure
+  New: `adding` and `addingAll` return new versions that share structure
+  Lesson: fp-08: the other names have no support
+- Old: the old `add`/`put` names are deprecated
+  New: the old name `add` is deprecated
+  Lesson: fp-08: the compiler message is for `add`
+
+## pat
+
+- Old: the town hall for Singleton
+  New: a price list in a room with one door for Singleton
+  Lesson: pat-01
+- Old: the "ring me when the bread arrives" sheet for Observer
+  New: the bell on the counter for Observer
+  Lesson: pat-08
+- Old: the town hall: one, and everyone knows where it is
+  New: one price list in a room with one door: the first clerk writes it, the others read it
+  Lesson: pat-01
+- Old: `PUBLICATION` may run the initializer twice
+  New: `PUBLICATION` may run the initializer in each thread (8 times with 8 threads on the test Mac)
+  Lesson: pat-01
+- Old: the furniture maker's matching table and chairs
+  New: one courier, and all its services match
+  Lesson: pat-02: the furniture maker is gone; the set is for one courier
+- Old: the sandwich counter: add parts as you go, checked at the end
+  New: a helper that collects the values, and then makes the finished object
+  Lesson: pat-03: the sandwich counter is gone
+- Old: the sign shop's single A stencil
+  New: one box in the shop, and each order slip points at it
+  Lesson: pat-06
+- Old: choosing a courier: cheapest, fastest, or the van in the rain
+  New: choosing a courier: today the cheapest, today the fastest
+  Lesson: pat-07: no rain rule
+- Old: the "ring me when the bread arrives" sheet |
+  New: a bell on the counter: one ring, and each person who listens hears it |
+  Lesson: pat-08
+- Old: order slips on a spike, done, undone, done again
+  New: paper slips on a metal pin: take the top one, and do the opposite
+  Lesson: pat-08
+- Old: many people reading the price board, one person changing it
+  New: many can read the price list, one person can change it
+  Lesson: pat-11: no price board
+- Old: a fresh helper for every order
+  New: a new virtual thread for each order
+  Lesson: pat-11: no picture in the lesson
+- Old: Resilience4j 2.4.0
+  New: Resilience4j
+  Lesson: pat-11: the source has no version
+- Old: or libraries that hand you one, such as annotation processing or tools that read compiled classes
+  New: or libraries that hand you one, such as annotation processing
+  Lesson: pat-10: the class-reading tools are gone
+- Old: as in Java's annotation processing API or the ASM library
+  New: as in Java's annotation processing API
+  Lesson: pat-10: ASM is gone
+
+## dop
+
+- Old: | Records (JEP 395) |
+  New: | Records |
+  Lesson: dop-01 has no JEP number
+- Old: | Sealed classes and interfaces (JEP 409) |
+  New: | Sealed classes and interfaces |
+  Lesson: dop-02: the JEP numbers were removed
+- Old: | `instanceof` patterns (JEP 394) |
+  New: | `instanceof` patterns |
+  Lesson: dop-03: the JEP numbers were removed
+- Old: guards (JEP 441) |
+  New: guards |
+  Lesson: dop-03
+- Old: | Record patterns (JEP 440) |
+  New: | Record patterns |
+  Lesson: dop-03
+- Old: | preview in every JDK from 23 to 27, still preview |
+  New: | preview in JDK 25 |
+  Lesson: dop-03: the range of JDKs was removed
+- Old: | Candidate JEP, on hold, in no JDK |
+  New: | a proposal, "on hold" in January 2026; a syntax error in `javac` 25 |
+  Lesson: dop-01
+- Old: | a form printed straight onto the page, with no envelope |
+  New: | the data is in the slot, and not a reference to it |
+  Lesson: dop-04: the picture is gone
+- Old: And with value objects, the JVM, not you, decides what gets printed onto the page, and only small forms qualify.
+  New: And with value objects, the JVM, not you, decides what is flat, and only small values qualify.
+  Lesson: dop-04
+- Old: Even there, flattened values must be read atomically and allow null, so values with 64 bits or more of field data aren't normally flattened.
+  New: Even there, a value with 64 bits or more of data cannot normally be flat.
+  Lesson: dop-04: the reason has no support
+
+## kt
+
+- Old: Not functions without lambdas: `expected performance
+  New: Not functions without lambdas: `Expected performance
+  Lesson: kt-01: the messages of Kotlin 2.4.21 start with a capital letter
+- Old: makes the compiler warn `expected performance
+  New: makes the compiler warn `Expected performance
+  Lesson: kt-01: the messages of Kotlin 2.4.21 start with a capital letter
+- Old: `illegal usage of inline parameter`
+  New: `Illegal usage of inline parameter`
+  Lesson: kt-01: the messages of Kotlin 2.4.21 start with a capital letter
+- Old: `value class must have exactly one
+  New: `Value class must have exactly one
+  Lesson: kt-02: the messages of Kotlin 2.4.21 start with a capital letter
+- Old: `multiple potential context arguments`
+  New: `Multiple potential context arguments`
+  Lesson: kt-05: the messages of Kotlin 2.4.21 start with a capital letter
+- Old: `no context argument for
+  New: `No context argument for
+  Lesson: kt-05: the messages of Kotlin 2.4.21 start with a capital letter
+- Old: pigeonholes that only take envelopes box it
+  New: the shared shelf that takes only envelopes boxes it
+  Lesson: kt-02
+- Old: (`SynchronizedLazyImpl` by default) plus an initializer lambda
+  New: (with a lock by default) plus an initializer lambda
+  Lesson: kt-03: the class name is not in the lessons
+- Old: two objects per instance, read through `Lazy.getValue()`; exceptions are not kept
+  New: a page with `by lazy` took 64 bytes on the test Mac before the first read, and a page with a getter 16; exceptions are not kept
+  Lesson: kt-03: measured
+- Old: The constructor stores a new `SynchronizedLazyImpl` (and the lambda it holds)
+  New: The constructor stores a new `Lazy` object (and the lambda it holds)
+  Lesson: kt-03
+- Old: plus `ExperimentalExtendedContracts` for `returnsNotNull()`, `holdsIn`
+  New: plus `ExperimentalExtendedContracts` for `returnsNotNull()`
+  Lesson: kt-05: `holdsIn` was removed
+
+## mem
+
+- Old: The JDK 26 and 27 details come from reading the JDK source, and the lessons say so.
+  New: Some details of JDK 24, 26 and 27 come from the JDK source and not from a run, and the lessons say so.
+  Lesson: mem-05, mem-06: the flags ran with JDK 27.0.1
+- Old: a worker's desk and notepad
+  New: a worker's desk, with a list of shelf numbers
+  Lesson: mem-01
+- Old: the back room with the plans for every kind of box
+  New: the filing room with the plan of each kind of box
+  Lesson: mem-01
+- Old: a stretch of shelf each worker reserves for their own new boxes
+  New: each worker's own table for new boxes
+  Lesson: mem-02
+- Old: the new-arrivals shelves / long-term storage
+  New: the tables for new boxes near the door / the long-term storage at the back
+  Lesson: mem-04
+- Old: | ticking that stretch of shelf on the floor plan |
+  New: | a small note at each store, so the crew reads only the marked parts of the storage |
+  Lesson: mem-04: the floor plan is gone
+- Old: a crew with a stopwatch that splits the floor into equal bays and clears the messiest first
+  New: a crew that paints lines on the floor, and cleans the worst areas first
+  Lesson: mem-04: no stopwatch
+- Old: a crew that moves boxes while the workers keep working, leaving forwarding notes
+  New: a crew that moves boxes while the workers work, and writes each new shelf number in a small book
+  Lesson: mem-05
+- Old: | Epsilon | a crew that never shows up |
+  New: | Epsilon | no cleaning at all: the floor is a budget |
+  Lesson: mem-05: no crew in the text
+- Old: a box nobody needs, still on a note
+  New: a box nobody needs, still on the list at the door
+  Lesson: mem-07
+- Old: a photo of every shelf, for detectives
+  New: a photo of the full floor, with each note to each box
+  Lesson: mem-07
+- Old: a corner of the yard rented with a return date
+  New: a part of the yard that becomes free when you close it
+  Lesson: mem-07
+- Old: give off-heap memory a return date with a confined FFM arena
+  New: free off-heap memory at a known moment with a confined FFM arena
+  Lesson: mem-07
+- Old: Off-heap memory with a return date:
+  New: Off-heap memory that you free yourself:
+  Lesson: mem-07
+- Old: | G1 | the crew with a stopwatch |
+  New: | G1 | equal areas, the worst first |
+  Lesson: mem-04
+- Old: | Epsilon | the crew that never shows up |
+  New: | Epsilon | nobody cleans |
+  Lesson: mem-05
+- Old: | same | same | same | / | Generational Shenandoah
+  New: | same | same | the only mode; `-XX:+ZGenerational` stops the JVM | / | Generational Shenandoah
+  Lesson: mem-05: run with JDK 27.0.1
+- Old: | `InitialRAMPercentage` | 1.5625 | 1.5625 | 1.5625 | 0 | 0 |
+  New: | `InitialRAMPercentage` | 1.5625 | 1.5625 | 1.5625 | not checked | 0 |
+  Lesson: mem-06: the JDK 26 claim was removed
+- Old: | `MaxRAM` | works | works | works | deprecated | obsolete |
+  New: | `MaxRAM` | works | works | works | not checked | ignored, with a warning |
+  Lesson: mem-06: the JDK 26 claim was removed
+- Old: | deprecated for removal since JDK 18; `--finalization=disabled` turns it off |
+  New: | deprecated for removal; `--finalization=disabled` turns it off |
+  Lesson: mem-03: the JDK 18 claim was removed
+- Old: The JDK 26 and 27 rows come from the JDK source, not from runs.
+  New: The columns for JDK 24 and 26, and the compact headers of JDK 27, come from the JDK source. The other facts of JDK 27 come from runs with 27.0.1.
+  Lesson: mem-01, mem-05, mem-06
+- Old: and the floor of the young pauses' after-values. A full GC's after-value is the live set.
+  New: and the low points of the after-values, which come after the mixed collections. One young pause says little. A full GC's after-value is the live set.
+  Lesson: mem-06: the number after a young pause is not the live set, so look at the low points
+- Old: | CPU, allocation stalls, 8-byte references |
+  New: | allocation stalls, processor time beside your program, 8-byte references |
+  Lesson: mem-05: on 12 cores, G1 and Parallel used more CPU than ZGC
+- Old: | the same goals as ZGC, if your JDK includes it | availability |
+  New: | the same goals as ZGC, with 4-byte references | a JDK build that does not have it |
+  Lesson: mem-05
+- Old: Rising floor in the GC log:
+  New: Low points that go up and up in the GC log:
+  Lesson: mem-06: the number after a young pause is not the live set, so look at the low points
+- Old: Flat floor but a growing process:
+  New: Flat low points but a growing process:
+  Lesson: mem-06: the number after a young pause is not the live set, so look at the low points
+- Old: a JDK 25 process with `-Xmx256m` committed 388 MB
+  New: a JDK 25 process with `-Xmx256m` committed 417 MB on the test Mac
+  Lesson: mem-01: new run
+- Old: It pays in CPU, headroom and 8-byte references; Shenandoah makes the same trade with another design.
+  New: It pays in free heap, processor time beside your program and 8-byte references; Shenandoah also has short pauses, and keeps 4-byte references.
+  Lesson: mem-05
+- Old: the floor of the young pauses and a full GC's after-value show the live set
+  New: the low points after the mixed collections are near the live set, and a full GC's after-value is the live set
+  Lesson: mem-06: the number after a young pause is not the live set, so look at the low points
+- Old: On JOL's numbers the same objects grow by about a fifth, which eats most of the extra 6 GB.
+  New: On the test Mac, a list of 1,000 `Integer` objects grew by 24%, so growth like that takes all of the extra 6 GB.
+  Lesson: mem-01: 24% was measured
+- Old: Young pauses end at 300, 340, 385, 430 and 470 MB over an hour, and a full GC goes
+  New: The low points of the heap after the mixed collections are 300, 340, 385, 430 and 470 MB over an hour, and a full GC goes
+  Lesson: mem-06: the number after a young pause is not the live set, so look at the low points
+- Old: A rising floor and a full GC that frees little mean
+  New: Low points that rise and a full GC that frees little mean
+  Lesson: mem-06: the number after a young pause is not the live set, so look at the low points
+- Old: with a flat floor. Changing collectors
+  New: with flat low points. Changing collectors
+  Lesson: mem-06: the number after a young pause is not the live set, so look at the low points
+
+## mem
+
+- Old: so growth like that takes all of the extra 6 GB.
+  New: so bigger objects can take most or all of the extra 6 GB.
+  Lesson: mem-01, and the marked answer says "most"
+- Old: 470 MB over an hour, and a full GC goes
+  New: 470 MB over an hour. Some hours later, a full GC goes
+  Lesson: mem-06: the two numbers must fit together
