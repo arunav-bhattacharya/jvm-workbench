@@ -3,8 +3,10 @@
 // Cloudflare's static assets answer every request with the whole file, even when the browser
 // asks for one part of it with a "Range: bytes=..." header. A video player needs those partial
 // answers (206 Partial Content) to jump to a point it hasn't downloaded yet, so without them
-// dragging the timeline does nothing. wrangler.jsonc runs this Worker first only for the media
-// folders (/video/*, /vvoice/*); every other file is served by the assets directly.
+// dragging the timeline does nothing. Safari also asks for the first two bytes of an audio file
+// and does not play it without a partial answer. wrangler.jsonc runs this Worker first only for
+// the media folders (/video/*, /vvoice/*, and /stage/* for the voice of a lesson stage); every
+// other file is served by the assets directly.
 
 const RANGE = /^bytes=(\d*)-(\d*)$/;
 
