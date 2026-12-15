@@ -1,27 +1,36 @@
-import json, pathlib
-ROOT = pathlib.Path("/home/user/jvm-workbench")
+"""Lesson conc-09, format 2 (see brief/LESSON2.md). Run: python3 brief/gen/conc09.py
+
+Each number in this lesson comes from a run on the test Mac (Apple M2 Max, 12 cores, macOS 27.0.1,
+OpenJDK 25.0.5). The runs are listed in brief/retrofit/conc-09.md.
+"""
+import json, pathlib, sys
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "brief/gen"))
+from fig2 import Svg, bars, figure
+
 lab = "labs/concurrency/src"
 P = "java/workbench/concurrency/l09"
 K = "kotlin/workbench/concurrency/l09"
 read = lambda p: (ROOT / p).read_text()
 demo = lambda name: f"./gradlew :concurrency:demo -Pmain=workbench.concurrency.l09.{name}"
-def code(name):
-    """A Java demo with its Kotlin twin (Foo.kt with a top-level main, class FooKt)."""
+def kt(name):
+    """The Kotlin twin of a Java demo: Foo.kt with a top-level main, class FooKt."""
+    return {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{K}/{name}.kt"),
+            "run": demo(f"{name}Kt"), "file": f"{lab}/demo/{K}/{name}.kt"}
+def jv(name):
     return {"lang": "java", "title": f"{name}.java", "src": read(f"{lab}/demo/{P}/{name}.java"),
-            "run": demo(name), "file": f"{lab}/demo/{P}/{name}.java",
-            "alt": {"lang": "kotlin", "title": f"{name}.kt", "src": read(f"{lab}/demo/{K}/{name}.kt"),
-                    "run": demo(f"{name}Kt"), "file": f"{lab}/demo/{K}/{name}.kt"}}
+            "run": demo(name), "file": f"{lab}/demo/{P}/{name}.java", "alt": kt(name)}
 def pair(java, kotlin):
+    """A Java fence and its Kotlin twin, side by side, as the validator expects."""
     return f"```java\n{java}\n```\n\n```kotlin\n{kotlin}\n```"
 
-SHOOTOUT = """HashMap.merge                    total   200,410 of 800,000   keys 1,019 of 1,000   threw ConcurrentModificationException
-ConcurrentHashMap get then put   total   797,768 of 800,000   keys 1,000 of 1,000
-ConcurrentHashMap.merge          total   800,000 of 800,000   keys 1,000 of 1,000"""
+API = "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util"
 
+# ------------------------------------------------------------------ part 1: one call for each key (the video)
 J_CHM = """ConcurrentHashMap<String, Long> balances = new ConcurrentHashMap<>();
 
 void deposit(String account, long cents) {
-    balances.merge(account, cents, Long::sum);          // insert or add, atomically for this key
+    balances.merge(account, cents, Long::sum);          // insert or add, as one step for this key
 }
 
 boolean open(String account) {
@@ -30,59 +39,315 @@ boolean open(String account) {
 K_CHM = """val balances = ConcurrentHashMap<String, Long>()
 
 fun deposit(account: String, cents: Long) {
-    balances.merge(account, cents, Long::plus)          // insert or add, atomically for this key
+    balances.merge(account, cents, Long::plus)          // insert or add, as one step for this key
 }
 
 fun open(account: String): Boolean =
     balances.putIfAbsent(account, 0L) == null           // true only for the caller that opened it"""
 
+S0 = f"""Do each change of one key with one call of `ConcurrentHashMap`. One call is atomic for its key. Two calls are two steps, and a second thread can write between them.
+
+The bank has a map from the account number to the number of deposits. Eight tellers, each a thread, record 800,000 deposits for 1,000 accounts. `MapShootout` does this with three maps. On the test Mac (Apple M2 Max, 12 cores, JDK 25), one run printed:
+
+```text
+HashMap.merge                    total   100,009 of 800,000   keys 1,000 of 1,000   threw ConcurrentModificationException
+ConcurrentHashMap get then put   total   752,939 of 800,000   keys 1,000 of 1,000
+ConcurrentHashMap.merge          total   800,000 of 800,000   keys 1,000 of 1,000
+```
+
+A `HashMap` is not made for more than one thread. In three runs, it kept 99,900 to 100,027 deposits and threw an exception. One run counted 1,761 accounts in a bank with 1,000.
+
+The second line is the surprise. Each call of a `ConcurrentHashMap` is safe, and the map lost 31,491 to 47,362 deposits in three runs. The cause is the gap between `get` and `put`:
+
+1. Teller A calls `get` and reads 500.
+2. Teller B calls `get` and also reads 500.
+3. A calls `put` with 520.
+4. B calls `put` with 530. The deposit of A is gone.
+
+`merge` reads, adds and writes in one call, and it kept all 800,000 deposits in three runs. The map has one call for each read-modify-write of one key:
+
+- `putIfAbsent(k, v)` inserts only if the key is absent.
+- `computeIfAbsent(k, f)` computes and inserts a value only if the key is absent.
+- `compute(k, f)` replaces the value with `f` of the old value.
+- `merge(k, v, f)` inserts `v`, or replaces the old value with `f(old, v)`.
+- `replace(k, expected, next)` is a compare-and-set for one key.
+
+The documentation of `compute` and `computeIfAbsent` says that the full method call is atomic. Two of these calls at the bank:
+
+{pair(J_CHM, K_CHM)}
+
+Next action: run the box below, and compare the three totals."""
+
+rows0 = [("HashMap, merge", 100_009, "100,009", "stone"), ("ConcurrentHashMap, get then put", 752_939, "752,939", "sky"),
+         ("ConcurrentHashMap, merge", 800_000, "800,000", "mint")]
+aria0 = ("Bars: deposits kept of 800,000 on eight threads. A HashMap with merge kept 100,009. A ConcurrentHashMap with get and then put "
+         "kept 752,939. A ConcurrentHashMap with merge kept 800,000.")
+FIG0 = figure("A ConcurrentHashMap with get and then put kept 752,939 of 800,000 deposits, and merge kept all of them",
+              "Deposits that each map kept after eight threads recorded 800,000 deposits for 1,000 accounts.",
+              bars(rows0, 800_000, aria0, accent=1), bars(rows0, 800_000, aria0, accent=1, wide=False),
+              "One run of `MapShootout` on the test Mac. In three runs, get and then put kept 752,638 to 768,509. Your numbers will be different.")
+
+# ------------------------------------------------------------------ part 2: the function runs with a lock
+S1 = """Keep the function that you give to `compute` or `merge` short. The map holds a lock while the function runs, and other writes wait for it.
+
+A hash map has an array of bins. The hash code of a key, a number that the map computes from the key, selects the bin. Think of a cabinet with drawers of account cards: each drawer holds the cards of some accounts. For a write, a `ConcurrentHashMap` does not lock the full map. It locks one bin.
+
+`SlowCompute` shows that lock. One thread calls `compute` for `acct-1` with a function that takes 120 ms. Four other threads start 20 ms later. On the test Mac, one run printed:
+
+```text
+get(acct-1), a read                  returned 500 after   0 ms
+merge on acct-2, a different bin     returned 530 after   0 ms
+merge on acct-60, the same bin       returned 530 after 101 ms
+merge on acct-1, the same key        returned 550 after 101 ms
+acct-1 at the end: 550
+```
+
+Read three things from this output:
+
+1. The read did not wait, and it returned the old value 500. The documentation of the map says that a read takes no lock.
+2. The write to a different bin did not wait.
+3. The two writes to the same bin waited for the slow function: 88 to 101 ms in three runs. One of them is for a different account.
+
+So a slow function stops more than its own key. The documentation of `compute` asks for a computation that is short and simple.
+
+Which work is slow? A call to a different service, a database query and a file read are the usual cases. The worked example keeps such a call out of the map.
+
+Two more facts about the function, from a test:
+
+- If the function throws an exception, the map stores nothing, and the caller gets the exception.
+- If the function of `computeIfAbsent` returns `null`, the map stores nothing.
+
+Next action: run the box below, and find the two lines that waited."""
+
+rows1 = [("get(acct-1), a read", 0, "0 ms", "mint"), ("merge on acct-2, a different bin", 0, "0 ms", "mint"),
+         ("merge on acct-60, the same bin", 101, "101 ms", "sky"), ("merge on acct-1, the same key", 101, "101 ms", "sky")]
+aria1 = ("Bars: the time that four calls waited while a compute function for acct-1 ran for 120 milliseconds. A read of acct-1: 0. "
+         "A merge on acct-2 in a different bin: 0. A merge on acct-60 in the same bin: 101 milliseconds. A merge on acct-1: 101 milliseconds.")
+FIG1 = figure("A write to a different account in the same bin waited 101 ms, and a read waited 0 ms",
+              "The time that four calls took while a `compute` function for `acct-1` ran for 120 ms, in milliseconds.",
+              bars(rows1, 120, aria1, accent=2), bars(rows1, 120, aria1, accent=2, wide=False),
+              "One run of `SlowCompute` on the test Mac. The four calls started 20 ms after the slow function. The times change with the load of the computer.")
+
+# ------------------------------------------------------------------ part 3: do not change the map
+J_FIB = """long fib(int n) {
+    if (n < 2) return n;
+    return memo.computeIfAbsent(n, k -> fib(k - 1) + fib(k - 2));   // the function calls computeIfAbsent again
+}"""
+K_FIB = """fun fib(n: Int): Long {
+    if (n < 2) return n.toLong()
+    return memo.computeIfAbsent(n) { k -> fib(k - 1) + fib(k - 2) }   // the function calls computeIfAbsent again
+}"""
+
+S2 = f"""Do not change the map in a function that you give to `compute`, `merge` or `computeIfAbsent`. The documentation says that the function must not modify the map.
+
+The usual way to break this rule is a recursive function that keeps its results in a map:
+
+{pair(J_FIB, K_FIB)}
+
+`fib(30)` calls `computeIfAbsent` for the key 30. In the function, `fib(29)` calls `computeIfAbsent` again on the same map. `RecursiveUpdate` runs this code with two maps, and then a correct version. On the test Mac, three runs printed:
+
+```text
+ConcurrentHashMap: threw java.lang.IllegalStateException: Recursive update
+HashMap: threw java.util.ConcurrentModificationException
+bottom-up: fib(30) = 832040
+```
+
+The exception is help, not a guarantee. The documentation promises `IllegalStateException` only if the map can detect the recursive update.
+
+The rule has two fixes:
+
+1. Compute the value before the call of the map, and store it with `putIfAbsent`.
+2. Fill the table from the smallest key up, with `put` and no compute call. The last line of the output comes from this version.
+
+The same rule applies to a loader of a cache. If the loader of one account reads a second account from the same map with `computeIfAbsent`, it breaks the rule. Load the second account first.
+
+Next action: run the box below, and read the two lines with an exception."""
+
+def recursive(wide):
+    label = ("Two flows. Top: computeIfAbsent for the key 30 calls the function, the function calls computeIfAbsent for 29 on the same map, "
+             "and the map throws IllegalStateException, Recursive update. Bottom: a loop puts the keys 2 to 30 from the smallest key up, "
+             "and the result is 832040.")
+    bad = [("computeIfAbsent(30)", "the function starts"), ("computeIfAbsent(29)", "in the function, same map"), ("IllegalStateException", "Recursive update")]
+    good = [("put(2), put(3), ...", "from the smallest key up"), ("put(30)", "no compute call"), ("fib(30) = 832040", "no exception")]
+    if wide:
+        s = Svg(700, 172, label)
+        for y0, title, cards, ok in ((0, "A function that calls the map again", bad, False), (88, "A table from the smallest key up", good, True)):
+            s.text(350, y0 + 16, title, "cap mute")
+            for i, (t, sub) in enumerate(cards):
+                x = 10 + i * 232
+                hue = "acc" if (not ok and i == 2) else "mint" if ok else "sky"
+                s.card(x, y0 + 26, 216, 46, t, hue, sub=sub)
+                if i:
+                    s.line(x - 14, y0 + 49, x - 2, y0 + 49, "ln", head=True)
+        return s.svg()
+    s = Svg(340, 400, label)
+    for y0, title, cards, ok in ((0, "A function that calls the map again", bad, False), (204, "A table from the smallest key up", good, True)):
+        s.text(170, y0 + 16, title, "cap sm mute")
+        for i, (t, sub) in enumerate(cards):
+            y = y0 + 26 + i * 60
+            hue = "acc" if (not ok and i == 2) else "mint" if ok else "sky"
+            s.card(50, y, 240, 46, t, hue, sub=sub)
+            if i:
+                s.line(170, y - 13, 170, y - 2, "ln", head=True)
+    return s.svg()
+
+FIG2 = figure("The function calls computeIfAbsent on the same map, and the map throws",
+              "The steps of `fib(30)` with a map of results. Top: the recursive version. Bottom: the version that fills the table with `put`.",
+              recursive(True), recursive(False),
+              "From `RecursiveUpdate` on the test Mac with JDK 25, three runs. A `HashMap` threw `ConcurrentModificationException` for the same code.")
+
+# ------------------------------------------------------------------ part 4: ConcurrentModificationException
+S3 = """Do not read `ConcurrentModificationException` as "two threads used my collection". An iterator throws it when its collection changed in a way that the iterator did not make. One thread is sufficient.
+
+An iterator is the object that a for-each loop uses to go through a collection. The iterators of `ArrayList` and `HashMap` are fail-fast: the collection counts its changes, and the iterator checks that count at each step.
+
+`FailFast` shows five cases. On the test Mac, one run printed:
+
+```text
+ArrayList, one thread:      ConcurrentModificationException
+ConcurrentHashMap:          no exception, now 4 keys
+CopyOnWriteArrayList:       loop saw 3 items, list now has 6
+ArrayList.removeIf:         [pay-1, pay-3, pay-4]
+ArrayList, two threads add: size 108,537 of 200,000, exception: none
+```
+
+In line 1, one thread removes an item in a for-each loop, and the iterator throws. Line 4 is the fix for one thread: `removeIf`.
+
+Line 5 is a real race. Two threads add 100,000 numbers each to one `ArrayList`. In six runs, the list kept 100,097 to 117,846 of the 200,000 numbers. No run threw `ConcurrentModificationException`, and one run threw `ArrayIndexOutOfBoundsException`.
+
+So this exception does not find races. The documentation of `ArrayList` says that the check is best-effort, and that a program must not depend on it.
+
+Lines 2 and 3 are concurrent collections. Their iterators do not throw this exception:
+
+- The iterator of a `ConcurrentHashMap` is weakly consistent. It shows the map as it was at the start of the loop or at a later time. A change during the loop can be in the loop or not.
+- The iterator of a `CopyOnWriteArrayList` reads the array from the start of the loop. The next part is about this list.
+
+Next action: run the box below, and compare line 1 with line 5."""
+
+rows3 = [("Calls of add() on two threads", 200_000, "200,000", "sky"), ("Numbers in the list at the end", 108_537, "108,537", "sky")]
+aria3 = ("Bars: two threads called add 200,000 times on one ArrayList. The list had 108,537 numbers at the end. "
+         "No ConcurrentModificationException was thrown.")
+FIG3 = figure("Two threads lost 91,463 of 200,000 adds, and no ConcurrentModificationException came",
+              "Calls of `add` on one `ArrayList` from two threads, and the size of the list at the end.",
+              bars(rows3, 200_000, aria3, accent=1), bars(rows3, 200_000, aria3, accent=1, wide=False),
+              "One run of `FailFast` on the test Mac. In six runs, the list kept 100,097 to 117,846 numbers. Your numbers will be different.")
+
+# ------------------------------------------------------------------ part 5: copy on write
+S4 = """Use a `CopyOnWriteArrayList` for a small list that changes rarely and that many threads loop over. Each write makes a new copy of the array. Each loop reads the array that was current at its start, and it takes no lock.
+
+The bank has a list of listeners: pieces of code that get each new balance. The list changes only when a listener registers or leaves. Each deposit loops over it. This is the case for a copy-on-write list.
+
+In `FailFast`, the loop over the `CopyOnWriteArrayList` adds one item for each item that it sees. The loop saw 3 items and ended, and the list then had 6 items. The loop went through the old array, and each `add` made a new array.
+
+The cost is the copy. In a test on the test Mac, one thread added items to an empty list, three times for each size:
+
+| Items | `CopyOnWriteArrayList` | `ArrayList` |
+|---|---|---|
+| 10,000 | 20 to 22 ms | 0 ms |
+| 100,000 | 975 to 993 ms | 2 to 3 ms |
+
+Ten times the items took more than 40 times the time. So do not use this list for data that grows with the traffic. The documentation of the class says that the copy is ordinarily too costly. It pays when loops are much more frequent than writes.
+
+How do you choose a collection for many threads?
+
+- Many loops, few writes and a small list: `CopyOnWriteArrayList`. An example is a list of listeners.
+- Many reads and writes by key: `ConcurrentHashMap`.
+- Work that goes from one thread to a different thread: a `BlockingQueue`. The next part is about it.
+
+Next action: search your code for a list of listeners or handlers, and check its type."""
+
+rows4 = [("CopyOnWriteArrayList", 992, "992 ms", "sky"), ("ArrayList", 3, "3 ms", "mint")]
+aria4 = "Bars: the time for one thread to add 100,000 items. CopyOnWriteArrayList: 992 milliseconds. ArrayList: 3 milliseconds."
+FIG4 = figure("100,000 adds took 992 ms with a CopyOnWriteArrayList, and 3 ms with an ArrayList",
+              "Time for one thread to add 100,000 items to an empty list, in milliseconds.",
+              bars(rows4, 992, aria4, accent=0), bars(rows4, 992, aria4, accent=0, wide=False),
+              "One run of a test on the test Mac. Three runs gave 975 to 993 ms and 2 to 3 ms. The times change with the load of the computer.")
+
+# ------------------------------------------------------------------ part 6: BlockingQueue
+TABLE = """| | Throws | Returns a special value | Waits | Waits with a time limit |
+|---|---|---|---|---|
+| Insert | `add(e)` | `offer(e)`: `false` if full | `put(e)` | `offer(e, time, unit)` |
+| Remove | `remove()` | `poll()`: `null` if empty | `take()` | `poll(time, unit)` |"""
+
+QUEUE_OUT = """add:            throws java.lang.IllegalStateException: Queue full
+offer:          false
+offer(300 ms):  false after 311 ms
+put:            the waiter is WAITING until a slot opens
+take:           ticket-1 (frees a slot)
+queue now:      [ticket-2, ticket-3]
+offer(null):    throws NullPointerException
+new LinkedBlockingQueue<>() capacity: 2147483647
+SynchronousQueue.offer with no taker waiting: false"""
+
+S5 = f"""Use a `BlockingQueue` to give work from one thread to a different thread, and give the queue a capacity.
+
+`ArrayBlockingQueue` is the bounded buffer of the kitchen, ready in the JDK. Waiters put order tickets on a rail, and cooks take them. A `BlockingQueue` has four ways to insert and to remove. Choose by what the caller must do when the queue is full or empty:
+
+{TABLE}
+
+`QueueMethods` tries them on a rail with room for two tickets. On the test Mac, one run printed:
+
+```text
+{QUEUE_OUT}
+```
+
+The first four lines are the four columns of the table. `offer(null)` throws, because `poll` uses `null` to say that the queue is empty.
+
+The line with 2147483647 is the trap. `new LinkedBlockingQueue<>()` has no real capacity, so its `put` does not wait. In a test, a producer thread put tickets for 1 second, and a consumer took one ticket each millisecond. The queue grew to 31 to 41 million tickets in three runs.
+
+With `new ArrayBlockingQueue<>(1000)`, the queue held 1,000 tickets at most, and the producer waited in `put`. That wait is backpressure: when the cooks are slow, the waiters slow down, and the queue does not grow.
+
+So decide what a full queue means for each caller. A caller can wait with `put`. Or it can get `false` from `offer` and tell the customer to come back.
+
+The last line is a `SynchronousQueue`. It holds no ticket: an `offer` with no thread in `take` returns `false`.
+
+Next action: run the box below, and find the capacity of the queue with no argument."""
+
+rows5 = [("new LinkedBlockingQueue<>()", 41_155_688, "41,155,688", "sky"), ("new ArrayBlockingQueue<>(1000)", 1_000, "1,000", "mint")]
+aria5 = ("Bars: the largest size of a queue in one second with a fast producer and a slow consumer. A LinkedBlockingQueue with no capacity: "
+         "41,155,688 tickets. An ArrayBlockingQueue with a capacity of 1,000: 1,000 tickets.")
+FIG5 = figure("In 1 second, the queue with no capacity grew to 41,155,688 tickets, and the queue with a capacity held 1,000",
+              "The largest size of each queue while a producer put tickets and a consumer took one ticket each millisecond.",
+              bars(rows5, 41_155_688, aria5, accent=0), bars(rows5, 41_155_688, aria5, accent=0, wide=False),
+              "One run of a test on the test Mac. Three runs gave 31 to 41 million tickets for the queue with no capacity.")
+
+# ------------------------------------------------------------------ worked example, drill
 J_ONE = """ConcurrentHashMap<String, BigDecimal> rates = new ConcurrentHashMap<>();
 
 BigDecimal rate(String pair) {
-    return rates.computeIfAbsent(pair, rateService::lookup);   // 120 ms, with the bin locked
+    return rates.computeIfAbsent(pair, rateService::lookup);   // 120 ms with the bin locked
 }"""
 K_ONE = """val rates = ConcurrentHashMap<String, BigDecimal>()
 
 fun rate(pair: String): BigDecimal =
-    rates.computeIfAbsent(pair, rateService::lookup)           // 120 ms, with the bin locked"""
-
-J_FIB = """long fib(int n) {
-    if (n < 2) return n;
-    return memo.computeIfAbsent(n, k -> fib(k - 1) + fib(k - 2));   // calls computeIfAbsent again, inside
-}"""
-K_FIB = """fun fib(n: Int): Long {
-    if (n < 2) return n.toLong()
-    return memo.computeIfAbsent(n) { k -> fib(k - 1) + fib(k - 2) }   // calls computeIfAbsent again, inside
-}"""
-
+    rates.computeIfAbsent(pair, rateService::lookup)           // 120 ms with the bin locked"""
 J_MEMO = """private final ConcurrentHashMap<String, CompletableFuture<BigDecimal>> rates = new ConcurrentHashMap<>();
 
 BigDecimal rate(String pair) {
-    // 1. claim the pair: the function only creates a future, so the bin is locked for microseconds
+    // 1. the function only makes a future and starts the lookup on a pool: the bin is free at once
     CompletableFuture<BigDecimal> f = rates.computeIfAbsent(pair,
             p -> CompletableFuture.supplyAsync(() -> rateService.lookup(p), slowCalls));
     try {
-        return f.join();                                  // 2. wait outside the map, with every other caller
+        return f.join();                                  // 2. wait for the result, with no lock of the map
     } catch (CompletionException e) {
-        rates.remove(pair, f);                            // 3. failed: forget THIS future so a retry loads again
+        rates.remove(pair, f);                            // 3. failed: remove THIS future, so the next call loads again
         throw e;
     }
 }"""
 K_MEMO = """private val rates = ConcurrentHashMap<String, CompletableFuture<BigDecimal>>()
 
 fun rate(pair: String): BigDecimal {
-    // 1. claim the pair: the function only creates a future, so the bin is locked for microseconds
+    // 1. the function only makes a future and starts the lookup on a pool: the bin is free at once
     val f = rates.computeIfAbsent(pair) { p ->
         CompletableFuture.supplyAsync({ rateService.lookup(p) }, slowCalls)
     }
     try {
-        return f.join()                                   // 2. wait outside the map, with every other caller
+        return f.join()                                   // 2. wait for the result, with no lock of the map
     } catch (e: CompletionException) {
-        rates.remove(pair, f)                             // 3. failed: forget THIS future so a retry loads again
+        rates.remove(pair, f)                             // 3. failed: remove THIS future, so the next call loads again
         throw e
     }
 }"""
-
 J_DRILL = """class DepositCounter {
     private final ConcurrentHashMap<String, LongAdder> byAccount = new ConcurrentHashMap<>();
 
@@ -105,354 +370,188 @@ K_DRILL = """class DepositCounter {
     fun count(account: String): Long = byAccount[account]?.sum() ?: 0L
 }"""
 
-TABLE = """| | Throws | Returns a special value | Waits | Waits, up to a time limit |
-|---|---|---|---|---|
-| Insert | `add(e)` | `offer(e)`: `false` if full | `put(e)` | `offer(e, time, unit)` |
-| Remove | `remove()` | `poll()`: `null` if empty | `take()` | `poll(time, unit)` |
-| Examine | `element()` | `peek()`: `null` if empty | | |"""
-
-QUEUE_OUT = """add:            throws java.lang.IllegalStateException: Queue full
-offer:          false
-offer(300 ms):  false after 300 ms
-put:            the waiter is WAITING until a slot opens
-take:           ticket-1 (frees a slot)
-queue now:      [ticket-2, ticket-3]
-offer(null):    throws NullPointerException
-new LinkedBlockingQueue<>() capacity: 2147483647
-SynchronousQueue.offer with no taker waiting: false"""
-
-def bin_box(i, cls="box", label=None):
-    x = 40 + 76 * i
-    return (f'<rect class="{cls}" x="{x}" y="100" width="64" height="44" rx="8"/>'
-            f'<text class="t-s" x="{x + 32}" y="127" text-anchor="middle">{label or "bin " + str(i)}</text>')
-
-FIG = (
-    '<svg viewBox="0 0 680 250" role="img" aria-label="ConcurrentHashMap bins: teller A locks bin 3, teller B updates bin 6 at the same time, teller C waits for bin 3, teller D reads bin 1 without locking">'
-    + "".join(bin_box(i, {3: "box-a", 6: "box-ok"}.get(i, "box")) for i in range(8))
-    + '<rect class="box" x="215" y="20" width="170" height="36" rx="8"/>'
-    '<text class="t t-code" x="300" y="43" text-anchor="middle">A: merge(acct-17)</text>'
-    '<line class="ln-a" x1="300" y1="56" x2="300" y2="96" marker-end="url(#arr)"/>'
-    '<text class="t-s t-a" x="308" y="82">holds bin 3</text>'
-    '<rect class="box" x="443" y="20" width="170" height="36" rx="8"/>'
-    '<text class="t t-code" x="528" y="43" text-anchor="middle">B: merge(acct-42)</text>'
-    '<line class="ln" x1="528" y1="56" x2="528" y2="96" marker-end="url(#arr)"/>'
-    '<text class="t-s t-ok" x="536" y="82">other bin: no wait</text>'
-    '<rect class="box" x="215" y="196" width="170" height="36" rx="8"/>'
-    '<text class="t t-code" x="300" y="219" text-anchor="middle">C: merge(acct-90)</text>'
-    '<line class="ln-bad" x1="300" y1="196" x2="300" y2="148" marker-end="url(#arr)"/>'
-    '<text class="t-s t-bad" x="308" y="176">same bin: waits</text>'
-    '<rect class="box" x="48" y="196" width="150" height="36" rx="8"/>'
-    '<text class="t t-code" x="123" y="219" text-anchor="middle">D: get(acct-5)</text>'
-    '<line class="ln-d" x1="123" y1="196" x2="123" y2="148" marker-end="url(#arr)"/>'
-    '<text class="t-s t-m" x="131" y="176">reads never lock</text>'
-    '</svg>'
-)
-
-OPENING = """Picture the bank's book of accounts: one page per account number, with a balance on each page. In a program, that book is a map, a collection that finds a value by its key: here, the balance by its account number. On payday, eight tellers write in the book at once, each on its own thread, one line of work among several in the program.
-
-In Race conditions: why count++ lies, a `ConcurrentHashMap` and one call, `merge`, kept every cent of those deposits. We took the map's word for it. A plain `HashMap` does worse than lose a few cents. In one run here, it lost three quarters of the deposits and counted 1,019 accounts in a bank that has 1,000. It also threw `ConcurrentModificationException`, a name that seems to blame two threads, though the same exception turns up in programs with only one.
-
-The JDK's concurrent collections are built from the last two lessons' parts: locks and compare-and-set. In this lesson, we'll open the map to see why one call is safe, keep the work inside it short, decode that exception, and meet the kitchen's rail as a ready-made class. Before we start, make a guess, and keep it in mind."""
-
-# ---------------------------------------------------------------- section 0
-S0 = """Let's put three versions of the book through one test. `MapShootout` has eight tellers record 800,000 deposits across 1,000 accounts, counting one per deposit. It runs three times: on a plain `HashMap` with `merge`, on a `ConcurrentHashMap` with a `get` followed by a `put`, and on a `ConcurrentHashMap` with `merge`. One run printed:
-
-```text
-""" + SHOOTOUT + """
-```
-
-The `HashMap` kept a quarter of the deposits and found 19 accounts that nobody opened. In other runs it kept between 100,008 and 200,410, and threw every time. It was never built for more than one thread, and it never claimed to be. The concurrent map with `get` then `put` lost 2,232 deposits: every call was safe, and the gap between two calls was not, just as in Race conditions. Only `merge` was exact.
-
-So why is one call safe? A hash map keeps an array of slots, called **bins**. A key's hash code, a number computed from the key, picks its bin, and every key whose hash lands there shares that bin. Picture the bank's old card files: a cabinet of drawers, each holding the cards for some of the account numbers. A clerk who updates a card opens one drawer. Another clerk can work in another drawer at the same time, but two clerks can't work in the same drawer at once.
-
-`ConcurrentHashMap` works like that cabinet. A write locks only the bin its key lands in: while one thread holds a bin's lock, no other thread can write to that bin. So writes to different keys mostly run side by side. A write into an empty bin takes no lock at all: it uses compare-and-set, a write that happens only if nobody changed the slot first, as in the last lesson. And reads never lock. That's where the cabinet picture breaks: in the map, anyone may read any card at any moment, even one that a clerk is busy updating.
-
-Every single-key call is atomic, done as one step that no other thread can split, because a write does its whole job inside one bin lock or one compare-and-set. Two calls in a row are two separate steps, and another thread's write can land between them. So the map offers methods that do a whole read-modify-write (read the value, change it, write it back) on one key in one call:
-
-- `putIfAbsent(k, v)` inserts only if the key is missing.
-- `computeIfAbsent(k, f)` computes and inserts only if the key is missing, and runs `f` at most once.
-- `compute(k, f)` and `computeIfPresent(k, f)` replace the value with `f` of the old one.
-- `merge(k, v, f)` inserts `v`, or replaces the old value with `f(old, v)`.
-- `replace(k, expected, next)` is a compare-and-set on one key.
-
-The Javadoc (the official API documentation) of each compute method says "The entire method invocation is performed atomically." That sentence is the reason to use them. Here are two of them at the bank:
-
-""" + pair(J_CHM, K_CHM) + """
-
-The figure shows why this scales. Two tellers who update accounts in different bins never meet. Two tellers who update the same account take turns, which is exactly what we want.
-
-**One call is atomic for its key. Do the whole read-modify-write in that one call.**
-
-Two more details. `ConcurrentHashMap` rejects `null` keys and values with `NullPointerException`. That's on purpose. When `get(k)` returns `null`, it always means "absent", so you never need a second call to tell "missing" from "mapped to null". A second call would be check-then-act: a check, then an action that assumes the check still holds. And `Collections.synchronizedMap(new HashMap<>())` is no substitute. It has one lock for the whole map, and the same gap between calls.
-
-The function you hand to `merge` runs inside that bin lock, though. What happens when it's slow?"""
-
-# ---------------------------------------------------------------- section 1
-S1 = """The function you pass to `compute`, `merge` or `computeIfAbsent` runs while the map holds the lock on that key's bin. Three things follow from that.
-
-First, other writes to the same bin wait for your whole function. The Javadoc says so: "Some attempted update operations on this map by other threads may be blocked while computation is in progress, so the computation should be short and simple." Remember the exchange-rate table from Explicit locks? On a `ConcurrentHashMap`, its load-once logic shrinks to one line:
-
-""" + pair(J_ONE, K_ONE) + """
-
-The read-write lock version had to let go, take the write lock and check again. Here the map does all of that, for one key. The catch is the loader, the function that fetches a missing rate. Say it calls a slow web service, a program on another computer that answers over the network, and the answer takes 120 ms. Then every write that lands in that bin waits 120 ms too. Reads aren't blocked. For a table that loads each pair once, that's often fine. When it isn't, the worked example shows how to keep the slow work outside the map.
-
-Second, the function must not change the map. The Javadoc is blunt again: "The mapping function must not modify this map during computation." Memoized recursion is how people break this rule without noticing. That's a function that saves each answer in a map, so it never works out the same answer twice:
-
-""" + pair(J_FIB, K_FIB) + """
-
-On JDK 21, `ConcurrentHashMap` throws `IllegalStateException: Recursive update` here, and `HashMap` throws `ConcurrentModificationException`. The JDK catches only some of these cases, so don't count on an exception. Compute the value outside the map, or fill the table from the bottom up, smallest first.
-
-Third, if the function throws, nothing is stored, and the exception reaches the caller, so the next call tries again. If it returns `null`, nothing is stored either. The lab relies on that.
-
-**The function inside compute holds a lock. Keep it short, and leave the map alone.**
-
-So far, single calls have changed the map. Loops over a collection that others are changing come next, and that's where the exception with the misleading name lives."""
-
-# ---------------------------------------------------------------- section 2
-S2 = """`ConcurrentModificationException` sounds like "two threads touched my collection". It means something narrower: this collection's own iterator noticed that the collection changed in a way the iterator didn't make. (An iterator is the object a for-each loop uses to step through a collection.) `ArrayList` and `HashMap` iterators are **fail-fast**. They keep a count of changes, and check it at every step.
-
-Picture a careful bookkeeper reading down a list of payments. At every line he checks the page count, and if it changed, he stops and complains, even when he made the change himself. That's why one thread is enough to trip the check, as the warm-up showed. And he's careful, not watchful. When two threads really race, the check is only best effort. It may not fire at all, and you get lost entries or a damaged structure instead. Never treat the exception as a race detector.
-
-The concurrent collections have **weakly consistent** iterators instead. They never throw `ConcurrentModificationException`, and they show the collection as it was at some point at or after the moment the loop began. A change made during the loop may or may not show up.
-
-The same goes for `size()`, `isEmpty()` and `containsValue()` on `ConcurrentHashMap`. While other threads update the map, they describe a moving target. The Javadoc calls them useful for monitoring and estimation, not for program control. So `if (balances.size() < 10_000) balances.put(k, v)` is check-then-act on an estimate.
-
-`CopyOnWriteArrayList` takes the opposite trade. Every write copies the whole array. Every loop walks the array as it was when the loop started, so a loop never locks and never throws. Remember the listeners from synchronized and intrinsic locks, the pieces of code that ask to hear about every new balance? A list of them changes rarely and is read on every deposit, which suits a copy-on-write list perfectly. It's terrible for a list that grows with traffic, though: adding the 100,000th element copies 100,000 references. Its set cousin is `CopyOnWriteArraySet`, and `ConcurrentSkipListMap` is the concurrent map that keeps its keys sorted.
-
-**The exception is a bookkeeping check, not a race detector. Never count on it to find races.**
-
-Maps and lists hold data that threads share. The last collection in this lesson moves work from one thread to another, and you've already built it by hand."""
-
-# ---------------------------------------------------------------- section 3
-S3 = """In wait, notify and guarded blocks, we built the kitchen's rail by hand. Waiters put order tickets on, cooks take them off, and each side waits when it must. In Explicit locks, we rebuilt it with two `Condition`s. `ArrayBlockingQueue` is the version that comes with the JDK. A **blocking queue** is a queue whose put and take wait when it's full or empty, and every `BlockingQueue` offers four ways to add and remove:
-
-""" + TABLE + """
-
-Pick the column by what the caller should do when the rail is full or empty. A waiter with a customer at the table might use `offer` and get an answer now. A cook with nothing else to do uses `take`, and sleeps until a ticket arrives. Queues reject `null`, because `poll` uses `null` to mean "empty".
-
-`QueueMethods` tries each column on a rail with room for two tickets. One run printed:
-
-```text
-""" + QUEUE_OUT + """
-```
-
-Each of the first five lines matches its column in the table. The last two are the surprises, and the list of implementations explains them:
-
-- `ArrayBlockingQueue` has a fixed capacity, backed by one array and one lock.
-- `LinkedBlockingQueue` takes an optional capacity, and the default is `Integer.MAX_VALUE`, over two billion. That's unbounded in practice. It uses separate locks for the head and the tail, so waiters and cooks get in each other's way less.
-- `SynchronousQueue` has no capacity at all. Each `put` waits for a `take`, and an `offer` with no cook waiting returns `false`.
-- `PriorityBlockingQueue` orders by priority and is unbounded. `DelayQueue` releases each element only when its delay has passed.
-
-That default capacity is the trap. `new LinkedBlockingQueue<>()` looks harmless, and its `put` never waits, so it passes every test. Then one evening the cooks slow down, the waiters keep adding, and the rail grows to millions of tickets. The heap, the memory where Java keeps its objects, fills up, and the program dies, taking every waiting ticket with it.
-
-A queue with a capacity gives you **backpressure** instead, the term from the kitchen lesson. When the cooks fall behind, `put` makes the waiters wait, or `offer` tells them to come back later. The program slows down instead of filling memory.
-
-**Give every queue between threads a capacity. Decide on purpose what a full queue means.**
-
-`drainTo(list, max)` moves everything already queued in one call, without waiting, which is how you take work in batches. The lab's `Batcher` uses exactly that pair: `poll` with a timeout for the first entry, then `drainTo` for the rest. The executors track meets the same unbounded queue again, hidden inside `Executors.newFixedThreadPool`, a ready-made thread pool (a fixed group of threads that runs the tasks you hand it).
-
-That's where collections stop. Each one makes a call safe, or moves work between threads. None of them can make a thread wait until five others are ready, or let only three threads in at a time."""
-
-ASIDE3 = {
-    "title": "Why have a SynchronousQueue, if it holds nothing?",
-    "body": "Because sometimes you want a hand-off, not storage. With a `SynchronousQueue`, a waiter hands the ticket straight to a cook and waits until one takes it, so nothing ever piles up on the rail. `Executors.newCachedThreadPool` uses one for exactly that reason: each new task either goes straight to an idle thread, or the pool starts a new thread for it. The executors track looks inside that pool."
-}
-
+# ------------------------------------------------------------------ the record
 L = {
  "id": "conc-09",
+ "format": 2,
  "title": "Concurrent collections",
- "minutes": 37,
- "goal": "By the end you can pick the right concurrent collection for a job, use `ConcurrentHashMap`'s atomic per-key methods correctly, and explain what weakly consistent iteration and `ConcurrentModificationException` really mean.",
- "opening": OPENING,
+ "minutes": 55,
+ "goal": "By the end, you can change one key of a `ConcurrentHashMap` with one atomic call, and keep the function in that call short. You can explain `ConcurrentModificationException`, and you can choose between a concurrent map, a copy-on-write list and a bounded queue.",
+ "before": [
+  {"id": "conc-03", "idea": "A `put` after a `get` is two steps, and a second thread can write between them."},
+  {"id": "conc-08", "idea": "A compare-and-set writes only if the value did not change, and a `LongAdder` is a counter for many writers."},
+  {"id": "conc-05", "idea": "A bounded buffer makes a producer wait when it is full, and a consumer wait when it is empty."}
+ ],
  "warmup": {
-  "q": "A single thread loops over an `ArrayList` with for-each and calls `list.remove(item)` for one of the items. No other thread exists. What happens?",
-  "options": ["It works: `ConcurrentModificationException` needs two threads", "It throws `ConcurrentModificationException`", "It quietly skips the rest of the list", "It deadlocks"],
+  "q": "One thread loops over an `ArrayList` with for-each, and it calls `list.remove(item)` for one of the items. The program has no other thread. What occurs?",
+  "options": ["The loop works, because `ConcurrentModificationException` needs two threads", "The loop throws `ConcurrentModificationException`", "The loop does not see the other items, and it throws nothing", "The loop does not end"],
   "answer": 1,
-  "why": "The exception has nothing to do with threads. The list's iterator keeps a count of changes, and its next step sees that the list changed behind its back. One thread is enough. The opposite surprise is worse: when two threads really do race on an `ArrayList`, the check is only best effort, so you may get lost or damaged data with no exception at all. The third section explains both."
+  "why": "The iterator of the list checks at each step that only the iterator changed the list. One thread is sufficient. `FailFast` on the test Mac printed `ArrayList, one thread: ConcurrentModificationException` in each run. The opposite case is worse: two threads that added to one `ArrayList` lost items, and this exception did not come."
  },
  "sections": [
-  {
-   "h": "Inside the map: why ConcurrentHashMap is safe one key at a time",
-   "body": S0,
-   "figure": {"svg": FIG, "caption": "Writes lock one bin, not the map. Tellers A and B update different bins at the same time. C waits only because its account lands in A's bin. Reads never lock."},
-   "try": {
-    "title": "Three maps, one count",
-    "minutes": 3,
-    "steps": [
-     "Read `MapShootout`. Eight tellers record 800,000 deposits across 1,000 accounts: on a `HashMap` with `merge`, on a `ConcurrentHashMap` with get-then-put, and on a `ConcurrentHashMap` with `merge`.",
-     "Predict the total and the number of keys for each.",
-     "Run it twice."
-    ],
-    "code": code("MapShootout"),
-    "expect": "The `HashMap` loses most of the counts, and one of its threads dies with `ConcurrentModificationException` (`HashMap.merge` notices that the map changed while it worked). In runs here it kept 100,008 to 200,410 of 800,000, and sometimes reported more than 1,000 keys. `ConcurrentHashMap` with get-then-put loses a few thousand: every call is safe, the pair isn't. Only `ConcurrentHashMap.merge` gives exactly 800,000."
-   },
-   "refs": [
-    {"title": "ConcurrentHashMap.java at jdk-25-ga (compute and merge contracts)", "url": "https://github.com/openjdk/jdk/blob/jdk-25-ga/src/java.base/share/classes/java/util/concurrent/ConcurrentHashMap.java", "kind": "read"}
-   ]
-  },
-  {
-   "h": "Keeping the work inside compute short, and never touching the map from it",
-   "body": S1,
-   "try": {
-    "title": "Break the rule on purpose",
-    "minutes": 2,
-    "steps": [
-     "Run `RecursiveUpdate`. It works out `fib(30)` with memoized recursion on a `ConcurrentHashMap`, then on a `HashMap`, then from the bottom up.",
-     "Read the exception messages. Which map tells you what you did wrong?"
-    ],
-    "code": code("RecursiveUpdate"),
-    "expect": "`ConcurrentHashMap: threw java.lang.IllegalStateException: Recursive update`, `HashMap: threw java.util.ConcurrentModificationException`, and `bottom-up: fib(30) = 832040`. Only the version that fills the table outside any compute call works."
-   }
-  },
-  {
-   "h": "What ConcurrentModificationException really means: fail-fast and weakly consistent iterators",
-   "body": S2,
-   "try": {
-    "title": "Trip a fail-fast iterator with one thread",
-    "minutes": 3,
-    "steps": [
-     "Read `FailFast`. It changes an `ArrayList`, a `ConcurrentHashMap` and a `CopyOnWriteArrayList` while looping over each one, all on the main thread.",
-     "Predict what each line prints. In the copy-on-write loop, the body adds an item for every item it sees: does the loop ever end?",
-     "Run it."
-    ],
-    "code": code("FailFast"),
-    "expect": "The `ArrayList` throws `ConcurrentModificationException` with one thread. The `ConcurrentHashMap` loop throws nothing and ends with 4 keys. The copy-on-write loop sees 3 items and ends, while the list now has 6, because the loop walks the snapshot it started with. `removeIf` is the single-thread fix for the first case."
-   },
-   "refs": [
-    {"title": "CopyOnWriteArrayList.java at jdk-25-ga (copy cost, snapshot iterators)", "url": "https://github.com/openjdk/jdk/blob/jdk-25-ga/src/java.base/share/classes/java/util/concurrent/CopyOnWriteArrayList.java", "kind": "read"}
-   ]
-  },
-  {
-   "h": "The kitchen's rail, ready-made: BlockingQueue and backpressure",
-   "body": S3,
-   "aside": ASIDE3,
-   "try": {
-    "title": "Fill the rail every way you can",
-    "minutes": 3,
-    "steps": [
-     "Read `QueueMethods`. It fills an `ArrayBlockingQueue` with room for 2 tickets, then tries `add`, `offer`, timed `offer` and `put` on the full rail.",
-     "Predict each line, including the capacity of a `LinkedBlockingQueue` built with no arguments.",
-     "Run it."
-    ],
-    "code": code("QueueMethods"),
-    "expect": "`add` throws `IllegalStateException: Queue full`, `offer` returns `false` at once, the timed `offer` returns `false` after about 300 ms, and the waiter in `put` is `WAITING` until `take` frees a slot. The no-argument `LinkedBlockingQueue` reports a capacity of 2,147,483,647. `SynchronousQueue.offer` returns `false` because no cook is waiting to take."
-   },
-   "refs": [
-    {"title": "BlockingQueue (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/BlockingQueue.html", "kind": "docs"}
-   ]
-  }
+  {"h": "One call of ConcurrentHashMap is atomic for its key", "body": S0, "figure": FIG0,
+   "refs": [{"title": "ConcurrentHashMap (Java SE 25 API)", "url": f"{API}/concurrent/ConcurrentHashMap.html", "kind": "docs"}],
+   "try": {"title": "Count deposits with three maps", "minutes": 3,
+    "steps": ["Read `MapShootout`, and find the three ways to count one deposit.",
+              "Write the total that you expect for each map.",
+              "Run the command of the box from the `labs` folder, two times."],
+    "code": jv("MapShootout"),
+    "expect": "The `HashMap` loses most of the deposits and throws `ConcurrentModificationException`: it kept 99,900 to 100,027 of 800,000 on the test Mac. The `ConcurrentHashMap` with `get` and then `put` loses tens of thousands: it kept 752,638 to 768,509. Only `merge` gives 800,000 in each run. Your numbers will be different."}},
+  {"h": "The function in compute runs with a lock on one bin", "body": S1, "figure": FIG1,
+   "try": {"title": "Make other writes wait", "minutes": 3,
+    "steps": ["Read `SlowCompute`. One thread runs a `compute` function that takes 120 ms.",
+              "Write which of the four other calls you expect to wait.",
+              "Run the command of the box two times."],
+    "code": jv("SlowCompute"),
+    "expect": "The read and the write to a different bin return after about 0 ms. The write to `acct-60` and the write to `acct-1` wait for the slow function: 88 to 101 ms in three runs on the test Mac. The last line shows 550: no deposit is lost. Your times will be different."}},
+  {"h": "Do not change the map in the function", "body": S2, "figure": FIG2,
+   "try": {"title": "Break the rule, and read the exception", "minutes": 3,
+    "steps": ["Read `fib` in `RecursiveUpdate`, and find the second call of `computeIfAbsent`.",
+              "Run the command of the box, and read the three lines.",
+              "Find the loop of the correct version in `main`."],
+    "code": jv("RecursiveUpdate"),
+    "expect": "The `ConcurrentHashMap` throws `IllegalStateException: Recursive update`. The `HashMap` throws `ConcurrentModificationException`. The version that fills the table with `put` prints `fib(30) = 832040`. On the test Mac, three runs gave the same three lines."}},
+  {"h": "ConcurrentModificationException is a check of the iterator", "body": S3, "figure": FIG3,
+   "refs": [{"title": "ArrayList, fail-fast iterators (Java SE 25 API)", "url": f"{API}/ArrayList.html", "kind": "docs"}],
+   "try": {"title": "Get the exception with one thread", "minutes": 3,
+    "steps": ["Read `FailFast`. Cases 1 to 4 use one thread, and case 5 uses two threads.",
+              "Write which lines you expect to show an exception.",
+              "Run the command of the box three times, and compare the last line of each run."],
+    "code": jv("FailFast"),
+    "expect": "Line 1 shows `ConcurrentModificationException` with one thread. Lines 2 and 3 show no exception. In line 5, the list has fewer than 200,000 numbers: 100,097 to 117,846 in six runs on the test Mac. The exception of line 5 is usually `none`, and one run showed `ArrayIndexOutOfBoundsException`."}},
+  {"h": "A copy-on-write list for many loops and few writes", "body": S4, "figure": FIG4,
+   "refs": [{"title": "CopyOnWriteArrayList (Java SE 25 API)", "url": f"{API}/concurrent/CopyOnWriteArrayList.html", "kind": "docs"}]},
+  {"h": "A BlockingQueue with a capacity moves work between threads", "body": S5, "figure": FIG5,
+   "refs": [{"title": "BlockingQueue (Java SE 25 API)", "url": f"{API}/concurrent/BlockingQueue.html", "kind": "docs"}],
+   "try": {"title": "Fill the rail in four ways", "minutes": 3,
+    "steps": ["Read `QueueMethods`. It fills an `ArrayBlockingQueue` with room for 2 tickets.",
+              "Write what you expect from `add`, `offer`, `offer` with 300 ms, and `put` on the full rail.",
+              "Run the command of the box."],
+    "code": jv("QueueMethods"),
+    "expect": "`add` throws `IllegalStateException: Queue full`. `offer` returns `false` at once, and `offer` with a limit returns `false` after about 300 ms. The waiter in `put` is `WAITING` until `take` frees a slot. The `LinkedBlockingQueue` with no argument has a capacity of 2147483647."}}
  ],
+ "analogy": "A bank keeps its account cards in a cabinet with many drawers. A clerk who changes a card opens one drawer, and a second clerk can work in a different drawer at the same time. Two clerks cannot work in one drawer together. That is a `ConcurrentHashMap`: a drawer is a bin, and a write locks one bin. The picture breaks at the reads: in the map, a thread can read a card with no lock, also while a clerk changes it.",
+ "in_your_world": "You meet these collections in each service with a cache, a registry or a worker thread. Search your code for `.get(` and `.put(` on the same concurrent map in one method: that pair is two steps. Search for `new LinkedBlockingQueue<>()` with no argument: that queue has no limit. And read each lambda in `computeIfAbsent`: a call to a different service in it holds a bin lock.",
+ "mistake": "The usual mistake is to think that a thread-safe map makes the code thread-safe. A `ConcurrentHashMap` makes each call safe. In `MapShootout`, `put(k, get(k) + 1)` on a `ConcurrentHashMap` lost 31,491 to 47,362 of 800,000 deposits. Use one call for the full change of a key: `merge`, `compute`, `computeIfAbsent` or `putIfAbsent`.",
  "compare": {
-  "title": "Load-once caching in Java and Kotlin",
+  "title": "Load a value one time in Java and Kotlin",
   "java": {"title": "Java", "src": """ConcurrentHashMap<String, BigDecimal> rates = new ConcurrentHashMap<>();
 
 BigDecimal rate(String pair) {
-    return rates.computeIfAbsent(pair, rateService::lookup);   // lookup runs at most once per pair
+    return rates.computeIfAbsent(pair, rateService::lookup);   // the lookup runs one time for each pair
 }"""},
   "kotlin": {"title": "Kotlin", "src": """val rates = ConcurrentHashMap<String, BigDecimal>()
 
 fun rate(pair: String): BigDecimal =
-    rates.getOrPut(pair) { rateService.lookup(pair) }          // atomic put, but lookup may run several times
+    rates.getOrPut(pair) { rateService.lookup(pair) }          // the lookup can run more than one time
 
 fun rateOnce(pair: String): BigDecimal =
-    rates.computeIfAbsent(pair) { rateService.lookup(it) }     // lookup runs at most once per pair"""},
-  "note": "Kotlin's usual `getOrPut` is the trap. The standard library has a special version for `ConcurrentMap` that uses `putIfAbsent`, so it never overwrites a value that is already there. But its documentation says the default function \"may be invoked even if the key is already in the map\". With 8 threads racing for one new key, the lookup ran 8 times in a check here, against once for `computeIfAbsent`. And if the variable's declared type is plain `MutableMap`, Kotlin picks the general `getOrPut`, which is a check followed by a put with no atomicity at all. Use `computeIfAbsent` when the loader is slow or must run once. Kotlin's types do help in one place: a `ConcurrentHashMap<String, BigDecimal>` can't be handed a `null` value, so the `NullPointerException` that Java callers can hit becomes a compile error."
+    rates.computeIfAbsent(pair) { rateService.lookup(it) }     // the lookup runs one time for each pair"""},
+  "note": "The usual Kotlin function `getOrPut` is the trap. For a `ConcurrentMap`, it does not put a value over a value that is in the map. But its documentation says that the function for the default value can run also when the key is in the map. In a test, eight threads asked for one new key at the same time. The lookup ran 8 times with `getOrPut` and 1 time with `computeIfAbsent`, in each of three runs. Use `computeIfAbsent` when the lookup is slow or must run one time."
  },
  "worked": {
-  "title": "Load once, without holding the bin for 120 ms",
+  "title": "Load a rate one time, with no slow work in the map",
   "steps": [
-   {"say": "The rate service takes 120 ms to answer. This table loads each currency pair once, which is good. But while it loads, every other write that lands in the same bin waits, and the Javadoc asks for short functions. The goal: keep the map call tiny and do the slow work outside it, while still loading each pair once.",
+   {"say": "A table of exchange rates loads each currency pair from a rate service, and one lookup takes 120 ms. This version is correct: the lookup runs one time for each pair. But the lookup runs in the function of `computeIfAbsent`, so each write to the same bin waits. `SlowCompute` measured that wait.",
     "code": J_ONE, "lang": "java", "alt_code": K_ONE, "alt_lang": "kotlin"},
-   {"say": "Store the *promise* of a value instead of the value. A `CompletableFuture` is that promise: a box that will hold a result later, and anyone can wait for the result with `join()`. The function inside `computeIfAbsent` now only creates the box and starts the lookup on `slowCalls`, a thread pool kept for slow calls. That takes microseconds, so the bin is free again almost at once. Every caller for the pair gets the same box and waits on it outside the map.",
+   {"say": "Store a `CompletableFuture` in place of the value. A `CompletableFuture` is an object that gets its result later, and `join()` waits for that result. The function in `computeIfAbsent` now only makes the future and starts the lookup on `slowCalls`, a thread pool for slow calls. Each caller for the pair gets the same future and waits for it with no lock of the map.",
     "code": J_MEMO, "lang": "java", "alt_code": K_MEMO, "alt_lang": "kotlin"},
-   {"say": "Before reading on, explain to yourself: why `remove(pair, f)` with two arguments, and not `remove(pair)`? Answer: between the failure and the remove, another thread may already have put a fresh future in place of the failed one. The two-argument `remove` deletes the entry only if it still maps to the future that failed. It's a compare-and-set on one key, and it keeps you from throwing away someone else's good load.", "code": "", "lang": ""},
-   {"say": "This is the Memoizer from *Java Concurrency in Practice*, section 5.6, written with `CompletableFuture`. One gap is left: entries never expire, so yesterday's rate stays in the table until the program restarts. If you write services, a caching library with expiry and loading in the background does all this for you. Writing it once by hand shows you what such a library does, and what to look for when it misbehaves.", "code": "", "lang": ""}
+   {"say": "Why `remove(pair, f)` with two arguments, and not `remove(pair)`? Between the failure and the remove, a second thread can put a new future for the pair. The call with two arguments removes the entry only if it still holds the future that failed. It is a compare-and-set for one key.",
+    "code": "", "lang": ""},
+   {"say": "A test on the test Mac started eight threads that asked for one new pair. The lookup ran 1 time, and all eight threads had the rate after 127 to 132 ms, in three runs. In a second test, the lookup threw an exception. After that, the key was not in the map, and the next call ran the lookup again.",
+    "code": "", "lang": ""},
+   {"say": "One gap stays: an entry has no end of life, so an old rate stays in the table until the program stops. A cache library with a time limit for each entry closes this gap. This version shows what such a library does for one key.",
+    "code": "", "lang": ""}
   ]
  },
  "lab": {
-  "title": "Three concurrent-collection fixes",
-  "minutes": 14,
+  "title": "Three fixes with concurrent collections",
+  "minutes": 15,
   "files": [f"{lab}/main/{P}/BinCache.java", f"{lab}/main/{P}/WebhookRegistry.java", f"{lab}/main/{P}/Batcher.java"],
   "run": "./gradlew :concurrency:test --tests 'workbench.concurrency.l09.*'",
   "steps": [
-   "Run the tests. Six of eight fail: `BinCache` calls its loader 8 times for one key, `WebhookRegistry` throws `ConcurrentModificationException` (once even with a single thread), and `Batcher` throws `UnsupportedOperationException`.",
-   "`BinCache` remembers which bank issued each kind of card. The first six digits of a card number, called the BIN, say which bank issued it, and the loader asks a slow service. Fix `issuerFor` with one `ConcurrentHashMap` call, so the loader runs once per BIN.",
-   "`WebhookRegistry` keeps the list of listeners that hear about every payment. (It's named after webhooks, the web addresses that shops give a bank so it can tell them about each payment.) Fix it by changing the type of collection it uses. You don't need a lock.",
-   "`Batcher` collects entries from many threads and hands them to one writer thread in groups, so the writer can save 100 at a time instead of one. Write it on an `ArrayBlockingQueue`. `submit` uses `offer`. `nextBatch` waits with `poll(timeout)` for the first entry, then calls `drainTo(batch, max - 1)`.",
-   "Run the tests until all eight pass, then twice more."
+   "Run the tests, and read the messages. On the test Mac, six of eight tests failed: 8 loader calls for one key, a `ConcurrentModificationException`, and `UnsupportedOperationException`.",
+   "Fix `BinCache.issuerFor` with one call of `ConcurrentHashMap`, so that the slow loader runs one time for each BIN. A BIN is the first six digits of a card number.",
+   "Fix `WebhookRegistry`, the list of listeners for each payment: change the type of its collection. Do not add a lock.",
+   "Write `Batcher` with an `ArrayBlockingQueue`. `submit` uses `offer`. `nextBatch` waits for the first entry with `poll(timeout)`, and then calls `drainTo(batch, max - 1)`.",
+   "Run the tests three times."
   ],
   "hints": [
-   "`computeIfAbsent` takes the loader as it is: `issuers.computeIfAbsent(bin, loader)`. If the loader throws, nothing is stored, which is what the third test checks.",
-   "Why not `Collections.synchronizedList` for the registry? Its `add` and `remove` are safe, but you must hold its lock for the whole loop while iterating, and a listener that unregisters itself during `publish` still throws, on the same thread.",
-   "`poll(timeout)` returns `null` when time runs out. `drainTo` never waits; it moves only what is already there."
+   "`computeIfAbsent` takes the loader directly: `issuers.computeIfAbsent(bin, loader)`. If the loader throws, the map stores nothing.",
+   "`Collections.synchronizedList` does not fix the registry. A listener that leaves during `publish` changes the list in the loop of its own thread, and the iterator throws.",
+   "`poll(timeout)` returns `null` when the time is over. `drainTo` does not wait: it moves only the entries that are in the queue."
   ],
-  "done_when": "All eight tests in `ConcurrentCollectionsTest` pass, three runs in a row."
+  "done_when": "All eight tests in `ConcurrentCollectionsTest` pass in three runs in sequence."
  },
  "drill": {
-  "title": "A per-key counter from memory",
+  "title": "Write a counter for each key from memory",
   "minutes": 4,
-  "prompt": "Close this page. Write `DepositCounter` with `record(String account)` and `long count(String account)`, safe for many threads, using a `ConcurrentHashMap` and one `LongAdder` per account. Then check: can two threads ever create two adders for the same account?",
+  "prompt": "Close this page. Write `DepositCounter` with `record(String account)` and `long count(String account)`. Many threads call the two methods. Use a `ConcurrentHashMap` and one `LongAdder` for each account. Then check: can two threads make two adders for one account?",
   "answer": {"lang": "java", "src": J_DRILL, "alt": {"lang": "kotlin", "title": "Kotlin", "src": K_DRILL}}
  },
  "recap": [
-  "`ConcurrentHashMap` locks one bin per write and never locks for reads. Single calls are atomic for their key; a sequence of calls is not.",
-  "Use `computeIfAbsent`, `compute`, `merge`, `putIfAbsent` and the two-argument `remove` and `replace` for a read-modify-write on one key.",
-  "The function inside a compute call runs under the bin's lock: keep it short, and never change the map from inside it.",
-  "`ConcurrentModificationException` is a fail-fast iterator's check, often tripped by one thread. Concurrent collections never throw it; their iterators and `size()` are weakly consistent.",
-  "`CopyOnWriteArrayList` suits small lists that change rarely and are looped over often, such as listeners. Use a `BlockingQueue` with a capacity to hand work between threads.",
-  "The limit: one call is atomic for one key, and the no-argument `LinkedBlockingQueue` has no real limit. A change across two keys, such as a transfer, still needs a lock or one swapped object."
+  "One call of a `ConcurrentHashMap` is atomic for its key. A `get` and then a `put` are two steps, and they lost deposits.",
+  "For a read-modify-write of one key, use `merge`, `compute`, `computeIfAbsent`, `putIfAbsent` or `replace` with an expected value.",
+  "The function in a compute call runs with a lock on one bin. Keep it short, and do not change the map in it.",
+  "`ConcurrentModificationException` is a check of a fail-fast iterator. One thread can cause it, and a real race can be silent.",
+  "A `CopyOnWriteArrayList` fits a small list with many loops and few writes. Each write copies the array.",
+  "Give each queue between threads a capacity. `new LinkedBlockingQueue<>()` has a capacity of 2147483647."
  ],
- "closing": "We started with eight tellers writing in the bank's book of accounts, and a `HashMap` that lost three quarters of their deposits. Inside `ConcurrentHashMap`, each write locks one bin, so one call is atomic for its key and two calls are not. We kept the work inside `compute` short, found that the exception with the alarming name is a bookkeeper's check, and gave the kitchen's rail a capacity.\n\nNow search your own code for `new LinkedBlockingQueue<>()` with nothing between the brackets. Each one is a rail with no end.\n\nNext, we'll make threads wait for each other instead of for a lock: a latch, a barrier, a semaphore and a phaser. How does a program say \"start when everyone is ready\"?",
  "quiz": [
-  {"q": "From Atomics and compare-and-set: sixteen threads count deposits per account, and about 200 accounts get most of the traffic. Which is the best fit?",
-   "options": ["`HashMap<String, Long>` with `merge`", "`ConcurrentHashMap<String, LongAdder>` with `computeIfAbsent(k, x -> new LongAdder()).increment()`", "`ConcurrentHashMap<String, Long>` with `put(k, get(k) + 1)`", "`Collections.synchronizedMap(new HashMap<>())` with `merge`"],
-   "answer": 1, "why": "`computeIfAbsent` creates each adder once, and after that every increment goes to a `LongAdder`, which spreads a busy account over several cells. `merge` on a `ConcurrentHashMap<String, Long>` would also be correct, just with more contention on the busy accounts. A plain `HashMap` breaks, get-then-put loses updates, and a synchronized map makes every thread wait on one lock.",
+  {"q": "Sixteen threads count the deposits for each account, and about 200 accounts get most of the deposits. Which choice fits best?",
+   "options": ["`HashMap<String, Long>` with `merge`, because `merge` is one call", "`ConcurrentHashMap<String, LongAdder>` with `computeIfAbsent` and `increment()`", "`ConcurrentHashMap<String, Long>` with `put(k, get(k) + 1)`, because each call is safe", "`Collections.synchronizedMap(new HashMap<>())` with `get` and then `put`"],
+   "answer": 1,
+   "why": "`computeIfAbsent` makes each adder one time, and a `LongAdder` is the counter for many writers. A `HashMap` is not safe for two threads. A `get` and then a `put` loses updates on each map: in a test, a synchronized map kept about 797,500 of 800,000.",
    "from": "conc-08"},
-  {"q": "Why does `ConcurrentHashMap` throw `NullPointerException` for `put(k, null)`?",
-   "options": ["So that `get(k) == null` always means the key is absent, with no second call needed", "Because nulls would damage its bins", "It doesn't: only null keys are rejected", "To save memory"],
-   "answer": 0, "why": "If null values were allowed, `get` returning null would be ambiguous, and telling \"absent\" from \"mapped to null\" would need `containsKey` as well. Two calls is check-then-act, which another thread can break. Banning null removes the question."},
-  {"q": "A cache uses `map.computeIfAbsent(id, k -> loadAccount(k))`, and `loadAccount` calls `map.computeIfAbsent(parentId, ...)` on the same map. What should you expect?",
-   "options": ["It works, because the two keys differ", "A deadlock every time", "It breaks the documented contract; `ConcurrentHashMap` may throw `IllegalStateException: Recursive update`, or misbehave", "A `ConcurrentModificationException` from an iterator"],
-   "answer": 2, "why": "The Javadoc says the mapping function must not modify the map. Whether the JDK notices depends on where the keys land, so sometimes it throws `Recursive update` and sometimes it seems to work. Don't rely on either. Load the parent first, outside the compute call."},
-  {"q": "A list of five listeners, pieces of code that hear about every new balance, changes only when the program is updated. It's looped over on each of 3,000 deposits a second, from many threads. Which collection fits?",
-   "options": ["`ArrayList` guarded by `synchronized` around every loop", "`Collections.synchronizedList(new ArrayList<>())`", "`ConcurrentLinkedQueue`", "`CopyOnWriteArrayList`"],
-   "answer": 3, "why": "Reads far outnumber writes and the list is tiny, so copying the array on each rare write is cheap, and every loop runs without a lock over a snapshot that can't change. The synchronized options make every deposit take a lock for the whole loop. A queue would work for looping, but it doesn't model a list you add to and remove from as cleanly."},
-  {"q": "Request threads put ledger entries into `new LinkedBlockingQueue<>()`, and a single writer thread saves them to a database. One evening the database slows down. What happens?",
-   "options": ["`put` makes the request threads wait once the queue holds 10,000 entries", "The queue grows without limit, because the default capacity is `Integer.MAX_VALUE`, until memory runs out", "`put` throws `IllegalStateException` when the queue is full", "The writer thread speeds up to match"],
-   "answer": 1, "why": "With no capacity, the queue never fills, so nothing pushes back on the request threads. Memory grows until the program dies, taking the queued entries with it. Give the queue a capacity, so `put` makes the producers wait, or `offer` fails and they can answer \"try again later\"."}
+  {"q": "Two tellers open the same new account at the same time. Each teller runs `if (!map.containsKey(id)) map.put(id, 0L);` on a `ConcurrentHashMap`. What can occur, and which call prevents it?",
+   "options": ["Nothing wrong, because each call of the map is atomic", "The map throws `ConcurrentModificationException`; a lock prevents it", "The two tellers put a value; `putIfAbsent` prevents it", "The two tellers wait for each other without end; `merge` prevents it"],
+   "answer": 2,
+   "why": "The check and the put are two calls, so the two tellers can see that the key is absent. `putIfAbsent` does the check and the insert as one step. In a test, the first `putIfAbsent` returned `null`, and the second returned the value 0 and changed nothing."},
+  {"q": "A cache uses `map.computeIfAbsent(id, k -> loadAccount(k))`. `loadAccount` calls `map.computeIfAbsent(parentId, ...)` on the same map. What do you expect?",
+   "options": ["It works, because the two keys are different", "The map can throw `IllegalStateException`", "A deadlock in each call", "A `ConcurrentModificationException` from an iterator"],
+   "answer": 1,
+   "why": "The function must not modify the map. The documentation promises the exception only if the map can detect the recursive update. In `RecursiveUpdate`, the map threw `IllegalStateException: Recursive update`. Load the parent account before the call."},
+  {"q": "A list holds five listeners, and it changes only when the program starts. Many threads loop over it for each of 3,000 deposits in a second. Which collection fits?",
+   "options": ["An `ArrayList` with `synchronized` around each loop and each change", "`Collections.synchronizedList(new ArrayList<>())` with no other lock", "A `ConcurrentLinkedQueue`", "A `CopyOnWriteArrayList`"],
+   "answer": 3,
+   "why": "Loops are much more frequent than writes, and the list is small. So the copy of the array for each write costs little, and each loop reads its array with no lock. In a test, the copy became a problem only for large lists: 100,000 adds took about 1 second."},
+  {"q": "A producer thread puts tasks in `new LinkedBlockingQueue<>()`, and a slower consumer thread takes them. What occurs when the consumer stays slower?",
+   "options": ["The queue grows, because `put` does not wait", "The producer waits in `put` when the queue has 16 tasks", "`put` throws `IllegalStateException: Queue full`", "The queue removes the oldest task for each new task"],
+   "answer": 0,
+   "why": "`QueueMethods` printed the capacity 2147483647 for this queue. In a test with a consumer that took one ticket each millisecond, the queue grew to 31 to 41 million tickets in 1 second. A queue with a capacity makes the producer wait in `put`."}
  ],
  "flashcards": [
-  {"front": "What does `ConcurrentHashMap.computeIfAbsent(k, f)` guarantee?", "back": "The whole call is atomic for that key: if `k` is absent, `f` runs at most once and its result is stored. Other updates to the same bin wait while `f` runs."},
-  {"front": "Can a `ConcurrentHashMap` hold null keys or null values?", "back": "No. Both throw `NullPointerException`, so `get(k) == null` always means \"absent\"."},
-  {"front": "What happens if the function passed to `computeIfAbsent` changes the same map?", "back": "It breaks the contract. `ConcurrentHashMap` may throw `IllegalStateException: Recursive update`; `HashMap` may throw `ConcurrentModificationException`; sometimes nothing is caught."},
-  {"front": "Is `ConcurrentHashMap.size()` exact while other threads update it?", "back": "No. It is an estimate of a moving target: fine for monitoring, wrong for decisions."},
-  {"front": "What does a `ConcurrentHashMap` iterator do if the map changes during the loop?", "back": "It never throws. It is weakly consistent: changes made during the loop may or may not appear."},
-  {"front": "On a full `ArrayBlockingQueue`, what do `offer(e)` and `put(e)` do?", "back": "`offer(e)` returns `false` at once. `put(e)` waits until there is space (and throws `InterruptedException` if interrupted)."},
-  {"front": "What is the capacity of `new LinkedBlockingQueue<>()`?", "back": "`Integer.MAX_VALUE`: unbounded in practice. Pass a capacity to get backpressure."}
+  {"front": "Why does `map.put(k, map.get(k) + 1)` lose updates on a `ConcurrentHashMap`?", "back": "Each call is atomic, but the pair is two steps. A second thread can write between the `get` and the `put`. Use `merge(k, 1, Integer::sum)`."},
+  {"front": "Which calls of `ConcurrentHashMap` do a read-modify-write of one key as one step?", "back": "`merge`, `compute`, `computeIfAbsent`, `putIfAbsent`, and `replace` or `remove` with an expected value."},
+  {"front": "What waits while the function of `compute` runs?", "back": "Each write to the same bin, also for a different key. Reads and writes to other bins do not wait. Keep the function short."},
+  {"front": "What does `ConcurrentModificationException` mean?", "back": "A fail-fast iterator saw a change that it did not make. One thread can cause it. It does not find races: a real race can lose data with no exception."},
+  {"front": "When does a `CopyOnWriteArrayList` fit?", "back": "For a small list with many loops and few writes, for example listeners. Each write copies the array, and each loop reads its array with no lock."},
+  {"front": "What is the capacity of `new LinkedBlockingQueue<>()`?", "back": "2147483647, the largest `int`. Its `put` does not wait. Give each queue between threads a real capacity."},
+  {"front": "On a full `ArrayBlockingQueue`: what do `add`, `offer` and `put` do?", "back": "`add` throws `IllegalStateException`. `offer` returns `false`. `put` waits until a slot is free."}
  ],
  "terms": [
-  {"term": "ConcurrentHashMap", "plain": "A thread-safe hash map that locks one bin per write and never locks for reads."},
-  {"term": "Bin", "plain": "One slot of a hash table; keys whose hashes land in the same slot share it."},
-  {"term": "Fail-fast iterator", "plain": "An iterator that throws `ConcurrentModificationException` when it notices its collection changed; best effort only."},
-  {"term": "Weakly consistent iterator", "plain": "An iterator that never throws and may or may not show changes made while it runs."},
-  {"term": "CopyOnWriteArrayList", "plain": "A list that copies its whole array on every write, so readers can loop over a snapshot without locks."},
-  {"term": "BlockingQueue", "plain": "A queue whose `put` and `take` wait when it is full or empty, used to hand work between threads."},
-  {"term": "Backpressure", "plain": "Slowing down or turning away producers when consumers fall behind, instead of storing work without limit."}
+  {"term": "Bin", "plain": "One slot in the array of a hash map. The hash code of a key selects its bin."},
+  {"term": "Atomic for a key", "plain": "One call does the full change of one key as one step. No second thread can change that key in the middle."},
+  {"term": "Fail-fast iterator", "plain": "An iterator that throws `ConcurrentModificationException` when it sees a change that it did not make."},
+  {"term": "Weakly consistent iterator", "plain": "An iterator that does not throw for a change, and that can show a change from during the loop or not."},
+  {"term": "Copy-on-write", "plain": "Each write makes a new copy of the data, so a reader of the old copy needs no lock."},
+  {"term": "Blocking queue", "plain": "A queue whose `put` waits when the queue is full, and whose `take` waits when it is empty."},
+  {"term": "Backpressure", "plain": "A full queue slows the producer down, so the queue does not grow without a limit."}
  ],
  "explain_back": {
-  "prompt": "A teammate says: \"We switched to ConcurrentHashMap, so our cache and counters are thread-safe now.\" Explain what that does and doesn't buy them, with one example of each.",
-  "answer": "It buys them a map whose individual calls are safe from many threads: no damaged structure, no lost entries from puts that happen at the same time, reads that never wait, and loops that never throw. It does not make a sequence of calls atomic. `if (map.get(k) == null) map.put(k, load(k))` can still load twice, and `map.put(k, map.get(k) + 1)` can still lose counts. Those need the per-key atomic methods, `computeIfAbsent` and `merge`. They should also keep those functions short, never change the map inside them, and not use `size()` for decisions while other threads write."
+  "prompt": "A teammate says: \"We use a `ConcurrentHashMap`, so our counter code is thread-safe.\" The code is `map.put(k, map.get(k) + 1)`. Explain the problem and the fix.",
+  "answer": "A `ConcurrentHashMap` makes each call safe, not a sequence of calls. Two threads can call `get` and read the same value, and then each thread puts that value plus 1. One update is lost. In a test with eight threads, this code lost tens of thousands of 800,000 updates. The fix is one call that reads, changes and writes for the key: `map.merge(k, 1, Integer::sum)`. The map runs the function with a lock on the bin of the key, so the function must be short and must not change the map."
  },
  "deeper": {
-  "minutes": 10,
-  "body": "Since JDK 8, `ConcurrentHashMap` is an array of bins. An empty bin is filled with a compare-and-set, with no lock. An update to a bin that already holds entries takes the monitor of the bin's first node with `synchronized`. That's why a long compute function blocks other writers in the same bin but nobody else. `computeIfAbsent` on an empty bin first puts in a placeholder, a reservation node, and holds its lock while your function runs. A nested call on the same thread that runs into that reservation node is how the map detects many recursive updates and throws `Recursive update`.\n\nA bin that collects 8 or more entries turns into a small red-black tree (a kind of sorted tree that stays balanced), as long as the table has at least 64 bins. So a bad `hashCode` slows lookups to logarithmic time instead of linear. When the table grows, threads that try to write during the resize help move bins to the new table instead of waiting for it.\n\nThe size is kept the way `LongAdder` keeps a count: a base value plus counter cells that threads update when they collide. That's why `size()` can't be an exact snapshot while writers are busy, and why `mappingCount()`, which returns a `long`, is the method the Javadoc prefers.\n\nThe map also has bulk operations that most people never find: `forEach`, `search` and `reduce`, each with a `parallelismThreshold`. `balances.reduceValuesToLong(Long.MAX_VALUE, Long::longValue, 0L, Long::sum)` adds up all the balances on the calling thread; a small threshold such as `1` lets it split the work over the common fork-join pool, the JVM's shared group of worker threads. Like the iterators, these see a weakly consistent view, so a total taken while deposits arrive is close but not exact."
+  "minutes": 8,
+  "body": "Four more results from tests on the test Mac.\n\n`size()` of a `ConcurrentHashMap` is an estimate while other threads write. One thread put 2,000,000 keys, and a second thread read the size each 20 ms. One run gave 393,216, then 1,219,366, then 1,587,675, then 2,000,000. The documentation of [ConcurrentHashMap](" + API + "/concurrent/ConcurrentHashMap.html) says that `size`, `isEmpty` and `containsValue` are for monitoring or estimation, and not for program control. So `if (map.size() < 10_000) map.put(k, v)` is check-then-act on an estimate.\n\n`Collections.synchronizedMap(new HashMap<>())` has the same gap between two calls. With `get` and then `put` on eight threads, it kept 797,294 to 797,595 of 800,000 deposits in three runs.\n\nA `ConcurrentHashMap` does not accept `null`. `put(k, null)` and `put(null, v)` threw `NullPointerException`. So a `null` from `get` always means that the key is absent, and no second call is necessary.\n\nThe calls with an expected value are a compare-and-set for one key. `replace(a, 0, 5)` returned `true`, and the same call again returned `false`. `remove(a, 0)` returned `false`, and `remove(a, 5)` returned `true`."
  },
  "sources": [
-  {"title": "ConcurrentHashMap.java at jdk-25-ga", "url": "https://github.com/openjdk/jdk/blob/jdk-25-ga/src/java.base/share/classes/java/util/concurrent/ConcurrentHashMap.java"},
-  {"title": "CopyOnWriteArrayList.java at jdk-25-ga", "url": "https://github.com/openjdk/jdk/blob/jdk-25-ga/src/java.base/share/classes/java/util/concurrent/CopyOnWriteArrayList.java"},
-  {"title": "BlockingQueue (Java SE 25 API)", "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/BlockingQueue.html"},
-  {"title": "Kotlin standard library: getOrPut (including the ConcurrentMap version)", "url": "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/get-or-put.html"},
-  {"title": "Java Concurrency in Practice, Goetz et al., chapter 5", "url": "https://jcip.net/"}
+  {"title": "ConcurrentHashMap (Java SE 25 API)", "url": f"{API}/concurrent/ConcurrentHashMap.html"},
+  {"title": "ArrayList (Java SE 25 API)", "url": f"{API}/ArrayList.html"},
+  {"title": "CopyOnWriteArrayList (Java SE 25 API)", "url": f"{API}/concurrent/CopyOnWriteArrayList.html"},
+  {"title": "BlockingQueue (Java SE 25 API)", "url": f"{API}/concurrent/BlockingQueue.html"},
+  {"title": "Kotlin standard library: getOrPut", "url": "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/get-or-put.html"}
  ]
 }
 out = ROOT / "content/lessons/conc-09.json"

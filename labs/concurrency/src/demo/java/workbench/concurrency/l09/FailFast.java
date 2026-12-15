@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-/** ConcurrentModificationException needs no second thread. And concurrent collections never throw it. */
+/** ConcurrentModificationException needs no second thread, concurrent collections never throw it, and a real race can stay silent. */
 public class FailFast {
     public static void main(String[] args) {
         // 1. one thread, an ArrayList, a remove inside for-each
@@ -40,5 +40,26 @@ public class FailFast {
         pending = new ArrayList<>(List.of("pay-1", "pay-2", "pay-3", "pay-4"));
         pending.removeIf(p -> p.equals("pay-2"));
         System.out.println("ArrayList.removeIf:         " + pending);
+
+        // 5. a real race: two threads add to one ArrayList. Does the exception report it?
+        List<Integer> shared = new ArrayList<>();
+        String[] thrown = {"none"};
+        Runnable adds = () -> {
+            try {
+                for (int n = 0; n < 100_000; n++) shared.add(n);
+            } catch (RuntimeException e) {
+                thrown[0] = e.getClass().getSimpleName();
+            }
+        };
+        Thread t1 = new Thread(adds), t2 = new Thread(adds);
+        t1.start();
+        t2.start();
+        try {
+            t1.join();
+            t2.join();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        System.out.printf("ArrayList, two threads add: size %,d of 200,000, exception: %s%n", shared.size(), thrown[0]);
     }
 }
