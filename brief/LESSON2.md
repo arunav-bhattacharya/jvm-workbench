@@ -26,7 +26,8 @@ gives the lesson contract (the quiz "from" rule, the sources, the lab layout).
 2. **No key and no cost.** Each lab runs with the JDK and Gradle only. This course has no model call,
    so the "local model" rule of the skill means: no lab needs a network service or a key.
 3. **Text rules.** `site/lessoncheck.py` is the check. It runs inside `site/validate.py`.
-4. **One figure with a reason for each part.** A `sim` counts as the figure of its part.
+4. **The right figure for each part, or none.** The text decides the kind: see "Choose the figure". A `sim` counts as the
+   figure of its part.
 5. **No calendar.** No week, no day, no "the previous lesson". Name a lesson by its title or its
    subject ("the lesson on `synchronized`").
 6. **Estimate the minutes:** read time of the parts at 130 words a minute, the minutes of each try
@@ -54,13 +55,13 @@ Kotlin twin, as the validator asks.
 ## Steps
 
 1. Read and measure. Keep the real output in your scratch folder.
-2. Plan the parts: for each part, the question of the learner, the answer, the figure and the question
-   that it answers, and the box to do. If an old section has two concepts, make two parts.
+2. Plan the parts: for each part, the question of the learner, the answer, the figure (its claim, its kind and
+   the reason, see "Choose the figure"), and the box to do. If an old section has two concepts, make two parts.
 3. Write the generator again, over the old file and with its old name (`conc04.py` in some tracks,
    `exec-04.py` in others; one generator for each lesson), in the form of `brief/gen/conc03.py` (`ROOT` from
    `__file__`, code from the lab files with `jv()` and `kt()`), and run it.
-4. Draw each figure with `fig2.py`: `bars(...)` for numbers on one scale, `Svg` cards and lines for a
-   flow, a sequence, an anatomy or a comparison. Each figure has a wide drawing (700 units) and a
+4. Draw each figure with `fig2.py`: `bars(...)` for a chart, `sequence(...)`, `flow(...)` and `compare(...)` for
+   these kinds, `Svg` cards and lines for an anatomy or a map, `iso(...)` for a system. Each figure has a wide drawing (700 units) and a
    phone drawing (340 units), with one accent on the thing that the text talks about. The kit stops
    on a text that is out of the frame or on a second text.
 5. Check, and fix each line:
@@ -99,10 +100,42 @@ in each figure:
 
 `node site/figshot.cjs <id>` draws each figure with these styles, light and dark. Look at both pictures.
 
+## Choose the figure
+
+Do this before you draw. Do not start with a kind of drawing in mind: start with the text of the part. The full method,
+with signal words, tie rules and examples, is `references/choose-a-figure.md` of the skill `origin-design-system`. Read it.
+
+1. **Does the text need a figure?** It does when it has relations: things that talk, parts of a whole, an order, a
+   difference, numbers to compare. One fact is a sentence. Four or more items with the same properties are a table. Code
+   is a code block. A part with no relations has no figure: write the reason in the key `no_figure` of the part.
+2. **Write the claim** in one sentence. It is the title of the figure. No claim, no figure.
+3. **Mark the text:** the things, the actions between them, the numbers.
+4. **Ask these questions in this order. The first "yes" gives the kind.**
+
+| # | Question | Kind | View |
+|---|---|---|---|
+| 1 | Must the reader compare numbers (three or more)? | Chart: sorted bars, a line for a change over time | flat |
+| 2 | Is it one piece of text or data and its parts? | Anatomy | flat |
+| 3 | Is it the same thing in two versions (before and after, wrong and right)? | Compare: two equal panels | flat |
+| 4 | Do two to four parties talk in turns, and does the order matter? | Sequence | flat |
+| 5 | Does one thing go through stages, or change state? | Flow | flat |
+| 6 | Do the things have a place (inside, between, a layer, a trip through a system)? | System | isometric |
+| 7 | Is it about how terms relate? | Map; a table is often better | flat |
+
+5. **Check the limits:** 7 objects, 3 people, 5 steps, 4 parties, 4 words in a label, 1 accent. Over a limit, split it.
+6. **Write the choice down** in `brief/retrofit/<id>.md`, in a table "Figures" with one line for each part: the claim, the
+   kind, and the reason with the number of the question. A part with no figure has a line too, with the reason.
+
+Two threads that take turns on one value are a sequence, also when they are two clerks in the analogy. An analogy is not
+a reason for an isometric scene. A lesson has an isometric scene in its parts only when question 6 is the first "yes" for
+that part, so a lesson can have none. The stage at the top of the page is always isometric: the owner asked for it, and
+it gives the full lesson in steps with the picture of the analogy.
+
 ## Isometric scenes
 
 A concept with things that have a place is an isometric scene: a queue between threads, a pool, the regions of
 a heap, a cache next to a store. Numbers, steps in time and code stay flat. The pilot is part 1 of exec-02.
+Draw one only when "Choose the figure" gives the kind "System".
 
 1. Write the scene in `brief/gen/iso/<id>.js`: one function for each scene, `figures.<name> = function (phone) {...}`.
    `O` is the diagram kit of Origin (`site/kit/origin.js`), with the objects of `site/kit/things.js`. Its guide is
@@ -252,6 +285,21 @@ Use an object from real life, from the `analogy` of the lesson. `site/stage/libr
 | `Signpost`, `Funnel` | a dispatcher, many in and few out |
 | `Vault`, `Key` | secrets, a permit or a token |
 | `Lens` | a close look: a profiler, a debugger |
+| `Cabinet` | the heap, or data that all threads share (`open`: the drawer, 1 to 3) |
+| `Adder` | a core: an adding machine that a thread needs to do work |
+| `MailDesk` | a thread at its work; `note` is the interrupt flag (a short word) |
+| `LetterTray`, `PostBox` | tasks that come in (`letters`: 0 to 3), a result that goes out |
+| `AlarmClock` | `sleep` and a timer (`ringing`: true) |
+| `GlassVault` | shared data with a monitor; a thread with no key can still read it (`key`: `in` or `out`) |
+| `Bell` | `notify` and `notifyAll` (`ringing`: true) |
+| `Bench` | the wait set (`sit`: a list of `cook` and `waiter`, 4 at most) |
+| `Chef` | a consumer thread with no station, next to a `Waiter` |
+| `Cook` | a worker thread at its station (`station`: `stove`, `board`, `none`; `state`: `idle`, `work`; `order`: 2 characters at most; `note`: an interrupt; `scarf`: a temporary thread) |
+| `Rail` | the work queue of a pool (`orders`, `slots`: 0 to 6, `closed`: no new task) |
+| `Waiter` | the code that sends tasks; `manager`: the code that opens and closes the pool; `customer`: the code that waits for a result |
+| `Bin` | work or a message that a program drops (`ticket`: 2 characters at most) |
+| `Oven` | a slow service or a connection pool (`dishes`: 0 to 10, `count`: a number on the display, `limit`: a bulkhead) |
+| `OrderScreen` | a `Future` and its state (`ticket`, `word`: 9 characters at most, `tone`) |
 | `Block` | a plain block: the last choice |
 
 If the analogy needs an object that is not there, add it to `site/stage/things-jvm.js` in the same way as `Tally`:
