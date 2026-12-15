@@ -113,3 +113,7 @@ support:
   says "link".
 
 "On ARM, a stress test caught that in 0.68 percent of tries" agrees with the jcstress file.
+
+### Figures, second pass
+
+- Part 2 (index 1). Was: table of cards. Now: a table in the text, no figure. Reason: four modes with the same three properties are a table. It takes the place of the list of the modes, and the names of the methods are in a sentence after it.

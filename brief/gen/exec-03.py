@@ -6,7 +6,7 @@ OpenJDK 25.0.5), or from a source that the lesson links. The runs are listed in 
 import json, pathlib, re, sys, textwrap
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure
+from fig2 import Svg, bars, compare, figure
 
 lab = "labs/executors/src"
 P = "java/workbench/executors/l03"
@@ -259,13 +259,31 @@ The bulkhead has a price: the demo refused 28 of 40 payments. Four permits let 4
 
 Next action: run the box below, and compare the two lines.""", WALL=pair(WALL_J, WALL_K))
 
-rows5 = [("No limit for the bank", 18, "18 of 100 pages", "sky"), ("4 permits for the bank", 100, "100 of 100 pages", "sky")]
-aria5 = ("Bars: the order history pages that came in under 50 milliseconds, of 100. With no limit for the bank: 18. "
-         "With 4 permits for the bank: 100.")
-FIG5 = figure("With 4 permits for the bank, all 100 history pages came in under 50 ms",
-              "The order history pages that came in under 50 ms, of 100. The pages share a pool of 8 threads with slow payments.",
-              bars(rows5, 100, aria5, accent=1), bars(rows5, 100, aria5, accent=1, wide=False),
-              "One run of `BulkheadDemo` on the test Mac. Three runs gave the same counts. The price: the second run refused 28 of 40 payments.")
+def wall(limit):
+    """The 8 threads of the pool in two groups of 4, and under them the work that stays outside."""
+    def draw(s, x, y):
+        s.text(x + 160, y + 14, "the 8 threads of the pool", "cap mute")
+        for g in range(2):
+            pages = limit and g == 1
+            s.rect(x, y + 24 + g * 60, 320, 52, "card acc" if pages else "card", rx=7)
+            for i in range(4):
+                s.card(x + 8 + i * 77, y + 32 + g * 60, 73, 36, "page" if pages else "payment", "mint" if pages else "stone", cls="cap")
+        s.text(x + 160, y + 162, "outside", "cap mute")
+        if limit:
+            s.card(x + 40, y + 172, 240, 36, "28 of 40 payments refused", "stone", cls="cap")
+        else:
+            s.card(x + 40, y + 172, 240, 36, "the history pages wait", "mint", cls="cap")
+        s.text(x + 160, y + 232, f"{'100' if limit else '18'} of 100 pages under 50 ms", "lbl")
+    return draw
+
+aria5 = ("Two panels with the 8 threads of one pool, in two groups of 4. Left, no limit for the bank: payments hold all 8 threads, the history "
+         "pages wait outside, and 18 of 100 pages came in under 50 milliseconds. Right, 4 permits for the bank: payments hold 4 threads, "
+         "the 4 free threads run history pages, 100 of 100 pages came in under 50 milliseconds, and 28 of 40 payments were refused.")
+WALL = ("No limit for the bank", wall(False)), ("4 permits for the bank", wall(True))
+FIG5 = figure("With 4 permits for the bank, 4 of the 8 threads stay free for the history pages",
+              "Each small card is one thread and the work that it has. The slow bank holds each payment for 500 ms.",
+              compare(aria5, 240, *WALL), compare(aria5, 240, *WALL, wide=False),
+              "One run of `BulkheadDemo` on the test Mac. Three runs gave the same counts. The price of the limit: 28 of 40 payments refused.")
 
 # ------------------------------------------------------------------ the record
 L = {

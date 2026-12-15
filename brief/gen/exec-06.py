@@ -7,7 +7,7 @@ import json, pathlib, re, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import fig2
-from fig2 import Svg, figure, tw
+from fig2 import Svg, compare, figure, tw
 
 lab = "labs/executors/src"
 P = "java/workbench/executors/l06"
@@ -66,24 +66,6 @@ def spans(wide, label, rows, top, ticks):
         s.text(330, y + 34, txt, "lbl num", "end")
     return s.svg()
 
-def table(wide, label, heads, rows, acc):
-    """Two columns: a case on the left, its answer on the right, and an arrow between them.
-    rows: (case, answer). acc: the row whose answer has the accent."""
-    if wide:
-        s = Svg(700, 26 + len(rows) * 46 - 8, label)
-        lx, lw, rx, rw, hc = 10, 330, 390, 300, "cap mute"
-    else:
-        s = Svg(340, 26 + len(rows) * 46 - 8, label)
-        lx, lw, rx, rw, hc = 2, 198, 218, 120, "cap sm mute"
-    s.text(lx + lw / 2, 16, heads[0], hc)
-    s.text(rx + rw / 2, 16, heads[1], hc)
-    for i, (case, answer) in enumerate(rows):
-        y = 26 + i * 46
-        s.card(lx, y, lw, 38, case, "stone")
-        s.card(rx, y, rw, 38, answer, "acc" if i == acc else "sky")
-        s.line(lx + lw + (4 if wide else 2), y + 19, rx - (4 if wide else 2), y + 19, "ln", head=True)
-    return s.svg()
-
 # ------------------------------------------------------------------ part 1
 S0 = body("""Use a `CompletableFuture` when a result arrives later and the caller must not wait for it. You give it the next step, and the caller goes on.
 
@@ -129,12 +111,30 @@ price.thenAccept(eur -> show(eur));                                       // the
     CompletableFuture.supplyAsync({ prices.priceEur(cart) }, io)          // starts now, on io
 price.thenAccept { eur -> show(eur) }                                     // the next step'''))
 
-rows0 = [("With get() on a Future", 314, "314 ms", "sky"), ("With a next step", 1, "1 ms", "mint")]
-aria0 = ("Bars: the time that the main thread was not free while a call of 300 milliseconds ran. "
-         "With get() on a Future: 314 milliseconds. With a next step on a CompletableFuture: 1 millisecond.")
-FIG0 = figure("With `get()`, `main` waited 314 ms for the price; with a next step, `main` was free after 1 ms",
-              "The time that `main` was not free, in milliseconds. The call to the cart service takes 300 ms.",
-              fig2.bars(rows0, 330, aria0, accent=0), fig2.bars(rows0, 330, aria0, accent=0, wide=False),
+def two_lanes(step):
+    """The lane of main and the lane of io-1 on one scale: 0.72 units for each ms."""
+    def draw(s, x, y):
+        x0, k = x + 50, 0.72
+        for name, yy in (("main", y + 2), ("io-1", y + 78)):
+            s.text(x, yy + 22, name, "lbl", "start")
+            s.line(x0, yy + 42, x + 316, yy + 42, "axis")
+        if step:
+            s.rect(x0, y + 4, 4, 32, "bar sky", rx=2)
+            s.text(x0 + 14, y + 25, "free after 1 ms", "cap", "start")
+            s.rect(x0 + 301 * k, y + 80, 34, 32, "bar acc", rx=3)
+            s.text(x + 316, y + 140, "the next step, after 301 ms", "lbl", "end")
+        else:
+            s.card(x0, y + 4, 314 * k, 32, "waits in get(), 314 ms", "stone")
+        s.card(x0, y + 80, 300 * k, 32, "the call, 300 ms", "mint")
+    return draw
+
+aria0 = ("Two panels, each with a lane for main and a lane for io-1. Left, get() on a Future: io-1 makes the call of 300 milliseconds, and main "
+         "waits in get() for 314 milliseconds. Right, a next step: main is free after 1 millisecond, io-1 makes the call, and then io-1 "
+         "runs the next step after 301 milliseconds.")
+LANES = ("get() on a Future", two_lanes(False)), ("A next step", two_lanes(True))
+FIG0 = figure("With a next step, `main` is free after 1 ms, and `io-1` runs the step when the price arrives",
+              "The same call to the cart service in two versions. The length of a bar is its time, but the time of the next step was not measured.",
+              compare(aria0, 148, *LANES), compare(aria0, 148, *LANES, wide=False),
               "One run of `NextStepDemo` on the test Mac. Three runs gave 311 to 319 ms with `get()`, and 1 ms with a next step.")
 
 # ------------------------------------------------------------------ part 2 (the video is here)
@@ -312,12 +312,30 @@ CompletableFuture.supplyAsync(() -> prices.priceEur(cart), io);    // your pool,
            '''CompletableFuture.supplyAsync { prices.priceEur(cart) }            // no pool: the common pool of the JVM
 CompletableFuture.supplyAsync({ prices.priceEur(cart) }, io)       // your pool, for calls that wait'''))
 
-rows3 = [("Slow calls on the common pool", 303, "303 ms", "sky"), ("Slow calls on their own pool", 1, "1 ms", "mint")]
-aria3 = ("Bars: the time that a small task with no pool waited for a thread while 11 calls of 300 milliseconds ran. "
-         "Slow calls on the common pool: 303 milliseconds. Slow calls on their own pool: 1 millisecond.")
-FIG3 = figure("While 11 slow calls held the common pool, a small task waited 303 ms for a thread",
-              "The wait of one small task with no pool, in milliseconds. Each slow call takes 300 ms.",
-              fig2.bars(rows3, 320, aria3, accent=0), fig2.bars(rows3, 320, aria3, accent=0, wide=False),
+def shared_pool(io):
+    """The common pool with its 11 threads, the small task that asks for one of them, and the pool io."""
+    def slots(s, x, y, busy):
+        for i in range(11):
+            s.rect(x + 2 + i * 29, y, 25, 30, "card stone" if busy else "ghost", rx=4)
+    def draw(s, x, y):
+        s.text(x + 160, y + 14, "common pool: " + ("11 free threads" if io else "11 threads, 11 slow calls"), "cap")
+        slots(s, x, y + 24, not io)
+        s.line(x + 160, y + 84, x + 160, y + 60, "ln", True)
+        s.card(x + 60, y + 90, 200, 48, "small task", "mint" if io else "acc", sub="waits 1 ms" if io else "waits 303 ms")
+        if io:
+            s.text(x + 160, y + 166, "pool io: 11 slow calls", "cap")
+            slots(s, x, y + 176, True)
+        else:
+            s.text(x + 160, y + 196, "no second pool", "cap mute")
+    return draw
+
+aria3 = ("Two panels with the common pool of 11 threads and one small task that asks it for a thread. Left, slow calls with no pool: 11 slow calls hold "
+         "the 11 threads, and the small task waits 303 milliseconds. Right, slow calls on the pool io: the threads of the common pool "
+         "are free, and the small task waits 1 millisecond.")
+SHARED = ("Slow calls with no pool", shared_pool(False)), ("Slow calls on io", shared_pool(True))
+FIG3 = figure("11 slow calls fill the 11 threads of the common pool, so a small task waits 303 ms",
+              "Each small square is a thread. A full square has a slow call of 300 ms, and an empty one is free.",
+              compare(aria3, 212, *SHARED), compare(aria3, 212, *SHARED, wide=False),
               "One run of `SharedPoolDemo` in each mode on the test Mac. Three runs gave 300 to 304 ms, and 1 ms with the pool `io`.")
 
 # ------------------------------------------------------------------ part 5
@@ -352,20 +370,30 @@ In the same test, with `thenRunAsync(step, io)`, `complete()` returned after 0 m
 
 Next action: run the box below, and explain why line 2 does not show `main`."""
 
-def fig_thread(wide):
-    label = ("Four calls and the thread that ran the step. thenApply on a stage that is complete: main, the caller. thenApply on a stage "
-             "that still runs: io-1, the thread that completes the stage. thenApplyAsync with no pool: a thread of the common pool. "
-             "thenApplyAsync with the pool cpu: cpu-1.")
-    rows = ([("thenApply, the stage is complete", "main, the caller"), ("thenApply, the stage still runs", "io-1, it completes the stage"),
-             ("thenApplyAsync(fn)", "a thread of the common pool"), ("thenApplyAsync(fn, cpu)", "cpu-1")] if wide else
-            [("thenApply, complete", "main"), ("thenApply, still runs", "io-1"),
-             ("thenApplyAsync(fn)", "common pool"), ("...Async(fn, cpu)", "cpu-1")])
-    return table(wide, label, ("The call", "The thread that ran the step" if wide else "The thread"), rows, 1)
+def last_one(running):
+    """Two columns, main and io-1, and three moments from the top to the bottom."""
+    add, end = ("adds", "the step"), ("completes", "the stage")
+    rows = ((0, add, "sky"), (1, end, "mint"), (1, ("runs", "the step"), "acc")) if running else (
+            (1, end, "mint"), (0, add, "sky"), (0, ("runs", "the step"), "sky"))
+    def draw(s, x, y):
+        cols = (x + 84, x + 236)
+        for c, name in zip(cols, ("main", "io-1")):
+            s.text(c, y + 14, name, "cap mute")
+            used = [i for i, r in enumerate(rows) if cols[r[0]] == c]
+            for i in range(3):
+                if i not in used:
+                    s.line(c, y + 24 + i * 58, c, y + 72 + i * 58, "axis")
+        for i, (c, (t, sub), hue) in enumerate(rows):
+            s.card(cols[c] - 62, y + 24 + i * 58, 124, 46, f"{i + 1}. {t}", hue, sub=sub)
+    return draw
 
-FIG4 = figure("The thread that completed the stage, `io-1`, ran the plain `thenApply` step",
-              "Four ways to add a step, and the thread that ran the step in each case.",
-              fig_thread(True), fig_thread(False),
-              "The four lines of `WhichThreadDemo` on the test Mac, the same in three runs.")
+aria4 = ("Two panels with the threads main and io-1, and three moments in time. Left, the stage is complete: io-1 completes the stage, then main adds "
+         "the step, and main runs it. Right, the stage still runs: main adds the step, then io-1 completes the stage, and io-1 runs the step.")
+LAST = ("The stage is complete", last_one(False)), ("The stage still runs", last_one(True))
+FIG4 = figure("The thread that comes last runs the step: `main` if the stage is complete, and `io-1` if it still runs",
+              "Three moments for a plain `thenApply`, from the top to the bottom.",
+              compare(aria4, 200, *LAST), compare(aria4, 200, *LAST, wide=False),
+              "The stage that still runs is line 2 of `WhichThreadDemo`, the same in three runs. The complete stage is a test where `main` added the step 50 ms later.")
 
 # ------------------------------------------------------------------ part 6
 S5 = body("""Wait for the result one time, at the edge of the program, with a time limit. Never call `join()` or `get()` in a step.
@@ -409,12 +437,28 @@ val r = checkout.checkout(cart, "USD").get(2, TimeUnit.SECONDS)'''),
     p * CompletableFuture.supplyAsync(::rateEurToUsd, io).join()                // io-1 waits here
 }'''))
 
-rows5 = [("join() in the step", 1000, "no result in 1,000 ms", "sky"), ("thenCompose", 229, "229 ms", "mint")]
-aria5 = ("Bars: the time to the result of a checkout on a pool with one thread. With join() in the step: no result in 1,000 "
-         "milliseconds. With thenCompose: 229 milliseconds.")
-FIG5 = figure("With `join()` in a step, the pool of one thread gave no result in one second; with `thenCompose`, it took 229 ms",
-              "The time to the result, in milliseconds. The price call and the rate call take 100 ms each.",
-              fig2.bars(rows5, 1000, aria5, accent=0), fig2.bars(rows5, 1000, aria5, accent=0, wide=False),
+def one_thread(compose):
+    """The one thread of the pool io at the top, and the rate call at the bottom."""
+    def draw(s, x, y):
+        s.card(x + 40, y + 2, 240, 50, "thread io-1", "mint", sub="returns, and is free" if compose else "waits in join()")
+        s.card(x + 40, y + 126, 240, 50, "rate call", "mint" if compose else "acc", sub="runs on io-1" if compose else "waits in the queue")
+        if compose:
+            s.line(x + 160, y + 57, x + 160, y + 120, "ln", True)
+            s.text(x + 174, y + 93, "takes it", "cap", "start")
+        else:
+            s.line(x + 120, y + 57, x + 120, y + 120, "ln", True)
+            s.line(x + 200, y + 121, x + 200, y + 58, "ln", True)
+            s.text(x + 108, y + 93, "waits for", "cap", "end").text(x + 212, y + 93, "waits for", "cap", "start")
+        s.text(x + 160, y + 202, "result after 229 ms" if compose else "no result after 1,024 ms", "lbl")
+    return draw
+
+aria5 = ("Two panels with the one thread of the pool, io-1, and the rate call. Left, join() in the step: io-1 waits in join() for the rate call, and "
+         "the rate call waits in the queue for io-1, so there is no result after 1,024 milliseconds. Right, thenCompose: io-1 returns from "
+         "the step and is free, it takes the rate call, and the result comes after 229 milliseconds.")
+CIRCLE = ("join() in the step", one_thread(False)), ("thenCompose", one_thread(True))
+FIG5 = figure("`io-1` waits in `join()` for the rate call, and the rate call waits in the queue for `io-1`",
+              "The pool `io` has one thread. With `join()` in the step, each of the two waits for the other.",
+              compare(aria5, 210, *CIRCLE), compare(aria5, 210, *CIRCLE, wide=False),
               "`WaitInsideDemo` on the test Mac. With `join()`: a `TimeoutException` after 1,015 to 1,024 ms in four runs. With `compose`: 226 to 240 ms in six runs.")
 
 # ------------------------------------------------------------------ the record

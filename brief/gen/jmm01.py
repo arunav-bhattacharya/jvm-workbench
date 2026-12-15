@@ -255,11 +255,14 @@ S4 = f"""Do not trust a loop because it stops: one call in the loop can hide the
 
 {C4}
 
-`Thread.yield()` tells the scheduler that the thread can give its core to a second thread. On the test Mac, three loop bodies with a call gave these results, in three runs each:
+`Thread.yield()` tells the scheduler that the thread can give its core to a second thread. On the test Mac with JDK 25, four loop bodies gave these results, in three runs each. The flag was plain in each of them. The last column gives the passes before the worker stopped:
 
-- With `Thread.yield()`, the worker stopped after about 8 million passes.
-- With `Thread.sleep(1)`, the worker stopped after 671 to 677 passes.
-- With `Thread.onSpinWait()`, the worker stopped after about 3.1 billion passes.
+| Call | Worker | Passes |
+|---|---|---|
+| No call | never stopped | still in its loop after 3 s |
+| `Thread.yield()` | stopped | about 8 million |
+| `Thread.sleep(1)` | stopped | 671 to 677 |
+| `Thread.onSpinWait()` | stopped | about 3.1 billion |
 
 Why does the worker stop? A probable cause: C2 does not know what the call does, so the compiled code reads `stop` again after the call. That is a property of this JIT compiler in this JDK. It is no promise. The [Java Language Specification]({JLS}#jls-17.3) says that `sleep` and `yield` do not link threads. After such a call, the compiler does not have to read a field again.
 
@@ -268,21 +271,6 @@ This is how the bug passes each test and each code review. A log line in the loo
 A loop that stops by luck is still wrong. Look for the link between the two threads: a `volatile` field, a lock or a `join()`. If you find no link, the loop has the bug, with a call or with no call.
 
 Next action: do the box below, and see the bug hide."""
-
-M4 = ("Table with four rows, each with the same plain flag. With no call in the loop, the worker never stops. With Thread.yield in the "
-      "loop, the worker stops after about 8 million passes. With Thread.sleep of 1 millisecond, it stops after 671 to 677 passes. "
-      "With Thread.onSpinWait, it stops after about 3.1 billion passes.")
-FIG4 = figure("With a call in the loop, the worker stopped, and the flag was still plain",
-              "Four loop bodies with the same plain flag, and what the worker did in three runs of each.",
-              table([("No call", "never stops", "still in the loop after 3 s", "acc"),
-                     ("Thread.yield()", "stops", "about 8 million passes", "mint"),
-                     ("Thread.sleep(1)", "stops", "671 to 677 passes", "mint"),
-                     ("Thread.onSpinWait()", "stops", "about 3.1 billion passes", "mint")], True, M4,
-                    ("The call in the loop", "The worker"), 280, 280),
-              table([("No call", "never stops", None, "acc"), ("Thread.yield()", "stops", None, "mint"),
-                     ("Thread.sleep(1)", "stops", None, "mint"), ("Thread.onSpinWait()", "stops", None, "mint")], False, M4,
-                    ("The call", "The worker"), 190, 120),
-              "Measured on the test Mac with JDK 25. A loop that stops here has no promise from the Java Memory Model.")
 
 # ------------------------------------------------------------------ part 6
 C5 = pair('''// thread A          // thread B
@@ -393,7 +381,8 @@ L = {
               "Run the Java file with the interpreter only: `java -Xint jmm/src/demo/java/workbench/jmm/l01/ReorderDemo.java`."],
     "code": jv("ReorderDemo"),
     "expect": "With plain fields, the count is above 0 and different in each run. On the test Mac, nine runs gave 9,837 to 108,576. With `volatile` fields, the count is 0. With `-Xint`, the plain count was 0 in nine runs on the test Mac. Your counts can be different, and a count above 0 with `-Xint` is also a legal result."}},
-  {"h": "A call in the loop hides the bug", "body": S4, "figure": FIG4,
+  {"h": "A call in the loop hides the bug", "body": S4,
+   "no_figure": "Four loop bodies with the same two properties are a table, and the table is in the text.",
    "try": {"title": "Hide the bug, and do not fix it", "minutes": 3,
     "steps": ["In `StopFlagDemo`, keep the flag plain. Add `Thread.yield()` as the first line of the `while` loop.",
               "Write your guess, and run the demo with the command of the first box.",

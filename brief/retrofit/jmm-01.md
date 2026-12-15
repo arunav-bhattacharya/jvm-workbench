@@ -77,3 +77,7 @@ section index 2). The lesson no longer gives these numbers or facts:
 
 Still correct: the office picture (whiteboard, photocopy, outbox, notepad), the answer "notepad", the
 x86 and ARM warning, and the `volatile` fix.
+
+### Figures, second pass
+
+- Part 5 (index 4). Was: table of cards. Now: a table in the text, no figure. Reason: four loop bodies with the same two properties are four rows, and the text had a list with the same numbers.

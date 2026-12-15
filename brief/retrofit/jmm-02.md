@@ -55,3 +55,7 @@ that the new lesson contradicts: 12,000, "three seconds later, it's still spinni
   of format 2 do not permit in spoken text.
 - The word "handover" (many lines) and the count "41 entries": the lesson says "link" and has no
   entry count.
+
+### Figures, second pass
+
+- Part 5 (index 4). Was: table of cards. Now: a table in the text, no figure. Reason: four pairs with a release side and an acquire side are four rows with two properties.

@@ -6,7 +6,7 @@ OpenJDK 25.0.5). The runs are listed in brief/retrofit/exec-02.md.
 import json, math, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure, iso
+from fig2 import Svg, bars, figure
 
 lab = "labs/executors/src"
 P = "java/workbench/executors/l02"
@@ -117,15 +117,34 @@ Next action: do the box below, and write where each of the seven tasks goes befo
     ArrayBlockingQueue(2),                  // the work queue: room for 2 tasks
     ThreadPoolExecutor.AbortPolicy())       // the rejection handler'''))
 
-G0 = [("1. Core thread", (1, 2), "mint"), ("2. Queue", (3, 4), "lilac"), ("3. New thread", (5, 6), "mint"), ("4. Rejected", (7,), "stone")]
-aria0 = ("Seven tasks in four groups, one group for each rule. Rule 1: tasks 1 and 2 start the two core threads. Rule 2: tasks 3 and 4 "
-         "go into the queue. Rule 3: tasks 5 and 6 get new threads. Rule 4: the pool rejects task 7.")
-ISO0 = iso("exec-02", "rules")   # the scene is in brief/gen/iso/exec-02.js
+RULES = [("1. Core thread", (1, 2), "mint", "2 core threads busy"), ("2. Queue", (3, 4), "lilac", "queue full"),
+         ("3. New thread", (5, 6), "mint", "4 threads busy"), ("4. Rejected", (7,), "stone", None)]
+def rules(wide):
+    """The four rules as a flow. A task goes to the next rule when the words at the arrow are true."""
+    label = ("Four rules in a row. Rule 1: tasks 1 and 2 start the two core threads. The 2 core threads are busy, so rule 2 comes next: tasks 3 "
+             "and 4 go into the queue. The queue is full, so rule 3 comes next: tasks 5 and 6 get new threads. The 4 threads are busy, so "
+             "rule 4 comes next: the pool rejects task 7.")
+    s = Svg(700, 128, label) if wide else Svg(340, 280, label)
+    for i, (head, tasks, hue, full) in enumerate(RULES):
+        x, y = (10 + i * 180.6, 34) if wide else (10, 4 + i * 78)
+        s.card(x, y, 138 if wide else 150, 40, head, "acc" if i == 1 else "stone")
+        for j, n in enumerate(tasks):
+            if wide:
+                s.card(x + (j * 72 if len(tasks) > 1 else 36), 84, 66, 36, f"task {n}", hue)
+            else:
+                s.card(172 + j * 82, y + 2, 76, 36, f"task {n}", hue)
+        if full and wide:
+            s.text(x + 159.3, 18, full, "cap")
+            s.line(x + 144, 54, x + 173, 54, "ln", True)
+        elif full:
+            s.line(85, y + 45, 85, y + 72, "ln", True)
+            s.text(102, y + 63, full, "cap", "start")
+    return s.svg()
+
 FIG0 = figure("The pool put tasks 3 and 4 in the queue before it started threads for tasks 5 and 6",
-              "Where each of seven tasks went, for a pool with core 2, maximum 4 and a queue of 2. The numbers give the order of the four rules.",
-              ISO0["svg"], ISO0["phone"],
-              "The result of `PoolPuzzleDemo` on the test Mac, the same in three runs. Each task takes 500 ms, so no thread is free in the burst.",
-              legend=ISO0["legend"])
+              "The four rules for a pool with core 2, maximum 4 and a queue of 2. A task goes to the next rule only when the words at the arrow are true.",
+              rules(True), rules(False),
+              "The result of `PoolPuzzleDemo` on the test Mac, the same in three runs. Each task takes 500 ms, so no thread is free in the burst.")
 
 # ------------------------------------------------------------------ part 2
 S1 = """A new thread runs the task that made the pool start it. So tasks 5 and 6 run before tasks 3 and 4, which came earlier.

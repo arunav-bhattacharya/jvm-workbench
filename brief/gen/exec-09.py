@@ -7,7 +7,7 @@ import json, pathlib, re, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import fig2
-from fig2 import Svg, bars, figure, tw
+from fig2 import Svg, bars, figure, sequence, tw
 
 lab = "labs/executors/src"
 P = "java/workbench/executors/l09"
@@ -52,10 +52,10 @@ def table(wide, label, heads, rows, acc):
     """Two columns: a case on the left, its answer on the right, and an arrow between them.
     rows: (case, answer). acc: the row whose answer has the accent."""
     if wide:
-        s = Svg(700, 26 + len(rows) * 46 - 8, label)
+        s = Svg(700, 26 + len(rows) * 46 - 6, label)
         lx, lw, rx, rw, hc = 10, 330, 390, 300, "cap mute"
     else:
-        s = Svg(340, 26 + len(rows) * 46 - 8, label)
+        s = Svg(340, 26 + len(rows) * 46 - 6, label)
         lx, lw, rx, rw, hc = 2, 178, 198, 140, "cap sm mute"
     s.text(lx + lw / 2, 16, heads[0], hc)
     s.text(rx + rw / 2, 16, heads[1], hc)
@@ -291,18 +291,19 @@ Next action: run the box below, and find the task that left `req-7` on the worke
 }'''))
 
 def fig_context(wide):
-    label = ("Three tasks on a pool of one thread, and the request id that each task saw. The caller has the id req-42. "
-             "A plain task saw null. A task in the wrapper saw req-42. A plain task of a caller with no id saw req-7, "
-             "which an earlier task left on the worker.")
-    rows = ([("A plain task, caller with req-42", "null"), ("A task in the wrapper, same caller", "req-42"),
-             ("A plain task, caller with no id", "req-7, from an earlier task")] if wide else
-            [("A plain task", "null"), ("A wrapped task", "req-42"), ("The next plain task", "req-7, old")])
-    return table(wide, label, ("The task", "The id that the task saw" if wide else "The id it saw"), rows, 2)
+    label = ("Sequence between main, which has the id req-42, and the worker, which has an old value. main reads req-42. main gives the task with "
+             "req-42 to the worker. The worker sets req-42, the task runs and sees req-42, and then the worker puts its old value back.")
+    return sequence(label, (("main: has req-42", "sky"), (("worker: has an old value", "worker: old value"), "mint")), (
+        ("note", 0, "1. reads req-42", "sky"),
+        ("call*", 0, 1, ("2. the task, with a copy of req-42", "2. the task + req-42")),
+        ("note", 1, "3. sets req-42", "mint"),
+        ("note", 1, "4. the task sees req-42", "mint"),
+        ("note", 1, "5. puts the old value back", "mint")), wide)
 
-FIG3 = figure("A plain task saw `null`, and the next plain task saw `req-7` from an earlier task",
-              "The three tasks of `ContextDemo` on a pool of one thread, and the request id that each one read from the `ThreadLocal`.",
+FIG3 = figure("The wrapper copies the id on the caller, sets it on the worker, and puts the old value back",
+              "One wrapped task, from the top to the bottom. The copy is made before the task leaves `main`.",
               fig_context(True), fig_context(False),
-              "From `ContextDemo` on the test Mac, the same three lines in three runs. For the first two tasks, the caller had `req-42`; for the last one, it had no id.")
+              "From `ContextDemo` on the test Mac, the same in three runs. With no wrapper, one task saw `null`, and a later one saw `req-7` from an earlier task.")
 
 # ------------------------------------------------------------------ part 5
 S4 = body("""Do not let a task wait for another task of its own pool. When each thread of the pool waits in this way, the pool stops, and no error tells you.

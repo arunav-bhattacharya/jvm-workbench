@@ -6,7 +6,7 @@ OpenJDK 25.0.5). The runs are listed in brief/retrofit/cap1-01.md.
 import json, pathlib, re, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "brief/gen"))
-from fig2 import Svg, bars, figure
+from fig2 import Svg, bars, compare, figure
 
 lab = "labs/ledger/src"
 P = "java/workbench/ledger/l01"
@@ -157,11 +157,29 @@ The record gives two more things:
 
 Next action: run the box below, and write the number of lines that you expect to arrive."""
 
-rows1 = [("One reused row", 15_265, "15,265", "sky"), ("A record for each line", 100_000, "100,000", "mint")]
-aria1 = "Bars: of 100,000 lines of the file, 15,265 different lines arrived with one reused row, and all 100,000 arrived with a record for each line."
-FIG1 = figure("With one reused row, 15,265 of the 100,000 lines arrived at the ledger",
-              "Different lines of the file that the pool applied, of 100,000 lines.",
-              bars(rows1, 100_000, aria1, accent=0), bars(rows1, 100_000, aria1, accent=0, wide=False),
+def import_panel(one):
+    """The importer at the top, the row or the records in the middle, and three pool tasks at the bottom."""
+    def draw(s, x, y):
+        at = [x + 49, x + 160, x + 271]                       # the centres of the three columns
+        s.card(x + 100, y, 120, 34, "importer", "peach")
+        mid = [x + 160] if one else at
+        for i, m in enumerate(mid):
+            s.line(x + 160 + (0 if one else (i - 1) * 34), y + 38, m, y + 72, "ln", True)
+            s.card(m - 49, y + 78, 98, 46, "one row" if one else f"record {i + 1}", "acc" if one else "lilac",
+                   sub="now line 3" if one else f"line {i + 1}")
+        for i, t in enumerate(at):
+            s.line(x + 160 + (i - 1) * 34 if one else t, y + 128, t, y + 162, "ln", True)
+            s.card(t - 49, y + 168, 98, 46, f"task {i + 1}", "mint", sub=f"gets line {3 if one else i + 1}")
+        s.text(x + 160, y + 238, "15,265 of 100,000 lines arrived" if one else "100,000 of 100,000 lines arrived", "cap")
+    return draw
+
+aria1 = ("Two panels with one importer and three pool tasks. Left, one reused row: the importer wrote line 3 over the lines 1 and 2 in one "
+         "row, so the three tasks each get line 3, and 15,265 of 100,000 lines arrived. Right, a record for each line: each task "
+         "gets its own record, and all 100,000 lines arrived.")
+IMPORT = ("One reused row", import_panel(True)), ("A record for each line", import_panel(False))
+FIG1 = figure("With one reused row, each task reads the line that the importer wrote last",
+              "Three lines of the file as an example. The importer writes at the top, and the pool tasks read later, at the bottom.",
+              compare(aria1, 246, *IMPORT), compare(aria1, 246, *IMPORT, wide=False),
               "One run of `ReusedTransferDemo` on the test Mac, and one run with `-Pargs=record`. In three runs with the reused row, 15,265 to 24,625 lines arrived.")
 
 # ------------------------------------------------------------------ part 3: one lock for each account, one order
@@ -368,13 +386,31 @@ The test has two limits. No check covers rule 3 during the run, because `total()
 Next action: start the task below, and run the tests one time before you change a file."""
 S5 = S5.replace("{{ it.join() }}", "{ it.join() }")
 
-rows5 = [("With a start line", 35, "35 of 36", "sky"), ("With no start line", 0, "0 of 36", "stone")]
-aria5 = ("Bars: with 100 transfers for each of eight threads on a ledger with no lock, 35 runs of 36 had a wrong total with a start line, "
-         "and 0 runs of 36 had a wrong total with no start line.")
-FIG5 = figure("With a start line, 35 short runs of 36 showed the bug, and with no start line no run showed it",
-              "Runs with a wrong total, of 36 runs. Each run made 100 transfers on each of eight threads, on a ledger with no lock.",
-              bars(rows5, 36, aria5, accent=0), bars(rows5, 36, aria5, accent=0, wide=False),
-              "A scratch copy of `BrokenLedgerDemo` on the test Mac, four launches of nine runs for each form. The bug is the same in the two forms.")
+def start_panel(line):
+    """Four threads as bars on a time line. A dotted line is a thread that waits at the start line."""
+    def draw(s, x, y):
+        x0, w, step = x + 76, 54, 60
+        for i in range(4):
+            yy, begin = y + 12 + i * 34, x0 + i * step
+            s.text(x, yy + 16, f"thread {i + 1}", "cap", "start")
+            if line and i < 3:
+                s.line(begin, yy + 12, x0 + 3 * step - 6, yy + 12, "ln-b")
+            s.rect(x0 + 3 * step + 4 if line else begin, yy, w, 24, "bar mint", rx=3)
+        if line:
+            s.rect(x0 + 3 * step - 3, y + 4, 5, 142, "bar acc", rx=2)
+        s.line(x0, y + 156, x + 316, y + 156, "ln", True)
+        s.text(x, y + 160, "time", "cap mute", "start")
+        s.text(x + 160, y + 186, "35 of 36 runs showed the bug" if line else "0 of 36 runs showed the bug", "cap")
+    return draw
+
+aria5 = ("Two panels with four threads as bars on a time line. Left, no start line: each thread ends before the next thread starts, "
+         "like a stair, and 0 of 36 runs showed the bug. Right, with a start line: each thread waits at the line, and then all of them "
+         "run at the same time. 35 of 36 runs showed the bug.")
+START = ("No start line", start_panel(False)), ("With a start line", start_panel(True))
+FIG5 = figure("With a start line the threads overlap, and with no start line they run one after the other",
+              "Four of the eight threads. A bar is the work of one thread, and a dotted line is its wait at the start line.",
+              compare(aria5, 194, *START), compare(aria5, 194, *START, wide=False),
+              "A scratch copy of `BrokenLedgerDemo` on the test Mac: 100 transfers on each thread, and no lock. Each form had four launches of nine runs. The bars show the order, and not measured times.")
 
 # ------------------------------------------------------------------ the record
 L = {

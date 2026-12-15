@@ -104,3 +104,7 @@ with 4 cores and other load).
 a CPU limit. JMH. A real stock service on a network (each wait is a `Thread.sleep`). The properties
 `threadFactory`, `exceptionHandler` and `maximumSpares`, and the parameter `asyncMode` (from the
 Javadoc). The minutes (75) are an estimate.
+
+### Figures, second pass
+
+- Part 6 (index 5). Was: table of cards. Now: chart (question 1). Reason: six numbers to compare. Each pair of bars has its own scale.

@@ -70,10 +70,10 @@ def table(wide, label, heads, rows, acc):
     """Two columns: a case on the left, its answer on the right, and an arrow between them.
     rows: (case, answer). acc: the row whose answer has the accent."""
     if wide:
-        s = Svg(700, 26 + len(rows) * 46 - 8, label)
+        s = Svg(700, 26 + len(rows) * 46 - 6, label)
         lx, lw, rx, rw, hc = 10, 330, 390, 300, "cap mute"
     else:
-        s = Svg(340, 26 + len(rows) * 46 - 8, label)
+        s = Svg(340, 26 + len(rows) * 46 - 6, label)
         lx, lw, rx, rw, hc = 2, 198, 218, 120, "cap sm mute"
     s.text(lx + lw / 2, 16, heads[0], hc)
     s.text(rx + rw / 2, 16, heads[1], hc)
@@ -213,38 +213,6 @@ Next action: run the box below, and find the one line where the next step fails.
          '''val steak: CompletableFuture<String> = grill.cookAsync(order)
     .exceptionallyCompose { spareGrill.cookAsync(order) }          // the replacement is a second call'''))
 
-def fig_handlers(wide):
-    label = ("Grid with the four handlers. exceptionally runs after a failure only, and the next step gets the value of the handler. "
-             "handle runs after a success or a failure, and the next step gets the value of the handler. whenComplete runs after a "
-             "success or a failure, and the next step gets the old result or the old failure. exceptionallyCompose runs after a failure "
-             "only, and the next step gets the result of a new future.")
-    if wide:
-        s = Svg(700, 30 + 4 * 50 - 2, label)
-        xs, ws, hc = (5, 235, 455), (210, 200, 240), "cap mute"
-        heads = ("Its function runs after", "The handler", "The next step gets")
-        rows = (("a failure only", "exceptionally", "the value of the handler"),
-                ("a success or a failure", "handle", "the value of the handler"),
-                ("a success or a failure", "whenComplete", "the old result or failure"),
-                ("a failure only", "exceptionallyCompose", "the result of a new future"))
-    else:
-        s = Svg(340, 30 + 4 * 50 - 2, label)
-        xs, ws, hc = (9, 93, 229), (76, 128, 102), "cap sm mute"
-        heads = ("Runs after", "The handler", "Next step gets")
-        rows = (("failure", "exceptionally", "new value"), ("both", "handle", "new value"),
-                ("both", "whenComplete", "old result"), ("failure", "...Compose", "new future"))
-    for x, w, t in zip(xs, ws, heads):
-        s.text(x + w / 2, 18, t, hc)
-    for i, cells in enumerate(rows):
-        y = 30 + i * 50
-        for c, (x, w) in enumerate(zip(xs, ws)):
-            s.card(x, y, w, 38, cells[c], "stone" if c == 1 else "acc" if (i, c) == (2, 2) else "sky")
-    return s.svg()
-
-FIG1 = figure("`whenComplete` is the one handler that passes the old result on, also when the result is a failure",
-              "The four handlers in the middle. On the left: when the function of the handler runs. On the right: what the next step gets.",
-              fig_handlers(True), fig_handlers(False),
-              "From the eight lines of `HandlersDemo` on the test Mac, the same in three runs. On a phone, the last row is `exceptionallyCompose`.")
-
 # ------------------------------------------------------------------ part 3
 S2 = body("""Take the cause before you test the type of an exception in a handler. A handler frequently gets a `CompletionException`, and your exception is its cause.
 
@@ -289,18 +257,40 @@ Next action: do the box below, and write your six lines before you run the demo.
 }'''))
 
 def fig_wrap(wide):
-    label = ("Four cases and what a handler gets. A supplyAsync task threw the exception: the handler gets it in a CompletionException. "
-             "completeExceptionally: the handler gets the exception as it is. orTimeout: the handler gets the TimeoutException as it is. "
-             "One stage after such a failure: the handler gets it in a CompletionException.")
-    rows = ([("A supplyAsync task threw it", "in a CompletionException"), ("completeExceptionally(ex)", "ex, as it is"),
-             ("orTimeout", "a TimeoutException, as it is"), ("One stage after rows 2 and 3", "in a CompletionException")] if wide else
-            [("supplyAsync task", "wrapped"), ("completeExceptionally", "bare"), ("orTimeout", "bare"), ("One stage later", "wrapped")])
-    return table(wide, label, ("Where the failure comes from", "What the handler gets") if wide else ("The failure", "Handler gets"), rows, 3)
+    label = ("Flow in three stages. orTimeout completes the future with a TimeoutException. This future keeps it as it is, so a handler here gets "
+             "the TimeoutException. The next stage puts it in a CompletionException, so a handler here gets a CompletionException, and its "
+             "cause is the TimeoutException.")
+    stages = (("orTimeout", "completes the future"), ("this future", "keeps it as it is"),
+              ("the next stage", "adds a wrapper"))
+    s = Svg(700, 190, label) if wide else Svg(340, 330, label)
+    for i, (t, sub) in enumerate(stages):
+        hue = "acc" if i == 2 else "stone"
+        if wide:
+            x = 10 + i * 240
+            s.card(x, 6, 200, 52, t, hue, sub=sub)
+            s.text(x + 100, 84 if i == 2 else 118, "the failure" if i == 0 else "a handler here gets", "cap mute")
+            if i:
+                s.line(x - 34, 32, x - 7, 32, "ln", True)
+            ex, ey, ew = x, 98, 200
+        else:
+            y = 6 + i * 104
+            s.card(4, y, 148, 50, t, hue, sub=sub if i else "completes it")
+            s.text(250, y + 12, "the failure" if i == 0 else "a handler here gets", "cap sm mute")
+            if i:
+                s.line(78, y - 48, 78, y - 7, "ln", True)
+            ex, ey, ew = 164, y + 20, 172
+        if i == 2:
+            s.rect(ex, ey, ew, 84, "card lilac", rx=7)
+            s.text(ex + ew / 2, ey + 22, "CompletionException", "cap")
+            s.card(ex + 8, ey + 34, ew - 16, 40, "TimeoutException", "peach", cls="cap")
+        else:
+            s.card(ex + 8, ey + (34 if wide else 0), ew - 16, 40, "TimeoutException", "peach", cls="cap")
+    return s.svg()
 
-FIG2 = figure("One stage later, a handler gets the failure in a `CompletionException` again",
-              "Four places of a failure, and the exception that a handler gets. On a phone: wrapped is in a `CompletionException`, and bare is the exception as it is.",
+FIG2 = figure("A handler directly on the future gets the exception as it is, and one stage later it gets a `CompletionException`",
+              "One failure goes from a future with `orTimeout` to the next stage.",
               fig_wrap(True), fig_wrap(False),
-              "Lines 1 to 4 of `WrapDemo` on the test Mac, the same in three runs.")
+              "Lines 2 to 4 of `WrapDemo` on the test Mac, the same in three runs. A failure that a step threw has the wrapper from the start.")
 
 # ------------------------------------------------------------------ part 4
 S3 = body("""Use `orTimeout` to limit the time that the caller waits. It does not stop the call: the call holds its thread until it returns.
@@ -387,13 +377,41 @@ Next action: run the box below in the two modes, and compare the line of the fas
     .timeout(Duration.ofMillis(150))        // the call ends after 150 ms, and the thread is free
     .build()'''))
 
-rows4 = [("Only orTimeout on the future", 1512, "1,512 ms", "sky"), ("Also a time limit in the client", 154, "154 ms", "mint")]
-rows4p = [("Only orTimeout", 1512, "1,512 ms", "sky"), ("Also a limit in the client", 154, "154 ms", "mint")]
-aria4 = ("Bars: the time that one call to the slow supplier held its pool thread. With only orTimeout on the future: 1,512 "
-         "milliseconds. With a time limit of 150 milliseconds in the HTTP client: 154 milliseconds.")
-FIG4 = figure("With only `orTimeout`, a slow call held its thread for 1,512 ms; with a time limit in the client, for 154 ms",
-              "The time that one call to the slow supplier held its pool thread, in milliseconds. The supplier answers after 1,500 ms.",
-              fig2.bars(rows4, 1600, aria4, accent=0), fig2.bars(rows4p, 1600, aria4, accent=0, wide=False),
+def fig_threads(wide):
+    """Two groups on one scale in ms. A lane for each pool thread, and a lane for the queue of the pool."""
+    label = ("Timeline with two groups of three lanes: io-1, io-2 and the queue. Only orTimeout: slow 1 holds io-1 and slow 2 holds io-2 from 0 to "
+             "1,512 milliseconds. The fast call waits in the queue from 310 milliseconds, and fails at 525. With a limit in the client: the slow "
+             "calls end at 154 and 155 milliseconds. The fast call starts on io-1 at 310 milliseconds and returns at 317, and the queue is empty.")
+    W, k, x0 = (700, 0.385, 72) if wide else (340, 0.174, 56)
+    s = Svg(W, 320, label)
+    X = lambda t: x0 + t * k
+    for g, name in enumerate(("Only orTimeout", "Also a limit in the client")):
+        y = g * 146
+        s.text(10, y + 16, name, "lbl", "start")
+        for i, lane in enumerate(("io-1", "io-2", "queue")):
+            s.text(10, y + 45 + i * 36, lane, "cap", "start")
+            s.line(X(0), y + 56 + i * 36, X(1600), y + 56 + i * 36, "axis")
+        for i in range(2):
+            yy = y + 27 + i * 36
+            if g:
+                s.rect(X(0), yy, (154 + i) * k, 26, "bar stone", rx=3)
+            else:
+                s.card(X(0), yy, 1512 * k, 26, f"slow {i + 1}, until 1,512 ms", "stone")
+        if g:
+            s.rect(X(310), y + 27, 6, 26, "bar mint", rx=2)
+            s.text(X(310) + 14, y + 45, "fast call returns at 317 ms" if wide else "fast: back at 317 ms", "cap", "start")
+            s.text(X(155) + 10, y + 81, "slow calls end at 154 and 155 ms" if wide else "slow: 154 and 155 ms", "cap", "start")
+            s.text(X(310) + 14, y + 117, "empty", "cap mute", "start")
+        else:
+            s.rect(X(310), y + 99, 215 * k, 26, "bar acc", rx=3)
+            s.text(X(525) + 10, y + 117, "fast call fails at 525 ms" if wide else "fast: fails at 525 ms", "lbl" if wide else "cap", "start")
+    for t in (0, 500, 1000, 1500) if wide else (0, 500, 1000):
+        s.text(X(t), 306, f"{t:,} ms" if t else "0", "cap sm mute", "middle" if t else "start")
+    return s.svg()
+
+FIG4 = figure("With only `orTimeout`, two slow calls held the two threads, and the fast call failed in the queue",
+              "The two threads of the pool and its queue, in milliseconds. The slow supplier answers after 1,500 ms, and the fast one at once.",
+              fig_threads(True), fig_threads(False),
               "One run of `ThreadBackDemo` in each mode on the test Mac. Three runs gave 1,509 to 1,515 ms, and 153 to 155 ms with the limit of 150 ms.")
 
 # ------------------------------------------------------------------ part 6
@@ -539,7 +557,8 @@ L = {
               "Add `-Pargs=early` to the command, and run it again."],
     "code": jv("ErrorPathDemo"),
     "expect": "The first run prints no numbered line, and the result is the apology. With `early`, lines 1, 2 and 3 print, and the result is `table 4 got a plate of the spare steak with pepper sauce`. On the test Mac, three runs of each mode printed the same lines."}},
-  {"h": "Four handlers: replace the failure, or only look", "body": S1, "figure": FIG1,
+  {"h": "Four handlers: replace the failure, or only look", "body": S1,
+   "no_figure": "Four handlers with the same two properties are a list, and the list and the output block already give them.",
    "try": {"title": "Predict eight lines", "minutes": 3,
     "steps": ["Read `HandlersDemo`. For each handler, write if its function runs after a success.",
               "Run the command of the box, and compare.",

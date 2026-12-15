@@ -117,12 +117,16 @@ FIG0 = figure("One call names the result type, the field, the access mode and th
 # ------------------------------------------------------------------ part 2
 S1 = f"""Choose the weakest mode that makes the promise that your code needs, and never a weaker one. The four modes are a ladder: each mode keeps the promises of the modes below it.
 
-The [Javadoc of VarHandle]({VH}) defines them:
+The [Javadoc of VarHandle]({VH}) defines them. The strongest mode is at the top. The last column gives the fault that the demos still showed:
 
-- Plain (`get`, `set`): an ordinary access. It promises nothing about other threads.
-- Opaque (`getOpaque`, `setOpaque`): each access happens, in the order of the program, for this one variable.
-- Release and acquire (`setRelease`, `getAcquire`): a reader that sees a released value also sees the writes before the release.
-- Volatile (`setVolatile`, `getVolatile`): all volatile accesses are in one total order for all threads.
+| Mode | It adds | Fault |
+|---|---|---|
+| Volatile | One total order of all volatile accesses, for all threads. | none of the faults below |
+| Release and acquire | A reader that sees a released value also sees the writes before the release. | two threads read 0, in 1 to 168 trials of a run |
+| Opaque | Each access happens, in program order, for this one variable. | the flag came before the data, in 646 to 2,420 trials of a run |
+| Plain | Nothing about other threads. | a loop did not end, in 3 runs of 3 |
+
+The methods are `setVolatile` and `getVolatile`, `setRelease` and `getAcquire`, `setOpaque` and `getOpaque`, and `set` and `get`. The first three rows have 9 runs each on the test Mac. A run of `ModesDemo` has 262,144 trials, and a run of `ReadyFlagDemo` (the opaque row) has 1,048,576.
 
 What does the top mode add? `ModesDemo` runs the test from the lesson on the loop that never stops. Thread A writes `x` and then reads `y`. Thread B writes `y` and then reads `x`. In one total order, one of the two reads comes after the two writes, so it gives 1.
 
@@ -143,43 +147,6 @@ So release and acquire are a weaker mode, and not `volatile` at a lower price. C
 The counts depend on the processor. The jcstress sample [BasicJMM_07_Consensus]({J07}) of OpenJDK records two zeros in 6.18% of its samples for release and acquire.
 
 Next action: run the box below, and compare the four columns."""
-
-def ladder(wide):
-    label = ("A ladder of four access modes, the strongest at the top. Volatile adds one total order of all volatile accesses: the demos "
-             "showed none of the faults. Release and acquire add that the earlier writes arrive with the released value: two threads still "
-             "read 0, in 1 to 168 trials of a run. Opaque adds that each access happens in the order of the program: the reader still saw "
-             "the flag before the data, in 646 to 2,420 trials of a run. Plain adds nothing for other threads: a loop did not end.")
-    if wide:
-        s = Svg(700, 256, label)
-        for x, t in ((110, "Mode"), (350, "The promise that it adds"), (590, "What the demos still showed")):
-            s.text(x, 18, t, "cap mute")
-        rows = [("volatile", ("one total order", "of all volatile accesses"), ("none of these", "0 in each run", "mint")),
-                ("release / acquire", ("the earlier writes", "arrive with the released value"), ("two threads read 0", "1 to 168 in a run", "acc")),
-                ("opaque", ("each access happens", "in the order of the program"), ("flag before the data", "646 to 2,420 in a run", "stone")),
-                ("plain", ("nothing", "for other threads"), ("a loop with no end", "3 runs of 3", "stone"))]
-        for i, (mode, mid, r) in enumerate(rows):
-            y = 30 + i * 56
-            s.card(10, y, 200, 46, mode, "sky")
-            s.card(220, y, 260, 46, mid[0], "stone", sub=mid[1])
-            s.card(490, y, 200, 46, r[0], r[2], sub=r[1])
-        return s.svg()
-    s = Svg(340, 306, label)
-    s.text(85, 14, "It adds", "cap sm mute").text(255, 14, "Still possible", "cap sm mute")
-    rows = [("volatile", ("one total order", None), ("none of these", "0 in each run", "mint")),
-            ("release / acquire", ("earlier writes", "with the value"), ("two read 0", "1 to 168 in a run", "acc")),
-            ("opaque", ("each access", "in program order"), ("flag, no data", "646 to 2,420", "stone")),
-            ("plain", ("nothing", "for other threads"), ("endless loop", "3 runs of 3", "stone"))]
-    for i, (mode, mid, r) in enumerate(rows):
-        y = 18 + i * 72
-        s.text(170, y + 14, mode, "cap sm mute")
-        s.card(5, y + 22, 160, 44, mid[0], "stone", sub=mid[1])
-        s.card(175, y + 22, 160, 44, r[0], r[2], sub=r[1])
-    return s.svg()
-
-FIG1 = figure("Each mode adds one promise, and release and acquire still let two threads read 0",
-              "The four access modes, the strongest at the top: the promise that each one adds, and the fault that the demos still showed with it.",
-              ladder(True), ladder(False),
-              "Counts from `ModesDemo` (262,144 trials in a run), `ReadyFlagDemo` (1,048,576 trials in a run) and `PlainGetDemo` on the test Mac, 9 runs each. Your counts will be different.")
 
 # ------------------------------------------------------------------ part 3
 C2 = pair('''Transfer t = item;                                // plain: nothing makes the loop read it again
@@ -374,7 +341,8 @@ L = {
               "Change the argument to `opaque`, and then to `field`, and run the demo each time."],
     "code": jv("PlainGetDemo", " -Pargs=plain"),
     "expect": "With `plain`, the demo prints `worker still in its loop 3 s after the write? true`. With `opaque` and with `field`, the worker prints the number of its spins, and the last line ends with `false`. On the test Mac, three runs of each case gave these results, with about 3.1 billion spins."}},
-  {"h": "Four access modes: each mode adds one promise", "body": S1, "figure": FIG1,
+  {"h": "Four access modes: each mode adds one promise", "body": S1,
+   "no_figure": "Four modes with the same three properties are a table, and the table is in the text.",
    "refs": [{"title": "jcstress sample BasicJMM_07_Consensus: plain, volatile, and release with acquire", "url": J07, "kind": "read"}],
    "try": {"title": "Write one variable, then read the other, in four modes", "minutes": 4,
     "steps": ["Read `ModesDemo`, and write your guess for each mode: can the two threads read 0?",

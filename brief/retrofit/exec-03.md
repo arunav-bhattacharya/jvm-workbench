@@ -65,3 +65,7 @@ comes from the book; the book was not open in this task. The worked example and 
 calculations. The cause that the lesson gives for the 4 to 7 percent gap at 40 threads is marked as
 probable. The minutes (65) are an estimate: 15 to read, 20 for the boxes, 15 for the lab, 6 for the
 questions, 4 for the drill, 6 for the video.
+
+### Figures, second pass
+
+- Part 6 (index 5). Was: chart. Now: compare (question 3). Reason: the wall is the idea: which work holds the 8 threads.
